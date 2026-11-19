@@ -1,0 +1,116 @@
+import { expandProjection, refSites, type CmsConfig, type Projection } from "../schema/config";
+import type { LooseSelect } from "../schema/fields";
+import { REFS, columnsOf, literal, quote, snake, tableName, type Stage } from "../storage/names";
+import { LINK_SITE } from "../storage/refs";
+
+type Config = Pick<CmsConfig, "types" | "pages" | "components" | "maxDepth">;
+
+export interface GlobalSelect {
+  /** A singleton type. */
+  type: string;
+  select: LooseSelect;
+}
+
+let aliasCounter = 0;
+const nextAlias = () => `t${aliasCounter++}`;
+
+/** jsonb_build_object takes at most 100 arguments, so long objects are built in chunks and concatenated. */
+function jsonObject(pairs: [key: string, sql: string][]): string {
+  const chunks: string[] = [];
+  for (let index = 0; index < pairs.length; index += 40) {
+    const args = pairs.slice(index, index + 40).map(([key, sql]) => `${literal(key)}, ${sql}`);
+    chunks.push(`jsonb_build_object(${args.join(", ")})`);
+  }
+  return chunks.join(" || ") || "'{}'::jsonb";
+}
+
+/** Picks one row of a type for an entry id: the published row, or for drafts the draft row with the published row as fallback. */
+function oneRow(typeName: string, alias: string, idSql: string, stage: Stage, body: string): string {
+  const from = `from ${quote(tableName(typeName))} ${alias} where ${alias}.entry_id = ${idSql}`;
+  return stage === "published"
+    ? `(select ${body} ${from} and ${alias}.stage = 'published')`
+    : `(select ${body} ${from} order by (${alias}.stage = 'draft') desc limit 1)`;
+}
+
+/** The JSON object for one projected entry, read through `alias`. Only the projected columns are named. */
+function projectionObject(projection: Projection, alias: string, stage: Stage): string {
+  const pairs: [string, string][] = [
+    ["id", `${alias}.entry_id`],
+    ["type", literal(projection.type)],
+    ...projection.fields.map((field): [string, string] => [field, `${alias}.${quote(snake(field))}`]),
+  ];
+  for (const ref of projection.refs) {
+    const child = nextAlias();
+    if (!ref.many) {
+      pairs.push([ref.name, oneRow(ref.projection.type, child, `${alias}.${quote(snake(ref.name))}`, stage, projectionObject(ref.projection, child, stage))]);
+      continue;
+    }
+    const link = nextAlias();
+    const target = oneRow(ref.projection.type, child, `${link}.target_id`, stage, projectionObject(ref.projection, child, stage));
+    pairs.push([
+      ref.name,
+      `(select coalesce(jsonb_agg(x.data order by x.position), '[]'::jsonb) from (select ${link}.position, ${target} as data from ${REFS} ${link} where ${link}.source_id = ${alias}.entry_id and ${link}.stage = ${alias}.stage and ${link}.path = ${literal(ref.name)}) x where x.data is not null)`,
+    ]);
+  }
+  return jsonObject(pairs);
+}
+
+/** Resolves an internal link to the target page's path, whatever its page type. */
+function linkTarget(config: Config, stage: Stage): string {
+  const lookups = [...config.pages.keys()].map((name) => {
+    const alias = nextAlias();
+    return oneRow(name, alias, "r.target_id", stage, jsonObject([["id", `${alias}.entry_id`], ["type", literal(name)], ["path", `${alias}.path`]]));
+  });
+  return lookups.length > 0 ? `coalesce(${lookups.join(", ")})` : "null";
+}
+
+/**
+ * Compiles the one statement that reads a page by path together with everything it references.
+ * It returns a single row: `page` (null when no page matches) and `globals`.
+ * Projections are finite trees, so the statement needs no recursion and its depth is fixed by the config.
+ */
+export function planPageFetch(config: Config, stage: Stage, globals: Record<string, GlobalSelect> = {}): string {
+  aliasCounter = 0;
+  const cases = refSites(config).map((site) => {
+    const projection = expandProjection(config, site.field.target, site.field.select, `Reference "${site.id}"`);
+    const alias = nextAlias();
+    return `when ${literal(site.id)} then ${oneRow(projection.type, alias, "r.target_id", stage, projectionObject(projection, alias, stage))}`;
+  });
+  cases.push(`when ${literal(LINK_SITE)} then ${linkTarget(config, stage)}`);
+
+  const branches = [...config.pages.values()].map((def) => {
+    const fields = columnsOf(def).filter((column) => column.field !== "blocks" && column.field !== "path");
+    const row = jsonObject([
+      ["id", "p.entry_id"],
+      ["type", literal(def.name)],
+      ["stage", "p.stage"],
+      ["path", "p.path"],
+      ["fields", jsonObject(fields.map((column) => [column.field, `p.${quote(column.name)}`]))],
+      ["blocks", "coalesce(p.blocks, '[]'::jsonb)"],
+      [
+        "refs",
+        `(select coalesce(jsonb_agg(jsonb_build_object('path', r.path, 'position', r.position, 'data', case r.site ${cases.join(" ")} end) order by r.path, r.position), '[]'::jsonb) from ${REFS} r where r.source_id = p.entry_id and r.stage = p.stage)`,
+      ],
+    ]);
+    const from = `from ${quote(tableName(def.name))} p where p.path = $1`;
+    return stage === "published"
+      ? `(select ${row} ${from} and p.stage = 'published' limit 1)`
+      : `(select ${row} ${from} order by (p.stage = 'draft') desc limit 1)`;
+  });
+
+  const globalColumns = Object.entries(globals).map(([name, global]): [string, string] => {
+    const projection = expandProjection(config, global.type, global.select, `Global "${name}"`);
+    const alias = nextAlias();
+    const body = projectionObject(projection, alias, stage);
+    const from = `from ${quote(tableName(global.type))} ${alias}`;
+    return [
+      name,
+      stage === "published"
+        ? `(select ${body} ${from} where ${alias}.stage = 'published' limit 1)`
+        : `(select ${body} ${from} order by (${alias}.stage = 'draft') desc limit 1)`,
+    ];
+  });
+
+  const page = branches.length > 0 ? `coalesce(${branches.join(", ")})` : "null";
+  return `select ${page} as page, ${jsonObject(globalColumns)} as globals`;
+}

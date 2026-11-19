@@ -33,7 +33,8 @@ for (const { path, name, interactive } of pages) {
 
   test(`RENDER-7 ${name}: content needs no client-side data fetching`, async ({ page }) => {
     const requests = await load(page, path);
-    expect(requests.filter((request) => !["document", "script"].includes(request.type))).toEqual([]);
+    expect(requests.filter((request) => ["fetch", "xhr", "eventsource", "websocket"].includes(request.type))).toEqual([]);
+    expect(requests.filter((request) => request.path.startsWith("/_server"))).toEqual([]);
   });
 }
 

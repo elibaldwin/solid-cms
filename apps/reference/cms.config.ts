@@ -1,6 +1,26 @@
-import { defineConfig, f, page } from "@cms/core";
+import { defineConfig, f, page, type } from "@cms/core";
 import { component } from "@cms/solid";
 import { lazy } from "solid-js";
+
+const category = type("category", { name: f.text({ required: true }), slug: f.text({ required: true }) });
+const product = type("product", {
+  name: f.text({ required: true }),
+  slug: f.text({ required: true }),
+  price: f.number({ required: true }),
+  description: f.text(),
+  image: f.asset({ accept: "image/*" }),
+  category: f.ref(category, { select: { name: true, slug: true } }),
+  related: f.refs("product", { select: { name: true, slug: true } }),
+});
+const author = type("author", { name: f.text({ required: true }), bio: f.text() });
+const blogPost = type("blogPost", {
+  title: f.text({ required: true }),
+  slug: f.text({ required: true }),
+  body: f.richText({ required: true }),
+  author: f.ref(author, { select: { name: true } }),
+  tags: f.array(f.text({ required: true })),
+});
+const siteSettings = type("siteSettings", { siteName: f.text({ required: true }), tagline: f.text(), footerText: f.text() }, { singleton: true });
 
 const hero = component(
   lazy(() => import("./src/components/Hero")),
@@ -12,7 +32,14 @@ const richText = component(
 );
 const productCard = component(
   lazy(() => import("./src/components/ProductCard")),
-  { name: "ProductCard", mode: "static", props: { name: f.text({ required: true }), price: f.number({ required: true }) } },
+  {
+    name: "ProductCard",
+    mode: "static",
+    props: {
+      product: f.ref(product, { required: true, select: { name: true, price: true, image: true, category: { name: true } } }),
+      showPrice: f.boolean({ default: true }),
+    },
+  },
 );
 const stat = component(
   lazy(() => import("./src/components/Stat")),
@@ -40,7 +67,11 @@ const accordion = component(
 );
 const productCarousel = component(
   lazy(() => import("./src/components/ProductCarousel")),
-  { name: "ProductCarousel", mode: "interactive", props: { products: f.array(f.text({ required: true }), { default: [] }) } },
+  {
+    name: "ProductCarousel",
+    mode: "interactive",
+    props: { products: f.refs(product, { default: [], min: 1, select: { name: true, price: true } }) },
+  },
 );
 const tabs = component(
   lazy(() => import("./src/components/Tabs")),
@@ -60,9 +91,41 @@ const disclosure = component(
   { name: "Disclosure", mode: "interactive", props: { summary: f.text({ required: true }), details: f.text({ required: true }) } },
 );
 
-const all = [hero, richText, productCard, stat, statList, section, grid, accordion, productCarousel, tabs, newsletter, disclosure];
+const image = component(
+  lazy(() => import("./src/components/Image")),
+  { name: "Image", mode: "static", props: { image: f.asset({ required: true }) } },
+);
+const button = component(
+  lazy(() => import("./src/components/Button")),
+  { name: "Button", mode: "static", props: { label: f.text({ required: true }), to: f.link({ required: true }) } },
+);
+
+const all = [hero, richText, productCard, stat, statList, section, grid, accordion, productCarousel, tabs, newsletter, disclosure, image, button];
+const title = f.text({ required: true });
 
 export default defineConfig({
+  types: [category, product, author, blogPost, siteSettings],
   components: all,
-  pages: [page("landingPage", { route: "/*path", fields: { title: f.text({ required: true }) }, allow: all })],
+  pages: [
+    page("landingPage", { route: "/*path", fields: { title }, allow: all }),
+    page("blogPage", {
+      route: "/blog/:slug",
+      fields: {
+        title,
+        post: f.ref(blogPost, { required: true, select: { title: true, body: true, tags: true, author: { name: true } } }),
+      },
+      allow: [richText, image, button],
+    }),
+    page("productPage", {
+      route: "/products/:slug",
+      fields: {
+        title,
+        product: f.ref(product, {
+          required: true,
+          select: { name: true, price: true, description: true, image: true, category: { name: true }, related: true },
+        }),
+      },
+      allow: [richText, section, grid, productCard, button],
+    }),
+  ],
 });

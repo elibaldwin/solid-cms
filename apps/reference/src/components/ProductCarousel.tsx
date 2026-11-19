@@ -1,6 +1,6 @@
 import { createSignal } from "solid-js";
 
-export default function ProductCarousel(props: { products: string[]; class?: string }) {
+export default function ProductCarousel(props: { products: { name: string; price: number }[]; class?: string }) {
   const [index, setIndex] = createSignal(0);
   const step = (by: number) => setIndex((current) => (current + by + props.products.length) % props.products.length);
   return (
@@ -8,7 +8,9 @@ export default function ProductCarousel(props: { products: string[]; class?: str
       <button type="button" onClick={() => step(-1)}>
         Previous
       </button>
-      <output>{props.products[index()]}</output>
+      <output>
+        {props.products[index()]?.name} — ${props.products[index()]?.price.toFixed(2)}
+      </output>
       <button type="button" onClick={() => step(1)}>
         Next
       </button>

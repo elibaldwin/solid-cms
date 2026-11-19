@@ -1,0 +1,132 @@
+import type { Block, RichTextDoc } from "@cms/core";
+import type { Cms } from "@cms/core/server";
+
+const text = (...paragraphs: string[]): RichTextDoc => ({
+  type: "doc",
+  content: paragraphs.map((paragraph) => ({ type: "paragraph", content: [{ type: "text", text: paragraph }] })),
+});
+
+let next = 0;
+const block = (type: string, props: Block["props"] = {}, slots?: Block["slots"]): Block => ({
+  id: `b${(next++).toString(36)}`,
+  type,
+  props,
+  ...(slots ? { slots } : {}),
+});
+
+/** A small hand-written dataset. Ids are fixed so that rendered output is stable. */
+export async function seedDemo(cms: Cms): Promise<void> {
+  next = 0;
+  const put = async (type: string, id: string, data: Record<string, unknown>) => {
+    await cms.create(type, data, { id });
+    await cms.publish(id);
+  };
+
+  await put("siteSettings", "settings", { siteName: "Solid Goods", tagline: "Structure in code, content in Postgres.", footerText: "Built with a code-first CMS." });
+  await put("asset", "asset-mug", { url: "/demo/mug.svg", mime: "image/svg+xml", width: 120, height: 90, alt: "A blue mug" });
+  await put("category", "cat-kitchen", { name: "Kitchen", slug: "kitchen" });
+  await put("category", "cat-travel", { name: "Travel", slug: "travel" });
+  await put("product", "prod-mug", { name: "Mug", slug: "mug", price: 12, description: "Holds coffee.", image: "asset-mug", category: "cat-kitchen" });
+  await put("product", "prod-tote", { name: "Tote", slug: "tote", price: 18.5, category: "cat-travel", related: ["prod-mug"] });
+  await put("product", "prod-cap", { name: "Cap", slug: "cap", price: 22, category: "cat-travel", related: ["prod-tote", "prod-mug"] });
+  await put("author", "author-ada", { name: "Ada", bio: "Writes about content modeling." });
+  await put("blogPost", "post-hello", {
+    title: "Hello, structured content",
+    slug: "hello",
+    body: text("Schemas live in code.", "Content lives in the database."),
+    author: "author-ada",
+    tags: ["cms", "solid"],
+  });
+
+  await put("landingPage", "page-about", {
+    title: "About",
+    path: "/about",
+    blocks: [
+      block("Hero", { title: "About" }),
+      block("Section", { heading: "In numbers" }, {
+        children: [
+          block("RichText", { body: text("This page has no interactive blocks.", "It loads no component code.") }),
+          block("StatList", {}, {
+            stats: [block("Stat", { label: "Wrappers", value: "0" }), block("Stat", { label: "Round trips", value: "1" })],
+          }),
+        ],
+      }),
+    ],
+  });
+  await put("landingPage", "page-home", {
+    title: "Home",
+    path: "/",
+    blocks: [
+      block("Hero", { title: "A code-first visual CMS", subtitle: "Structure in code, content in Postgres." }),
+      block("Section", { heading: "Questions" }, {
+        children: [
+          block("RichText", {
+            body: {
+              type: "doc",
+              content: [
+                {
+                  type: "paragraph",
+                  content: [
+                    { type: "text", text: "Static blocks ship " },
+                    { type: "text", text: "no", marks: [{ type: "bold" }] },
+                    { type: "text", text: " JavaScript & stay plain <html>." },
+                  ],
+                },
+              ],
+            },
+          }),
+          block("Accordion", {
+            items: [
+              { title: "Is it fast?", body: "Only interactive blocks hydrate." },
+              { title: "Is it typed?", body: "Schemas are TypeScript." },
+            ],
+          }),
+        ],
+      }),
+      block("Button", { label: "About this site", to: { type: "internal", ref: "page-about" } }),
+      block("Newsletter", {}),
+    ],
+  });
+  await put("landingPage", "page-shop", {
+    title: "Shop",
+    path: "/shop",
+    blocks: [
+      block("Hero", { title: "Shop" }),
+      block("Grid", {}, {
+        cells: [
+          block("ProductCard", { product: "prod-mug" }),
+          block("ProductCard", { product: "prod-tote" }),
+          block("ProductCard", { product: "prod-cap", showPrice: false }),
+        ],
+      }),
+      block("ProductCarousel", { products: ["prod-mug", "prod-tote", "prod-cap"] }),
+    ],
+  });
+  await put("landingPage", "page-tabs", {
+    title: "Tabs",
+    path: "/tabs",
+    blocks: [
+      block("Tabs", { labels: ["Story", "Product", "Nested"] }, {
+        panels: [
+          block("RichText", { body: text("Static content inside an interactive block.") }),
+          block("ProductCard", { product: "prod-mug" }),
+          block("Section", { heading: "Nested" }, { children: [block("Disclosure", { summary: "Inner island", details: "Hydrated on its own." })] }),
+        ],
+      }),
+      block("Disclosure", { summary: "More", details: "Revealed between its siblings." }),
+      block("RichText", { body: text("A static block after the disclosure.") }),
+    ],
+  });
+  await put("blogPage", "page-blog-hello", {
+    title: "Hello, structured content",
+    path: "/blog/hello",
+    post: "post-hello",
+    blocks: [block("Image", { image: "asset-mug" }), block("Button", { label: "Browse the shop", to: { type: "internal", ref: "page-shop" } })],
+  });
+  await put("productPage", "page-product-mug", {
+    title: "Mug",
+    path: "/products/mug",
+    product: "prod-mug",
+    blocks: [block("RichText", { body: text("Dishwasher safe.") })],
+  });
+}

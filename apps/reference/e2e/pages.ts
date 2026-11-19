@@ -4,9 +4,11 @@ export const pages = [
   { path: "/about", name: "about", interactive: [] },
   { path: "/shop", name: "shop", interactive: ["ProductCarousel"] },
   { path: "/tabs", name: "tabs", interactive: ["Tabs", "Disclosure"] },
+  { path: "/blog/hello", name: "blog", interactive: [] },
+  { path: "/products/mug", name: "product", interactive: [] },
 ] as const;
 
 export const components = [
-  "Hero", "RichText", "ProductCard", "Stat", "StatList", "Section", "Grid",
+  "Hero", "RichText", "ProductCard", "Stat", "StatList", "Section", "Grid", "Image", "Button",
   "Accordion", "ProductCarousel", "Tabs", "Newsletter", "Disclosure",
 ] as const;

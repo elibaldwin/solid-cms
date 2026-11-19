@@ -24,12 +24,12 @@ test("home: accordion and newsletter islands respond", async ({ page }) => {
 test("shop: carousel island responds", async ({ page }) => {
   await page.goto("/shop", { waitUntil: "networkidle" });
   const current = page.getByRole("group", { name: "Featured products" }).locator("output");
-  await expect(current).toHaveText("Mug");
+  await expect(current).toHaveText("Mug — $12.00");
   await page.getByRole("button", { name: "Next" }).click();
-  await expect(current).toHaveText("Tote");
+  await expect(current).toHaveText("Tote — $18.50");
   await page.getByRole("button", { name: "Previous" }).click();
   await page.getByRole("button", { name: "Previous" }).click();
-  await expect(current).toHaveText("Cap");
+  await expect(current).toHaveText("Cap — $22.00");
 });
 
 test("tabs: static children of an island stay server HTML and nested islands hydrate", async ({ page }) => {

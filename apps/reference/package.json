@@ -16,7 +16,10 @@
     "@cms/editor": "workspace:*",
     "@cms/solid": "workspace:*",
     "@solidjs/web": "^2.0.2",
-    "solid-js": "^2.0.2"
+    "solid-js": "^2.0.2",
+    "@electric-sql/pglite": "^0.5.16",
+    "drizzle-orm": "^0.45.4",
+    "drizzle-kit": "^0.31.11"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

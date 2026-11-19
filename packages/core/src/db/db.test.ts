@@ -20,7 +20,7 @@ test("the database is PostgreSQL 16 or newer", async () => {
 });
 
 test("foreign keys are enforced by the database", async () => {
-  expect(db.query("delete from parent where id = $1", [1])).rejects.toThrow(/foreign key/);
+  await expect(db.query("delete from parent where id = $1", [1])).rejects.toThrow(/foreign key/);
 });
 
 test("a failed transaction rolls back", async () => {
@@ -28,8 +28,7 @@ test("a failed transaction rolls back", async () => {
     await tx.query("insert into parent values (2)");
     await tx.query("insert into child values (2, 99)");
   });
-  expect(attempt).rejects.toThrow(/foreign key/);
-  await attempt.catch(() => {});
+  await expect(attempt).rejects.toThrow(/foreign key/);
   const { rows } = await db.query("select id from parent where id = 2");
   expect(rows).toEqual([]);
 });

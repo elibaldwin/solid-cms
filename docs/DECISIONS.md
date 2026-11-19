@@ -54,3 +54,47 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 ## 0009 — M1 content is an in-memory seed
 
 - **Decision:** `apps/reference/src/seed/pages.ts` holds the page documents, read through `getPage` in a `"use server"` module. M2 replaces this with the database.
+
+## 0010 — Drizzle for schema objects and diffing; hand-written SQL for queries
+
+- **Context:** tables are generated at runtime from the config, and MIGRATE-1 wants an established schema differ.
+- **Decision:** `buildTables(config)` builds Drizzle `pgTable` objects. `drizzle-kit/api` (`generateDrizzleJson`, `generateMigration`) diffs snapshots into SQL. Queries (store, fetch planner) are hand-written SQL through the `Db` interface.
+- **Alternatives:** Kysely (no differ); a home-grown differ.
+- **Consequences:** drizzle-kit's differ doesn't know about renames or data loss; M4 has to add that around it. `syncSchema` applies the diff directly and is for tests and throwaway databases only.
+
+## 0011 — Storage model
+
+- **Decision:**
+  - `cms_entries(id, type, created_at, updated_at, published_at)` is the base table every entry has a row in.
+  - One table per type, `cms_t_<type>`, keyed by `(entry_id, stage)` with `stage` either `draft` or `published`. Scalars are typed columns. A single reference is a text column with a foreign key to `cms_entries` (`ON DELETE RESTRICT`). Lists, objects, rich text, links and block trees are JSONB.
+  - `cms_refs(source_id, stage, site, path, position, target_id)` indexes every reference wherever it lives, with a restricting foreign key on `target_id` and an index on it for where-used.
+  - Publishing relabels the draft row and its `cms_refs` rows to `published`. A draft row exists only while there are unpublished changes.
+  - Columns are nullable; required-ness is enforced by validation on save and publish.
+  - A page type is a content type with two system fields, `path` and `blocks`.
+- **Alternatives:** separate draft and published tables; a versions table as the only store; join tables per many-reference field.
+- **Consequences:** integrity for references inside JSONB comes from `cms_refs`, which must be rewritten in the same transaction as the content. That's the one invariant every writer has to keep (migrations included).
+
+## 0012 — Fetching is compiled from projections, not traversed
+
+- **Decision:** see FINDINGS Q2. One static statement per stage, built from the config's reference sites. No recursive CTE on the read path.
+- **Alternatives:** a recursive CTE over `cms_refs` (reads entries no projection asked for, and needs a depth guard); one query per depth level.
+- **Consequences:** depth is bounded by the config (`maxDepth`, default 8), and data cycles can't loop. The only recursive query is the upward walk for invalidation, which is depth-limited and uses `UNION`.
+
+## 0013 — How fragments would plug in (FRAG-1)
+
+- **Context:** fragments aren't built, but nothing may assume block trees only live at a page's root.
+- **What already holds:**
+  - `blocks` is an ordinary field kind (`f.blocks()`), allowed on any content type. `page()` just adds one named `blocks`.
+  - Reference extraction, validation and resolution walk block trees wherever a `blocks` field appears. `cms_refs` rows carry the field name in their path (`<field>/<blockId>/<prop>`), and their site is the component, not the page.
+  - The renderer takes a block list and has no notion of "the page".
+- **What a fragment feature would add:**
+  - A `fragment` content type with a `blocks` field, and a built-in `Fragment` component whose prop is a reference to it.
+  - Planner: selecting a `blocks` field in a projection. The planner would emit, for that target, the same `cms_refs` aggregation it emits for the page, nested one level down. Because a fragment can contain a fragment, this needs the projection-cycle check plus a depth limit, both of which exist.
+  - Renderer: `Fragment` renders the resolved tree with `renderBlock`. Island ids would need the fragment instance's block id as a prefix, since one fragment can appear twice on a page.
+  - Parameters would be props on the `Fragment` block, passed down as a context for bindings.
+
+## 0014 — Schema tooling stays out of the server bundle
+
+- **Context:** bundling `drizzle-kit` into the server build fails, and PGlite loads its own WASM files at runtime.
+- **Decision:** `@cms/core` has four entry points: the isomorphic main entry, `/server` (store, fetcher, invalidation), `/sync` (drizzle-kit) and `/pglite`. The reference app marks `@electric-sql/pglite`, `drizzle-orm` and `drizzle-kit` as external and lists them as its own dependencies.
+- **Consequences:** the demo server still calls `syncSchema` at startup because its database is in-memory. A production host would run migrations ahead of time (M4) and wouldn't load drizzle-kit at all.

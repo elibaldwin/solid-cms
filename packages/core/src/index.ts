@@ -3,17 +3,38 @@ export { instrument, type RoundTripLog } from "./db/instrument";
 export {
   f,
   applyDefaults,
+  ASSET_TYPE,
   type AnyField,
+  type AssetValue,
   type Field,
   type FieldMap,
   type FieldOptions,
   type InferField,
   type InferFields,
+  type InferStoredFields,
+  type LinkValue,
+  type ResolvedLink,
+  type LooseSelect,
+  type Projected,
   type RichTextDoc,
   type RichTextBlock,
   type RichTextText,
   type RichTextMark,
+  type Select,
+  type TokenRef,
 } from "./schema/fields";
 export type { ComponentDef, ComponentMode, SlotDef, SlotMap } from "./schema/component";
-export { defineConfig, page, ConfigError, type CmsConfig, type PageTypeDef } from "./schema/config";
-export { walkBlocks, type Block, type PageDoc } from "./content/blocks";
+export { type, assetType, type TypeDef } from "./schema/types";
+export {
+  defineConfig,
+  page,
+  refSites,
+  expandProjection,
+  ConfigError,
+  type CmsConfig,
+  type PageTypeDef,
+  type Projection,
+  type RefSite,
+} from "./schema/config";
+export { validateEntry, validateBlocks, ValidationError, type Issue } from "./schema/validate";
+export { walkBlocks, type Block } from "./content/blocks";

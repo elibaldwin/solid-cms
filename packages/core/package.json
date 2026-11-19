@@ -5,6 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./server": "./src/server.ts",
+    "./sync": "./src/storage/sync.ts",
     "./pglite": "./src/db/pglite.ts"
   },
   "scripts": {
@@ -12,7 +14,9 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@electric-sql/pglite": "^0.5.16"
+    "@electric-sql/pglite": "^0.5.16",
+    "drizzle-kit": "^0.31.11",
+    "drizzle-orm": "^0.45.4"
   },
   "sideEffects": false
 }

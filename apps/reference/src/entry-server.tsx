@@ -10,11 +10,12 @@ import Document from "./Document";
 import { getPage } from "./server/pages";
 
 function Page(props: { path: string; clientEntry: string }) {
-  const page = createMemo(() => getPage(props.path));
-  const interactive = () => hasInteractiveBlocks(config, page()?.blocks ?? []);
+  const result = createMemo(() => getPage(props.path));
+  const interactive = () => hasInteractiveBlocks(config, result().page?.blocks ?? []);
+  const title = () => (result().page?.fields.title as string | undefined) ?? "Not found";
   return (
-    <Document title={page()?.title ?? "Not found"} clientEntry={interactive() ? props.clientEntry : undefined}>
-      <App page={page()} />
+    <Document title={title()} clientEntry={interactive() ? props.clientEntry : undefined}>
+      <App result={result()} />
     </Document>
   );
 }

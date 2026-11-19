@@ -57,9 +57,46 @@ The constraint this puts on component authors: **an interactive component must a
 - **The client entry imports `cms.config.ts`.** That's fine while everything heavy in the config sits behind a lazy import, which is now a rule of the config design (DECISIONS 0006).
 - **Not yet exercised:** an island whose root nodes are all removed and re-created. Its container is the parent element, so re-insertion order next to static siblings is unverified for that case. A root with one stable node plus conditional siblings is verified.
 
-## Q2 — One-round-trip data
+## Q2 — One-round-trip data (M2)
 
-Not started (M2).
+**Answer: yes.** A page and everything it references, at any depth the config allows, is read with one SQL statement in one round trip, and the statement names only projected columns.
+
+### How it works
+
+- Every reference field and reference prop carries a projection (`select`). Projections are finite trees: a `true` on a reference field expands to that field's own projection, and a cycle in that expansion is rejected when the config loads. So the shape and depth of everything a page can reach is known from the config alone.
+- On save, every reference in an entry (fields, nested objects and arrays, block props, internal links) is written to the `cms_refs` index with a real foreign key to `cms_entries`. Each row records its *site* (`product.category`, `@ProductCard.product`) and its concrete path (`blocks/b3/items.0.product`).
+- `planPageFetch` compiles one statement per stage. It reads the page row by path and aggregates the page's `cms_refs` rows. For each row, a `CASE` on the site picks a correlated subquery that builds the projected JSON for the target. Nested references become nested subqueries. No recursion is needed.
+- Site settings (and any other singleton "global") ride along as one more scalar subquery in the same statement.
+- The result is shaped in JavaScript: each stored id in the block tree is replaced by its projected object. The ids of everything read form the dependency set (CACHE-1).
+
+### What `verify` checks
+
+| Requirement | Check (`packages/core/src`) |
+|---|---|
+| FETCH-2 | `fetch/fetch.test.ts`: pages with 0, 10 and 200 references at depths 1, 3 and 6. Every case is exactly 1 round trip, counted by `instrument(db)`, and the data is checked at every level |
+| FETCH-3 | Same file: the compiled SQL contains projected columns and none of the unprojected ones, no `*` and no `to_jsonb`. Results contain exactly the projected keys |
+| FETCH-4 | Cyclic projections, projections deeper than `maxDepth` and unknown fields are rejected at config load. Entries that reference each other resolve to the projection's depth and stop |
+| FETCH-5 | `storage/store.test.ts`: publish is blocked with the list of unpublished targets; unpublishing a referenced entry is refused |
+| DATA-2 | Raw `DELETE` of a referenced entry fails on the foreign key, including for references inside block trees. `cms.delete` reports where it is used |
+| CACHE-3 | Page → product → category: publishing the category emits tags for the category, the product and the page, and nothing else |
+
+### Measurements
+
+On in-process PGlite (so no network latency), fixture config:
+
+| Case | Result |
+|---|---|
+| Page with 200 references, each a 6-deep chain (1,201 entries read) | 1 round trip, median 5.4 ms |
+| Compiled statement for the test config (15 reference sites) | 5.9 kB of SQL, compiled once per stage and cached |
+
+### Limits
+
+- **Statement size grows with the config, not the page.** The `CASE` has one arm per reference site in the whole config. That keeps the statement static and cacheable, but a very large config means a large statement. Restricting the arms to the components a page type allows is an easy later refinement.
+- **Draft reads use `ORDER BY (stage = 'draft') DESC LIMIT 1` per target** to fall back to published. Fine for preview, slower than the published path.
+- **Polymorphic references** (one field, several target types) aren't built. The index and planner are per-site, so they'd add a `CASE` on the target's type.
+- **Query props (FETCH-6)** aren't built yet. They'd be further scalar subqueries in the same statement.
+- **Invalidation over-approximates.** It follows every reference upward, whether or not the referring projection reads the changed field. It never misses a dependent.
+- Only PGlite has been run. The SQL is plain PostgreSQL (`jsonb_build_object`, `jsonb_agg`, correlated subqueries), but a server-Postgres adapter is still unwritten.
 
 ## Q3 — Two render modes, one codebase
 

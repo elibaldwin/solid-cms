@@ -1,0 +1,189 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { ConfigError, defineConfig } from "../schema/config";
+import { f } from "../schema/fields";
+import { type } from "../schema/types";
+import { planPageFetch, type GlobalSelect, type InvalidationEvent } from "../server";
+import { DEPTH, block, comp, config, input, setup } from "../test/fixture";
+
+let ctx: Awaited<ReturnType<typeof setup>>;
+beforeAll(async () => {
+  ctx = await setup();
+});
+afterAll(() => ctx.raw.close());
+
+/** Creates and publishes node1 -> ... -> node6, returning node1's id. */
+async function chain(label: string): Promise<string> {
+  let next: string | undefined;
+  for (let level = DEPTH; level >= 1; level--) {
+    const id: string = await ctx.cms.create(`node${level}`, { label: `${label}/${level}`, unused: "x", ...(next ? { next } : {}) });
+    await ctx.cms.publish(id);
+    next = id;
+  }
+  return next!;
+}
+
+describe("FETCH-2: one round trip, whatever the page references", () => {
+  for (const count of [0, 10, 200]) {
+    for (const depth of [1, 3, 6]) {
+      test(`${count} references at depth ${depth}`, async () => {
+        const { cms, log } = ctx;
+        const heads: string[] = [];
+        for (let index = 0; index < count; index++) heads.push(await chain(`c${count}d${depth}i${index}`));
+        const path = `/chain-${count}-${depth}`;
+        const id = await cms.create("landingPage", { title: "Chain", path, blocks: heads.map((link) => block(`Chain${depth}`, { link })) });
+        await cms.publish(id);
+
+        log.reset();
+        const { page, deps } = await cms.fetchPage(path);
+        expect(log.count).toBe(1);
+
+        expect(page?.blocks).toHaveLength(count);
+        for (const [index, item] of (page?.blocks ?? []).entries()) {
+          let node = item.props.link as { label: string; next?: unknown; unused?: unknown } | undefined;
+          for (let level = 1; level <= depth; level++) {
+            expect(node?.label).toBe(`c${count}d${depth}i${index}/${level}`);
+            expect(node).not.toHaveProperty("unused");
+            node = node?.next as typeof node;
+          }
+          expect(node).toBeUndefined();
+        }
+        expect(deps).toHaveLength(1 + count * depth);
+      }, 120_000);
+    }
+  }
+});
+
+describe("FETCH-3: only projected fields are selected", () => {
+  test("the statement names projected columns and no others from referenced types", () => {
+    const sql = planPageFetch(config, "published");
+    expect(sql).toContain('"slug"');
+    expect(sql).not.toContain('"secret"');
+    expect(sql).not.toContain('"description"');
+    expect(sql).not.toContain('"unused"');
+    expect(sql).not.toMatch(/\.\*|to_jsonb/);
+  });
+
+  test("fields, nested references, lists, assets and links resolve to exactly their projections", async () => {
+    const { cms, log } = ctx;
+    const logo = await cms.create("asset", { url: "/logo.png", width: 10, height: 10, alt: "Logo", mime: "image/png" });
+    const cat = await cms.create("category", { name: "Mugs", slug: "mugs", secret: "s3cret" });
+    const mug = await cms.create("product", { name: "Mug", price: 12, description: "long", image: logo, category: cat });
+    const cup = await cms.create("product", { name: "Cup", price: 8, category: cat, related: [mug] });
+    const home = await cms.create("landingPage", { title: "Home", path: "/fetch-home", blocks: [] });
+    const id = await cms.create("landingPage", {
+      title: "Shop",
+      path: "/fetch-shop",
+      hero: logo,
+      blocks: [
+        block("Grid", {}, { cells: [block("ProductCard", { product: mug })] }),
+        block("Carousel", { products: [cup, mug] }),
+        block("Features", { items: [{ title: "One", product: cup }] }),
+        block("Cta", { label: "Home", to: { type: "internal", ref: home } }),
+        block("Cta", { label: "Docs", to: { type: "external", url: "https://example.com" } }),
+      ],
+    });
+    for (const entry of [logo, cat, mug, cup, home, id]) await cms.publish(entry);
+
+    log.reset();
+    const { page, deps } = await cms.fetchPage("/fetch-shop");
+    expect(log.count).toBe(1);
+    const image = { id: logo, type: "asset", url: "/logo.png", width: 10, height: 10, alt: "Logo" };
+    expect(page?.fields).toEqual({ title: "Shop", hero: image, publishedOn: null, accent: null });
+    const [grid, carousel, features, internal, external] = page!.blocks;
+    expect(grid?.slots?.cells?.[0]?.props).toEqual({
+      product: { id: mug, type: "product", name: "Mug", price: 12, image, category: { id: cat, type: "category", name: "Mugs", slug: "mugs" } },
+    });
+    expect(carousel?.props.products).toEqual([
+      { id: cup, type: "product", name: "Cup" },
+      { id: mug, type: "product", name: "Mug" },
+    ]);
+    expect(features?.props.items).toEqual([{ title: "One", product: { id: cup, type: "product", name: "Cup" } }]);
+    expect(internal?.props.to).toEqual({ type: "internal", ref: home, href: "/fetch-home" });
+    expect(external?.props.to).toEqual({ type: "external", url: "https://example.com", href: "https://example.com" });
+    expect(JSON.stringify(page)).not.toContain("s3cret");
+    expect([...deps].sort()).toEqual([logo, cat, mug, cup, home, id].sort());
+  });
+
+  test("a draft read sees drafts and falls back to published; globals come in the same round trip", async () => {
+    const { cms, log } = ctx;
+    const cat = await cms.create("category", { name: "Old name" });
+    const item = await cms.create("product", { name: "Item", category: cat });
+    const id = await cms.create("landingPage", { title: "Stage", path: "/fetch-stage", blocks: [block("Grid", {}, { cells: [block("ProductCard", { product: item })] })] });
+    for (const entry of [cat, item, id]) await cms.publish(entry);
+    await cms.save(cat, { name: "New name" });
+    await cms.save(id, { title: "Stage draft", path: "/fetch-stage", blocks: [] });
+
+    const globals: Record<string, GlobalSelect> = { settings: { type: "siteSettings", select: { siteName: true } } };
+    const settingsId = await cms.create("siteSettings", { siteName: "Fixture site" });
+    await cms.publish(settingsId);
+
+    log.reset();
+    const live = await cms.fetchPage<{ settings: { siteName: string } }>("/fetch-stage", { globals });
+    expect(log.count).toBe(1);
+    expect(live.page?.fields.title).toBe("Stage");
+    expect(live.page?.blocks[0]?.slots?.cells?.[0]?.props.product).toMatchObject({ category: { name: "Old name" } });
+    expect(live.globals.settings.siteName).toBe("Fixture site");
+    expect(live.deps).toContain(settingsId);
+
+    const draft = await cms.fetchPage("/fetch-stage", { stage: "draft" });
+    expect(draft.page).toMatchObject({ stage: "draft", fields: { title: "Stage draft" }, blocks: [] });
+    expect((await cms.fetchPage("/nope", { globals })).page).toBeNull();
+  });
+});
+
+describe("FETCH-4: cycles", () => {
+  test("a cyclic projection is rejected when the config loads", () => {
+    const a = type("a", { title: f.text(), b: f.ref("b", { select: { title: true, a: true } }) });
+    const b = type("b", { title: f.text(), a: f.ref("a", { select: { title: true, b: true } }) });
+    expect(() => defineConfig({ types: [a, b] })).toThrow(/cyclic projection: b\.a -> a\.b -> b\.a/);
+  });
+
+  test("a projection deeper than maxDepth, or naming an unknown field, is rejected", () => {
+    expect(() => defineConfig({ ...input, maxDepth: 3 })).toThrow(/deeper than maxDepth/);
+    const bad = comp("Bad", { item: f.ref("category", { select: { nope: true } }) });
+    expect(() => defineConfig({ ...input, components: [bad] })).toThrow(ConfigError);
+  });
+
+  test("entries that reference each other resolve to the depth of the projection and no further", async () => {
+    const { cms } = ctx;
+    const one = await cms.create("product", { name: "One" });
+    const two = await cms.create("product", { name: "Two", related: [one] });
+    await cms.save(one, { name: "One", related: [two, one] });
+    const id = await cms.create("landingPage", { title: "Cycle", path: "/fetch-cycle", blocks: [block("Carousel", { products: [one] })] });
+    await cms.publish(one).catch(() => {});
+    await cms.save(two, { name: "Two" });
+    for (const entry of [two, one, id]) await cms.publish(entry);
+    await cms.save(two, { name: "Two", related: [one] });
+    await cms.publish(two);
+
+    const { page } = await cms.fetchPage("/fetch-cycle");
+    expect(page?.blocks[0]?.props.products).toEqual([{ id: one, type: "product", name: "One" }]);
+  });
+});
+
+describe("CACHE-1 and CACHE-3: dependencies and invalidation", () => {
+  test("publishing a category invalidates the page that shows it through a product, and nothing unrelated", async () => {
+    const { cms } = ctx;
+    const cat = await cms.create("category", { name: "Shoes" });
+    const shoe = await cms.create("product", { name: "Shoe", category: cat });
+    const pageId = await cms.create("landingPage", { title: "Shoes", path: "/cache-shoes", blocks: [block("Carousel", { products: [shoe] })] });
+    const otherCat = await cms.create("category", { name: "Other" });
+    const otherPage = await cms.create("landingPage", { title: "Other", path: "/cache-other", blocks: [] });
+    for (const entry of [cat, shoe, pageId, otherCat, otherPage]) await cms.publish(entry);
+
+    const events: InvalidationEvent[] = [];
+    const stop = cms.onInvalidate((event) => void events.push(event));
+    await cms.save(cat, { name: "Footwear" });
+    await cms.publish(cat);
+    stop();
+    await cms.save(cat, { name: "Ignored" });
+    await cms.publish(cat);
+
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({ reason: "publish", entry: cat });
+    expect([...events[0]!.tags].sort()).toEqual([cat, shoe, pageId].sort());
+
+    const { deps } = await cms.fetchPage("/cache-shoes");
+    expect([...deps].sort()).toEqual([shoe, pageId].sort());
+  });
+});

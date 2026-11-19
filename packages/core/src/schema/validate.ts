@@ -1,0 +1,115 @@
+import type { Block } from "../content/blocks";
+import type { CmsConfig } from "./config";
+import { fieldsOf, isRef, itemOf, type AnyField, type FieldMap } from "./fields";
+
+export interface Issue {
+  /** Where the problem is, e.g. "price" or "blocks/b3/items.0.title". */
+  path: string;
+  message: string;
+}
+
+export class ValidationError extends Error {
+  constructor(readonly issues: Issue[]) {
+    super(`Validation failed: ${issues.map((issue) => `${issue.path}: ${issue.message}`).join("; ")}`);
+  }
+}
+
+type Config = Pick<CmsConfig, "types" | "components">;
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+const isMissing = (value: unknown) => value === undefined || value === null || value === "";
+
+const checks: Record<string, (value: unknown, field: AnyField) => string | undefined> = {
+  text: (value) => (typeof value === "string" ? undefined : "must be text"),
+  number: (value) => (typeof value === "number" && Number.isFinite(value) ? undefined : "must be a number"),
+  boolean: (value) => (typeof value === "boolean" ? undefined : "must be true or false"),
+  date: (value) => (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? undefined : "must be a date (YYYY-MM-DD)"),
+  datetime: (value) => (typeof value === "string" && !Number.isNaN(Date.parse(value)) ? undefined : "must be a date and time"),
+  select: (value, field) =>
+    (field as unknown as { choices: readonly string[] }).choices.includes(value as string) ? undefined : "is not one of the allowed options",
+  richText: (value) => (isRecord(value) && value.type === "doc" && Array.isArray(value.content) ? undefined : "must be a rich text document"),
+  link: (value) =>
+    isRecord(value) && ((value.type === "external" && typeof value.url === "string") || (value.type === "internal" && typeof value.ref === "string"))
+      ? undefined
+      : "must be a link",
+  token: (value) => (isRecord(value) && typeof value.token === "string" ? undefined : "must be a token reference"),
+  ref: (value) => (typeof value === "string" && value !== "" ? undefined : "must be a reference"),
+  json: () => undefined,
+};
+
+function validateField(config: Config, field: AnyField, value: unknown, path: string, issues: Issue[]): void {
+  if (isMissing(value)) {
+    if (field.options.required && field.options.default === undefined) issues.push({ path, message: "is required" });
+    return;
+  }
+  const nested = fieldsOf(field);
+  const item = itemOf(field);
+  if (nested) {
+    if (!isRecord(value)) issues.push({ path, message: "must be an object" });
+    else validateFieldsInto(config, nested, value, `${path}.`, issues);
+  } else if (item) {
+    if (!Array.isArray(value)) issues.push({ path, message: "must be a list" });
+    else value.forEach((entry, index) => validateField(config, item, entry, `${path}.${index}`, issues));
+  } else if (field.kind === "refs" && isRef(field)) {
+    if (!Array.isArray(value) || value.some((id) => typeof id !== "string" || id === "")) issues.push({ path, message: "must be a list of references" });
+    else if (field.min !== undefined && value.length < field.min) issues.push({ path, message: `needs at least ${field.min}` });
+    else if (field.max !== undefined && value.length > field.max) issues.push({ path, message: `allows at most ${field.max}` });
+  } else if (field.kind === "blocks") {
+    if (!Array.isArray(value)) issues.push({ path, message: "must be a block tree" });
+    else validateBlocksInto(config, value as Block[], (field as unknown as { allow?: readonly string[] }).allow, path, new Set(), issues);
+  } else {
+    const message = checks[field.kind]?.(value, field);
+    if (message) issues.push({ path, message });
+  }
+}
+
+function validateFieldsInto(config: Config, fields: FieldMap, data: Record<string, unknown>, prefix: string, issues: Issue[]): void {
+  for (const [name, field] of Object.entries(fields)) validateField(config, field, data[name], prefix + name, issues);
+  for (const name of Object.keys(data)) if (!(name in fields)) issues.push({ path: prefix + name, message: "is not a declared field" });
+}
+
+function validateBlocksInto(
+  config: Config,
+  blocks: readonly Block[],
+  allow: readonly string[] | undefined,
+  path: string,
+  seen: Set<string>,
+  issues: Issue[],
+): void {
+  for (const block of blocks) {
+    const at = `${path}/${block.id}`;
+    if (typeof block.id !== "string" || block.id === "" || block.id.includes(":") || block.id.includes("/")) {
+      issues.push({ path: at, message: "has an invalid block id" });
+    } else if (seen.has(block.id)) issues.push({ path: at, message: "has a duplicate block id" });
+    seen.add(block.id);
+    const def = config.components.get(block.type);
+    if (!def) {
+      issues.push({ path: at, message: `uses unknown component "${block.type}"` });
+      continue;
+    }
+    if (allow && !allow.includes(block.type)) issues.push({ path: at, message: `component "${block.type}" is not allowed here` });
+    validateFieldsInto(config, def.props, block.props ?? {}, `${at}/`, issues);
+    for (const [slot, slotDef] of Object.entries(def.slots)) {
+      const children = block.slots?.[slot] ?? [];
+      const slotPath = `${at}/${slot}`;
+      if (slotDef.min !== undefined && children.length < slotDef.min) issues.push({ path: slotPath, message: `needs at least ${slotDef.min}` });
+      if (slotDef.max !== undefined && children.length > slotDef.max) issues.push({ path: slotPath, message: `allows at most ${slotDef.max}` });
+      validateBlocksInto(config, children, slotDef.allow, path, seen, issues);
+    }
+    for (const slot of Object.keys(block.slots ?? {})) if (!(slot in def.slots)) issues.push({ path: `${at}/${slot}`, message: "is not a declared slot" });
+  }
+}
+
+/** Checks stored entry data against its type. The same function runs on the server and in the editor. */
+export function validateEntry(config: Pick<CmsConfig, "types" | "components">, typeName: string, data: Record<string, unknown>): Issue[] {
+  const def = config.types.get(typeName);
+  if (!def) return [{ path: "", message: `unknown type "${typeName}"` }];
+  const issues: Issue[] = [];
+  validateFieldsInto(config, def.fields, data, "", issues);
+  return issues;
+}
+
+export function validateBlocks(config: Config, blocks: readonly Block[], allow?: readonly string[], path = "blocks"): Issue[] {
+  const issues: Issue[] = [];
+  validateBlocksInto(config, blocks, allow, path, new Set(), issues);
+  return issues;
+}
