@@ -2,7 +2,7 @@
 
 A prototype code-first visual CMS on Solid 2.0, Bun and Postgres.
 
-- Goal spec: `docs/REQUIREMENTS.md`. Kickoff and resume procedure: `START.md`.
+- Goal spec: `docs/REQUIREMENTS-v2.md`, with v1 (`docs/REQUIREMENTS.md`) still binding. Kickoff and resume procedure: `START.md`.
 - Status: `docs/PROGRESS.md`. Decisions: `docs/DECISIONS.md`. Solid 2.0 API notes: `docs/SOLID-NOTES.md`.
 - `bun run verify` is the single gate. A requirement is done only when its check is in `verify` and passing.
 - Solid 2.0 is newer than most training data. Check `docs/SOLID-NOTES.md` or the official docs before using any Solid API, and never write Solid 1.x patterns from memory.
