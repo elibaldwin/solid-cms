@@ -19,11 +19,22 @@ export function type<const Name extends string, Fields extends FieldMap>(
   return { name, fields, singleton: options.singleton ?? false, renamedFrom: options.renamedFrom, ...(options.label ? { label: options.label } : {}) };
 }
 
-/** The built-in type behind asset fields. */
+/**
+ * The built-in type behind asset fields. An uploaded file has a `storageKey`; an asset can also be just a URL.
+ * The focal point is the part of an image that crops keep in view, as fractions of its width and height.
+ */
 export const assetType = type("asset", {
-  url: f.text({ required: true }),
-  mime: f.text(),
+  url: f.text({ required: true, label: "URL" }),
+  mime: f.text({ label: "Type" }),
+  filename: f.text({ label: "File name" }),
+  alt: f.text({ label: "Alt text" }),
   width: f.number(),
   height: f.number(),
-  alt: f.text(),
+  size: f.number({ label: "Size in bytes" }),
+  folder: f.text(),
+  credit: f.text(),
+  license: f.text(),
+  focalX: f.number({ label: "Focal point, across" }),
+  focalY: f.number({ label: "Focal point, down" }),
+  storageKey: f.text({ label: "Storage key" }),
 });

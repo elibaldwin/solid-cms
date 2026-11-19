@@ -87,7 +87,8 @@ describe("FETCH-3: only projected fields are selected", () => {
     log.reset();
     const { page, deps } = await cms.fetchPage("/fetch-shop");
     expect(log.count).toBe(1);
-    const image = { id: logo, type: "asset", url: "/logo.png", width: 10, height: 10, alt: "Logo" };
+    // An asset field's projection: what an <img> needs, and the type that says whether it can be resized.
+    const image = { id: logo, type: "asset", url: "/logo.png", width: 10, height: 10, alt: "Logo", mime: "image/png" };
     expect(page?.fields).toEqual({ title: "Shop", hero: image });
     const [grid, carousel, features, internal, external] = page!.blocks;
     expect(grid?.slots?.cells?.[0]?.props).toEqual({

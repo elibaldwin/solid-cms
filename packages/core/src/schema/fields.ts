@@ -254,7 +254,7 @@ export interface QueryField<Target extends RefTarget | string, S> extends Field<
 export const isQuery = (field: AnyField): field is AnyField & { query: QueryShape } => field.kind === "query";
 
 export const ASSET_TYPE = "asset";
-const assetSelect = { url: true, width: true, height: true, alt: true } as const;
+const assetSelect = { url: true, width: true, height: true, alt: true, mime: true, focalX: true, focalY: true, storageKey: true } as const;
 /** What an asset field yields. */
 export interface AssetValue {
   id: string;
@@ -263,6 +263,12 @@ export interface AssetValue {
   width?: number;
   height?: number;
   alt?: string;
+  mime?: string;
+  /** The part of the image to keep in view when it is cropped, from 0 to 1. */
+  focalX?: number;
+  focalY?: number;
+  /** Set for an uploaded file, which the media route can resize. */
+  storageKey?: string;
 }
 
 export const f = {

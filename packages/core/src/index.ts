@@ -86,6 +86,20 @@ export {
 } from "./style/styles";
 export { tailwindTheme, tailwindThemeCss } from "./style/tailwind";
 export {
+  IMAGE_FORMATS,
+  IMAGE_RATIOS,
+  IMAGE_WIDTHS,
+  cropRect,
+  focalPercent,
+  imageSource,
+  parseVariant,
+  variantQuery,
+  type Focal,
+  type ImageFormat,
+  type ImageSource,
+  type Variant,
+} from "./assets/variants";
+export {
   HIDDEN_PROPERTY,
   SECTION_PROPERTIES,
   STYLE_SECTIONS,
