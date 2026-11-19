@@ -24,8 +24,8 @@ function chunkOf(component: string) {
 }
 
 async function load(page: Page, path: string) {
-  const requests: { type: string; path: string }[] = [];
-  page.on("request", (request) => requests.push({ type: request.resourceType(), path: new URL(request.url()).pathname }));
+  const requests: { type: string; path: string; origin: string }[] = [];
+  page.on("request", (request) => requests.push({ type: request.resourceType(), path: new URL(request.url()).pathname, origin: new URL(request.url()).origin }));
   await page.goto(path, { waitUntil: "networkidle" });
   for (const button of await page.getByRole("button").all()) if (await button.isVisible()) await button.click();
   await page.waitForLoadState("networkidle");
@@ -50,6 +50,8 @@ for (const { path, name, interactive } of pages) {
     const requests = await load(page, path);
     expect(requests.filter((request) => ["fetch", "xhr", "eventsource", "websocket"].includes(request.type))).toEqual([]);
     expect(requests.filter((request) => request.path.startsWith("/_server"))).toEqual([]);
+    // QUAL-2: nothing is requested from anywhere but the site itself. No pixels, no analytics, no fonts from a CDN.
+    expect([...new Set(requests.map((request) => request.origin))]).toEqual([new URL(page.url()).origin]);
   });
 }
 

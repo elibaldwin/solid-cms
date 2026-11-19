@@ -2,16 +2,20 @@
 
 Updated at every verified chunk. A fresh session resumes from "Next step".
 
-## Current milestone: M9 — Measurement & write-up
+## Current milestone: M10 — Remaining SHOULD/COULD
 
-**Next step:** build M9 in this order. Tick items off here as they land.
+M0 to M9 are done: every MUST requirement has a check in `bun run verify`, and `docs/FINDINGS.md` answers Q1 to Q3 with measurements.
 
-1. **Large seed (DATA-7):** a generator script in `apps/reference/scripts` that creates thousands of entries, hundreds of pages and deep reference chains through `cms`, into a database on disk, plus one ~500-block page.
-2. **Measurement scripts (QUAL-1)** in the repo, re-runnable: published page read time (fetch and full render) on the large dataset; editor JS size from the build; and, with Playwright against the large page, preview latency for typing, a style change and a structural edit, and selection and drag responsiveness.
-3. **Checks for QUAL-2** (no tracking: published pages request nothing but their own origin, and the packages contain no telemetry calls) **and QUAL-3** (no `any` in the public declarations that host code sees).
-4. **EDIT-13:** confirm the console guard covers the whole e2e suite and say so in the table.
-5. **FINDINGS.md:** finish Q1 to Q3 with the measurements, add what the prototype did not answer.
-6. Then M10: remaining SHOULD/COULD in priority order (FETCH-6 query props and LatestPosts, RENDER-9 preview placeholder and logging, STYLE-5, QUAL-4 getting-started doc, MODEL-6 `showIf` and grouping, EDIT-12 asset library).
+**Next step:** work through what is left, in this order. Each is optional for the MVP; stop anywhere with `verify` green.
+
+1. **FETCH-6 (SHOULD):** query props, batched into the page statement, with tags in the dependency set (finishes CACHE-1). Add LatestPosts to the reference app.
+2. **RENDER-9 (SHOULD):** a preview placeholder for an unknown component, and one logged error per render.
+3. **QUAL-4 (SHOULD):** a getting-started doc that takes a fresh Solid app to an editable page.
+4. **MODEL-6 (SHOULD):** `showIf` and editor grouping (defaults, required and help text exist).
+5. **STYLE-5 (SHOULD):** limit CSS properties and raw values per role or page type.
+6. **EDIT-12 (SHOULD):** asset library with upload through a storage adapter.
+7. **EDIT-9 (SHOULD part):** a test for pasting a block on another page.
+8. Then the gaps listed below.
 
 ## Milestones
 
@@ -26,8 +30,8 @@ Updated at every verified chunk. A fresh session resumes from "Next step".
 | M6 | Full editing | done |
 | M7 | Structured data UI & caching | done |
 | M8 | Extensibility | done |
-| M9 | Measurement & write-up | todo |
-| M10 | Remaining SHOULD/COULD | todo |
+| M9 | Measurement & write-up | done |
+| M10 | Remaining SHOULD/COULD | in progress |
 
 ## Requirements
 
@@ -79,7 +83,12 @@ Only requirements that have been started are listed. Everything else is todo. Co
 | EDIT-9 | done | undo/redo, delete, duplicate, copy/paste with shortcuts, in the editor and with focus in the preview: `editor.spec.ts` ("EDIT-9"). Pasting on another page (SHOULD) uses localStorage and has no test |
 | EDIT-10 | done | `editor.spec.ts` ("EDIT-10"): autosave, publish, unpublish, discard, and a draft at its real URL through a signed link; `packages/core/src/preview-token.test.ts` |
 | EDIT-11 | done | `apps/reference/e2e/content.spec.ts` ("EDIT-11": search, sort, pagination; a schema-generated form that creates, validates, publishes and deletes) |
-| EDIT-13 | in progress | the console guard covers every editor test so far (all of M3 to M6) |
+| EDIT-13 | done | every e2e test imports `test` from `e2e/fixtures.ts`, whose console guard fails on any warning, error or page error. That covers the whole editor suite (`editor.spec.ts`, `content.spec.ts`, `auth.spec.ts`, `cache.spec.ts`), in dev builds with Solid's diagnostics on and in prod builds |
+| QUAL-1 | done | measured and recorded in FINDINGS.md from `apps/reference/scripts/measure.ts` and `measure-editor.ts` (`bun run measure`; not part of `verify`, which has no numeric targets) |
+| QUAL-2 | done | `packages/core/src/quality.test.ts` ("QUAL-2": no tracking code, one configured outbound call), `e2e/bundle.prod.spec.ts` (published pages request nothing off their own origin) |
+| QUAL-3 | done | `oxlint` rule `typescript/no-explicit-any`, `quality.test.ts` ("QUAL-3"), and `apps/reference/src/public-api.types.ts` (tsc: nothing host code receives is `any`) |
+| DATA-7 | done | `apps/reference/scripts/large-seed.test.ts` (the generator at small scale); `bun run seed:large` for the full dataset |
+| FRAG-1 | done (constraint) | DECISIONS 0013 explains how fragments would plug in. `blocks` is a field kind on any type, and reference extraction, validation, resolution and the content pass all walk it wherever it is (`migrate/scenario.test.ts`, `fetch/fetch.test.ts`) |
 | RENDER-8 | done | `apps/reference/e2e/editor.spec.ts` ("RENDER-8"), dev and prod. Also compares the compiled stylesheet |
 | RENDER-9 | in progress | production renders nothing for an unknown component (`packages/solid/src/Blocks.server.test.tsx`). No preview placeholder or logging yet |
 | STYLE-1 | done | tokens are declared once, in `apps/reference/src/design/tokens.ts`; `style/styles.test.ts` |

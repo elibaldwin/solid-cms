@@ -10,17 +10,20 @@
     "jsxImportSource": "@solidjs/web",
     "types": [
       "vite/client",
-      "node"
+      "node",
+      "bun"
     ]
   },
   "include": [
     "src",
     "e2e",
+    "scripts",
     "migrations",
     "cms.config.ts",
     "cms.db.ts",
     "tailwind.config.ts",
     "vite.config.ts",
-    "playwright.config.ts"
+    "playwright.config.ts",
+    "playwright.measure.config.ts"
   ]
 }

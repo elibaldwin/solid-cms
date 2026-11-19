@@ -1,0 +1,73 @@
+{
+  "measuredAt": "2026-11-19T11:53:26.528Z",
+  "database": "PGlite on disk, in process",
+  "data": {
+    "entries": {
+      "asset": 2,
+      "category": 43,
+      "product": 2513,
+      "author": 61,
+      "blogPost": 901,
+      "siteSettings": 1,
+      "landingPage": 307,
+      "blogPage": 1,
+      "productPage": 1
+    },
+    "largePage": {
+      "blocks": 500,
+      "dependencies": 291,
+      "roundTrips": 1
+    },
+    "fetchLargePageMs": {
+      "median": 5.65,
+      "p95": 9.13,
+      "min": 5.1,
+      "runs": 30
+    },
+    "fetchTypicalPageMs": {
+      "median": 1.7,
+      "p95": 3.25,
+      "min": 1.59,
+      "runs": 60
+    },
+    "findProductsInCategoryByPriceMs": {
+      "median": 0.25,
+      "p95": 0.67,
+      "min": 0.2,
+      "runs": 60
+    }
+  },
+  "http": {
+    "largePageFirstRenderMs": 27.4,
+    "largePageHtmlBytes": 66280,
+    "typicalPageRenderMs": {
+      "median": 3.16,
+      "p95": 6.11,
+      "min": 2.01,
+      "runs": 60
+    },
+    "cachedPageMs": {
+      "median": 0.19,
+      "p95": 0.31,
+      "min": 0.15,
+      "runs": 60
+    }
+  },
+  "bundles": {
+    "publishedPageBaseline": {
+      "raw": 68165,
+      "gzip": 26178,
+      "files": 2
+    },
+    "editor": {
+      "raw": 184364,
+      "gzip": 64821,
+      "files": 4
+    },
+    "previewBeforeComponents": {
+      "raw": 119194,
+      "gzip": 44771,
+      "files": 4
+    }
+  }
+}

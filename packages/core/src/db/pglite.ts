@@ -1,3 +1,4 @@
+import { mkdirSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import type { Db, Queryable, QueryResult } from "./types";
 
@@ -14,6 +15,8 @@ function queryable(target: PgliteLike): Queryable {
 
 /** In-process Postgres. Omit `dataDir` for an in-memory database. */
 export async function createPgliteDb(dataDir?: string): Promise<Db> {
+  // PGlite creates the directory itself, but not its parents.
+  if (dataDir) mkdirSync(dataDir, { recursive: true });
   const pg = await PGlite.create(dataDir);
   return {
     ...queryable(pg),

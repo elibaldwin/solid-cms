@@ -38,6 +38,16 @@ export interface FindOptions<Fields extends FieldMap, S> {
   stage?: Stage;
 }
 
+/** The same options for a type given by name, where nothing about its fields is known statically. */
+export interface LooseFindOptions {
+  where?: LooseWhere;
+  orderBy?: Record<string, Direction>;
+  limit?: number;
+  offset?: number;
+  select?: LooseSelect;
+  stage?: Stage;
+}
+
 type Config = Pick<CmsConfig, "types" | "maxDepth">;
 
 const operators: Record<string, string> = { eq: "=", ne: "<>", gt: ">", gte: ">=", lt: "<", lte: "<=" };
@@ -107,7 +117,7 @@ function defaultSelect(fields: FieldMap): LooseSelect {
 export function planFind(
   config: Config,
   typeName: string,
-  options: { where?: LooseWhere; orderBy?: Record<string, Direction>; limit?: number; offset?: number; select?: LooseSelect; stage?: Stage; count?: boolean } = {},
+  options: LooseFindOptions & { count?: boolean } = {},
 ): { sql: string; params: unknown[] } {
   const def = config.types.get(typeName);
   if (!def) throw new Error(`Unknown type "${typeName}".`);
@@ -138,20 +148,21 @@ export interface Finder {
     type: Target,
     options?: FindOptions<Target["fields"], S>,
   ): Promise<Projected<Target, S>[]>;
-  find(type: string, options?: FindOptions<FieldMap, LooseSelect>): Promise<({ id: string; type: string } & Record<string, unknown>)[]>;
-  count<Target extends RefTarget>(type: Target | string, options?: Pick<FindOptions<Target["fields"], unknown>, "where" | "stage">): Promise<number>;
+  find(type: string, options?: LooseFindOptions): Promise<({ id: string; type: string } & Record<string, unknown>)[]>;
+  count<Target extends RefTarget>(type: Target, options?: Pick<FindOptions<Target["fields"], unknown>, "where" | "stage">): Promise<number>;
+  count(type: string, options?: Pick<LooseFindOptions, "where" | "stage">): Promise<number>;
 }
 
 export function createFinder(config: Config, db: Db): Finder {
   const nameOf = (type: RefTarget | string) => (typeof type === "string" ? type : type.name);
   return {
-    async find(type: RefTarget | string, options: FindOptions<FieldMap, LooseSelect> = {}) {
-      const { sql, params } = planFind(config, nameOf(type), options as Parameters<typeof planFind>[2]);
+    async find(type: RefTarget | string, options: LooseFindOptions = {}) {
+      const { sql, params } = planFind(config, nameOf(type), options);
       const { rows } = await db.query<{ row: never }>(sql, params);
       return rows.map((entry) => stripNulls(entry.row));
     },
-    async count(type: RefTarget | string, options: { where?: unknown; stage?: Stage } = {}) {
-      const { sql, params } = planFind(config, nameOf(type), { ...(options as Parameters<typeof planFind>[2]), count: true });
+    async count(type: RefTarget | string, options: Pick<LooseFindOptions, "where" | "stage"> = {}) {
+      const { sql, params } = planFind(config, nameOf(type), { ...options, count: true });
       const { rows } = await db.query<{ count: number }>(sql, params);
       return rows[0]?.count ?? 0;
     },

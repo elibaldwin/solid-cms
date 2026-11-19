@@ -21,8 +21,7 @@ export interface BlockContent {
  * Upgrades a block's content to the version it is keyed by.
  * Return new props, or a whole `{ props, slots }` when children have to move between slots.
  */
-// oxlint-disable-next-line typescript/no-explicit-any -- stored props of an older version have no static type
-export type BlockMigration = (props: any, slots: Record<string, Block[]>) => Record<string, unknown> | BlockContent;
+export type BlockMigration = (props: Record<string, unknown>, slots: Record<string, Block[]>) => Record<string, unknown> | BlockContent;
 
 export interface ComponentDef<
   Name extends string = string,

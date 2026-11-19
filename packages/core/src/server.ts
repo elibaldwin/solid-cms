@@ -138,10 +138,10 @@ export function createCms(options: {
         await allow("read", nameOf(type));
         return reads.find(type as string, findOptions);
       }) as Finder["find"],
-      async count(type, countOptions) {
+      count: (async (type: { name: string } | string, countOptions?: never) => {
         await allow("read", nameOf(type));
-        return reads.count(type, countOptions);
-      },
+        return reads.count(type as string, countOptions);
+      }) as Finder["count"],
     };
   }
 
@@ -160,7 +160,7 @@ export function createCms(options: {
 export { affectedBy, webhook, type InvalidationEvent, type InvalidationListener } from "./cache/invalidation";
 export { cacheTagHeaders, createTaggedCache, type TaggedCache } from "./cache/tags";
 export { planPageFetch, planRefResolve, type GlobalSelect } from "./fetch/plan";
-export { planFind, type Condition, type Direction, type FindOptions, type Finder, type OrderBy, type Where } from "./fetch/find";
+export { planFind, type Condition, type Direction, type FindOptions, type Finder, type LooseFindOptions, type OrderBy, type Where } from "./fetch/find";
 export type { FetchedPage, PageFetcher, PageResult } from "./fetch/page";
 export {
   NotFoundError,

@@ -1,6 +1,16 @@
 # Findings
 
-Results for the three feasibility questions, recorded as each milestone lands. Numbers come from `apps/reference` at the commit that records them.
+Results for the three feasibility questions. Each section says what was built, what `bun run verify` checks, and where the limits are. Numbers come from `apps/reference`; the measurement scripts are in `apps/reference/scripts` and their last recorded output is in `apps/reference/measurements`.
+
+## Summary
+
+| Question | Answer | Evidence |
+|---|---|---|
+| **Q1.** Can a content-driven page ship JS only for the interactive components it uses? | **Yes.** A page with no interactive blocks ships no script at all. A page with some loads a 26 kB (gzip) baseline plus under 1 kB per interactive component, and nothing for static ones. | Network analysis of six pages in `verify`; Solid's `NoHydration`/`Hydration` islands, no wrappers. |
+| **Q2.** Can a page and everything it references be read in one round trip, selecting only what is needed? | **Yes.** One statement, whatever the count or depth of references. A 500-block page with 291 dependencies reads in about 6 ms. | Round-trip harness at 0/10/200 references × depth 1/3/6; SQL inspection. |
+| **Q3.** Can the editor preview be a client-rendered, fine-grained render of the same components production renders on the server, with the same DOM? | **Yes.** The DOMs match for every reference page, and edits, inline editing and drag and drop work without wrappers or component changes. On a 500-block page a keystroke reaches the preview in under 1 ms. | DOM comparison and node-identity tests in `verify`; in-browser measurements. |
+
+Two things were harder than expected, both about Solid 2.0 being new: its server output isn't byte-stable (comment markers move), and a single client build shares code between the site and the editor unless they are separate builds. Neither changed an answer. What the prototype did not answer is at the end.
 
 ## Q1 — Minimal production JS (M1)
 
@@ -27,22 +37,15 @@ Results for the three feasibility questions, recorded as each milestone lands. N
 
 ### Measurements (production build, uncompressed / gzip)
 
-Re-measured at M3, with content types in the config and the editor in the repo:
+As of M9 (`measurements/server.json`, "bundles"):
 
-| Asset | Size |
+| What a page loads | Size |
 |---|---|
-| Solid runtime chunk (`web`) | 54.8 kB / 21.4 kB |
-| Client entry (island hydrator, `@cms/core` config helpers, the whole config's schemas) | 10.3 kB / 3.6 kB (6.4 kB / 2.3 kB at M1, before content types existed) |
-| Interactive component chunks | 0.5–0.8 kB each |
+| A page with no interactive blocks (`/about`, `/blog/hello`, `/products/mug`) | 0 requests, 0 bytes |
+| Baseline for any page with islands: the Solid runtime chunk plus the client entry | 68.2 kB / 26.2 kB gzip, in 2 files |
+| Each interactive component on the page | 0.5–0.8 kB more |
 
-| Page | Client JS |
-|---|---|
-| `/about`, `/blog/hello`, `/products/mug` (static only) | 0 requests, 0 bytes |
-| `/shop` (ProductCarousel) | 65.8 kB / 25.4 kB |
-| `/` (Accordion, Newsletter) | 66.6 kB / 26.0 kB |
-| `/tabs` (Tabs, Disclosure ×2) | 66.4 kB / 25.8 kB |
-
-The entry grows with the config, because the client imports all of it to find island components. Only the name-to-loader map of interactive components is needed there, so this is the first thing to trim.
+The baseline was 61 kB at M1. It grew because the client entry imports the whole config to find island components, and the config now holds content types, tokens and plugins. Only the name-to-loader map of interactive components is needed there, so this is the first thing to trim.
 
 ### RENDER-4: static children inside an interactive block
 
@@ -87,12 +90,17 @@ The constraint this puts on component authors: **an interactive component must a
 
 ### Measurements
 
-On in-process PGlite (so no network latency), fixture config:
+On in-process PGlite, so with no network latency in any number.
 
 | Case | Result |
 |---|---|
-| Page with 200 references, each a 6-deep chain (1,201 entries read) | 1 round trip, median 5.4 ms |
-| Compiled statement for the test config (16 reference sites) | 5.9 kB of SQL, compiled once per stage and cached |
+| Test fixture: a page with 200 references, each a 6-deep chain (1,201 entries read) | 1 round trip, median 5.4 ms |
+| Test fixture: the compiled statement (16 reference sites) | 5.9 kB of SQL, compiled once per stage and cached |
+| Large dataset: `/large`, 500 blocks, 291 dependencies | 1 round trip, median 5.7 ms (p95 9.1 ms) |
+| Large dataset: a typical generated page (33 blocks) | median 1.7 ms (p95 3.3 ms) |
+| Large dataset: `cms.find`, products in a category by price, 20 rows with the category joined | median 0.25 ms (p95 0.67 ms) |
+
+The large dataset is 3,802 generated entries on top of the demo content: 2,513 products, 901 posts, 307 pages (`bun run seed:large`, which takes about 5 s).
 
 ### Limits
 
@@ -143,6 +151,42 @@ Everything else must match exactly: elements, text, attributes and their values.
 - **Clicks in the preview both select the block and reach the component**, so tabs still switch. Links and form submissions are suppressed. There is no separate interact mode.
 - **Inline editing gives up node identity once per edit.** While text is edited in place, the browser owns that element's DOM. When focus leaves, the block is re-created from the store (DECISIONS 0025). Other blocks are untouched.
 - **A component that needs a required reference can't render until it has one.** The preview shows a placeholder element for it, which production never does (such a page can't be saved).
-- **The overlay re-reads block geometry every animation frame.** Cheap for two boxes; to be measured on a 500-block page (QUAL-1).
-- **Editor size** (own bundle): the editor route loads about 146 kB (53 kB gzip): Solid 81 kB, editor UI 22.5 kB, server-function codec 26 kB, config 16.6 kB.
-- The editor's server functions have **no access control** yet (EXT-4), and the props panel edits text, number, boolean and select only.
+- **The overlay re-reads block geometry every animation frame.** That makes selection feedback one frame late by design, and costs nothing measurable on the 500-block page.
+- **Editor size** (its own bundle, `measurements/server.json`): the editor route loads 184 kB (65 kB gzip) in 4 files. The preview loads 119 kB (45 kB gzip) before the page's components.
+
+### Measurements
+
+Taken in Chromium against the built server, on `/large`: about 500 blocks, 1,667 elements in the preview (`measurements/editor.json`). Each time runs from the action in the editor until the preview's DOM has changed.
+
+| Interaction | Median | p95 |
+|---|---|---|
+| A keystroke in the props panel → the text in the preview | 0.7 ms | 1.4 ms |
+| A style change → the page's stylesheet rewritten | 2.4 ms | 7.4 ms |
+| A structural edit (add a block) → the block in the preview | 4.6 ms | 7.5 ms |
+| A click on a block → its outline drawn | 16.7 ms (one frame) | 17.3 ms |
+| Working out the drop target for one pointer position while dragging | 0.1 ms | 0.2 ms (max 1.3 ms) |
+| Opening the editor on this page, navigation to preview rendered | 139 ms | |
+
+Nothing here grows with the page except the stylesheet rewrite and the structural edit, and both stay well inside a frame. That is the fine-grained model doing what it promises: an edit touches the nodes that read the changed value and nothing else.
+
+## Other measurements (QUAL-1)
+
+Whole responses from the built server on the large dataset (`measurements/server.json`, "http"). The database is in the server's process, so these are render and query time with no network between them.
+
+| Request | Result |
+|---|---|
+| `/large`, first request: query, render 500 blocks, 66 kB of HTML | 27 ms |
+| A typical generated page, first request | median 3.2 ms (p95 6.1 ms) |
+| Any page again, from the host's tagged cache | median 0.19 ms |
+
+To re-run everything: `bun run seed:large`, then `bun run measure` in `apps/reference`.
+
+## What the prototype did not answer
+
+- **A real Postgres server.** Everything ran on PGlite, in process. The SQL is ordinary PostgreSQL, but no number here includes a network round trip, and the adapter for a server was never written. The one-statement design matters more, not less, once each round trip costs a millisecond or more.
+- **Client-side navigation between published pages.** Pages are separate documents. Solid 2.0's server components are the likely way to navigate without giving up the islands, and weren't tried.
+- **Scale beyond the generated dataset.** Migration transforms and the content pass run row by row in JavaScript. A few thousand entries migrate in moments; a few million would need batching.
+- **Collaboration.** One editor at a time; the last save wins. The operation model is the natural base for multiplayer, which was out of scope.
+- **A rich text editor library.** Inline editing uses `contenteditable` and a DOM reader. It was enough to answer Q3, and the stored format is ProseMirror's so the input can be swapped.
+- **Touch and accessibility of the editor itself.** Dragging is pointer events tested with a mouse. The editor's controls have roles and labels (the tests find them that way), but keyboard-only block reordering doesn't exist.
+- **SHOULD and COULD requirements not built:** query props (FETCH-6), restricting style properties per role (STYLE-5), `showIf` and field grouping (MODEL-6), the asset library (EDIT-12), a preview placeholder and logging for unknown components (RENDER-9), a getting-started guide (QUAL-4).
