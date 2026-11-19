@@ -43,6 +43,11 @@ const checks: Record<string, (value: unknown, field: AnyField) => string | undef
 };
 
 function validateField(config: Config, field: AnyField, value: unknown, path: string, issues: Issue[]): void {
+  // A query prop is computed when the page is read. Nothing is stored for it, so there is nothing to check.
+  if (field.kind === "query") {
+    if (value !== undefined && value !== null) issues.push({ path, message: "is computed and can't be stored" });
+    return;
+  }
   if (isMissing(value)) {
     if (field.options.required && field.options.default === undefined) issues.push({ path, message: "is required" });
     return;

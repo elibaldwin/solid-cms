@@ -2,6 +2,7 @@ import { affectedBy, type InvalidationEvent, type InvalidationListener } from ".
 import type { Db } from "./db/types";
 import { createFinder, type Finder } from "./fetch/find";
 import { createPageFetcher, type PageFetcher } from "./fetch/page";
+import { entryTags } from "./fetch/queries";
 import type { Migration } from "./migrate/runner";
 import type { Block } from "./content/blocks";
 import type { AccessRules, CmsConfig, CmsUser, TypeHooks } from "./schema/config";
@@ -98,23 +99,29 @@ export function createCms(options: {
       },
       async publish(id) {
         const entry = await allowEntry("publish", id);
+        // Queries that matched the entry as it was published before, or match it as it is now, both change.
+        const before = entry ? entryTags(config, entry.type, (await store.get(id, "published"))?.data) : [];
         const changed = await store.publish(id);
         if (changed) {
-          await emit({ reason: "publish", entry: id, tags: await affectedBy(db, id, config.maxDepth) });
+          const now = entry ? entryTags(config, entry.type, (await store.get(id, "published"))?.data) : [];
+          await emit({ reason: "publish", entry: id, tags: [...new Set([...(await affectedBy(db, id, config.maxDepth)), ...before, ...now])] });
           if (entry) await after("afterPublish", entry.type, { type: entry.type, id, user });
         }
         return changed;
       },
       async unpublish(id) {
         const entry = await allowEntry("publish", id);
-        const tags = await affectedBy(db, id, config.maxDepth);
+        const tags = [...(await affectedBy(db, id, config.maxDepth)), ...(entry ? entryTags(config, entry.type, (await store.get(id, "published"))?.data) : [])];
         await store.unpublish(id);
         await emit({ reason: "unpublish", entry: id, tags });
         if (entry) await after("afterUnpublish", entry.type, { type: entry.type, id, user });
       },
       async delete(id) {
-        await allowEntry("update", id);
-        return store.delete(id);
+        const entry = await allowEntry("update", id);
+        // Nothing references an entry that can be deleted, but its own page and the lists it was in were built from it.
+        const published = entry ? await store.get(id, "published") : null;
+        await store.delete(id);
+        if (published) await emit({ reason: "delete", entry: id, tags: [id, ...entryTags(config, published.type, published.data)] });
       },
       async discard(id) {
         await allowEntry("update", id);

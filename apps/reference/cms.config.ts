@@ -22,6 +22,7 @@ const blogPost = type("blogPost", {
   body: f.richText({ required: true }),
   author: f.ref(author, { select: { name: true } }),
   tags: f.array(f.text({ required: true })),
+  publishedOn: f.date(),
 });
 const siteSettings = type("siteSettings", { siteName: f.text({ required: true }), tagline: f.text(), footerText: f.text() }, { singleton: true });
 
@@ -114,7 +115,29 @@ const button = component(
   { name: "Button", mode: "static", group: "Content", props: { label: f.text({ required: true }), to: f.link({ required: true }) } },
 );
 
-const all = [hero, richText, productCard, stat, statList, section, grid, accordion, productCarousel, tabs, newsletter, disclosure, image, button];
+// A list that is a query, not a set of picked entries: the newest posts, optionally by one author, a page at a time.
+const latestPosts = component(
+  lazy(() => import("./src/components/LatestPosts")),
+  {
+    name: "LatestPosts",
+    mode: "static",
+    group: "Content",
+    props: {
+      heading: f.text({ default: "Latest posts" }),
+      author: f.ref(author, { label: "Only by", select: { name: true } }),
+      count: f.number({ label: "Posts per page", default: 3 }),
+      posts: f.query(blogPost, {
+        select: { title: true, slug: true, publishedOn: true, author: { name: true } },
+        where: { author: { prop: "author" } },
+        orderBy: { publishedOn: "desc" },
+        limit: { prop: "count", default: 3, max: 24 },
+        page: { url: "page" },
+      }),
+    },
+  },
+);
+
+const all = [hero, richText, productCard, stat, statList, section, grid, accordion, productCarousel, tabs, newsletter, disclosure, image, button, latestPosts];
 const title = f.text({ required: true });
 
 // Anyone signed in may edit. Only an admin may publish or unpublish.

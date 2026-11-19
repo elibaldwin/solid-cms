@@ -2,5 +2,6 @@ import m0 from "./0001_init";
 import m1 from "./0002_tokens";
 import m2 from "./0003_seo_and_accent";
 import m3 from "./0004_preferences";
+import m4 from "./0005_journal";
 
-export default [m0, m1, m2, m3];
+export default [m0, m1, m2, m3, m4];

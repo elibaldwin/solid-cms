@@ -1,6 +1,7 @@
 import type { Block } from "../content/blocks";
 import type { ComponentDef, SlotMap } from "./component";
 import { f, fieldsOf, isRef, itemOf, type AnyField, type BlocksField, type Field, type FieldMap, type LooseSelect, type RefShape } from "./fields";
+import { checkQueries } from "../fetch/queries";
 import { resolveStyleRules, type ResolvedStyleRules, type StyleRules } from "../style/sections";
 import { assetType, type TypeDef } from "./types";
 
@@ -351,5 +352,6 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
     accessFor: (type) => [input.access, ...plugins.map((plugin) => plugin.access)].flatMap((rules) => [rules?.["*"], rules?.[type]]).filter((rules) => rules !== undefined),
   };
   for (const site of refSites(config)) siteProjections(config, site);
+  checkQueries(config);
   return config;
 }

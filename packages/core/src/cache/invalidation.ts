@@ -2,10 +2,14 @@ import type { Db } from "../db/types";
 import { REFS } from "../storage/names";
 
 export interface InvalidationEvent {
-  reason: "publish" | "unpublish";
+  /** "delete" is the deletion of an entry that was published. */
+  reason: "publish" | "unpublish" | "delete";
   /** The entry that changed. */
   entry: string;
-  /** Ids of every entry whose published output may have changed: the entry and everything that reaches it through references. */
+  /**
+   * What may have changed: the id of the entry and of everything that reaches it through references, and the query
+   * tags the entry answers to ("type:post", "type:post:category=news"), so pages that list such entries are found too.
+   */
   tags: string[];
 }
 

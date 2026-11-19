@@ -13,7 +13,7 @@ import manifest from "virtual:solid-manifest";
 import config from "../cms.config";
 import App from "./App";
 import Document from "./Document";
-import { pageCache } from "./server/page-cache";
+import { pageCache, queryParams } from "./server/page-cache";
 import { getPage, type SiteGlobals } from "./server/pages";
 
 /** The site has a light and a dark value for its color tokens, and follows the visitor's system setting. */
@@ -125,10 +125,13 @@ export async function render(request: Request, context: StartServerRenderContext
 
   // Draft previews are never cached. Published pages are, until something they were built from is published again.
   const preview = url.searchParams.get("preview");
-  const cached = preview ? undefined : pageCache.get(path);
+  // A page with a list on it is a different page for each page of the list, so the cache key holds what its queries read.
+  const params = queryParams(url);
+  const key = Object.keys(params).length > 0 ? `${path}?${new URLSearchParams(params)}` : path;
+  const cached = preview ? undefined : pageCache.get(key);
   if (cached) return respond(cached.html, cached.deps, "hit");
 
-  const result = await getPage(path, preview);
+  const result = await getPage(path, preview, params);
   // A draft link from the editor can ask for the scheme the editor was previewing in (VIEW-9).
   const asked = url.searchParams.get("scheme");
   const scheme = preview && (asked === "light" || asked === "dark") ? asked : null;
@@ -136,6 +139,6 @@ export async function render(request: Request, context: StartServerRenderContext
     await renderToStream(() => <NoHydration><Page result={result} clientEntry={context.clientEntry} scheme={scheme} /></NoHydration>, options),
   );
   if (!result.page) return respond(html, result.deps, "bypass", 404);
-  if (!preview) pageCache.set(path, { html, deps: result.deps }, result.deps);
+  if (!preview) pageCache.set(key, { html, deps: result.deps }, result.deps);
   return respond(html, result.deps, preview ? "bypass" : "miss");
 }

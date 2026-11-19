@@ -5,7 +5,7 @@ import {
   canRemove,
   cloneBlock,
   createBlock,
-  extractRefs,
+  extractRefs, queryInputsOf,
   findBlock,
   locate,
   type Block,
@@ -97,9 +97,11 @@ export function createSession(
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
 
   const docData = () => ({ ...(snapshot(state.doc!.fields) as Record<string, unknown>), blocks: snapshot(state.doc!.blocks) });
-  const refSignature = (data: Record<string, unknown>, type = state.doc!.type) => JSON.stringify(extractRefs(options().config, type, data));
+  // What resolved data depends on: the references in the document, and the props its blocks' queries read.
+  const refSignature = (data: Record<string, unknown>, type = state.doc!.type) =>
+    JSON.stringify([extractRefs(options().config, type, data), queryInputsOf(options().config, (data.blocks ?? []) as Block[])]);
 
-  /** After an edit, fetches projected data for the document's references, but only if the set of references changed. */
+  /** After an edit, fetches projected data for the document's references and queries, but only if what they depend on changed. */
   function resolveSoon(): void {
     clearTimeout(resolveTimer);
     resolveTimer = setTimeout(async () => {

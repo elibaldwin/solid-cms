@@ -45,6 +45,7 @@ export async function seedDemo(cms: Cms): Promise<void> {
     body: text("Schemas live in code.", "Content lives in the database."),
     author: "author-ada",
     tags: ["cms", "solid"],
+    publishedOn: "2026-01-15",
   });
 
   await put("landingPage", "page-about", {
@@ -177,6 +178,27 @@ export async function seedDemo(cms: Cms): Promise<void> {
         },
       },
       { id: "labbutton", type: "Button", props: { label: "A button", to: { type: "internal", ref: "page-about" } } },
+    ],
+  });
+
+  // A journal: more posts, each with its page, and a page that lists them with a query. Fixed block ids, as above.
+  await put("author", "author-lin", { name: "Lin", bio: "Writes about queries." });
+  const posts: [slug: string, title: string, author: string, publishedOn: string][] = [
+    ["tokens", "Design tokens, end to end", "author-ada", "2026-02-10"],
+    ["queries", "Lists that fill themselves", "author-lin", "2026-03-05"],
+    ["islands", "Islands of interactivity", "author-ada", "2026-04-01"],
+    ["drafts", "Drafts and previews", "author-lin", "2026-05-12"],
+  ];
+  for (const [slug, title, author, publishedOn] of posts) {
+    await put("blogPost", `post-${slug}`, { title, slug, body: text(`${title}.`), author, tags: ["cms"], publishedOn });
+    await put("blogPage", `page-blog-${slug}`, { title, path: `/blog/${slug}`, post: `post-${slug}`, blocks: [] });
+  }
+  await put("landingPage", "page-journal", {
+    title: "Journal",
+    path: "/journal",
+    blocks: [
+      { id: "journalhero", type: "Hero", props: { title: "Journal" } },
+      { id: "journallatest", type: "LatestPosts", props: { heading: "Latest posts", count: 2 } },
     ],
   });
 }

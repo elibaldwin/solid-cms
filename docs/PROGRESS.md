@@ -6,9 +6,10 @@ Updated at every verified chunk. A fresh session resumes from "Next step".
 
 v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) and M13 (viewport and style editor) are done, except two SHOULDs of M13 deferred to M19 (STYLEUI-8 and 9, DECISIONS 0048). Review galleries: `docs/gallery/M12` and `docs/gallery/M13`.
 
-**Next step:** M14. Exit criteria: PLAT-1 to PLAT-8, then PLAT-9 to PLAT-12 (SHOULDs). Suggested order, riskiest first:
+PLAT-1 (query props) is done: `f.query` in `schema/fields.ts`, compiled by `fetch/queries.ts` (DECISIONS 0049), with `LatestPosts` and the `/journal` page in the reference app.
 
-1. **PLAT-1, query props** (v1 FETCH-6): a component declares a query from its props (type, filter, sort, limit, paging) plus a projection; the planner batches it into the page's one statement as another scalar subquery (see `fetch/plan.ts`, where globals already ride along, and `fetch/find.ts` for the query compiler to reuse); its tags join the dependency set (finishes CACHE-1); pagination through the URL. Extend the FETCH-2 harness to count one round trip with query props. Add LatestPosts to the reference app.
+**Next step:** PLAT-8, then the rest of M14. Exit criteria: PLAT-1 to PLAT-8, then PLAT-9 to PLAT-12 (SHOULDs). Remaining, riskiest first:
+
 2. **PLAT-8, trim the published baseline:** the client entry imports only the loaders of interactive components, not the whole config. `bundle.prod.spec.ts` must assert no config-only code in the entry.
 3. **PLAT-2 and PLAT-3, assets:** upload through a storage adapter (local filesystem), an asset library screen in the editor (built from `@cms/ui`), alt, credit, license, focal point, where-used; `sharp` behind an `ImageTransformer`, an `<Image>` helper with `srcset`. Then give the style panel's background image a picker.
 4. **PLAT-4, rich text** on ProseMirror or TipTap core (check it against Solid 2.0 first: it is framework-free, so it should be fine), in the props panel and inline on the canvas. Links to entries must go through `cms_refs`.
@@ -63,6 +64,7 @@ Only requirements that have been started are listed. Everything else is todo. Co
 
 | ID | Status | Check in `verify` |
 |---|---|---|
+| PLAT-1 | done | `fetch/queries.test.ts` ("PLAT-1": every query on a page, nested or not, in the page's one round trip; limit from a prop; filters and paging from the URL, mangled values included; filtering by the page; draft and published; unsaved content; config errors. "CACHE-1": query tags in the dependency set, and publish, unpublish and delete naming them), `apps/reference/e2e/queries.spec.ts` (the `/journal` list paged through the URL; a newly published post purges the cached page and each page of the list is cached apart; the editor preview re-runs a query when the props it reads change) |
 | STYLEUI-1 | done | `apps/reference/e2e/style.spec.ts`: five tests drive Layout and Size, Spacing, Position and Typography, Background, Border and Effects, and Visibility, asserting the compiled CSS and the preview's computed styles. Background images take a URL until the asset library (PLAT-2); gradients (SHOULD) are custom CSS |
 | STYLEUI-2 | done | `style.spec.ts` ("STYLEUI-2": tokens listed by name with swatches, both scheme values, the scale's values, one click to a raw value with a unit picker and back), `packages/editor/src/style/model.test.ts` |
 | STYLEUI-3 | done | `style.spec.ts` ("STYLEUI-3 and STYLEUI-4": unset shows the computed value, 0 is set, inherited says where from and overrides in place, the section dot), `style/model.test.ts` |
@@ -127,7 +129,7 @@ Only requirements that have been started are listed. Everything else is todo. Co
 | FETCH-3 | done | `fetch/fetch.test.ts` ("FETCH-3") |
 | FETCH-4 | done | `fetch/fetch.test.ts` ("FETCH-4") |
 | FETCH-5 | done | `storage/store.test.ts` ("FETCH-5") |
-| CACHE-1 | done for what exists | entry and asset ids: `fetch/fetch.test.ts`, `e2e/cache.spec.ts`. Query props (FETCH-6, SHOULD) aren't built, so there are no query tags to return yet |
+| CACHE-1 | done | entry and asset ids: `fetch/fetch.test.ts`, `e2e/cache.spec.ts`. Query tags: `fetch/queries.test.ts` ("CACHE-1"), `e2e/queries.spec.ts` |
 | CACHE-2 | done | `cache/cache.test.ts` (headers; a tagged cache purged by invalidation), `apps/reference/e2e/cache.spec.ts` (the reference host) |
 | CACHE-3 | done | `fetch/fetch.test.ts` ("CACHE-1 and CACHE-3"), `cache/cache.test.ts` (the webhook listener), `e2e/cache.spec.ts` |
 | CACHE-4 | done | `e2e/cache.spec.ts`: page responses carry no `Cache-Control`; nothing in `@cms/core` sets one |
@@ -170,13 +172,14 @@ Only requirements that have been started are listed. Everything else is todo. Co
 - Visual baselines are recorded on macOS and are specific to it (DECISIONS 0042).
 - Styles are min-width rules, so the editor opens editing the widest breakpoint (DECISIONS 0044 says why that may surprise, and what the alternative is).
 - The rich text input is still `contenteditable` with two block formats; PLAT-4 replaces it.
+- Query props (DECISIONS 0049): two paged lists of one component on a page share their URL parameter; a query's sort column has no index of its own; the editor preview shows a list's first page and re-runs a query only when the props it reads change, not when a listed entry is edited elsewhere.
+- A dev database made before a seed change keeps its old content: `bun run dev` migrates it but seeds only an empty one. `bun run db:reset reference` starts it over with the `/journal` page.
 
-- v1 SHOULDs not built, each now owned by a v2 requirement: query props FETCH-6 (PLAT-1), unknown-component placeholder RENDER-9 (PLAT-9), getting-started doc QUAL-4 (REVIEW-5), `showIf` and grouping MODEL-6 (UI-8), asset library EDIT-12 (PLAT-2). (STYLE-5 is done, as STYLEUI-5.)
+- v1 SHOULDs not built, each now owned by a v2 requirement: unknown-component placeholder RENDER-9 (PLAT-9), getting-started doc QUAL-4 (REVIEW-5), `showIf` and grouping MODEL-6 (UI-8), asset library EDIT-12 (PLAT-2). (STYLE-5 is done, as STYLEUI-5.)
 - A test-database template is reused until the next `verify` or `bun scripts/db.ts clean` (DECISIONS 0034).
 - The e2e editing tests share the `/sandbox` page across parallel workers. On a connection pool their timing is less forgiving than it was on PGlite; one test needed a real wait (FINDINGS v2). If flakes appear, give each editing test its own page.
 
 - `page.fields` and globals from `fetchPage` are typed loosely in host code (`Record<string, unknown>`). `cms.find` results are typed.
-- Query props (FETCH-6) and LatestPosts in the reference app aren't built (M10).
 - `cms.find` has no cursor pagination and can't filter or sort on JSON-stored fields (DECISIONS 0027).
 - Preloads of chunks shared only by static components aren't pruned on pages that have islands (FINDINGS Q1).
 - An island whose root nodes are all removed and re-created is untested (FINDINGS Q1).
@@ -190,4 +193,3 @@ Only requirements that have been started are listed. Everything else is todo. Co
 - e2e editing tests write drafts to the `/sandbox` page and start by discarding any draft (`openEditor(..., { fresh: true })`). Other tests must not depend on its draft content.
 - Rich text editing is `contenteditable` plus a DOM reader, not an editor library (DECISIONS 0025).
 - Blocks can't be dragged from the canvas to the outline, and touch dragging is untested (DECISIONS 0024).
-- The reference app has no LatestPosts (query prop, FETCH-6) yet.

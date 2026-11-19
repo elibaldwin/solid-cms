@@ -216,6 +216,43 @@ type ExactSelect<Fields extends FieldMap, S> = {
 };
 type RefOptions<Target, S, Stored> = FieldOptions<Stored> & { select: S & SelectFor<Target, S> };
 
+/** Where a query takes a value from at render time: a sibling prop of the block, the page's URL, or the page's own fields ("id" for its id). */
+export type QuerySource = { prop: string } | { url: string } | { page: string };
+export type QueryValue = string | number | boolean | QuerySource;
+/** A comparison on one field of the queried type. A bare value means equality. `has` is for list-of-reference fields. */
+export type QueryCondition =
+  | QueryValue
+  | { eq?: QueryValue; ne?: QueryValue; gt?: QueryValue; gte?: QueryValue; lt?: QueryValue; lte?: QueryValue; contains?: QueryValue; has?: QueryValue };
+
+/** The runtime description of a query prop. Everything is static, so it compiles into the page's statement once. */
+export interface QueryShape {
+  target: string;
+  select: LooseSelect;
+  where: Readonly<Record<string, QueryCondition>>;
+  orderBy: Readonly<Record<string, "asc" | "desc">>;
+  /** How many entries a page of results holds: a number, or a sibling number prop the editor sets. */
+  limit: number | { prop: string; default: number; max: number };
+  /** The URL parameter that carries the page number. Without one the query always yields its first page. */
+  pageParam: string | undefined;
+}
+
+/** What a query prop yields to its component. */
+export interface QueryList<T> {
+  items: T[];
+  /** How many entries match in all. */
+  total: number;
+  /** The page shown, from 1, and how many there are. */
+  page: number;
+  pages: number;
+  pageSize: number;
+}
+
+export interface QueryField<Target extends RefTarget | string, S> extends Field<"query", QueryList<Projected<Target, S>>, { required: true }, never> {
+  readonly query: QueryShape;
+}
+
+export const isQuery = (field: AnyField): field is AnyField & { query: QueryShape } => field.kind === "query";
+
 export const ASSET_TYPE = "asset";
 const assetSelect = { url: true, width: true, height: true, alt: true } as const;
 /** What an asset field yields. */
@@ -288,6 +325,34 @@ export const f = {
     const Options extends FieldOptions<readonly string[]> & { select: S & PolySelect<Targets, S>; min?: number; max?: number },
   >(targets: Targets, options: Options & { select: S }): PolyRefField<Targets, S, true, Options> {
     return { kind: "refs", ...several(targets, options.select as Record<string, LooseSelect>), min: options.min, max: options.max, options };
+  },
+  /**
+   * A list of entries found by a query, for a component prop. Nothing is stored for it: the query runs with the page,
+   * in the page's one statement, filtered by the block's other props, the URL or the page's fields.
+   */
+  query<Target extends RefTarget | string, const S>(
+    target: Target,
+    options: {
+      select: S & SelectFor<Target, S>;
+      where?: Target extends RefTarget ? { [K in keyof Target["fields"] | "id"]?: QueryCondition } : Record<string, QueryCondition>;
+      orderBy?: Target extends RefTarget ? { [K in keyof Target["fields"] | "id"]?: "asc" | "desc" } : Record<string, "asc" | "desc">;
+      limit: number | { prop: string; default: number; max: number };
+      /** The URL parameter that carries the page number, for paginated lists. */
+      page?: { url: string };
+    },
+  ): QueryField<Target, S> {
+    return {
+      kind: "query",
+      options: { required: true },
+      query: {
+        target: targetName(target),
+        select: options.select as LooseSelect,
+        where: (options.where ?? {}) as Record<string, QueryCondition>,
+        orderBy: (options.orderBy ?? {}) as Record<string, "asc" | "desc">,
+        limit: options.limit,
+        pageParam: options.page?.url,
+      },
+    };
   },
   /** An image or file from the asset library. */
   asset<const Options extends FieldOptions<string> & { accept?: string } = {}>(

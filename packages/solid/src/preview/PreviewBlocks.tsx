@@ -1,4 +1,4 @@
-import { blockClass, fieldsOf, hasStyles, isRef, itemOf, presentValue, resolvedValue, type AnyField, type Block, type CmsConfig, type ResolvedRefs } from "@cms/core";
+import { blockClass, emptyQueryResult, fieldsOf, hasStyles, isQuery, isRef, itemOf, presentValue, resolvedValue, type AnyField, type Block, type CmsConfig, type ResolvedRefs } from "@cms/core";
 import type { JSX } from "@solidjs/web";
 import { For, Show, children, createComponent, createEffect, createMemo, mapArray, untrack } from "solid-js";
 import type { AnyComponent } from "../component";
@@ -54,7 +54,11 @@ function previewBlock(block: Block, context: PreviewContext): JSX.Element {
   for (const [name, field] of Object.entries(def.props)) {
     const stored = () => presentValue(field, block.props[name] ?? field.options.default);
     const path = `${context.field}/${id}/${name}`;
-    if (hasRefs(field)) {
+    if (isQuery(field)) {
+      // Nothing is stored for a query: its result arrives with the resolved data, and is an empty list until it does.
+      const empty = emptyQueryResult();
+      Object.defineProperty(blockProps, name, { get: () => context.resolved[path]?.[0] ?? empty, enumerable: true });
+    } else if (hasRefs(field)) {
       const resolved = createMemo(() => materialize(field, stored(), path, context.resolved));
       Object.defineProperty(blockProps, name, { get: resolved, enumerable: true });
     } else Object.defineProperty(blockProps, name, { get: stored, enumerable: true });

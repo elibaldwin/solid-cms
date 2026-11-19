@@ -2,6 +2,7 @@ import { expandProjection, refSites, siteProjections, type CmsConfig, type Proje
 import type { LooseSelect } from "../schema/fields";
 import { ENTRIES, REFS, columnsOf, literal, quote, snake, tableName, type Stage } from "../storage/names";
 import { LINK_SITE } from "../storage/refs";
+import { queriesSql } from "./queries";
 
 type Config = Pick<CmsConfig, "types" | "pages" | "components" | "maxDepth">;
 
@@ -91,17 +92,22 @@ function resolvedRefs(config: Config, stage: Stage, from: string): string {
 }
 
 /**
- * Compiles the statement that resolves a list of references passed as JSON ($1), without reading `cms_refs`.
- * The editor uses it for content that isn't saved yet.
+ * Compiles the statement that resolves content that isn't saved yet, for the editor: a list of references passed
+ * as JSON ($1, without reading `cms_refs`), and the query props of a block tree ($2), given the URL's parameters ($3)
+ * and the page's fields ($4).
  */
 export function planRefResolve(config: Config, stage: Stage): string {
   aliasCounter = 0;
   const rows = "from jsonb_to_recordset($1::jsonb) as r(site text, path text, position int, target_id text)";
-  return `select ${resolvedRefs(config, stage, rows)} as refs`;
+  const queries = queriesSql(config, stage, { blocks: "given.blocks", url: "given.url", page: (name) => `(given.page->>${literal(name)})` });
+  if (queries === "'[]'::jsonb") return `select ${resolvedRefs(config, stage, rows)} as refs, ${queries} as queries`;
+  // Every parameter is named here, so each has a type whether or not a query reads it.
+  return `select ${resolvedRefs(config, stage, rows)} as refs, ${queries} as queries from (select $2::jsonb as blocks, $3::jsonb as url, $4::jsonb as page) given`;
 }
 
 /**
- * Compiles the one statement that reads a page by path together with everything it references.
+ * Compiles the one statement that reads a page by path ($1) together with everything it references and the results
+ * of its blocks' query props, which may read the URL's parameters ($2, a JSON object).
  * It returns a single row: `page` (null when no page matches) and `globals`.
  * Projections are finite trees, so the statement needs no recursion and its depth is fixed by the config.
  */
@@ -119,6 +125,14 @@ export function planPageFetch(config: Config, stage: Stage, globals: Record<stri
       ["fields", jsonObject(fields.map((column) => [column.field, `p.${quote(column.name)}`]))],
       ["blocks", "coalesce(p.blocks, '[]'::jsonb)"],
       ["refs", refs],
+      [
+        "queries",
+        queriesSql(config, stage, {
+          blocks: "coalesce(p.blocks, '[]'::jsonb)",
+          url: "$2::jsonb",
+          page: (name) => (name === "id" ? "p.entry_id" : fields.some((column) => column.field === name) ? `p.${quote(snake(name))}::text` : "null::text"),
+        }),
+      ],
     ]);
     const from = `from ${quote(tableName(def.name))} p where p.path = $1`;
     return stage === "published"

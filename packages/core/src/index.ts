@@ -15,6 +15,10 @@ export {
   type LinkValue,
   type ResolvedLink,
   type LooseSelect,
+  type QueryCondition,
+  type QueryField,
+  type QueryList,
+  type QueryShape,
   type PolyProjected,
   type Projected,
   type RefShape,
@@ -60,7 +64,8 @@ export { allowedComponents, canPlace, canRemove, type Placement } from "./conten
 export { applyResolved, resolvedValue, type ResolvedRefs } from "./content/resolve";
 export { presentProps, presentValue } from "./content/present";
 export { extractRefs, type RefRow } from "./storage/refs";
-export { fieldsOf, itemOf, isRef } from "./schema/fields";
+export { emptyQueryResult, entryTags, queryInputsOf, queryTags, queryUrlParams, querySites } from "./fetch/queries";
+export { fieldsOf, itemOf, isQuery, isRef } from "./schema/fields";
 export {
   blockClass,
   blocksCss,
