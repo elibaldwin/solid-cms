@@ -4,10 +4,17 @@ import { isRef, isValidationError, type Issue } from "@cms/core";
 import { createPreviewToken, type PublishBlockedError, type ReferencedError, type RestoreError } from "@cms/core/server";
 import type { CreateResult, EntryQuery, EntryRow, EntrySummary, LoadedEntry, LoadedPage, PageSummary, SaveResult } from "@cms/editor";
 import config from "../../cms.config";
-import { cms } from "./cms";
+import { currentUser } from "./auth";
+import { cms as system } from "./cms";
 import { previewSecret } from "./preview";
 
-// These back the editor. They have no access control yet (EXT-4).
+// These back the editor. Each acts as the signed-in user, so the config's access rules apply to everything they do.
+// Anyone can call a server function directly, so each one checks the session itself.
+async function editorCms() {
+  const user = currentUser();
+  if (!user) throw new Error("Sign in to use the editor.");
+  return (await system).as(user);
+}
 
 /** Turns the errors a write can be refused with into issues the editor shows. Anything else is a real failure. */
 function refusal(error: unknown): { ok: false; issues: Issue[] } {
@@ -22,11 +29,12 @@ function refusal(error: unknown): { ok: false; issues: Issue[] } {
     return { ok: false, issues: referenced.usages.map((usage) => ({ path: usage.path, message: `is used by ${usage.type} "${usage.id}"` })) };
   }
   if (error instanceof Error && error.name === "RestoreError") return { ok: false, issues: (error as RestoreError).issues };
+  if (error instanceof Error && error.name === "AccessDeniedError") return { ok: false, issues: [{ path: "", message: error.message }] };
   throw error;
 }
 
 export async function listPages(): Promise<PageSummary[]> {
-  const store = await cms;
+  const store = await editorCms();
   const lists = await Promise.all([...config.pages.keys()].map((type) => store.list(type)));
   return lists
     .flat()
@@ -42,7 +50,7 @@ export async function listPages(): Promise<PageSummary[]> {
 }
 
 export async function loadPage(id: string): Promise<LoadedPage | null> {
-  const store = await cms;
+  const store = await editorCms();
   const entry = await store.get(id, "draft");
   if (!entry || !config.pages.has(entry.type)) return null;
   return {
@@ -57,7 +65,7 @@ export async function loadPage(id: string): Promise<LoadedPage | null> {
 
 export async function saveDraft(id: string, data: Record<string, unknown>): Promise<SaveResult> {
   try {
-    await (await cms).save(id, data);
+    await (await editorCms()).save(id, data);
     return { ok: true };
   } catch (error) {
     return refusal(error);
@@ -65,7 +73,7 @@ export async function saveDraft(id: string, data: Record<string, unknown>): Prom
 }
 
 export async function listEntries(type: string, query: EntryQuery): Promise<{ rows: EntryRow[]; total: number }> {
-  const store = await cms;
+  const store = await editorCms();
   const def = config.types.get(type);
   if (!def) return { rows: [], total: 0 };
   const textFields = Object.entries(def.fields).filter(([, field]) => field.kind === "text").map(([name]) => name);
@@ -90,7 +98,7 @@ export async function listEntries(type: string, query: EntryQuery): Promise<{ ro
 }
 
 export async function loadEntry(id: string): Promise<LoadedEntry | null> {
-  const store = await cms;
+  const store = await editorCms();
   const entry = await store.get(id, "draft");
   if (!entry) return null;
   const [usages, versions] = await Promise.all([store.whereUsed(id), store.versions(id)]);
@@ -99,7 +107,7 @@ export async function loadEntry(id: string): Promise<LoadedEntry | null> {
 
 export async function createEntry(type: string, data: Record<string, unknown>): Promise<CreateResult> {
   try {
-    return { ok: true, id: await (await cms).create(type, data) };
+    return { ok: true, id: await (await editorCms()).create(type, data) };
   } catch (error) {
     return refusal(error);
   }
@@ -107,7 +115,7 @@ export async function createEntry(type: string, data: Record<string, unknown>): 
 
 export async function deleteEntry(id: string): Promise<SaveResult> {
   try {
-    await (await cms).delete(id);
+    await (await editorCms()).delete(id);
     return { ok: true };
   } catch (error) {
     return refusal(error);
@@ -115,12 +123,12 @@ export async function deleteEntry(id: string): Promise<SaveResult> {
 }
 
 export async function loadVersion(id: string, version: number) {
-  return (await cms).version(id, version);
+  return (await editorCms()).version(id, version);
 }
 
 export async function restoreVersion(id: string, version: number): Promise<SaveResult> {
   try {
-    await (await cms).restore(id, version);
+    await (await editorCms()).restore(id, version);
     return { ok: true };
   } catch (error) {
     return refusal(error);
@@ -129,7 +137,7 @@ export async function restoreVersion(id: string, version: number): Promise<SaveR
 
 export async function publishEntry(id: string, data: Record<string, unknown>): Promise<SaveResult> {
   try {
-    const store = await cms;
+    const store = await editorCms();
     await store.save(id, data);
     await store.publish(id);
     return { ok: true };
@@ -140,7 +148,7 @@ export async function publishEntry(id: string, data: Record<string, unknown>): P
 
 export async function unpublishEntry(id: string): Promise<SaveResult> {
   try {
-    await (await cms).unpublish(id);
+    await (await editorCms()).unpublish(id);
     return { ok: true };
   } catch (error) {
     return refusal(error);
@@ -148,21 +156,21 @@ export async function unpublishEntry(id: string): Promise<SaveResult> {
 }
 
 export async function discardDraft(id: string): Promise<void> {
-  await (await cms).discard(id);
+  await (await editorCms()).discard(id);
 }
 
 export async function previewLink(id: string): Promise<string> {
-  const entry = await (await cms).get(id, "draft");
+  const entry = await (await editorCms()).get(id, "draft");
   const path = String(entry?.data.path ?? "/");
   return `${path}?preview=${createPreviewToken(previewSecret, path)}`;
 }
 
 export async function searchEntries(types: string[], query: string): Promise<EntrySummary[]> {
-  const store = await cms;
+  const store = await editorCms();
   const known = types.filter((type) => config.types.has(type));
   return (await Promise.all(known.map((type) => store.search(type, query)))).flat();
 }
 
 export async function resolveRefs(type: string, data: Record<string, unknown>) {
-  return (await cms).resolveRefs(type, data);
+  return (await editorCms()).resolveRefs(type, data);
 }

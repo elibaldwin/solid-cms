@@ -384,6 +384,59 @@ test.describe("editing the sandbox page", () => {
     await expect(page.getByText(/blocks\/\w+\/title: is required/)).toBeVisible();
   });
 
+  test("EXT-1: a plugin's input replaces the default one for the fields it claims", async ({ page }) => {
+    const frame = await openEditor(page, "page-sandbox", { fresh: true });
+    const panel = page.getByRole("complementary", { name: "Properties" });
+    await page.getByRole("navigation", { name: "Blocks" }).getByRole("button", { name: "Hero", exact: true }).click();
+
+    // The color token prop gets the swatch input; it receives the value and sets it.
+    const swatches = panel.getByRole("radiogroup", { name: "accent" });
+    await expect(swatches.getByRole("radio")).toHaveCount(5);
+    await expect(swatches.getByRole("radio", { name: "None" })).toBeChecked();
+    await swatches.getByRole("radio", { name: "color.muted" }).click();
+    await expect(swatches.getByRole("radio", { name: "color.muted" })).toBeChecked();
+
+    // The component got the token as a CSS variable reference, so the preview shows the token's color.
+    const hero = frame.locator("main > header");
+    await expect(hero).toHaveCSS("border-left-color", "rgb(107, 114, 128)");
+    expect(await hero.getAttribute("style")).toContain("var(--color-muted)");
+  });
+
+  test("EXT-2 and EXT-5: the SEO plugin adds fields to every page type, a panel and a toolbar action", async ({ page, request }) => {
+    await openEditor(page, "page-sandbox", { fresh: true });
+    const panel = page.getByRole("complementary", { name: "Properties" });
+    const preview = panel.getByRole("region", { name: "Search preview" });
+
+    // Fields the plugin added, with their help text, and a panel that follows them.
+    await expect(panel.getByLabel("seoTitle")).toHaveValue("");
+    await expect(panel).toContainText("Shown as the page title in search results.");
+    await expect(preview.getByTestId("seo-title")).toHaveText("Sandbox");
+    await expect(preview.getByTestId("seo-description")).toHaveText("No description yet.");
+
+    // The plugin's toolbar action edits the document like any other edit: it can be undone.
+    await page.getByRole("button", { name: "Use title for SEO" }).click();
+    await expect(panel.getByLabel("seoTitle")).toHaveValue("Sandbox");
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(panel.getByLabel("seoTitle")).toHaveValue("");
+
+    const description = `Described ${Date.now()}`;
+    await panel.getByLabel("seoTitle").fill("Sandbox for search");
+    await panel.getByLabel("seoDescription").fill(description);
+    await expect(preview.getByTestId("seo-title")).toHaveText("Sandbox for search");
+    await expect(preview).toContainText("18 / 60 characters");
+
+    // Published, the fields reach the page's head.
+    await page.getByRole("button", { name: "Publish", exact: true }).click();
+    await expect(page.locator(".cms-publication")).toHaveText("Published");
+    const html = await (await request.get("/sandbox")).text();
+    expect(html).toContain("<title>Sandbox for search</title>");
+    expect(html).toContain(`<meta name="description" content="${description}">`);
+
+    // Another page type has the same fields.
+    await openEditor(page, "page-blog-hello");
+    await expect(page.getByRole("complementary", { name: "Properties" }).getByLabel("seoDescription")).toBeVisible();
+  });
+
   test("EDIT-10: drafts save themselves; publish, unpublish, discard and a signed draft link all work", async ({ page, request, context }) => {
     const frame = await openEditor(page, "page-sandbox", { fresh: true });
     const panel = page.getByRole("complementary", { name: "Properties" });

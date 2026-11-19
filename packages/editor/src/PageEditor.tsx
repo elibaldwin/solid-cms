@@ -1,8 +1,9 @@
 import { breakpointsOf, validateBlocks, validateEntry, type Block, type CmsConfig, type Issue } from "@cms/core";
 import { PREVIEW_BRIDGE, PREVIEW_READY, type PreviewBridge } from "@cms/solid";
-import { For, Match, Show, Switch, createMemo, deep, onSettled, snapshot } from "solid-js";
+import { For, Loading, Match, Show, Switch, createMemo, deep, onSettled, snapshot } from "solid-js";
 import type { EditorApi } from "./api";
 import { startDrag } from "./drag";
+import { extensionsOf, type EditorContext } from "./extensions";
 import { PropsPanel } from "./PropsPanel";
 import type { Router } from "./router";
 import { createSession, type Session, type SessionState } from "./session";
@@ -138,6 +139,26 @@ export function PageEditor(props: { id: string; config: CmsConfig; api: EditorAp
   const pageIssues = createMemo(() =>
     state.doc ? validateEntry(props.config, state.doc.type, { ...(snapshot(deep(state.doc.fields)) as Record<string, unknown>), blocks: [] }) : [],
   );
+  // What plugins' panels and toolbar actions work with. The getters read the live store.
+  const extensions = () => extensionsOf(props.config);
+  const editorContext: EditorContext = {
+    get config() {
+      return props.config;
+    },
+    get type() {
+      return state.doc?.type ?? "";
+    },
+    get fields() {
+      return state.doc?.fields ?? {};
+    },
+    get blocks() {
+      return state.doc?.blocks ?? [];
+    },
+    get selected() {
+      return session.selectedBlock();
+    },
+    dispatch: (op) => session.dispatch(op),
+  };
   const pageFields = () => {
     const { blocks: _blocks, ...fields } = props.config.types.get(state.doc?.type ?? "")?.fields ?? {};
     return fields;
@@ -164,6 +185,13 @@ export function PageEditor(props: { id: string; config: CmsConfig; api: EditorAp
         <button type="button" class="cms-quiet" disabled={!state.selected} onClick={() => session.remove()}>
           Delete
         </button>
+        <For each={extensions().actions}>
+          {(action) => (
+            <button type="button" class="cms-quiet" disabled={state.status !== "ready"} onClick={() => action.run(editorContext)}>
+              {action.label}
+            </button>
+          )}
+        </For>
         <span class="cms-status" role="status">
           {saveLabels[state.save]}
         </span>
@@ -278,6 +306,18 @@ export function PageEditor(props: { id: string; config: CmsConfig; api: EditorAp
                 )}
               </Show>
             )}
+          </Show>
+          <Show when={state.status === "ready"}>
+            <For each={extensions().panels}>
+              {(panel) => (
+                <section aria-label={panel.title}>
+                  <h2>{panel.title}</h2>
+                  <Loading fallback={<p>Loading…</p>}>
+                    <panel.component {...editorContext} />
+                  </Loading>
+                </section>
+              )}
+            </For>
           </Show>
         </aside>
       </div>

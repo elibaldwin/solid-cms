@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [
-    solid({ start: { nodeServer: true }, ssr: true, serverFunctions: true }),
+    solid({ start: { nodeServer: true, middleware: "./src/middleware.ts" }, ssr: true, serverFunctions: true }),
     cmsEditor({ editor: "src/admin/editor.tsx", preview: "src/admin/preview.tsx" }),
   ],
   build: {

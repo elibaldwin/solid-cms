@@ -7,7 +7,7 @@
     ".": {
       "types": "./src/index.ts",
       "solid": "./src/index.ts",
-      "default": "./src/index.ts"
+      "default": "./src/extensions.ts"
     },
     "./vite": "./src/vite.ts",
     "./server": "./src/server.ts"

@@ -32,7 +32,14 @@ export {
   expandProjection,
   ConfigError,
   flattenTokens,
+  type AccessContext,
+  type AccessRule,
+  type AccessRules,
   type CmsConfig,
+  type CmsPlugin,
+  type CmsUser,
+  type HookContext,
+  type TypeHooks,
   type TokenGroup,
   type PageTypeDef,
   type Projection,
@@ -43,6 +50,7 @@ export { walkBlocks, type Block } from "./content/blocks";
 export { applyOp, cloneBlock, createBlock, emptyValue, findBlock, initialValues, locate, type EditableDoc, type Op, type Position, type PropPath } from "./content/ops";
 export { allowedComponents, canPlace, canRemove, type Placement } from "./content/constraints";
 export { applyResolved, resolvedValue, type ResolvedRefs } from "./content/resolve";
+export { presentProps, presentValue } from "./content/present";
 export { extractRefs, type RefRow } from "./storage/refs";
 export { fieldsOf, itemOf, isRef } from "./schema/fields";
 export {
@@ -52,6 +60,7 @@ export {
   hasStyles,
   pageCss,
   parseCondition,
+  tokenCss,
   tokenVar,
   tokensCss,
   validateStyles,

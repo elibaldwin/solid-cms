@@ -1,4 +1,4 @@
-import { applyDefaults, blockClass, hasStyles, walkBlocks, type Block, type CmsConfig } from "@cms/core";
+import { applyDefaults, blockClass, hasStyles, presentProps, walkBlocks, type Block, type CmsConfig } from "@cms/core";
 import { Hydration, NoHydration, createComponent } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import type { AnyComponent, SlotContent } from "./component";
@@ -16,7 +16,7 @@ function slotProps(config: Config, block: Block, render: (child: Block) => JSX.E
 /** The values a block's component receives: props with defaults, plus the generated class when the block has styles. */
 function blockValues(config: Config, block: Block): Record<string, unknown> {
   const def = config.components.get(block.type);
-  const values = applyDefaults(def?.props ?? {}, block.props);
+  const values = presentProps(def?.props ?? {}, applyDefaults(def?.props ?? {}, block.props));
   if (hasStyles(block) && !def?.wrapper) values.class = blockClass(block.id);
   return values;
 }

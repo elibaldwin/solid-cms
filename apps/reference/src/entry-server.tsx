@@ -15,9 +15,16 @@ import { getPage, type SiteGlobals } from "./server/pages";
 
 function Page(props: { result: PageResult<SiteGlobals>; clientEntry: string }) {
   const blocks = () => props.result.page?.blocks ?? [];
-  const title = () => (props.result.page?.fields.title as string | undefined) ?? "Not found";
+  // The SEO plugin's fields, when the editor filled them in.
+  const fields = () => (props.result.page?.fields ?? {}) as { title?: string; seoTitle?: string; seoDescription?: string };
+  const title = () => fields().seoTitle || fields().title || "Not found";
   return (
-    <Document title={title()} css={pageCss(config, blocks())} clientEntry={hasInteractiveBlocks(config, blocks()) ? props.clientEntry : undefined}>
+    <Document
+      title={title()}
+      description={fields().seoDescription}
+      css={pageCss(config, blocks())}
+      clientEntry={hasInteractiveBlocks(config, blocks()) ? props.clientEntry : undefined}
+    >
       <App result={props.result} />
     </Document>
   );
@@ -35,6 +42,31 @@ function Shell(props: { preview: boolean }) {
   );
 }
 
+/** The sign-in form. Plain HTML that posts to the auth middleware; it needs no script. */
+function Login(props: { failed: boolean }) {
+  return (
+    <Document title="Sign in">
+      <main>
+        <h1>Sign in</h1>
+        <form method="post" action="/admin/login">
+          <p>
+            <label>
+              Username <input name="username" autocomplete="username" required />
+            </label>
+          </p>
+          <p>
+            <label>
+              Password <input name="password" type="password" autocomplete="current-password" required />
+            </label>
+          </p>
+          <button type="submit">Sign in</button>
+        </form>
+        {props.failed ? <p role="alert">Wrong username or password.</p> : null}
+      </main>
+    </Document>
+  );
+}
+
 /**
  * A page response. It carries the page's dependency set as cache tags, for a CDN in front of the site.
  * It sets no Cache-Control: how long anything may be cached is this host's choice to add.
@@ -47,6 +79,9 @@ export async function render(request: Request, context: StartServerRenderContext
   const path = url.pathname;
   const options = { manifest, nonce: context.nonce ?? undefined };
   // Everything renders under NoHydration: no hydration keys and no serialized state outside the islands.
+  if (path === "/admin/login") {
+    return renderToStream(() => <NoHydration><Login failed={url.searchParams.has("failed")} /></NoHydration>, options);
+  }
   if (path === "/admin" || path.startsWith("/admin/")) {
     return renderToStream(() => <NoHydration><Shell preview={path === "/admin/preview"} /></NoHydration>, options);
   }

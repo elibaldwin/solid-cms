@@ -20,10 +20,72 @@ export function page<const Name extends string, Fields extends FieldMap = {}>(
   return { name, route: def.route, singleton: false, renamedFrom: def.renamedFrom, fields: fields as unknown as Fields & PageSystemFields };
 }
 
+/** Whoever is acting: a signed-in editor, or null for an anonymous visitor. */
+export interface CmsUser {
+  id: string;
+  role?: string;
+}
+
+export interface HookContext {
+  type: string;
+  /** Absent while an entry is being created. */
+  id?: string;
+  data: Record<string, unknown>;
+  user: CmsUser | null;
+}
+
+type MaybePromise<T> = T | Promise<T>;
+
+/** Code that runs around writes to a content type. The "before" hooks may return replacement data. */
+export interface TypeHooks {
+  beforeValidate?(context: HookContext): MaybePromise<Record<string, unknown> | void>;
+  beforeSave?(context: HookContext): MaybePromise<Record<string, unknown> | void>;
+  afterSave?(context: HookContext & { id: string }): MaybePromise<void>;
+  afterPublish?(context: { type: string; id: string; user: CmsUser | null }): MaybePromise<void>;
+  afterUnpublish?(context: { type: string; id: string; user: CmsUser | null }): MaybePromise<void>;
+}
+
+export interface AccessContext {
+  user: CmsUser | null;
+  type: string;
+  id?: string;
+  /** The entry's stored data, when the decision is about one existing entry. */
+  data?: Record<string, unknown>;
+}
+export type AccessRule = (context: AccessContext) => MaybePromise<boolean>;
+/** Who may do what to a content type. A missing rule allows the action. Deleting needs `update`. */
+export interface AccessRules {
+  read?: AccessRule;
+  create?: AccessRule;
+  update?: AccessRule;
+  publish?: AccessRule;
+}
+
+/**
+ * A plugin is an ordinary object in the config. It can add content types and components, add fields to
+ * existing types, hook into writes, restrict access, and extend the editor.
+ */
+export interface CmsPlugin<Impl = unknown, EditorExtensions = unknown> {
+  name: string;
+  types?: readonly TypeDef[];
+  components?: readonly ComponentDef<string, FieldMap, SlotMap, Impl>[];
+  /** Fields to add to a content type. Called once for every type in the config. */
+  extendType?(def: TypeDef, context: { page: boolean }): FieldMap | undefined;
+  /** Hooks by content type name. "*" applies to every type. */
+  hooks?: Readonly<Record<string, TypeHooks>>;
+  /** Access rules by content type name. "*" applies to every type. */
+  access?: Readonly<Record<string, AccessRules>>;
+  /** Editor inputs, panels and actions. Their shape belongs to the editor package; keep the components behind lazy imports. */
+  editor?: EditorExtensions;
+}
+
 export interface CmsConfigInput<Impl> {
   types?: readonly TypeDef[];
   pages?: readonly PageTypeDef[];
   components?: readonly ComponentDef<string, FieldMap, SlotMap, Impl>[];
+  plugins?: readonly (CmsPlugin<Impl> | (() => CmsPlugin<Impl>))[];
+  hooks?: Readonly<Record<string, TypeHooks>>;
+  access?: Readonly<Record<string, AccessRules>>;
   /** The deepest chain of references a projection may follow. */
   maxDepth?: number;
   /** What `cms migrate` does with stored blocks of a component that no longer exists: drop them, or map them to another block. */
@@ -58,6 +120,11 @@ export interface CmsConfig<Impl = unknown> {
   /** Token values by dotted name. */
   readonly tokens: Readonly<Record<string, string | number>>;
   readonly tokenAliases: Readonly<Record<string, string>>;
+  readonly plugins: readonly CmsPlugin<Impl>[];
+  /** The hooks that apply to a type, in order: the config's own, then each plugin's. */
+  hooksFor(type: string): TypeHooks[];
+  /** The access rules that apply to a type. Every one of them has to allow an action. */
+  accessFor(type: string): AccessRules[];
 }
 
 export class ConfigError extends Error {}
@@ -140,8 +207,9 @@ export function expandProjection(
 }
 
 export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl> {
+  const plugins = (input.plugins ?? []).map((plugin) => (typeof plugin === "function" ? plugin() : plugin));
   const components = new Map<string, ComponentDef<string, FieldMap, SlotMap, Impl>>();
-  for (const def of input.components ?? []) {
+  for (const def of [...(input.components ?? []), ...plugins.flatMap((plugin) => plugin.components ?? [])]) {
     if (components.has(def.name)) throw new ConfigError(`Component "${def.name}" is registered twice.`);
     components.set(def.name, def);
   }
@@ -159,13 +227,24 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
 
   const types = new Map<string, TypeDef>([[assetType.name, assetType]]);
   const pages = new Map<string, PageTypeDef>();
-  for (const def of [...(input.types ?? []), ...(input.pages ?? [])]) {
-    if (types.has(def.name)) throw new ConfigError(`Type "${def.name}" is declared twice.`);
+  const pageNames = new Set((input.pages ?? []).map((def) => def.name));
+  for (const declared of [...(input.types ?? []), ...plugins.flatMap((plugin) => plugin.types ?? []), ...(input.pages ?? [])]) {
+    if (types.has(declared.name)) throw new ConfigError(`Type "${declared.name}" is declared twice.`);
+    // Plugins may add fields to any type, their own included.
+    let def = declared;
+    for (const plugin of plugins) {
+      const extra = plugin.extendType?.(def, { page: pageNames.has(def.name) });
+      for (const name of Object.keys(extra ?? {})) {
+        if (name in def.fields) throw new ConfigError(`Plugin "${plugin.name}" adds field "${name}" to "${def.name}", which already has it.`);
+      }
+      if (extra) def = { ...def, fields: { ...def.fields, ...extra } };
+    }
     types.set(def.name, def);
-  }
-  for (const def of input.pages ?? []) {
-    for (const name of def.fields.blocks.allow ?? []) known(name, `Page type "${def.name}"`);
-    pages.set(def.name, def);
+    if (pageNames.has(def.name)) {
+      const pageDef = def as PageTypeDef;
+      for (const name of pageDef.fields.blocks.allow ?? []) known(name, `Page type "${def.name}"`);
+      pages.set(def.name, pageDef);
+    }
   }
 
   const tokens = flattenTokens(input.tokens ?? {});
@@ -180,6 +259,9 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
     removedComponents: input.removedComponents ?? {},
     tokens,
     tokenAliases: input.tokenAliases ?? {},
+    plugins,
+    hooksFor: (type) => [input.hooks, ...plugins.map((plugin) => plugin.hooks)].flatMap((hooks) => [hooks?.["*"], hooks?.[type]]).filter((hooks) => hooks !== undefined),
+    accessFor: (type) => [input.access, ...plugins.map((plugin) => plugin.access)].flatMap((rules) => [rules?.["*"], rules?.[type]]).filter((rules) => rules !== undefined),
   };
   for (const site of refSites(config)) expandProjection(config, site.field.target, site.field.select, `Reference "${site.id}"`);
   return config;

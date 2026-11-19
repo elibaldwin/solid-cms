@@ -1,5 +1,5 @@
 import type { Db, Queryable } from "../db/types";
-import { refSites, type CmsConfig } from "../schema/config";
+import { refSites, type CmsConfig, type CmsUser } from "../schema/config";
 import type { TypeDef } from "../schema/types";
 import { ValidationError, isValidationError, validateEntry, type Issue } from "../schema/validate";
 import { upgradeData } from "../migrate/versions";
@@ -86,8 +86,8 @@ export class PublishBlockedError extends Error {
 }
 
 export interface Store {
-  create(type: string, data: Record<string, unknown>, options?: { id?: string }): Promise<string>;
-  save(id: string, data: Record<string, unknown>): Promise<void>;
+  create(type: string, data: Record<string, unknown>, options?: { id?: string; user?: CmsUser | null }): Promise<string>;
+  save(id: string, data: Record<string, unknown>, options?: { user?: CmsUser | null }): Promise<void>;
   /** Returns false when there was nothing new to publish. */
   publish(id: string): Promise<boolean>;
   unpublish(id: string): Promise<void>;
@@ -140,10 +140,16 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     return issues;
   }
 
-  async function writeDraft(tx: Queryable, def: TypeDef, id: string, data: Record<string, unknown>): Promise<void> {
+  async function writeDraft(tx: Queryable, def: TypeDef, id: string, input: Record<string, unknown>, user: CmsUser | null = null, creating = false): Promise<void> {
+    // Hooks see no id while an entry is being created, and may hand back replacement data.
+    const context = { type: def.name, user, ...(creating ? {} : { id }) };
+    let data = input;
+    for (const hooks of config.hooksFor(def.name)) data = (await hooks.beforeValidate?.({ ...context, data })) ?? data;
     const refs = extractRefs(config, def.name, data);
     const issues = [...validateEntry(config, def.name, data), ...(await checkTargets(tx, refs))];
     if (issues.length > 0) throw new ValidationError(issues);
+    for (const hooks of config.hooksFor(def.name)) data = (await hooks.beforeSave?.({ ...context, data })) ?? data;
+    const stored = extractRefs(config, def.name, data);
 
     const { columns } = modelOf(def);
     const names = ["entry_id", "stage", ...columns.map((column) => quote(column.name))];
@@ -155,11 +161,11 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
       [id, ...columns.map((column) => encodeValue(column, data[column.field]))],
     );
     await tx.query(`delete from ${REFS} where source_id = $1 and stage = 'draft'`, [id]);
-    if (refs.length > 0) {
+    if (stored.length > 0) {
       await tx.query(
         `insert into ${REFS} (source_id, stage, site, path, position, target_id)
          select $1, 'draft', site, path, position, target from jsonb_to_recordset($2::jsonb) as r(site text, path text, position int, target text)`,
-        [id, JSON.stringify(refs)],
+        [id, JSON.stringify(stored)],
       );
     }
     await tx.query(`update ${ENTRIES} set updated_at = now() where id = $1`, [id]);
@@ -194,13 +200,13 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
           if (rows.length > 0) throw new ValidationError([{ path: "", message: `a ${type} entry already exists` }]);
         }
         await tx.query(`insert into ${ENTRIES} (id, type) values ($1, $2)`, [id, type]);
-        await writeDraft(tx, def, id, data);
+        await writeDraft(tx, def, id, data, options.user, true);
         return id;
       });
     },
 
-    save(id, data) {
-      return db.transaction(async (tx) => writeDraft(tx, await entryType(tx, id), id, data));
+    save(id, data, options = {}) {
+      return db.transaction(async (tx) => writeDraft(tx, await entryType(tx, id), id, data, options.user));
     },
 
     publish(id) {

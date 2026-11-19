@@ -3,14 +3,33 @@ import type { Db } from "./db/types";
 import { createFinder, type Finder } from "./fetch/find";
 import { createPageFetcher, type PageFetcher } from "./fetch/page";
 import type { Migration } from "./migrate/runner";
-import type { CmsConfig } from "./schema/config";
+import type { AccessRules, CmsConfig, CmsUser, TypeHooks } from "./schema/config";
 import { createStore, type Store } from "./storage/store";
 
-export interface Cms extends Store, PageFetcher, Finder {
+export interface CmsApi extends Store, PageFetcher, Finder {}
+
+export interface Cms extends CmsApi {
   readonly config: CmsConfig;
   readonly db: Db;
   /** Registers a listener for publish and unpublish. Returns a function that removes it. */
   onInvalidate(listener: InvalidationListener): () => void;
+  /**
+   * The same API on behalf of a user (or of an anonymous visitor, with null): the config's access rules
+   * are enforced and hooks are told who is acting. The object this is called on acts as the system and skips the rules.
+   */
+  as(user: CmsUser | null): CmsApi;
+}
+
+/** Thrown when an access rule refuses an action. */
+export class AccessDeniedError extends Error {
+  override readonly name = "AccessDeniedError";
+  constructor(
+    readonly action: keyof AccessRules,
+    readonly type: string,
+    readonly id?: string,
+  ) {
+    super(`Not allowed to ${action} ${type}${id ? ` "${id}"` : ""}.`);
+  }
 }
 
 /** The server-side API of the CMS: storage, fetching and invalidation over one database. */
@@ -23,32 +42,118 @@ export function createCms(options: {
 }): Cms {
   const { config, db } = options;
   const store = createStore(config, db, options.migrations);
+  const reads = { ...createPageFetcher(config, db), ...createFinder(config, db) };
   const listeners = new Set<InvalidationListener>(options.onInvalidate);
 
   async function emit(event: InvalidationEvent): Promise<void> {
     await Promise.all([...listeners].map((listener) => listener(event)));
   }
+  async function after<K extends "afterSave" | "afterPublish" | "afterUnpublish">(hook: K, type: string, context: Parameters<NonNullable<TypeHooks[K]>>[0]) {
+    for (const hooks of config.hooksFor(type)) await (hooks[hook] as ((context: unknown) => unknown) | undefined)?.(context);
+  }
+
+  function api(user: CmsUser | null, enforce: boolean): CmsApi {
+    const allow = async (action: keyof AccessRules, type: string, id?: string, data?: Record<string, unknown>) => {
+      if (!enforce) return;
+      for (const rules of config.accessFor(type)) {
+        if (rules[action] && !(await rules[action]({ user, type, ...(id ? { id } : {}), ...(data ? { data } : {}) }))) throw new AccessDeniedError(action, type, id);
+      }
+    };
+    /** Checks a rule against an existing entry. A missing entry is left for the store to report. */
+    const allowEntry = async (action: keyof AccessRules, id: string) => {
+      const entry = await store.get(id);
+      if (entry) await allow(action, entry.type, id, entry.data);
+      return entry;
+    };
+    const nameOf = (type: { name: string } | string) => (typeof type === "string" ? type : type.name);
+
+    return {
+      ...store,
+      ...reads,
+      async create(type, data, createOptions = {}) {
+        await allow("create", type, undefined, data);
+        const id = await store.create(type, data, { ...createOptions, user });
+        await after("afterSave", type, { type, id, data, user });
+        return id;
+      },
+      async save(id, data) {
+        const entry = await allowEntry("update", id);
+        await store.save(id, data, { user });
+        if (entry) await after("afterSave", entry.type, { type: entry.type, id, data, user });
+      },
+      async publish(id) {
+        const entry = await allowEntry("publish", id);
+        const changed = await store.publish(id);
+        if (changed) {
+          await emit({ reason: "publish", entry: id, tags: await affectedBy(db, id, config.maxDepth) });
+          if (entry) await after("afterPublish", entry.type, { type: entry.type, id, user });
+        }
+        return changed;
+      },
+      async unpublish(id) {
+        const entry = await allowEntry("publish", id);
+        const tags = await affectedBy(db, id, config.maxDepth);
+        await store.unpublish(id);
+        await emit({ reason: "unpublish", entry: id, tags });
+        if (entry) await after("afterUnpublish", entry.type, { type: entry.type, id, user });
+      },
+      async delete(id) {
+        await allowEntry("update", id);
+        return store.delete(id);
+      },
+      async discard(id) {
+        await allowEntry("update", id);
+        return store.discard(id);
+      },
+      async restore(id, version) {
+        await allowEntry("update", id);
+        return store.restore(id, version);
+      },
+      async get(id, stage) {
+        const entry = await store.get(id, stage);
+        if (entry) await allow("read", entry.type, id, entry.data);
+        return entry;
+      },
+      async list(type) {
+        await allow("read", type);
+        return store.list(type);
+      },
+      async search(type, query, limit) {
+        await allow("read", type);
+        return store.search(type, query, limit);
+      },
+      async whereUsed(id) {
+        await allowEntry("read", id);
+        return store.whereUsed(id);
+      },
+      async versions(id) {
+        await allowEntry("read", id);
+        return store.versions(id);
+      },
+      async version(id, version) {
+        await allowEntry("read", id);
+        return store.version(id, version);
+      },
+      find: (async (type: { name: string } | string, findOptions?: never) => {
+        await allow("read", nameOf(type));
+        return reads.find(type as string, findOptions);
+      }) as Finder["find"],
+      async count(type, countOptions) {
+        await allow("read", nameOf(type));
+        return reads.count(type, countOptions);
+      },
+    };
+  }
 
   return {
-    ...store,
-    ...createPageFetcher(config, db),
-    ...createFinder(config, db),
+    ...api(null, false),
     config,
     db,
     onInvalidate(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    async publish(id) {
-      const changed = await store.publish(id);
-      if (changed) await emit({ reason: "publish", entry: id, tags: await affectedBy(db, id, config.maxDepth) });
-      return changed;
-    },
-    async unpublish(id) {
-      const tags = await affectedBy(db, id, config.maxDepth);
-      await store.unpublish(id);
-      await emit({ reason: "unpublish", entry: id, tags });
-    },
+    as: (user) => api(user, true),
   };
 }
 
@@ -71,3 +176,4 @@ export {
 } from "./storage/store";
 export { tableName, type Stage } from "./storage/names";
 export { createPreviewToken, verifyPreviewToken } from "./preview-token";
+export { readSignedValue, signValue } from "./signing";

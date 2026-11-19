@@ -2,16 +2,16 @@
 
 Updated at every verified chunk. A fresh session resumes from "Next step".
 
-## Current milestone: M8 — Extensibility
+## Current milestone: M9 — Measurement & write-up
 
-**Next step:** build M8 in this order. Tick items off here as they land.
+**Next step:** build M9 in this order. Tick items off here as they land.
 
-1. **Plugin shape (EXT-5):** `defineConfig({ plugins })`, where a plugin is an object (or a function returning one) that can contribute content types, components, fields added to existing types (the SEO plugin adds fields to every page type), hooks, access rules, field inputs, panels and toolbar actions. Editor-side parts (inputs, panels) must be lazy imports so they stay out of the site bundle and the CLI (DECISIONS 0006).
-2. **Lifecycle hooks (EXT-3)** per content type in `createCms`: `beforeValidate`, `beforeSave`, `afterSave`, `afterPublish`, `afterUnpublish`.
-3. **Access control (EXT-4):** functions deciding read, create, update and publish per type, given the user and the entry, enforced in the store and the editor's server functions; one simple local auth provider in the reference app (a signed session cookie and a login form), which also closes the "no access control" gap.
-4. **Custom field inputs (EXT-1):** by field kind or for one specific field; the input gets the value, a setter and the validation state.
-5. **Custom panels and toolbar actions (EXT-2)** in the page editor.
-6. **Reference plugins:** a color-swatch input for color token fields, and an SEO plugin (fields on every page type, a panel that previews the search snippet). e2e for both.
+1. **Large seed (DATA-7):** a generator script in `apps/reference/scripts` that creates thousands of entries, hundreds of pages and deep reference chains through `cms`, into a database on disk, plus one ~500-block page.
+2. **Measurement scripts (QUAL-1)** in the repo, re-runnable: published page read time (fetch and full render) on the large dataset; editor JS size from the build; and, with Playwright against the large page, preview latency for typing, a style change and a structural edit, and selection and drag responsiveness.
+3. **Checks for QUAL-2** (no tracking: published pages request nothing but their own origin, and the packages contain no telemetry calls) **and QUAL-3** (no `any` in the public declarations that host code sees).
+4. **EDIT-13:** confirm the console guard covers the whole e2e suite and say so in the table.
+5. **FINDINGS.md:** finish Q1 to Q3 with the measurements, add what the prototype did not answer.
+6. Then M10: remaining SHOULD/COULD in priority order (FETCH-6 query props and LatestPosts, RENDER-9 preview placeholder and logging, STYLE-5, QUAL-4 getting-started doc, MODEL-6 `showIf` and grouping, EDIT-12 asset library).
 
 ## Milestones
 
@@ -25,7 +25,7 @@ Updated at every verified chunk. A fresh session resumes from "Next step".
 | M5 | Styling & tokens | done |
 | M6 | Full editing | done |
 | M7 | Structured data UI & caching | done |
-| M8 | Extensibility | todo |
+| M8 | Extensibility | done |
 | M9 | Measurement & write-up | todo |
 | M10 | Remaining SHOULD/COULD | todo |
 
@@ -35,7 +35,7 @@ Only requirements that have been started are listed. Everything else is todo. Co
 
 | ID | Status | Check in `verify` |
 |---|---|---|
-| MODEL-1 | in progress | types, page types and components are declared in `cms.config.ts`. Tokens are M5. The editor has no schema screens, but nothing asserts that yet |
+| MODEL-1 | done | types, page types, components, tokens and plugins are all declared in `cms.config.ts`; `migrations:check` in `verify` fails if the stored structure drifts from it. The editor has no schema screens (its only routes are pages, entries of a type, and one entry) |
 | MODEL-2 | done | `packages/solid/src/component.types.tsx` and `schema/projection.types.ts` (tsc) |
 | MODEL-3 | in progress | every field kind exists with validation and a storage mapping. Default editor inputs are M6, migration behavior M4. Polymorphic references aren't built |
 | MODEL-4 | done | server: `storage/store.test.ts` ("MODEL-4"). Editor, with the same validators: `editor.spec.ts` ("MODEL-4") |
@@ -54,6 +54,11 @@ Only requirements that have been started are listed. Everything else is todo. Co
 | MIGRATE-6 | done | `migrate/scenario.test.ts` (step 8: a typed column and a block prop), `style/styles.test.ts` (block styles) |
 | MIGRATE-7 | done | `migrate/migrate.test.ts` ("MIGRATE-7", `assertInSync`), `cli.test.ts` (`migrate status`, `check`). The reference app calls `assertInSync` on startup |
 | MIGRATE-8 | done | `migrate/scenario.test.ts` |
+| EXT-1 | done | `apps/reference/e2e/editor.spec.ts` ("EXT-1": the swatch input gets the value, sets it, and replaces the default input for color tokens) |
+| EXT-2 | done | `editor.spec.ts` ("EXT-2 and EXT-5": a panel and a toolbar action registered by a plugin) |
+| EXT-3 | done | `packages/core/src/extensibility.test.ts` ("EXT-3") |
+| EXT-4 | done | `extensibility.test.ts` ("EXT-4"), `apps/reference/e2e/auth.spec.ts` (sign-in, refusal without a session, an editor who may not publish) |
+| EXT-5 | done | `extensibility.test.ts` ("EXT-5"), `editor.spec.ts` (the two reference plugins: `apps/reference/src/plugins`) |
 | FETCH-1 | done | projections are required by `f.ref`/`f.refs` (tsc) and checked at config load |
 | FETCH-2 | done | `fetch/fetch.test.ts` ("FETCH-2") |
 | FETCH-3 | done | `fetch/fetch.test.ts` ("FETCH-3") |
@@ -102,7 +107,8 @@ Only requirements that have been started are listed. Everything else is todo. Co
 - Migration transforms and the content pass run row by row in JavaScript (DECISIONS 0019).
 - Tailwind isn't installed in the reference app; the adapter is unit-tested only (DECISIONS 0022).
 - STYLE-5 (restricting properties and raw values per role or page type) isn't built.
-- The editor's server functions have no access control (EXT-4, M8).
+- Access rules that depend on an entry's data don't filter lists and queries (DECISIONS 0030).
+- The reference app's auth is a demo: plain-text passwords in a fixed list (DECISIONS 0031).
 - The preview applies prop defaults at the top level only (FINDINGS Q3).
 - e2e editing tests write drafts to the `/sandbox` page and start by discarding any draft (`openEditor(..., { fresh: true })`). Other tests must not depend on its draft content.
 - Rich text editing is `contenteditable` plus a DOM reader, not an editor library (DECISIONS 0025).

@@ -21,6 +21,9 @@ type Config = Pick<CmsConfig, "tokens">;
 /** The CSS custom property for a token: "color.brand" becomes "--color-brand". */
 export const tokenVar = (name: string) => `--${name.replace(/\./g, "-")}`;
 
+/** What a component receives for a token-valued prop: a reference to the token's custom property. */
+export const tokenCss = (ref: { token: string }) => `var(${tokenVar(ref.token)})`;
+
 /** Breakpoint names and their min-widths, narrowest first. They come from the "breakpoint" token group. */
 export function breakpointsOf(config: Config): { name: string; minWidth: string }[] {
   return Object.entries(config.tokens)

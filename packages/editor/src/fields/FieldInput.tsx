@@ -1,6 +1,8 @@
 import { emptyValue, fieldsOf, isRef, itemOf, type AnyField, type CmsConfig, type Issue, type LinkValue, type PropPath, type RichTextDoc } from "@cms/core";
-import { For, Match, Repeat, Show, Switch, createSignal } from "solid-js";
+import { dynamic } from "@solidjs/web";
+import { For, Loading, Match, Repeat, Show, Switch, createSignal } from "solid-js";
 import type { EditorApi } from "../api";
+import { extensionsOf } from "../extensions";
 import { RefPicker } from "./RefPicker";
 import { RichTextInput } from "./RichTextInput";
 
@@ -89,6 +91,10 @@ export function FieldInput(props: Props) {
   const choices = () => (props.field as unknown as { choices?: readonly string[] }).choices ?? [];
   const items = () => (Array.isArray(props.value) ? (props.value as unknown[]) : []);
   const tokens = () => Object.keys(props.context.config.tokens).filter((name) => name.startsWith(`${(props.field as unknown as { group: string }).group}.`));
+  // A plugin's input for this field, if one claims it: by kind, or by its own test.
+  const custom = () =>
+    extensionsOf(props.context.config).inputs.find((input) => (input.match ? input.match(props.field, props.label) : input.kind === props.field.kind));
+  const Custom = dynamic(() => custom()?.component);
 
   return (
     <div class="cms-field" data-kind={props.field.kind}>
@@ -97,6 +103,11 @@ export function FieldInput(props: Props) {
         {props.field.options.required ? " *" : ""}
       </span>
       <Switch fallback={<small>{props.field.kind} fields can't be edited here.</small>}>
+        <Match when={custom()}>
+          <Loading fallback={<small>Loading…</small>}>
+            <Custom config={props.context.config} field={props.field} label={props.label} value={props.value} onChange={set} issue={issue()} />
+          </Loading>
+        </Match>
         <Match when={props.field.kind === "text"}>
           <input type="text" aria-label={props.label} value={(props.value as string | undefined) ?? ""} onInput={(event) => set(event.currentTarget.value)} />
         </Match>

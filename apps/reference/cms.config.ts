@@ -1,7 +1,9 @@
-import { defineConfig, f, page, type } from "@cms/core";
+import { defineConfig, f, page, type, type AccessRule } from "@cms/core";
 import { component } from "@cms/solid";
 import { lazy } from "solid-js";
 import { tokens } from "./src/design/tokens";
+import { seoPlugin } from "./src/plugins/seo";
+import { swatchInput } from "./src/plugins/swatch";
 
 const category = type("category", { name: f.text({ required: true }), slug: f.text({ required: true }) });
 const product = type("product", {
@@ -25,7 +27,7 @@ const siteSettings = type("siteSettings", { siteName: f.text({ required: true })
 
 const hero = component(
   lazy(() => import("./src/components/Hero")),
-  { name: "Hero", mode: "static", props: { title: f.text({ required: true }), subtitle: f.text() } },
+  { name: "Hero", mode: "static", props: { title: f.text({ required: true }), subtitle: f.text(), accent: f.token("color") } },
 );
 const richText = component(
   lazy(() => import("./src/components/RichText")),
@@ -104,8 +106,14 @@ const button = component(
 const all = [hero, richText, productCard, stat, statList, section, grid, accordion, productCarousel, tabs, newsletter, disclosure, image, button];
 const title = f.text({ required: true });
 
+// Anyone signed in may edit. Only an admin may publish or unpublish.
+const signedIn: AccessRule = ({ user }) => user !== null;
+const admin: AccessRule = ({ user }) => user?.role === "admin";
+
 export default defineConfig({
   tokens,
+  plugins: [seoPlugin(), swatchInput()],
+  access: { "*": { create: signedIn, update: signedIn, publish: admin } },
   types: [category, product, author, blogPost, siteSettings],
   components: all,
   pages: [

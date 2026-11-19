@@ -1,4 +1,4 @@
-import { blockClass, fieldsOf, hasStyles, isRef, itemOf, resolvedValue, type AnyField, type Block, type CmsConfig, type ResolvedRefs } from "@cms/core";
+import { blockClass, fieldsOf, hasStyles, isRef, itemOf, presentValue, resolvedValue, type AnyField, type Block, type CmsConfig, type ResolvedRefs } from "@cms/core";
 import type { JSX } from "@solidjs/web";
 import { For, Show, children, createComponent, createEffect, createMemo, mapArray, untrack } from "solid-js";
 import type { AnyComponent } from "../component";
@@ -52,7 +52,7 @@ function previewBlock(block: Block, context: PreviewContext): JSX.Element {
   // Each prop is a getter over the store, so an edit reaches only the DOM that reads that prop.
   const blockProps: Record<string, unknown> = {};
   for (const [name, field] of Object.entries(def.props)) {
-    const stored = () => block.props[name] ?? field.options.default;
+    const stored = () => presentValue(field, block.props[name] ?? field.options.default);
     const path = `${context.field}/${id}/${name}`;
     if (hasRefs(field)) {
       const resolved = createMemo(() => materialize(field, stored(), path, context.resolved));

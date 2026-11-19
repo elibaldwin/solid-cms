@@ -56,6 +56,9 @@ Facts confirmed against the official docs or the installed packages (solid-js 2.
 - Dev and prod SSR emit different comment markers and key numbering. Compare HTML within one build mode only.
 - Server output is not byte-stable: the comment markers around a `lazy` component depend on whether it had already loaded when the page rendered. Compare HTML with comments stripped.
 - Server function arguments are sent as JSON by default. An object with an `undefined` value is rejected ("not JSON-serializable"); leave the key out.
+- Start-mode middleware is `(event, next) => Response` (`StartMiddleware` from `@solidjs/vite-plugin`), set with `start: { middleware }`. It fronts page renders and server-function calls alike, and `event.locals` is visible to server functions through `getRequestEvent()`.
+- `parseCookieHeader` and `serializeCookie` come from `@solidjs/web`. There is no session API; a session is a signed cookie you compose.
+- `dynamic(() => maybeComponent)` gives a stable component for a source that may change or be absent; a lazy component under it needs a `<Loading>` boundary.
 - An authored `render` may return a `Response`, which is how a page gets its own status and headers.
 - Authored entries: `src/entry-server.tsx` exports `render(request, context)` and may be async and return a string. Pass `virtual:solid-manifest` as `manifest` to `renderToStream`, and put `context.clientEntry` in your own script tag.
 - Enumerated ARIA attributes take strings (`aria-expanded={open() ? "true" : "false"}`), not booleans.

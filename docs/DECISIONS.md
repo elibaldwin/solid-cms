@@ -198,3 +198,19 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 - **Decision:** `@cms/core/server` offers `cacheTagHeaders(deps)` and `createTaggedCache()`, and nothing in the CMS uses them on its own. The reference app's server entry reads the page before rendering, caches the published HTML under the page's dependency set, sends `Cache-Tag` and `Surrogate-Key`, and purges on `cms.onInvalidate`. It never sends `Cache-Control`. Draft previews and missing pages bypass the cache; a missing page is now a 404.
 - **Consequences:** the cache is per process and unbounded, which is fine for a reference app and not for production. Because the page is read before rendering, no async read happens inside the render any more.
+
+## 0030 — Extensibility is plain objects in the config
+
+- **Decision:**
+  - **Plugins.** `defineConfig({ plugins })` takes objects (or functions returning one). A plugin may carry `types`, `components`, `extendType(def, { page })` to add fields to any type, `hooks`, `access` and `editor` extensions. Merging happens once, at config load; a plugin that would replace an existing field or type is an error.
+  - **Hooks.** `hooks` by type name (`"*"` for all): `beforeValidate` and `beforeSave` run inside the write and may return replacement data; `afterSave`, `afterPublish`, `afterUnpublish` run after it. The config's own hooks run before plugins'.
+  - **Access.** `access` by type name: `read`, `create`, `update`, `publish` functions of `{ user, type, id, data }`. A missing rule allows; every applicable rule must allow. `cms.as(user)` returns the API with the rules enforced (and hooks told who is acting). The object `createCms` returns acts as the system and skips them, which is what seeds, migrations and public page rendering use.
+  - **Editor extensions** are typed by `@cms/editor`: `inputs` (by field kind or a `match` function; the component gets the value, a setter and the field's validation message), `panels` and toolbar `actions` (both get the live document and `dispatch`, so their edits join history and preview sync). Components sit behind `lazy`.
+  - Token-valued props reach components as `var(--token-name)`, in both renderers.
+- **Alternatives:** a sandboxed plugin protocol (ruled out by principle 8); per-row read filtering in SQL.
+- **Consequences:** `read` is checked per entry for single reads and per type for lists and queries, so a rule that depends on the entry's data doesn't filter list results. Deleting needs `update`. Hooks and rules are in the isomorphic config, so they must stay light or load their server-only parts lazily. `@cms/editor` resolves to its type-only `extensions` module outside Solid builds, for the same reason as DECISIONS 0020.
+
+## 0031 — The reference app's auth is a user list and a signed cookie
+
+- **Decision:** a start-mode middleware reads a signed session cookie into `event.locals.user`, handles `POST /admin/login` and `/admin/logout`, and redirects unauthenticated requests under `/admin` to a script-free sign-in form. The editor's server functions each act as `cms.as(currentUser())` and refuse a caller with no session. Users come from `CMS_USERS` or a two-account default (admin, editor). The config lets any signed-in user edit and only admins publish.
+- **Consequences:** this is the "one simple local auth provider" EXT-4 asks for, and nothing more: passwords are compared in plain text and the signing secret is per process unless `CMS_PREVIEW_SECRET` is set.
