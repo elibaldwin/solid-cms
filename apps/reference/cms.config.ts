@@ -1,5 +1,5 @@
 import { starterBlocks } from "@cms/blocks";
-import { defineConfig, f, page, type, type AccessRule } from "@cms/core";
+import { defineConfig, f, menuType, page, type, type AccessRule } from "@cms/core";
 import { component, deferred } from "@cms/solid";
 import { tokens } from "./src/design/tokens";
 import { islands } from "./src/islands";
@@ -25,6 +25,8 @@ const blogPost = type("blogPost", {
   tags: f.array(f.text({ required: true })),
   publishedOn: f.date(),
 });
+// The site's menus are content: the header's, and any a page shows in a block.
+const menu = menuType();
 const siteSettings = type("siteSettings", { siteName: f.text({ required: true }), tagline: f.text(), footerText: f.text() }, { singleton: true });
 
 const hero = component(
@@ -138,6 +140,10 @@ const latestPosts = component(
   },
 );
 
+const siteMenu = component(
+  deferred(() => import("./src/components/SiteMenu")),
+  { name: "SiteMenu", label: "Menu", mode: "static", group: "Content", props: { menu: f.ref(menu, { required: true, select: { name: true, items: true } }) } },
+);
 const pullQuote = component(
   deferred(() => import("./src/components/PullQuote")),
   { name: "PullQuote", mode: "static", group: "Content", props: { quote: f.text({ required: true }), by: f.text({ label: "Said by" }) } },
@@ -158,7 +164,7 @@ const productList = component(
   },
 );
 
-const all = [hero, richText, productCard, stat, statList, section, grid, accordion, productCarousel, tabs, newsletter, disclosure, image, button, latestPosts, productList, pullQuote];
+const all = [hero, richText, productCard, stat, statList, section, grid, accordion, productCarousel, tabs, newsletter, disclosure, image, button, latestPosts, productList, pullQuote, siteMenu];
 // The generic building blocks, beside the site's own. The ones whose names this site already uses are left out.
 const starter = starterBlocks();
 const generic = [starter.Box, starter.Stack, starter.Columns, starter.Spacer, starter.Divider, starter.Heading, starter.Text, starter.Video, starter.Embed, starter.Form];
@@ -186,7 +192,7 @@ export default defineConfig({
   access: { "*": { create: signedIn, update: signedIn, publish: admin } },
   // Editors style with the design tokens only. Raw values, and so custom CSS, are for admins.
   styleRules: ({ user }) => (user?.role === "admin" ? undefined : { raw: false }),
-  types: [category, product, author, blogPost, siteSettings],
+  types: [category, product, author, blogPost, menu, siteSettings],
   components: [...all, ...generic],
   pages: [
     page("landingPage", {

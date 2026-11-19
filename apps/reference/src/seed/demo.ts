@@ -239,6 +239,29 @@ export async function seedDemo(cms: Cms, assets: AssetLibrary): Promise<void> {
   });
   await cms.publish("post-hello");
 
+  // The header's menu. Every page shows it, so tests read it and leave it alone.
+  const to = (ref: string) => ({ type: "internal", ref });
+  await put("menu", "menu-main", {
+    name: "main",
+    items: [
+      { label: "About", to: to("page-about") },
+      { label: "Shop", to: to("page-shop"), children: [{ label: "Mug", to: to("page-product-mug") }] },
+      { label: "Tabs", to: to("page-tabs") },
+      { label: "Blog", to: to("page-blog-hello") },
+      { label: "Docs", to: { type: "external", url: "https://example.com/docs" } },
+    ],
+  });
+  // Used only by the menu tests, which change this menu. One page shows it, in a block.
+  await put("menu", "menu-lab", {
+    name: "lab",
+    items: [
+      { label: "About", to: to("page-about") },
+      { label: "Shop", to: to("page-shop") },
+      { label: "Tabs", to: to("page-tabs") },
+    ],
+  });
+  await put("landingPage", "page-menu-lab", { title: "Menu lab", path: "/menu-lab", blocks: [{ id: "menulabnav", type: "SiteMenu", props: { menu: "menu-lab" } }] });
+
   // A page made only of the starter blocks: layout from tokens, and a form that needs no script.
   await put("landingPage", "page-starter", {
     title: "Starter blocks",

@@ -146,6 +146,10 @@ test.describe("signed in", () => {
       await expect(page.locator("tbody")).toContainText("No entries.");
       await shot(page, "Lists and forms", "Content list, no results", { theme: key });
 
+      await page.goto("/admin/content/menu/menu-main");
+      await expect(page.getByLabel("Name", { exact: true })).toHaveValue("main");
+      await shot(page, "Lists and forms", "A menu: a nested list with handles to reorder it", { theme: key, fullPage: true });
+
       await page.goto("/admin/content/product/prod-tote");
       await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Tote");
       for (const width of widths) await shot(page, "Lists and forms", "Entry form", { width, theme: key, fullPage: true });

@@ -1,6 +1,6 @@
 import type { CmsConfig } from "../schema/config";
 import type { RichTextDoc } from "../schema/fields";
-import { visitRefs, visitRich } from "../storage/refs";
+import { visitRefs, visitRich, visitValue } from "../storage/refs";
 
 /** Resolved reference data by content path, e.g. "blocks/b3/product". Each path holds a list, in order. */
 export type ResolvedRefs = Record<string, unknown[]>;
@@ -57,15 +57,17 @@ export function resolveRichText(config: Config, doc: RichTextDoc, path: string, 
 }
 
 interface RichWrapper {
-  $rich: RichTextDoc;
+  $rich: unknown;
+  type: string;
   field: string;
   refs: ResolvedRow[];
 }
 const isWrapper = (value: object): value is RichWrapper => "$rich" in value && Array.isArray((value as RichWrapper).refs);
 
 /**
- * Replaces every `{ $rich, field, refs }` the planner returned for a projected entry's rich text field with the
- * document itself, its references resolved. Works in place and returns the value.
+ * Replaces every `{ $rich, type, field, refs }` the planner returned for a field of a projected entry that has
+ * references inside it (rich text, a link, a list of links) with the value itself, those references resolved.
+ * Works in place and returns the value.
  */
 export function unwrapRich<T>(config: Config, value: T): T {
   if (Array.isArray(value)) {
@@ -75,9 +77,7 @@ export function unwrapRich<T>(config: Config, value: T): T {
   if (typeof value !== "object" || value === null) return value;
   if (isWrapper(value)) {
     const grouped = groupResolved(value.refs);
-    const doc = value.$rich;
-    if (Array.isArray(doc?.content)) visitRich(config, doc, value.field, ({ kind, path, value: stored, replace }) => replace(resolvedValue(kind, stored, grouped[path])));
-    return doc as T;
+    return visitValue(config, value.type, value.field, value.$rich, ({ kind, path, value: stored, replace }) => replace(resolvedValue(kind, stored, grouped[path]))) as T;
   }
   const record = value as Record<string, unknown>;
   for (const key of Object.keys(record)) record[key] = unwrapRich(config, record[key]);

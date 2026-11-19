@@ -122,7 +122,12 @@ test("PLAT-6: deleting a page says what links to it, and is refused while anythi
   // The shop is linked to from a blog page's button and from a post's text.
   await row(page, "Shop").getByRole("button", { name: "Actions for Shop" }).click();
   await page.getByRole("menuitem", { name: "Delete…" }).click();
-  await expect(dialog.getByRole("list", { name: "Where used" }).getByRole("listitem")).toHaveText([/blog page "page-blog-hello" \(published\) at blocks\/\w+\/to/, /blog post "post-hello" \(published\) at body#0/]);
+  await expect(dialog.getByRole("list", { name: "Where used" }).getByRole("listitem")).toHaveText([
+    /menu "menu-lab" \(published\) at items\.\d\.to/,
+    /menu "menu-main" \(published\) at items\.1\.to/,
+    /blog page "page-blog-hello" \(published\) at blocks\/\w+\/to/,
+    /blog post "post-hello" \(published\) at body#0/,
+  ]);
   await expect(dialog.getByRole("button", { name: "Delete page" })).toBeDisabled();
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(row(page, "Shop")).toBeVisible();

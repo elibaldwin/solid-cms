@@ -456,3 +456,17 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
   - Uniqueness is checked inside the write's transaction but not locked: two editors saving the same new path in the same instant could both succeed. PG-8 (optimistic concurrency) is the place to close that.
   - A redirect is only made on publish. Changing a draft's path and discarding it leaves nothing behind.
   - Moving a page does not move the pages "under" it: the tree is read from addresses, not stored.
+
+## 0055 — Menus are a type; nested references resolve wherever they are
+
+- **Context:** PLAT-7: navigation menus as structured content, with nested items that link to pages, entries or external URLs, FK-backed references, and an editor with drag reordering.
+- **Decision:**
+  - **`menuType()`** returns an ordinary type: a `name`, and `items`, a list of `{ label, to, children }` three levels deep, where `to` is the existing link field (a page by id, or a web address). Nothing about menus is special in storage: a link to a page was already a row of the reference index, at "items.1.children.0.to", so a page in a menu can't be deleted, a menu can't be published while it points at an unpublished page, and where-used names the menu.
+  - **What was missing was reading it.** A list of links is a JSON column, and a projection read columns as they were stored. The mechanism made for rich text (0052) now covers any projected field with references *inside* its value: rich text, a link, or a list or object holding links or references. The planner returns the value beside that entry's reference rows under the field, resolved by a `CASE` over the link lookup, the asset projection and the sites nested in the field; `unwrapRich` puts them in place by walking the value with the field's own schema. A top-level link field on a referenced entry, which used to come back unresolved, is fixed by the same change.
+  - **A global can be picked:** `globals: { nav: { type: "menu", where: { name: "main" }, select: { items: true } } }`. Globals were singletons only. So a site's menus ride in the page's one statement, and a page's dependency set gains the menu and every page it names: moving a page purges every page that shows a menu linking to it.
+  - **Every list input reorders,** by a handle that is dragged with a pointer or moved with the arrow keys when it has the focus. Menus needed it, and nothing about it is particular to menus.
+- **Found on the way:** the editor's forms passed field inputs a context object built in JSX, with the form's validation issues in it. It was a new object on every edit, so every reference and asset picker in the form saw a "new" API and asked the server again, and Solid held the edit off the screen until those answered. Edits looked a round trip late, and code that read the list right after writing it read the old one. The context is now one object per form with a getter for the issues (SOLID-NOTES). The list input also replaces a list with plain copies: handed its own store objects back in another order, a store showed the new order and kept the old.
+- **Consequences:**
+  - "Entries" in the requirement are reached through their pages: a menu item links to a page or a URL. A link to an entry with no page stores and protects it, but resolves to no address.
+  - Depth is declared (three levels), because a field's shape is a finite tree. A deeper menu is a host's own type.
+  - Every page now depends on the header menu's pages. That is true of the site, and it makes "what does publishing this purge" larger than it was.

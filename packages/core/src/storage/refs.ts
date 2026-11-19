@@ -111,6 +111,15 @@ function visitFields(
   }
 }
 
+/** Calls `visit` for every reference inside one field's value, and returns the value, which a visit may have replaced. */
+export function visitValue(config: Config, typeName: string, fieldName: string, value: unknown, visit: (found: RefVisit) => void): unknown {
+  const field = config.types.get(typeName)?.fields[fieldName];
+  if (!field) return value;
+  const holder: Record<string, unknown> = { [fieldName]: value };
+  visitField(config, field, holder, fieldName, (path) => typeSiteId(typeName, path), fieldName, fieldName, visit);
+  return holder[fieldName];
+}
+
 /** Calls `visit` for every reference in an entry's data: fields, nested objects and arrays, and block props. */
 export function visitRefs(config: Config, typeName: string, data: Record<string, unknown>, visit: (found: RefVisit) => void): void {
   const def = config.types.get(typeName);

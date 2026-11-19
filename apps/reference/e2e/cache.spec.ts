@@ -1,5 +1,6 @@
 import type { APIRequestContext } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { headerDeps } from "./pages";
 
 async function get(request: APIRequestContext, path: string) {
   const response = await request.get(path);
@@ -9,8 +10,10 @@ async function get(request: APIRequestContext, path: string) {
 
 test("CACHE-2 to 4: pages carry their dependency set as cache tags; publishing purges exactly the pages built from the entry", async ({ page, request }) => {
   const first = await get(request, "/cache-test");
-  expect(first.tags).toBe("cat-cache,page-cache-test,prod-cache,settings");
-  expect(first.headers["surrogate-key"]).toBe("cat-cache page-cache-test prod-cache settings");
+  // What the page itself shows, the site's settings, and the header's menu with the pages it names.
+  const deps = ["cat-cache", "page-cache-test", "prod-cache", "settings", ...headerDeps].sort();
+  expect(first.tags).toBe(deps.join(","));
+  expect(first.headers["surrogate-key"]).toBe(deps.join(" "));
   // The CMS decides what a page depends on, never how long it may be cached.
   expect(first.headers["cache-control"]).toBeUndefined();
   expect((await get(request, "/cache-test")).cache).toBe("hit");

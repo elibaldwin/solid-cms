@@ -2,6 +2,7 @@ import type { PageResult } from "@cms/core/server";
 import { Embeds, PublishedBlocks } from "@cms/solid";
 import { Show } from "solid-js";
 import config from "../cms.config";
+import SiteMenu from "./components/SiteMenu";
 import PageView from "./PageView";
 import type { SiteGlobals } from "./server/pages";
 
@@ -11,9 +12,8 @@ export default function App(props: { result: PageResult<SiteGlobals> }) {
     <>
       <header>
         <a href="/">{props.result.globals.settings?.siteName}</a>
-        <nav>
-          <a href="/about">About</a> <a href="/shop">Shop</a> <a href="/tabs">Tabs</a> <a href="/blog/hello">Blog</a>
-        </nav>
+        {/* The header's links are a menu an editor keeps, read with the page. */}
+        <SiteMenu menu={{ name: "Main", items: props.result.globals.nav?.items ?? [] }} />
       </header>
       <main>
         <Show when={props.result.page} fallback={<p>Page not found.</p>}>

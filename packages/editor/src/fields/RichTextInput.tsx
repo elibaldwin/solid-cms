@@ -98,6 +98,8 @@ function RichToolbar(props: { context: FieldContext; label: string; embeds: read
     if (block) pending = { type: "embed", block };
     closeEmbed();
   };
+  // The dialog's fields have no issues of the text's to show. One object, so its pickers don't refetch as it is typed in.
+  const embedContext: FieldContext = untrack(() => ({ config: props.context.config, api: props.context.api, issues: [] }));
   const tool = (icon: Parameters<typeof IconButton>[0]["icon"], label: string, command: RichCommand, pressed?: () => boolean | undefined, shortcut?: string) => (
     <IconButton icon={icon} size="sm" label={label} shortcut={shortcut} pressed={pressed?.() ?? false} disabled={!props.editor} onClick={() => run(command)} />
   );
@@ -250,7 +252,7 @@ function RichToolbar(props: { context: FieldContext; label: string; embeds: read
         <Show when={embed.block}>
           {(block) => (
             <PropsPanel
-              context={{ config: props.context.config, api: props.context.api, issues: [] }}
+              context={embedContext}
               fields={props.context.config.components.get(block().type)?.props ?? {}}
               values={block().props}
               onChange={changeEmbed}

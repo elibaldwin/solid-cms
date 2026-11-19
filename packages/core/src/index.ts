@@ -31,7 +31,7 @@ export {
 } from "./schema/fields";
 export type { BlockContent, BlockMigration, ComponentDef, ComponentMode, IconData, SlotDef, SlotMap } from "./schema/component";
 export { humanize, labelOf } from "./schema/labels";
-export { type, assetType, type TypeDef } from "./schema/types";
+export { type, assetType, menuType, type MenuItem, type TypeDef } from "./schema/types";
 export {
   defineConfig,
   page,

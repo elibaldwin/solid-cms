@@ -278,8 +278,13 @@ export interface Projection {
   rich: RichProjection[];
 }
 
-/** What a rich text field of a projected entry may point at: assets, pages, and whatever its embedded components reference. */
+/**
+ * A field of a projected entry with references inside its value, and what those may point at. Rich text holds links,
+ * images and embedded blocks; a link field holds a page; a list or an object may hold any of these, or references.
+ */
 export interface RichProjection {
+  /** The type the field is on, which is what reads the value back. */
+  type: string;
   field: string;
   asset: Projection;
   /** Page types, for links. */
@@ -319,7 +324,7 @@ export function expandProjection(
     if (!isRef(field)) {
       if (selected !== true) throw new ConfigError(`${where} selects into "${target}.${name}", which is not a reference.`);
       projection.fields.push(name);
-      if (field.kind === "richText" && !plain) projection.rich.push(richProjection(config, name, field as AnyField & { embeds?: readonly string[] }, where));
+      if (!plain && holdsReferences(field)) projection.rich.push(richProjection(config, target, name, field, where));
       continue;
     }
     const step = `${target}.${name}`;
@@ -366,15 +371,27 @@ function checkEmbeds(config: Pick<CmsConfig, "types" | "components">): void {
   for (const def of config.components.values()) check(`@${def.name}`, def.props);
 }
 
-function richProjection(config: ProjectionConfig, name: string, field: AnyField & { embeds?: readonly string[] }, where: string): RichProjection {
+/** Whether a field's value can have references inside it that a plain column read would leave unresolved. */
+function holdsReferences(field: AnyField): boolean {
+  if (field.kind === "richText" || field.kind === "link") return true;
+  const inner = itemOf(field);
+  if (inner) return isRef(inner) || holdsReferences(inner);
+  return Object.values(fieldsOf(field) ?? {}).some((nested) => isRef(nested) || holdsReferences(nested));
+}
+
+function richProjection(config: ProjectionConfig, type: string, name: string, field: AnyField, where: string): RichProjection {
+  const plain = (targets: readonly string[], selects: Readonly<Record<string, LooseSelect>>) => targets.map((next) => expandProjection(config, next, selects[next] ?? {}, where, [], true));
   const sites: RichProjection["sites"] = [];
-  for (const embed of field.embeds ?? []) {
-    const def = config.components?.get(embed);
-    for (const site of def ? refFields(def.props) : []) {
-      sites.push({ id: componentSiteId(embed, site.path), variants: site.field.targets.map((next) => expandProjection(config, next, site.field.selects[next] ?? {}, where, [], true)) });
+  // References nested in the value: in a list, or in the objects of one.
+  for (const site of refFields({ [name]: field })) sites.push({ id: typeSiteId(type, site.path), variants: plain(site.field.targets, site.field.selects) });
+  // And those of the components that rich text anywhere in it may embed.
+  for (const { embeds } of richFields({ [name]: field })) {
+    for (const embed of embeds) {
+      const def = config.components?.get(embed);
+      for (const site of def ? refFields(def.props) : []) sites.push({ id: componentSiteId(embed, site.path), variants: plain(site.field.targets, site.field.selects) });
     }
   }
-  return { field: name, asset: expandProjection(config, ASSET_TYPE, assetSelect, where, [], true), pages: [...(config.pages?.keys() ?? [])], sites };
+  return { type, field: name, asset: expandProjection(config, ASSET_TYPE, assetSelect, where, [], true), pages: [...(config.pages?.keys() ?? [])], sites };
 }
 
 export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl> {

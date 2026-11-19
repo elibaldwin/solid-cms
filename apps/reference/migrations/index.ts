@@ -7,5 +7,6 @@ import m5 from "./0006_assets";
 import m6 from "./0007_pull_quote";
 import m7 from "./0008_starter_blocks";
 import m8 from "./0009_redirects";
+import m9 from "./0010_menus";
 
-export default [m0, m1, m2, m3, m4, m5, m6, m7, m8];
+export default [m0, m1, m2, m3, m4, m5, m6, m7, m8, m9];

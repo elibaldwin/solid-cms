@@ -10,8 +10,11 @@ export const pages = [
   { path: "/starter", id: "page-starter", name: "starter", interactive: [] },
 ] as const;
 
+/** What every page depends on besides its own content: the header's menu and the pages it links to. */
+export const headerDeps = ["menu-main", "page-about", "page-blog-hello", "page-product-mug", "page-shop", "page-tabs"];
+
 export const components = [
-  "Hero", "RichText", "ProductCard", "Stat", "StatList", "Section", "Grid", "Image", "Button", "LatestPosts", "ProductList", "PullQuote",
+  "Hero", "RichText", "ProductCard", "Stat", "StatList", "Section", "Grid", "Image", "Button", "LatestPosts", "ProductList", "PullQuote", "SiteMenu",
   // From @cms/blocks.
   "Box", "Stack", "Columns", "Spacer", "Divider", "Heading", "Text", "Video", "Embed", "Form",
   "Accordion", "ProductCarousel", "Tabs", "Newsletter", "Disclosure",

@@ -1,11 +1,14 @@
 "use server";
 
+import type { MenuItem } from "@cms/core";
 import { verifyPreviewToken, type PageResult } from "@cms/core/server";
 import { cms } from "./cms";
 import { previewSecret } from "./preview";
 
 export interface SiteGlobals {
   settings: { siteName: string; tagline?: string | null; footerText?: string | null } | null;
+  /** The header's menu, its links resolved to where each page is now. */
+  nav?: { items?: MenuItem[] };
 }
 
 /**
@@ -17,6 +20,9 @@ export async function getPage(path: string, previewToken?: string | null, url: R
   return (await cms).fetchPage<SiteGlobals>(path, {
     url,
     stage: verifyPreviewToken(previewSecret, path, previewToken) ? "draft" : "published",
-    globals: { settings: { type: "siteSettings", select: { siteName: true, tagline: true, footerText: true } } },
+    globals: {
+      settings: { type: "siteSettings", select: { siteName: true, tagline: true, footerText: true } },
+      nav: { type: "menu", where: { name: "main" }, select: { items: true } },
+    },
   });
 }

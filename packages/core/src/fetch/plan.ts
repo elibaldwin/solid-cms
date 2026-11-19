@@ -7,9 +7,11 @@ import { queriesSql } from "./queries";
 type Config = Pick<CmsConfig, "types" | "pages" | "components" | "maxDepth">;
 
 export interface GlobalSelect {
-  /** A singleton type. */
+  /** A singleton type, or with `where`, the one entry of a type that matches. */
   type: string;
   select: LooseSelect;
+  /** Picks the entry by the value of some of its plain fields: `{ name: "main" }` for the main menu. */
+  where?: Readonly<Record<string, string | number | boolean>>;
 }
 
 let aliasCounter = 0;
@@ -99,9 +101,12 @@ function richColumn(rich: RichProjection, alias: string, stage: Stage): string {
     `when ${literal(LINK_SITE)} then ${linkTarget(rich.pages, target, stage)}`,
     ...rich.sites.map((site) => `when ${literal(site.id)} then ${projectedEntry(site.variants, target, stage)}`),
   ];
+  // The field's own rows: the field itself (a link), and anything under it, whether in rich text ("f#0", "f/block/prop")
+  // or in a list or an object ("f.0.to").
   const prefix = rich.field.length + 1;
-  const refs = `(select coalesce(jsonb_agg(jsonb_build_object('path', ${r}.path, 'position', ${r}.position, 'data', case ${r}.site ${cases.join(" ")} end) order by ${r}.path, ${r}.position), '[]'::jsonb) from ${REFS} ${r} where ${r}.source_id = ${alias}.entry_id and ${r}.stage = ${alias}.stage and left(${r}.path, ${prefix}) in (${literal(`${rich.field}#`)}, ${literal(`${rich.field}/`)}))`;
-  return `(case when ${column} is null then null else jsonb_build_object('$rich', ${column}, 'field', ${literal(rich.field)}, 'refs', ${refs}) end)`;
+  const under = [`${rich.field}#`, `${rich.field}/`, `${rich.field}.`].map(literal).join(", ");
+  const refs = `(select coalesce(jsonb_agg(jsonb_build_object('path', ${r}.path, 'position', ${r}.position, 'data', case ${r}.site ${cases.join(" ")} end) order by ${r}.path, ${r}.position), '[]'::jsonb) from ${REFS} ${r} where ${r}.source_id = ${alias}.entry_id and ${r}.stage = ${alias}.stage and (${r}.path = ${literal(rich.field)} or left(${r}.path, ${prefix}) in (${under})))`;
+  return `(case when ${column} is null then null else jsonb_build_object('$rich', ${column}, 'type', ${literal(rich.type)}, 'field', ${literal(rich.field)}, 'refs', ${refs}) end)`;
 }
 
 /** The JSON array of resolved references for the rows of `r` (site, path, position, target_id). */
@@ -167,11 +172,16 @@ export function planPageFetch(config: Config, stage: Stage, globals: Record<stri
     const alias = nextAlias();
     const body = projectionObject(projection, alias, stage);
     const from = `from ${quote(tableName(global.type))} ${alias}`;
+    const fields = config.types.get(global.type)?.fields ?? {};
+    const picked = Object.entries(global.where ?? {}).map(([field, value]) => {
+      if (!fields[field]) throw new Error(`Global "${name}" picks by "${field}", which "${global.type}" doesn't have.`);
+      return `${alias}.${quote(snake(field))} = ${typeof value === "string" ? literal(value) : typeof value === "number" ? String(Number(value)) : value ? "true" : "false"}`;
+    });
     return [
       name,
       stage === "published"
-        ? `(select ${body} ${from} where ${alias}.stage = 'published' limit 1)`
-        : `(select ${body} ${from} order by (${alias}.stage = 'draft') desc limit 1)`,
+        ? `(select ${body} ${from} where ${[`${alias}.stage = 'published'`, ...picked].join(" and ")} limit 1)`
+        : `(select ${body} ${from} ${picked.length > 0 ? `where ${picked.join(" and ")} ` : ""}order by (${alias}.stage = 'draft') desc limit 1)`,
     ];
   });
 

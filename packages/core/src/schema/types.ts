@@ -1,4 +1,4 @@
-import { f, type FieldMap } from "./fields";
+import { f, type FieldMap, type ResolvedLink } from "./fields";
 
 export interface TypeDef<Name extends string = string, Fields extends FieldMap = FieldMap> {
   readonly name: Name;
@@ -17,6 +17,31 @@ export function type<const Name extends string, Fields extends FieldMap>(
   options: { singleton?: boolean; renamedFrom?: string; label?: string } = {},
 ): TypeDef<Name, Fields> {
   return { name, fields, singleton: options.singleton ?? false, renamedFrom: options.renamedFrom, ...(options.label ? { label: options.label } : {}) };
+}
+
+const menuItem = { label: f.text({ required: true }), to: f.link({ required: true }) };
+
+/**
+ * A navigation menu as content: named, with items that link to a page or a web address, nested up to three deep.
+ * A link to a page is a reference like any other, so a page in a menu can't be deleted from under it, and a menu
+ * read with a page (as a global picked by `name`) arrives with every address filled in.
+ */
+export function menuType<const Name extends string = "menu">(name: Name = "menu" as Name) {
+  return type(
+    name,
+    {
+      name: f.text({ required: true, help: "What the site asks for this menu by, such as main or footer." }),
+      items: f.array(f.object({ ...menuItem, children: f.array(f.object({ ...menuItem, children: f.array(f.object(menuItem), { label: "Under it" }) }), { label: "Under it" }) }), { default: [] }),
+    },
+    { label: "Menu" },
+  );
+}
+
+/** A menu's item as a component receives it. `to.href` is null when the page it points at can't be read. */
+export interface MenuItem {
+  label: string;
+  to: ResolvedLink;
+  children?: MenuItem[];
 }
 
 /**

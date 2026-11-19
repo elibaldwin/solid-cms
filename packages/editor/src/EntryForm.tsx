@@ -6,6 +6,7 @@ import type { LoadedEntry, SaveResult } from "./api";
 import { PageHeader } from "./AppShell";
 import { useEnv } from "./env";
 import { describeIssue, fieldLabel, typeLabel } from "./labels";
+import type { FieldContext } from "./fields/FieldInput";
 import { PropsPanel } from "./PropsPanel";
 
 interface State {
@@ -71,6 +72,15 @@ export function EntryForm(props: { type: string; id: string | null }) {
   // The same validators the server runs, on what is in the form now.
   const problems = createMemo(() => [...validateEntry(env.config, props.type, snapshot(deep(state.data)) as Record<string, unknown>), ...state.issues]);
   const current = () => snapshot(state.data) as Record<string, unknown>;
+  // One object for the life of the form. An object made anew on every edit would look like a new config and API to
+  // every picker in the form, and each would ask the server again for what it already has.
+  const context: FieldContext = {
+    config: env.config,
+    api: env.api,
+    get issues() {
+      return problems();
+    },
+  };
 
   /** Waits for a server action, shows its outcome, and reloads on success. */
   async function run(action: Promise<SaveResult>, done: string): Promise<boolean> {
@@ -155,7 +165,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
         </Show>
 
         <div class="cms-card cms-form-fields">
-          <PropsPanel context={{ config: env.config, api: env.api, issues: problems() }} fields={fields()} values={state.data} onChange={change} />
+          <PropsPanel context={context} fields={fields()} values={state.data} onChange={change} />
         </div>
 
         <Show when={props.id}>

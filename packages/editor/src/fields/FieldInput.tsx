@@ -1,8 +1,8 @@
 import { ASSET_TYPE, emptyValue, fieldsOf, isRef, itemOf, type AnyField, type CmsConfig, type Issue, type LinkValue, type PropPath, type RichTextDoc } from "@cms/core";
-import { Button, Checkbox, Field, IconButton, Input, NumberInput, Select, Textarea } from "@cms/ui";
+import { Button, Checkbox, Field, Icon, IconButton, Input, NumberInput, Select, Textarea } from "@cms/ui";
 import { dynamic } from "@solidjs/web";
-import { Plus, X } from "@cms/ui/icons";
-import { For, Loading, Match, Repeat, Show, Switch, createSignal, lazy } from "solid-js";
+import { GripVertical, Plus, X } from "@cms/ui/icons";
+import { For, Loading, Match, Repeat, Show, Switch, createSignal, flush, lazy } from "solid-js";
 import type { RichEditor } from "@cms/richtext";
 import type { EditorApi } from "../api";
 import { AssetPicker } from "../assets/AssetPicker";
@@ -121,6 +121,85 @@ function Group(props: { label: string; required: boolean | undefined; help: stri
     </div>
   );
 }
+
+/**
+ * The rows of a list, each with a handle to move it by: dragged with a pointer, or with the arrow keys when the
+ * handle has the focus. Rows are rendered by position, so typing in one doesn't re-create its input.
+ */
+function ListInput(props: { label: string; count: number; onMove: (from: number, to: number) => void; onRemove: (index: number) => void; onAdd: () => void; children: (index: number) => import("@solidjs/web").JSX.Element }) {
+  let list: HTMLDivElement | undefined;
+  // While a row is dragged: where it came from, and the gap it would be dropped into (0 is before the first row).
+  const [drag, setDrag] = createSignal<{ from: number; gap: number } | null>(null);
+  const rows = () => [...(list?.querySelectorAll<HTMLElement>(":scope > .cms-list-item") ?? [])];
+  const gapAt = (y: number) => rows().filter((row) => row.getBoundingClientRect().top + row.getBoundingClientRect().height / 2 < y).length;
+  const finish = (commit: boolean) => {
+    const now = drag();
+    setDrag(null);
+    if (!now || !commit) return;
+    // Taking the row out shifts every gap after it down by one.
+    const to = now.gap > now.from ? now.gap - 1 : now.gap;
+    if (to !== now.from) move(now.from, to);
+  };
+  // A move is applied at once. Writes are otherwise held for a moment, and a second key pressed in that moment
+  // would be worked out from the order as it was before the first.
+  const move = (from: number, to: number) => {
+    props.onMove(from, to);
+    flush();
+  };
+  const step = (event: KeyboardEvent, index: number) => {
+    const to = event.key === "ArrowUp" ? index - 1 : event.key === "ArrowDown" ? index + 1 : -1;
+    if (to < 0 || to >= props.count) return;
+    event.preventDefault();
+    move(index, to);
+    // The row keeps the focus as it moves: it is now the handle at the new position.
+    rows()[to]?.querySelector<HTMLElement>(":scope > .cms-list-handle")?.focus();
+  };
+  return (
+    <div
+      class="cms-list-input"
+      ref={(element) => {
+        list = element;
+      }}
+    >
+      <Repeat count={props.count}>
+        {(index) => (
+          <div
+            class="cms-list-item"
+            data-dragging={drag()?.from === index ? "" : undefined}
+            data-drop={drag() && drag()!.gap === index ? "before" : drag() && drag()!.gap === props.count && index === props.count - 1 ? "after" : undefined}
+          >
+            <button
+              type="button"
+              class="cms-list-handle"
+              aria-label={`Move ${props.label.toLowerCase()} ${index + 1}`}
+              title="Drag to reorder, or use the arrow keys"
+              onPointerDown={(event) => {
+                if (event.button !== 0) return;
+                event.currentTarget.setPointerCapture(event.pointerId);
+                setDrag({ from: index, gap: index });
+              }}
+              onPointerMove={(event) => {
+                if (drag()) setDrag({ from: index, gap: gapAt(event.clientY) });
+              }}
+              onPointerUp={() => finish(true)}
+              onPointerCancel={() => finish(false)}
+              onKeyDown={(event) => step(event, index)}
+            >
+              <Icon icon={GripVertical} size="sm" />
+            </button>
+            {props.children(index)}
+            <IconButton icon={X} size="sm" label={`Remove ${props.label.toLowerCase()} ${index + 1}`} onClick={() => props.onRemove(index)} />
+          </div>
+        )}
+      </Repeat>
+      <Button size="sm" icon={Plus} onClick={() => props.onAdd()}>
+        Add to {props.label.toLowerCase()}
+      </Button>
+    </div>
+  );
+}
+
+const plain = (list: readonly unknown[]): unknown[] => JSON.parse(JSON.stringify(list)) as unknown[];
 
 const SIMPLE = ["text", "number", "boolean", "select", "date", "datetime", "token", "json"];
 
@@ -257,27 +336,31 @@ export function FieldInput(props: Props) {
       <Match when={itemOf(props.field)}>
         {(item) =>
           group(
-            <div class="cms-list-input">
-              {/* Rows are rendered by position, so typing in one doesn't re-create its input. */}
-              <Repeat count={items().length}>
-                {(index) => (
-                  <div class="cms-list-item">
-                    <FieldInput
-                      context={props.context}
-                      field={item()}
-                      label={`${props.label} ${index + 1}`}
-                      path={`${props.path}.${index}`}
-                      value={items()[index]}
-                      onChange={(path, value) => props.onChange([index, ...path], value)}
-                    />
-                    <IconButton icon={X} size="sm" label={`Remove ${props.label.toLowerCase()} ${index + 1}`} onClick={() => set(items().filter((_item, at) => at !== index))} />
-                  </div>
-                )}
-              </Repeat>
-              <Button size="sm" icon={Plus} onClick={() => set([...items(), emptyValue(item()) ?? null])}>
-                Add to {props.label.toLowerCase()}
-              </Button>
-            </div>,
+            <ListInput
+              label={props.label}
+              count={items().length}
+              // The list is replaced by plain copies. Handing a store its own objects back in another order shows the
+              // new order on screen but leaves the old one underneath, which is what would be saved.
+              onMove={(from, to) => {
+                const next = plain(items());
+                const [moved] = next.splice(from, 1);
+                next.splice(to, 0, moved);
+                set(next);
+              }}
+              onRemove={(index) => set(plain(items()).filter((_item, at) => at !== index))}
+              onAdd={() => set([...plain(items()), emptyValue(item()) ?? null])}
+            >
+              {(index) => (
+                <FieldInput
+                  context={props.context}
+                  field={item()}
+                  label={`${props.label} ${index + 1}`}
+                  path={`${props.path}.${index}`}
+                  value={items()[index]}
+                  onChange={(path, value) => props.onChange([index, ...path], value)}
+                />
+              )}
+            </ListInput>,
           )
         }
       </Match>

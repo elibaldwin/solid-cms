@@ -8,6 +8,7 @@ import { Brand } from "./AppShell";
 import { Canvas } from "./Canvas";
 import { useEnv } from "./env";
 import { extensionsOf, type EditorContext } from "./extensions";
+import type { FieldContext } from "./fields/FieldInput";
 import { InsertPanel } from "./InsertPanel";
 import { componentLabel, describeIssue, slotLabel } from "./labels";
 import { Outline } from "./Outline";
@@ -284,6 +285,26 @@ export function PageEditor(props: { id: string }) {
     },
     dispatch: (op) => session.dispatch(op),
   };
+  // What field inputs are given, as two objects that last as long as the editor does. Made anew on every edit, they
+  // would look like a new config and API to every picker, and each would ask the server again for what it has.
+  const pageContext: FieldContext = {
+    config: env.config,
+    api: env.api,
+    get issues() {
+      return pageIssues();
+    },
+  };
+  const blockContext: FieldContext = {
+    config: env.config,
+    api: env.api,
+    get issues() {
+      return blockIssues();
+    },
+    rich(path) {
+      const editing = canvasRich();
+      return editing && editing.block === state.selected && editing.prop === path ? editing.editor : undefined;
+    },
+  };
   const pageFields = () => {
     const { blocks: _blocks, ...fields } = env.config.types.get(state.doc?.type ?? "")?.fields ?? {};
     return fields;
@@ -508,7 +529,7 @@ export function PageEditor(props: { id: string }) {
               <Match when={rightTab() === "page"}>
                 <div class="cms-inspector-fields">
                   <PropsPanel
-                    context={{ config: env.config, api: env.api, issues: pageIssues() }}
+                    context={pageContext}
                     fields={pageFields()}
                     values={state.doc?.fields ?? {}}
                     onChange={(path, value) => session.dispatch({ type: "setField", path, value })}
@@ -552,15 +573,7 @@ export function PageEditor(props: { id: string }) {
                             fallback={<p class="cms-muted">This block has no content settings. Its look is on the Style tab.</p>}
                           >
                             <PropsPanel
-                              context={{
-                                config: env.config,
-                                api: env.api,
-                                issues: blockIssues(),
-                                rich: (path) => {
-                                  const editing = canvasRich();
-                                  return editing && editing.block === block().id && editing.prop === path ? editing.editor : undefined;
-                                },
-                              }}
+                              context={blockContext}
                               fields={def().props}
                               values={block().props}
                               onChange={(path, value) => session.dispatch({ type: "setProp", block: block().id, path, value })}

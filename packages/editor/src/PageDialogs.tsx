@@ -4,6 +4,7 @@ import { Link2 } from "@cms/ui/icons";
 import { For, Loading, Show, createMemo, createStore, snapshot } from "solid-js";
 import { useEnv } from "./env";
 import { typeLabel } from "./labels";
+import type { FieldContext } from "./fields/FieldInput";
 import { PropsPanel } from "./PropsPanel";
 
 const BLANK = "";
@@ -46,6 +47,7 @@ export function NewPageDialog(props: { open: boolean; onClose: () => void }) {
   const required = createMemo(() =>
     Object.fromEntries(Object.entries(def()?.fields ?? {}).filter(([name, field]) => !["title", "path", "blocks"].includes(name) && field.options.required && field.options.default === undefined)),
   );
+  const context: FieldContext = { config: env.config, api: env.api, issues: [] };
   const close = () => {
     setState((draft) => {
       Object.assign(draft, { type: "", template: BLANK, title: "", path: "", pathEdited: false, fields: {}, issues: [], busy: false });
@@ -147,7 +149,7 @@ export function NewPageDialog(props: { open: boolean; onClose: () => void }) {
         </Field>
         <Show when={Object.keys(required()).length > 0}>
           <PropsPanel
-            context={{ config: env.config, api: env.api, issues: [] }}
+            context={context}
             fields={required()}
             values={state.fields}
             onChange={(at: PropPath, value) => setState((draft) => void applyOp({ fields: draft.fields, blocks: [] }, { type: "setField", path: at, value }))}

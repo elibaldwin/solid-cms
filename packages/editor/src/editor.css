@@ -303,10 +303,39 @@
 }
 .cms-list-item {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
   gap: var(--cms-space-1);
   inline-size: 100%;
+  padding-block: var(--cms-space-1);
+  border-block: var(--cms-space-0-5) solid transparent;
+}
+.cms-list-item[data-dragging] {
+  opacity: 0.5;
+}
+/* Where the dragged row would land. */
+.cms-list-item[data-drop="before"] {
+  border-block-start-color: var(--cms-accent);
+}
+.cms-list-item[data-drop="after"] {
+  border-block-end-color: var(--cms-accent);
+}
+.cms-list-handle {
+  display: grid;
+  place-items: center;
+  inline-size: var(--cms-control-h-sm);
+  block-size: var(--cms-control-h-sm);
+  border-radius: var(--cms-radius-sm);
+  color: var(--cms-text-subtle);
+  cursor: grab;
+  touch-action: none;
+}
+.cms-list-handle:hover {
+  background: var(--cms-hover);
+  color: var(--cms-text);
+}
+.cms-list-handle:active {
+  cursor: grabbing;
 }
 .cms-link {
   display: grid;
