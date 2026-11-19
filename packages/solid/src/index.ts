@@ -1,5 +1,5 @@
 export * from "./config";
-export { Embeds, PublishedBlocks, hasInteractiveBlocks } from "./Blocks";
+export { Embeds, PublishedBlocks, hasInteractiveBlocks, unknownComponents } from "./Blocks";
 export { hydrateIslands } from "./hydrateIslands";
 export { missingIslands, type IslandMap } from "./islands";
 export { withoutUnusedPreloads } from "./preloads";

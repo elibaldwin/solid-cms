@@ -18,7 +18,7 @@ import {
   type RichTextDoc,
 } from "@cms/core";
 import type { JSX } from "@solidjs/web";
-import { For, Show, children, createComponent, createEffect, createMemo, mapArray, untrack } from "solid-js";
+import { For, Show, children, createComponent, createEffect, createMemo, mapArray, onCleanup, untrack } from "solid-js";
 import type { AnyComponent } from "../component";
 import type { BlockRegistry } from "./registry";
 
@@ -84,7 +84,14 @@ function previewBlock(block: Block, context: PreviewContext): JSX.Element {
   // A block's id and type never change; a different component is a different block.
   const { id, type } = untrack(() => ({ id: block.id, type: block.type }));
   const def = context.config.components.get(type);
-  if (!def) return undefined;
+  // A block whose component is gone is shown as a placeholder, so it can be seen, selected and removed.
+  if (!def) {
+    const placeholder = (<div data-cms-placeholder="" data-cms-unknown={type}>{`Unknown component "${type}". It is left out of the published page.`}</div>) as Node;
+    const nodes = [placeholder];
+    context.registry.set(id, nodes);
+    onCleanup(() => context.registry.delete(id, nodes));
+    return placeholder as unknown as JSX.Element;
+  }
 
   // Each prop is a getter over the store, so an edit reaches only the DOM that reads that prop.
   const blockProps: Record<string, unknown> = {};

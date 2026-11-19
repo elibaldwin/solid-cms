@@ -62,7 +62,17 @@ function collectIslands(config: Config, blocks: readonly Block[]): IslandData[] 
  * Renders a published block tree. Static blocks become plain HTML with no hydration keys.
  * Each interactive block is a hydration island, described in one JSON script for the client.
  */
+/** The types of the blocks in a tree that no registered component draws. Content can outlive a component's removal. */
+export function unknownComponents(config: Config, blocks: readonly Block[]): string[] {
+  const unknown = new Set<string>();
+  for (const block of walkBlocks(blocks)) if (!config.components.has(block.type)) unknown.add(block.type);
+  return [...unknown].sort();
+}
+
 export function PublishedBlocks(props: { config: Config; blocks: readonly Block[] }): JSX.Element {
+  // A block whose component is gone is left out, and the page still renders. It is said once per render, not once per block.
+  const unknown = untrack(() => unknownComponents(props.config, props.blocks));
+  if (unknown.length > 0) console.error(`Skipped blocks of unknown component${unknown.length > 1 ? "s" : ""} ${unknown.map((name) => `"${name}"`).join(", ")}. Register the component again, or remove it with a migration.`);
   return (
     <NoHydration>
       <Embeds config={props.config}>{renderBlocks(props.config, props.blocks)}</Embeds>

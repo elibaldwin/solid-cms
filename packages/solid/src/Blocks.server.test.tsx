@@ -1,7 +1,7 @@
 import { defineConfig, f, type Block } from "@cms/core";
 import type { JSX } from "@solidjs/web";
 import { renderToString } from "@solidjs/web";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { PublishedBlocks, hasInteractiveBlocks } from "./Blocks";
 import { component } from "./component";
 
@@ -50,4 +50,20 @@ test("STYLE-4: a styled block carries its class on its own root; a wrapper appea
 
 test("RENDER-9: an unknown component renders nothing in production", () => {
   expect(render([{ id: "x", type: "Removed", props: {} }, { id: "a", type: "Text", props: { body: "kept" } }])).toBe('<p data-size="m">kept</p>');
+});
+
+test("PLAT-9: a block whose component is gone is left out, the rest renders, and it is logged once per render", () => {
+  const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+  const html = render([
+    { id: "a", type: "Text", props: { body: "kept" } },
+    { id: "b", type: "Gone", props: {} },
+    { id: "c", type: "Box", props: {}, slots: { children: [{ id: "d", type: "Gone", props: {} }, { id: "e", type: "AlsoGone", props: {} }, { id: "f", type: "Text", props: { body: "inside" } }] } },
+  ]);
+  expect(html).toBe('<p data-size="m">kept</p><section><p data-size="m">inside</p></section>');
+  expect(logged).toHaveBeenCalledTimes(1);
+  expect(logged.mock.calls[0]![0]).toContain('unknown components "AlsoGone", "Gone"');
+  logged.mockClear();
+  render([{ id: "a", type: "Text", props: { body: "fine" } }]);
+  expect(logged).not.toHaveBeenCalled();
+  logged.mockRestore();
 });
