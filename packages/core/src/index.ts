@@ -23,7 +23,7 @@ export {
   type Select,
   type TokenRef,
 } from "./schema/fields";
-export type { ComponentDef, ComponentMode, SlotDef, SlotMap } from "./schema/component";
+export type { BlockContent, BlockMigration, ComponentDef, ComponentMode, SlotDef, SlotMap } from "./schema/component";
 export { type, assetType, type TypeDef } from "./schema/types";
 export {
   defineConfig,
@@ -31,7 +31,9 @@ export {
   refSites,
   expandProjection,
   ConfigError,
+  flattenTokens,
   type CmsConfig,
+  type TokenGroup,
   type PageTypeDef,
   type Projection,
   type RefSite,

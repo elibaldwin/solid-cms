@@ -1,9 +1,14 @@
 import { boolean, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, type PgColumnBuilderBase } from "drizzle-orm/pg-core";
-import type { CmsConfig } from "../schema/config";
-import { ENTRIES, META, REFS, columnsOf, tableName, type ColumnType } from "./names";
+import { ENTRIES, REFS, VERSIONS, type ColumnType, type TableModel } from "./names";
 
-/** Builds the Drizzle tables for a config. Used for schema diffing only; queries are written by hand. */
-export function buildTables(config: Pick<CmsConfig, "types">) {
+/** Constraint and index names, as drizzle-kit derives them. Renames have to move these by hand. */
+export const pkName = (table: string) => `${table}_entry_id_stage_pk`;
+export const fkName = (table: string, column: string) => `${table}_${column}_${ENTRIES}_id_fk`;
+export const indexName = (table: string, column: string) => `${table}_${column}_idx`;
+
+/** Builds the Drizzle tables for a set of content types. Used for schema diffing only; queries are written by hand. */
+export function buildTables(models: readonly TableModel[], system: boolean): Record<string, unknown> {
+  if (!system) return {};
   const entries = pgTable(
     ENTRIES,
     {
@@ -27,7 +32,17 @@ export function buildTables(config: Pick<CmsConfig, "types">) {
     },
     (table) => [primaryKey({ columns: [table.sourceId, table.stage, table.path, table.position] }), index(`${REFS}_target_idx`).on(table.targetId)],
   );
-  const meta = pgTable(META, { key: text("key").primaryKey(), value: jsonb("value").notNull() });
+  const versions = pgTable(
+    VERSIONS,
+    {
+      entryId: text("entry_id").notNull().references(() => entries.id, { onDelete: "cascade" }),
+      version: integer("version").notNull(),
+      createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+      migration: text("migration"),
+      data: jsonb("data").notNull(),
+    },
+    (table) => [primaryKey({ columns: [table.entryId, table.version] })],
+  );
 
   const column = (name: string, type: ColumnType): PgColumnBuilderBase => {
     if (type === "ref") return text(name).references(() => entries.id, { onDelete: "restrict" });
@@ -39,19 +54,16 @@ export function buildTables(config: Pick<CmsConfig, "types">) {
     return text(name);
   };
 
-  const tables: Record<string, unknown> = { entries, refs, meta };
-  for (const def of config.types.values()) {
-    const name = tableName(def.name);
+  const tables: Record<string, unknown> = { entries, refs, versions };
+  for (const model of models) {
     const columns: Record<string, PgColumnBuilderBase> = {
       entryId: text("entry_id").notNull().references(() => entries.id, { onDelete: "cascade" }),
       stage: text("stage").notNull(),
     };
-    for (const col of columnsOf(def)) columns[`f_${col.field}`] = column(col.name, col.type);
-    tables[name] = pgTable(name, columns, (table) => [
-      primaryKey({ columns: [table.entryId!, table.stage!] }),
-      ...columnsOf(def)
-        .filter((col) => col.type === "ref")
-        .map((col) => index(`${name}_${col.name}_idx`).on(table[`f_${col.field}`]!)),
+    for (const col of model.columns) columns[`f_${col.field}`] = column(col.name, col.type);
+    tables[model.table] = pgTable(model.table, columns, (table) => [
+      primaryKey({ name: pkName(model.table), columns: [table.entryId!, table.stage!] }),
+      ...model.columns.filter((col) => col.type === "ref").map((col) => index(indexName(model.table, col.name)).on(table[`f_${col.field}`]!)),
     ]);
   }
   return tables;

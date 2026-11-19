@@ -20,8 +20,6 @@
         "@cms/solid": "workspace:*",
         "@electric-sql/pglite": "^0.5.16",
         "@solidjs/web": "^2.0.2",
-        "drizzle-kit": "^0.31.11",
-        "drizzle-orm": "^0.45.4",
         "solid-js": "^2.0.2",
       },
       "devDependencies": {
@@ -39,6 +37,9 @@
     "packages/core": {
       "name": "@cms/core",
       "version": "0.0.0",
+      "bin": {
+        "cms": "./src/cli.ts",
+      },
       "dependencies": {
         "@electric-sql/pglite": "^0.5.16",
         "drizzle-kit": "^0.31.11",

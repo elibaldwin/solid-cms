@@ -123,3 +123,25 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 - **Decision:** `createRouter()` in `@cms/editor` is a path signal plus `pushState`. The editor has two routes.
 - **Alternatives:** `@solidjs/router` 2.0.
 - **Consequences:** revisit if M7's list views need search-param state or nested routes.
+
+## 0019 — Migrations: config snapshots, entry-level transforms, and a content pass
+
+- **Context:** MIGRATE-1 to 8. Structure changes in three places: table columns, JSONB block trees, and historical versions.
+- **Decision:**
+  - **Snapshots.** Each migration file carries a snapshot of the config's structure after it (types and field storage, component versions, token names). `cms migrate:generate` diffs the config against the latest file's snapshot, so generating needs no database.
+  - **Planner.** Renames come from `renamedFrom` and become `ALTER ... RENAME` (tables, columns, their constraints and indexes, and the matching `cms_refs` rows). Removed fields, removed types and changed column types are written as explicit drops and refuse to generate without `--allow-destructive`. drizzle-kit only ever produces the additive DDL.
+  - **Transforms** are functions over an entry's stored data, per content type, in the migration file. The runner reads the rows before the SQL, runs the SQL, then writes the transformed rows, all in one transaction. A migration that existing rows can't satisfy (changed column type, new required field without a default) refuses to run without one.
+  - **Content pass.** After the pending files, `cms migrate` rewrites every stored block tree to the current components (`renamedFrom`, `removedComponents`, `version` + `migrations`) and token names (`tokenAliases`), then rebuilds `cms_refs` from the rewritten content. Blocks record their component version in `v`.
+  - **Versions.** Every publish stores the entry's data in `cms_versions`, tagged with the last applied migration. Reading or restoring an old version replays the field renames and transforms of every later migration, runs the content pass on it and fills new defaults. A restore that still fails validation is refused with the issues.
+- **Alternatives:** raw-SQL transforms (they can't be replayed on version JSON); migrating versions eagerly (rewrites history on every change); a home-grown DDL differ.
+- **Consequences:**
+  - drizzle-kit's programmatic API stops for an interactive prompt whenever a diff has both a dropped and an added column or table. Keeping drops out of what it sees is what makes it usable here. This narrows the role DECISIONS 0010 gave it.
+  - Transforms and the content pass work row by row in JavaScript. Fine for a prototype; a large table would want batching.
+  - The host passes its migration list to `createCms`, because restoring a version needs the transforms.
+  - Migration ids are a zero-padded sequence plus a name, and apply in string order.
+
+## 0020 — `@cms/solid` resolves to a JSX-free entry outside Solid builds
+
+- **Context:** the `cms` CLI runs on plain Bun and must import `cms.config.ts`, which imports `component` from `@cms/solid`. Bun can't compile Solid JSX.
+- **Decision:** `@cms/solid`'s `solid` export condition points at the full package and its `default` condition at `src/config.ts`, which exports `component()` and its types only. Component modules stay behind `lazy`, so they are never loaded by the CLI.
+- **Consequences:** importing anything but `component` from `@cms/solid` outside a Solid build yields `undefined`. The reference app now starts from its committed `migrations/` and no longer loads drizzle-kit at runtime, which removes the externals that DECISIONS 0014 needed for it. `bun run verify` fails if the config has changes no migration covers.

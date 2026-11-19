@@ -1,0 +1,63 @@
+import type { CmsConfig } from "../schema/config";
+import { isRef } from "../schema/fields";
+import { columnType, snake, tableName, type ColumnType, type TableModel } from "../storage/names";
+
+export interface FieldSnapshot {
+  kind: string;
+  column: ColumnType;
+  required: boolean;
+  default?: unknown;
+  target?: string;
+}
+
+/** The structure a database was built for: enough of the config to tell what changed since. */
+export interface Snapshot {
+  /** Version of the built-in tables. 0 means none exist yet. */
+  system: number;
+  types: Record<string, { fields: Record<string, FieldSnapshot> }>;
+  components: Record<string, { version: number }>;
+  tokens: string[];
+}
+
+export const SYSTEM_VERSION = 1;
+export const emptySnapshot = (): Snapshot => ({ system: 0, types: {}, components: {}, tokens: [] });
+
+export function snapshotOf(config: Pick<CmsConfig, "types" | "components" | "tokens">): Snapshot {
+  const snapshot: Snapshot = { system: SYSTEM_VERSION, types: {}, components: {}, tokens: Object.keys(config.tokens).sort() };
+  for (const def of config.types.values()) {
+    const fields: Record<string, FieldSnapshot> = {};
+    for (const [name, field] of Object.entries(def.fields)) {
+      fields[name] = {
+        kind: field.kind,
+        column: columnType(field),
+        required: field.options.required === true,
+        ...(field.options.default !== undefined ? { default: field.options.default } : {}),
+        ...(isRef(field) ? { target: field.target } : {}),
+      };
+    }
+    snapshot.types[def.name] = { fields };
+  }
+  for (const def of config.components.values()) snapshot.components[def.name] = { version: def.version ?? 1 };
+  return snapshot;
+}
+
+export const modelOfSnapshot = (snapshot: Snapshot, type: string): TableModel | undefined => {
+  const fields = snapshot.types[type]?.fields;
+  if (!fields) return undefined;
+  return {
+    type,
+    table: tableName(type),
+    columns: Object.entries(fields).map(([field, snap]) => ({ field, name: snake(field), type: snap.column, token: snap.kind === "token" })),
+  };
+};
+
+export const modelsOf = (snapshot: Snapshot): TableModel[] => Object.keys(snapshot.types).map((type) => modelOfSnapshot(snapshot, type)!);
+
+const sortKeys = (value: unknown): unknown =>
+  Array.isArray(value)
+    ? value.map(sortKeys)
+    : typeof value === "object" && value !== null
+      ? Object.fromEntries(Object.keys(value).sort().map((key) => [key, sortKeys((value as Record<string, unknown>)[key])]))
+      : value;
+
+export const sameSnapshot = (a: Snapshot, b: Snapshot) => JSON.stringify(sortKeys(a)) === JSON.stringify(sortKeys(b));

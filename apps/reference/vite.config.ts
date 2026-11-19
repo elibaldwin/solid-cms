@@ -10,9 +10,9 @@ export default defineConfig({
   build: {
     target: "esnext",
     manifest: true,
-    // Server-only packages that load their own files at runtime. They stay out of the server bundle,
-    // so the app lists them as its own dependencies.
-    rolldownOptions: { external: [/^@electric-sql\/pglite/, /^drizzle-kit/, /^drizzle-orm/] },
+    // PGlite loads its own WASM files at runtime, so it stays out of the server bundle
+    // and the app lists it as its own dependency.
+    rolldownOptions: { external: [/^@electric-sql\/pglite/] },
   },
   test: { pool: "threads", environment: "jsdom", include: ["src/**/*.test.{ts,tsx}"], passWithNoTests: true },
 });

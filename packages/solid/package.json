@@ -7,7 +7,7 @@
     ".": {
       "types": "./src/index.ts",
       "solid": "./src/index.ts",
-      "default": "./src/index.ts"
+      "default": "./src/config.ts"
     }
   },
   "scripts": {

@@ -1,6 +1,7 @@
 import { affectedBy, type InvalidationEvent, type InvalidationListener } from "./cache/invalidation";
 import type { Db } from "./db/types";
 import { createPageFetcher, type PageFetcher } from "./fetch/page";
+import type { Migration } from "./migrate/runner";
 import type { CmsConfig } from "./schema/config";
 import { createStore, type Store } from "./storage/store";
 
@@ -12,9 +13,15 @@ export interface Cms extends Store, PageFetcher {
 }
 
 /** The server-side API of the CMS: storage, fetching and invalidation over one database. */
-export function createCms(options: { config: CmsConfig; db: Db; onInvalidate?: InvalidationListener[] }): Cms {
+export function createCms(options: {
+  config: CmsConfig;
+  db: Db;
+  onInvalidate?: InvalidationListener[];
+  /** The host's migration files. Needed to restore versions written before a migration. */
+  migrations?: readonly Migration[];
+}): Cms {
   const { config, db } = options;
-  const store = createStore(config, db);
+  const store = createStore(config, db, options.migrations);
   const listeners = new Set<InvalidationListener>(options.onInvalidate);
 
   async function emit(event: InvalidationEvent): Promise<void> {
@@ -46,6 +53,15 @@ export function createCms(options: { config: CmsConfig; db: Db; onInvalidate?: I
 export { affectedBy, webhook, type InvalidationEvent, type InvalidationListener } from "./cache/invalidation";
 export { planPageFetch, planRefResolve, type GlobalSelect } from "./fetch/plan";
 export type { FetchedPage, PageFetcher, PageResult } from "./fetch/page";
-export { NotFoundError, PublishBlockedError, ReferencedError, type Store, type StoredEntry, type Usage } from "./storage/store";
+export {
+  NotFoundError,
+  PublishBlockedError,
+  ReferencedError,
+  RestoreError,
+  type Store,
+  type StoredEntry,
+  type Usage,
+  type VersionInfo,
+} from "./storage/store";
 export { extractRefs, type RefRow } from "./storage/refs";
 export { tableName, type Stage } from "./storage/names";

@@ -16,7 +16,9 @@
   "include": [
     "src",
     "e2e",
+    "migrations",
     "cms.config.ts",
+    "cms.db.ts",
     "vite.config.ts",
     "playwright.config.ts"
   ]

@@ -6,6 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./server": "./src/server.ts",
+    "./migrate": "./src/migrate/index.ts",
+    "./generate": "./src/migrate/generate.ts",
     "./sync": "./src/storage/sync.ts",
     "./pglite": "./src/db/pglite.ts"
   },
@@ -18,5 +20,8 @@
     "drizzle-kit": "^0.31.11",
     "drizzle-orm": "^0.45.4"
   },
-  "sideEffects": false
+  "sideEffects": false,
+  "bin": {
+    "cms": "./src/cli.ts"
+  }
 }

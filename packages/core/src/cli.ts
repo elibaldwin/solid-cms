@@ -1,0 +1,100 @@
+#!/usr/bin/env bun
+import { existsSync } from "node:fs";
+import { mkdir, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import type { Db } from "./db/types";
+import { DestructiveChangeError, generateMigration, renderIndex } from "./migrate/generate";
+import { check, migrate, migrationStatus, type Migration } from "./migrate/index";
+import type { CmsConfig } from "./schema/config";
+
+const usage = `Usage: cms <command> [options]
+
+Commands
+  migrate:generate --name <name>   Diff cms.config.ts against the last migration and write the next one
+  migrate                          Apply pending migrations, then rewrite stored content to match the config
+  migrate:status                   Show applied and pending migrations
+  check                            Validate every stored entry, block and version against the config
+
+Options
+  --config <file>        Config module (default ./cms.config.ts)
+  --db <file>            Module whose default export opens the database (default ./cms.db.ts)
+  --migrations <dir>     Migrations folder (default ./migrations)
+  --allow-destructive    Acknowledge that the generated migration loses data
+  --check                With migrate:generate: write nothing, and fail if a migration is needed
+`;
+
+const args = process.argv.slice(2);
+// "cms migrate status" and "cms migrate:status" are the same command.
+const command = args[0] === "migrate" && args[1] && !args[1].startsWith("--") ? `migrate:${args[1]}` : args[0];
+const flag = (name: string, fallback: string) => {
+  const index = args.indexOf(`--${name}`);
+  return index >= 0 && args[index + 1] ? args[index + 1]! : fallback;
+};
+const load = async <T,>(file: string): Promise<T> => ((await import(pathToFileURL(resolve(file)).href)) as { default: T }).default;
+
+const migrationsDir = resolve(flag("migrations", "./migrations"));
+const indexFile = resolve(migrationsDir, "index.ts");
+
+async function main(): Promise<number> {
+  if (!command || command === "help" || args.includes("--help")) {
+    console.log(usage);
+    return command ? 0 : 1;
+  }
+  const config = await load<CmsConfig>(flag("config", "./cms.config.ts"));
+  const migrations = existsSync(indexFile) ? await load<Migration[]>(indexFile) : [];
+
+  if (command === "migrate:generate") {
+    const generated = await generateMigration(config, migrations, { name: flag("name", "migration"), allowDestructive: args.includes("--allow-destructive") });
+    if (!generated) {
+      console.log("No changes: the config matches the last migration.");
+      return 0;
+    }
+    if (args.includes("--check")) {
+      console.log(`The config has changes that no migration covers (${generated.plan.sql.length} statements). Run "cms migrate:generate".`);
+      return 1;
+    }
+    await mkdir(migrationsDir, { recursive: true });
+    await writeFile(resolve(migrationsDir, `${generated.id}.ts`), generated.source);
+    await writeFile(indexFile, renderIndex([...migrations.map((migration) => migration.id), generated.id]));
+    console.log(`Wrote ${generated.id}.ts (${generated.plan.sql.length} statements).`);
+    for (const change of generated.plan.destructive) console.log(`  loses data: ${change}`);
+    for (const [type, reasons] of Object.entries(generated.plan.needsTransform)) console.log(`  needs a transform for "${type}": ${reasons.join("; ")}`);
+    return 0;
+  }
+
+  const db = await (await load<() => Promise<Db>>(flag("db", "./cms.db.ts")))();
+  try {
+    if (command === "migrate") {
+      const result = await migrate(db, config, migrations);
+      console.log(result.applied.length > 0 ? `Applied ${result.applied.join(", ")}.` : "No pending migrations.");
+      console.log(`Rewrote ${result.rewritten} stored rows.`);
+      return 0;
+    }
+    if (command === "migrate:status") {
+      const status = await migrationStatus(db, config, migrations);
+      console.log(`Applied: ${status.applied.join(", ") || "none"}`);
+      console.log(`Pending: ${status.pending.join(", ") || "none"}`);
+      if (status.needsGenerate) console.log('The config has changes that no migration covers. Run "cms migrate:generate".');
+      return status.pending.length > 0 || status.needsGenerate ? 1 : 0;
+    }
+    if (command === "check") {
+      const issues = await check(db, config, migrations);
+      for (const issue of issues) console.log(`${issue.type} "${issue.entry}" (${issue.where}) ${issue.path}: ${issue.message}`);
+      console.log(issues.length === 0 ? "All content is valid." : `${issues.length} problems.`);
+      return issues.length === 0 ? 0 : 1;
+    }
+  } finally {
+    await db.close();
+  }
+  console.error(`Unknown command "${command}".\n\n${usage}`);
+  return 1;
+}
+
+main().then(
+  (code) => process.exit(code),
+  (error: unknown) => {
+    console.error(error instanceof DestructiveChangeError ? `${error.message}\nRe-run with --allow-destructive to generate it anyway.` : error);
+    process.exit(1);
+  },
+);

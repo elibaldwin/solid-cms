@@ -1,3 +1,4 @@
+import type { Block } from "../content/blocks";
 import type { ComponentDef, SlotMap } from "./component";
 import { f, fieldsOf, isRef, itemOf, type AnyField, type BlocksField, type Field, type FieldMap, type LooseSelect } from "./fields";
 import { assetType, type TypeDef } from "./types";
@@ -12,11 +13,11 @@ export interface PageTypeDef<Name extends string = string, Fields extends FieldM
 /** A content type with a route and a block tree. `allow` lists the components permitted at the top level. */
 export function page<const Name extends string, Fields extends FieldMap = {}>(
   name: Name,
-  def: { route: string; fields?: Fields; allow: readonly (ComponentDef | string)[] },
+  def: { route: string; fields?: Fields; allow: readonly (ComponentDef | string)[]; renamedFrom?: string },
 ): PageTypeDef<Name, Fields> {
   const allow = def.allow.map((entry) => (typeof entry === "string" ? entry : entry.name));
   const fields = { ...(def.fields ?? ({} as Fields)), path: f.text({ required: true }), blocks: f.blocks({ allow }) };
-  return { name, route: def.route, singleton: false, fields: fields as unknown as Fields & PageSystemFields };
+  return { name, route: def.route, singleton: false, renamedFrom: def.renamedFrom, fields: fields as unknown as Fields & PageSystemFields };
 }
 
 export interface CmsConfigInput<Impl> {
@@ -25,6 +26,26 @@ export interface CmsConfigInput<Impl> {
   components?: readonly ComponentDef<string, FieldMap, SlotMap, Impl>[];
   /** The deepest chain of references a projection may follow. */
   maxDepth?: number;
+  /** What `cms migrate` does with stored blocks of a component that no longer exists: drop them, or map them to another block. */
+  removedComponents?: Readonly<Record<string, "remove" | ((block: Block) => Block)>>;
+  /** Design tokens, as nested groups whose leaves have a `$value`. */
+  tokens?: TokenGroup;
+  /** Old token name to current token name. Stored references are rewritten by `cms migrate`. */
+  tokenAliases?: Readonly<Record<string, string>>;
+}
+
+export interface TokenGroup {
+  [name: string]: TokenGroup | { $value: string | number };
+}
+
+/** Flattens token groups to dotted names: `{ color: { brand: { $value } } }` becomes `color.brand`. */
+export function flattenTokens(group: TokenGroup, prefix = ""): Record<string, string | number> {
+  const flat: Record<string, string | number> = {};
+  for (const [name, value] of Object.entries(group)) {
+    if ("$value" in value) flat[prefix + name] = value.$value as string | number;
+    else Object.assign(flat, flattenTokens(value as TokenGroup, `${prefix}${name}.`));
+  }
+  return flat;
 }
 
 export interface CmsConfig<Impl = unknown> {
@@ -33,6 +54,10 @@ export interface CmsConfig<Impl = unknown> {
   readonly pages: ReadonlyMap<string, PageTypeDef>;
   readonly components: ReadonlyMap<string, ComponentDef<string, FieldMap, SlotMap, Impl>>;
   readonly maxDepth: number;
+  readonly removedComponents: Readonly<Record<string, "remove" | ((block: Block) => Block)>>;
+  /** Token values by dotted name. */
+  readonly tokens: Readonly<Record<string, string | number>>;
+  readonly tokenAliases: Readonly<Record<string, string>>;
 }
 
 export class ConfigError extends Error {}
@@ -127,6 +152,9 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
     for (const [slot, slotDef] of Object.entries(def.slots)) {
       for (const name of slotDef.allow ?? []) known(name, `Slot "${def.name}.${slot}"`);
     }
+    for (let version = 2; version <= (def.version ?? 1); version++) {
+      if (!def.migrations?.[version]) throw new ConfigError(`Component "${def.name}" is at version ${def.version} but has no migration to version ${version}.`);
+    }
   }
 
   const types = new Map<string, TypeDef>([[assetType.name, assetType]]);
@@ -140,7 +168,19 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
     pages.set(def.name, def);
   }
 
-  const config: CmsConfig<Impl> = { types, pages, components, maxDepth: input.maxDepth ?? 8 };
+  const tokens = flattenTokens(input.tokens ?? {});
+  for (const [from, to] of Object.entries(input.tokenAliases ?? {})) {
+    if (!(to in tokens)) throw new ConfigError(`Token alias "${from}" points at unknown token "${to}".`);
+  }
+  const config: CmsConfig<Impl> = {
+    types,
+    pages,
+    components,
+    maxDepth: input.maxDepth ?? 8,
+    removedComponents: input.removedComponents ?? {},
+    tokens,
+    tokenAliases: input.tokenAliases ?? {},
+  };
   for (const site of refSites(config)) expandProjection(config, site.field.target, site.field.select, `Reference "${site.id}"`);
   return config;
 }

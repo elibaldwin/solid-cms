@@ -9,7 +9,8 @@
     "start": "bun dist/server/node.js",
     "typecheck": "tsc --noEmit",
     "test": "bun --bun vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "migrations:check": "cms migrate:generate --check"
   },
   "dependencies": {
     "@cms/core": "workspace:*",
@@ -17,9 +18,7 @@
     "@cms/solid": "workspace:*",
     "@solidjs/web": "^2.0.2",
     "solid-js": "^2.0.2",
-    "@electric-sql/pglite": "^0.5.16",
-    "drizzle-orm": "^0.45.4",
-    "drizzle-kit": "^0.31.11"
+    "@electric-sql/pglite": "^0.5.16"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

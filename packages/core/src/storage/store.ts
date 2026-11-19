@@ -1,8 +1,10 @@
 import type { Db, Queryable } from "../db/types";
 import { refSites, type CmsConfig } from "../schema/config";
 import type { TypeDef } from "../schema/types";
-import { ValidationError, validateEntry, type Issue } from "../schema/validate";
-import { ENTRIES, REFS, columnsOf, quote, tableName, type Column, type Stage } from "./names";
+import { ValidationError, isValidationError, validateEntry, type Issue } from "../schema/validate";
+import { upgradeData } from "../migrate/versions";
+import type { Migration } from "../migrate/runner";
+import { ENTRIES, MIGRATIONS, REFS, VERSIONS, decodeRow, encodeValue, modelOf, placeholder, quote, tableName, type Stage } from "./names";
 import { extractRefs, type RefRow } from "./refs";
 
 export interface StoredEntry {
@@ -23,6 +25,22 @@ export interface Usage {
 }
 
 export class NotFoundError extends Error {}
+
+export interface VersionInfo {
+  version: number;
+  createdAt: string;
+}
+
+/** Thrown when an old version can't be made valid against the current schema. */
+export class RestoreError extends Error {
+  constructor(
+    readonly id: string,
+    readonly version: number,
+    readonly issues: Issue[],
+  ) {
+    super(`Cannot restore version ${version} of "${id}": ${issues.map((issue) => `${issue.path}: ${issue.message}`).join("; ")}.`);
+  }
+}
 
 /** Thrown when an operation would leave a reference dangling. `usages` says where the entry is used. */
 export class ReferencedError extends Error {
@@ -45,25 +63,6 @@ export class PublishBlockedError extends Error {
   }
 }
 
-const cast: Record<Column["type"], string> = { text: "", ref: "", float8: "", boolean: "", date: "::date", timestamptz: "::timestamptz", jsonb: "::jsonb" };
-
-function toDb(column: Column, def: TypeDef, value: unknown): unknown {
-  if (value === undefined || value === null) return null;
-  if (column.type === "jsonb") return JSON.stringify(value);
-  if (def.fields[column.field]?.kind === "token") return (value as { token: string }).token;
-  return value;
-}
-
-function fromDb(def: TypeDef, row: Record<string, unknown>): Record<string, unknown> {
-  const data: Record<string, unknown> = {};
-  for (const column of columnsOf(def)) {
-    const value = row[column.name];
-    if (value === null || value === undefined) continue;
-    data[column.field] = def.fields[column.field]?.kind === "token" ? { token: value } : value;
-  }
-  return data;
-}
-
 export interface Store {
   create(type: string, data: Record<string, unknown>, options?: { id?: string }): Promise<string>;
   save(id: string, data: Record<string, unknown>): Promise<void>;
@@ -75,9 +74,13 @@ export interface Store {
   /** Every entry of a type, each as its draft if it has one, else as published. */
   list(type: string): Promise<StoredEntry[]>;
   whereUsed(id: string): Promise<Usage[]>;
+  /** The published versions of an entry, oldest first. One is recorded on every publish. */
+  versions(id: string): Promise<VersionInfo[]>;
+  /** Upgrades an old version to the current schema and makes it the draft. Refused if it can't be made valid. */
+  restore(id: string, version: number): Promise<void>;
 }
 
-export function createStore(config: CmsConfig, db: Db): Store {
+export function createStore(config: CmsConfig, db: Db, migrations: readonly Migration[] = []): Store {
   const expectedTarget = new Map(refSites(config).map((site) => [site.id, site.field.target]));
   const typeOf = (name: string): TypeDef => {
     const def = config.types.get(name);
@@ -112,14 +115,14 @@ export function createStore(config: CmsConfig, db: Db): Store {
     const issues = [...validateEntry(config, def.name, data), ...(await checkTargets(tx, refs))];
     if (issues.length > 0) throw new ValidationError(issues);
 
-    const columns = columnsOf(def);
+    const { columns } = modelOf(def);
     const names = ["entry_id", "stage", ...columns.map((column) => quote(column.name))];
-    const values = ["$1", "'draft'", ...columns.map((column, index) => `$${index + 2}${cast[column.type]}`)];
+    const values = ["$1", "'draft'", ...columns.map((column, index) => placeholder(column, index + 2))];
     const updates = columns.map((column) => `${quote(column.name)} = excluded.${quote(column.name)}`);
     await tx.query(
       `insert into ${quote(tableName(def.name))} (${names.join(", ")}) values (${values.join(", ")})
        on conflict (entry_id, stage) do ${updates.length > 0 ? `update set ${updates.join(", ")}` : "nothing"}`,
-      [id, ...columns.map((column) => toDb(column, def, data[column.field]))],
+      [id, ...columns.map((column) => encodeValue(column, data[column.field]))],
     );
     await tx.query(`delete from ${REFS} where source_id = $1 and stage = 'draft'`, [id]);
     if (refs.length > 0) {
@@ -175,7 +178,8 @@ export function createStore(config: CmsConfig, db: Db): Store {
         const def = await entryType(tx, id);
         const draft = await readRow(tx, def, id, "draft");
         if (!draft || draft.stage !== "draft") return false;
-        const issues = validateEntry(config, def.name, fromDb(def, draft.row));
+        const data = decodeRow(modelOf(def), draft.row);
+        const issues = validateEntry(config, def.name, data);
         if (issues.length > 0) throw new ValidationError(issues);
 
         const { rows: unpublished } = await tx.query<{ path: string; target: string }>(
@@ -191,6 +195,12 @@ export function createStore(config: CmsConfig, db: Db): Store {
         await tx.query(`delete from ${REFS} where source_id = $1 and stage = 'published'`, [id]);
         await tx.query(`update ${REFS} set stage = 'published' where source_id = $1 and stage = 'draft'`, [id]);
         await tx.query(`update ${ENTRIES} set published_at = now(), updated_at = now() where id = $1`, [id]);
+        await tx.query(
+          `insert into ${VERSIONS} (entry_id, version, migration, data)
+           select $1, coalesce((select max(version) from ${VERSIONS} where entry_id = $1), 0) + 1,
+                  (select max(id) from ${MIGRATIONS}), $2::jsonb`,
+          [id, JSON.stringify(data)],
+        );
         return true;
       });
     },
@@ -232,7 +242,7 @@ export function createStore(config: CmsConfig, db: Db): Store {
       const def = typeOf(rows[0].type);
       const found = await readRow(db, def, id, stage);
       if (!found) return null;
-      return { id, type: def.name, stage: found.stage, published: rows[0].published, data: fromDb(def, found.row) };
+      return { id, type: def.name, stage: found.stage, published: rows[0].published, data: decodeRow(modelOf(def), found.row) };
     },
 
     async list(type) {
@@ -242,9 +252,35 @@ export function createStore(config: CmsConfig, db: Db): Store {
          from ${quote(tableName(type))} t join ${ENTRIES} e on e.id = t.entry_id
          order by t.entry_id, (t.stage = 'draft') desc`,
       );
-      return rows.map((row) => ({ id: row.id, type, stage: row.stage, published: row.published, data: fromDb(def, row.row) }));
+      return rows.map((row) => ({ id: row.id, type, stage: row.stage, published: row.published, data: decodeRow(modelOf(def), row.row) }));
     },
 
     whereUsed: (id) => usages(db, id),
+
+    async versions(id) {
+      const { rows } = await db.query<VersionInfo>(
+        `select version, created_at as "createdAt" from ${VERSIONS} where entry_id = $1 order by version`,
+        [id],
+      );
+      return rows;
+    },
+
+    restore(id, version) {
+      return db.transaction(async (tx) => {
+        const def = await entryType(tx, id);
+        const { rows } = await tx.query<{ migration: string | null; data: Record<string, unknown> }>(
+          `select migration, data from ${VERSIONS} where entry_id = $1 and version = $2`,
+          [id, version],
+        );
+        if (!rows[0]) throw new NotFoundError(`Entry "${id}" has no version ${version}.`);
+        const data = upgradeData(config, migrations, def.name, rows[0].data, rows[0].migration);
+        try {
+          await writeDraft(tx, def, id, data);
+        } catch (error) {
+          if (isValidationError(error)) throw new RestoreError(id, version, error.issues);
+          throw error;
+        }
+      });
+    },
   };
 }

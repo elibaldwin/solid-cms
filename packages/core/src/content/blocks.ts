@@ -3,6 +3,8 @@ export interface Block {
   type: string;
   props: Record<string, unknown>;
   slots?: Record<string, Block[]>;
+  /** The component schema version the block was written with. Absent means 1. */
+  v?: number;
 }
 
 /** Depth-first walk over a block tree, parents before children. */

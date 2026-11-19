@@ -1,4 +1,4 @@
-import type { ComponentDef, ComponentMode, FieldMap, InferFields, SlotMap } from "@cms/core";
+import type { BlockMigration, ComponentDef, ComponentMode, FieldMap, InferFields, SlotMap } from "@cms/core";
 import type { JSX } from "@solidjs/web";
 import type { Component } from "solid-js";
 
@@ -16,7 +16,15 @@ export type SolidComponentDef = ComponentDef<string, FieldMap, SlotMap, AnyCompo
 
 export function component<const Name extends string, Props extends FieldMap, Slots extends SlotMap = {}>(
   impl: Component<BlockProps<Props, Slots>>,
-  def: { name: Name; mode: ComponentMode; props: Props; slots?: Slots },
+  def: {
+    name: Name;
+    mode: ComponentMode;
+    props: Props;
+    slots?: Slots;
+    version?: number;
+    migrations?: Readonly<Record<number, BlockMigration>>;
+    renamedFrom?: readonly string[];
+  },
 ): ComponentDef<Name, Props, Slots, AnyComponent> {
-  return { name: def.name, mode: def.mode, props: def.props, slots: def.slots ?? ({} as Slots), impl };
+  return { ...def, slots: def.slots ?? ({} as Slots), impl };
 }

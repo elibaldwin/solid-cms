@@ -19,7 +19,7 @@ export class ValidationError extends Error {
 export const isValidationError = (error: unknown): error is ValidationError =>
   error instanceof Error && error.name === "ValidationError" && Array.isArray((error as ValidationError).issues);
 
-type Config = Pick<CmsConfig, "types" | "components">;
+type Config = Pick<CmsConfig, "types" | "components"> & Partial<Pick<CmsConfig, "tokens">>;
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const isMissing = (value: unknown) => value === undefined || value === null || value === "";
 
@@ -62,9 +62,17 @@ function validateField(config: Config, field: AnyField, value: unknown, path: st
     if (!Array.isArray(value)) issues.push({ path, message: "must be a block tree" });
     else validateBlocksInto(config, value as Block[], (field as unknown as { allow?: readonly string[] }).allow, path, new Set(), issues);
   } else {
-    const message = checks[field.kind]?.(value, field);
+    const message = checks[field.kind]?.(value, field) ?? tokenProblem(config, field, value);
     if (message) issues.push({ path, message });
   }
+}
+
+function tokenProblem(config: Config, field: AnyField, value: unknown): string | undefined {
+  if (field.kind !== "token" || !config.tokens || Object.keys(config.tokens).length === 0) return undefined;
+  const name = (value as { token: string }).token;
+  const group = (field as unknown as { group: string }).group;
+  if (!(name in config.tokens)) return `uses unknown token "${name}"`;
+  return name.startsWith(`${group}.`) ? undefined : `must be a ${group} token`;
 }
 
 function validateFieldsInto(config: Config, fields: FieldMap, data: Record<string, unknown>, prefix: string, issues: Issue[]): void {
@@ -105,7 +113,7 @@ function validateBlocksInto(
 }
 
 /** Checks stored entry data against its type. The same function runs on the server and in the editor. */
-export function validateEntry(config: Pick<CmsConfig, "types" | "components">, typeName: string, data: Record<string, unknown>): Issue[] {
+export function validateEntry(config: Config, typeName: string, data: Record<string, unknown>): Issue[] {
   const def = config.types.get(typeName);
   if (!def) return [{ path: "", message: `unknown type "${typeName}"` }];
   const issues: Issue[] = [];

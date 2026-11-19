@@ -4,6 +4,8 @@ export interface FieldOptions<Stored> {
   required?: boolean;
   default?: Stored;
   help?: string;
+  /** The field's previous name. Makes the next migration a rename instead of a drop and an add. */
+  renamedFrom?: string;
 }
 
 /**
