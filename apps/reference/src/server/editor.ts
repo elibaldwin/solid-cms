@@ -1,8 +1,8 @@
 "use server";
 
-import { isValidationError, type Issue } from "@cms/core";
-import { createPreviewToken, type PublishBlockedError, type ReferencedError } from "@cms/core/server";
-import type { EntrySummary, LoadedPage, PageSummary, PublishResult, SaveResult } from "@cms/editor";
+import { isRef, isValidationError, type Issue } from "@cms/core";
+import { createPreviewToken, type PublishBlockedError, type ReferencedError, type RestoreError } from "@cms/core/server";
+import type { CreateResult, EntryQuery, EntryRow, EntrySummary, LoadedEntry, LoadedPage, PageSummary, SaveResult } from "@cms/editor";
 import config from "../../cms.config";
 import { cms } from "./cms";
 import { previewSecret } from "./preview";
@@ -21,6 +21,7 @@ function refusal(error: unknown): { ok: false; issues: Issue[] } {
     const referenced = error as ReferencedError;
     return { ok: false, issues: referenced.usages.map((usage) => ({ path: usage.path, message: `is used by ${usage.type} "${usage.id}"` })) };
   }
+  if (error instanceof Error && error.name === "RestoreError") return { ok: false, issues: (error as RestoreError).issues };
   throw error;
 }
 
@@ -63,7 +64,70 @@ export async function saveDraft(id: string, data: Record<string, unknown>): Prom
   }
 }
 
-export async function publishPage(id: string, data: Record<string, unknown>): Promise<PublishResult> {
+export async function listEntries(type: string, query: EntryQuery): Promise<{ rows: EntryRow[]; total: number }> {
+  const store = await cms;
+  const def = config.types.get(type);
+  if (!def) return { rows: [], total: 0 };
+  const textFields = Object.entries(def.fields).filter(([, field]) => field.kind === "text").map(([name]) => name);
+  const where = query.search ? { or: textFields.map((name) => ({ [name]: { contains: query.search! } })) } : {};
+  const select = Object.fromEntries(Object.entries(def.fields).filter(([, field]) => !isRef(field) && field.kind !== "blocks").map(([name]) => [name, true as const]));
+  const [found, total] = await Promise.all([
+    store.find(type, {
+      stage: "draft",
+      where,
+      select,
+      orderBy: query.sort ? { [query.sort.field]: query.sort.direction } : {},
+      limit: query.pageSize,
+      offset: (query.page - 1) * query.pageSize,
+    }),
+    store.count(type, { stage: "draft", where }),
+  ]);
+  const status = await store.status(type, found.map((row) => row.id));
+  return {
+    total,
+    rows: found.map(({ id, type: _type, ...values }) => ({ id, values, published: status[id]?.published ?? false, draft: status[id]?.draft ?? false })),
+  };
+}
+
+export async function loadEntry(id: string): Promise<LoadedEntry | null> {
+  const store = await cms;
+  const entry = await store.get(id, "draft");
+  if (!entry) return null;
+  const [usages, versions] = await Promise.all([store.whereUsed(id), store.versions(id)]);
+  return { id, type: entry.type, published: entry.published, draft: entry.stage === "draft", data: entry.data, usages, versions };
+}
+
+export async function createEntry(type: string, data: Record<string, unknown>): Promise<CreateResult> {
+  try {
+    return { ok: true, id: await (await cms).create(type, data) };
+  } catch (error) {
+    return refusal(error);
+  }
+}
+
+export async function deleteEntry(id: string): Promise<SaveResult> {
+  try {
+    await (await cms).delete(id);
+    return { ok: true };
+  } catch (error) {
+    return refusal(error);
+  }
+}
+
+export async function loadVersion(id: string, version: number) {
+  return (await cms).version(id, version);
+}
+
+export async function restoreVersion(id: string, version: number): Promise<SaveResult> {
+  try {
+    await (await cms).restore(id, version);
+    return { ok: true };
+  } catch (error) {
+    return refusal(error);
+  }
+}
+
+export async function publishEntry(id: string, data: Record<string, unknown>): Promise<SaveResult> {
   try {
     const store = await cms;
     await store.save(id, data);
@@ -74,7 +138,7 @@ export async function publishPage(id: string, data: Record<string, unknown>): Pr
   }
 }
 
-export async function unpublishPage(id: string): Promise<SaveResult> {
+export async function unpublishEntry(id: string): Promise<SaveResult> {
   try {
     await (await cms).unpublish(id);
     return { ok: true };

@@ -2,15 +2,16 @@
 
 Updated at every verified chunk. A fresh session resumes from "Next step".
 
-## Current milestone: M7 — Structured data UI & caching
+## Current milestone: M8 — Extensibility
 
-**Next step:** build M7 in this order. Tick items off here as they land.
+**Next step:** build M8 in this order. Tick items off here as they land.
 
-1. **`cms.find` (DATA-4)** in `@cms/core`: `find(type, { where, orderBy, limit, offset, select, stage })`, compiled to one SQL statement. Filters on scalar fields and on fields of referenced entries (a join through the reference column). The `select` reuses the fetch planner's projection objects, and the result type is inferred from the type and the select. Also `count`. Accept: "products in category X, sorted by price" is one statement.
-2. **Structured data UI (EDIT-11)** in `@cms/editor`: a route per content type with a table (filter, sort, pagination through `find`), and an entry form generated from the schema with `FieldInput` (create, save, publish, unpublish, delete). Show where-used on the form (DATA-3) and the refusal when a referenced entry is deleted.
-3. **Version history UI (DATA-6):** list an entry's versions, view one, restore it.
-4. **Cache adapter (CACHE-2):** a small host-side helper that turns a page's dependency set into `Cache-Tag` / `Surrogate-Key` headers and an in-memory tagged cache that the invalidation events purge. The CMS itself still sets no headers (CACHE-4, which needs a check).
-5. **Query props (FETCH-6, SHOULD)** if time allows: LatestPosts in the reference app, batched into the page statement, with tags in the dependency set.
+1. **Plugin shape (EXT-5):** `defineConfig({ plugins })`, where a plugin is an object (or a function returning one) that can contribute content types, components, fields added to existing types (the SEO plugin adds fields to every page type), hooks, access rules, field inputs, panels and toolbar actions. Editor-side parts (inputs, panels) must be lazy imports so they stay out of the site bundle and the CLI (DECISIONS 0006).
+2. **Lifecycle hooks (EXT-3)** per content type in `createCms`: `beforeValidate`, `beforeSave`, `afterSave`, `afterPublish`, `afterUnpublish`.
+3. **Access control (EXT-4):** functions deciding read, create, update and publish per type, given the user and the entry, enforced in the store and the editor's server functions; one simple local auth provider in the reference app (a signed session cookie and a login form), which also closes the "no access control" gap.
+4. **Custom field inputs (EXT-1):** by field kind or for one specific field; the input gets the value, a setter and the validation state.
+5. **Custom panels and toolbar actions (EXT-2)** in the page editor.
+6. **Reference plugins:** a color-swatch input for color token fields, and an SEO plugin (fields on every page type, a panel that previews the search snippet). e2e for both.
 
 ## Milestones
 
@@ -23,7 +24,7 @@ Updated at every verified chunk. A fresh session resumes from "Next step".
 | M4 | Migrations | done |
 | M5 | Styling & tokens | done |
 | M6 | Full editing | done |
-| M7 | Structured data UI & caching | todo |
+| M7 | Structured data UI & caching | done |
 | M8 | Extensibility | todo |
 | M9 | Measurement & write-up | todo |
 | M10 | Remaining SHOULD/COULD | todo |
@@ -41,8 +42,9 @@ Only requirements that have been started are listed. Everything else is todo. Co
 | MODEL-5 | done | server validation: `storage/store.test.ts`. Shared rules: `content/ops.test.ts` ("MODEL-5"). Palette and limits in the editor: `editor.spec.ts` ("MODEL-5"); refused drops: `editor.spec.ts` ("EDIT-3") |
 | DATA-1 | done | `storage/store.test.ts` ("DATA-1") |
 | DATA-2 | done | `storage/store.test.ts` ("DATA-2 and DATA-3") |
-| DATA-3 | in progress | query and index: same test. Showing it in the editor is M6 |
-| DATA-6 | in progress | versions are recorded on publish and can be listed and restored (`migrate/scenario.test.ts`). Viewing one, and the editor UI, are not built |
+| DATA-3 | done | query and index: same test. In the editor: `apps/reference/e2e/content.spec.ts` ("EDIT-11 and DATA-3") |
+| DATA-4 | done | `fetch/find.test.ts` ("DATA-4": one statement, inferred result type, filters through references, paging, draft stage); used by the editor's list views |
+| DATA-6 | done | `apps/reference/e2e/content.spec.ts` ("DATA-6": list, view, restore in the editor), `migrate/scenario.test.ts` (restore across migrations) |
 | DATA-5 | done | `storage/store.test.ts` ("DATA-5"), `fetch/fetch.test.ts` (draft read) |
 | MIGRATE-1 | done | `migrate/migrate.test.ts` ("MIGRATE-1"), `cli.test.ts` (real files and database), and `migrations:check` on the reference app in `verify` |
 | MIGRATE-2 | done | `migrate/migrate.test.ts` ("MIGRATE-2"), `cli.test.ts` |
@@ -58,7 +60,9 @@ Only requirements that have been started are listed. Everything else is todo. Co
 | FETCH-4 | done | `fetch/fetch.test.ts` ("FETCH-4") |
 | FETCH-5 | done | `storage/store.test.ts` ("FETCH-5") |
 | CACHE-1 | in progress | entry and asset ids: `fetch/fetch.test.ts`. Tags for query props wait for FETCH-6 |
-| CACHE-3 | done | `fetch/fetch.test.ts` ("CACHE-1 and CACHE-3"). `webhook()` exists but has no test yet |
+| CACHE-2 | done | `cache/cache.test.ts` (headers; a tagged cache purged by invalidation), `apps/reference/e2e/cache.spec.ts` (the reference host) |
+| CACHE-3 | done | `fetch/fetch.test.ts` ("CACHE-1 and CACHE-3"), `cache/cache.test.ts` (the webhook listener), `e2e/cache.spec.ts` |
+| CACHE-4 | done | `e2e/cache.spec.ts`: page responses carry no `Cache-Control`; nothing in `@cms/core` sets one |
 | EDIT-1 | done | `apps/reference/e2e/editor.spec.ts` (RENDER-8 runs through the iframe preview with the real components) |
 | EDIT-2 | in progress | selection outline and no layout change: `editor.spec.ts` ("EDIT-2"). The hover outline exists but has no test |
 | EDIT-3 | done | `apps/reference/e2e/editor.spec.ts` ("EDIT-3"): palette to canvas, within the canvas, within the outline, drop indicators, a refused drop |
@@ -69,6 +73,7 @@ Only requirements that have been started are listed. Everything else is todo. Co
 | EDIT-7 | done | `apps/reference/e2e/editor.spec.ts` ("EDIT-7"): token picker, raw value, add and remove, breakpoint switch with the preview resized, persisted on save |
 | EDIT-9 | done | undo/redo, delete, duplicate, copy/paste with shortcuts, in the editor and with focus in the preview: `editor.spec.ts` ("EDIT-9"). Pasting on another page (SHOULD) uses localStorage and has no test |
 | EDIT-10 | done | `editor.spec.ts` ("EDIT-10"): autosave, publish, unpublish, discard, and a draft at its real URL through a signed link; `packages/core/src/preview-token.test.ts` |
+| EDIT-11 | done | `apps/reference/e2e/content.spec.ts` ("EDIT-11": search, sort, pagination; a schema-generated form that creates, validates, publishes and deletes) |
 | EDIT-13 | in progress | the console guard covers every editor test so far (all of M3 to M6) |
 | RENDER-8 | done | `apps/reference/e2e/editor.spec.ts` ("RENDER-8"), dev and prod. Also compares the compiled stylesheet |
 | RENDER-9 | in progress | production renders nothing for an unknown component (`packages/solid/src/Blocks.server.test.tsx`). No preview placeholder or logging yet |
@@ -87,9 +92,10 @@ Only requirements that have been started are listed. Everything else is todo. Co
 ## Known gaps carried forward
 
 - No server-Postgres adapter yet (DECISIONS 0003). Everything runs on PGlite.
-- The invalidation `webhook()` listener is untested.
 - Polymorphic references (several target types on one field) aren't built.
-- `page.fields` and globals are typed loosely in host code (`Record<string, unknown>`); typed results come with `cms.find` (DATA-4, M7).
+- `page.fields` and globals from `fetchPage` are typed loosely in host code (`Record<string, unknown>`). `cms.find` results are typed.
+- Query props (FETCH-6) and LatestPosts in the reference app aren't built (M10).
+- `cms.find` has no cursor pagination and can't filter or sort on JSON-stored fields (DECISIONS 0027).
 - Preloads of chunks shared only by static components aren't pruned on pages that have islands (FINDINGS Q1).
 - An island whose root nodes are all removed and re-created is untested (FINDINGS Q1).
 - The dev server holds its `Cms` on `globalThis`, so a config change still needs a dev-server restart to be picked up (startup then fails fast if the schema is out of sync).

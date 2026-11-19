@@ -1,5 +1,5 @@
 import type { Block } from "../content/blocks";
-import { applyResolved, groupResolved, type ResolvedRefs, type ResolvedRow } from "../content/resolve";
+import { applyResolved, groupResolved, stripNulls, type ResolvedRefs, type ResolvedRow } from "../content/resolve";
 import type { Db } from "../db/types";
 import type { CmsConfig } from "../schema/config";
 import type { Stage } from "../storage/names";
@@ -58,12 +58,12 @@ export function createPageFetcher(config: CmsConfig, db: Db): PageFetcher {
       const sql = plan(`page:${stage}:${JSON.stringify(options.globals ?? {})}`, () => planPageFetch(config, stage, options.globals));
       const { rows } = await db.query<{ page: RawPage | null; globals: Globals }>(sql, [path]);
       const raw = rows[0]?.page ?? null;
-      const globals = (rows[0]?.globals ?? {}) as Globals;
+      const globals = stripNulls(rows[0]?.globals ?? {}) as Globals;
       const deps = new Set<string>();
       collectIds(globals, deps);
       if (!raw) return { page: null, globals, deps: [...deps] };
 
-      const data: Record<string, unknown> = { ...raw.fields, blocks: raw.blocks };
+      const data: Record<string, unknown> = { ...stripNulls(raw.fields), blocks: raw.blocks };
       applyResolved(config, raw.type, data, groupResolved(raw.refs));
       deps.add(raw.id);
       collectIds(raw.refs, deps);

@@ -56,6 +56,25 @@ export const styles = `
 .cms-add { display: flex; gap: 4px; }
 .cms-add input { flex: 1; }
 .cms-issues { color: #b91c1c; margin: 0; padding-left: 16px; }
+.cms-shell { display: grid; grid-template-columns: 180px 1fr; flex: 1; min-height: 0; }
+.cms-nav { display: flex; flex-direction: column; gap: 2px; padding: 16px 12px; border-right: 1px solid #e5e7eb; background: #f9fafb; overflow: auto; }
+.cms-nav a { padding: 4px 8px; border-radius: 4px; color: inherit; text-decoration: none; }
+.cms-nav a:hover { background: #e5e7eb; }
+.cms-shell > :last-child { overflow: auto; }
+.cms-list-tools { display: flex; gap: 8px; margin-bottom: 12px; }
+.cms-list-tools input { flex: 1; padding: 4px 6px; border: 1px solid #d1d5db; border-radius: 4px; font: inherit; }
+.cms-button, .cms-form-actions button, .cms-pager button { padding: 4px 12px; border: 1px solid #d1d5db; background: white; color: #111827; border-radius: 4px; cursor: pointer; font: inherit; text-decoration: none; }
+.cms-list th button { border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer; padding: 0; }
+.cms-list th[aria-sort="ascending"] button::after { content: " ↑"; }
+.cms-list th[aria-sort="descending"] button::after { content: " ↓"; }
+.cms-pager { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.cms-form { padding: 24px; max-width: 640px; }
+.cms-form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
+.cms-form section { margin-top: 24px; }
+.cms-form h2 { font-size: 14px; }
+.cms-version { border: 1px solid #e5e7eb; border-radius: 4px; padding: 8px; }
+.cms-version dt { font-weight: 600; }
+.cms-version dd { margin: 0 0 6px; overflow-wrap: anywhere; }
 .cms-list { padding: 24px; max-width: 760px; }
 .cms-list table { width: 100%; border-collapse: collapse; }
 .cms-list th, .cms-list td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e5e7eb; }

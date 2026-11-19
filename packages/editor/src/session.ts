@@ -239,7 +239,7 @@ export function createSession(options: () => { id: string; config: CmsConfig; ap
       setState((draft) => {
         draft.save = "saving";
       });
-      const result = await options().api.publishPage(options().id, docData());
+      const result = await options().api.publishEntry(options().id, docData());
       setState((draft) => {
         draft.save = result.ok ? "clean" : "failed";
         draft.issues = result.ok ? [] : result.issues;
@@ -250,7 +250,7 @@ export function createSession(options: () => { id: string; config: CmsConfig; ap
       });
     },
     async unpublish(): Promise<void> {
-      const result = await options().api.unpublishPage(options().id);
+      const result = await options().api.unpublishEntry(options().id);
       setState((draft) => {
         draft.issues = result.ok ? [] : result.issues;
         if (result.ok) {

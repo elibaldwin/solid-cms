@@ -183,3 +183,18 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 - **Decision:** the session saves 1.5 s after the last edit. `store.discard` removes the draft row so the entry falls back to its published content. `createPreviewToken(secret, path)` signs the path and an expiry with HMAC-SHA256; the host's page loader reads the draft stage only when `verifyPreviewToken` accepts the `?preview=` token for that exact path.
 - **Consequences:** an autosave that fails validation leaves the draft unsaved and shows the issues. The reference app's secret is random per process unless `CMS_PREVIEW_SECRET` is set. The editor's server functions still have no access control (EXT-4).
+
+## 0027 — `cms.find` compiles to one statement and reuses the planner's projections
+
+- **Decision:** `cms.find(type, { where, orderBy, limit, offset, select, stage })` and `cms.count`. `where` takes a value or `{ eq, ne, gt, gte, lt, lte, in, contains }` per field, `and`/`or` groups, and for a reference field a nested filter on the referenced entry, compiled to `EXISTS`. `select` is the same projection object reference fields use, built with the fetch planner's `projectionObject`, so nested references come back in the same statement. Passing the type object infers the result type from the select; passing its name gives a loose result.
+- **Consequences:** JSON-stored fields can't be filtered or sorted on. Sorting is by the type's own columns only. Results, like `fetchPage`'s, have null-valued keys removed, so "unset" is an absent key, as the inferred types say. There is no cursor pagination, only `limit`/`offset`.
+
+## 0028 — The structured-data UI is routes in the same editor
+
+- **Decision:** `/admin/content/:type` lists a type through `listEntries` (`cms.find` + `cms.count` in draft stage, plus `cms.status`), and `/admin/content/:type/:id` (or `/new`) is a form built from the type's fields with the same `FieldInput` the props panel uses. The form runs `validateEntry` as it is filled in, shows where the entry is used, and lists, shows and restores its published versions. Block-tree fields are left to the visual editor.
+- **Consequences:** `EditorApi` grew entry-neutral calls (`publishEntry`, `unpublishEntry`, `deleteEntry`, ...), which the page editor uses too. Deleting has no confirmation step.
+
+## 0029 — The reference host caches rendered pages by dependency set
+
+- **Decision:** `@cms/core/server` offers `cacheTagHeaders(deps)` and `createTaggedCache()`, and nothing in the CMS uses them on its own. The reference app's server entry reads the page before rendering, caches the published HTML under the page's dependency set, sends `Cache-Tag` and `Surrogate-Key`, and purges on `cms.onInvalidate`. It never sends `Cache-Control`. Draft previews and missing pages bypass the cache; a missing page is now a 404.
+- **Consequences:** the cache is per process and unbounded, which is fine for a reference app and not for production. Because the page is read before rendering, no async read happens inside the render any more.

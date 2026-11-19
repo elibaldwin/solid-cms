@@ -31,20 +31,57 @@ export interface LoadedPage {
   resolved: ResolvedRefs;
 }
 
+export interface EntryQuery {
+  /** Matches entries with this text in any text field. */
+  search?: string;
+  sort?: { field: string; direction: "asc" | "desc" };
+  page: number;
+  pageSize: number;
+}
+
+export interface EntryRow {
+  id: string;
+  published: boolean;
+  draft: boolean;
+  /** The entry's plain field values, as its draft has them. */
+  values: Record<string, unknown>;
+}
+
+export interface LoadedEntry {
+  id: string;
+  type: string;
+  published: boolean;
+  draft: boolean;
+  data: Record<string, unknown>;
+  /** Where other content references this entry. */
+  usages: { id: string; type: string; stage: string; path: string }[];
+  versions: { version: number; createdAt: string }[];
+}
+
 export type SaveResult = { ok: true } | { ok: false; issues: Issue[] };
-/** Publishing can also be refused because the page points at entries that aren't published. */
-export type PublishResult = SaveResult;
+export type CreateResult = { ok: true; id: string } | { ok: false; issues: Issue[] };
 
 /** The server calls the editor makes. The host implements them as server functions over its Cms instance. */
 export interface EditorApi {
   listPages(): Promise<PageSummary[]>;
   loadPage(id: string): Promise<LoadedPage | null>;
+  /** Entries of a structured type, filtered, sorted and paged, with the total that match. */
+  listEntries(type: string, query: EntryQuery): Promise<{ rows: EntryRow[]; total: number }>;
+  loadEntry(id: string): Promise<LoadedEntry | null>;
+  createEntry(type: string, data: Record<string, unknown>): Promise<CreateResult>;
   saveDraft(id: string, data: Record<string, unknown>): Promise<SaveResult>;
-  /** Saves the data, then publishes it. */
-  publishPage(id: string, data: Record<string, unknown>): Promise<PublishResult>;
-  unpublishPage(id: string): Promise<SaveResult>;
+  /** Saves the data, then publishes it. Refused, with reasons, if it points at unpublished entries. */
+  publishEntry(id: string, data: Record<string, unknown>): Promise<SaveResult>;
+  /** Refused, with where it is used, if published content references the entry. */
+  unpublishEntry(id: string): Promise<SaveResult>;
+  /** Refused, with where it is used, if anything references the entry. */
+  deleteEntry(id: string): Promise<SaveResult>;
   /** Throws away the saved draft, back to what is published. */
   discardDraft(id: string): Promise<void>;
+  /** One published version's data, upgraded to the current schema. */
+  loadVersion(id: string, version: number): Promise<Record<string, unknown> | null>;
+  /** Makes an old version the draft. Refused, with reasons, if it can't be made valid. */
+  restoreVersion(id: string, version: number): Promise<SaveResult>;
   /** A link to the page's real URL that shows its draft, valid for a limited time. */
   previewLink(id: string): Promise<string>;
   resolveRefs(type: string, data: Record<string, unknown>): Promise<ResolvedRefs>;

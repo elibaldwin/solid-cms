@@ -12,7 +12,10 @@ export interface GlobalSelect {
 }
 
 let aliasCounter = 0;
-const nextAlias = () => `t${aliasCounter++}`;
+export const nextAlias = () => `t${aliasCounter++}`;
+export const resetAliases = () => {
+  aliasCounter = 0;
+};
 
 /** jsonb_build_object takes at most 100 arguments, so long objects are built in chunks and concatenated. */
 function jsonObject(pairs: [key: string, sql: string][]): string {
@@ -25,7 +28,7 @@ function jsonObject(pairs: [key: string, sql: string][]): string {
 }
 
 /** Picks one row of a type for an entry id: the published row, or for drafts the draft row with the published row as fallback. */
-function oneRow(typeName: string, alias: string, idSql: string, stage: Stage, body: string): string {
+export function oneRow(typeName: string, alias: string, idSql: string, stage: Stage, body: string): string {
   const from = `from ${quote(tableName(typeName))} ${alias} where ${alias}.entry_id = ${idSql}`;
   return stage === "published"
     ? `(select ${body} ${from} and ${alias}.stage = 'published')`
@@ -33,7 +36,7 @@ function oneRow(typeName: string, alias: string, idSql: string, stage: Stage, bo
 }
 
 /** The JSON object for one projected entry, read through `alias`. Only the projected columns are named. */
-function projectionObject(projection: Projection, alias: string, stage: Stage): string {
+export function projectionObject(projection: Projection, alias: string, stage: Stage): string {
   const pairs: [string, string][] = [
     ["id", `${alias}.entry_id`],
     ["type", literal(projection.type)],

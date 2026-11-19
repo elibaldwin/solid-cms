@@ -100,8 +100,12 @@ export interface Store {
   /** Entries of a type whose label or detail contains the query, for pickers. */
   search(type: string, query: string, limit?: number): Promise<EntrySummary[]>;
   whereUsed(id: string): Promise<Usage[]>;
+  /** For entries of one type: whether each is published, and whether it has unpublished changes. */
+  status(type: string, ids: readonly string[]): Promise<Record<string, { published: boolean; draft: boolean }>>;
   /** The published versions of an entry, oldest first. One is recorded on every publish. */
   versions(id: string): Promise<VersionInfo[]>;
+  /** One version's data, upgraded to the current schema. Null if there is no such version. */
+  version(id: string, version: number): Promise<Record<string, unknown> | null>;
   /** Upgrades an old version to the current schema and makes it the draft. Refused if it can't be made valid. */
   restore(id: string, version: number): Promise<void>;
 }
@@ -301,6 +305,25 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     },
 
     whereUsed: (id) => usages(db, id),
+
+    async status(type, ids) {
+      typeOf(type);
+      const { rows } = await db.query<{ id: string; published: boolean; draft: boolean }>(
+        `select e.id, e.published_at is not null as published,
+                exists (select 1 from ${quote(tableName(type))} t where t.entry_id = e.id and t.stage = 'draft') as draft
+         from ${ENTRIES} e where e.id = any($1::text[])`,
+        [[...ids]],
+      );
+      return Object.fromEntries(rows.map((row) => [row.id, { published: row.published, draft: row.draft }]));
+    },
+
+    async version(id, version) {
+      const { rows } = await db.query<{ type: string; migration: string | null; data: Record<string, unknown> }>(
+        `select e.type, v.migration, v.data from ${VERSIONS} v join ${ENTRIES} e on e.id = v.entry_id where v.entry_id = $1 and v.version = $2`,
+        [id, version],
+      );
+      return rows[0] ? upgradeData(config, migrations, rows[0].type, rows[0].data, rows[0].migration) : null;
+    },
 
     async versions(id) {
       const { rows } = await db.query<VersionInfo>(

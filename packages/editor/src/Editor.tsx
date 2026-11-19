@@ -1,7 +1,9 @@
 import type { CmsConfig } from "@cms/core";
 import { render } from "@solidjs/web";
-import { Show, createMemo, onSettled } from "solid-js";
+import { For, Match, Show, Switch, createMemo, onSettled } from "solid-js";
 import type { EditorApi } from "./api";
+import { ContentList } from "./ContentList";
+import { EntryForm } from "./EntryForm";
 import { PageEditor } from "./PageEditor";
 import { PageList } from "./PageList";
 import { createRouter } from "./router";
@@ -16,18 +18,51 @@ export interface EditorOptions {
   previewUrl: string;
 }
 
+type Route = { view: "pages" } | { view: "page"; id: string } | { view: "list"; type: string } | { view: "entry"; type: string; id: string | null };
+
+function parse(path: string): Route {
+  const page = /^\/pages\/([^/]+)$/.exec(path);
+  if (page) return { view: "page", id: decodeURIComponent(page[1]!) };
+  const entry = /^\/content\/([^/]+)\/([^/]+)$/.exec(path);
+  if (entry) return { view: "entry", type: entry[1]!, id: entry[2] === "new" ? null : decodeURIComponent(entry[2]!) };
+  const list = /^\/content\/([^/]+)$/.exec(path);
+  return list ? { view: "list", type: list[1]! } : { view: "pages" };
+}
+
 export function Editor(props: EditorOptions) {
   const router = createRouter();
   onSettled(() => router.dispose);
-  const pageId = createMemo(() => {
-    const match = /\/pages\/([^/]+)$/.exec(router.path());
-    return match?.[1] ? decodeURIComponent(match[1]) : null;
-  });
+  const route = createMemo(() => parse(router.path().slice(props.basePath.length)));
+  // A string that changes whenever the view has to be built afresh.
+  const key = () => JSON.stringify(route());
+  const structured = () => [...props.config.types.keys()].filter((name) => !props.config.pages.has(name));
+  const view = <T extends Route["view"]>(name: T) => {
+    const current = route();
+    return current.view === name ? (current as Extract<Route, { view: T }>) : undefined;
+  };
+
   return (
     <div class="cms-editor">
       <style>{styles}</style>
-      <Show when={pageId()} keyed fallback={<PageList api={props.api} router={router} basePath={props.basePath} />}>
-        {(id) => <PageEditor id={id} config={props.config} api={props.api} router={router} basePath={props.basePath} previewUrl={props.previewUrl} />}
+      <Show when={key()} keyed>
+        {(_key) => (
+          <Show when={view("page")} fallback={
+            <div class="cms-shell">
+              <nav class="cms-nav" aria-label="Content">
+                <a {...router.link(props.basePath)}>Pages</a>
+                <For each={structured()}>{(name) => <a {...router.link(`${props.basePath}/content/${name}`)}>{name}</a>}</For>
+              </nav>
+              <Switch fallback={<PageList api={props.api} router={router} basePath={props.basePath} />}>
+                <Match when={view("list")}>{(list) => <ContentList config={props.config} api={props.api} router={router} basePath={props.basePath} type={list().type} />}</Match>
+                <Match when={view("entry")}>
+                  {(entry) => <EntryForm config={props.config} api={props.api} router={router} basePath={props.basePath} type={entry().type} id={entry().id} />}
+                </Match>
+              </Switch>
+            </div>
+          }>
+            {(page) => <PageEditor id={page().id} config={props.config} api={props.api} router={router} basePath={props.basePath} previewUrl={props.previewUrl} />}
+          </Show>
+        )}
       </Show>
     </div>
   );

@@ -54,6 +54,9 @@ Facts confirmed against the official docs or the installed packages (solid-js 2.
 - Server `lazy` knows about `NoHydration`: no `modulepreload` for the component's own chunk there, but its imported chunks are still preloaded.
 - For hydrated `lazy` components the server writes `_$HY.r["_assets"]`, a hydration-key-to-chunk map, and `hydrate` loads those modules before it starts. The compiler passes the module URL to `lazy` when it sees `lazy(() => import("./X"))`.
 - Dev and prod SSR emit different comment markers and key numbering. Compare HTML within one build mode only.
+- Server output is not byte-stable: the comment markers around a `lazy` component depend on whether it had already loaded when the page rendered. Compare HTML with comments stripped.
+- Server function arguments are sent as JSON by default. An object with an `undefined` value is rejected ("not JSON-serializable"); leave the key out.
+- An authored `render` may return a `Response`, which is how a page gets its own status and headers.
 - Authored entries: `src/entry-server.tsx` exports `render(request, context)` and may be async and return a string. Pass `virtual:solid-manifest` as `manifest` to `renderToStream`, and put `context.clientEntry` in your own script tag.
 - Enumerated ARIA attributes take strings (`aria-expanded={open() ? "true" : "false"}`), not booleans.
 - `const` type parameters make array literals `readonly`, which then fail a mutable-array constraint and silently fall back to the constraint.

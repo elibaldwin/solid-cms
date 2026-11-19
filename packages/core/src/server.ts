@@ -1,11 +1,12 @@
 import { affectedBy, type InvalidationEvent, type InvalidationListener } from "./cache/invalidation";
 import type { Db } from "./db/types";
+import { createFinder, type Finder } from "./fetch/find";
 import { createPageFetcher, type PageFetcher } from "./fetch/page";
 import type { Migration } from "./migrate/runner";
 import type { CmsConfig } from "./schema/config";
 import { createStore, type Store } from "./storage/store";
 
-export interface Cms extends Store, PageFetcher {
+export interface Cms extends Store, PageFetcher, Finder {
   readonly config: CmsConfig;
   readonly db: Db;
   /** Registers a listener for publish and unpublish. Returns a function that removes it. */
@@ -31,6 +32,7 @@ export function createCms(options: {
   return {
     ...store,
     ...createPageFetcher(config, db),
+    ...createFinder(config, db),
     config,
     db,
     onInvalidate(listener) {
@@ -51,7 +53,9 @@ export function createCms(options: {
 }
 
 export { affectedBy, webhook, type InvalidationEvent, type InvalidationListener } from "./cache/invalidation";
+export { cacheTagHeaders, createTaggedCache, type TaggedCache } from "./cache/tags";
 export { planPageFetch, planRefResolve, type GlobalSelect } from "./fetch/plan";
+export { planFind, type Condition, type Direction, type FindOptions, type Finder, type OrderBy, type Where } from "./fetch/find";
 export type { FetchedPage, PageFetcher, PageResult } from "./fetch/page";
 export {
   NotFoundError,

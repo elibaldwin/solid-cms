@@ -4,6 +4,7 @@ import config from "../../cms.config";
 import openDb from "../../cms.db";
 import migrations from "../../migrations";
 import { seedDemo } from "../seed/demo";
+import { pageCache } from "./page-cache";
 
 async function start(): Promise<Cms> {
   const db = await openDb();
@@ -12,6 +13,8 @@ async function start(): Promise<Cms> {
   if (!process.env.CMS_DATA_DIR) await migrate(db, config, migrations);
   await assertInSync(db, config, migrations);
   const cms = createCms({ config, db, migrations });
+  // Publishing or unpublishing an entry drops every cached page that was built from it, directly or through references.
+  cms.onInvalidate((event) => void pageCache.invalidate(event.tags));
   const { rows } = await db.query("select 1 from cms_entries limit 1");
   if (rows.length === 0) await seedDemo(cms);
   return cms;

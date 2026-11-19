@@ -30,6 +30,14 @@ export async function seedDemo(cms: Cms): Promise<void> {
   await put("product", "prod-mug", { name: "Mug", slug: "mug", price: 12, description: "Holds coffee.", image: "asset-mug", category: "cat-kitchen" });
   await put("product", "prod-tote", { name: "Tote", slug: "tote", price: 18.5, category: "cat-travel", related: ["prod-mug"] });
   await put("product", "prod-cap", { name: "Cap", slug: "cap", price: 22, category: "cat-travel", related: ["prod-tote", "prod-mug"] });
+  const more = ["Notebook", "Pen", "Sticker pack", "Water bottle", "Backpack", "Socks", "Poster", "Keychain", "Lanyard"];
+  for (const [index, name] of more.entries()) {
+    const slug = name.toLowerCase().replace(/ /g, "-");
+    await put("product", `prod-${slug}`, { name, slug, price: 3 + index * 2.5, category: index % 2 === 0 ? "cat-travel" : "cat-kitchen" });
+  }
+  // Used only by the cache test, so that publishing them doesn't disturb the other pages.
+  await put("category", "cat-cache", { name: "Cached category", slug: "cached" });
+  await put("product", "prod-cache", { name: "Cached product", slug: "cached-product", price: 1, category: "cat-cache" });
   await put("author", "author-ada", { name: "Ada", bio: "Writes about content modeling." });
   await put("blogPost", "post-hello", {
     title: "Hello, structured content",
@@ -137,6 +145,7 @@ export async function seedDemo(cms: Cms): Promise<void> {
       block("StatList", {}, { stats: [block("Stat", { label: "Edits", value: "0" })] }),
     ],
   });
+  await put("landingPage", "page-cache-test", { title: "Cache test", path: "/cache-test", blocks: [block("ProductCard", { product: "prod-cache" })] });
   await put("blogPage", "page-blog-hello", {
     title: "Hello, structured content",
     path: "/blog/hello",

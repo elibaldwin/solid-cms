@@ -88,7 +88,7 @@ describe("FETCH-3: only projected fields are selected", () => {
     const { page, deps } = await cms.fetchPage("/fetch-shop");
     expect(log.count).toBe(1);
     const image = { id: logo, type: "asset", url: "/logo.png", width: 10, height: 10, alt: "Logo" };
-    expect(page?.fields).toEqual({ title: "Shop", hero: image, publishedOn: null, accent: null });
+    expect(page?.fields).toEqual({ title: "Shop", hero: image });
     const [grid, carousel, features, internal, external] = page!.blocks;
     expect(grid?.slots?.cells?.[0]?.props).toEqual({
       product: { id: mug, type: "product", name: "Mug", price: 12, image, category: { id: cat, type: "category", name: "Mugs", slug: "mugs" } },

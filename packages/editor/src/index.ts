@@ -1,2 +1,2 @@
 export { Editor, mountEditor, type EditorOptions } from "./Editor";
-export type { EditorApi, EntrySummary, LoadedPage, PageSummary, PublishResult, SaveResult } from "./api";
+export type { CreateResult, EditorApi, EntryQuery, EntryRow, EntrySummary, LoadedEntry, LoadedPage, PageSummary, SaveResult } from "./api";

@@ -1,0 +1,99 @@
+import { expect, test } from "./fixtures";
+
+// These tests create and change structured entries, so they run one after another.
+test.describe.configure({ mode: "serial" });
+
+test("EDIT-11: a list view searches, sorts and pages through the server query", async ({ page }) => {
+  await page.goto("/admin/content/product");
+  const rows = page.locator("tbody tr");
+  const count = page.getByRole("status");
+  await expect(rows).toHaveCount(10);
+  await expect(count).toHaveText("1–10 of 13");
+
+  await page.getByRole("button", { name: "Next" }).click();
+  await expect(rows).toHaveCount(3);
+  await expect(count).toHaveText("11–13 of 13");
+  await expect(page.getByRole("button", { name: "Next" })).toBeDisabled();
+
+  await page.getByRole("button", { name: "price" }).click();
+  await expect(count).toHaveText("1–10 of 13");
+  await expect(rows.first()).toContainText("Cached product");
+  await expect(page.getByRole("columnheader", { name: "price" })).toHaveAttribute("aria-sort", "ascending");
+  await page.getByRole("button", { name: "price" }).click();
+  await expect(rows.first()).toContainText("Lanyard");
+
+  await page.getByRole("searchbox", { name: "Search product" }).fill("bott");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText("Water bottle");
+  await expect(count).toHaveText("1–1 of 1");
+
+  // The navigation lists every structured type, and none of the page types.
+  await expect(page.getByRole("navigation", { name: "Content" }).getByRole("link")).toHaveText(["Pages", "asset", "category", "product", "author", "blogPost", "siteSettings"]);
+});
+
+test("EDIT-11 and DATA-3: a form made from the schema creates, validates, publishes and deletes; usage blocks deletion", async ({ page }) => {
+  await page.goto("/admin/content/product");
+  await page.getByRole("link", { name: "New product" }).click();
+  await expect(page.getByRole("heading", { name: "New product" })).toBeVisible();
+
+  // The server's validators run in the form as it is filled in.
+  await expect(page.getByRole("note")).toHaveText(["is required", "is required"]);
+  await page.getByLabel("name", { exact: true }).fill("Umbrella");
+  await page.getByLabel("slug", { exact: true }).fill("umbrella");
+  await page.getByLabel("price", { exact: true }).fill("30");
+  await expect(page.getByRole("note")).toHaveCount(0);
+  const category = page.getByRole("group", { name: "category" });
+  await category.getByRole("button", { name: "Choose…" }).click();
+  await category.getByRole("option", { name: /Travel/ }).click();
+
+  await page.getByRole("button", { name: "Create" }).click();
+  await expect(page).toHaveURL(/\/admin\/content\/product\/[\w-]{8,}$/);
+  await expect(page.getByRole("heading", { name: "Edit product" })).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("Draft");
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Published");
+
+  // The category now shows where it is used, and can't be deleted while it is.
+  await page.goto("/admin/content/category");
+  await page.getByRole("link", { name: "Travel" }).click();
+  const usage = page.getByRole("region", { name: "Where used" });
+  await expect(usage.getByRole("listitem").filter({ hasText: 'product "prod-tote" (published) at category' })).toBeVisible();
+  await page.getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByRole("status")).toHaveText("Not deleted");
+  await expect(page.getByRole("list", { name: "Problems" })).toContainText('category: is used by product "prod-tote"');
+
+  // The new product is in the list, and deleting it removes it.
+  await page.goto("/admin/content/product");
+  await page.getByRole("searchbox", { name: "Search product" }).fill("umbr");
+  await page.getByRole("link", { name: "Umbrella" }).click();
+  await page.getByRole("button", { name: "Delete" }).click();
+  await expect(page).toHaveURL(/\/admin\/content\/product$/);
+  await page.getByRole("searchbox", { name: "Search product" }).fill("umbr");
+  await expect(page.locator("tbody")).toContainText("No entries.");
+});
+
+test("DATA-6: an entry's published versions can be listed, viewed and restored", async ({ page }) => {
+  await page.goto("/admin/content/author/new");
+  await page.getByLabel("name", { exact: true }).fill("Grace");
+  await page.getByRole("button", { name: "Create" }).click();
+  await expect(page.getByRole("heading", { name: "Edit author" })).toBeVisible();
+  const versions = page.getByRole("region", { name: "Versions" });
+  await expect(versions).toContainText("Not published yet.");
+
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Published");
+  await page.getByLabel("name", { exact: true }).fill("Grace Hopper");
+  await page.getByLabel("bio", { exact: true }).fill("Wrote a compiler.");
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(versions.getByRole("listitem")).toHaveCount(2);
+
+  await versions.getByRole("button", { name: "View version 1" }).click();
+  const first = page.getByLabel("Version 1", { exact: true });
+  await expect(first).toContainText("Grace");
+  await expect(first).not.toContainText("Hopper");
+
+  await versions.getByRole("button", { name: "Restore version 1" }).click();
+  await expect(page.getByRole("status")).toHaveText("Version 1 restored as a draft");
+  await expect(page.getByLabel("name", { exact: true })).toHaveValue("Grace");
+  await expect(page.getByLabel("bio", { exact: true })).toHaveValue("");
+});

@@ -57,8 +57,12 @@ const main = (html: string) => /<main>([\s\S]*)<\/main>/.exec(html)?.[1] ?? "";
 
 for (const { path, name } of pages) {
   test(`RENDER-5 ${name}: published HTML matches its snapshot`, async ({ request }) => {
-    const html = await (await request.get(path)).text();
-    expect(main(html)).toMatchSnapshot(`${name}.html`);
+    const content = main(await (await request.get(path)).text());
+    // The only comments are Solid's hydration markers. Where they fall depends on whether a lazy component
+    // had already loaded when the page was rendered, so the snapshot is taken without them.
+    const comments = [...content.matchAll(/<!--(.*?)-->/g)].map((match) => match[1]);
+    expect(comments.filter((comment) => !["$", "/", "!$"].includes(comment ?? ""))).toEqual([]);
+    expect(content.replace(/<!--.*?-->/g, "")).toMatchSnapshot(`${name}.html`);
   });
 }
 
