@@ -1,4 +1,5 @@
 import { Show, createSignal, onSettled } from "solid-js";
+import type { DropTarget } from "./dropTarget";
 import type { BlockRegistry } from "./registry";
 
 function Box(props: { rect: DOMRect; label: string; strong: boolean }) {
@@ -37,7 +38,13 @@ function Box(props: { rect: DOMRect; label: string; strong: boolean }) {
  * Outlines the hovered and selected blocks. The boxes are fixed-position and ignore pointer events,
  * and they live outside the page content, so the page's layout and DOM are untouched.
  */
-export function Overlay(props: { registry: BlockRegistry; selected: string | null; hovered: string | null; label: (id: string) => string }) {
+export function Overlay(props: {
+  registry: BlockRegistry;
+  selected: string | null;
+  hovered: string | null;
+  drop: DropTarget | null;
+  label: (id: string) => string;
+}) {
   // Block boxes move on scroll, resize and edits. Re-reading them every frame is cheap for two boxes.
   const [frame, setFrame] = createSignal(0);
   onSettled(() => {
@@ -55,6 +62,25 @@ export function Overlay(props: { registry: BlockRegistry; selected: string | nul
         {(rect) => <Box rect={rect()} label={props.label(props.hovered!)} strong={false} />}
       </Show>
       <Show when={rectOf(props.selected)}>{(rect) => <Box rect={rect()} label={props.label(props.selected!)} strong />}</Show>
+      <Show when={props.drop}>
+        {(drop) => (
+          <div
+            data-cms-drop={drop().ok ? "ok" : "refused"}
+            title={drop().reason}
+            style={{
+              position: "fixed",
+              left: `${drop().indicator.left}px`,
+              top: `${drop().indicator.top}px`,
+              width: `${drop().indicator.width}px`,
+              height: `${drop().indicator.height}px`,
+              background: drop().ok ? "rgba(22, 163, 74, 0.35)" : "rgba(220, 38, 38, 0.35)",
+              outline: `2px solid ${drop().ok ? "#16a34a" : "#dc2626"}`,
+              "pointer-events": "none",
+              "z-index": "2147483647",
+            }}
+          />
+        )}
+      </Show>
     </>
   );
 }

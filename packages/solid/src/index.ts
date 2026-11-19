@@ -4,6 +4,7 @@ export { hydrateIslands } from "./hydrateIslands";
 export { withoutUnusedPreloads } from "./preloads";
 export { PreviewBlocks } from "./preview/PreviewBlocks";
 export { createBlockRegistry, type BlockRegistry } from "./preview/registry";
+export type { Dragged, DropTarget } from "./preview/dropTarget";
 export {
   mountPreview,
   PREVIEW_BRIDGE,

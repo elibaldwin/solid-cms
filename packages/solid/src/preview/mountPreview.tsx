@@ -3,6 +3,7 @@ import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
 import { Loading, Show, createEffect, createMemo, createSignal, createStore, flush, snapshot, type Component } from "solid-js";
 import type { AnyComponent } from "../component";
+import { dropTargetAt, type Dragged, type DropTarget } from "./dropTarget";
 import { Overlay } from "./Overlay";
 import { PreviewBlocks } from "./PreviewBlocks";
 import { createBlockRegistry } from "./registry";
@@ -14,6 +15,8 @@ export interface PreviewDoc extends EditableDoc {
 export type PreviewEvent =
   | { type: "select"; block: string | null }
   | { type: "hover"; block: string | null }
+  /** A block was dragged within the preview and released on a valid target. */
+  | { type: "drop"; block: string; target: DropTarget }
   /** A key pressed while focus is in the preview and not in an editable element. The editor owns the shortcuts. */
   | { type: "key"; key: string; meta: boolean; shift: boolean };
 
@@ -24,6 +27,9 @@ export interface PreviewBridge {
   apply(op: Op): void;
   setResolved(resolved: ResolvedRefs): void;
   select(block: string | null): void;
+  /** Where a drop at a point of the preview's viewport would land. Also shows the drop indicator there. */
+  dropTargetAt(x: number, y: number, dragged: Dragged): DropTarget | null;
+  clearDrop(): void;
   on(listener: (event: PreviewEvent) => void): () => void;
 }
 
@@ -48,6 +54,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
   const [state, setState] = createStore<{ doc: PreviewDoc | null; resolved: ResolvedRefs }>({ doc: null, resolved: {} });
   const [selected, setSelected] = createSignal<string | null>(null);
   const [hovered, setHovered] = createSignal<string | null>(null);
+  const [drop, setDrop] = createSignal<DropTarget | null>(null);
   const listeners = new Set<(event: PreviewEvent) => void>();
   const emit = (event: PreviewEvent) => {
     for (const listener of listeners) listener(event);
@@ -90,7 +97,32 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
   const overlayHost = document.createElement("div");
   overlayHost.setAttribute("data-cms-overlay", "");
   document.body.append(overlayHost);
-  render(() => <Overlay registry={registry} selected={selected()} hovered={hovered()} label={(id) => labelOf(id)} />, overlayHost);
+  render(() => <Overlay registry={registry} selected={selected()} hovered={hovered()} drop={drop()} label={(id) => labelOf(id)} />, overlayHost);
+
+  const targetAt = (x: number, y: number, dragged: Dragged): DropTarget | null => {
+    const doc = state.doc;
+    const target = doc ? dropTargetAt({ config, type: doc.type, blocks: doc.blocks, registry, x, y, dragged }) : null;
+    setDrop(target);
+    return target;
+  };
+
+  // Dragging a block within the preview. It starts once the pointer has moved a little, so a click still selects.
+  let drag: { id: string; type: string; x: number; y: number; active: boolean } | undefined;
+  let suppressClick = false;
+  document.addEventListener("pointerdown", (event) => {
+    const id = event.button === 0 ? registry.blockAt(event.target as Node) : undefined;
+    drag = id ? { id, type: labelOf(id), x: event.clientX, y: event.clientY, active: false } : undefined;
+  });
+  document.addEventListener("pointerup", (event) => {
+    const session = drag;
+    drag = undefined;
+    if (!session?.active) return;
+    const target = targetAt(event.clientX, event.clientY, session);
+    setDrop(null);
+    document.documentElement.style.removeProperty("user-select");
+    suppressClick = true;
+    if (target?.ok) emit({ type: "drop", block: session.id, target });
+  });
 
   const labelOf = (id: string) => {
     const nodes = state.doc?.blocks ?? [];
@@ -106,6 +138,12 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
   document.addEventListener(
     "pointermove",
     (event) => {
+      if (drag && (drag.active || Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 5)) {
+        drag.active = true;
+        document.documentElement.style.setProperty("user-select", "none");
+        targetAt(event.clientX, event.clientY, drag);
+        return;
+      }
       const block = registry.blockAt(event.target as Node) ?? null;
       if (block === hovered()) return;
       setHovered(block);
@@ -118,6 +156,13 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     "click",
     (event) => {
       const target = event.target as Element;
+      if (suppressClick) {
+        // The click that ends a drag is not a selection.
+        suppressClick = false;
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       // Links and form submissions would navigate the preview away from the page being edited.
       if (target.closest("a, button[type=submit], input[type=submit]")) event.preventDefault();
       const block = registry.blockAt(target) ?? null;
@@ -168,6 +213,8 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     select(block) {
       setSelected(block);
     },
+    dropTargetAt: targetAt,
+    clearDrop: () => void setDrop(null),
     on(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

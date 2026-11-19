@@ -1,3 +1,4 @@
+import type { Locator } from "@playwright/test";
 import { canonical, openEditor } from "./editor";
 import { expect, test } from "./fixtures";
 import { pages } from "./pages";
@@ -163,6 +164,59 @@ test.describe("editing the sandbox page", () => {
     await frame.locator("body").press("ControlOrMeta+c");
     await frame.locator("body").press("ControlOrMeta+v");
     await expect(frame.getByText("Untouched.")).toHaveCount(3);
+  });
+
+  test("EDIT-3: drag from the palette, within the canvas and within the outline; invalid drops are refused", async ({ page }) => {
+    const frame = await openEditor(page, "page-sandbox");
+    const palette = page.getByRole("region", { name: "Add block" });
+    const outline = page.getByRole("navigation", { name: "Blocks" });
+    const box = async (locator: Locator) => (await locator.boundingBox())!;
+    const center = async (locator: Locator) => {
+      const { x, y, width, height } = await box(locator);
+      return { x: x + width / 2, y: y + height / 2 };
+    };
+    const drag = async (from: { x: number; y: number }, to: { x: number; y: number }, whileHeld?: () => Promise<void>) => {
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: 4 });
+      await page.mouse.move(to.x, to.y, { steps: 4 });
+      await whileHeld?.();
+      await page.mouse.up();
+    };
+    const tags = (selector: string) => frame.locator(selector).evaluate((node) => [...node.children].map((child) => child.tagName));
+
+    // Palette to canvas: released on the lower edge of the hero, the new block lands right after it.
+    const hero = await box(frame.locator("main > header"));
+    await drag(await center(palette.getByRole("button", { name: "Add Hero" })), { x: hero.x + hero.width / 2, y: hero.y + hero.height - 2 }, () =>
+      expect(frame.locator('[data-cms-drop="ok"]')).toBeVisible(),
+    );
+    expect(await tags("main")).toEqual(["HEADER", "HEADER", "SECTION", "DL"]);
+    await expect(frame.locator("[data-cms-drop]")).toHaveCount(0);
+
+    // A slot that only takes Stat refuses a Hero: the indicator says so and nothing is inserted.
+    const term = await box(frame.locator("dl dt"));
+    await drag(await center(palette.getByRole("button", { name: "Add Hero" })), { x: term.x + 5, y: term.y + term.height / 2 }, () =>
+      expect(frame.locator('[data-cms-drop="refused"]')).toBeVisible(),
+    );
+    await expect(frame.locator("header")).toHaveCount(2);
+
+    // Within the canvas: the text block moves above the product card.
+    const card = await box(frame.locator("section article"));
+    await drag(await center(frame.getByText("Untouched.")), { x: card.x + card.width / 2, y: card.y + 3 });
+    expect(await tags("section")).toEqual(["H2", "DIV", "ARTICLE"]);
+
+    // Within the outline: StatList moves above the first Hero.
+    const firstHero = await box(outline.getByRole("button", { name: "Hero", exact: true }).first());
+    await drag(await center(outline.getByRole("button", { name: "StatList", exact: true })), { x: firstHero.x + 20, y: firstHero.y + 2 }, () =>
+      expect(outline.locator('[data-drop="before"]')).toHaveCount(1),
+    );
+    expect(await tags("main")).toEqual(["DL", "HEADER", "HEADER", "SECTION"]);
+
+    // Each drop was one operation.
+    await page.getByRole("button", { name: "Undo" }).click();
+    expect(await tags("main")).toEqual(["HEADER", "HEADER", "SECTION", "DL"]);
+    await page.getByRole("button", { name: "Undo" }).click();
+    expect(await tags("section")).toEqual(["H2", "ARTICLE", "DIV"]);
   });
 
   test("MODEL-5: the palette offers only what the page type and the slot allow, and limits are enforced", async ({ page }) => {

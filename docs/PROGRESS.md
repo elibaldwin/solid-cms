@@ -4,7 +4,7 @@ Updated at every verified chunk. A fresh session resumes from "Next step".
 
 ## Current milestone: M6 — Full editing
 
-**Next step:** build M6 in this order. Items 1 to 3 are done (`content/ops.ts`, `content/constraints.ts`, `packages/editor/src/session.ts`; e2e "EDIT-9" and "MODEL-5"). Continue with 4.
+**Next step:** build M6 in this order. Items 1 to 4 are done (`content/ops.ts`, `content/constraints.ts`, `packages/editor/src/session.ts` and `drag.ts`, `packages/solid/src/preview/dropTarget.ts`; e2e "EDIT-9", "MODEL-5", "EDIT-3"). Continue with 5.
 
 1. **Structural operations** in `@cms/core/content/ops.ts`: `insert`, `remove`, `move` (each returning its inverse), plus a `cloneBlock` helper that assigns fresh ids for duplicate and paste. New blocks must carry the component's current version in `v` and nested defaults written out (FINDINGS Q3 limit).
 2. **Constraints (MODEL-5)**: one helper in core that answers "which components may go at this position, and is there room?", used by the palette, by drop targets and by server validation.
@@ -41,7 +41,7 @@ Only requirements that have been started are listed. Everything else is todo. Co
 | MODEL-2 | done | `packages/solid/src/component.types.tsx` and `schema/projection.types.ts` (tsc) |
 | MODEL-3 | in progress | every field kind exists with validation and a storage mapping. Default editor inputs are M6, migration behavior M4. Polymorphic references aren't built |
 | MODEL-4 | in progress | server side done: `storage/store.test.ts` ("MODEL-4"). The editor half is M6 |
-| MODEL-5 | in progress | server validation: `storage/store.test.ts`. Shared rules: `content/ops.test.ts` ("MODEL-5"). Palette and limits in the editor: `editor.spec.ts` ("MODEL-5"). Refusing invalid drops waits for drag and drop |
+| MODEL-5 | done | server validation: `storage/store.test.ts`. Shared rules: `content/ops.test.ts` ("MODEL-5"). Palette and limits in the editor: `editor.spec.ts` ("MODEL-5"); refused drops: `editor.spec.ts` ("EDIT-3") |
 | DATA-1 | done | `storage/store.test.ts` ("DATA-1") |
 | DATA-2 | done | `storage/store.test.ts` ("DATA-2 and DATA-3") |
 | DATA-3 | in progress | query and index: same test. Showing it in the editor is M6 |
@@ -64,6 +64,7 @@ Only requirements that have been started are listed. Everything else is todo. Co
 | CACHE-3 | done | `fetch/fetch.test.ts` ("CACHE-1 and CACHE-3"). `webhook()` exists but has no test yet |
 | EDIT-1 | done | `apps/reference/e2e/editor.spec.ts` (RENDER-8 runs through the iframe preview with the real components) |
 | EDIT-2 | in progress | selection outline and no layout change: `editor.spec.ts` ("EDIT-2"). The hover outline exists but has no test |
+| EDIT-3 | done | `apps/reference/e2e/editor.spec.ts` ("EDIT-3"): palette to canvas, within the canvas, within the outline, drop indicators, a refused drop |
 | EDIT-4 | done | `packages/solid/src/preview/PreviewBlocks.test.tsx`, `editor.spec.ts` ("EDIT-4") |
 | EDIT-5 | in progress | props panel from the schema for text, number, boolean and select. Other kinds are M6 |
 | EDIT-7 | done | `apps/reference/e2e/editor.spec.ts` ("EDIT-7"): token picker, raw value, add and remove, breakpoint switch with the preview resized, persisted on save |

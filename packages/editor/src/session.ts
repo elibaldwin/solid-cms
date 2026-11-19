@@ -14,7 +14,7 @@ import {
   type Position,
   type ResolvedRefs,
 } from "@cms/core";
-import type { PreviewBridge, PreviewDoc } from "@cms/solid";
+import type { Dragged, PreviewBridge, PreviewDoc } from "@cms/solid";
 import { createStore, snapshot } from "solid-js";
 import type { EditorApi } from "./api";
 
@@ -31,6 +31,8 @@ export interface SessionState {
   issues: Issue[];
   /** Why the last action was refused, if it was. */
   message: string;
+  /** The outline row a drag is over, and whether a drop there would be accepted. */
+  outlineDrop: { key: string; where: "before" | "after" | "inside"; ok: boolean } | null;
   undoable: number;
   redoable: number;
 }
@@ -56,6 +58,7 @@ export function createSession(options: () => { id: string; config: CmsConfig; ap
     save: "clean",
     issues: [],
     message: "",
+    outlineDrop: null,
     undoable: 0,
     redoable: 0,
   });
@@ -180,13 +183,37 @@ export function createSession(options: () => { id: string; config: CmsConfig; ap
     },
     add: (type: string) => place(createBlock(options().config, type, newId()), insertPosition()),
 
-    move(id: string, position: Position): void {
-      const block = findBlock(blocks(), id);
-      if (!block) return;
-      const allowed = canPlace(options().config, placement(), blocks(), position, block.type, id);
-      if (allowed.ok) dispatch({ type: "move", block: id, ...position });
+    /** Whether something being dragged could be dropped at a position. */
+    accepts: (dragged: Dragged, position: { parent: string | null; slot: string }) =>
+      canPlace(options().config, placement(), blocks(), position, dragged.type, dragged.id).ok,
+
+    /**
+     * Completes a drag. `target.index` counts in the target list as it is now;
+     * a move within one list is adjusted for the block leaving its old place.
+     */
+    drop(dragged: Dragged, target: Position): void {
+      if (!dragged.id) return void place(createBlock(options().config, dragged.type, newId()), target);
+      const at = locate(blocks(), dragged.id);
+      if (!at) return;
+      let index = target.index;
+      if (at.parent === target.parent && at.slot === target.slot) {
+        if (index === at.index || index === at.index + 1) return;
+        if (at.index < index) index -= 1;
+      }
+      const allowed = canPlace(options().config, placement(), blocks(), target, dragged.type, dragged.id);
+      if (allowed.ok) dispatch({ type: "move", block: dragged.id, parent: target.parent, slot: target.slot, index });
       else refuse(allowed.reason);
     },
+
+    previewTargetAt: (x: number, y: number, dragged: Dragged) => bridge?.dropTargetAt(x, y, dragged) ?? null,
+    clearPreviewDrop: () => bridge?.clearDrop(),
+    setOutlineDrop(drop: SessionState["outlineDrop"]): void {
+      setState((draft) => {
+        draft.outlineDrop = drop;
+      });
+    },
+    locate: (id: string) => locate(blocks(), id),
+    slotLength: (parent: string, slot: string) => findBlock(blocks(), parent)?.slots?.[slot]?.length ?? 0,
 
     remove(): void {
       const id = state.selected;

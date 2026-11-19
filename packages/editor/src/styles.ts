@@ -11,6 +11,11 @@ export const styles = `
 .cms-slot { margin-left: 12px; }
 .cms-outline button.cms-slot-name { color: #6b7280; font-size: 12px; }
 .cms-outline button.cms-slot-name[aria-pressed="true"] { background: #fde68a; color: #111827; }
+.cms-outline button[data-drop="before"] { box-shadow: 0 -2px 0 #16a34a; }
+.cms-outline button[data-drop="after"] { box-shadow: 0 2px 0 #16a34a; }
+.cms-outline button[data-drop="inside"] { outline: 2px solid #16a34a; }
+.cms-outline button[data-drop="refused"] { outline: 2px solid #dc2626; }
+.cms-outline button, .cms-palette button { touch-action: none; }
 .cms-palette { display: flex; flex-wrap: wrap; gap: 4px; }
 .cms-palette button { padding: 3px 8px; border: 1px solid #d1d5db; background: white; border-radius: 4px; cursor: pointer; font: inherit; }
 .cms-panel section { margin-top: 16px; }

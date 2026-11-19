@@ -2,19 +2,31 @@ import { breakpointsOf, type Block, type CmsConfig } from "@cms/core";
 import { PREVIEW_BRIDGE, PREVIEW_READY, type PreviewBridge, type PreviewDoc } from "@cms/solid";
 import { For, Match, Show, Switch, onSettled } from "solid-js";
 import type { EditorApi } from "./api";
+import { startDrag } from "./drag";
 import { PropsPanel } from "./PropsPanel";
 import type { Router } from "./router";
 import { createSession, type Session, type SessionState } from "./session";
 import { StylePanel } from "./StylePanel";
 
-function Outline(props: { config: CmsConfig; blocks: Block[]; session: Session }) {
+function Outline(props: { config: CmsConfig; blocks: Block[]; session: Session; frame: () => HTMLIFrameElement | undefined }) {
   const state = () => props.session.state;
+  const dropMark = (key: string) => {
+    const drop = state().outlineDrop;
+    return drop?.key === key ? (drop.ok ? drop.where : "refused") : undefined;
+  };
   return (
     <ul class="cms-outline">
       <For each={props.blocks}>
         {(block) => (
           <li>
-            <button type="button" aria-current={state().selected === block.id ? "true" : "false"} onClick={() => props.session.select(block.id)}>
+            <button
+              type="button"
+              data-outline-block={block.id}
+              data-drop={dropMark(block.id)}
+              aria-current={state().selected === block.id ? "true" : "false"}
+              onClick={() => props.session.select(block.id)}
+              onPointerDown={startDrag(props.session, props.frame, () => ({ type: block.type, id: block.id }))}
+            >
               {block.type}
             </button>
             <For each={Object.keys(props.config.components.get(block.type)?.slots ?? {})}>
@@ -23,13 +35,15 @@ function Outline(props: { config: CmsConfig; blocks: Block[]; session: Session }
                   <button
                     type="button"
                     class="cms-slot-name"
+                    data-outline-slot={`${block.id}/${slot}`}
+                    data-drop={dropMark(`${block.id}/${slot}`)}
                     aria-pressed={state().target?.parent === block.id && state().target?.slot === slot ? "true" : "false"}
                     aria-label={`Add into ${block.type} ${slot}`}
                     onClick={() => props.session.setTarget(block.id, slot)}
                   >
                     {slot}
                   </button>
-                  <Outline config={props.config} blocks={block.slots?.[slot] ?? []} session={props.session} />
+                  <Outline config={props.config} blocks={block.slots?.[slot] ?? []} session={props.session} frame={props.frame} />
                 </div>
               )}
             </For>
@@ -90,6 +104,7 @@ export function PageEditor(props: { id: string; config: CmsConfig; api: EditorAp
         ready.on((event) => {
           if (event.type === "select") session.select(event.block);
           if (event.type === "key") session.key(event);
+          if (event.type === "drop") session.drop({ type: blockType(event.block), id: event.block }, event.target);
         }),
       );
     });
@@ -160,7 +175,7 @@ export function PageEditor(props: { id: string; config: CmsConfig; api: EditorAp
               <Match when={state.status === "missing"}>
                 <p>This page doesn't exist.</p>
               </Match>
-              <Match when={state.doc}>{(doc) => <Outline config={props.config} blocks={doc().blocks} session={session} />}</Match>
+              <Match when={state.doc}>{(doc) => <Outline config={props.config} blocks={doc().blocks} session={session} frame={() => frame} />}</Match>
             </Switch>
           </nav>
           <Show when={state.status === "ready"}>
@@ -169,7 +184,12 @@ export function PageEditor(props: { id: string; config: CmsConfig; api: EditorAp
               <div class="cms-palette">
                 <For each={session.addable()} fallback={<p>Nothing can be added here.</p>}>
                   {(name) => (
-                    <button type="button" aria-label={`Add ${name}`} onClick={() => session.add(name)}>
+                    <button
+                      type="button"
+                      aria-label={`Add ${name}`}
+                      onClick={() => session.add(name)}
+                      onPointerDown={startDrag(session, () => frame, () => ({ type: name }))}
+                    >
                       {name}
                     </button>
                   )}
