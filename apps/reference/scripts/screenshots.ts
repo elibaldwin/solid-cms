@@ -145,6 +145,29 @@ test.describe("signed in", () => {
       }
     });
 
+    test(`assets, ${key}`, async ({ page }) => {
+      await setTheme(page, theme);
+      await page.goto("/admin/assets");
+      const library = page.getByRole("list", { name: "Assets" });
+      await expect(library.getByRole("button", { name: "Open harbor.jpg" }).locator("img")).toHaveJSProperty("complete", true);
+      for (const width of widths) await shot(page, "Assets", "Library", { width, theme: key });
+      if (theme === "Light") {
+        await page.getByRole("searchbox", { name: "Search assets" }).fill("nothing like this");
+        await expect(library).toContainText("Nothing matches.");
+        await shot(page, "Assets", "Library, no results", { theme: key });
+      }
+
+      await page.goto("/admin/assets/asset-harbor");
+      await expect(page.locator(".cms-focal img")).toHaveJSProperty("complete", true);
+      for (const width of widths) await shot(page, "Assets", "One asset, with its focal point", { width, theme: key, fullPage: true });
+
+      await page.goto("/admin/content/product/prod-mug");
+      await page.getByRole("group", { name: "Image" }).getByRole("button", { name: "Change…" }).click();
+      const dialog = page.getByRole("dialog", { name: "Choose an asset" });
+      await expect(dialog.getByRole("button", { name: "Choose harbor.jpg" }).locator("img")).toHaveJSProperty("complete", true);
+      await shot(page, "Assets", "Choosing an asset for a field", { theme: key });
+    });
+
     test(`page editor, ${key}`, async ({ page }) => {
       await setTheme(page, theme);
       const frame = await openEditor(page, "page-home");

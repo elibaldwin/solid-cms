@@ -1,4 +1,4 @@
-import { HIDDEN_PROPERTY, isHiddenAt, sectionOf, type StyleValue } from "@cms/core";
+import { HIDDEN_PROPERTY, imageSource, isHiddenAt, sectionOf, type StyleValue } from "@cms/core";
 import { Button, Callout, Combobox, CommitInput, IconButton, NumberInput, Slider, Toggle } from "@cms/ui";
 import {
   AlignCenter,
@@ -27,6 +27,8 @@ import {
   X,
 } from "@cms/ui/icons";
 import { For, Show, createMemo, createSignal } from "solid-js";
+import { AssetDialog } from "../assets/AssetPicker";
+import { useEnv } from "../env";
 import { useStyle } from "./context";
 import { StyleField, StyleRow, computedHex, type Choice } from "./controls";
 import { BOXES, conditionOf, parseLength } from "./model";
@@ -221,11 +223,30 @@ export function TypographySection() {
 }
 
 export function BackgroundSection() {
+  const style = useStyle();
+  const env = useEnv();
   const image = useEffective("background-image");
+  const [choosing, setChoosing] = createSignal(false);
   return (
     <>
       <StyleField property="background-color" label="Color" kind="color" />
       <StyleField property="background-image" label="Image" kind="text" placeholder="url(…)" wide />
+      {/* A picture is a raw value: there is no token for one. So the library is offered where raw values are. */}
+      <Show when={style.rawAllowed()}>
+        <div class="cms-style-more">
+          <Button size="sm" onClick={() => setChoosing(true)}>
+            Choose from assets…
+          </Button>
+        </div>
+        <AssetDialog
+          api={env.api}
+          open={choosing()}
+          accept="image/*"
+          onClose={() => setChoosing(false)}
+          // The widest resized copy, not the upload itself, which may be many megabytes.
+          onPick={(asset) => style.setMany({ "background-image": { raw: `url("${imageSource(asset).src}")` }, ...(image() === "" || image() === "none" ? { "background-size": { raw: "cover" }, "background-position": { raw: "center" } } : {}) })}
+        />
+      </Show>
       {/* How an image is fitted only matters once there is one. */}
       <Show when={image() !== "" && image() !== "none"}>
         <StyleField property="background-size" label="Size" kind="choice" choices={words(["auto", "cover", "contain"])} />

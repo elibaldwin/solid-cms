@@ -1,9 +1,10 @@
-import { emptyValue, fieldsOf, isRef, itemOf, type AnyField, type CmsConfig, type Issue, type LinkValue, type PropPath, type RichTextDoc } from "@cms/core";
+import { ASSET_TYPE, emptyValue, fieldsOf, isRef, itemOf, type AnyField, type CmsConfig, type Issue, type LinkValue, type PropPath, type RichTextDoc } from "@cms/core";
 import { Button, Checkbox, Field, IconButton, Input, NumberInput, Select, Textarea } from "@cms/ui";
 import { dynamic } from "@solidjs/web";
 import { Plus, X } from "@cms/ui/icons";
 import { For, Loading, Match, Repeat, Show, Switch, createSignal } from "solid-js";
 import type { EditorApi } from "../api";
+import { AssetPicker } from "../assets/AssetPicker";
 import { extensionsOf } from "../extensions";
 import { fieldLabel } from "../labels";
 import { RefPicker } from "./RefPicker";
@@ -185,6 +186,19 @@ export function FieldInput(props: Props) {
       </Match>
       <Match when={props.field.kind === "richText"}>{group(<RichTextInput label={props.label} value={props.value as RichTextDoc | undefined} onChange={set} />)}</Match>
       <Match when={props.field.kind === "link"}>{group(<LinkInput context={props.context} label={props.label} value={props.value as LinkValue | undefined} onChange={set} />)}</Match>
+      <Match when={isRef(props.field) && props.field.kind === "ref" && props.field.targets.length === 1 && props.field.target === ASSET_TYPE ? props.field : undefined}>
+        {(asset) =>
+          group(
+            <AssetPicker
+              api={props.context.api}
+              label={props.label}
+              value={props.value as string | undefined}
+              accept={(asset() as { accept?: string }).accept}
+              onChange={(id) => set(id)}
+            />,
+          )
+        }
+      </Match>
       <Match when={isRef(props.field) ? props.field : undefined}>
         {(ref) =>
           group(

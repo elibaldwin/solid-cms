@@ -2,10 +2,10 @@
 
 import { isRef, isValidationError, type Issue } from "@cms/core";
 import { createPreviewToken, type PublishBlockedError, type ReferencedError, type RestoreError } from "@cms/core/server";
-import type { CreateResult, EditorSession, EntryQuery, EntryRow, EntrySummary, LoadedEntry, LoadedPage, PageSummary, SaveResult } from "@cms/editor";
+import type { AssetQuery, AssetRow, CreateResult, EditorSession, EntryQuery, EntryRow, EntrySummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult } from "@cms/editor";
 import config from "../../cms.config";
 import { currentUser } from "./auth";
-import { cms as system } from "./cms";
+import { assets, cms as system } from "./cms";
 import { previewSecret } from "./preview";
 
 // These back the editor. Each acts as the signed-in user, so the config's access rules apply to everything they do.
@@ -186,4 +186,51 @@ export async function searchEntries(types: string[], query: string): Promise<Ent
 
 export async function resolveRefs(type: string, data: Record<string, unknown>) {
   return (await editorCms()).resolveRefs(type, data);
+}
+
+export async function listAssets(query: AssetQuery): Promise<{ rows: AssetRow[]; total: number }> {
+  const store = await editorCms();
+  const where = {
+    and: [
+      ...(query.search ? [{ or: ["filename", "alt", "credit", "folder"].map((name) => ({ [name]: { contains: query.search! } })) }] : []),
+      ...(query.folder ? [{ folder: query.folder }] : []),
+      // "image/*" means every type that starts with "image/".
+      ...(query.accept?.endsWith("/*") ? [{ mime: { contains: query.accept.slice(0, -1) } }] : []),
+    ],
+  };
+  const [rows, total] = await Promise.all([
+    store.find("asset", { stage: "draft", where, orderBy: { filename: "asc", alt: "asc" }, limit: query.pageSize, offset: (query.page - 1) * query.pageSize }),
+    store.count("asset", { stage: "draft", where }),
+  ]);
+  return { total, rows: rows.map(({ type: _type, ...asset }) => asset as unknown as AssetRow) };
+}
+
+export async function assetFolders(): Promise<string[]> {
+  await editorCms();
+  return (await assets).folders();
+}
+
+export async function loadAsset(id: string): Promise<LoadedAsset | null> {
+  const store = await editorCms();
+  const entry = await store.get(id, "draft");
+  if (!entry || entry.type !== "asset") return null;
+  return { asset: { id, ...entry.data } as AssetRow, usages: await store.whereUsed(id) };
+}
+
+export async function updateAsset(id: string, values: Record<string, unknown>): Promise<SaveResult> {
+  try {
+    await (await assets).update(id, values, { user: currentUser() });
+    return { ok: true };
+  } catch (error) {
+    return refusal(error);
+  }
+}
+
+export async function deleteAsset(id: string): Promise<SaveResult> {
+  try {
+    await (await assets).remove(id, { user: currentUser() });
+    return { ok: true };
+  } catch (error) {
+    return refusal(error);
+  }
 }

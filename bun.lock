@@ -21,6 +21,7 @@
         "@cms/ui": "workspace:*",
         "@electric-sql/pglite": "^0.5.16",
         "@solidjs/web": "^2.0.2",
+        "sharp": "^0.35.5",
         "solid-js": "^2.0.2",
       },
       "devDependencies": {

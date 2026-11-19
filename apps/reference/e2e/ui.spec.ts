@@ -291,6 +291,17 @@ test.describe("the editor's screens", () => {
       await page.goto("/admin/content/product/prod-mug");
       await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Mug");
       await expectAccessible(page, "An entry form");
+      await page.getByRole("group", { name: "Image" }).getByRole("button", { name: "Change…" }).click();
+      await expect(page.getByRole("dialog", { name: "Choose an asset" }).getByRole("button", { name: "Choose harbor.jpg" })).toBeVisible();
+      await expectAccessible(page, "The asset picker");
+      await page.keyboard.press("Escape");
+
+      await page.goto("/admin/assets");
+      await expect(page.getByRole("list", { name: "Assets" }).getByRole("button", { name: "Open harbor.jpg" })).toBeVisible();
+      await expectAccessible(page, "The asset library");
+      await page.goto("/admin/assets/asset-harbor");
+      await expect(page.getByLabel("Alt text", { exact: true })).toHaveValue("A harbor at sunrise");
+      await expectAccessible(page, "An asset");
 
       await openEditor(page, "page-about");
       await expectAccessible(page, "The page editor, with the page selected");

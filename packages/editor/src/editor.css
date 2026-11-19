@@ -1025,3 +1025,155 @@
   display: grid;
   gap: var(--cms-space-4);
 }
+
+/* Assets */
+.cms-asset-browser {
+  position: relative;
+  display: grid;
+  gap: var(--cms-space-4);
+  border-radius: var(--cms-radius-lg);
+}
+.cms-asset-tools-end {
+  display: flex;
+  align-items: center;
+  gap: var(--cms-space-3);
+  margin-inline-start: auto;
+}
+.cms-asset-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--cms-space-16) * 2.5), 1fr));
+  gap: var(--cms-space-3);
+}
+.cms-asset-none {
+  grid-column: 1 / -1;
+}
+.cms-asset-card {
+  display: grid;
+  gap: var(--cms-space-1);
+  inline-size: 100%;
+  padding: var(--cms-space-2);
+  border: var(--cms-hairline) solid var(--cms-border);
+  border-radius: var(--cms-radius-lg);
+  background: var(--cms-surface);
+  text-align: start;
+  cursor: pointer;
+}
+.cms-asset-card:hover {
+  border-color: var(--cms-border-strong);
+  background: var(--cms-hover);
+}
+.cms-asset-card[aria-pressed="true"] {
+  border-color: var(--cms-accent);
+  box-shadow: var(--cms-ring);
+}
+.cms-asset-thumb {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--cms-radius-md);
+  background: var(--cms-surface-sunken);
+  color: var(--cms-text-subtle);
+}
+.cms-asset-thumb > img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+.cms-asset-name {
+  overflow: hidden;
+  font-weight: var(--cms-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cms-asset-facts {
+  overflow: hidden;
+  color: var(--cms-text-muted);
+  font-size: var(--cms-text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* While files are dragged over the library, it says what letting go will do. */
+.cms-asset-drop-note {
+  display: none;
+  position: absolute;
+  inset: 0;
+  place-items: center;
+  border: var(--cms-space-0-5) dashed var(--cms-accent);
+  border-radius: var(--cms-radius-lg);
+  background: var(--cms-accent-subtle);
+  color: var(--cms-accent-text);
+  font-weight: var(--cms-weight-medium);
+  pointer-events: none;
+}
+.cms-asset-browser[data-over] > .cms-asset-drop-note {
+  display: grid;
+}
+.cms-asset-chosen {
+  cursor: default;
+}
+.cms-asset-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+  gap: var(--cms-space-4);
+}
+.cms-asset-side {
+  display: grid;
+  gap: var(--cms-space-4);
+}
+.cms-asset-file {
+  display: grid;
+  justify-items: center;
+  gap: var(--cms-space-2);
+  padding: var(--cms-space-10);
+  color: var(--cms-text-muted);
+}
+.cms-focal {
+  position: relative;
+  justify-self: start;
+  overflow: hidden;
+  border-radius: var(--cms-radius-md);
+  background: var(--cms-surface-sunken);
+  line-height: 0;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+.cms-focal > img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+}
+.cms-focal-point {
+  position: absolute;
+  inline-size: var(--cms-space-5);
+  block-size: var(--cms-space-5);
+  border: var(--cms-space-0-5) solid var(--cms-white);
+  border-radius: var(--cms-radius-full);
+  background: var(--cms-accent);
+  box-shadow: var(--cms-shadow-md);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+.cms-focal-sliders {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--cms-space-4);
+}
+.cms-crops {
+  display: flex;
+  align-items: end;
+  gap: var(--cms-space-3);
+}
+.cms-crops > li {
+  display: grid;
+  justify-items: center;
+  gap: var(--cms-space-1);
+  font-size: var(--cms-text-sm);
+}
+.cms-crops img {
+  block-size: var(--cms-space-16);
+  border-radius: var(--cms-radius-sm);
+  object-fit: cover;
+}

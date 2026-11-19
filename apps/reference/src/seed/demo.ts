@@ -1,5 +1,7 @@
 import type { Block, RichTextDoc } from "@cms/core";
+import type { AssetLibrary } from "@cms/core/assets";
 import type { Cms } from "@cms/core/server";
+import { demoPhoto } from "./photo";
 
 const text = (...paragraphs: string[]): RichTextDoc => ({
   type: "doc",
@@ -16,7 +18,7 @@ const block = (type: string, props: Block["props"] = {}, slots?: Block["slots"],
 });
 
 /** A small hand-written dataset. Ids are fixed so that rendered output is stable. */
-export async function seedDemo(cms: Cms): Promise<void> {
+export async function seedDemo(cms: Cms, assets: AssetLibrary): Promise<void> {
   next = 0;
   const put = async (type: string, id: string, data: Record<string, unknown>) => {
     await cms.create(type, data, { id });
@@ -25,6 +27,9 @@ export async function seedDemo(cms: Cms): Promise<void> {
 
   await put("siteSettings", "settings", { siteName: "Solid Goods", tagline: "Structure in code, content in Postgres.", footerText: "Built with a code-first CMS." });
   await put("asset", "asset-mug", { url: "/demo/mug.svg", mime: "image/svg+xml", width: 120, height: 90, alt: "A blue mug" });
+  // An uploaded photograph, which the media route can resize and crop. The mug above is only a URL.
+  await assets.upload({ name: "harbor.jpg", data: await demoPhoto() }, { id: "asset-harbor", alt: "A harbor at sunrise", folder: "Photos" });
+  await assets.update("asset-harbor", { credit: "Drawn for this demo", license: "CC0", focalX: 0.3, focalY: 0.6 });
   await put("category", "cat-kitchen", { name: "Kitchen", slug: "kitchen" });
   await put("category", "cat-travel", { name: "Travel", slug: "travel" });
   await put("product", "prod-mug", { name: "Mug", slug: "mug", price: 12, description: "Holds coffee.", image: "asset-mug", category: "cat-kitchen" });
@@ -200,6 +205,15 @@ export async function seedDemo(cms: Cms): Promise<void> {
     path: "/cache-list",
     blocks: [{ id: "cachelist", type: "ProductList", props: { heading: "Listed products", category: "cat-list" } }],
   });
+  // Used only by the asset tests, which change its draft.
+  await put("landingPage", "page-asset-lab", {
+    title: "Asset lab",
+    path: "/asset-lab",
+    blocks: [
+      { id: "assetlabimage", type: "Image", props: { image: "asset-mug" } },
+      { id: "assetlabbox", type: "Section", props: { heading: "Backdrop" }, slots: { children: [] } },
+    ],
+  });
   // Used only by the editor's query test, which changes its draft.
   await put("landingPage", "page-query-lab", {
     title: "Query lab",
@@ -211,6 +225,7 @@ export async function seedDemo(cms: Cms): Promise<void> {
     path: "/journal",
     blocks: [
       { id: "journalhero", type: "Hero", props: { title: "Journal" } },
+      { id: "journalphoto", type: "Image", props: { image: "asset-harbor", ratio: "16:9" } },
       { id: "journallatest", type: "LatestPosts", props: { heading: "Latest posts", count: 2 } },
     ],
   });

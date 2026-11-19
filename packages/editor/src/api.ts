@@ -58,6 +58,39 @@ export interface LoadedEntry {
   versions: { version: number; createdAt: string }[];
 }
 
+/** An asset as the library shows it: the entry's id and its fields. */
+export interface AssetRow {
+  id: string;
+  url: string;
+  mime?: string;
+  filename?: string;
+  alt?: string;
+  width?: number;
+  height?: number;
+  size?: number;
+  folder?: string;
+  credit?: string;
+  license?: string;
+  focalX?: number;
+  focalY?: number;
+  storageKey?: string;
+}
+
+export interface AssetQuery {
+  /** Matches the file name, alt text, credit or folder. */
+  search?: string;
+  folder?: string;
+  /** Limits the list to one kind of file, as a file input's `accept` does: "image/*". */
+  accept?: string;
+  page: number;
+  pageSize: number;
+}
+
+export interface LoadedAsset {
+  asset: AssetRow;
+  usages: LoadedEntry["usages"];
+}
+
 export type SaveResult = { ok: true } | { ok: false; issues: Issue[] };
 export type CreateResult = { ok: true; id: string } | { ok: false; issues: Issue[] };
 
@@ -97,4 +130,14 @@ export interface EditorApi {
   resolveRefs(type: string, data: Record<string, unknown>): Promise<ResolvedRefs>;
   /** Entries of one or more types whose label matches the query, for the reference picker. */
   searchEntries(types: string[], query: string): Promise<EntrySummary[]>;
+  listAssets(query: AssetQuery): Promise<{ rows: AssetRow[]; total: number }>;
+  /** The folders assets have been filed under. */
+  assetFolders(): Promise<string[]>;
+  loadAsset(id: string): Promise<LoadedAsset | null>;
+  /** Stores a file as a new asset. The host decides how the file travels: the editor itself makes no requests. */
+  uploadAsset(file: File, options?: { folder?: string }): Promise<CreateResult>;
+  /** Changes an asset's alt text, credit, license, folder or focal point. */
+  updateAsset(id: string, values: Record<string, unknown>): Promise<SaveResult>;
+  /** Refused, with where it is used, while anything references the asset. */
+  deleteAsset(id: string): Promise<SaveResult>;
 }

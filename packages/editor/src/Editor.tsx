@@ -1,9 +1,10 @@
-import type { CmsConfig } from "@cms/core";
+import { ASSET_TYPE, type CmsConfig } from "@cms/core";
 import { ToastProvider, applyTheme, type EditorTheme, type ThemePreference } from "@cms/ui";
 import { render } from "@solidjs/web";
 import { Loading, Match, Show, Switch, createEffect, createMemo, createSignal, lazy, onSettled, untrack } from "solid-js";
 import type { EditorApi, EditorSession } from "./api";
 import { AppShell } from "./AppShell";
+import { AssetDetail, AssetLibrary } from "./assets/AssetLibrary";
 import { ContentList } from "./ContentList";
 // The design system's stylesheet first, then this package's layout on top of it.
 import "@cms/ui/styles.css";
@@ -26,10 +27,20 @@ export interface EditorOptions {
 // The component gallery is only loaded when someone opens it.
 const Gallery = lazy(() => import("@cms/ui/gallery"));
 
-type Route = { view: "pages" } | { view: "gallery" } | { view: "page"; id: string } | { view: "list"; type: string } | { view: "entry"; type: string; id: string | null };
+type Route =
+  | { view: "pages" }
+  | { view: "gallery" }
+  | { view: "page"; id: string }
+  | { view: "assets" }
+  | { view: "asset"; id: string }
+  | { view: "list"; type: string }
+  | { view: "entry"; type: string; id: string | null };
 
 function parse(path: string): Route {
   if (path === "/_ui") return { view: "gallery" };
+  if (path === "/assets") return { view: "assets" };
+  const asset = /^\/assets\/([^/]+)$/.exec(path);
+  if (asset) return { view: "asset", id: decodeURIComponent(asset[1]!) };
   const page = /^\/pages\/([^/]+)$/.exec(path);
   if (page) return { view: "page", id: decodeURIComponent(page[1]!) };
   const entry = /^\/content\/([^/]+)\/([^/]+)$/.exec(path);
@@ -107,8 +118,12 @@ export function Editor(props: EditorOptions) {
             {(_key) => (
               <Switch
                 fallback={
-                  <AppShell current={view("list")?.type ?? view("entry")?.type ?? null}>
+                  <AppShell current={view("assets") || view("asset") ? ASSET_TYPE : (view("list")?.type ?? view("entry")?.type ?? null)}>
                     <Switch fallback={<PageList />}>
+                      <Match when={view("assets")}>
+                        <AssetLibrary />
+                      </Match>
+                      <Match when={view("asset")}>{(asset) => <AssetDetail id={asset().id} />}</Match>
                       <Match when={view("list")}>{(list) => <ContentList type={list().type} />}</Match>
                       <Match when={view("entry")}>{(entry) => <EntryForm type={entry().type} id={entry().id} />}</Match>
                     </Switch>

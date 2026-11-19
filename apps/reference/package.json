@@ -22,10 +22,11 @@
     "@cms/core": "workspace:*",
     "@cms/editor": "workspace:*",
     "@cms/solid": "workspace:*",
-    "@solidjs/web": "^2.0.2",
-    "solid-js": "^2.0.2",
+    "@cms/ui": "workspace:*",
     "@electric-sql/pglite": "^0.5.16",
-    "@cms/ui": "workspace:*"
+    "@solidjs/web": "^2.0.2",
+    "sharp": "^0.35.5",
+    "solid-js": "^2.0.2"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",

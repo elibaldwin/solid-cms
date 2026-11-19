@@ -1,13 +1,16 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { createTestDb, type TestDb } from "@cms/core/testing";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 // PG-4: the app keeps its content in the database DATABASE_URL names, and starting it never seeds.
 let database: TestDb;
+let media: string;
 const app = join(import.meta.dir, "..");
 
 async function run(...command: string[]) {
-  const child = Bun.spawn(command, { cwd: app, env: { ...process.env, DATABASE_URL: database.url }, stdout: "pipe", stderr: "pipe" });
+  const child = Bun.spawn(command, { cwd: app, env: { ...process.env, DATABASE_URL: database.url, CMS_MEDIA_DIR: media }, stdout: "pipe", stderr: "pipe" });
   const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
   return { out, err, code };
 }
@@ -19,8 +22,12 @@ const probe = async (...args: string[]) => {
 
 beforeAll(async () => {
   database = await createTestDb();
+  media = await mkdtemp(join(tmpdir(), "cms-media-"));
 });
-afterAll(() => database.close());
+afterAll(async () => {
+  await database.close();
+  await rm(media, { recursive: true, force: true });
+});
 
 test("PG-4: content persists across restarts, and only db:seed seeds", async () => {
   // A database that was never migrated stops the app at startup instead of being set up behind the host's back.

@@ -1,0 +1,239 @@
+import type { Issue } from "@cms/core";
+import { Button, Callout, Combobox, EmptyState, Field, Icon, Input, Skeleton, Slider, useToast } from "@cms/ui";
+import { ExternalLink, FileText, Link2, Trash2 } from "@cms/ui/icons";
+import { For, Show, createStore, onSettled } from "solid-js";
+import type { AssetRow, LoadedAsset } from "../api";
+import { PageHeader } from "../AppShell";
+import { useEnv } from "../env";
+import { typeLabel } from "../labels";
+import { AssetBrowser } from "./AssetBrowser";
+import { assetFacts, assetName, isImage, thumbnail } from "./model";
+
+const assetsUrl = (basePath: string) => `${basePath}/assets`;
+
+/** Every asset, to browse, search, upload to and open. */
+export function AssetLibrary() {
+  const env = useEnv();
+  return (
+    <div class="cms-page">
+      <PageHeader title="Assets" description="Images and files for pages and entries to use." />
+      <AssetBrowser api={env.api} action="Open" onPick={(asset) => env.router.navigate(`${assetsUrl(env.basePath)}/${encodeURIComponent(asset.id)}`)} />
+    </div>
+  );
+}
+
+interface Values {
+  alt: string;
+  credit: string;
+  license: string;
+  folder: string;
+  focalX: number;
+  focalY: number;
+}
+
+const valuesOf = (asset: AssetRow): Values => ({
+  alt: asset.alt ?? "",
+  credit: asset.credit ?? "",
+  license: asset.license ?? "",
+  folder: asset.folder ?? "",
+  focalX: Math.round((asset.focalX ?? 0.5) * 100),
+  focalY: Math.round((asset.focalY ?? 0.5) * 100),
+});
+
+/** One asset: what it is, what is said about it, the point crops keep in view, and where it is used. */
+export function AssetDetail(props: { id: string }) {
+  const env = useEnv();
+  const toast = useToast();
+  const [state, setState] = createStore<{
+    status: "loading" | "ready" | "missing";
+    asset: AssetRow | null;
+    usages: LoadedAsset["usages"];
+    folders: string[];
+    values: Values;
+    issues: Issue[];
+    note: string;
+  }>({ status: "loading", asset: null, usages: [], folders: [], values: valuesOf({ id: "", url: "" }), issues: [], note: "" });
+
+  async function load(): Promise<void> {
+    const [loaded, folders] = await Promise.all([env.api.loadAsset(props.id), env.api.assetFolders()]);
+    setState((draft) => {
+      if (!loaded) return void (draft.status = "missing");
+      draft.asset = loaded.asset;
+      draft.usages = loaded.usages;
+      draft.folders = folders;
+      draft.values = valuesOf(loaded.asset);
+      draft.status = "ready";
+    });
+  }
+  onSettled(() => void load());
+
+  const set = <K extends keyof Values>(name: K, value: Values[K]) =>
+    setState((draft) => {
+      draft.values[name] = value;
+      draft.note = "Unsaved changes";
+    });
+  const save = async () => {
+    const { focalX, focalY, ...text } = state.values;
+    const result = await env.api.updateAsset(props.id, { ...text, focalX: focalX / 100, focalY: focalY / 100 });
+    setState((draft) => {
+      draft.issues = result.ok ? [] : result.issues;
+      draft.note = result.ok ? "Saved" : "Not saved";
+    });
+    if (result.ok) {
+      toast?.show({ title: "Asset saved", tone: "success" });
+      await load();
+      setState((draft) => void (draft.note = "Saved"));
+    }
+  };
+  const remove = async () => {
+    const result = await env.api.deleteAsset(props.id);
+    if (result.ok) {
+      toast?.show({ title: "Asset deleted" });
+      env.router.navigate(assetsUrl(env.basePath));
+    } else setState((draft) => void ((draft.issues = result.issues), (draft.note = "Not deleted")));
+  };
+  /** A click or drag on the picture puts the focal point there. */
+  const point = (event: PointerEvent & { currentTarget: HTMLElement }) => {
+    if (event.type === "pointermove" && event.buttons !== 1) return;
+    const box = event.currentTarget.getBoundingClientRect();
+    const within = (value: number) => Math.round(Math.min(1, Math.max(0, value)) * 100);
+    set("focalX", within((event.clientX - box.left) / box.width));
+    set("focalY", within((event.clientY - box.top) / box.height));
+  };
+  const position = () => `${state.values.focalX}% ${state.values.focalY}%`;
+
+  return (
+    <div class="cms-page">
+      <Show
+        when={state.status === "ready" ? state.asset : undefined}
+        fallback={
+          <Show when={state.status === "missing"} fallback={<Skeleton lines={6} />}>
+            <EmptyState title="This asset doesn't exist." description="It may have been deleted.">
+              <a class="cms-button" data-variant="secondary" {...env.router.link(assetsUrl(env.basePath))}>
+                Back to assets
+              </a>
+            </EmptyState>
+          </Show>
+        }
+      >
+        {(asset) => (
+          <>
+            <PageHeader title={assetName(asset())} description={assetFacts(asset())} back={{ label: "Assets", to: assetsUrl(env.basePath) }} />
+            <div class="cms-form-actions">
+              <span role="status" class="cms-form-status">
+                {state.note}
+              </span>
+              <a class="cms-button" data-variant="ghost" href={asset().url} target="_blank" rel="noreferrer">
+                <Icon icon={ExternalLink} />
+                Open file
+              </a>
+              <Button variant="ghost" icon={Trash2} onClick={() => void remove()}>
+                Delete
+              </Button>
+              <Button variant="primary" onClick={() => void save()}>
+                Save
+              </Button>
+            </div>
+            <Show when={state.issues.length > 0}>
+              <Callout tone="danger" title="That didn't go through" role="alert">
+                <ul class="cms-issues" aria-label="Problems">
+                  <For each={state.issues}>{(issue) => <li>{`${issue.path ? `${issue.path}: ` : ""}${issue.message}`}</li>}</For>
+                </ul>
+              </Callout>
+            </Show>
+
+            <div class="cms-asset-detail">
+              <div class="cms-card">
+                <Show
+                  when={isImage(asset()) ? thumbnail(asset(), 1024) : undefined}
+                  fallback={
+                    <div class="cms-asset-file">
+                      <Icon icon={FileText} size="lg" />
+                      <span>{assetName(asset())}</span>
+                    </div>
+                  }
+                >
+                  {(src) => (
+                    <>
+                      <h2 class="cms-h3">Focal point</h2>
+                      <p class="cms-muted">Click the part of the picture that should stay in view when it is cropped.</p>
+                      <div class="cms-focal" onPointerDown={point} onPointerMove={point}>
+                        {/* Its own size, so the frame is there to click before the picture has arrived. */}
+                        <img src={src()} alt={state.values.alt} width={asset().width} height={asset().height} draggable="false" />
+                        <span class="cms-focal-point" style={{ left: `${state.values.focalX}%`, top: `${state.values.focalY}%` }} aria-hidden="true" />
+                      </div>
+                      <div class="cms-focal-sliders">
+                        <Field label="Across">
+                          <Slider value={state.values.focalX} onInput={(event) => set("focalX", Number(event.currentTarget.value))} />
+                        </Field>
+                        <Field label="Down">
+                          <Slider value={state.values.focalY} onInput={(event) => set("focalY", Number(event.currentTarget.value))} />
+                        </Field>
+                      </div>
+                      <ul class="cms-crops" aria-label="How crops will look">
+                        <For
+                          each={[
+                            { name: "Square", ratio: "1 / 1" },
+                            { name: "Wide", ratio: "16 / 9" },
+                            { name: "Tall", ratio: "3 / 4" },
+                          ]}
+                        >
+                          {(crop) => (
+                            <li>
+                              <img src={src()} alt="" style={{ "aspect-ratio": crop.ratio, "object-position": position() }} />
+                              <span class="cms-muted">{crop.name}</span>
+                            </li>
+                          )}
+                        </For>
+                      </ul>
+                    </>
+                  )}
+                </Show>
+              </div>
+
+              <div class="cms-asset-side">
+                <div class="cms-card">
+                  <Field label="Alt text" help="What the picture shows, for people who can't see it. Leave empty if it is decoration.">
+                    <Input value={state.values.alt} onInput={(event) => set("alt", event.currentTarget.value)} />
+                  </Field>
+                  <Field label="Credit">
+                    <Input value={state.values.credit} onInput={(event) => set("credit", event.currentTarget.value)} />
+                  </Field>
+                  <Field label="License">
+                    <Input value={state.values.license} onInput={(event) => set("license", event.currentTarget.value)} />
+                  </Field>
+                  <Field label="Folder" help="Type a new name to start a folder.">
+                    <Combobox
+                      value={state.values.folder}
+                      allowCustom
+                      placeholder="No folder"
+                      options={state.folders.map((folder) => ({ value: folder, label: folder }))}
+                      onChange={(folder) => set("folder", folder)}
+                    />
+                  </Field>
+                </div>
+                <section class="cms-card" aria-labelledby="cms-asset-used">
+                  <h2 class="cms-h3" id="cms-asset-used">
+                    Where used
+                  </h2>
+                  <ul class="cms-rows">
+                    <For each={state.usages} fallback={<li class="cms-muted">Nothing uses this asset.</li>}>
+                      {(usage) => (
+                        <li>
+                          <Icon icon={Link2} class="cms-muted" />
+                          <span>
+                            {typeLabel(env.config, usage.type).toLowerCase()} "{usage.id}" ({usage.stage}) at {usage.path}
+                          </span>
+                        </li>
+                      )}
+                    </For>
+                  </ul>
+                </section>
+              </div>
+            </div>
+          </>
+        )}
+      </Show>
+    </div>
+  );
+}

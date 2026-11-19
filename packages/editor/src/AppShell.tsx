@@ -1,7 +1,7 @@
-import { labelOf } from "@cms/core";
+import { ASSET_TYPE, labelOf } from "@cms/core";
 import { Button, Icon, Menu, type IconNode, type MenuItem } from "@cms/ui";
 import type { JSX } from "@solidjs/web";
-import { ChevronsUpDown, Database, FileText, LayoutTemplate, LogOut, Monitor, Moon, Palette, Settings2, Sun } from "@cms/ui/icons";
+import { ChevronsUpDown, Database, FileText, Images, LayoutTemplate, LogOut, Monitor, Moon, Palette, Settings2, Sun } from "@cms/ui/icons";
 import { For, Show } from "solid-js";
 import { useEnv } from "./env";
 
@@ -22,7 +22,8 @@ export function Brand() {
 /** The frame around the list and form screens: the content navigation on the left, the screen on the right. */
 export function AppShell(props: { current: string | null; children: JSX.Element }) {
   const env = useEnv();
-  const structured = () => [...env.config.types.values()].filter((def) => !env.config.pages.has(def.name));
+  // Assets have a screen of their own.
+  const structured = () => [...env.config.types.values()].filter((def) => !env.config.pages.has(def.name) && def.name !== ASSET_TYPE);
   const link = (to: string, label: string, icon: IconNode, current: () => boolean) => (
     <a class="cms-nav-link" aria-current={current() ? "page" : undefined} {...env.router.link(to)}>
       <Icon icon={icon} />
@@ -46,6 +47,7 @@ export function AppShell(props: { current: string | null; children: JSX.Element 
         </a>
         <nav class="cms-nav" aria-label="Content">
           {link(env.basePath, "Pages", FileText, () => props.current === null)}
+          {link(`${env.basePath}/assets`, "Assets", Images, () => props.current === ASSET_TYPE)}
           <For each={structured()}>
             {(def) => link(`${env.basePath}/content/${def.name}`, labelOf(def, def.name), def.singleton ? Settings2 : Database, () => props.current === def.name)}
           </For>

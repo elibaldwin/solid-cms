@@ -10,7 +10,8 @@
       "default": "./src/config.ts"
     },
     "./edit": "./src/edit.ts",
-    "./islands": "./src/hydrateIslands.ts"
+    "./islands": "./src/hydrateIslands.ts",
+    "./image": "./src/Image.tsx"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

@@ -10,9 +10,9 @@ export default defineConfig({
   build: {
     target: "esnext",
     manifest: true,
-    // PGlite loads its own WASM files at runtime, so it stays out of the server bundle
-    // and the app lists it as its own dependency.
-    rolldownOptions: { external: [/^@electric-sql\/pglite/] },
+    // PGlite loads its own WASM files at runtime and sharp its own native library, so both stay out of the
+    // server bundle and the app lists them as its own dependencies.
+    rolldownOptions: { external: [/^@electric-sql\/pglite/, "sharp"] },
   },
   test: { pool: "threads", environment: "jsdom", include: ["src/**/*.test.{ts,tsx}"], passWithNoTests: true },
 });

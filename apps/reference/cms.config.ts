@@ -108,7 +108,7 @@ const disclosure = component(
 
 const image = component(
   deferred(() => import("./src/components/Image")),
-  { name: "Image", mode: "static", group: "Content", props: { image: f.asset({ required: true }) } },
+  { name: "Image", mode: "static", group: "Content", props: { image: f.asset({ required: true, accept: "image/*" }), ratio: f.select(["original", "16:9", "4:3", "1:1"], { label: "Shape", default: "original" }) } },
 );
 const button = component(
   deferred(() => import("./src/components/Button")),
