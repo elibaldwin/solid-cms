@@ -1,8 +1,10 @@
-import { applyOp, applyResolved, pageCss, type Block, type CmsConfig, type EditableDoc, type Op, type ResolvedRefs } from "@cms/core";
+import { applyOp, applyResolved, findBlock, pageCss, type Block, type CmsConfig, type EditableDoc, type Op, type ResolvedRefs } from "@cms/core";
 import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
 import { Loading, Show, createEffect, createMemo, createSignal, createStore, deep, flush, snapshot, type Component } from "solid-js";
 import type { AnyComponent } from "../component";
+import { setEditing } from "../edit";
+import { elementToDoc } from "../richtext";
 import { dropTargetAt, type Dragged, type DropTarget } from "./dropTarget";
 import { Overlay } from "./Overlay";
 import { PreviewBlocks } from "./PreviewBlocks";
@@ -15,6 +17,10 @@ export interface PreviewDoc extends EditableDoc {
 export type PreviewEvent =
   | { type: "select"; block: string | null }
   | { type: "hover"; block: string | null }
+  /** Text was typed into an element a component marked with `editable()`. The preview's own store catches up when editing ends. */
+  | { type: "inline"; block: string; prop: string; value: unknown }
+  /** The edited element lost focus. The edits made in it form one undo step. */
+  | { type: "inlineEnd" }
   /** A block was dragged within the preview and released on a valid target. */
   | { type: "drop"; block: string; target: DropTarget }
   /** A key pressed while focus is in the preview and not in an editable element. The editor owns the shortcuts. */
@@ -51,7 +57,12 @@ const own = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: HTMLElement; PageView: PageView }): PreviewBridge {
   const { config, root } = options;
   const registry = createBlockRegistry();
-  const [state, setState] = createStore<{ doc: PreviewDoc | null; resolved: ResolvedRefs }>({ doc: null, resolved: {} });
+  const [state, setState] = createStore<{ doc: PreviewDoc | null; resolved: ResolvedRefs; remount: Record<string, number> }>({
+    doc: null,
+    resolved: {},
+    remount: {},
+  });
+  setEditing(true);
   const [selected, setSelected] = createSignal<string | null>(null);
   const [hovered, setHovered] = createSignal<string | null>(null);
   const [drop, setDrop] = createSignal<DropTarget | null>(null);
@@ -84,7 +95,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
             );
             return (
               <options.PageView type={doc().type} fields={fields()}>
-                <PreviewBlocks config={config} blocks={doc().blocks} resolved={state.resolved} registry={registry} />
+                <PreviewBlocks config={config} blocks={doc().blocks} resolved={state.resolved} registry={registry} remount={state.remount} />
               </options.PageView>
             );
           }}
@@ -109,7 +120,59 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
   // Dragging a block within the preview. It starts once the pointer has moved a little, so a click still selects.
   let drag: { id: string; type: string; x: number; y: number; active: boolean } | undefined;
   let suppressClick = false;
+  // Inline editing. A marked element becomes editable when it is clicked, with the caret put where the click was.
+  // (A press that moves is a drag of the block instead.) While it has focus its DOM is the source of truth; on blur the store catches up and the block is rebuilt from it,
+  // because the browser may have replaced the text nodes the renderer was bound to.
+  const marked = (target: EventTarget | null) => (target instanceof Element ? target.closest<HTMLElement>("[data-cms-edit]") : null);
+  const inlineValue = (element: HTMLElement) => {
+    const block = registry.blockAt(element);
+    const prop = element.dataset.cmsEdit!;
+    const kind = block ? config.components.get(labelOf(block))?.props[prop]?.kind : undefined;
+    if (!block || !kind) return undefined;
+    return { block, prop, value: kind === "richText" ? elementToDoc(element) : (element.textContent ?? "") };
+  };
+  const startEditing = (element: HTMLElement, x: number, y: number) => {
+    const block = registry.blockAt(element);
+    const kind = block ? config.components.get(labelOf(block))?.props[element.dataset.cmsEdit!]?.kind : undefined;
+    if (!kind) return;
+    element.setAttribute("contenteditable", kind === "richText" ? "true" : "plaintext-only");
+    element.focus();
+    const caret = document.caretRangeFromPoint?.(x, y);
+    if (caret && element.contains(caret.startContainer)) {
+      const selection = document.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(caret);
+    }
+  };
+  const typedIn = new WeakSet<HTMLElement>();
+  document.addEventListener("input", (event) => {
+    const element = marked(event.target);
+    const edit = element ? inlineValue(element) : undefined;
+    if (!element || !edit) return;
+    typedIn.add(element);
+    emit({ type: "inline", ...edit });
+  });
+  document.addEventListener("focusout", (event) => {
+    const element = marked(event.target);
+    if (!element?.isContentEditable) return;
+    element.removeAttribute("contenteditable");
+    // A click that typed nothing leaves the block exactly as it was.
+    const edit = typedIn.delete(element) ? inlineValue(element) : undefined;
+    if (!edit) return;
+    setState((draft) => {
+      const block = draft.doc ? findBlock(draft.doc.blocks, edit.block) : undefined;
+      if (block) block.props[edit.prop] = own(edit.value);
+      draft.remount[edit.block] = (draft.remount[edit.block] ?? 0) + 1;
+    });
+    emit({ type: "inlineEnd" });
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && marked(event.target)?.isContentEditable) (event.target as HTMLElement).blur();
+  });
+
   document.addEventListener("pointerdown", (event) => {
+    // Inside text that is being edited, a press selects text; it doesn't start dragging the block.
+    if (marked(event.target)?.isContentEditable) return void (drag = undefined);
     const id = event.button === 0 ? registry.blockAt(event.target as Node) : undefined;
     drag = id ? { id, type: labelOf(id), x: event.clientX, y: event.clientY, active: false } : undefined;
   });
@@ -168,6 +231,8 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
       const block = registry.blockAt(target) ?? null;
       setSelected(block);
       emit({ type: "select", block });
+      const text = marked(target);
+      if (text && !text.isContentEditable) startEditing(text, event.clientX, event.clientY);
     },
     true,
   );

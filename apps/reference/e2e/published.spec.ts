@@ -25,7 +25,10 @@ test("STYLE-2 to 4: block styles reach the page as static CSS, with token values
 for (const { path, name, interactive } of pages) {
   test(`RENDER-5 ${name}: no editor markup, and hydration keys only inside islands`, async ({ page }) => {
     await page.goto(path);
-    expect(await page.locator("[data-cms], [data-block], [contenteditable]").count()).toBe(0);
+    const annotated = await page.locator("*").evaluateAll((nodes) =>
+      nodes.filter((node) => node.hasAttribute("contenteditable") || [...node.attributes].some((attribute) => attribute.name.startsWith("data-cms"))).length,
+    );
+    expect(annotated).toBe(0);
 
     const islandIds = await page.evaluate(() => {
       const data = document.getElementById("cms-islands")?.textContent;

@@ -101,8 +101,8 @@ export function createSession(options: () => { id: string; config: CmsConfig; ap
       draft.message = message;
     });
 
-  /** Applies an operation to this store and the preview's, and returns its inverse. */
-  function apply(op: Op): Op {
+  /** Applies an operation to this store and, unless it came from the preview, to the preview's. Returns its inverse. */
+  function apply(op: Op, fromPreview = false): Op {
     let inverse: Op | undefined;
     setState((draft) => {
       if (!draft.doc) return;
@@ -110,14 +110,14 @@ export function createSession(options: () => { id: string; config: CmsConfig; ap
       draft.save = "dirty";
       draft.message = "";
     });
-    bridge?.apply(op);
+    if (!fromPreview) bridge?.apply(op);
     resolveSoon();
     return inverse!;
   }
 
-  function dispatch(op: Op): void {
+  function dispatch(op: Op, fromPreview = false): void {
     if (!state.doc) return;
-    const inverse = apply(op);
+    const inverse = apply(op, fromPreview);
     const last = undoStack.at(-1);
     // Keystrokes in one field arrive as many operations; they undo as one.
     if (!(last && sameTarget(last.forward, op) && Date.now() - last.at < COALESCE_MS)) undoStack.push({ inverse, forward: op, at: Date.now() });
@@ -186,6 +186,11 @@ export function createSession(options: () => { id: string; config: CmsConfig; ap
       }),
 
     dispatch,
+    /** Ends the current undo step: the next edit starts a new one even if it follows at once. */
+    breakHistory(): void {
+      const last = undoStack.at(-1);
+      if (last) last.at = 0;
+    },
     select,
     selectedBlock: () => (state.selected ? findBlock(blocks(), state.selected) : undefined),
 

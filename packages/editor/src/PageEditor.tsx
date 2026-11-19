@@ -105,6 +105,8 @@ export function PageEditor(props: { id: string; config: CmsConfig; api: EditorAp
         ready.on((event) => {
           if (event.type === "select") session.select(event.block);
           if (event.type === "key") session.key(event);
+          if (event.type === "inlineEnd") session.breakHistory();
+          if (event.type === "inline") session.dispatch({ type: "setProp", block: event.block, path: [event.prop], value: event.value }, true);
           if (event.type === "drop") session.drop({ type: blockType(event.block), id: event.block }, event.target);
         }),
       );

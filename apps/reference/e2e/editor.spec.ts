@@ -153,17 +153,26 @@ test.describe("editing the sandbox page", () => {
     await expect(heroes).toHaveCount(2);
 
     // The same from the keyboard, with focus inside the preview.
+    const cards = frame.locator("section article");
+    await cards.first().click();
+    await page.keyboard.press("Delete");
+    await expect(cards).toHaveCount(0);
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(cards).toHaveCount(1);
+    await cards.first().click();
+    await page.keyboard.press("ControlOrMeta+d");
+    await expect(cards).toHaveCount(2);
+    await page.keyboard.press("ControlOrMeta+c");
+    await page.keyboard.press("ControlOrMeta+v");
+    await expect(cards).toHaveCount(3);
+
+    // In text that is being edited in place, the same keys edit the text. Escape hands them back to the block.
     await frame.getByText("Untouched.").click();
-    await frame.locator("body").press("Delete");
-    await expect(frame.getByText("Untouched.")).toHaveCount(0);
-    await frame.locator("body").press("ControlOrMeta+z");
+    await page.keyboard.press("Delete");
     await expect(frame.getByText("Untouched.")).toBeVisible();
-    await frame.getByText("Untouched.").click();
-    await frame.locator("body").press("ControlOrMeta+d");
-    await expect(frame.getByText("Untouched.")).toHaveCount(2);
-    await frame.locator("body").press("ControlOrMeta+c");
-    await frame.locator("body").press("ControlOrMeta+v");
-    await expect(frame.getByText("Untouched.")).toHaveCount(3);
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Delete");
+    await expect(frame.getByText("Untouched.")).toHaveCount(0);
   });
 
   test("EDIT-3: drag from the palette, within the canvas and within the outline; invalid drops are refused", async ({ page }) => {
@@ -284,6 +293,50 @@ test.describe("editing the sandbox page", () => {
     await expect(blog.locator("main article")).toHaveCount(0);
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(blog.locator("main article h1")).toHaveText("Hello, structured content");
+  });
+
+  test("EDIT-6: text and rich text are edited in place on the canvas", async ({ page }) => {
+    const frame = await openEditor(page, "page-sandbox");
+    const panel = page.getByRole("complementary", { name: "Properties" });
+    const title = frame.getByRole("heading", { level: 1 });
+    const original = (await title.textContent()) ?? "";
+
+    // Plain text: click into the heading and type. The props panel follows every keystroke.
+    await title.click();
+    await expect(title).toHaveAttribute("contenteditable", "plaintext-only");
+    await page.keyboard.press("End");
+    await page.keyboard.type(" edited");
+    await expect(panel.getByLabel("title", { exact: true })).toHaveValue(`${original} edited`);
+    await expect(page.getByRole("status")).toHaveText("Unsaved changes");
+
+    // Leaving the element ends editing; the text stays and the annotation goes.
+    await page.keyboard.press("Escape");
+    await expect(frame.getByRole("heading", { level: 1 })).toHaveText(`${original} edited`);
+    await expect(frame.locator("[contenteditable]")).toHaveCount(0);
+
+    // Emptying the element and typing again still ends up in the document.
+    await frame.getByRole("heading", { level: 1 }).click();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.type("Rewritten");
+    await page.keyboard.press("Escape");
+    await expect(frame.getByRole("heading", { level: 1 })).toHaveText("Rewritten");
+    await expect(panel.getByLabel("title", { exact: true })).toHaveValue("Rewritten");
+
+    // The whole inline edit undoes as one step, and the preview follows.
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(frame.getByRole("heading", { level: 1 })).toHaveText(`${original} edited`);
+
+    // Rich text: formatting typed on the canvas is stored as structure.
+    await frame.getByText("Untouched.").click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" Now ");
+    await page.keyboard.press("ControlOrMeta+b");
+    await page.keyboard.type("bold");
+    await page.keyboard.press("Escape");
+    await expect(frame.locator("section p strong")).toHaveText("bold");
+    await expect(panel.getByRole("textbox", { name: "body" }).locator("strong")).toHaveText("bold");
+    await expect(frame.getByText("Untouched. Now bold")).toBeVisible();
   });
 
   test("MODEL-4: the editor shows validation problems as they are made, with the server's own rules", async ({ page }) => {

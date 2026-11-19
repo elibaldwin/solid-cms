@@ -4,7 +4,7 @@ Updated at every verified chunk. A fresh session resumes from "Next step".
 
 ## Current milestone: M6 — Full editing
 
-**Next step:** build M6 in this order. Items 1 to 5 are done (`content/ops.ts`, `content/constraints.ts`, `packages/editor/src/session.ts`, `drag.ts` and `fields/`, `packages/solid/src/preview/dropTarget.ts` and `richtext.ts`; e2e "EDIT-9", "MODEL-5", "EDIT-3", "EDIT-5 and EDIT-8", "MODEL-4"). Where-used in the editor (DATA-3) moved to M7 with the entry forms. Continue with 6.
+**Next step:** build M6 in this order. Items 1 to 5 are done (`content/ops.ts`, `content/constraints.ts`, `packages/editor/src/session.ts`, `drag.ts` and `fields/`, `packages/solid/src/preview/dropTarget.ts` and `richtext.ts`; e2e "EDIT-9", "MODEL-5", "EDIT-3", "EDIT-5 and EDIT-8", "MODEL-4"). Where-used in the editor (DATA-3) moved to M7 with the entry forms. Item 6 is done too (`@cms/solid/edit`, inline handling in `mountPreview.tsx`; e2e "EDIT-6"). Continue with 7.
 
 1. **Structural operations** in `@cms/core/content/ops.ts`: `insert`, `remove`, `move` (each returning its inverse), plus a `cloneBlock` helper that assigns fresh ids for duplicate and paste. New blocks must carry the component's current version in `v` and nested defaults written out (FINDINGS Q3 limit).
 2. **Constraints (MODEL-5)**: one helper in core that answers "which components may go at this position, and is there room?", used by the palette, by drop targets and by server validation.
@@ -68,6 +68,7 @@ Only requirements that have been started are listed. Everything else is todo. Co
 | EDIT-4 | done | `packages/solid/src/preview/PreviewBlocks.test.tsx`, `editor.spec.ts` ("EDIT-4") |
 | EDIT-5 | done | inputs for every field kind, generated from the schema, for block props and page fields: `editor.spec.ts` ("EDIT-5 and EDIT-8"). Date, datetime, token and JSON inputs exist but aren't exercised by a test. Custom inputs are EXT-1 |
 | EDIT-8 | done | `editor.spec.ts` ("EDIT-5 and EDIT-8"): search, a preview line per result, single and page-link picking; the preview resolves the new reference through `resolveRefs` |
+| EDIT-6 | done | `editor.spec.ts` ("EDIT-6"): plain and rich text edited on the canvas; `packages/solid/src/edit.test.ts` and `e2e/published.spec.ts` (the marker renders nothing in production). Rich text uses `contenteditable` and a DOM reader, not an editor library |
 | EDIT-7 | done | `apps/reference/e2e/editor.spec.ts` ("EDIT-7"): token picker, raw value, add and remove, breakpoint switch with the preview resized, persisted on save |
 | EDIT-9 | in progress | undo/redo, delete, duplicate, copy/paste with shortcuts, in the editor and with focus in the preview: `editor.spec.ts` ("EDIT-9"). Pasting on another page uses localStorage and has no test |
 | EDIT-10 | in progress | manual "Save draft" with validation issues shown: `editor.spec.ts`. Autosave, publish and preview tokens are M6 |
@@ -78,7 +79,7 @@ Only requirements that have been started are listed. Everything else is todo. Co
 | STYLE-2 | done | `style/styles.test.ts` ("STYLE-2"), `e2e/published.spec.ts` ("STYLE-2 to 4") |
 | STYLE-3 | done | `style/styles.test.ts` (custom properties, Tailwind adapter). Tailwind itself isn't run |
 | STYLE-4 | done | `style/styles.test.ts`, `packages/solid/src/Blocks.server.test.tsx` and `preview/PreviewBlocks.test.tsx` (class on the root, wrapper only on request), `e2e/published.spec.ts` (breakpoints, islands) |
-| RENDER-1 | done | `apps/reference/src/components/purity.test.ts` |
+| RENDER-1 | done | `apps/reference/src/components/purity.test.ts` (the only CMS import allowed is `@cms/solid/edit`) |
 | RENDER-2 | done | `mode` is required by `component()` (tsc) |
 | RENDER-3 | done | `apps/reference/e2e/bundle.prod.spec.ts` (includes: nothing from the editor bundle is requested) |
 | RENDER-4 | done | `apps/reference/e2e/smoke.spec.ts` ("static children of an island stay server HTML") |

@@ -13,7 +13,7 @@ export async function openEditor(page: Page, id: string): Promise<Frame> {
 /**
  * A canonical form of a DOM subtree for comparing server-rendered and client-rendered output.
  * It drops what legitimately differs between the two: comments, Solid's hydration keys, the island
- * data script, attribute order, style formatting and declaration order, and whether a form value is an
+ * data script, the editor's own annotations (data-cms-*, contenteditable), attribute order, style formatting and declaration order, and whether a form value is an
  * attribute or a property.
  * Runs in the browser, so it must not close over anything.
  */
@@ -39,7 +39,7 @@ export function canonical(root: Element): string {
       flush();
       const control = element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement;
       const attributes = [...element.attributes]
-        .filter((attribute) => attribute.name !== "_hk" && !(control && attribute.name === "value"))
+        .filter((attribute) => !["_hk", "contenteditable"].includes(attribute.name) && !attribute.name.startsWith("data-cms-") && !(control && attribute.name === "value"))
         .map((attribute) => `${attribute.name}=${JSON.stringify(attribute.name === "style" ? styleOf(element) : attribute.value)}`);
       if (control) attributes.push(`[value]=${JSON.stringify(element.value)}`);
       out.push(`<${element.localName} ${attributes.sort().join(" ")}>`);

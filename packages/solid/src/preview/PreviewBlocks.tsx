@@ -13,6 +13,8 @@ interface PreviewContext {
   registry: BlockRegistry;
   /** Name of the block-tree field being rendered. It prefixes content paths. */
   field: string;
+  /** A counter per block id. Raising one rebuilds that block's DOM from the store. */
+  remount?: Record<string, number>;
 }
 
 const hasRefs = (field: AnyField): boolean => {
@@ -78,7 +80,9 @@ function previewBlock(block: Block, context: PreviewContext): JSX.Element {
   const content = () => (def.wrapper ? <div class={generatedClass()}>{createComponent(def.impl, blockProps)}</div> : createComponent(def.impl, blockProps));
   const rendered = children(() => (
     <Show when={missing().length === 0} fallback={<div data-cms-placeholder="">{`${type}: choose ${missing().join(", ")}`}</div>}>
-      {content()}
+      <Show when={(context.remount?.[id] ?? 0) + 1} keyed>
+        {(_generation) => content()}
+      </Show>
     </Show>
   ));
   createEffect(
@@ -101,7 +105,14 @@ export function PreviewBlocks(props: {
   resolved: ResolvedRefs;
   registry: BlockRegistry;
   field?: string;
+  remount?: Record<string, number>;
 }): JSX.Element {
-  const context = untrack(() => ({ config: props.config, resolved: props.resolved, registry: props.registry, field: props.field ?? "blocks" }));
+  const context = untrack(() => ({
+    config: props.config,
+    resolved: props.resolved,
+    registry: props.registry,
+    field: props.field ?? "blocks",
+    remount: props.remount,
+  }));
   return <For each={props.blocks}>{(block) => previewBlock(block, context)}</For>;
 }

@@ -1,3 +1,4 @@
+import { editable } from "@cms/solid/edit";
 import { For, Match, Switch } from "solid-js";
 
 interface Mark {
@@ -42,7 +43,7 @@ function Inline(props: { content?: Text[] }) {
 
 export default function RichText(props: { body: { content: Node[] }; class?: string }) {
   return (
-    <div class={props.class}>
+    <div class={props.class} data-cms-edit={editable("body")}>
       <For each={props.body.content}>
         {(node) => (
           <Switch

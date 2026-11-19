@@ -8,7 +8,8 @@
       "types": "./src/index.ts",
       "solid": "./src/index.ts",
       "default": "./src/config.ts"
-    }
+    },
+    "./edit": "./src/edit.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
