@@ -1,14 +1,16 @@
-import { schemeAttribute, validateBlocks, validateEntry, type Block, type Issue, type ViewportPreset } from "@cms/core";
+import { FRAGMENT, FRAGMENT_TYPE, fragmentIdOf, schemeAttribute, validateBlocks, validateEntry, type Block, type FragmentParam, type Issue, type ViewportPreset } from "@cms/core";
 import type { RichEditor } from "@cms/richtext";
 import { PREVIEW_BRIDGE, PREVIEW_READY, type PreviewBridge } from "@cms/solid";
 import { Button, Callout, EmptyState, IconButton, Menu, MenuAt, Panel, Section, Skeleton, Tabs, useToast, type MenuItem } from "@cms/ui";
-import { ArrowDown, ArrowUp, ClipboardPaste, Copy, CopyPlus, CornerLeftUp, Ellipsis, ExternalLink, MousePointerClick, PanelLeft, PanelRight, Redo2, Trash2, Undo2 } from "@cms/ui/icons";
-import { For, Loading, Match, Show, Switch, createEffect, createMemo, createSignal, createStore, deep, onSettled, snapshot } from "solid-js";
+import { ArrowDown, ArrowUp, ClipboardPaste, Component, Copy, CopyPlus, CornerLeftUp, Ellipsis, ExternalLink, MousePointerClick, PanelLeft, PanelRight, Redo2, SquarePen, Trash2, Undo2, Unlink } from "@cms/ui/icons";
+import { For, Loading, Match, Show, Switch, createEffect, createMemo, createSignal, createStore, deep, onSettled, snapshot, untrack } from "solid-js";
+import type { PageSummary } from "./api";
 import { Brand } from "./AppShell";
 import { Canvas } from "./Canvas";
 import { useEnv } from "./env";
 import { extensionsOf, type EditorContext } from "./extensions";
 import type { FieldContext } from "./fields/FieldInput";
+import { CreateFragmentDialog, FragmentBanner, FragmentParams, InstancePanel } from "./FragmentPanel";
 import { InsertPanel } from "./InsertPanel";
 import { componentLabel, describeIssue, slotLabel } from "./labels";
 import { Outline } from "./Outline";
@@ -47,12 +49,18 @@ const storedLayout = (): Layout => {
   }
 };
 
-type Box = { left: number; top: number; width: number; height: number };
-const sameBox = (a: Box | null, b: Box | null) => a === b || (!!a && !!b && a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height);
+type Box = { left: number; top: number; width: number; height: number; bar: number };
+const sameBox = (a: Box | null, b: Box | null) => a === b || (!!a && !!b && a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height && a.bar === b.bar);
 
-/** The visual editor for one page: outline and palette, live preview, and the inspector, around one editing session. */
-export function PageEditor(props: { id: string }) {
+/**
+ * The visual editor for one page: outline and palette, live preview, and the inspector, around one editing session.
+ * A fragment is edited the same way, by itself or, with `within`, in place: the page it was opened from stays on
+ * the canvas, and the session is the fragment's, shown through one instance of it.
+ */
+export function PageEditor(props: { id: string; within?: { page: string; instance: string } | undefined }) {
   const env = useEnv();
+  // Which entry this is, and where it was opened from, is fixed for the editor's life: a different one is a different editor.
+  const within = untrack(() => props.within);
   // The view starts from the editor's URL when it carries one (a shared link), otherwise at the first preset, fitted.
   const linked = readView(location.search);
   const saved = () => (Array.isArray(env.preference("viewports")) ? (env.preference("viewports") as ViewportPreset[]) : []);
@@ -75,6 +83,7 @@ export function PageEditor(props: { id: string }) {
   };
   let frame: HTMLIFrameElement | undefined;
   let stage: HTMLDivElement | undefined;
+  let toolbar: HTMLDivElement | undefined;
   const [bridge, setBridge] = createSignal<PreviewBridge>();
   const [leftTab, setLeftTab] = createSignal<"outline" | "insert">("outline");
   const [rightTab, setRightTab] = createSignal<"content" | "style" | "page">("page");
@@ -145,6 +154,8 @@ export function PageEditor(props: { id: string }) {
               top: inPreview.top * zoom + frameBox.top - stageBox.top + (stage?.scrollTop ?? 0),
               width: inPreview.width * zoom,
               height: inPreview.height * zoom,
+              // The toolbar's own width, so it can be kept whole beside a block that is narrower than it.
+              bar: toolbar?.offsetWidth ?? 0,
             }
           : null;
       if (!sameBox(next, selectedBox())) setSelectedBox(next);
@@ -157,7 +168,17 @@ export function PageEditor(props: { id: string }) {
       if (!active) return;
       found = ready;
       setBridge(ready);
+      if (within) {
+        // The page goes on the canvas as it is saved, and the preview is told which instance the editing is about.
+        const host = await env.api.loadPage(within.page);
+        if (host) {
+          const { blocks: hostBlocks, ...hostFields } = host.data;
+          await ready.load({ type: host.type, fields: hostFields, blocks: (hostBlocks as Block[] | undefined) ?? [] }, host.resolved, host.fragments);
+          ready.setScope({ instance: within.instance, fragment: untrack(() => props.id) });
+        }
+      }
       await session.load(ready);
+      if (session.state.doc?.type === FRAGMENT_TYPE) void env.api.fragmentPages(untrack(() => props.id)).then(setUsedOn);
       stop.push(
         ready.on((event) => {
           if (event.type === "select") session.select(event.block);
@@ -199,6 +220,7 @@ export function PageEditor(props: { id: string }) {
           "--cms-overlay-accent": token("--cms-accent"),
           "--cms-overlay-accent-contrast": token("--cms-accent-contrast"),
           "--cms-overlay-danger": token("--cms-danger-fill"),
+          "--cms-overlay-fragment": token("--cms-fragment"),
           "--cms-overlay-surface": token("--cms-surface"),
           "--cms-overlay-font": `${token("--cms-weight-medium")} ${token("--cms-text-xs")}/${token("--cms-leading-tight")} ${token("--cms-font")}`,
         });
@@ -240,7 +262,39 @@ export function PageEditor(props: { id: string }) {
     setRightTab((tab) => (selected ? (tab === "page" ? "content" : tab) : "page"));
   });
 
-  const title = () => (state.doc?.fields.title as string | undefined) ?? "";
+  const isFragment = () => state.doc?.type === FRAGMENT_TYPE;
+  const [usedOn, setUsedOn] = createSignal<PageSummary[]>();
+  const title = () => ((isFragment() ? state.doc?.fields.name : state.doc?.fields.title) as string | undefined) ?? "";
+  const fragmentUrl = (id: string) => `${env.basePath}/fragments/${encodeURIComponent(id)}`;
+  /** Leaves for another screen with nothing unsaved behind. */
+  const leaveFor = async (url: string) => {
+    if (state.save === "dirty" || state.save === "failed") await session.save();
+    env.router.navigate(url);
+  };
+  // "Edit fragment": the fragment's own session, with this page left on the canvas. Inside a fragment there is no page to leave there.
+  const editInPlace = (instance: Block) => {
+    const fragment = fragmentIdOf(instance);
+    if (fragment) void leaveFor(`${env.basePath}/pages/${encodeURIComponent(props.id)}/fragments/${encodeURIComponent(instance.id)}/${encodeURIComponent(fragment)}`);
+  };
+  const openFragment = (instance: Block) => {
+    const fragment = fragmentIdOf(instance);
+    if (fragment) void leaveFor(fragmentUrl(fragment));
+  };
+  const [naming, setNaming] = createSignal(false);
+  /** Makes a fragment of the selection. Resolves with what went wrong, if anything did. */
+  const createFragment = async (name: string) => {
+    const made = await session.createFragment(name);
+    return made.ok ? undefined : made.message;
+  };
+  const selectedInstance = () => {
+    const block = session.selectedBlock();
+    return block?.type === FRAGMENT ? block : undefined;
+  };
+  // For a block inside the fragment being edited: which of its props are offered as parameters.
+  const paramsOf = (block: Block) => ({
+    has: (name: string) => ((state.doc?.fields.params as FragmentParam[] | undefined) ?? []).some((param) => param.block === block.id && param.prop === name),
+    toggle: (name: string, label: string) => session.toggleParam(block.id, name, label),
+  });
   // The tab is opened inside the click, before the link exists, so the browser doesn't treat it as a pop-up.
   const viewDraft = async () => {
     const tab = window.open("about:blank", "_blank");
@@ -252,7 +306,15 @@ export function PageEditor(props: { id: string }) {
   const savePreset = (name: string) => env.setPreference("viewports", [...saved(), { name, width: state.viewport.width, ...(state.viewport.height ? { height: state.viewport.height } : {}) }]);
   const removePreset = (preset: Preset) => env.setPreference("viewports", saved().filter((candidate) => candidate.name !== preset.name));
   const blockType = (id: string) => session.pathTo(id).at(-1)?.type ?? "";
-  const blockLabel = (id: string) => componentLabel(env.config, blockType(id));
+  const fragmentName = (block: Block | undefined) => {
+    const fragment = block?.type === FRAGMENT ? fragmentIdOf(block) : undefined;
+    return fragment === undefined ? undefined : (state.fragments[fragment]?.name ?? state.library.find((known) => known.id === fragment)?.name ?? "Fragment");
+  };
+  const labelOf = (block: Block) => fragmentName(block) ?? componentLabel(env.config, block.type);
+  const blockLabel = (id: string) => {
+    const block = session.pathTo(id).at(-1);
+    return block ? labelOf(block) : "";
+  };
 
   // The same validators the server runs on save, applied to what is being edited, as it is edited.
   const relative = (issues: Issue[], prefix: string) =>
@@ -307,6 +369,8 @@ export function PageEditor(props: { id: string }) {
   };
   const pageFields = () => {
     const { blocks: _blocks, ...fields } = env.config.types.get(state.doc?.type ?? "")?.fields ?? {};
+    // A fragment's parameters are chosen on its blocks, and listed under its name.
+    if (isFragment()) delete (fields as Record<string, unknown>).params;
     return fields;
   };
   const targetLabel = () => {
@@ -324,6 +388,19 @@ export function PageEditor(props: { id: string }) {
           { label: "Copy", icon: Copy, shortcut: "⌘C", onSelect: () => session.copy() },
           { label: "Copy styles", onSelect: () => session.copyStyles() },
           { label: "Paste styles", disabled: !state.styleClipboard, onSelect: () => session.pasteStyles() },
+          ...(env.config.types.has(FRAGMENT_TYPE)
+            ? ([
+                { separator: true },
+                ...(selectedInstance()
+                  ? ([
+                      ...(isFragment() ? [] : [{ label: "Edit fragment", icon: SquarePen, onSelect: () => editInPlace(selectedInstance()!) }]),
+                      { label: "Open fragment by itself", icon: Component, onSelect: () => openFragment(selectedInstance()!) },
+                      { label: "Detach from fragment", icon: Unlink, onSelect: () => session.detach() },
+                    ] satisfies MenuItem[])
+                  : []),
+                { label: state.also.length > 0 ? `Create fragment from ${state.also.length + 1} blocks…` : "Create fragment…", icon: Component, onSelect: () => setNaming(true) },
+              ] satisfies MenuItem[])
+            : []),
         ] satisfies MenuItem[])
       : []),
     { label: state.selected ? "Paste after" : "Paste", icon: ClipboardPaste, shortcut: "⌘V", disabled: !session.hasClipboard(), onSelect: () => session.paste() },
@@ -333,15 +410,16 @@ export function PageEditor(props: { id: string }) {
   const [deleting, setDeleting] = createSignal(false);
   const duplicate = async () => {
     const made = await env.api.duplicateEntry(props.id);
-    if (made.ok) env.router.navigate(`${env.basePath}/pages/${encodeURIComponent(made.id)}`);
+    if (made.ok) env.router.navigate(isFragment() ? fragmentUrl(made.id) : `${env.basePath}/pages/${encodeURIComponent(made.id)}`);
     else toast?.show({ title: "Not copied", description: made.issues.map((issue) => issue.message).join("; "), tone: "danger" });
   };
   const pageMenu = (): MenuItem[] => [
     { label: "Discard draft", disabled: !state.published || !state.draft, onSelect: () => void session.discard() },
     { label: "Unpublish", disabled: !state.published, onSelect: () => void session.unpublish() },
     { separator: true },
-    { label: "Duplicate page", onSelect: () => void duplicate() },
-    { label: "Delete page…", danger: true, onSelect: () => setDeleting(true) },
+    ...(isFragment() ? ([{ label: "Details and history", onSelect: () => void leaveFor(`${env.basePath}/content/${FRAGMENT_TYPE}/${encodeURIComponent(props.id)}`) }] satisfies MenuItem[]) : []),
+    { label: isFragment() ? "Duplicate fragment" : "Duplicate page", onSelect: () => void duplicate() },
+    { label: isFragment() ? "Delete fragment…" : "Delete page…", danger: true, onSelect: () => setDeleting(true) },
   ];
   // Above the block when there is room, otherwise tucked inside its top edge. Always within the stage.
   const toolbarStyle = () => {
@@ -351,7 +429,8 @@ export function PageEditor(props: { id: string }) {
     const scrolled = stage?.scrollTop ?? 0;
     return {
       top: `${Math.max(scrolled + 4, box.top - scrolled >= room ? box.top - room + 4 : box.top + 4)}px`,
-      left: `${Math.max(4, box.left + box.width)}px`,
+      // It is placed by its right edge. Against the left of the stage it would be cut off, so it stops there.
+      left: `${Math.max(box.bar + 4, box.left + box.width)}px`,
     };
   };
   const visible = () => {
@@ -366,9 +445,9 @@ export function PageEditor(props: { id: string }) {
         <div class="cms-topbar-start">
           <IconButton icon={PanelLeft} label={layout.leftCollapsed ? "Show structure" : "Hide structure"} pressed={!layout.leftCollapsed} onClick={() => changeLayout({ leftCollapsed: !layout.leftCollapsed })} />
           <nav class="cms-crumbs" aria-label="Breadcrumb">
-            <a class="cms-crumb-home" {...env.router.link(env.basePath)}>
+            <a class="cms-crumb-home" {...env.router.link(isFragment() ? `${env.basePath}/content/${FRAGMENT_TYPE}` : env.basePath)}>
               <Brand />
-              <span class="cms-sr-only">Pages</span>
+              <span class="cms-sr-only">{isFragment() ? "Fragments" : "Pages"}</span>
             </a>
             <span class="cms-crumb-sep" aria-hidden="true">
               ›
@@ -387,7 +466,8 @@ export function PageEditor(props: { id: string }) {
           <IconButton icon={Undo2} label="Undo" shortcut="⌘Z" disabled={state.undoable === 0} onClick={() => session.undo()} />
           <IconButton icon={Redo2} label="Redo" shortcut="⇧⌘Z" disabled={state.redoable === 0} onClick={() => session.redo()} />
           <span class="cms-topbar-divider" aria-hidden="true" />
-          <For each={extensions().actions}>
+          {/* Plugins extend pages. A fragment has no address, title or search listing for them to work on. */}
+          <For each={isFragment() ? [] : extensions().actions}>
             {(action) => (
               <Button variant="ghost" disabled={state.status !== "ready"} onClick={() => action.run(editorContext)}>
                 {action.label}
@@ -399,11 +479,24 @@ export function PageEditor(props: { id: string }) {
               Save draft
             </Button>
           </Show>
-          <Button variant="ghost" icon={ExternalLink} disabled={state.status !== "ready"} onClick={() => void viewDraft()}>
-            View draft
-          </Button>
+          <Show when={!isFragment()}>
+            <Button variant="ghost" icon={ExternalLink} disabled={state.status !== "ready"} onClick={() => void viewDraft()}>
+              View draft
+            </Button>
+          </Show>
           <Menu label="Page actions" placement="bottom-end" items={pageMenu()} trigger={(trigger) => <IconButton icon={Ellipsis} label="More actions" {...trigger} />} />
-          <DeletePageDialog page={deleting() ? { id: props.id, title: title() } : null} onClose={() => setDeleting(false)} onDeleted={() => env.router.navigate(env.basePath)} />
+          <DeletePageDialog
+            page={deleting() ? { id: props.id, title: title() } : null}
+            noun={isFragment() ? "fragment" : "page"}
+            onClose={() => setDeleting(false)}
+            onDeleted={() => env.router.navigate(isFragment() ? `${env.basePath}/content/${FRAGMENT_TYPE}` : env.basePath)}
+          />
+          <CreateFragmentDialog
+            open={naming()}
+            count={state.also.length + 1}
+            onClose={() => setNaming(false)}
+            onCreate={createFragment}
+          />
           <Button variant="primary" disabled={state.status !== "ready"} onClick={() => void session.publish()}>
             Publish
           </Button>
@@ -430,14 +523,14 @@ export function PageEditor(props: { id: string }) {
                 </div>
               </Match>
               <Match when={state.status === "missing"}>
-                <EmptyState size="sm" title="This page doesn't exist." description="It may have been deleted." />
+                <EmptyState size="sm" title={within || isFragment() ? "This fragment doesn't exist." : "This page doesn't exist."} description="It may have been deleted." />
               </Match>
               <Match when={leftTab() === "insert"}>
                 <InsertPanel config={env.config} session={session} frame={() => frame} target={targetLabel()} />
               </Match>
               <Match when={state.doc}>
                 {(doc) => (
-                  <Show when={doc().blocks.length > 0} fallback={<EmptyState size="sm" title="An empty page" description="Add the first block from the Insert tab." />}>
+                  <Show when={doc().blocks.length > 0} fallback={<EmptyState size="sm" title={isFragment() ? "An empty fragment" : "An empty page"} description="Add the first block from the Insert tab." />}>
                     <Outline config={env.config} blocks={doc().blocks} session={session} frame={() => frame} menu={blockMenu} />
                   </Show>
                 )}
@@ -447,6 +540,9 @@ export function PageEditor(props: { id: string }) {
         </Panel>
 
         <div class="cms-canvas">
+          <Show when={isFragment()}>
+            <FragmentBanner name={title()} pages={usedOn()} onDone={within ? () => void leaveFor(`${env.basePath}/pages/${encodeURIComponent(within.page)}`) : undefined} />
+          </Show>
           <div class="cms-canvas-notes">
             <Show when={state.message}>
               <Callout tone="warning" role="alert">
@@ -478,7 +574,7 @@ export function PageEditor(props: { id: string }) {
           </div>
           <Canvas session={session} previewUrl={env.previewUrl} breakpoints={breakpoints()} scheme={scheme()} onFrame={(element) => (frame = element)} onStage={(element) => (stage = element)} onScale={setCanvasScale}>
             <Show when={state.selected && visible()}>
-              <div class="cms-block-toolbar" role="toolbar" aria-label="Block actions" style={toolbarStyle()}>
+              <div class="cms-block-toolbar" role="toolbar" aria-label="Block actions" style={toolbarStyle()} ref={toolbar}>
                 <IconButton size="sm" icon={CornerLeftUp} label="Select parent" disabled={!session.locate(state.selected!)?.parent} onClick={() => session.selectParent()} />
                 <IconButton size="sm" icon={ArrowUp} label="Move up" disabled={!session.canMove(-1)} onClick={() => session.moveBy(-1)} />
                 <IconButton size="sm" icon={ArrowDown} label="Move down" disabled={!session.canMove(1)} onClick={() => session.moveBy(1)} />
@@ -490,7 +586,7 @@ export function PageEditor(props: { id: string }) {
           </Canvas>
           <nav class="cms-selection-path" aria-label="Selection">
             <button type="button" class="cms-path-step" aria-current={state.selected ? undefined : "true"} onClick={() => session.select(null)}>
-              Page
+              {isFragment() ? "Fragment" : "Page"}
             </button>
             <For each={state.selected ? session.pathTo(state.selected) : []}>
               {(block) => (
@@ -499,7 +595,7 @@ export function PageEditor(props: { id: string }) {
                     ›
                   </span>
                   <button type="button" class="cms-path-step" aria-current={block.id === state.selected ? "true" : undefined} onClick={() => session.select(block.id)}>
-                    {componentLabel(env.config, block.type)}
+                    {labelOf(block)}
                   </button>
                 </>
               )}
@@ -517,7 +613,7 @@ export function PageEditor(props: { id: string }) {
             tabs={[
               { value: "content", label: "Content", badge: blockIssues().length > 0 ? String(blockIssues().length) : undefined },
               { value: "style", label: "Style" },
-              { value: "page", label: "Page", badge: pageIssues().length > 0 ? String(pageIssues().length) : undefined },
+              { value: "page", label: isFragment() ? "Fragment" : "Page", badge: pageIssues().length > 0 ? String(pageIssues().length) : undefined },
             ]}
           >
             <Switch>
@@ -535,7 +631,10 @@ export function PageEditor(props: { id: string }) {
                     onChange={(path, value) => session.dispatch({ type: "setField", path, value })}
                   />
                 </div>
-                <For each={extensions().panels}>
+                <Show when={isFragment()}>
+                  <FragmentParams session={session} config={env.config} />
+                </Show>
+                <For each={isFragment() ? [] : extensions().panels}>
                   {(panel) => (
                     <Section title={panel.title}>
                       <Loading fallback={<Skeleton lines={2} />}>
@@ -544,6 +643,16 @@ export function PageEditor(props: { id: string }) {
                     </Section>
                   )}
                 </For>
+              </Match>
+              <Match when={selectedInstance()}>
+                {(instance) => (
+                  <Show
+                    when={rightTab() === "content"}
+                    fallback={<EmptyState size="sm" icon={Component} title="Styled inside the fragment" description="An instance has no look of its own. Edit the fragment to change how it looks everywhere." />}
+                  >
+                    <InstancePanel session={session} block={instance()} context={blockContext} onEdit={isFragment() ? undefined : () => editInPlace(instance())} onOpen={() => openFragment(instance())} />
+                  </Show>
+                )}
               </Match>
               <Match when={session.selectedBlock()}>
                 {(block) => (
@@ -577,6 +686,7 @@ export function PageEditor(props: { id: string }) {
                               fields={def().props}
                               values={block().props}
                               onChange={(path, value) => session.dispatch({ type: "setProp", block: block().id, path, value })}
+                              params={isFragment() ? paramsOf(block()) : undefined}
                             />
                           </Show>
                         </div>

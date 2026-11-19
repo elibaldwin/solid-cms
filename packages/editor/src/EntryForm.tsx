@@ -1,6 +1,6 @@
-import { applyOp, initialValues, validateEntry, type Issue, type PropPath } from "@cms/core";
+import { FRAGMENT_TYPE, applyOp, initialValues, validateEntry, type Issue, type PropPath } from "@cms/core";
 import { Button, Callout, EmptyState, Icon, Skeleton } from "@cms/ui";
-import { History, Link2, Trash2 } from "@cms/ui/icons";
+import { History, Link2, SquarePen, Trash2 } from "@cms/ui/icons";
 import { For, Show, createMemo, createStore, deep, onSettled, snapshot } from "solid-js";
 import type { LoadedEntry, SaveResult } from "./api";
 import { PageHeader } from "./AppShell";
@@ -39,7 +39,9 @@ export function EntryForm(props: { type: string; id: string | null }) {
   const listUrl = () => `${env.basePath}/content/${props.type}`;
   const label = () => typeLabel(env.config, props.type);
   // Block trees are edited in the visual editor, not in a form.
-  const fields = () => Object.fromEntries(Object.entries(env.config.types.get(props.type)?.fields ?? {}).filter(([, field]) => field.kind !== "blocks"));
+  // So are a fragment's parameters, which are chosen on its blocks.
+  const fields = () =>
+    Object.fromEntries(Object.entries(env.config.types.get(props.type)?.fields ?? {}).filter(([name, field]) => field.kind !== "blocks" && !(props.type === FRAGMENT_TYPE && name === "params")));
 
   async function load(): Promise<void> {
     if (!props.id) {
@@ -136,6 +138,12 @@ export function EntryForm(props: { type: string; id: string | null }) {
           <span role="status" class="cms-form-status">
             {status()}
           </span>
+          <Show when={props.id && props.type === FRAGMENT_TYPE}>
+            <a class="cms-button" data-variant="secondary" {...env.router.link(`${env.basePath}/fragments/${encodeURIComponent(props.id ?? "")}`)}>
+              <Icon icon={SquarePen} />
+              Edit on the canvas
+            </a>
+          </Show>
           <Show when={props.id}>
             <Button variant="ghost" icon={Trash2} onClick={() => void remove()}>
               Delete

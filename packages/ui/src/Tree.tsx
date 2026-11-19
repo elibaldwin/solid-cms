@@ -24,7 +24,9 @@ export function Tree(props: {
   nodes: readonly TreeNode[];
   label: string;
   selected?: string | null | undefined;
-  onSelect: (node: TreeNode) => void;
+  /** Rows selected along with `selected`. Shift-click and Shift+Enter report `extend`, for the owner to decide what joins. */
+  also?: readonly string[] | undefined;
+  onSelect: (node: TreeNode, how: { extend: boolean }) => void;
   /** Extra attributes for a row's element: data attributes for drop marks, pointer handlers for dragging. */
   rowAttrs?: (node: TreeNode) => JSX.HTMLAttributes<HTMLDivElement>;
   /** Controls at the end of a row, shown on hover and focus. */
@@ -76,7 +78,7 @@ export function Tree(props: {
         break;
       case "Enter":
       case " ":
-        props.onSelect(node);
+        props.onSelect(node, { extend: event.shiftKey });
         break;
       default:
         return;
@@ -97,7 +99,7 @@ export function Tree(props: {
             // Named by its label and detail only: controls at the end of the row are not part of what it is called.
             aria-labelledby={node().name ? undefined : `${id}-${node().id}-label${node().detail ? ` ${id}-${node().id}-detail` : ""}`}
             aria-level={depth}
-            aria-selected={props.selected === node().id ? "true" : "false"}
+            aria-selected={props.selected === node().id || props.also?.includes(node().id) ? "true" : "false"}
             aria-expanded={node().children?.length ? (closed().has(node().id) ? "false" : "true") : undefined}
             aria-owns={node().children?.length && !closed().has(node().id) ? `${id}-${node().id}` : undefined}
             tabindex={tabStop() === node().id ? 0 : -1}
@@ -105,7 +107,7 @@ export function Tree(props: {
             style={{ "--cms-tree-level": String(depth - 1) }}
             onKeyDown={(event) => onKeyDown(event, node())}
             onFocus={() => setFocused(node().id)}
-            onClick={() => props.onSelect(node())}
+            onClick={(event) => props.onSelect(node(), { extend: event.shiftKey })}
             {...(props.rowAttrs?.(node()) ?? {})}
           >
             <span
@@ -142,7 +144,7 @@ export function Tree(props: {
   );
 
   return (
-    <ul ref={root} role="tree" aria-label={props.label} class={["cms-tree", props.class]}>
+    <ul ref={root} role="tree" aria-label={props.label} aria-multiselectable={props.also ? "true" : undefined} class={["cms-tree", props.class]}>
       {level(props.nodes, 1)}
     </ul>
   );

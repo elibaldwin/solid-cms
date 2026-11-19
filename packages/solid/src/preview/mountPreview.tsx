@@ -215,7 +215,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
         drop={drop()}
         label={(id) => fragmentName(id) ?? displayName(config.components.get(labelOf(id)), labelOf(id))}
         fragment={(id) => fragmentName(id) !== undefined}
-        boundary={scope() ? { rect: () => registry.rectOf(scope()!.instance), label: state.fragments[scope()!.fragment]?.name ?? "Fragment" } : null}
+        boundary={scope() ? { rect: () => registry.rectOf(scope()!.instance), label: `Fragment: ${state.fragments[scope()!.fragment]?.name ?? ""}` } : null}
       />
     ),
     overlayHost,

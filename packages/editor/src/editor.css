@@ -1339,3 +1339,63 @@
   justify-content: flex-end;
   gap: var(--cms-space-2);
 }
+
+/* Fragments */
+.cms-insert-item[data-fragment] .cms-insert-icon,
+.cms-tree-row[data-fragment] .cms-tree-icon {
+  color: var(--cms-fragment);
+}
+.cms-param {
+  display: grid;
+  gap: var(--cms-space-1);
+  justify-items: start;
+}
+.cms-param > .cms-field {
+  justify-self: stretch;
+}
+.cms-param[data-set] {
+  padding-inline-start: var(--cms-space-2);
+  border-inline-start: var(--cms-space-0-5) solid var(--cms-fragment);
+}
+.cms-param-toggle {
+  margin-block-start: calc(var(--cms-space-2) * -1);
+  color: var(--cms-text-muted);
+  font-size: var(--cms-text-sm);
+}
+.cms-rows > li.cms-param-row {
+  align-items: end;
+  padding-block: var(--cms-space-2);
+}
+.cms-param-row > .cms-field {
+  flex: 1;
+}
+.cms-param-row > .cms-icon-button {
+  margin-block-end: var(--cms-space-0-5);
+}
+.cms-fragment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cms-space-2);
+}
+.cms-fragment-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--cms-space-2);
+  padding: var(--cms-space-1-5) var(--cms-space-3);
+  border-block-end: var(--cms-hairline) solid var(--cms-border);
+  background: var(--cms-fragment-subtle);
+  font-size: var(--cms-text-sm);
+}
+.cms-fragment-bar > .cms-icon {
+  flex: none;
+  color: var(--cms-fragment);
+}
+.cms-fragment-bar-text {
+  flex: 1;
+  min-inline-size: 0;
+}
+/* Links in running text are told apart by more than their color. */
+.cms-fragment-bar-text a {
+  text-decoration: underline;
+}

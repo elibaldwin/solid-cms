@@ -1,6 +1,6 @@
-import type { Block, CmsConfig } from "@cms/core";
+import { FRAGMENT, fragmentIdOf, type Block, type CmsConfig } from "@cms/core";
 import { ContextMenu, Tree, type MenuItem, type TreeNode } from "@cms/ui";
-import { Rows3 } from "@cms/ui/icons";
+import { Component, Rows3 } from "@cms/ui/icons";
 import { componentIcon } from "./icons";
 import { startDrag } from "./drag";
 import { componentLabel, slotLabel } from "./labels";
@@ -17,11 +17,14 @@ export function Outline(props: { config: CmsConfig; blocks: readonly Block[]; se
     blocks.map((block) => {
       types.set(block.id, block.type);
       const def = props.config.components.get(block.type);
-      const label = componentLabel(props.config, block.type);
+      // A fragment instance is one row, named after its fragment. What is inside it is the fragment's, and is edited there.
+      const fragment = block.type === FRAGMENT ? fragmentIdOf(block) : undefined;
+      const label = fragment === undefined ? componentLabel(props.config, block.type) : (state().fragments[fragment]?.name ?? state().library.find((known) => known.id === fragment)?.name ?? "Fragment");
       return {
         id: block.id,
         label,
-        icon: componentIcon(props.config, block.type),
+        ...(fragment === undefined ? {} : { detail: "Fragment" }),
+        icon: fragment === undefined ? componentIcon(props.config, block.type) : Component,
         children: Object.keys(def?.slots ?? {}).map((slot) => ({
           id: slotKey(block.id, slot),
           label: slotLabel(slot),
@@ -50,8 +53,10 @@ export function Outline(props: { config: CmsConfig; blocks: readonly Block[]; se
         label="Blocks"
         nodes={nodes(props.blocks)}
         selected={selected()}
-        onSelect={(node) => {
-          if (!isSlot(node)) return props.session.select(node.id);
+        also={state().also}
+        onSelect={(node, how) => {
+          // Shift extends the selection over siblings, for making a fragment of several blocks.
+          if (!isSlot(node)) return how.extend ? props.session.extendTo(node.id) : props.session.select(node.id);
           const [parent = "", slot = ""] = node.id.split("/");
           props.session.setTarget(parent, slot);
         }}
@@ -61,9 +66,13 @@ export function Outline(props: { config: CmsConfig; blocks: readonly Block[]; se
             : {
                 "data-outline-block": node.id,
                 "data-drop": dropMark(node.id),
+                "data-fragment": types.get(node.id) === FRAGMENT ? "" : undefined,
                 onPointerDown: (event: PointerEvent) => drag(node.id)(event),
                 // A right-click acts on the row under the pointer, so it is selected first.
-                onContextMenu: () => props.session.select(node.id),
+                // Unless it is one of several selected already: then the menu is about them all.
+                onContextMenu: () => {
+                  if (!state().also.includes(node.id) && state().selected !== node.id) props.session.select(node.id);
+                },
               }
         }
       />

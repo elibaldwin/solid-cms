@@ -2,7 +2,11 @@ import {
   FRAGMENT,
   FRAGMENT_TYPE,
   fragmentIdOf,
+  overridesOf,
+  withOverrides,
   walkBlocks,
+  type FragmentOverrides,
+  type FragmentParam,
   type ResolvedFragment,
   allowedComponents,
   applyOp,
@@ -179,6 +183,15 @@ export function createSession(
     else last.at = Date.now();
     redoStack.length = 0;
     syncCounts();
+  }
+
+  const plain = <T,>(value: T): T => JSON.parse(JSON.stringify(snapshot(value))) as T;
+  /** The selected block and the siblings selected with it, in the order they are in. */
+  function selection(): string[] {
+    const at = state.selected ? locate(blocks(), state.selected) : undefined;
+    if (!at) return [];
+    const chosen = new Set([state.selected!, ...state.also]);
+    return at.list.map((block) => block.id).filter((id) => chosen.has(id));
   }
 
   function select(id: string | null): void {
@@ -378,6 +391,80 @@ export function createSession(
       );
     },
     add: (type: string) => place(createBlock(options().config, type, newId()), insertPosition()),
+
+    selection,
+    /** Selects from the selected block to this one, if they are siblings: what "Create fragment" then takes. Otherwise just selects it. */
+    extendTo(id: string): void {
+      const anchor = state.selected ? locate(blocks(), state.selected) : undefined;
+      const at = locate(blocks(), id);
+      if (!anchor || !at || anchor.parent !== at.parent || anchor.slot !== at.slot) return select(id);
+      const [from, to] = [Math.min(anchor.index, at.index), Math.max(anchor.index, at.index)];
+      const between = anchor.list.slice(from, to + 1).map((block) => block.id).filter((each) => each !== state.selected);
+      setState((draft) => {
+        draft.also = between;
+      });
+    },
+
+    /**
+     * Saves the selected blocks as a new fragment and puts an instance of it where they were, as one step.
+     * Undo brings the blocks back; the fragment stays, unused.
+     */
+    async createFragment(name: string): Promise<{ ok: true; id: string } | { ok: false; message: string }> {
+      const ids = selection();
+      const first = ids[0] ? locate(blocks(), ids[0]) : undefined;
+      if (!first) return { ok: false, message: "Select the blocks to make a fragment of." };
+      const taken = ids.map((id) => plain(findBlock(blocks(), id)!));
+      const made = await options().api.createEntry(FRAGMENT_TYPE, { name, blocks: taken, params: [] });
+      if (!made.ok) return { ok: false, message: made.issues.map((issue) => issue.message).join("; ") };
+      await refreshLibrary();
+      const instance: Block = { id: newId(), type: FRAGMENT, props: { fragment: made.id } };
+      // The preview is told at once what the new fragment holds, with the page's own resolved data: the blocks are the same ones.
+      const fragments = { ...plain(state.fragments), [made.id]: { id: made.id, name, stage: "draft" as const, blocks: taken, params: [], resolved: plain(state.resolved) } };
+      setState((draft) => {
+        draft.fragments = fragments;
+      });
+      bridge?.setResolved(plain(state.resolved), fragments);
+      dispatch({ type: "batch", ops: [...ids.map((id): Op => ({ type: "remove", block: id })), { type: "insert", block: instance, parent: first.parent, slot: first.slot, index: first.index }] });
+      select(instance.id);
+      return { ok: true, id: made.id };
+    },
+
+    /** Turns the selected fragment instance into ordinary blocks, with its parameter values in place, as one step. */
+    detach(): void {
+      const block = state.selected ? findBlock(blocks(), state.selected) : undefined;
+      const at = block ? locate(blocks(), block.id) : undefined;
+      if (!block || !at || block.type !== FRAGMENT) return;
+      const fragment = state.fragments[fragmentIdOf(block) ?? ""];
+      if (!fragment) return refuse("This fragment hasn't loaded yet.");
+      const inner = withOverrides(plain(fragment), plain(overridesOf(block))).map((each) => cloneBlock(each, newId));
+      const parent = at.parent ? findBlock(blocks(), at.parent) : undefined;
+      const max = parent ? options().config.components.get(parent.type)?.slots[at.slot]?.max : undefined;
+      if (max !== undefined && at.list.length - 1 + inner.length > max) return refuse(`This slot holds at most ${max}.`);
+      dispatch({ type: "batch", ops: [{ type: "remove", block: block.id }, ...inner.map((each, index): Op => ({ type: "insert", block: each, parent: at.parent, slot: at.slot, index: at.index + index }))] });
+      select(inner[0]?.id ?? null);
+    },
+
+    /** Sets, or with undefined clears, the value a fragment instance gives one of its fragment's parameters. */
+    setOverride(instance: string, inner: { id: string; type: string; v?: number }, prop: string, value: unknown): void {
+      const block = findBlock(blocks(), instance);
+      if (!block) return;
+      const overrides: FragmentOverrides = plain(overridesOf(block));
+      const entry = overrides[inner.id]?.type === inner.type ? overrides[inner.id]! : { type: inner.type, props: {}, ...(inner.v ? { v: inner.v } : {}) };
+      if (value === undefined) delete entry.props[prop];
+      else entry.props[prop] = value;
+      if (Object.keys(entry.props).length > 0) overrides[inner.id] = entry;
+      else delete overrides[inner.id];
+      dispatch({ type: "setProp", block: instance, path: ["overrides"], value: Object.keys(overrides).length > 0 ? overrides : undefined });
+    },
+
+    /** For a fragment being edited: offers a prop of one of its blocks as a parameter, or stops offering it. */
+    toggleParam(block: string, prop: string, label?: string): void {
+      const params = plain((state.doc?.fields.params as FragmentParam[] | undefined) ?? []);
+      const at = params.findIndex((param) => param.block === block && param.prop === prop);
+      if (at >= 0) params.splice(at, 1);
+      else params.push({ block, prop, ...(label ? { label } : {}) });
+      dispatch({ type: "setField", path: ["params"], value: params });
+    },
     /** The fragments that may be placed at the current insertion point: every component at the top of each is allowed there. */
     addableFragments(): FragmentSummary[] {
       const position = insertPosition();

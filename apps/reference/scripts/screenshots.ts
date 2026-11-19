@@ -250,6 +250,41 @@ test.describe("signed in", () => {
       await shot(page, "Page editor", "A block with slots");
     });
 
+    test(`fragments, ${key}`, async ({ page }) => {
+      await setTheme(page, theme);
+      await openEditor(page, "page-fragment-lab");
+      await row(page, "Lab note Fragment").click();
+      for (const width of widths) await shot(page, "Fragments", "An instance selected, with its parameters", { width, theme: key });
+      await page.getByRole("tab", { name: "Insert" }).click();
+      await shot(page, "Fragments", "Insert tab, with the fragments that fit here", { theme: key });
+      await page.getByRole("tab", { name: "Outline" }).click();
+      if (theme === "Light") {
+        const texts = page.getByRole("tree", { name: "Blocks" }).getByRole("treeitem", { name: "Rich text", exact: true });
+        await texts.nth(0).click();
+        await texts.nth(1).click({ modifiers: ["Shift"] });
+        await texts.nth(1).click({ button: "right" });
+        await shot(page, "Fragments", "Two sibling blocks selected, and their menu");
+        await page.getByRole("menuitem", { name: /Create fragment/ }).click();
+        await page.getByRole("dialog").getByLabel("Name").fill("Two lines");
+        await shot(page, "Fragments", "Create fragment");
+        await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+      }
+      await row(page, "Lab note Fragment").click();
+      await page.getByRole("button", { name: "Edit fragment" }).click();
+      await expect(page.getByRole("note").filter({ hasText: "Editing fragment, used on" })).toBeVisible();
+      await page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!.getByRole("link", { name: "Read on" }).click();
+      for (const width of widths) await shot(page, "Fragments", "Editing a fragment in place", { width, theme: key });
+      await page.getByRole("tab", { name: "Fragment", exact: true }).click();
+      await shot(page, "Fragments", "The fragment's own tab, its name and parameters", { theme: key });
+      await page.goto("/admin/fragments/frag-promo");
+      await expect(page.getByRole("tree", { name: "Blocks" }).getByRole("treeitem").first()).toBeVisible();
+      await expect(page.getByRole("note").filter({ hasText: "Editing fragment, used on" })).toBeVisible();
+      await shot(page, "Fragments", "A fragment by itself", { theme: key });
+      await page.goto("/admin/content/fragment");
+      await expect(page.getByRole("row", { name: /Lab note/ })).toBeVisible();
+      await shot(page, "Fragments", "The list of fragments", { theme: key });
+    });
+
     test(`design system, ${key}`, async ({ page }) => {
       await setTheme(page, theme);
       await page.goto("/admin/_ui");

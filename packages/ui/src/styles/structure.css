@@ -242,7 +242,8 @@
   white-space: nowrap;
 }
 .cms-tree-detail {
-  color: var(--cms-text-subtle);
+  /* Muted, not subtle: it has to stay readable on a selected row's tint. */
+  color: var(--cms-text-muted);
   font-size: var(--cms-text-sm);
   white-space: nowrap;
 }

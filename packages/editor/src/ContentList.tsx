@@ -1,3 +1,4 @@
+import { FRAGMENT_TYPE } from "@cms/core";
 import { Button, EmptyState, Icon, Input, Skeleton } from "@cms/ui";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Inbox, Plus, Search } from "@cms/ui/icons";
 import { For, Loading, Show, createMemo, createStore } from "solid-js";
@@ -42,7 +43,8 @@ export function ContentList(props: { type: string }) {
       draft.field = field;
       draft.page = 1;
     });
-  const entryUrl = (id: string) => `${env.basePath}/content/${props.type}/${encodeURIComponent(id)}`;
+  // A fragment opens on the canvas, where its blocks are. A new one starts as a form, for its name.
+  const entryUrl = (id: string) => (props.type === FRAGMENT_TYPE && id !== "new" ? `${env.basePath}/fragments/${encodeURIComponent(id)}` : `${env.basePath}/content/${props.type}/${encodeURIComponent(id)}`);
 
   return (
     <div class="cms-page">

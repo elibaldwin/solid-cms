@@ -1,4 +1,4 @@
-import type { CmsConfig } from "@cms/core";
+import { FRAGMENT, FRAGMENT_TYPE, type CmsConfig } from "@cms/core";
 import { EmptyState, Icon, Input, type IconNode } from "@cms/ui";
 import { Component, Search } from "@cms/ui/icons";
 import { componentIcon } from "./icons";
@@ -27,6 +27,13 @@ export function InsertPanel(props: { config: CmsConfig; session: Session; frame:
     }
     return [...byGroup].map(([title, items]) => ({ title, items }));
   });
+  // Fragments are offered where every block at their top may go, and found by the same search.
+  const hasFragments = () => props.config.types.has(FRAGMENT_TYPE);
+  const fragments = createMemo(() => {
+    const typed = search().trim().toLowerCase();
+    return props.session.addableFragments().filter((fragment) => !typed || fragment.name.toLowerCase().includes(typed));
+  });
+  const nothing = () => groups().length === 0 && fragments().length === 0;
 
   return (
     <section class="cms-insert" aria-label="Add block">
@@ -37,12 +44,10 @@ export function InsertPanel(props: { config: CmsConfig; session: Session; frame:
         </p>
       </div>
       <div class="cms-insert-body">
-        <For
-          each={groups()}
-          fallback={
-            <EmptyState size="sm" title={search() ? "No blocks match" : "Nothing can be added here"} description={search() ? "Try a different word." : "This place doesn't accept any more blocks."} />
-          }
-        >
+        <Show when={nothing()}>
+          <EmptyState size="sm" title={search() ? "No blocks match" : "Nothing can be added here"} description={search() ? "Try a different word." : "This place doesn't accept any more blocks."} />
+        </Show>
+        <For each={groups()}>
           {(group) => (
             <div class="cms-insert-group">
               <h3 class="cms-caps">{group.title}</h3>
@@ -67,10 +72,40 @@ export function InsertPanel(props: { config: CmsConfig; session: Session; frame:
             </div>
           )}
         </For>
-        <Show when={!search()}>
-          <div class="cms-insert-group">
+        <Show when={hasFragments() && (fragments().length > 0 || !search())}>
+          <div class="cms-insert-group" role="group" aria-label="Fragments">
             <h3 class="cms-caps">Fragments</h3>
-            <EmptyState size="sm" icon={Component} title="No fragments yet" description="Reusable groups of blocks will be listed here." />
+            <Show
+              when={fragments().length > 0}
+              fallback={
+                <EmptyState
+                  size="sm"
+                  icon={Component}
+                  title={props.session.state.library.length > 0 ? "No fragment fits here" : "No fragments yet"}
+                  description={props.session.state.library.length > 0 ? "A fragment goes where every block at its top may go." : "Select blocks and choose “Create fragment” to reuse them."}
+                />
+              }
+            >
+              <div class="cms-insert-items">
+                <For each={fragments()}>
+                  {(fragment) => (
+                    <button
+                      type="button"
+                      class="cms-insert-item"
+                      data-fragment=""
+                      aria-label={`Add fragment ${fragment.name}`}
+                      onClick={() => props.session.addFragment(fragment.id)}
+                      onPointerDown={startDrag(props.session, props.frame, () => ({ type: FRAGMENT, fragment: fragment.id, roots: fragment.roots }))}
+                    >
+                      <span class="cms-insert-icon" aria-hidden="true">
+                        <Icon icon={Component} />
+                      </span>
+                      {fragment.name}
+                    </button>
+                  )}
+                </For>
+              </div>
+            </Show>
           </div>
         </Show>
       </div>

@@ -106,7 +106,7 @@ const colorTokens = [
 ];
 
 const ramp = ["0", "25", "50", "100", "150", "200", "300", "400", "500", "600", "700", "800", "850", "900", "950"];
-const semantic = ["bg", "surface", "surface-raised", "surface-sunken", "control", "border", "border-strong", "text", "text-muted", "text-subtle", "accent", "accent-subtle", "danger", "success", "warning"];
+const semantic = ["bg", "surface", "surface-raised", "surface-sunken", "control", "border", "border-strong", "text", "text-muted", "text-subtle", "accent", "accent-subtle", "danger", "success", "warning", "fragment"];
 const spaces = ["0-5", "1", "1-5", "2", "3", "4", "5", "6", "8", "10", "12"];
 const radii = ["xs", "sm", "md", "lg", "xl", "full"];
 const shadows = ["sm", "md", "lg"];

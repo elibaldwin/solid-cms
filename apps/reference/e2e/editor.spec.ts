@@ -387,8 +387,10 @@ test.describe("editing the sandbox page", () => {
   test("MODEL-5: the palette offers only what the page type and the slot allow, and limits are enforced", async ({ page }) => {
     const frame = await openEditor(page, "page-sandbox", { fresh: true });
     const palette = await showInsert(page);
+    // Components, as opposed to the fragments listed after them, which FRAG-8 covers.
+    const offered = palette.locator("button:not([data-fragment])");
     // The landing page allows every registered component, so the palette offers each of them.
-    await expect(palette.getByRole("button")).toHaveCount(components.length);
+    await expect(offered).toHaveCount(components.length);
 
     // The stat list's slot allows only Stat, and needs at least one.
     await showOutline(page);
@@ -396,6 +398,7 @@ test.describe("editing the sandbox page", () => {
     await showInsert(page);
     await expect(palette).toContainText("Adds into Stat list stats");
     await expect(palette.getByRole("button")).toHaveText(["Stat"]);
+    await expect(offered).toHaveText(["Stat"]);
     await palette.getByRole("button", { name: "Add Stat" }).click();
     await expect(frame.locator("dl dt")).toHaveCount(2);
     await page.getByRole("button", { name: "Delete" }).click();
@@ -407,7 +410,7 @@ test.describe("editing the sandbox page", () => {
 
     // A blog page allows three components at its top level.
     await openEditor(page, "page-blog-hello");
-    await expect((await showInsert(page)).getByRole("button")).toHaveText(["Rich text", "Image", "Button"]);
+    await expect((await showInsert(page)).locator("button:not([data-fragment])")).toHaveText(["Rich text", "Image", "Button"]);
   });
 
   test("a draft that fails validation is not saved, and the problem is shown", async ({ page }) => {
@@ -505,7 +508,8 @@ test.describe("editing the sandbox page", () => {
     const palette = await showInsert(page);
     await expect(palette.getByRole("heading")).toHaveText(["Content", "Commerce", "Layout", "Interactive", "Fragments"]);
     await palette.getByRole("searchbox", { name: "Search blocks" }).fill("card");
-    await expect(palette.getByRole("button")).toHaveText(["Product card"]);
+    // The search covers fragments too: one is called "Lab card".
+    await expect(palette.getByRole("button")).toHaveText(["Product card", "Lab card"]);
     await palette.getByRole("searchbox", { name: "Search blocks" }).fill("zzz");
     await expect(palette).toContainText("No blocks match");
     await showOutline(page);
@@ -594,7 +598,7 @@ test.describe("editing the sandbox page", () => {
     await frame.locator("dl dt").click({ button: "right" });
     const menu = page.getByRole("menu", { name: "Block actions" });
     await expect(outlineRow(page, "Stat")).toHaveAttribute("aria-selected", "true");
-    await expect(menu.getByRole("menuitem")).toHaveText([/Select parent/, /Move up/, /Move down/, /Duplicate/, /^Copy/, /Copy styles/, /Paste styles/, /Paste after/, /Delete/]);
+    await expect(menu.getByRole("menuitem")).toHaveText([/Select parent/, /Move up/, /Move down/, /Duplicate/, /^Copy/, /Copy styles/, /Paste styles/, /Create fragment/, /Paste after/, /Delete/]);
     await menu.getByRole("menuitem", { name: "Duplicate" }).click();
     await expect(frame.locator("dl dt")).toHaveCount(2);
     await expect(menu).toBeHidden();

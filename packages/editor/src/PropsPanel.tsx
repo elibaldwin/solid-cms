@@ -1,4 +1,5 @@
 import { isQuery, type AnyField, type FieldMap, type PropPath } from "@cms/core";
+import { Checkbox } from "@cms/ui";
 import { For, Show } from "solid-js";
 import { FieldInput, type FieldContext } from "./fields/FieldInput";
 import { fieldLabel, typeLabel } from "./labels";
@@ -9,6 +10,8 @@ export function PropsPanel(props: {
   fields: FieldMap;
   values: Record<string, unknown>;
   onChange: (path: PropPath, value: unknown) => void;
+  /** For a block inside a fragment: which of its props are parameters, and how to change that. */
+  params?: { has: (name: string) => boolean; toggle: (name: string, label: string) => void };
 }) {
   const queried = (field: AnyField) => (isQuery(field) ? field.query.target : undefined);
   return (
@@ -31,6 +34,13 @@ export function PropsPanel(props: {
               value={props.values[name] ?? field.options.default}
               onChange={(path, value) => props.onChange([name, ...path], value)}
             />
+            <Show when={props.params}>
+              {(params) => (
+                <Checkbox class="cms-param-toggle" checked={params().has(name)} aria-label={`${fieldLabel(name, field)} is a parameter`} onChange={() => params().toggle(name, fieldLabel(name, field))}>
+                  A parameter: each place can set its own
+                </Checkbox>
+              )}
+            </Show>
           </Show>
         )}
       </For>

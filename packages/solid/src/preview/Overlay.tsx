@@ -86,7 +86,7 @@ export function Overlay(props: {
 
   return (
     <>
-      <Show when={frame() >= 0 && props.boundary?.rect()}>{(rect) => <Box rect={rect()} label={props.boundary!.label} strong={false} fragment dashed />}</Show>
+      <Show when={frame() >= 0 && props.boundary?.rect()}>{(rect) => <Box rect={rect()} label={props.boundary!.label} strong fragment dashed />}</Show>
       <Show when={props.hovered !== props.selected && rectOf(props.hovered)}>
         {(rect) => <Box rect={rect()} label={props.label(props.hovered!)} strong={false} fragment={props.fragment?.(props.hovered!)} />}
       </Show>

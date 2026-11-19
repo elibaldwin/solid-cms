@@ -31,6 +31,8 @@ type Route =
   | { view: "pages" }
   | { view: "gallery" }
   | { view: "page"; id: string }
+  /** A fragment on the canvas: by itself, or as one instance on a page shows it. */
+  | { view: "fragment"; id: string; within?: { page: string; instance: string } }
   | { view: "assets" }
   | { view: "asset"; id: string }
   | { view: "list"; type: string }
@@ -41,6 +43,10 @@ function parse(path: string): Route {
   if (path === "/assets") return { view: "assets" };
   const asset = /^\/assets\/([^/]+)$/.exec(path);
   if (asset) return { view: "asset", id: decodeURIComponent(asset[1]!) };
+  const placed = /^\/pages\/([^/]+)\/fragments\/([^/]+)\/([^/]+)$/.exec(path);
+  if (placed) return { view: "fragment", id: decodeURIComponent(placed[3]!), within: { page: decodeURIComponent(placed[1]!), instance: decodeURIComponent(placed[2]!) } };
+  const fragment = /^\/fragments\/([^/]+)$/.exec(path);
+  if (fragment) return { view: "fragment", id: decodeURIComponent(fragment[1]!) };
   const page = /^\/pages\/([^/]+)$/.exec(path);
   if (page) return { view: "page", id: decodeURIComponent(page[1]!) };
   const entry = /^\/content\/([^/]+)\/([^/]+)$/.exec(path);
@@ -131,6 +137,7 @@ export function Editor(props: EditorOptions) {
                 }
               >
                 <Match when={view("page")}>{(page) => <PageEditor id={page().id} />}</Match>
+                <Match when={view("fragment")}>{(fragment) => <PageEditor id={fragment().id} within={fragment().within} />}</Match>
                 <Match when={view("gallery")}>
                   <Loading>
                     <Gallery theme={theme()} onTheme={setTheme} />

@@ -161,7 +161,8 @@ export function NewPageDialog(props: { open: boolean; onClose: () => void }) {
 }
 
 /** Asks before deleting a page, and says what links to it. A page that something links to can't be deleted. */
-export function DeletePageDialog(props: { page: { id: string; title: string } | null; onClose: () => void; onDeleted: () => void }) {
+export function DeletePageDialog(props: { page: { id: string; title: string } | null; noun?: "page" | "fragment"; onClose: () => void; onDeleted: () => void }) {
+  const noun = () => props.noun ?? "page";
   const env = useEnv();
   const [state, setState] = createStore<{ issues: Issue[]; busy: boolean }>({ issues: [], busy: false });
   const loaded = createMemo(() => (props.page ? env.api.loadEntry(props.page.id) : null));
@@ -189,10 +190,10 @@ export function DeletePageDialog(props: { page: { id: string; title: string } | 
             <div class="cms-fields">
               <Show
                 when={(loaded()?.usages.length ?? 0) > 0}
-                fallback={<p>Nothing links to this page. Deleting it removes its draft, what is published and its history, and can't be undone.</p>}
+                fallback={<p>{noun() === "page" ? "Nothing links to this page." : "Nothing uses this fragment."} Deleting it removes its draft, what is published and its history, and can't be undone.</p>}
               >
-                <Callout tone="warning" title="This page is linked to" role="note">
-                  Remove these links first. A page that others point at can't be deleted from under them.
+                <Callout tone="warning" title={noun() === "page" ? "This page is linked to" : "This fragment is in use"} role="note">
+                  {noun() === "page" ? "Remove these links first. A page that others point at can't be deleted from under them." : "Remove or detach it in these places first. A fragment can't be deleted from under what shows it."}
                 </Callout>
                 <ul class="cms-rows" aria-label="Where used">
                   <For each={loaded()?.usages}>
@@ -219,7 +220,7 @@ export function DeletePageDialog(props: { page: { id: string; title: string } | 
                   Cancel
                 </Button>
                 <Button variant="danger" loading={state.busy} disabled={state.busy || (loaded()?.usages.length ?? 0) > 0} onClick={() => void remove(page().id)}>
-                  Delete page
+                  Delete {noun()}
                 </Button>
               </div>
             </div>

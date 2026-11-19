@@ -1,3 +1,5 @@
+import type { Page } from "@playwright/test";
+import { openEditor, outline, outlineRow, showInsert, showOutline } from "./editor";
 import { expect, test } from "./fixtures";
 
 test("FRAG-6: a fragment placed twice renders inline with each place's parameters, and the island inside it hydrates both times", async ({ page, request }) => {
@@ -40,4 +42,263 @@ test("FRAG-5: the site's footer is a fragment the settings point at, on every pa
   const missing = await request.get("/no-such-page");
   expect(missing.status()).toBe(404);
   expect(/<footer>[\s\S]*<a href="\/about">About this site<\/a>[\s\S]*<\/footer>/.test(await missing.text())).toBe(true);
+});
+
+const LAB = "page-fragment-lab";
+const fragmentsGroup = async (page: Page) => (await showInsert(page)).getByRole("group", { name: "Fragments" });
+const parameters = (page: Page) => page.getByRole("group", { name: "Parameters" });
+const saved = (page: Page) => expect(page.getByRole("status")).toHaveText("Draft saved", { timeout: 10_000 });
+
+test.describe("fragments in the editor", () => {
+  // These change the fragment lab page and the lab's own fragments, which nothing else shows.
+  test.describe.configure({ mode: "serial" });
+
+  test("FRAG-3: fragments are in the Insert panel, with search; an instance is one row of the outline and has its own look on the canvas", async ({ page }) => {
+    const frame = await openEditor(page, LAB, { fresh: true });
+    // One row for the instance, named after its fragment. What is inside it is not the page's.
+    await expect(outlineRow(page, "Lab note Fragment")).toBeVisible();
+    await expect(outline(page).getByRole("treeitem")).toHaveCount(9);
+
+    // A click anywhere inside it on the canvas selects the instance, which is outlined and labelled as a fragment.
+    await frame.getByRole("heading", { name: "This page's note" }).click();
+    await expect(outlineRow(page, "Lab note Fragment")).toHaveAttribute("aria-selected", "true");
+    await expect(frame.locator('[data-cms-overlay] [data-cms-overlay-label="fragment"]')).toHaveText("Lab note");
+    await frame.getByRole("heading", { name: "Fragment lab" }).click();
+    await expect(frame.locator('[data-cms-overlay] [data-cms-overlay-label="block"]')).toHaveText("Hero");
+
+    // The Insert panel lists fragments in a group of their own, and its search finds them by name.
+    const fragments = await fragmentsGroup(page);
+    await expect(fragments.getByRole("button")).toContainText(["Footer", "Lab card", "Lab note", "Product promo", "Shop badge"]);
+    const insert = page.getByRole("region", { name: "Add block" });
+    await insert.getByRole("searchbox", { name: "Search blocks" }).fill("lab c");
+    await expect(insert.getByRole("button")).toHaveText(["Lab card"]);
+
+    // Adding one places an instance after the selection, drawn with the fragment's blocks.
+    await insert.getByRole("button", { name: "Add fragment Lab card" }).click();
+    await showOutline(page);
+    await expect(outline(page).getByRole("treeitem")).toHaveText([/Hero/, /Lab card\s*Fragment/, /Lab note\s*Fragment/, /Section/, /Children/, /Rich text/, /Rich text/, /Grid/, /Cells/, /Product card/]);
+    await expect(outlineRow(page, "Lab card Fragment")).toHaveAttribute("aria-selected", "true");
+    await expect(frame.locator("main > article").getByRole("heading", { name: "Mug" })).toBeVisible();
+    await saved(page);
+  });
+
+  test("FRAG-8: a fragment is offered, and can be dropped, only where every block at its top is allowed", async ({ page }) => {
+    const frame = await openEditor(page, LAB, { fresh: true });
+    // The grid's cells take product cards only: of all the fragments, one has nothing but a product card at its top.
+    await outlineRow(page, "Grid cells").click();
+    const fragments = await fragmentsGroup(page);
+    await expect(fragments.getByRole("button")).toHaveText(["Lab card"]);
+    await fragments.getByRole("button", { name: "Add fragment Lab card" }).click();
+    const cells = frame.locator("article", { has: frame.getByRole("heading", { name: "Cap" }) }).locator("xpath=..");
+    await expect(cells.locator("article")).toHaveCount(2);
+
+    // The same rule decides a drop: over the grid's cells, a fragment with a section at its top is refused, and says why.
+    // In the preview's own coordinates, which is what a drag reports there.
+    const cell = await cells.locator("article").first().evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      return { x: box.x, y: box.y, width: box.width, height: box.height };
+    });
+    const target = (roots: string[]) =>
+      frame.evaluate(
+        ([x, y, given]) => {
+          const bridge = (window as unknown as { __cmsPreview: { dropTargetAt(x: number, y: number, dragged: unknown): { ok: boolean; reason?: string; slot: string } | null; clearDrop(): void } }).__cmsPreview;
+          const found = bridge.dropTargetAt(x as number, y as number, { type: "Fragment", roots: given });
+          bridge.clearDrop();
+          return found;
+        },
+        [cell.x + cell.width / 2, cell.y + 2, roots] as const,
+      );
+    expect(await target(["Section"])).toMatchObject({ slot: "cells", ok: false, reason: "This fragment has Section at its top, which is not allowed here." });
+    expect(await target(["ProductCard"])).toMatchObject({ slot: "cells", ok: true });
+
+    // A page type with a short list: a blog page takes rich text, images and buttons, so only fragments made of those.
+    await openEditor(page, "page-blog-hello");
+    const onBlog = await fragmentsGroup(page);
+    await expect(onBlog.getByRole("button")).toHaveText(["Footer", "Shop badge"]);
+  });
+
+  test("FRAG-9: detach turns an instance into ordinary blocks with its values applied, and undo brings the instance back", async ({ page }) => {
+    const frame = await openEditor(page, LAB, { fresh: true });
+    const before = await frame.locator("main").innerHTML();
+    await outlineRow(page, "Lab note Fragment").click();
+    await page.getByRole("button", { name: "Detach" }).click();
+    // The fragment's blocks are the page's own now: a section holding text and a button, selected.
+    await expect(outlineRow(page, "Lab note Fragment")).toHaveCount(0);
+    await expect(outline(page).getByRole("treeitem")).toHaveText([/Hero/, /Section/, /Children/, /Rich text/, /Button/, /Section/, /Children/, /Rich text/, /Rich text/, /Grid/, /Cells/, /Product card/]);
+    await expect(outline(page).getByRole("treeitem", { selected: true })).toHaveText(/Section/);
+    // The page looks the same, once the blocks' own references have been read: the instance's heading went with them, not the fragment's.
+    await expect.poll(() => frame.locator("main").innerHTML()).toBe(before);
+    await page.getByLabel("Heading", { exact: true }).fill("Now the page's own");
+    await expect(frame.getByRole("heading", { name: "Now the page's own" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Undo" }).click();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(outlineRow(page, "Lab note Fragment")).toBeVisible();
+    await expect(outline(page).getByRole("treeitem")).toHaveCount(9);
+    await expect.poll(() => frame.locator("main").innerHTML()).toBe(before);
+  });
+
+  test("FRAG-2: sibling blocks become a fragment, with an instance where they were; the fragment is an entry with drafts, history and where-used", async ({ page }) => {
+    const frame = await openEditor(page, LAB, { fresh: true });
+    const before = await frame.locator("main").innerHTML();
+    const name = `Two lines ${Date.now()}`;
+    // Two siblings: the first by a click, the second with Shift.
+    const texts = outline(page).getByRole("treeitem", { name: "Rich text", exact: true });
+    await texts.nth(0).click();
+    await texts.nth(1).click({ modifiers: ["Shift"] });
+    await expect(outline(page).getByRole("treeitem", { selected: true })).toHaveCount(2);
+    await texts.nth(1).click({ button: "right" });
+    await page.getByRole("menuitem", { name: "Create fragment from 2 blocks…" }).click();
+    const dialog = page.getByRole("dialog", { name: "Create fragment" });
+    await dialog.getByLabel("Name").fill(name);
+    await dialog.getByRole("button", { name: "Create fragment" }).click();
+
+    // One instance where the two blocks were, and the page looks as it did.
+    await expect(outlineRow(page, `${name} Fragment`)).toHaveAttribute("aria-selected", "true");
+    await expect(outline(page).getByRole("treeitem", { name: "Rich text", exact: true })).toHaveCount(0);
+    await expect.poll(() => frame.locator("main").innerHTML()).toBe(before);
+    await saved(page);
+
+    // It is not published yet, so the page can't be published with it (FETCH-5).
+    await page.getByRole("button", { name: "Publish", exact: true }).click();
+    await expect(page.getByRole("list", { name: "Problems" })).toContainText("which is not published");
+
+    // Undo puts the blocks back. The fragment stays, as an entry of its own.
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(outline(page).getByRole("treeitem", { name: "Rich text", exact: true })).toHaveCount(2);
+    await page.getByRole("button", { name: "Redo" }).click();
+    await expect(outlineRow(page, `${name} Fragment`)).toBeVisible();
+    await saved(page);
+
+    // In the content list, as a draft; its own screen has what every entry has.
+    await page.goto("/admin/content/fragment");
+    const row = page.getByRole("row", { name: new RegExp(name) });
+    await expect(row).toContainText("Draft");
+    await row.getByRole("link").click();
+    await expect(page).toHaveURL(/\/admin\/fragments\//);
+    await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+    await expect(page.getByRole("note").filter({ hasText: "Editing fragment, used on 1 page" }).getByRole("link", { name: "Fragment lab" })).toBeVisible();
+    await page.getByRole("button", { name: "Publish", exact: true }).click();
+    await expect(page.locator(".cms-publication")).toHaveText("Published");
+    await page.getByRole("button", { name: "More actions" }).click();
+    await page.getByRole("menuitem", { name: "Details and history" }).click();
+    await expect(page.getByRole("heading", { name: "Where used" })).toBeVisible();
+    await expect(page.getByText(`landing page "${LAB}" (draft) at blocks/`)).toBeVisible();
+    await expect(page.getByRole("button", { name: /Version 1/ }).or(page.getByText(/Version 1/)).first()).toBeVisible();
+    // In use, so it can't be deleted from under the page.
+    page.once("dialog", (confirm) => void confirm.accept());
+    await page.getByRole("button", { name: "Delete" }).click();
+    await expect(page.getByRole("alert")).toContainText("is used by");
+  });
+
+  test("FRAG-4: an instance sets the fragment's parameters with the inputs of the fields they stand for; one left empty falls back", async ({ page, request }) => {
+    const frame = await openEditor(page, LAB, { fresh: true });
+    await outlineRow(page, "Lab note Fragment").click();
+    await expect(page.getByRole("heading", { name: "Lab note", level: 2 })).toBeVisible();
+    // The fragment offers its section's heading and its button's link. This place sets the first.
+    const heading = parameters(page).getByLabel("Heading", { exact: true });
+    await expect(heading).toHaveValue("This page's note");
+    await expect(parameters(page)).toContainText("Not set here: the fragment's own value shows.");
+    await heading.fill("Changed here");
+    await expect(frame.getByRole("heading", { name: "Changed here" })).toBeVisible();
+    // Cleared, the fragment's own heading shows.
+    await parameters(page).getByRole("button", { name: "Use the fragment's heading" }).click();
+    await expect(frame.getByRole("heading", { name: "A note" })).toBeVisible();
+    await expect(heading).toHaveValue("");
+    await heading.fill("Kept");
+
+    // A link parameter has the link input, and is resolved like any link: here to another page's address.
+    await expect(frame.getByRole("link", { name: "Read on" })).toHaveAttribute("href", "/about");
+    await parameters(page).getByLabel("Link type").selectOption("external");
+    await parameters(page).getByLabel("Link address").fill("https://example.com/elsewhere");
+    await expect(frame.getByRole("link", { name: "Read on" })).toHaveAttribute("href", "https://example.com/elsewhere");
+    await saved(page);
+
+    await page.getByRole("button", { name: "Publish", exact: true }).click();
+    await expect(page.locator(".cms-publication")).toHaveText("Published");
+    const html = await (await request.get("/fragment-lab")).text();
+    expect(html).toContain("<h2>Kept</h2>");
+    expect(html).toContain('<a href="https://example.com/elsewhere">Read on</a>');
+  });
+
+  test("FRAG-3 and FRAG-4: a fragment is edited in place, inside a boundary on the page, where its props are offered as parameters; publishing it changes the pages that show it", async ({ page, request }) => {
+    await openEditor(page, LAB, { fresh: true });
+    expect((await request.get("/fragment-lab")).headers()["x-cms-cache"]).toBeDefined();
+    await outlineRow(page, "Lab note Fragment").click();
+    await page.getByRole("button", { name: "Edit fragment" }).click();
+    await expect(page).toHaveURL(/\/admin\/pages\/page-fragment-lab\/fragments\/fraglabnote\/frag-lab-note/);
+    await expect(page.getByRole("note").filter({ hasText: "Editing fragment, used on 1 page" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Lab note", level: 1 })).toBeVisible();
+
+    // The outline is the fragment's now; the canvas is still the page, with the instance inside a frame of its own.
+    await expect(outline(page).getByRole("treeitem")).toHaveText([/Section/, /Children/, /Rich text/, /Button/]);
+    const inPlace = page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
+    await expect(inPlace.getByRole("heading", { name: "Fragment lab" })).toBeVisible();
+    await expect(inPlace.locator('[data-cms-overlay] [data-cms-overlay-label="fragment"]')).toHaveText("Fragment: Lab note");
+    // The page around it is out of reach.
+    await inPlace.getByRole("heading", { name: "Fragment lab" }).click();
+    await expect(outline(page).getByRole("treeitem", { selected: true })).toHaveCount(0);
+    // What is inside is the fragment's blocks, selected and edited as blocks are.
+    await inPlace.getByRole("link", { name: "Read on" }).click();
+    await expect(outlineRow(page, "Button")).toHaveAttribute("aria-selected", "true");
+    await page.getByLabel("Label", { exact: true }).fill("Read more");
+    await expect(inPlace.getByRole("link", { name: "Read more" })).toBeVisible();
+
+    // Each of the block's fields can be offered as a parameter. The link already is; now the label too.
+    await expect(page.getByRole("checkbox", { name: "To is a parameter" })).toBeChecked();
+    await expect(page.getByRole("checkbox", { name: "Label is a parameter" })).not.toBeChecked();
+    await page.getByRole("checkbox", { name: "Label is a parameter" }).check();
+    await page.keyboard.press("Escape");
+    await page.getByRole("tab", { name: "Fragment", exact: true }).click();
+    const listed = page.getByRole("region", { name: "Parameters" }).getByRole("listitem");
+    await expect(listed).toHaveCount(3);
+    await listed.nth(2).getByRole("textbox").fill("Button words");
+    await saved(page);
+
+    // Back on the page, the instance has the new parameter, by the name it was given, and shows the fragment's draft.
+    await page.getByRole("button", { name: "Back to the page" }).click();
+    await expect(page).toHaveURL(/\/admin\/pages\/page-fragment-lab(\?|$)/);
+    await outlineRow(page, "Lab note Fragment").click();
+    await expect(parameters(page).getByLabel("Button words", { exact: true })).toHaveValue("");
+    const back = page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
+    await expect(back.getByRole("link", { name: "Read more" })).toBeVisible();
+    await parameters(page).getByLabel("Button words", { exact: true }).fill("Only here");
+    await expect(back.getByRole("link", { name: "Only here" })).toBeVisible();
+    await page.getByRole("button", { name: "Undo" }).click();
+
+    // Nothing is public until the fragment is published. Then every page that shows it is new (CACHE-3).
+    expect(await (await request.get("/fragment-lab")).text()).toContain(">Read on</a>");
+    expect((await request.get("/fragment-lab")).headers()["x-cms-cache"]).toBe("hit");
+    await page.getByRole("button", { name: "Open by itself" }).click();
+    await expect(page).toHaveURL(/\/admin\/fragments\/frag-lab-note/);
+    await expect(page.getByRole("heading", { name: "Lab note", level: 1 })).toBeVisible();
+    await page.getByRole("button", { name: "Publish", exact: true }).click();
+    await expect(page.locator(".cms-publication")).toHaveText("Published");
+    const after = await request.get("/fragment-lab");
+    expect(after.headers()["x-cms-cache"]).toBe("miss");
+    expect(await after.text()).toContain(">Read more</a>");
+  });
+
+  test("FRAG-3: a fragment opens by itself on a canvas of its own, with the viewport controls, and says where it is used, at any depth", async ({ page }) => {
+    await page.goto("/admin/fragments/frag-lab-card");
+    await expect(outline(page).getByRole("treeitem")).toHaveText([/Product card/]);
+    const frame = page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
+    // Only the fragment is on the canvas.
+    await expect(frame.locator("main > *")).toHaveCount(1);
+    await expect(frame.getByRole("heading", { name: "Mug" })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Preview size" })).toBeVisible();
+    await page.getByRole("radiogroup", { name: "Device" }).getByRole("radio", { name: /Mobile/ }).click();
+    await expect(page.locator('iframe[title="Preview"]')).toHaveCSS("width", "390px");
+    // It has no address, so there is no draft link; it is published like anything else.
+    await expect(page.getByRole("button", { name: "View draft" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Publish", exact: true })).toBeVisible();
+
+    // A fragment inside another is used wherever that one is: the badge is on the fragments page through the promo.
+    await page.goto("/admin/fragments/frag-badge");
+    await expect(page.getByRole("note").filter({ hasText: "Editing fragment, used on 1 page" }).getByRole("link", { name: "Fragments" })).toBeVisible();
+    // A fragment can't be placed inside itself, so it isn't offered to itself.
+    const fragments = await fragmentsGroup(page);
+    await expect(fragments.getByRole("button", { name: "Add fragment Lab card" })).toBeVisible();
+    await expect(fragments.getByRole("button", { name: "Add fragment Shop badge" })).toHaveCount(0);
+  });
 });

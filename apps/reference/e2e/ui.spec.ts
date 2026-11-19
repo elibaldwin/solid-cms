@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { BrowserContext, Page } from "@playwright/test";
-import { openEditor, outlineRow, showInsert } from "./editor";
+import { openEditor, outline, outlineRow, showInsert } from "./editor";
 import { expect, test } from "./fixtures";
 
 // These tests switch the signed-in user's theme, which is stored per user. They use the editor account and run one
@@ -322,6 +322,19 @@ test.describe("the editor's screens", () => {
       await expectAccessible(page, "The insert tab");
       await page.getByRole("button", { name: "More actions" }).click();
       await expectAccessible(page, "The page actions menu");
+
+      // Fragments: an instance with its parameters, and a fragment on a canvas of its own.
+      await openEditor(page, "page-fragments");
+      await outline(page).getByRole("treeitem", { name: "Product promo Fragment", exact: true }).first().click();
+      await expect(page.getByRole("group", { name: "Parameters" })).toBeVisible();
+      await expectAccessible(page, "A fragment instance, with its parameters");
+      await page.goto("/admin/fragments/frag-badge");
+      await outlineRow(page, "Button").click();
+      await expect(page.getByRole("checkbox", { name: "Label is a parameter" })).toBeChecked();
+      await expectAccessible(page, "A fragment being edited, with a block selected");
+      await page.getByRole("tab", { name: "Fragment", exact: true }).click();
+      await expect(page.getByRole("region", { name: "Parameters" })).toBeVisible();
+      await expectAccessible(page, "A fragment's own tab");
     });
   }
 

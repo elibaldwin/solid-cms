@@ -1,0 +1,209 @@
+import { emptyValue, findBlock, fragmentIdOf, isQuery, isUnset, overrideFor, overridesOf, type AnyField, type Block, type FragmentParam, type PropPath, type ResolvedFragment } from "@cms/core";
+import { Button, Dialog, Field, Icon, IconButton, Input, Skeleton } from "@cms/ui";
+import { Component, SquarePen, Unlink, X } from "@cms/ui/icons";
+import { For, Show, createSignal } from "solid-js";
+import type { PageSummary } from "./api";
+import { useEnv } from "./env";
+import { FieldInput, type FieldContext } from "./fields/FieldInput";
+import { componentLabel, fieldLabel } from "./labels";
+import type { Session } from "./session";
+
+const copy = <T,>(value: T): T => (value === undefined ? value : (JSON.parse(JSON.stringify(value)) as T));
+
+/** A parameter with what it stands for: the block inside the fragment, and that block's field. */
+function describe(config: FieldContext["config"], fragment: Pick<ResolvedFragment, "blocks">, param: FragmentParam) {
+  const inner = findBlock(fragment.blocks, param.block);
+  const field: AnyField | undefined = inner ? config.components.get(inner.type)?.props[param.prop] : undefined;
+  if (!inner || !field || isQuery(field)) return undefined;
+  // As a parameter the field is never required: left empty, the fragment's own value stands.
+  const optional = { ...field, options: { ...field.options, required: false } } as AnyField;
+  return { inner, field: optional, label: param.label || fieldLabel(param.prop, field) };
+}
+
+/**
+ * The Content panel for a fragment instance: the fragment's parameters, each with the input of the field it stands
+ * for, and what can be done with the instance. A parameter left empty shows the fragment's own value on the canvas.
+ */
+export function InstancePanel(props: { session: Session; block: Block; context: FieldContext; onEdit?: (() => void) | undefined; onOpen: () => void }) {
+  const fragment = () => props.session.state.fragments[fragmentIdOf(props.block) ?? ""];
+  const name = () => fragment()?.name ?? props.session.state.library.find((known) => known.id === fragmentIdOf(props.block))?.name ?? "Fragment";
+  const params = () => (fragment()?.params ?? []).flatMap((param) => (describe(props.context.config, fragment()!, param) ? [{ param, ...describe(props.context.config, fragment()!, param)! }] : []));
+  const given = (inner: Block, prop: string) => (fragment() ? overrideFor(fragment()!, overridesOf(props.block), inner, prop) : undefined);
+  const change = (inner: Block, prop: string, field: AnyField, path: PropPath, value: unknown) => {
+    const target = { id: inner.id, type: inner.type, ...(inner.v ? { v: inner.v } : {}) };
+    if (path.length === 0) return props.session.setOverride(props.block.id, target, prop, isUnset(value) ? undefined : value);
+    // A change inside a value (one item of a list, one side of a link) starts from what is showing: this place's value, or the fragment's.
+    let whole = copy(given(inner, prop) ?? inner.props[prop] ?? emptyValue(field)) as Record<string | number, unknown>;
+    if (typeof whole !== "object" || whole === null) whole = {};
+    let holder = whole;
+    for (const key of path.slice(0, -1)) holder = (holder[key] ??= {}) as Record<string | number, unknown>;
+    holder[path[path.length - 1]!] = value;
+    props.session.setOverride(props.block.id, target, prop, whole);
+  };
+  return (
+    <div class="cms-inspector-fields" data-fragment-instance="">
+      <div>
+        <p class="cms-caps">Fragment</p>
+        <h2 class="cms-inspector-title">{name()}</h2>
+      </div>
+      <Show when={fragment()} fallback={<Skeleton lines={3} />}>
+        <Show when={params().length > 0} fallback={<p class="cms-muted">This fragment has no parameters, so it looks the same everywhere. Edit the fragment to offer some.</p>}>
+          <div class="cms-fields" role="group" aria-label="Parameters">
+            <For each={params()}>
+              {(entry) => (
+                <div class="cms-param" data-set={given(entry.inner, entry.param.prop) !== undefined ? "" : undefined}>
+                  <FieldInput
+                    context={props.context}
+                    field={entry.field}
+                    label={entry.label}
+                    path={`overrides/${entry.inner.id}/${entry.param.prop}`}
+                    value={given(entry.inner, entry.param.prop)}
+                    onChange={(path, value) => change(entry.inner, entry.param.prop, entry.field, path, value)}
+                  />
+                  <Show
+                    when={given(entry.inner, entry.param.prop) !== undefined}
+                    fallback={<p class="cms-field-help">Not set here: the fragment's own value shows.</p>}
+                  >
+                    <Button size="sm" variant="ghost" aria-label={`Use the fragment's ${entry.label.toLowerCase()}`} onClick={() => change(entry.inner, entry.param.prop, entry.field, [], undefined)}>
+                      Use the fragment's value
+                    </Button>
+                  </Show>
+                </div>
+              )}
+            </For>
+          </div>
+        </Show>
+      </Show>
+      <div class="cms-fragment-actions">
+        <Show when={props.onEdit}>
+          {(edit) => (
+            <Button variant="secondary" icon={SquarePen} onClick={() => edit()()}>
+              Edit fragment
+            </Button>
+          )}
+        </Show>
+        <Button variant="ghost" icon={Component} onClick={() => props.onOpen()}>
+          Open by itself
+        </Button>
+        <Button variant="ghost" icon={Unlink} onClick={() => props.session.detach()}>
+          Detach
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** The parameters of the fragment being edited: what each is called where the fragment is placed, and a way to withdraw it. */
+export function FragmentParams(props: { session: Session; config: FieldContext["config"] }) {
+  const doc = () => props.session.state.doc;
+  const params = () => (doc()?.fields.params as FragmentParam[] | undefined) ?? [];
+  const rename = (index: number, label: string) => {
+    const next = copy(params());
+    if (label) next[index]!.label = label;
+    else delete next[index]!.label;
+    props.session.dispatch({ type: "setField", path: ["params"], value: next });
+  };
+  return (
+    <section class="cms-inspector-fields" aria-label="Parameters">
+      <h2 class="cms-inspector-title">Parameters</h2>
+      <Show
+        when={params().length > 0}
+        fallback={<p class="cms-muted">Nothing yet. Select a block and tick “A parameter” under one of its fields: each place the fragment is used can then set its own.</p>}
+      >
+        <ul class="cms-rows">
+          <For each={params()}>
+            {(param, index) => {
+              const about = () => describe(props.config, { blocks: doc()?.blocks ?? [] }, param);
+              const what = () => (about() ? `${componentLabel(props.config, about()!.inner.type)} › ${fieldLabel(param.prop, about()!.field)}` : "A block that is no longer here");
+              return (
+                <li class="cms-param-row">
+                  <Field label={what()}>
+                    <Input value={param.label ?? ""} placeholder={about() ? fieldLabel(param.prop, about()!.field) : ""} onInput={(event) => rename(index(), event.currentTarget.value)} />
+                  </Field>
+                  <IconButton size="sm" icon={X} label={`Stop offering ${what()}`} onClick={() => props.session.toggleParam(param.block, param.prop)} />
+                </li>
+              );
+            }}
+          </For>
+        </ul>
+      </Show>
+    </section>
+  );
+}
+
+/** Says, while a fragment is being edited, that the edit is not to this page alone. A bar above the canvas, there for as long as the editing is. */
+export function FragmentBanner(props: { name: string; pages: PageSummary[] | undefined; onDone?: (() => void) | undefined }) {
+  const env = useEnv();
+  const count = () => props.pages?.length ?? 0;
+  return (
+    <div class="cms-fragment-bar" role="note">
+      <Icon icon={Component} />
+      <p class="cms-fragment-bar-text">
+        <strong>{props.pages ? `Editing fragment, used on ${count()} page${count() === 1 ? "" : "s"}` : "Editing fragment"}</strong>
+        <Show when={count() > 0}>
+          <span class="cms-fragment-pages">
+            {": "}
+            <For each={props.pages}>
+              {(page, index) => (
+                <>
+                  {index() > 0 ? ", " : ""}
+                  <a {...env.router.link(`${env.basePath}/pages/${encodeURIComponent(page.id)}`)}>{page.title || page.path}</a>
+                </>
+              )}
+            </For>
+          </span>
+        </Show>
+        <span class="cms-muted">{`. Changes to “${props.name || "Untitled"}” show everywhere it is placed, once it is published.`}</span>
+      </p>
+      <Show when={props.onDone}>
+        {(done) => (
+          <Button size="sm" variant="secondary" onClick={() => done()()}>
+            Back to the page
+          </Button>
+        )}
+      </Show>
+    </div>
+  );
+}
+
+/** Asks what to call a fragment made from the selected blocks. */
+export function CreateFragmentDialog(props: { open: boolean; count: number; onClose: () => void; onCreate: (name: string) => Promise<string | undefined> }) {
+  const [name, setName] = createSignal("");
+  const [problem, setProblem] = createSignal<string>();
+  const [busy, setBusy] = createSignal(false);
+  const close = () => {
+    setName("");
+    setProblem(undefined);
+    props.onClose();
+  };
+  const create = async () => {
+    setBusy(true);
+    const failed = await props.onCreate(name().trim());
+    setBusy(false);
+    if (failed) setProblem(failed);
+    else close();
+  };
+  return (
+    <Dialog open={props.open} onClose={close} title="Create fragment" size="sm" description={`${props.count === 1 ? "The selected block is" : `The ${props.count} selected blocks are`} saved as a fragment, to place here and anywhere else. This place keeps showing ${props.count === 1 ? "it" : "them"}, as an instance.`}>
+      <form
+        class="cms-fields"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (name().trim()) void create();
+        }}
+      >
+        <Field label="Name" required error={problem()}>
+          <Input value={name()} autofocus onInput={(event) => setName(event.currentTarget.value)} />
+        </Field>
+        <div class="cms-dialog-actions">
+          <Button variant="ghost" onClick={close}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" loading={busy()} disabled={busy() || !name().trim()}>
+            Create fragment
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}

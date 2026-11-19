@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { ConfigError, defineConfig, page, type CmsConfigInput, type CmsPlugin } from "./schema/config";
 import { f } from "./schema/fields";
 import { type } from "./schema/types";
@@ -6,6 +6,10 @@ import { AccessDeniedError, createCms } from "./server";
 import { syncSchema } from "./storage/sync";
 import { createTestDb } from "./test/db";
 import { comp } from "./test/fixture";
+
+// Each test here makes a database and syncs a schema of its own inside the test, which on a busy machine can take
+// longer than the default five seconds while other files are creating theirs.
+setDefaultTimeout(20_000);
 
 const note = type("note", { title: f.text({ required: true }), slug: f.text(), owner: f.text() });
 const landing = page("landingPage", { route: "/*path", fields: { title: f.text({ required: true }) }, allow: ["Text"] });

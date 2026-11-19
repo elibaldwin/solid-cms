@@ -29,6 +29,7 @@
   --cms-red-600: #c4302b;
   --cms-red-500: #dc4a44;
   --cms-red-300: #f3a8a4;
+  --cms-violet-600: #6b3fc4;
   --cms-green-600: #1b7a48;
   --cms-green-500: #2a9d62;
   --cms-green-300: #8fd3ae;
@@ -86,6 +87,9 @@
   --cms-danger-border: color-mix(in oklab, var(--cms-red-500) 55%, var(--cms-surface));
   --cms-success: var(--cms-green-600);
   --cms-success-subtle: color-mix(in oklab, var(--cms-green-500) 12%, var(--cms-surface));
+  /* What belongs to a fragment, not to the page it is shown on. */
+  --cms-fragment: var(--cms-violet-600);
+  --cms-fragment-subtle: color-mix(in oklab, var(--cms-violet-600) 8%, var(--cms-surface));
   --cms-warning: var(--cms-amber-600);
   --cms-warning-subtle: color-mix(in oklab, var(--cms-amber-500) 16%, var(--cms-surface));
 
@@ -225,6 +229,8 @@
   --cms-danger-fill: var(--cms-red-600);
   --cms-danger-subtle: color-mix(in oklab, var(--cms-red-500) 20%, var(--cms-surface));
   --cms-danger-border: color-mix(in oklab, var(--cms-red-500) 60%, var(--cms-surface));
+  --cms-fragment: #b9a1f2;
+  --cms-fragment-subtle: color-mix(in oklab, var(--cms-violet-600) 22%, var(--cms-surface));
   --cms-success: #6fcf9d;
   --cms-success-subtle: color-mix(in oklab, var(--cms-green-500) 20%, var(--cms-surface));
   --cms-warning: #e6b95c;
