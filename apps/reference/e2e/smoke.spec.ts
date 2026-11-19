@@ -1,7 +1,7 @@
 import { expect, test } from "./fixtures";
 import { pages } from "./pages";
 
-for (const { path, name } of pages) {
+for (const { path, name } of [...pages, { path: "/sandbox", name: "sandbox" }]) {
   test(`${name} renders with a clean console`, async ({ page }) => {
     await page.goto(path, { waitUntil: "networkidle" });
     await expect(page.locator("main")).not.toBeEmpty();

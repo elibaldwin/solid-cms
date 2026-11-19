@@ -27,18 +27,22 @@ Results for the three feasibility questions, recorded as each milestone lands. N
 
 ### Measurements (production build, uncompressed / gzip)
 
+Re-measured at M3, with content types in the config and the editor in the repo:
+
 | Asset | Size |
 |---|---|
-| Solid runtime chunk (`web`) | 54.6 kB / 21.3 kB |
-| Client entry (island hydrator, `@cms/core` config helpers, the config's schemas) | 6.4 kB / 2.3 kB |
+| Solid runtime chunk (`web`) | 54.8 kB / 21.4 kB |
+| Client entry (island hydrator, `@cms/core` config helpers, the whole config's schemas) | 10.3 kB / 3.6 kB (6.4 kB / 2.3 kB at M1, before content types existed) |
 | Interactive component chunks | 0.5–0.8 kB each |
 
 | Page | Client JS |
 |---|---|
-| `/about` (static only) | 0 requests, 0 bytes. The whole HTML document is under 700 bytes |
-| `/shop` (ProductCarousel) | 61.5 kB / 24.0 kB |
-| `/` (Accordion, Newsletter) | 62.4 kB / 24.5 kB |
-| `/tabs` (Tabs, Disclosure ×2) | 62.2 kB / 24.4 kB |
+| `/about`, `/blog/hello`, `/products/mug` (static only) | 0 requests, 0 bytes |
+| `/shop` (ProductCarousel) | 65.8 kB / 25.4 kB |
+| `/` (Accordion, Newsletter) | 66.6 kB / 26.0 kB |
+| `/tabs` (Tabs, Disclosure ×2) | 66.4 kB / 25.8 kB |
+
+The entry grows with the config, because the client imports all of it to find island components. Only the name-to-loader map of interactive components is needed there, so this is the first thing to trim.
 
 ### RENDER-4: static children inside an interactive block
 
@@ -55,6 +59,7 @@ The constraint this puts on component authors: **an interactive component must a
 - **Island props are in the HTML twice**, once as markup and once as JSON. Only interactive blocks pay this.
 - **Each island is its own Solid root.** Islands can't share context, and published pages navigate with full page loads. Client-side navigation between published pages isn't built. Solid 2.0 server components (`"use server"` components with slots) are the likely route and haven't been tried.
 - **The client entry imports `cms.config.ts`.** That's fine while everything heavy in the config sits behind a lazy import, which is now a rule of the config design (DECISIONS 0006).
+- **The editor must be a separate bundle.** When the editor and preview were dynamic imports of the same client build, the bundler moved the code they share with each other into the chunk that published pages load, which grew from 55 kB to 99 kB. They are now built as their own Vite environment (DECISIONS 0015), and `verify` asserts that published pages request nothing from `/_admin/` and nothing outside the entry's own imports.
 - **Not yet exercised:** an island whose root nodes are all removed and re-created. Its container is the parent element, so re-insertion order next to static siblings is unverified for that case. A root with one stable node plus conditional siblings is verified.
 
 ## Q2 — One-round-trip data (M2)
@@ -87,7 +92,7 @@ On in-process PGlite (so no network latency), fixture config:
 | Case | Result |
 |---|---|
 | Page with 200 references, each a 6-deep chain (1,201 entries read) | 1 round trip, median 5.4 ms |
-| Compiled statement for the test config (15 reference sites) | 5.9 kB of SQL, compiled once per stage and cached |
+| Compiled statement for the test config (16 reference sites) | 5.9 kB of SQL, compiled once per stage and cached |
 
 ### Limits
 
@@ -98,6 +103,43 @@ On in-process PGlite (so no network latency), fixture config:
 - **Invalidation over-approximates.** It follows every reference upward, whether or not the referring projection reads the changed field. It never misses a dependent.
 - Only PGlite has been run. The SQL is plain PostgreSQL (`jsonb_build_object`, `jsonb_agg`, correlated subqueries), but a server-Postgres adapter is still unwritten.
 
-## Q3 — Two render modes, one codebase
+## Q3 — Two render modes, one codebase (M3)
 
-Not started (M3).
+**Answer so far: yes.** The same component files render on the server as islands in production and on the client from a Solid store in the editor preview. For all six reference pages the two DOMs are equal after canonicalization, and an edit in the preview updates only the nodes that read the changed value. Drag and drop, inline editing and structural edits are still to come (M6), so this answer covers rendering fidelity and prop edits.
+
+### How it works
+
+- **Preview renderer** (`PreviewBlocks` in `@cms/solid`). Each block's component gets a props object whose properties are getters over the document store. Slots are `mapArray` over the child list. The component's output is resolved with `children()`, and the resulting nodes are recorded in a registry (block id → nodes, and a WeakMap node → block). Nothing is added to the DOM: no wrapper, no attribute.
+- **Preview app.** `/admin/preview` is a document of its own, client-rendered inside an iframe. It holds its own store and renders through the host's `PageView`, the same component production uses for a page's body.
+- **Editor ↔ preview.** Both are same-origin, so the editor calls a bridge object on the iframe's window. Every edit is an operation (`applyOp` in `@cms/core`) applied to the editor's store and to the preview's.
+- **References.** The stores hold ids. Resolved data is a separate map by content path, filled by `cms.resolveRefs`, which runs the page planner's projection subqueries over a JSON list of references. Unsaved content resolves in one round trip.
+- **Overlay.** Hover and selection boxes are fixed-position elements with `pointer-events: none`, in a container outside `<main>`. Their geometry comes from the registry (the union of a block's root node boxes, using a Range for text nodes).
+
+### What `verify` checks
+
+| Requirement | Check |
+|---|---|
+| RENDER-8 | `apps/reference/e2e/editor.spec.ts`: for each of the 6 reference pages, the canonical form of the preview's `<main>` equals that of the production page's, in dev and prod builds |
+| EDIT-4 | `packages/solid/src/preview/PreviewBlocks.test.tsx`: after a prop edit, every element is the same node instance, including the edited block's root and the rows of an edited list. Repeated through the real editor in `editor.spec.ts` |
+| EDIT-2 | `editor.spec.ts`: selecting a block (in the preview or the outline) shows its outline and label; the canonical `<main>` and a sibling's bounding box are unchanged |
+| EDIT-13 (so far) | every editor test runs under the console guard, in dev and prod |
+
+### What the DOM comparison ignores, and why
+
+| Ignored | Reason |
+|---|---|
+| Comment nodes | Solid's hydration markers exist only in server output |
+| `_hk` attributes and the `#cms-islands` script | hydration keys and island data exist only in production |
+| Attribute order, `style` formatting and declaration order | server output writes the style object in source order; the client sets static properties first, then dynamic ones |
+| `value` as attribute vs. property on form controls | the server writes an attribute, the client sets the property. The comparison uses the property on both sides |
+
+Everything else must match exactly: elements, text, attributes and their values.
+
+### Limits
+
+- **Nested defaults.** The preview applies a prop's default at the top level only. Production fills defaults inside objects and arrays too. Until the editor writes nested defaults when it creates an item, a stored value that omits one would render differently.
+- **Props that contain references are coarse.** Such a prop is rebuilt as a whole when its data changes (still without replacing the block's nodes). Plain props are read straight from the store.
+- **Clicks in the preview both select the block and reach the component**, so tabs still switch. Links and form submissions are suppressed. A proper interact/select mode is M6.
+- **The overlay re-reads block geometry every animation frame.** Cheap for two boxes; to be measured on a 500-block page (QUAL-1).
+- **Editor size** (own bundle): the editor route loads about 146 kB (53 kB gzip): Solid 81 kB, editor UI 22.5 kB, server-function codec 26 kB, config 16.6 kB.
+- The editor's server functions have **no access control** yet (EXT-4), and the props panel edits text, number, boolean and select only.

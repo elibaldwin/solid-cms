@@ -1,4 +1,5 @@
 /// <reference types="@solidjs/vite-plugin/virtual-modules" />
+import { adminEntries } from "@cms/editor/server";
 import { hasInteractiveBlocks, withoutUnusedPreloads } from "@cms/solid";
 import type { StartServerRenderContext } from "@solidjs/vite-plugin";
 import { renderToStream } from "@solidjs/web";
@@ -20,16 +21,33 @@ function Page(props: { path: string; clientEntry: string }) {
   );
 }
 
+// The editor and its preview are a separate bundle. In development Vite serves their sources directly.
+const admin = () => (import.meta.env.DEV ? { editor: "/src/admin/editor.tsx", preview: "/src/admin/preview.tsx" } : adminEntries());
+
+/** The editor and its preview are client-rendered: the server sends only a shell for their script to fill. */
+function Shell(props: { preview: boolean }) {
+  return (
+    <Document title="Editor" clientEntry={props.preview ? admin().preview : admin().editor}>
+      {props.preview ? <main id="cms-root" /> : <div id="cms-root" />}
+    </Document>
+  );
+}
+
 export async function render(request: Request, context: StartServerRenderContext) {
   const path = new URL(request.url).pathname;
+  const isAdmin = path === "/admin" || path.startsWith("/admin/");
   // Everything, the page read included, runs under NoHydration: no hydration keys and no serialized state.
   const html = await renderToStream(
     () => (
       <NoHydration>
-        <Page path={path} clientEntry={context.clientEntry} />
+        {isAdmin ? (
+          <Shell preview={path === "/admin/preview"} />
+        ) : (
+          <Page path={path} clientEntry={context.clientEntry} />
+        )}
       </NoHydration>
     ),
     { manifest, nonce: context.nonce ?? undefined },
   );
-  return withoutUnusedPreloads(html);
+  return isAdmin ? html : withoutUnusedPreloads(html);
 }

@@ -8,7 +8,9 @@
       "types": "./src/index.ts",
       "solid": "./src/index.ts",
       "default": "./src/index.ts"
-    }
+    },
+    "./vite": "./src/vite.ts",
+    "./server": "./src/server.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -23,6 +25,7 @@
     "@solidjs/testing-library": "^1.0.0-rc.2",
     "@solidjs/vite-plugin": "^3.0.1",
     "@testing-library/jest-dom": "^8.0.0",
+    "@types/node": "^26.6.6",
     "jsdom": "^31.0.1",
     "vite": "^8.3.8",
     "vitest": "^5.1.1"

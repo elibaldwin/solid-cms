@@ -8,7 +8,7 @@
   ],
   "scripts": {
     "typecheck": "bun run --filter '*' typecheck",
-    "lint": "bun --bun oxlint",
+    "lint": "bun --bun oxlint --deny-warnings",
     "test": "bun run --filter '*' test",
     "e2e": "bun run --filter reference e2e",
     "verify": "bun run typecheck && bun run lint && bun run test && bun run e2e"

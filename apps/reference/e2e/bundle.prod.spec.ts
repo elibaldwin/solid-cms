@@ -6,7 +6,16 @@ import { components, pages } from "./pages";
 
 const manifest = JSON.parse(
   readFileSync(fileURLToPath(new URL("../dist/client/.vite/manifest.json", import.meta.url)), "utf8"),
-) as Record<string, { file: string }>;
+) as Record<string, { file: string; imports?: string[] }>;
+
+/** A manifest entry's file plus everything it imports statically. */
+function withImports(key: string, into = new Set<string>()): Set<string> {
+  const entry = manifest[key];
+  if (!entry || into.has(`/${entry.file}`)) return into;
+  into.add(`/${entry.file}`);
+  for (const imported of entry.imports ?? []) withImports(imported, into);
+  return into;
+}
 
 function chunkOf(component: string) {
   const entry = manifest[`src/components/${component}.tsx`];
@@ -29,6 +38,12 @@ for (const { path, name, interactive } of pages) {
     const loaded = components.filter((component) => scripts.includes(chunkOf(component)));
     expect(loaded.sort()).toEqual([...interactive].sort());
     if (interactive.length === 0) expect(scripts).toEqual([]);
+
+    // Nothing else either: no editor, no preview, no shared chunk beyond what these import.
+    const allowed = withImports("src/entry-client.tsx");
+    for (const component of interactive) withImports(`src/components/${component}.tsx`, allowed);
+    expect(scripts.filter((script) => !allowed.has(script))).toEqual([]);
+    expect(scripts.filter((script) => script.startsWith("/_admin/"))).toEqual([]);
   });
 
   test(`RENDER-7 ${name}: content needs no client-side data fetching`, async ({ page }) => {

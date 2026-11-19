@@ -1,0 +1,84 @@
+import { canonical, openEditor } from "./editor";
+import { expect, test } from "./fixtures";
+import { pages } from "./pages";
+
+for (const { path, id, name } of pages) {
+  test(`RENDER-8 ${name}: the preview DOM matches the production DOM`, async ({ page }) => {
+    await page.goto(path, { waitUntil: "networkidle" });
+    const production = await page.locator("main").evaluate(canonical);
+    expect(production.length).toBeGreaterThan(50);
+
+    const frame = await openEditor(page, id);
+    expect(await frame.locator("main").evaluate(canonical)).toBe(production);
+  });
+}
+
+test("the page list links to the editor without a page load", async ({ page }) => {
+  await page.goto("/admin");
+  await expect(page.getByRole("row", { name: /About \/about landingPage Published/ })).toBeVisible();
+  await page.getByRole("link", { name: "Sandbox" }).click();
+  await expect(page).toHaveURL(/\/admin\/pages\/page-sandbox$/);
+  await expect(page.getByRole("heading", { name: "Sandbox", level: 1 })).toBeVisible();
+  await page.getByRole("link", { name: "← Pages" }).click();
+  await expect(page.getByRole("heading", { name: "Pages" })).toBeVisible();
+});
+
+test.describe("editing the sandbox page", () => {
+  test.describe.configure({ mode: "serial" });
+
+  test("EDIT-2: selecting a block outlines it without touching the page's DOM or layout", async ({ page }) => {
+    const frame = await openEditor(page, "page-sandbox");
+    const before = await frame.locator("main").evaluate(canonical);
+    const box = await frame.getByRole("heading", { name: "Cards" }).boundingBox();
+
+    await frame.getByText("Editor tests change this page.").click();
+    await expect(page.getByLabel("subtitle")).toHaveValue("Editor tests change this page.");
+    const overlay = frame.locator("[data-cms-overlay]");
+    await expect(overlay.getByText("Hero")).toBeVisible();
+
+    expect(await frame.locator("main").evaluate(canonical)).toBe(before);
+    expect(await frame.getByRole("heading", { name: "Cards" }).boundingBox()).toEqual(box);
+    expect(await frame.locator("main [data-cms-overlay]").count()).toBe(0);
+
+    await page.getByRole("navigation", { name: "Blocks" }).getByRole("button", { name: "Stat", exact: true }).click();
+    await expect(overlay.getByText("Stat", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("label")).toHaveValue("Edits");
+  });
+
+  test("EDIT-4: a prop edit updates the preview in place, and a saved draft leaves the published page alone", async ({ page }) => {
+    const frame = await openEditor(page, "page-sandbox");
+    const subtitle = `Edited ${Date.now()}`;
+    await frame.locator("main").evaluate((main) => {
+      (window as unknown as { kept: Element[] }).kept = [...main.querySelectorAll("*")];
+    });
+
+    await frame.getByRole("heading", { level: 1 }).click();
+    await page.getByLabel("subtitle").fill(subtitle);
+    await expect(frame.getByText(subtitle)).toBeVisible();
+
+    const same = await frame.locator("main").evaluate((main) => {
+      const kept = (window as unknown as { kept: Element[] }).kept;
+      const now = [...main.querySelectorAll("*")];
+      return now.length === kept.length && now.every((node, index) => node === kept[index]);
+    });
+    expect(same).toBe(true);
+
+    await expect(page.getByRole("status")).toHaveText("Unsaved changes");
+    await page.getByRole("button", { name: "Save draft" }).click();
+    await expect(page.getByRole("status")).toHaveText("Draft saved");
+
+    await page.goto("/sandbox");
+    await expect(page.getByText("Editor tests change this page.")).toBeVisible();
+    const reopened = await openEditor(page, "page-sandbox");
+    await expect(reopened.getByText(subtitle)).toBeVisible();
+  });
+
+  test("a draft that fails validation is not saved, and the problem is shown", async ({ page }) => {
+    const frame = await openEditor(page, "page-sandbox");
+    await frame.getByRole("heading", { level: 1 }).click();
+    await page.getByLabel("title", { exact: true }).fill("");
+    await page.getByRole("button", { name: "Save draft" }).click();
+    await expect(page.getByRole("status")).toHaveText("Not saved");
+    await expect(page.getByText(/blocks\/\w+\/title: is required/)).toBeVisible();
+  });
+});

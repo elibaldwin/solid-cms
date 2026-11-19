@@ -9,10 +9,15 @@ export interface Issue {
 }
 
 export class ValidationError extends Error {
+  override readonly name = "ValidationError";
   constructor(readonly issues: Issue[]) {
     super(`Validation failed: ${issues.map((issue) => `${issue.path}: ${issue.message}`).join("; ")}`);
   }
 }
+
+/** Checks by shape, not by class: a dev server can hold two copies of this module, which breaks `instanceof`. */
+export const isValidationError = (error: unknown): error is ValidationError =>
+  error instanceof Error && error.name === "ValidationError" && Array.isArray((error as ValidationError).issues);
 
 type Config = Pick<CmsConfig, "types" | "components">;
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);

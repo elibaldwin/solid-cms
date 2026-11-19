@@ -1,8 +1,12 @@
+import { cmsEditor } from "@cms/editor/vite";
 import solid from "@solidjs/vite-plugin";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  plugins: [solid({ start: { nodeServer: true }, ssr: true, serverFunctions: true })],
+  plugins: [
+    solid({ start: { nodeServer: true }, ssr: true, serverFunctions: true }),
+    cmsEditor({ editor: "src/admin/editor.tsx", preview: "src/admin/preview.tsx" }),
+  ],
   build: {
     target: "esnext",
     manifest: true,

@@ -58,6 +58,18 @@ Facts confirmed against the official docs or the installed packages (solid-js 2.
 - Enumerated ARIA attributes take strings (`aria-expanded={open() ? "true" : "false"}`), not booleans.
 - `const` type parameters make array literals `readonly`, which then fail a mutable-array constraint and silently fall back to the constraint.
 
+## Client rendering from a store (confirmed in M3)
+
+- `children(() => <Comp />)` resolves a component's output to its DOM nodes. `.toArray()` lists them, and returning the accessor itself inserts them. This is how block roots are captured without wrappers.
+- A props object can be built by hand with getters (`Object.defineProperty(props, name, { get })`) and passed to `createComponent`. Reads through it are tracked like any other prop read.
+- A store setter that returns a value replaces state with it. Wrap calls whose result you don't want stored: `setStore((draft) => { applyOp(draft, op); })`.
+- A per-item renderer that only runs once is better written as a plain function called from the `<For>` or `mapArray` callback than as a component. The lint rules treat every component's props as reactive and reject early returns.
+- `untrack` is right for values that never change for an object's lifetime (a block's id and type). It is not a way to silence a warning.
+- `render()` requires a `<Loading>` boundary above async reads, lazy components included. Calling `lazyComp.preload()` first makes the following render synchronous.
+- `<Show keyed>` passes the raw value and re-creates its child when the value changes. That is the simplest way to re-mount a view per id.
+- `snapshot(store)` gives the plain data for sending to a server function.
+- Server functions declared in a `"use server"` module can be passed around as an object (`import * as api from "./server/editor"`).
+
 ## Build and deploy
 
 - `vite build` writes `dist/client` and `dist/server/server.js`, which exports `handleRequest(request)` and a default `{ fetch }`. `start: { nodeServer: true }` also writes `dist/server/node.js`, which serves the static files and listens on `PORT`.
@@ -70,6 +82,11 @@ Facts confirmed against the official docs or the installed packages (solid-js 2.
 - Lint: `eslint-plugin-solid/configs/v2` through oxlint's `jsPlugins`.
 
 ## Gotchas hit here
+
+- One client build shares chunks between everything in it. Code only the editor used was hoisted into the chunk published pages load. Separate Vite environments are the fix (DECISIONS 0015).
+- When any plugin defines a `buildApp` hook, Vite no longer builds the environments that hook doesn't build. Check `environment.isBuilt` and build the rest.
+- The dev server can hold two copies of a module (page render and server functions load separately), so `instanceof` on your own error classes fails. Check by shape (`isValidationError`).
+- Server and client write inline styles in different declaration orders, and form values as attribute versus property. Compare DOM through a canonical form.
 
 - The default Node on this machine (22.13) is too old for `oxlint.config.ts` (needs 22.18) and for jsdom 31's undici. Vite, Vitest and oxlint therefore run on Bun (`bun --bun`). See DECISIONS 0002.
 - Vitest's default `forks` pool does not start under Bun. `pool: "threads"` works.

@@ -64,6 +64,27 @@ function linkTarget(config: Config, stage: Stage): string {
   return lookups.length > 0 ? `coalesce(${lookups.join(", ")})` : "null";
 }
 
+/** The JSON array of resolved references for the rows of `r` (site, path, position, target_id). */
+function resolvedRefs(config: Config, stage: Stage, from: string): string {
+  const cases = refSites(config).map((site) => {
+    const projection = expandProjection(config, site.field.target, site.field.select, `Reference "${site.id}"`);
+    const alias = nextAlias();
+    return `when ${literal(site.id)} then ${oneRow(projection.type, alias, "r.target_id", stage, projectionObject(projection, alias, stage))}`;
+  });
+  cases.push(`when ${literal(LINK_SITE)} then ${linkTarget(config, stage)}`);
+  return `(select coalesce(jsonb_agg(jsonb_build_object('path', r.path, 'position', r.position, 'data', case r.site ${cases.join(" ")} end) order by r.path, r.position), '[]'::jsonb) ${from})`;
+}
+
+/**
+ * Compiles the statement that resolves a list of references passed as JSON ($1), without reading `cms_refs`.
+ * The editor uses it for content that isn't saved yet.
+ */
+export function planRefResolve(config: Config, stage: Stage): string {
+  aliasCounter = 0;
+  const rows = "from jsonb_to_recordset($1::jsonb) as r(site text, path text, position int, target_id text)";
+  return `select ${resolvedRefs(config, stage, rows)} as refs`;
+}
+
 /**
  * Compiles the one statement that reads a page by path together with everything it references.
  * It returns a single row: `page` (null when no page matches) and `globals`.
@@ -71,12 +92,7 @@ function linkTarget(config: Config, stage: Stage): string {
  */
 export function planPageFetch(config: Config, stage: Stage, globals: Record<string, GlobalSelect> = {}): string {
   aliasCounter = 0;
-  const cases = refSites(config).map((site) => {
-    const projection = expandProjection(config, site.field.target, site.field.select, `Reference "${site.id}"`);
-    const alias = nextAlias();
-    return `when ${literal(site.id)} then ${oneRow(projection.type, alias, "r.target_id", stage, projectionObject(projection, alias, stage))}`;
-  });
-  cases.push(`when ${literal(LINK_SITE)} then ${linkTarget(config, stage)}`);
+  const refs = resolvedRefs(config, stage, `from ${REFS} r where r.source_id = p.entry_id and r.stage = p.stage`);
 
   const branches = [...config.pages.values()].map((def) => {
     const fields = columnsOf(def).filter((column) => column.field !== "blocks" && column.field !== "path");
@@ -87,10 +103,7 @@ export function planPageFetch(config: Config, stage: Stage, globals: Record<stri
       ["path", "p.path"],
       ["fields", jsonObject(fields.map((column) => [column.field, `p.${quote(column.name)}`]))],
       ["blocks", "coalesce(p.blocks, '[]'::jsonb)"],
-      [
-        "refs",
-        `(select coalesce(jsonb_agg(jsonb_build_object('path', r.path, 'position', r.position, 'data', case r.site ${cases.join(" ")} end) order by r.path, r.position), '[]'::jsonb) from ${REFS} r where r.source_id = p.entry_id and r.stage = p.stage)`,
-      ],
+      ["refs", refs],
     ]);
     const from = `from ${quote(tableName(def.name))} p where p.path = $1`;
     return stage === "published"

@@ -44,7 +44,7 @@ export function createCms(options: { config: CmsConfig; db: Db; onInvalidate?: I
 }
 
 export { affectedBy, webhook, type InvalidationEvent, type InvalidationListener } from "./cache/invalidation";
-export { planPageFetch, type GlobalSelect } from "./fetch/plan";
+export { planPageFetch, planRefResolve, type GlobalSelect } from "./fetch/plan";
 export type { FetchedPage, PageFetcher, PageResult } from "./fetch/page";
 export { NotFoundError, PublishBlockedError, ReferencedError, type Store, type StoredEntry, type Usage } from "./storage/store";
 export { extractRefs, type RefRow } from "./storage/refs";

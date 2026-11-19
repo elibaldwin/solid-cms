@@ -1,0 +1,53 @@
+import type { JSX } from "@solidjs/web";
+import { For, Match, Switch, lazy } from "solid-js";
+
+const RichText = lazy(() => import("./components/RichText"));
+
+interface Post {
+  title: string;
+  body: Parameters<typeof RichText>[0]["body"];
+  tags?: string[];
+  author?: { name: string };
+}
+interface Product {
+  name: string;
+  price: number;
+  description?: string;
+  category?: { name: string };
+}
+
+/**
+ * The body of a page: what its type shows from its own fields, then its blocks.
+ * Production and the editor preview both render pages through this component.
+ */
+export default function PageView(props: { type: string; fields: Record<string, unknown>; children: JSX.Element }) {
+  return (
+    <>
+      <Switch>
+        <Match when={props.type === "blogPage" && (props.fields.post as Post | null)}>
+          {(post) => (
+            <article>
+              <h1>{post().title}</h1>
+              <p>
+                By {post().author?.name} · <For each={post().tags}>{(tag) => <span>#{tag} </span>}</For>
+              </p>
+              <RichText body={post().body} />
+            </article>
+          )}
+        </Match>
+        <Match when={props.type === "productPage" && (props.fields.product as Product | null)}>
+          {(product) => (
+            <article>
+              <h1>{product().name}</h1>
+              <p>
+                {product().category?.name} · ${product().price.toFixed(2)}
+              </p>
+              <p>{product().description}</p>
+            </article>
+          )}
+        </Match>
+      </Switch>
+      {props.children}
+    </>
+  );
+}

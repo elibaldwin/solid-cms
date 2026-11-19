@@ -1,9 +1,10 @@
 import type { Block } from "../content/blocks";
+import { applyResolved, groupResolved, type ResolvedRefs, type ResolvedRow } from "../content/resolve";
 import type { Db } from "../db/types";
 import type { CmsConfig } from "../schema/config";
 import type { Stage } from "../storage/names";
-import { visitRefs } from "../storage/refs";
-import { planPageFetch, type GlobalSelect } from "./plan";
+import { extractRefs } from "../storage/refs";
+import { planPageFetch, planRefResolve, type GlobalSelect } from "./plan";
 
 export interface FetchedPage {
   id: string;
@@ -23,10 +24,8 @@ export interface PageResult<Globals = Record<string, unknown>> {
   deps: string[];
 }
 
-interface RawPage extends Omit<FetchedPage, "fields" | "blocks"> {
-  fields: Record<string, unknown>;
-  blocks: Block[];
-  refs: { path: string; position: number; data: unknown }[];
+interface RawPage extends FetchedPage {
+  refs: ResolvedRow[];
 }
 
 function collectIds(value: unknown, into: Set<string>): void {
@@ -41,17 +40,22 @@ function collectIds(value: unknown, into: Set<string>): void {
 export interface PageFetcher {
   /** One database round trip, whatever the page references. */
   fetchPage<Globals = Record<string, unknown>>(path: string, options?: { stage?: Stage; globals?: Record<string, GlobalSelect> }): Promise<PageResult<Globals>>;
+  /** Resolves the references in content that may not be saved yet, keyed by content path. One round trip. */
+  resolveRefs(type: string, data: Record<string, unknown>, options?: { stage?: Stage }): Promise<ResolvedRefs>;
 }
 
 export function createPageFetcher(config: CmsConfig, db: Db): PageFetcher {
   const plans = new Map<string, string>();
+  const plan = (key: string, compile: () => string) => {
+    let sql = plans.get(key);
+    if (!sql) plans.set(key, (sql = compile()));
+    return sql;
+  };
+
   return {
     async fetchPage<Globals>(path: string, options: { stage?: Stage; globals?: Record<string, GlobalSelect> } = {}) {
       const stage = options.stage ?? "published";
-      const key = `${stage}:${JSON.stringify(options.globals ?? {})}`;
-      let sql = plans.get(key);
-      if (!sql) plans.set(key, (sql = planPageFetch(config, stage, options.globals)));
-
+      const sql = plan(`page:${stage}:${JSON.stringify(options.globals ?? {})}`, () => planPageFetch(config, stage, options.globals));
       const { rows } = await db.query<{ page: RawPage | null; globals: Globals }>(sql, [path]);
       const raw = rows[0]?.page ?? null;
       const globals = (rows[0]?.globals ?? {}) as Globals;
@@ -59,23 +63,8 @@ export function createPageFetcher(config: CmsConfig, db: Db): PageFetcher {
       collectIds(globals, deps);
       if (!raw) return { page: null, globals, deps: [...deps] };
 
-      const resolved = new Map<string, unknown[]>();
-      for (const ref of raw.refs) {
-        const list = resolved.get(ref.path) ?? [];
-        if (ref.data !== null) list.push(ref.data);
-        resolved.set(ref.path, list);
-      }
       const data: Record<string, unknown> = { ...raw.fields, blocks: raw.blocks };
-      visitRefs(config, raw.type, data, ({ kind, path: at, value, replace }) => {
-        const found = resolved.get(at) ?? [];
-        if (kind === "refs") replace(found);
-        else if (kind === "ref") replace(found[0] ?? null);
-        else if ((value as { type?: string }).type === "internal") {
-          const target = found[0] as { path?: string } | undefined;
-          replace({ ...(value as object), href: target?.path ?? null });
-        } else replace({ ...(value as object), href: (value as { url: string }).url });
-      });
-
+      applyResolved(config, raw.type, data, groupResolved(raw.refs));
       deps.add(raw.id);
       collectIds(raw.refs, deps);
       const { blocks, ...fields } = data;
@@ -84,6 +73,15 @@ export function createPageFetcher(config: CmsConfig, db: Db): PageFetcher {
         globals,
         deps: [...deps],
       };
+    },
+
+    async resolveRefs(type, data, options = {}) {
+      const stage = options.stage ?? "draft";
+      const refs = extractRefs(config, type, data).map((ref) => ({ site: ref.site, path: ref.path, position: ref.position, target_id: ref.target }));
+      if (refs.length === 0) return {};
+      const sql = plan(`refs:${stage}`, () => planRefResolve(config, stage));
+      const { rows } = await db.query<{ refs: ResolvedRow[] }>(sql, [JSON.stringify(refs)]);
+      return groupResolved(rows[0]?.refs ?? []);
     },
   };
 }

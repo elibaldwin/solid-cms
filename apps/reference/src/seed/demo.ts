@@ -117,6 +117,15 @@ export async function seedDemo(cms: Cms): Promise<void> {
       block("RichText", { body: text("A static block after the disclosure.") }),
     ],
   });
+  await put("landingPage", "page-sandbox", {
+    title: "Sandbox",
+    path: "/sandbox",
+    blocks: [
+      block("Hero", { title: "Sandbox", subtitle: "Editor tests change this page." }),
+      block("Section", { heading: "Cards" }, { children: [block("ProductCard", { product: "prod-tote" }), block("RichText", { body: text("Untouched.") })] }),
+      block("StatList", {}, { stats: [block("Stat", { label: "Edits", value: "0" })] }),
+    ],
+  });
   await put("blogPage", "page-blog-hello", {
     title: "Hello, structured content",
     path: "/blog/hello",

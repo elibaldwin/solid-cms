@@ -98,3 +98,28 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 - **Context:** bundling `drizzle-kit` into the server build fails, and PGlite loads its own WASM files at runtime.
 - **Decision:** `@cms/core` has four entry points: the isomorphic main entry, `/server` (store, fetcher, invalidation), `/sync` (drizzle-kit) and `/pglite`. The reference app marks `@electric-sql/pglite`, `drizzle-orm` and `drizzle-kit` as external and lists them as its own dependencies.
 - **Consequences:** the demo server still calls `syncSchema` at startup because its database is in-memory. A production host would run migrations ahead of time (M4) and wouldn't load drizzle-kit at all.
+
+## 0015 — The editor and preview are a separate bundle
+
+- **Context:** as dynamic imports of the site's client build, the editor and preview shared chunks with published pages, and code only they use ended up in the chunk every interactive page loads (FINDINGS Q1).
+- **Decision:** `cmsEditor()` from `@cms/editor/vite` adds a third Vite environment, `admin`, with the editor and preview as its inputs. It writes to `dist/client/_admin` with its own manifest. The host's server entry reads script URLs from that manifest (`adminEntries()` in `@cms/editor/server`); in development it points at the source files.
+- **Alternatives:** manual chunk groups (a module can't be split across chunks, so shared modules still carry editor-only exports).
+- **Consequences:** components are built twice, once per bundle. The plugin's `buildApp` hook has to build the other environments too, because Vite stops doing that once any plugin has such a hook.
+
+## 0016 — The preview is its own app in an iframe, driven by operations
+
+- **Decision:** the preview document runs its own Solid app and store. The editor keeps the authoritative document in its own store and sends each edit as an operation through a same-origin bridge object (`window.__cmsPreview` in the iframe). `applyOp` mutates in place, so the same function runs inside both stores' setters, and it returns the inverse operation for undo.
+- **Alternatives:** rendering into the iframe from the editor's realm (one store, but components would see the editor's `window` and `document`); `postMessage` (asynchronous, and nothing needs it while both sides share an origin).
+- **Consequences:** the document exists twice in memory. Data crossing the bridge is copied with a JSON round trip, so documents must stay JSON-serializable.
+
+## 0017 — The host supplies the page body and the editor API
+
+- **Decision:** the host app owns `PageView` (what a page type renders from its own fields, around its blocks) and passes it to both `PublishedBlocks` and `mountPreview`. It also implements `EditorApi` as server functions over its `Cms` instance and passes them to `mountEditor`.
+- **Consequences:** RENDER-8 can compare whole pages, not just block lists. The library contains no server functions of its own, so it never needs to know where the host keeps its database.
+
+## 0018 — The editor routes with the History API and one signal
+
+- **Context:** DECISIONS 0008 deferred the router choice to M3.
+- **Decision:** `createRouter()` in `@cms/editor` is a path signal plus `pushState`. The editor has two routes.
+- **Alternatives:** `@solidjs/router` 2.0.
+- **Consequences:** revisit if M7's list views need search-param state or nested routes.

@@ -36,5 +36,8 @@ export {
   type Projection,
   type RefSite,
 } from "./schema/config";
-export { validateEntry, validateBlocks, ValidationError, type Issue } from "./schema/validate";
+export { validateEntry, validateBlocks, isValidationError, ValidationError, type Issue } from "./schema/validate";
 export { walkBlocks, type Block } from "./content/blocks";
+export { applyOp, findBlock, type EditableDoc, type Op, type PropPath } from "./content/ops";
+export { applyResolved, resolvedValue, type ResolvedRefs } from "./content/resolve";
+export { fieldsOf, itemOf, isRef } from "./schema/fields";

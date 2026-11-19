@@ -131,6 +131,21 @@ describe("FETCH-3: only projected fields are selected", () => {
   });
 });
 
+describe("resolving unsaved content", () => {
+  test("references in a draft that was never saved resolve in one round trip, by content path", async () => {
+    const { cms, log } = ctx;
+    const cat = await cms.create("category", { name: "Unsaved" });
+    const item = await cms.create("product", { name: "Lamp", price: 30, category: cat });
+    const data = { title: "Draft", path: "/unsaved", blocks: [{ id: "u1", type: "Carousel", props: { products: [item] } }] };
+
+    log.reset();
+    const resolved = await cms.resolveRefs("landingPage", data);
+    expect(log.count).toBe(1);
+    expect(resolved).toEqual({ "blocks/u1/products": [{ id: item, type: "product", name: "Lamp" }] });
+    expect(await cms.resolveRefs("landingPage", { title: "Empty", path: "/e", blocks: [] })).toEqual({});
+  });
+});
+
 describe("FETCH-4: cycles", () => {
   test("a cyclic projection is rejected when the config loads", () => {
     const a = type("a", { title: f.text(), b: f.ref("b", { select: { title: true, a: true } }) });

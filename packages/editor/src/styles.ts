@@ -1,0 +1,27 @@
+export const styles = `
+.cms-editor { font: 14px/1.4 system-ui, sans-serif; color: #111827; height: 100vh; display: flex; flex-direction: column; }
+.cms-editor * { box-sizing: border-box; }
+.cms-toolbar { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid #e5e7eb; background: #f9fafb; }
+.cms-toolbar h1 { font-size: 15px; margin: 0; flex: 1; }
+.cms-toolbar button { padding: 4px 12px; border: 1px solid #2563eb; background: #2563eb; color: white; border-radius: 4px; cursor: pointer; }
+.cms-toolbar button:disabled { opacity: 0.5; cursor: default; }
+.cms-status { color: #6b7280; }
+.cms-workspace { flex: 1; display: grid; grid-template-columns: 220px 1fr 280px; min-height: 0; }
+.cms-panel { overflow: auto; padding: 12px; border-right: 1px solid #e5e7eb; }
+.cms-panel:last-child { border-right: 0; border-left: 1px solid #e5e7eb; }
+.cms-panel h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: #6b7280; margin: 0 0 8px; }
+.cms-outline, .cms-outline ul { list-style: none; margin: 0; padding: 0; }
+.cms-outline ul { padding-left: 12px; }
+.cms-outline button { display: block; width: 100%; text-align: left; padding: 3px 6px; border: 0; background: none; border-radius: 3px; cursor: pointer; font: inherit; }
+.cms-outline button[aria-current="true"] { background: #dbeafe; }
+.cms-canvas { min-width: 0; background: #e5e7eb; padding: 12px; }
+.cms-canvas iframe { width: 100%; height: 100%; border: 0; background: white; }
+.cms-field { display: block; margin-bottom: 10px; }
+.cms-field span { display: block; font-weight: 600; margin-bottom: 2px; }
+.cms-field input[type="text"], .cms-field input[type="number"], .cms-field select { width: 100%; padding: 4px 6px; border: 1px solid #d1d5db; border-radius: 4px; font: inherit; }
+.cms-field small { color: #6b7280; }
+.cms-issues { color: #b91c1c; margin: 0; padding-left: 16px; }
+.cms-list { padding: 24px; max-width: 760px; }
+.cms-list table { width: 100%; border-collapse: collapse; }
+.cms-list th, .cms-list td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #e5e7eb; }
+`;

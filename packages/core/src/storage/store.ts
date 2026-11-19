@@ -72,6 +72,8 @@ export interface Store {
   unpublish(id: string): Promise<void>;
   delete(id: string): Promise<void>;
   get(id: string, stage?: Stage): Promise<StoredEntry | null>;
+  /** Every entry of a type, each as its draft if it has one, else as published. */
+  list(type: string): Promise<StoredEntry[]>;
   whereUsed(id: string): Promise<Usage[]>;
 }
 
@@ -231,6 +233,16 @@ export function createStore(config: CmsConfig, db: Db): Store {
       const found = await readRow(db, def, id, stage);
       if (!found) return null;
       return { id, type: def.name, stage: found.stage, published: rows[0].published, data: fromDb(def, found.row) };
+    },
+
+    async list(type) {
+      const def = typeOf(type);
+      const { rows } = await db.query<{ id: string; stage: Stage; published: boolean; row: Record<string, unknown> }>(
+        `select distinct on (t.entry_id) t.entry_id as id, t.stage, e.published_at is not null as published, to_jsonb(t) as row
+         from ${quote(tableName(type))} t join ${ENTRIES} e on e.id = t.entry_id
+         order by t.entry_id, (t.stage = 'draft') desc`,
+      );
+      return rows.map((row) => ({ id: row.id, type, stage: row.stage, published: row.published, data: fromDb(def, row.row) }));
     },
 
     whereUsed: (id) => usages(db, id),
