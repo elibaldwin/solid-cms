@@ -1,33 +1,37 @@
-import { applyOp, breakpointsOf, findBlock, type Block, type CmsConfig, type Issue, type Op, type ResolvedRefs } from "@cms/core";
+import { breakpointsOf, type Block, type CmsConfig } from "@cms/core";
 import { PREVIEW_BRIDGE, PREVIEW_READY, type PreviewBridge, type PreviewDoc } from "@cms/solid";
-import { For, Match, Show, Switch, createMemo, createStore, onSettled, snapshot } from "solid-js";
+import { For, Match, Show, Switch, onSettled } from "solid-js";
 import type { EditorApi } from "./api";
 import { PropsPanel } from "./PropsPanel";
 import type { Router } from "./router";
+import { createSession, type Session, type SessionState } from "./session";
 import { StylePanel } from "./StylePanel";
 
-interface State {
-  status: "loading" | "ready" | "missing";
-  doc: PreviewDoc | null;
-  resolved: ResolvedRefs;
-  selected: string | null;
-  /** The breakpoint whose styles are being edited. The preview is sized to it. "" is the base. */
-  breakpoint: string;
-  save: "clean" | "dirty" | "saving" | "saved" | "failed";
-  issues: Issue[];
-}
-
-function Outline(props: { blocks: Block[]; selected: string | null; onSelect: (id: string) => void }) {
+function Outline(props: { config: CmsConfig; blocks: Block[]; session: Session }) {
+  const state = () => props.session.state;
   return (
     <ul class="cms-outline">
       <For each={props.blocks}>
         {(block) => (
           <li>
-            <button type="button" aria-current={props.selected === block.id ? "true" : "false"} onClick={() => props.onSelect(block.id)}>
+            <button type="button" aria-current={state().selected === block.id ? "true" : "false"} onClick={() => props.session.select(block.id)}>
               {block.type}
             </button>
-            <For each={Object.values(block.slots ?? {})}>
-              {(children) => <Outline blocks={children} selected={props.selected} onSelect={props.onSelect} />}
+            <For each={Object.keys(props.config.components.get(block.type)?.slots ?? {})}>
+              {(slot) => (
+                <div class="cms-slot">
+                  <button
+                    type="button"
+                    class="cms-slot-name"
+                    aria-pressed={state().target?.parent === block.id && state().target?.slot === slot ? "true" : "false"}
+                    aria-label={`Add into ${block.type} ${slot}`}
+                    onClick={() => props.session.setTarget(block.id, slot)}
+                  >
+                    {slot}
+                  </button>
+                  <Outline config={props.config} blocks={block.slots?.[slot] ?? []} session={props.session} />
+                </div>
+              )}
             </For>
           </li>
         )}
@@ -36,7 +40,7 @@ function Outline(props: { blocks: Block[]; selected: string | null; onSelect: (i
   );
 }
 
-const saveLabels: Record<State["save"], string> = {
+const saveLabels: Record<SessionState["save"], string> = {
   clean: "No changes",
   dirty: "Unsaved changes",
   saving: "Saving…",
@@ -44,11 +48,14 @@ const saveLabels: Record<State["save"], string> = {
   failed: "Not saved",
 };
 
-/** The visual editor for one page: outline, live preview and props panel around a single document store. */
+const isTyping = (target: EventTarget | null) =>
+  target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+
+/** The visual editor for one page: outline, palette, live preview, props and styles, around one editing session. */
 export function PageEditor(props: { id: string; config: CmsConfig; api: EditorApi; router: Router; basePath: string; previewUrl: string }) {
-  const [state, setState] = createStore<State>({ status: "loading", doc: null, resolved: {}, selected: null, breakpoint: "", save: "clean", issues: [] });
+  const session = createSession(() => ({ id: props.id, config: props.config, api: props.api }));
+  const state = session.state;
   let frame: HTMLIFrameElement | undefined;
-  let bridge: PreviewBridge | undefined;
 
   onSettled(() => {
     let active = true;
@@ -66,31 +73,25 @@ export function PageEditor(props: { id: string; config: CmsConfig; api: EditorAp
       take();
     });
 
+    const onKey = (event: KeyboardEvent) => {
+      if (isTyping(event.target)) return;
+      if (session.key({ key: event.key, meta: event.metaKey || event.ctrlKey, shift: event.shiftKey })) event.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    stop.push(() => window.removeEventListener("keydown", onKey));
+
     void Promise.all([props.api.loadPage(props.id), preview]).then(async ([page, ready]) => {
       if (!active) return;
-      if (!page) {
-        setState((draft) => {
-          draft.status = "missing";
-        });
-        return;
-      }
+      if (!page) return session.missing();
       const { blocks, ...fields } = page.data;
       const doc: PreviewDoc = { type: page.type, fields, blocks: (blocks as Block[] | undefined) ?? [] };
-      bridge = ready;
-      await ready.load(doc, page.resolved);
+      await session.attach(ready, doc, page.resolved);
       stop.push(
         ready.on((event) => {
-          if (event.type !== "select") return;
-          setState((draft) => {
-            draft.selected = event.block;
-          });
+          if (event.type === "select") session.select(event.block);
+          if (event.type === "key") session.key(event);
         }),
       );
-      setState((draft) => {
-        draft.doc = doc;
-        draft.resolved = page.resolved;
-        draft.status = "ready";
-      });
     });
 
     return () => {
@@ -99,53 +100,44 @@ export function PageEditor(props: { id: string; config: CmsConfig; api: EditorAp
     };
   });
 
-  // Every edit is one operation, applied to this store and to the preview's.
-  const dispatch = (op: Op) => {
-    setState((draft) => {
-      if (!draft.doc) return;
-      applyOp(draft.doc, op);
-      draft.save = "dirty";
-    });
-    bridge?.apply(op);
-  };
-
-  const select = (id: string) => {
-    setState((draft) => {
-      draft.selected = id;
-    });
-    bridge?.select(id);
-  };
-
-  const save = async () => {
-    if (!state.doc) return;
-    const data = { ...(snapshot(state.doc.fields) as Record<string, unknown>), blocks: snapshot(state.doc.blocks) };
-    setState((draft) => {
-      draft.save = "saving";
-    });
-    const result = await props.api.saveDraft(props.id, data);
-    setState((draft) => {
-      draft.save = result.ok ? "saved" : "failed";
-      draft.issues = result.ok ? [] : result.issues;
-    });
-  };
-
-  const selectedBlock = createMemo(() => (state.doc && state.selected ? findBlock(state.doc.blocks, state.selected) : undefined));
   const title = () => (state.doc?.fields.title as string | undefined) ?? "";
   // Sizing the preview to the breakpoint's minimum width shows exactly the layout the edited rules apply to.
   const frameWidth = () => breakpointsOf(props.config).find((candidate) => candidate.name === state.breakpoint)?.minWidth ?? "100%";
+  const blockType = (id: string) => findType(state.doc?.blocks ?? [], id);
+  const targetLabel = () => {
+    if (state.target) return `into ${blockType(state.target.parent)} ${state.target.slot}`;
+    return state.selected ? `after ${blockType(state.selected)}` : "at the end of the page";
+  };
 
   return (
     <>
       <header class="cms-toolbar">
         <a {...props.router.link(props.basePath)}>← Pages</a>
         <h1>{title()}</h1>
+        <button type="button" class="cms-quiet" disabled={state.undoable === 0} onClick={() => session.undo()}>
+          Undo
+        </button>
+        <button type="button" class="cms-quiet" disabled={state.redoable === 0} onClick={() => session.redo()}>
+          Redo
+        </button>
+        <button type="button" class="cms-quiet" disabled={!state.selected} onClick={() => session.duplicate()}>
+          Duplicate
+        </button>
+        <button type="button" class="cms-quiet" disabled={!state.selected} onClick={() => session.remove()}>
+          Delete
+        </button>
         <span class="cms-status" role="status">
           {saveLabels[state.save]}
         </span>
-        <button type="button" disabled={state.save !== "dirty" && state.save !== "failed"} onClick={() => void save()}>
+        <button type="button" disabled={state.save !== "dirty" && state.save !== "failed"} onClick={() => void session.save()}>
           Save draft
         </button>
       </header>
+      <Show when={state.message}>
+        <p class="cms-message" role="alert">
+          {state.message}
+        </p>
+      </Show>
       <Show when={state.issues.length > 0}>
         <ul class="cms-issues">
           <For each={state.issues}>
@@ -158,24 +150,40 @@ export function PageEditor(props: { id: string; config: CmsConfig; api: EditorAp
         </ul>
       </Show>
       <div class="cms-workspace">
-        <nav class="cms-panel" aria-label="Blocks">
-          <h2>Blocks</h2>
-          <Switch>
-            <Match when={state.status === "loading"}>
-              <p>Loading…</p>
-            </Match>
-            <Match when={state.status === "missing"}>
-              <p>This page doesn't exist.</p>
-            </Match>
-            <Match when={state.doc}>{(doc) => <Outline blocks={doc().blocks} selected={state.selected} onSelect={select} />}</Match>
-          </Switch>
-        </nav>
+        <div class="cms-panel">
+          <nav aria-label="Blocks">
+            <h2>Blocks</h2>
+            <Switch>
+              <Match when={state.status === "loading"}>
+                <p>Loading…</p>
+              </Match>
+              <Match when={state.status === "missing"}>
+                <p>This page doesn't exist.</p>
+              </Match>
+              <Match when={state.doc}>{(doc) => <Outline config={props.config} blocks={doc().blocks} session={session} />}</Match>
+            </Switch>
+          </nav>
+          <Show when={state.status === "ready"}>
+            <section aria-label="Add block">
+              <h2>Add {targetLabel()}</h2>
+              <div class="cms-palette">
+                <For each={session.addable()} fallback={<p>Nothing can be added here.</p>}>
+                  {(name) => (
+                    <button type="button" aria-label={`Add ${name}`} onClick={() => session.add(name)}>
+                      {name}
+                    </button>
+                  )}
+                </For>
+              </div>
+            </section>
+          </Show>
+        </div>
         <div class="cms-canvas">
           <iframe ref={frame} src={props.previewUrl} title="Preview" style={{ width: frameWidth() }} />
         </div>
         <aside class="cms-panel" aria-label="Properties">
           <h2>Properties</h2>
-          <Show when={selectedBlock()} fallback={<p>Select a block to edit it.</p>}>
+          <Show when={session.selectedBlock()} fallback={<p>Select a block to edit it.</p>}>
             {(block) => (
               <Show when={props.config.components.get(block().type)}>
                 {(def) => (
@@ -183,18 +191,14 @@ export function PageEditor(props: { id: string; config: CmsConfig; api: EditorAp
                     <PropsPanel
                       fields={def().props}
                       block={block()}
-                      onChange={(name, value) => dispatch({ type: "setProp", block: block().id, path: [name], value })}
+                      onChange={(name, value) => session.dispatch({ type: "setProp", block: block().id, path: [name], value })}
                     />
                     <StylePanel
                       config={props.config}
                       block={block()}
                       breakpoint={state.breakpoint}
-                      onBreakpoint={(breakpoint) =>
-                        setState((draft) => {
-                          draft.breakpoint = breakpoint;
-                        })
-                      }
-                      onChange={(condition, property, value) => dispatch({ type: "setStyle", block: block().id, condition, property, value })}
+                      onBreakpoint={(breakpoint) => session.setBreakpoint(breakpoint)}
+                      onChange={(condition, property, value) => session.dispatch({ type: "setStyle", block: block().id, condition, property, value })}
                     />
                   </>
                 )}
@@ -205,4 +209,15 @@ export function PageEditor(props: { id: string; config: CmsConfig; api: EditorAp
       </div>
     </>
   );
+}
+
+function findType(blocks: readonly Block[], id: string): string {
+  for (const block of blocks) {
+    if (block.id === id) return block.type;
+    for (const children of Object.values(block.slots ?? {})) {
+      const found = findType(children, id);
+      if (found) return found;
+    }
+  }
+  return "";
 }

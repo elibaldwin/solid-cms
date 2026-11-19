@@ -1,4 +1,4 @@
-import { applyOp, defineConfig, f, type, type Block, type EditableDoc, type ResolvedRefs } from "@cms/core";
+import { applyOp, createBlock, defineConfig, f, type, type Block, type EditableDoc, type ResolvedRefs } from "@cms/core";
 import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
 import { For, createStore, flush } from "solid-js";
@@ -39,6 +39,11 @@ const config = defineConfig({
     component(List, { name: "List", mode: "static", props: { items: f.array(f.object({ label: f.text({ required: true }) }), { default: [] }) } }),
     component(Card, { name: "Card", mode: "static", props: { product: f.ref(product, { select: { name: true } }) } }),
     component(Styled, { name: "Styled", mode: "static", props: { label: f.text({ required: true }) } }),
+    component((props: { product: { name: string } }) => <article>{props.product.name}</article>, {
+      name: "Needy",
+      mode: "static",
+      props: { product: f.ref(product, { required: true, select: { name: true } }) },
+    }),
     component(Pair, { name: "WrappedPair", mode: "static", wrapper: true, props: { left: f.text({ required: true }), right: f.text({ required: true }) } }),
   ],
 });
@@ -124,6 +129,30 @@ test("STYLE-4: a styled block gets its generated class, in place, and only an op
   flush();
   expect(root.querySelectorAll("p")[1]).toBe(second);
   expect(second.className).toBe("c-s2");
+  dispose();
+});
+
+test("a new block renders at once, and one that still needs a reference shows a placeholder instead of its component", () => {
+  const { root, edit, setResolved, dispose } = mount();
+  const first = root.querySelector("p")!;
+  edit({ type: "insert", parent: null, slot: "", index: 1, block: createBlock(config, "Text", "new") });
+  expect(root.querySelector("p")).toBe(first);
+  expect(root.children[1]?.outerHTML).toBe('<p data-size="m"></p>');
+
+  edit({ type: "insert", parent: "box", slot: "children", index: 0, block: { id: "need", type: "Needy", props: {} } });
+  expect(root.querySelector("section [data-cms-placeholder]")?.textContent).toBe("Needy: choose product");
+  edit({ type: "setProp", block: "need", path: ["product"], value: "p9" });
+  setResolved((draft) => {
+    draft["blocks/need/product"] = [{ id: "p9", type: "product", name: "Lamp" }];
+  });
+  flush();
+  expect(root.querySelector("section article")?.textContent).toBe("Lamp");
+  expect(root.querySelector("[data-cms-placeholder]")).toBeNull();
+
+  edit({ type: "move", block: "a", parent: "box", slot: "children", index: 2 });
+  edit({ type: "remove", block: "new" });
+  expect([...root.children].map((node) => node.tagName)).toEqual(["SECTION", "DT", "DD", "UL", "ARTICLE"]);
+  expect(root.querySelector("section")?.lastElementChild?.textContent).toBe("first");
   dispose();
 });
 

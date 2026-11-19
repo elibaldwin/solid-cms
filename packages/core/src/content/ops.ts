@@ -1,3 +1,5 @@
+import { applyDefaults, fieldsOf, type AnyField, type FieldMap } from "../schema/fields";
+import type { CmsConfig } from "../schema/config";
 import { walkBlocks, type Block } from "./blocks";
 
 /** The editable part of an entry that has a block tree. */
@@ -8,16 +10,48 @@ export interface EditableDoc {
 
 export type PropPath = readonly (string | number)[];
 
+/** A place in the tree: a slot of a block, or the root list when `parent` is null. */
+export interface Position {
+  parent: string | null;
+  slot: string;
+  index: number;
+}
+
 /** An edit to a document. Every change the editor makes is one of these, so it can be replayed, sent and undone. */
 export type Op =
   | { type: "setProp"; block: string; path: PropPath; value: unknown }
   | { type: "setField"; path: PropPath; value: unknown }
   /** Sets one CSS property of a block under a condition ("" for base, "md", ":hover"). An undefined value removes it. */
-  | { type: "setStyle"; block: string; condition: string; property: string; value: { token: string } | { raw: string } | undefined };
+  | { type: "setStyle"; block: string; condition: string; property: string; value: { token: string } | { raw: string } | undefined }
+  | ({ type: "insert"; block: Block } & Position)
+  | { type: "remove"; block: string }
+  /** `index` is the position in the destination list once the block has left its old place. */
+  | ({ type: "move"; block: string } & Position);
 
 export function findBlock(blocks: readonly Block[], id: string): Block | undefined {
   for (const block of walkBlocks(blocks)) if (block.id === id) return block;
   return undefined;
+}
+
+/** Where a block sits: the list holding it, and that list's place in the tree. */
+export function locate(blocks: Block[], id: string, parent: string | null = null, slot = ""): (Position & { list: Block[] }) | undefined {
+  const index = blocks.findIndex((block) => block.id === id);
+  if (index >= 0) return { list: blocks, index, parent, slot };
+  for (const block of blocks) {
+    for (const [name, children] of Object.entries(block.slots ?? {})) {
+      const found = locate(children, id, block.id, name);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
+
+function listAt(doc: EditableDoc, parent: string | null, slot: string): Block[] {
+  if (parent === null) return doc.blocks;
+  const block = findBlock(doc.blocks, parent);
+  if (!block) throw new Error(`No block "${parent}".`);
+  block.slots ??= {};
+  return (block.slots[slot] ??= []);
 }
 
 function setAt(root: Record<string | number, unknown>, path: PropPath, value: unknown): unknown {
@@ -41,8 +75,24 @@ function setAt(root: Record<string | number, unknown>, path: PropPath, value: un
  */
 export function applyOp(doc: EditableDoc, op: Op): Op {
   if (op.type === "setField") return { ...op, value: setAt(doc.fields, op.path, op.value) };
-  const block = findBlock(doc.blocks, op.block);
-  if (!block) throw new Error(`No block "${op.block}".`);
+  if (op.type === "insert") {
+    listAt(doc, op.parent, op.slot).splice(op.index, 0, op.block);
+    return { type: "remove", block: op.block.id };
+  }
+
+  const id = op.block;
+  const at = locate(doc.blocks, id);
+  if (!at) throw new Error(`No block "${id}".`);
+  const block = at.list[at.index]!;
+  if (op.type === "remove") {
+    at.list.splice(at.index, 1);
+    return { type: "insert", block, parent: at.parent, slot: at.slot, index: at.index };
+  }
+  if (op.type === "move") {
+    at.list.splice(at.index, 1);
+    listAt(doc, op.parent, op.slot).splice(op.index, 0, block);
+    return { type: "move", block: id, parent: at.parent, slot: at.slot, index: at.index };
+  }
   if (op.type === "setStyle") {
     block.styles ??= {};
     const map = (block.styles[op.condition] ??= {});
@@ -52,4 +102,48 @@ export function applyOp(doc: EditableDoc, op: Op): Op {
     return { ...op, value: previous };
   }
   return { ...op, value: setAt(block.props, op.path, op.value) };
+}
+
+/** An empty value for a required field with no default, so a new block can render before it is filled in. */
+function emptyValue(field: AnyField): unknown {
+  const nested = fieldsOf(field);
+  if (nested) return initialValues(nested);
+  if (field.kind === "text") return "";
+  if (field.kind === "number") return 0;
+  if (field.kind === "boolean") return false;
+  if (field.kind === "array" || field.kind === "refs") return [];
+  if (field.kind === "richText") return { type: "doc", content: [] };
+  if (field.kind === "select") return (field as unknown as { choices: readonly string[] }).choices[0];
+  if (field.kind === "link") return { type: "external", url: "" };
+  return undefined;
+}
+
+/** Starting values for a set of fields: declared defaults, and empty values for required fields that have none. */
+export function initialValues(fields: FieldMap): Record<string, unknown> {
+  const values = applyDefaults(fields, {});
+  for (const [name, field] of Object.entries(fields)) {
+    if (values[name] !== undefined || !field.options.required) continue;
+    const empty = emptyValue(field);
+    if (empty !== undefined) values[name] = empty;
+  }
+  return values;
+}
+
+/**
+ * A new block of a component, stamped with the component's current version.
+ * Required references can't be given a starting value; the preview shows a placeholder until they are set.
+ */
+export function createBlock(config: Pick<CmsConfig, "components">, type: string, id: string): Block {
+  const def = config.components.get(type);
+  if (!def) throw new Error(`Unknown component "${type}".`);
+  const block: Block = { id, type, props: initialValues(def.props) };
+  if ((def.version ?? 1) > 1) block.v = def.version;
+  return block;
+}
+
+/** A deep copy with fresh ids throughout, for duplicate and paste. */
+export function cloneBlock(block: Block, newId: () => string): Block {
+  const copy = JSON.parse(JSON.stringify(block)) as Block;
+  for (const each of walkBlocks([copy])) each.id = newId();
+  return copy;
 }

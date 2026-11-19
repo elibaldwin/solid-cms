@@ -1,6 +1,6 @@
 import { blockClass, fieldsOf, hasStyles, isRef, itemOf, resolvedValue, type AnyField, type Block, type CmsConfig, type ResolvedRefs } from "@cms/core";
 import type { JSX } from "@solidjs/web";
-import { For, children, createComponent, createEffect, createMemo, mapArray, untrack } from "solid-js";
+import { For, Show, children, createComponent, createEffect, createMemo, mapArray, untrack } from "solid-js";
 import type { AnyComponent } from "../component";
 import type { BlockRegistry } from "./registry";
 
@@ -69,7 +69,18 @@ function previewBlock(block: Block, context: PreviewContext): JSX.Element {
   const generatedClass = () => (hasStyles(block) ? blockClass(id) : undefined);
   if (!def.wrapper) Object.defineProperty(blockProps, "class", { get: generatedClass, enumerable: true });
 
-  const rendered = children(() => (def.wrapper ? <div class={generatedClass()}>{createComponent(def.impl, blockProps)}</div> : createComponent(def.impl, blockProps)));
+  // A block that lacks a required value (a reference not chosen yet) can't be handed to its component.
+  const missing = createMemo(() =>
+    Object.entries(def.props)
+      .filter(([name, field]) => field.options.required && field.options.default === undefined && (blockProps[name] === undefined || blockProps[name] === null))
+      .map(([name]) => name),
+  );
+  const content = () => (def.wrapper ? <div class={generatedClass()}>{createComponent(def.impl, blockProps)}</div> : createComponent(def.impl, blockProps));
+  const rendered = children(() => (
+    <Show when={missing().length === 0} fallback={<div data-cms-placeholder="">{`${type}: choose ${missing().join(", ")}`}</div>}>
+      {content()}
+    </Show>
+  ));
   createEffect(
     () => rendered.toArray().filter((node): node is Node => node instanceof Node),
     (nodes) => {

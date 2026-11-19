@@ -118,6 +118,74 @@ test.describe("editing the sandbox page", () => {
     await expect(page.locator("main > header")).toHaveCSS("color", "rgb(31, 78, 95)");
   });
 
+  test("EDIT-9: add, duplicate, delete, undo and redo, from the toolbar and the keyboard", async ({ page }) => {
+    const frame = await openEditor(page, "page-sandbox");
+    const heroes = frame.locator("main > header");
+    const outline = page.getByRole("navigation", { name: "Blocks" });
+    await expect(heroes).toHaveCount(1);
+    const first = await heroes.first().elementHandle();
+
+    await outline.getByRole("button", { name: "Hero", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Add after Hero" })).toBeVisible();
+    await page.getByRole("button", { name: "Add Hero" }).click();
+    await expect(heroes).toHaveCount(2);
+    await page.getByLabel("title", { exact: true }).fill("Second");
+    await expect(frame.getByRole("heading", { name: "Second" })).toBeVisible();
+    expect(await heroes.first().evaluate((node, kept) => node === kept, first)).toBe(true);
+
+    await page.getByRole("button", { name: "Duplicate" }).click();
+    await expect(frame.getByRole("heading", { name: "Second" })).toHaveCount(2);
+    await page.getByRole("button", { name: "Delete" }).click();
+    await expect(heroes).toHaveCount(2);
+
+    const undo = page.getByRole("button", { name: "Undo" });
+    await undo.click();
+    await expect(heroes).toHaveCount(3);
+    await undo.click();
+    await expect(heroes).toHaveCount(2);
+    await undo.click();
+    await expect(frame.getByRole("heading", { name: "Second" })).toHaveCount(0);
+    await undo.click();
+    await expect(heroes).toHaveCount(1);
+    await expect(undo).toBeDisabled();
+    await page.getByRole("button", { name: "Redo" }).click();
+    await expect(heroes).toHaveCount(2);
+
+    // The same from the keyboard, with focus inside the preview.
+    await frame.getByText("Untouched.").click();
+    await frame.locator("body").press("Delete");
+    await expect(frame.getByText("Untouched.")).toHaveCount(0);
+    await frame.locator("body").press("ControlOrMeta+z");
+    await expect(frame.getByText("Untouched.")).toBeVisible();
+    await frame.getByText("Untouched.").click();
+    await frame.locator("body").press("ControlOrMeta+d");
+    await expect(frame.getByText("Untouched.")).toHaveCount(2);
+    await frame.locator("body").press("ControlOrMeta+c");
+    await frame.locator("body").press("ControlOrMeta+v");
+    await expect(frame.getByText("Untouched.")).toHaveCount(3);
+  });
+
+  test("MODEL-5: the palette offers only what the page type and the slot allow, and limits are enforced", async ({ page }) => {
+    const frame = await openEditor(page, "page-sandbox");
+    const palette = page.getByRole("region", { name: "Add block" });
+    await expect(palette.getByRole("button")).toHaveCount(14);
+
+    // StatList's slot allows only Stat, and needs at least one.
+    await page.getByRole("button", { name: "Add into StatList stats" }).click();
+    await expect(palette.getByRole("button")).toHaveText(["Stat"]);
+    await palette.getByRole("button", { name: "Add Stat" }).click();
+    await expect(frame.locator("dl dt")).toHaveCount(2);
+    await page.getByRole("button", { name: "Delete" }).click();
+    await page.getByRole("navigation", { name: "Blocks" }).getByRole("button", { name: "Stat", exact: true }).click();
+    await page.getByRole("button", { name: "Delete" }).click();
+    await expect(page.getByRole("alert")).toHaveText("This slot needs at least 1.");
+    await expect(frame.locator("dl dt")).toHaveCount(1);
+
+    // A blog page allows three components at its top level.
+    await openEditor(page, "page-blog-hello");
+    await expect(page.getByRole("region", { name: "Add block" }).getByRole("button")).toHaveText(["RichText", "Image", "Button"]);
+  });
+
   test("a draft that fails validation is not saved, and the problem is shown", async ({ page }) => {
     const frame = await openEditor(page, "page-sandbox");
     await frame.getByRole("heading", { level: 1 }).click();

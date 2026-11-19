@@ -11,7 +11,11 @@ export interface PreviewDoc extends EditableDoc {
   type: string;
 }
 
-export type PreviewEvent = { type: "select"; block: string | null } | { type: "hover"; block: string | null };
+export type PreviewEvent =
+  | { type: "select"; block: string | null }
+  | { type: "hover"; block: string | null }
+  /** A key pressed while focus is in the preview and not in an editable element. The editor owns the shortcuts. */
+  | { type: "key"; key: string; meta: boolean; shift: boolean };
 
 /** What the editor calls on the preview. Both sides are same-origin, so this is a plain object on the iframe's window. */
 export interface PreviewBridge {
@@ -123,6 +127,15 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     true,
   );
   document.addEventListener("submit", (event) => event.preventDefault(), true);
+  document.addEventListener("keydown", (event) => {
+    const target = event.target as HTMLElement;
+    if (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
+    const meta = event.metaKey || event.ctrlKey;
+    if (meta || event.key === "Delete" || event.key === "Backspace") {
+      if (meta && ["z", "y", "d"].includes(event.key.toLowerCase())) event.preventDefault();
+      emit({ type: "key", key: event.key, meta, shift: event.shiftKey });
+    }
+  });
 
   return {
     async load(doc, resolved) {

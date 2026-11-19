@@ -40,7 +40,8 @@ export {
 } from "./schema/config";
 export { validateEntry, validateBlocks, isValidationError, ValidationError, type Issue } from "./schema/validate";
 export { walkBlocks, type Block } from "./content/blocks";
-export { applyOp, findBlock, type EditableDoc, type Op, type PropPath } from "./content/ops";
+export { applyOp, cloneBlock, createBlock, findBlock, initialValues, locate, type EditableDoc, type Op, type Position, type PropPath } from "./content/ops";
+export { allowedComponents, canPlace, canRemove, type Placement } from "./content/constraints";
 export { applyResolved, resolvedValue, type ResolvedRefs } from "./content/resolve";
 export { fieldsOf, itemOf, isRef } from "./schema/fields";
 export {

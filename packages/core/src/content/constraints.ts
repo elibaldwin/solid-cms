@@ -1,0 +1,63 @@
+import type { CmsConfig } from "../schema/config";
+import type { Block } from "./blocks";
+import { walkBlocks } from "./blocks";
+import { findBlock, locate } from "./ops";
+
+type Config = Pick<CmsConfig, "types" | "components">;
+
+export interface Placement {
+  /** The content type the tree belongs to, and the name of its block-tree field. */
+  type: string;
+  field?: string;
+}
+
+/** The slot rules at a place in the tree: the page type's allow-list at the root, the parent component's slot otherwise. */
+function rulesAt(config: Config, placement: Placement, blocks: Block[], parent: string | null, slot: string) {
+  if (parent === null) {
+    const field = config.types.get(placement.type)?.fields[placement.field ?? "blocks"] as { allow?: readonly string[] } | undefined;
+    return { allow: field?.allow, max: undefined as number | undefined, list: blocks, exists: true };
+  }
+  const block = findBlock(blocks, parent);
+  const rule = block ? config.components.get(block.type)?.slots[slot] : undefined;
+  return { allow: rule?.allow, max: rule?.max, list: block?.slots?.[slot] ?? [], exists: !!rule };
+}
+
+/** The components that may be placed in a slot (or at the root), by its allow-list alone. */
+export function allowedComponents(config: Config, placement: Placement, blocks: Block[], parent: string | null, slot: string): string[] {
+  const rules = rulesAt(config, placement, blocks, parent, slot);
+  if (!rules.exists) return [];
+  return [...config.components.keys()].filter((name) => !rules.allow || rules.allow.includes(name));
+}
+
+/**
+ * Whether a component may go at a position: allowed there, room left, and (for a move) not inside itself.
+ * The editor asks this for every palette entry and drop target; the server enforces the same rules on save.
+ */
+export function canPlace(
+  config: Config,
+  placement: Placement,
+  blocks: Block[],
+  target: { parent: string | null; slot: string },
+  component: string,
+  moving?: string,
+): { ok: true } | { ok: false; reason: string } {
+  const rules = rulesAt(config, placement, blocks, target.parent, target.slot);
+  if (!rules.exists) return { ok: false, reason: "There is no such slot." };
+  if (rules.allow && !rules.allow.includes(component)) return { ok: false, reason: `${component} is not allowed here.` };
+  const occupied = rules.list.filter((block) => block.id !== moving).length;
+  if (rules.max !== undefined && occupied >= rules.max) return { ok: false, reason: `This slot holds at most ${rules.max}.` };
+  if (moving && target.parent !== null) {
+    const subject = findBlock(blocks, moving);
+    if (subject && [...walkBlocks([subject])].some((block) => block.id === target.parent)) return { ok: false, reason: "A block can't be moved inside itself." };
+  }
+  return { ok: true };
+}
+
+/** Whether a block may be removed without leaving its slot under its minimum. */
+export function canRemove(config: Config, blocks: Block[], id: string): { ok: true } | { ok: false; reason: string } {
+  const at = locate(blocks, id);
+  if (!at || at.parent === null) return { ok: true };
+  const parent = findBlock(blocks, at.parent);
+  const min = parent ? config.components.get(parent.type)?.slots[at.slot]?.min : undefined;
+  return min !== undefined && at.list.length <= min ? { ok: false, reason: `This slot needs at least ${min}.` } : { ok: true };
+}

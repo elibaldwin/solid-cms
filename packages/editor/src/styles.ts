@@ -5,7 +5,15 @@ export const styles = `
 .cms-toolbar h1 { font-size: 15px; margin: 0; flex: 1; }
 .cms-toolbar button { padding: 4px 12px; border: 1px solid #2563eb; background: #2563eb; color: white; border-radius: 4px; cursor: pointer; }
 .cms-toolbar button:disabled { opacity: 0.5; cursor: default; }
+.cms-toolbar button.cms-quiet { background: white; color: #1f2937; border-color: #d1d5db; }
 .cms-status { color: #6b7280; }
+.cms-message { margin: 0; padding: 6px 12px; background: #fef3c7; color: #92400e; }
+.cms-slot { margin-left: 12px; }
+.cms-outline button.cms-slot-name { color: #6b7280; font-size: 12px; }
+.cms-outline button.cms-slot-name[aria-pressed="true"] { background: #fde68a; color: #111827; }
+.cms-palette { display: flex; flex-wrap: wrap; gap: 4px; }
+.cms-palette button { padding: 3px 8px; border: 1px solid #d1d5db; background: white; border-radius: 4px; cursor: pointer; font: inherit; }
+.cms-panel section { margin-top: 16px; }
 .cms-workspace { flex: 1; display: grid; grid-template-columns: 220px 1fr 280px; min-height: 0; }
 .cms-panel { overflow: auto; padding: 12px; border-right: 1px solid #e5e7eb; }
 .cms-panel:last-child { border-right: 0; border-left: 1px solid #e5e7eb; }
