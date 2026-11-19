@@ -66,6 +66,7 @@ export {
   blocksCss,
   breakpointsOf,
   hasStyles,
+  isHiddenAt,
   pageCss,
   schemeAttribute,
   parseCondition,
@@ -79,3 +80,14 @@ export {
   type StyleValue,
 } from "./style/styles";
 export { tailwindTheme, tailwindThemeCss } from "./style/tailwind";
+export {
+  HIDDEN_PROPERTY,
+  SECTION_PROPERTIES,
+  STYLE_SECTIONS,
+  resolveStyleRules,
+  sectionOf,
+  styleRuleIssues,
+  type ResolvedStyleRules,
+  type StyleRules,
+  type StyleSection,
+} from "./style/sections";

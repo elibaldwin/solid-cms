@@ -23,6 +23,10 @@ export type Op =
   | { type: "setField"; path: PropPath; value: unknown }
   /** Sets one CSS property of a block under a condition ("" for base, "md", ":hover"). An undefined value removes it. */
   | { type: "setStyle"; block: string; condition: string; property: string; value: { token: string } | { raw: string } | undefined }
+  /** Replaces all of a block's styles, every condition at once: pasting another block's styles, or clearing a breakpoint's. */
+  | { type: "setBlockStyles"; block: string; styles: Record<string, Record<string, { token: string } | { raw: string }>> }
+  /** Sets or removes (with null) several CSS properties of a block under one condition, as one step. */
+  | { type: "setStyles"; block: string; condition: string; values: Record<string, { token: string } | { raw: string } | null> }
   | ({ type: "insert"; block: Block } & Position)
   | { type: "remove"; block: string }
   /** `index` is the position in the destination list once the block has left its old place. */
@@ -100,6 +104,22 @@ export function applyOp(doc: EditableDoc, op: Op): Op {
     if (op.value === undefined) delete map[op.property];
     else map[op.property] = op.value;
     return { ...op, value: previous };
+  }
+  if (op.type === "setBlockStyles") {
+    const previous = block.styles ?? {};
+    block.styles = op.styles;
+    return { ...op, styles: previous };
+  }
+  if (op.type === "setStyles") {
+    block.styles ??= {};
+    const map = (block.styles[op.condition] ??= {});
+    const previous: Record<string, { token: string } | { raw: string } | null> = {};
+    for (const [property, value] of Object.entries(op.values)) {
+      previous[property] = map[property] ?? null;
+      if (value === null) delete map[property];
+      else map[property] = value;
+    }
+    return { ...op, values: previous };
   }
   return { ...op, value: setAt(block.props, op.path, op.value) };
 }

@@ -31,7 +31,14 @@ const hero = component(
 );
 const richText = component(
   lazy(() => import("./src/components/RichText")),
-  { name: "RichText", mode: "static", group: "Content", props: { body: f.richText({ required: true }) } },
+  {
+    name: "RichText",
+    mode: "static",
+    group: "Content",
+    props: { body: f.richText({ required: true }) },
+    // Running text: no layout or background of its own to set.
+    styleSections: ["size", "spacing", "typography", "border", "effects", "visibility", "custom"],
+  },
 );
 const productCard = component(
   lazy(() => import("./src/components/ProductCard")),
@@ -130,6 +137,8 @@ export default defineConfig({
   },
   plugins: [seoPlugin(), swatchInput()],
   access: { "*": { create: signedIn, update: signedIn, publish: admin } },
+  // Editors style with the design tokens only. Raw values, and so custom CSS, are for admins.
+  styleRules: ({ user }) => (user?.role === "admin" ? undefined : { raw: false }),
   types: [category, product, author, blogPost, siteSettings],
   components: all,
   pages: [

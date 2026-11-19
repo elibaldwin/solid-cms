@@ -1,4 +1,4 @@
-import type { BlockMigration, ComponentDef, ComponentMode, FieldMap, IconData, InferFields, SlotMap } from "@cms/core";
+import type { BlockMigration, ComponentDef, ComponentMode, FieldMap, IconData, InferFields, SlotMap, StyleSection } from "@cms/core";
 import type { JSX } from "@solidjs/web";
 import type { Component } from "solid-js";
 
@@ -29,6 +29,8 @@ export function component<const Name extends string, Props extends FieldMap, Slo
     label?: string;
     group?: string;
     icon?: IconData;
+    /** The style editor's sections that make sense for this component. */
+    styleSections?: readonly StyleSection[];
   },
 ): ComponentDef<Name, Props, Slots, AnyComponent> {
   return { ...def, slots: def.slots ?? ({} as Slots), impl };

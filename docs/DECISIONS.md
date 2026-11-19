@@ -322,3 +322,29 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
   - The frame always has its true CSS size; zoom is a `transform`. "Fit" shrinks to the canvas and never enlarges. Anything the editor draws over the canvas, and drop coordinates sent into it, are converted by the drawn-to-true ratio. The preview's own outlines are given the inverse zoom so their labels stay readable.
   - Dragging the right edge resizes symmetrically (the frame is centered) and snaps within 8px of a breakpoint; Alt turns snapping off.
 - **A consequence worth the owner's attention:** block styles are min-width rules (v1, DECISIONS 0021), so the editor opens on Desktop editing the *widest* breakpoint, and a style set there does not apply on a phone. That is correct for a mobile-first style model, but it is the opposite of how a Builder user expects to work (design at desktop, then adjust down). The style panel says which breakpoint is being edited and shows inherited values; if that isn't enough, the alternative is a desktop-first model (max-width rules), which is a change to stored styles and their compilation, not to the editor.
+
+## 0045 — The style editor: one row per property, three visible states
+
+- **Decision:**
+  - The panel is ten sections of dedicated controls (`SECTION_PROPERTIES` in core lists which property belongs where). Each property is one row with one control, and is always in one of three states that look different (STYLEUI-3): **set** for exactly this breakpoint and state (full contrast, a reset button, and the section's dot), **inherited** from a narrower breakpoint or the default state (italic and muted, with "from base" or "from md, default state"), or **unset** (empty, with what the preview computes as its placeholder). `resolveStyle` in `packages/editor/src/style/model.ts` is the whole rule and is unit-tested. A property set to 0 is set; that was Builder's ambiguity.
+  - Tokens first (STYLEUI-2): where a token group fits a property (`tokenGroupFor`), the control opens as a list of those tokens by name, with a swatch (both scheme values, split on the diagonal) or the step's value. One button switches to a raw value, which starts from what the token resolved to and has the right input: a number with a unit picker, a color picker, a select.
+  - Keywords such as `auto` and `none` sit in the unit picker, since they stand where a number with a unit would.
+  - Spacing is a box-model diagram. A side's editor applies a value to that side, to it and the opposite one, or to all four. "All four" is stored as the shorthand; changing one side later writes the shorthand out as four longhands first (`changesFor`), in one undo step (the `setStyles` operation).
+  - Controls appear when they mean something: flex controls for a flex container, offsets for a positioned box, image fitting once there is an image, shadow fields once there is a shadow.
+  - Custom CSS lists only properties with no control of their own. Its name box completes from the browser's own list of properties, a value is checked with `CSS.supports` before it is applied, and the name of a property that has a control opens that control instead of adding a row (STYLEUI-6).
+- **Consequences:** shorthands the sections can't express (`border`, `background`, `font`, `flex`) are custom CSS, so a block could have `border` there and `border-width` in the Border section; they are different properties, and the cascade order of the compiled rule decides, as it would in a stylesheet.
+
+## 0046 — Hiding per breakpoint is a range, compiled apart from `display`
+
+- **Context:** block styles are min-width rules, so `display: none` at "md" would also hide the block at "lg", and showing it again there means knowing what its display was.
+- **Decision:** visibility is its own stored property, `-cms-hidden`, set on a breakpoint's condition. It compiles to a bounded query, `@media (min-width:768px) and (width<1024px){.c-x{display:none!important}}`, after every other rule. The Visibility section shows one switch per range, whichever breakpoint is being edited.
+- **Consequences:** a hidden block stays in the outline, which is how it is found again. Range syntax (`width<`) needs Chromium 104, Firefox 63 or Safari 16.4.
+
+## 0047 — Who may style what
+
+- **Decision:** a component may declare `styleSections` (running text has no layout or background to set). The host may give `styleRules({ user, type, component })` in the config, returning `{ raw: false }` and/or a list of sections, which covers v1's STYLE-5 (by role and by page type). The editor shows what the two allow together. The server enforces the same rule when a user saves (`styleRuleIssues`, through `cms.as(user)`): a new or changed style value outside the rule is refused; values already stored are let through, so an editor can still save a page an admin styled.
+- **Consequences:** the rule is about what a user may *add*. Removing someone else's raw value is always allowed.
+
+## 0048 — Deferred from M13: style variants and element choices
+
+- STYLEUI-8 (named variants a component declares) and STYLEUI-9 (element choices and an anchor id per block) are SHOULDs that both need the renderers to pass something new to components: a variant name, an element name, an id. They are left for the polish milestone (M19) so that M14 to M18, which the demos depend on, come first. Nothing in the style model rules them out: a variant would be a named `BlockStyles` the component declares, applied under the block's own.

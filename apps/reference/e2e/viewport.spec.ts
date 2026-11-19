@@ -56,7 +56,7 @@ test("VIEW-2 and VIEW-5: the canvas resizes by typing and by dragging, with a ru
   const hero = frame.locator("main > header");
   await outlineRow(page, "Hero").click();
   await page.getByRole("tab", { name: "Style" }).click();
-  const breakpoint = page.getByRole("region", { name: "Styles" }).getByLabel("Breakpoint");
+  const breakpoint = page.getByRole("region", { name: "Styles" }).getByLabel("Breakpoint", { exact: true });
   await expect(breakpoint).toHaveValue("lg");
 
   // Typing a width.

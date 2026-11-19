@@ -13,7 +13,7 @@ import { Outline } from "./Outline";
 import { PropsPanel } from "./PropsPanel";
 import { createSession, type SessionState } from "./session";
 import { PublicationBadge } from "./Status";
-import { StylePanel } from "./StylePanel";
+import { StylePanel } from "./style/StylePanel";
 import { breakpointsPx, presetsOf, readView, writeView, type Preset, type Scheme } from "./viewport";
 import { ViewportControls } from "./ViewportControls";
 
@@ -283,6 +283,8 @@ export function PageEditor(props: { id: string }) {
           { separator: true },
           { label: "Duplicate", icon: CopyPlus, shortcut: "⌘D", onSelect: () => session.duplicate() },
           { label: "Copy", icon: Copy, shortcut: "⌘C", onSelect: () => session.copy() },
+          { label: "Copy styles", onSelect: () => session.copyStyles() },
+          { label: "Paste styles", disabled: !state.styleClipboard, onSelect: () => session.pasteStyles() },
         ] satisfies MenuItem[])
       : []),
     { label: state.selected ? "Paste after" : "Paste", icon: ClipboardPaste, shortcut: "⌘V", disabled: !session.hasClipboard(), onSelect: () => session.paste() },
@@ -504,8 +506,13 @@ export function PageEditor(props: { id: string }) {
                             config={env.config}
                             block={block()}
                             breakpoint={state.breakpoint}
+                            breakpoints={breakpoints()}
                             onBreakpoint={(breakpoint) => session.setBreakpoint(breakpoint)}
-                            onChange={(condition, property, value) => session.dispatch({ type: "setStyle", block: block().id, condition, property, value })}
+                            rules={env.config.stylesFor({ user: env.user() ?? null, type: state.doc?.type ?? "", component: block().type })}
+                            bridge={bridge()}
+                            viewKey={`${state.viewport.width}x${state.viewport.height}/${scheme()}`}
+                            onChange={(condition, values) => session.dispatch({ type: "setStyles", block: block().id, condition, values })}
+                            actions={{ copy: () => session.copyStyles(), paste: () => session.pasteStyles(), canPaste: state.styleClipboard, clear: () => session.clearStylesAt(state.breakpoint) }}
                           />
                         }
                       >

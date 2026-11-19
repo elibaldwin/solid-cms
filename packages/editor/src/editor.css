@@ -784,37 +784,223 @@
 .cms-inspector-fields + .cms-section {
   border-block-start: var(--cms-hairline) solid var(--cms-border);
 }
-.cms-style {
+/* Style panel */
+.cms-style-scope {
   display: grid;
-  gap: var(--cms-space-3);
+  gap: var(--cms-space-2);
   padding: var(--cms-space-3);
+  border-block-end: var(--cms-hairline) solid var(--cms-border);
 }
-.cms-style-conditions {
+.cms-style-scope-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 5fr) var(--cms-control-h-sm);
+  align-items: center;
+  gap: var(--cms-space-2);
+}
+.cms-style-scope-note {
+  font-size: var(--cms-text-sm);
+  line-height: var(--cms-leading-tight);
+}
+.cms-style .cms-section-content {
+  gap: var(--cms-space-2);
+}
+/* A property: its label, its control, and a reset that only shows when the value is set here. */
+.cms-style-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 5fr) var(--cms-control-h-sm);
+  align-items: center;
+  gap: var(--cms-space-1);
+  min-inline-size: 0;
+  border-radius: var(--cms-radius-sm);
+}
+.cms-style-row[data-wide] {
+  grid-template-columns: minmax(0, 1fr) var(--cms-control-h-sm);
+}
+.cms-style-row[data-wide] > .cms-style-label {
+  grid-column: 1 / -1;
+}
+.cms-style-row[data-flash] {
+  box-shadow: 0 0 0 var(--cms-ring) var(--cms-accent);
+}
+.cms-style-label {
+  display: grid;
+  min-inline-size: 0;
+  color: var(--cms-text-muted);
+  font-size: var(--cms-text-sm);
+  line-height: var(--cms-leading-tight);
+  overflow-wrap: anywhere;
+}
+.cms-style-label::first-letter {
+  text-transform: uppercase;
+}
+.cms-style-row[data-status="set"] > .cms-style-label {
+  color: var(--cms-text);
+  font-weight: var(--cms-weight-medium);
+}
+.cms-style-origin {
+  color: var(--cms-accent-text);
+  font-size: var(--cms-text-xs);
+  font-weight: var(--cms-weight-normal);
+}
+.cms-style-value {
+  display: flex;
+  align-items: center;
+  gap: var(--cms-space-1);
+  min-inline-size: 0;
+}
+.cms-style-value > :first-child {
+  flex: 1;
+  min-inline-size: 0;
+}
+/* Set values are in full contrast. Inherited ones are quieter and italic; unset controls show only a placeholder. */
+.cms-style-row[data-status="inherited"] .cms-style-value :is(.cms-input-el, .cms-select-el, .cms-style-color) {
+  color: var(--cms-text-muted);
+  font-style: italic;
+}
+.cms-style-row[data-status="unset"] .cms-style-value .cms-style-color {
+  color: var(--cms-text-subtle);
+}
+.cms-style-row[data-status="unset"] .cms-style-value .cms-select-el {
+  color: var(--cms-text-subtle);
+}
+.cms-ui .cms-style-reset:disabled {
+  visibility: hidden;
+}
+.cms-style-color {
+  justify-content: flex-start;
+  font-weight: var(--cms-weight-normal);
+}
+.cms-style-pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--cms-space-2);
 }
-.cms-declarations {
+.cms-style-pair > .cms-style-row {
+  grid-template-columns: minmax(0, 1fr) var(--cms-control-h-sm);
+}
+.cms-style-pair > .cms-style-row > .cms-style-label {
+  grid-column: 1 / -1;
+}
+.cms-style-group {
+  display: grid;
+  gap: var(--cms-space-2);
+  padding-block-start: var(--cms-space-1);
+}
+.cms-style-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--cms-space-2);
+  font-size: var(--cms-text-sm);
+  color: var(--cms-text-muted);
+}
+.cms-style-visibility {
   display: grid;
   gap: var(--cms-space-2);
 }
-.cms-declaration {
+.cms-style-visibility > .cms-style-toggle {
+  color: var(--cms-text);
+}
+.cms-style-shadow {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto;
-  align-items: center;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--cms-space-1);
 }
-.cms-ui .cms-declaration legend {
-  grid-column: 1 / -1;
-  padding-block-end: var(--cms-space-1);
+.cms-style-readout {
+  flex: none;
+  inline-size: var(--cms-space-8);
   color: var(--cms-text-muted);
+  font-size: var(--cms-text-sm);
+  text-align: end;
 }
-.cms-style-add {
+.cms-style-custom {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) var(--cms-control-h-sm);
+}
+
+/* The box model: margin around padding around the content. */
+.cms-box {
+  font-size: var(--cms-text-xs);
+}
+.cms-box-ring {
+  position: relative;
+  display: grid;
+  grid-template: "top top top" auto "left middle right" auto "bottom bottom bottom" auto / auto minmax(0, 1fr) auto;
+  align-items: center;
+  justify-items: center;
+  gap: var(--cms-space-0-5);
+  padding: var(--cms-space-1);
+  border: var(--cms-hairline) dashed var(--cms-border-strong);
+  border-radius: var(--cms-radius-md);
+  background: var(--cms-surface-sunken);
+}
+.cms-box-ring[data-box="padding"] {
+  grid-area: middle;
+  inline-size: 100%;
+  border-style: solid;
+  background: var(--cms-accent-subtle);
+}
+.cms-box-name {
+  position: absolute;
+  inset-block-start: var(--cms-space-1);
+  inset-inline-start: var(--cms-space-1-5);
+  color: var(--cms-text-muted);
+  letter-spacing: var(--cms-tracking-caps);
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.cms-box-side {
+  min-inline-size: var(--cms-space-8);
+  block-size: var(--cms-leading);
+  padding-inline: var(--cms-space-1);
+  border: 0;
+  border-radius: var(--cms-radius-sm);
+  background: transparent;
+  color: var(--cms-text-subtle);
+  font-size: var(--cms-text-sm);
+  cursor: pointer;
+}
+.cms-box-side[data-side="top"] {
+  grid-area: top;
+}
+.cms-box-side[data-side="right"] {
+  grid-area: right;
+}
+.cms-box-side[data-side="bottom"] {
+  grid-area: bottom;
+}
+.cms-box-side[data-side="left"] {
+  grid-area: left;
+}
+.cms-box-side:hover,
+.cms-box-side[aria-expanded="true"] {
+  background: var(--cms-pressed);
+  color: var(--cms-text);
+}
+.cms-box-side[data-status="set"] {
+  color: var(--cms-text);
+  font-weight: var(--cms-weight-semibold);
+}
+.cms-box-side[data-status="inherited"] {
+  color: var(--cms-text-muted);
+  font-style: italic;
+}
+.cms-box-content {
+  grid-area: middle;
+  inline-size: 100%;
+  padding: var(--cms-space-1);
+  border-radius: var(--cms-radius-sm);
+  background: var(--cms-surface);
+  color: var(--cms-text-muted);
+  text-align: center;
+}
+.cms-box-editor {
+  display: grid;
+  gap: var(--cms-space-2);
+  inline-size: calc(var(--cms-popover-max) - var(--cms-space-12));
+}
+.cms-box-tokens {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--cms-space-1);
-}
-.cms-style-add > .cms-input {
-  flex: 1;
 }
 
 /* Sign-in: a server-rendered page with no script. */

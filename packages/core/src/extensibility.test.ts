@@ -132,3 +132,27 @@ describe("EXT-5: plugins", () => {
     expect(() => defineConfig({ ...base, plugins: [{ name: "dupe", types: [note] }] })).toThrow('Type "note" is declared twice');
   });
 });
+
+describe("STYLEUI-5: style rules are enforced on the server", () => {
+  test("an editor limited to tokens can't save a raw value, but can save a page that already has one", async () => {
+    const { cms, db } = await start({
+      ...base,
+      tokens: { color: { brand: { $value: "#00f" } } },
+      styleRules: ({ user }) => (user?.role === "admin" ? undefined : { raw: false }),
+    });
+    const admin = cms.as({ id: "ada", role: "admin" });
+    const editor = cms.as({ id: "eve", role: "editor" });
+    const page = (styles: Record<string, unknown>, title = "Home") => ({ title, path: "/", blocks: [{ id: "t", type: "Text", props: {}, styles: { "": styles } }] });
+    const id = await admin.create("landingPage", page({ color: { raw: "#123456" } }));
+
+    // The admin's raw value is already there: the editor may change the title and add a token.
+    await editor.save(id, page({ color: { raw: "#123456" }, "background-color": { token: "color.brand" } }, "Welcome"));
+    expect((await cms.get(id))?.data.title).toBe("Welcome");
+    // A raw value of the editor's own is refused, and nothing is saved.
+    await expect(editor.save(id, page({ color: { raw: "#abcdef" } }, "Changed"))).rejects.toMatchObject({ issues: [{ path: "blocks/t/styles/base/color", message: "must be a design token" }] });
+    expect((await cms.get(id))?.data.title).toBe("Welcome");
+    await expect(editor.create("landingPage", { ...page({ margin: { raw: "1px" } }), path: "/new" })).rejects.toMatchObject({ issues: [{ message: "must be a design token" }] });
+    await admin.save(id, page({ color: { raw: "#abcdef" } }));
+    await db.close();
+  });
+});

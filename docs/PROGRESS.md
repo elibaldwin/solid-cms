@@ -2,19 +2,19 @@
 
 Updated at every verified chunk. A fresh session resumes from "Next step".
 
-## Current milestone: M13 — Viewport and style editor
+## Current milestone: M14 — Content platform
 
-v1 (M0 to M9) is done. v2: M11 (Postgres for real) and M12 (`@cms/ui` and the editor shell) are done. `bun run verify` runs everything on Docker Postgres, including the keyboard, accessibility and visual checks of the design system. The first review gallery is in `docs/gallery/M12/index.html`.
+v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) and M13 (viewport and style editor) are done, except two SHOULDs of M13 deferred to M19 (STYLEUI-8 and 9, DECISIONS 0048). Review galleries: `docs/gallery/M12` and `docs/gallery/M13`.
 
-**Next step:** the style editor. VIEW-1 to VIEW-9 are done (viewport presets, free resizing with a ruler, zoom, the preview color scheme, per-scheme tokens). Still to do for M13: STYLEUI-1 to STYLEUI-6 and STYLEUI-10, then STYLEUI-7 to 9 as SHOULDs. Steps 1 to 4 below are finished; start at 5.
+**Next step:** M14. Exit criteria: PLAT-1 to PLAT-8, then PLAT-9 to PLAT-12 (SHOULDs). Suggested order, riskiest first:
 
-1. **VIEW-7 first, in core:** per-scheme token values (`{ $value: { light, dark } }`), compiled to custom properties that switch under `prefers-color-scheme` (and under the fallback attribute), and emitted by the Tailwind adapter. Everything else in the style panel shows these.
-2. **VIEW-1 to VIEW-4:** replace the top bar's interim "Full / md / lg" switch (`PageEditor.tsx`) with device presets derived from breakpoint tokens, host presets from `editor.viewports` in config (add to `EditorSettings` in core), free resizing with handles and a typed size readout, a ruler with breakpoint marks, and zoom (scale the frame visually; keep its CSS width true). The canvas toolbar's position (`selectedBox` in `PageEditor.tsx`) must account for zoom.
-3. **VIEW-5:** one source of truth for viewport width and the breakpoint being edited (`session.state.breakpoint` becomes derived from the width).
-4. **VIEW-6:** the preview color-scheme toggle. Try `color-scheme` on the iframe element first and record what Chromium, WebKit and Firefox do (DECISIONS); fall back to `editor.colorScheme.attribute`. Stored per user through `cms.preferences` (DECISIONS 0040).
-5. **STYLEUI-1 to 6:** replace the interim `StylePanel.tsx` (a flat list of declarations) with sections built from `@cms/ui`: `Section` with its indicator dot, `NumberInput` with units, `SegmentedControl`, `Combobox` with swatches, `ColorPicker` in a `Popover`. Unset controls show the preview's computed value (ask the bridge: add `computedStyle(block, properties)`).
-6. **STYLEUI-10 and VIEW-8:** the e2e acceptance tests, including RENDER-8 in dark mode.
-7. Regenerate the gallery (`bun run screenshots M13`), with the style panel's sections and each viewport preset.
+1. **PLAT-1, query props** (v1 FETCH-6): a component declares a query from its props (type, filter, sort, limit, paging) plus a projection; the planner batches it into the page's one statement as another scalar subquery (see `fetch/plan.ts`, where globals already ride along, and `fetch/find.ts` for the query compiler to reuse); its tags join the dependency set (finishes CACHE-1); pagination through the URL. Extend the FETCH-2 harness to count one round trip with query props. Add LatestPosts to the reference app.
+2. **PLAT-8, trim the published baseline:** the client entry imports only the loaders of interactive components, not the whole config. `bundle.prod.spec.ts` must assert no config-only code in the entry.
+3. **PLAT-2 and PLAT-3, assets:** upload through a storage adapter (local filesystem), an asset library screen in the editor (built from `@cms/ui`), alt, credit, license, focal point, where-used; `sharp` behind an `ImageTransformer`, an `<Image>` helper with `srcset`. Then give the style panel's background image a picker.
+4. **PLAT-4, rich text** on ProseMirror or TipTap core (check it against Solid 2.0 first: it is framework-free, so it should be fine), in the props panel and inline on the canvas. Links to entries must go through `cms_refs`.
+5. **PLAT-5, `@cms/blocks`:** starter blocks as ordinary registered components.
+6. **PLAT-6 and PLAT-7:** page management (create from a template, duplicate, move, delete with where-used) and menus.
+7. **PLAT-9 to PLAT-12** as time allows: unknown-component placeholder, SEO and feeds as plugins, real auth with hashed passwords (replaces the fixed account list; preferences already live in `cms_prefs`), scheduled publishing.
 
 ## Working with the database
 
@@ -48,8 +48,8 @@ v1 (M0 to M9) is done. v2: M11 (Postgres for real) and M12 (`@cms/ui` and the ed
 | M10 | Remaining SHOULD/COULD | folded into v2 (M12 to M19) |
 | M11 | Postgres for real | done |
 | M12 | `@cms/ui` and the editor shell | done |
-| M13 | Viewport and style editor | next |
-| M14 | Content platform | todo |
+| M13 | Viewport and style editor | done (STYLEUI-8 and 9 deferred) |
+| M14 | Content platform | next |
 | M15 | Fragments | todo |
 | M16 | Demo A: newspaper | todo |
 | M17 | Demo B: store | todo |
@@ -63,13 +63,23 @@ Only requirements that have been started are listed. Everything else is todo. Co
 
 | ID | Status | Check in `verify` |
 |---|---|---|
+| STYLEUI-1 | done | `apps/reference/e2e/style.spec.ts`: five tests drive Layout and Size, Spacing, Position and Typography, Background, Border and Effects, and Visibility, asserting the compiled CSS and the preview's computed styles. Background images take a URL until the asset library (PLAT-2); gradients (SHOULD) are custom CSS |
+| STYLEUI-2 | done | `style.spec.ts` ("STYLEUI-2": tokens listed by name with swatches, both scheme values, the scale's values, one click to a raw value with a unit picker and back), `packages/editor/src/style/model.test.ts` |
+| STYLEUI-3 | done | `style.spec.ts` ("STYLEUI-3 and STYLEUI-4": unset shows the computed value, 0 is set, inherited says where from and overrides in place, the section dot), `style/model.test.ts` |
+| STYLEUI-4 | done | same test (hover, focus-visible and active at one breakpoint only), `core/src/style/styles.test.ts` ("STYLEUI-4": cascade order of states) |
+| STYLEUI-5 | done | `style.spec.ts` ("STYLEUI-5": a component's own sections; an editor limited to tokens), `core/src/style/styles.test.ts` and `core/src/extensibility.test.ts` ("STYLEUI-5": the same rule enforced on save). This is also v1's STYLE-5 |
+| STYLEUI-6 | done | `style.spec.ts` ("STYLEUI-6": completion, value validation, a property with its own control is never listed and opens that control) |
+| STYLEUI-7 | done | `style.spec.ts` ("STYLEUI-7": copy and paste styles between blocks, clear a breakpoint, each one undo step) |
+| STYLEUI-8 | todo (SHOULD) | deferred to M19, DECISIONS 0048 |
+| STYLEUI-9 | todo (SHOULD) | deferred to M19, DECISIONS 0048 |
+| STYLEUI-10 | done | `style.spec.ts` as a whole (10 tests), in dev and prod |
+| VIEW-7 | done | `style/styles.test.ts` ("VIEW-7"), and the style panel's swatches show both values (`style.spec.ts` "STYLEUI-2") |
 | VIEW-1 | done | `packages/editor/src/viewport.test.ts` (presets placed by breakpoints), `e2e/viewport.spec.ts` ("VIEW-1 and VIEW-3": choosing one sets the frame's width and height, and the page's media queries follow) |
 | VIEW-2 | done | `e2e/viewport.spec.ts` ("VIEW-2 and VIEW-5": typed width and height, dragging the edges, keyboard, the ruler's breakpoint marks, snapping) |
 | VIEW-3 | done | `viewport.test.ts` (host presets extend or replace), `e2e/viewport.spec.ts` (the reference app's "Small phone"; saving and removing a preset of the user's own, kept across sessions) |
 | VIEW-4 | done | `e2e/viewport.spec.ts` ("VIEW-4": zoom changes the drawn size, not the CSS width or the media queries; the block toolbar follows; fit never enlarges), `viewport.test.ts` |
 | VIEW-5 | done | `e2e/viewport.spec.ts` ("VIEW-2 and VIEW-5": the style panel's breakpoint follows the width, and choosing one resizes the preview), `viewport.test.ts` |
 | VIEW-6 | done | `e2e/viewport.spec.ts` ("VIEW-6": `prefers-color-scheme` and the host's attribute inside the preview, the site's colors change, the editor's don't, kept per user). Browser check in DECISIONS 0043 |
-| VIEW-7 | done for core | `style/styles.test.ts` ("VIEW-7": custom properties under the media query and the attribute, Tailwind adapter emits both). The reference app's color tokens have both values. Swatches showing both values arrive with STYLEUI-2 |
 | VIEW-8 | done | all of the above, plus "RENDER-8 …, dark" for the six reference pages: canonical DOM, compiled CSS and every element's computed colors equal production under dark emulation |
 | VIEW-9 | done | `e2e/viewport.spec.ts` ("VIEW-9 and VIEW-3": size, zoom and scheme in the editor URL; a draft link carries the scheme), `viewport.test.ts` |
 | UI-1 | done | tokens and every component UI-1 lists (about 30 exports) in `packages/ui`. `packages/ui/src/tokens.test.ts`: no literal color, length or duration outside `tokens.css` (the editor's CSS included); every token used is defined; dark values exist. Behavior: `apps/reference/e2e/ui.spec.ts` |
@@ -158,11 +168,10 @@ Only requirements that have been started are listed. Everything else is todo. Co
 - The palette can't be dragged into the outline any more: they are tabs of one panel (DECISIONS 0038).
 - The where-used list still shows entry ids rather than labels (DECISIONS 0039, UI-8).
 - Visual baselines are recorded on macOS and are specific to it (DECISIONS 0042).
-- The style panel is an interim, restyled version of v1's flat declaration list; STYLEUI replaces it.
 - Styles are min-width rules, so the editor opens editing the widest breakpoint (DECISIONS 0044 says why that may surprise, and what the alternative is).
 - The rich text input is still `contenteditable` with two block formats; PLAT-4 replaces it.
 
-- v1 SHOULDs not built, each now owned by a v2 requirement: query props FETCH-6 (PLAT-1), unknown-component placeholder RENDER-9 (PLAT-9), getting-started doc QUAL-4 (REVIEW-5), `showIf` and grouping MODEL-6 (UI-8), style restrictions STYLE-5 (STYLEUI-5), asset library EDIT-12 (PLAT-2).
+- v1 SHOULDs not built, each now owned by a v2 requirement: query props FETCH-6 (PLAT-1), unknown-component placeholder RENDER-9 (PLAT-9), getting-started doc QUAL-4 (REVIEW-5), `showIf` and grouping MODEL-6 (UI-8), asset library EDIT-12 (PLAT-2). (STYLE-5 is done, as STYLEUI-5.)
 - A test-database template is reused until the next `verify` or `bun scripts/db.ts clean` (DECISIONS 0034).
 - The e2e editing tests share the `/sandbox` page across parallel workers. On a connection pool their timing is less forgiving than it was on PGlite; one test needed a real wait (FINDINGS v2). If flakes appear, give each editing test its own page.
 

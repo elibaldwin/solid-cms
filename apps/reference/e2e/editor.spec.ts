@@ -90,33 +90,53 @@ test.describe("editing the sandbox page", () => {
     await page.getByRole("tab", { name: "Style" }).click();
     const styles = page.getByRole("region", { name: "Styles" });
     // The editor opens on the desktop size, where the widest breakpoint is the one being edited. Start from the base.
-    await styles.getByLabel("Breakpoint").selectOption("");
+    await styles.getByLabel("Breakpoint", { exact: true }).selectOption("");
+    const type = styles.getByRole("region", { name: /^Typography/ });
+    const color = type.getByRole("combobox", { name: "Color" });
+    const pick = async (field: string, token: RegExp) => {
+      await page.getByRole("listbox", { name: field }).getByRole("option", { name: token }).click();
+    };
 
-    await expect(styles.getByLabel("color token")).toHaveValue("color.brand");
+    // A token, picked by name. The preview takes its value.
+    await expect(color).toHaveValue("brand");
     await expect(hero).toHaveCSS("color", "rgb(31, 78, 95)");
-    await styles.getByLabel("color token").selectOption("color.muted");
+    await color.click();
+    await pick("Color", /^muted/);
     await expect(hero).toHaveCSS("color", "rgb(107, 114, 128)");
 
-    await styles.getByLabel("color source").selectOption("raw");
-    await styles.getByLabel("color value").fill("rgb(255, 0, 0)");
+    // A raw value instead.
+    await type.getByRole("button", { name: "Use a custom value for color" }).click();
+    await type.getByRole("button", { name: /^Color:/ }).click();
+    await page.getByRole("dialog", { name: "Color" }).getByRole("textbox", { name: "Hex color" }).fill("#ff0000");
+    await page.getByRole("dialog", { name: "Color" }).getByRole("textbox", { name: "Hex color" }).press("Enter");
+    await page.keyboard.press("Escape");
     await expect(hero).toHaveCSS("color", "rgb(255, 0, 0)");
 
-    await styles.getByLabel("New style property").fill("padding");
-    await styles.getByRole("button", { name: "Add" }).click();
-    await expect(styles.getByLabel("padding token")).toHaveValue("spacing.2");
+    // Adding a property: padding on every side, from the spacing scale.
+    const spacing = styles.getByRole("region", { name: /^Spacing/ });
+    const allSides = async (token: RegExp) => {
+      await spacing.getByRole("button", { name: /^Padding top/ }).click();
+      const editor = page.getByRole("dialog", { name: "Padding top" });
+      await editor.getByRole("radiogroup", { name: "Apply to" }).getByRole("radio", { name: "All sides" }).click();
+      await editor.getByRole("button", { name: token }).click();
+      await page.keyboard.press("Escape");
+    };
+    await allSides(/^2/);
     await expect(hero).toHaveCSS("padding-top", "8px");
 
     // Switching breakpoint sizes the preview to it and edits that breakpoint's rules.
-    await styles.getByLabel("Breakpoint").selectOption("md");
+    await styles.getByLabel("Breakpoint", { exact: true }).selectOption("md");
     await expect(page.locator('iframe[title="Preview"]')).toHaveCSS("width", "768px");
-    await expect(styles.getByLabel("padding token")).toHaveCount(0);
-    await styles.getByLabel("New style property").fill("padding");
-    await styles.getByLabel("New style property").press("Enter");
-    await styles.getByLabel("padding token").selectOption("spacing.8");
+    await expect(spacing.getByRole("button", { name: /^Padding top/ })).toHaveAttribute("data-status", "inherited");
+    await allSides(/^8/);
     await expect(hero).toHaveCSS("padding-top", "32px");
     expect(await frame.locator("#cms-styles").textContent()).toMatch(/@media \(min-width:768px\)\{\.c-\w+\{padding:var\(--spacing-8\)\}\}/);
 
-    await styles.getByRole("button", { name: "Remove padding" }).click();
+    // Removing the override brings the base value back, without rebuilding the block.
+    await spacing.getByRole("button", { name: /^Padding top/ }).click();
+    await page.getByRole("dialog", { name: "Padding top" }).getByRole("radiogroup", { name: "Apply to" }).getByRole("radio", { name: "All sides" }).click();
+    await page.getByRole("dialog", { name: "Padding top" }).getByRole("button", { name: "Reset" }).click();
+    await page.keyboard.press("Escape");
     await expect(hero).toHaveCSS("padding-top", "8px");
     expect(await hero.evaluate((node, kept) => node === kept, original)).toBe(true);
 
@@ -573,7 +593,7 @@ test.describe("editing the sandbox page", () => {
     await frame.locator("dl dt").click({ button: "right" });
     const menu = page.getByRole("menu", { name: "Block actions" });
     await expect(outlineRow(page, "Stat")).toHaveAttribute("aria-selected", "true");
-    await expect(menu.getByRole("menuitem")).toHaveText([/Select parent/, /Move up/, /Move down/, /Duplicate/, /Copy/, /Paste after/, /Delete/]);
+    await expect(menu.getByRole("menuitem")).toHaveText([/Select parent/, /Move up/, /Move down/, /Duplicate/, /^Copy/, /Copy styles/, /Paste styles/, /Paste after/, /Delete/]);
     await menu.getByRole("menuitem", { name: "Duplicate" }).click();
     await expect(frame.locator("dl dt")).toHaveCount(2);
     await expect(menu).toBeHidden();
@@ -584,7 +604,7 @@ test.describe("editing the sandbox page", () => {
     await expect(frame.locator("main > header")).toHaveCount(0);
     await outlineRow(page, "Section").click();
     await toolbar.getByRole("button", { name: "More" }).click();
-    await page.getByRole("menu", { name: "More block actions" }).getByRole("menuitem", { name: "Copy" }).click();
+    await page.getByRole("menu", { name: "More block actions" }).getByRole("menuitem", { name: "Copy", exact: true }).click();
     await page.getByRole("menu", { name: "More block actions" }).waitFor({ state: "hidden" });
     await toolbar.getByRole("button", { name: "More" }).click();
     await page.getByRole("menu", { name: "More block actions" }).getByRole("menuitem", { name: "Paste after" }).click();

@@ -1,4 +1,5 @@
 import type { Block } from "../content/blocks";
+import type { StyleSection } from "../style/sections";
 import type { FieldMap } from "./fields";
 
 export type ComponentMode = "static" | "interactive";
@@ -55,4 +56,6 @@ export interface ComponentDef<
   readonly group?: string;
   /** An icon for the outline and the Insert panel: SVG child elements, as the `lucide` package exports them. */
   readonly icon?: IconData;
+  /** The style editor's sections that make sense for this component. Leave out for all of them. */
+  readonly styleSections?: readonly StyleSection[];
 }

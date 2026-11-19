@@ -9,6 +9,7 @@ import {
   findBlock,
   locate,
   type Block,
+  type BlockStyles,
   type CmsConfig,
   type Issue,
   type Op,
@@ -44,16 +45,19 @@ export interface SessionState {
   outlineDrop: { key: string; where: "before" | "after" | "inside"; ok: boolean } | null;
   undoable: number;
   redoable: number;
-  /** Whether a copied block is waiting to be pasted. */
+  /** Whether a copied block is waiting to be pasted, and whether copied styles are. */
   clipboard: boolean;
+  styleClipboard: boolean;
 }
 
 const CLIPBOARD_KEY = "cms-clipboard";
+const STYLE_CLIPBOARD_KEY = "cms-style-clipboard";
 const COALESCE_MS = 800;
 const AUTOSAVE_MS = 1500;
 const sameTarget = (a: Op, b: Op) =>
   (a.type === "setProp" && b.type === "setProp" && a.block === b.block && a.path.join("/") === b.path.join("/")) ||
-  (a.type === "setStyle" && b.type === "setStyle" && a.block === b.block && a.condition === b.condition && a.property === b.property);
+  (a.type === "setStyle" && b.type === "setStyle" && a.block === b.block && a.condition === b.condition && a.property === b.property) ||
+  (a.type === "setStyles" && b.type === "setStyles" && a.block === b.block && a.condition === b.condition && Object.keys(a.values).join() === Object.keys(b.values).join());
 
 /**
  * One page being edited: the document store, the link to the preview, and every action on it.
@@ -83,6 +87,7 @@ export function createSession(
     undoable: 0,
     redoable: 0,
     clipboard: localStorage.getItem(CLIPBOARD_KEY) !== null,
+    styleClipboard: localStorage.getItem(STYLE_CLIPBOARD_KEY) !== null,
   });
   let bridge: PreviewBridge | undefined;
   const undoStack: { inverse: Op; forward: Op; at: number }[] = [];
@@ -423,6 +428,27 @@ export function createSession(
       setState((draft) => {
         draft.clipboard = true;
       });
+    },
+    /** Copies the selected block's styles, every breakpoint and state, to paste onto another block. */
+    copyStyles(): void {
+      const block = state.selected ? findBlock(blocks(), state.selected) : undefined;
+      if (!block) return;
+      localStorage.setItem(STYLE_CLIPBOARD_KEY, JSON.stringify(snapshot(block.styles ?? {})));
+      setState((draft) => {
+        draft.styleClipboard = true;
+      });
+    },
+    /** Replaces the selected block's styles with the copied ones, as one step. */
+    pasteStyles(): void {
+      const copied = localStorage.getItem(STYLE_CLIPBOARD_KEY);
+      if (copied && state.selected) dispatch({ type: "setBlockStyles", block: state.selected, styles: JSON.parse(copied) as BlockStyles });
+    },
+    /** Removes everything set for one breakpoint, in every state, as one step. */
+    clearStylesAt(breakpoint: string): void {
+      const block = state.selected ? findBlock(blocks(), state.selected) : undefined;
+      if (!block) return;
+      const kept = Object.entries(snapshot(block.styles ?? {}) as BlockStyles).filter(([condition]) => condition.split(":")[0] !== breakpoint);
+      dispatch({ type: "setBlockStyles", block: block.id, styles: Object.fromEntries(kept) });
     },
     paste(): void {
       const copied = localStorage.getItem(CLIPBOARD_KEY);

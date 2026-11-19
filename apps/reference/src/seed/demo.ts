@@ -158,4 +158,25 @@ export async function seedDemo(cms: Cms): Promise<void> {
     product: "prod-mug",
     blocks: [block("RichText", { body: text("Dishwasher safe.") })],
   });
+
+  // For the style editor's tests alone. Its blocks have fixed ids, and it comes last so no other page's ids move.
+  await put("landingPage", "page-style-lab", {
+    title: "Style lab",
+    path: "/style-lab",
+    blocks: [
+      { id: "labhero", type: "Hero", props: { title: "Style lab", subtitle: "Style editor tests change this page." } },
+      {
+        id: "labbox",
+        type: "Section",
+        props: { heading: "Boxes" },
+        slots: {
+          children: [
+            { id: "labone", type: "RichText", props: { body: text("One.") } },
+            { id: "labtwo", type: "RichText", props: { body: text("Two.") } },
+          ],
+        },
+      },
+      { id: "labbutton", type: "Button", props: { label: "A button", to: { type: "internal", ref: "page-about" } } },
+    ],
+  });
 }

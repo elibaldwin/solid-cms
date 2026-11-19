@@ -3,9 +3,12 @@ import type { Db } from "./db/types";
 import { createFinder, type Finder } from "./fetch/find";
 import { createPageFetcher, type PageFetcher } from "./fetch/page";
 import type { Migration } from "./migrate/runner";
+import type { Block } from "./content/blocks";
 import type { AccessRules, CmsConfig, CmsUser, TypeHooks } from "./schema/config";
+import { ValidationError } from "./schema/validate";
 import { createPreferences, type Preferences } from "./storage/prefs";
 import { createStore, type Store } from "./storage/store";
+import { styleRuleIssues } from "./style/sections";
 
 export interface CmsApi extends Store, PageFetcher, Finder {}
 
@@ -69,18 +72,27 @@ export function createCms(options: {
       return entry;
     };
     const nameOf = (type: { name: string } | string) => (typeof type === "string" ? type : type.name);
+    /** Refuses style values this user may not set. What was already stored is not theirs to answer for. */
+    const checkStyles = (type: string, data: Record<string, unknown>, stored: Record<string, unknown> | undefined) => {
+      if (!enforce || !Array.isArray(data.blocks)) return;
+      const before = Array.isArray(stored?.blocks) ? (stored.blocks as Block[]) : [];
+      const issues = styleRuleIssues(data.blocks as Block[], before, (block) => config.stylesFor({ user, type, component: block.type }));
+      if (issues.length > 0) throw new ValidationError(issues);
+    };
 
     return {
       ...store,
       ...reads,
       async create(type, data, createOptions = {}) {
         await allow("create", type, undefined, data);
+        checkStyles(type, data, undefined);
         const id = await store.create(type, data, { ...createOptions, user });
         await after("afterSave", type, { type, id, data, user });
         return id;
       },
       async save(id, data) {
         const entry = await allowEntry("update", id);
+        if (entry) checkStyles(entry.type, data, (await store.get(id, "draft"))?.data);
         await store.save(id, data, { user });
         if (entry) await after("afterSave", entry.type, { type: entry.type, id, data, user });
       },

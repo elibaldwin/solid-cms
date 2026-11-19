@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { For, Show, omit } from "solid-js";
+import { For, Show, createSignal, omit } from "solid-js";
 import { ChevronDown } from "lucide";
 import { useField } from "./Field";
 import { Icon } from "./Icon";
@@ -27,6 +27,34 @@ export function Input(props: InputProps) {
       />
       {props.trailing}
     </span>
+  );
+}
+
+export interface CommitInputProps extends Omit<InputProps, "value" | "onChange" | "onInput" | "onBlur"> {
+  value: string;
+  /** Called with the text when the user is done with it: on Enter, Tab or leaving the box. */
+  onCommit: (value: string) => void;
+}
+
+/**
+ * A text box whose value is taken when the user finishes, not on every keystroke: for values that are only
+ * meaningful whole (a color, a CSS value). What is being typed is kept here, so nothing else can overwrite it.
+ */
+export function CommitInput(props: CommitInputProps) {
+  const [draft, setDraft] = createSignal<string>();
+  const rest = omit(props, "value", "onCommit");
+  return (
+    <Input
+      {...rest}
+      value={draft() ?? props.value}
+      onInput={(event) => setDraft(event.currentTarget.value)}
+      onChange={(event) => {
+        const typed = event.currentTarget.value;
+        setDraft(undefined);
+        props.onCommit(typed);
+      }}
+      onBlur={() => setDraft(undefined)}
+    />
   );
 }
 

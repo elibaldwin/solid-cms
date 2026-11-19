@@ -1,6 +1,6 @@
 import { For, Show, createMemo, createSignal } from "solid-js";
 import { Slider } from "./Choice";
-import { Input } from "./Input";
+import { CommitInput } from "./Input";
 import { tooltip } from "./Tooltip";
 
 /** A small sample of a color. Given a dark value too, it shows both, split on the diagonal. */
@@ -174,15 +174,15 @@ export function ColorPicker(props: {
       </Show>
       <div class="cms-color-value">
         <ColorSwatch color={props.value} size="lg" />
-        <Input
+        <CommitInput
           aria-label="Hex color"
           class="cms-mono"
           spellcheck="false"
           value={props.value ?? ""}
-          onChange={(event) => {
-            const next = parseHex(event.currentTarget.value);
+          onCommit={(typed) => {
+            // Something that isn't a color is dropped, and the box goes back to the current one.
+            const next = parseHex(typed);
             if (next) props.onChange(toHex(next));
-            else event.currentTarget.value = props.value ?? "";
           }}
         />
       </div>

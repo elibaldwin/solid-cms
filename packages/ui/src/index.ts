@@ -3,7 +3,7 @@ import "./styles/index.css";
 export { Icon, type IconNode } from "./Icon";
 export { Button, IconButton, type ButtonProps, type ButtonVariant, type IconButtonProps } from "./Button";
 export { Field, useField } from "./Field";
-export { Input, Select, Textarea, type InputProps, type SelectOption, type SelectProps, type TextareaProps } from "./Input";
+export { CommitInput, Input, Select, Textarea, type CommitInputProps, type InputProps, type SelectOption, type SelectProps, type TextareaProps } from "./Input";
 export { NumberInput } from "./NumberInput";
 export { Checkbox, SegmentedControl, Slider, Toggle, type CheckboxProps, type SegmentedOption, type SliderProps, type ToggleProps } from "./Choice";
 export { Combobox, type ComboboxOption } from "./Combobox";

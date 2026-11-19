@@ -41,6 +41,61 @@ async function openEditor(page: Page, id: string) {
 }
 const row = (page: Page, name: string) => page.getByRole("tree", { name: "Blocks" }).getByRole("treeitem", { name, exact: true });
 
+/** A picture of the properties panel alone, tall enough to show its sections. */
+async function panelShot(page: Page, group: string, title: string, theme: "light" | "dark" = "light"): Promise<void> {
+  await page.setViewportSize({ width: 1440, height: 1400 });
+  await page.mouse.move(0, 0);
+  const file = `${APP}-${`${group}-${title}`.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${theme}.png`;
+  await page.getByRole("complementary", { name: "Properties" }).screenshot({ path: join(dir, file) });
+  shots.push({ file, group, title, note: `${theme}, the style panel` });
+}
+
+/** The style panel with every section open, then its states: inherited values, a state, the pickers. */
+async function styleEditor(page: Page): Promise<void> {
+  const styles = page.getByRole("region", { name: "Styles" });
+  const sections = ["Layout", "Size", "Spacing", "Position", "Typography", "Background", "Border", "Effects", "Visibility", "Custom CSS"];
+  const show = async (open: string[]) => {
+    for (const name of sections) {
+      const trigger = styles.getByRole("button", { name: new RegExp(`^${name}`) });
+      if (((await trigger.getAttribute("aria-expanded")) === "true") !== open.includes(name)) await trigger.click();
+    }
+  };
+  await styles.getByLabel("Breakpoint", { exact: true }).selectOption("");
+  await show(["Layout", "Size", "Spacing"]);
+  await styles.getByRole("radiogroup", { name: "Display" }).getByRole("radio", { name: "Flex" }).click();
+  await panelShot(page, "Style editor", "Layout, Size and Spacing");
+  await show(["Position", "Typography"]);
+  await styles.getByRole("combobox", { name: "Position", exact: true }).selectOption("relative");
+  await panelShot(page, "Style editor", "Position and Typography");
+  await show(["Background", "Border", "Effects"]);
+  await styles.getByRole("button", { name: "Add shadow" }).click();
+  await panelShot(page, "Style editor", "Background, Border and Effects");
+  await show(["Visibility", "Custom CSS"]);
+  await styles.getByRole("combobox", { name: "Add a CSS property" }).fill("cursor");
+  await page.keyboard.press("Enter");
+  await panelShot(page, "Style editor", "Visibility and Custom CSS");
+
+  // A wider breakpoint: what the base set is shown as inherited, with where it comes from.
+  await show(["Layout", "Spacing", "Background"]);
+  await styles.getByLabel("Breakpoint", { exact: true }).selectOption("lg");
+  await panelShot(page, "Style editor", "Inherited values at a wider breakpoint");
+  await styles.getByRole("radiogroup", { name: "State" }).getByRole("radio", { name: "Hover" }).click();
+  await panelShot(page, "Style editor", "The hover state");
+  await styles.getByRole("radiogroup", { name: "State" }).getByRole("radio", { name: "Default" }).click();
+
+  await styles.getByRole("button", { name: /^Padding top/ }).click();
+  await shot(page, "Style editor", "Editing one side of the box model");
+  await page.keyboard.press("Escape");
+  await styles.getByRole("region", { name: /^Background/ }).getByRole("combobox", { name: "Color" }).click();
+  await shot(page, "Style editor", "Color tokens, with both scheme values");
+  await page.keyboard.press("Escape");
+  await styles.getByRole("region", { name: /^Background/ }).getByRole("button", { name: "Use a custom value for color" }).click();
+  await styles.getByRole("region", { name: /^Background/ }).getByRole("button", { name: /^Color:/ }).click();
+  await shot(page, "Style editor", "A custom color");
+  await page.keyboard.press("Escape");
+  await page.getByRole("radiogroup", { name: "Device" }).getByRole("radio", { name: /Desktop/ }).click();
+}
+
 test.beforeAll(() => mkdir(dir, { recursive: true }));
 test.afterAll(() => writeFile(join(dir, `${APP}.json`), JSON.stringify({ app: "Reference app: the editor", shots }, null, 2)));
 
@@ -101,6 +156,8 @@ test.describe("signed in", () => {
 
       await page.getByRole("tab", { name: "Style" }).click();
       await shot(page, "Page editor", "Style tab", { theme: key });
+      if (theme === "Light") await styleEditor(page);
+      else await panelShot(page, "Style editor", "The panel in the dark theme", "dark");
       await page.getByRole("tab", { name: "Insert" }).click();
       await shot(page, "Page editor", "Insert tab", { theme: key });
       if (theme === "Dark") return;

@@ -6,7 +6,8 @@ import { defineConfig, type TokenGroup } from "../schema/config";
 import { f } from "../schema/fields";
 import { validateBlocks } from "../schema/validate";
 import { comp } from "../test/fixture";
-import { blockClass, blocksCss, pageCss, tokensCss } from "./styles";
+import { HIDDEN_PROPERTY, resolveStyleRules, sectionOf, styleRuleIssues } from "./sections";
+import { blockClass, blocksCss, isHiddenAt, pageCss, tokensCss } from "./styles";
 import { tailwindTheme, tailwindThemeCss } from "./tailwind";
 
 const tokens = (brand: string): TokenGroup => ({
@@ -81,7 +82,7 @@ test("styles are validated: tokens, breakpoints, states, property names and raw 
       styles: {
         "": { color: { token: "color.nope" }, "Bad Prop": { raw: "1px" }, width: { raw: "1px; } body { display: none" } },
         xl: { color: { raw: "red" } },
-        ":active": { color: { raw: "red" } },
+        ":visited": { color: { raw: "red" } },
       },
     },
   ];
@@ -90,7 +91,7 @@ test("styles are validated: tokens, breakpoints, states, property names and raw 
     "blocks/x/styles/base/Bad Prop is not a CSS property name",
     "blocks/x/styles/base/width is not a valid raw value",
     'blocks/x/styles/xl uses unknown breakpoint "xl"',
-    'blocks/x/styles/:active uses unknown state "active"',
+    'blocks/x/styles/:visited uses unknown state "visited"',
   ]);
   expect(validateBlocks(make(), blocks())).toEqual([]);
 });
@@ -159,4 +160,66 @@ test("VIEW-7: a token with a value per color scheme switches under prefers-color
   expect(css).toContain("@media (prefers-color-scheme: dark) {\n  :root {\n    --color-surface: #111;\n    --color-text: #eee;\n  }\n}");
   expect(css).toContain('[data-theme="dark"] {\n  --color-surface: #111;\n  --color-text: #eee;\n}');
   expect(tailwindThemeCss(make())).not.toContain("prefers-color-scheme");
+});
+
+test("STYLEUI-4: states compile in cascade order, base then hover, focus-visible and active, within each breakpoint", () => {
+  const page: Block[] = [
+    {
+      id: "a",
+      type: "Box",
+      props: {},
+      styles: {
+        ":active": { color: { raw: "red" } },
+        "md:hover": { color: { raw: "blue" } },
+        ":focus-visible": { outline: { raw: "2px solid" } },
+        ":hover": { color: { raw: "green" } },
+        "": { color: { raw: "black" } },
+      },
+    },
+  ];
+  expect(blocksCss(make(), page)).toBe(
+    ".c-a{color:black}.c-a:hover{color:green}.c-a:focus-visible{outline:2px solid}.c-a:active{color:red}@media (min-width:768px){.c-a:hover{color:blue}}",
+  );
+  expect(validateBlocks(make(), [{ ...page[0]!, styles: { ":visited": { color: { raw: "red" } } } }])).toEqual([{ path: "blocks/a/styles/:visited", message: 'uses unknown state "visited"' }]);
+});
+
+test("STYLEUI-1: hiding a block at a breakpoint hides it for that breakpoint's range only", () => {
+  const hide = { [HIDDEN_PROPERTY]: { raw: "true" } };
+  const at = (condition: string): Block[] => [{ id: "a", type: "Box", props: {}, styles: { [condition]: hide, "": { ...(condition === "" ? hide : {}), color: { raw: "red" } } } }];
+  expect(blocksCss(make(), at(""))).toBe(".c-a{color:red}@media (width<768px){.c-a{display:none!important}}");
+  expect(blocksCss(make(), at("md"))).toBe(".c-a{color:red}@media (min-width:768px) and (width<1024px){.c-a{display:none!important}}");
+  expect(blocksCss(make(), at("lg"))).toBe(".c-a{color:red}@media (min-width:1024px){.c-a{display:none!important}}");
+  expect(isHiddenAt(at("md")[0]!, "md")).toBe(true);
+  expect(isHiddenAt(at("md")[0]!, "lg")).toBe(false);
+  expect(validateBlocks(make(), [{ id: "a", type: "Box", props: {}, styles: { ":hover": hide } }])[0]?.message).toBe("can't depend on a state");
+});
+
+test("STYLEUI-5: sections and raw values can be limited per component and by the host's rule; what is already stored is let through", () => {
+  expect(["display", "padding-top", "color", "border-top-left-radius", HIDDEN_PROPERTY, "cursor", "--my-var"].map(sectionOf)).toEqual([
+    "layout", "spacing", "typography", "border", "visibility", "custom", "custom",
+  ]);
+  // A component's own sections and the host's rule are intersected.
+  const text = resolveStyleRules(["typography", "spacing", "custom"], { raw: false, sections: ["typography", "layout"] });
+  expect([...text.sections]).toEqual(["typography"]);
+  expect(text.raw).toBe(false);
+  expect(resolveStyleRules(undefined, undefined).sections.size).toBe(10);
+
+  const config = defineConfig({
+    components: [{ ...comp("Text", {}), styleSections: ["typography", "spacing"] }, comp("Box", {})],
+    tokens: tokens("#00f"),
+    styleRules: ({ user, type }) => (user?.role === "admin" ? undefined : { raw: false, ...(type === "legal" ? { sections: [] } : {}) }),
+  });
+  const editor = { id: "e", role: "editor" };
+  const before: Block[] = [{ id: "t", type: "Text", props: {}, styles: { "": { color: { raw: "#123" } } } }];
+  const after: Block[] = [
+    { id: "t", type: "Text", props: {}, styles: { "": { color: { raw: "#123" }, "font-size": { raw: "3rem" }, padding: { token: "spacing.4" }, display: { token: "spacing.2" } } } },
+    { id: "b", type: "Box", props: {}, styles: { md: { [HIDDEN_PROPERTY]: { raw: "true" }, "background-color": { token: "color.brand" } } } },
+  ];
+  const issues = (user: { id: string; role: string } | null, type = "landingPage") => styleRuleIssues(after, before, (block) => config.stylesFor({ user, type, component: block.type }));
+  expect(issues({ id: "a", role: "admin" })).toEqual([{ path: "blocks/t/styles/base/display", message: "may not be styled here" }]);
+  expect(issues(editor)).toEqual([
+    { path: "blocks/t/styles/base/font-size", message: "must be a design token" },
+    { path: "blocks/t/styles/base/display", message: "may not be styled here" },
+  ]);
+  expect(issues(editor, "legal").map((issue) => issue.path)).toHaveLength(5);
 });

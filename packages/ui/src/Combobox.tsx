@@ -53,12 +53,13 @@ export function Combobox(props: {
 
   const chosen = () => props.options.find((option) => option.value === props.value);
   const text = () => query() ?? chosen()?.label ?? props.value ?? "";
-  const matches = createMemo(() => {
-    const typed = query()?.trim().toLowerCase();
+  const filtered = (text: string | undefined) => {
+    const typed = text?.trim().toLowerCase();
     // A server-searched list arrives already filtered.
     if (!typed || props.onQuery) return props.options;
     return props.options.filter((option) => option.label.toLowerCase().includes(typed) || option.value.toLowerCase().includes(typed));
-  });
+  };
+  const matches = createMemo(() => filtered(query()));
 
   const show = () => {
     if (open() || props.disabled || !list || !wrap) return;
@@ -125,8 +126,10 @@ export function Combobox(props: {
         disabled={props.disabled}
         value={text()}
         onInput={(event) => {
-          setQuery(event.currentTarget.value);
-          setActive(0);
+          const typed = event.currentTarget.value;
+          setQuery(typed);
+          // An option typed out in full is the one Enter takes, even when longer names contain it.
+          setActive(Math.max(0, filtered(typed).findIndex((option) => option.label.toLowerCase() === typed.trim().toLowerCase())));
           props.onQuery?.(event.currentTarget.value);
           show();
         }}

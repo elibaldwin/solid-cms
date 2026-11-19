@@ -530,6 +530,10 @@
   color: var(--cms-text);
   box-shadow: var(--cms-shadow-sm);
 }
+.cms-segment[data-hint] {
+  color: var(--cms-text);
+  box-shadow: inset 0 0 0 var(--cms-hairline) var(--cms-border-strong);
+}
 .cms-segment:disabled {
   cursor: default;
   color: var(--cms-text-disabled);

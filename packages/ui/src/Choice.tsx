@@ -111,6 +111,8 @@ export function SegmentedControl<T extends string>(props: {
   size?: "sm" | "md";
   /** Stretch to the container's width, with equal segments. */
   fill?: boolean;
+  /** With no value chosen: the option that applies anyway (an inherited or computed one), marked quietly. */
+  hint?: T | undefined;
   class?: string;
 }) {
   let group: HTMLDivElement | undefined;
@@ -144,6 +146,7 @@ export function SegmentedControl<T extends string>(props: {
             role="radio"
             class="cms-segment"
             aria-checked={option().value === props.value ? "true" : "false"}
+            data-hint={props.value === undefined && option().value === props.hint ? "" : undefined}
             aria-label={option().icon ? option().label : undefined}
             tabindex={tabbable(option(), index()) ? 0 : -1}
             disabled={option().disabled}
