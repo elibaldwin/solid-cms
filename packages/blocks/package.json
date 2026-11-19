@@ -1,0 +1,35 @@
+{
+  "name": "@cms/blocks",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./embed": "./src/embed.ts",
+    "./forms": "./src/forms.ts",
+    "./styles.css": "./src/styles.css"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun --bun vitest run"
+  },
+  "dependencies": {
+    "@cms/core": "workspace:*",
+    "@cms/solid": "workspace:*",
+    "lucide": "^1.76.0"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@solidjs/web": "^2.0.2",
+    "solid-js": "^2.0.2",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.1"
+  },
+  "peerDependencies": {
+    "@solidjs/web": "^2.0.2",
+    "solid-js": "^2.0.2"
+  },
+  "sideEffects": [
+    "**/*.css"
+  ]
+}

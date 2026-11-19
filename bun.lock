@@ -15,6 +15,7 @@
       "name": "reference",
       "version": "0.0.0",
       "dependencies": {
+        "@cms/blocks": "workspace:*",
         "@cms/core": "workspace:*",
         "@cms/editor": "workspace:*",
         "@cms/solid": "workspace:*",
@@ -36,6 +37,26 @@
         "jsdom": "^31.0.1",
         "vite": "^8.3.8",
         "vitest": "^5.1.1",
+      },
+    },
+    "packages/blocks": {
+      "name": "@cms/blocks",
+      "version": "0.0.0",
+      "dependencies": {
+        "@cms/core": "workspace:*",
+        "@cms/solid": "workspace:*",
+        "lucide": "^1.76.0",
+      },
+      "devDependencies": {
+        "@solidjs/vite-plugin": "^3.0.1",
+        "@solidjs/web": "^2.0.2",
+        "solid-js": "^2.0.2",
+        "vite": "^8.3.8",
+        "vitest": "^5.1.1",
+      },
+      "peerDependencies": {
+        "@solidjs/web": "^2.0.2",
+        "solid-js": "^2.0.2",
       },
     },
     "packages/core": {
@@ -141,6 +162,8 @@
     "@babel/helper-validator-identifier": ["@babel/helper-validator-identifier@7.29.7", "", {}, "sha512-qehxGkRj55h/ff8EMaJ+cYhyaKlHIxqYDn682wQD7RNp9UujOQsHog2uS0r2vzr4pW+sXf90NeeayjcNaX3fFg=="],
 
     "@babel/runtime": ["@babel/runtime@7.29.14", "", {}, "sha512-Y5tqevQaUAZhhj82BpYMNC1ssvLQTVAfwKdm8iy8qwmhvC2/CpcAu8OC+QEtjM7pMk7knx83u1Qj8gzkicyelw=="],
+
+    "@cms/blocks": ["@cms/blocks@workspace:packages/blocks"],
 
     "@cms/core": ["@cms/core@workspace:packages/core"],
 

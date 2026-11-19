@@ -2,6 +2,7 @@ import type { StartMiddleware } from "@solidjs/vite-plugin";
 import { isValidationError } from "@cms/core";
 import { readSession, signIn, signOut } from "./server/auth";
 import { assets } from "./server/cms";
+import { handleForm, messages } from "./server/forms";
 
 const redirect = (location: string, cookie?: string) =>
   new Response(null, { status: 303, headers: { location, ...(cookie ? { "set-cookie": cookie } : {}) } });
@@ -12,6 +13,9 @@ const media: StartMiddleware = async (event, next) => {
   if (!new URL(event.request.url).pathname.startsWith("/media/")) return next();
   return (await (await assets).serve(event.request)) ?? next();
 };
+
+/** Posts from Form blocks, to whichever handler the form names. */
+const forms: StartMiddleware = async (event, next) => (await handleForm(event.request)) ?? next();
 
 /** Reads the session once per request, handles signing in and out, and keeps the editor behind a sign-in. */
 const auth: StartMiddleware = async (event, next) => {
@@ -27,6 +31,8 @@ const auth: StartMiddleware = async (event, next) => {
   if (url.pathname === "/admin/logout") return redirect("/admin/login", signOut());
   const editor = url.pathname === "/admin" || url.pathname.startsWith("/admin/");
   if (editor && url.pathname !== "/admin/login" && !user) return redirect("/admin/login");
+  // What the contact form has received, for whoever is signed in.
+  if (url.pathname === "/admin/forms.json") return json(messages);
   return next();
 };
 
@@ -54,4 +60,4 @@ const upload: StartMiddleware = async (event, next) => {
   }
 };
 
-export default [media, auth, upload] satisfies StartMiddleware[];
+export default [media, forms, auth, upload] satisfies StartMiddleware[];

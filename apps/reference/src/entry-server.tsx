@@ -1,4 +1,5 @@
 /// <reference types="@solidjs/vite-plugin/virtual-modules" />
+import blocksCss from "@cms/blocks/styles.css?inline";
 import { pageCss, schemeAttribute } from "@cms/core";
 import { cacheTagHeaders, type PageResult } from "@cms/core/server";
 import { adminEntries } from "@cms/editor/server";
@@ -30,6 +31,7 @@ function Page(props: { result: PageResult<SiteGlobals>; clientEntry: string; sch
       title={title()}
       description={fields().seoDescription}
       css={pageCss(config, blocks())}
+      baseCss={blocksCss}
       colorSchemes={SCHEMES}
       rootAttributes={props.scheme ? { [schemeAttribute(config) ?? "data-theme"]: props.scheme } : undefined}
       clientEntry={hasInteractiveBlocks(config, blocks()) ? props.clientEntry : undefined}
@@ -56,6 +58,8 @@ function Shell(props: { preview: boolean }) {
       title={props.preview ? "Preview" : productName}
       clientEntry={props.preview ? admin().preview : admin().editor}
       stylesheets={props.preview ? [] : admin().editorCss}
+      // The preview is the site: it gets the site's stylesheet, and none of the editor's.
+      baseCss={props.preview ? blocksCss : undefined}
       colorSchemes={props.preview ? SCHEMES : undefined}
     >
       {props.preview ? <main id="cms-root" /> : <div id="cms-root" />}

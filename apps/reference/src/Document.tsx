@@ -7,6 +7,8 @@ export default function Document(
     title: string;
     description?: string;
     css?: string;
+    /** The site's own stylesheet, small enough to travel in the page. */
+    baseCss?: string;
     clientEntry?: string;
     /** Stylesheet URLs to link. */
     stylesheets?: string[];
@@ -33,6 +35,9 @@ export default function Document(
           <meta name="description" content={props.description} />
         </Show>
         <For each={props.stylesheets}>{(href) => <link rel="stylesheet" href={href} />}</For>
+        <Show when={props.baseCss}>
+          <style>{props.baseCss}</style>
+        </Show>
         <Show when={props.css}>
           <style id="cms-styles">{props.css}</style>
         </Show>

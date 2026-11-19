@@ -426,3 +426,18 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
   - ProseMirror is 390 kB (about 120 kB gzip) in a chunk of its own, fetched when a form first shows a rich text field, or with a page that has rich text on the canvas. The published site never loads it.
   - Positional keys mean a link's row moves when a link is added before it. Rows are rewritten on every save, so nothing depends on them between saves.
   - Limits listed under "Known gaps" in PROGRESS: embeds are static components only; nested or second-level rich text isn't resolved; component migrations don't reach embedded blocks.
+
+## 0053 — Starter blocks: props choose tokens, a stylesheet with no specificity lays them out
+
+- **Context:** PLAT-5 asks for generic, token-driven building blocks any host can register, as ordinary components with no special status.
+- **Decision:**
+  - `@cms/blocks` exports `starterBlocks(options)`, which returns fourteen component definitions by name: Box, Stack, Columns, Grid, Spacer, Divider, Heading, Text, RichText, Image, Video, Button, Embed, Form. A host puts the ones it wants in its config's `components`. They are made with the same `component()` and `deferred()` a host uses, are all static, and carry a group and an icon for the palette.
+  - **Layout comes from one small stylesheet,** `@cms/blocks/styles.css`, in which every rule is inside `:where()`. It has no specificity, so anything the style editor sets on a block (`.c-<id>`) and anything the site's own CSS says wins without a fight. What a block's props choose (a gap from the "spacing" token group, a column count, a frame's shape) arrives as a custom property on the element: `style="--cms-gap:var(--spacing-4)"`. Inline layout styles would have beaten the style editor; default styles stored on each new block would have been raw values, which a role limited to tokens may not save (0047).
+  - **Columns respond without a breakpoint:** as many columns as asked for while each is at least a minimum width, fewer below that. Grid is the fixed-count one; the style editor changes it per breakpoint.
+  - **Embed and Video frame only sites on a list** (YouTube without cookies, Vimeo, Google Maps, OpenStreetMap, Spotify), each through a function that rewrites a page address to that site's frame address and takes nothing else from the input. Other addresses become a link. Frames are sandboxed and lazy.
+  - **Form needs no script.** It posts to `<path>/<form name>`; `createFormHandler({ name: handler })` from `@cms/blocks/forms` is the host's side, and is what "pluggable" means here. After a post it redirects back to the page, at the id of a thank-you message that CSS shows with `:target`, so a cached page can still say thanks. A hidden field catches scripts that fill in everything.
+- **Consequences:**
+  - A host has to link or inline the stylesheet; without it the blocks are unstyled elements.
+  - The blocks assume a "spacing" token group. A site without one still gets the stylesheet's own gaps.
+  - The names are the stored block types, so a host that already has a "Button" picks one or the other. The reference app keeps its own Grid, RichText, Image and Button.
+  - A frame is a request to another site from the visitor's browser. A page with one is not among the pages the no-third-party-requests check reads; that check is about what the CMS adds, and this is content.

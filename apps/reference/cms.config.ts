@@ -1,3 +1,4 @@
+import { starterBlocks } from "@cms/blocks";
 import { defineConfig, f, page, type, type AccessRule } from "@cms/core";
 import { component, deferred } from "@cms/solid";
 import { tokens } from "./src/design/tokens";
@@ -158,6 +159,9 @@ const productList = component(
 );
 
 const all = [hero, richText, productCard, stat, statList, section, grid, accordion, productCarousel, tabs, newsletter, disclosure, image, button, latestPosts, productList, pullQuote];
+// The generic building blocks, beside the site's own. The ones whose names this site already uses are left out.
+const starter = starterBlocks();
+const generic = [starter.Box, starter.Stack, starter.Columns, starter.Spacer, starter.Divider, starter.Heading, starter.Text, starter.Video, starter.Embed, starter.Form];
 const title = f.text({ required: true });
 
 // Anyone signed in may edit. Only an admin may publish or unpublish.
@@ -183,9 +187,9 @@ export default defineConfig({
   // Editors style with the design tokens only. Raw values, and so custom CSS, are for admins.
   styleRules: ({ user }) => (user?.role === "admin" ? undefined : { raw: false }),
   types: [category, product, author, blogPost, siteSettings],
-  components: all,
+  components: [...all, ...generic],
   pages: [
-    page("landingPage", { route: "/*path", fields: { title }, allow: all }),
+    page("landingPage", { route: "/*path", fields: { title }, allow: [...all, ...generic] }),
     page("blogPage", {
       route: "/blog/:slug",
       fields: {

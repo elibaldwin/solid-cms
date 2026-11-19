@@ -19,6 +19,7 @@
     "screenshots": "playwright test -c playwright.screenshots.config.ts"
   },
   "dependencies": {
+    "@cms/blocks": "workspace:*",
     "@cms/core": "workspace:*",
     "@cms/editor": "workspace:*",
     "@cms/solid": "workspace:*",

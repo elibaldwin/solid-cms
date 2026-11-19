@@ -1,0 +1,132 @@
+/*
+ * The starter blocks' layout. Every rule is inside :where(), so it has no specificity at all:
+ * anything the style editor sets on a block, and anything the site's own stylesheet says, wins.
+ * Values a block's props choose arrive as custom properties on the element.
+ */
+:where(.cms-stack) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cms-gap, 1rem);
+}
+:where(.cms-stack[data-direction="row"]) {
+  flex-direction: row;
+}
+:where(.cms-stack[data-wrap]) {
+  flex-wrap: wrap;
+}
+:where(.cms-stack[data-align="start"]) {
+  align-items: flex-start;
+}
+:where(.cms-stack[data-align="center"]) {
+  align-items: center;
+}
+:where(.cms-stack[data-align="end"]) {
+  align-items: flex-end;
+}
+/* As many columns as asked for while each is at least the minimum width; fewer as the space narrows. */
+:where(.cms-columns) {
+  display: grid;
+  gap: var(--cms-gap, 1.5rem);
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(max(min(var(--cms-min, 14rem), 100%), (100% - (var(--cms-columns, 2) - 1) * var(--cms-gap, 1.5rem)) / var(--cms-columns, 2)), 1fr)
+  );
+}
+:where(.cms-grid) {
+  display: grid;
+  gap: var(--cms-gap, 1rem);
+  grid-template-columns: repeat(var(--cms-columns, 3), minmax(0, 1fr));
+}
+:where(.cms-spacer) {
+  block-size: var(--cms-size, 2rem);
+}
+:where(.cms-divider) {
+  inline-size: 100%;
+  margin: 0;
+  border: 0;
+  border-block-start: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+}
+:where(.cms-image) {
+  margin: 0;
+}
+:where(.cms-image img, .cms-rich-text img) {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+}
+:where(.cms-image figcaption) {
+  margin-block-start: 0.5rem;
+  font-size: 0.875em;
+  opacity: 0.75;
+}
+:where(.cms-video, .cms-embed) {
+  inline-size: 100%;
+  aspect-ratio: var(--cms-ratio, 16 / 9);
+}
+:where(.cms-video > video, .cms-video > iframe, .cms-embed > iframe) {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
+}
+:where(.cms-button) {
+  display: inline-block;
+  padding: 0.65em 1.25em;
+  border: 1px solid var(--cms-button-color, var(--color-brand, currentColor));
+  border-radius: var(--radius-md, 0.4em);
+  background: var(--cms-button-color, var(--color-brand, currentColor));
+  color: var(--cms-button-text, var(--color-surface, Canvas));
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+}
+:where(.cms-button[data-variant="secondary"]) {
+  background: transparent;
+  color: var(--cms-button-color, var(--color-brand, currentColor));
+}
+:where(.cms-button[data-variant="link"]) {
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--cms-button-color, var(--color-brand, currentColor));
+  text-decoration: underline;
+}
+:where(.cms-form) {
+  display: grid;
+  gap: 1rem;
+  max-inline-size: 32rem;
+}
+:where(.cms-form label) {
+  display: grid;
+  gap: 0.25rem;
+}
+:where(.cms-form label[data-type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+:where(.cms-form :is(input:not([type="checkbox"]), textarea)) {
+  padding: 0.5em 0.65em;
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+  border-radius: var(--radius-sm, 0.3em);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+:where(.cms-form button) {
+  justify-self: start;
+}
+/* The field a person never sees or reaches. */
+:where(.cms-form-trap) {
+  position: absolute;
+  inset-inline-start: -200vw;
+}
+/* The thank-you message is there all along, and shows when the post's redirect points at it. */
+:where(.cms-form-sent) {
+  display: none;
+}
+:where(.cms-form-sent:target) {
+  display: block;
+}

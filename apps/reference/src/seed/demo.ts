@@ -239,6 +239,61 @@ export async function seedDemo(cms: Cms, assets: AssetLibrary): Promise<void> {
   });
   await cms.publish("post-hello");
 
+  // A page made only of the starter blocks: layout from tokens, and a form that needs no script.
+  await put("landingPage", "page-starter", {
+    title: "Starter blocks",
+    path: "/starter",
+    blocks: [
+      {
+        id: "starterintro",
+        type: "Box",
+        props: { element: "section" },
+        slots: {
+          children: [
+            { id: "starterheading", type: "Heading", props: { text: "Built from starter blocks", level: "1" } },
+            { id: "startertext", type: "Text", props: { text: "Boxes, stacks and columns, with gaps from the spacing scale." } },
+          ],
+        },
+      },
+      {
+        id: "startercolumns",
+        type: "Columns",
+        props: { columns: 3, minWidth: "12rem", gap: { token: "spacing.6" } },
+        slots: {
+          children: ["One", "Two", "Three"].map((word, index) => ({
+            id: `startercol${index}`,
+            type: "Stack",
+            props: { gap: { token: "spacing.2" } },
+            slots: {
+              children: [
+                { id: `startercolh${index}`, type: "Heading", props: { text: word, level: "3" } },
+                { id: `startercolt${index}`, type: "Text", props: { text: `Column ${word.toLowerCase()}.` } },
+              ],
+            },
+          })),
+        },
+      },
+      { id: "starterspace", type: "Spacer", props: { size: { token: "spacing.8" } } },
+      { id: "starterrule", type: "Divider", props: {} },
+      { id: "starterform", type: "Form", props: { name: "contact" } },
+    ],
+  });
+  // Used only by the starter block tests, which change its draft. Its frames point at other sites, so it is not one of the checked pages.
+  await put("landingPage", "page-starter-lab", {
+    title: "Starter lab",
+    path: "/starter-lab",
+    blocks: [
+      {
+        id: "labstack",
+        type: "Stack",
+        props: { direction: "row", gap: { token: "spacing.4" } },
+        slots: { children: [{ id: "labstacka", type: "Text", props: { text: "Left" } }, { id: "labstackb", type: "Text", props: { text: "Right" } }] },
+      },
+      { id: "labvideo", type: "Video", props: { url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", title: "A music video" } },
+      { id: "labmap", type: "Embed", props: { url: "https://www.openstreetmap.org/#map=14/52.37000/4.89000", title: "Where we are", shape: "4:3" } },
+      { id: "lablink", type: "Embed", props: { url: "https://example.com/widget", title: "Not on the list" } },
+    ],
+  });
   // Used only by the rich text tests, which change its draft.
   await put("landingPage", "page-text-lab", {
     title: "Text lab",
