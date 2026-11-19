@@ -78,6 +78,7 @@ Facts confirmed against the official docs or the installed packages (solid-js 2.
 ## Testing
 
 - Vitest with the plugin compiles tests for the client. Set `environment: "jsdom"` yourself. A project with `environment: "node"` gets the server build.
+- Confirmed: with `solid({ ssr: true })` and Vitest projects, a `node` project renders with `renderToString` from the server build while a `jsdom` project in the same config tests the browser build (`packages/solid/vitest.config.ts`).
 - `@solidjs/diagnostics` has `captureArtifact`, `expectNoDiagnostics` and `expectRerunBudget` for asserting on diagnostics and re-runs.
 - Lint: `eslint-plugin-solid/configs/v2` through oxlint's `jsPlugins`.
 
@@ -86,6 +87,7 @@ Facts confirmed against the official docs or the installed packages (solid-js 2.
 - One client build shares chunks between everything in it. Code only the editor used was hoisted into the chunk published pages load. Separate Vite environments are the fix (DECISIONS 0015).
 - When any plugin defines a `buildApp` hook, Vite no longer builds the environments that hook doesn't build. Check `environment.isBuilt` and build the rest.
 - The dev server can hold two copies of a module (page render and server functions load separately), so `instanceof` on your own error classes fails. Check by shape (`isValidationError`).
+- JSONB does not keep object key order (it sorts by key length, then bytes). Anything whose output depends on key order, like compiled CSS, has to sort for itself.
 - Server and client write inline styles in different declaration orders, and form values as attribute versus property. Compare DOM through a canonical form.
 
 - The default Node on this machine (22.13) is too old for `oxlint.config.ts` (needs 22.18) and for jsdom 31's undici. Vite, Vitest and oxlint therefore run on Bun (`bun --bun`). See DECISIONS 0002.

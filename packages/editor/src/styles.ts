@@ -20,6 +20,13 @@ export const styles = `
 .cms-field span { display: block; font-weight: 600; margin-bottom: 2px; }
 .cms-field input[type="text"], .cms-field input[type="number"], .cms-field select { width: 100%; padding: 4px 6px; border: 1px solid #d1d5db; border-radius: 4px; font: inherit; }
 .cms-field small { color: #6b7280; }
+.cms-canvas { overflow: auto; }
+.cms-canvas iframe { display: block; margin: 0 auto; max-width: none; }
+.cms-declaration { border: 1px solid #e5e7eb; border-radius: 4px; margin: 0 0 8px; padding: 6px; display: grid; grid-template-columns: 80px 1fr auto; gap: 4px; }
+.cms-declaration legend { font-weight: 600; padding: 0 4px; }
+.cms-declaration input, .cms-declaration select, .cms-add input { min-width: 0; padding: 3px 4px; border: 1px solid #d1d5db; border-radius: 4px; font: inherit; }
+.cms-add { display: flex; gap: 4px; }
+.cms-add input { flex: 1; }
 .cms-issues { color: #b91c1c; margin: 0; padding-left: 16px; }
 .cms-list { padding: 24px; max-width: 760px; }
 .cms-list table { width: 100%; border-collapse: collapse; }

@@ -42,4 +42,9 @@ export interface ComponentDef<
   readonly migrations?: Readonly<Record<number, BlockMigration>>;
   /** Earlier names of this component. Stored blocks using them are renamed by `cms migrate`. */
   readonly renamedFrom?: readonly string[];
+  /**
+   * Wrap the component's output in a `div` that carries the block's generated class.
+   * Only for components that can't apply a `class` prop to a root element of their own.
+   */
+  readonly wrapper?: boolean;
 }

@@ -7,11 +7,12 @@ const text = (...paragraphs: string[]): RichTextDoc => ({
 });
 
 let next = 0;
-const block = (type: string, props: Block["props"] = {}, slots?: Block["slots"]): Block => ({
+const block = (type: string, props: Block["props"] = {}, slots?: Block["slots"], styles?: Block["styles"]): Block => ({
   id: `b${(next++).toString(36)}`,
   type,
   props,
   ...(slots ? { slots } : {}),
+  ...(styles ? { styles } : {}),
 });
 
 /** A small hand-written dataset. Ids are fixed so that rendered output is stable. */
@@ -57,7 +58,10 @@ export async function seedDemo(cms: Cms): Promise<void> {
     title: "Home",
     path: "/",
     blocks: [
-      block("Hero", { title: "A code-first visual CMS", subtitle: "Structure in code, content in Postgres." }),
+      block("Hero", { title: "A code-first visual CMS", subtitle: "Structure in code, content in Postgres." }, undefined, {
+        "": { "background-color": { token: "color.surface" }, padding: { token: "spacing.6" }, "border-radius": { token: "radius.md" } },
+        md: { padding: { token: "spacing.8" } },
+      }),
       block("Section", { heading: "Questions" }, {
         children: [
           block("RichText", {
@@ -75,12 +79,17 @@ export async function seedDemo(cms: Cms): Promise<void> {
               ],
             },
           }),
-          block("Accordion", {
-            items: [
-              { title: "Is it fast?", body: "Only interactive blocks hydrate." },
-              { title: "Is it typed?", body: "Schemas are TypeScript." },
-            ],
-          }),
+          block(
+            "Accordion",
+            {
+              items: [
+                { title: "Is it fast?", body: "Only interactive blocks hydrate." },
+                { title: "Is it typed?", body: "Schemas are TypeScript." },
+              ],
+            },
+            undefined,
+            { "": { "max-width": { raw: "40rem" } }, ":hover": { "background-color": { token: "color.surface" } } },
+          ),
         ],
       }),
       block("Button", { label: "About this site", to: { type: "internal", ref: "page-about" } }),
@@ -99,7 +108,9 @@ export async function seedDemo(cms: Cms): Promise<void> {
           block("ProductCard", { product: "prod-cap", showPrice: false }),
         ],
       }),
-      block("ProductCarousel", { products: ["prod-mug", "prod-tote", "prod-cap"] }),
+      block("ProductCarousel", { products: ["prod-mug", "prod-tote", "prod-cap"] }, undefined, {
+        "": { padding: { token: "spacing.4" }, color: { token: "color.brand" } },
+      }),
     ],
   });
   await put("landingPage", "page-tabs", {
@@ -121,7 +132,7 @@ export async function seedDemo(cms: Cms): Promise<void> {
     title: "Sandbox",
     path: "/sandbox",
     blocks: [
-      block("Hero", { title: "Sandbox", subtitle: "Editor tests change this page." }),
+      block("Hero", { title: "Sandbox", subtitle: "Editor tests change this page." }, undefined, { "": { color: { token: "color.brand" } } }),
       block("Section", { heading: "Cards" }, { children: [block("ProductCard", { product: "prod-tote" }), block("RichText", { body: text("Untouched.") })] }),
       block("StatList", {}, { stats: [block("Stat", { label: "Edits", value: "0" })] }),
     ],

@@ -3,6 +3,8 @@ export interface Block {
   type: string;
   props: Record<string, unknown>;
   slots?: Record<string, Block[]>;
+  /** CSS for this block, by condition. Token values are stored by name. */
+  styles?: Record<string, Record<string, { token: string } | { raw: string }>>;
   /** The component schema version the block was written with. Absent means 1. */
   v?: number;
 }

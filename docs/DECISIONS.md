@@ -145,3 +145,18 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 - **Context:** the `cms` CLI runs on plain Bun and must import `cms.config.ts`, which imports `component` from `@cms/solid`. Bun can't compile Solid JSX.
 - **Decision:** `@cms/solid`'s `solid` export condition points at the full package and its `default` condition at `src/config.ts`, which exports `component()` and its types only. Component modules stay behind `lazy`, so they are never loaded by the CLI.
 - **Consequences:** importing anything but `component` from `@cms/solid` outside a Solid build yields `undefined`. The reference app now starts from its committed `migrations/` and no longer loads drizzle-kit at runtime, which removes the externals that DECISIONS 0014 needed for it. `bun run verify` fails if the config has changes no migration covers.
+
+## 0021 — Block styles: stored by condition, compiled to one static stylesheet
+
+- **Decision:**
+  - A block's `styles` map a condition to CSS declarations. The condition is `""` (base), a breakpoint name, a state (`:hover`, `:focus`) or both (`md:hover`). Each value is `{ token: "color.brand" }` or `{ raw: "40rem" }`.
+  - `pageCss(config, blocks)` in `@cms/core` produces the token custom properties and one rule per block and condition, on the class `c-<blockId>`. Breakpoints become `min-width` media queries, narrowest first. Declarations are sorted by length, then name.
+  - Production puts the result in a single `<style id="cms-styles">` in the head. The preview runs the same function in an effect and writes the same element.
+  - The component receives the class as its `class` prop only when the block has styles. A component registered with `wrapper: true` gets a `div` around its output instead.
+- **Alternatives:** atomic classes (smaller CSS on big pages, but class lists that differ per block edit); inline `style` attributes (no breakpoints or states).
+- **Consequences:** a class derived from the block id is trivially identical on server and client, at the cost of no rule sharing between blocks. Sorting declarations is needed because JSONB doesn't keep key order; it also happens to put shorthands before longhands. Raw values are checked for characters that could end the declaration.
+
+## 0022 — Tokens are nested groups; breakpoints are tokens; Tailwind reads the same source
+
+- **Decision:** `defineConfig({ tokens })` takes nested groups whose leaves have a `$value`. They flatten to dotted names (`color.brand`), which is what content stores, and are emitted as custom properties (`--color-brand`). The `breakpoint` group defines the responsive conditions. `tailwindTheme(config)` and `tailwindThemeCss(config)` map the groups `color`, `spacing`, `text`, `font`, `radius`, `shadow` and `breakpoint` to a Tailwind theme whose values are the same custom properties.
+- **Consequences:** changing a token's value changes one line of CSS and no content. Renaming one needs `tokenAliases` and `cms migrate`. The reference app has a `tailwind.config.ts` built from the adapter, but Tailwind itself isn't installed there, so the adapter is only unit-tested.

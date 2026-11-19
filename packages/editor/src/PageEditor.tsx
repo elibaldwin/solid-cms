@@ -1,15 +1,18 @@
-import { applyOp, findBlock, type Block, type CmsConfig, type Issue, type Op, type ResolvedRefs } from "@cms/core";
+import { applyOp, breakpointsOf, findBlock, type Block, type CmsConfig, type Issue, type Op, type ResolvedRefs } from "@cms/core";
 import { PREVIEW_BRIDGE, PREVIEW_READY, type PreviewBridge, type PreviewDoc } from "@cms/solid";
 import { For, Match, Show, Switch, createMemo, createStore, onSettled, snapshot } from "solid-js";
 import type { EditorApi } from "./api";
 import { PropsPanel } from "./PropsPanel";
 import type { Router } from "./router";
+import { StylePanel } from "./StylePanel";
 
 interface State {
   status: "loading" | "ready" | "missing";
   doc: PreviewDoc | null;
   resolved: ResolvedRefs;
   selected: string | null;
+  /** The breakpoint whose styles are being edited. The preview is sized to it. "" is the base. */
+  breakpoint: string;
   save: "clean" | "dirty" | "saving" | "saved" | "failed";
   issues: Issue[];
 }
@@ -43,7 +46,7 @@ const saveLabels: Record<State["save"], string> = {
 
 /** The visual editor for one page: outline, live preview and props panel around a single document store. */
 export function PageEditor(props: { id: string; config: CmsConfig; api: EditorApi; router: Router; basePath: string; previewUrl: string }) {
-  const [state, setState] = createStore<State>({ status: "loading", doc: null, resolved: {}, selected: null, save: "clean", issues: [] });
+  const [state, setState] = createStore<State>({ status: "loading", doc: null, resolved: {}, selected: null, breakpoint: "", save: "clean", issues: [] });
   let frame: HTMLIFrameElement | undefined;
   let bridge: PreviewBridge | undefined;
 
@@ -128,6 +131,8 @@ export function PageEditor(props: { id: string; config: CmsConfig; api: EditorAp
 
   const selectedBlock = createMemo(() => (state.doc && state.selected ? findBlock(state.doc.blocks, state.selected) : undefined));
   const title = () => (state.doc?.fields.title as string | undefined) ?? "";
+  // Sizing the preview to the breakpoint's minimum width shows exactly the layout the edited rules apply to.
+  const frameWidth = () => breakpointsOf(props.config).find((candidate) => candidate.name === state.breakpoint)?.minWidth ?? "100%";
 
   return (
     <>
@@ -166,7 +171,7 @@ export function PageEditor(props: { id: string; config: CmsConfig; api: EditorAp
           </Switch>
         </nav>
         <div class="cms-canvas">
-          <iframe ref={frame} src={props.previewUrl} title="Preview" />
+          <iframe ref={frame} src={props.previewUrl} title="Preview" style={{ width: frameWidth() }} />
         </div>
         <aside class="cms-panel" aria-label="Properties">
           <h2>Properties</h2>
@@ -174,11 +179,24 @@ export function PageEditor(props: { id: string; config: CmsConfig; api: EditorAp
             {(block) => (
               <Show when={props.config.components.get(block().type)}>
                 {(def) => (
-                  <PropsPanel
-                    fields={def().props}
-                    block={block()}
-                    onChange={(name, value) => dispatch({ type: "setProp", block: block().id, path: [name], value })}
-                  />
+                  <>
+                    <PropsPanel
+                      fields={def().props}
+                      block={block()}
+                      onChange={(name, value) => dispatch({ type: "setProp", block: block().id, path: [name], value })}
+                    />
+                    <StylePanel
+                      config={props.config}
+                      block={block()}
+                      breakpoint={state.breakpoint}
+                      onBreakpoint={(breakpoint) =>
+                        setState((draft) => {
+                          draft.breakpoint = breakpoint;
+                        })
+                      }
+                      onChange={(condition, property, value) => dispatch({ type: "setStyle", block: block().id, condition, property, value })}
+                    />
+                  </>
                 )}
               </Show>
             )}

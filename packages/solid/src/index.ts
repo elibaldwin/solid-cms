@@ -8,6 +8,7 @@ export {
   mountPreview,
   PREVIEW_BRIDGE,
   PREVIEW_READY,
+  STYLES_ID,
   type PageView,
   type PreviewBridge,
   type PreviewDoc,

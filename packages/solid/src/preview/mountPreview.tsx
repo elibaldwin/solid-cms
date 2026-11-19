@@ -1,7 +1,7 @@
-import { applyOp, applyResolved, type Block, type CmsConfig, type EditableDoc, type Op, type ResolvedRefs } from "@cms/core";
+import { applyOp, applyResolved, pageCss, type Block, type CmsConfig, type EditableDoc, type Op, type ResolvedRefs } from "@cms/core";
 import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
-import { Loading, Show, createMemo, createSignal, createStore, flush, snapshot, type Component } from "solid-js";
+import { Loading, Show, createEffect, createMemo, createSignal, createStore, flush, snapshot, type Component } from "solid-js";
 import type { AnyComponent } from "../component";
 import { Overlay } from "./Overlay";
 import { PreviewBlocks } from "./PreviewBlocks";
@@ -25,6 +25,8 @@ export interface PreviewBridge {
 
 export const PREVIEW_BRIDGE = "__cmsPreview";
 export const PREVIEW_READY = "cms-preview-ready";
+/** The id of the style element that holds the page's compiled CSS, in production and in the preview. */
+export const STYLES_ID = "cms-styles";
 
 /** The host's page body: whatever it renders around the blocks from the page's own fields. */
 export type PageView = Component<{ type: string; fields: Record<string, unknown>; children: JSX.Element }>;
@@ -47,6 +49,10 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     for (const listener of listeners) listener(event);
   };
 
+  const styles = document.createElement("style");
+  styles.id = STYLES_ID;
+  document.head.append(styles);
+
   render(
     () => (
       <Loading>
@@ -58,6 +64,13 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
               applyResolved(config, doc().type, copy, state.resolved);
               return copy;
             });
+            // The same compiler output production puts in the page, re-applied whenever a style changes.
+            createEffect(
+              () => pageCss(config, doc().blocks),
+              (css) => {
+                styles.textContent = css;
+              },
+            );
             return (
               <options.PageView type={doc().type} fields={fields()}>
                 <PreviewBlocks config={config} blocks={doc().blocks} resolved={state.resolved} registry={registry} />

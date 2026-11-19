@@ -1,6 +1,7 @@
 /// <reference types="@solidjs/vite-plugin/virtual-modules" />
 import { adminEntries } from "@cms/editor/server";
 import { hasInteractiveBlocks, withoutUnusedPreloads } from "@cms/solid";
+import { pageCss } from "@cms/core";
 import type { StartServerRenderContext } from "@solidjs/vite-plugin";
 import { renderToStream } from "@solidjs/web";
 import { NoHydration, createMemo } from "solid-js";
@@ -15,7 +16,7 @@ function Page(props: { path: string; clientEntry: string }) {
   const interactive = () => hasInteractiveBlocks(config, result().page?.blocks ?? []);
   const title = () => (result().page?.fields.title as string | undefined) ?? "Not found";
   return (
-    <Document title={title()} clientEntry={interactive() ? props.clientEntry : undefined}>
+    <Document title={title()} css={pageCss(config, result().page?.blocks ?? [])} clientEntry={interactive() ? props.clientEntry : undefined}>
       <App result={result()} />
     </Document>
   );

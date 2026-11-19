@@ -56,6 +56,19 @@ function migrateBlock(config: Config, block: Block): Block[] {
   }
 
   const next: Block = { id: current.id, type: current.type, props: rewriteFields(config, def.props, props) };
+  if (current.styles) {
+    next.styles = Object.fromEntries(
+      Object.entries(current.styles).map(([condition, map]) => [
+        condition,
+        Object.fromEntries(
+          Object.entries(map).map(([property, value]) => [
+            property,
+            "token" in value && value.token in config.tokenAliases ? { token: config.tokenAliases[value.token]! } : value,
+          ]),
+        ),
+      ]),
+    );
+  }
   const children = Object.entries(slots).map(([name, list]) => [name, migrateBlocks(config, list)] as const);
   if (children.length > 0) next.slots = Object.fromEntries(children);
   if (target > 1) next.v = target;

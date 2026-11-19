@@ -28,6 +28,7 @@ const List = (props: { items: { label: string }[] }) => (
   </ul>
 );
 const Card = (props: { product?: { name: string } | null }) => <article>{props.product?.name ?? "…"}</article>;
+const Styled = (props: { label: string; class?: string }) => <p class={props.class}>{props.label}</p>;
 
 const config = defineConfig({
   types: [product],
@@ -37,6 +38,8 @@ const config = defineConfig({
     component(Pair, { name: "Pair", mode: "static", props: { left: f.text({ required: true }), right: f.text({ required: true }) } }),
     component(List, { name: "List", mode: "static", props: { items: f.array(f.object({ label: f.text({ required: true }) }), { default: [] }) } }),
     component(Card, { name: "Card", mode: "static", props: { product: f.ref(product, { select: { name: true } }) } }),
+    component(Styled, { name: "Styled", mode: "static", props: { label: f.text({ required: true }) } }),
+    component(Pair, { name: "WrappedPair", mode: "static", wrapper: true, props: { left: f.text({ required: true }), right: f.text({ required: true }) } }),
   ],
 });
 
@@ -98,6 +101,29 @@ test("blocks map to their nodes without wrappers, including multi-root and neste
   expect(registry.blockAt(root.querySelector("h2"))).toBe("box");
   expect(registry.blockAt(root.querySelector("li"))).toBe("list");
   expect(registry.blockAt(root)).toBeUndefined();
+  dispose();
+});
+
+test("STYLE-4: a styled block gets its generated class, in place, and only an opted-in component gets a wrapper", () => {
+  const root = document.createElement("div");
+  const [doc, setDoc] = createStore<EditableDoc>({
+    fields: {},
+    blocks: [
+      { id: "s1", type: "Styled", props: { label: "one" }, styles: { "": { color: { raw: "red" } } } },
+      { id: "s2", type: "Styled", props: { label: "two" } },
+      { id: "w1", type: "WrappedPair", props: { left: "L", right: "R" }, styles: { "": { color: { raw: "red" } } } },
+    ],
+  });
+  const dispose = render(() => <PreviewBlocks config={config} blocks={doc.blocks} resolved={{}} registry={createBlockRegistry()} />, root);
+  expect(root.innerHTML).toBe('<p class="c-s1">one</p><p>two</p><div class="c-w1"><dt>L</dt><dd>R</dd></div>');
+
+  const second = root.querySelectorAll("p")[1]!;
+  setDoc((draft) => {
+    applyOp(draft, { type: "setStyle", block: "s2", condition: "md", property: "padding", value: { token: "spacing.4" } });
+  });
+  flush();
+  expect(root.querySelectorAll("p")[1]).toBe(second);
+  expect(second.className).toBe("c-s2");
   dispose();
 });
 

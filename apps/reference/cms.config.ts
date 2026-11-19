@@ -1,6 +1,7 @@
 import { defineConfig, f, page, type } from "@cms/core";
 import { component } from "@cms/solid";
 import { lazy } from "solid-js";
+import { tokens } from "./src/design/tokens";
 
 const category = type("category", { name: f.text({ required: true }), slug: f.text({ required: true }) });
 const product = type("product", {
@@ -104,6 +105,7 @@ const all = [hero, richText, productCard, stat, statList, section, grid, accordi
 const title = f.text({ required: true });
 
 export default defineConfig({
+  tokens,
   types: [category, product, author, blogPost, siteSettings],
   components: all,
   pages: [

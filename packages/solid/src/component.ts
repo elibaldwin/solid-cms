@@ -24,6 +24,7 @@ export function component<const Name extends string, Props extends FieldMap, Slo
     version?: number;
     migrations?: Readonly<Record<number, BlockMigration>>;
     renamedFrom?: readonly string[];
+    wrapper?: boolean;
   },
 ): ComponentDef<Name, Props, Slots, AnyComponent> {
   return { ...def, slots: def.slots ?? ({} as Slots), impl };

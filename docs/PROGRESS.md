@@ -2,16 +2,18 @@
 
 Updated at every verified chunk. A fresh session resumes from "Next step".
 
-## Current milestone: M5 — Styling & tokens
+## Current milestone: M6 — Full editing
 
-**Next step:** build M5 in this order. Tick items off here as they land.
+**Next step:** build M6 in this order. Tick items off here as they land.
 
-1. **Tokens (STYLE-1).** `defineConfig({ tokens })` already takes nested groups with `$value` leaves and flattens them to dotted names. Add breakpoints (a `breakpoint` group whose values are min-widths) and move the reference app's tokens into `apps/reference/src/design/tokens.ts`.
-2. **Stored styles (STYLE-2).** `Block.styles`: per breakpoint and state, a map of CSS property to `{ token: "color.brand" }` or `{ raw: "12px" }`. Validate it (known tokens, known breakpoints). Extend the content pass so `tokenAliases` also rewrites styles.
-3. **Compiler (STYLE-3/4)** in `@cms/core`: tokens to CSS custom properties; block styles to static CSS with a deterministic class per block (from the block id), media queries per breakpoint, `:hover`/`:focus`. `PublishedBlocks` and `PreviewBlocks` pass `class` to the component; production emits one `<style>` with the page; the preview applies the same compiler output live.
-4. **Tailwind adapter (STYLE-3):** a function that turns the token source into a Tailwind theme, used by the reference app.
-5. **Style panel (EDIT-7)** in the editor: per-block CSS properties, token picker or raw value, breakpoint switcher. New operation `setStyle`.
-6. Checks: change a token's value in config and the published page reflects it with no content change (STYLE-2); class names agree between server and preview; RENDER-8 still passes with styled blocks; e2e for the style panel.
+1. **Structural operations** in `@cms/core/content/ops.ts`: `insert`, `remove`, `move` (each returning its inverse), plus a `cloneBlock` helper that assigns fresh ids for duplicate and paste. New blocks must carry the component's current version in `v` and nested defaults written out (FINDINGS Q3 limit).
+2. **Constraints (MODEL-5)**: one helper in core that answers "which components may go at this position, and is there room?", used by the palette, by drop targets and by server validation.
+3. **Undo/redo (EDIT-9)**: a history of inverse operations in the editor; delete, duplicate, copy/paste; keyboard shortcuts.
+4. **Drag and drop (EDIT-3)**: palette → canvas, within the canvas, within the outline. Pointer events; drop indicators drawn in the preview overlay from registry geometry; invalid targets refused.
+5. **Props panel (EDIT-5)** for the remaining kinds: rich text, array/object, date, link, asset, token, json, and the **reference picker (EDIT-8)** with search and a preview of each result (needs a `searchEntries` API call). Show validation issues inline (MODEL-4) and where-used (DATA-3).
+6. **Inline editing (EDIT-6)**: a helper from `@cms/solid` that marks the element rendering a prop and is inert in production; text props via `contenteditable`, rich text via a framework-agnostic editor core.
+7. **Saving and publishing (EDIT-10)**: autosave, publish, unpublish, and draft viewing at the real URL through a signed preview token.
+8. e2e for each, all under the console guard.
 
 ## Milestones
 
@@ -22,7 +24,7 @@ Updated at every verified chunk. A fresh session resumes from "Next step".
 | M2 | Q2: storage, references, fetching | done |
 | M3 | Q3 spike: editor shell and client preview | done |
 | M4 | Migrations | done |
-| M5 | Styling & tokens | todo |
+| M5 | Styling & tokens | done |
 | M6 | Full editing | todo |
 | M7 | Structured data UI & caching | todo |
 | M8 | Extensibility | todo |
@@ -50,7 +52,7 @@ Only requirements that have been started are listed. Everything else is todo. Co
 | MIGRATE-3 | done | `migrate/migrate.test.ts` ("MIGRATE-3") |
 | MIGRATE-4 | done | `migrate/content.test.ts`, `migrate/scenario.test.ts` (steps 5 to 7, reference index after a component rename) |
 | MIGRATE-5 | done | `migrate/scenario.test.ts` (draft and published rows migrate; version 1 restores; an invalid one is refused) |
-| MIGRATE-6 | done for fields and props | `migrate/scenario.test.ts` (step 8). Block styles don't exist until M5 and must join the rewrite then |
+| MIGRATE-6 | done | `migrate/scenario.test.ts` (step 8: a typed column and a block prop), `style/styles.test.ts` (block styles) |
 | MIGRATE-7 | done | `migrate/migrate.test.ts` ("MIGRATE-7", `assertInSync`), `cli.test.ts` (`migrate status`, `check`). The reference app calls `assertInSync` on startup |
 | MIGRATE-8 | done | `migrate/scenario.test.ts` |
 | FETCH-1 | done | projections are required by `f.ref`/`f.refs` (tsc) and checked at config load |
@@ -64,9 +66,15 @@ Only requirements that have been started are listed. Everything else is todo. Co
 | EDIT-2 | in progress | selection outline and no layout change: `editor.spec.ts` ("EDIT-2"). The hover outline exists but has no test |
 | EDIT-4 | done | `packages/solid/src/preview/PreviewBlocks.test.tsx`, `editor.spec.ts` ("EDIT-4") |
 | EDIT-5 | in progress | props panel from the schema for text, number, boolean and select. Other kinds are M6 |
+| EDIT-7 | done | `apps/reference/e2e/editor.spec.ts` ("EDIT-7"): token picker, raw value, add and remove, breakpoint switch with the preview resized, persisted on save |
 | EDIT-10 | in progress | manual "Save draft" with validation issues shown: `editor.spec.ts`. Autosave, publish and preview tokens are M6 |
 | EDIT-13 | in progress | the console guard covers every editor test so far |
-| RENDER-8 | done | `apps/reference/e2e/editor.spec.ts` ("RENDER-8"), dev and prod |
+| RENDER-8 | done | `apps/reference/e2e/editor.spec.ts` ("RENDER-8"), dev and prod. Also compares the compiled stylesheet |
+| RENDER-9 | in progress | production renders nothing for an unknown component (`packages/solid/src/Blocks.server.test.tsx`). No preview placeholder or logging yet |
+| STYLE-1 | done | tokens are declared once, in `apps/reference/src/design/tokens.ts`; `style/styles.test.ts` |
+| STYLE-2 | done | `style/styles.test.ts` ("STYLE-2"), `e2e/published.spec.ts` ("STYLE-2 to 4") |
+| STYLE-3 | done | `style/styles.test.ts` (custom properties, Tailwind adapter). Tailwind itself isn't run |
+| STYLE-4 | done | `style/styles.test.ts`, `packages/solid/src/Blocks.server.test.tsx` and `preview/PreviewBlocks.test.tsx` (class on the root, wrapper only on request), `e2e/published.spec.ts` (breakpoints, islands) |
 | RENDER-1 | done | `apps/reference/src/components/purity.test.ts` |
 | RENDER-2 | done | `mode` is required by `component()` (tsc) |
 | RENDER-3 | done | `apps/reference/e2e/bundle.prod.spec.ts` (includes: nothing from the editor bundle is requested) |
@@ -85,6 +93,8 @@ Only requirements that have been started are listed. Everything else is todo. Co
 - An island whose root nodes are all removed and re-created is untested (FINDINGS Q1).
 - The dev server holds its `Cms` on `globalThis`, so a config change still needs a dev-server restart to be picked up (startup then fails fast if the schema is out of sync).
 - Migration transforms and the content pass run row by row in JavaScript (DECISIONS 0019).
+- Tailwind isn't installed in the reference app; the adapter is unit-tested only (DECISIONS 0022).
+- STYLE-5 (restricting properties and raw values per role or page type) isn't built.
 - The editor's server functions have no access control (EXT-4, M8).
 - The preview applies prop defaults at the top level only (FINDINGS Q3).
 - e2e editing tests write drafts to the `/sandbox` page; other tests must not depend on its draft content.

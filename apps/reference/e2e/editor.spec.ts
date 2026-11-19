@@ -6,10 +6,12 @@ for (const { path, id, name } of pages) {
   test(`RENDER-8 ${name}: the preview DOM matches the production DOM`, async ({ page }) => {
     await page.goto(path, { waitUntil: "networkidle" });
     const production = await page.locator("main").evaluate(canonical);
+    const productionCss = await page.locator("#cms-styles").textContent();
     expect(production.length).toBeGreaterThan(50);
 
     const frame = await openEditor(page, id);
     expect(await frame.locator("main").evaluate(canonical)).toBe(production);
+    expect(await frame.locator("#cms-styles").textContent()).toBe(productionCss);
   });
 }
 
@@ -71,6 +73,49 @@ test.describe("editing the sandbox page", () => {
     await expect(page.getByText("Editor tests change this page.")).toBeVisible();
     const reopened = await openEditor(page, "page-sandbox");
     await expect(reopened.getByText(subtitle)).toBeVisible();
+  });
+
+  test("EDIT-7: the style panel edits tokens, raw values and breakpoint overrides, live", async ({ page }) => {
+    const frame = await openEditor(page, "page-sandbox");
+    const hero = frame.locator("main > header");
+    const original = await hero.elementHandle();
+    await frame.getByRole("heading", { level: 1 }).click();
+    const styles = page.getByRole("region", { name: "Styles" });
+
+    await expect(styles.getByLabel("color token")).toHaveValue("color.brand");
+    await expect(hero).toHaveCSS("color", "rgb(31, 78, 95)");
+    await styles.getByLabel("color token").selectOption("color.muted");
+    await expect(hero).toHaveCSS("color", "rgb(107, 114, 128)");
+
+    await styles.getByLabel("color source").selectOption("raw");
+    await styles.getByLabel("color value").fill("rgb(255, 0, 0)");
+    await expect(hero).toHaveCSS("color", "rgb(255, 0, 0)");
+
+    await styles.getByLabel("New style property").fill("padding");
+    await styles.getByRole("button", { name: "Add" }).click();
+    await expect(styles.getByLabel("padding token")).toHaveValue("spacing.2");
+    await expect(hero).toHaveCSS("padding-top", "8px");
+
+    // Switching breakpoint sizes the preview to it and edits that breakpoint's rules.
+    await styles.getByLabel("Breakpoint").selectOption("md");
+    await expect(page.locator('iframe[title="Preview"]')).toHaveCSS("width", "768px");
+    await expect(styles.getByLabel("padding token")).toHaveCount(0);
+    await styles.getByLabel("New style property").fill("padding");
+    await styles.getByLabel("New style property").press("Enter");
+    await styles.getByLabel("padding token").selectOption("spacing.8");
+    await expect(hero).toHaveCSS("padding-top", "32px");
+    expect(await frame.locator("#cms-styles").textContent()).toMatch(/@media \(min-width:768px\)\{\.c-\w+\{padding:var\(--spacing-8\)\}\}/);
+
+    await styles.getByRole("button", { name: "Remove padding" }).click();
+    await expect(hero).toHaveCSS("padding-top", "8px");
+    expect(await hero.evaluate((node, kept) => node === kept, original)).toBe(true);
+
+    await page.getByRole("button", { name: "Save draft" }).click();
+    await expect(page.getByRole("status")).toHaveText("Draft saved");
+    const reopened = await openEditor(page, "page-sandbox");
+    await expect(reopened.locator("main > header")).toHaveCSS("color", "rgb(255, 0, 0)");
+    await page.goto("/sandbox");
+    await expect(page.locator("main > header")).toHaveCSS("color", "rgb(31, 78, 95)");
   });
 
   test("a draft that fails validation is not saved, and the problem is shown", async ({ page }) => {

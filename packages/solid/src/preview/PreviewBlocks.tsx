@@ -1,4 +1,4 @@
-import { fieldsOf, isRef, itemOf, resolvedValue, type AnyField, type Block, type CmsConfig, type ResolvedRefs } from "@cms/core";
+import { blockClass, fieldsOf, hasStyles, isRef, itemOf, resolvedValue, type AnyField, type Block, type CmsConfig, type ResolvedRefs } from "@cms/core";
 import type { JSX } from "@solidjs/web";
 import { For, children, createComponent, createEffect, createMemo, mapArray, untrack } from "solid-js";
 import type { AnyComponent } from "../component";
@@ -65,7 +65,11 @@ function previewBlock(block: Block, context: PreviewContext): JSX.Element {
     Object.defineProperty(blockProps, name, { get: content, enumerable: true });
   }
 
-  const rendered = children(() => createComponent(def.impl, blockProps));
+  // The class is derived from the block id, exactly as production derives it, and appears once the block has styles.
+  const generatedClass = () => (hasStyles(block) ? blockClass(id) : undefined);
+  if (!def.wrapper) Object.defineProperty(blockProps, "class", { get: generatedClass, enumerable: true });
+
+  const rendered = children(() => (def.wrapper ? <div class={generatedClass()}>{createComponent(def.impl, blockProps)}</div> : createComponent(def.impl, blockProps)));
   createEffect(
     () => rendered.toArray().filter((node): node is Node => node instanceof Node),
     (nodes) => {

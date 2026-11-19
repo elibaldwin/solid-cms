@@ -19,6 +19,7 @@
     "migrations",
     "cms.config.ts",
     "cms.db.ts",
+    "tailwind.config.ts",
     "vite.config.ts",
     "playwright.config.ts"
   ]

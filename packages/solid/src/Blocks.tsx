@@ -1,4 +1,4 @@
-import { applyDefaults, walkBlocks, type Block, type CmsConfig } from "@cms/core";
+import { applyDefaults, blockClass, hasStyles, walkBlocks, type Block, type CmsConfig } from "@cms/core";
 import { Hydration, NoHydration, createComponent } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import type { AnyComponent, SlotContent } from "./component";
@@ -13,17 +13,26 @@ function slotProps(config: Config, block: Block, render: (child: Block) => JSX.E
   return out;
 }
 
+/** The values a block's component receives: props with defaults, plus the generated class when the block has styles. */
+function blockValues(config: Config, block: Block): Record<string, unknown> {
+  const def = config.components.get(block.type);
+  const values = applyDefaults(def?.props ?? {}, block.props);
+  if (hasStyles(block) && !def?.wrapper) values.class = blockClass(block.id);
+  return values;
+}
+
 // Published trees are plain data that never changes, so blocks are rendered by plain function calls.
 function renderBlock(config: Config, block: Block): JSX.Element {
   const def = config.components.get(block.type);
   if (!def) return undefined;
-  const values = applyDefaults(def.props, block.props);
+  const values = blockValues(config, block);
+  const wrap = (content: JSX.Element) => (def.wrapper ? <div class={hasStyles(block) ? blockClass(block.id) : undefined}>{content}</div> : content);
   if (def.mode === "interactive") {
     const slots = slotProps(config, block, (child) => <NoHydration>{renderBlock(config, child)}</NoHydration>);
-    return <Hydration id={islandRenderId(block.id)}>{createComponent(def.impl, { ...values, ...slots })}</Hydration>;
+    return wrap(<Hydration id={islandRenderId(block.id)}>{createComponent(def.impl, { ...values, ...slots })}</Hydration>);
   }
   const slots = slotProps(config, block, (child) => renderBlock(config, child));
-  return createComponent(def.impl, { ...values, ...slots });
+  return wrap(createComponent(def.impl, { ...values, ...slots }));
 }
 
 const renderBlocks = (config: Config, blocks: readonly Block[]) => blocks.map((block) => renderBlock(config, block));
@@ -38,7 +47,7 @@ function collectIslands(config: Config, blocks: readonly Block[]): IslandData[] 
   const islands: IslandData[] = [];
   for (const block of walkBlocks(blocks)) {
     const def = config.components.get(block.type);
-    if (def?.mode === "interactive") islands.push(islandData(block, applyDefaults(def.props, block.props)));
+    if (def?.mode === "interactive") islands.push(islandData(block, blockValues(config, block)));
   }
   return islands;
 }

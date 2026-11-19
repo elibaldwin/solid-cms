@@ -43,3 +43,19 @@ export { walkBlocks, type Block } from "./content/blocks";
 export { applyOp, findBlock, type EditableDoc, type Op, type PropPath } from "./content/ops";
 export { applyResolved, resolvedValue, type ResolvedRefs } from "./content/resolve";
 export { fieldsOf, itemOf, isRef } from "./schema/fields";
+export {
+  blockClass,
+  blocksCss,
+  breakpointsOf,
+  hasStyles,
+  pageCss,
+  parseCondition,
+  tokenVar,
+  tokensCss,
+  validateStyles,
+  STYLE_STATES,
+  type BlockStyles,
+  type StyleMap,
+  type StyleValue,
+} from "./style/styles";
+export { tailwindTheme, tailwindThemeCss } from "./style/tailwind";

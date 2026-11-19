@@ -1,5 +1,6 @@
 import type { Block } from "../content/blocks";
 import type { CmsConfig } from "./config";
+import { validateStyles } from "../style/styles";
 import { fieldsOf, isRef, itemOf, type AnyField, type FieldMap } from "./fields";
 
 export interface Issue {
@@ -101,6 +102,7 @@ function validateBlocksInto(
     }
     if (allow && !allow.includes(block.type)) issues.push({ path: at, message: `component "${block.type}" is not allowed here` });
     validateFieldsInto(config, def.props, block.props ?? {}, `${at}/`, issues);
+    issues.push(...validateStyles({ tokens: config.tokens ?? {} }, block.styles, `${at}/styles`));
     for (const [slot, slotDef] of Object.entries(def.slots)) {
       const children = block.slots?.[slot] ?? [];
       const slotPath = `${at}/${slot}`;

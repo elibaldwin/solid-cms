@@ -11,7 +11,9 @@ export type PropPath = readonly (string | number)[];
 /** An edit to a document. Every change the editor makes is one of these, so it can be replayed, sent and undone. */
 export type Op =
   | { type: "setProp"; block: string; path: PropPath; value: unknown }
-  | { type: "setField"; path: PropPath; value: unknown };
+  | { type: "setField"; path: PropPath; value: unknown }
+  /** Sets one CSS property of a block under a condition ("" for base, "md", ":hover"). An undefined value removes it. */
+  | { type: "setStyle"; block: string; condition: string; property: string; value: { token: string } | { raw: string } | undefined };
 
 export function findBlock(blocks: readonly Block[], id: string): Block | undefined {
   for (const block of walkBlocks(blocks)) if (block.id === id) return block;
@@ -41,5 +43,13 @@ export function applyOp(doc: EditableDoc, op: Op): Op {
   if (op.type === "setField") return { ...op, value: setAt(doc.fields, op.path, op.value) };
   const block = findBlock(doc.blocks, op.block);
   if (!block) throw new Error(`No block "${op.block}".`);
+  if (op.type === "setStyle") {
+    block.styles ??= {};
+    const map = (block.styles[op.condition] ??= {});
+    const previous = map[op.property];
+    if (op.value === undefined) delete map[op.property];
+    else map[op.property] = op.value;
+    return { ...op, value: previous };
+  }
   return { ...op, value: setAt(block.props, op.path, op.value) };
 }
