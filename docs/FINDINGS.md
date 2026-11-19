@@ -105,7 +105,7 @@ On in-process PGlite (so no network latency), fixture config:
 
 ## Q3 — Two render modes, one codebase (M3)
 
-**Answer so far: yes.** The same component files render on the server as islands in production and on the client from a Solid store in the editor preview. For all six reference pages the two DOMs are equal after canonicalization, and an edit in the preview updates only the nodes that read the changed value. Drag and drop, inline editing and structural edits are still to come (M6), so this answer covers rendering fidelity and prop edits.
+**Answer: yes.** The same component files render on the server as islands in production and on the client from a Solid store in the editor preview. For all six reference pages the two DOMs are equal after canonicalization, and an edit in the preview updates only the nodes that read the changed value. Since M6 the preview also carries inline text editing, drag and drop and structural edits, still with no wrapper elements and no changes to component code beyond an optional marker for inline editing.
 
 ### How it works
 
@@ -128,6 +128,7 @@ On in-process PGlite (so no network latency), fixture config:
 
 | Ignored | Reason |
 |---|---|
+| `data-cms-*` and `contenteditable` attributes | the editor's own annotations: the inline-editing marker, and the editable state while text is being edited |
 | Comment nodes | Solid's hydration markers exist only in server output |
 | `_hk` attributes and the `#cms-islands` script | hydration keys and island data exist only in production |
 | Attribute order, `style` formatting and declaration order | server output writes the style object in source order; the client sets static properties first, then dynamic ones |
@@ -139,7 +140,9 @@ Everything else must match exactly: elements, text, attributes and their values.
 
 - **Nested defaults.** The preview applies a prop's default at the top level only. Production fills defaults inside objects and arrays too. Until the editor writes nested defaults when it creates an item, a stored value that omits one would render differently.
 - **Props that contain references are coarse.** Such a prop is rebuilt as a whole when its data changes (still without replacing the block's nodes). Plain props are read straight from the store.
-- **Clicks in the preview both select the block and reach the component**, so tabs still switch. Links and form submissions are suppressed. A proper interact/select mode is M6.
+- **Clicks in the preview both select the block and reach the component**, so tabs still switch. Links and form submissions are suppressed. There is no separate interact mode.
+- **Inline editing gives up node identity once per edit.** While text is edited in place, the browser owns that element's DOM. When focus leaves, the block is re-created from the store (DECISIONS 0025). Other blocks are untouched.
+- **A component that needs a required reference can't render until it has one.** The preview shows a placeholder element for it, which production never does (such a page can't be saved).
 - **The overlay re-reads block geometry every animation frame.** Cheap for two boxes; to be measured on a 500-block page (QUAL-1).
 - **Editor size** (own bundle): the editor route loads about 146 kB (53 kB gzip): Solid 81 kB, editor UI 22.5 kB, server-function codec 26 kB, config 16.6 kB.
 - The editor's server functions have **no access control** yet (EXT-4), and the props panel edits text, number, boolean and select only.

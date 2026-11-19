@@ -160,3 +160,26 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 - **Decision:** `defineConfig({ tokens })` takes nested groups whose leaves have a `$value`. They flatten to dotted names (`color.brand`), which is what content stores, and are emitted as custom properties (`--color-brand`). The `breakpoint` group defines the responsive conditions. `tailwindTheme(config)` and `tailwindThemeCss(config)` map the groups `color`, `spacing`, `text`, `font`, `radius`, `shadow` and `breakpoint` to a Tailwind theme whose values are the same custom properties.
 - **Consequences:** changing a token's value changes one line of CSS and no content. Renaming one needs `tokenAliases` and `cms migrate`. The reference app has a `tailwind.config.ts` built from the adapter, but Tailwind itself isn't installed there, so the adapter is only unit-tested.
+
+## 0023 — Editing is operations on one session; constraints are one module
+
+- **Decision:** `createSession` in `@cms/editor` owns the document store, the preview bridge, history, autosave and reference re-resolution. Every change is an `Op` (`setProp`, `setField`, `setStyle`, `insert`, `remove`, `move`) applied with `applyOp`, whose return value is the inverse. History stores inverses as plain data. Consecutive edits to one value within 800 ms are one undo step. Placement rules (`allowedComponents`, `canPlace`, `canRemove` in `@cms/core`) are asked by the palette, by drop targets and by the session; the server's validation enforces the same limits on save.
+- **Consequences:** an inverse must be copied out of the store setter before it returns, because the removed block it carries is a draft object. New blocks get empty values for required fields with no default, so they can render; a block still missing a required reference shows a placeholder in the preview instead of its component.
+
+## 0024 — Drag and drop is pointer events with geometry from the block registry
+
+- **Decision:** no drag-and-drop library. The preview computes a drop target from the pointer position: within the outer quarter of a block it means before or after that block (left or right when siblings sit side by side), in the middle it means "into the first slot that accepts this component". The overlay draws the indicator, red when `canPlace` refuses. Drags that start in the editor (palette, outline) capture the pointer, so they keep reporting over the iframe and ask the preview for the target through the bridge. Drags that start in the preview stay in the preview.
+- **Alternatives:** HTML5 drag events (no control over the indicator, awkward across an iframe); a Solid DnD library (none checked against Solid 2.0).
+- **Consequences:** a block can't be dragged from the canvas into the outline. Touch isn't tested.
+
+## 0025 — Inline editing uses contenteditable, and rebuilds the block when it ends
+
+- **Context:** EDIT-6, and section 5's recommendation of a framework-agnostic rich text editor.
+- **Decision:** a component marks an element with `data-cms-edit={editable("prop")}` from `@cms/solid/edit`. That function returns `undefined` unless the preview turned editing on, so production renders no attribute. Clicking a marked element makes it `contenteditable` (plain-text-only for text props). While it has focus, its DOM is the source of truth: each input is read back (`elementToDoc` for rich text) and sent to the editor as an operation that is not echoed to the preview. On blur the preview's store takes the final value and that one block is re-created, since the browser may have replaced the text nodes Solid was bound to. The same reader backs the rich text input in the props panel.
+- **Deviation:** no ProseMirror, TipTap or Lexical. Rich text is stored in ProseMirror's JSON shape, so one of them can replace the input later without a content migration. The reason is scope: paragraphs, headings and four marks didn't justify the integration yet.
+- **Consequences:** formatting relies on the browser's own shortcuts and `execCommand`. The edited block loses node identity once, when editing ends. A click that types nothing changes nothing.
+
+## 0026 — Drafts save themselves; a signed link shows a draft at its real URL
+
+- **Decision:** the session saves 1.5 s after the last edit. `store.discard` removes the draft row so the entry falls back to its published content. `createPreviewToken(secret, path)` signs the path and an expiry with HMAC-SHA256; the host's page loader reads the draft stage only when `verifyPreviewToken` accepts the `?preview=` token for that exact path.
+- **Consequences:** an autosave that fails validation leaves the draft unsaved and shows the issues. The reference app's secret is random per process unless `CMS_PREVIEW_SECRET` is set. The editor's server functions still have no access control (EXT-4).

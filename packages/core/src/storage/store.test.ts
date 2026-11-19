@@ -130,6 +130,18 @@ describe("DATA-5: draft and published states", () => {
     expect((await cms.get(id, "draft"))?.data).toEqual({ name: "v2" });
   });
 
+  test("discarding a draft returns to the published content, and never deletes an unpublished entry", async () => {
+    const { cms } = ctx;
+    const id = await cms.create("category", { name: "kept" });
+    expect(await cms.discard(id)).toBe(false);
+    expect((await cms.get(id))?.data).toEqual({ name: "kept" });
+    await cms.publish(id);
+    await cms.save(id, { name: "changed" });
+    expect(await cms.discard(id)).toBe(true);
+    expect(await cms.get(id)).toMatchObject({ stage: "published", data: { name: "kept" } });
+    expect(await cms.discard(id)).toBe(false);
+  });
+
   test("a singleton type holds one entry", async () => {
     const { cms } = ctx;
     await cms.create("siteSettings", { siteName: "Site" });

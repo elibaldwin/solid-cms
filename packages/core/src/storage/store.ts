@@ -64,6 +64,7 @@ export class RestoreError extends Error {
 
 /** Thrown when an operation would leave a reference dangling. `usages` says where the entry is used. */
 export class ReferencedError extends Error {
+  override readonly name = "ReferencedError";
   constructor(
     readonly action: "delete" | "unpublish",
     readonly id: string,
@@ -75,6 +76,7 @@ export class ReferencedError extends Error {
 
 /** Thrown when publishing would make published content point at unpublished entries. */
 export class PublishBlockedError extends Error {
+  override readonly name = "PublishBlockedError";
   constructor(
     readonly id: string,
     readonly unpublished: { path: string; target: string }[],
@@ -89,6 +91,8 @@ export interface Store {
   /** Returns false when there was nothing new to publish. */
   publish(id: string): Promise<boolean>;
   unpublish(id: string): Promise<void>;
+  /** Throws away unpublished changes, so the draft is the published content again. Returns false if there was nothing to discard. */
+  discard(id: string): Promise<boolean>;
   delete(id: string): Promise<void>;
   get(id: string, stage?: Stage): Promise<StoredEntry | null>;
   /** Every entry of a type, each as its draft if it has one, else as published. */
@@ -242,6 +246,19 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
           await tx.query(`update ${REFS} set stage = 'draft' where source_id = $1 and stage = 'published'`, [id]);
         }
         await tx.query(`update ${ENTRIES} set published_at = null, updated_at = now() where id = $1`, [id]);
+      });
+    },
+
+    discard(id) {
+      return db.transaction(async (tx) => {
+        const def = await entryType(tx, id);
+        const table = quote(tableName(def.name));
+        const { rows } = await tx.query(`select 1 from ${table} where entry_id = $1 and stage = 'published'`, [id]);
+        // An entry that was never published has only its draft; discarding that would delete the entry.
+        if (rows.length === 0) return false;
+        const removed = await tx.query(`delete from ${table} where entry_id = $1 and stage = 'draft'`, [id]);
+        await tx.query(`delete from ${REFS} where source_id = $1 and stage = 'draft'`, [id]);
+        return removed.rowCount > 0;
       });
     },
 

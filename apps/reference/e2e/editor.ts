@@ -1,10 +1,20 @@
 import type { Frame, Page } from "@playwright/test";
 import { expect } from "./fixtures";
 
-/** Opens the visual editor for a page and waits until the preview has rendered it. */
-export async function openEditor(page: Page, id: string): Promise<Frame> {
+/**
+ * Opens the visual editor for a page and waits until the preview has rendered it.
+ * With `fresh`, any draft left by an earlier test is discarded first, so the page starts as published.
+ */
+export async function openEditor(page: Page, id: string, options: { fresh?: boolean } = {}): Promise<Frame> {
   await page.goto(`/admin/pages/${id}`);
-  await expect(page.getByRole("navigation", { name: "Blocks" }).getByRole("button").first()).toBeVisible();
+  const firstBlock = page.getByRole("navigation", { name: "Blocks" }).getByRole("button").first();
+  await expect(firstBlock).toBeVisible();
+  const discard = page.getByRole("button", { name: "Discard draft" });
+  if (options.fresh && (await discard.isEnabled())) {
+    await discard.click();
+    await expect(discard).toBeDisabled();
+    await expect(firstBlock).toBeVisible();
+  }
   const frame = page.frames().find((candidate) => candidate.url().includes("/admin/preview"));
   if (!frame) throw new Error("The preview frame did not load.");
   return frame;

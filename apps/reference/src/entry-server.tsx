@@ -11,8 +11,8 @@ import App from "./App";
 import Document from "./Document";
 import { getPage } from "./server/pages";
 
-function Page(props: { path: string; clientEntry: string }) {
-  const result = createMemo(() => getPage(props.path));
+function Page(props: { path: string; preview: string | null; clientEntry: string }) {
+  const result = createMemo(() => getPage(props.path, props.preview));
   const interactive = () => hasInteractiveBlocks(config, result().page?.blocks ?? []);
   const title = () => (result().page?.fields.title as string | undefined) ?? "Not found";
   return (
@@ -35,7 +35,8 @@ function Shell(props: { preview: boolean }) {
 }
 
 export async function render(request: Request, context: StartServerRenderContext) {
-  const path = new URL(request.url).pathname;
+  const url = new URL(request.url);
+  const path = url.pathname;
   const isAdmin = path === "/admin" || path.startsWith("/admin/");
   // Everything, the page read included, runs under NoHydration: no hydration keys and no serialized state.
   const html = await renderToStream(
@@ -44,7 +45,7 @@ export async function render(request: Request, context: StartServerRenderContext
         {isAdmin ? (
           <Shell preview={path === "/admin/preview"} />
         ) : (
-          <Page path={path} clientEntry={context.clientEntry} />
+          <Page path={path} preview={url.searchParams.get("preview")} clientEntry={context.clientEntry} />
         )}
       </NoHydration>
     ),

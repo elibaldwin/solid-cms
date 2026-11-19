@@ -29,6 +29,9 @@ export interface SessionState {
   /** The breakpoint whose styles are being edited. The preview is sized to it. "" is the base. */
   breakpoint: string;
   save: "clean" | "dirty" | "saving" | "saved" | "failed";
+  /** Whether a published version exists, and whether the saved draft differs from it. */
+  published: boolean;
+  draft: boolean;
   issues: Issue[];
   /** Why the last action was refused, if it was. */
   message: string;
@@ -40,6 +43,7 @@ export interface SessionState {
 
 const CLIPBOARD_KEY = "cms-clipboard";
 const COALESCE_MS = 800;
+const AUTOSAVE_MS = 1500;
 const sameTarget = (a: Op, b: Op) =>
   (a.type === "setProp" && b.type === "setProp" && a.block === b.block && a.path.join("/") === b.path.join("/")) ||
   (a.type === "setStyle" && b.type === "setStyle" && a.block === b.block && a.condition === b.condition && a.property === b.property);
@@ -57,6 +61,8 @@ export function createSession(options: () => { id: string; config: CmsConfig; ap
     target: null,
     breakpoint: "",
     save: "clean",
+    published: false,
+    draft: false,
     issues: [],
     message: "",
     outlineDrop: null,
@@ -67,6 +73,8 @@ export function createSession(options: () => { id: string; config: CmsConfig; ap
   const undoStack: { inverse: Op; forward: Op; at: number }[] = [];
   let resolvedFor = "";
   let resolveTimer: ReturnType<typeof setTimeout> | undefined;
+  let resolveRequests = 0;
+  let saveTimer: ReturnType<typeof setTimeout> | undefined;
 
   const docData = () => ({ ...(snapshot(state.doc!.fields) as Record<string, unknown>), blocks: snapshot(state.doc!.blocks) });
   const refSignature = (data: Record<string, unknown>, type = state.doc!.type) => JSON.stringify(extractRefs(options().config, type, data));
@@ -79,7 +87,10 @@ export function createSession(options: () => { id: string; config: CmsConfig; ap
       const data = docData();
       const signature = refSignature(data);
       if (signature === resolvedFor) return;
+      const request = ++resolveRequests;
       const resolved = await options().api.resolveRefs(state.doc.type, data);
+      // A newer request may have been sent while this one was in flight. Its answer is the one to keep.
+      if (request !== resolveRequests) return;
       resolvedFor = signature;
       setState((draft) => {
         draft.resolved = resolved;
@@ -106,12 +117,17 @@ export function createSession(options: () => { id: string; config: CmsConfig; ap
     let inverse: Op | undefined;
     setState((draft) => {
       if (!draft.doc) return;
-      inverse = applyOp(draft.doc, op);
+      // Copied to plain data while the draft is live: the inverse of a removal carries the removed block,
+      // and a reference to a store draft is useless once this setter returns.
+      inverse = JSON.parse(JSON.stringify(applyOp(draft.doc, op))) as Op;
       draft.save = "dirty";
       draft.message = "";
     });
     if (!fromPreview) bridge?.apply(op);
     resolveSoon();
+    // Autosave: a draft is written once editing has paused.
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => void save(), AUTOSAVE_MS);
     return inverse!;
   }
 
@@ -165,25 +181,94 @@ export function createSession(options: () => { id: string; config: CmsConfig; ap
     return true;
   }
 
-  return {
-    state,
+  async function save(): Promise<boolean> {
+    clearTimeout(saveTimer);
+    if (!state.doc) return false;
+    const data = docData();
+    setState((draft) => {
+      draft.save = "saving";
+    });
+    const result = await options().api.saveDraft(options().id, data);
+    setState((draft) => {
+      draft.save = result.ok ? "saved" : "failed";
+      draft.issues = result.ok ? [] : result.issues;
+      if (result.ok) draft.draft = true;
+    });
+    return result.ok;
+  }
 
-    /** Connects the loaded page and the preview. */
-    async attach(preview: PreviewBridge, doc: PreviewDoc, resolved: ResolvedRefs): Promise<void> {
-      bridge = preview;
-      await preview.load(doc, resolved);
-      setState((draft) => {
-        draft.doc = doc;
-        draft.resolved = resolved;
-        draft.status = "ready";
-      });
-      // Read from the argument, not the store: a store write isn't visible until the next flush.
-      resolvedFor = refSignature({ ...doc.fields, blocks: doc.blocks }, doc.type);
-    },
-    missing: () =>
+  /** Loads the page from the server into this store and the preview, dropping local history. */
+  async function load(preview: PreviewBridge | undefined = bridge): Promise<void> {
+    const page = await options().api.loadPage(options().id);
+    if (!page || !preview) {
       setState((draft) => {
         draft.status = "missing";
-      }),
+      });
+      return;
+    }
+    const { blocks: stored, ...fields } = page.data;
+    const doc: PreviewDoc = { type: page.type, fields, blocks: (stored as Block[] | undefined) ?? [] };
+    bridge = preview;
+    clearTimeout(saveTimer);
+    undoStack.length = 0;
+    redoStack.length = 0;
+    await preview.load(doc, page.resolved);
+    setState((draft) => {
+      draft.doc = doc;
+      draft.resolved = page.resolved;
+      draft.status = "ready";
+      draft.save = "clean";
+      draft.issues = [];
+      draft.selected = null;
+      draft.published = page.published;
+      draft.draft = page.draft;
+      draft.undoable = 0;
+      draft.redoable = 0;
+    });
+    // Read from the argument, not the store: a store write isn't visible until the next flush.
+    resolvedFor = refSignature({ ...doc.fields, blocks: doc.blocks }, doc.type);
+  }
+
+  return {
+    state,
+    load,
+
+    async publish(): Promise<void> {
+      if (!state.doc) return;
+      clearTimeout(saveTimer);
+      setState((draft) => {
+        draft.save = "saving";
+      });
+      const result = await options().api.publishPage(options().id, docData());
+      setState((draft) => {
+        draft.save = result.ok ? "clean" : "failed";
+        draft.issues = result.ok ? [] : result.issues;
+        if (result.ok) {
+          draft.published = true;
+          draft.draft = false;
+        }
+      });
+    },
+    async unpublish(): Promise<void> {
+      const result = await options().api.unpublishPage(options().id);
+      setState((draft) => {
+        draft.issues = result.ok ? [] : result.issues;
+        if (result.ok) {
+          draft.published = false;
+          draft.draft = true;
+        }
+      });
+    },
+    async discard(): Promise<void> {
+      clearTimeout(saveTimer);
+      await options().api.discardDraft(options().id);
+      await load();
+    },
+    /** Saves, then returns a link that shows this draft at the page's real URL. */
+    async previewLink(): Promise<string | undefined> {
+      return (await save()) ? options().api.previewLink(options().id) : undefined;
+    },
+
 
     dispatch,
     /** Ends the current undo step: the next edit starts a new one even if it follows at once. */
@@ -285,18 +370,7 @@ export function createSession(options: () => { id: string; config: CmsConfig; ap
       syncCounts();
     },
 
-    async save(): Promise<void> {
-      if (!state.doc) return;
-      const data = docData();
-      setState((draft) => {
-        draft.save = "saving";
-      });
-      const result = await options().api.saveDraft(options().id, data);
-      setState((draft) => {
-        draft.save = result.ok ? "saved" : "failed";
-        draft.issues = result.ok ? [] : result.issues;
-      });
-    },
+    save,
 
     /** Handles a keyboard shortcut. Returns true if it did something. */
     key(event: { key: string; meta: boolean; shift: boolean }): boolean {

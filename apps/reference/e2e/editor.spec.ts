@@ -30,7 +30,7 @@ test.describe("editing the sandbox page", () => {
   test.describe.configure({ mode: "serial" });
 
   test("EDIT-2: selecting a block outlines it without touching the page's DOM or layout", async ({ page }) => {
-    const frame = await openEditor(page, "page-sandbox");
+    const frame = await openEditor(page, "page-sandbox", { fresh: true });
     const before = await frame.locator("main").evaluate(canonical);
     const box = await frame.getByRole("heading", { name: "Cards" }).boundingBox();
 
@@ -49,7 +49,7 @@ test.describe("editing the sandbox page", () => {
   });
 
   test("EDIT-4: a prop edit updates the preview in place, and a saved draft leaves the published page alone", async ({ page }) => {
-    const frame = await openEditor(page, "page-sandbox");
+    const frame = await openEditor(page, "page-sandbox", { fresh: true });
     const subtitle = `Edited ${Date.now()}`;
     await frame.locator("main").evaluate((main) => {
       (window as unknown as { kept: Element[] }).kept = [...main.querySelectorAll("*")];
@@ -77,7 +77,7 @@ test.describe("editing the sandbox page", () => {
   });
 
   test("EDIT-7: the style panel edits tokens, raw values and breakpoint overrides, live", async ({ page }) => {
-    const frame = await openEditor(page, "page-sandbox");
+    const frame = await openEditor(page, "page-sandbox", { fresh: true });
     const hero = frame.locator("main > header");
     const original = await hero.elementHandle();
     await frame.getByRole("heading", { level: 1 }).click();
@@ -120,7 +120,7 @@ test.describe("editing the sandbox page", () => {
   });
 
   test("EDIT-9: add, duplicate, delete, undo and redo, from the toolbar and the keyboard", async ({ page }) => {
-    const frame = await openEditor(page, "page-sandbox");
+    const frame = await openEditor(page, "page-sandbox", { fresh: true });
     const heroes = frame.locator("main > header");
     const outline = page.getByRole("navigation", { name: "Blocks" });
     await expect(heroes).toHaveCount(1);
@@ -176,7 +176,7 @@ test.describe("editing the sandbox page", () => {
   });
 
   test("EDIT-3: drag from the palette, within the canvas and within the outline; invalid drops are refused", async ({ page }) => {
-    const frame = await openEditor(page, "page-sandbox");
+    const frame = await openEditor(page, "page-sandbox", { fresh: true });
     const palette = page.getByRole("region", { name: "Add block" });
     const outline = page.getByRole("navigation", { name: "Blocks" });
     const box = async (locator: Locator) => (await locator.boundingBox())!;
@@ -229,7 +229,7 @@ test.describe("editing the sandbox page", () => {
   });
 
   test("EDIT-5 and EDIT-8: every kind of prop has an input, and references are picked from a searchable list", async ({ page }) => {
-    const frame = await openEditor(page, "page-sandbox");
+    const frame = await openEditor(page, "page-sandbox", { fresh: true });
     const outline = page.getByRole("navigation", { name: "Blocks" });
     const panel = page.getByRole("complementary", { name: "Properties" });
     const palette = page.getByRole("region", { name: "Add block" });
@@ -296,7 +296,7 @@ test.describe("editing the sandbox page", () => {
   });
 
   test("EDIT-6: text and rich text are edited in place on the canvas", async ({ page }) => {
-    const frame = await openEditor(page, "page-sandbox");
+    const frame = await openEditor(page, "page-sandbox", { fresh: true });
     const panel = page.getByRole("complementary", { name: "Properties" });
     const title = frame.getByRole("heading", { level: 1 });
     const original = (await title.textContent()) ?? "";
@@ -340,7 +340,7 @@ test.describe("editing the sandbox page", () => {
   });
 
   test("MODEL-4: the editor shows validation problems as they are made, with the server's own rules", async ({ page }) => {
-    await openEditor(page, "page-sandbox");
+    await openEditor(page, "page-sandbox", { fresh: true });
     const panel = page.getByRole("complementary", { name: "Properties" });
     await page.getByRole("navigation", { name: "Blocks" }).getByRole("button", { name: "Hero", exact: true }).click();
     await expect(panel.getByRole("note")).toHaveCount(0);
@@ -355,7 +355,7 @@ test.describe("editing the sandbox page", () => {
   });
 
   test("MODEL-5: the palette offers only what the page type and the slot allow, and limits are enforced", async ({ page }) => {
-    const frame = await openEditor(page, "page-sandbox");
+    const frame = await openEditor(page, "page-sandbox", { fresh: true });
     const palette = page.getByRole("region", { name: "Add block" });
     await expect(palette.getByRole("button")).toHaveCount(14);
 
@@ -376,11 +376,61 @@ test.describe("editing the sandbox page", () => {
   });
 
   test("a draft that fails validation is not saved, and the problem is shown", async ({ page }) => {
-    const frame = await openEditor(page, "page-sandbox");
+    const frame = await openEditor(page, "page-sandbox", { fresh: true });
     await frame.getByRole("heading", { level: 1 }).click();
     await page.getByLabel("title", { exact: true }).fill("");
     await page.getByRole("button", { name: "Save draft" }).click();
     await expect(page.getByRole("status")).toHaveText("Not saved");
     await expect(page.getByText(/blocks\/\w+\/title: is required/)).toBeVisible();
+  });
+
+  test("EDIT-10: drafts save themselves; publish, unpublish, discard and a signed draft link all work", async ({ page, request, context }) => {
+    const frame = await openEditor(page, "page-sandbox", { fresh: true });
+    const panel = page.getByRole("complementary", { name: "Properties" });
+    const status = page.getByRole("status");
+    const publication = page.locator(".cms-publication");
+    const selectHero = () => page.getByRole("navigation", { name: "Blocks" }).getByRole("button", { name: "Hero", exact: true }).click();
+    const live = async (path: string) => (await request.get(path)).text();
+    const subtitle = `Autosaved ${Date.now()}`;
+
+    // Autosave: no button is pressed.
+    await selectHero();
+    await panel.getByLabel("subtitle").fill(subtitle);
+    await expect(status).toHaveText("Unsaved changes");
+    await expect(status).toHaveText("Draft saved", { timeout: 10_000 });
+    await expect(publication).toHaveText("Published, with draft changes");
+    expect(await live("/sandbox")).not.toContain(subtitle);
+
+    // The draft at its real URL, through a signed link. The token works for this path only, and not if altered.
+    const [tab] = await Promise.all([context.waitForEvent("page"), page.getByRole("button", { name: "View draft" }).click()]);
+    await tab.waitForURL(/\/sandbox\?preview=/);
+    await expect(tab.getByText(subtitle)).toBeVisible();
+    const token = new URL(tab.url()).searchParams.get("preview")!;
+    await tab.close();
+    expect(await live(`/sandbox?preview=${token}`)).toContain(subtitle);
+    expect(await live(`/sandbox?preview=${token.slice(0, -2)}xx`)).not.toContain(subtitle);
+    expect(await live(`/about?preview=${token}`)).not.toContain(subtitle);
+
+    await page.getByRole("button", { name: "Publish", exact: true }).click();
+    await expect(publication).toHaveText("Published");
+    expect(await live("/sandbox")).toContain(subtitle);
+
+    // A saved draft can be thrown away.
+    await panel.getByLabel("subtitle").fill("Thrown away");
+    await expect(status).toHaveText("Draft saved", { timeout: 10_000 });
+    await page.getByRole("button", { name: "Discard draft" }).click();
+    await expect(frame.getByText(subtitle)).toBeVisible();
+    await expect(publication).toHaveText("Published");
+
+    await page.getByRole("button", { name: "Unpublish" }).click();
+    await expect(publication).toHaveText("Not published");
+    expect(await live("/sandbox")).toContain("Page not found.");
+
+    // Leave the page as the other tests expect it.
+    await selectHero();
+    await panel.getByLabel("subtitle").fill("Editor tests change this page.");
+    await page.getByRole("button", { name: "Publish", exact: true }).click();
+    await expect(publication).toHaveText("Published");
+    expect(await live("/sandbox")).toContain("Editor tests change this page.");
   });
 });

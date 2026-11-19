@@ -1,5 +1,5 @@
 import { breakpointsOf, validateBlocks, validateEntry, type Block, type CmsConfig, type Issue } from "@cms/core";
-import { PREVIEW_BRIDGE, PREVIEW_READY, type PreviewBridge, type PreviewDoc } from "@cms/solid";
+import { PREVIEW_BRIDGE, PREVIEW_READY, type PreviewBridge } from "@cms/solid";
 import { For, Match, Show, Switch, createMemo, deep, onSettled, snapshot } from "solid-js";
 import type { EditorApi } from "./api";
 import { startDrag } from "./drag";
@@ -95,12 +95,9 @@ export function PageEditor(props: { id: string; config: CmsConfig; api: EditorAp
     window.addEventListener("keydown", onKey);
     stop.push(() => window.removeEventListener("keydown", onKey));
 
-    void Promise.all([props.api.loadPage(props.id), preview]).then(async ([page, ready]) => {
+    void preview.then(async (ready) => {
       if (!active) return;
-      if (!page) return session.missing();
-      const { blocks, ...fields } = page.data;
-      const doc: PreviewDoc = { type: page.type, fields, blocks: (blocks as Block[] | undefined) ?? [] };
-      await session.attach(ready, doc, page.resolved);
+      await session.load(ready);
       stop.push(
         ready.on((event) => {
           if (event.type === "select") session.select(event.block);
@@ -119,6 +116,13 @@ export function PageEditor(props: { id: string; config: CmsConfig; api: EditorAp
   });
 
   const title = () => (state.doc?.fields.title as string | undefined) ?? "";
+  // The tab is opened inside the click, before the link exists, so the browser doesn't treat it as a pop-up.
+  const viewDraft = async () => {
+    const tab = window.open("about:blank", "_blank");
+    const link = await session.previewLink();
+    if (link) tab?.location.replace(link);
+    else tab?.close();
+  };
   // Sizing the preview to the breakpoint's minimum width shows exactly the layout the edited rules apply to.
   const frameWidth = () => breakpointsOf(props.config).find((candidate) => candidate.name === state.breakpoint)?.minWidth ?? "100%";
   const blockType = (id: string) => findType(state.doc?.blocks ?? [], id);
@@ -163,8 +167,21 @@ export function PageEditor(props: { id: string; config: CmsConfig; api: EditorAp
         <span class="cms-status" role="status">
           {saveLabels[state.save]}
         </span>
-        <button type="button" disabled={state.save !== "dirty" && state.save !== "failed"} onClick={() => void session.save()}>
+        <span class="cms-status cms-publication">{state.published ? (state.draft ? "Published, with draft changes" : "Published") : "Not published"}</span>
+        <button type="button" class="cms-quiet" disabled={state.save !== "dirty" && state.save !== "failed"} onClick={() => void session.save()}>
           Save draft
+        </button>
+        <button type="button" class="cms-quiet" disabled={!state.published || !state.draft} onClick={() => void session.discard()}>
+          Discard draft
+        </button>
+        <button type="button" class="cms-quiet" disabled={state.status !== "ready"} onClick={() => void viewDraft()}>
+          View draft
+        </button>
+        <button type="button" class="cms-quiet" disabled={!state.published} onClick={() => void session.unpublish()}>
+          Unpublish
+        </button>
+        <button type="button" disabled={state.status !== "ready"} onClick={() => void session.publish()}>
+          Publish
         </button>
       </header>
       <Show when={state.message}>

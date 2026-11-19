@@ -47,6 +47,12 @@ export const STYLES_ID = "cms-styles";
 /** The host's page body: whatever it renders around the blocks from the page's own fields. */
 export type PageView = Component<{ type: string; fields: Record<string, unknown>; children: JSX.Element }>;
 
+/** Makes `target` equal to `next` without replacing it: the renderer holds on to this object and reads paths from it. */
+function replaceResolved(target: ResolvedRefs, next: ResolvedRefs): void {
+  for (const path of Object.keys(target)) if (!(path in next)) delete target[path];
+  Object.assign(target, next);
+}
+
 // Data arrives from the editor's realm. A JSON round trip gives the preview its own plain objects.
 const own = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
@@ -259,9 +265,10 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
       }
       // Loading every component first lets the whole page appear in one synchronous render.
       await Promise.all([...used].map((name) => (config.components.get(name)?.impl as { preload?: () => Promise<unknown> } | undefined)?.preload?.()));
+      const data = own(resolved);
       setState((draft) => {
         draft.doc = next;
-        draft.resolved = own(resolved);
+        replaceResolved(draft.resolved, data);
       });
       flush();
     },
@@ -272,11 +279,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     },
     setResolved(resolved) {
       const next = own(resolved);
-      // Updated in place: the renderer holds on to this object and reads paths from it.
-      setState((draft) => {
-        for (const path of Object.keys(draft.resolved)) if (!(path in next)) delete draft.resolved[path];
-        Object.assign(draft.resolved, next);
-      });
+      setState((draft) => replaceResolved(draft.resolved, next));
     },
     select(block) {
       setSelected(block);

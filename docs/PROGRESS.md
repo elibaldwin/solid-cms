@@ -2,18 +2,15 @@
 
 Updated at every verified chunk. A fresh session resumes from "Next step".
 
-## Current milestone: M6 — Full editing
+## Current milestone: M7 — Structured data UI & caching
 
-**Next step:** build M6 in this order. Items 1 to 5 are done (`content/ops.ts`, `content/constraints.ts`, `packages/editor/src/session.ts`, `drag.ts` and `fields/`, `packages/solid/src/preview/dropTarget.ts` and `richtext.ts`; e2e "EDIT-9", "MODEL-5", "EDIT-3", "EDIT-5 and EDIT-8", "MODEL-4"). Where-used in the editor (DATA-3) moved to M7 with the entry forms. Item 6 is done too (`@cms/solid/edit`, inline handling in `mountPreview.tsx`; e2e "EDIT-6"). Continue with 7.
+**Next step:** build M7 in this order. Tick items off here as they land.
 
-1. **Structural operations** in `@cms/core/content/ops.ts`: `insert`, `remove`, `move` (each returning its inverse), plus a `cloneBlock` helper that assigns fresh ids for duplicate and paste. New blocks must carry the component's current version in `v` and nested defaults written out (FINDINGS Q3 limit).
-2. **Constraints (MODEL-5)**: one helper in core that answers "which components may go at this position, and is there room?", used by the palette, by drop targets and by server validation.
-3. **Undo/redo (EDIT-9)**: a history of inverse operations in the editor; delete, duplicate, copy/paste; keyboard shortcuts.
-4. **Drag and drop (EDIT-3)**: palette → canvas, within the canvas, within the outline. Pointer events; drop indicators drawn in the preview overlay from registry geometry; invalid targets refused.
-5. **Props panel (EDIT-5)** for the remaining kinds: rich text, array/object, date, link, asset, token, json, and the **reference picker (EDIT-8)** with search and a preview of each result (needs a `searchEntries` API call). Show validation issues inline (MODEL-4) and where-used (DATA-3).
-6. **Inline editing (EDIT-6)**: a helper from `@cms/solid` that marks the element rendering a prop and is inert in production; text props via `contenteditable`, rich text via a framework-agnostic editor core.
-7. **Saving and publishing (EDIT-10)**: autosave, publish, unpublish, and draft viewing at the real URL through a signed preview token.
-8. e2e for each, all under the console guard.
+1. **`cms.find` (DATA-4)** in `@cms/core`: `find(type, { where, orderBy, limit, offset, select, stage })`, compiled to one SQL statement. Filters on scalar fields and on fields of referenced entries (a join through the reference column). The `select` reuses the fetch planner's projection objects, and the result type is inferred from the type and the select. Also `count`. Accept: "products in category X, sorted by price" is one statement.
+2. **Structured data UI (EDIT-11)** in `@cms/editor`: a route per content type with a table (filter, sort, pagination through `find`), and an entry form generated from the schema with `FieldInput` (create, save, publish, unpublish, delete). Show where-used on the form (DATA-3) and the refusal when a referenced entry is deleted.
+3. **Version history UI (DATA-6):** list an entry's versions, view one, restore it.
+4. **Cache adapter (CACHE-2):** a small host-side helper that turns a page's dependency set into `Cache-Tag` / `Surrogate-Key` headers and an in-memory tagged cache that the invalidation events purge. The CMS itself still sets no headers (CACHE-4, which needs a check).
+5. **Query props (FETCH-6, SHOULD)** if time allows: LatestPosts in the reference app, batched into the page statement, with tags in the dependency set.
 
 ## Milestones
 
@@ -25,7 +22,7 @@ Updated at every verified chunk. A fresh session resumes from "Next step".
 | M3 | Q3 spike: editor shell and client preview | done |
 | M4 | Migrations | done |
 | M5 | Styling & tokens | done |
-| M6 | Full editing | todo |
+| M6 | Full editing | done |
 | M7 | Structured data UI & caching | todo |
 | M8 | Extensibility | todo |
 | M9 | Measurement & write-up | todo |
@@ -70,9 +67,9 @@ Only requirements that have been started are listed. Everything else is todo. Co
 | EDIT-8 | done | `editor.spec.ts` ("EDIT-5 and EDIT-8"): search, a preview line per result, single and page-link picking; the preview resolves the new reference through `resolveRefs` |
 | EDIT-6 | done | `editor.spec.ts` ("EDIT-6"): plain and rich text edited on the canvas; `packages/solid/src/edit.test.ts` and `e2e/published.spec.ts` (the marker renders nothing in production). Rich text uses `contenteditable` and a DOM reader, not an editor library |
 | EDIT-7 | done | `apps/reference/e2e/editor.spec.ts` ("EDIT-7"): token picker, raw value, add and remove, breakpoint switch with the preview resized, persisted on save |
-| EDIT-9 | in progress | undo/redo, delete, duplicate, copy/paste with shortcuts, in the editor and with focus in the preview: `editor.spec.ts` ("EDIT-9"). Pasting on another page uses localStorage and has no test |
-| EDIT-10 | in progress | manual "Save draft" with validation issues shown: `editor.spec.ts`. Autosave, publish and preview tokens are M6 |
-| EDIT-13 | in progress | the console guard covers every editor test so far |
+| EDIT-9 | done | undo/redo, delete, duplicate, copy/paste with shortcuts, in the editor and with focus in the preview: `editor.spec.ts` ("EDIT-9"). Pasting on another page (SHOULD) uses localStorage and has no test |
+| EDIT-10 | done | `editor.spec.ts` ("EDIT-10"): autosave, publish, unpublish, discard, and a draft at its real URL through a signed link; `packages/core/src/preview-token.test.ts` |
+| EDIT-13 | in progress | the console guard covers every editor test so far (all of M3 to M6) |
 | RENDER-8 | done | `apps/reference/e2e/editor.spec.ts` ("RENDER-8"), dev and prod. Also compares the compiled stylesheet |
 | RENDER-9 | in progress | production renders nothing for an unknown component (`packages/solid/src/Blocks.server.test.tsx`). No preview placeholder or logging yet |
 | STYLE-1 | done | tokens are declared once, in `apps/reference/src/design/tokens.ts`; `style/styles.test.ts` |
@@ -101,5 +98,7 @@ Only requirements that have been started are listed. Everything else is todo. Co
 - STYLE-5 (restricting properties and raw values per role or page type) isn't built.
 - The editor's server functions have no access control (EXT-4, M8).
 - The preview applies prop defaults at the top level only (FINDINGS Q3).
-- e2e editing tests write drafts to the `/sandbox` page; other tests must not depend on its draft content.
+- e2e editing tests write drafts to the `/sandbox` page and start by discarding any draft (`openEditor(..., { fresh: true })`). Other tests must not depend on its draft content.
+- Rich text editing is `contenteditable` plus a DOM reader, not an editor library (DECISIONS 0025).
+- Blocks can't be dragged from the canvas to the outline, and touch dragging is untested (DECISIONS 0024).
 - The reference app has no LatestPosts (query prop, FETCH-6) yet.

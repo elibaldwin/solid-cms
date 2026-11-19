@@ -70,6 +70,8 @@ Facts confirmed against the official docs or the installed packages (solid-js 2.
 - `snapshot(store)` gives the plain data for sending to a server function. It reads without tracking: a memo that only snapshots never re-runs. Use `snapshot(deep(store))` when the memo must follow nested changes.
 - Reading a store straight after writing it returns the old value, inside the same function too. Compute from the value you just wrote, not from the store.
 - Code that keeps a reference to a nested store object must have that object updated in place. Assigning a new object to the parent key leaves the kept reference pointing at the old one.
+- Inside a store setter, objects read from the draft are only good until the setter returns. Anything kept (an undo entry holding a removed item) must be copied to plain data first.
+- `<Show when={n} keyed>{(value) => …}</Show>` re-creates its child whenever `n` changes, and the child function must declare its parameter. A counter in a store makes a cheap "rebuild this subtree" switch.
 - A list of inputs rendered with `<Repeat>` (by position) keeps each input, and its focus, while the list's items are replaced. `<For>` keyed by identity would re-create them.
 - Server functions declared in a `"use server"` module can be passed around as an object (`import * as api from "./server/editor"`).
 
