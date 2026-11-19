@@ -1,0 +1,62 @@
+# Solid 2.0 notes
+
+Facts confirmed against the official docs or the installed packages (solid-js 2.0.2, @solidjs/web 2.0.2, @solidjs/vite-plugin 3.0.1), plus gotchas hit in this repo. Add to this file whenever something new is confirmed.
+
+## Where to look first
+
+- `node_modules/solid-js/CHEATSHEET.md`: every primitive, and "What changed from 1.x" at the end. It matches the installed version.
+- `node_modules/solid-js/skills/reactivity-diagnostics/SKILL.md`: one section per dev diagnostic code. A coded warning is a defect, never noise.
+- `node_modules/@solidjs/web/skills/server-components/SKILL.md`: server components and slots.
+- `node_modules/@solidjs/vite-plugin/README.md`: start mode, `serverFunctions`, deployment contract, testing posture.
+- https://docs.solidjs.com/llms.txt indexes the docs. Any page is Markdown at its URL plus `.md`.
+- In a workspace package these live under that package's own `node_modules` (Bun's isolated installs), e.g. `apps/reference/node_modules/solid-js`.
+
+## Packages
+
+- `solid-js/web` is now `@solidjs/web`. `solid-js/store` is part of `solid-js`. `@solidjs/vite-plugin` replaces `vite-plugin-solid`.
+- tsconfig: `"jsx": "preserve"`, `"jsxImportSource": "@solidjs/web"`.
+- SolidStart is not used. The plugin's start mode (`solid({ start: true, ssr: true })`) generates the entries around `src/App.tsx` and `src/Document.tsx`.
+- A component library ships JSX source under a `solid` export condition, so the app compiles it for its own target (DOM, SSR or hydratable). Workspace packages need the same condition and must be listed in the app's `package.json`.
+
+## Reactivity rules that differ from 1.x
+
+- Writes are staged: `setX(1); x()` returns the old value until the microtask or `flush()`. Tests call `flush()` before asserting. There is no `batch`.
+- `createEffect(compute, apply)` takes two functions. The one-argument form is an error.
+- Stores are written through a draft: `setStore(s => { s.a.b = 1 })`. No path setters, no `produce`. `reconcile(data, "id")(draft.list)` runs against a draft.
+- Props are never destructured. Call sites pass values, not accessors.
+- No reactive reads at the top of a component body, and no signal or store writes there, in a memo, or in an effect's compute. `untrack` is not a fix for `STRICT_READ_UNTRACKED`.
+- `onMount` is `onSettled` (return the cleanup). `Suspense`/`ErrorBoundary`/`SuspenseList` are `Loading`/`Errored`/`Reveal`. `Index` is `<For keyed={false}>`.
+- `createResource` is gone: return a promise from `createMemo` or `createStore(fn)` and read it under `<Loading>`.
+- `mergeProps`/`splitProps`/`unwrap` are `merge`/`omit`/`snapshot`. `<Ctx value={v}>` is the provider.
+- `classList`, `use:`, `on:`, `attr:`, `bool:` are compile errors. Use `class={{ a: cond }}` and `ref={directive(args)}`.
+- `dynamic(() => Comp)` from `@solidjs/web` replaces `<Dynamic>` (deprecated but still exported).
+- Module scope is shared by every request on the server. Create state inside components or providers.
+
+## SSR and hydration
+
+- `renderToString` is synchronous and renders `Loading` fallbacks. `renderToStream` streams, and awaiting it gives the settled HTML. `renderToStringAsync` is gone.
+- Hydratable output carries `_hk` attributes on elements and `<!--$-->…<!--/-->` markers around dynamic text. Text is split by those comments, so assert on elements, not on a whole sentence.
+- `<NoHydration>` (from `solid-js`) renders its children with no hydration keys or serialized state, and the client skips that subtree.
+- `<Hydration id="x">` re-enables hydration inside a `NoHydration` region under a new id namespace. The client hydrates that root alone with `hydrate(() => <C />, el, { renderId: "x" })`. This is the documented islands shape.
+- `clientOnly(() => import("./X"))` renders a fallback on the server and loads the component after hydration.
+- `isServer` is a build-time constant from `@solidjs/web`.
+- Server functions: `"use server"` as the first statement of a function, or at the top of a module. Enabled by `serverFunctions: true`. During SSR the call runs in-process. From the browser it is a POST to `/_server/data/<id>`.
+- Server components: a `"use server"` function that returns a template. The browser gets the markup and never the code. Client parts go in through typed slots (`Slot` from `@solidjs/web/frames`). Enabled by `serverFunctions: { components: true }`. Not yet used here; a candidate for RENDER-3/4.
+- `import "server-only"` fails the build when the module reaches a client bundle.
+
+## Build and deploy
+
+- `vite build` writes `dist/client` and `dist/server/server.js`, which exports `handleRequest(request)` and a default `{ fetch }`. `start: { nodeServer: true }` also writes `dist/server/node.js`, which serves the static files and listens on `PORT`.
+- The baseline client bundle for a hydrating one-button app is 47.8 kB (18.9 kB gzip).
+
+## Testing
+
+- Vitest with the plugin compiles tests for the client. Set `environment: "jsdom"` yourself. A project with `environment: "node"` gets the server build.
+- `@solidjs/diagnostics` has `captureArtifact`, `expectNoDiagnostics` and `expectRerunBudget` for asserting on diagnostics and re-runs.
+- Lint: `eslint-plugin-solid/configs/v2` through oxlint's `jsPlugins`.
+
+## Gotchas hit here
+
+- The default Node on this machine (22.13) is too old for `oxlint.config.ts` (needs 22.18) and for jsdom 31's undici. Vite, Vitest and oxlint therefore run on Bun (`bun --bun`). See DECISIONS 0002.
+- Vitest's default `forks` pool does not start under Bun. `pool: "threads"` works.
+- oxlint prints nothing at all when the run is clean.

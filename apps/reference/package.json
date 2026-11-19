@@ -1,0 +1,32 @@
+{
+  "name": "reference",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --bun vite",
+    "build": "bun --bun vite build",
+    "start": "bun dist/server/node.js",
+    "typecheck": "tsc --noEmit",
+    "test": "bun --bun vitest run",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@cms/core": "workspace:*",
+    "@cms/editor": "workspace:*",
+    "@cms/solid": "workspace:*",
+    "@solidjs/web": "^2.0.2",
+    "solid-js": "^2.0.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@solidjs/diagnostics": "^2.0.2",
+    "@solidjs/testing-library": "^1.0.0-rc.2",
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@types/node": "^26.6.6",
+    "jsdom": "^31.0.1",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.1"
+  }
+}
