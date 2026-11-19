@@ -1,5 +1,6 @@
 import { hydrate } from "@solidjs/web";
 import { NoHydration, createComponent, type Component } from "solid-js";
+import { EmbedContext } from "./embeds";
 import { ISLAND_DATA_ID, islandRenderId, type IslandData, type IslandMap } from "./islands";
 
 function hydrateIsland(islands: IslandMap, island: IslandData): void {
@@ -16,7 +17,19 @@ function hydrateIsland(islands: IslandMap, island: IslandData): void {
     // Static children stay as server HTML: NoHydration yields nothing while hydrating, so their nodes are left alone.
     slots[name] = Array.from({ length: count }, () => createComponent(NoHydration, { children: undefined }));
   }
-  hydrate(() => createComponent(impl, { ...island.props, ...slots }), container, { renderId });
+  // The same tree the server rendered: the island's component under an embed context that says "none here".
+  const provider = EmbedContext as unknown as Component<{ value: null; children: unknown }>;
+  hydrate(
+    () =>
+      createComponent(provider, {
+        value: null,
+        get children() {
+          return createComponent(impl, { ...island.props, ...slots });
+        },
+      }),
+    container,
+    { renderId },
+  );
 }
 
 /**

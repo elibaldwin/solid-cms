@@ -1,5 +1,6 @@
 import type { CmsConfig } from "../schema/config";
-import { visitRefs } from "../storage/refs";
+import type { RichTextDoc } from "../schema/fields";
+import { visitRefs, visitRich } from "../storage/refs";
 
 /** Resolved reference data by content path, e.g. "blocks/b3/product". Each path holds a list, in order. */
 export type ResolvedRefs = Record<string, unknown[]>;
@@ -43,4 +44,42 @@ export function resolvedValue(kind: "ref" | "refs" | "link", stored: unknown, fo
 /** Replaces every stored reference in `data` with its resolved value, in place. */
 export function applyResolved(config: Pick<CmsConfig, "types" | "components">, typeName: string, data: Record<string, unknown>, resolved: ResolvedRefs): void {
   visitRefs(config, typeName, data, ({ kind, path, value, replace }) => replace(resolvedValue(kind, value, resolved[path])));
+}
+
+type Config = Pick<CmsConfig, "types" | "components">;
+
+/** A copy of a rich text document with its links, images and embedded blocks' references resolved. The preview uses it. */
+export function resolveRichText(config: Config, doc: RichTextDoc, path: string, resolved: ResolvedRefs): RichTextDoc {
+  const copy = JSON.parse(JSON.stringify(doc)) as RichTextDoc;
+  if (!Array.isArray(copy.content)) return copy;
+  visitRich(config, copy, path, ({ kind, path: at, value, replace }) => replace(resolvedValue(kind, value, resolved[at])));
+  return copy;
+}
+
+interface RichWrapper {
+  $rich: RichTextDoc;
+  field: string;
+  refs: ResolvedRow[];
+}
+const isWrapper = (value: object): value is RichWrapper => "$rich" in value && Array.isArray((value as RichWrapper).refs);
+
+/**
+ * Replaces every `{ $rich, field, refs }` the planner returned for a projected entry's rich text field with the
+ * document itself, its references resolved. Works in place and returns the value.
+ */
+export function unwrapRich<T>(config: Config, value: T): T {
+  if (Array.isArray(value)) {
+    for (let index = 0; index < value.length; index++) value[index] = unwrapRich(config, value[index]);
+    return value;
+  }
+  if (typeof value !== "object" || value === null) return value;
+  if (isWrapper(value)) {
+    const grouped = groupResolved(value.refs);
+    const doc = value.$rich;
+    if (Array.isArray(doc?.content)) visitRich(config, doc, value.field, ({ kind, path, value: stored, replace }) => replace(resolvedValue(kind, stored, grouped[path])));
+    return doc as T;
+  }
+  const record = value as Record<string, unknown>;
+  for (const key of Object.keys(record)) record[key] = unwrapRich(config, record[key]);
+  return value;
 }

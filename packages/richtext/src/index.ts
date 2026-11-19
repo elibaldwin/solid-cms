@@ -1,0 +1,337 @@
+import type { Block, RichTextDoc, RichTextNode } from "@cms/core";
+import { safeHref } from "@cms/core/richtext";
+import { Editor, Mark, Node, type Extensions } from "@tiptap/core";
+import StarterKit from "@tiptap/starter-kit";
+import { cleanPastedHtml } from "./paste";
+
+export { cleanPastedHtml } from "./paste";
+
+/** What the place an editor lives in has to supply: how an image and an embedded block are drawn there. */
+export interface RichHost {
+  /** Draws the image of an asset id into the element. Called again after `refresh()`. */
+  image(asset: string, into: HTMLElement): void;
+  /** Draws an embedded block into the element. Called again after `refresh()` and when the block changes. */
+  embed(block: Block, into: HTMLElement): void;
+  /** Called when the element an embed or image was drawn into goes away. */
+  release?(into: HTMLElement): void;
+  /** The components that may be embedded. Pasted embeds of anything else are dropped. */
+  embeds?: readonly string[];
+}
+
+export interface RichState {
+  bold: boolean;
+  italic: boolean;
+  code: boolean;
+  strike: boolean;
+  /** The kind of block the cursor is in. */
+  block: "paragraph" | "heading2" | "heading3" | "heading4" | "codeBlock" | "other";
+  bulletList: boolean;
+  orderedList: boolean;
+  blockquote: boolean;
+  /** The link the cursor is in, if any. */
+  link: { href?: string; ref?: string } | null;
+  /** True when some text is selected. A link needs text to be put on. */
+  hasSelection: boolean;
+  /** The embedded block that is selected, if one is. */
+  embed: Block | null;
+  /** The asset id of the selected image, if one is. */
+  image: string | null;
+  canUndo: boolean;
+  canRedo: boolean;
+}
+
+export type RichCommand =
+  | { type: "bold" | "italic" | "code" | "strike" | "bulletList" | "orderedList" | "blockquote" | "codeBlock" | "horizontalRule" | "paragraph" | "undo" | "redo" | "unlink" | "remove" }
+  | { type: "heading"; level: 2 | 3 | 4 }
+  /** Links the selection. With nothing selected and `text`, inserts that text as a link. */
+  | { type: "link"; href?: string; ref?: string; text?: string }
+  | { type: "image"; asset: string }
+  /** Inserts a block, or with the id of one already there, replaces it. */
+  | { type: "embed"; block: Block };
+
+/** A rich text editor on an element. The same object serves the props panel and the canvas. */
+export interface RichEditor {
+  readonly element: HTMLElement;
+  state(): RichState;
+  run(command: RichCommand): void;
+  /** Calls back after every change of content or selection. */
+  subscribe(listener: () => void): () => void;
+  getDoc(): RichTextDoc;
+  /** Replaces the content without reporting a change. */
+  setDoc(doc: RichTextDoc | undefined): void;
+  /** Draws images and embeds again, for when what they show has changed outside the document. */
+  refresh(): void;
+  focus(at?: { x: number; y: number }): void;
+  hasFocus(): boolean;
+  destroy(): void;
+}
+
+const Link = Mark.create({
+  name: "link",
+  priority: 1000,
+  inclusive: false,
+  addAttributes() {
+    return {
+      href: { default: null, parseHTML: (element) => element.getAttribute("href"), renderHTML: (attrs) => (attrs.href ? { href: attrs.href } : {}) },
+      // A link to a page holds the page's id. Its address is worked out when the text is shown.
+      ref: { default: null, parseHTML: (element) => element.getAttribute("data-ref"), renderHTML: (attrs) => (attrs.ref ? { "data-ref": attrs.ref } : {}) },
+    };
+  },
+  parseHTML() {
+    return [{ tag: "a[data-ref]" }, { tag: "a[href]", getAttrs: (element) => (safeHref(element.getAttribute("href") ?? "") ? null : false) }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ["a", HTMLAttributes, 0];
+  },
+});
+
+interface Drawn {
+  dom: HTMLElement;
+  draw(): void;
+}
+
+function extensions(host: RichHost, drawn: Set<Drawn>): Extensions {
+  /** A node that is drawn by the host and edited as a whole. */
+  const view = (className: string, draw: (node: { attrs: Record<string, unknown> }, dom: HTMLElement) => void) => (given: { node: { type: unknown; attrs: Record<string, unknown> } }) => {
+    const dom = document.createElement("div");
+    dom.className = className;
+    dom.contentEditable = "false";
+    let node = given.node;
+    const entry: Drawn = { dom, draw: () => draw(node, dom) };
+    drawn.add(entry);
+    entry.draw();
+    return {
+      dom,
+      update(next: { type: unknown; attrs: Record<string, unknown> }) {
+        if (next.type !== node.type) return false;
+        node = next;
+        entry.draw();
+        return true;
+      },
+      ignoreMutation: () => true,
+      destroy() {
+        drawn.delete(entry);
+        host.release?.(dom);
+      },
+    };
+  };
+  const Image = Node.create({
+    name: "image",
+    group: "block",
+    atom: true,
+    draggable: true,
+    addAttributes() {
+      return { asset: { default: null, parseHTML: (element) => element.getAttribute("data-asset"), renderHTML: (attrs) => ({ "data-asset": attrs.asset }) } };
+    },
+    // Only an image of the library can be pasted: one copied from this editor. Any other <img> has no asset to point at.
+    parseHTML() {
+      return [{ tag: "figure[data-asset]" }];
+    },
+    renderHTML({ HTMLAttributes }) {
+      return ["figure", HTMLAttributes];
+    },
+    addNodeView() {
+      return view("cms-rich-image", (node, dom) => host.image(String(node.attrs.asset ?? ""), dom)) as never;
+    },
+  });
+  const readBlock = (element: HTMLElement): Block | null => {
+    try {
+      const block = JSON.parse(element.getAttribute("data-embed") ?? "") as Block;
+      return typeof block?.id === "string" && typeof block.type === "string" && (!host.embeds || host.embeds.includes(block.type)) ? block : null;
+    } catch {
+      return null;
+    }
+  };
+  const Embed = Node.create({
+    name: "embed",
+    group: "block",
+    atom: true,
+    draggable: true,
+    addAttributes() {
+      return { block: { default: null, parseHTML: readBlock, renderHTML: (attrs) => ({ "data-embed": JSON.stringify(attrs.block) }) } };
+    },
+    parseHTML() {
+      return [{ tag: "div[data-embed]", getAttrs: (element) => (readBlock(element) ? null : false) }];
+    },
+    renderHTML({ HTMLAttributes }) {
+      return ["div", HTMLAttributes];
+    },
+    addNodeView() {
+      return view("cms-rich-embed", (node, dom) => node.attrs.block && host.embed(node.attrs.block as Block, dom)) as never;
+    },
+  });
+  return [StarterKit.configure({ link: false, underline: false, heading: { levels: [2, 3, 4] } }), Link, Image, Embed];
+}
+
+/** ProseMirror writes every attribute, set or not. The stored document has only the ones that say something. */
+function compact(node: RichTextNode): RichTextNode {
+  const out: RichTextNode = { type: node.type };
+  const attrs = Object.entries(node.attrs ?? {}).filter(([, value]) => value !== null && value !== undefined);
+  // A list that starts at 1 is a list.
+  const telling = attrs.filter(([name, value]) => !(node.type === "orderedList" && name === "start" && value === 1));
+  if (telling.length > 0) out.attrs = Object.fromEntries(telling);
+  if (node.content) out.content = node.content.map(compact);
+  if (node.text !== undefined) out.text = node.text;
+  if (node.marks && node.marks.length > 0) {
+    out.marks = node.marks.map((mark) => {
+      const kept = Object.entries(mark.attrs ?? {}).filter(([, value]) => value !== null && value !== undefined);
+      return kept.length > 0 ? { type: mark.type, attrs: Object.fromEntries(kept) } : { type: mark.type };
+    });
+  }
+  return out;
+}
+
+const blank = (): RichTextDoc => ({ type: "doc", content: [{ type: "paragraph" }] });
+/** An empty document is stored with no content at all, and edited as one empty paragraph. */
+const isBlank = (doc: RichTextDoc) => doc.content.length === 0 || (doc.content.length === 1 && doc.content[0]!.type === "paragraph" && !doc.content[0]!.content?.length);
+
+export function createRichEditor(options: {
+  /** The element that becomes the editable surface. Its children are replaced. */
+  element: HTMLElement;
+  doc: RichTextDoc | undefined;
+  host: RichHost;
+  /** Called with the new document after each edit. */
+  onChange(doc: RichTextDoc): void;
+  onBlur?(): void;
+  /** The accessible name of the surface. */
+  label?: string;
+}): RichEditor {
+  const drawn = new Set<Drawn>();
+  const listeners = new Set<() => void>();
+  const read = (editor: Editor): RichTextDoc => {
+    const content = [...((compact(editor.getJSON() as RichTextNode) as RichTextDoc).content ?? [])];
+    // The editor keeps an empty paragraph at the end so there is somewhere to type after an image. It isn't content.
+    while (content.length > 0 && content.at(-1)!.type === "paragraph" && !content.at(-1)!.content?.length) content.pop();
+    return { type: "doc", content };
+  };
+  const editor = new Editor({
+    element: { mount: options.element },
+    extensions: extensions(options.host, drawn),
+    content: options.doc && !isBlank(options.doc) ? options.doc : blank(),
+    editorProps: {
+      attributes: { role: "textbox", "aria-multiline": "true", ...(options.label ? { "aria-label": options.label } : {}) },
+      transformPastedHTML: cleanPastedHtml,
+    },
+    onUpdate: ({ editor: current }) => options.onChange(read(current)),
+    onTransaction: () => {
+      for (const listener of listeners) listener();
+    },
+    onBlur: () => options.onBlur?.(),
+  });
+
+  const selectedNode = () => {
+    const selection = editor.state.selection as { node?: { type: { name: string }; attrs: Record<string, unknown> } };
+    return selection.node;
+  };
+  /** Puts a block at the cursor, or after the image or embed that is selected rather than in its place. */
+  const place = (node: RichTextNode) => {
+    const chain = editor.chain().focus();
+    if (selectedNode()) chain.insertContentAt(editor.state.selection.to, node).run();
+    else chain.insertContent(node).run();
+  };
+  const link = (command: Extract<RichCommand, { type: "link" }>) => {
+    const attrs = { href: command.href ?? null, ref: command.ref ?? null };
+    if (!attrs.href && !attrs.ref) return;
+    if (attrs.href && !safeHref(attrs.href)) return;
+    const chain = editor.chain().focus();
+    if (editor.isActive("link")) chain.extendMarkRange("link").setMark("link", attrs).run();
+    else if (!editor.state.selection.empty) chain.setMark("link", attrs).run();
+    else if (command.text) chain.insertContent({ type: "text", text: command.text, marks: [{ type: "link", attrs }] }).run();
+  };
+
+  return {
+    element: options.element,
+    state() {
+      const node = selectedNode();
+      const mark = editor.getAttributes("link") as { href?: string | null; ref?: string | null };
+      const heading = editor.isActive("heading") ? (editor.getAttributes("heading").level as number) : 0;
+      return {
+        bold: editor.isActive("bold"),
+        italic: editor.isActive("italic"),
+        code: editor.isActive("code"),
+        strike: editor.isActive("strike"),
+        block: heading === 2 ? "heading2" : heading === 3 ? "heading3" : heading === 4 ? "heading4" : editor.isActive("codeBlock") ? "codeBlock" : editor.isActive("paragraph") ? "paragraph" : "other",
+        bulletList: editor.isActive("bulletList"),
+        orderedList: editor.isActive("orderedList"),
+        blockquote: editor.isActive("blockquote"),
+        link: editor.isActive("link") ? { ...(mark.href ? { href: mark.href } : {}), ...(mark.ref ? { ref: mark.ref } : {}) } : null,
+        hasSelection: !editor.state.selection.empty && !node,
+        embed: node?.type.name === "embed" ? (node.attrs.block as Block) : null,
+        image: node?.type.name === "image" ? String(node.attrs.asset) : null,
+        canUndo: editor.can().undo(),
+        canRedo: editor.can().redo(),
+      };
+    },
+    run(command) {
+      const chain = () => editor.chain().focus();
+      switch (command.type) {
+        case "bold":
+          return void chain().toggleBold().run();
+        case "italic":
+          return void chain().toggleItalic().run();
+        case "code":
+          return void chain().toggleCode().run();
+        case "strike":
+          return void chain().toggleStrike().run();
+        case "bulletList":
+          return void chain().toggleBulletList().run();
+        case "orderedList":
+          return void chain().toggleOrderedList().run();
+        case "blockquote":
+          return void chain().toggleBlockquote().run();
+        case "codeBlock":
+          return void chain().toggleCodeBlock().run();
+        case "horizontalRule":
+          return void chain().setHorizontalRule().run();
+        case "paragraph":
+          return void chain().setParagraph().run();
+        case "heading":
+          return void chain().toggleHeading({ level: command.level }).run();
+        case "undo":
+          return void chain().undo().run();
+        case "redo":
+          return void chain().redo().run();
+        case "unlink":
+          return void chain().extendMarkRange("link").unsetMark("link").run();
+        case "remove":
+          return void chain().deleteSelection().run();
+        case "link":
+          return link(command);
+        case "image":
+          return void place({ type: "image", attrs: { asset: command.asset } });
+        case "embed": {
+          // A block that is already in the text is replaced where it stands.
+          let at = -1;
+          editor.state.doc.descendants((node, pos) => {
+            if (node.type.name === "embed" && (node.attrs.block as Block | null)?.id === command.block.id) at = pos;
+          });
+          if (at >= 0) return void editor.view.dispatch(editor.state.tr.setNodeMarkup(at, undefined, { block: command.block }));
+          return void place({ type: "embed", attrs: { block: command.block } });
+        }
+      }
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    getDoc: () => read(editor),
+    setDoc(doc) {
+      editor.commands.setContent(doc && !isBlank(doc) ? doc : blank(), { emitUpdate: false });
+    },
+    refresh() {
+      for (const entry of drawn) entry.draw();
+    },
+    focus(at) {
+      if (at) {
+        const found = editor.view.posAtCoords({ left: at.x, top: at.y });
+        if (found) return void editor.chain().focus().setTextSelection(found.pos).run();
+      }
+      editor.commands.focus();
+    },
+    hasFocus: () => editor.isFocused,
+    destroy() {
+      listeners.clear();
+      editor.destroy();
+    },
+  };
+}

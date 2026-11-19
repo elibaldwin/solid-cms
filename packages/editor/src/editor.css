@@ -398,22 +398,110 @@
 }
 .cms-rich-tools {
   display: flex;
-  gap: var(--cms-space-0-5);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cms-space-1) var(--cms-space-2);
   padding: var(--cms-space-1);
   border-block-end: var(--cms-hairline) solid var(--cms-border);
 }
+.cms-rich-group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cms-space-0-5);
+}
+.cms-rich-selected {
+  flex-basis: 100%;
+}
 .cms-rich-surface {
   min-block-size: var(--cms-space-16);
-  padding: var(--cms-space-2);
+  max-block-size: calc(var(--cms-listbox-max-h) * 2);
+  padding: var(--cms-space-3);
+  overflow: auto;
 }
 .cms-ui .cms-rich-surface:focus-visible {
   outline: none;
 }
-.cms-rich-surface :is(p, h2, h3) {
-  margin-block-end: var(--cms-space-1);
+/* The text is the site's, but here it is set in the editor's type: what matters is its structure. */
+.cms-rich-surface > * + * {
+  margin-block-start: var(--cms-space-2);
+}
+.cms-rich-surface :is(h2, h3, h4) {
+  font-weight: var(--cms-weight-semibold);
+  line-height: var(--cms-leading-tight);
 }
 .cms-rich-surface h2 {
+  font-size: var(--cms-text-xl);
+}
+.cms-rich-surface h3 {
   font-size: var(--cms-text-lg);
+}
+.cms-rich-surface :is(ul, ol) {
+  padding-inline-start: var(--cms-space-5);
+}
+.cms-rich-surface ul {
+  list-style: disc;
+}
+.cms-rich-surface ol {
+  list-style: decimal;
+}
+.cms-rich-surface blockquote {
+  padding-inline-start: var(--cms-space-3);
+  border-inline-start: var(--cms-space-0-5) solid var(--cms-border-strong);
+  color: var(--cms-text-muted);
+}
+.cms-rich-surface :is(code, pre) {
+  border-radius: var(--cms-radius-sm);
+  background: var(--cms-surface-sunken);
+  font-family: var(--cms-font-mono);
+  font-size: var(--cms-text-sm);
+}
+.cms-rich-surface code {
+  padding-inline: var(--cms-space-1);
+}
+.cms-rich-surface pre {
+  padding: var(--cms-space-2);
+  overflow: auto;
+}
+.cms-rich-surface pre code {
+  padding: 0;
+  background: none;
+}
+.cms-rich-surface hr {
+  border: 0;
+  border-block-start: var(--cms-hairline) solid var(--cms-border-strong);
+}
+.cms-rich-surface a {
+  color: var(--cms-accent-text);
+  text-decoration: underline;
+}
+.cms-rich-image {
+  color: var(--cms-text-muted);
+}
+.cms-rich-image img {
+  display: block;
+  max-inline-size: 100%;
+  block-size: auto;
+  border-radius: var(--cms-radius-sm);
+}
+.cms-rich-surface .cms-rich-embed {
+  display: grid;
+  gap: var(--cms-space-0-5);
+  padding: var(--cms-space-2) var(--cms-space-3);
+  border: var(--cms-hairline) solid var(--cms-border);
+  border-radius: var(--cms-radius-md);
+  background: var(--cms-surface-sunken);
+  font-size: var(--cms-text-sm);
+  cursor: default;
+}
+.cms-rich-surface .cms-rich-embed span {
+  overflow: hidden;
+  color: var(--cms-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cms-rich-surface .ProseMirror-selectednode {
+  outline: var(--cms-space-0-5) solid var(--cms-accent);
+  outline-offset: var(--cms-space-0-5);
 }
 
 /* The page editor */

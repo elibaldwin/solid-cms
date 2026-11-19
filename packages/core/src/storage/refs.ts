@@ -1,9 +1,11 @@
 import type { Block } from "../content/blocks";
 import { walkBlocks } from "../content/blocks";
 import { componentSiteId, typeSiteId, type CmsConfig } from "../schema/config";
-import { fieldsOf, isRef, itemOf, type AnyField, type FieldMap } from "../schema/fields";
+import { fieldsOf, isRef, itemOf, type AnyField, type FieldMap, type RichTextDoc, type RichTextNode } from "../schema/fields";
 
 export const LINK_SITE = "#link";
+/** The site of an image inside rich text: a reference to an asset that no field declares. */
+export const ASSET_SITE = "#asset";
 
 export interface RefRow {
   site: string;
@@ -46,12 +48,53 @@ function visitField(
   else if (item && Array.isArray(value)) {
     const list = value as unknown as Record<number, unknown>;
     value.forEach((_entry, index) => visitField(config, item, list, index, site, sitePath, `${path}.${index}`, visit));
+  } else if (field.kind === "richText" && typeof value === "object" && Array.isArray((value as RichTextDoc).content)) {
+    visitRich(config, value as RichTextDoc, path, visit);
   } else if (field.kind === "blocks" && Array.isArray(value)) {
     for (const block of walkBlocks(value as Block[])) {
       const def = config.components.get(block.type);
       if (def) visitFields(config, def.props, block.props, (p) => componentSiteId(def.name, p), "", `${path}/${block.id}/`, visit);
     }
   }
+}
+
+/**
+ * The references inside a rich text document: links to pages, images, and the references in the props of embedded
+ * blocks. Links and images have no name of their own, so each is known by its place in the document: "body#0", "body#1".
+ * An embedded block's props are found as a block's are anywhere: "body/<block id>/<prop>".
+ */
+export function visitRich(config: Config, doc: RichTextDoc, path: string, visit: (found: RefVisit) => void): void {
+  let index = 0;
+  const walk = (node: RichTextNode) => {
+    if (node.type === "image") {
+      const attrs = (node.attrs ??= {});
+      const at = `${path}#${index++}`;
+      if (attrs.asset !== undefined && attrs.asset !== null) {
+        visit({ kind: "ref", site: ASSET_SITE, path: at, value: attrs.asset, replace: (next) => void (attrs.asset = next) });
+      }
+    } else if (node.type === "embed") {
+      const block = node.attrs?.block as Block | undefined;
+      const def = block ? config.components.get(block.type) : undefined;
+      if (block && def) visitFields(config, def.props, (block.props ??= {}), (p) => componentSiteId(def.name, p), "", `${path}/${block.id}/`, visit);
+    }
+    for (const mark of node.marks ?? []) {
+      if (mark.type !== "link" || typeof mark.attrs?.ref !== "string") continue;
+      const attrs = mark.attrs;
+      visit({
+        kind: "link",
+        site: LINK_SITE,
+        path: `${path}#${index++}`,
+        value: { type: "internal", ref: attrs.ref },
+        replace(next) {
+          const href = (next as { href?: string | null } | undefined)?.href;
+          if (href) attrs.href = href;
+          else delete attrs.href;
+        },
+      });
+    }
+    for (const child of node.content ?? []) walk(child);
+  };
+  for (const node of doc.content) walk(node);
 }
 
 function visitFields(

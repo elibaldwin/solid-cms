@@ -1,5 +1,5 @@
 import type { Block } from "../content/blocks";
-import { applyResolved, groupResolved, stripNulls, type ResolvedRefs, type ResolvedRow } from "../content/resolve";
+import { applyResolved, groupResolved, stripNulls, unwrapRich, type ResolvedRefs, type ResolvedRow } from "../content/resolve";
 import type { Db } from "../db/types";
 import type { CmsConfig } from "../schema/config";
 import type { Stage } from "../storage/names";
@@ -37,6 +37,8 @@ function collectIds(value: unknown, into: Set<string>): void {
   if (Array.isArray(value)) for (const item of value) collectIds(item, into);
   else if (typeof value === "object" && value !== null) {
     const record = value as Record<string, unknown>;
+    // A rich text document holds blocks and nodes with ids and types of their own. Its entries are in its references.
+    if ("$rich" in record) return collectIds(record.refs, into);
     if (typeof record.id === "string" && typeof record.type === "string") into.add(record.id);
     for (const nested of Object.values(record)) collectIds(nested, into);
   }
@@ -74,6 +76,8 @@ export function createPageFetcher(config: CmsConfig, db: Db): PageFetcher {
       const globals = stripNulls(rows[0]?.globals ?? {}) as Globals;
       const deps = new Set<string>();
       collectIds(globals, deps);
+      // Dependencies are read before rich text is put together, while each reference is still there by itself.
+      unwrapRich(config, globals);
       if (!raw) return { page: null, globals, deps: [...deps] };
 
       const data: Record<string, unknown> = { ...stripNulls(raw.fields), blocks: raw.blocks };
@@ -85,6 +89,7 @@ export function createPageFetcher(config: CmsConfig, db: Db): PageFetcher {
       applyQueryRows(config, data.blocks as Block[], raw.queries ?? []);
       collectIds(raw.queries, deps);
       for (const tag of tags) deps.add(tag);
+      unwrapRich(config, data);
       const { blocks, ...fields } = data;
       return {
         page: { id: raw.id, type: raw.type, stage: raw.stage, path: raw.path, fields, blocks: blocks as Block[] },
@@ -102,7 +107,7 @@ export function createPageFetcher(config: CmsConfig, db: Db): PageFetcher {
       const { blocks, ...fields } = data;
       const params = queried ? [JSON.stringify(refs), JSON.stringify(blocks ?? []), JSON.stringify(options.url ?? {}), JSON.stringify(fields)] : [JSON.stringify(refs)];
       const { rows } = await db.query<{ refs: ResolvedRow[]; queries: QueryRow[] }>(sql, params);
-      const resolved = groupResolved(rows[0]?.refs ?? []);
+      const resolved = unwrapRich(config, groupResolved(rows[0]?.refs ?? []));
       for (const row of rows[0]?.queries ?? []) resolved[`blocks/${row.block}/${row.prop}`] = [toQueryResult(row)];
       return resolved;
     },

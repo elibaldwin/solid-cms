@@ -6,7 +6,7 @@ import { AssetBrowser } from "./AssetBrowser";
 import { assetFacts, assetName, thumbnail } from "./model";
 
 /** The library in a dialog, to choose one asset from. A file uploaded there is chosen at once. */
-export function AssetDialog(props: { api: EditorApi; open: boolean; accept?: string; selected?: string; onClose: () => void; onPick: (asset: AssetRow) => void }) {
+export function AssetDialog(props: { api: EditorApi; open: boolean; accept?: string; selected?: string; onClose: () => void; onClosed?: () => void; onPick: (asset: AssetRow) => void }) {
   const picked = (asset: AssetRow) => {
     props.onPick(asset);
     props.onClose();
@@ -17,7 +17,7 @@ export function AssetDialog(props: { api: EditorApi; open: boolean; accept?: str
     if (loaded) picked(loaded.asset);
   };
   return (
-    <Dialog open={props.open} onClose={() => props.onClose()} title="Choose an asset" size="lg">
+    <Dialog open={props.open} onClose={() => props.onClose()} onClosed={() => props.onClosed?.()} title="Choose an asset" size="lg">
       <AssetBrowser api={props.api} accept={props.accept} action="Choose" selected={props.selected} pageSize={12} onPick={picked} onUploaded={(ids) => void uploaded(ids)} />
     </Dialog>
   );

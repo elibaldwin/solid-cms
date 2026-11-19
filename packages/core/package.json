@@ -8,6 +8,7 @@
     "./server": "./src/server.ts",
     "./assets": "./src/assets/library.ts",
     "./image": "./src/assets/variants.ts",
+    "./richtext": "./src/content/richtext.ts",
     "./migrate": "./src/migrate/index.ts",
     "./generate": "./src/migrate/generate.ts",
     "./sync": "./src/storage/sync.ts",

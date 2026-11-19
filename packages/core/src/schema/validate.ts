@@ -1,7 +1,8 @@
 import type { Block } from "../content/blocks";
 import type { CmsConfig } from "./config";
 import { validateStyles } from "../style/styles";
-import { fieldsOf, isRef, itemOf, type AnyField, type FieldMap } from "./fields";
+import { RICH_MARKS, RICH_NODES, safeHref } from "../content/richtext";
+import { fieldsOf, isRef, itemOf, type AnyField, type FieldMap, type RichTextNode } from "./fields";
 
 export interface Issue {
   /** Where the problem is, e.g. "price" or "blocks/b3/items.0.title". */
@@ -32,7 +33,6 @@ const checks: Record<string, (value: unknown, field: AnyField) => string | undef
   datetime: (value) => (typeof value === "string" && !Number.isNaN(Date.parse(value)) ? undefined : "must be a date and time"),
   select: (value, field) =>
     (field as unknown as { choices: readonly string[] }).choices.includes(value as string) ? undefined : "is not one of the allowed options",
-  richText: (value) => (isRecord(value) && value.type === "doc" && Array.isArray(value.content) ? undefined : "must be a rich text document"),
   link: (value) =>
     isRecord(value) && ((value.type === "external" && typeof value.url === "string") || (value.type === "internal" && typeof value.ref === "string"))
       ? undefined
@@ -64,6 +64,9 @@ function validateField(config: Config, field: AnyField, value: unknown, path: st
     if (!Array.isArray(value) || value.some((id) => typeof id !== "string" || id === "")) issues.push({ path, message: "must be a list of references" });
     else if (field.min !== undefined && value.length < field.min) issues.push({ path, message: `needs at least ${field.min}` });
     else if (field.max !== undefined && value.length > field.max) issues.push({ path, message: `allows at most ${field.max}` });
+  } else if (field.kind === "richText") {
+    if (!isRecord(value) || value.type !== "doc" || !Array.isArray(value.content)) issues.push({ path, message: "must be a rich text document" });
+    else validateRich(config, (field as AnyField & { embeds?: readonly string[] }).embeds ?? [], value.content as RichTextNode[], path, issues);
   } else if (field.kind === "blocks") {
     if (!Array.isArray(value)) issues.push({ path, message: "must be a block tree" });
     else validateBlocksInto(config, value as Block[], (field as unknown as { allow?: readonly string[] }).allow, path, new Set(), issues);
@@ -71,6 +74,40 @@ function validateField(config: Config, field: AnyField, value: unknown, path: st
     const message = checks[field.kind]?.(value, field) ?? tokenProblem(config, field, value);
     if (message) issues.push({ path, message });
   }
+}
+
+const validId = (id: unknown): id is string => typeof id === "string" && id !== "" && !/[:/#]/.test(id);
+
+/** Checks a rich text document: only known nodes and marks, links that can be followed safely, and embedded blocks the field allows. */
+function validateRich(config: Config, embeds: readonly string[], content: readonly RichTextNode[], path: string, issues: Issue[]): void {
+  const seen = new Set<string>();
+  const problem = (message: string) => issues.push({ path, message });
+  const walk = (node: RichTextNode) => {
+    if (!isRecord(node) || !(RICH_NODES as readonly string[]).includes(node.type)) return void problem(`holds content of an unknown kind "${String((node as { type?: unknown })?.type)}"`);
+    if (node.type === "text" && typeof node.text !== "string") problem("holds text that isn't text");
+    for (const mark of node.marks ?? []) {
+      if (!(RICH_MARKS as readonly string[]).includes(mark.type)) problem(`uses unknown formatting "${mark.type}"`);
+      else if (mark.type === "link") {
+        const { href, ref } = mark.attrs ?? {};
+        if (ref !== undefined ? typeof ref !== "string" || ref === "" : typeof href !== "string" || href === "") problem("has a link that leads nowhere");
+        else if (typeof href === "string" && !safeHref(href)) problem("has a link that isn't safe to follow");
+      }
+    }
+    if (node.type === "image" && (typeof node.attrs?.asset !== "string" || node.attrs.asset === "")) problem("has an image with no asset");
+    if (node.type === "embed") {
+      const block = node.attrs?.block as Block | undefined;
+      if (!isRecord(block) || !validId(block.id)) return void problem("has an embedded block with an invalid id");
+      if (seen.has(block.id)) problem("has two embedded blocks with the same id");
+      seen.add(block.id);
+      const def = config.components.get(block.type);
+      if (!def) return void issues.push({ path: `${path}/${block.id}`, message: `uses unknown component "${block.type}"` });
+      if (!embeds.includes(block.type)) issues.push({ path: `${path}/${block.id}`, message: `component "${block.type}" can't be embedded here` });
+      validateFieldsInto(config, def.props, block.props ?? {}, `${path}/${block.id}/`, issues);
+    }
+    if (node.content !== undefined && !Array.isArray(node.content)) return void problem("holds content that isn't a list");
+    for (const child of node.content ?? []) walk(child);
+  };
+  for (const node of content) walk(node);
 }
 
 function tokenProblem(config: Config, field: AnyField, value: unknown): string | undefined {

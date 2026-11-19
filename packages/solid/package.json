@@ -11,14 +11,16 @@
     },
     "./edit": "./src/edit.ts",
     "./islands": "./src/hydrateIslands.ts",
-    "./image": "./src/Image.tsx"
+    "./image": "./src/Image.tsx",
+    "./richtext": "./src/RichText.tsx"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "bun --bun vitest run"
   },
   "dependencies": {
-    "@cms/core": "workspace:*"
+    "@cms/core": "workspace:*",
+    "@cms/richtext": "workspace:*"
   },
   "devDependencies": {
     "@solidjs/diagnostics": "^2.0.2",

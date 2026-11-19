@@ -2,17 +2,21 @@ import { ASSET_TYPE, emptyValue, fieldsOf, isRef, itemOf, type AnyField, type Cm
 import { Button, Checkbox, Field, IconButton, Input, NumberInput, Select, Textarea } from "@cms/ui";
 import { dynamic } from "@solidjs/web";
 import { Plus, X } from "@cms/ui/icons";
-import { For, Loading, Match, Repeat, Show, Switch, createSignal } from "solid-js";
+import { For, Loading, Match, Repeat, Show, Switch, createSignal, lazy } from "solid-js";
+import type { RichEditor } from "@cms/richtext";
 import type { EditorApi } from "../api";
 import { AssetPicker } from "../assets/AssetPicker";
 import { extensionsOf } from "../extensions";
 import { fieldLabel } from "../labels";
 import { RefPicker } from "./RefPicker";
-import { RichTextInput } from "./RichTextInput";
+// The rich text editor brings ProseMirror with it, most of the editor's weight. It is fetched when a form first shows one.
+const RichTextInput = lazy(() => import("./RichTextInput").then((module) => ({ default: module.RichTextInput })));
 
 export interface FieldContext {
   config: CmsConfig;
   api: EditorApi;
+  /** The rich text editor that is open on the canvas for the value at a path, if one is. Its toolbar is the input's. */
+  rich?: (path: string) => RichEditor | undefined;
   /** Validation issues for the thing being edited, with paths relative to it ("items.0.title"). */
   issues: Issue[];
 }
@@ -184,7 +188,20 @@ export function FieldInput(props: Props) {
           </Switch>
         </Field>
       </Match>
-      <Match when={props.field.kind === "richText"}>{group(<RichTextInput label={props.label} value={props.value as RichTextDoc | undefined} onChange={set} />)}</Match>
+      <Match when={props.field.kind === "richText"}>
+        {group(
+          <Loading fallback={<p class="cms-muted">Loading the editor…</p>}>
+            <RichTextInput
+              context={props.context}
+              label={props.label}
+              embeds={(props.field as AnyField & { embeds?: readonly string[] }).embeds ?? []}
+              value={props.value as RichTextDoc | undefined}
+              onChange={set}
+              remote={props.context.rich?.(props.path)}
+            />
+          </Loading>,
+        )}
+      </Match>
       <Match when={props.field.kind === "link"}>{group(<LinkInput context={props.context} label={props.label} value={props.value as LinkValue | undefined} onChange={set} />)}</Match>
       <Match when={isRef(props.field) && props.field.kind === "ref" && props.field.targets.length === 1 && props.field.target === ASSET_TYPE ? props.field : undefined}>
         {(asset) =>

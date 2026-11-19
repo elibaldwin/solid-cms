@@ -296,6 +296,14 @@ test.describe("the editor's screens", () => {
       await expectAccessible(page, "The asset picker");
       await page.keyboard.press("Escape");
 
+      await page.goto("/admin/content/blogPost/post-hello");
+      await expect(page.getByRole("textbox", { name: "Body" }).locator(".cms-rich-embed").first()).toBeVisible();
+      await expectAccessible(page, "A form with rich text");
+      await page.getByRole("toolbar", { name: "Body formatting" }).getByRole("button", { name: "Link", exact: true }).click();
+      await expect(page.getByRole("dialog", { name: "Link" })).toBeVisible();
+      await expectAccessible(page, "The link dialog");
+      await page.keyboard.press("Escape");
+
       await page.goto("/admin/assets");
       await expect(page.getByRole("list", { name: "Assets" }).getByRole("button", { name: "Open harbor.jpg" })).toBeVisible();
       await expectAccessible(page, "The asset library");

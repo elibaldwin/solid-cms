@@ -51,24 +51,31 @@ type Optionalize<T> = { [K in Exclude<keyof T, OptionalKeys<T>>]: T[K] } & { [K 
 export type InferFields<S extends FieldMap> = Optionalize<{ [K in keyof S]: InferField<S[K]> }>;
 export type InferStoredFields<S extends FieldMap> = Optionalize<{ [K in keyof S]: InferStoredField<S[K]> }>;
 
-// Rich text is stored in ProseMirror's JSON shape, so a ProseMirror or TipTap editor can read and write it as is.
+// Rich text is stored in ProseMirror's JSON shape, so a ProseMirror or TipTap editor reads and writes it as is.
 export interface RichTextMark {
-  type: "bold" | "italic" | "code" | "link";
-  attrs?: { href?: string };
+  type: "bold" | "italic" | "code" | "strike" | "link";
+  /** A link has `href` for a URL, or `ref` for the id of a page. A resolved internal link has both. */
+  attrs?: { href?: string; ref?: string };
 }
-export interface RichTextText {
-  type: "text";
-  text: string;
+/**
+ * A node of a rich text document: paragraph, heading, bulletList, orderedList, listItem, blockquote, codeBlock,
+ * horizontalRule, hardBreak, text, and two that point elsewhere: `image` (`attrs.asset` is an asset's id, or the
+ * asset once resolved) and `embed` (`attrs.block` is a block of a component the field allows).
+ */
+export interface RichTextNode {
+  type: string;
+  attrs?: Record<string, unknown>;
+  content?: RichTextNode[];
+  text?: string;
   marks?: RichTextMark[];
-}
-export interface RichTextBlock {
-  type: "paragraph" | "heading";
-  attrs?: { level?: number };
-  content?: RichTextText[];
 }
 export interface RichTextDoc {
   type: "doc";
-  content: RichTextBlock[];
+  content: RichTextNode[];
+}
+export interface RichTextField<Options extends FieldOptions<RichTextDoc>> extends Field<"richText", RichTextDoc, Options> {
+  /** Names of the components that may be embedded in the text. */
+  readonly embeds: readonly string[];
 }
 
 export type LinkValue = { type: "external"; url: string } | { type: "internal"; ref: string };
@@ -254,7 +261,7 @@ export interface QueryField<Target extends RefTarget | string, S> extends Field<
 export const isQuery = (field: AnyField): field is AnyField & { query: QueryShape } => field.kind === "query";
 
 export const ASSET_TYPE = "asset";
-const assetSelect = { url: true, width: true, height: true, alt: true, mime: true, focalX: true, focalY: true, storageKey: true } as const;
+export const assetSelect = { url: true, width: true, height: true, alt: true, mime: true, focalX: true, focalY: true, storageKey: true } as const;
 /** What an asset field yields. */
 export interface AssetValue {
   id: string;
@@ -273,7 +280,10 @@ export interface AssetValue {
 
 export const f = {
   text: scalar<"text", string>("text"),
-  richText: scalar<"richText", RichTextDoc>("richText"),
+  /** Formatted text. `embeds` lists the components an editor may place between its paragraphs. */
+  richText<const Options extends FieldOptions<RichTextDoc> & { embeds?: readonly (string | { readonly name: string })[] } = {}>(options?: Options): RichTextField<Options> {
+    return { kind: "richText", embeds: (options?.embeds ?? []).map((embed) => (typeof embed === "string" ? embed : embed.name)), options: options ?? ({} as Options) };
+  },
   number: scalar<"number", number>("number"),
   boolean: scalar<"boolean", boolean>("boolean"),
   /** A calendar date, "YYYY-MM-DD". */

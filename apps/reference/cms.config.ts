@@ -19,7 +19,7 @@ const author = type("author", { name: f.text({ required: true }), bio: f.text() 
 const blogPost = type("blogPost", {
   title: f.text({ required: true }),
   slug: f.text({ required: true }),
-  body: f.richText({ required: true }),
+  body: f.richText({ required: true, embeds: ["PullQuote", "ProductCard"] }),
   author: f.ref(author, { select: { name: true } }),
   tags: f.array(f.text({ required: true })),
   publishedOn: f.date(),
@@ -36,7 +36,7 @@ const richText = component(
     name: "RichText",
     mode: "static",
     group: "Content",
-    props: { body: f.richText({ required: true }) },
+    props: { body: f.richText({ required: true, embeds: ["PullQuote", "ProductCard"] }) },
     // Running text: no layout or background of its own to set.
     styleSections: ["size", "spacing", "typography", "border", "effects", "visibility", "custom"],
   },
@@ -137,6 +137,11 @@ const latestPosts = component(
   },
 );
 
+const pullQuote = component(
+  deferred(() => import("./src/components/PullQuote")),
+  { name: "PullQuote", mode: "static", group: "Content", props: { quote: f.text({ required: true }), by: f.text({ label: "Said by" }) } },
+);
+
 // Every product of a category, by name. No paging, so nothing in the URL changes it.
 const productList = component(
   deferred(() => import("./src/components/ProductList")),
@@ -152,7 +157,7 @@ const productList = component(
   },
 );
 
-const all = [hero, richText, productCard, stat, statList, section, grid, accordion, productCarousel, tabs, newsletter, disclosure, image, button, latestPosts, productList];
+const all = [hero, richText, productCard, stat, statList, section, grid, accordion, productCarousel, tabs, newsletter, disclosure, image, button, latestPosts, productList, pullQuote];
 const title = f.text({ required: true });
 
 // Anyone signed in may edit. Only an admin may publish or unpublish.

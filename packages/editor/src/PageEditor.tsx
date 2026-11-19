@@ -1,4 +1,5 @@
 import { schemeAttribute, validateBlocks, validateEntry, type Block, type Issue, type ViewportPreset } from "@cms/core";
+import type { RichEditor } from "@cms/richtext";
 import { PREVIEW_BRIDGE, PREVIEW_READY, type PreviewBridge } from "@cms/solid";
 import { Button, Callout, EmptyState, IconButton, Menu, MenuAt, Panel, Section, Skeleton, Tabs, type MenuItem } from "@cms/ui";
 import { ArrowDown, ArrowUp, ClipboardPaste, Copy, CopyPlus, CornerLeftUp, Ellipsis, ExternalLink, MousePointerClick, PanelLeft, PanelRight, Redo2, Trash2, Undo2 } from "@cms/ui/icons";
@@ -76,6 +77,10 @@ export function PageEditor(props: { id: string }) {
   const [leftTab, setLeftTab] = createSignal<"outline" | "insert">("outline");
   const [rightTab, setRightTab] = createSignal<"content" | "style" | "page">("page");
   const [menuAt, setMenuAt] = createSignal<{ x: number; y: number } | null>(null);
+  // Rich text that is being edited in place on the canvas. Its toolbar is the one in the Content tab.
+  const [canvasRich, setCanvasRich] = createSignal<{ block: string; prop: string; editor: RichEditor } | null>(null);
+  // The same fact for the document's own event listener, which is not a reactive scope.
+  let richOnCanvas: { end: () => void } | undefined;
   // The selected block's box, in the canvas stage's coordinates, for the toolbar drawn over it.
   const [selectedBox, setSelectedBox] = createSignal<Box | null>(null);
   const [canvasScale, setCanvasScale] = createSignal(1);
@@ -112,6 +117,12 @@ export function PageEditor(props: { id: string }) {
     };
     window.addEventListener("keydown", onKey);
     stop.push(() => window.removeEventListener("keydown", onKey));
+    // Editing text on the canvas ends when attention goes anywhere but its toolbar and that toolbar's dialogs.
+    const leaveRich = (event: PointerEvent) => {
+      if (richOnCanvas && !(event.target as Element | null)?.closest?.("[data-cms-rich-ui]")) richOnCanvas.end();
+    };
+    document.addEventListener("pointerdown", leaveRich, true);
+    stop.push(() => document.removeEventListener("pointerdown", leaveRich, true));
     const system = window.matchMedia("(prefers-color-scheme: dark)");
     const onSystem = () => setSystemDark(system.matches);
     system.addEventListener("change", onSystem);
@@ -150,7 +161,13 @@ export function PageEditor(props: { id: string }) {
           if (event.type === "select") session.select(event.block);
           if (event.type === "key") session.key(event);
           if (event.type === "inlineEnd") session.breakHistory();
-          if (event.type === "inline") session.dispatch({ type: "setProp", block: event.block, path: [event.prop], value: event.value }, true);
+          if (event.type === "rich") {
+            setCanvasRich(event.editor ? { block: event.block, prop: event.prop, editor: event.editor } : null);
+            richOnCanvas = event.editor ? { end: () => ready.endRich() } : undefined;
+            if (event.editor) setRightTab("content");
+          }
+          // The value was made in the preview's window. A copy made here is this window's own plain objects, which is what a server function accepts.
+          if (event.type === "inline") session.dispatch({ type: "setProp", block: event.block, path: [event.prop], value: JSON.parse(JSON.stringify(event.value)) as unknown }, true);
           if (event.type === "drop") session.drop({ type: blockType(event.block), id: event.block }, event.target);
           if (event.type === "context") {
             session.select(event.block);
@@ -523,7 +540,15 @@ export function PageEditor(props: { id: string }) {
                             fallback={<p class="cms-muted">This block has no content settings. Its look is on the Style tab.</p>}
                           >
                             <PropsPanel
-                              context={{ config: env.config, api: env.api, issues: blockIssues() }}
+                              context={{
+                                config: env.config,
+                                api: env.api,
+                                issues: blockIssues(),
+                                rich: (path) => {
+                                  const editing = canvasRich();
+                                  return editing && editing.block === block().id && editing.prop === path ? editing.editor : undefined;
+                                },
+                              }}
                               fields={def().props}
                               values={block().props}
                               onChange={(path, value) => session.dispatch({ type: "setProp", block: block().id, path, value })}

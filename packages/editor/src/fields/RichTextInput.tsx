@@ -1,45 +1,350 @@
-import type { RichTextDoc } from "@cms/core";
-import { docToHtml, elementToDoc } from "@cms/solid";
-import { Button } from "@cms/ui";
-import { Heading2, Pilcrow } from "@cms/ui/icons";
-import { createEffect } from "solid-js";
+import { applyOp, createBlock, type Block, type PropPath, type RichTextDoc } from "@cms/core";
+import { createRichEditor, type RichCommand, type RichEditor, type RichHost } from "@cms/richtext";
+import { Button, Dialog, Field, IconButton, Input, Menu, SegmentedControl, Select } from "@cms/ui";
+import { Bold, Code, Image, Italic, Link2, List, ListOrdered, Minus, Pencil, SquareCode, SquarePlus, Strikethrough, TextQuote, Trash2 } from "@cms/ui/icons";
+import { Show, createEffect, createMemo, createSignal, createStore, onSettled, snapshot, untrack } from "solid-js";
+import type { AssetRow } from "../api";
+import { AssetDialog } from "../assets/AssetPicker";
+import { thumbnail } from "../assets/model";
+import { componentLabel } from "../labels";
+import { PropsPanel } from "../PropsPanel";
+import type { FieldContext } from "./FieldInput";
+import { RefPicker } from "./RefPicker";
+
+/** A document as text, whatever order its keys are in: a database hands back JSON with its keys sorted its own way. */
+const canon = (value: unknown): string =>
+  JSON.stringify(value ?? { type: "doc", content: [] }, (_key, item: unknown) =>
+    item && typeof item === "object" && !Array.isArray(item) ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => (a < b ? -1 : 1))) : item,
+  );
+const newId = () => `e${crypto.randomUUID().replace(/-/g, "").slice(0, 10)}`;
+const BLOCKS = [
+  { value: "paragraph", label: "Paragraph" },
+  { value: "heading2", label: "Heading 2" },
+  { value: "heading3", label: "Heading 3" },
+  { value: "heading4", label: "Heading 4" },
+  { value: "codeBlock", label: "Code" },
+];
+
+/** What a block says in a line, for the card that stands in for it in the panel. */
+const summaryOf = (block: Block) =>
+  Object.values(block.props ?? {})
+    .filter((value): value is string => typeof value === "string" && value !== "")
+    .join(" · ")
+    .slice(0, 120);
 
 /**
- * A small rich text input: an editable surface whose DOM is read back into the stored document.
- * Bold and italic use the browser's own shortcuts; a block is a paragraph or a heading.
+ * The formatting controls of a rich text editor, and the dialogs for the things that need one: a link, an image
+ * from the asset library, a block to embed. It drives whichever editor it is given: the one below it in the panel,
+ * or the one on the canvas while the same text is being edited there.
  */
-export function RichTextInput(props: { label: string; value: RichTextDoc | undefined; onChange: (doc: RichTextDoc) => void }) {
-  let surface: HTMLDivElement | undefined;
-  // While this input has focus its DOM is the source of truth. Writing the value back would move the caret.
+function RichToolbar(props: { context: FieldContext; label: string; embeds: readonly string[]; editor: RichEditor | undefined }) {
+  const [version, setVersion] = createSignal(0);
   createEffect(
-    () => docToHtml(props.value),
-    (html) => {
-      if (surface && document.activeElement !== surface && surface.innerHTML !== html) surface.innerHTML = html;
+    () => props.editor,
+    (editor) => editor?.subscribe(() => setVersion((count) => count + 1)),
+  );
+  const state = createMemo(() => {
+    version();
+    return props.editor?.state();
+  });
+  const run = (command: RichCommand) => props.editor?.run(command);
+  // A dialog takes the focus, and the browser gives it back without a cursor. So what a dialog decides is done
+  // once it has closed, after the editor has been focused again with the selection it had.
+  let pending: RichCommand | undefined;
+  function closed(): void {
+    const command = pending;
+    pending = undefined;
+    props.editor?.focus();
+    if (command) props.editor?.run(command);
+  }
+  const pages = () => [...props.context.config.pages.keys()];
+
+  const [link, setLink] = createStore({ open: false, kind: "url" as "url" | "page", href: "", ref: "", text: "", needsText: false, existing: false });
+  const openLink = () => {
+    // Asked of the editor itself: the memo above may be a keystroke behind at the moment of a click.
+    const now = props.editor?.state();
+    setLink((draft) => {
+      draft.open = true;
+      draft.existing = !!now?.link;
+      draft.kind = now?.link?.ref ? "page" : "url";
+      draft.href = now?.link?.ref ? "" : (now?.link?.href ?? "");
+      draft.ref = now?.link?.ref ?? "";
+      draft.text = "";
+      draft.needsText = !now?.link && !now?.hasSelection;
+    });
+  };
+  const closeLink = () => setLink((draft) => void (draft.open = false));
+  const applyLink = () => {
+    const command: RichCommand = { type: "link", ...(link.kind === "page" ? { ref: link.ref } : { href: link.href.trim() }), ...(link.needsText ? { text: link.text || link.href.trim() || "link" } : {}) };
+    pending = command;
+    closeLink();
+  };
+  const linkReady = () => (link.kind === "page" ? link.ref !== "" : link.href.trim() !== "") && (!link.needsText || link.kind === "url" || link.text !== "");
+
+  const [choosingImage, setChoosingImage] = createSignal(false);
+  const [embed, setEmbed] = createStore<{ block: Block | null; existing: boolean }>({ block: null, existing: false });
+  const openEmbed = (block: Block, existing: boolean) =>
+    setEmbed((draft) => {
+      draft.block = JSON.parse(JSON.stringify(block)) as Block;
+      draft.existing = existing;
+    });
+  const closeEmbed = () => setEmbed((draft) => void (draft.block = null));
+  const changeEmbed = (path: PropPath, value: unknown) =>
+    setEmbed((draft) => {
+      if (draft.block) applyOp({ fields: draft.block.props, blocks: [] }, { type: "setField", path, value });
+    });
+  const applyEmbed = () => {
+    const block = embed.block ? (JSON.parse(JSON.stringify(snapshot(embed.block))) as Block) : null;
+    if (block) pending = { type: "embed", block };
+    closeEmbed();
+  };
+  const tool = (icon: Parameters<typeof IconButton>[0]["icon"], label: string, command: RichCommand, pressed?: () => boolean | undefined, shortcut?: string) => (
+    <IconButton icon={icon} size="sm" label={label} shortcut={shortcut} pressed={pressed?.() ?? false} disabled={!props.editor} onClick={() => run(command)} />
+  );
+
+  return (
+    // A press on a button here must not take the focus from the text, or the selection it applies to would go.
+    <div
+      class="cms-rich-tools"
+      data-cms-rich-ui=""
+      role="toolbar"
+      aria-label={`${props.label} formatting`}
+      onMouseDown={(event) => {
+        if (!(event.target as Element).closest("select, input, textarea, dialog, [role=menu], [role=listbox]")) event.preventDefault();
+      }}
+    >
+      <Select
+        size="sm"
+        aria-label="Text style"
+        disabled={!props.editor}
+        value={state()?.block === "other" ? "paragraph" : (state()?.block ?? "paragraph")}
+        options={BLOCKS}
+        onChange={(event) => {
+          const value = event.currentTarget.value;
+          if (value === "paragraph") run({ type: "paragraph" });
+          else if (value === "codeBlock") run({ type: "codeBlock" });
+          else run({ type: "heading", level: Number(value.slice(-1)) as 2 | 3 | 4 });
+        }}
+      />
+      <span class="cms-rich-group">
+        {tool(Bold, "Bold", { type: "bold" }, () => state()?.bold, "⌘B")}
+        {tool(Italic, "Italic", { type: "italic" }, () => state()?.italic, "⌘I")}
+        {tool(Strikethrough, "Strikethrough", { type: "strike" }, () => state()?.strike)}
+        {tool(Code, "Inline code", { type: "code" }, () => state()?.code)}
+      </span>
+      <span class="cms-rich-group">
+        {tool(List, "Bullet list", { type: "bulletList" }, () => state()?.bulletList)}
+        {tool(ListOrdered, "Numbered list", { type: "orderedList" }, () => state()?.orderedList)}
+        {tool(TextQuote, "Quote", { type: "blockquote" }, () => state()?.blockquote)}
+        {tool(SquareCode, "Code block", { type: "codeBlock" }, () => state()?.block === "codeBlock")}
+        {tool(Minus, "Horizontal rule", { type: "horizontalRule" })}
+      </span>
+      <span class="cms-rich-group">
+        <IconButton icon={Link2} size="sm" label="Link" pressed={!!state()?.link} disabled={!props.editor} onClick={openLink} />
+        <IconButton icon={Image} size="sm" label="Image" disabled={!props.editor} onClick={() => setChoosingImage(true)} />
+        <Show when={props.embeds.length > 0}>
+          <Menu
+            label="Embed a block"
+            items={props.embeds.map((name) => ({
+              label: componentLabel(props.context.config, name),
+              onSelect: () => openEmbed(createBlock(props.context.config, name, newId()), false),
+            }))}
+            trigger={(trigger) => <IconButton icon={SquarePlus} size="sm" label="Embed a block" disabled={!props.editor} {...trigger} />}
+          />
+        </Show>
+      </span>
+      {/* What is selected, when it is an image or a block rather than text. */}
+      <Show when={state()?.embed ?? state()?.image}>
+        <span class="cms-rich-group cms-rich-selected">
+          <Show when={state()?.embed}>
+            {(block) => (
+              <Button size="sm" icon={Pencil} onClick={() => openEmbed(block(), true)}>
+                {`Edit ${componentLabel(props.context.config, block().type).toLowerCase()}`}
+              </Button>
+            )}
+          </Show>
+          <Button size="sm" variant="ghost" icon={Trash2} onClick={() => run({ type: "remove" })}>
+            Remove
+          </Button>
+        </span>
+      </Show>
+
+      <Dialog
+        open={link.open}
+        onClose={closeLink}
+        onClosed={() => closed()}
+        title="Link"
+        size="sm"
+        footer={
+          <>
+            <Show when={link.existing}>
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  pending = { type: "unlink" };
+                  closeLink();
+                }}
+              >
+                Remove link
+              </Button>
+            </Show>
+            <Button variant="ghost" onClick={closeLink}>
+              Cancel
+            </Button>
+            <Button variant="primary" disabled={!linkReady()} onClick={applyLink}>
+              Apply
+            </Button>
+          </>
+        }
+      >
+        <div class="cms-fields">
+          <SegmentedControl
+            label="Link to"
+            fill
+            value={link.kind}
+            onChange={(kind) => setLink((draft) => void (draft.kind = kind))}
+            options={[
+              { value: "url", label: "Web address" },
+              { value: "page", label: "Page" },
+            ]}
+          />
+          <Show
+            when={link.kind === "url"}
+            fallback={<RefPicker config={props.context.config} api={props.context.api} label="Page" types={pages()} many={false} value={link.ref ? [link.ref] : []} onChange={(ids) => setLink((draft) => void (draft.ref = ids[0] ?? ""))} />}
+          >
+            <Field label="Address">
+              <Input type="url" placeholder="https://" value={link.href} onInput={(event) => setLink((draft) => void (draft.href = event.currentTarget.value))} />
+            </Field>
+          </Show>
+          <Show when={link.needsText}>
+            <Field label="Text" help="No text is selected, so the link needs some of its own.">
+              <Input value={link.text} onInput={(event) => setLink((draft) => void (draft.text = event.currentTarget.value))} />
+            </Field>
+          </Show>
+        </div>
+      </Dialog>
+      <AssetDialog
+        api={props.context.api}
+        open={choosingImage()}
+        accept="image/*"
+        onClose={() => setChoosingImage(false)}
+        onClosed={() => closed()}
+        onPick={(asset) => void (pending = { type: "image", asset: asset.id })}
+      />
+      <Dialog
+        open={embed.block !== null}
+        onClose={closeEmbed}
+        onClosed={() => closed()}
+        title={embed.block ? componentLabel(props.context.config, embed.block.type) : ""}
+        footer={
+          <>
+            <Button variant="ghost" onClick={closeEmbed}>
+              Cancel
+            </Button>
+            <Button variant="primary" onClick={applyEmbed}>
+              {embed.existing ? "Update" : "Insert"}
+            </Button>
+          </>
+        }
+      >
+        <Show when={embed.block}>
+          {(block) => (
+            <PropsPanel
+              context={{ config: props.context.config, api: props.context.api, issues: [] }}
+              fields={props.context.config.components.get(block().type)?.props ?? {}}
+              values={block().props}
+              onChange={changeEmbed}
+            />
+          )}
+        </Show>
+      </Dialog>
+    </div>
+  );
+}
+
+/**
+ * The input for a rich text field: a real editor (ProseMirror, through TipTap) with a toolbar. While the same text
+ * is being edited on the canvas, the toolbar drives that editor instead, and this one follows along.
+ */
+export function RichTextInput(props: {
+  context: FieldContext;
+  label: string;
+  /** The components that may be embedded in this text. */
+  embeds: readonly string[];
+  value: RichTextDoc | undefined;
+  onChange: (doc: RichTextDoc) => void;
+  /** The editor on the canvas, while it is editing this text. */
+  remote?: RichEditor | undefined;
+}) {
+  let surface: HTMLDivElement | undefined;
+  const [local, setLocal] = createSignal<RichEditor>();
+  // The field and its context don't change while the input lives.
+  const { api, config, embeds, label } = untrack(() => ({ api: props.context.api, config: props.context.config, embeds: props.embeds, label: props.label }));
+  const assets = new Map<string, AssetRow | null>();
+  const host: RichHost = {
+    embeds,
+    image(asset, into) {
+      const known = assets.get(asset);
+      if (known === undefined) {
+        assets.set(asset, null);
+        void api.loadAsset(asset).then((loaded) => {
+          assets.set(asset, loaded?.asset ?? null);
+          local()?.refresh();
+        });
+      }
+      const src = known ? (thumbnail(known, 640) ?? known.url) : undefined;
+      if (!src) return void (into.textContent = "Image");
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = known?.alt ?? "";
+      into.replaceChildren(img);
+    },
+    // In the panel a block is a card: what it is and what it says. The canvas shows the real thing.
+    embed(block, into) {
+      const name = document.createElement("strong");
+      name.textContent = componentLabel(config, block.type);
+      const summary = document.createElement("span");
+      summary.textContent = summaryOf(block);
+      into.replaceChildren(name, summary);
+    },
+  };
+  // What this editor has reported and not yet seen come back as its value. The value arrives a moment after each
+  // edit, by which time more may have been typed: an echo of an earlier edit must never replace the text.
+  const sent: string[] = [];
+  onSettled(() => {
+    if (!surface) return;
+    const editor = createRichEditor({
+      element: surface,
+      doc: untrack(() => snapshot(props.value) as RichTextDoc | undefined),
+      host,
+      label,
+      onChange(doc) {
+        sent.push(canon(doc));
+        props.onChange(doc);
+      },
+    });
+    setLocal(editor);
+    return () => editor.destroy();
+  });
+  // A change that came from elsewhere (the canvas, undo, a reload) is shown.
+  createEffect(
+    () => [local(), canon(props.value)] as const,
+    ([editor, json]) => {
+      const echoed = sent.lastIndexOf(json);
+      if (echoed >= 0) return void sent.splice(0, echoed + 1);
+      if (!editor || canon(editor.getDoc()) === json) return;
+      sent.length = 0;
+      editor.setDoc(JSON.parse(json) as RichTextDoc);
     },
   );
-  const format = (tag: string) => {
-    surface?.focus();
-    document.execCommand("formatBlock", false, tag);
-    if (surface) props.onChange(elementToDoc(surface));
-  };
   return (
-    <div class="cms-rich">
-      <div class="cms-rich-tools" role="toolbar" aria-label={`${props.label} formatting`}>
-        <Button size="sm" variant="ghost" icon={Pilcrow} onClick={() => format("p")}>
-          Paragraph
-        </Button>
-        <Button size="sm" variant="ghost" icon={Heading2} onClick={() => format("h2")}>
-          Heading
-        </Button>
-      </div>
+    <div class="cms-rich" data-remote={props.remote ? "" : undefined}>
+      <RichToolbar context={props.context} label={props.label} embeds={props.embeds} editor={props.remote ?? local()} />
       <div
-        ref={surface}
+        ref={(element) => {
+          surface = element;
+        }}
         class="cms-rich-surface"
-        role="textbox"
-        aria-multiline="true"
-        aria-label={props.label}
-        contenteditable={true}
-        onInput={(event) => props.onChange(elementToDoc(event.currentTarget))}
       />
     </div>
   );

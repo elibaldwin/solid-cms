@@ -205,6 +205,46 @@ export async function seedDemo(cms: Cms, assets: AssetLibrary): Promise<void> {
     path: "/cache-list",
     blocks: [{ id: "cachelist", type: "ProductList", props: { heading: "Listed products", category: "cat-list" } }],
   });
+  // The first post's text shows what rich text can hold. It is written here, once the page it links to exists.
+  await cms.save("post-hello", {
+    title: "Hello, structured content",
+    slug: "hello",
+    author: "author-ada",
+    tags: ["cms", "solid"],
+    publishedOn: "2026-01-15",
+    body: {
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "Schemas live in code." }] },
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "Content lives in the database. " },
+            { type: "text", text: "Browse the shop", marks: [{ type: "link", attrs: { ref: "page-shop" } }] },
+            { type: "text", text: ", or read " },
+            { type: "text", text: "the docs", marks: [{ type: "bold" }, { type: "link", attrs: { href: "https://example.com/docs" } }] },
+            { type: "text", text: "." },
+          ],
+        },
+        { type: "image", attrs: { asset: "asset-harbor" } },
+        { type: "embed", attrs: { block: { id: "helloquote", type: "PullQuote", props: { quote: "Structure in code, content in Postgres.", by: "The handbook" } } } },
+        { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "What you get" }] },
+        {
+          type: "bulletList",
+          content: ["One statement per page", "No script for static pages"].map((item) => ({ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: item }] }] })),
+        },
+        { type: "embed", attrs: { block: { id: "hellocard", type: "ProductCard", props: { product: "prod-mug" } } } },
+      ],
+    },
+  });
+  await cms.publish("post-hello");
+
+  // Used only by the rich text tests, which change its draft.
+  await put("landingPage", "page-text-lab", {
+    title: "Text lab",
+    path: "/text-lab",
+    blocks: [{ id: "textlabbody", type: "RichText", props: { body: text("Edit me.") } }],
+  });
   // Used only by the asset tests, which change its draft.
   await put("landingPage", "page-asset-lab", {
     title: "Asset lab",

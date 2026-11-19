@@ -137,3 +137,12 @@ Facts confirmed against the official docs or the installed packages (solid-js 2.
 - `lazy(load)` where `load` is a variable gets no module URL. Under `<NoHydration>` it then does no asset lookup at all and just waits for the module. That is what `deferred()` in `@cms/solid` is. Outside `<NoHydration>` a `lazy` without a URL falls back to a `$$moduleUrl` export of the loaded module, so islands must use the literal form.
 - A server `lazy` exposes `.moduleUrl` (a string only when the build injected one) and `.preload`.
 - Bun can run a module that imports `lazy` from `solid-js`, but not one that imports a `.tsx` Solid component: its JSX transform looks for `jsxDEV` in `@solidjs/web`. Anything the CLI loads has to keep components behind `import()`.
+
+## Context, realms and timing (M14, rich text)
+
+- `useContext` throws when there is neither a provider nor a default, and an explicit `undefined` default counts as none. A context that may be absent gets `createContext<T | null>(null)`.
+- A provider is one more owner. Wrapping an island's component in one on the server shifts its hydration keys, so the client has to hydrate the same tree: `createComponent(Context, { value, get children() { … } })`.
+- `<Match when={x}>{(value) => use(value())}</Match>` reads the accessor untracked (STRICT_READ_UNTRACKED). Read the source inside the JSX expression instead.
+- The server-function codec accepts plain JSON only, and "plain" means this window's `Object`. An object made in an iframe has another prototype: copy it with a JSON round trip first.
+- An effect whose compute returns a fresh array or object applies every time the compute re-runs, whether or not what is in it changed.
+- oxlint's Solid rules treat any parameter named `props` as reactive, in plain TypeScript too.

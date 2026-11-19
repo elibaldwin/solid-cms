@@ -1,4 +1,4 @@
-import { stripNulls } from "../content/resolve";
+import { stripNulls, unwrapRich } from "../content/resolve";
 import type { Db } from "../db/types";
 import { expandProjection, type CmsConfig } from "../schema/config";
 import { isRef, type FieldMap, type LooseSelect, type Projected, type RefTarget, type Select } from "../schema/fields";
@@ -48,7 +48,7 @@ export interface LooseFindOptions {
   stage?: Stage;
 }
 
-type Config = Pick<CmsConfig, "types" | "maxDepth">;
+type Config = Pick<CmsConfig, "types" | "maxDepth"> & Partial<Pick<CmsConfig, "components" | "pages">>;
 
 const operators: Record<string, string> = { eq: "=", ne: "<>", gt: ">", gte: ">=", lt: "<", lte: "<=" };
 
@@ -160,7 +160,8 @@ export function createFinder(config: Config, db: Db): Finder {
     async find(type: RefTarget | string, options: LooseFindOptions = {}) {
       const { sql, params } = planFind(config, nameOf(type), options);
       const { rows } = await db.query<{ row: never }>(sql, params);
-      return rows.map((entry) => stripNulls(entry.row));
+      const resolving = { types: config.types, components: config.components ?? new Map() };
+      return rows.map((entry) => unwrapRich(resolving, stripNulls(entry.row)));
     },
     async count(type: RefTarget | string, options: Pick<LooseFindOptions, "where" | "stage"> = {}) {
       const { sql, params } = planFind(config, nameOf(type), { ...options, count: true });

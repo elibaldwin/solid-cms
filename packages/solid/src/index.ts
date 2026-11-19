@@ -1,9 +1,8 @@
 export * from "./config";
-export { PublishedBlocks, hasInteractiveBlocks } from "./Blocks";
+export { Embeds, PublishedBlocks, hasInteractiveBlocks } from "./Blocks";
 export { hydrateIslands } from "./hydrateIslands";
 export { missingIslands, type IslandMap } from "./islands";
 export { withoutUnusedPreloads } from "./preloads";
-export { docToHtml, elementToDoc } from "./richtext";
 export { PreviewBlocks } from "./preview/PreviewBlocks";
 export { createBlockRegistry, type BlockRegistry } from "./preview/registry";
 export type { Dragged, DropTarget } from "./preview/dropTarget";

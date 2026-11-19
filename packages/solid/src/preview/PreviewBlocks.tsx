@@ -1,4 +1,22 @@
-import { blockClass, emptyQueryResult, fieldsOf, hasStyles, isQuery, isRef, itemOf, presentValue, resolvedValue, type AnyField, type Block, type CmsConfig, type ResolvedRefs } from "@cms/core";
+import {
+  applyDefaults,
+  blockClass,
+  emptyQueryResult,
+  fieldsOf,
+  hasStyles,
+  isQuery,
+  isRef,
+  itemOf,
+  presentProps,
+  presentValue,
+  resolveRichText,
+  resolvedValue,
+  type AnyField,
+  type Block,
+  type CmsConfig,
+  type ResolvedRefs,
+  type RichTextDoc,
+} from "@cms/core";
 import type { JSX } from "@solidjs/web";
 import { For, Show, children, createComponent, createEffect, createMemo, mapArray, untrack } from "solid-js";
 import type { AnyComponent } from "../component";
@@ -18,25 +36,44 @@ interface PreviewContext {
 }
 
 const hasRefs = (field: AnyField): boolean => {
-  if (isRef(field) || field.kind === "link") return true;
+  // Rich text may hold links to pages, images and embedded blocks with references of their own.
+  if (isRef(field) || field.kind === "link" || field.kind === "richText") return true;
   const item = itemOf(field);
   if (item) return hasRefs(item);
   return Object.values(fieldsOf(field) ?? {}).some(hasRefs);
 };
 
 /** A copy of a stored value in which every reference is replaced by its resolved data. */
-function materialize(field: AnyField, value: unknown, path: string, resolved: ResolvedRefs): unknown {
+function materialize(config: Config, field: AnyField, value: unknown, path: string, resolved: ResolvedRefs): unknown {
   if (value === undefined || value === null) return value;
+  if (field.kind === "richText") return resolveRichText(config, value as RichTextDoc, path, resolved);
   if (isRef(field)) return resolvedValue(field.kind === "refs" ? "refs" : "ref", value, resolved[path]);
   if (field.kind === "link") return resolvedValue("link", value, resolved[path]);
   const item = itemOf(field);
-  if (item && Array.isArray(value)) return value.map((entry, index) => materialize(item, entry, `${path}.${index}`, resolved));
+  if (item && Array.isArray(value)) return value.map((entry, index) => materialize(config, item, entry, `${path}.${index}`, resolved));
   const nested = fieldsOf(field);
   if (nested && typeof value === "object") {
     const record = value as Record<string, unknown>;
-    return Object.fromEntries(Object.entries(nested).map(([name, child]) => [name, materialize(child, record[name], `${path}.${name}`, resolved)]));
+    return Object.fromEntries(Object.entries(nested).map(([name, child]) => [name, materialize(config, child, record[name], `${path}.${name}`, resolved)]));
   }
   return value;
+}
+
+/**
+ * Draws a block that is embedded in rich text, with the component production uses. Its references are already
+ * resolved: it arrives as part of the text's resolved copy. It is not in the registry, so it is edited through the text.
+ */
+export function renderEmbed(config: Config, block: Block): JSX.Element {
+  const def = config.components.get(block.type);
+  if (!def) return undefined;
+  const values = presentProps(def.props, applyDefaults(def.props, block.props ?? {}));
+  // As with a block on the page: a component isn't handed less than it requires, such as a reference that is still on its way.
+  const missing = Object.entries(def.props)
+    .filter(([name, field]) => field.options.required && field.options.default === undefined && (values[name] === undefined || values[name] === null))
+    .map(([name]) => name);
+  if (missing.length > 0) return <div data-cms-placeholder="">{`${block.type}: choose ${missing.join(", ")}`}</div>;
+  const content = createComponent(def.impl, values);
+  return def.wrapper ? <div>{content}</div> : content;
 }
 
 /**
@@ -59,7 +96,7 @@ function previewBlock(block: Block, context: PreviewContext): JSX.Element {
       const empty = emptyQueryResult();
       Object.defineProperty(blockProps, name, { get: () => context.resolved[path]?.[0] ?? empty, enumerable: true });
     } else if (hasRefs(field)) {
-      const resolved = createMemo(() => materialize(field, stored(), path, context.resolved));
+      const resolved = createMemo(() => materialize(context.config, field, stored(), path, context.resolved));
       Object.defineProperty(blockProps, name, { get: resolved, enumerable: true });
     } else Object.defineProperty(blockProps, name, { get: stored, enumerable: true });
   }

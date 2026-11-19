@@ -5,7 +5,8 @@ import { ValidationError, isValidationError, validateEntry, type Issue } from ".
 import { upgradeData } from "../migrate/versions";
 import type { Migration } from "../migrate/runner";
 import { ENTRIES, MIGRATIONS, REFS, VERSIONS, decodeRow, encodeValue, modelOf, placeholder, quote, tableName, type Stage } from "./names";
-import { extractRefs, type RefRow } from "./refs";
+import { ASSET_SITE, extractRefs, type RefRow } from "./refs";
+import { ASSET_TYPE } from "../schema/fields";
 
 export interface StoredEntry {
   id: string;
@@ -111,7 +112,7 @@ export interface Store {
 }
 
 export function createStore(config: CmsConfig, db: Db, migrations: readonly Migration[] = []): Store {
-  const expectedTargets = new Map(refSites(config).map((site) => [site.id, site.field.targets]));
+  const expectedTargets = new Map<string, readonly string[]>([...refSites(config).map((site): [string, readonly string[]] => [site.id, site.field.targets]), [ASSET_SITE, [ASSET_TYPE]]]);
   const typeOf = (name: string): TypeDef => {
     const def = config.types.get(name);
     if (!def) throw new NotFoundError(`Unknown type "${name}".`);

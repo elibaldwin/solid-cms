@@ -1,5 +1,5 @@
 import type { PageResult } from "@cms/core/server";
-import { PublishedBlocks } from "@cms/solid";
+import { Embeds, PublishedBlocks } from "@cms/solid";
 import { Show } from "solid-js";
 import config from "../cms.config";
 import PageView from "./PageView";
@@ -18,9 +18,12 @@ export default function App(props: { result: PageResult<SiteGlobals> }) {
       <main>
         <Show when={props.result.page} fallback={<p>Page not found.</p>}>
           {(page) => (
-            <PageView type={page().type} fields={page().fields}>
-              <PublishedBlocks config={config} blocks={page().blocks} />
-            </PageView>
+            // A page type may show rich text from its own fields, and the blocks embedded in it are the config's too.
+            <Embeds config={config}>
+              <PageView type={page().type} fields={page().fields}>
+                <PublishedBlocks config={config} blocks={page().blocks} />
+              </PageView>
+            </Embeds>
           )}
         </Show>
       </main>

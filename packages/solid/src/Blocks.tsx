@@ -1,7 +1,8 @@
 import { applyDefaults, blockClass, hasStyles, presentProps, walkBlocks, type Block, type CmsConfig } from "@cms/core";
-import { Hydration, NoHydration, createComponent } from "solid-js";
+import { Hydration, NoHydration, createComponent, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import type { AnyComponent, SlotContent } from "./component";
+import { EmbedContext } from "./embeds";
 import { ISLAND_DATA_ID, islandData, islandRenderId, scriptJson, type IslandData } from "./islands";
 
 type Config = CmsConfig<AnyComponent>;
@@ -29,7 +30,12 @@ function renderBlock(config: Config, block: Block): JSX.Element {
   const wrap = (content: JSX.Element) => (def.wrapper ? <div class={hasStyles(block) ? blockClass(block.id) : undefined}>{content}</div> : content);
   if (def.mode === "interactive") {
     const slots = slotProps(config, block, (child) => <NoHydration>{renderBlock(config, child)}</NoHydration>);
-    return wrap(<Hydration id={islandRenderId(block.id)}>{createComponent(def.impl, { ...values, ...slots })}</Hydration>);
+    // An island's client has no registry to draw embedded blocks with, so its server render draws none either.
+    return wrap(
+      <Hydration id={islandRenderId(block.id)}>
+        <EmbedContext value={null}>{createComponent(def.impl, { ...values, ...slots })}</EmbedContext>
+      </Hydration>,
+    );
   }
   const slots = slotProps(config, block, (child) => renderBlock(config, child));
   return wrap(createComponent(def.impl, { ...values, ...slots }));
@@ -59,10 +65,20 @@ function collectIslands(config: Config, blocks: readonly Block[]): IslandData[] 
 export function PublishedBlocks(props: { config: Config; blocks: readonly Block[] }): JSX.Element {
   return (
     <NoHydration>
-      {renderBlocks(props.config, props.blocks)}
+      <Embeds config={props.config}>{renderBlocks(props.config, props.blocks)}</Embeds>
       {islandScript(collectIslands(props.config, props.blocks))}
     </NoHydration>
   );
+}
+
+/**
+ * Lets rich text under it draw its embedded blocks with the config's components. `PublishedBlocks` does this for a
+ * page's blocks; a host wraps the rest of a page in it when it renders an entry's rich text itself.
+ */
+export function Embeds(props: { config: Config; children: JSX.Element }): JSX.Element {
+  // A config is fixed for the life of a render.
+  const config = untrack(() => props.config);
+  return <EmbedContext value={(block) => renderBlock(config, block)}>{props.children}</EmbedContext>;
 }
 
 function islandScript(islands: IslandData[]): JSX.Element {

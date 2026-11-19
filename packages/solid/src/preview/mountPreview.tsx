@@ -1,13 +1,15 @@
-import { applyOp, applyResolved, findBlock, labelOf as displayName, pageCss, type Block, type CmsConfig, type EditableDoc, type Op, type ResolvedRefs } from "@cms/core";
+import { applyOp, applyResolved, findBlock, labelOf as displayName, pageCss, resolveRichText, type Block, type CmsConfig, type EditableDoc, type Op, type ResolvedRefs, type RichTextDoc } from "@cms/core";
+import type { RichEditor, RichHost } from "@cms/richtext";
 import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
 import { Loading, Show, createEffect, createMemo, createSignal, createStore, deep, flush, snapshot, type Component } from "solid-js";
 import type { AnyComponent } from "../component";
 import { setEditing } from "../edit";
-import { elementToDoc } from "../richtext";
+import { EmbedContext } from "../embeds";
+import { Image, type ImageAsset } from "../Image";
 import { dropTargetAt, type Dragged, type DropTarget } from "./dropTarget";
 import { Overlay } from "./Overlay";
-import { PreviewBlocks } from "./PreviewBlocks";
+import { PreviewBlocks, renderEmbed } from "./PreviewBlocks";
 import { createBlockRegistry } from "./registry";
 
 export interface PreviewDoc extends EditableDoc {
@@ -21,6 +23,8 @@ export type PreviewEvent =
   | { type: "inline"; block: string; prop: string; value: unknown }
   /** The edited element lost focus. The edits made in it form one undo step. */
   | { type: "inlineEnd" }
+  /** Rich text is being edited in place. The editor's own toolbar drives `editor`; null when editing has ended. */
+  | { type: "rich"; block: string; prop: string; editor: RichEditor | null }
   /** A block was dragged within the preview and released on a valid target. */
   | { type: "drop"; block: string; target: DropTarget }
   /** A key pressed while focus is in the preview and not in an editable element. The editor owns the shortcuts. */
@@ -46,6 +50,8 @@ export interface PreviewBridge {
   setRootAttribute(name: string, value: string | null): void;
   /** Computed values of CSS properties on a block's first element, for controls that show what an unset property resolves to. */
   computedStyle(block: string, properties: readonly string[]): Record<string, string>;
+  /** Ends rich text editing on the canvas, if there is any: the editor's attention has gone elsewhere. */
+  endRich(): void;
   on(listener: (event: PreviewEvent) => void): () => void;
 }
 
@@ -110,9 +116,11 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
               },
             );
             return (
-              <options.PageView type={doc().type} fields={fields()}>
-                <PreviewBlocks config={config} blocks={doc().blocks} resolved={state.resolved} registry={registry} remount={state.remount} />
-              </options.PageView>
+              <EmbedContext value={(block) => renderEmbed(config, block)}>
+                <options.PageView type={doc().type} fields={fields()}>
+                  <PreviewBlocks config={config} blocks={doc().blocks} resolved={state.resolved} registry={registry} remount={state.remount} />
+                </options.PageView>
+              </EmbedContext>
             );
           }}
         </Show>
@@ -147,14 +155,98 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     const block = registry.blockAt(element);
     const prop = element.dataset.cmsEdit!;
     const kind = block ? config.components.get(labelOf(block))?.props[prop]?.kind : undefined;
-    if (!block || !kind) return undefined;
-    return { block, prop, value: kind === "richText" ? elementToDoc(element) : (element.textContent ?? "") };
+    if (!block || !kind || kind === "richText") return undefined;
+    return { block, prop, value: element.textContent ?? "" };
   };
+
+  // Rich text is edited in place by the same editor the props panel uses, mounted on the marked element.
+  // Its toolbar lives in the editor's window, so losing focus doesn't end it: Escape, a press elsewhere on the page,
+  // or the editor saying so does. Then the store takes the document and the block is rebuilt from it.
+  let rich: { element: HTMLElement; block: string; prop: string; editor: RichEditor; changed: boolean } | undefined;
+  // The element that was clicked, for the moment it takes the editor to arrive. Keys pressed then are the text's, not the block's.
+  let awaited: HTMLElement | undefined;
+  // The editor library, once it has been fetched. Held here because even a repeated import() answers later, not at once,
+  // and a click has to put the editor under the cursor before the next key arrives.
+  let library: typeof import("@cms/richtext") | undefined;
+  const loadLibrary = async () => (library ??= await import("@cms/richtext"));
+  const drawings = new WeakMap<HTMLElement, () => void>();
+  const draw = (into: HTMLElement, view: () => JSX.Element) => {
+    drawings.get(into)?.();
+    into.replaceChildren();
+    drawings.set(into, render(() => <Loading>{view()}</Loading>, into));
+  };
+  const richHost = (path: string, embeds: readonly string[]): RichHost => ({
+    embeds,
+    image(asset, into) {
+      // What the page has already resolved knows this asset, unless it was put in a moment ago.
+      const known = Object.values(state.resolved)
+        .flat()
+        .find((value) => (value as { id?: string; type?: string } | null)?.id === asset && (value as { type?: string }).type === "asset");
+      const found = known ? own(known as ImageAsset) : undefined;
+      draw(into, () => <Image asset={found} />);
+    },
+    embed(block, into) {
+      const doc: RichTextDoc = { type: "doc", content: [{ type: "embed", attrs: { block: own(block) } }] };
+      const resolved = resolveRichText(config, doc, path, own(snapshot(state.resolved)) as ResolvedRefs).content[0]!.attrs!.block as Block;
+      draw(into, () => renderEmbed(config, resolved));
+    },
+    release: (into) => drawings.get(into)?.(),
+  });
+  const endRich = () => {
+    if (!rich) return;
+    const { block, prop, editor, changed } = rich;
+    rich = undefined;
+    const value = editor.getDoc();
+    editor.destroy();
+    setState((draft) => {
+      const found = draft.doc ? findBlock(draft.doc.blocks, block) : undefined;
+      if (found && changed) found.props[prop] = own(value);
+      // The editor replaced what the renderer had put in the element, so the block is drawn again either way.
+      draft.remount[block] = (draft.remount[block] ?? 0) + 1;
+    });
+    emit({ type: "rich", block, prop, editor: null });
+    if (changed) emit({ type: "inlineEnd" });
+  };
+  const startRich = (element: HTMLElement, block: string, prop: string, x: number, y: number) => {
+    endRich();
+    // The editor is a large library, loaded apart from the page. `load` fetched it if the page had rich text then.
+    // Only when the page's first rich text block was added since is there anything to wait for.
+    if (library) return mountRich(library, element, block, prop, x, y);
+    awaited = element;
+    element.setAttribute("contenteditable", "true");
+    element.focus();
+    void loadLibrary().then((loaded) => {
+      if (awaited !== element) return;
+      awaited = undefined;
+      if (!rich && element.isConnected) mountRich(loaded, element, block, prop, x, y);
+    });
+  };
+  const mountRich = ({ createRichEditor }: typeof import("@cms/richtext"), element: HTMLElement, block: string, prop: string, x: number, y: number) => {
+    const field = config.components.get(labelOf(block))?.props[prop] as { embeds?: readonly string[] } | undefined;
+    const stored = state.doc ? findBlock(state.doc.blocks, block)?.props[prop] : undefined;
+    const editor = createRichEditor({
+      element,
+      doc: stored ? own(snapshot(stored) as RichTextDoc) : undefined,
+      host: richHost(`blocks/${block}/${prop}`, field?.embeds ?? []),
+      label: displayName(config.components.get(labelOf(block))?.props[prop], prop),
+      onChange(doc) {
+        if (rich) rich.changed = true;
+        emit({ type: "inline", block, prop, value: doc });
+      },
+    });
+    rich = { element, block, prop, editor, changed: false };
+    // The editor takes the focus a frame later. Taking it now means the very next key is the text's.
+    element.focus({ preventScroll: true });
+    editor.focus({ x, y });
+    emit({ type: "rich", block, prop, editor });
+  };
+
   const startEditing = (element: HTMLElement, x: number, y: number) => {
     const block = registry.blockAt(element);
     const kind = block ? config.components.get(labelOf(block))?.props[element.dataset.cmsEdit!]?.kind : undefined;
-    if (!kind) return;
-    element.setAttribute("contenteditable", kind === "richText" ? "true" : "plaintext-only");
+    if (!block || !kind) return;
+    if (kind === "richText") return void startRich(element, block, element.dataset.cmsEdit!, x, y);
+    element.setAttribute("contenteditable", "plaintext-only");
     element.focus();
     const caret = document.caretRangeFromPoint?.(x, y);
     if (caret && element.contains(caret.startContainer)) {
@@ -173,7 +265,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
   });
   document.addEventListener("focusout", (event) => {
     const element = marked(event.target);
-    if (!element?.isContentEditable) return;
+    if (!element?.isContentEditable || element === rich?.element || element === awaited) return;
     element.removeAttribute("contenteditable");
     // A click that typed nothing leaves the block exactly as it was.
     const edit = typedIn.delete(element) ? inlineValue(element) : undefined;
@@ -186,10 +278,17 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     emit({ type: "inlineEnd" });
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && marked(event.target)?.isContentEditable) (event.target as HTMLElement).blur();
+    if (event.key !== "Escape") return;
+    if (rich) endRich();
+    else if (marked(event.target)?.isContentEditable) (event.target as HTMLElement).blur();
   });
 
   document.addEventListener("pointerdown", (event) => {
+    if (rich && !rich.element.contains(event.target as Node)) endRich();
+    if (awaited && !awaited.contains(event.target as Node)) {
+      awaited.removeAttribute("contenteditable");
+      awaited = undefined;
+    }
     // Inside text that is being edited, a press selects text; it doesn't start dragging the block.
     if (marked(event.target)?.isContentEditable) return void (drag = undefined);
     const id = event.button === 0 ? registry.blockAt(event.target as Node) : undefined;
@@ -284,8 +383,18 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
         used.add(block.type);
         for (const children of Object.values(block.slots ?? {})) stack.push(...children);
       }
+      // Components that may be embedded in text are not found by walking the blocks, and there are few of them.
+      for (const def of [...config.types.values(), ...config.components.values()]) {
+        for (const field of Object.values("props" in def ? def.props : def.fields)) for (const name of (field as { embeds?: readonly string[] }).embeds ?? []) used.add(name);
+      }
+      // A page with rich text on it can be clicked into as soon as it shows, so the editor for it is fetched with the
+      // components rather than on the click, where keys pressed while it loaded would be lost.
+      const hasRichText = [...used].some((name) => Object.values(config.components.get(name)?.props ?? {}).some((field) => field.kind === "richText"));
       // Loading every component first lets the whole page appear in one synchronous render.
-      await Promise.all([...used].map((name) => (config.components.get(name)?.impl as { preload?: () => Promise<unknown> } | undefined)?.preload?.()));
+      await Promise.all([
+        ...[...used].map((name) => (config.components.get(name)?.impl as { preload?: () => Promise<unknown> } | undefined)?.preload?.()),
+        hasRichText ? loadLibrary() : undefined,
+      ]);
       const data = own(resolved);
       setState((draft) => {
         draft.doc = next;
@@ -301,7 +410,10 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     setResolved(resolved) {
       const next = own(resolved);
       setState((draft) => replaceResolved(draft.resolved, next));
+      // An image or embedded block that was just put in can be drawn now.
+      rich?.editor.refresh();
     },
+    endRich,
     select(block) {
       setSelected(block);
     },

@@ -10,6 +10,6 @@ export const pages = [
 ] as const;
 
 export const components = [
-  "Hero", "RichText", "ProductCard", "Stat", "StatList", "Section", "Grid", "Image", "Button", "LatestPosts", "ProductList",
+  "Hero", "RichText", "ProductCard", "Stat", "StatList", "Section", "Grid", "Image", "Button", "LatestPosts", "ProductList", "PullQuote",
   "Accordion", "ProductCarousel", "Tabs", "Newsletter", "Disclosure",
 ] as const;

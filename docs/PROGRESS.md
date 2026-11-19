@@ -13,9 +13,10 @@ Done so far:
 
 - **PLAT-2 and PLAT-3, assets and responsive images:** `@cms/core/assets` (storage adapter, sharp behind `ImageTransformer`, the library and its media route), `@cms/solid/image` (`<Image>`), the editor's Assets screens and picker (`packages/editor/src/assets`), and the host's `/media` and upload routes (`apps/reference/src/middleware.ts`). DECISIONS 0051.
 
-**Next step:** PLAT-4 (rich text), then the rest of M14. Exit criteria: PLAT-1 to PLAT-8, then PLAT-9 to PLAT-12 (SHOULDs). Remaining, riskiest first:
+- **PLAT-4, rich text:** `@cms/richtext` (TipTap 3 on ProseMirror: the engine, its link, image and embed nodes, paste cleaning), the editor's input and toolbar (`packages/editor/src/fields/RichTextInput.tsx`), in-place editing on the canvas (`mountPreview.tsx`), the renderer (`@cms/solid/richtext`) and the core's handling of what text points at (`storage/refs.ts` `visitRich`, `fetch/plan.ts` `richColumn`). DECISIONS 0052.
 
-4. **PLAT-4, rich text** on ProseMirror or TipTap core (check it against Solid 2.0 first: it is framework-free, so it should be fine), in the props panel and inline on the canvas. Links to entries must go through `cms_refs`.
+**Next step:** PLAT-5 (`@cms/blocks`), then PLAT-6 and PLAT-7. Exit criteria: PLAT-1 to PLAT-8, then PLAT-9 to PLAT-12 (SHOULDs). Remaining:
+
 5. **PLAT-5, `@cms/blocks`:** starter blocks as ordinary registered components.
 6. **PLAT-6 and PLAT-7:** page management (create from a template, duplicate, move, delete with where-used) and menus.
 7. **PLAT-9 to PLAT-12** as time allows: unknown-component placeholder, SEO and feeds as plugins, real auth with hashed passwords (replaces the fixed account list; preferences already live in `cms_prefs`), scheduled publishing.
@@ -74,6 +75,7 @@ Only requirements that have been started are listed. Everything else is todo. Co
 
 | ID | Status | Check in `verify` |
 |---|---|---|
+| PLAT-4 | done | `content/richtext.test.ts` (links to pages, images and embedded blocks' references in the reference index; a page, its text and the text of what it references resolved in one round trip; published and draft reads; invalidation through embedded blocks; unsaved content; deep validation; what may be embedded), `packages/richtext/src/richtext.test.ts` (every toolbar command to the stored document; links by URL and by page id; image and embed nodes; paste from Google Docs and from Word, from real clipboard markup; pasted script, unsafe links and foreign embeds dropped), `apps/reference/e2e/richtext.spec.ts` (the panel's editor end to end and the published HTML it produces; the same editor in place on the canvas, driven by the panel's toolbar, with a dialog, a paste and one undo step; an entry's rich text field), `e2e/editor.spec.ts` ("EDIT-5 and EDIT-8", "EDIT-6"), `e2e/bundle.prod.spec.ts` and `e2e/editor.spec.ts` RENDER-8 (the blog page: production and preview render the same rich text), `e2e/ui.spec.ts` (axe on a form with rich text and on the link dialog) |
 | PLAT-2 | done (S3 storage, a SHOULD, not built) | `assets/assets.test.ts` ("PLAT-2": an upload is typed by its bytes, measured and published; refused kinds, empty and oversized files; SVG served sandboxed; descriptive fields; an asset in use can't be deleted, and deleting removes the file and its copies), `apps/reference/e2e/assets.spec.ts` (upload by file dialog and by dropping; search and folder; alt, credit, license, folder and focal point by mouse and keyboard; the picker in an asset field, with upload in place; where used; deletion blocked, then allowed), `e2e/ui.spec.ts` (axe on the library, one asset and the picker, both themes) |
 | PLAT-3 | done | `assets/assets.test.ts` ("PLAT-3": variants made on first request and kept, one resize for concurrent requests, crops that follow the asset's focal point, never enlarged, only the listed widths, crops and formats, nothing outside the storage), `packages/solid/src/Image.test.tsx` (`srcset`, `sizes`, width and height, crops, assets that can't be resized), `e2e/assets.spec.ts` ("PLAT-3": the published page's `<img>`, a variant's real size and headers, what a narrow screen downloads), `e2e/bundle.prod.spec.ts` (the journal page's HTML snapshot) |
 | PLAT-8 | done | `apps/reference/e2e/bundle.prod.spec.ts` ("PLAT-8": the entry and everything it imports hold the five interactive loaders and no type names, token names or values, plugin code, editor settings, static components or schema builders; only interactive components have a chunk in the public build; under 60 kB). The server refuses to start if an interactive component is missing from the islands map (`missingIslands`) |
@@ -184,7 +186,7 @@ Only requirements that have been started are listed. Everything else is todo. Co
 - The where-used list still shows entry ids rather than labels (DECISIONS 0039, UI-8).
 - Visual baselines are recorded on macOS and are specific to it (DECISIONS 0042).
 - Styles are min-width rules, so the editor opens editing the widest breakpoint (DECISIONS 0044 says why that may surprise, and what the alternative is).
-- The rich text input is still `contenteditable` with two block formats; PLAT-4 replaces it.
+- Rich text (DECISIONS 0052): only static components with props can be embedded; text shown inside an interactive component draws no embedded blocks; rich text nested in a list or object field of a *referenced* entry comes back with its references unresolved, as does the text of what an embedded block references; an embedded block is not reached by component migrations; there are no tables.
 - Query props (DECISIONS 0049): two paged lists of one component on a page share their URL parameter; a query's sort column has no index of its own; the editor preview shows a list's first page and re-runs a query only when the props it reads change, not when a listed entry is edited elsewhere.
 - Assets (DECISIONS 0051): storage is the local filesystem only (S3 is a SHOULD); folders are one level of names, with no tags; a file can't be replaced in place; resized copies are only removed with their asset; an image used as a CSS background isn't in "where used", because a raw style value isn't a reference; and there is no per-request size limit below the library's own 25 MB.
 - A dev database made before a seed change keeps its old content: `bun run dev` migrates it but seeds only an empty one. `bun run db:reset reference` starts it over with the `/journal` page.
@@ -204,5 +206,4 @@ Only requirements that have been started are listed. Everything else is todo. Co
 - The reference app's auth is a demo: plain-text passwords in a fixed list (DECISIONS 0031).
 - The preview applies prop defaults at the top level only (FINDINGS Q3).
 - e2e editing tests write drafts to the `/sandbox` page and start by discarding any draft (`openEditor(..., { fresh: true })`). Other tests must not depend on its draft content.
-- Rich text editing is `contenteditable` plus a DOM reader, not an editor library (DECISIONS 0025).
 - Blocks can't be dragged from the canvas to the outline, and touch dragging is untested (DECISIONS 0024).

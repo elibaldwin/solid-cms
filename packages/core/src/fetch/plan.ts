@@ -1,7 +1,7 @@
-import { expandProjection, refSites, siteProjections, type CmsConfig, type Projection } from "../schema/config";
-import type { LooseSelect } from "../schema/fields";
+import { expandProjection, refSites, siteProjections, type CmsConfig, type Projection, type RichProjection } from "../schema/config";
+import { ASSET_TYPE, assetSelect, type LooseSelect } from "../schema/fields";
 import { ENTRIES, REFS, columnsOf, literal, quote, snake, tableName, type Stage } from "../storage/names";
-import { LINK_SITE } from "../storage/refs";
+import { ASSET_SITE, LINK_SITE } from "../storage/refs";
 import { queriesSql } from "./queries";
 
 type Config = Pick<CmsConfig, "types" | "pages" | "components" | "maxDepth">;
@@ -55,10 +55,11 @@ function projectedEntry(variants: Projection[], idSql: string, stage: Stage): st
 
 /** The JSON object for one projected entry, read through `alias`. Only the projected columns are named. */
 export function projectionObject(projection: Projection, alias: string, stage: Stage): string {
+  const rich = new Map(projection.rich.map((entry) => [entry.field, entry]));
   const pairs: [string, string][] = [
     ["id", `${alias}.entry_id`],
     ["type", literal(projection.type)],
-    ...projection.fields.map((field): [string, string] => [field, `${alias}.${quote(snake(field))}`]),
+    ...projection.fields.map((field): [string, string] => [field, rich.has(field) ? richColumn(rich.get(field)!, alias, stage) : `${alias}.${quote(snake(field))}`]),
   ];
   for (const ref of projection.refs) {
     if (!ref.many) {
@@ -76,18 +77,39 @@ export function projectionObject(projection: Projection, alias: string, stage: S
 }
 
 /** Resolves an internal link to the target page's path, whatever its page type. */
-function linkTarget(config: Config, stage: Stage): string {
-  const lookups = [...config.pages.keys()].map((name) => {
+function linkTarget(pages: Iterable<string>, idSql: string, stage: Stage): string {
+  const lookups = [...pages].map((name) => {
     const alias = nextAlias();
-    return oneRow(name, alias, "r.target_id", stage, jsonObject([["id", `${alias}.entry_id`], ["type", literal(name)], ["path", `${alias}.path`]]));
+    return oneRow(name, alias, idSql, stage, jsonObject([["id", `${alias}.entry_id`], ["type", literal(name)], ["path", `${alias}.path`]]));
   });
   return lookups.length > 0 ? `coalesce(${lookups.join(", ")})` : "null";
+}
+
+/**
+ * A rich text field of a projected entry, with the references inside it: `{ $rich: <the document>, field, refs }`.
+ * The entry's rows of the reference index whose path is in this field are resolved beside the document, and
+ * `unwrapRich` puts them in place once the row is back. The projections used here are plain, so this doesn't nest.
+ */
+function richColumn(rich: RichProjection, alias: string, stage: Stage): string {
+  const column = `${alias}.${quote(snake(rich.field))}`;
+  const r = nextAlias();
+  const target = `${r}.target_id`;
+  const cases = [
+    `when ${literal(ASSET_SITE)} then ${projectedEntry([rich.asset], target, stage)}`,
+    `when ${literal(LINK_SITE)} then ${linkTarget(rich.pages, target, stage)}`,
+    ...rich.sites.map((site) => `when ${literal(site.id)} then ${projectedEntry(site.variants, target, stage)}`),
+  ];
+  const prefix = rich.field.length + 1;
+  const refs = `(select coalesce(jsonb_agg(jsonb_build_object('path', ${r}.path, 'position', ${r}.position, 'data', case ${r}.site ${cases.join(" ")} end) order by ${r}.path, ${r}.position), '[]'::jsonb) from ${REFS} ${r} where ${r}.source_id = ${alias}.entry_id and ${r}.stage = ${alias}.stage and left(${r}.path, ${prefix}) in (${literal(`${rich.field}#`)}, ${literal(`${rich.field}/`)}))`;
+  return `(case when ${column} is null then null else jsonb_build_object('$rich', ${column}, 'field', ${literal(rich.field)}, 'refs', ${refs}) end)`;
 }
 
 /** The JSON array of resolved references for the rows of `r` (site, path, position, target_id). */
 function resolvedRefs(config: Config, stage: Stage, from: string): string {
   const cases = refSites(config).map((site) => `when ${literal(site.id)} then ${projectedEntry(siteProjections(config, site), "r.target_id", stage)}`);
-  cases.push(`when ${literal(LINK_SITE)} then ${linkTarget(config, stage)}`);
+  cases.push(`when ${literal(LINK_SITE)} then ${linkTarget(config.pages.keys(), "r.target_id", stage)}`);
+  // An image in rich text points at an asset from no declared field.
+  cases.push(`when ${literal(ASSET_SITE)} then ${projectedEntry([expandProjection(config, ASSET_TYPE, assetSelect, "An image in rich text", [], true)], "r.target_id", stage)}`);
   return `(select coalesce(jsonb_agg(jsonb_build_object('path', r.path, 'position', r.position, 'data', case r.site ${cases.join(" ")} end) order by r.path, r.position), '[]'::jsonb) ${from})`;
 }
 

@@ -10,6 +10,8 @@ import { IconButton } from "./Button";
 export function Dialog(props: {
   open: boolean;
   onClose: () => void;
+  /** Called once the dialog has closed and focus is back where it was. The place to act on what was chosen in it. */
+  onClosed?: () => void;
   title: string;
   description?: string;
   size?: "sm" | "md" | "lg";
@@ -37,6 +39,7 @@ export function Dialog(props: {
           event.preventDefault();
           props.onClose();
         });
+        element.addEventListener("close", () => props.onClosed?.());
         // A click on the backdrop lands on the dialog element itself.
         element.addEventListener("click", (event) => event.target === element && props.onClose());
       }}

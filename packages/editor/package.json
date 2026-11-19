@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@cms/core": "workspace:*",
+    "@cms/richtext": "workspace:*",
     "@cms/solid": "workspace:*",
     "@cms/ui": "workspace:*"
   },

@@ -1,0 +1,97 @@
+/**
+ * Turns what Google Docs and Word put on the clipboard into plain semantic HTML, before the editor's own parser
+ * reads it. Both describe formatting with inline styles on spans rather than with elements, wrap everything in
+ * containers of their own, and Word adds comments, XML and paragraphs that only look like lists.
+ */
+export function cleanPastedHtml(html: string): string {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const body = doc.body;
+
+  // Things that are never content: Word's styles and XML, comments, scripts, and pictures that aren't in the library.
+  for (const node of body.querySelectorAll("style, script, meta, link, title, xml, img, picture, svg, iframe, object")) node.remove();
+  const comments = doc.createTreeWalker(body, 128);
+  const dead: Node[] = [];
+  while (comments.nextNode()) dead.push(comments.currentNode);
+  for (const node of dead) node.parentNode?.removeChild(node);
+  for (const node of body.querySelectorAll("*")) if (node.localName.includes(":")) unwrap(node);
+
+  wordLists(doc, body);
+
+  // Formatting that is only a style becomes an element. Google Docs marks bold with font-weight: 700 on a span,
+  // and wraps the whole clipping in a <b> whose weight is normal.
+  for (const element of body.querySelectorAll<HTMLElement>("span, b, i, p, li, font")) {
+    const style = element.getAttribute("style") ?? "";
+    const weight = /font-weight:\s*([a-z0-9]+)/i.exec(style)?.[1]?.toLowerCase();
+    const bold = weight ? weight === "bold" || weight === "bolder" || Number(weight) >= 600 : undefined;
+    const italic = /font-style:\s*italic/i.test(style);
+    const struck = /text-decoration[^;]*line-through/i.test(style);
+    if (element.localName === "b" && bold === false) {
+      unwrap(element);
+      continue;
+    }
+    if (element.localName !== "span" && element.localName !== "font") continue;
+    let inner: Element = element;
+    for (const [on, tag] of [[bold === true, "strong"], [italic, "em"], [struck, "s"]] as const) {
+      if (!on) continue;
+      const wrapper = doc.createElement(tag);
+      while (inner.firstChild) wrapper.append(inner.firstChild);
+      inner.append(wrapper);
+      inner = wrapper;
+    }
+    unwrap(element);
+  }
+
+  // The editor has three heading levels. A pasted title is a heading, not a page title.
+  for (const [from, to] of [["h1", "h2"], ["h5", "h4"], ["h6", "h4"]] as const) {
+    for (const heading of body.querySelectorAll(from)) rename(doc, heading, to);
+  }
+  // Google Docs puts line breaks between blocks.
+  for (const br of body.querySelectorAll("body > br, div > br:only-child")) br.remove();
+  for (const element of body.querySelectorAll("*")) {
+    for (const attribute of Array.from(element.attributes)) {
+      if (!(element.localName === "a" && attribute.name === "href")) element.removeAttribute(attribute.name);
+    }
+  }
+  // Word fills an empty paragraph with a non-breaking space.
+  for (const paragraph of body.querySelectorAll("p")) if ((paragraph.textContent ?? "").replace(/\xa0/g, "").trim() === "" && !paragraph.querySelector("br")) paragraph.remove();
+  return body.innerHTML;
+}
+
+function unwrap(element: Element): void {
+  element.replaceWith(...element.childNodes);
+}
+
+function rename(doc: Document, element: Element, tag: string): Element {
+  const next = doc.createElement(tag);
+  while (element.firstChild) next.append(element.firstChild);
+  element.replaceWith(next);
+  return next;
+}
+
+/**
+ * Word writes a list as paragraphs of class MsoListParagraph with the bullet or number typed into the text.
+ * Runs of them become real lists, and the typed marker goes.
+ */
+function wordLists(doc: Document, body: HTMLElement): void {
+  const isItem = (node: Element | null): node is HTMLElement => !!node && node.localName === "p" && (/MsoListParagraph/.test(node.className) || /mso-list:/i.test(node.getAttribute("style") ?? ""));
+  for (const first of body.querySelectorAll("p")) {
+    if (!first.isConnected || !isItem(first)) continue;
+    // Word numbers its lists (l0, l1): two lists typed one after the other are still two.
+    const listOf = (node: HTMLElement) => /mso-list:\s*(l\d+)/i.exec(node.getAttribute("style") ?? "")?.[1];
+    const items: HTMLElement[] = [];
+    for (let node: Element | null = first; isItem(node) && listOf(node) === listOf(first); node = node.nextElementSibling) items.push(node);
+    const marker = (items[0]!.textContent ?? "").trim();
+    const list = doc.createElement(/^(\d+|[a-z])[.)]/i.test(marker) ? "ol" : "ul");
+    first.before(list);
+    for (const item of items) {
+      // The marker and the gap after it are in a span Word labels as ignorable.
+      for (const ignored of item.querySelectorAll<HTMLElement>("span")) if (/mso-list:\s*Ignore/i.test(ignored.getAttribute("style") ?? "")) ignored.remove();
+      const li = doc.createElement("li");
+      const paragraph = doc.createElement("p");
+      while (item.firstChild) paragraph.append(item.firstChild);
+      li.append(paragraph);
+      list.append(li);
+      item.remove();
+    }
+  }
+}

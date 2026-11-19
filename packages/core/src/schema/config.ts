@@ -1,6 +1,6 @@
 import type { Block } from "../content/blocks";
 import type { ComponentDef, SlotMap } from "./component";
-import { f, fieldsOf, isRef, itemOf, type AnyField, type BlocksField, type Field, type FieldMap, type LooseSelect, type RefShape } from "./fields";
+import { ASSET_TYPE, assetSelect, f, fieldsOf, isQuery, isRef, itemOf, type AnyField, type BlocksField, type Field, type FieldMap, type LooseSelect, type RefShape } from "./fields";
 import { checkQueries } from "../fetch/queries";
 import { resolveStyleRules, type ResolvedStyleRules, type StyleRules } from "../style/sections";
 import { assetType, type TypeDef } from "./types";
@@ -247,32 +247,52 @@ export interface Projection {
   fields: string[];
   /** References to follow. `variants` has one projection per type the reference may point at. */
   refs: { name: string; many: boolean; variants: Projection[] }[];
+  /** The rich text fields among `fields`, with what it takes to resolve the references inside them. */
+  rich: RichProjection[];
 }
 
+/** What a rich text field of a projected entry may point at: assets, pages, and whatever its embedded components reference. */
+export interface RichProjection {
+  field: string;
+  asset: Projection;
+  /** Page types, for links. */
+  pages: string[];
+  /** The reference props of the components the field may embed. */
+  sites: { id: string; variants: Projection[] }[];
+}
+
+type ProjectionConfig = Pick<CmsConfig, "types" | "maxDepth"> & Partial<Pick<CmsConfig, "components" | "pages">>;
+
 /** The projections of a reference site: one per target type. */
-export function siteProjections(config: Pick<CmsConfig, "types" | "maxDepth">, site: RefSite): Projection[] {
+export function siteProjections(config: ProjectionConfig, site: RefSite): Projection[] {
   return site.field.targets.map((target) => expandProjection(config, target, site.field.selects[target] ?? {}, `Reference "${site.id}"`));
 }
 
+/**
+ * `plain` is for projections inside a rich text field's own references: their rich text comes back as stored,
+ * with nothing inside it resolved, which is what keeps a statement finite.
+ */
 export function expandProjection(
-  config: Pick<CmsConfig, "types" | "maxDepth">,
+  config: ProjectionConfig,
   target: string,
   select: LooseSelect,
   where: string,
   trail: readonly string[] = [],
+  plain = false,
 ): Projection {
   const def = config.types.get(target);
   if (!def) throw new ConfigError(`${where} targets unknown type "${target}".`);
   if (trail.length >= config.maxDepth) {
     throw new ConfigError(`${where} follows references deeper than maxDepth (${config.maxDepth}).`);
   }
-  const projection: Projection = { type: target, fields: [], refs: [] };
+  const projection: Projection = { type: target, fields: [], refs: [], rich: [] };
   for (const [name, selected] of Object.entries(select)) {
     const field = def.fields[name];
     if (!field) throw new ConfigError(`${where} selects unknown field "${target}.${name}".`);
     if (!isRef(field)) {
       if (selected !== true) throw new ConfigError(`${where} selects into "${target}.${name}", which is not a reference.`);
       projection.fields.push(name);
+      if (field.kind === "richText" && !plain) projection.rich.push(richProjection(config, name, field as AnyField & { embeds?: readonly string[] }, where));
       continue;
     }
     const step = `${target}.${name}`;
@@ -285,10 +305,49 @@ export function expandProjection(
     projection.refs.push({
       name,
       many: field.kind === "refs",
-      variants: field.targets.map((next) => expandProjection(config, next, selected === true ? (field.selects[next] ?? {}) : selected, where, [...trail, step])),
+      variants: field.targets.map((next) => expandProjection(config, next, selected === true ? (field.selects[next] ?? {}) : selected, where, [...trail, step], plain)),
     });
   }
   return projection;
+}
+
+/** Yields every rich text field in a field map, nested ones included. */
+function* richFields(fields: FieldMap, prefix = ""): Generator<{ path: string; embeds: readonly string[] }> {
+  for (const [name, field] of Object.entries(fields)) {
+    const inner = itemOf(field) ?? field;
+    if (inner.kind === "richText") yield { path: prefix + name, embeds: (inner as AnyField & { embeds?: readonly string[] }).embeds ?? [] };
+    const nested = fieldsOf(inner);
+    if (nested) yield* richFields(nested, `${prefix}${name}.`);
+  }
+}
+
+/** What may sit inside text is narrower than what may sit on a page: a static component with props and nothing else. */
+function checkEmbeds(config: Pick<CmsConfig, "types" | "components">): void {
+  const check = (owner: string, fields: FieldMap) => {
+    for (const { path, embeds } of richFields(fields)) {
+      for (const embed of embeds) {
+        const where = `"${owner}.${path}" embeds "${embed}"`;
+        const def = config.components.get(embed) as ComponentDef<string, FieldMap, SlotMap, unknown> | undefined;
+        if (!def) throw new ConfigError(`${where}, which is not a registered component.`);
+        if (def.mode !== "static") throw new ConfigError(`${where}, which is interactive. Only static components can be embedded in text.`);
+        if (Object.keys(def.slots).length > 0) throw new ConfigError(`${where}, which has slots. A component embedded in text has props only.`);
+        if (Object.values(def.props).some(isQuery)) throw new ConfigError(`${where}, which has a query prop. Queries run for blocks on a page, not inside text.`);
+      }
+    }
+  };
+  for (const def of config.types.values()) check(def.name, def.fields);
+  for (const def of config.components.values()) check(`@${def.name}`, def.props);
+}
+
+function richProjection(config: ProjectionConfig, name: string, field: AnyField & { embeds?: readonly string[] }, where: string): RichProjection {
+  const sites: RichProjection["sites"] = [];
+  for (const embed of field.embeds ?? []) {
+    const def = config.components?.get(embed);
+    for (const site of def ? refFields(def.props) : []) {
+      sites.push({ id: componentSiteId(embed, site.path), variants: site.field.targets.map((next) => expandProjection(config, next, site.field.selects[next] ?? {}, where, [], true)) });
+    }
+  }
+  return { field: name, asset: expandProjection(config, ASSET_TYPE, assetSelect, where, [], true), pages: [...(config.pages?.keys() ?? [])], sites };
 }
 
 export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl> {
@@ -353,5 +412,6 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
   };
   for (const site of refSites(config)) siteProjections(config, site);
   checkQueries(config);
+  checkEmbeds(config);
   return config;
 }
