@@ -123,6 +123,8 @@ test("PLAT-6: deleting a page says what links to it, and is refused while anythi
   await row(page, "Shop").getByRole("button", { name: "Actions for Shop" }).click();
   await page.getByRole("menuitem", { name: "Delete…" }).click();
   await expect(dialog.getByRole("list", { name: "Where used" }).getByRole("listitem")).toHaveText([
+    // A link inside a fragment is a reference like any other.
+    /fragment "frag-badge" \(published\) at blocks\/badgebutton\/to/,
     /menu "menu-lab" \(published\) at items\.\d\.to/,
     /menu "menu-main" \(published\) at items\.1\.to/,
     /blog page "page-blog-hello" \(published\) at blocks\/\w+\/to/,

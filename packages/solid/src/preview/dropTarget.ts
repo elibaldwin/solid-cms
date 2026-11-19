@@ -5,6 +5,10 @@ import type { BlockRegistry } from "./registry";
 export interface Dragged {
   type: string;
   id?: string;
+  /** For a fragment: the components at its top, which decide where it may go. */
+  roots?: readonly string[];
+  /** For a new instance of a fragment: the fragment. */
+  fragment?: string;
 }
 
 export interface DropTarget {
@@ -46,7 +50,7 @@ export function dropTargetAt(options: {
   const { config, blocks, registry, x, y, dragged } = options;
   const placement = { type: options.type };
   const finish = (parent: string | null, slot: string, index: number, indicator: DropTarget["indicator"]): DropTarget => {
-    const allowed = canPlace(config, placement, blocks, { parent, slot }, dragged.type, dragged.id);
+    const allowed = canPlace(config, placement, blocks, { parent, slot }, dragged.type, dragged.id, dragged.roots);
     return { parent, slot, index, indicator, ok: allowed.ok, ...(allowed.ok ? {} : { reason: allowed.reason }) };
   };
 
@@ -70,7 +74,7 @@ export function dropTargetAt(options: {
   const inside = along > EDGE && along < 1 - EDGE;
   if (inside) {
     const slots = Object.keys(config.components.get(block.type)?.slots ?? {});
-    const slot = slots.find((name) => canPlace(config, placement, blocks, { parent: over, slot: name }, dragged.type, dragged.id).ok);
+    const slot = slots.find((name) => canPlace(config, placement, blocks, { parent: over, slot: name }, dragged.type, dragged.id, dragged.roots).ok);
     if (slot) return finish(over, slot, block.slots?.[slot]?.length ?? 0, { left: rect.left, top: rect.top, width: rect.width, height: rect.height });
   }
 

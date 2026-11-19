@@ -1,4 +1,4 @@
 export { Editor, mountEditor, type EditorOptions } from "./Editor";
 export type { ActionExtension, EditorContext, EditorExtensions, EditorPlugin, FieldInputExtension, FieldInputProps, PanelExtension } from "./extensions";
 export type { AssetQuery, AssetRow, LoadedAsset } from "./api";
-export type { CreateResult, EditorApi, EditorSession, EntryQuery, EntryRow, EntrySummary, LoadedEntry, LoadedPage, PageSummary, SaveResult } from "./api";
+export type { CreateResult, EditorApi, EditorSession, EntryQuery, EntryRow, EntrySummary, FragmentSummary, LoadedEntry, LoadedPage, PageSummary, SaveResult } from "./api";

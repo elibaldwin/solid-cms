@@ -7,7 +7,8 @@ import type { Migration } from "../migrate/runner";
 import { ENTRIES, MIGRATIONS, REDIRECTS, REFS, VERSIONS, decodeRow, encodeValue, modelOf, placeholder, quote, tableName, type Stage } from "./names";
 import { cloneBlock } from "../content/ops";
 import { newBlockId } from "../content/templates";
-import type { Block } from "../content/blocks";
+import { FRAGMENT_TYPE, walkBlocks, type Block } from "../content/blocks";
+import { fragmentPlacementProblem, fragmentPlacements, fragmentRoots, fragmentsWithin, type FragmentParam } from "../content/fragments";
 import { ASSET_SITE, extractRefs, type RefRow } from "./refs";
 import { ASSET_TYPE } from "../schema/fields";
 
@@ -109,6 +110,8 @@ export interface Store {
   /** Entries of a type whose label or detail contains the query, for pickers. */
   search(type: string, query: string, limit?: number): Promise<EntrySummary[]>;
   whereUsed(id: string): Promise<Usage[]>;
+  /** Every entry that reaches this one through references, at any depth, in either stage: what a change to it shows on. */
+  entriesUsing(id: string): Promise<{ id: string; type: string }[]>;
   /** For entries of one type: whether each is published, and whether it has unpublished changes. */
   status(type: string, ids: readonly string[]): Promise<Record<string, { published: boolean; draft: boolean }>>;
   /** The published versions of an entry, oldest first. One is recorded on every publish. */
@@ -149,6 +152,44 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     return issues;
   }
 
+  const fragmentSites = config.types.has(FRAGMENT_TYPE) ? refSites(config).filter((site) => site.field.targets.includes(FRAGMENT_TYPE)).map((site) => site.id) : [];
+
+  /**
+   * What only the fragments themselves can say about the places an entry uses them: that each may go where it is put
+   * (every component at its top is allowed there), and that a fragment doesn't end up inside itself.
+   */
+  async function fragmentIssues(tx: Queryable, def: TypeDef, id: string, data: Record<string, unknown>): Promise<Issue[]> {
+    const placements = fragmentSites.length > 0 ? fragmentPlacements(config, def.name, data) : [];
+    if (placements.length === 0) return [];
+    // The fragments used, and those inside them at any depth, in either stage: what is published was once a draft.
+    const { rows } = await tx.query<{ id: string; name: string; blocks: Block[] | null }>(
+      `with recursive down(id, depth) as (
+         select unnest($1::text[]), 1
+         union
+         select r.target_id, d.depth + 1 from down d join ${REFS} r on r.source_id = d.id and r.site = any($2::text[]) where d.depth < $3
+       )
+       select d.id, t.name, t.blocks from (select distinct id from down) d
+       cross join lateral (select name, blocks from ${quote(tableName(FRAGMENT_TYPE))} t where t.entry_id = d.id order by (t.stage = 'draft') desc limit 1) t`,
+      [[...new Set(placements.map((placement) => placement.fragment))], fragmentSites, config.maxDepth + 1],
+    );
+    const fragments = Object.fromEntries(rows.map((row) => [row.id, { name: row.name, blocks: row.blocks ?? [] }]));
+    const within = def.name === FRAGMENT_TYPE && rows.some((row) => row.id === id);
+    const issues: Issue[] = [];
+    for (const placement of placements) {
+      const fragment = fragments[placement.fragment];
+      if (!fragment) continue;
+      if (within && (placement.fragment === id || fragmentsWithin(fragments, placement.fragment).has(id))) {
+        issues.push({ path: placement.path, message: placement.fragment === id ? "would put the fragment inside itself" : `would put the fragment inside itself, through "${fragment.name}"` });
+        continue;
+      }
+      const problem = fragmentPlacementProblem(fragmentRoots(fragments, placement.fragment), placement.allow);
+      if (problem) issues.push({ path: placement.path, message: `fragment "${fragment.name}" ${problem}` });
+    }
+    // A loop that only shows in what is published elsewhere still is one.
+    if (within && issues.length === 0) issues.push({ path: placements[0]!.path, message: "would put the fragment inside itself" });
+    return issues;
+  }
+
   /** Whether any other page, of any page type, draft or published, already has a path. Two pages can't answer one address. */
   async function pathTaken(tx: Queryable, path: string, self: string): Promise<boolean> {
     const lookups = [...config.pages.keys()].map((name) => `select 1 from ${quote(tableName(name))} where path = $1 and entry_id <> $2`);
@@ -164,6 +205,7 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     for (const hooks of config.hooksFor(def.name)) data = (await hooks.beforeValidate?.({ ...context, data })) ?? data;
     const refs = extractRefs(config, def.name, data);
     const issues = [...validateEntry(config, def.name, data), ...(await checkTargets(tx, refs))];
+    if (issues.length === 0) issues.push(...(await fragmentIssues(tx, def, id, data)));
     if (config.pages.has(def.name) && typeof data.path === "string" && (await pathTaken(tx, data.path, id))) issues.push({ path: "path", message: "is the address of another page" });
     if (issues.length > 0) throw new ValidationError(issues);
     for (const hooks of config.hooksFor(def.name)) data = (await hooks.beforeSave?.({ ...context, data })) ?? data;
@@ -307,8 +349,17 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
         if (!found) throw new NotFoundError(`No entry "${id}".`);
         const data = JSON.parse(JSON.stringify(decodeRow(modelOf(def), found.row))) as Record<string, unknown>;
         for (const [name, field] of Object.entries(def.fields)) {
-          if (field.kind === "blocks" && Array.isArray(data[name])) data[name] = (data[name] as Block[]).map((block) => cloneBlock(block, newBlockId));
+          if (field.kind !== "blocks" || !Array.isArray(data[name])) continue;
+          const before = data[name] as Block[];
+          data[name] = before.map((block) => cloneBlock(block, newBlockId));
+          // A fragment's parameters name its blocks, which have new ids now. A copy keeps its blocks in the same order.
+          if (def.name === FRAGMENT_TYPE && name === "blocks" && Array.isArray(data.params)) {
+            const copies = [...walkBlocks(data[name] as Block[])];
+            const renamed = new Map([...walkBlocks(before)].map((block, index) => [block.id, copies[index]!.id]));
+            data.params = (data.params as FragmentParam[]).map((param) => ({ ...param, block: renamed.get(param.block) ?? param.block }));
+          }
         }
+        if (def.name === FRAGMENT_TYPE && typeof data.name === "string") data.name = `${data.name} (copy)`;
         if (typeof data.title === "string") data.title = `${data.title} (copy)`;
         if (config.pages.has(def.name) && typeof data.path === "string") {
           // "/about" becomes "/about-copy", then "/about-copy-2". The home page's copy is "/home-copy".
@@ -363,6 +414,19 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     },
 
     whereUsed: (id) => usages(db, id),
+
+    async entriesUsing(id) {
+      const { rows } = await db.query<{ id: string; type: string }>(
+        `with recursive up(id, depth) as (
+           select $1::text, 0
+           union
+           select r.source_id, up.depth + 1 from ${REFS} r join up on r.target_id = up.id where up.depth < $2
+         )
+         select e.id, e.type from (select distinct id from up) u join ${ENTRIES} e on e.id = u.id where e.id <> $1 order by e.id`,
+        [id, config.maxDepth],
+      );
+      return rows;
+    },
 
     async status(type, ids) {
       typeOf(type);

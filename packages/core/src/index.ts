@@ -31,7 +31,7 @@ export {
 } from "./schema/fields";
 export type { BlockContent, BlockMigration, ComponentDef, ComponentMode, IconData, SlotDef, SlotMap } from "./schema/component";
 export { humanize, labelOf } from "./schema/labels";
-export { type, assetType, menuType, type MenuItem, type TypeDef } from "./schema/types";
+export { type, assetType, fragmentType, menuType, type MenuItem, type TypeDef } from "./schema/types";
 export {
   defineConfig,
   page,
@@ -61,7 +61,25 @@ export {
   type RefSite,
 } from "./schema/config";
 export { validateEntry, validateBlocks, isValidationError, ValidationError, type Issue } from "./schema/validate";
-export { walkBlocks, type Block } from "./content/blocks";
+export { FRAGMENT, FRAGMENT_SEP, FRAGMENT_SLOT, FRAGMENT_TYPE, walkBlocks, type Block } from "./content/blocks";
+export {
+  expandFragments,
+  fragmentIdOf,
+  fragmentPlacementProblem,
+  fragmentRoots,
+  fragmentsWithin,
+  isUnset,
+  overrideFor,
+  overridesOf,
+  standaloneFragment,
+  withOverrides,
+  type FragmentContent,
+  type FragmentOverride,
+  type FragmentOverrides,
+  type FragmentParam,
+  type ResolvedContent,
+  type ResolvedFragment,
+} from "./content/fragments";
 export { applyOp, cloneBlock, createBlock, emptyValue, findBlock, initialValues, locate, type EditableDoc, type Op, type Position, type PropPath } from "./content/ops";
 export { allowedComponents, canPlace, canRemove, type Placement } from "./content/constraints";
 export { instantiateTemplate, newBlockId, pathProblem } from "./content/templates";

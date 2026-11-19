@@ -8,10 +8,12 @@ export const pages = [
   { path: "/products/mug", id: "page-product-mug", name: "product", interactive: [] },
   { path: "/journal", id: "page-journal", name: "journal", interactive: [] },
   { path: "/starter", id: "page-starter", name: "starter", interactive: [] },
+  // A fragment placed twice, with a fragment and an island inside it.
+  { path: "/fragments", id: "page-fragments", name: "fragments", interactive: ["Disclosure"] },
 ] as const;
 
-/** What every page depends on besides its own content: the header's menu and the pages it links to. */
-export const headerDeps = ["menu-main", "page-about", "page-blog-hello", "page-product-mug", "page-shop", "page-tabs"];
+/** What every page depends on besides its own content: the header's menu and the pages it links to, and the footer, which is a fragment. */
+export const headerDeps = ["frag-footer", "menu-main", "page-about", "page-blog-hello", "page-product-mug", "page-shop", "page-tabs"];
 
 export const components = [
   "Hero", "RichText", "ProductCard", "Stat", "StatList", "Section", "Grid", "Image", "Button", "LatestPosts", "ProductList", "PullQuote", "SiteMenu",

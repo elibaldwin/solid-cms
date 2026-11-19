@@ -30,10 +30,10 @@ for (const { path, name, interactive } of pages) {
     );
     expect(annotated).toBe(0);
 
-    const islandIds = await page.evaluate(() => {
-      const data = document.getElementById("cms-islands")?.textContent;
-      return data ? (JSON.parse(data) as { id: string }[]).map((island) => island.id) : [];
-    });
+    // The page's own list of islands, and that of any other tree the layout renders (the footer fragment).
+    const islandIds = await page.evaluate(() =>
+      [...document.querySelectorAll('script[id^="cms-islands"]')].flatMap((script) => (JSON.parse(script.textContent || "[]") as { id: string }[]).map((island) => island.id)),
+    );
     const keyOwners = await page.locator("[_hk]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("_hk")?.split(":")[0]));
     expect([...new Set(keyOwners)].sort()).toEqual([...islandIds].sort());
     expect(islandIds.length > 0).toBe(interactive.length > 0);

@@ -1,4 +1,9 @@
 import {
+  FRAGMENT,
+  FRAGMENT_TYPE,
+  fragmentIdOf,
+  walkBlocks,
+  type ResolvedFragment,
   allowedComponents,
   applyOp,
   canPlace,
@@ -18,14 +23,20 @@ import {
 } from "@cms/core";
 import type { Dragged, PreviewBridge, PreviewDoc } from "@cms/solid";
 import { createStore, snapshot } from "solid-js";
-import type { EditorApi } from "./api";
+import type { EditorApi, FragmentSummary } from "./api";
 import { activeBreakpoint, clampHeight, clampWidth, widthFor, type Breakpoint, type Scheme, type Viewport, type Zoom } from "./viewport";
 
 export interface SessionState {
   status: "loading" | "ready" | "missing";
   doc: PreviewDoc | null;
   resolved: ResolvedRefs;
+  /** The fragments the document uses, at any depth, as they were last saved. */
+  fragments: Record<string, ResolvedFragment>;
+  /** Every fragment there is, for the Insert panel. */
+  library: FragmentSummary[];
   selected: string | null;
+  /** Siblings selected along with `selected`, by shift-click in the outline. Making a fragment takes them all. */
+  also: string[];
   /** A slot chosen as the place new blocks go. Null means "after the selection". */
   target: { parent: string; slot: string } | null;
   /** The size the page is previewed at, how large it is drawn, and the color scheme it is shown in. */
@@ -72,7 +83,10 @@ export function createSession(
     status: "loading",
     doc: null,
     resolved: {},
+    fragments: {},
+    library: [],
     selected: null,
+    also: [],
     target: null,
     viewport: initial.viewport,
     zoom: initial.zoom,
@@ -98,8 +112,10 @@ export function createSession(
 
   const docData = () => ({ ...(snapshot(state.doc!.fields) as Record<string, unknown>), blocks: snapshot(state.doc!.blocks) });
   // What resolved data depends on: the references in the document, and the props its blocks' queries read.
+  // A fragment instance's parameter values feed the queries inside the fragment, so they count as well.
+  const instancesOf = (list: readonly Block[]) => [...walkBlocks(list)].filter((block) => block.type === FRAGMENT).map((block) => [block.id, block.props.fragment, block.props.overrides ?? null]);
   const refSignature = (data: Record<string, unknown>, type = state.doc!.type) =>
-    JSON.stringify([extractRefs(options().config, type, data), queryInputsOf(options().config, (data.blocks ?? []) as Block[])]);
+    JSON.stringify([extractRefs(options().config, type, data), queryInputsOf(options().config, (data.blocks ?? []) as Block[]), instancesOf((data.blocks ?? []) as Block[])]);
 
   /** After an edit, fetches projected data for the document's references and queries, but only if what they depend on changed. */
   function resolveSoon(): void {
@@ -110,14 +126,15 @@ export function createSession(
       const signature = refSignature(data);
       if (signature === resolvedFor) return;
       const request = ++resolveRequests;
-      const resolved = await options().api.resolveRefs(state.doc.type, data);
+      const { resolved, fragments } = await options().api.resolveContent(state.doc.type, data);
       // A newer request may have been sent while this one was in flight. Its answer is the one to keep.
       if (request !== resolveRequests) return;
       resolvedFor = signature;
       setState((draft) => {
         draft.resolved = resolved;
+        draft.fragments = fragments;
       });
-      bridge?.setResolved(resolved);
+      bridge?.setResolved(resolved, fragments);
     }, 100);
   }
   const redoStack: Op[] = [];
@@ -167,6 +184,7 @@ export function createSession(
   function select(id: string | null): void {
     setState((draft) => {
       draft.selected = id;
+      draft.also = [];
       draft.target = null;
     });
     bridge?.select(id);
@@ -189,8 +207,23 @@ export function createSession(
     return id;
   };
 
+  /** The components at the top of a fragment, which decide where it may go: from the list of all fragments, which is as fresh as the last save. */
+  const rootsOf = (fragment: string | undefined) => state.library.find((known) => known.id === fragment)?.roots ?? [];
+  const rootsFor = (dragged: Dragged) => {
+    if (dragged.type !== FRAGMENT) return undefined;
+    const block = dragged.id ? findBlock(blocks(), dragged.id) : undefined;
+    return dragged.roots ?? rootsOf(dragged.fragment ?? (block ? fragmentIdOf(block) : undefined));
+  };
+  const refreshLibrary = async () => {
+    if (!options().config.types.has(FRAGMENT_TYPE)) return;
+    const library = await options().api.listFragments();
+    setState((draft) => {
+      draft.library = library;
+    });
+  };
+
   function place(block: Block, position: Position): boolean {
-    const allowed = canPlace(options().config, placement(), blocks(), position, block.type);
+    const allowed = canPlace(options().config, placement(), blocks(), position, block.type, undefined, block.type === FRAGMENT ? rootsOf(fragmentIdOf(block)) : undefined);
     if (!allowed.ok) {
       refuse(allowed.reason);
       return false;
@@ -234,10 +267,13 @@ export function createSession(
     clearTimeout(saveTimer);
     undoStack.length = 0;
     redoStack.length = 0;
-    await preview.load(doc, page.resolved);
+    await preview.load(doc, page.resolved, page.fragments);
+    void refreshLibrary();
     setState((draft) => {
       draft.doc = doc;
       draft.resolved = page.resolved;
+      draft.fragments = page.fragments;
+      draft.also = [];
       draft.status = "ready";
       draft.save = "clean";
       draft.issues = [];
@@ -342,16 +378,25 @@ export function createSession(
       );
     },
     add: (type: string) => place(createBlock(options().config, type, newId()), insertPosition()),
+    /** The fragments that may be placed at the current insertion point: every component at the top of each is allowed there. */
+    addableFragments(): FragmentSummary[] {
+      const position = insertPosition();
+      // A fragment can't be placed inside itself, which only matters when it is the one being edited.
+      return state.library.filter((fragment) => fragment.id !== options().id && canPlace(options().config, placement(), blocks(), position, FRAGMENT, undefined, fragment.roots).ok);
+    },
+    addFragment: (fragment: string) => place({ id: newId(), type: FRAGMENT, props: { fragment } }, insertPosition()),
+    refreshLibrary,
 
     /** Whether something being dragged could be dropped at a position. */
     accepts: (dragged: Dragged, position: { parent: string | null; slot: string }) =>
-      canPlace(options().config, placement(), blocks(), position, dragged.type, dragged.id).ok,
+      canPlace(options().config, placement(), blocks(), position, dragged.type, dragged.id, rootsFor(dragged)).ok,
 
     /**
      * Completes a drag. `target.index` counts in the target list as it is now;
      * a move within one list is adjusted for the block leaving its old place.
      */
     drop(dragged: Dragged, target: Position): void {
+      if (!dragged.id && dragged.fragment) return void place({ id: newId(), type: FRAGMENT, props: { fragment: dragged.fragment } }, target);
       if (!dragged.id) return void place(createBlock(options().config, dragged.type, newId()), target);
       const at = locate(blocks(), dragged.id);
       if (!at) return;
@@ -360,7 +405,7 @@ export function createSession(
         if (index === at.index || index === at.index + 1) return;
         if (at.index < index) index -= 1;
       }
-      const allowed = canPlace(options().config, placement(), blocks(), target, dragged.type, dragged.id);
+      const allowed = canPlace(options().config, placement(), blocks(), target, dragged.type, dragged.id, rootsFor(dragged));
       if (allowed.ok) dispatch({ type: "move", block: dragged.id, parent: target.parent, slot: target.slot, index });
       else refuse(allowed.reason);
     },

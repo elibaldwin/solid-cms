@@ -2,6 +2,8 @@
 export interface BlockRegistry {
   set(id: string, nodes: readonly Node[]): void;
   delete(id: string, nodes: readonly Node[]): void;
+  /** The nodes of something that is made of other blocks: a fragment instance. They stay findable as the blocks they are. */
+  setGroup(id: string, nodes: readonly Node[]): void;
   /** The root nodes of a block, in document order. */
   nodesOf(id: string): readonly Node[];
   /** The innermost block whose root nodes contain `node`. */
@@ -25,6 +27,9 @@ export function createBlockRegistry(): BlockRegistry {
     set(id, nodes) {
       byId.set(id, nodes);
       for (const node of nodes) byNode.set(node, id);
+    },
+    setGroup(id, nodes) {
+      byId.set(id, nodes);
     },
     delete(id, nodes) {
       if (byId.get(id) === nodes) byId.delete(id);

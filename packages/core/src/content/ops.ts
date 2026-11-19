@@ -30,7 +30,9 @@ export type Op =
   | ({ type: "insert"; block: Block } & Position)
   | { type: "remove"; block: string }
   /** `index` is the position in the destination list once the block has left its old place. */
-  | ({ type: "move"; block: string } & Position);
+  | ({ type: "move"; block: string } & Position)
+  /** Several operations as one step: they are applied in order, and undone together. */
+  | { type: "batch"; ops: Op[] };
 
 export function findBlock(blocks: readonly Block[], id: string): Block | undefined {
   for (const block of walkBlocks(blocks)) if (block.id === id) return block;
@@ -78,6 +80,7 @@ function setAt(root: Record<string | number, unknown>, path: PropPath, value: un
  * In-place mutation is what lets the same function run inside a Solid store setter.
  */
 export function applyOp(doc: EditableDoc, op: Op): Op {
+  if (op.type === "batch") return { type: "batch", ops: op.ops.map((each) => applyOp(doc, each)).reverse() };
   if (op.type === "setField") return { ...op, value: setAt(doc.fields, op.path, op.value) };
   if (op.type === "insert") {
     listAt(doc, op.parent, op.slot).splice(op.index, 0, op.block);

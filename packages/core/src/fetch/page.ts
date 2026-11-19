@@ -1,4 +1,5 @@
-import type { Block } from "../content/blocks";
+import { FRAGMENT_TYPE, type Block } from "../content/blocks";
+import { expandFragments, standaloneFragment, type FragmentContent, type FragmentParam, type ResolvedContent, type ResolvedFragment } from "../content/fragments";
 import { applyResolved, groupResolved, stripNulls, unwrapRich, type ResolvedRefs, type ResolvedRow } from "../content/resolve";
 import type { Db } from "../db/types";
 import type { CmsConfig } from "../schema/config";
@@ -26,11 +27,25 @@ export interface PageResult<Globals = Record<string, unknown>> {
    * ("type:post", or "type:post:category=news" for a query filtered to one reference).
    */
   deps: string[];
+  /**
+   * The block trees of the fragments a global or one of the page's own fields points at (a site's header and footer),
+   * by fragment id, ready to render. Fragments placed among the page's blocks are already in `page.blocks`.
+   */
+  fragments: Record<string, Block[]>;
 }
 
 interface RawPage extends FetchedPage {
   refs: ResolvedRow[];
-  queries: QueryRow[];
+}
+
+interface RawFragment {
+  id: string;
+  name: string;
+  stage: Stage;
+  blocks: Block[];
+  params: FragmentParam[];
+  standalone: boolean;
+  refs: ResolvedRow[];
 }
 
 function collectIds(value: unknown, into: Set<string>): void {
@@ -55,6 +70,11 @@ export interface PageFetcher {
    * blocks' query props (at "blocks/<block id>/<prop>", as a one-item list). One round trip.
    */
   resolveRefs(type: string, data: Record<string, unknown>, options?: { stage?: Stage; url?: Readonly<Record<string, string>> }): Promise<ResolvedRefs>;
+  /**
+   * The same, with the fragments the content uses: each as saved, with its own references resolved by path. The query
+   * props of blocks inside fragments are in `resolved` under the id the block has in the expanded tree. One round trip.
+   */
+  resolveContent(type: string, data: Record<string, unknown>, options?: { stage?: Stage; url?: Readonly<Record<string, string>> }): Promise<ResolvedContent>;
 }
 
 export function createPageFetcher(config: CmsConfig, db: Db): PageFetcher {
@@ -71,45 +91,74 @@ export function createPageFetcher(config: CmsConfig, db: Db): PageFetcher {
       const sql = plan(`page:${stage}:${JSON.stringify(options.globals ?? {})}`, () => planPageFetch(config, stage, options.globals));
       const url = options.url ?? {};
       // The URL is a parameter only of statements that have a query reading it.
-      const { rows } = await db.query<{ page: RawPage | null; globals: Globals }>(sql, sql.includes("$2") ? [path, JSON.stringify(url)] : [path]);
+      const { rows } = await db.query<{ page: RawPage | null; globals: Globals; queries: QueryRow[]; fragments: Record<string, RawFragment> }>(sql, sql.includes("$2") ? [path, JSON.stringify(url)] : [path]);
       const raw = rows[0]?.page ?? null;
       const globals = stripNulls(rows[0]?.globals ?? {}) as Globals;
       const deps = new Set<string>();
       collectIds(globals, deps);
       // Dependencies are read before rich text is put together, while each reference is still there by itself.
       unwrapRich(config, globals);
-      if (!raw) return { page: null, globals, deps: [...deps] };
 
-      const data: Record<string, unknown> = { ...stripNulls(raw.fields), blocks: raw.blocks };
-      // Read before references are resolved in place: a query tag names the stored id a query filters by.
-      const tags = queryTags(config, raw.blocks, { url, page: { ...raw.fields, id: raw.id } });
-      applyResolved(config, raw.type, data, groupResolved(raw.refs));
-      deps.add(raw.id);
-      collectIds(raw.refs, deps);
-      applyQueryRows(config, data.blocks as Block[], raw.queries ?? []);
-      collectIds(raw.queries, deps);
-      for (const tag of tags) deps.add(tag);
+      // Each fragment's own references first; then it can be put wherever it is used.
+      const found = Object.values(rows[0]?.fragments ?? {});
+      const fragments: Record<string, FragmentContent> = {};
+      for (const fragment of found) {
+        const data: Record<string, unknown> = { blocks: fragment.blocks };
+        applyResolved(config, FRAGMENT_TYPE, data, groupResolved(fragment.refs));
+        deps.add(fragment.id);
+        collectIds(fragment.refs, deps);
+        fragments[fragment.id] = { id: fragment.id, name: fragment.name, blocks: data.blocks as Block[], params: fragment.params ?? [] };
+      }
+      const standalone: Record<string, Block[]> = {};
+      for (const fragment of found) if (fragment.standalone) standalone[fragment.id] = standaloneFragment(fragments, fragment.id);
+
+      const data: Record<string, unknown> = raw ? { ...stripNulls(raw.fields), blocks: raw.blocks } : { blocks: [] };
+      if (raw) {
+        applyResolved(config, raw.type, data, groupResolved(raw.refs));
+        deps.add(raw.id);
+        collectIds(raw.refs, deps);
+        data.blocks = expandFragments(data.blocks as Block[], fragments);
+      }
+      // Queries are answered by the id a block has once fragments are filled in, so they are placed after that.
+      const queries = rows[0]?.queries ?? [];
+      const trees = [data.blocks as Block[], ...Object.values(standalone)];
+      for (const tree of trees) {
+        for (const tag of queryTags(config, tree, { url, page: raw ? { ...raw.fields, id: raw.id } : {} })) deps.add(tag);
+        applyQueryRows(config, tree, queries);
+      }
+      collectIds(queries, deps);
       unwrapRich(config, data);
+      unwrapRich(config, standalone);
+      if (!raw) return { page: null, globals, deps: [...deps], fragments: standalone };
       const { blocks, ...fields } = data;
       return {
         page: { id: raw.id, type: raw.type, stage: raw.stage, path: raw.path, fields, blocks: blocks as Block[] },
         globals,
         deps: [...deps],
+        fragments: standalone,
       };
     },
 
-    async resolveRefs(type, data, options = {}) {
+    async resolveContent(type, data, options = {}) {
       const stage = options.stage ?? "draft";
       const refs = extractRefs(config, type, data).map((ref) => ({ site: ref.site, path: ref.path, position: ref.position, target_id: ref.target }));
       const sql = plan(`refs:${stage}`, () => planRefResolve(config, stage));
       const queried = sql.includes("$2");
-      if (refs.length === 0 && !queried) return {};
+      if (refs.length === 0 && !queried) return { resolved: {}, fragments: {} };
       const { blocks, ...fields } = data;
       const params = queried ? [JSON.stringify(refs), JSON.stringify(blocks ?? []), JSON.stringify(options.url ?? {}), JSON.stringify(fields)] : [JSON.stringify(refs)];
-      const { rows } = await db.query<{ refs: ResolvedRow[]; queries: QueryRow[] }>(sql, params);
+      const { rows } = await db.query<{ refs: ResolvedRow[]; queries: QueryRow[]; fragments: Record<string, RawFragment> }>(sql, params);
       const resolved = unwrapRich(config, groupResolved(rows[0]?.refs ?? []));
       for (const row of rows[0]?.queries ?? []) resolved[`blocks/${row.block}/${row.prop}`] = [toQueryResult(row)];
-      return resolved;
+      const fragments: Record<string, ResolvedFragment> = {};
+      for (const fragment of Object.values(rows[0]?.fragments ?? {})) {
+        fragments[fragment.id] = { id: fragment.id, name: fragment.name, stage: fragment.stage, blocks: fragment.blocks, params: fragment.params ?? [], resolved: unwrapRich(config, groupResolved(fragment.refs)) };
+      }
+      return { resolved, fragments };
+    },
+
+    async resolveRefs(type, data, options = {}) {
+      return (await this.resolveContent(type, data, options)).resolved;
     },
   };
 }

@@ -13,7 +13,7 @@ import { NoHydration } from "solid-js";
 import manifest from "virtual:solid-manifest";
 import config from "../cms.config";
 import { islands } from "./islands";
-import App from "./App";
+import App, { footerBlocks } from "./App";
 import Document from "./Document";
 import { cms } from "./server/cms";
 import { pageCache, queryParams } from "./server/page-cache";
@@ -23,7 +23,8 @@ import { getPage, type SiteGlobals } from "./server/pages";
 const SCHEMES = "light dark";
 
 function Page(props: { result: PageResult<SiteGlobals>; clientEntry: string; scheme?: string | null }) {
-  const blocks = () => props.result.page?.blocks ?? [];
+  // Everything that is drawn from blocks: the page's own, and the footer fragment's.
+  const blocks = () => [...(props.result.page?.blocks ?? []), ...footerBlocks(props.result)];
   // The SEO plugin's fields, when the editor filled them in.
   const fields = () => (props.result.page?.fields ?? {}) as { title?: string; seoTitle?: string; seoDescription?: string };
   const title = () => fields().seoTitle || fields().title || "Not found";

@@ -6,6 +6,9 @@ import SiteMenu from "./components/SiteMenu";
 import PageView from "./PageView";
 import type { SiteGlobals } from "./server/pages";
 
+/** The blocks of the site-wide footer fragment, if the settings point at one. */
+export const footerBlocks = (result: PageResult<SiteGlobals>) => result.fragments[result.globals.settings?.footer?.id ?? ""] ?? [];
+
 /** The site layout around a published page. Rendered on the server only. */
 export default function App(props: { result: PageResult<SiteGlobals> }) {
   return (
@@ -27,7 +30,11 @@ export default function App(props: { result: PageResult<SiteGlobals> }) {
           )}
         </Show>
       </main>
-      <footer>{props.result.globals.settings?.footerText}</footer>
+      <footer>
+        {props.result.globals.settings?.footerText}
+        {/* The rest of the footer is a fragment an editor keeps. It was read with the page, and renders like the page's own blocks. */}
+        <PublishedBlocks config={config} blocks={footerBlocks(props.result)} name="footer" />
+      </footer>
     </>
   );
 }

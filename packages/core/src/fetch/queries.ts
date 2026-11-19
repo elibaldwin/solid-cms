@@ -74,8 +74,8 @@ export function checkQueries(config: Config): void {
 
 /** Where the statement finds what a query depends on. Each is a SQL expression. */
 export interface QueryInputs {
-  /** The page's block tree, as jsonb. */
-  blocks: string;
+  /** A FROM item named `b` whose `value` column holds each block of one component, as jsonb with its id and props. */
+  rows: (component: string) => string;
   /** The URL's parameters, as a jsonb object of strings. */
   url: string;
   /** A field of the page ("id" for its id), as text. */
@@ -161,8 +161,7 @@ export function queriesSql(config: Config, stage: Stage, inputs: QueryInputs): s
     const projection = expandProjection(config, query.target, query.select, `Query "${site.component}.${site.prop}"`);
     const items = `(select coalesce(jsonb_agg(x.data order by x.rn), '[]'::jsonb) from (select ${projectionObject(projection, listed, stage)} as data, row_number() over (order by ${orderSql(site, listed)}) as rn from ${table} ${listed} where ${whereSql(config, site, listed, stage, inputs)} order by ${orderSql(site, listed)} limit lim.n offset (pg.n - 1) * lim.n) x)`;
     const total = `(select count(*)::int from ${table} ${counted} where ${whereSql(config, site, counted, stage, inputs)})`;
-    // A block is told from other JSON with a "type" key (a link, a rich text node) by having an id and props.
-    const blocks = `jsonb_path_query(${inputs.blocks}, ${literal(`strict $.** ? (@.type == "${site.component}" && exists(@.id) && exists(@.props))`)}) as b(value)`;
+    const blocks = inputs.rows(site.component);
     return `select jsonb_build_object('block', b.value->>'id', 'prop', ${literal(site.prop)}, 'limit', lim.n, 'page', pg.n, 'total', ${total}, 'items', ${items}) as result from ${blocks} cross join lateral (select ${limit} as n) lim cross join lateral (select ${page} as n) pg`;
   });
   return `(select coalesce(jsonb_agg(q.result), '[]'::jsonb) from (${selects.join(" union all ")}) q)`;
@@ -211,7 +210,9 @@ function tagOf(site: QuerySite, target: Record<string, AnyField>, read: (source:
     if (!field || !isRef(field)) continue;
     for (const [operator, value] of conditionsOf(condition)) {
       if (operator !== "eq" && operator !== "has") continue;
-      const given = isSource(value) ? read(value) : value;
+      const stored = isSource(value) ? read(value) : value;
+      // A prop that has been resolved already holds the entry, not its id.
+      const given = typeof stored === "object" && stored !== null ? (stored as { id?: unknown }).id : stored;
       if (typeof given === "string" && given !== "") return `${TYPE_TAG}${site.query.target}:${name}=${given}`;
     }
   }

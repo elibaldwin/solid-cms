@@ -1,5 +1,5 @@
 import type { Block } from "../content/blocks";
-import { walkBlocks } from "../content/blocks";
+import { FRAGMENT, walkBlocks } from "../content/blocks";
 import { componentSiteId, typeSiteId, type CmsConfig } from "../schema/config";
 import { fieldsOf, isRef, itemOf, type AnyField, type FieldMap, type RichTextDoc, type RichTextNode } from "../schema/fields";
 
@@ -54,7 +54,22 @@ function visitField(
     for (const block of walkBlocks(value as Block[])) {
       const def = config.components.get(block.type);
       if (def) visitFields(config, def.props, block.props, (p) => componentSiteId(def.name, p), "", `${path}/${block.id}/`, visit);
+      if (block.type === FRAGMENT) visitOverrides(config, block, `${path}/${block.id}/overrides`, visit);
     }
+  }
+}
+
+/**
+ * The references in a fragment instance's parameter values. Each value belongs to a prop of a block inside the
+ * fragment, and is found as that component's prop is anywhere: "blocks/<instance>/overrides/<inner block>/<prop>".
+ */
+function visitOverrides(config: Config, block: Block, path: string, visit: (found: RefVisit) => void): void {
+  const overrides = block.props?.overrides;
+  if (typeof overrides !== "object" || overrides === null || Array.isArray(overrides)) return;
+  for (const [inner, given] of Object.entries(overrides as Record<string, { type?: unknown; props?: unknown }>)) {
+    const def = typeof given?.type === "string" ? config.components.get(given.type) : undefined;
+    if (!def || typeof given.props !== "object" || given.props === null) continue;
+    visitFields(config, def.props, given.props as Record<string, unknown>, (p) => componentSiteId(def.name, p), "", `${path}/${inner}/`, visit);
   }
 }
 

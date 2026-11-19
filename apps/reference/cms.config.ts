@@ -1,5 +1,5 @@
 import { starterBlocks } from "@cms/blocks";
-import { defineConfig, f, menuType, page, type, type AccessRule } from "@cms/core";
+import { defineConfig, f, fragmentType, menuType, page, type, type AccessRule } from "@cms/core";
 import { component, deferred } from "@cms/solid";
 import { tokens } from "./src/design/tokens";
 import { islands } from "./src/islands";
@@ -27,7 +27,13 @@ const blogPost = type("blogPost", {
 });
 // The site's menus are content: the header's, and any a page shows in a block.
 const menu = menuType();
-const siteSettings = type("siteSettings", { siteName: f.text({ required: true }), tagline: f.text(), footerText: f.text() }, { singleton: true });
+// Reusable block trees. The site's footer is one, pointed at from the settings and edited like any other.
+const fragment = fragmentType();
+const siteSettings = type(
+  "siteSettings",
+  { siteName: f.text({ required: true }), tagline: f.text(), footerText: f.text(), footer: f.ref(fragment, { label: "Footer", select: { name: true } }) },
+  { singleton: true },
+);
 
 const hero = component(
   deferred(() => import("./src/components/Hero")),
@@ -192,7 +198,7 @@ export default defineConfig({
   access: { "*": { create: signedIn, update: signedIn, publish: admin } },
   // Editors style with the design tokens only. Raw values, and so custom CSS, are for admins.
   styleRules: ({ user }) => (user?.role === "admin" ? undefined : { raw: false }),
-  types: [category, product, author, blogPost, menu, siteSettings],
+  types: [category, product, author, blogPost, menu, fragment, siteSettings],
   components: [...all, ...generic],
   pages: [
     page("landingPage", {

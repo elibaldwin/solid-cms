@@ -1,6 +1,7 @@
 import type { CmsConfig } from "../schema/config";
 import type { Block } from "./blocks";
-import { walkBlocks } from "./blocks";
+import { FRAGMENT, walkBlocks } from "./blocks";
+import { fragmentPlacementProblem } from "./fragments";
 import { findBlock, locate } from "./ops";
 
 type Config = Pick<CmsConfig, "types" | "components">;
@@ -26,12 +27,14 @@ function rulesAt(config: Config, placement: Placement, blocks: Block[], parent: 
 export function allowedComponents(config: Config, placement: Placement, blocks: Block[], parent: string | null, slot: string): string[] {
   const rules = rulesAt(config, placement, blocks, parent, slot);
   if (!rules.exists) return [];
-  return [...config.components.keys()].filter((name) => !rules.allow || rules.allow.includes(name));
+  // A fragment isn't offered as a component: each fragment is offered by itself, where what is at its top may go.
+  return [...config.components.keys()].filter((name) => name !== FRAGMENT && (!rules.allow || rules.allow.includes(name)));
 }
 
 /**
  * Whether a component may go at a position: allowed there, room left, and (for a move) not inside itself.
  * The editor asks this for every palette entry and drop target; the server enforces the same rules on save.
+ * For a fragment, `roots` are the components at its top: it may go only where every one of them may.
  */
 export function canPlace(
   config: Config,
@@ -40,10 +43,14 @@ export function canPlace(
   target: { parent: string | null; slot: string },
   component: string,
   moving?: string,
+  roots: readonly string[] = [],
 ): { ok: true } | { ok: false; reason: string } {
   const rules = rulesAt(config, placement, blocks, target.parent, target.slot);
   if (!rules.exists) return { ok: false, reason: "There is no such slot." };
-  if (rules.allow && !rules.allow.includes(component)) return { ok: false, reason: `${component} is not allowed here.` };
+  if (component === FRAGMENT) {
+    const problem = fragmentPlacementProblem(roots, rules.allow);
+    if (problem) return { ok: false, reason: `This fragment ${problem}.` };
+  } else if (rules.allow && !rules.allow.includes(component)) return { ok: false, reason: `${component} is not allowed here.` };
   const occupied = rules.list.filter((block) => block.id !== moving).length;
   if (rules.max !== undefined && occupied >= rules.max) return { ok: false, reason: `This slot holds at most ${rules.max}.` };
   if (moving && target.parent !== null) {

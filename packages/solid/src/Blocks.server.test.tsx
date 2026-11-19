@@ -1,4 +1,4 @@
-import { defineConfig, f, type Block } from "@cms/core";
+import { defineConfig, expandFragments, f, fragmentType, type Block } from "@cms/core";
 import type { JSX } from "@solidjs/web";
 import { renderToString } from "@solidjs/web";
 import { expect, test, vi } from "vitest";
@@ -66,4 +66,35 @@ test("PLAT-9: a block whose component is gone is left out, the rest renders, and
   render([{ id: "a", type: "Text", props: { body: "fine" } }]);
   expect(logged).not.toHaveBeenCalled();
   logged.mockRestore();
+});
+
+test("FRAG-6: a fragment renders as its blocks, with nothing around them, and an island in a fragment placed twice is two islands", () => {
+  const Counter = (props: { label: string }) => <button type="button">{props.label}</button>;
+  const withFragments = defineConfig({
+    types: [fragmentType()],
+    components: [...config.components.values(), component(Counter, { name: "Counter", mode: "interactive", props: { label: f.text({ required: true }) } })],
+  });
+  const fragments = {
+    f1: {
+      id: "f1",
+      name: "Shared",
+      blocks: [{ id: "b", type: "Box", props: {}, slots: { children: [{ id: "t", type: "Text", props: { body: "theirs" } }, { id: "k", type: "Counter", props: { label: "Count" } }] } }],
+      params: [{ block: "t", prop: "body" }],
+    },
+  };
+  // What the fetcher hands the renderer: each instance filled in.
+  const blocks = expandFragments(
+    [
+      { id: "i1", type: "Fragment", props: { fragment: "f1", overrides: { t: { type: "Text", props: { body: "mine" } } } } },
+      { id: "i2", type: "Fragment", props: { fragment: "f1" } },
+    ],
+    fragments,
+  );
+  const html = renderToString(() => <PublishedBlocks config={withFragments} blocks={blocks} />);
+  const [markup, data] = strip(html).replace(/ _hk="[^"]*"/g, "").split('<script type="application/json" id="cms-islands">');
+  const island = '<button type="button">Count</button>';
+  expect(markup).toBe(`<section><p data-size="m">mine</p>${island}</section><section><p data-size="m">theirs</p>${island}</section>`);
+  // Each has an id of its own to hydrate under: the instance's, then the block's.
+  expect((JSON.parse(data!.replace("</script>", "")) as { id: string }[]).map((entry) => entry.id)).toEqual(["i1__k", "i2__k"]);
+  expect(hasInteractiveBlocks(withFragments, blocks)).toBe(true);
 });

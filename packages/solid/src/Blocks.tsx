@@ -1,4 +1,4 @@
-import { applyDefaults, blockClass, hasStyles, presentProps, walkBlocks, type Block, type CmsConfig } from "@cms/core";
+import { FRAGMENT, FRAGMENT_SLOT, applyDefaults, blockClass, hasStyles, presentProps, walkBlocks, type Block, type CmsConfig } from "@cms/core";
 import { Hydration, NoHydration, createComponent, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import type { AnyComponent, SlotContent } from "./component";
@@ -24,6 +24,8 @@ function blockValues(config: Config, block: Block): Record<string, unknown> {
 
 // Published trees are plain data that never changes, so blocks are rendered by plain function calls.
 function renderBlock(config: Config, block: Block): JSX.Element {
+  // A fragment is its blocks, which the fetcher put in the instance: in the same tree, with nothing around them.
+  if (block.type === FRAGMENT) return renderBlocks(config, block.slots?.[FRAGMENT_SLOT] ?? []);
   const def = config.components.get(block.type);
   if (!def) return undefined;
   const values = blockValues(config, block);
@@ -41,7 +43,9 @@ function renderBlock(config: Config, block: Block): JSX.Element {
   return wrap(createComponent(def.impl, { ...values, ...slots }));
 }
 
-const renderBlocks = (config: Config, blocks: readonly Block[]) => blocks.map((block) => renderBlock(config, block));
+function renderBlocks(config: Config, blocks: readonly Block[]): JSX.Element {
+  return blocks.map((block) => renderBlock(config, block));
+}
 
 /** Whether a published tree needs any client JavaScript. */
 export function hasInteractiveBlocks(config: Config, blocks: readonly Block[]): boolean {
@@ -69,14 +73,19 @@ export function unknownComponents(config: Config, blocks: readonly Block[]): str
   return [...unknown].sort();
 }
 
-export function PublishedBlocks(props: { config: Config; blocks: readonly Block[] }): JSX.Element {
+export function PublishedBlocks(props: {
+  config: Config;
+  blocks: readonly Block[];
+  /** Names this tree when a page renders more than one (a header fragment, the page, a footer), so each has its own list of islands. */
+  name?: string;
+}): JSX.Element {
   // A block whose component is gone is left out, and the page still renders. It is said once per render, not once per block.
   const unknown = untrack(() => unknownComponents(props.config, props.blocks));
   if (unknown.length > 0) console.error(`Skipped blocks of unknown component${unknown.length > 1 ? "s" : ""} ${unknown.map((name) => `"${name}"`).join(", ")}. Register the component again, or remove it with a migration.`);
   return (
     <NoHydration>
       <Embeds config={props.config}>{renderBlocks(props.config, props.blocks)}</Embeds>
-      {islandScript(collectIslands(props.config, props.blocks))}
+      {islandScript(collectIslands(props.config, props.blocks), props.name)}
     </NoHydration>
   );
 }
@@ -91,10 +100,10 @@ export function Embeds(props: { config: Config; children: JSX.Element }): JSX.El
   return <EmbedContext value={(block) => renderBlock(config, block)}>{props.children}</EmbedContext>;
 }
 
-function islandScript(islands: IslandData[]): JSX.Element {
+function islandScript(islands: IslandData[], name?: string): JSX.Element {
   if (islands.length === 0) return undefined;
   return (
-    <script type="application/json" id={ISLAND_DATA_ID}>
+    <script type="application/json" id={name ? `${ISLAND_DATA_ID}-${name}` : ISLAND_DATA_ID}>
       {scriptJson(islands)}
     </script>
   );

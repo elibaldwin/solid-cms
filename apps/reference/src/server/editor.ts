@@ -1,8 +1,8 @@
 "use server";
 
-import { instantiateTemplate, isRef, isValidationError, type Issue } from "@cms/core";
+import { FRAGMENT_TYPE, fragmentRoots, instantiateTemplate, isRef, isValidationError, type Block, type Issue, type ResolvedContent } from "@cms/core";
 import { createPreviewToken, type PublishBlockedError, type ReferencedError, type RestoreError } from "@cms/core/server";
-import type { AssetQuery, AssetRow, CreateResult, EditorSession, EntryQuery, EntryRow, EntrySummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult } from "@cms/editor";
+import type { AssetQuery, AssetRow, CreateResult, EditorSession, EntryQuery, EntryRow, EntrySummary, FragmentSummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult } from "@cms/editor";
 import config from "../../cms.config";
 import { currentUser } from "./auth";
 import { assets, cms as system } from "./cms";
@@ -65,15 +65,37 @@ export async function listPages(): Promise<PageSummary[]> {
 export async function loadPage(id: string): Promise<LoadedPage | null> {
   const store = await editorCms();
   const entry = await store.get(id, "draft");
-  if (!entry || !config.pages.has(entry.type)) return null;
+  // A fragment is edited on the same canvas as a page: it is a block tree with a few fields too.
+  if (!entry || !(config.pages.has(entry.type) || entry.type === FRAGMENT_TYPE)) return null;
   return {
     id: entry.id,
     type: entry.type,
     published: entry.published,
     draft: entry.stage === "draft",
     data: entry.data,
-    resolved: await store.resolveRefs(entry.type, entry.data),
+    ...(await store.resolveContent(entry.type, entry.data)),
   };
+}
+
+/** Every fragment, for the editor's Insert panel, with the components at its top: they decide where it may be placed. */
+export async function listFragments(): Promise<FragmentSummary[]> {
+  if (!config.types.has(FRAGMENT_TYPE)) return [];
+  const entries = await (await editorCms()).list(FRAGMENT_TYPE);
+  const all = Object.fromEntries(entries.map((entry) => [entry.id, { blocks: (entry.data.blocks as Block[] | undefined) ?? [] }]));
+  return entries
+    .map((entry) => ({ id: entry.id, name: String(entry.data.name ?? ""), published: entry.published, roots: fragmentRoots(all, entry.id) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/** The pages a fragment shows on, whether they place it themselves or place a fragment that does. */
+export async function fragmentPages(id: string): Promise<PageSummary[]> {
+  const store = await editorCms();
+  const using = await store.entriesUsing(id);
+  const pages = await Promise.all(using.filter((entry) => config.pages.has(entry.type)).map((entry) => store.get(entry.id, "draft")));
+  return pages
+    .filter((entry) => entry !== null)
+    .map((entry) => ({ id: entry.id, type: entry.type, title: String(entry.data.title ?? ""), path: String(entry.data.path ?? ""), published: entry.published, draft: entry.stage === "draft" }))
+    .sort((a, b) => a.path.localeCompare(b.path));
 }
 
 export async function saveDraft(id: string, data: Record<string, unknown>): Promise<SaveResult> {
@@ -184,8 +206,8 @@ export async function searchEntries(types: string[], query: string): Promise<Ent
   return (await Promise.all(known.map((type) => store.search(type, query)))).flat();
 }
 
-export async function resolveRefs(type: string, data: Record<string, unknown>) {
-  return (await editorCms()).resolveRefs(type, data);
+export async function resolveContent(type: string, data: Record<string, unknown>): Promise<ResolvedContent> {
+  return (await editorCms()).resolveContent(type, data);
 }
 
 export async function listAssets(query: AssetQuery): Promise<{ rows: AssetRow[]; total: number }> {

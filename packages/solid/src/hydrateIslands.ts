@@ -39,9 +39,10 @@ function hydrateIsland(islands: IslandMap, island: IslandData): void {
  */
 export function hydrateIslands(islands: IslandMap): void {
   const run = () => {
-    const source = document.getElementById(ISLAND_DATA_ID);
-    if (!source?.textContent) return;
-    for (const island of JSON.parse(source.textContent) as IslandData[]) hydrateIsland(islands, island);
+    // One list for the page's blocks, and one more for each other tree the host rendered beside them.
+    for (const source of document.querySelectorAll(`script[id^="${ISLAND_DATA_ID}"]`)) {
+      for (const island of JSON.parse(source.textContent || "[]") as IslandData[]) hydrateIsland(islands, island);
+    }
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run, { once: true });
   else run();

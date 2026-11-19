@@ -484,3 +484,26 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 - PLAT-10, PLAT-11 and PLAT-12 are SHOULDs. They are left for M19 so that fragments (M15) and the three demos (M16 to M18), which are MUSTs, come first. The newspaper and restaurant demos name feeds and scheduling as SHOULDs of their own (DEMO-NEWS-5), so they are picked up there if time allows.
 - Nothing built in M14 stands in their way: the SEO plugin already adds its fields to every page type, per-user preferences already live in `cms_prefs`, and publish and unpublish are single calls a scheduler can make.
+
+## 0058 — Fragments: the model, the statement and the renderers (M15)
+
+- **Context:** FRAG-2 to FRAG-10, on the plan in 0013. What follows is where the build differs from that plan, or had to decide something it left open.
+- **The model**
+  - `fragmentType()` declares the `fragment` content type (`name`, `blocks`, `params`). Declaring it registers the built-in `Fragment` component, whose block is an instance: `{ fragment: <id>, overrides }`. The component has no implementation: renderers draw the fragment's blocks in its place.
+  - A parameter is `{ block, prop, label }` on the fragment: a prop of one of its blocks. It has no id and no type of its own, so it can't drift from the field it stands for.
+  - An instance's values are `overrides: { <inner block id>: { type, props } }`. Each names its component, so validation, the reference index and resolution treat the values with that component's own fields and never need the fragment. A value's references are indexed at `blocks/<instance>/overrides/<inner>/<prop>`, under the inner component's own reference site, so the page's existing resolution covers them.
+  - An empty value (unset, null or "") falls back to the fragment's. A value for a prop the fragment no longer offers is ignored, not deleted.
+  - Parameters bind props of the fragment's own blocks. A fragment can't re-expose a parameter of a fragment inside it; it can set one.
+- **Fetching** (deviates from "nest the aggregation one level per fragment")
+  - The page statement finds fragments with a recursive common table expression over the reference index, from the page's own references and those of the globals it reads, to `maxDepth`. All their references are resolved in the same aggregation as the page's, grouped by source, so the statement holds **one** copy of each projection however deep fragments nest. Nesting the aggregation per level would have multiplied the statement by the depth, which M14 showed is what makes it slow to plan.
+  - Query props inside a fragment run once per place the fragment is used, with that place's parameter values: a second recursive expression lists every instance by the id prefix its blocks get, and the queries read their inputs from the fragment's blocks merged with the instance's values.
+  - `fetchPage` fills instances in before it returns: an instance keeps its place and holds the fragment's blocks in a slot only the fetcher fills, each with the instance's id in front of its own (`<instance>__<block>`). Everything downstream (CSS classes, island ids, hydration keys) is therefore unique per place with no special cases. Block ids may no longer contain `__`.
+  - A fragment referenced from a global or a page field (FRAG-5) comes back in `result.fragments[id]`, filled in the same way, also when no page matched.
+  - The cost of the id scheme: a fragment's styles are emitted once per place it is used, as they would be for the same blocks inlined.
+- **Rendering:** `PublishedBlocks` draws an instance as its blocks: no element, no hydration boundary. A host that renders more than one tree on a page (a footer fragment beside the page) names the extra ones (`name="footer"`) so each has its own list of islands; `hydrateIslands` reads them all.
+- **Integrity**
+  - Save refuses a fragment that would contain itself, going by the reference index in both stages plus the unsaved blocks, and names the fragment it would loop through.
+  - Placement (FRAG-8): an instance may go where every component at the top of its fragment may; a fragment at the top of a fragment counts as what is at the top of that one. Checked on save with the fragments read in the same transaction, and by `canPlace` when it is given the fragment's roots.
+  - Not checked: changing what is at the top of a fragment doesn't re-validate the places that already use it. They are refused the next time they are saved.
+  - Deleting, unpublishing, publishing and invalidation needed nothing new: an instance is a reference.
+- **Migrations (FRAG-10):** the content pass follows a renamed component into instances' values, and a renamed prop into both those values and the fragment's parameters. A block migration is a function over whole blocks, so a single prop's new name is found by sending a marker through it as that prop's value.

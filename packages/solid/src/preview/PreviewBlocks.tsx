@@ -1,4 +1,10 @@
 import {
+  FRAGMENT,
+  FRAGMENT_SEP,
+  fragmentIdOf,
+  overrideFor,
+  overridesOf,
+  type FragmentParam,
   applyDefaults,
   blockClass,
   emptyQueryResult,
@@ -33,6 +39,78 @@ interface PreviewContext {
   field: string;
   /** A counter per block id. Raising one rebuilds that block's DOM from the store. */
   remount?: Record<string, number>;
+  /** The fragments the page uses, by id. A store, so an edit to a fragment reaches every place it is shown. */
+  fragments: Record<string, PreviewFragment>;
+  /** What the page itself resolved. Query results are here for blocks at any depth, under their full ids. */
+  rootResolved: ResolvedRefs;
+  rootField: string;
+  /** Inside a fragment instance: the instance's id and a separator, which every block inside has in front of its own. */
+  prefix: string;
+  /** The fragments this one is inside of, so one that would contain itself draws nothing. */
+  trail: readonly string[];
+  /** Inside a fragment instance: the value the instance gives a parameter, and where its references were resolved. */
+  override?: (block: Block, prop: string) => { value: unknown; path: string; resolved: ResolvedRefs } | undefined;
+}
+
+/** A fragment as the preview holds it. */
+export interface PreviewFragment {
+  name?: string;
+  blocks: Block[];
+  params: FragmentParam[];
+  resolved: ResolvedRefs;
+}
+
+const NOTHING: ResolvedRefs = {};
+
+/**
+ * Draws a fragment instance: the fragment's own blocks in the instance's place, with nothing around them, each
+ * reading the instance's parameter values before the fragment's own. The blocks are the fragment's store objects,
+ * so an edit to the fragment shows in every instance at once.
+ */
+function previewFragment(block: Block, id: string, key: string, context: PreviewContext): JSX.Element {
+  const fragmentId = createMemo(() => fragmentIdOf(block));
+  const rendered = children(() => (
+    <Show when={fragmentId()} keyed fallback={<div data-cms-placeholder="">Fragment: choose a fragment</div>}>
+      {(fid) => {
+        const fragment = () => (context.trail.includes(fid) ? undefined : context.fragments[fid]);
+        // Written out, not spread: `resolved` is a live read of a store, and copying it here would read it once and too early.
+        const inner: PreviewContext = {
+          config: context.config,
+          registry: context.registry,
+          remount: context.remount,
+          fragments: context.fragments,
+          rootResolved: context.rootResolved,
+          rootField: context.rootField,
+          field: "blocks",
+          prefix: key + FRAGMENT_SEP,
+          trail: [...context.trail, fid],
+          get resolved() {
+            return context.fragments[fid]?.resolved ?? NOTHING;
+          },
+          override(child, prop) {
+            const current = fragment();
+            const value = current ? overrideFor(current, overridesOf(block), child, prop) : undefined;
+            return value === undefined ? undefined : { value, path: `${context.field}/${id}/overrides/${child.id}/${prop}`, resolved: context.resolved };
+          },
+        };
+        const content = mapArray(
+          () => fragment()?.blocks ?? [],
+          (child) => previewBlock(child, inner),
+        );
+        // A memo, not a <Show>: the list is a reactive value, and has to be read where a change to it is seen.
+        const drawn = createMemo(() => ((fragment()?.blocks.length ?? 0) > 0 ? content() : <div data-cms-placeholder="">{fragment() ? "This fragment is empty." : "This fragment can't be shown."}</div>));
+        return drawn as unknown as JSX.Element;
+      }}
+    </Show>
+  ));
+  createEffect(
+    () => rendered.toArray().filter((node): node is Node => node instanceof Node),
+    (nodes) => {
+      context.registry.setGroup(key, nodes);
+      return () => context.registry.delete(key, nodes);
+    },
+  );
+  return rendered as unknown as JSX.Element;
 }
 
 const hasRefs = (field: AnyField): boolean => {
@@ -83,27 +161,37 @@ export function renderEmbed(config: Config, block: Block): JSX.Element {
 function previewBlock(block: Block, context: PreviewContext): JSX.Element {
   // A block's id and type never change; a different component is a different block.
   const { id, type } = untrack(() => ({ id: block.id, type: block.type }));
+  // What the registry, the stylesheet and the query results know the block by: its id, after those of the instances it is inside.
+  const key = context.prefix + id;
+  if (type === FRAGMENT) return previewFragment(block, id, key, context);
   const def = context.config.components.get(type);
   // A block whose component is gone is shown as a placeholder, so it can be seen, selected and removed.
   if (!def) {
     const placeholder = (<div data-cms-placeholder="" data-cms-unknown={type}>{`Unknown component "${type}". It is left out of the published page.`}</div>) as Node;
     const nodes = [placeholder];
-    context.registry.set(id, nodes);
-    onCleanup(() => context.registry.delete(id, nodes));
+    context.registry.set(key, nodes);
+    onCleanup(() => context.registry.delete(key, nodes));
     return placeholder as unknown as JSX.Element;
   }
 
   // Each prop is a getter over the store, so an edit reaches only the DOM that reads that prop.
   const blockProps: Record<string, unknown> = {};
   for (const [name, field] of Object.entries(def.props)) {
-    const stored = () => presentValue(field, block.props[name] ?? field.options.default);
+    // Inside a fragment instance, a parameter the instance sets stands in for the fragment's own value.
+    const given = () => context.override?.(block, name);
+    const stored = () => presentValue(field, given()?.value ?? block.props[name] ?? field.options.default);
     const path = `${context.field}/${id}/${name}`;
     if (isQuery(field)) {
       // Nothing is stored for a query: its result arrives with the resolved data, and is an empty list until it does.
       const empty = emptyQueryResult();
-      Object.defineProperty(blockProps, name, { get: () => context.resolved[path]?.[0] ?? empty, enumerable: true });
+      const asked = `${context.rootField}/${key}/${name}`;
+      Object.defineProperty(blockProps, name, { get: () => context.rootResolved[asked]?.[0] ?? empty, enumerable: true });
     } else if (hasRefs(field)) {
-      const resolved = createMemo(() => materialize(context.config, field, stored(), path, context.resolved));
+      // A parameter's references were resolved with the instance, under the instance's path.
+      const resolved = createMemo(() => {
+        const override = given();
+        return materialize(context.config, field, stored(), override?.path ?? path, override?.resolved ?? context.resolved);
+      });
       Object.defineProperty(blockProps, name, { get: resolved, enumerable: true });
     } else Object.defineProperty(blockProps, name, { get: stored, enumerable: true });
   }
@@ -116,7 +204,7 @@ function previewBlock(block: Block, context: PreviewContext): JSX.Element {
   }
 
   // The class is derived from the block id, exactly as production derives it, and appears once the block has styles.
-  const generatedClass = () => (hasStyles(block) ? blockClass(id) : undefined);
+  const generatedClass = () => (hasStyles(block) ? blockClass(key) : undefined);
   if (!def.wrapper) Object.defineProperty(blockProps, "class", { get: generatedClass, enumerable: true });
 
   // A block that lacks a required value (a reference not chosen yet) can't be handed to its component.
@@ -128,7 +216,7 @@ function previewBlock(block: Block, context: PreviewContext): JSX.Element {
   const content = () => (def.wrapper ? <div class={generatedClass()}>{createComponent(def.impl, blockProps)}</div> : createComponent(def.impl, blockProps));
   const rendered = children(() => (
     <Show when={missing().length === 0} fallback={<div data-cms-placeholder="">{`${type}: choose ${missing().join(", ")}`}</div>}>
-      <Show when={(context.remount?.[id] ?? 0) + 1} keyed>
+      <Show when={(context.remount?.[key] ?? 0) + 1} keyed>
         {(_generation) => content()}
       </Show>
     </Show>
@@ -136,8 +224,8 @@ function previewBlock(block: Block, context: PreviewContext): JSX.Element {
   createEffect(
     () => rendered.toArray().filter((node): node is Node => node instanceof Node),
     (nodes) => {
-      context.registry.set(id, nodes);
-      return () => context.registry.delete(id, nodes);
+      context.registry.set(key, nodes);
+      return () => context.registry.delete(key, nodes);
     },
   );
   return rendered as unknown as JSX.Element;
@@ -154,13 +242,19 @@ export function PreviewBlocks(props: {
   registry: BlockRegistry;
   field?: string;
   remount?: Record<string, number>;
+  fragments?: Record<string, PreviewFragment>;
 }): JSX.Element {
-  const context = untrack(() => ({
+  const context: PreviewContext = untrack(() => ({
     config: props.config,
     resolved: props.resolved,
     registry: props.registry,
     field: props.field ?? "blocks",
     remount: props.remount,
+    fragments: props.fragments ?? {},
+    rootResolved: props.resolved,
+    rootField: props.field ?? "blocks",
+    prefix: "",
+    trail: [],
   }));
   return <For each={props.blocks}>{(block) => previewBlock(block, context)}</For>;
 }

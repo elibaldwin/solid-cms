@@ -1,9 +1,9 @@
-import type { Block } from "../content/blocks";
+import { FRAGMENT, FRAGMENT_SEP, type Block } from "../content/blocks";
 import { pathProblem } from "../content/templates";
 import { routeMatches, type CmsConfig } from "./config";
 import { validateStyles } from "../style/styles";
 import { RICH_MARKS, RICH_NODES, safeHref } from "../content/richtext";
-import { fieldsOf, isRef, itemOf, type AnyField, type FieldMap, type RichTextNode } from "./fields";
+import { fieldsOf, isQuery, isRef, itemOf, type AnyField, type FieldMap, type RichTextNode } from "./fields";
 
 export interface Issue {
   /** Where the problem is, e.g. "price" or "blocks/b3/items.0.title". */
@@ -134,7 +134,8 @@ function validateBlocksInto(
 ): void {
   for (const block of blocks) {
     const at = `${path}/${block.id}`;
-    if (typeof block.id !== "string" || block.id === "" || block.id.includes(":") || block.id.includes("/")) {
+    // ":" and "/" have meanings in paths and hydration keys, and "__" joins a fragment instance's id to the ids inside it.
+    if (typeof block.id !== "string" || block.id === "" || block.id.includes(":") || block.id.includes("/") || block.id.includes(FRAGMENT_SEP)) {
       issues.push({ path: at, message: "has an invalid block id" });
     } else if (seen.has(block.id)) issues.push({ path: at, message: "has a duplicate block id" });
     seen.add(block.id);
@@ -143,8 +144,10 @@ function validateBlocksInto(
       issues.push({ path: at, message: `uses unknown component "${block.type}"` });
       continue;
     }
-    if (allow && !allow.includes(block.type)) issues.push({ path: at, message: `component "${block.type}" is not allowed here` });
+    // A fragment may go wherever what is at its top may. That takes the fragment, so the store checks it on save.
+    if (allow && !allow.includes(block.type) && block.type !== FRAGMENT) issues.push({ path: at, message: `component "${block.type}" is not allowed here` });
     validateFieldsInto(config, def.props, block.props ?? {}, `${at}/`, issues);
+    if (block.type === FRAGMENT) validateOverrides(config, block, `${at}/overrides`, issues);
     issues.push(...validateStyles({ tokens: config.tokens ?? {} }, block.styles, `${at}/styles`));
     for (const [slot, slotDef] of Object.entries(def.slots)) {
       const children = block.slots?.[slot] ?? [];
@@ -154,6 +157,32 @@ function validateBlocksInto(
       validateBlocksInto(config, children, slotDef.allow, path, seen, issues);
     }
     for (const slot of Object.keys(block.slots ?? {})) if (!(slot in def.slots)) issues.push({ path: `${at}/${slot}`, message: "is not a declared slot" });
+  }
+}
+
+/** A fragment instance's parameter values: each for a prop of a known component, and valid for that prop's field. */
+function validateOverrides(config: Config, block: Block, path: string, issues: Issue[]): void {
+  const overrides = block.props?.overrides;
+  if (overrides === undefined || overrides === null) return;
+  if (!isRecord(overrides)) return void issues.push({ path, message: "must hold parameter values by block" });
+  for (const [inner, given] of Object.entries(overrides)) {
+    const at = `${path}/${inner}`;
+    if (!isRecord(given) || typeof given.type !== "string" || !isRecord(given.props)) {
+      issues.push({ path: at, message: "must name a component and its values" });
+      continue;
+    }
+    const def = config.components.get(given.type);
+    if (!def) {
+      issues.push({ path: at, message: `uses unknown component "${given.type}"` });
+      continue;
+    }
+    for (const [prop, value] of Object.entries(given.props)) {
+      const field = def.props[prop];
+      if (!field) issues.push({ path: `${at}/${prop}`, message: "is not a declared field" });
+      else if (isQuery(field)) issues.push({ path: `${at}/${prop}`, message: "is computed and can't be a parameter" });
+      // A parameter left empty is not missing: the fragment's own value stands.
+      else if (!isMissing(value)) validateField(config, field, value, `${at}/${prop}`, issues);
+    }
   }
 }
 

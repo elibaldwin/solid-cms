@@ -5,6 +5,6 @@ import { ISLAND_DATA_ID } from "./islands";
  * A page with no islands runs no JavaScript, so those preloads are dropped.
  */
 export function withoutUnusedPreloads(html: string): string {
-  if (html.includes(`id="${ISLAND_DATA_ID}"`)) return html;
+  if (html.includes(`id="${ISLAND_DATA_ID}`)) return html;
   return html.replace(/<link rel="modulepreload"[^>]*>/g, "");
 }

@@ -1,10 +1,10 @@
-import { applyOp, createBlock, defineConfig, f, type, type Block, type EditableDoc, type ResolvedRefs } from "@cms/core";
+import { applyOp, createBlock, defineConfig, f, fragmentType, type, type Block, type EditableDoc, type ResolvedRefs } from "@cms/core";
 import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
 import { For, createStore, flush } from "solid-js";
 import { expect, test } from "vitest";
 import { component } from "../component";
-import { PreviewBlocks } from "./PreviewBlocks";
+import { PreviewBlocks, type PreviewFragment } from "./PreviewBlocks";
 import { createBlockRegistry } from "./registry";
 
 const product = type("product", { name: f.text({ required: true }) });
@@ -182,5 +182,59 @@ test("PLAT-9: a block whose component is gone is a placeholder in the preview th
   edit({ type: "remove", block: "gone" });
   expect(root.querySelector("[data-cms-unknown]")).toBeNull();
   expect(registry.nodesOf("gone")).toEqual([]);
+  dispose();
+});
+
+test("FRAG-3 and FRAG-4: a fragment instance draws the fragment's blocks in its place, with its own parameter values, and follows the fragment", () => {
+  const withFragments = defineConfig({ types: [product, fragmentType()], components: [...config.components.values()].filter((def) => def.name !== "Fragment") });
+  const root = document.createElement("div");
+  const [doc, setDoc] = createStore<EditableDoc>({
+    fields: {},
+    blocks: [
+      { id: "i1", type: "Fragment", props: { fragment: "f1", overrides: { t: { type: "Text", props: { body: "mine" } }, c: { type: "Card", props: { product: "p2" } }, b: { type: "Box", props: { heading: "not offered" } } } } },
+      { id: "i2", type: "Fragment", props: { fragment: "f1" } },
+      { id: "gone", type: "Fragment", props: { fragment: "nope" } },
+    ],
+  });
+  const resolved: ResolvedRefs = { "blocks/i1/overrides/c/product": [{ name: "Saw" }] };
+  const [fragments, setFragments] = createStore<Record<string, PreviewFragment>>({
+    f1: {
+      blocks: [{ id: "b", type: "Box", props: { heading: "Shared" }, slots: { children: [{ id: "t", type: "Text", props: { body: "theirs" } }, { id: "c", type: "Card", props: { product: "p1" } }] } }],
+      params: [{ block: "t", prop: "body" }, { block: "c", prop: "product" }],
+      resolved: { "blocks/c/product": [{ name: "Hammer" }] },
+    },
+  });
+  const registry = createBlockRegistry();
+  const dispose = render(() => <PreviewBlocks config={withFragments} blocks={doc.blocks} resolved={resolved} registry={registry} fragments={fragments} />, root);
+  const section = (heading: string, body: string, card: string) => `<section><h2>${heading}</h2><p data-size="m">${body}</p><article>${card}</article></section>`;
+  const missing = '<div data-cms-placeholder="">This fragment can\'t be shown.</div>';
+  // Nothing is added around an instance. The first sets two parameters; a value for a prop that is no parameter is ignored.
+  expect(root.innerHTML).toBe(section("Shared", "mine", "Saw") + section("Shared", "theirs", "Hammer") + missing);
+
+  // Each block inside is known by the instance's id and its own, and the instance by everything it drew.
+  const [first, second] = root.querySelectorAll("section");
+  expect(registry.blockAt(first!.querySelector("p"))).toBe("i1__t");
+  expect(registry.blockAt(second!.querySelector("p"))).toBe("i2__t");
+  expect(registry.nodesOf("i1")).toEqual([first]);
+
+  // An edit to the fragment reaches every instance that doesn't set that value itself; an edit to an instance only its own.
+  setFragments((draft) => {
+    draft.f1!.blocks[0]!.props.heading = "Renamed";
+    draft.f1!.blocks[0]!.slots!.children![0]!.props.body = "theirs, edited";
+  });
+  setDoc((draft) => {
+    draft.blocks[1]!.props.overrides = { t: { type: "Text", props: { body: "second's own" } } };
+  });
+  flush();
+  expect(root.innerHTML).toBe(section("Renamed", "mine", "Saw") + section("Renamed", "second's own", "Hammer") + missing);
+  // The nodes are the same ones: the edits touched text, not structure.
+  expect(root.querySelector("section")).toBe(first);
+
+  // A parameter the fragment stops offering falls back to the fragment's value.
+  setFragments((draft) => {
+    draft.f1!.params = [{ block: "c", prop: "product" }];
+  });
+  flush();
+  expect(root.innerHTML).toBe(section("Renamed", "theirs, edited", "Saw") + section("Renamed", "theirs, edited", "Hammer") + missing);
   dispose();
 });

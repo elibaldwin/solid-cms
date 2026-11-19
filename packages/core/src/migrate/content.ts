@@ -1,4 +1,7 @@
-import type { Block } from "../content/blocks";
+import { FRAGMENT, FRAGMENT_TYPE, type Block } from "../content/blocks";
+import type { FragmentOverrides, FragmentParam } from "../content/fragments";
+import { findBlock } from "../content/ops";
+import type { BlockMigration, ComponentDef } from "../schema/component";
 import type { Db } from "../db/types";
 import type { CmsConfig } from "../schema/config";
 import { fieldsOf, itemOf, type AnyField, type FieldMap } from "../schema/fields";
@@ -29,6 +32,78 @@ function rewriteFields(config: Config, fields: FieldMap, data: Record<string, un
   return out;
 }
 
+type Def = ComponentDef<string, FieldMap>;
+const currentDef = (config: Config, type: string): Def | undefined => config.components.get(type) ?? [...config.components.values()].find((candidate) => candidate.renamedFrom?.includes(type));
+
+const PROBE = "cms:which-prop-is-this";
+const propsOf = (result: ReturnType<BlockMigration>): Record<string, unknown> =>
+  "props" in result && "slots" in result && Object.keys(result).length === 2 ? (result.props as Record<string, unknown>) : (result as Record<string, unknown>);
+
+/**
+ * What one prop becomes under a block migration, which is written for whole blocks: its name afterwards, found by
+ * sending a marker through as its value, and its value, by sending the value through alone.
+ */
+function migrateProp(migration: BlockMigration, prop: string, value: unknown): { prop: string; value: unknown } {
+  let name = prop;
+  try {
+    const probed = propsOf(migration({ [prop]: PROBE }, {}));
+    name = Object.keys(probed).find((key) => probed[key] === PROBE) ?? prop;
+  } catch {
+    // A migration that needs its other props says nothing about this one's name.
+  }
+  try {
+    const moved = propsOf(migration({ [prop]: value }, {}));
+    return { prop: name, value: name in moved && moved[name] !== undefined ? moved[name] : value };
+  } catch {
+    return { prop: name, value };
+  }
+}
+
+/** The name a prop of a stored block has under the current component, and the component: undefined when either is gone. */
+function currentProp(config: Config, type: string, version: number | undefined, prop: string, value: unknown = PROBE): { def: Def; prop: string; value: unknown } | undefined {
+  const def = currentDef(config, type);
+  if (!def) return undefined;
+  let at = { prop, value };
+  for (let next = (version ?? 1) + 1; next <= (def.version ?? 1); next++) at = migrateProp(def.migrations![next]!, at.prop, at.value);
+  return at.prop in def.props ? { def, ...at } : undefined;
+}
+
+/** A fragment instance's parameter values, each brought to the current version of the component it is for. */
+function migrateOverrides(config: Config, overrides: unknown): unknown {
+  if (typeof overrides !== "object" || overrides === null || Array.isArray(overrides)) return overrides;
+  const out: FragmentOverrides = {};
+  for (const [inner, given] of Object.entries(overrides as FragmentOverrides)) {
+    const def = typeof given?.type === "string" ? currentDef(config, given.type) : undefined;
+    if (!def) {
+      // A removed component's values go with it. An unknown one is left for `cms check` to report.
+      if (!(given?.type in config.removedComponents)) out[inner] = given;
+      continue;
+    }
+    const props: Record<string, unknown> = {};
+    for (const [name, value] of Object.entries(given.props ?? {})) {
+      const now = currentProp(config, given.type, given.v, name, value);
+      if (now) props[now.prop] = rewriteValue(config, def.props[now.prop]!, now.value);
+    }
+    out[inner] = { type: def.name, props, ...((def.version ?? 1) > 1 ? { v: def.version } : {}) };
+  }
+  return out;
+}
+
+/** A fragment's parameters after its blocks were migrated: each follows its prop to the prop's new name, or goes with it. */
+function migrateParams(config: Config, params: unknown, before: readonly Block[], after: readonly Block[]): unknown {
+  if (!Array.isArray(params)) return params;
+  return (params as FragmentParam[]).flatMap((param) => {
+    const was = findBlock(before, param.block);
+    // A parameter for a block that isn't there was stale already, and stays for the editor to show as such.
+    if (!was) return [param];
+    const now = findBlock(after, param.block);
+    if (!now) return [];
+    const followed = was.type === now.type || currentDef(config, was.type)?.name === now.type ? currentProp(config, was.type, was.v, param.prop) : undefined;
+    const prop = followed?.prop ?? param.prop;
+    return config.components.get(now.type)?.props[prop] ? [{ ...param, prop }] : [];
+  });
+}
+
 function migrateBlock(config: Config, block: Block): Block[] {
   let current = block;
   let def = config.components.get(current.type);
@@ -56,6 +131,7 @@ function migrateBlock(config: Config, block: Block): Block[] {
   }
 
   const next: Block = { id: current.id, type: current.type, props: rewriteFields(config, def.props, props) };
+  if (current.type === FRAGMENT && "overrides" in next.props) next.props.overrides = migrateOverrides(config, next.props.overrides);
   if (current.styles) {
     next.styles = Object.fromEntries(
       Object.entries(current.styles).map(([condition, map]) => [
@@ -83,7 +159,10 @@ export function migrateBlocks(config: Config, blocks: readonly Block[]): Block[]
 /** The same for a whole entry: every block tree and token value in its fields. */
 export function migrateEntryData(config: Config, typeName: string, data: Record<string, unknown>): Record<string, unknown> {
   const def = config.types.get(typeName);
-  return def ? rewriteFields(config, def.fields, data) : data;
+  if (!def) return data;
+  const next = rewriteFields(config, def.fields, data);
+  if (typeName === FRAGMENT_TYPE && Array.isArray(data.blocks) && Array.isArray(next.blocks)) next.params = migrateParams(config, next.params, data.blocks as Block[], next.blocks as Block[]);
+  return next;
 }
 
 /**

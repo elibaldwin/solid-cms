@@ -1,4 +1,4 @@
-import type { Block } from "../content/blocks";
+import { FRAGMENT, FRAGMENT_TYPE, type Block } from "../content/blocks";
 import type { ComponentDef, SlotMap } from "./component";
 import { ASSET_TYPE, assetSelect, f, fieldsOf, isQuery, isRef, itemOf, type AnyField, type BlocksField, type Field, type FieldMap, type LooseSelect, type RefShape } from "./fields";
 import { checkQueries } from "../fetch/queries";
@@ -361,6 +361,7 @@ function checkEmbeds(config: Pick<CmsConfig, "types" | "components">): void {
         const where = `"${owner}.${path}" embeds "${embed}"`;
         const def = config.components.get(embed) as ComponentDef<string, FieldMap, SlotMap, unknown> | undefined;
         if (!def) throw new ConfigError(`${where}, which is not a registered component.`);
+        if (embed === FRAGMENT) throw new ConfigError(`${where}. A fragment is placed among blocks, not inside text.`);
         if (def.mode !== "static") throw new ConfigError(`${where}, which is interactive. Only static components can be embedded in text.`);
         if (Object.keys(def.slots).length > 0) throw new ConfigError(`${where}, which has slots. A component embedded in text has props only.`);
         if (Object.values(def.props).some(isQuery)) throw new ConfigError(`${where}, which has a query prop. Queries run for blocks on a page, not inside text.`);
@@ -401,6 +402,25 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
     if (components.has(def.name)) throw new ConfigError(`Component "${def.name}" is registered twice.`);
     components.set(def.name, def);
   }
+  // Declaring the fragment type brings the block that places one.
+  const declared = [...(input.types ?? []), ...plugins.flatMap((plugin) => plugin.types ?? [])];
+  const fragment = declared.find((def) => def.name === FRAGMENT_TYPE);
+  if (fragment) {
+    if (fragment.fields.blocks?.kind !== "blocks" || fragment.fields.params?.kind !== "array" || fragment.fields.name?.kind !== "text") {
+      throw new ConfigError(`The "${FRAGMENT_TYPE}" type is the CMS's own. Declare it with fragmentType().`);
+    }
+    if (components.has(FRAGMENT)) throw new ConfigError(`"${FRAGMENT}" is the name of the built-in component that places a fragment.`);
+    components.set(FRAGMENT, {
+      name: FRAGMENT,
+      mode: "static",
+      props: { fragment: f.ref(FRAGMENT_TYPE, { select: { name: true }, required: true }), overrides: f.json() },
+      slots: {},
+      // Never drawn: a renderer draws the fragment's own blocks in its place.
+      impl: undefined as Impl,
+      label: "Fragment",
+      styleSections: [],
+    });
+  }
   const known = (name: string, where: string) => {
     if (!components.has(name)) throw new ConfigError(`${where} allows unknown component "${name}".`);
   };
@@ -417,6 +437,7 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
   const pages = new Map<string, PageTypeDef>();
   const pageNames = new Set((input.pages ?? []).map((def) => def.name));
   for (const declared of [...(input.types ?? []), ...plugins.flatMap((plugin) => plugin.types ?? []), ...(input.pages ?? [])]) {
+    if (declared.name === FRAGMENT_TYPE && pageNames.has(declared.name)) throw new ConfigError(`A page type can't be called "${FRAGMENT_TYPE}".`);
     if (types.has(declared.name)) throw new ConfigError(`Type "${declared.name}" is declared twice.`);
     // Plugins may add fields to any type, their own included.
     let def = declared;

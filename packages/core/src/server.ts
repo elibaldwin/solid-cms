@@ -158,6 +158,10 @@ export function createCms(options: {
         await allowEntry("read", id);
         return store.whereUsed(id);
       },
+      async entriesUsing(id) {
+        await allowEntry("read", id);
+        return store.entriesUsing(id);
+      },
       async versions(id) {
         await allowEntry("read", id);
         return store.versions(id);

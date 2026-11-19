@@ -4,17 +4,21 @@ import type { BlockRegistry } from "./registry";
 
 // The overlay sits in the site's document, so it can't use the editor's stylesheet. The editor sends its theme
 // as custom properties on the overlay's host element (`setTheme` on the bridge); these are the fallbacks.
-const accent = "var(--cms-overlay-accent, #2f5fe0)";
+const blockColor = "var(--cms-overlay-accent, #2f5fe0)";
 const onAccent = "var(--cms-overlay-accent-contrast, #ffffff)";
 const danger = "var(--cms-overlay-danger, #c4302b)";
+// A fragment instance is outlined in a color of its own: what is inside it belongs to the fragment, not to this page.
+const fragmentColor = "var(--cms-overlay-fragment, #8a4fd6)";
 const font = "var(--cms-overlay-font, 500 11px/16px system-ui, sans-serif)";
 const TOP = "2147483647";
 // The editor may draw the preview zoomed. It sends the inverse, so labels and outlines stay the same size on screen.
 const unzoom = "var(--cms-overlay-unzoom, 1)";
 
-function Box(props: { rect: DOMRect; label: string; strong: boolean }) {
+function Box(props: { rect: DOMRect; label: string; strong: boolean; fragment?: boolean; dashed?: boolean }) {
   // The label sits above the block, or just inside it when the block touches the top of the viewport.
   const inside = () => props.rect.top < 18;
+  const accent = () => (props.fragment ? fragmentColor : blockColor);
+  const line = () => (props.dashed ? "dashed" : "solid");
   return (
     <div
       style={{
@@ -23,13 +27,14 @@ function Box(props: { rect: DOMRect; label: string; strong: boolean }) {
         top: `${props.rect.top}px`,
         width: `${props.rect.width}px`,
         height: `${props.rect.height}px`,
-        outline: props.strong ? `calc(2px * ${unzoom}) solid ${accent}` : `calc(1px * ${unzoom}) solid ${accent}`,
+        outline: props.strong ? `calc(2px * ${unzoom}) ${line()} ${accent()}` : `calc(1px * ${unzoom}) ${line()} ${accent()}`,
         "outline-offset": props.strong ? `calc(-2px * ${unzoom})` : `calc(-1px * ${unzoom})`,
         "pointer-events": "none",
         "z-index": TOP,
       }}
     >
       <span
+        data-cms-overlay-label={props.fragment ? "fragment" : "block"}
         style={{
           position: "absolute",
           left: "0",
@@ -42,9 +47,9 @@ function Box(props: { rect: DOMRect; label: string; strong: boolean }) {
           padding: "0 6px",
           "border-radius": inside() ? "0 0 4px 0" : "4px 4px 0 0",
           "white-space": "nowrap",
-          color: props.strong ? onAccent : accent,
-          background: props.strong ? accent : "var(--cms-overlay-surface, #ffffff)",
-          "box-shadow": props.strong ? "none" : `inset 0 0 0 1px ${accent}`,
+          color: props.strong ? onAccent : accent(),
+          background: props.strong ? accent() : "var(--cms-overlay-surface, #ffffff)",
+          "box-shadow": props.strong ? "none" : `inset 0 0 0 1px ${accent()}`,
         }}
       >
         {props.label}
@@ -63,6 +68,10 @@ export function Overlay(props: {
   hovered: string | null;
   drop: DropTarget | null;
   label: (id: string) => string;
+  /** Whether a block is a fragment instance. */
+  fragment?: (id: string) => boolean;
+  /** The instance whose fragment is being edited in place: a frame that stays around it. */
+  boundary?: { rect: () => DOMRect | undefined; label: string } | null;
 }) {
   // Block boxes move on scroll, resize and edits. Re-reading them every frame is cheap for two boxes.
   const [frame, setFrame] = createSignal(0);
@@ -77,10 +86,11 @@ export function Overlay(props: {
 
   return (
     <>
+      <Show when={frame() >= 0 && props.boundary?.rect()}>{(rect) => <Box rect={rect()} label={props.boundary!.label} strong={false} fragment dashed />}</Show>
       <Show when={props.hovered !== props.selected && rectOf(props.hovered)}>
-        {(rect) => <Box rect={rect()} label={props.label(props.hovered!)} strong={false} />}
+        {(rect) => <Box rect={rect()} label={props.label(props.hovered!)} strong={false} fragment={props.fragment?.(props.hovered!)} />}
       </Show>
-      <Show when={rectOf(props.selected)}>{(rect) => <Box rect={rect()} label={props.label(props.selected!)} strong />}</Show>
+      <Show when={rectOf(props.selected)}>{(rect) => <Box rect={rect()} label={props.label(props.selected!)} strong fragment={props.fragment?.(props.selected!)} />}</Show>
       <Show when={props.drop}>
         {(drop) => (
           <div
@@ -92,8 +102,8 @@ export function Overlay(props: {
               top: `${drop().indicator.top}px`,
               width: `${drop().indicator.width}px`,
               height: `${drop().indicator.height}px`,
-              background: `color-mix(in srgb, ${drop().ok ? accent : danger} 35%, transparent)`,
-              outline: `2px solid ${drop().ok ? accent : danger}`,
+              background: `color-mix(in srgb, ${drop().ok ? blockColor : danger} 35%, transparent)`,
+              outline: `2px solid ${drop().ok ? blockColor : danger}`,
               "border-radius": "2px",
               "pointer-events": "none",
               "z-index": TOP,

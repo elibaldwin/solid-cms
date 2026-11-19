@@ -347,4 +347,77 @@ export async function seedDemo(cms: Cms, assets: AssetLibrary): Promise<void> {
       { id: "journallatest", type: "LatestPosts", props: { heading: "Latest posts", count: 2 } },
     ],
   });
+
+  // Fragments: block trees that are entries of their own, placed wherever they are needed.
+  // A badge inside a promo, so there is a fragment in a fragment; the promo is placed twice, with different parameters.
+  await put("fragment", "frag-badge", {
+    name: "Shop badge",
+    blocks: [{ id: "badgebutton", type: "Button", props: { label: "See the shop", to: { type: "internal", ref: "page-shop" } } }],
+    params: [{ block: "badgebutton", prop: "label", label: "Button label" }, { block: "badgebutton", prop: "to", label: "Button link" }],
+  });
+  await put("fragment", "frag-promo", {
+    name: "Product promo",
+    blocks: [
+      {
+        id: "promobox",
+        type: "Section",
+        props: { heading: "Featured" },
+        styles: { "": { padding: { token: "spacing.6" }, "background-color": { token: "color.surface" } } },
+        slots: {
+          children: [
+            { id: "promocard", type: "ProductCard", props: { product: "prod-mug" } },
+            // An interactive block: each place the promo is used hydrates one of its own.
+            { id: "promowhy", type: "Disclosure", props: { summary: "Why this one?", details: "Because we use it every day." } },
+            { id: "promobadge", type: "Fragment", props: { fragment: "frag-badge", overrides: { badgebutton: { type: "Button", props: { label: "Browse everything" } } } } },
+          ],
+        },
+      },
+    ],
+    params: [
+      { block: "promobox", prop: "heading", label: "Heading" },
+      { block: "promocard", prop: "product", label: "Product" },
+      { block: "promowhy", prop: "summary", label: "Question" },
+    ],
+  });
+  await put("landingPage", "page-fragments", {
+    title: "Fragments",
+    path: "/fragments",
+    blocks: [
+      { id: "fraghero", type: "Hero", props: { title: "Fragments", subtitle: "One promo, placed twice." } },
+      { id: "fragfirst", type: "Fragment", props: { fragment: "frag-promo" } },
+      {
+        id: "fragsecond",
+        type: "Fragment",
+        props: { fragment: "frag-promo", overrides: { promobox: { type: "Section", props: { heading: "For the road" } }, promocard: { type: "ProductCard", props: { product: "prod-tote" } }, promowhy: { type: "Disclosure", props: { summary: "Why a tote?" } } } },
+      },
+    ],
+  });
+  // The site's footer: a fragment the settings point at, shown on every page.
+  await put("fragment", "frag-footer", {
+    name: "Footer",
+    blocks: [{ id: "footerlink", type: "Button", props: { label: "About this site", to: { type: "internal", ref: "page-about" } } }],
+    params: [],
+  });
+  await cms.save("settings", { ...(await cms.get("settings"))!.data, footer: "frag-footer" });
+  await cms.publish("settings");
+
+  // Fragments and a page for the editor's tests to change. Nothing else shows them.
+  await put("fragment", "frag-lab-note", {
+    name: "Lab note",
+    blocks: [
+      { id: "notebox", type: "Section", props: { heading: "A note" }, slots: { children: [{ id: "notetext", type: "RichText", props: { body: text("Shared words.") } }, { id: "notebutton", type: "Button", props: { label: "Read on", to: { type: "internal", ref: "page-about" } } }] } },
+    ],
+    params: [{ block: "notebox", prop: "heading", label: "Heading" }, { block: "notebutton", prop: "to", label: "Link" }],
+  });
+  await put("fragment", "frag-lab-card", { name: "Lab card", blocks: [{ id: "labcard", type: "ProductCard", props: { product: "prod-mug" } }], params: [{ block: "labcard", prop: "product", label: "Product" }] });
+  await put("landingPage", "page-fragment-lab", {
+    title: "Fragment lab",
+    path: "/fragment-lab",
+    blocks: [
+      { id: "fraglabhero", type: "Hero", props: { title: "Fragment lab", subtitle: "Fragment tests change this page." } },
+      { id: "fraglabnote", type: "Fragment", props: { fragment: "frag-lab-note", overrides: { notebox: { type: "Section", props: { heading: "This page's note" } } } } },
+      { id: "fraglabplain", type: "Section", props: { heading: "Plain blocks" }, slots: { children: [{ id: "fraglabone", type: "RichText", props: { body: text("One.") } }, { id: "fraglabtwo", type: "RichText", props: { body: text("Two.") } }] } },
+      { id: "fraglabgrid", type: "Grid", props: { columns: 2 }, slots: { cells: [{ id: "fraglabcell", type: "ProductCard", props: { product: "prod-cap" } }] } },
+    ],
+  });
 }

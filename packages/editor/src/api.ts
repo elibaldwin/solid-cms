@@ -1,4 +1,4 @@
-import type { Issue, ResolvedRefs } from "@cms/core";
+import type { Issue, ResolvedContent, ResolvedFragment, ResolvedRefs } from "@cms/core";
 
 /** An entry as pickers and lists show it. */
 export interface EntrySummary {
@@ -29,6 +29,16 @@ export interface LoadedPage {
   /** Stored field values, references as ids. */
   data: Record<string, unknown>;
   resolved: ResolvedRefs;
+  /** The fragments the content uses, at any depth, as saved. */
+  fragments: Record<string, ResolvedFragment>;
+}
+
+/** A fragment as the Insert panel lists it. `roots` are the components at its top, which decide where it may go. */
+export interface FragmentSummary {
+  id: string;
+  name: string;
+  published: boolean;
+  roots: string[];
 }
 
 export interface EntryQuery {
@@ -131,7 +141,12 @@ export interface EditorApi {
   restoreVersion(id: string, version: number): Promise<SaveResult>;
   /** A link to the page's real URL that shows its draft, valid for a limited time. */
   previewLink(id: string): Promise<string>;
-  resolveRefs(type: string, data: Record<string, unknown>): Promise<ResolvedRefs>;
+  /** What unsaved content's references and queries resolve to, and the fragments it uses. */
+  resolveContent(type: string, data: Record<string, unknown>): Promise<ResolvedContent>;
+  /** Every fragment that could be placed. Empty for a site without the fragment type. */
+  listFragments(): Promise<FragmentSummary[]>;
+  /** The pages a fragment shows on, directly or through another fragment. */
+  fragmentPages(id: string): Promise<PageSummary[]>;
   /** Entries of one or more types whose label matches the query, for the reference picker. */
   searchEntries(types: string[], query: string): Promise<EntrySummary[]>;
   listAssets(query: AssetQuery): Promise<{ rows: AssetRow[]; total: number }>;

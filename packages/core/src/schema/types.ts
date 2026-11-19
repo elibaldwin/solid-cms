@@ -1,3 +1,4 @@
+import { FRAGMENT_TYPE } from "../content/blocks";
 import { f, type FieldMap, type ResolvedLink } from "./fields";
 
 export interface TypeDef<Name extends string = string, Fields extends FieldMap = FieldMap> {
@@ -34,6 +35,22 @@ export function menuType<const Name extends string = "menu">(name: Name = "menu"
       items: f.array(f.object({ ...menuItem, children: f.array(f.object({ ...menuItem, children: f.array(f.object(menuItem), { label: "Under it" }) }), { label: "Under it" }) }), { default: [] }),
     },
     { label: "Menu" },
+  );
+}
+
+/**
+ * A reusable block tree, saved as an entry. Declaring it also registers the built-in `Fragment` component, which
+ * places one in a page or in another fragment. `params` lists the props of its blocks that each place may set.
+ */
+export function fragmentType() {
+  return type(
+    FRAGMENT_TYPE,
+    {
+      name: f.text({ required: true }),
+      blocks: f.blocks({ default: [] }),
+      params: f.array(f.object({ block: f.text({ required: true }), prop: f.text({ required: true }), label: f.text() }), { default: [] }),
+    },
+    { label: "Fragment" },
   );
 }
 

@@ -1,4 +1,24 @@
-import { applyOp, applyResolved, findBlock, labelOf as displayName, pageCss, resolveRichText, type Block, type CmsConfig, type EditableDoc, type Op, type ResolvedRefs, type RichTextDoc } from "@cms/core";
+import {
+  FRAGMENT,
+  FRAGMENT_SEP,
+  FRAGMENT_SLOT,
+  FRAGMENT_TYPE,
+  applyOp,
+  applyResolved,
+  findBlock,
+  fragmentIdOf,
+  fragmentRoots,
+  labelOf as displayName,
+  pageCss,
+  resolveRichText,
+  type Block,
+  type CmsConfig,
+  type EditableDoc,
+  type Op,
+  type ResolvedFragment,
+  type ResolvedRefs,
+  type RichTextDoc,
+} from "@cms/core";
 import type { RichEditor, RichHost } from "@cms/richtext";
 import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
@@ -10,7 +30,7 @@ import { Image, type ImageAsset } from "../Image";
 import { dropTargetAt, type Dragged, type DropTarget } from "./dropTarget";
 import { Overlay } from "./Overlay";
 import { PreviewBlocks, renderEmbed } from "./PreviewBlocks";
-import { createBlockRegistry } from "./registry";
+import { createBlockRegistry, type BlockRegistry } from "./registry";
 
 export interface PreviewDoc extends EditableDoc {
   type: string;
@@ -34,10 +54,19 @@ export type PreviewEvent =
 
 /** What the editor calls on the preview. Both sides are same-origin, so this is a plain object on the iframe's window. */
 export interface PreviewBridge {
-  /** Replaces the document. Resolves once it is on screen. */
-  load(doc: PreviewDoc, resolved: ResolvedRefs): Promise<void>;
+  /**
+   * Replaces the document, and the fragments it uses. Resolves once it is on screen.
+   * While a scope is set (see `setScope`) this and everything else here is about the fragment in scope instead:
+   * `load` replaces that fragment's content, `apply` edits it, and block ids are the fragment's own.
+   */
+  load(doc: PreviewDoc, resolved: ResolvedRefs, fragments?: Record<string, ResolvedFragment>): Promise<void>;
   apply(op: Op): void;
-  setResolved(resolved: ResolvedRefs): void;
+  setResolved(resolved: ResolvedRefs, fragments?: Record<string, ResolvedFragment>): void;
+  /**
+   * Narrows editing to one fragment, as one instance of it on the page shows it. The page stays on screen around it,
+   * and every other instance of the fragment follows the edits. Null widens it to the page again.
+   */
+  setScope(scope: { instance: string; fragment: string } | null): void;
   select(block: string | null): void;
   /** Where a drop at a point of the preview's viewport would land. Also shows the drop indicator there. */
   dropTargetAt(x: number, y: number, dragged: Dragged): DropTarget | null;
@@ -79,11 +108,41 @@ const own = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: HTMLElement; PageView: PageView }): PreviewBridge {
   const { config, root } = options;
   const registry = createBlockRegistry();
-  const [state, setState] = createStore<{ doc: PreviewDoc | null; resolved: ResolvedRefs; remount: Record<string, number> }>({
+  const [state, setState] = createStore<{ doc: PreviewDoc | null; resolved: ResolvedRefs; remount: Record<string, number>; fragments: Record<string, ResolvedFragment> }>({
     doc: null,
     resolved: {},
     remount: {},
+    fragments: {},
   });
+  // The fragment instance being edited in place, if any. A plain mirror of the signal, for the event listeners.
+  const [scope, setScopeSignal] = createSignal<{ instance: string; fragment: string } | null>(null);
+  let scoped: { instance: string; fragment: string; prefix: string } | null = null;
+  const prefix = () => scoped?.prefix ?? "";
+  /** A block's id as the editor knows it: without the scope's prefix, and for anything inside a fragment instance, the instance. */
+  const relative = (full: string | undefined): string | undefined => {
+    if (full === undefined || !full.startsWith(prefix())) return undefined;
+    const rest = full.slice(prefix().length);
+    const at = rest.indexOf(FRAGMENT_SEP);
+    return at < 0 ? rest : rest.slice(0, at);
+  };
+  // The registry as the editor's ids see it. Everything below works through this, so it never meets an id it can't place.
+  const view: BlockRegistry = {
+    set: registry.set,
+    setGroup: registry.setGroup,
+    delete: registry.delete,
+    nodesOf: (id) => registry.nodesOf(prefix() + id),
+    blockAt: (node) => relative(registry.blockAt(node)),
+    rectOf: (id) => registry.rectOf(prefix() + id),
+  };
+  type Draft = { doc: PreviewDoc | null; fragments: Record<string, ResolvedFragment>; resolved: ResolvedRefs };
+  /** What is being edited: the page, or the fragment in scope as a document of its own. */
+  const editing = (from: Draft): (EditableDoc & { type: string; resolved: ResolvedRefs }) | undefined => {
+    if (!scoped) return from.doc ? { type: from.doc.type, fields: from.doc.fields, blocks: from.doc.blocks, resolved: from.resolved } : undefined;
+    const fragment = from.fragments[scoped.fragment];
+    // A fragment's fields are its name and its parameters, which sit on the same object as its blocks.
+    return fragment ? { type: FRAGMENT_TYPE, fields: fragment as unknown as Record<string, unknown>, blocks: fragment.blocks, resolved: fragment.resolved } : undefined;
+  };
+  const blocksNow = () => editing(state)?.blocks ?? [];
   setEditing(true);
   const [selected, setSelected] = createSignal<string | null>(null);
   const [hovered, setHovered] = createSignal<string | null>(null);
@@ -109,8 +168,23 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
               return copy;
             });
             // The same compiler output production puts in the page, re-applied whenever a style changes.
+            // Styles are found by walking the tree as production sees it: fragments filled in, each block under its full id.
+            // Only ids, styles and structure are read, so typing in a prop doesn't recompile the stylesheet.
+            const styled = (blocks: readonly Block[], before = "", trail: readonly string[] = []): Block[] =>
+              blocks.map((block) => {
+                const id = before + block.id;
+                if (block.type === FRAGMENT) {
+                  const fid = fragmentIdOf(block);
+                  const fragment = fid !== undefined && !trail.includes(fid) ? state.fragments[fid] : undefined;
+                  return { id, type: FRAGMENT, props: {}, slots: { [FRAGMENT_SLOT]: fragment ? styled(fragment.blocks, id + FRAGMENT_SEP, [...trail, fid!]) : [] } };
+                }
+                const copy: Block = { id, type: block.type, props: {} };
+                if (block.styles) copy.styles = block.styles;
+                if (block.slots) copy.slots = Object.fromEntries(Object.entries(block.slots).map(([name, children]) => [name, styled(children, before, trail)]));
+                return copy;
+              });
             createEffect(
-              () => pageCss(config, doc().blocks),
+              () => pageCss(config, styled(doc().blocks)),
               (css) => {
                 styles.textContent = css;
               },
@@ -118,7 +192,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
             return (
               <EmbedContext value={(block) => renderEmbed(config, block)}>
                 <options.PageView type={doc().type} fields={fields()}>
-                  <PreviewBlocks config={config} blocks={doc().blocks} resolved={state.resolved} registry={registry} remount={state.remount} />
+                  <PreviewBlocks config={config} blocks={doc().blocks} resolved={state.resolved} registry={registry} remount={state.remount} fragments={state.fragments} />
                 </options.PageView>
               </EmbedContext>
             );
@@ -133,26 +207,42 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
   overlayHost.setAttribute("data-cms-overlay", "");
   document.body.append(overlayHost);
   render(
-    () => <Overlay registry={registry} selected={selected()} hovered={hovered()} drop={drop()} label={(id) => displayName(config.components.get(labelOf(id)), labelOf(id))} />,
+    () => (
+      <Overlay
+        registry={view}
+        selected={selected()}
+        hovered={hovered()}
+        drop={drop()}
+        label={(id) => fragmentName(id) ?? displayName(config.components.get(labelOf(id)), labelOf(id))}
+        fragment={(id) => fragmentName(id) !== undefined}
+        boundary={scope() ? { rect: () => registry.rectOf(scope()!.instance), label: state.fragments[scope()!.fragment]?.name ?? "Fragment" } : null}
+      />
+    ),
     overlayHost,
   );
 
   const targetAt = (x: number, y: number, dragged: Dragged): DropTarget | null => {
-    const doc = state.doc;
-    const target = doc ? dropTargetAt({ config, type: doc.type, blocks: doc.blocks, registry, x, y, dragged }) : null;
+    const doc = editing(state);
+    const target = doc ? dropTargetAt({ config, type: doc.type, blocks: doc.blocks, registry: view, x, y, dragged }) : null;
     setDrop(target);
     return target;
   };
 
   // Dragging a block within the preview. It starts once the pointer has moved a little, so a click still selects.
-  let drag: { id: string; type: string; x: number; y: number; active: boolean } | undefined;
+  let drag: { id: string; type: string; roots?: readonly string[]; x: number; y: number; active: boolean } | undefined;
+  /** For a fragment instance: the components at the top of its fragment, which decide where it may be moved to. */
+  const rootsOf = (id: string) => {
+    const block = findBlock(blocksNow(), id);
+    const fragment = block?.type === FRAGMENT ? fragmentIdOf(block) : undefined;
+    return fragment === undefined ? undefined : fragmentRoots(snapshot(state.fragments) as Record<string, ResolvedFragment>, fragment);
+  };
   let suppressClick = false;
   // Inline editing. A marked element becomes editable when it is clicked, with the caret put where the click was.
   // (A press that moves is a drag of the block instead.) While it has focus its DOM is the source of truth; on blur the store catches up and the block is rebuilt from it,
   // because the browser may have replaced the text nodes the renderer was bound to.
   const marked = (target: EventTarget | null) => (target instanceof Element ? target.closest<HTMLElement>("[data-cms-edit]") : null);
   const inlineValue = (element: HTMLElement) => {
-    const block = registry.blockAt(element);
+    const block = view.blockAt(element);
     const prop = element.dataset.cmsEdit!;
     const kind = block ? config.components.get(labelOf(block))?.props[prop]?.kind : undefined;
     if (!block || !kind || kind === "richText") return undefined;
@@ -179,7 +269,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     embeds,
     image(asset, into) {
       // What the page has already resolved knows this asset, unless it was put in a moment ago.
-      const known = Object.values(state.resolved)
+      const known = Object.values(editing(state)?.resolved ?? {})
         .flat()
         .find((value) => (value as { id?: string; type?: string } | null)?.id === asset && (value as { type?: string }).type === "asset");
       const found = known ? own(known as ImageAsset) : undefined;
@@ -187,7 +277,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     },
     embed(block, into) {
       const doc: RichTextDoc = { type: "doc", content: [{ type: "embed", attrs: { block: own(block) } }] };
-      const resolved = resolveRichText(config, doc, path, own(snapshot(state.resolved)) as ResolvedRefs).content[0]!.attrs!.block as Block;
+      const resolved = resolveRichText(config, doc, path, own(snapshot(editing(state)?.resolved ?? {})) as ResolvedRefs).content[0]!.attrs!.block as Block;
       draw(into, () => renderEmbed(config, resolved));
     },
     release: (into) => drawings.get(into)?.(),
@@ -199,10 +289,10 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     const value = editor.getDoc();
     editor.destroy();
     setState((draft) => {
-      const found = draft.doc ? findBlock(draft.doc.blocks, block) : undefined;
+      const found = findBlock(editing(draft)?.blocks ?? [], block);
       if (found && changed) found.props[prop] = own(value);
       // The editor replaced what the renderer had put in the element, so the block is drawn again either way.
-      draft.remount[block] = (draft.remount[block] ?? 0) + 1;
+      draft.remount[prefix() + block] = (draft.remount[prefix() + block] ?? 0) + 1;
     });
     emit({ type: "rich", block, prop, editor: null });
     if (changed) emit({ type: "inlineEnd" });
@@ -223,7 +313,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
   };
   const mountRich = ({ createRichEditor }: typeof import("@cms/richtext"), element: HTMLElement, block: string, prop: string, x: number, y: number) => {
     const field = config.components.get(labelOf(block))?.props[prop] as { embeds?: readonly string[] } | undefined;
-    const stored = state.doc ? findBlock(state.doc.blocks, block)?.props[prop] : undefined;
+    const stored = findBlock(blocksNow(), block)?.props[prop];
     const editor = createRichEditor({
       element,
       doc: stored ? own(snapshot(stored) as RichTextDoc) : undefined,
@@ -242,7 +332,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
   };
 
   const startEditing = (element: HTMLElement, x: number, y: number) => {
-    const block = registry.blockAt(element);
+    const block = view.blockAt(element);
     const kind = block ? config.components.get(labelOf(block))?.props[element.dataset.cmsEdit!]?.kind : undefined;
     if (!block || !kind) return;
     if (kind === "richText") return void startRich(element, block, element.dataset.cmsEdit!, x, y);
@@ -271,9 +361,9 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     const edit = typedIn.delete(element) ? inlineValue(element) : undefined;
     if (!edit) return;
     setState((draft) => {
-      const block = draft.doc ? findBlock(draft.doc.blocks, edit.block) : undefined;
+      const block = findBlock(editing(draft)?.blocks ?? [], edit.block);
       if (block) block.props[edit.prop] = own(edit.value);
-      draft.remount[edit.block] = (draft.remount[edit.block] ?? 0) + 1;
+      draft.remount[prefix() + edit.block] = (draft.remount[prefix() + edit.block] ?? 0) + 1;
     });
     emit({ type: "inlineEnd" });
   });
@@ -291,8 +381,8 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     }
     // Inside text that is being edited, a press selects text; it doesn't start dragging the block.
     if (marked(event.target)?.isContentEditable) return void (drag = undefined);
-    const id = event.button === 0 ? registry.blockAt(event.target as Node) : undefined;
-    drag = id ? { id, type: labelOf(id), x: event.clientX, y: event.clientY, active: false } : undefined;
+    const id = event.button === 0 ? view.blockAt(event.target as Node) : undefined;
+    drag = id ? { id, type: labelOf(id), roots: rootsOf(id), x: event.clientX, y: event.clientY, active: false } : undefined;
   });
   document.addEventListener("pointerup", (event) => {
     const session = drag;
@@ -305,15 +395,11 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     if (target?.ok) emit({ type: "drop", block: session.id, target });
   });
 
-  const labelOf = (id: string) => {
-    const nodes = state.doc?.blocks ?? [];
-    const stack: Block[] = [...nodes];
-    while (stack.length > 0) {
-      const block = stack.pop()!;
-      if (block.id === id) return block.type;
-      for (const children of Object.values(block.slots ?? {})) stack.push(...children);
-    }
-    return "";
+  const labelOf = (id: string) => findBlock(blocksNow(), id)?.type ?? "";
+  /** The name of the fragment a block places, if it is a fragment instance. */
+  const fragmentName = (id: string) => {
+    const block = findBlock(blocksNow(), id);
+    return block?.type === FRAGMENT ? (state.fragments[fragmentIdOf(block) ?? ""]?.name ?? "Fragment") : undefined;
   };
 
   document.addEventListener(
@@ -325,7 +411,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
         targetAt(event.clientX, event.clientY, drag);
         return;
       }
-      const block = registry.blockAt(event.target as Node) ?? null;
+      const block = view.blockAt(event.target as Node) ?? null;
       if (block === hovered()) return;
       setHovered(block);
       emit({ type: "hover", block });
@@ -346,7 +432,9 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
       }
       // Links and form submissions would navigate the preview away from the page being edited.
       if (target.closest("a, button[type=submit], input[type=submit]")) event.preventDefault();
-      const block = registry.blockAt(target) ?? null;
+      const block = view.blockAt(target) ?? null;
+      // With a fragment in scope, a click on the page around it selects nothing and changes nothing.
+      if (scoped && block === null && registry.blockAt(target) !== undefined) return;
       setSelected(block);
       emit({ type: "select", block });
       const text = marked(target);
@@ -359,7 +447,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     // Text being edited keeps the browser's own menu, with its spelling and paste entries.
     if (marked(event.target)?.isContentEditable) return;
     event.preventDefault();
-    const block = registry.blockAt(event.target as Node) ?? null;
+    const block = view.blockAt(event.target as Node) ?? null;
     setSelected(block);
     emit({ type: "context", block, x: event.clientX, y: event.clientY });
   });
@@ -374,10 +462,11 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
   });
 
   return {
-    async load(doc, resolved) {
+    async load(doc, resolved, fragments = {}) {
       const next = own(doc);
+      const given = own(fragments);
       const used = new Set<string>();
-      const stack = [...next.blocks];
+      const stack = [...next.blocks, ...Object.values(given).flatMap((fragment) => fragment.blocks)];
       while (stack.length > 0) {
         const block = stack.pop()!;
         used.add(block.type);
@@ -396,31 +485,60 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
         hasRichText ? loadLibrary() : undefined,
       ]);
       const data = own(resolved);
+      const into = scoped;
       setState((draft) => {
+        if (into) {
+          // The fragment in scope, as its own editing session has it. The page around it stays as it is.
+          Object.assign(draft.fragments, given);
+          draft.fragments[into.fragment] = { ...(next.fields as { name: string; params?: ResolvedFragment["params"] }), id: into.fragment, stage: "draft", params: (next.fields.params as ResolvedFragment["params"] | undefined) ?? [], blocks: next.blocks, resolved: data };
+          return;
+        }
         draft.doc = next;
+        draft.fragments = given;
         replaceResolved(draft.resolved, data);
       });
       flush();
     },
     apply(op) {
       setState((draft) => {
-        if (draft.doc) applyOp(draft.doc, own(op));
+        const doc = editing(draft);
+        if (doc) applyOp(doc, own(op));
       });
     },
-    setResolved(resolved) {
+    setResolved(resolved, fragments) {
       const next = own(resolved);
-      setState((draft) => replaceResolved(draft.resolved, next));
+      const given = fragments ? own(fragments) : undefined;
+      const into = scoped;
+      setState((draft) => {
+        const target = into ? draft.fragments[into.fragment]?.resolved : draft.resolved;
+        if (target) replaceResolved(target, next);
+        for (const [id, fragment] of Object.entries(given ?? {})) {
+          // The fragment in scope is being edited here: what the server has saved of it is older.
+          if (id === into?.fragment) continue;
+          const known = draft.fragments[id];
+          if (known && JSON.stringify(snapshot(known)) === JSON.stringify(fragment)) continue;
+          draft.fragments[id] = fragment;
+        }
+        if (given && !into) for (const id of Object.keys(draft.fragments)) if (!(id in given)) delete draft.fragments[id];
+      });
       // An image or embedded block that was just put in can be drawn now.
       rich?.editor.refresh();
     },
     endRich,
+    setScope(next) {
+      endRich();
+      scoped = next ? { ...next, prefix: next.instance + FRAGMENT_SEP } : null;
+      setScopeSignal(next);
+      setSelected(null);
+      setHovered(null);
+    },
     select(block) {
       setSelected(block);
     },
     dropTargetAt: targetAt,
     clearDrop: () => void setDrop(null),
     rectOf(block) {
-      const rect = registry.rectOf(block);
+      const rect = view.rectOf(block);
       return rect ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height } : null;
     },
     setTheme(properties) {
@@ -431,7 +549,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
       else document.documentElement.setAttribute(name, value);
     },
     computedStyle(block, properties) {
-      const element = registry.nodesOf(block).find((node): node is Element => node instanceof Element);
+      const element = view.nodesOf(block).find((node): node is Element => node instanceof Element);
       if (!element) return {};
       const computed = getComputedStyle(element);
       return Object.fromEntries(properties.map((property) => [property, computed.getPropertyValue(property)]));
