@@ -1,8 +1,11 @@
 import { emptyValue, fieldsOf, isRef, itemOf, type AnyField, type CmsConfig, type Issue, type LinkValue, type PropPath, type RichTextDoc } from "@cms/core";
+import { Button, Checkbox, Field, IconButton, Input, NumberInput, Select, Textarea } from "@cms/ui";
 import { dynamic } from "@solidjs/web";
+import { Plus, X } from "@cms/ui/icons";
 import { For, Loading, Match, Repeat, Show, Switch, createSignal } from "solid-js";
 import type { EditorApi } from "../api";
 import { extensionsOf } from "../extensions";
+import { fieldLabel } from "../labels";
 import { RefPicker } from "./RefPicker";
 import { RichTextInput } from "./RichTextInput";
 
@@ -16,6 +19,7 @@ export interface FieldContext {
 interface Props {
   context: FieldContext;
   field: AnyField;
+  /** What the field is called on screen. */
   label: string;
   /** Path of this value within the thing being edited, for matching issues. */
   path: string;
@@ -26,13 +30,15 @@ interface Props {
 
 const toLocal = (iso: unknown) => (typeof iso === "string" && !Number.isNaN(Date.parse(iso)) ? new Date(iso).toISOString().slice(0, 16) : "");
 
-function JsonInput(props: { label: string; value: unknown; onChange: (value: unknown) => void }) {
+function JsonInput(props: { value: unknown; onChange: (value: unknown) => void }) {
   const [invalid, setInvalid] = createSignal(false);
   return (
     <>
-      <textarea
-        aria-label={props.label}
+      <Textarea
+        class="cms-mono"
         rows="4"
+        spellcheck="false"
+        invalid={invalid()}
         value={props.value === undefined ? "" : JSON.stringify(props.value, null, 2)}
         onChange={(event) => {
           try {
@@ -44,7 +50,7 @@ function JsonInput(props: { label: string; value: unknown; onChange: (value: unk
         }}
       />
       <Show when={invalid()}>
-        <small class="cms-issue">This is not valid JSON, so it was not applied.</small>
+        <p class="cms-field-error">This is not valid JSON, so it was not applied.</p>
       </Show>
     </>
   );
@@ -54,16 +60,22 @@ function LinkInput(props: { context: FieldContext; label: string; value: LinkVal
   const kind = () => props.value?.type ?? "external";
   return (
     <div class="cms-link">
-      <select aria-label={`${props.label} kind`} value={kind()} onChange={(event) => props.onChange(event.currentTarget.value === "internal" ? { type: "internal", ref: "" } : { type: "external", url: "" })}>
-        <option value="external">URL</option>
-        <option value="internal">Page</option>
-      </select>
+      <Select
+        aria-label={`${props.label} type`}
+        value={kind()}
+        onChange={(event) => props.onChange(event.currentTarget.value === "internal" ? { type: "internal", ref: "" } : { type: "external", url: "" })}
+        options={[
+          { value: "external", label: "A web address" },
+          { value: "internal", label: "A page of this site" },
+        ]}
+      />
       <Show
         when={props.value?.type === "internal" ? props.value : undefined}
         fallback={
-          <input
-            type="text"
-            aria-label={`${props.label} URL`}
+          <Input
+            type="url"
+            aria-label={`${props.label} address`}
+            placeholder="https://"
             value={props.value?.type === "external" ? props.value.url : ""}
             onInput={(event) => props.onChange({ type: "external", url: event.currentTarget.value })}
           />
@@ -71,6 +83,7 @@ function LinkInput(props: { context: FieldContext; label: string; value: LinkVal
       >
         {(internal) => (
           <RefPicker
+            config={props.context.config}
             api={props.context.api}
             label={`${props.label} page`}
             types={[...props.context.config.pages.keys()]}
@@ -84,6 +97,28 @@ function LinkInput(props: { context: FieldContext; label: string; value: LinkVal
   );
 }
 
+/** A label with what belongs under it, for inputs that are groups of controls and so can't be the target of a <label>. */
+function Group(props: { label: string; required: boolean | undefined; help: string | undefined; issue: string | undefined; kind: string; children: import("@solidjs/web").JSX.Element }) {
+  return (
+    <div class="cms-field" data-layout="stack" data-kind={props.kind}>
+      <span class="cms-field-label" data-required={props.required ? "" : undefined}>
+        {props.label}
+      </span>
+      {props.children}
+      <Show when={props.issue}>
+        <p class="cms-field-error" role="note">
+          {props.issue}
+        </p>
+      </Show>
+      <Show when={props.help}>
+        <p class="cms-field-help">{props.help}</p>
+      </Show>
+    </div>
+  );
+}
+
+const SIMPLE = ["text", "number", "boolean", "select", "date", "datetime", "token", "json"];
+
 /** The default input for a field, by its kind. Objects and lists recurse into their own fields. */
 export function FieldInput(props: Props) {
   const issue = () => props.context.issues.find((candidate) => candidate.path === props.path)?.message;
@@ -95,85 +130,86 @@ export function FieldInput(props: Props) {
   const custom = () =>
     extensionsOf(props.context.config).inputs.find((input) => (input.match ? input.match(props.field, props.label) : input.kind === props.field.kind));
   const Custom = dynamic(() => custom()?.component);
+  const group = (children: import("@solidjs/web").JSX.Element) => (
+    <Group label={props.label} required={props.field.options.required} help={props.field.options.help} issue={issue()} kind={props.field.kind}>
+      {children}
+    </Group>
+  );
 
   return (
-    <div class="cms-field" data-kind={props.field.kind}>
-      <span class="cms-field-label">
-        {props.label}
-        {props.field.options.required ? " *" : ""}
-      </span>
-      <Switch fallback={<small>{props.field.kind} fields can't be edited here.</small>}>
-        <Match when={custom()}>
-          <Loading fallback={<small>Loading…</small>}>
+    <Switch fallback={group(<p class="cms-muted">This kind of field ({props.field.kind}) can't be edited here.</p>)}>
+      <Match when={custom()}>
+        {group(
+          <Loading fallback={<p class="cms-muted">Loading…</p>}>
             <Custom config={props.context.config} field={props.field} label={props.label} value={props.value} onChange={set} issue={issue()} />
-          </Loading>
-        </Match>
-        <Match when={props.field.kind === "text"}>
-          <input type="text" aria-label={props.label} value={(props.value as string | undefined) ?? ""} onInput={(event) => set(event.currentTarget.value)} />
-        </Match>
-        <Match when={props.field.kind === "number"}>
-          <input
-            type="number"
-            aria-label={props.label}
-            value={(props.value as number | undefined) ?? ""}
-            onInput={(event) => set(event.currentTarget.value === "" ? undefined : event.currentTarget.valueAsNumber)}
-          />
-        </Match>
-        <Match when={props.field.kind === "boolean"}>
-          <input type="checkbox" aria-label={props.label} checked={props.value === true} onChange={(event) => set(event.currentTarget.checked)} />
-        </Match>
-        <Match when={props.field.kind === "select"}>
-          <select aria-label={props.label} value={(props.value as string | undefined) ?? ""} onChange={(event) => set(event.currentTarget.value)}>
-            <For each={choices()}>{(choice) => <option value={choice}>{choice}</option>}</For>
-          </select>
-        </Match>
-        <Match when={props.field.kind === "date"}>
-          <input type="date" aria-label={props.label} value={(props.value as string | undefined) ?? ""} onInput={(event) => set(event.currentTarget.value || undefined)} />
-        </Match>
-        <Match when={props.field.kind === "datetime"}>
-          <input
-            type="datetime-local"
-            aria-label={props.label}
-            value={toLocal(props.value)}
-            onInput={(event) => set(event.currentTarget.value ? new Date(`${event.currentTarget.value}Z`).toISOString() : undefined)}
-          />
-        </Match>
-        <Match when={props.field.kind === "token"}>
-          <select aria-label={props.label} value={(props.value as { token: string } | undefined)?.token ?? ""} onChange={(event) => set(event.currentTarget.value ? { token: event.currentTarget.value } : undefined)}>
-            <option value="">None</option>
-            <For each={tokens()}>{(name) => <option value={name}>{name}</option>}</For>
-          </select>
-        </Match>
-        <Match when={props.field.kind === "richText"}>
-          <RichTextInput label={props.label} value={props.value as RichTextDoc | undefined} onChange={set} />
-        </Match>
-        <Match when={props.field.kind === "json"}>
-          <JsonInput label={props.label} value={props.value} onChange={set} />
-        </Match>
-        <Match when={props.field.kind === "link"}>
-          <LinkInput context={props.context} label={props.label} value={props.value as LinkValue | undefined} onChange={set} />
-        </Match>
-        <Match when={isRef(props.field) ? props.field : undefined}>
-          {(ref) => (
+          </Loading>,
+        )}
+      </Match>
+      <Match when={SIMPLE.includes(props.field.kind)}>
+        <Field label={props.label} help={props.field.options.help} error={issue()} required={props.field.options.required} class={`cms-field-${props.field.kind}`}>
+          <Switch>
+            <Match when={props.field.kind === "text"}>
+              <Input type="text" value={(props.value as string | undefined) ?? ""} onInput={(event) => set(event.currentTarget.value)} />
+            </Match>
+            <Match when={props.field.kind === "number"}>
+              <NumberInput value={props.value as number | undefined} onChange={set} />
+            </Match>
+            <Match when={props.field.kind === "boolean"}>
+              <Checkbox checked={props.value === true} onChange={(event) => set(event.currentTarget.checked)} />
+            </Match>
+            <Match when={props.field.kind === "select"}>
+              <Select value={(props.value as string | undefined) ?? ""} onChange={(event) => set(event.currentTarget.value)} options={choices().map((choice) => ({ value: choice, label: choice }))} />
+            </Match>
+            <Match when={props.field.kind === "date"}>
+              <Input type="date" value={(props.value as string | undefined) ?? ""} onInput={(event) => set(event.currentTarget.value || undefined)} />
+            </Match>
+            <Match when={props.field.kind === "datetime"}>
+              <Input
+                type="datetime-local"
+                value={toLocal(props.value)}
+                onInput={(event) => set(event.currentTarget.value ? new Date(`${event.currentTarget.value}Z`).toISOString() : undefined)}
+              />
+            </Match>
+            <Match when={props.field.kind === "token"}>
+              <Select
+                value={(props.value as { token: string } | undefined)?.token ?? ""}
+                onChange={(event) => set(event.currentTarget.value ? { token: event.currentTarget.value } : undefined)}
+                options={[{ value: "", label: "None" }, ...tokens().map((name) => ({ value: name, label: name.replace(".", " / ") }))]}
+              />
+            </Match>
+            <Match when={props.field.kind === "json"}>
+              <JsonInput value={props.value} onChange={set} />
+            </Match>
+          </Switch>
+        </Field>
+      </Match>
+      <Match when={props.field.kind === "richText"}>{group(<RichTextInput label={props.label} value={props.value as RichTextDoc | undefined} onChange={set} />)}</Match>
+      <Match when={props.field.kind === "link"}>{group(<LinkInput context={props.context} label={props.label} value={props.value as LinkValue | undefined} onChange={set} />)}</Match>
+      <Match when={isRef(props.field) ? props.field : undefined}>
+        {(ref) =>
+          group(
             <RefPicker
+              config={props.context.config}
               api={props.context.api}
               label={props.label}
               types={[...ref().targets]}
               many={ref().kind === "refs"}
               value={ref().kind === "refs" ? (items() as string[]) : props.value ? [props.value as string] : []}
               onChange={(ids) => set(ref().kind === "refs" ? ids : ids[0])}
-            />
-          )}
-        </Match>
-        <Match when={fieldsOf(props.field)}>
-          {(nested) => (
+            />,
+          )
+        }
+      </Match>
+      <Match when={fieldsOf(props.field)}>
+        {(nested) =>
+          group(
             <fieldset class="cms-group">
               <For each={Object.entries(nested())}>
                 {([name, field]) => (
                   <FieldInput
                     context={props.context}
                     field={field}
-                    label={name}
+                    label={fieldLabel(name, field)}
                     path={`${props.path}.${name}`}
                     value={(props.value as Record<string, unknown> | undefined)?.[name]}
                     onChange={(path, value) =>
@@ -183,11 +219,13 @@ export function FieldInput(props: Props) {
                   />
                 )}
               </For>
-            </fieldset>
-          )}
-        </Match>
-        <Match when={itemOf(props.field)}>
-          {(item) => (
+            </fieldset>,
+          )
+        }
+      </Match>
+      <Match when={itemOf(props.field)}>
+        {(item) =>
+          group(
             <div class="cms-list-input">
               {/* Rows are rendered by position, so typing in one doesn't re-create its input. */}
               <Repeat count={items().length}>
@@ -201,27 +239,17 @@ export function FieldInput(props: Props) {
                       value={items()[index]}
                       onChange={(path, value) => props.onChange([index, ...path], value)}
                     />
-                    <button type="button" aria-label={`Remove ${props.label} ${index + 1}`} onClick={() => set(items().filter((_item, at) => at !== index))}>
-                      ×
-                    </button>
+                    <IconButton icon={X} size="sm" label={`Remove ${props.label.toLowerCase()} ${index + 1}`} onClick={() => set(items().filter((_item, at) => at !== index))} />
                   </div>
                 )}
               </Repeat>
-              <button type="button" onClick={() => set([...items(), emptyValue(item()) ?? null])}>
-                Add to {props.label}
-              </button>
-            </div>
-          )}
-        </Match>
-      </Switch>
-      <Show when={props.field.options.help}>
-        <small>{props.field.options.help}</small>
-      </Show>
-      <Show when={issue()}>
-        <small class="cms-issue" role="note">
-          {issue()}
-        </small>
-      </Show>
-    </div>
+              <Button size="sm" icon={Plus} onClick={() => set([...items(), emptyValue(item()) ?? null])}>
+                Add to {props.label.toLowerCase()}
+              </Button>
+            </div>,
+          )
+        }
+      </Match>
+    </Switch>
   );
 }

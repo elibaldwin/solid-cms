@@ -1,13 +1,18 @@
 import type { CmsConfig } from "@cms/core";
+import { ToastProvider, applyTheme, type EditorTheme, type ThemePreference } from "@cms/ui";
 import { render } from "@solidjs/web";
-import { For, Match, Show, Switch, createMemo, onSettled } from "solid-js";
-import type { EditorApi } from "./api";
+import { Loading, Match, Show, Switch, createEffect, createMemo, createSignal, lazy, onSettled } from "solid-js";
+import type { EditorApi, EditorSession } from "./api";
+import { AppShell } from "./AppShell";
 import { ContentList } from "./ContentList";
+// The design system's stylesheet first, then this package's layout on top of it.
+import "@cms/ui/styles.css";
+import "./editor.css";
 import { EntryForm } from "./EntryForm";
+import { EnvProvider, type EditorEnv } from "./env";
 import { PageEditor } from "./PageEditor";
 import { PageList } from "./PageList";
 import { createRouter } from "./router";
-import { styles } from "./styles";
 
 export interface EditorOptions {
   config: CmsConfig;
@@ -18,9 +23,13 @@ export interface EditorOptions {
   previewUrl: string;
 }
 
-type Route = { view: "pages" } | { view: "page"; id: string } | { view: "list"; type: string } | { view: "entry"; type: string; id: string | null };
+// The component gallery is only loaded when someone opens it.
+const Gallery = lazy(() => import("@cms/ui/gallery"));
+
+type Route = { view: "pages" } | { view: "gallery" } | { view: "page"; id: string } | { view: "list"; type: string } | { view: "entry"; type: string; id: string | null };
 
 function parse(path: string): Route {
+  if (path === "/_ui") return { view: "gallery" };
   const page = /^\/pages\/([^/]+)$/.exec(path);
   if (page) return { view: "page", id: decodeURIComponent(page[1]!) };
   const entry = /^\/content\/([^/]+)\/([^/]+)$/.exec(path);
@@ -29,46 +38,103 @@ function parse(path: string): Route {
   return list ? { view: "list", type: list[1]! } : { view: "pages" };
 }
 
+const THEME_KEY = "cms-theme";
+const isPreference = (value: unknown): value is ThemePreference => value === "light" || value === "dark" || value === "system";
+/** The last theme this browser used, so the right one is on screen before the server has answered. */
+const rememberedTheme = (): ThemePreference => {
+  const stored = localStorage.getItem(THEME_KEY);
+  return isPreference(stored) ? stored : "light";
+};
+
 export function Editor(props: EditorOptions) {
   const router = createRouter();
-  onSettled(() => router.dispose);
+  const [user, setUser] = createSignal<EditorSession["user"]>();
+  const [theme, setThemeSignal] = createSignal<ThemePreference>(rememberedTheme());
+  const setTheme = (next: ThemePreference) => {
+    setThemeSignal(next);
+    localStorage.setItem(THEME_KEY, next);
+    void props.api.savePreference("theme", next);
+  };
+  // The theme preference and the host's branding go onto the document, where every overlay can see them.
+  createEffect(
+    () => [theme(), props.config.editor.theme] as const,
+    ([preference, branding]) => applyTheme(preference, branding as EditorTheme | undefined),
+  );
+  onSettled(() => {
+    document.documentElement.classList.add("cms-document");
+    void props.api.loadSession().then((session) => {
+      setUser(session.user);
+      // The stored preference is the user's; the browser's copy only avoids a flash before this arrives.
+      const stored = session.preferences.theme;
+      if (isPreference(stored) && stored !== theme()) {
+        setThemeSignal(stored);
+        localStorage.setItem(THEME_KEY, stored);
+      }
+    });
+    return router.dispose;
+  });
+
   const route = createMemo(() => parse(router.path().slice(props.basePath.length)));
   // A string that changes whenever the view has to be built afresh.
   const key = () => JSON.stringify(route());
-  const structured = () => [...props.config.types.keys()].filter((name) => !props.config.pages.has(name));
   const view = <T extends Route["view"]>(name: T) => {
     const current = route();
     return current.view === name ? (current as Extract<Route, { view: T }>) : undefined;
   };
+  const env: EditorEnv = {
+    get config() {
+      return props.config;
+    },
+    get api() {
+      return props.api;
+    },
+    router,
+    get basePath() {
+      return props.basePath;
+    },
+    get previewUrl() {
+      return props.previewUrl;
+    },
+    user,
+    theme,
+    setTheme,
+  };
 
   return (
-    <div class="cms-editor">
-      <style>{styles}</style>
-      <Show when={key()} keyed>
-        {(_key) => (
-          <Show when={view("page")} fallback={
-            <div class="cms-shell">
-              <nav class="cms-nav" aria-label="Content">
-                <a {...router.link(props.basePath)}>Pages</a>
-                <For each={structured()}>{(name) => <a {...router.link(`${props.basePath}/content/${name}`)}>{name}</a>}</For>
-              </nav>
-              <Switch fallback={<PageList api={props.api} router={router} basePath={props.basePath} />}>
-                <Match when={view("list")}>{(list) => <ContentList config={props.config} api={props.api} router={router} basePath={props.basePath} type={list().type} />}</Match>
-                <Match when={view("entry")}>
-                  {(entry) => <EntryForm config={props.config} api={props.api} router={router} basePath={props.basePath} type={entry().type} id={entry().id} />}
+    <EnvProvider value={env}>
+      <ToastProvider>
+        <div class="cms-ui cms-app">
+          <Show when={key()} keyed>
+            {(_key) => (
+              <Switch
+                fallback={
+                  <AppShell current={view("list")?.type ?? view("entry")?.type ?? null}>
+                    <Switch fallback={<PageList />}>
+                      <Match when={view("list")}>{(list) => <ContentList type={list().type} />}</Match>
+                      <Match when={view("entry")}>{(entry) => <EntryForm type={entry().type} id={entry().id} />}</Match>
+                    </Switch>
+                  </AppShell>
+                }
+              >
+                <Match when={view("page")}>{(page) => <PageEditor id={page().id} />}</Match>
+                <Match when={view("gallery")}>
+                  <Loading>
+                    <Gallery theme={theme()} onTheme={setTheme} />
+                  </Loading>
                 </Match>
               </Switch>
-            </div>
-          }>
-            {(page) => <PageEditor id={page().id} config={props.config} api={props.api} router={router} basePath={props.basePath} previewUrl={props.previewUrl} />}
+            )}
           </Show>
-        )}
-      </Show>
-    </div>
+        </div>
+      </ToastProvider>
+    </EnvProvider>
   );
 }
 
 /** Mounts the editor into the host app. Returns a function that unmounts it. */
 export function mountEditor(root: HTMLElement, options: EditorOptions): () => void {
+  // The editor owns its document: it fills the viewport and scrolls inside its own panels.
+  document.documentElement.classList.add("cms-document");
+  root.classList.add("cms-root");
   return render(() => <Editor {...options} />, root);
 }

@@ -1,0 +1,39 @@
+import { fieldsOf, humanize, labelOf, type AnyField, type CmsConfig, type Issue } from "@cms/core";
+
+export const fieldLabel = (name: string, field: AnyField | undefined) => labelOf(field, name);
+export const typeLabel = (config: CmsConfig, name: string) => labelOf(config.types.get(name), name);
+export const componentLabel = (config: CmsConfig, name: string) => labelOf(config.components.get(name), name);
+export const slotLabel = humanize;
+
+/** Words for a path inside a field map: "items.0.title" becomes "Items 1 › Title". */
+function fieldPath(fields: Record<string, AnyField> | undefined, path: string): string {
+  const parts: string[] = [];
+  let current: Record<string, AnyField> | undefined = fields;
+  let field: AnyField | undefined;
+  for (const segment of path.split(".").filter(Boolean)) {
+    if (/^\d+$/.test(segment)) {
+      parts[parts.length - 1] = `${parts.at(-1) ?? "Item"} ${Number(segment) + 1}`;
+      const item = field ? (field as unknown as { item?: AnyField }).item : undefined;
+      current = item ? fieldsOf(item) : current;
+      continue;
+    }
+    field = current?.[segment];
+    parts.push(fieldLabel(segment, field));
+    current = field ? fieldsOf(field) : undefined;
+  }
+  return parts.join(" › ");
+}
+
+/**
+ * A validation issue as a person would say it: the block or page field it is about, in the editor's own labels,
+ * never the stored path. Also returns the block to select, when the issue is inside one.
+ */
+export function describeIssue(config: CmsConfig, type: string, issue: Issue, blockType: (id: string) => string): { where: string; block?: string } {
+  const inBlock = /^blocks\/([^/]+)\/?(.*)$/.exec(issue.path);
+  if (inBlock) {
+    const name = blockType(inBlock[1]!);
+    const within = fieldPath(config.components.get(name)?.props, inBlock[2] ?? "");
+    return { where: [componentLabel(config, name), within].filter(Boolean).join(" › "), block: inBlock[1]! };
+  }
+  return { where: fieldPath(config.types.get(type)?.fields, issue.path) };
+}

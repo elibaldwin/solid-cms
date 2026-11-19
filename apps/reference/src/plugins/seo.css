@@ -1,0 +1,18 @@
+/* A plugin's own styles, written in the editor's tokens so it follows the theme, dark mode and host branding. */
+.seo-preview {
+  display: grid;
+  justify-items: start;
+  gap: var(--cms-space-1);
+  padding: var(--cms-space-3);
+  border: var(--cms-hairline) solid var(--cms-border);
+  border-radius: var(--cms-radius-md);
+  background: var(--cms-surface-raised);
+}
+.seo-preview-url {
+  color: var(--cms-success);
+}
+.seo-preview-title {
+  color: var(--cms-accent-text);
+  font-size: var(--cms-text-lg);
+  line-height: var(--cms-leading-loose);
+}

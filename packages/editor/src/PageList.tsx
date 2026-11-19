@@ -1,38 +1,64 @@
+import { EmptyState, Skeleton } from "@cms/ui";
+import { FileText } from "@cms/ui/icons";
 import { For, Loading, createMemo } from "solid-js";
-import type { EditorApi } from "./api";
-import type { Router } from "./router";
+import { PageHeader } from "./AppShell";
+import { useEnv } from "./env";
+import { typeLabel } from "./labels";
+import { PublicationBadge } from "./Status";
 
-export function PageList(props: { api: EditorApi; router: Router; basePath: string }) {
-  const pages = createMemo(() => props.api.listPages());
+export function PageList() {
+  const env = useEnv();
+  const pages = createMemo(() => env.api.listPages());
   return (
-    <div class="cms-list">
-      <h1>Pages</h1>
-      <Loading fallback={<p>Loading…</p>}>
-        <table>
-          <thead>
-            <tr>
-              <th>Title</th>
-              <th>Path</th>
-              <th>Type</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            <For each={pages()}>
-              {(page) => (
-                <tr>
-                  <td>
-                    <a {...props.router.link(`${props.basePath}/pages/${encodeURIComponent(page.id)}`)}>{page.title}</a>
-                  </td>
-                  <td>{page.path}</td>
-                  <td>{page.type}</td>
-                  <td>{page.published ? (page.draft ? "Published, with draft changes" : "Published") : "Draft"}</td>
-                </tr>
-              )}
-            </For>
-          </tbody>
-        </table>
-      </Loading>
+    <div class="cms-page">
+      <PageHeader title="Pages" description="Every page of the site. Open one to edit it on the canvas." />
+      <div class="cms-table-wrap">
+        <Loading
+          fallback={
+            <div class="cms-table-loading">
+              <Skeleton lines={6} />
+            </div>
+          }
+        >
+          <table class="cms-table">
+            <thead>
+              <tr>
+                <th scope="col">Title</th>
+                <th scope="col">Path</th>
+                <th scope="col">Type</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <For
+                each={pages()}
+                fallback={
+                  <tr>
+                    <td colspan="4">
+                      <EmptyState icon={FileText} title="No pages yet" description="Pages appear here once the site has some." />
+                    </td>
+                  </tr>
+                }
+              >
+                {(page) => (
+                  <tr>
+                    <td>
+                      <a class="cms-table-primary" {...env.router.link(`${env.basePath}/pages/${encodeURIComponent(page.id)}`)}>
+                        {page.title || "Untitled"}
+                      </a>
+                    </td>
+                    <td class="cms-mono cms-muted">{page.path}</td>
+                    <td class="cms-muted">{typeLabel(env.config, page.type)}</td>
+                    <td>
+                      <PublicationBadge published={page.published} draft={page.draft} />
+                    </td>
+                  </tr>
+                )}
+              </For>
+            </tbody>
+          </table>
+        </Loading>
+      </div>
     </div>
   );
 }

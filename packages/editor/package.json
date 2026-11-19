@@ -10,7 +10,8 @@
       "default": "./src/extensions.ts"
     },
     "./vite": "./src/vite.ts",
-    "./server": "./src/server.ts"
+    "./server": "./src/server.ts",
+    "./styles.css": "./src/editor.css"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -18,7 +19,8 @@
   },
   "dependencies": {
     "@cms/core": "workspace:*",
-    "@cms/solid": "workspace:*"
+    "@cms/solid": "workspace:*",
+    "@cms/ui": "workspace:*"
   },
   "devDependencies": {
     "@solidjs/diagnostics": "^2.0.2",
@@ -34,5 +36,7 @@
     "@solidjs/web": "^2.0.2",
     "solid-js": "^2.0.2"
   },
-  "sideEffects": false
+  "sideEffects": [
+    "**/*.css"
+  ]
 }

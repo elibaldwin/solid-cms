@@ -1,8 +1,12 @@
-import { applyOp, initialValues, validateEntry, type CmsConfig, type Issue, type PropPath } from "@cms/core";
+import { applyOp, initialValues, validateEntry, type Issue, type PropPath } from "@cms/core";
+import { Button, Callout, EmptyState, Icon, Skeleton } from "@cms/ui";
+import { History, Link2, Trash2 } from "@cms/ui/icons";
 import { For, Show, createMemo, createStore, deep, onSettled, snapshot } from "solid-js";
-import type { EditorApi, LoadedEntry, SaveResult } from "./api";
+import type { LoadedEntry, SaveResult } from "./api";
+import { PageHeader } from "./AppShell";
+import { useEnv } from "./env";
+import { describeIssue, fieldLabel, typeLabel } from "./labels";
 import { PropsPanel } from "./PropsPanel";
-import type { Router } from "./router";
 
 interface State {
   status: "loading" | "ready" | "missing";
@@ -18,7 +22,8 @@ interface State {
 }
 
 /** A form for one entry of a structured type, generated from the type's fields. With no id, it creates a new entry. */
-export function EntryForm(props: { config: CmsConfig; api: EditorApi; router: Router; basePath: string; type: string; id: string | null }) {
+export function EntryForm(props: { type: string; id: string | null }) {
+  const env = useEnv();
   const [state, setState] = createStore<State>({
     status: "loading",
     data: {},
@@ -30,9 +35,10 @@ export function EntryForm(props: { config: CmsConfig; api: EditorApi; router: Ro
     note: "",
     viewing: null,
   });
-  const listUrl = () => `${props.basePath}/content/${props.type}`;
+  const listUrl = () => `${env.basePath}/content/${props.type}`;
+  const label = () => typeLabel(env.config, props.type);
   // Block trees are edited in the visual editor, not in a form.
-  const fields = () => Object.fromEntries(Object.entries(props.config.types.get(props.type)?.fields ?? {}).filter(([, field]) => field.kind !== "blocks"));
+  const fields = () => Object.fromEntries(Object.entries(env.config.types.get(props.type)?.fields ?? {}).filter(([, field]) => field.kind !== "blocks"));
 
   async function load(): Promise<void> {
     if (!props.id) {
@@ -43,7 +49,7 @@ export function EntryForm(props: { config: CmsConfig; api: EditorApi; router: Ro
       });
       return;
     }
-    const entry = await props.api.loadEntry(props.id);
+    const entry = await env.api.loadEntry(props.id);
     setState((draft) => {
       if (!entry) return void (draft.status = "missing");
       draft.data = entry.data;
@@ -63,7 +69,7 @@ export function EntryForm(props: { config: CmsConfig; api: EditorApi; router: Ro
       draft.note = "Unsaved changes";
     });
   // The same validators the server runs, on what is in the form now.
-  const problems = createMemo(() => [...validateEntry(props.config, props.type, snapshot(deep(state.data)) as Record<string, unknown>), ...state.issues]);
+  const problems = createMemo(() => [...validateEntry(env.config, props.type, snapshot(deep(state.data)) as Record<string, unknown>), ...state.issues]);
   const current = () => snapshot(state.data) as Record<string, unknown>;
 
   /** Waits for a server action, shows its outcome, and reloads on success. */
@@ -78,97 +84,121 @@ export function EntryForm(props: { config: CmsConfig; api: EditorApi; router: Ro
   }
 
   const save = async () => {
-    if (props.id) return run(props.api.saveDraft(props.id, current()), "Draft saved");
-    const created = await props.api.createEntry(props.type, current());
-    if (created.ok) props.router.navigate(`${listUrl()}/${encodeURIComponent(created.id)}`);
+    if (props.id) return run(env.api.saveDraft(props.id, current()), "Draft saved");
+    const created = await env.api.createEntry(props.type, current());
+    if (created.ok) env.router.navigate(`${listUrl()}/${encodeURIComponent(created.id)}`);
     else setState((draft) => void ((draft.issues = created.issues), (draft.note = "Not done")));
     return created.ok;
   };
   const remove = async () => {
-    const result = await props.api.deleteEntry(props.id!);
-    if (result.ok) props.router.navigate(listUrl());
+    const result = await env.api.deleteEntry(props.id!);
+    if (result.ok) env.router.navigate(listUrl());
     else setState((draft) => void ((draft.issues = result.issues), (draft.note = "Not deleted")));
   };
   const view = async (version: number) => {
-    const data = await props.api.loadVersion(props.id!, version);
+    const data = await env.api.loadVersion(props.id!, version);
     setState((draft) => {
       draft.viewing = data ? { version, data } : null;
     });
   };
+  const status = () => state.note || (props.id ? (state.published ? (state.draft ? "Published, with draft changes" : "Published") : "Draft") : "");
+  const said = (issue: Issue) => {
+    const where = describeIssue(env.config, props.type, issue, () => "").where;
+    return `${where ? `${where}: ` : ""}${issue.message}`;
+  };
 
   return (
-    <div class="cms-form">
-      <p>
-        <a {...props.router.link(listUrl())}>← {props.type}</a>
-      </p>
-      <Show when={state.status === "ready"} fallback={<p>{state.status === "missing" ? "This entry doesn't exist." : "Loading…"}</p>}>
-        <h1>{props.id ? `Edit ${props.type}` : `New ${props.type}`}</h1>
-        <div class="cms-form-actions">
-          <button type="button" onClick={() => void save()}>
-            {props.id ? "Save draft" : "Create"}
-          </button>
-          <Show when={props.id}>
-            <button type="button" onClick={() => void run(props.api.publishEntry(props.id!, current()), "Published")}>
-              Publish
-            </button>
-            <button type="button" disabled={!state.published} onClick={() => void run(props.api.unpublishEntry(props.id!), "Unpublished")}>
-              Unpublish
-            </button>
-            <button type="button" disabled={!state.published || !state.draft} onClick={() => void run(props.api.discardDraft(props.id!).then(() => ({ ok: true as const })), "Draft discarded")}>
-              Discard draft
-            </button>
-            <button type="button" onClick={() => void remove()}>
-              Delete
-            </button>
+    <div class="cms-page cms-form">
+      <Show
+        when={state.status === "ready"}
+        fallback={
+          <Show when={state.status === "missing"} fallback={<Skeleton lines={6} />}>
+            <EmptyState title="This entry doesn't exist." description="It may have been deleted.">
+              <a class="cms-button" data-variant="secondary" {...env.router.link(listUrl())}>
+                Back to {label().toLowerCase()}
+              </a>
+            </EmptyState>
           </Show>
-          <span role="status">
-            {state.note || (props.id ? (state.published ? (state.draft ? "Published, with draft changes" : "Published") : "Draft") : "")}
+        }
+      >
+        <PageHeader title={props.id ? `Edit ${label().toLowerCase()}` : `New ${label().toLowerCase()}`} back={{ label: label(), to: listUrl() }} />
+        <div class="cms-form-actions">
+          <span role="status" class="cms-form-status">
+            {status()}
           </span>
+          <Show when={props.id}>
+            <Button variant="ghost" icon={Trash2} onClick={() => void remove()}>
+              Delete
+            </Button>
+            <Button variant="ghost" disabled={!state.published || !state.draft} onClick={() => void run(env.api.discardDraft(props.id!).then(() => ({ ok: true as const })), "Draft discarded")}>
+              Discard draft
+            </Button>
+            <Button variant="ghost" disabled={!state.published} onClick={() => void run(env.api.unpublishEntry(props.id!), "Unpublished")}>
+              Unpublish
+            </Button>
+          </Show>
+          <Button variant={props.id ? "secondary" : "primary"} onClick={() => void save()}>
+            {props.id ? "Save draft" : "Create"}
+          </Button>
+          <Show when={props.id}>
+            <Button variant="primary" onClick={() => void run(env.api.publishEntry(props.id!, current()), "Published")}>
+              Publish
+            </Button>
+          </Show>
         </div>
         <Show when={state.issues.length > 0}>
-          <ul class="cms-issues" aria-label="Problems">
-            <For each={state.issues}>
-              {(issue) => (
-                <li>
-                  {issue.path}: {issue.message}
-                </li>
-              )}
-            </For>
-          </ul>
+          <Callout tone="danger" title="That didn't go through" role="alert">
+            <ul class="cms-issues" aria-label="Problems">
+              <For each={state.issues}>{(issue) => <li>{said(issue)}</li>}</For>
+            </ul>
+          </Callout>
         </Show>
 
-        <PropsPanel context={{ config: props.config, api: props.api, issues: problems() }} fields={fields()} values={state.data} onChange={change} />
+        <div class="cms-card cms-form-fields">
+          <PropsPanel context={{ config: env.config, api: env.api, issues: problems() }} fields={fields()} values={state.data} onChange={change} />
+        </div>
 
         <Show when={props.id}>
-          <section aria-label="Where used">
-            <h2>Where used</h2>
-            <ul>
-              <For each={state.usages} fallback={<li class="cms-empty">Nothing references this entry.</li>}>
+          <section class="cms-card" aria-labelledby="cms-where-used">
+            <h2 class="cms-h3" id="cms-where-used">
+              Where used
+            </h2>
+            <ul class="cms-rows">
+              <For each={state.usages} fallback={<li class="cms-muted">Nothing references this entry.</li>}>
                 {(usage) => (
                   <li>
-                    {usage.type} "{usage.id}" ({usage.stage}) at {usage.path}
+                    <Icon icon={Link2} class="cms-muted" />
+                    <span>
+                      {typeLabel(env.config, usage.type).toLowerCase()} "{usage.id}" ({usage.stage}) at {usage.path}
+                    </span>
                   </li>
                 )}
               </For>
             </ul>
           </section>
-          <section aria-label="Versions">
-            <h2>Versions</h2>
-            <ul>
-              <For each={state.versions} fallback={<li class="cms-empty">Not published yet.</li>}>
+          <section class="cms-card" aria-labelledby="cms-versions">
+            <h2 class="cms-h3" id="cms-versions">
+              Versions
+            </h2>
+            <ul class="cms-rows">
+              <For each={state.versions} fallback={<li class="cms-muted">Not published yet.</li>}>
                 {(version) => (
                   <li>
-                    Version {version.version}, {new Date(version.createdAt).toLocaleString()}{" "}
-                    <button type="button" aria-label={`View version ${version.version}`} onClick={() => void view(version.version)}>
+                    <Icon icon={History} class="cms-muted" />
+                    <span class="cms-rows-grow">
+                      Version {version.version}
+                      <span class="cms-muted"> · {new Date(version.createdAt).toLocaleString()}</span>
+                    </span>
+                    <Button size="sm" variant="ghost" aria-label={`View version ${version.version}`} onClick={() => void view(version.version)}>
                       View
-                    </button>{" "}
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
+                      size="sm"
                       aria-label={`Restore version ${version.version}`}
-                      onClick={() => void run(props.api.restoreVersion(props.id!, version.version), `Version ${version.version} restored as a draft`)}
+                      onClick={() => void run(env.api.restoreVersion(props.id!, version.version), `Version ${version.version} restored as a draft`)}
                     >
                       Restore
-                    </button>
+                    </Button>
                   </li>
                 )}
               </For>
@@ -179,7 +209,7 @@ export function EntryForm(props: { config: CmsConfig; api: EditorApi; router: Ro
                   <For each={Object.entries(viewing().data)}>
                     {([name, value]) => (
                       <>
-                        <dt>{name}</dt>
+                        <dt>{fieldLabel(name, fields()[name])}</dt>
                         <dd>{typeof value === "object" ? JSON.stringify(value) : String(value)}</dd>
                       </>
                     )}

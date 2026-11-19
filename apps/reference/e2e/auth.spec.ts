@@ -41,10 +41,10 @@ test("EXT-4: access rules decide what a signed-in user may do", async ({ browser
 
   // An editor may create and save...
   await page.goto("/admin/content/author/new");
-  await page.getByLabel("name", { exact: true }).fill("Edited by an editor");
+  await page.getByLabel("Name", { exact: true }).fill("Edited by an editor");
   await page.getByRole("button", { name: "Create" }).click();
   await expect(page.getByRole("heading", { name: "Edit author" })).toBeVisible();
-  await page.getByLabel("bio", { exact: true }).fill("Saved.");
+  await page.getByLabel("Bio", { exact: true }).fill("Saved.");
   await page.getByRole("button", { name: "Save draft" }).click();
   await expect(page.getByRole("status")).toHaveText("Draft saved");
 

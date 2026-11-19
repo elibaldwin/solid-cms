@@ -1,0 +1,165 @@
+import { expect, test, type Page } from "@playwright/test";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+
+// REVIEW-1: every editor screen, light at 1440 and 1280 wide, and dark for a representative subset.
+// Each picture is listed in a manifest that the root script turns into the gallery's index.html.
+const dir = process.env.GALLERY_DIR ?? join(process.cwd(), ".gallery");
+const APP = "reference";
+const SIZES = { 1440: { width: 1440, height: 900 }, 1280: { width: 1280, height: 800 } } as const;
+interface Shot {
+  file: string;
+  group: string;
+  title: string;
+  note: string;
+}
+const shots: Shot[] = [];
+
+async function shot(page: Page, group: string, title: string, options: { width?: 1440 | 1280; theme?: "light" | "dark"; fullPage?: boolean } = {}): Promise<void> {
+  const width = options.width ?? 1440;
+  const theme = options.theme ?? "light";
+  await page.setViewportSize(SIZES[width]);
+  await page.mouse.move(0, 0);
+  // Two frames, so the canvas toolbar has caught up with the new layout.
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  const file = `${APP}-${`${group}-${title}`.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${theme}-${width}.png`;
+  await page.screenshot({ path: join(dir, file), fullPage: options.fullPage ?? false });
+  shots.push({ file, group, title, note: `${theme}, ${width}px` });
+}
+
+async function setTheme(page: Page, theme: "Light" | "Dark"): Promise<void> {
+  await page.goto("/admin");
+  await page.getByRole("button", { name: /admin/ }).click();
+  await page.getByRole("menuitemcheckbox", { name: theme }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-cms-theme", theme.toLowerCase());
+}
+
+async function openEditor(page: Page, id: string) {
+  await page.goto(`/admin/pages/${id}`);
+  await expect(page.getByRole("tree", { name: "Blocks" }).getByRole("treeitem").first()).toBeVisible();
+  return page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
+}
+const row = (page: Page, name: string) => page.getByRole("tree", { name: "Blocks" }).getByRole("treeitem", { name, exact: true });
+
+test.beforeAll(() => mkdir(dir, { recursive: true }));
+test.afterAll(() => writeFile(join(dir, `${APP}.json`), JSON.stringify({ app: "Reference app: the editor", shots }, null, 2)));
+
+test("sign-in", async ({ page }) => {
+  await page.goto("/admin/login");
+  await shot(page, "Sign-in", "Sign-in");
+  await page.goto("/admin/login?failed=1");
+  await shot(page, "Sign-in", "Wrong password");
+});
+
+test.describe("signed in", () => {
+  test.beforeEach(async ({ context }) => {
+    await context.request.post("/admin/login", { form: { username: "admin", password: "admin" } });
+  });
+
+  for (const theme of ["Light", "Dark"] as const) {
+    const key = theme.toLowerCase() as "light" | "dark";
+    const widths = theme === "Light" ? ([1440, 1280] as const) : ([1440] as const);
+
+    test(`lists and forms, ${key}`, async ({ page }) => {
+      await setTheme(page, theme);
+      await expect(page.getByRole("row", { name: /About/ })).toBeVisible();
+      for (const width of widths) await shot(page, "Lists and forms", "Page list", { width, theme: key });
+      if (theme === "Light") {
+        await page.getByRole("button", { name: /admin/ }).click();
+        await shot(page, "Lists and forms", "Account menu", { theme: key });
+        await page.keyboard.press("Escape");
+      }
+
+      await page.goto("/admin/content/product");
+      await expect(page.locator("tbody tr")).toHaveCount(10);
+      for (const width of widths) await shot(page, "Lists and forms", "Content list", { width, theme: key });
+      await page.getByRole("searchbox").fill("nothing like this");
+      await expect(page.locator("tbody")).toContainText("No entries.");
+      await shot(page, "Lists and forms", "Content list, no results", { theme: key });
+
+      await page.goto("/admin/content/product/prod-tote");
+      await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Tote");
+      for (const width of widths) await shot(page, "Lists and forms", "Entry form", { width, theme: key, fullPage: true });
+      if (theme === "Light") {
+        await page.getByLabel("Name", { exact: true }).fill("");
+        await page.getByRole("group", { name: "Category" }).getByRole("button", { name: "Change…" }).click();
+        await shot(page, "Lists and forms", "Entry form, validation and reference search", { theme: key, fullPage: true });
+        await page.goto("/admin/content/product/new");
+        await expect(page.getByRole("heading", { name: "New product" })).toBeVisible();
+        await shot(page, "Lists and forms", "New entry", { theme: key, fullPage: true });
+      }
+    });
+
+    test(`page editor, ${key}`, async ({ page }) => {
+      await setTheme(page, theme);
+      const frame = await openEditor(page, "page-home");
+      for (const width of widths) await shot(page, "Page editor", "Page selected", { width, theme: key });
+
+      await frame.locator("main > header").first().click();
+      await expect(page.getByRole("toolbar", { name: "Block actions" })).toBeVisible();
+      for (const width of widths) await shot(page, "Page editor", "Block selected, Content tab", { width, theme: key });
+
+      await page.getByRole("tab", { name: "Style" }).click();
+      await shot(page, "Page editor", "Style tab", { theme: key });
+      await page.getByRole("tab", { name: "Insert" }).click();
+      await shot(page, "Page editor", "Insert tab", { theme: key });
+      if (theme === "Dark") return;
+
+      await page.getByRole("searchbox", { name: "Search blocks" }).fill("pro");
+      await shot(page, "Page editor", "Insert tab, searching");
+      await page.getByRole("tab", { name: "Outline" }).click();
+      await frame.locator("main > header").first().click({ button: "right" });
+      await expect(page.getByRole("menu", { name: "Block actions" })).toBeVisible();
+      await shot(page, "Page editor", "Context menu on the canvas");
+      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "More actions" }).click();
+      await shot(page, "Page editor", "Page actions menu");
+      await page.keyboard.press("Escape");
+
+      await page.getByRole("radiogroup", { name: "Viewport" }).getByRole("radio", { name: /md/ }).click();
+      await shot(page, "Page editor", "Tablet breakpoint");
+      await page.getByRole("radiogroup", { name: "Viewport" }).getByRole("radio", { name: "Full" }).click();
+
+      await page.getByRole("tab", { name: "Content" }).click();
+      await page.getByLabel("Title", { exact: true }).fill("");
+      await page.getByRole("button", { name: "Save draft" }).click();
+      await expect(page.getByRole("status")).toHaveText("Not saved");
+      await shot(page, "Page editor", "A draft that can't be saved");
+
+      await page.getByRole("button", { name: "Hide structure" }).click();
+      await page.getByRole("button", { name: "Hide properties" }).click();
+      await shot(page, "Page editor", "Panels collapsed");
+      await page.getByRole("button", { name: "Show structure" }).click();
+      await page.getByRole("button", { name: "Show properties" }).click();
+
+      await openEditor(page, "page-tabs");
+      await row(page, "Tabs").click();
+      await shot(page, "Page editor", "A block with slots");
+    });
+
+    test(`design system, ${key}`, async ({ page }) => {
+      await setTheme(page, theme);
+      await page.goto("/admin/_ui");
+      await expect(page.getByRole("heading", { name: "@cms/ui" })).toBeVisible();
+      await page.setViewportSize(SIZES[1440]);
+      for (const group of ["buttons", "inputs", "choices", "color", "overlays", "structure", "feedback", "tokens"]) {
+        const file = `${APP}-design-system-${group}-${key}-1440.png`;
+        await page.locator(`#gallery-${group}`).screenshot({ path: join(dir, file) });
+        shots.push({ file, group: "Design system (@cms/ui)", title: group.charAt(0).toUpperCase() + group.slice(1), note: `${key}, component gallery` });
+      }
+      if (theme === "Dark") return;
+      await page.getByRole("button", { name: "Open menu" }).click();
+      await shot(page, "Design system (@cms/ui)", "Menu open");
+      await page.keyboard.press("Escape");
+      await page.getByRole("button", { name: "Open dialog" }).click();
+      await shot(page, "Design system (@cms/ui)", "Dialog open");
+      await page.keyboard.press("Escape");
+      await page.getByRole("combobox", { name: "Color token" }).click();
+      await shot(page, "Design system (@cms/ui)", "Combobox open");
+    });
+  }
+
+  test("leave the theme light", async ({ page }) => {
+    await setTheme(page, "Light");
+  });
+});

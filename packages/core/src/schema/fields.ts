@@ -4,6 +4,8 @@ export interface FieldOptions<Stored> {
   required?: boolean;
   default?: Stored;
   help?: string;
+  /** What the editor calls the field. Defaults to its name in words ("seoTitle" becomes "Seo title"). */
+  label?: string;
   /** The field's previous name. Makes the next migration a rename instead of a drop and an add. */
   renamedFrom?: string;
 }

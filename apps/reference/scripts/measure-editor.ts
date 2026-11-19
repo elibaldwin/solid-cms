@@ -8,15 +8,15 @@ test("editor responsiveness on the large page", async ({ page, context }) => {
 
   const opened = Date.now();
   await page.goto("/admin/pages/gen-large");
-  const outline = page.getByRole("navigation", { name: "Blocks" });
-  await expect(outline.getByRole("button").first()).toBeVisible({ timeout: 120_000 });
+  const outline = page.getByRole("tree", { name: "Blocks" });
+  await expect(outline.getByRole("treeitem").first()).toBeVisible({ timeout: 120_000 });
   const frame = page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
   await expect(frame.locator("main article").first()).toBeVisible();
   const editorReadyMs = Date.now() - opened;
 
   // Select the hero, so the props and style panels are showing a block.
-  await outline.getByRole("button", { name: "Hero", exact: true }).click();
-  await expect(page.getByLabel("title", { exact: true })).toBeVisible();
+  await outline.getByRole("treeitem", { name: "Hero", exact: true }).click();
+  await expect(page.getByLabel("Title", { exact: true })).toBeVisible();
 
   const measured = await page.evaluate(async () => {
     const preview = (document.querySelector("iframe") as HTMLIFrameElement).contentWindow!;
@@ -59,7 +59,11 @@ test("editor responsiveness on the large page", async ({ page, context }) => {
     };
 
     // Typing: one keystroke in the props panel until the heading's text changes in the preview.
-    const title = document.querySelector('input[aria-label="title"]') as HTMLInputElement;
+    const tab = async (name: string) => {
+      ([...document.querySelectorAll('[role="tab"]')].find((candidate) => candidate.textContent?.trim() === name) as HTMLElement).click();
+      await settle();
+    };
+    const title = [...document.querySelectorAll("label")].find((label) => label.textContent === "Title")!.control as HTMLInputElement;
     const heading = previewDocument.querySelector("main h1")!;
     const typing: number[] = [];
     for (let run = 0; run < 40; run++) {
@@ -69,13 +73,14 @@ test("editor responsiveness on the large page", async ({ page, context }) => {
 
     // A style change: adding a declaration until the page's stylesheet is rewritten.
     const styles = previewDocument.getElementById("cms-styles")!;
+    await tab("Style");
     const adder = document.querySelector('input[aria-label="New style property"]') as HTMLInputElement;
     const style: number[] = [];
     for (let run = 0; run < 20; run++) {
       type(adder, "padding");
       // The typed name is a staged signal write; let it land before pressing Add, as a person's click would.
       await settle();
-      style.push(await untilMutation(styles, () => click(".cms-add button")));
+      style.push(await untilMutation(styles, () => click(".cms-style-add button")));
       await settle();
       await untilMutation(styles, () => click('button[aria-label="Remove padding"]'));
       await settle();
@@ -83,12 +88,12 @@ test("editor responsiveness on the large page", async ({ page, context }) => {
 
     // A structural edit: adding a block until it is in the preview, then undoing it.
     const main = previewDocument.querySelector("main")!;
-    const buttonNamed = (name: string) => [...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === name)!;
+    await tab("Insert");
     const structural: number[] = [];
     for (let run = 0; run < 20; run++) {
       structural.push(await untilMutation(main, () => click('button[aria-label="Add Hero"]'), { childList: true }));
       await settle();
-      await untilMutation(main, () => buttonNamed("Undo").click(), { childList: true });
+      await untilMutation(main, () => click('button[aria-label="Undo"]'), { childList: true });
       await settle();
     }
 

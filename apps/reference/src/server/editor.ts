@@ -2,7 +2,7 @@
 
 import { isRef, isValidationError, type Issue } from "@cms/core";
 import { createPreviewToken, type PublishBlockedError, type ReferencedError, type RestoreError } from "@cms/core/server";
-import type { CreateResult, EntryQuery, EntryRow, EntrySummary, LoadedEntry, LoadedPage, PageSummary, SaveResult } from "@cms/editor";
+import type { CreateResult, EditorSession, EntryQuery, EntryRow, EntrySummary, LoadedEntry, LoadedPage, PageSummary, SaveResult } from "@cms/editor";
 import config from "../../cms.config";
 import { currentUser } from "./auth";
 import { cms as system } from "./cms";
@@ -31,6 +31,19 @@ function refusal(error: unknown): { ok: false; issues: Issue[] } {
   if (error instanceof Error && error.name === "RestoreError") return { ok: false, issues: (error as RestoreError).issues };
   if (error instanceof Error && error.name === "AccessDeniedError") return { ok: false, issues: [{ path: "", message: error.message }] };
   throw error;
+}
+
+/** Who is signed in, and their own settings. */
+export async function loadSession(): Promise<EditorSession> {
+  const user = currentUser();
+  if (!user) throw new Error("Sign in to use the editor.");
+  return { user: { id: user.id, ...(user.role ? { role: user.role } : {}) }, preferences: await (await system).preferences.get(user.id) };
+}
+
+export async function savePreference(key: string, value: string | number | boolean | object): Promise<void> {
+  const user = currentUser();
+  if (!user) throw new Error("Sign in to use the editor.");
+  await (await system).preferences.set(user.id, key, value);
 }
 
 export async function listPages(): Promise<PageSummary[]> {

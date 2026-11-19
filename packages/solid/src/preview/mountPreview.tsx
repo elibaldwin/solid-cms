@@ -1,4 +1,4 @@
-import { applyOp, applyResolved, findBlock, pageCss, type Block, type CmsConfig, type EditableDoc, type Op, type ResolvedRefs } from "@cms/core";
+import { applyOp, applyResolved, findBlock, labelOf as displayName, pageCss, type Block, type CmsConfig, type EditableDoc, type Op, type ResolvedRefs } from "@cms/core";
 import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
 import { Loading, Show, createEffect, createMemo, createSignal, createStore, deep, flush, snapshot, type Component } from "solid-js";
@@ -24,7 +24,9 @@ export type PreviewEvent =
   /** A block was dragged within the preview and released on a valid target. */
   | { type: "drop"; block: string; target: DropTarget }
   /** A key pressed while focus is in the preview and not in an editable element. The editor owns the shortcuts. */
-  | { type: "key"; key: string; meta: boolean; shift: boolean };
+  | { type: "key"; key: string; meta: boolean; shift: boolean }
+  /** A right-click, at a point of the preview's viewport. The editor shows its own menu there. */
+  | { type: "context"; block: string | null; x: number; y: number };
 
 /** What the editor calls on the preview. Both sides are same-origin, so this is a plain object on the iframe's window. */
 export interface PreviewBridge {
@@ -36,6 +38,10 @@ export interface PreviewBridge {
   /** Where a drop at a point of the preview's viewport would land. Also shows the drop indicator there. */
   dropTargetAt(x: number, y: number, dragged: Dragged): DropTarget | null;
   clearDrop(): void;
+  /** A block's box in the preview's viewport, for controls the editor draws over the canvas. */
+  rectOf(block: string): { left: number; top: number; width: number; height: number } | null;
+  /** Custom properties for the overlay (`--cms-overlay-accent` and friends), so outlines follow the editor's theme. */
+  setTheme(properties: Readonly<Record<string, string>>): void;
   on(listener: (event: PreviewEvent) => void): () => void;
 }
 
@@ -114,7 +120,10 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
   const overlayHost = document.createElement("div");
   overlayHost.setAttribute("data-cms-overlay", "");
   document.body.append(overlayHost);
-  render(() => <Overlay registry={registry} selected={selected()} hovered={hovered()} drop={drop()} label={(id) => labelOf(id)} />, overlayHost);
+  render(
+    () => <Overlay registry={registry} selected={selected()} hovered={hovered()} drop={drop()} label={(id) => displayName(config.components.get(labelOf(id)), labelOf(id))} />,
+    overlayHost,
+  );
 
   const targetAt = (x: number, y: number, dragged: Dragged): DropTarget | null => {
     const doc = state.doc;
@@ -243,6 +252,14 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     true,
   );
   document.addEventListener("submit", (event) => event.preventDefault(), true);
+  document.addEventListener("contextmenu", (event) => {
+    // Text being edited keeps the browser's own menu, with its spelling and paste entries.
+    if (marked(event.target)?.isContentEditable) return;
+    event.preventDefault();
+    const block = registry.blockAt(event.target as Node) ?? null;
+    setSelected(block);
+    emit({ type: "context", block, x: event.clientX, y: event.clientY });
+  });
   document.addEventListener("keydown", (event) => {
     const target = event.target as HTMLElement;
     if (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
@@ -286,6 +303,13 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     },
     dropTargetAt: targetAt,
     clearDrop: () => void setDrop(null),
+    rectOf(block) {
+      const rect = registry.rectOf(block);
+      return rect ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height } : null;
+    },
+    setTheme(properties) {
+      for (const [name, value] of Object.entries(properties)) overlayHost.style.setProperty(name, value);
+    },
     on(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);

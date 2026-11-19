@@ -136,8 +136,8 @@ export async function planMigration(
   if (destructive.length > 0 && !options.allowDestructive) throw new DestructiveChangeError(destructive);
 
   const ddl = await generateMigration(
-    generateDrizzleJson(buildTables(modelsOf(before), before.system > 0)),
-    generateDrizzleJson(buildTables(modelsOf(current), true)),
+    generateDrizzleJson(buildTables(modelsOf(before), before.system)),
+    generateDrizzleJson(buildTables(modelsOf(current), current.system)),
   );
   sql.push(...ddl.map((statement) => statement.trim().replace(/;$/, "")));
 

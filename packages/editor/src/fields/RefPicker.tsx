@@ -1,18 +1,26 @@
+import type { CmsConfig } from "@cms/core";
+import { Badge, Button, IconButton, Input, Icon } from "@cms/ui";
+import { ArrowDown, ArrowUp, Search, X } from "@cms/ui/icons";
 import { For, Loading, Show, createMemo, createSignal } from "solid-js";
 import type { EditorApi, EntrySummary } from "../api";
+import { typeLabel } from "../labels";
 
-function Result(props: { entry: EntrySummary }) {
+function Result(props: { config: CmsConfig; entry: EntrySummary }) {
   return (
     <>
-      <Show when={props.entry.image}>
-        <img src={props.entry.image} alt="" width="32" height="24" />
+      <Show when={props.entry.image} fallback={<span class="cms-ref-thumb" aria-hidden="true" />}>
+        <img class="cms-ref-thumb" src={props.entry.image} alt="" />
       </Show>
-      <span class="cms-ref-label">{props.entry.label}</span>
-      <small>
-        {props.entry.type}
-        {props.entry.detail ? ` · ${props.entry.detail}` : ""}
-        {props.entry.published ? "" : " · draft"}
-      </small>
+      <span class="cms-ref-text">
+        <span class="cms-ref-label">{props.entry.label}</span>
+        <span class="cms-ref-detail">
+          {typeLabel(props.config, props.entry.type).toLowerCase()}
+          {props.entry.detail ? ` · ${props.entry.detail}` : ""}
+        </span>
+      </span>
+      <Show when={!props.entry.published}>
+        <Badge>Draft</Badge>
+      </Show>
     </>
   );
 }
@@ -22,6 +30,7 @@ function Result(props: { entry: EntrySummary }) {
  * With `many`, it keeps an ordered list; otherwise picking replaces the single value.
  */
 export function RefPicker(props: {
+  config: CmsConfig;
   api: EditorApi;
   label: string;
   types: string[];
@@ -44,46 +53,48 @@ export function RefPicker(props: {
     next.splice(index + by, 0, item!);
     return next;
   };
+  const kinds = () => props.types.map((type) => typeLabel(props.config, type).toLowerCase()).join(", ");
 
   return (
     <div class="cms-ref" role="group" aria-label={props.label}>
-      <Loading fallback={<small>Loading…</small>}>
+      <Loading fallback={<p class="cms-muted">Loading…</p>}>
         <ul class="cms-ref-chosen">
-          <For each={props.value} fallback={<li class="cms-empty">Nothing chosen</li>}>
+          <For each={props.value} fallback={<li class="cms-ref-none cms-muted">Nothing chosen</li>}>
             {(id, index) => (
-              <li>
-                <Show when={everything().find((entry) => entry.id === id)} fallback={<span class="cms-ref-label">{id}</span>}>
-                  {(entry) => <Result entry={entry()} />}
+              <li class="cms-ref-item">
+                <Show when={everything().find((entry) => entry.id === id)} fallback={<span class="cms-ref-label">Unknown entry</span>}>
+                  {(entry) => <Result config={props.config} entry={entry()} />}
                 </Show>
-                <Show when={props.many}>
-                  <button type="button" aria-label="Move up" disabled={index() === 0} onClick={() => props.onChange(moved(index(), -1))}>
-                    ↑
-                  </button>
-                  <button type="button" aria-label="Move down" disabled={index() === props.value.length - 1} onClick={() => props.onChange(moved(index(), 1))}>
-                    ↓
-                  </button>
-                </Show>
-                <button type="button" aria-label={`Remove ${id}`} onClick={() => props.onChange(props.value.filter((_other, at) => at !== index()))}>
-                  ×
-                </button>
+                <span class="cms-ref-actions">
+                  <Show when={props.many}>
+                    <IconButton icon={ArrowUp} size="sm" label="Move up" disabled={index() === 0} onClick={() => props.onChange(moved(index(), -1))} />
+                    <IconButton icon={ArrowDown} size="sm" label="Move down" disabled={index() === props.value.length - 1} onClick={() => props.onChange(moved(index(), 1))} />
+                  </Show>
+                  <IconButton
+                    icon={X}
+                    size="sm"
+                    label={`Remove ${everything().find((entry) => entry.id === id)?.label ?? "entry"}`}
+                    onClick={() => props.onChange(props.value.filter((_other, at) => at !== index()))}
+                  />
+                </span>
               </li>
             )}
           </For>
         </ul>
       </Loading>
-      <button type="button" class="cms-ref-open" aria-expanded={open() ? "true" : "false"} onClick={() => setOpen(!open())}>
+      <Button size="sm" aria-expanded={open() ? "true" : "false"} onClick={() => setOpen(!open())}>
         {props.many ? "Add…" : props.value.length > 0 ? "Change…" : "Choose…"}
-      </button>
+      </Button>
       <Show when={open()}>
         <div class="cms-ref-search">
-          <input type="search" aria-label={`Search ${props.types.join(", ")}`} placeholder="Search" value={query()} onInput={(event) => setQuery(event.currentTarget.value)} />
-          <Loading fallback={<small>Searching…</small>}>
-            <ul role="listbox" aria-label="Results">
-              <For each={results().filter((entry) => !props.many || !props.value.includes(entry.id))} fallback={<li class="cms-empty">No matches</li>}>
+          <Input type="search" aria-label={`Search ${kinds()}`} placeholder={`Search ${kinds()}`} leading={<Icon icon={Search} size="sm" />} value={query()} onInput={(event) => setQuery(event.currentTarget.value)} />
+          <Loading fallback={<p class="cms-muted">Searching…</p>}>
+            <ul class="cms-ref-results" role="listbox" aria-label="Results">
+              <For each={results().filter((entry) => !props.many || !props.value.includes(entry.id))} fallback={<li class="cms-ref-none cms-muted">No matches</li>}>
                 {(entry) => (
-                  <li>
-                    <button type="button" role="option" aria-selected={props.value.includes(entry.id) ? "true" : "false"} onClick={() => pick(entry.id)}>
-                      <Result entry={entry} />
+                  <li role="presentation">
+                    <button type="button" class="cms-ref-option" role="option" aria-selected={props.value.includes(entry.id) ? "true" : "false"} onClick={() => pick(entry.id)}>
+                      <Result config={props.config} entry={entry} />
                     </button>
                   </li>
                 )}

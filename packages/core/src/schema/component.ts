@@ -23,6 +23,9 @@ export interface BlockContent {
  */
 export type BlockMigration = (props: Record<string, unknown>, slots: Record<string, Block[]>) => Record<string, unknown> | BlockContent;
 
+/** An icon as plain data: a list of SVG child elements with their attributes. */
+export type IconData = readonly (readonly [tag: string, attrs: Readonly<Record<string, string | number | undefined>>])[];
+
 export interface ComponentDef<
   Name extends string = string,
   Props extends FieldMap = FieldMap,
@@ -46,4 +49,10 @@ export interface ComponentDef<
    * Only for components that can't apply a `class` prop to a root element of their own.
    */
   readonly wrapper?: boolean;
+  /** What the editor calls the component. Defaults to its name in words. */
+  readonly label?: string;
+  /** The heading it is listed under in the editor's Insert panel. */
+  readonly group?: string;
+  /** An icon for the outline and the Insert panel: SVG child elements, as the `lucide` package exports them. */
+  readonly icon?: IconData;
 }

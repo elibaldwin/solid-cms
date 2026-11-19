@@ -9,6 +9,19 @@ beforeAll(async () => {
 });
 afterAll(() => ctx.raw.close());
 
+test("UI-2: preferences are kept per user, by key", async () => {
+  const { preferences } = ctx.cms;
+  expect(await preferences.get("ada")).toEqual({});
+  await preferences.set("ada", "theme", "dark");
+  await preferences.set("ada", "viewports", [{ name: "Small phone", width: 360 }]);
+  await preferences.set("grace", "theme", "system");
+  await preferences.set("ada", "theme", "light");
+  expect(await preferences.get("ada")).toEqual({ theme: "light", viewports: [{ name: "Small phone", width: 360 }] });
+  expect(await preferences.get("grace")).toEqual({ theme: "system" });
+  await preferences.set("ada", "viewports", undefined);
+  expect(await preferences.get("ada")).toEqual({ theme: "light" });
+});
+
 describe("DATA-1: typed relational storage", () => {
   test("scalar fields are typed columns, not JSON", async () => {
     const { rows } = await ctx.db.query<{ column_name: string; data_type: string }>(

@@ -1,0 +1,103 @@
+/* The editor's own document: base type, focus, scrollbars. Everything is scoped to .cms-ui or a component class. */
+.cms-document,
+.cms-document > body,
+.cms-root {
+  block-size: 100%;
+  margin: var(--cms-space-0);
+  background: var(--cms-bg);
+}
+.cms-ui {
+  font-family: var(--cms-font);
+  font-size: var(--cms-text-md);
+  line-height: var(--cms-leading);
+  font-weight: var(--cms-weight-normal);
+  color: var(--cms-text);
+  background: var(--cms-bg);
+  -webkit-font-smoothing: antialiased;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  accent-color: var(--cms-accent);
+}
+.cms-ui,
+.cms-ui *,
+.cms-ui *::before,
+.cms-ui *::after {
+  box-sizing: border-box;
+}
+.cms-ui :where(h1, h2, h3, h4, p, ul, ol, dl, dd, figure, fieldset, legend) {
+  margin: 0;
+  padding: 0;
+}
+.cms-ui :where(fieldset) {
+  border: 0;
+  min-width: 0;
+}
+.cms-ui :where(ul, ol) {
+  list-style: none;
+}
+.cms-ui :where(button, input, select, textarea) {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+.cms-ui :where(a) {
+  color: var(--cms-accent-text);
+  text-decoration: none;
+  border-radius: var(--cms-radius-xs);
+}
+.cms-ui :where(a:hover) {
+  text-decoration: underline;
+}
+/* Keyboard focus is always visible, and never shown for the mouse. */
+.cms-ui :where(a, button, input, select, textarea, summary, [tabindex], [contenteditable]):focus-visible {
+  outline: var(--cms-ring) solid var(--cms-focus);
+  outline-offset: var(--cms-space-px);
+}
+.cms-ui :where([hidden]) {
+  display: none !important;
+}
+.cms-ui ::selection {
+  background: var(--cms-accent-subtle-hover);
+}
+.cms-ui {
+  scrollbar-color: var(--cms-border-strong) transparent;
+  scrollbar-width: thin;
+}
+.cms-sr-only {
+  position: absolute;
+  inline-size: var(--cms-space-px);
+  block-size: var(--cms-space-px);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.cms-h1 {
+  font-size: var(--cms-text-xl);
+  line-height: var(--cms-leading-loose);
+  font-weight: var(--cms-weight-semibold);
+}
+.cms-h2 {
+  font-size: var(--cms-text-lg);
+  line-height: var(--cms-leading-loose);
+  font-weight: var(--cms-weight-semibold);
+}
+.cms-h3 {
+  font-size: var(--cms-text-md);
+  line-height: var(--cms-leading);
+  font-weight: var(--cms-weight-semibold);
+}
+.cms-caps {
+  font-size: var(--cms-text-xs);
+  line-height: var(--cms-leading-tight);
+  font-weight: var(--cms-weight-semibold);
+  letter-spacing: var(--cms-tracking-caps);
+  text-transform: uppercase;
+  color: var(--cms-text-muted);
+}
+.cms-muted {
+  color: var(--cms-text-muted);
+}
+.cms-mono {
+  font-family: var(--cms-font-mono);
+  font-size: var(--cms-text-sm);
+}

@@ -1,0 +1,252 @@
+/*
+ * @cms/ui design tokens. The only file in this package that may contain literal colors and sizes:
+ * every component style is written in terms of these custom properties (tokens.test.ts checks that).
+ *
+ * Layers: ramps -> semantic colors -> spacing, type, radius, shadow, motion, z-index.
+ * Light values are the default. Dark values apply under [data-cms-theme="dark"], which applyTheme() sets
+ * on the document element from the user's preference (Light, Dark or Match system).
+ * A host changes the look by overriding --cms-accent (and friends) through cms.config.ts.
+ */
+:root {
+  /* Neutral ramp: one cool gray. */
+  --cms-gray-0: #ffffff;
+  --cms-gray-25: #fbfbfc;
+  --cms-gray-50: #f6f7f9;
+  --cms-gray-100: #eff0f3;
+  --cms-gray-150: #e7e9ed;
+  --cms-gray-200: #dddfe5;
+  --cms-gray-300: #c6c9d2;
+  --cms-gray-400: #9fa4b1;
+  --cms-gray-500: #6c7180;
+  --cms-gray-600: #555a68;
+  --cms-gray-700: #3f434e;
+  --cms-gray-800: #2a2d35;
+  --cms-gray-850: #22242b;
+  --cms-gray-900: #1a1c21;
+  --cms-gray-950: #121317;
+
+  /* Status ramps, three steps each: text, fill, tint. */
+  --cms-red-600: #c4302b;
+  --cms-red-500: #dc4a44;
+  --cms-red-300: #f3a8a4;
+  --cms-green-600: #1b7a48;
+  --cms-green-500: #2a9d62;
+  --cms-green-300: #8fd3ae;
+  --cms-amber-600: #8f5600;
+  --cms-amber-500: #c98a10;
+  --cms-amber-300: #f0cd82;
+
+  /* Pure ends, for mixing and for the color picker's own gradients. */
+  --cms-white: #ffffff;
+  --cms-black: #000000;
+  --cms-hue-track: linear-gradient(to right, hsl(0 100% 50%), hsl(60 100% 50%), hsl(120 100% 50%), hsl(180 100% 50%), hsl(240 100% 50%), hsl(300 100% 50%), hsl(360 100% 50%));
+
+  /* The one accent. Hosts override these two. */
+  --cms-accent: #2f5fe0;
+  --cms-accent-contrast: #ffffff;
+
+  /* Semantic colors. */
+  --cms-bg: var(--cms-gray-50);
+  --cms-surface: var(--cms-gray-0);
+  --cms-surface-raised: var(--cms-gray-0);
+  --cms-surface-sunken: var(--cms-gray-100);
+  --cms-control: var(--cms-gray-0);
+  --cms-control-muted: var(--cms-gray-100);
+  --cms-border: var(--cms-gray-200);
+  --cms-border-strong: var(--cms-gray-300);
+  --cms-text: var(--cms-gray-900);
+  --cms-text-muted: var(--cms-gray-600);
+  --cms-text-subtle: var(--cms-gray-500);
+  --cms-text-disabled: var(--cms-gray-400);
+  --cms-hover: color-mix(in srgb, var(--cms-gray-900) 6%, transparent);
+  --cms-pressed: color-mix(in srgb, var(--cms-gray-900) 11%, transparent);
+  --cms-scrim: color-mix(in srgb, var(--cms-gray-950) 40%, transparent);
+
+  --cms-accent-hover: color-mix(in oklab, var(--cms-accent) 88%, black);
+  --cms-accent-pressed: color-mix(in oklab, var(--cms-accent) 76%, black);
+  --cms-accent-text: color-mix(in oklab, var(--cms-accent) 88%, black);
+  --cms-control-hover: color-mix(in srgb, var(--cms-control), var(--cms-text) 5%);
+  --cms-control-pressed: color-mix(in srgb, var(--cms-control), var(--cms-text) 10%);
+  --cms-toggle-off: var(--cms-gray-400);
+  --cms-toggle-off-hover: var(--cms-gray-500);
+  --cms-segment-selected: var(--cms-gray-0);
+  --cms-thumb-fill: var(--cms-white);
+  --cms-outline-subtle: color-mix(in srgb, var(--cms-text) 16%, transparent);
+  --cms-accent-subtle: color-mix(in oklab, var(--cms-accent) 10%, var(--cms-surface));
+  --cms-accent-subtle-hover: color-mix(in oklab, var(--cms-accent) 16%, var(--cms-surface));
+  --cms-accent-border: color-mix(in oklab, var(--cms-accent) 45%, var(--cms-surface));
+  --cms-focus: var(--cms-accent);
+
+  --cms-danger: var(--cms-red-600);
+  --cms-danger-fill: var(--cms-red-600);
+  --cms-danger-contrast: var(--cms-gray-0);
+  --cms-danger-hover: color-mix(in oklab, var(--cms-danger-fill) 88%, black);
+  --cms-danger-pressed: color-mix(in oklab, var(--cms-danger-fill) 76%, black);
+  --cms-danger-subtle: color-mix(in oklab, var(--cms-red-500) 10%, var(--cms-surface));
+  --cms-danger-border: color-mix(in oklab, var(--cms-red-500) 55%, var(--cms-surface));
+  --cms-success: var(--cms-green-600);
+  --cms-success-subtle: color-mix(in oklab, var(--cms-green-500) 12%, var(--cms-surface));
+  --cms-warning: var(--cms-amber-600);
+  --cms-warning-subtle: color-mix(in oklab, var(--cms-amber-500) 16%, var(--cms-surface));
+
+  /* A neutral checkerboard behind translucent colors. */
+  --cms-checker-a: var(--cms-gray-0);
+  --cms-checker-b: var(--cms-gray-200);
+
+  /* Spacing: a 4px grid, with two half steps for tight control interiors. */
+  --cms-space-0: 0px;
+  --cms-space-px: 1px;
+  --cms-space-0-5: 2px;
+  --cms-space-1: 4px;
+  --cms-space-1-5: 6px;
+  --cms-space-2: 8px;
+  --cms-space-3: 12px;
+  --cms-space-4: 16px;
+  --cms-space-5: 20px;
+  --cms-space-6: 24px;
+  --cms-space-8: 32px;
+  --cms-space-10: 40px;
+  --cms-space-12: 48px;
+  --cms-space-16: 64px;
+
+  /* Sizes of things. */
+  --cms-control-h: 28px;
+  --cms-control-h-sm: 24px;
+  --cms-control-h-lg: 32px;
+  --cms-icon: 16px;
+  --cms-icon-sm: 14px;
+  --cms-icon-lg: 20px;
+  --cms-hairline: 1px;
+  --cms-ring: 2px;
+  --cms-swatch: 16px;
+  --cms-swatch-lg: 24px;
+  --cms-thumb: 14px;
+  --cms-track: 4px;
+  --cms-switch-w: 28px;
+  --cms-switch-h: 16px;
+  --cms-topbar-h: 44px;
+  --cms-panel-min: 220px;
+  --cms-panel-default: 280px;
+  --cms-panel-max: 480px;
+  --cms-rail: 40px;
+  --cms-popover-min: 180px;
+  --cms-popover-max: 320px;
+  --cms-listbox-max-h: 280px;
+  --cms-dialog-sm: 400px;
+  --cms-dialog-md: 560px;
+  --cms-dialog-lg: 760px;
+  --cms-content-max: 960px;
+  --cms-form-max: 640px;
+  --cms-color-area-h: 140px;
+  --cms-tree-indent: 16px;
+  --cms-handle: 6px;
+
+  /* Type: 13px UI text on a 20px line. */
+  --cms-font: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", system-ui, "Helvetica Neue", Arial, sans-serif;
+  --cms-font-mono: ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono", Menlo, Consolas, monospace;
+  --cms-text-xs: 11px;
+  --cms-text-sm: 12px;
+  --cms-text-md: 13px;
+  --cms-text-lg: 15px;
+  --cms-text-xl: 18px;
+  --cms-text-2xl: 24px;
+  --cms-leading-tight: 16px;
+  --cms-leading: 20px;
+  --cms-leading-loose: 24px;
+  --cms-leading-xl: 32px;
+  --cms-weight-normal: 400;
+  --cms-weight-medium: 500;
+  --cms-weight-semibold: 600;
+  --cms-tracking-caps: 0.04em;
+
+  /* Radius. */
+  --cms-radius-xs: 3px;
+  --cms-radius-sm: 4px;
+  --cms-radius-md: 6px;
+  --cms-radius-lg: 8px;
+  --cms-radius-xl: 12px;
+  --cms-radius-full: 999px;
+
+  /* Shadow. */
+  --cms-shadow-color: 220 20% 20%;
+  --cms-shadow-sm: 0 1px 2px hsl(var(--cms-shadow-color) / 0.08);
+  --cms-shadow-md: 0 0 0 1px hsl(var(--cms-shadow-color) / 0.06), 0 4px 12px hsl(var(--cms-shadow-color) / 0.12), 0 1px 3px hsl(var(--cms-shadow-color) / 0.08);
+  --cms-shadow-lg: 0 0 0 1px hsl(var(--cms-shadow-color) / 0.06), 0 16px 40px hsl(var(--cms-shadow-color) / 0.2), 0 4px 12px hsl(var(--cms-shadow-color) / 0.1);
+  --cms-shadow-thumb: 0 0 0 1px hsl(var(--cms-shadow-color) / 0.14), 0 1px 3px hsl(var(--cms-shadow-color) / 0.24);
+
+  /* Motion. */
+  --cms-duration-fast: 100ms;
+  --cms-duration: 160ms;
+  --cms-duration-slow: 240ms;
+  --cms-duration-spin: 700ms;
+  --cms-duration-shimmer: 1400ms;
+  --cms-toast-duration: 5000ms;
+  --cms-ease: cubic-bezier(0.2, 0, 0, 1);
+  --cms-tooltip-delay: 450ms;
+
+  /* Stacking, for what isn't in the browser's top layer. */
+  --cms-z-raised: 1;
+  --cms-z-sticky: 10;
+  --cms-z-overlay: 20;
+  --cms-z-toast: 30;
+
+  color-scheme: light;
+}
+
+:root[data-cms-theme="dark"] {
+  --cms-bg: var(--cms-gray-950);
+  --cms-surface: var(--cms-gray-900);
+  --cms-surface-raised: var(--cms-gray-850);
+  --cms-surface-sunken: #0c0d10;
+  --cms-control: var(--cms-gray-850);
+  --cms-control-muted: var(--cms-gray-800);
+  --cms-border: #30333c;
+  --cms-border-strong: #454954;
+  --cms-text: #eceef2;
+  --cms-text-muted: #a9aebb;
+  --cms-text-subtle: #8d92a1;
+  --cms-text-disabled: #5f6472;
+  --cms-hover: color-mix(in srgb, var(--cms-gray-0) 7%, transparent);
+  --cms-pressed: color-mix(in srgb, var(--cms-gray-0) 12%, transparent);
+  --cms-scrim: color-mix(in srgb, black 60%, transparent);
+
+  --cms-accent-hover: color-mix(in oklab, var(--cms-accent) 88%, white);
+  --cms-accent-pressed: color-mix(in oklab, var(--cms-accent) 78%, white);
+  --cms-accent-text: color-mix(in oklab, var(--cms-accent) 52%, white);
+  --cms-accent-subtle: color-mix(in oklab, var(--cms-accent) 22%, var(--cms-surface));
+  --cms-accent-subtle-hover: color-mix(in oklab, var(--cms-accent) 30%, var(--cms-surface));
+  --cms-accent-border: color-mix(in oklab, var(--cms-accent) 60%, var(--cms-surface));
+  --cms-focus: color-mix(in oklab, var(--cms-accent) 70%, white);
+
+  --cms-toggle-off: var(--cms-gray-600);
+  --cms-toggle-off-hover: var(--cms-gray-500);
+  --cms-segment-selected: var(--cms-gray-600);
+  --cms-danger: #f08882;
+  --cms-danger-fill: var(--cms-red-600);
+  --cms-danger-subtle: color-mix(in oklab, var(--cms-red-500) 20%, var(--cms-surface));
+  --cms-danger-border: color-mix(in oklab, var(--cms-red-500) 60%, var(--cms-surface));
+  --cms-success: #6fcf9d;
+  --cms-success-subtle: color-mix(in oklab, var(--cms-green-500) 20%, var(--cms-surface));
+  --cms-warning: #e6b95c;
+  --cms-warning-subtle: color-mix(in oklab, var(--cms-amber-500) 20%, var(--cms-surface));
+
+  --cms-checker-a: var(--cms-gray-700);
+  --cms-checker-b: var(--cms-gray-800);
+
+  --cms-shadow-color: 225 30% 2%;
+  --cms-shadow-sm: 0 1px 2px hsl(var(--cms-shadow-color) / 0.4);
+  --cms-shadow-md: 0 0 0 1px hsl(0 0% 100% / 0.06), 0 6px 16px hsl(var(--cms-shadow-color) / 0.5), 0 1px 3px hsl(var(--cms-shadow-color) / 0.4);
+  --cms-shadow-lg: 0 0 0 1px hsl(0 0% 100% / 0.06), 0 20px 48px hsl(var(--cms-shadow-color) / 0.6), 0 4px 12px hsl(var(--cms-shadow-color) / 0.4);
+  --cms-shadow-thumb: 0 0 0 1px hsl(var(--cms-shadow-color) / 0.5), 0 1px 3px hsl(var(--cms-shadow-color) / 0.6);
+
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --cms-duration-fast: 0ms;
+    --cms-duration: 0ms;
+    --cms-duration-slow: 0ms;
+    --cms-duration-shimmer: 0ms;
+  }
+}

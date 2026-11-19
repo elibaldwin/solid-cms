@@ -1,14 +1,17 @@
 import { boolean, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, type PgColumnBuilderBase } from "drizzle-orm/pg-core";
-import { ENTRIES, REFS, VERSIONS, type ColumnType, type TableModel } from "./names";
+import { ENTRIES, PREFS, REFS, VERSIONS, type ColumnType, type TableModel } from "./names";
 
 /** Constraint and index names, as drizzle-kit derives them. Renames have to move these by hand. */
 export const pkName = (table: string) => `${table}_entry_id_stage_pk`;
 export const fkName = (table: string, column: string) => `${table}_${column}_${ENTRIES}_id_fk`;
 export const indexName = (table: string, column: string) => `${table}_${column}_idx`;
 
-/** Builds the Drizzle tables for a set of content types. Used for schema diffing only; queries are written by hand. */
-export function buildTables(models: readonly TableModel[], system: boolean): Record<string, unknown> {
-  if (!system) return {};
+/**
+ * Builds the Drizzle tables for a set of content types. Used for schema diffing only; queries are written by hand.
+ * `system` is the version of the built-in tables to include: 0 for none, 2 adds per-user preferences.
+ */
+export function buildTables(models: readonly TableModel[], system: number): Record<string, unknown> {
+  if (system < 1) return {};
   const entries = pgTable(
     ENTRIES,
     {
@@ -55,6 +58,14 @@ export function buildTables(models: readonly TableModel[], system: boolean): Rec
   };
 
   const tables: Record<string, unknown> = { entries, refs, versions };
+  if (system >= 2) {
+    // What each editor user chose for themselves: theme, saved viewports and the like. Users aren't entries.
+    tables.prefs = pgTable(
+      PREFS,
+      { userId: text("user_id").notNull(), key: text("key").notNull(), value: jsonb("value").notNull() },
+      (table) => [primaryKey({ columns: [table.userId, table.key] })],
+    );
+  }
   for (const model of models) {
     const columns: Record<string, PgColumnBuilderBase> = {
       entryId: text("entry_id").notNull().references(() => entries.id, { onDelete: "cascade" }),

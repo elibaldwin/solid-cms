@@ -1,0 +1,19 @@
+.swatch-input {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cms-space-1);
+}
+.swatch-input-choice {
+  display: grid;
+  padding: var(--cms-space-0-5);
+  border: 0;
+  border-radius: var(--cms-radius-full);
+  background: transparent;
+  cursor: pointer;
+}
+.swatch-input-choice:hover {
+  background: var(--cms-pressed);
+}
+.swatch-input-choice[aria-checked="true"] {
+  box-shadow: 0 0 0 var(--cms-ring) var(--cms-accent);
+}

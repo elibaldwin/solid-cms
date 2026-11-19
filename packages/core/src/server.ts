@@ -4,6 +4,7 @@ import { createFinder, type Finder } from "./fetch/find";
 import { createPageFetcher, type PageFetcher } from "./fetch/page";
 import type { Migration } from "./migrate/runner";
 import type { AccessRules, CmsConfig, CmsUser, TypeHooks } from "./schema/config";
+import { createPreferences, type Preferences } from "./storage/prefs";
 import { createStore, type Store } from "./storage/store";
 
 export interface CmsApi extends Store, PageFetcher, Finder {}
@@ -11,6 +12,8 @@ export interface CmsApi extends Store, PageFetcher, Finder {}
 export interface Cms extends CmsApi {
   readonly config: CmsConfig;
   readonly db: Db;
+  /** Each editor user's own settings. Not content: no drafts, versions or access rules. */
+  readonly preferences: Preferences;
   /** Registers a listener for publish and unpublish. Returns a function that removes it. */
   onInvalidate(listener: InvalidationListener): () => void;
   /**
@@ -149,6 +152,7 @@ export function createCms(options: {
     ...api(null, false),
     config,
     db,
+    preferences: createPreferences(db),
     onInvalidate(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -175,5 +179,6 @@ export {
   type VersionInfo,
 } from "./storage/store";
 export { tableName, type Stage } from "./storage/names";
+export type { Preferences } from "./storage/prefs";
 export { createPreviewToken, verifyPreviewToken } from "./preview-token";
 export { readSignedValue, signValue } from "./signing";

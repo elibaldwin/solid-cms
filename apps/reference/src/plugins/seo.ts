@@ -8,8 +8,8 @@ export const seoPlugin = (): EditorPlugin => ({
   extendType: (_def, { page }) =>
     page
       ? {
-          seoTitle: f.text({ help: "Shown as the page title in search results. Defaults to the page's title." }),
-          seoDescription: f.text({ help: "One or two sentences for the search result." }),
+          seoTitle: f.text({ label: "SEO title", help: "Shown as the page title in search results. Defaults to the page's title." }),
+          seoDescription: f.text({ label: "SEO description", help: "One or two sentences for the search result." }),
         }
       : undefined,
   editor: {

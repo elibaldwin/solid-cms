@@ -221,3 +221,22 @@ What the comparison shows:
 - **Planner statistics changed a result by 3×, on both databases.** With table statistics and the default `random_page_cost`, the fixture read took 15 to 16 ms instead of 5 to 7, because the planner preferred scanning small tables to probing their primary keys. v1's 5.4 ms was taken on a never-analyzed PGlite, which hid this. Postgres's autovacuum analyzes tables on its own, so a real server always ends up with statistics. The fix is one setting (DECISIONS 0036). The large-dataset reads, now taken with statistics and the new setting, are within a millisecond of v1's.
 - **A pool exposed a test that passed by timing.** One editor test read the published page as soon as the UI said "Published", which it already said before the publish finished. On a single in-process connection the publish always won the race. The test now waits for the save state.
 - **PGlite stays honest through a smoke suite** (DECISIONS 0034), which found that its adapter reported a row count of 0 for selects.
+
+## v2 — The editor on its own design system (M12)
+
+Measured on the same large dataset and Docker Postgres as above, before and after every editor screen was rebuilt on `@cms/ui` (`apps/reference/measurements/*.postgres.json`).
+
+| Measurement | Before (v1 editor) | After (`@cms/ui`) |
+|---|---|---|
+| Editor JS, the route's static imports | 184.9 kB (65.0 kB gzip), 4 files | 257.0 kB (91.9 kB gzip), 8 files |
+| Editor CSS | a 6 kB string inside the JS | 39 kB design system + 13 kB editor layout, as two linked files |
+| Preview JS, before the page's components | 119.7 kB (44.9 kB gzip) | 127.2 kB (47.1 kB gzip) |
+| Published page baseline (unchanged code; the config grew) | 68.7 kB (26.3 kB gzip) | 69.8 kB (26.7 kB gzip) |
+| Editor ready on `/large` (500 blocks) | 155 ms | 470 ms |
+| Keystroke to preview on `/large` | median 0.8 ms | median 1 ms |
+| Structural edit to preview on `/large` | median 4.8 ms | median 4.4 ms |
+
+- The design system costs about 27 kB of gzipped JavaScript and 52 kB of CSS in the editor. None of it reaches a published page: the editor is still its own bundle, and the component gallery is a lazy chunk on top.
+- **Opening a 500-block page takes about three times as long** (470 ms against 155 ms). The likely causes are the outline, now a tree of some 500 accessible rows with icons instead of 500 plain buttons, and the extra code and stylesheets loaded first; neither was isolated. Caching each icon's shapes made no measurable difference. Editing speed is unchanged, because edits still touch only the nodes that read the changed value. Worth a look in M19, when the newspaper homepage gives a realistic large page.
+- The published baseline grew by 1.1 kB because the config, which the client entry still imports whole, gained component groups and the editor's branding. PLAT-8 removes the config from that entry.
+- **Two things only a production build showed.** The design system's stylesheet vanished from the built editor (a side-effect import in a package marked side-effect-free), while dev looked perfect. And the first accessible-name scan found that a tree item containing its children takes their text as part of its name. Both are in SOLID-NOTES; the visual baselines and the axe run are what would catch either again.

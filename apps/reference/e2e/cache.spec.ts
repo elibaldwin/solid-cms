@@ -20,7 +20,7 @@ test("CACHE-2 to 4: pages carry their dependency set as cache tags; publishing p
   // The category is two references away from the page: page -> product -> category.
   const name = `Category ${Date.now()}`;
   await page.goto("/admin/content/category/cat-cache");
-  await page.getByLabel("name", { exact: true }).fill(name);
+  await page.getByLabel("Name", { exact: true }).fill(name);
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Published");
 

@@ -15,7 +15,8 @@
     "db:seed": "bun scripts/seed.ts",
     "db:reset": "bun ../../scripts/db.ts reset",
     "seed:large": "bun scripts/seed-large.ts",
-    "measure": "bun run build && bun scripts/measure.ts && playwright test -c playwright.measure.config.ts"
+    "measure": "bun run build && bun scripts/measure.ts && playwright test -c playwright.measure.config.ts",
+    "screenshots": "playwright test -c playwright.screenshots.config.ts"
   },
   "dependencies": {
     "@cms/core": "workspace:*",
@@ -23,9 +24,11 @@
     "@cms/solid": "workspace:*",
     "@solidjs/web": "^2.0.2",
     "solid-js": "^2.0.2",
-    "@electric-sql/pglite": "^0.5.16"
+    "@electric-sql/pglite": "^0.5.16",
+    "@cms/ui": "workspace:*"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
     "@playwright/test": "^1.65.1",
     "@solidjs/diagnostics": "^2.0.2",
     "@solidjs/testing-library": "^1.0.0-rc.2",

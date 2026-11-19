@@ -104,3 +104,26 @@ Facts confirmed against the official docs or the installed packages (solid-js 2.
 - The default Node on this machine (22.13) is too old for `oxlint.config.ts` (needs 22.18) and for jsdom 31's undici. Vite, Vitest and oxlint therefore run on Bun (`bun --bun`). See DECISIONS 0002.
 - Vitest's default `forks` pool does not start under Bun. `pool: "threads"` works.
 - oxlint prints nothing at all when the run is clean.
+
+## UI libraries and Solid 2.0 (checked 2026-11-19, for `@cms/ui`)
+
+- **None of the Solid headless libraries run on 2.0 yet.** `@kobalte/core` 0.13.14 pins `solid-js ^1.9.8`; `@ark-ui/solid` (through `@zag-js/solid`), `corvu` and `lucide-solid` allow 1.x in their peer ranges and import what 2.0 removed: the `solid-js/web` and `solid-js/store` subpaths, `mergeProps`, `splitProps`, `onMount`, one-argument `createEffect`. Re-check before adding any Solid UI dependency: the test is whether it imports from `solid-js/web`.
+- **What works instead:** framework-free packages. `@floating-ui/dom` positions things; `lucide` exports each icon as data (`[tag, attrs][]`), which a ten-line `<Icon>` draws.
+- **The platform does most of a headless library's job now.** `popover="auto"` gives the top layer, Escape, click-outside and focus return; a button with `popovertarget` toggles it without the reopen-on-click problem. `<dialog>.showModal()` gives the focus trap and inert background. Because top-layer elements stay where they are in the DOM, they inherit custom properties and need no `<Portal>`.
+- `showPopover()` throws if called while the browser is showing or hiding another popover, which is exactly when focus returns to a trigger. Anything shown on focus (a tooltip) must defer to a later task and tolerate the throw.
+- A page-level `keydown` handler that calls `preventDefault()` on Escape stops popovers from closing. Check for an open popover or dialog first.
+- jsdom has no popover or dialog top layer, so `@cms/ui` is tested in a real browser, on the gallery page.
+
+## More gotchas (M12)
+
+- `innerHTML` is refused by the lint rules, even for static data. Build nodes with `createElementNS` in an effect.
+- Enumerated attributes take strings: `spellcheck="false"`, not `spellcheck={false}` (which removes the attribute).
+- Reading `props.x` inside a `ref` callback is an untracked read (`STRICT_READ_UNTRACKED`). Keep the element in a variable and read props in an effect.
+- An effect's apply function (the second argument) must not read signals either. To update state from its previous value there, use the setter's function form: `setTab((tab) => …)`.
+- A helper called inside a `<For>` callback with a reactive argument (`link(…, props.current === id)`) evaluates it once. Pass an accessor and read it in the JSX.
+- `<Show when={props.children}>{props.children}</Show>` creates the children twice. Resolve them once with `children(() => props.children)`.
+- A value that isn't reactive (localStorage) can't drive `disabled`. Mirror it into the store when it changes.
+- `indeterminate` is a property with no attribute: set it from an effect.
+- A side-effect import (`import "./styles.css"`) in a module of a package marked side-effect-free is dropped by the production build when only that module's re-exports are used. Dev keeps it, so only the built app shows it. List the module in `sideEffects`, and have the app's entry import the stylesheet too.
+- Vite's built entry doesn't load its own CSS: the document has to link what the manifest lists for the entry and for the chunks it imports (`adminEntries().editorCss`), dependencies first.
+- A function passed to a non-JSX call (`startDrag(…, () => props.x)`) trips the reactivity lint when it reads props. Keep such callbacks free of reactive reads (look the value up from plain data).

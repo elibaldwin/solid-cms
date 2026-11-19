@@ -19,7 +19,8 @@ export interface Snapshot {
   tokens: string[];
 }
 
-export const SYSTEM_VERSION = 1;
+/** 1: entries, references and versions. 2: adds per-user preferences. */
+export const SYSTEM_VERSION = 2;
 export const emptySnapshot = (): Snapshot => ({ system: 0, types: {}, components: {}, tokens: [] });
 
 export function snapshotOf(config: Pick<CmsConfig, "types" | "components" | "tokens">): Snapshot {

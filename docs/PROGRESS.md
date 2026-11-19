@@ -2,25 +2,33 @@
 
 Updated at every verified chunk. A fresh session resumes from "Next step".
 
-## Current milestone: M12 — `@cms/ui` and the editor shell
+## Current milestone: M13 — Viewport and style editor
 
-v1 (M0 to M9) is done, and v2's M11 (Postgres for real) is done: `bun run verify` starts Docker Postgres and runs the core, app and browser suites on it, with a PGlite smoke suite after. v1's M10 leftovers are folded into v2's milestones (`docs/REQUIREMENTS-v2.md`, section 8) and are listed under "Known gaps" until their v2 requirement lands.
+v1 (M0 to M9) is done. v2: M11 (Postgres for real) and M12 (`@cms/ui` and the editor shell) are done. `bun run verify` runs everything on Docker Postgres, including the keyboard, accessibility and visual checks of the design system. The first review gallery is in `docs/gallery/M12/index.html`.
 
-**Next step:** M12, in this order. Exit criteria: UI-1 to UI-6 and REVIEW-1 to REVIEW-4.
+**Next step:** M13. Exit criteria: VIEW-1 to VIEW-8, STYLEUI-1 to STYLEUI-6 and STYLEUI-10; then VIEW-9 and STYLEUI-7 to 9 as SHOULDs. Suggested order:
 
-1. **Check headless UI and icon libraries against Solid 2.0** (Kobalte, Lucide's Solid package) and record the result in `SOLID-NOTES.md`. If they don't work, build small primitives inside `@cms/ui` and inline the SVGs (v2 section 3).
-2. **UI-1:** create `packages/ui`: tokens as CSS custom properties (light default, dark values), then the components, built only from tokens.
-3. **REVIEW-4 and REVIEW-2:** the `/admin/_ui` gallery route, and Playwright screenshot comparisons of it in light and dark. Build these alongside UI-1 so each component is reviewed as it lands.
-4. **UI-2:** host token overrides (accent, logo, product name) in `cms.config.ts`; the per-user theme preference (stored per user: needs a small preferences store, ahead of PLAT-11's real auth).
-5. **UI-4, UI-5, UI-6:** rebuild every editor screen on `@cms/ui` and delete `packages/editor/src/styles.ts`: the shell (top bar, left Outline/Insert tabs, canvas, right Content/Style/Page tabs, resizable and collapsible panels), then the canvas toolbar, context menu and ancestor breadcrumb. The e2e suite finds controls by role and label, so keep those stable or update the tests with the screens.
-6. **UI-3:** axe-core on every editor screen in e2e, both themes.
-7. **REVIEW-1:** `bun run screenshots` into `docs/gallery/M12/`, and commit the first gallery.
+1. **VIEW-7 first, in core:** per-scheme token values (`{ $value: { light, dark } }`), compiled to custom properties that switch under `prefers-color-scheme` (and under the fallback attribute), and emitted by the Tailwind adapter. Everything else in the style panel shows these.
+2. **VIEW-1 to VIEW-4:** replace the top bar's interim "Full / md / lg" switch (`PageEditor.tsx`) with device presets derived from breakpoint tokens, host presets from `editor.viewports` in config (add to `EditorSettings` in core), free resizing with handles and a typed size readout, a ruler with breakpoint marks, and zoom (scale the frame visually; keep its CSS width true). The canvas toolbar's position (`selectedBox` in `PageEditor.tsx`) must account for zoom.
+3. **VIEW-5:** one source of truth for viewport width and the breakpoint being edited (`session.state.breakpoint` becomes derived from the width).
+4. **VIEW-6:** the preview color-scheme toggle. Try `color-scheme` on the iframe element first and record what Chromium, WebKit and Firefox do (DECISIONS); fall back to `editor.colorScheme.attribute`. Stored per user through `cms.preferences` (DECISIONS 0040).
+5. **STYLEUI-1 to 6:** replace the interim `StylePanel.tsx` (a flat list of declarations) with sections built from `@cms/ui`: `Section` with its indicator dot, `NumberInput` with units, `SegmentedControl`, `Combobox` with swatches, `ColorPicker` in a `Popover`. Unset controls show the preview's computed value (ask the bridge: add `computedStyle(block, properties)`).
+6. **STYLEUI-10 and VIEW-8:** the e2e acceptance tests, including RENDER-8 in dark mode.
+7. Regenerate the gallery (`bun run screenshots M13`), with the style panel's sections and each viewport preset.
 
 ## Working with the database
 
 - `bun run db:up` starts Postgres 17 (Docker Compose, port 54329). Docker comes from OrbStack; the scripts find the CLI themselves.
 - `bun run dev` in an app prepares its database first (create, migrate, seed if empty). `bun run db:reset [app]` starts one over. `bun run db:psql [database]` opens psql.
 - Tests get a database each (`createTestDb`, DECISIONS 0034). `CMS_TEST_DB=pglite` runs a core test file on PGlite instead.
+- A change to the built-in tables bumps `SYSTEM_VERSION` and needs `cms migrate:generate` in every app (DECISIONS 0040).
+
+## Working on the editor
+
+- `@cms/ui` (`packages/ui`) is the design system; `/admin/_ui` shows every component. Read `docs/SOLID-NOTES.md` ("UI libraries" and "More gotchas") before adding a component.
+- e2e helpers for the new shell are in `apps/reference/e2e/editor.ts`: `outlineRow`, `showInsert`, `showOutline`, `pageAction`.
+- After a deliberate visual change: `bunx playwright test --project=prod e2e/ui.spec.ts --update-snapshots` in `apps/reference`, and look at the diff of the PNGs before committing.
+- `bun run screenshots <milestone>` regenerates the review gallery (DECISIONS 0042).
 - Measurements: `bun run seed:large && bun run measure` in `apps/reference`, and `bun scripts/bench-fetch.ts` in `packages/core`. Prefix with `MEASURE_DB=pglite` / `CMS_TEST_DB=pglite` for the PGlite side.
 
 ## Milestones
@@ -39,8 +47,8 @@ v1 (M0 to M9) is done, and v2's M11 (Postgres for real) is done: `bun run verify
 | M9 | Measurement & write-up | done |
 | M10 | Remaining SHOULD/COULD | folded into v2 (M12 to M19) |
 | M11 | Postgres for real | done |
-| M12 | `@cms/ui` and the editor shell | next |
-| M13 | Viewport and style editor | todo |
+| M12 | `@cms/ui` and the editor shell | done |
+| M13 | Viewport and style editor | next |
 | M14 | Content platform | todo |
 | M15 | Fragments | todo |
 | M16 | Demo A: newspaper | todo |
@@ -55,6 +63,16 @@ Only requirements that have been started are listed. Everything else is todo. Co
 
 | ID | Status | Check in `verify` |
 |---|---|---|
+| UI-1 | done | tokens and every component UI-1 lists (about 30 exports) in `packages/ui`. `packages/ui/src/tokens.test.ts`: no literal color, length or duration outside `tokens.css` (the editor's CSS included); every token used is defined; dark values exist. Behavior: `apps/reference/e2e/ui.spec.ts` |
+| UI-2 | done | `e2e/ui.spec.ts` ("UI-2": the reference app's accent, logo and name; both plugins and the preview's outlines follow them in both themes; the theme is kept per user across sessions), `tokens.test.ts` (overrides per scheme, contrast color), `storage/store.test.ts` ("UI-2": preferences) |
+| UI-3 | done | `e2e/ui.spec.ts`: five keyboard tests over the gallery (choice controls, inputs, overlays, structure, color picker) and axe on the gallery, every editor screen and the sign-in page, in both themes, failing on serious or critical violations |
+| UI-4 | done | every screen is built from `@cms/ui`; `styles.ts` is deleted. The whole editor suite runs on the new screens, and `tokens.test.ts` holds the editor's CSS to tokens |
+| UI-5 | done | `e2e/editor.spec.ts` ("UI-5": breadcrumb and state, tabs on both sides, palette search and groups including Fragments, panels that resize by drag and keyboard, remember their size and collapse). The viewport switch is the interim breakpoint one until VIEW-1 |
+| UI-6 | done | `e2e/editor.spec.ts` ("UI-6": outline in the host's accent, toolbar at the block with parent, move, duplicate, delete and more, the context menu on the canvas and the outline, the ancestor path) |
+| REVIEW-1 | done | `bun run screenshots M12` wrote `docs/gallery/M12/` (52 pictures and `index.html`). Not in `verify`. Demo pages, style sections and viewport presets join as those milestones land |
+| REVIEW-2 | done | `e2e/ui.spec.ts` ("REVIEW-2"): 16 baselines in `e2e/__snapshots__/ui-*.png`, compared in the production project |
+| REVIEW-3 | done | `ui.spec.ts` imports the same console-guard fixture as every other spec, in dev (Solid diagnostics on) and prod |
+| REVIEW-4 | done | `/admin/_ui` (`packages/ui/src/gallery/Gallery.tsx`), a lazy chunk; also reachable from the account menu ("Design system") |
 | PG-1 | done | the whole core suite runs on `createPostgresDb` (`bun test` in `packages/core`); `db/postgres.test.ts` checks the pool, value types through both adapters, concurrent transactions and persistence across connections |
 | PG-2 | done | `compose.yaml` (pinned `postgres:17.12-alpine`, named volume, healthcheck) and `scripts/db.ts`. `verify` itself runs `db up`; `db:reset` runs before every e2e server start. `db:down` and `db:psql` were run by hand |
 | PG-3 | done | the `verify` script: `db up --clean-tests`, then typecheck, lint, the core and app suites and e2e on Postgres, plus `test:pglite` (adapter, storage, fetch, migrations and the CLI on PGlite) |
@@ -102,7 +120,7 @@ Only requirements that have been started are listed. Everything else is todo. Co
 | EDIT-8 | done | `editor.spec.ts` ("EDIT-5 and EDIT-8"): search, a preview line per result, single and page-link picking; the preview resolves the new reference through `resolveRefs` |
 | EDIT-6 | done | `editor.spec.ts` ("EDIT-6"): plain and rich text edited on the canvas; `packages/solid/src/edit.test.ts` and `e2e/published.spec.ts` (the marker renders nothing in production). Rich text uses `contenteditable` and a DOM reader, not an editor library |
 | EDIT-7 | done | `apps/reference/e2e/editor.spec.ts` ("EDIT-7"): token picker, raw value, add and remove, breakpoint switch with the preview resized, persisted on save |
-| EDIT-9 | done | undo/redo, delete, duplicate, copy/paste with shortcuts, in the editor and with focus in the preview: `editor.spec.ts` ("EDIT-9"). Pasting on another page (SHOULD) uses localStorage and has no test |
+| EDIT-9 | done | undo/redo, delete, duplicate, copy/paste with shortcuts, in the editor and with focus in the preview: `editor.spec.ts` ("EDIT-9"), and pasting on another page ("EDIT-9: a block copied on one page…") |
 | EDIT-10 | done | `editor.spec.ts` ("EDIT-10"): autosave, publish, unpublish, discard, and a draft at its real URL through a signed link; `packages/core/src/preview-token.test.ts` |
 | EDIT-11 | done | `apps/reference/e2e/content.spec.ts` ("EDIT-11": search, sort, pagination; a schema-generated form that creates, validates, publishes and deletes) |
 | EDIT-13 | done | every e2e test imports `test` from `e2e/fixtures.ts`, whose console guard fails on any warning, error or page error. That covers the whole editor suite (`editor.spec.ts`, `content.spec.ts`, `auth.spec.ts`, `cache.spec.ts`), in dev builds with Solid's diagnostics on and in prod builds |
@@ -127,7 +145,14 @@ Only requirements that have been started are listed. Everything else is todo. Co
 
 ## Known gaps carried forward
 
-- v1 SHOULDs not built, each now owned by a v2 requirement: query props FETCH-6 (PLAT-1), unknown-component placeholder RENDER-9 (PLAT-9), getting-started doc QUAL-4 (REVIEW-5), `showIf` and grouping MODEL-6 (UI-8), style restrictions STYLE-5 (STYLEUI-5), asset library EDIT-12 (PLAT-2), a test for pasting a block on another page EDIT-9 (unowned; do it in M12 with the shell).
+- Opening the editor on a 500-block page takes about three times as long as before M12 (FINDINGS "v2 — The editor on its own design system"). Editing speed is unchanged.
+- The palette can't be dragged into the outline any more: they are tabs of one panel (DECISIONS 0038).
+- The where-used list still shows entry ids rather than labels (DECISIONS 0039, UI-8).
+- Visual baselines are recorded on macOS and are specific to it (DECISIONS 0042).
+- The style panel and the viewport switch are interim, restyled versions of v1's; M13 replaces both.
+- The rich text input is still `contenteditable` with two block formats; PLAT-4 replaces it.
+
+- v1 SHOULDs not built, each now owned by a v2 requirement: query props FETCH-6 (PLAT-1), unknown-component placeholder RENDER-9 (PLAT-9), getting-started doc QUAL-4 (REVIEW-5), `showIf` and grouping MODEL-6 (UI-8), style restrictions STYLE-5 (STYLEUI-5), asset library EDIT-12 (PLAT-2).
 - A test-database template is reused until the next `verify` or `bun scripts/db.ts clean` (DECISIONS 0034).
 - The e2e editing tests share the `/sandbox` page across parallel workers. On a connection pool their timing is less forgiving than it was on PGlite; one test needed a real wait (FINDINGS v2). If flakes appear, give each editing test its own page.
 

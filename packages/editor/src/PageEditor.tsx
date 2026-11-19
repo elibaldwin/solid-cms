@@ -1,59 +1,18 @@
-import { breakpointsOf, validateBlocks, validateEntry, type Block, type CmsConfig, type Issue } from "@cms/core";
+import { breakpointsOf, validateBlocks, validateEntry, type Block, type Issue } from "@cms/core";
 import { PREVIEW_BRIDGE, PREVIEW_READY, type PreviewBridge } from "@cms/solid";
-import { For, Loading, Match, Show, Switch, createMemo, deep, onSettled, snapshot } from "solid-js";
-import type { EditorApi } from "./api";
-import { startDrag } from "./drag";
+import { Button, Callout, EmptyState, IconButton, Menu, MenuAt, Panel, Section, SegmentedControl, Skeleton, Tabs, type MenuItem } from "@cms/ui";
+import { ArrowDown, ArrowUp, ClipboardPaste, Copy, CopyPlus, CornerLeftUp, Ellipsis, ExternalLink, MousePointerClick, PanelLeft, PanelRight, Redo2, Trash2, Undo2 } from "@cms/ui/icons";
+import { For, Loading, Match, Show, Switch, createEffect, createMemo, createSignal, createStore, deep, onSettled, snapshot } from "solid-js";
+import { Brand } from "./AppShell";
+import { useEnv } from "./env";
 import { extensionsOf, type EditorContext } from "./extensions";
+import { InsertPanel } from "./InsertPanel";
+import { componentLabel, describeIssue, slotLabel } from "./labels";
+import { Outline } from "./Outline";
 import { PropsPanel } from "./PropsPanel";
-import type { Router } from "./router";
-import { createSession, type Session, type SessionState } from "./session";
+import { createSession, type SessionState } from "./session";
+import { PublicationBadge } from "./Status";
 import { StylePanel } from "./StylePanel";
-
-function Outline(props: { config: CmsConfig; blocks: Block[]; session: Session; frame: () => HTMLIFrameElement | undefined }) {
-  const state = () => props.session.state;
-  const dropMark = (key: string) => {
-    const drop = state().outlineDrop;
-    return drop?.key === key ? (drop.ok ? drop.where : "refused") : undefined;
-  };
-  return (
-    <ul class="cms-outline">
-      <For each={props.blocks}>
-        {(block) => (
-          <li>
-            <button
-              type="button"
-              data-outline-block={block.id}
-              data-drop={dropMark(block.id)}
-              aria-current={state().selected === block.id ? "true" : "false"}
-              onClick={() => props.session.select(block.id)}
-              onPointerDown={startDrag(props.session, props.frame, () => ({ type: block.type, id: block.id }))}
-            >
-              {block.type}
-            </button>
-            <For each={Object.keys(props.config.components.get(block.type)?.slots ?? {})}>
-              {(slot) => (
-                <div class="cms-slot">
-                  <button
-                    type="button"
-                    class="cms-slot-name"
-                    data-outline-slot={`${block.id}/${slot}`}
-                    data-drop={dropMark(`${block.id}/${slot}`)}
-                    aria-pressed={state().target?.parent === block.id && state().target?.slot === slot ? "true" : "false"}
-                    aria-label={`Add into ${block.type} ${slot}`}
-                    onClick={() => props.session.setTarget(block.id, slot)}
-                  >
-                    {slot}
-                  </button>
-                  <Outline config={props.config} blocks={block.slots?.[slot] ?? []} session={props.session} frame={props.frame} />
-                </div>
-              )}
-            </For>
-          </li>
-        )}
-      </For>
-    </ul>
-  );
-}
 
 const saveLabels: Record<SessionState["save"], string> = {
   clean: "No changes",
@@ -66,11 +25,45 @@ const saveLabels: Record<SessionState["save"], string> = {
 const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
-/** The visual editor for one page: outline, palette, live preview, props and styles, around one editing session. */
-export function PageEditor(props: { id: string; config: CmsConfig; api: EditorApi; router: Router; basePath: string; previewUrl: string }) {
-  const session = createSession(() => ({ id: props.id, config: props.config, api: props.api }));
+const LAYOUT_KEY = "cms-layout";
+interface Layout {
+  left: number;
+  right: number;
+  leftCollapsed: boolean;
+  rightCollapsed: boolean;
+}
+const storedLayout = (): Layout => {
+  const fallback = { left: 260, right: 300, leftCollapsed: false, rightCollapsed: false };
+  try {
+    return { ...fallback, ...(JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? "{}") as Partial<Layout>) };
+  } catch {
+    return fallback;
+  }
+};
+
+type Box = { left: number; top: number; width: number; height: number };
+const sameBox = (a: Box | null, b: Box | null) => a === b || (!!a && !!b && a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height);
+
+/** The visual editor for one page: outline and palette, live preview, and the inspector, around one editing session. */
+export function PageEditor(props: { id: string }) {
+  const env = useEnv();
+  const session = createSession(() => ({ id: props.id, config: env.config, api: env.api }));
   const state = session.state;
   let frame: HTMLIFrameElement | undefined;
+  let stage: HTMLDivElement | undefined;
+  const [bridge, setBridge] = createSignal<PreviewBridge>();
+  const [leftTab, setLeftTab] = createSignal<"outline" | "insert">("outline");
+  const [rightTab, setRightTab] = createSignal<"content" | "style" | "page">("page");
+  const [menuAt, setMenuAt] = createSignal<{ x: number; y: number } | null>(null);
+  // The selected block's box, in the canvas stage's coordinates, for the toolbar drawn over it.
+  const [selectedBox, setSelectedBox] = createSignal<Box | null>(null);
+  const [layout, setLayout] = createStore<Layout>(storedLayout());
+  const changeLayout = (change: Partial<Layout>) => {
+    setLayout((draft) => {
+      Object.assign(draft, change);
+    });
+    localStorage.setItem(LAYOUT_KEY, JSON.stringify({ ...snapshot(layout), ...change }));
+  };
 
   onSettled(() => {
     let active = true;
@@ -91,13 +84,30 @@ export function PageEditor(props: { id: string; config: CmsConfig; api: EditorAp
     const onKey = (event: KeyboardEvent) => {
       // Escape deselects from anywhere. Other shortcuts stay out of the way while a field is being typed in.
       if (isTyping(event.target) && event.key !== "Escape") return;
+      // An open menu, popover or dialog handles its own keys, Escape included.
+      if (document.querySelector('[popover="auto"]:popover-open, dialog[open]')) return;
       if (session.key({ key: event.key, meta: event.metaKey || event.ctrlKey, shift: event.shiftKey })) event.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     stop.push(() => window.removeEventListener("keydown", onKey));
 
+    // The toolbar follows the selected block as the preview scrolls, resizes and changes.
+    let handle = requestAnimationFrame(function tick() {
+      const selected = state.selected;
+      const inPreview = selected ? found?.rectOf(selected) : null;
+      const frameBox = frame?.getBoundingClientRect();
+      const stageBox = stage?.getBoundingClientRect();
+      const next = inPreview && frameBox && stageBox ? { ...inPreview, left: inPreview.left + frameBox.left - stageBox.left, top: inPreview.top + frameBox.top - stageBox.top } : null;
+      if (!sameBox(next, selectedBox())) setSelectedBox(next);
+      handle = requestAnimationFrame(tick);
+    });
+    stop.push(() => cancelAnimationFrame(handle));
+
+    let found: PreviewBridge | undefined;
     void preview.then(async (ready) => {
       if (!active) return;
+      found = ready;
+      setBridge(ready);
       await session.load(ready);
       stop.push(
         ready.on((event) => {
@@ -106,6 +116,11 @@ export function PageEditor(props: { id: string; config: CmsConfig; api: EditorAp
           if (event.type === "inlineEnd") session.breakHistory();
           if (event.type === "inline") session.dispatch({ type: "setProp", block: event.block, path: [event.prop], value: event.value }, true);
           if (event.type === "drop") session.drop({ type: blockType(event.block), id: event.block }, event.target);
+          if (event.type === "context") {
+            session.select(event.block);
+            const box = frame?.getBoundingClientRect();
+            setMenuAt({ x: (box?.left ?? 0) + event.x, y: (box?.top ?? 0) + event.y });
+          }
         }),
       );
     });
@@ -116,6 +131,31 @@ export function PageEditor(props: { id: string; config: CmsConfig; api: EditorAp
     };
   });
 
+  // The preview's outlines take the editor's colors, whatever theme and branding are in effect.
+  createEffect(
+    () => [bridge(), env.theme()] as const,
+    ([ready]) => {
+      if (!ready) return;
+      const handle = requestAnimationFrame(() => {
+        const tokens = getComputedStyle(document.documentElement);
+        const token = (name: string) => tokens.getPropertyValue(name).trim();
+        ready.setTheme({
+          "--cms-overlay-accent": token("--cms-accent"),
+          "--cms-overlay-accent-contrast": token("--cms-accent-contrast"),
+          "--cms-overlay-danger": token("--cms-danger-fill"),
+          "--cms-overlay-surface": token("--cms-surface"),
+          "--cms-overlay-font": `${token("--cms-weight-medium")} ${token("--cms-text-xs")}/${token("--cms-leading-tight")} ${token("--cms-font")}`,
+        });
+      });
+      return () => cancelAnimationFrame(handle);
+    },
+  );
+  // Selecting a block brings its content forward; with nothing selected the inspector shows the page.
+  const hasSelection = createMemo(() => state.selected !== null);
+  createEffect(hasSelection, (selected) => {
+    setRightTab((tab) => (selected ? (tab === "page" ? "content" : tab) : "page"));
+  });
+
   const title = () => (state.doc?.fields.title as string | undefined) ?? "";
   // The tab is opened inside the click, before the link exists, so the browser doesn't treat it as a pop-up.
   const viewDraft = async () => {
@@ -124,9 +164,11 @@ export function PageEditor(props: { id: string; config: CmsConfig; api: EditorAp
     if (link) tab?.location.replace(link);
     else tab?.close();
   };
+  const breakpoints = () => breakpointsOf(env.config);
   // Sizing the preview to the breakpoint's minimum width shows exactly the layout the edited rules apply to.
-  const frameWidth = () => breakpointsOf(props.config).find((candidate) => candidate.name === state.breakpoint)?.minWidth ?? "100%";
-  const blockType = (id: string) => findType(state.doc?.blocks ?? [], id);
+  const frameWidth = () => breakpoints().find((candidate) => candidate.name === state.breakpoint)?.minWidth ?? "100%";
+  const blockType = (id: string) => session.pathTo(id).at(-1)?.type ?? "";
+  const blockLabel = (id: string) => componentLabel(env.config, blockType(id));
 
   // The same validators the server runs on save, applied to what is being edited, as it is edited.
   const relative = (issues: Issue[], prefix: string) =>
@@ -134,16 +176,16 @@ export function PageEditor(props: { id: string; config: CmsConfig; api: EditorAp
   const blockIssues = createMemo(() => {
     const block = session.selectedBlock();
     // `deep` subscribes to every nested value; `snapshot` alone reads without tracking.
-    return block ? relative(validateBlocks(props.config, [snapshot(deep(block)) as Block]), `blocks/${block.id}/`) : [];
+    return block ? relative(validateBlocks(env.config, [snapshot(deep(block)) as Block]), `blocks/${block.id}/`) : [];
   });
   const pageIssues = createMemo(() =>
-    state.doc ? validateEntry(props.config, state.doc.type, { ...(snapshot(deep(state.doc.fields)) as Record<string, unknown>), blocks: [] }) : [],
+    state.doc ? validateEntry(env.config, state.doc.type, { ...(snapshot(deep(state.doc.fields)) as Record<string, unknown>), blocks: [] }) : [],
   );
   // What plugins' panels and toolbar actions work with. The getters read the live store.
-  const extensions = () => extensionsOf(props.config);
+  const extensions = () => extensionsOf(env.config);
   const editorContext: EditorContext = {
     get config() {
-      return props.config;
+      return env.config;
     },
     get type() {
       return state.doc?.type ?? "";
@@ -160,178 +202,279 @@ export function PageEditor(props: { id: string; config: CmsConfig; api: EditorAp
     dispatch: (op) => session.dispatch(op),
   };
   const pageFields = () => {
-    const { blocks: _blocks, ...fields } = props.config.types.get(state.doc?.type ?? "")?.fields ?? {};
+    const { blocks: _blocks, ...fields } = env.config.types.get(state.doc?.type ?? "")?.fields ?? {};
     return fields;
   };
   const targetLabel = () => {
-    if (state.target) return `into ${blockType(state.target.parent)} ${state.target.slot}`;
-    return state.selected ? `after ${blockType(state.selected)}` : "at the end of the page";
+    if (state.target) return `into ${blockLabel(state.target.parent)} ${slotLabel(state.target.slot).toLowerCase()}`;
+    return state.selected ? `after ${blockLabel(state.selected)}` : "at the end of the page";
+  };
+  const blockMenu = (): MenuItem[] => [
+    ...(state.selected
+      ? ([
+          { label: "Select parent", icon: CornerLeftUp, disabled: !session.locate(state.selected)?.parent, onSelect: () => session.selectParent() },
+          { label: "Move up", icon: ArrowUp, disabled: !session.canMove(-1), onSelect: () => session.moveBy(-1) },
+          { label: "Move down", icon: ArrowDown, disabled: !session.canMove(1), onSelect: () => session.moveBy(1) },
+          { separator: true },
+          { label: "Duplicate", icon: CopyPlus, shortcut: "⌘D", onSelect: () => session.duplicate() },
+          { label: "Copy", icon: Copy, shortcut: "⌘C", onSelect: () => session.copy() },
+        ] satisfies MenuItem[])
+      : []),
+    { label: state.selected ? "Paste after" : "Paste", icon: ClipboardPaste, shortcut: "⌘V", disabled: !session.hasClipboard(), onSelect: () => session.paste() },
+    ...(state.selected ? ([{ separator: true }, { label: "Delete", icon: Trash2, shortcut: "⌫", danger: true, onSelect: () => session.remove() }] satisfies MenuItem[]) : []),
+  ];
+  const pageMenu = (): MenuItem[] => [
+    { label: "Discard draft", disabled: !state.published || !state.draft, onSelect: () => void session.discard() },
+    { label: "Unpublish", disabled: !state.published, onSelect: () => void session.unpublish() },
+  ];
+  // Above the block when there is room, otherwise tucked inside its top edge. Always within the stage.
+  const toolbarStyle = () => {
+    const box = selectedBox();
+    if (!box) return undefined;
+    const room = 36;
+    return {
+      top: `${Math.max(4, box.top >= room ? box.top - room + 4 : box.top + 4)}px`,
+      right: `${Math.max(4, (stage?.clientWidth ?? 0) - (box.left + box.width))}px`,
+    };
+  };
+  const visible = () => {
+    const box = selectedBox();
+    return !!box && box.top + box.height > 0 && box.top < (stage?.clientHeight ?? 0);
   };
 
   return (
-    <>
-      <header class="cms-toolbar">
-        <a {...props.router.link(props.basePath)}>← Pages</a>
-        <h1>{title()}</h1>
-        <button type="button" class="cms-quiet" disabled={state.undoable === 0} onClick={() => session.undo()}>
-          Undo
-        </button>
-        <button type="button" class="cms-quiet" disabled={state.redoable === 0} onClick={() => session.redo()}>
-          Redo
-        </button>
-        <button type="button" class="cms-quiet" disabled={!state.selected} onClick={() => session.duplicate()}>
-          Duplicate
-        </button>
-        <button type="button" class="cms-quiet" disabled={!state.selected} onClick={() => session.remove()}>
-          Delete
-        </button>
-        <For each={extensions().actions}>
-          {(action) => (
-            <button type="button" class="cms-quiet" disabled={state.status !== "ready"} onClick={() => action.run(editorContext)}>
-              {action.label}
-            </button>
-          )}
-        </For>
-        <span class="cms-status" role="status">
-          {saveLabels[state.save]}
-        </span>
-        <span class="cms-status cms-publication">{state.published ? (state.draft ? "Published, with draft changes" : "Published") : "Not published"}</span>
-        <button type="button" class="cms-quiet" disabled={state.save !== "dirty" && state.save !== "failed"} onClick={() => void session.save()}>
-          Save draft
-        </button>
-        <button type="button" class="cms-quiet" disabled={!state.published || !state.draft} onClick={() => void session.discard()}>
-          Discard draft
-        </button>
-        <button type="button" class="cms-quiet" disabled={state.status !== "ready"} onClick={() => void viewDraft()}>
-          View draft
-        </button>
-        <button type="button" class="cms-quiet" disabled={!state.published} onClick={() => void session.unpublish()}>
-          Unpublish
-        </button>
-        <button type="button" disabled={state.status !== "ready"} onClick={() => void session.publish()}>
-          Publish
-        </button>
-      </header>
-      <Show when={state.message}>
-        <p class="cms-message" role="alert">
-          {state.message}
-        </p>
-      </Show>
-      <Show when={state.issues.length > 0}>
-        <ul class="cms-issues">
-          <For each={state.issues}>
-            {(issue) => (
-              <li>
-                {issue.path}: {issue.message}
-              </li>
+    <div class="cms-editor">
+      <header class="cms-topbar">
+        <div class="cms-topbar-start">
+          <IconButton icon={PanelLeft} label={layout.leftCollapsed ? "Show structure" : "Hide structure"} pressed={!layout.leftCollapsed} onClick={() => changeLayout({ leftCollapsed: !layout.leftCollapsed })} />
+          <nav class="cms-crumbs" aria-label="Breadcrumb">
+            <a class="cms-crumb-home" {...env.router.link(env.basePath)}>
+              <Brand />
+              <span class="cms-sr-only">Pages</span>
+            </a>
+            <span class="cms-crumb-sep" aria-hidden="true">
+              ›
+            </span>
+            <h1 class="cms-crumb-current">{title() || "Untitled"}</h1>
+          </nav>
+          <PublicationBadge class="cms-publication" published={state.published} draft={state.draft} unpublishedLabel="Not published" />
+          <span class="cms-save-state" role="status" data-state={state.save}>
+            {saveLabels[state.save]}
+          </span>
+        </div>
+        <div class="cms-topbar-center">
+          <SegmentedControl
+            label="Viewport"
+            size="sm"
+            value={state.breakpoint}
+            onChange={(breakpoint) => session.setBreakpoint(breakpoint)}
+            options={[{ value: "", label: "Full" }, ...breakpoints().map((breakpoint) => ({ value: breakpoint.name, label: `${breakpoint.name} · ${breakpoint.minWidth}` }))]}
+          />
+        </div>
+        <div class="cms-topbar-end">
+          <IconButton icon={Undo2} label="Undo" shortcut="⌘Z" disabled={state.undoable === 0} onClick={() => session.undo()} />
+          <IconButton icon={Redo2} label="Redo" shortcut="⇧⌘Z" disabled={state.redoable === 0} onClick={() => session.redo()} />
+          <span class="cms-topbar-divider" aria-hidden="true" />
+          <For each={extensions().actions}>
+            {(action) => (
+              <Button variant="ghost" disabled={state.status !== "ready"} onClick={() => action.run(editorContext)}>
+                {action.label}
+              </Button>
             )}
           </For>
-        </ul>
-      </Show>
+          <Show when={state.save === "dirty" || state.save === "failed"}>
+            <Button variant="ghost" onClick={() => void session.save()}>
+              Save draft
+            </Button>
+          </Show>
+          <Button variant="ghost" icon={ExternalLink} disabled={state.status !== "ready"} onClick={() => void viewDraft()}>
+            View draft
+          </Button>
+          <Menu label="Page actions" placement="bottom-end" items={pageMenu()} trigger={(trigger) => <IconButton icon={Ellipsis} label="More actions" {...trigger} />} />
+          <Button variant="primary" disabled={state.status !== "ready"} onClick={() => void session.publish()}>
+            Publish
+          </Button>
+          <IconButton icon={PanelRight} label={layout.rightCollapsed ? "Show properties" : "Hide properties"} pressed={!layout.rightCollapsed} onClick={() => changeLayout({ rightCollapsed: !layout.rightCollapsed })} />
+        </div>
+      </header>
+
       <div class="cms-workspace">
-        <div class="cms-panel">
-          <nav aria-label="Blocks">
-            <h2>Blocks</h2>
+        <Panel side="left" label="Structure" size={layout.left} collapsed={layout.leftCollapsed} onResize={(left) => changeLayout({ left })} onCollapse={() => changeLayout({ leftCollapsed: true })}>
+          <Tabs
+            label="Structure"
+            fill
+            value={leftTab()}
+            onChange={setLeftTab}
+            tabs={[
+              { value: "outline", label: "Outline" },
+              { value: "insert", label: "Insert" },
+            ]}
+          >
             <Switch>
               <Match when={state.status === "loading"}>
-                <p>Loading…</p>
+                <div class="cms-pad">
+                  <Skeleton lines={5} />
+                </div>
               </Match>
               <Match when={state.status === "missing"}>
-                <p>This page doesn't exist.</p>
+                <EmptyState size="sm" title="This page doesn't exist." description="It may have been deleted." />
               </Match>
-              <Match when={state.doc}>{(doc) => <Outline config={props.config} blocks={doc().blocks} session={session} frame={() => frame} />}</Match>
-            </Switch>
-          </nav>
-          <Show when={state.status === "ready"}>
-            <section aria-label="Add block">
-              <h2>Add {targetLabel()}</h2>
-              <div class="cms-palette">
-                <For each={session.addable()} fallback={<p>Nothing can be added here.</p>}>
-                  {(name) => (
-                    <button
-                      type="button"
-                      aria-label={`Add ${name}`}
-                      onClick={() => session.add(name)}
-                      onPointerDown={startDrag(session, () => frame, () => ({ type: name }))}
-                    >
-                      {name}
-                    </button>
-                  )}
-                </For>
-              </div>
-            </section>
-          </Show>
-        </div>
-        <div class="cms-canvas">
-          <iframe ref={frame} src={props.previewUrl} title="Preview" style={{ width: frameWidth() }} />
-        </div>
-        <aside class="cms-panel" aria-label="Properties">
-          <Show
-            when={session.selectedBlock()}
-            fallback={
-              <Show when={state.doc}>
+              <Match when={leftTab() === "insert"}>
+                <InsertPanel config={env.config} session={session} frame={() => frame} target={targetLabel()} />
+              </Match>
+              <Match when={state.doc}>
                 {(doc) => (
-                  <>
-                    <h2>Page</h2>
-                    <PropsPanel
-                      context={{ config: props.config, api: props.api, issues: pageIssues() }}
-                      fields={pageFields()}
-                      values={doc().fields}
-                      onChange={(path, value) => session.dispatch({ type: "setField", path, value })}
-                    />
-                  </>
+                  <Show when={doc().blocks.length > 0} fallback={<EmptyState size="sm" title="An empty page" description="Add the first block from the Insert tab." />}>
+                    <Outline config={env.config} blocks={doc().blocks} session={session} frame={() => frame} menu={blockMenu} />
+                  </Show>
                 )}
-              </Show>
-            }
-          >
-            {(block) => (
-              <Show when={props.config.components.get(block().type)}>
-                {(def) => (
-                  <>
-                    <h2>{block().type}</h2>
-                    <PropsPanel
-                      context={{ config: props.config, api: props.api, issues: blockIssues() }}
-                      fields={def().props}
-                      values={block().props}
-                      onChange={(path, value) => session.dispatch({ type: "setProp", block: block().id, path, value })}
-                    />
-                    <StylePanel
-                      config={props.config}
-                      block={block()}
-                      breakpoint={state.breakpoint}
-                      onBreakpoint={(breakpoint) => session.setBreakpoint(breakpoint)}
-                      onChange={(condition, property, value) => session.dispatch({ type: "setStyle", block: block().id, condition, property, value })}
-                    />
-                  </>
-                )}
-              </Show>
-            )}
-          </Show>
-          <Show when={state.status === "ready"}>
-            <For each={extensions().panels}>
-              {(panel) => (
-                <section aria-label={panel.title}>
-                  <h2>{panel.title}</h2>
-                  <Loading fallback={<p>Loading…</p>}>
-                    <panel.component {...editorContext} />
-                  </Loading>
-                </section>
+              </Match>
+            </Switch>
+          </Tabs>
+        </Panel>
+
+        <div class="cms-canvas">
+          <div class="cms-canvas-notes">
+            <Show when={state.message}>
+              <Callout tone="warning" role="alert">
+                {state.message}
+              </Callout>
+            </Show>
+            <Show when={state.issues.length > 0}>
+              <Callout tone="danger" title="This can't be saved yet">
+                <ul class="cms-issues" aria-label="Problems">
+                  <For each={state.issues}>
+                    {(issue) => {
+                      const said = () => describeIssue(env.config, state.doc?.type ?? "", issue, blockType);
+                      return (
+                        <li>
+                          <Show when={said().block} fallback={`${said().where ? `${said().where}: ` : ""}${issue.message}`}>
+                            {(block) => (
+                              <button type="button" class="cms-issue-link" onClick={() => session.select(block())}>
+                                {said().where}: {issue.message}
+                              </button>
+                            )}
+                          </Show>
+                        </li>
+                      );
+                    }}
+                  </For>
+                </ul>
+              </Callout>
+            </Show>
+          </div>
+          <div ref={stage} class="cms-canvas-stage">
+            <iframe ref={frame} class="cms-canvas-frame" src={env.previewUrl} title="Preview" style={{ width: frameWidth() }} />
+            <Show when={state.selected && visible()}>
+              <div class="cms-block-toolbar" role="toolbar" aria-label="Block actions" style={toolbarStyle()}>
+                <IconButton size="sm" icon={CornerLeftUp} label="Select parent" disabled={!session.locate(state.selected!)?.parent} onClick={() => session.selectParent()} />
+                <IconButton size="sm" icon={ArrowUp} label="Move up" disabled={!session.canMove(-1)} onClick={() => session.moveBy(-1)} />
+                <IconButton size="sm" icon={ArrowDown} label="Move down" disabled={!session.canMove(1)} onClick={() => session.moveBy(1)} />
+                <IconButton size="sm" icon={CopyPlus} label="Duplicate" shortcut="⌘D" onClick={() => session.duplicate()} />
+                <IconButton size="sm" icon={Trash2} label="Delete" shortcut="⌫" onClick={() => session.remove()} />
+                <Menu label="More block actions" placement="bottom-end" items={blockMenu()} trigger={(trigger) => <IconButton size="sm" icon={Ellipsis} label="More" {...trigger} />} />
+              </div>
+            </Show>
+          </div>
+          <nav class="cms-selection-path" aria-label="Selection">
+            <button type="button" class="cms-path-step" aria-current={state.selected ? undefined : "true"} onClick={() => session.select(null)}>
+              Page
+            </button>
+            <For each={state.selected ? session.pathTo(state.selected) : []}>
+              {(block) => (
+                <>
+                  <span class="cms-crumb-sep" aria-hidden="true">
+                    ›
+                  </span>
+                  <button type="button" class="cms-path-step" aria-current={block.id === state.selected ? "true" : undefined} onClick={() => session.select(block.id)}>
+                    {componentLabel(env.config, block.type)}
+                  </button>
+                </>
               )}
             </For>
-          </Show>
-        </aside>
-      </div>
-    </>
-  );
-}
+          </nav>
+          <MenuAt at={menuAt()} label="Block actions" items={blockMenu()} onClose={() => setMenuAt(null)} />
+        </div>
 
-function findType(blocks: readonly Block[], id: string): string {
-  for (const block of blocks) {
-    if (block.id === id) return block.type;
-    for (const children of Object.values(block.slots ?? {})) {
-      const found = findType(children, id);
-      if (found) return found;
-    }
-  }
-  return "";
+        <Panel side="right" label="Properties" size={layout.right} collapsed={layout.rightCollapsed} onResize={(right) => changeLayout({ right })} onCollapse={() => changeLayout({ rightCollapsed: true })}>
+          <Tabs
+            label="Inspector"
+            fill
+            value={rightTab()}
+            onChange={setRightTab}
+            tabs={[
+              { value: "content", label: "Content", badge: blockIssues().length > 0 ? String(blockIssues().length) : undefined },
+              { value: "style", label: "Style" },
+              { value: "page", label: "Page", badge: pageIssues().length > 0 ? String(pageIssues().length) : undefined },
+            ]}
+          >
+            <Switch>
+              <Match when={state.status !== "ready"}>
+                <div class="cms-pad">
+                  <Skeleton lines={4} />
+                </div>
+              </Match>
+              <Match when={rightTab() === "page"}>
+                <div class="cms-inspector-fields">
+                  <PropsPanel
+                    context={{ config: env.config, api: env.api, issues: pageIssues() }}
+                    fields={pageFields()}
+                    values={state.doc?.fields ?? {}}
+                    onChange={(path, value) => session.dispatch({ type: "setField", path, value })}
+                  />
+                </div>
+                <For each={extensions().panels}>
+                  {(panel) => (
+                    <Section title={panel.title}>
+                      <Loading fallback={<Skeleton lines={2} />}>
+                        <panel.component {...editorContext} />
+                      </Loading>
+                    </Section>
+                  )}
+                </For>
+              </Match>
+              <Match when={session.selectedBlock()}>
+                {(block) => (
+                  <Show when={env.config.components.get(block().type)}>
+                    {(def) => (
+                      <Show
+                        when={rightTab() === "content"}
+                        fallback={
+                          <StylePanel
+                            config={env.config}
+                            block={block()}
+                            breakpoint={state.breakpoint}
+                            onBreakpoint={(breakpoint) => session.setBreakpoint(breakpoint)}
+                            onChange={(condition, property, value) => session.dispatch({ type: "setStyle", block: block().id, condition, property, value })}
+                          />
+                        }
+                      >
+                        <div class="cms-inspector-fields">
+                          <h2 class="cms-inspector-title">{componentLabel(env.config, block().type)}</h2>
+                          <Show
+                            when={Object.keys(def().props).length > 0}
+                            fallback={<p class="cms-muted">This block has no content settings. Its look is on the Style tab.</p>}
+                          >
+                            <PropsPanel
+                              context={{ config: env.config, api: env.api, issues: blockIssues() }}
+                              fields={def().props}
+                              values={block().props}
+                              onChange={(path, value) => session.dispatch({ type: "setProp", block: block().id, path, value })}
+                            />
+                          </Show>
+                        </div>
+                      </Show>
+                    )}
+                  </Show>
+                )}
+              </Match>
+              <Match when={true}>
+                <EmptyState size="sm" icon={MousePointerClick} title="Nothing selected" description="Click a block on the canvas or in the outline to edit it." />
+              </Match>
+            </Switch>
+          </Tabs>
+        </Panel>
+      </div>
+    </div>
+  );
 }

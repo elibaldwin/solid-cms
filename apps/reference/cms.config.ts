@@ -27,17 +27,18 @@ const siteSettings = type("siteSettings", { siteName: f.text({ required: true })
 
 const hero = component(
   lazy(() => import("./src/components/Hero")),
-  { name: "Hero", mode: "static", props: { title: f.text({ required: true }), subtitle: f.text(), accent: f.token("color") } },
+  { name: "Hero", mode: "static", group: "Content", props: { title: f.text({ required: true }), subtitle: f.text(), accent: f.token("color") } },
 );
 const richText = component(
   lazy(() => import("./src/components/RichText")),
-  { name: "RichText", mode: "static", props: { body: f.richText({ required: true }) } },
+  { name: "RichText", mode: "static", group: "Content", props: { body: f.richText({ required: true }) } },
 );
 const productCard = component(
   lazy(() => import("./src/components/ProductCard")),
   {
     name: "ProductCard",
     mode: "static",
+    group: "Commerce",
     props: {
       product: f.ref(product, { required: true, select: { name: true, price: true, image: true, category: { name: true } } }),
       showPrice: f.boolean({ default: true }),
@@ -46,25 +47,26 @@ const productCard = component(
 );
 const stat = component(
   lazy(() => import("./src/components/Stat")),
-  { name: "Stat", mode: "static", props: { label: f.text({ required: true }), value: f.text({ required: true }) } },
+  { name: "Stat", mode: "static", group: "Content", props: { label: f.text({ required: true }), value: f.text({ required: true }) } },
 );
 const statList = component(
   lazy(() => import("./src/components/StatList")),
-  { name: "StatList", mode: "static", props: {}, slots: { stats: { allow: ["Stat"], min: 1 } } },
+  { name: "StatList", mode: "static", group: "Layout", props: {}, slots: { stats: { allow: ["Stat"], min: 1 } } },
 );
 const section = component(
   lazy(() => import("./src/components/Section")),
-  { name: "Section", mode: "static", props: { heading: f.text() }, slots: { children: {} } },
+  { name: "Section", mode: "static", group: "Layout", props: { heading: f.text() }, slots: { children: {} } },
 );
 const grid = component(
   lazy(() => import("./src/components/Grid")),
-  { name: "Grid", mode: "static", props: { columns: f.number({ default: 3 }) }, slots: { cells: { allow: ["ProductCard"], max: 12 } } },
+  { name: "Grid", mode: "static", group: "Layout", props: { columns: f.number({ default: 3 }) }, slots: { cells: { allow: ["ProductCard"], max: 12 } } },
 );
 const accordion = component(
   lazy(() => import("./src/components/Accordion")),
   {
     name: "Accordion",
     mode: "interactive",
+    group: "Interactive",
     props: { items: f.array(f.object({ title: f.text({ required: true }), body: f.text({ required: true }) }), { default: [] }) },
   },
 );
@@ -73,6 +75,7 @@ const productCarousel = component(
   {
     name: "ProductCarousel",
     mode: "interactive",
+    group: "Commerce",
     props: { products: f.refs(product, { default: [], min: 1, select: { name: true, price: true } }) },
   },
 );
@@ -81,26 +84,27 @@ const tabs = component(
   {
     name: "Tabs",
     mode: "interactive",
+    group: "Layout",
     props: { labels: f.array(f.text({ required: true }), { default: [] }) },
     slots: { panels: { allow: ["RichText", "ProductCard", "Section"] } },
   },
 );
 const newsletter = component(
   lazy(() => import("./src/components/Newsletter")),
-  { name: "Newsletter", mode: "interactive", props: { heading: f.text({ default: "Stay in the loop" }) } },
+  { name: "Newsletter", mode: "interactive", group: "Interactive", props: { heading: f.text({ default: "Stay in the loop" }) } },
 );
 const disclosure = component(
   lazy(() => import("./src/components/Disclosure")),
-  { name: "Disclosure", mode: "interactive", props: { summary: f.text({ required: true }), details: f.text({ required: true }) } },
+  { name: "Disclosure", mode: "interactive", group: "Interactive", props: { summary: f.text({ required: true }), details: f.text({ required: true }) } },
 );
 
 const image = component(
   lazy(() => import("./src/components/Image")),
-  { name: "Image", mode: "static", props: { image: f.asset({ required: true }) } },
+  { name: "Image", mode: "static", group: "Content", props: { image: f.asset({ required: true }) } },
 );
 const button = component(
   lazy(() => import("./src/components/Button")),
-  { name: "Button", mode: "static", props: { label: f.text({ required: true }), to: f.link({ required: true }) } },
+  { name: "Button", mode: "static", group: "Content", props: { label: f.text({ required: true }), to: f.link({ required: true }) } },
 );
 
 const all = [hero, richText, productCard, stat, statList, section, grid, accordion, productCarousel, tabs, newsletter, disclosure, image, button];
@@ -112,6 +116,14 @@ const admin: AccessRule = ({ user }) => user?.role === "admin";
 
 export default defineConfig({
   tokens,
+  // The editor in this host's colors, with its own mark and name.
+  editor: {
+    theme: {
+      productName: "Solid Goods",
+      logo: "/demo/logo.svg",
+      accent: { light: "#1f6f78", dark: "#4fb3bd" },
+    },
+  },
   plugins: [seoPlugin(), swatchInput()],
   access: { "*": { create: signedIn, update: signedIn, publish: admin } },
   types: [category, product, author, blogPost, siteSettings],

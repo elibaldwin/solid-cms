@@ -1,0 +1,57 @@
+import { expect, test } from "bun:test";
+import { Glob } from "bun";
+import { join } from "node:path";
+import { contrastOn, themeProperties } from "./theme";
+
+const read = async (pattern: string) => {
+  const files: { path: string; css: string }[] = [];
+  for await (const path of new Glob(pattern).scan(import.meta.dir)) {
+    files.push({ path, css: (await Bun.file(join(import.meta.dir, path)).text()).replace(/\/\*[\s\S]*?\*\//g, "") });
+  }
+  return files;
+};
+
+test("UI-1 and UI-4: component styles, and the editor's own, are built only from tokens: no literal colors, lengths or durations", async () => {
+  const editor = join(import.meta.dir, "..", "..", "editor", "src");
+  const editorFiles: { path: string; css: string }[] = [];
+  for await (const path of new Glob("**/*.css").scan(editor)) {
+    editorFiles.push({ path: `editor/${path}`, css: (await Bun.file(join(editor, path)).text()).replace(/\/\*[\s\S]*?\*\//g, "") });
+  }
+  const files = [...(await read("**/*.css")).filter((file) => !file.path.endsWith("tokens.css")), ...editorFiles];
+  expect(files.length).toBeGreaterThanOrEqual(5);
+  expect(editorFiles.length).toBeGreaterThanOrEqual(1);
+  const literal = /#[0-9a-f]{3,8}\b|\b(?:rgb|rgba|hsl|hsla|oklch|lab|lch)\(|(?<![-\w])(?:black|white)(?![-\w])|(?<![-\w.])\d*\.?\d+(?:px|rem|em|pt|ms|s)\b/gi;
+  const found = files.flatMap((file) =>
+    file.css
+      .split("\n")
+      .filter((line) => line.replace(/\b0(?:px|s|ms)\b/g, "").match(literal))
+      .map((line) => `${file.path}: ${line.trim()}`),
+  );
+  expect(found).toEqual([]);
+});
+
+test("UI-1: every token a component uses is defined, with light and dark values where the themes differ", async () => {
+  const [tokens] = await read("styles/tokens.css");
+  const defined = new Set([...tokens!.css.matchAll(/(--cms-[\w-]+)\s*:/g)].map((match) => match[1]));
+  const sources = [...(await read("**/*.css")), ...(await read("**/*.{ts,tsx}"))].filter((file) => !file.path.endsWith(".test.ts"));
+  // Set on an element at run time, not design tokens.
+  const dynamic = new Set(["--cms-slider-fill", "--cms-slider-track", "--cms-tree-level", "--cms-color-hue", "--cms-color-solid"]);
+  // A name ending in a dash is the gallery building token names in a loop.
+  const used = new Set(sources.flatMap((file) => [...file.css.matchAll(/var\((--cms-[\w-]+)/g)].map((match) => match[1]!)).filter((name) => !name.endsWith("-")));
+  expect([...used].filter((name) => !defined.has(name) && !dynamic.has(name)).sort()).toEqual([]);
+
+  const dark = tokens!.css.slice(tokens!.css.indexOf('[data-cms-theme="dark"]'));
+  for (const name of ["--cms-bg", "--cms-surface", "--cms-text", "--cms-text-muted", "--cms-border", "--cms-accent-text", "--cms-danger", "--cms-shadow-md"]) {
+    expect(dark).toContain(`${name}:`);
+  }
+});
+
+test("UI-2: a host theme becomes token overrides per scheme, with a readable color on the accent", () => {
+  expect(contrastOn("#2f5fe0")).toBe("#ffffff");
+  expect(contrastOn("#ffd84d")).toBe("#111317");
+  expect(themeProperties({ accent: "#ffd84d" }, "light")).toEqual({ "--cms-accent": "#ffd84d", "--cms-accent-contrast": "#111317" });
+  const both = { accent: { light: "#0f766e", dark: "#2dd4bf" }, tokens: { "--cms-radius-md": "2px" } } as const;
+  expect(themeProperties(both, "light")).toEqual({ "--cms-accent": "#0f766e", "--cms-accent-contrast": "#ffffff", "--cms-radius-md": "2px" });
+  expect(themeProperties(both, "dark")["--cms-accent"]).toBe("#2dd4bf");
+  expect(themeProperties(undefined, "dark")).toEqual({});
+});

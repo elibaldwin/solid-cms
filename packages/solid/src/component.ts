@@ -1,4 +1,4 @@
-import type { BlockMigration, ComponentDef, ComponentMode, FieldMap, InferFields, SlotMap } from "@cms/core";
+import type { BlockMigration, ComponentDef, ComponentMode, FieldMap, IconData, InferFields, SlotMap } from "@cms/core";
 import type { JSX } from "@solidjs/web";
 import type { Component } from "solid-js";
 
@@ -25,6 +25,10 @@ export function component<const Name extends string, Props extends FieldMap, Slo
     migrations?: Readonly<Record<number, BlockMigration>>;
     renamedFrom?: readonly string[];
     wrapper?: boolean;
+    /** What the editor calls it, the heading it is listed under when inserting, and its icon. */
+    label?: string;
+    group?: string;
+    icon?: IconData;
   },
 ): ComponentDef<Name, Props, Slots, AnyComponent> {
   return { ...def, slots: def.slots ?? ({} as Slots), impl };

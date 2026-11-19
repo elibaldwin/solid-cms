@@ -1,4 +1,6 @@
 import { STYLE_STATES, breakpointsOf, type Block, type CmsConfig, type StyleValue } from "@cms/core";
+import { Button, EmptyState, Field, IconButton, Input, Select } from "@cms/ui";
+import { Plus, X } from "@cms/ui/icons";
 import { For, Show, createSignal } from "solid-js";
 
 /** Properties offered when adding a declaration. Any other property can be typed in. */
@@ -50,70 +52,60 @@ export function StylePanel(props: {
   };
 
   return (
-    <section aria-label="Styles">
-      <h2>Styles</h2>
-      <label class="cms-field">
-        <span>Breakpoint</span>
-        <select value={props.breakpoint} onChange={(event) => props.onBreakpoint(event.currentTarget.value)}>
-          <option value="">Base</option>
-          <For each={breakpointsOf(props.config)}>
-            {(breakpoint) => (
-              <option value={breakpoint.name}>
-                {breakpoint.name} (≥ {breakpoint.minWidth})
-              </option>
-            )}
-          </For>
-        </select>
-      </label>
-      <label class="cms-field">
-        <span>State</span>
-        <select value={state()} onChange={(event) => setState(event.currentTarget.value)}>
-          <option value="">Default</option>
-          <For each={STYLE_STATES}>{(name) => <option value={name}>:{name}</option>}</For>
-        </select>
-      </label>
+    <section class="cms-style" aria-label="Styles">
+      <div class="cms-style-conditions">
+        <Field label="Breakpoint">
+          <Select
+            size="sm"
+            value={props.breakpoint}
+            onChange={(event) => props.onBreakpoint(event.currentTarget.value)}
+            options={[{ value: "", label: "Base" }, ...breakpointsOf(props.config).map((breakpoint) => ({ value: breakpoint.name, label: `${breakpoint.name} (≥ ${breakpoint.minWidth})` }))]}
+          />
+        </Field>
+        <Field label="State">
+          <Select size="sm" value={state()} onChange={(event) => setState(event.currentTarget.value)} options={[{ value: "", label: "Default" }, ...STYLE_STATES.map((name) => ({ value: name, label: `:${name}` }))]} />
+        </Field>
+      </div>
 
-      <For each={declarations()}>
-        {([property, value]) => (
-          <fieldset class="cms-declaration">
-            <legend>{property}</legend>
-            <select
-              aria-label={`${property} source`}
-              value={"token" in value ? "token" : "raw"}
-              onChange={(event) =>
-                set(property, event.currentTarget.value === "token" ? { token: tokensFor(props.config, property)[0] ?? "" } : { raw: "initial" })
-              }
-            >
-              <option value="token">Token</option>
-              <option value="raw">Raw</option>
-            </select>
-            <Show
-              when={"token" in value ? value : undefined}
-              fallback={
-                <input
-                  type="text"
-                  aria-label={`${property} value`}
-                  value={"raw" in value ? value.raw : ""}
-                  onInput={(event) => set(property, { raw: event.currentTarget.value })}
-                />
-              }
-            >
-              {(token) => (
-                <select aria-label={`${property} token`} value={token().token} onChange={(event) => set(property, { token: event.currentTarget.value })}>
-                  <For each={tokensFor(props.config, property)}>{(name) => <option value={name}>{name}</option>}</For>
-                </select>
-              )}
-            </Show>
-            <button type="button" aria-label={`Remove ${property}`} onClick={() => set(property, undefined)}>
-              ×
-            </button>
-          </fieldset>
-        )}
-      </For>
+      <div class="cms-declarations">
+        <For each={declarations()} fallback={<EmptyState size="sm" title="No styles here" description="Nothing is set for this breakpoint and state." />}>
+          {([property, value]) => (
+            <fieldset class="cms-declaration">
+              <legend class="cms-mono">{property}</legend>
+              <Select
+                size="sm"
+                aria-label={`${property} source`}
+                value={"token" in value ? "token" : "raw"}
+                onChange={(event) => set(property, event.currentTarget.value === "token" ? { token: tokensFor(props.config, property)[0] ?? "" } : { raw: "initial" })}
+                options={[
+                  { value: "token", label: "Token" },
+                  { value: "raw", label: "Raw" },
+                ]}
+              />
+              <Show
+                when={"token" in value ? value : undefined}
+                fallback={<Input size="sm" class="cms-mono" aria-label={`${property} value`} value={"raw" in value ? value.raw : ""} onInput={(event) => set(property, { raw: event.currentTarget.value })} />}
+              >
+                {(token) => (
+                  <Select
+                    size="sm"
+                    aria-label={`${property} token`}
+                    value={token().token}
+                    onChange={(event) => set(property, { token: event.currentTarget.value })}
+                    options={tokensFor(props.config, property).map((name) => ({ value: name, label: name }))}
+                  />
+                )}
+              </Show>
+              <IconButton icon={X} size="sm" label={`Remove ${property}`} onClick={() => set(property, undefined)} />
+            </fieldset>
+          )}
+        </For>
+      </div>
 
-      <div class="cms-add">
-        <input
-          type="text"
+      <div class="cms-style-add">
+        <Input
+          size="sm"
+          class="cms-mono"
           list="cms-css-properties"
           aria-label="New style property"
           placeholder="Add a property"
@@ -124,9 +116,9 @@ export function StylePanel(props: {
         <datalist id="cms-css-properties">
           <For each={COMMON}>{(property) => <option value={property} />}</For>
         </datalist>
-        <button type="button" onClick={add}>
+        <Button size="sm" icon={Plus} onClick={add}>
           Add
-        </button>
+        </Button>
       </div>
     </section>
   );

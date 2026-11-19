@@ -13,11 +13,18 @@ export interface PageTypeDef<Name extends string = string, Fields extends FieldM
 /** A content type with a route and a block tree. `allow` lists the components permitted at the top level. */
 export function page<const Name extends string, Fields extends FieldMap = {}>(
   name: Name,
-  def: { route: string; fields?: Fields; allow: readonly (ComponentDef | string)[]; renamedFrom?: string },
+  def: { route: string; fields?: Fields; allow: readonly (ComponentDef | string)[]; renamedFrom?: string; label?: string },
 ): PageTypeDef<Name, Fields> {
   const allow = def.allow.map((entry) => (typeof entry === "string" ? entry : entry.name));
   const fields = { ...(def.fields ?? ({} as Fields)), path: f.text({ required: true }), blocks: f.blocks({ allow }) };
-  return { name, route: def.route, singleton: false, renamedFrom: def.renamedFrom, fields: fields as unknown as Fields & PageSystemFields };
+  return {
+    name,
+    route: def.route,
+    singleton: false,
+    renamedFrom: def.renamedFrom,
+    ...(def.label ? { label: def.label } : {}),
+    fields: fields as unknown as Fields & PageSystemFields,
+  };
 }
 
 /** Whoever is acting: a signed-in editor, or null for an anonymous visitor. */
@@ -94,6 +101,28 @@ export interface CmsConfigInput<Impl> {
   tokens?: TokenGroup;
   /** Old token name to current token name. Stored references are rewritten by `cms migrate`. */
   tokenAliases?: Readonly<Record<string, string>>;
+  /** How the editor looks and behaves in this host. */
+  editor?: EditorSettings;
+}
+
+type PerScheme<T> = T | { light: T; dark: T };
+
+/** The host's branding for the editor. It changes the editor's own look only, never the site. */
+export interface EditorThemeSettings {
+  /** Shown in the editor's corner and on the sign-in screen. */
+  productName?: string;
+  /** A URL, or SVG markup, for a small square mark beside the product name. */
+  logo?: string;
+  /** The accent color, as hex. Give two when the dark theme needs a lighter one. */
+  accent?: PerScheme<string>;
+  /** The color of text on the accent. Chosen for contrast when left out. */
+  accentContrast?: PerScheme<string>;
+  /** Any other editor design token, by its custom property name: `{ "--cms-radius-md": "2px" }`. */
+  tokens?: PerScheme<Readonly<Record<`--cms-${string}`, string>>>;
+}
+
+export interface EditorSettings {
+  theme?: EditorThemeSettings;
 }
 
 export interface TokenGroup {
@@ -121,6 +150,7 @@ export interface CmsConfig<Impl = unknown> {
   readonly tokens: Readonly<Record<string, string | number>>;
   readonly tokenAliases: Readonly<Record<string, string>>;
   readonly plugins: readonly CmsPlugin<Impl>[];
+  readonly editor: EditorSettings;
   /** The hooks that apply to a type, in order: the config's own, then each plugin's. */
   hooksFor(type: string): TypeHooks[];
   /** The access rules that apply to a type. Every one of them has to allow an action. */
@@ -268,6 +298,7 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
     tokens,
     tokenAliases: input.tokenAliases ?? {},
     plugins,
+    editor: input.editor ?? {},
     hooksFor: (type) => [input.hooks, ...plugins.map((plugin) => plugin.hooks)].flatMap((hooks) => [hooks?.["*"], hooks?.[type]]).filter((hooks) => hooks !== undefined),
     accessFor: (type) => [input.access, ...plugins.map((plugin) => plugin.access)].flatMap((rules) => [rules?.["*"], rules?.[type]]).filter((rules) => rules !== undefined),
   };

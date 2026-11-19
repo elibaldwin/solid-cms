@@ -254,3 +254,46 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 - **Context:** the FETCH-2 fixture page (200 references, 6 deep) read in 5 ms on a fresh PGlite and 15 ms on Postgres. The cause wasn't the network: once autovacuum had analyzed the tables, the planner chose to scan each small table whole for every reference lookup rather than use its primary key, because the default `random_page_cost` of 4 prices an index probe above a three-page sequential scan. PGlite showed the same 16 ms after a manual `ANALYZE`.
 - **Decision:** `compose.yaml` starts Postgres with `random_page_cost=1.1`, the usual setting for SSDs, and the PGlite adapter sets the same for its session. With it the same read is 6.8 ms on Postgres and 5.4 ms on PGlite, statistics or not.
 - **Consequences:** a host running its own Postgres with the default will see slower reads of pages that reference many entries from small tables. It is a planner setting, not a code path, so nothing in the SQL changes. Worth restating in the getting-started doc (REVIEW-5).
+
+## 0037 — `@cms/ui` builds its own primitives on platform features
+
+- **Context:** v2 recommends Kobalte or another headless library "if it works with Solid 2.0". None does yet (SOLID-NOTES).
+- **Decision:** `@cms/ui` has no Solid UI dependency. Overlays use the native popover and `<dialog>`; positioning is `@floating-ui/dom`; icons are `lucide`'s data, re-exported from `@cms/ui/icons`. Tokens are `--cms-*` custom properties on `:root` (light) and `:root[data-cms-theme="dark"]`; components are styled by class from plain CSS files that contain no literal color, length or duration (`tokens.test.ts` enforces that, for the editor's own CSS too).
+- `Select` is the platform's `<select>`, styled: native keyboard behavior, type-ahead and mobile pickers for free. `Combobox` is the custom one, for options that need swatches or free text.
+- **Alternatives:** porting Kobalte to 2.0 (large, and theirs to do); a CSS-in-JS layer (nothing here needs one).
+- **Consequences:** about 25 components to own. When a headless library supports 2.0, single components can move onto it behind the same props. Overlays need a browser with the Popover API (Chromium 114, Safari 17, Firefox 125).
+
+## 0038 — The editor shell: where things live
+
+- **Decision:**
+  - The top bar holds the breadcrumb, publication and save state, the viewport switch, undo/redo, plugin actions and publishing. "Save draft" appears only when there is something unsaved; discarding and unpublishing are in a "More actions" menu.
+  - The left panel has two tabs, Outline and Insert, as UI-5 specifies. The outline is a tree whose slot rows are selectable insertion points. The right panel has Content, Style and Page; selecting a block moves it from Page to Content, and deselecting moves it back.
+  - Block actions live with the block: a toolbar drawn over the canvas (parent, move up and down, duplicate, delete, more), the same items in a right-click menu on the canvas and the outline, and a path of ancestors under the canvas.
+  - The toolbar and menus are drawn in the editor's document from `@cms/ui`, positioned from `bridge.rectOf`. The outline boxes stay in the preview document (they must follow its scrolling exactly) and take the editor's colors through `bridge.setTheme`, as custom properties on the overlay's host element. Nothing of the editor's stylesheet enters the site's document.
+  - Panel sizes and collapsed state are kept per browser (localStorage); the theme is kept per user.
+- **Consequences:** the palette and the outline are never on screen together, so a block can't be dragged from the palette into the outline; it can still be dragged to the canvas, or added at a selected slot.
+
+## 0039 — Names shown to editors are labels, never identifiers
+
+- **Decision:** fields, types, page types and components take an optional `label`; without one the editor shows the name in words (`humanize`: "seoTitle" becomes "Seo title", "ProductCard" becomes "Product card"). Components also take a `group` for the Insert panel and an `icon`. Validation problems are worded with the same labels ("Hero › Title: is required") and select the block they are about. Labels aren't part of a schema snapshot, so changing one needs no migration.
+- **Consequences:** the where-used list still shows entry ids (`product "prod-tote"`); giving it entry labels is part of UI-8.
+
+## 0040 — Per-user preferences are a system table
+
+- **Decision:** `cms_prefs(user_id, key, value jsonb)`, reached through `cms.preferences`. It is system-table version 2: `buildTables` includes it from that version on, so an existing database gets it from a generated migration like any schema change (`apps/reference/migrations/0004_preferences.ts`). The editor's theme is the first key; saved viewports and the preview color scheme (VIEW-3, VIEW-6) will use it too.
+- The browser also remembers the last theme in localStorage, only so the right theme is on screen before the server has answered.
+- **Consequences:** preferences are keyed by whatever id the host's auth gives a user. They have no access rules: a user reads and writes only their own, by construction of the server functions.
+
+## 0041 — Host branding is config; plugins get the theme by using the tokens
+
+- **Decision:** `cms.config.ts` takes `editor: { theme: { productName, logo, accent, accentContrast, tokens } }`. `accent` and `tokens` may be one value or `{ light, dark }`. `applyTheme` writes them as custom properties on the document element, and every derived color (hover, subtle, text-on-surface) is a `color-mix` of the accent, so one value rebrands the editor. A plugin's UI imports `@cms/ui` and writes its own CSS in the same tokens; it then follows dark mode and the host's accent with no code of its own (the reference app's two plugins do this).
+- **Consequences:** `logo` is a URL (a data URL works), not SVG markup: inserting markup would need `innerHTML`. The sign-in page is server-rendered with no script, so it inlines the stylesheet and is always light.
+
+## 0042 — Visual regression and the review gallery
+
+- **Decision:**
+  - REVIEW-2: `e2e/ui.spec.ts` photographs each group of the `/admin/_ui` gallery in both themes and compares it with a committed baseline, in the production project only, with reduced motion so nothing is mid-transition. Update a baseline deliberately with `bunx playwright test --project=prod e2e/ui.spec.ts --update-snapshots` in `apps/reference`.
+  - REVIEW-1: `bun run screenshots <milestone>` runs each app's `screenshots` script against a production build with a freshly seeded database of its own, and writes `docs/gallery/<milestone>/index.html`. It is not part of `verify`.
+  - UI-3: the same spec runs axe on the gallery, every editor screen and the sign-in page, in both themes, and fails on serious or critical violations. The site inside the preview frame is excluded: it is the host's.
+  - Theme tests sign in as the `editor` account, so the `admin` account the other suites use always has the default theme.
+- **Consequences:** baselines are specific to this machine's platform and fonts (macOS, system UI font). On another platform they have to be recorded again.

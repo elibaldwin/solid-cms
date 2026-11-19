@@ -62,7 +62,17 @@ export type SaveResult = { ok: true } | { ok: false; issues: Issue[] };
 export type CreateResult = { ok: true; id: string } | { ok: false; issues: Issue[] };
 
 /** The server calls the editor makes. The host implements them as server functions over its Cms instance. */
+/** Who is signed in, and what they have chosen for themselves. */
+export interface EditorSession {
+  user: { id: string; role?: string };
+  /** By key: "theme" is "light", "dark" or "system". */
+  preferences: Record<string, unknown>;
+}
+
 export interface EditorApi {
+  loadSession(): Promise<EditorSession>;
+  /** Stores one of the signed-in user's own settings. */
+  savePreference(key: string, value: string | number | boolean | object): Promise<void>;
   listPages(): Promise<PageSummary[]>;
   loadPage(id: string): Promise<LoadedPage | null>;
   /** Entries of a structured type, filtered, sorted and paged, with the total that match. */

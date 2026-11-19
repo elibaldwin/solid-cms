@@ -1,22 +1,25 @@
 import type { EditorContext } from "@cms/editor";
+import { Badge } from "@cms/ui";
+import "./seo.css";
 
 const TITLE_LIMIT = 60;
 
+/** How the page would look as a search result, built from the editor's own design system. */
 export default function SeoPanel(props: EditorContext) {
   const title = () => String(props.fields.seoTitle || props.fields.title || "");
   const description = () => String(props.fields.seoDescription || "");
   return (
-    <div style={{ border: "1px solid #e5e7eb", "border-radius": "6px", padding: "8px" }}>
-      <p style={{ margin: "0", color: "#15803d", "font-size": "12px" }}>example.com{String(props.fields.path ?? "")}</p>
-      <p style={{ margin: "2px 0", color: "#1d4ed8", "font-size": "16px" }} data-testid="seo-title">
+    <div class="seo-preview">
+      <p class="seo-preview-url cms-mono">example.com{String(props.fields.path ?? "")}</p>
+      <p class="seo-preview-title" data-testid="seo-title">
         {title()}
       </p>
-      <p style={{ margin: "0", color: "#4b5563" }} data-testid="seo-description">
+      <p class="cms-muted" data-testid="seo-description">
         {description() || "No description yet."}
       </p>
-      <small>
+      <Badge tone={title().length > TITLE_LIMIT ? "warning" : "neutral"}>
         {title().length} / {TITLE_LIMIT} characters{title().length > TITLE_LIMIT ? ", which will be cut off" : ""}
-      </small>
+      </Badge>
     </div>
   );
 }

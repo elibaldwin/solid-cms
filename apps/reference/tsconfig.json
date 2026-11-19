@@ -24,6 +24,7 @@
     "tailwind.config.ts",
     "vite.config.ts",
     "playwright.config.ts",
-    "playwright.measure.config.ts"
+    "playwright.measure.config.ts",
+    "playwright.screenshots.config.ts"
   ]
 }

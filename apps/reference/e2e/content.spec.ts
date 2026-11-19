@@ -28,7 +28,7 @@ test("EDIT-11: a list view searches, sorts and pages through the server query", 
   await expect(count).toHaveText("1–1 of 1");
 
   // The navigation lists every structured type, and none of the page types.
-  await expect(page.getByRole("navigation", { name: "Content" }).getByRole("link")).toHaveText(["Pages", "asset", "category", "product", "author", "blogPost", "siteSettings"]);
+  await expect(page.getByRole("navigation", { name: "Content" }).getByRole("link")).toHaveText(["Pages", "Asset", "Category", "Product", "Author", "Blog post", "Site settings"]);
 });
 
 test("EDIT-11 and DATA-3: a form made from the schema creates, validates, publishes and deletes; usage blocks deletion", async ({ page }) => {
@@ -38,11 +38,11 @@ test("EDIT-11 and DATA-3: a form made from the schema creates, validates, publis
 
   // The server's validators run in the form as it is filled in.
   await expect(page.getByRole("note")).toHaveText(["is required", "is required"]);
-  await page.getByLabel("name", { exact: true }).fill("Umbrella");
-  await page.getByLabel("slug", { exact: true }).fill("umbrella");
-  await page.getByLabel("price", { exact: true }).fill("30");
+  await page.getByLabel("Name", { exact: true }).fill("Umbrella");
+  await page.getByLabel("Slug", { exact: true }).fill("umbrella");
+  await page.getByLabel("Price", { exact: true }).fill("30");
   await expect(page.getByRole("note")).toHaveCount(0);
-  const category = page.getByRole("group", { name: "category" });
+  const category = page.getByRole("group", { name: "Category" });
   await category.getByRole("button", { name: "Choose…" }).click();
   await category.getByRole("option", { name: /Travel/ }).click();
 
@@ -60,7 +60,7 @@ test("EDIT-11 and DATA-3: a form made from the schema creates, validates, publis
   await expect(usage.getByRole("listitem").filter({ hasText: 'product "prod-tote" (published) at category' })).toBeVisible();
   await page.getByRole("button", { name: "Delete" }).click();
   await expect(page.getByRole("status")).toHaveText("Not deleted");
-  await expect(page.getByRole("list", { name: "Problems" })).toContainText('category: is used by product "prod-tote"');
+  await expect(page.getByRole("list", { name: "Problems" })).toContainText('Category: is used by product "prod-tote"');
 
   // The new product is in the list, and deleting it removes it.
   await page.goto("/admin/content/product");
@@ -74,7 +74,7 @@ test("EDIT-11 and DATA-3: a form made from the schema creates, validates, publis
 
 test("DATA-6: an entry's published versions can be listed, viewed and restored", async ({ page }) => {
   await page.goto("/admin/content/author/new");
-  await page.getByLabel("name", { exact: true }).fill("Grace");
+  await page.getByLabel("Name", { exact: true }).fill("Grace");
   await page.getByRole("button", { name: "Create" }).click();
   await expect(page.getByRole("heading", { name: "Edit author" })).toBeVisible();
   const versions = page.getByRole("region", { name: "Versions" });
@@ -82,8 +82,8 @@ test("DATA-6: an entry's published versions can be listed, viewed and restored",
 
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Published");
-  await page.getByLabel("name", { exact: true }).fill("Grace Hopper");
-  await page.getByLabel("bio", { exact: true }).fill("Wrote a compiler.");
+  await page.getByLabel("Name", { exact: true }).fill("Grace Hopper");
+  await page.getByLabel("Bio", { exact: true }).fill("Wrote a compiler.");
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(versions.getByRole("listitem")).toHaveCount(2);
 
@@ -94,6 +94,6 @@ test("DATA-6: an entry's published versions can be listed, viewed and restored",
 
   await versions.getByRole("button", { name: "Restore version 1" }).click();
   await expect(page.getByRole("status")).toHaveText("Version 1 restored as a draft");
-  await expect(page.getByLabel("name", { exact: true })).toHaveValue("Grace");
-  await expect(page.getByLabel("bio", { exact: true })).toHaveValue("");
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Grace");
+  await expect(page.getByLabel("Bio", { exact: true })).toHaveValue("");
 });

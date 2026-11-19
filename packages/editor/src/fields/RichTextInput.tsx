@@ -1,5 +1,7 @@
 import type { RichTextDoc } from "@cms/core";
 import { docToHtml, elementToDoc } from "@cms/solid";
+import { Button } from "@cms/ui";
+import { Heading2, Pilcrow } from "@cms/ui/icons";
 import { createEffect } from "solid-js";
 
 /**
@@ -22,13 +24,13 @@ export function RichTextInput(props: { label: string; value: RichTextDoc | undef
   };
   return (
     <div class="cms-rich">
-      <div class="cms-rich-tools">
-        <button type="button" onClick={() => format("p")}>
+      <div class="cms-rich-tools" role="toolbar" aria-label={`${props.label} formatting`}>
+        <Button size="sm" variant="ghost" icon={Pilcrow} onClick={() => format("p")}>
           Paragraph
-        </button>
-        <button type="button" onClick={() => format("h2")}>
+        </Button>
+        <Button size="sm" variant="ghost" icon={Heading2} onClick={() => format("h2")}>
           Heading
-        </button>
+        </Button>
       </div>
       <div
         ref={surface}

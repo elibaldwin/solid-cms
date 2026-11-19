@@ -1,5 +1,5 @@
 import type { Locator } from "@playwright/test";
-import { canonical, openEditor } from "./editor";
+import { canonical, openEditor, outline, outlineRow, pageAction, showInsert, showOutline } from "./editor";
 import { expect, test } from "./fixtures";
 import { pages } from "./pages";
 
@@ -18,11 +18,11 @@ for (const { path, id, name } of pages) {
 
 test("the page list links to the editor without a page load", async ({ page }) => {
   await page.goto("/admin");
-  await expect(page.getByRole("row", { name: /About \/about landingPage Published/ })).toBeVisible();
+  await expect(page.getByRole("row", { name: /About \/about Landing page Published/ })).toBeVisible();
   await page.getByRole("link", { name: "Sandbox" }).click();
   await expect(page).toHaveURL(/\/admin\/pages\/page-sandbox$/);
   await expect(page.getByRole("heading", { name: "Sandbox", level: 1 })).toBeVisible();
-  await page.getByRole("link", { name: "← Pages" }).click();
+  await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: /Pages/ }).click();
   await expect(page.getByRole("heading", { name: "Pages" })).toBeVisible();
 });
 
@@ -49,9 +49,9 @@ test.describe("editing the sandbox page", () => {
     expect(await frame.getByRole("heading", { name: "Cards" }).boundingBox()).toEqual(box);
     expect(await frame.locator("main [data-cms-overlay]").count()).toBe(0);
 
-    await page.getByRole("navigation", { name: "Blocks" }).getByRole("button", { name: "Stat", exact: true }).click();
+    await outlineRow(page, "Stat").click();
     await expect(overlay.getByText("Stat", { exact: true })).toBeVisible();
-    await expect(page.getByLabel("label")).toHaveValue("Edits");
+    await expect(page.getByLabel("Label", { exact: true })).toHaveValue("Edits");
   });
 
   test("EDIT-4: a prop edit updates the preview in place, and a saved draft leaves the published page alone", async ({ page }) => {
@@ -87,6 +87,7 @@ test.describe("editing the sandbox page", () => {
     const hero = frame.locator("main > header");
     const original = await hero.elementHandle();
     await frame.getByRole("heading", { level: 1 }).click();
+    await page.getByRole("tab", { name: "Style" }).click();
     const styles = page.getByRole("region", { name: "Styles" });
 
     await expect(styles.getByLabel("color token")).toHaveValue("color.brand");
@@ -128,15 +129,15 @@ test.describe("editing the sandbox page", () => {
   test("EDIT-9: add, duplicate, delete, undo and redo, from the toolbar and the keyboard", async ({ page }) => {
     const frame = await openEditor(page, "page-sandbox", { fresh: true });
     const heroes = frame.locator("main > header");
-    const outline = page.getByRole("navigation", { name: "Blocks" });
     await expect(heroes).toHaveCount(1);
     const first = await heroes.first().elementHandle();
 
-    await outline.getByRole("button", { name: "Hero", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Add after Hero" })).toBeVisible();
-    await page.getByRole("button", { name: "Add Hero" }).click();
+    await outlineRow(page, "Hero").click();
+    const palette = await showInsert(page);
+    await expect(palette).toContainText("Adds after Hero");
+    await palette.getByRole("button", { name: "Add Hero" }).click();
     await expect(heroes).toHaveCount(2);
-    await page.getByLabel("title", { exact: true }).fill("Second");
+    await page.getByLabel("Title", { exact: true }).fill("Second");
     await expect(frame.getByRole("heading", { name: "Second" })).toBeVisible();
     expect(await heroes.first().evaluate((node, kept) => node === kept, first)).toBe(true);
 
@@ -183,8 +184,7 @@ test.describe("editing the sandbox page", () => {
 
   test("EDIT-3: drag from the palette, within the canvas and within the outline; invalid drops are refused", async ({ page }) => {
     const frame = await openEditor(page, "page-sandbox", { fresh: true });
-    const palette = page.getByRole("region", { name: "Add block" });
-    const outline = page.getByRole("navigation", { name: "Blocks" });
+    const palette = await showInsert(page);
     const box = async (locator: Locator) => (await locator.boundingBox())!;
     const center = async (locator: Locator) => {
       const { x, y, width, height } = await box(locator);
@@ -220,10 +220,11 @@ test.describe("editing the sandbox page", () => {
     await drag(await center(frame.getByText("Untouched.")), { x: card.x + card.width / 2, y: card.y + 3 });
     expect(await tags("section")).toEqual(["H2", "DIV", "ARTICLE"]);
 
-    // Within the outline: StatList moves above the first Hero.
-    const firstHero = await box(outline.getByRole("button", { name: "Hero", exact: true }).first());
-    await drag(await center(outline.getByRole("button", { name: "StatList", exact: true })), { x: firstHero.x + 20, y: firstHero.y + 2 }, () =>
-      expect(outline.locator('[data-drop="before"]')).toHaveCount(1),
+    // Within the outline: the stat list moves above the first Hero.
+    await showOutline(page);
+    const firstHero = await box(outlineRow(page, "Hero").first());
+    await drag(await center(outlineRow(page, "Stat list")), { x: firstHero.x + 20, y: firstHero.y + 2 }, () =>
+      expect(outline(page).locator('[data-drop="before"]')).toHaveCount(1),
     );
     expect(await tags("main")).toEqual(["DL", "HEADER", "HEADER", "SECTION"]);
 
@@ -236,13 +237,11 @@ test.describe("editing the sandbox page", () => {
 
   test("EDIT-5 and EDIT-8: every kind of prop has an input, and references are picked from a searchable list", async ({ page }) => {
     const frame = await openEditor(page, "page-sandbox", { fresh: true });
-    const outline = page.getByRole("navigation", { name: "Blocks" });
     const panel = page.getByRole("complementary", { name: "Properties" });
-    const palette = page.getByRole("region", { name: "Add block" });
 
     // A reference: the picker shows the current entry, searches, previews each result, and the preview resolves the new one.
-    await outline.getByRole("button", { name: "ProductCard", exact: true }).click();
-    const product = panel.getByRole("group", { name: "product" });
+    await outlineRow(page, "Product card").click();
+    const product = panel.getByRole("group", { name: "Product" });
     await expect(product).toContainText("Tote");
     await product.getByRole("button", { name: "Change…" }).click();
     await product.getByRole("searchbox").fill("mu");
@@ -256,10 +255,11 @@ test.describe("editing the sandbox page", () => {
 
     // A boolean.
     await expect(frame.locator("section article")).toContainText("$12.00");
-    await panel.getByLabel("showPrice").uncheck();
+    await panel.getByLabel("Show price").uncheck();
     await expect(frame.locator("section article")).not.toContainText("$12.00");
 
     // A list of objects: rows are added and typed into without losing focus.
+    const palette = await showInsert(page);
     await palette.getByRole("button", { name: "Add Accordion" }).click();
     await panel.getByRole("button", { name: "Add to items" }).click();
     await panel.locator(".cms-list-item").getByLabel("title").pressSequentially("First question");
@@ -268,8 +268,9 @@ test.describe("editing the sandbox page", () => {
     await expect(frame.getByText("First answer")).toHaveCount(1);
 
     // Rich text, with formatting from the keyboard.
-    await outline.getByRole("button", { name: "RichText", exact: true }).click();
-    const body = panel.getByRole("textbox", { name: "body" });
+    await showOutline(page);
+    await outlineRow(page, "Rich text").click();
+    const body = panel.getByRole("textbox", { name: "Body" });
     await body.click();
     await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.type("Plain and ");
@@ -279,9 +280,10 @@ test.describe("editing the sandbox page", () => {
     await expect(frame.locator("section p strong")).toHaveText("bold");
 
     // A link to a page, chosen with the same picker and resolved to that page's path.
+    await showInsert(page);
     await palette.getByRole("button", { name: "Add Button" }).click();
-    await panel.getByLabel("label", { exact: true }).fill("Read more");
-    await panel.getByLabel("to kind").selectOption("internal");
+    await panel.getByLabel("Label", { exact: true }).fill("Read more");
+    await panel.getByLabel("To type").selectOption("internal");
     await panel.getByRole("button", { name: "Choose…" }).click();
     await panel.getByRole("searchbox").fill("about");
     await panel.getByRole("option", { name: /About/ }).click();
@@ -289,13 +291,13 @@ test.describe("editing the sandbox page", () => {
 
     // With nothing selected, the page's own fields are edited the same way.
     await page.keyboard.press("Escape");
-    await expect(panel.getByRole("heading", { name: "Page" })).toBeVisible();
-    await panel.getByLabel("title", { exact: true }).fill("Sandbox renamed");
+    await expect(panel.getByRole("tab", { name: "Page" })).toHaveAttribute("aria-selected", "true");
+    await panel.getByLabel("Title", { exact: true }).fill("Sandbox renamed");
     await expect(page.getByRole("heading", { name: "Sandbox renamed", level: 1 })).toBeVisible();
 
     // A page field that the page body renders updates the preview too.
     const blog = await openEditor(page, "page-blog-hello");
-    await page.getByRole("group", { name: "post" }).getByRole("button", { name: "Remove post-hello" }).click();
+    await page.getByRole("group", { name: "Post" }).getByRole("button", { name: "Remove Hello, structured content" }).click();
     await expect(blog.locator("main article")).toHaveCount(0);
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(blog.locator("main article h1")).toHaveText("Hello, structured content");
@@ -312,7 +314,7 @@ test.describe("editing the sandbox page", () => {
     await expect(title).toHaveAttribute("contenteditable", "plaintext-only");
     await page.keyboard.press("End");
     await page.keyboard.type(" edited");
-    await expect(panel.getByLabel("title", { exact: true })).toHaveValue(`${original} edited`);
+    await expect(panel.getByLabel("Title", { exact: true })).toHaveValue(`${original} edited`);
     await expect(page.getByRole("status")).toHaveText("Unsaved changes");
 
     // Leaving the element ends editing; the text stays and the annotation goes.
@@ -327,7 +329,7 @@ test.describe("editing the sandbox page", () => {
     await page.keyboard.type("Rewritten");
     await page.keyboard.press("Escape");
     await expect(frame.getByRole("heading", { level: 1 })).toHaveText("Rewritten");
-    await expect(panel.getByLabel("title", { exact: true })).toHaveValue("Rewritten");
+    await expect(panel.getByLabel("Title", { exact: true })).toHaveValue("Rewritten");
 
     // The whole inline edit undoes as one step, and the preview follows.
     await page.getByRole("button", { name: "Undo" }).click();
@@ -341,62 +343,67 @@ test.describe("editing the sandbox page", () => {
     await page.keyboard.type("bold");
     await page.keyboard.press("Escape");
     await expect(frame.locator("section p strong")).toHaveText("bold");
-    await expect(panel.getByRole("textbox", { name: "body" }).locator("strong")).toHaveText("bold");
+    await expect(panel.getByRole("textbox", { name: "Body" }).locator("strong")).toHaveText("bold");
     await expect(frame.getByText("Untouched. Now bold")).toBeVisible();
   });
 
   test("MODEL-4: the editor shows validation problems as they are made, with the server's own rules", async ({ page }) => {
     await openEditor(page, "page-sandbox", { fresh: true });
     const panel = page.getByRole("complementary", { name: "Properties" });
-    await page.getByRole("navigation", { name: "Blocks" }).getByRole("button", { name: "Hero", exact: true }).click();
+    await outlineRow(page, "Hero").click();
     await expect(panel.getByRole("note")).toHaveCount(0);
-    await panel.getByLabel("title", { exact: true }).fill("");
+    await panel.getByLabel("Title", { exact: true }).fill("");
     await expect(panel.getByRole("note")).toHaveText("is required");
-    await panel.getByLabel("title", { exact: true }).fill("Back");
+    await panel.getByLabel("Title", { exact: true }).fill("Back");
     await expect(panel.getByRole("note")).toHaveCount(0);
 
     await page.keyboard.press("Escape");
-    await panel.getByLabel("path", { exact: true }).fill("");
+    await panel.getByLabel("Path", { exact: true }).fill("");
     await expect(panel.getByRole("note")).toHaveText("is required");
   });
 
   test("MODEL-5: the palette offers only what the page type and the slot allow, and limits are enforced", async ({ page }) => {
     const frame = await openEditor(page, "page-sandbox", { fresh: true });
-    const palette = page.getByRole("region", { name: "Add block" });
+    const palette = await showInsert(page);
     await expect(palette.getByRole("button")).toHaveCount(14);
 
-    // StatList's slot allows only Stat, and needs at least one.
-    await page.getByRole("button", { name: "Add into StatList stats" }).click();
+    // The stat list's slot allows only Stat, and needs at least one.
+    await showOutline(page);
+    await outlineRow(page, "Stat list stats").click();
+    await showInsert(page);
+    await expect(palette).toContainText("Adds into Stat list stats");
     await expect(palette.getByRole("button")).toHaveText(["Stat"]);
     await palette.getByRole("button", { name: "Add Stat" }).click();
     await expect(frame.locator("dl dt")).toHaveCount(2);
     await page.getByRole("button", { name: "Delete" }).click();
-    await page.getByRole("navigation", { name: "Blocks" }).getByRole("button", { name: "Stat", exact: true }).click();
+    await showOutline(page);
+    await outlineRow(page, "Stat").click();
     await page.getByRole("button", { name: "Delete" }).click();
     await expect(page.getByRole("alert")).toHaveText("This slot needs at least 1.");
     await expect(frame.locator("dl dt")).toHaveCount(1);
 
     // A blog page allows three components at its top level.
     await openEditor(page, "page-blog-hello");
-    await expect(page.getByRole("region", { name: "Add block" }).getByRole("button")).toHaveText(["RichText", "Image", "Button"]);
+    await expect((await showInsert(page)).getByRole("button")).toHaveText(["Rich text", "Image", "Button"]);
   });
 
   test("a draft that fails validation is not saved, and the problem is shown", async ({ page }) => {
     const frame = await openEditor(page, "page-sandbox", { fresh: true });
     await frame.getByRole("heading", { level: 1 }).click();
-    await page.getByLabel("title", { exact: true }).fill("");
+    await page.getByLabel("Title", { exact: true }).fill("");
     await page.getByRole("button", { name: "Save draft" }).click();
     await expect(page.getByRole("status")).toHaveText("Not saved");
-    await expect(page.getByText(/blocks\/\w+\/title: is required/)).toBeVisible();
+    // The problem is named in the editor's own words, and leads to the block.
+    await expect(page.getByRole("list", { name: "Problems" })).toHaveText("Hero › Title: is required");
   });
 
   test("EXT-1: a plugin's input replaces the default one for the fields it claims", async ({ page }) => {
     const frame = await openEditor(page, "page-sandbox", { fresh: true });
     const panel = page.getByRole("complementary", { name: "Properties" });
-    await page.getByRole("navigation", { name: "Blocks" }).getByRole("button", { name: "Hero", exact: true }).click();
+    await outlineRow(page, "Hero").click();
 
     // The color token prop gets the swatch input; it receives the value and sets it.
-    const swatches = panel.getByRole("radiogroup", { name: "accent" });
+    const swatches = panel.getByRole("radiogroup", { name: "Accent" });
     await expect(swatches.getByRole("radio")).toHaveCount(5);
     await expect(swatches.getByRole("radio", { name: "None" })).toBeChecked();
     await swatches.getByRole("radio", { name: "color.muted" }).click();
@@ -414,20 +421,20 @@ test.describe("editing the sandbox page", () => {
     const preview = panel.getByRole("region", { name: "Search preview" });
 
     // Fields the plugin added, with their help text, and a panel that follows them.
-    await expect(panel.getByLabel("seoTitle")).toHaveValue("");
+    await expect(panel.getByLabel("SEO title")).toHaveValue("");
     await expect(panel).toContainText("Shown as the page title in search results.");
     await expect(preview.getByTestId("seo-title")).toHaveText("Sandbox");
     await expect(preview.getByTestId("seo-description")).toHaveText("No description yet.");
 
     // The plugin's toolbar action edits the document like any other edit: it can be undone.
     await page.getByRole("button", { name: "Use title for SEO" }).click();
-    await expect(panel.getByLabel("seoTitle")).toHaveValue("Sandbox");
+    await expect(panel.getByLabel("SEO title")).toHaveValue("Sandbox");
     await page.getByRole("button", { name: "Undo" }).click();
-    await expect(panel.getByLabel("seoTitle")).toHaveValue("");
+    await expect(panel.getByLabel("SEO title")).toHaveValue("");
 
     const description = `Described ${Date.now()}`;
-    await panel.getByLabel("seoTitle").fill("Sandbox for search");
-    await panel.getByLabel("seoDescription").fill(description);
+    await panel.getByLabel("SEO title").fill("Sandbox for search");
+    await panel.getByLabel("SEO description").fill(description);
     await expect(preview.getByTestId("seo-title")).toHaveText("Sandbox for search");
     await expect(preview).toContainText("18 / 60 characters");
 
@@ -441,7 +448,143 @@ test.describe("editing the sandbox page", () => {
 
     // Another page type has the same fields.
     await openEditor(page, "page-blog-hello");
-    await expect(page.getByRole("complementary", { name: "Properties" }).getByLabel("seoDescription")).toBeVisible();
+    await expect(page.getByRole("complementary", { name: "Properties" }).getByLabel("SEO description")).toBeVisible();
+  });
+
+  test("EDIT-9: a block copied on one page can be pasted on another", async ({ page }) => {
+    const frame = await openEditor(page, "page-sandbox", { fresh: true });
+    await frame.getByText("Untouched.").click();
+    await page.keyboard.press("Escape");
+    await expect(outlineRow(page, "Rich text")).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("ControlOrMeta+c");
+
+    const blog = await openEditor(page, "page-blog-hello", { fresh: true });
+    await expect(blog.getByText("Untouched.")).toHaveCount(0);
+    await blog.locator("main").click({ button: "right", position: { x: 5, y: 5 } });
+    await page.getByRole("menu", { name: "Block actions" }).getByRole("menuitem", { name: /^Paste/ }).click();
+    await expect(blog.getByText("Untouched.")).toBeVisible();
+    // The pasted block is a copy with an id of its own: undo removes it and leaves the page as it was.
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(blog.getByText("Untouched.")).toHaveCount(0);
+  });
+
+  test("UI-5: the shell has a breadcrumb and state in its top bar, and tabbed side panels that resize and collapse", async ({ page }) => {
+    await openEditor(page, "page-sandbox", { fresh: true });
+    await expect(page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("heading", { level: 1 })).toHaveText("Sandbox");
+    await expect(page.getByRole("status")).toHaveText("No changes");
+    await expect(page.locator(".cms-publication")).toHaveText("Published");
+    await expect(page.getByRole("radiogroup", { name: "Viewport" }).getByRole("radio")).toHaveText(["Full", "md · 768px", "lg · 1024px"]);
+
+    // Left: the outline, or the palette with search and groups (fragments get theirs in M15).
+    const structure = page.getByRole("complementary", { name: "Structure" });
+    await expect(structure.getByRole("tab")).toHaveText(["Outline", "Insert"]);
+    const palette = await showInsert(page);
+    await expect(palette.getByRole("heading")).toHaveText(["Content", "Commerce", "Layout", "Interactive", "Fragments"]);
+    await palette.getByRole("searchbox", { name: "Search blocks" }).fill("card");
+    await expect(palette.getByRole("button")).toHaveText(["Product card"]);
+    await palette.getByRole("searchbox", { name: "Search blocks" }).fill("zzz");
+    await expect(palette).toContainText("No blocks match");
+    await showOutline(page);
+
+    // Right: content, style and page, following the selection.
+    const properties = page.getByRole("complementary", { name: "Properties" });
+    await expect(properties.getByRole("tab")).toHaveText(["Content", "Style", "Page"]);
+    await expect(properties.getByRole("tab", { name: "Page" })).toHaveAttribute("aria-selected", "true");
+    await properties.getByRole("tab", { name: "Content" }).click();
+    await expect(properties).toContainText("Nothing selected");
+    await outlineRow(page, "Hero").click();
+    await expect(properties.getByRole("heading", { name: "Hero" })).toBeVisible();
+
+    // Panels resize by dragging their inner edge or with the arrow keys, and the size is remembered.
+    const handle = structure.getByRole("separator", { name: "Resize Structure" });
+    const before = (await structure.boundingBox())!.width;
+    const edge = (await handle.boundingBox())!;
+    await page.mouse.move(edge.x + edge.width / 2, edge.y + 200);
+    await page.mouse.down();
+    await page.mouse.move(edge.x + edge.width / 2 + 80, edge.y + 200, { steps: 4 });
+    await page.mouse.up();
+    await expect.poll(async () => (await structure.boundingBox())!.width).toBe(before + 80);
+    await handle.focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect.poll(async () => (await structure.boundingBox())!.width).toBe(before + 64);
+    await page.reload();
+    await expect(outline(page).getByRole("treeitem").first()).toBeVisible();
+    expect((await structure.boundingBox())!.width).toBe(before + 64);
+
+    // And they collapse, giving the canvas their room.
+    const canvas = page.locator('iframe[title="Preview"]');
+    const narrow = (await canvas.boundingBox())!.width;
+    await page.getByRole("button", { name: "Hide structure" }).click();
+    await expect(structure).toBeHidden();
+    await page.getByRole("button", { name: "Hide properties" }).click();
+    await expect(properties).toBeHidden();
+    expect((await canvas.boundingBox())!.width).toBeGreaterThan(narrow + 400);
+    await page.getByRole("button", { name: "Show structure" }).click();
+    await expect(outline(page)).toBeVisible();
+  });
+
+  test("UI-6: the selected block has a toolbar, a context menu and a path of its ancestors, drawn in the editor's theme", async ({ page }) => {
+    const frame = await openEditor(page, "page-sandbox", { fresh: true });
+    const tags = () => frame.locator("main").evaluate((main) => [...main.children].map((child) => child.tagName));
+    const toolbar = page.getByRole("toolbar", { name: "Block actions" });
+    const path = page.getByRole("navigation", { name: "Selection" });
+    await expect(toolbar).toBeHidden();
+    await expect(path.getByRole("button")).toHaveText(["Page"]);
+
+    // Selecting on the canvas: the outline is in the host's accent, and the toolbar sits at the block's top right.
+    await frame.locator("section article").click();
+    await expect(toolbar).toBeVisible();
+    await expect(frame.locator("[data-cms-overlay] > div").first()).toHaveCSS("outline-color", "rgb(31, 111, 120)");
+    const block = (await frame.locator("section article").boundingBox())!;
+    const bar = (await toolbar.boundingBox())!;
+    expect(Math.abs(bar.x + bar.width - (block.x + block.width))).toBeLessThan(8);
+    expect(Math.abs(bar.y + bar.height - block.y)).toBeLessThan(12);
+    await expect(path.getByRole("button")).toHaveText(["Page", "Section", "Product card"]);
+
+    // Parent, then moving among siblings.
+    await toolbar.getByRole("button", { name: "Select parent" }).click();
+    await expect(path.getByRole("button")).toHaveText(["Page", "Section"]);
+    await expect(outlineRow(page, "Section")).toHaveAttribute("aria-selected", "true");
+    await expect(toolbar.getByRole("button", { name: "Select parent" })).toBeDisabled();
+    expect(await tags()).toEqual(["HEADER", "SECTION", "DL"]);
+    await toolbar.getByRole("button", { name: "Move down" }).click();
+    expect(await tags()).toEqual(["HEADER", "DL", "SECTION"]);
+    await expect(toolbar.getByRole("button", { name: "Move down" })).toBeDisabled();
+    await toolbar.getByRole("button", { name: "Move up" }).click();
+    await toolbar.getByRole("button", { name: "Move up" }).click();
+    expect(await tags()).toEqual(["SECTION", "HEADER", "DL"]);
+    await page.getByRole("button", { name: "Undo" }).click();
+    await page.getByRole("button", { name: "Undo" }).click();
+    await page.getByRole("button", { name: "Undo" }).click();
+    expect(await tags()).toEqual(["HEADER", "SECTION", "DL"]);
+
+    // The path selects an ancestor, or nothing.
+    await frame.locator("section article").click();
+    await path.getByRole("button", { name: "Section" }).click();
+    await expect(outlineRow(page, "Section")).toHaveAttribute("aria-selected", "true");
+    await path.getByRole("button", { name: "Page" }).click();
+    await expect(toolbar).toBeHidden();
+
+    // A right-click on the canvas selects the block and opens the editor's menu there.
+    await frame.locator("dl dt").click({ button: "right" });
+    const menu = page.getByRole("menu", { name: "Block actions" });
+    await expect(outlineRow(page, "Stat")).toHaveAttribute("aria-selected", "true");
+    await expect(menu.getByRole("menuitem")).toHaveText([/Select parent/, /Move up/, /Move down/, /Duplicate/, /Copy/, /Paste after/, /Delete/]);
+    await menu.getByRole("menuitem", { name: "Duplicate" }).click();
+    await expect(frame.locator("dl dt")).toHaveCount(2);
+    await expect(menu).toBeHidden();
+
+    // The same menu from a row of the outline, and from the toolbar's overflow.
+    await outlineRow(page, "Hero").click({ button: "right" });
+    await menu.getByRole("menuitem", { name: "Delete" }).click();
+    await expect(frame.locator("main > header")).toHaveCount(0);
+    await outlineRow(page, "Section").click();
+    await toolbar.getByRole("button", { name: "More" }).click();
+    await page.getByRole("menu", { name: "More block actions" }).getByRole("menuitem", { name: "Copy" }).click();
+    await page.getByRole("menu", { name: "More block actions" }).waitFor({ state: "hidden" });
+    await toolbar.getByRole("button", { name: "More" }).click();
+    await page.getByRole("menu", { name: "More block actions" }).getByRole("menuitem", { name: "Paste after" }).click();
+    await expect(frame.locator("main > section")).toHaveCount(2);
   });
 
   test("EDIT-10: drafts save themselves; publish, unpublish, discard and a signed draft link all work", async ({ page, request, context }) => {
@@ -449,7 +592,7 @@ test.describe("editing the sandbox page", () => {
     const panel = page.getByRole("complementary", { name: "Properties" });
     const status = page.getByRole("status");
     const publication = page.locator(".cms-publication");
-    const selectHero = () => page.getByRole("navigation", { name: "Blocks" }).getByRole("button", { name: "Hero", exact: true }).click();
+    const selectHero = () => outlineRow(page, "Hero").click();
     const live = async (path: string) => (await request.get(path)).text();
     const subtitle = `Autosaved ${Date.now()}`;
 
@@ -478,11 +621,11 @@ test.describe("editing the sandbox page", () => {
     // A saved draft can be thrown away.
     await panel.getByLabel("subtitle").fill("Thrown away");
     await expect(status).toHaveText("Draft saved", { timeout: 10_000 });
-    await page.getByRole("button", { name: "Discard draft" }).click();
+    await pageAction(page, "Discard draft");
     await expect(frame.getByText(subtitle)).toBeVisible();
     await expect(publication).toHaveText("Published");
 
-    await page.getByRole("button", { name: "Unpublish" }).click();
+    await pageAction(page, "Unpublish");
     await expect(publication).toHaveText("Not published");
     expect(await live("/sandbox")).toContain("Page not found.");
 

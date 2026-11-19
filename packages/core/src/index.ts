@@ -25,7 +25,8 @@ export {
   type Select,
   type TokenRef,
 } from "./schema/fields";
-export type { BlockContent, BlockMigration, ComponentDef, ComponentMode, SlotDef, SlotMap } from "./schema/component";
+export type { BlockContent, BlockMigration, ComponentDef, ComponentMode, IconData, SlotDef, SlotMap } from "./schema/component";
+export { humanize, labelOf } from "./schema/labels";
 export { type, assetType, type TypeDef } from "./schema/types";
 export {
   defineConfig,
@@ -41,6 +42,8 @@ export {
   type CmsConfig,
   type CmsPlugin,
   type CmsUser,
+  type EditorSettings,
+  type EditorThemeSettings,
   type HookContext,
   type TypeHooks,
   type TokenGroup,

@@ -39,6 +39,8 @@ export interface SessionState {
   outlineDrop: { key: string; where: "before" | "after" | "inside"; ok: boolean } | null;
   undoable: number;
   redoable: number;
+  /** Whether a copied block is waiting to be pasted. */
+  clipboard: boolean;
 }
 
 const CLIPBOARD_KEY = "cms-clipboard";
@@ -68,6 +70,7 @@ export function createSession(options: () => { id: string; config: CmsConfig; ap
     outlineDrop: null,
     undoable: 0,
     redoable: 0,
+    clipboard: localStorage.getItem(CLIPBOARD_KEY) !== null,
   });
   let bridge: PreviewBridge | undefined;
   const undoStack: { inverse: Op; forward: Op; at: number }[] = [];
@@ -331,6 +334,37 @@ export function createSession(options: () => { id: string; config: CmsConfig; ap
     locate: (id: string) => locate(blocks(), id),
     slotLength: (parent: string, slot: string) => findBlock(blocks(), parent)?.slots?.[slot]?.length ?? 0,
 
+    /** The chain of blocks from the top level down to a block, the block itself last. */
+    pathTo(id: string): Block[] {
+      const walk = (list: readonly Block[]): Block[] | undefined => {
+        for (const block of list) {
+          if (block.id === id) return [block];
+          for (const children of Object.values(block.slots ?? {})) {
+            const below = walk(children);
+            if (below) return [block, ...below];
+          }
+        }
+        return undefined;
+      };
+      return walk(blocks()) ?? [];
+    },
+    selectParent(): void {
+      const at = state.selected ? locate(blocks(), state.selected) : undefined;
+      if (at) select(at.parent);
+    },
+    /** Whether the selected block has a sibling to swap with in that direction. */
+    canMove(by: -1 | 1): boolean {
+      const at = state.selected ? locate(blocks(), state.selected) : undefined;
+      return !!at && at.index + by >= 0 && at.index + by < at.list.length;
+    },
+    /** Moves the selected block one place among its siblings. */
+    moveBy(by: -1 | 1): void {
+      const at = state.selected ? locate(blocks(), state.selected) : undefined;
+      if (!at || at.index + by < 0 || at.index + by >= at.list.length) return;
+      dispatch({ type: "move", block: state.selected!, parent: at.parent, slot: at.slot, index: at.index + by });
+    },
+    hasClipboard: () => state.clipboard,
+
     remove(): void {
       const id = state.selected;
       if (!id) return;
@@ -350,7 +384,11 @@ export function createSession(options: () => { id: string; config: CmsConfig; ap
     copy(): void {
       const block = state.selected ? findBlock(blocks(), state.selected) : undefined;
       // localStorage, so a block can be pasted into another page's editor too.
-      if (block) localStorage.setItem(CLIPBOARD_KEY, JSON.stringify(snapshot(block)));
+      if (!block) return;
+      localStorage.setItem(CLIPBOARD_KEY, JSON.stringify(snapshot(block)));
+      setState((draft) => {
+        draft.clipboard = true;
+      });
     },
     paste(): void {
       const copied = localStorage.getItem(CLIPBOARD_KEY);

@@ -1,5 +1,20 @@
-import type { Frame, Page } from "@playwright/test";
+import type { Frame, Locator, Page } from "@playwright/test";
 import { expect } from "./fixtures";
+
+/** The outline tree, and the row of the block (or slot) with a given name. */
+export const outline = (page: Page): Locator => page.getByRole("tree", { name: "Blocks" });
+export const outlineRow = (page: Page, name: string): Locator => outline(page).getByRole("treeitem", { name, exact: true });
+/** The left panel shows either the outline or the palette. */
+export const showOutline = (page: Page) => page.getByRole("tab", { name: "Outline" }).click();
+export async function showInsert(page: Page): Promise<Locator> {
+  await page.getByRole("tab", { name: "Insert" }).click();
+  return page.getByRole("region", { name: "Add block" });
+}
+/** Runs one of the page actions kept in the top bar's "More actions" menu. */
+export async function pageAction(page: Page, name: "Discard draft" | "Unpublish"): Promise<void> {
+  await page.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name }).click();
+}
 
 /**
  * Opens the visual editor for a page and waits until the preview has rendered it.
@@ -7,13 +22,20 @@ import { expect } from "./fixtures";
  */
 export async function openEditor(page: Page, id: string, options: { fresh?: boolean } = {}): Promise<Frame> {
   await page.goto(`/admin/pages/${id}`);
-  const firstBlock = page.getByRole("navigation", { name: "Blocks" }).getByRole("button").first();
+  const firstBlock = outline(page).getByRole("treeitem").first();
   await expect(firstBlock).toBeVisible();
-  const discard = page.getByRole("button", { name: "Discard draft" });
-  if (options.fresh && (await discard.isEnabled())) {
-    await discard.click();
-    await expect(discard).toBeDisabled();
-    await expect(firstBlock).toBeVisible();
+  if (options.fresh) {
+    await page.getByRole("button", { name: "More actions" }).click();
+    const discard = page.getByRole("menuitem", { name: "Discard draft" });
+    await expect(discard).toBeVisible();
+    if (await discard.isEnabled()) {
+      await discard.click();
+      await expect(page.locator(".cms-publication")).toHaveText("Published");
+      await expect(firstBlock).toBeVisible();
+    } else {
+      await page.keyboard.press("Escape");
+      await expect(discard).toBeHidden();
+    }
   }
   const frame = page.frames().find((candidate) => candidate.url().includes("/admin/preview"));
   if (!frame) throw new Error("The preview frame did not load.");

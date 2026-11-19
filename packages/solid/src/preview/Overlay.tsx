@@ -2,7 +2,17 @@ import { Show, createSignal, onSettled } from "solid-js";
 import type { DropTarget } from "./dropTarget";
 import type { BlockRegistry } from "./registry";
 
+// The overlay sits in the site's document, so it can't use the editor's stylesheet. The editor sends its theme
+// as custom properties on the overlay's host element (`setTheme` on the bridge); these are the fallbacks.
+const accent = "var(--cms-overlay-accent, #2f5fe0)";
+const onAccent = "var(--cms-overlay-accent-contrast, #ffffff)";
+const danger = "var(--cms-overlay-danger, #c4302b)";
+const font = "var(--cms-overlay-font, 500 11px/16px system-ui, sans-serif)";
+const TOP = "2147483647";
+
 function Box(props: { rect: DOMRect; label: string; strong: boolean }) {
+  // The label sits above the block, or just inside it when the block touches the top of the viewport.
+  const inside = () => props.rect.top < 18;
   return (
     <div
       style={{
@@ -11,21 +21,26 @@ function Box(props: { rect: DOMRect; label: string; strong: boolean }) {
         top: `${props.rect.top}px`,
         width: `${props.rect.width}px`,
         height: `${props.rect.height}px`,
-        outline: props.strong ? "2px solid #2563eb" : "1px dashed #60a5fa",
-        "outline-offset": "-1px",
+        outline: props.strong ? `2px solid ${accent}` : `1px solid ${accent}`,
+        "outline-offset": props.strong ? "-2px" : "-1px",
         "pointer-events": "none",
-        "z-index": "2147483647",
+        "z-index": TOP,
       }}
     >
       <span
         style={{
           position: "absolute",
           left: "0",
-          top: "-18px",
-          font: "11px/16px system-ui, sans-serif",
-          padding: "0 4px",
-          color: "white",
-          background: props.strong ? "#2563eb" : "#60a5fa",
+          top: inside() ? "0" : "-18px",
+          height: "18px",
+          font,
+          "line-height": "18px",
+          padding: "0 6px",
+          "border-radius": inside() ? "0 0 4px 0" : "4px 4px 0 0",
+          "white-space": "nowrap",
+          color: props.strong ? onAccent : accent,
+          background: props.strong ? accent : "var(--cms-overlay-surface, #ffffff)",
+          "box-shadow": props.strong ? "none" : `inset 0 0 0 1px ${accent}`,
         }}
       >
         {props.label}
@@ -73,10 +88,11 @@ export function Overlay(props: {
               top: `${drop().indicator.top}px`,
               width: `${drop().indicator.width}px`,
               height: `${drop().indicator.height}px`,
-              background: drop().ok ? "rgba(22, 163, 74, 0.35)" : "rgba(220, 38, 38, 0.35)",
-              outline: `2px solid ${drop().ok ? "#16a34a" : "#dc2626"}`,
+              background: `color-mix(in srgb, ${drop().ok ? accent : danger} 35%, transparent)`,
+              outline: `2px solid ${drop().ok ? accent : danger}`,
+              "border-radius": "2px",
               "pointer-events": "none",
-              "z-index": "2147483647",
+              "z-index": TOP,
             }}
           />
         )}

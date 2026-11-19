@@ -2,6 +2,9 @@
 import { pageCss } from "@cms/core";
 import { cacheTagHeaders, type PageResult } from "@cms/core/server";
 import { adminEntries } from "@cms/editor/server";
+import editorCss from "@cms/editor/styles.css?inline";
+import { themeProperties } from "@cms/ui/theme";
+import uiCss from "@cms/ui/styles.css?inline";
 import { hasInteractiveBlocks, withoutUnusedPreloads } from "@cms/solid";
 import type { StartServerRenderContext } from "@solidjs/vite-plugin";
 import { renderToStream } from "@solidjs/web";
@@ -30,38 +33,62 @@ function Page(props: { result: PageResult<SiteGlobals>; clientEntry: string }) {
   );
 }
 
-// The editor and its preview are a separate bundle. In development Vite serves their sources directly.
-const admin = () => (import.meta.env.DEV ? { editor: "/src/admin/editor.tsx", preview: "/src/admin/preview.tsx" } : adminEntries());
+// The editor and its preview are a separate bundle. In development Vite serves their sources directly,
+// and their styles arrive with the script.
+const admin = () => (import.meta.env.DEV ? { editor: "/src/admin/editor.tsx", preview: "/src/admin/preview.tsx", editorCss: [] } : adminEntries());
+const branding = config.editor.theme;
+const productName = branding?.productName ?? "CMS";
 
 /** The editor and its preview are client-rendered: the server sends only a shell for their script to fill. */
 function Shell(props: { preview: boolean }) {
   return (
-    <Document title="Editor" clientEntry={props.preview ? admin().preview : admin().editor}>
+    <Document title={props.preview ? "Preview" : productName} clientEntry={props.preview ? admin().preview : admin().editor} stylesheets={props.preview ? [] : admin().editorCss}>
       {props.preview ? <main id="cms-root" /> : <div id="cms-root" />}
     </Document>
   );
 }
 
-/** The sign-in form. Plain HTML that posts to the auth middleware; it needs no script. */
+/** The sign-in form. Plain HTML in the editor's design system, posting to the auth middleware; it needs no script. */
 function Login(props: { failed: boolean }) {
   return (
-    <Document title="Sign in">
-      <main>
-        <h1>Sign in</h1>
-        <form method="post" action="/admin/login">
-          <p>
-            <label>
-              Username <input name="username" autocomplete="username" required />
-            </label>
-          </p>
-          <p>
-            <label>
-              Password <input name="password" type="password" autocomplete="current-password" required />
-            </label>
-          </p>
-          <button type="submit">Sign in</button>
-        </form>
-        {props.failed ? <p role="alert">Wrong username or password.</p> : null}
+    <Document title={`Sign in · ${productName}`} css={uiCss + editorCss} rootClass="cms-document" rootStyle={themeProperties(branding, "light")}>
+      <main class="cms-ui cms-signin">
+        <div class="cms-signin-card">
+          <span class="cms-brand">
+            {branding?.logo ? <img class="cms-brand-logo" src={branding.logo} alt="" /> : null}
+            <span class="cms-brand-name">{productName}</span>
+          </span>
+          <div>
+            <h1 class="cms-h1">Sign in</h1>
+            <p class="cms-muted">Use your editor account to continue.</p>
+          </div>
+          {props.failed ? (
+            <div class="cms-callout" data-tone="danger" role="alert">
+              <div class="cms-callout-body">Wrong username or password.</div>
+            </div>
+          ) : null}
+          <form method="post" action="/admin/login">
+            <div class="cms-field">
+              <label class="cms-field-label" for="cms-username">
+                Username
+              </label>
+              <span class="cms-input">
+                <input class="cms-input-el" id="cms-username" name="username" autocomplete="username" required />
+              </span>
+            </div>
+            <div class="cms-field">
+              <label class="cms-field-label" for="cms-password">
+                Password
+              </label>
+              <span class="cms-input">
+                <input class="cms-input-el" id="cms-password" name="password" type="password" autocomplete="current-password" required />
+              </span>
+            </div>
+            <button type="submit" class="cms-button" data-variant="primary">
+              Sign in
+            </button>
+          </form>
+        </div>
       </main>
     </Document>
   );
