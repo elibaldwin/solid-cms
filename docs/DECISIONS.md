@@ -366,3 +366,17 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
   - Two paged lists from the same component on one page read the same URL parameter, so they page together. A per-block parameter name would fix it.
   - Sort columns aren't indexed. With thousands of entries per type the list queries will want an index declaration on the type (see M16).
   - Every query site scans the page's block JSON once with a path query. That is cheap next to the queries themselves, but it grows with the number of query-carrying components in the config, not on the page.
+
+## 0050 — The client entry gets a map of islands, and static components are deferred
+
+- **Context:** PLAT-8. The client entry of a published page imported `cms.config.ts` to find the components to hydrate, so every page with an island downloaded the content types, tokens, plugins and editor settings too (FINDINGS Q1). Only the name-to-loader map of interactive components is needed there.
+- **Decision:**
+  - The host keeps its interactive components in one small module, `src/islands.ts`: `{ Accordion: lazy(() => import("./components/Accordion")), … }`. The config registers those same objects (`component(islands.Accordion, { … })`), and the client entry is `hydrateIslands(islands)`, imported from `@cms/solid/islands`. The config is no longer in the public client build at all.
+  - Nothing generates the map. A build plugin would have to recover each loader's import path from the config, by parsing it or by reading functions back as text, and either breaks as soon as a component is declared in another file. Instead the two ways to get it wrong are both loud: the server refuses to start when an interactive component isn't in the map, or is there as a different object (`missingIslands`), and the client logs an error for an island it has no loader for.
+  - Static components are registered with `deferred(() => import(…))` from `@cms/solid`. It is Solid's `lazy` called where the build can't see the import, so the component carries no module URL. That matters because static components now have no chunk in the public build, and Solid's server looks up the client assets of every `lazy` that has a module URL, on every render, and logs an error when it finds none. `component()` throws if a static component is registered with a literal `lazy`.
+  - Static components can't simply be imported into the config: the `cms` CLI and the seed scripts load `cms.config.ts` under plain Bun, which has no Solid JSX compiler. They have to stay behind a function (as DECISIONS 0006 already required, for a different reason).
+- **Consequences:**
+  - The baseline for a page with islands is Solid's runtime plus a 3 kB entry: 56.8 kB, 22.2 kB gzip, down from 69.8 kB and 26.7 kB. It no longer grows with the config.
+  - Only interactive components are built for the public client. The old gap where a page with islands preloaded chunks shared by static components is gone, because there are no such chunks.
+  - A stylesheet imported by a static component is never linked on a published page: nothing tracks its assets. Component CSS for static components goes in the site's stylesheet. Interactive components keep Solid's asset tracking.
+  - A component switched from static to interactive must also move into `islands.ts`; the startup check says so.

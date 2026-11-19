@@ -9,7 +9,8 @@
       "solid": "./src/index.ts",
       "default": "./src/config.ts"
     },
-    "./edit": "./src/edit.ts"
+    "./edit": "./src/edit.ts",
+    "./islands": "./src/hydrateIslands.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

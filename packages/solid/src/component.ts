@@ -1,6 +1,6 @@
 import type { BlockMigration, ComponentDef, ComponentMode, FieldMap, IconData, InferFields, SlotMap, StyleSection } from "@cms/core";
 import type { JSX } from "@solidjs/web";
-import type { Component } from "solid-js";
+import { lazy, type Component } from "solid-js";
 
 /** One entry per child block, in order. Render the array as a whole or index into it. */
 export type SlotContent = JSX.Element[];
@@ -13,6 +13,15 @@ export type BlockProps<Props extends FieldMap, Slots extends SlotMap = {}> = Inf
 // oxlint-disable-next-line typescript/no-explicit-any -- a registry holds components of every props type
 export type AnyComponent = Component<any>;
 export type SolidComponentDef = ComponentDef<string, FieldMap, SlotMap, AnyComponent>;
+
+/**
+ * Loads a static component's module when it is first rendered: on the server, and in the editor's preview.
+ * It is `lazy` without the client-asset bookkeeping, since a static component is never part of a published page's JavaScript.
+ * Interactive components use Solid's own `lazy`, so the server can tell the client which chunk to load.
+ */
+export function deferred<T extends AnyComponent>(load: () => Promise<{ default: T }>): T {
+  return lazy(load) as unknown as T;
+}
 
 export function component<const Name extends string, Props extends FieldMap, Slots extends SlotMap = {}>(
   impl: Component<BlockProps<Props, Slots>>,
@@ -33,5 +42,10 @@ export function component<const Name extends string, Props extends FieldMap, Slo
     styleSections?: readonly StyleSection[];
   },
 ): ComponentDef<Name, Props, Slots, AnyComponent> {
+  // The build gives a literal lazy(() => import(…)) its module's URL, which Solid's server then looks up in the client
+  // manifest on every render, and logs an error when it isn't there. A static component is never in it.
+  if (def.mode === "static" && typeof (impl as { moduleUrl?: unknown }).moduleUrl === "string") {
+    throw new Error(`Static component "${def.name}" is registered with lazy(). Use deferred(() => import(…)): a static component has no client chunk to look up.`);
+  }
   return { ...def, slots: def.slots ?? ({} as Slots), impl };
 }

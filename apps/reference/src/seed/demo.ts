@@ -193,6 +193,19 @@ export async function seedDemo(cms: Cms): Promise<void> {
     await put("blogPost", `post-${slug}`, { title, slug, body: text(`${title}.`), author, tags: ["cms"], publishedOn });
     await put("blogPage", `page-blog-${slug}`, { title, path: `/blog/${slug}`, post: `post-${slug}`, blocks: [] });
   }
+  // Used only by the query cache test: a category with nothing in it yet, and the page that lists it.
+  await put("category", "cat-list", { name: "Listed", slug: "listed" });
+  await put("landingPage", "page-cache-list", {
+    title: "Cache list",
+    path: "/cache-list",
+    blocks: [{ id: "cachelist", type: "ProductList", props: { heading: "Listed products", category: "cat-list" } }],
+  });
+  // Used only by the editor's query test, which changes its draft.
+  await put("landingPage", "page-query-lab", {
+    title: "Query lab",
+    path: "/query-lab",
+    blocks: [{ id: "querylablist", type: "LatestPosts", props: { heading: "Lab posts", count: 2 } }],
+  });
   await put("landingPage", "page-journal", {
     title: "Journal",
     path: "/journal",

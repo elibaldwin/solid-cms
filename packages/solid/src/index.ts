@@ -1,6 +1,7 @@
 export * from "./config";
 export { PublishedBlocks, hasInteractiveBlocks } from "./Blocks";
 export { hydrateIslands } from "./hydrateIslands";
+export { missingIslands, type IslandMap } from "./islands";
 export { withoutUnusedPreloads } from "./preloads";
 export { docToHtml, elementToDoc } from "./richtext";
 export { PreviewBlocks } from "./preview/PreviewBlocks";

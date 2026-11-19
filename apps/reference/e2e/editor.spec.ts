@@ -387,8 +387,8 @@ test.describe("editing the sandbox page", () => {
   test("MODEL-5: the palette offers only what the page type and the slot allow, and limits are enforced", async ({ page }) => {
     const frame = await openEditor(page, "page-sandbox", { fresh: true });
     const palette = await showInsert(page);
-    // Every component the landing page allows: all fifteen.
-    await expect(palette.getByRole("button")).toHaveCount(15);
+    // Every component the landing page allows: all sixteen.
+    await expect(palette.getByRole("button")).toHaveCount(16);
 
     // The stat list's slot allows only Stat, and needs at least one.
     await showOutline(page);

@@ -1,7 +1,6 @@
 import type { JSX } from "@solidjs/web";
-import { For, Match, Switch, lazy } from "solid-js";
-
-const RichText = lazy(() => import("./components/RichText"));
+import { For, Match, Switch } from "solid-js";
+import RichText from "./components/RichText";
 
 interface Post {
   title: string;

@@ -97,3 +97,42 @@ test("DATA-6: an entry's published versions can be listed, viewed and restored",
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Grace");
   await expect(page.getByLabel("Bio", { exact: true })).toHaveValue("");
 });
+
+test("CACHE-1: a new entry that a page's query matches purges that page, and so does deleting it", async ({ page, request }) => {
+  const listed = async (path = "/cache-list") => {
+    const response = await request.get(path);
+    return { cache: response.headers()["x-cms-cache"], tags: (response.headers()["cache-tag"] ?? "").split(","), body: await response.text() };
+  };
+  const first = await listed();
+  expect(first.body).toContain("Nothing here yet.");
+  // The query is filtered to one category, so the page depends on products of that category, not on every product.
+  expect(first.tags).toEqual(["cat-list", "page-cache-list", "settings", "type:product:category=cat-list"]);
+  expect((await listed()).cache).toBe("hit");
+  await listed("/about");
+
+  await page.goto("/admin/content/product/new");
+  await page.getByLabel("Name", { exact: true }).fill("Listed lamp");
+  await page.getByLabel("Slug", { exact: true }).fill("listed-lamp");
+  await page.getByLabel("Price", { exact: true }).fill("40");
+  const category = page.getByRole("group", { name: "Category" });
+  await category.getByRole("button", { name: "Choose…" }).click();
+  await category.getByRole("option", { name: /Listed/ }).click();
+  await page.getByRole("button", { name: "Create" }).click();
+  await expect(page.getByRole("status")).toHaveText("Draft");
+  // A draft is on no published page.
+  expect((await listed()).cache).toBe("hit");
+
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Published");
+  const after = await listed();
+  expect(after.cache).toBe("miss");
+  expect(after.body).toContain("Listed lamp, $40.00");
+  expect(after.tags).toHaveLength(5);
+  expect((await listed("/about")).cache).toBe("hit");
+
+  await page.getByRole("button", { name: "Delete" }).click();
+  await expect(page).toHaveURL(/\/admin\/content\/product$/);
+  const gone = await listed();
+  expect(gone.cache).toBe("miss");
+  expect(gone.body).toContain("Nothing here yet.");
+});

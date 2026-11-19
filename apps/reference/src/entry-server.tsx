@@ -5,12 +5,13 @@ import { adminEntries } from "@cms/editor/server";
 import editorCss from "@cms/editor/styles.css?inline";
 import { themeProperties } from "@cms/ui/theme";
 import uiCss from "@cms/ui/styles.css?inline";
-import { hasInteractiveBlocks, withoutUnusedPreloads } from "@cms/solid";
+import { hasInteractiveBlocks, missingIslands, withoutUnusedPreloads } from "@cms/solid";
 import type { StartServerRenderContext } from "@solidjs/vite-plugin";
 import { renderToStream } from "@solidjs/web";
 import { NoHydration } from "solid-js";
 import manifest from "virtual:solid-manifest";
 import config from "../cms.config";
+import { islands } from "./islands";
 import App from "./App";
 import Document from "./Document";
 import { pageCache, queryParams } from "./server/page-cache";
@@ -41,6 +42,10 @@ function Page(props: { result: PageResult<SiteGlobals>; clientEntry: string; sch
 // The editor and its preview are a separate bundle. In development Vite serves their sources directly,
 // and their styles arrive with the script.
 const admin = () => (import.meta.env.DEV ? { editor: "/src/admin/editor.tsx", preview: "/src/admin/preview.tsx", editorCss: [] } : adminEntries());
+// The client entry hydrates from `islands` alone, so an interactive component missing from it would silently stay static.
+const unlisted = missingIslands(config, islands);
+if (unlisted.length > 0) throw new Error(`Interactive components missing from src/islands.ts: ${unlisted.join(", ")}.`);
+
 const branding = config.editor.theme;
 const productName = branding?.productName ?? "CMS";
 

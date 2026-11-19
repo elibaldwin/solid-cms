@@ -130,3 +130,10 @@ Facts confirmed against the official docs or the installed packages (solid-js 2.
 - An effect's apply function may return only a cleanup function or nothing. An arrow with an expression body that happens to return a value (`(v) => setX(v)`) halts the reactive system with "invalid cleanup value". Use a block body.
 - A text box whose value is committed on `change` (a CSS value, a hex color) must keep what is being typed in a draft signal: binding `value` straight to the committed value lets any re-run of the template write it back over the typing (`UNCOMMITTED_INPUT_OVERWRITTEN`). `CommitInput` in `@cms/ui` does this.
 - Chromium may report a computed keyword in another spelling than the one authored (`align-items: flex-end` came back as `flow-end` in 159). Assert computed keywords loosely and the compiled CSS exactly.
+
+## `lazy` on the server (M14)
+
+- The Vite plugin rewrites a literal `lazy(() => import("./x"))` to pass the module's URL as a third argument. On the server, every render of such a component asks the client manifest for that module's assets, even under `<NoHydration>` (for its CSS and preloads), and logs `Asset manifest returned no client assets for module …` with `console.error` when the module isn't in the client build. Production builds log it too.
+- `lazy(load)` where `load` is a variable gets no module URL. Under `<NoHydration>` it then does no asset lookup at all and just waits for the module. That is what `deferred()` in `@cms/solid` is. Outside `<NoHydration>` a `lazy` without a URL falls back to a `$$moduleUrl` export of the loaded module, so islands must use the literal form.
+- A server `lazy` exposes `.moduleUrl` (a string only when the build injected one) and `.preload`.
+- Bun can run a module that imports `lazy` from `solid-js`, but not one that imports a `.tsx` Solid component: its JSX transform looks for `jsxDEV` in `@solidjs/web`. Anything the CLI loads has to keep components behind `import()`.

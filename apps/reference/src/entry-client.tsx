@@ -1,4 +1,4 @@
-import { hydrateIslands } from "@cms/solid";
-import config from "../cms.config";
+import { hydrateIslands } from "@cms/solid/islands";
+import { islands } from "./islands";
 
-hydrateIslands(config);
+hydrateIslands(islands);

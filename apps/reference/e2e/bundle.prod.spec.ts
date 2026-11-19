@@ -17,10 +17,10 @@ function withImports(key: string, into = new Set<string>()): Set<string> {
   return into;
 }
 
+/** A component's chunk in the public client build. Static components have none: nothing on the client imports them. */
 function chunkOf(component: string) {
   const entry = manifest[`src/components/${component}.tsx`];
-  if (!entry) throw new Error(`No client chunk for ${component}`);
-  return `/${entry.file}`;
+  return entry ? `/${entry.file}` : undefined;
 }
 
 async function load(page: Page, path: string) {
@@ -35,7 +35,7 @@ async function load(page: Page, path: string) {
 for (const { path, name, interactive } of pages) {
   test(`RENDER-3 ${name}: only the interactive components on the page are loaded`, async ({ page }) => {
     const scripts = (await load(page, path)).filter((request) => request.type === "script").map((request) => request.path);
-    const loaded = components.filter((component) => scripts.includes(chunkOf(component)));
+    const loaded = components.filter((component) => scripts.includes(chunkOf(component) ?? ""));
     expect(loaded.sort()).toEqual([...interactive].sort());
     if (interactive.length === 0) expect(scripts).toEqual([]);
 
@@ -67,6 +67,23 @@ for (const { path, name } of pages) {
     expect(content.replace(/<!--.*?-->/g, "")).toMatchSnapshot(`${name}.html`);
   });
 }
+
+test("PLAT-8: the client entry holds the interactive components' loaders and nothing else from the config", () => {
+  const files = [...withImports("src/entry-client.tsx")];
+  const code = files.map((file) => readFileSync(fileURLToPath(new URL(`../dist/client${file}`, import.meta.url)), "utf8")).join("\n");
+  // It does hold what it is for: a loader per interactive component, by name. Only those components are built for the public client.
+  const interactive = ["Accordion", "ProductCarousel", "Tabs", "Newsletter", "Disclosure"];
+  for (const name of interactive) expect(code).toContain(name);
+  expect(components.filter((component) => chunkOf(component)).sort()).toEqual([...interactive].sort());
+  // Content types and page types, token names and values, plugin code, editor settings, and static components.
+  const configOnly = ["blogPost", "siteSettings", "productPage", "landingPage", "color.brand", "#1f4e5f", "spacing.4", "seoTitle", "SEO title", "Small phone", "data-theme", "LatestPosts", "ProductList", "ProductCard", "publishedOn"];
+  expect(configOnly.filter((text) => code.includes(text))).toEqual([]);
+  // Nor the schema builders the config is written with.
+  expect(code).not.toMatch(/richText|jsonb|must be a/);
+  // What is left is Solid's runtime and a few hundred bytes of entry. The figure guards against the config creeping back in.
+  const bytes = files.reduce((sum, file) => sum + readFileSync(fileURLToPath(new URL(`../dist/client${file}`, import.meta.url))).byteLength, 0);
+  expect(bytes).toBeLessThan(60_000);
+});
 
 test("a page with no interactive blocks ships no script at all", async ({ request }) => {
   const html = await (await request.get("/about")).text();

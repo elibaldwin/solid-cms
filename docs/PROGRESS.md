@@ -6,11 +6,13 @@ Updated at every verified chunk. A fresh session resumes from "Next step".
 
 v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) and M13 (viewport and style editor) are done, except two SHOULDs of M13 deferred to M19 (STYLEUI-8 and 9, DECISIONS 0048). Review galleries: `docs/gallery/M12` and `docs/gallery/M13`.
 
-PLAT-1 (query props) is done: `f.query` in `schema/fields.ts`, compiled by `fetch/queries.ts` (DECISIONS 0049), with `LatestPosts` and the `/journal` page in the reference app.
+Done so far:
 
-**Next step:** PLAT-8, then the rest of M14. Exit criteria: PLAT-1 to PLAT-8, then PLAT-9 to PLAT-12 (SHOULDs). Remaining, riskiest first:
+- **PLAT-1, query props:** `f.query` in `schema/fields.ts`, compiled by `fetch/queries.ts` (DECISIONS 0049), with `LatestPosts`, `ProductList` and the `/journal` page in the reference app.
+- **PLAT-8, the published baseline:** the client entry imports `src/islands.ts`, a map of the interactive components, instead of the config; static components are registered with `deferred()` (DECISIONS 0050). The baseline went from 69.8 kB (26.7 kB gzip) to 56.8 kB (22.2 kB gzip), which is Solid's runtime plus a 3 kB entry.
 
-2. **PLAT-8, trim the published baseline:** the client entry imports only the loaders of interactive components, not the whole config. `bundle.prod.spec.ts` must assert no config-only code in the entry.
+**Next step:** PLAT-2 and PLAT-3, then the rest of M14. Exit criteria: PLAT-1 to PLAT-8, then PLAT-9 to PLAT-12 (SHOULDs). Remaining, riskiest first:
+
 3. **PLAT-2 and PLAT-3, assets:** upload through a storage adapter (local filesystem), an asset library screen in the editor (built from `@cms/ui`), alt, credit, license, focal point, where-used; `sharp` behind an `ImageTransformer`, an `<Image>` helper with `srcset`. Then give the style panel's background image a picker.
 4. **PLAT-4, rich text** on ProseMirror or TipTap core (check it against Solid 2.0 first: it is framework-free, so it should be fine), in the props panel and inline on the canvas. Links to entries must go through `cms_refs`.
 5. **PLAT-5, `@cms/blocks`:** starter blocks as ordinary registered components.
@@ -23,6 +25,12 @@ PLAT-1 (query props) is done: `f.query` in `schema/fields.ts`, compiled by `fetc
 - `bun run dev` in an app prepares its database first (create, migrate, seed if empty). `bun run db:reset [app]` starts one over. `bun run db:psql [database]` opens psql.
 - Tests get a database each (`createTestDb`, DECISIONS 0034). `CMS_TEST_DB=pglite` runs a core test file on PGlite instead.
 - A change to the built-in tables bumps `SYSTEM_VERSION` and needs `cms migrate:generate` in every app (DECISIONS 0040).
+
+## Working on a site
+
+- Interactive components are `lazy(() => import(…))` entries in the app's `src/islands.ts`, which both `cms.config.ts` and `entry-client.tsx` import. Static components are registered with `deferred(() => import(…))`. Neither may be imported into the config directly: the CLI loads the config without a JSX compiler (DECISIONS 0050).
+- A static component's CSS belongs in the site's stylesheet. Nothing links a stylesheet imported by a component that never reaches the client.
+- Tests that publish or delete entries use entries of their own (`cat-cache`, `cat-list`, `page-query-lab`), because the HTML snapshots and the fidelity checks read the other seeded pages in parallel. A page added to `e2e/pages.ts` must not be edited by any test.
 
 ## Working on the editor
 
@@ -64,7 +72,8 @@ Only requirements that have been started are listed. Everything else is todo. Co
 
 | ID | Status | Check in `verify` |
 |---|---|---|
-| PLAT-1 | done | `fetch/queries.test.ts` ("PLAT-1": every query on a page, nested or not, in the page's one round trip; limit from a prop; filters and paging from the URL, mangled values included; filtering by the page; draft and published; unsaved content; config errors. "CACHE-1": query tags in the dependency set, and publish, unpublish and delete naming them), `apps/reference/e2e/queries.spec.ts` (the `/journal` list paged through the URL; a newly published post purges the cached page and each page of the list is cached apart; the editor preview re-runs a query when the props it reads change) |
+| PLAT-8 | done | `apps/reference/e2e/bundle.prod.spec.ts` ("PLAT-8": the entry and everything it imports hold the five interactive loaders and no type names, token names or values, plugin code, editor settings, static components or schema builders; only interactive components have a chunk in the public build; under 60 kB). The server refuses to start if an interactive component is missing from the islands map (`missingIslands`) |
+| PLAT-1 | done | `fetch/queries.test.ts` ("PLAT-1": every query on a page, nested or not, in the page's one round trip; limit from a prop; filters and paging from the URL, mangled values included; filtering by the page; draft and published; unsaved content; config errors. "CACHE-1": query tags in the dependency set, and publish, unpublish and delete naming them), `apps/reference/e2e/queries.spec.ts` (the `/journal` list paged through the URL, each page of it cached apart; the editor preview re-runs a query when the props it reads change), `e2e/content.spec.ts` ("CACHE-1": a product published into a listed category purges the page that lists it, and deleting it does again) |
 | STYLEUI-1 | done | `apps/reference/e2e/style.spec.ts`: five tests drive Layout and Size, Spacing, Position and Typography, Background, Border and Effects, and Visibility, asserting the compiled CSS and the preview's computed styles. Background images take a URL until the asset library (PLAT-2); gradients (SHOULD) are custom CSS |
 | STYLEUI-2 | done | `style.spec.ts` ("STYLEUI-2": tokens listed by name with swatches, both scheme values, the scale's values, one click to a raw value with a unit picker and back), `packages/editor/src/style/model.test.ts` |
 | STYLEUI-3 | done | `style.spec.ts` ("STYLEUI-3 and STYLEUI-4": unset shows the computed value, 0 is set, inherited says where from and overrides in place, the section dot), `style/model.test.ts` |
@@ -181,7 +190,6 @@ Only requirements that have been started are listed. Everything else is todo. Co
 
 - `page.fields` and globals from `fetchPage` are typed loosely in host code (`Record<string, unknown>`). `cms.find` results are typed.
 - `cms.find` has no cursor pagination and can't filter or sort on JSON-stored fields (DECISIONS 0027).
-- Preloads of chunks shared only by static components aren't pruned on pages that have islands (FINDINGS Q1).
 - An island whose root nodes are all removed and re-created is untested (FINDINGS Q1).
 - The dev server holds its `Cms` on `globalThis`, so a config change still needs a dev-server restart to be picked up (startup then fails fast if the schema is out of sync).
 - Migration transforms and the content pass run row by row in JavaScript (DECISIONS 0019).

@@ -1,7 +1,7 @@
 import { defineConfig, f, page, type, type AccessRule } from "@cms/core";
-import { component } from "@cms/solid";
-import { lazy } from "solid-js";
+import { component, deferred } from "@cms/solid";
 import { tokens } from "./src/design/tokens";
+import { islands } from "./src/islands";
 import { seoPlugin } from "./src/plugins/seo";
 import { swatchInput } from "./src/plugins/swatch";
 
@@ -27,11 +27,11 @@ const blogPost = type("blogPost", {
 const siteSettings = type("siteSettings", { siteName: f.text({ required: true }), tagline: f.text(), footerText: f.text() }, { singleton: true });
 
 const hero = component(
-  lazy(() => import("./src/components/Hero")),
+  deferred(() => import("./src/components/Hero")),
   { name: "Hero", mode: "static", group: "Content", props: { title: f.text({ required: true }), subtitle: f.text(), accent: f.token("color") } },
 );
 const richText = component(
-  lazy(() => import("./src/components/RichText")),
+  deferred(() => import("./src/components/RichText")),
   {
     name: "RichText",
     mode: "static",
@@ -42,7 +42,7 @@ const richText = component(
   },
 );
 const productCard = component(
-  lazy(() => import("./src/components/ProductCard")),
+  deferred(() => import("./src/components/ProductCard")),
   {
     name: "ProductCard",
     mode: "static",
@@ -54,23 +54,23 @@ const productCard = component(
   },
 );
 const stat = component(
-  lazy(() => import("./src/components/Stat")),
+  deferred(() => import("./src/components/Stat")),
   { name: "Stat", mode: "static", group: "Content", props: { label: f.text({ required: true }), value: f.text({ required: true }) } },
 );
 const statList = component(
-  lazy(() => import("./src/components/StatList")),
+  deferred(() => import("./src/components/StatList")),
   { name: "StatList", mode: "static", group: "Layout", props: {}, slots: { stats: { allow: ["Stat"], min: 1 } } },
 );
 const section = component(
-  lazy(() => import("./src/components/Section")),
+  deferred(() => import("./src/components/Section")),
   { name: "Section", mode: "static", group: "Layout", props: { heading: f.text() }, slots: { children: {} } },
 );
 const grid = component(
-  lazy(() => import("./src/components/Grid")),
+  deferred(() => import("./src/components/Grid")),
   { name: "Grid", mode: "static", group: "Layout", props: { columns: f.number({ default: 3 }) }, slots: { cells: { allow: ["ProductCard"], max: 12 } } },
 );
 const accordion = component(
-  lazy(() => import("./src/components/Accordion")),
+  islands.Accordion,
   {
     name: "Accordion",
     mode: "interactive",
@@ -79,7 +79,7 @@ const accordion = component(
   },
 );
 const productCarousel = component(
-  lazy(() => import("./src/components/ProductCarousel")),
+  islands.ProductCarousel,
   {
     name: "ProductCarousel",
     mode: "interactive",
@@ -88,7 +88,7 @@ const productCarousel = component(
   },
 );
 const tabs = component(
-  lazy(() => import("./src/components/Tabs")),
+  islands.Tabs,
   {
     name: "Tabs",
     mode: "interactive",
@@ -98,26 +98,26 @@ const tabs = component(
   },
 );
 const newsletter = component(
-  lazy(() => import("./src/components/Newsletter")),
+  islands.Newsletter,
   { name: "Newsletter", mode: "interactive", group: "Interactive", props: { heading: f.text({ default: "Stay in the loop" }) } },
 );
 const disclosure = component(
-  lazy(() => import("./src/components/Disclosure")),
+  islands.Disclosure,
   { name: "Disclosure", mode: "interactive", group: "Interactive", props: { summary: f.text({ required: true }), details: f.text({ required: true }) } },
 );
 
 const image = component(
-  lazy(() => import("./src/components/Image")),
+  deferred(() => import("./src/components/Image")),
   { name: "Image", mode: "static", group: "Content", props: { image: f.asset({ required: true }) } },
 );
 const button = component(
-  lazy(() => import("./src/components/Button")),
+  deferred(() => import("./src/components/Button")),
   { name: "Button", mode: "static", group: "Content", props: { label: f.text({ required: true }), to: f.link({ required: true }) } },
 );
 
 // A list that is a query, not a set of picked entries: the newest posts, optionally by one author, a page at a time.
 const latestPosts = component(
-  lazy(() => import("./src/components/LatestPosts")),
+  deferred(() => import("./src/components/LatestPosts")),
   {
     name: "LatestPosts",
     mode: "static",
@@ -137,7 +137,22 @@ const latestPosts = component(
   },
 );
 
-const all = [hero, richText, productCard, stat, statList, section, grid, accordion, productCarousel, tabs, newsletter, disclosure, image, button, latestPosts];
+// Every product of a category, by name. No paging, so nothing in the URL changes it.
+const productList = component(
+  deferred(() => import("./src/components/ProductList")),
+  {
+    name: "ProductList",
+    mode: "static",
+    group: "Commerce",
+    props: {
+      heading: f.text(),
+      category: f.ref(category, { select: { name: true } }),
+      products: f.query(product, { select: { name: true, price: true }, where: { category: { prop: "category" } }, orderBy: { name: "asc" }, limit: 24 }),
+    },
+  },
+);
+
+const all = [hero, richText, productCard, stat, statList, section, grid, accordion, productCarousel, tabs, newsletter, disclosure, image, button, latestPosts, productList];
 const title = f.text({ required: true });
 
 // Anyone signed in may edit. Only an admin may publish or unpublish.
