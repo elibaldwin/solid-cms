@@ -1,4 +1,3 @@
-import { createPgliteDb } from "../db/pglite";
 import { instrument } from "../db/instrument";
 import { defineConfig, page, type CmsConfigInput } from "../schema/config";
 import type { ComponentDef, SlotMap } from "../schema/component";
@@ -6,6 +5,8 @@ import { f, type FieldMap, type LooseSelect } from "../schema/fields";
 import { type } from "../schema/types";
 import { createCms } from "../server";
 import { syncSchema } from "../storage/sync";
+import { snapshotOf } from "../migrate/snapshot";
+import { createTestDb } from "./db";
 
 export const comp = <P extends FieldMap>(name: string, props: P, slots: SlotMap = {}): ComponentDef<string, P, SlotMap, null> => ({
   name,
@@ -64,8 +65,8 @@ export const input = { types: [category, product, settings, ...chainTypes], page
 export const config = defineConfig(input);
 
 export async function setup(custom = config) {
-  const raw = await createPgliteDb();
-  await syncSchema(raw, custom);
+  // Every test file with the same config starts from a copy of one synced template database.
+  const raw = await createTestDb({ template: { key: JSON.stringify(snapshotOf(custom)), build: async (db) => void (await syncSchema(db, custom)) } });
   const { db, log } = instrument(raw);
   return { cms: createCms({ config: custom, db }), db, log, raw };
 }

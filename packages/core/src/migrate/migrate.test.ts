@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { createPgliteDb } from "../db/pglite";
 import { defineConfig, page, type CmsConfigInput } from "../schema/config";
 import { f } from "../schema/fields";
 import { type } from "../schema/types";
 import { createCms } from "../server";
+import { createTestDb } from "../test/db";
 import { comp } from "../test/fixture";
 import { DestructiveChangeError, generateMigration } from "./generate";
 import { MigrationError, OutOfSyncError, assertInSync, check, migrate, migrationStatus, type Migration } from "./index";
@@ -16,7 +16,7 @@ const make = (fields: Parameters<typeof type>[1], extra: Partial<CmsConfigInput<
 const v1 = make({ title: f.text({ required: true }), body: f.text() });
 
 async function start() {
-  const db = await createPgliteDb();
+  const db = await createTestDb();
   const migrations: Migration[] = [];
   const step = async (config: ReturnType<typeof make>, name: string, options: { allowDestructive?: boolean; transform?: Migration["transform"] } = {}) => {
     const generated = await generateMigration(config, migrations, { name, allowDestructive: options.allowDestructive });

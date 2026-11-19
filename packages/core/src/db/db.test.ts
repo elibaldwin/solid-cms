@@ -1,10 +1,10 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { instrument, type Db } from "../index";
-import { createPgliteDb } from "./pglite";
+import { createTestDb } from "../test/db";
 
 let db: Db;
 beforeAll(async () => {
-  db = await createPgliteDb();
+  db = await createTestDb();
   await db.exec(`
     create table parent (id int primary key);
     create table child (id int primary key, parent_id int not null references parent (id));

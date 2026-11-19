@@ -1,9 +1,11 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { createTestDb, usingPglite, type TestDb } from "./test/db";
 
-// The CLI as a host would use it: real files, a real database on disk, one process per command.
+// The CLI as a host would use it: real files, a real database, one process per command.
 let host: string;
+let database: TestDb;
 const cli = join(import.meta.dir, "cli.ts");
 
 const configSource = (noteFields: string) => `
@@ -21,12 +23,18 @@ beforeAll(async () => {
   // Inside the package, so the generated files can resolve "@cms/core".
   host = await mkdtemp(join(import.meta.dir, "..", ".tmp-cli-"));
   await writeFile(join(host, "cms.config.ts"), configSource('title: f.text({ required: true }), body: f.text()'));
+  database = await createTestDb();
   await writeFile(
     join(host, "cms.db.ts"),
-    `import { createPgliteDb } from "@cms/core/pglite";\nexport default () => createPgliteDb(new URL("./data", import.meta.url).pathname);\n`,
+    usingPglite
+      ? `import { createPgliteDb } from "@cms/core/pglite";\nexport default () => createPgliteDb(new URL("./data", import.meta.url).pathname);\n`
+      : `import { createPostgresDb } from "@cms/core/postgres";\nexport default () => createPostgresDb(${JSON.stringify(database.url)});\n`,
   );
 });
-afterAll(() => rm(host, { recursive: true, force: true }));
+afterAll(async () => {
+  await database.close();
+  await rm(host, { recursive: true, force: true });
+});
 
 test("generate writes a migration file, migrate applies it, and status and check report on the database", async () => {
   expect((await cms("migrate:generate", "--name", "init")).out).toContain("Wrote 0001_init.ts");

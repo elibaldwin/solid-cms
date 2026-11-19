@@ -1,0 +1,25 @@
+name: cms
+
+services:
+  postgres:
+    image: postgres:17.12-alpine
+    # The default random_page_cost (4) assumes spinning disks. With it, once tables have statistics the planner
+    # scans small tables whole for every reference lookup instead of using the primary key (DECISIONS 0036).
+    command: ["postgres", "-c", "random_page_cost=1.1"]
+    environment:
+      POSTGRES_USER: cms
+      POSTGRES_PASSWORD: cms
+      POSTGRES_DB: cms
+    ports:
+      # A port of its own, so it never collides with a Postgres already on 5432.
+      - "127.0.0.1:54329:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cms -d cms"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  pgdata:

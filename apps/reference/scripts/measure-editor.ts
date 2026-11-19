@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
+import { target } from "./target";
 
 // QUAL-1: how the editor behaves on a page of about 500 blocks. Every number is taken inside the browser.
 test("editor responsiveness on the large page", async ({ page, context }) => {
@@ -130,8 +131,8 @@ test("editor responsiveness on the large page", async ({ page, context }) => {
     };
   });
 
-  const result = { measuredAt: new Date().toISOString(), page: "/large (gen-large)", editorReadyMs, ...measured };
+  const result = { measuredAt: new Date().toISOString(), database: target.label, page: "/large (gen-large)", editorReadyMs, ...measured };
   await mkdir("measurements", { recursive: true });
-  await writeFile("measurements/editor.json", `${JSON.stringify(result, null, 2)}\n`);
+  await writeFile(`measurements/editor.${target.name}.json`, `${JSON.stringify(result, null, 2)}\n`);
   console.log(JSON.stringify(result, null, 2));
 });

@@ -37,7 +37,7 @@ Two things were harder than expected, both about Solid 2.0 being new: its server
 
 ### Measurements (production build, uncompressed / gzip)
 
-As of M9 (`measurements/server.json`, "bundles"):
+As of M9 (`measurements/server.pglite.json`, "bundles"):
 
 | What a page loads | Size |
 |---|---|
@@ -109,7 +109,7 @@ The large dataset is 3,802 generated entries on top of the demo content: 2,513 p
 - **References to several target types** (`f.refAny`) cost one more lookup inside the statement: the entry's type is read from `cms_entries` and a `CASE` picks the projection. `cms.find` can't filter through them.
 - **Query props (FETCH-6)** aren't built yet. They'd be further scalar subqueries in the same statement.
 - **Invalidation over-approximates.** It follows every reference upward, whether or not the referring projection reads the changed field. It never misses a dependent.
-- Only PGlite has been run. The SQL is plain PostgreSQL (`jsonb_build_object`, `jsonb_agg`, correlated subqueries), but a server-Postgres adapter is still unwritten.
+- At the end of v1 only PGlite had been run. v2 added the server adapter with the SQL unchanged; see "v2 — Postgres for real" below.
 
 ## Q3 — Two render modes, one codebase (M3)
 
@@ -152,11 +152,11 @@ Everything else must match exactly: elements, text, attributes and their values.
 - **Inline editing gives up node identity once per edit.** While text is edited in place, the browser owns that element's DOM. When focus leaves, the block is re-created from the store (DECISIONS 0025). Other blocks are untouched.
 - **A component that needs a required reference can't render until it has one.** The preview shows a placeholder element for it, which production never does (such a page can't be saved).
 - **The overlay re-reads block geometry every animation frame.** That makes selection feedback one frame late by design, and costs nothing measurable on the 500-block page.
-- **Editor size** (its own bundle, `measurements/server.json`): the editor route loads 184 kB (65 kB gzip) in 4 files. The preview loads 119 kB (45 kB gzip) before the page's components.
+- **Editor size** (its own bundle, `measurements/server.pglite.json`): the editor route loads 184 kB (65 kB gzip) in 4 files. The preview loads 119 kB (45 kB gzip) before the page's components.
 
 ### Measurements
 
-Taken in Chromium against the built server, on `/large`: about 500 blocks, 1,667 elements in the preview (`measurements/editor.json`). Each time runs from the action in the editor until the preview's DOM has changed.
+Taken in Chromium against the built server, on `/large`: about 500 blocks, 1,667 elements in the preview (`measurements/editor.pglite.json`). Each time runs from the action in the editor until the preview's DOM has changed.
 
 | Interaction | Median | p95 |
 |---|---|---|
@@ -171,7 +171,7 @@ Nothing here grows with the page except the stylesheet rewrite and the structura
 
 ## Other measurements (QUAL-1)
 
-Whole responses from the built server on the large dataset (`measurements/server.json`, "http"). The database is in the server's process, so these are render and query time with no network between them.
+Whole responses from the built server on the large dataset (`measurements/server.pglite.json`, "http"). The database is in the server's process, so these are render and query time with no network between them.
 
 | Request | Result |
 |---|---|
@@ -179,14 +179,45 @@ Whole responses from the built server on the large dataset (`measurements/server
 | A typical generated page, first request | median 3.2 ms (p95 6.1 ms) |
 | Any page again, from the host's tagged cache | median 0.19 ms |
 
-To re-run everything: `bun run seed:large`, then `bun run measure` in `apps/reference`.
+To re-run everything: `bun run seed:large`, then `bun run measure` in `apps/reference`. Since v2 that measures Docker Postgres; prefix both with `MEASURE_DB=pglite` for PGlite. The v2 section at the end compares the two.
 
 ## What the prototype did not answer
 
-- **A real Postgres server.** Everything ran on PGlite, in process. The SQL is ordinary PostgreSQL, but no number here includes a network round trip, and the adapter for a server was never written. The one-statement design matters more, not less, once each round trip costs a millisecond or more.
+- **A real Postgres server** (answered in v2, below). Everything ran on PGlite, in process. The SQL is ordinary PostgreSQL, but no number here includes a network round trip, and the adapter for a server was never written. The one-statement design matters more, not less, once each round trip costs a millisecond or more.
 - **Client-side navigation between published pages.** Pages are separate documents. Solid 2.0's server components are the likely way to navigate without giving up the islands, and weren't tried.
 - **Scale beyond the generated dataset.** Migration transforms and the content pass run row by row in JavaScript. A few thousand entries migrate in moments; a few million would need batching.
 - **Collaboration.** One editor at a time; the last save wins. The operation model is the natural base for multiplayer, which was out of scope.
 - **A rich text editor library.** Inline editing uses `contenteditable` and a DOM reader. It was enough to answer Q3, and the stored format is ProseMirror's so the input can be swapped.
 - **Touch and accessibility of the editor itself.** Dragging is pointer events tested with a mouse. The editor's controls have roles and labels (the tests find them that way), but keyboard-only block reordering doesn't exist.
 - **SHOULD and COULD requirements not built:** query props (FETCH-6), restricting style properties per role (STYLE-5), `showIf` and field grouping (MODEL-6), the asset library (EDIT-12), a preview placeholder and logging for unknown components (RENDER-9), a getting-started guide (QUAL-4).
+
+## v2 — Postgres for real (M11, PG-6)
+
+Everything above was measured on PGlite, in the server's process. v2 makes PostgreSQL 17 in Docker the primary database (DECISIONS 0033), so the same measurements were re-taken over a real connection: Postgres 17.12 in OrbStack on the same machine, reached over TCP on localhost, through a pool of 10 with prepared statements. The same scripts run on PGlite with `MEASURE_DB=pglite` (or `CMS_TEST_DB=pglite` for the fixture), and both sets were taken on 2026-11-19, minutes apart.
+
+**The answers to Q1 to Q3 are unchanged.** The whole core suite, the migration scenario and CLI, and all 109 browser tests pass on the server adapter with the planner's SQL untouched. One round trip is still one round trip: the harness counts statements, and with prepared statements a read is also one message out and one back on the wire.
+
+| Measurement | Docker Postgres | PGlite |
+|---|---|---|
+| FETCH-2 fixture: 200 references, each a 6-deep chain (1,201 entries read), 1 round trip | median 6.8 ms (p95 7.5 ms) | median 5.41 ms (p95 5.64 ms) |
+| Large dataset: `/large`, 500 blocks, 291 dependencies, 1 round trip | median 5.67 ms (p95 8.71 ms) | median 6.47 ms (p95 10.34 ms) |
+| Large dataset: a typical generated page (33 blocks) | median 0.69 ms (p95 1.14 ms) | median 1.8 ms (p95 2.91 ms) |
+| `cms.find`: products in a category by price, 20 rows with the category joined | median 0.3 ms (p95 0.45 ms) | median 0.3 ms (p95 0.72 ms) |
+| Built server, `/large`, first request (query, render, 66 kB of HTML) | 48.94 ms | 28.31 ms |
+| Built server, a typical page, first request | median 2.12 ms (p95 5.11 ms) | median 3.22 ms (p95 6.38 ms) |
+| Built server, any page again, from the host's tagged cache | median 0.23 ms | median 0.18 ms |
+| Seeding the large dataset (3,802 entries, each created and published) | 15.2 s | 4.0 s |
+| Editor on `/large`: ready after navigation | 155 ms | 141 ms |
+| Editor on `/large`: keystroke to preview | median 0.8 ms | median 1 ms |
+
+Sources: `packages/core/measurements/fetch.*.json` (`bun scripts/bench-fetch.ts` in `packages/core`), and `apps/reference/measurements/server.*.json` and `editor.*.json` (`bun run seed:large`, then `bun run measure`).
+
+What the comparison shows:
+
+- **Reads cost about the same, or less, over the network.** A round trip to a local server costs about 0.15 ms, and native Postgres executes faster than the WASM build, so a typical page reads in 0.7 ms against 1.8 ms. The big single-statement reads are within a millisecond of each other. Nothing here argues for more than one statement per page.
+- **Writes are where a server costs more.** A create-and-publish is several statements across two transactions. In process that is nearly free; over a connection, with real durability, seeding took almost four times as long. It is still about 4 ms per entry.
+- **The first request on a cold pool is slower** (49 ms against 28 ms for `/large`): each connection prepares each statement once. Later requests don't pay it.
+- **Editor timings don't depend on the database**, as expected: they measure the browser.
+- **Planner statistics changed a result by 3×, on both databases.** With table statistics and the default `random_page_cost`, the fixture read took 15 to 16 ms instead of 5 to 7, because the planner preferred scanning small tables to probing their primary keys. v1's 5.4 ms was taken on a never-analyzed PGlite, which hid this. Postgres's autovacuum analyzes tables on its own, so a real server always ends up with statistics. The fix is one setting (DECISIONS 0036). The large-dataset reads, now taken with statistics and the new setting, are within a millisecond of v1's.
+- **A pool exposed a test that passed by timing.** One editor test read the published page as soon as the UI said "Published", which it already said before the publish finished. On a single in-process connection the publish always won the race. The test now waits for the save state.
+- **PGlite stays honest through a smoke suite** (DECISIONS 0034), which found that its adapter reported a row count of 0 for selects.

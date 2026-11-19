@@ -8,7 +8,8 @@ function queryable(target: PgliteLike): Queryable {
   return {
     async query<Row>(sql: string, params: readonly unknown[] = []): Promise<QueryResult<Row>> {
       const result = await target.query<Row>(sql, [...params]);
-      return { rows: result.rows, rowCount: result.affectedRows ?? result.rows.length };
+      // PGlite reports zero affected rows for a select.
+      return { rows: result.rows, rowCount: result.affectedRows || result.rows.length };
     },
   };
 }
@@ -18,6 +19,8 @@ export async function createPgliteDb(dataDir?: string): Promise<Db> {
   // PGlite creates the directory itself, but not its parents.
   if (dataDir) mkdirSync(dataDir, { recursive: true });
   const pg = await PGlite.create(dataDir);
+  // The same planner setting compose.yaml gives the server: reference lookups go through the primary key.
+  await pg.exec("set random_page_cost = 1.1");
   return {
     ...queryable(pg),
     async exec(sql) {

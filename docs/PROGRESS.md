@@ -2,20 +2,26 @@
 
 Updated at every verified chunk. A fresh session resumes from "Next step".
 
-## Current milestone: M10 — Remaining SHOULD/COULD
+## Current milestone: M12 — `@cms/ui` and the editor shell
 
-M0 to M9 are done: every MUST requirement has a check in `bun run verify` (the table below names each one), and `docs/FINDINGS.md` answers Q1 to Q3 with measurements. The caveats on individual rows, and the list of known gaps at the end, say where a check is narrower than the requirement's wording.
+v1 (M0 to M9) is done, and v2's M11 (Postgres for real) is done: `bun run verify` starts Docker Postgres and runs the core, app and browser suites on it, with a PGlite smoke suite after. v1's M10 leftovers are folded into v2's milestones (`docs/REQUIREMENTS-v2.md`, section 8) and are listed under "Known gaps" until their v2 requirement lands.
 
-**Next step:** work through what is left, in this order. Each is optional for the MVP; stop anywhere with `verify` green.
+**Next step:** M12, in this order. Exit criteria: UI-1 to UI-6 and REVIEW-1 to REVIEW-4.
 
-1. **FETCH-6 (SHOULD):** query props, batched into the page statement, with tags in the dependency set (finishes CACHE-1). Add LatestPosts to the reference app.
-2. **RENDER-9 (SHOULD):** a preview placeholder for an unknown component, and one logged error per render.
-3. **QUAL-4 (SHOULD):** a getting-started doc that takes a fresh Solid app to an editable page.
-4. **MODEL-6 (SHOULD):** `showIf` and editor grouping (defaults, required and help text exist).
-5. **STYLE-5 (SHOULD):** limit CSS properties and raw values per role or page type.
-6. **EDIT-12 (SHOULD):** asset library with upload through a storage adapter.
-7. **EDIT-9 (SHOULD part):** a test for pasting a block on another page.
-8. Then the gaps listed below.
+1. **Check headless UI and icon libraries against Solid 2.0** (Kobalte, Lucide's Solid package) and record the result in `SOLID-NOTES.md`. If they don't work, build small primitives inside `@cms/ui` and inline the SVGs (v2 section 3).
+2. **UI-1:** create `packages/ui`: tokens as CSS custom properties (light default, dark values), then the components, built only from tokens.
+3. **REVIEW-4 and REVIEW-2:** the `/admin/_ui` gallery route, and Playwright screenshot comparisons of it in light and dark. Build these alongside UI-1 so each component is reviewed as it lands.
+4. **UI-2:** host token overrides (accent, logo, product name) in `cms.config.ts`; the per-user theme preference (stored per user: needs a small preferences store, ahead of PLAT-11's real auth).
+5. **UI-4, UI-5, UI-6:** rebuild every editor screen on `@cms/ui` and delete `packages/editor/src/styles.ts`: the shell (top bar, left Outline/Insert tabs, canvas, right Content/Style/Page tabs, resizable and collapsible panels), then the canvas toolbar, context menu and ancestor breadcrumb. The e2e suite finds controls by role and label, so keep those stable or update the tests with the screens.
+6. **UI-3:** axe-core on every editor screen in e2e, both themes.
+7. **REVIEW-1:** `bun run screenshots` into `docs/gallery/M12/`, and commit the first gallery.
+
+## Working with the database
+
+- `bun run db:up` starts Postgres 17 (Docker Compose, port 54329). Docker comes from OrbStack; the scripts find the CLI themselves.
+- `bun run dev` in an app prepares its database first (create, migrate, seed if empty). `bun run db:reset [app]` starts one over. `bun run db:psql [database]` opens psql.
+- Tests get a database each (`createTestDb`, DECISIONS 0034). `CMS_TEST_DB=pglite` runs a core test file on PGlite instead.
+- Measurements: `bun run seed:large && bun run measure` in `apps/reference`, and `bun scripts/bench-fetch.ts` in `packages/core`. Prefix with `MEASURE_DB=pglite` / `CMS_TEST_DB=pglite` for the PGlite side.
 
 ## Milestones
 
@@ -31,7 +37,17 @@ M0 to M9 are done: every MUST requirement has a check in `bun run verify` (the t
 | M7 | Structured data UI & caching | done |
 | M8 | Extensibility | done |
 | M9 | Measurement & write-up | done |
-| M10 | Remaining SHOULD/COULD | in progress |
+| M10 | Remaining SHOULD/COULD | folded into v2 (M12 to M19) |
+| M11 | Postgres for real | done |
+| M12 | `@cms/ui` and the editor shell | next |
+| M13 | Viewport and style editor | todo |
+| M14 | Content platform | todo |
+| M15 | Fragments | todo |
+| M16 | Demo A: newspaper | todo |
+| M17 | Demo B: store | todo |
+| M18 | Demo C: restaurant | todo |
+| M19 | Polish pass | todo |
+| M20 | Stretch | todo |
 
 ## Requirements
 
@@ -39,6 +55,12 @@ Only requirements that have been started are listed. Everything else is todo. Co
 
 | ID | Status | Check in `verify` |
 |---|---|---|
+| PG-1 | done | the whole core suite runs on `createPostgresDb` (`bun test` in `packages/core`); `db/postgres.test.ts` checks the pool, value types through both adapters, concurrent transactions and persistence across connections |
+| PG-2 | done | `compose.yaml` (pinned `postgres:17.12-alpine`, named volume, healthcheck) and `scripts/db.ts`. `verify` itself runs `db up`; `db:reset` runs before every e2e server start. `db:down` and `db:psql` were run by hand |
+| PG-3 | done | the `verify` script: `db up --clean-tests`, then typecheck, lint, the core and app suites and e2e on Postgres, plus `test:pglite` (adapter, storage, fetch, migrations and the CLI on PGlite) |
+| PG-4 | done | `apps/reference/scripts/persistence.test.ts`: an unmigrated database stops startup; content written by one process is read by the next; only `db:seed` seeds, and only once |
+| PG-5 | done | `cli.test.ts` (`cms migrate`, `migrate status`, `check` as real processes), `migrate/migrate.test.ts` and `migrate/scenario.test.ts` (MIGRATE-8), all on Postgres |
+| PG-6 | done | measured, not gated: FINDINGS "v2 — Postgres for real", from `packages/core/measurements/fetch.*.json` and `apps/reference/measurements/*.postgres.json` against `*.pglite.json` |
 | MODEL-1 | done | types, page types, components, tokens and plugins are all declared in `cms.config.ts`; `migrations:check` in `verify` fails if the stored structure drifts from it. The editor has no schema screens (its only routes are pages, entries of a type, and one entry) |
 | MODEL-2 | done | `packages/solid/src/component.types.tsx` and `schema/projection.types.ts` (tsc) |
 | MODEL-3 | done | every field kind has validation (`storage/store.test.ts`, `style/styles.test.ts`), a storage mapping (`storage/store.test.ts` "DATA-1"), a default editor input (`apps/reference/e2e/editor.spec.ts` "EDIT-5 and EDIT-8"; the date, datetime, token and JSON inputs exist but no test drives them) and a migration path (`migrate/scenario.test.ts`). References to several types: `fetch/fetch.test.ts` ("MODEL-3"), `schema/projection.types.ts` |
@@ -105,7 +127,10 @@ Only requirements that have been started are listed. Everything else is todo. Co
 
 ## Known gaps carried forward
 
-- No server-Postgres adapter yet (DECISIONS 0003). Everything runs on PGlite.
+- v1 SHOULDs not built, each now owned by a v2 requirement: query props FETCH-6 (PLAT-1), unknown-component placeholder RENDER-9 (PLAT-9), getting-started doc QUAL-4 (REVIEW-5), `showIf` and grouping MODEL-6 (UI-8), style restrictions STYLE-5 (STYLEUI-5), asset library EDIT-12 (PLAT-2), a test for pasting a block on another page EDIT-9 (unowned; do it in M12 with the shell).
+- A test-database template is reused until the next `verify` or `bun scripts/db.ts clean` (DECISIONS 0034).
+- The e2e editing tests share the `/sandbox` page across parallel workers. On a connection pool their timing is less forgiving than it was on PGlite; one test needed a real wait (FINDINGS v2). If flakes appear, give each editing test its own page.
+
 - `page.fields` and globals from `fetchPage` are typed loosely in host code (`Record<string, unknown>`). `cms.find` results are typed.
 - Query props (FETCH-6) and LatestPosts in the reference app aren't built (M10).
 - `cms.find` has no cursor pagination and can't filter or sort on JSON-stored fields (DECISIONS 0027).

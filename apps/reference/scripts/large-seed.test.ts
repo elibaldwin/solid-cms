@@ -2,14 +2,14 @@ import { expect, test } from "bun:test";
 import { walkBlocks } from "@cms/core";
 import { instrument } from "@cms/core";
 import { migrate } from "@cms/core/migrate";
-import { createPgliteDb } from "@cms/core/pglite";
 import { createCms } from "@cms/core/server";
+import { createTestDb } from "@cms/core/testing";
 import config from "../cms.config";
 import migrations from "../migrations";
 import { seedLarge } from "../src/seed/large";
 
 test("DATA-7: the large seed builds a published dataset with deep reference chains, and pages still read in one round trip", async () => {
-  const raw = await createPgliteDb();
+  const raw = await createTestDb();
   await migrate(raw, config, migrations);
   const { db, log } = instrument(raw);
   const cms = createCms({ config, db, migrations });

@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-11-19T11:53:26.528Z",
+  "measuredAt": "2026-11-19T17:35:36.584Z",
   "database": "PGlite on disk, in process",
   "data": {
     "entries": {
@@ -19,54 +19,54 @@
       "roundTrips": 1
     },
     "fetchLargePageMs": {
-      "median": 5.65,
-      "p95": 9.13,
-      "min": 5.1,
+      "median": 6.47,
+      "p95": 10.34,
+      "min": 5.94,
       "runs": 30
     },
     "fetchTypicalPageMs": {
-      "median": 1.7,
-      "p95": 3.25,
-      "min": 1.59,
+      "median": 1.8,
+      "p95": 2.91,
+      "min": 1.71,
       "runs": 60
     },
     "findProductsInCategoryByPriceMs": {
-      "median": 0.25,
-      "p95": 0.67,
-      "min": 0.2,
+      "median": 0.3,
+      "p95": 0.72,
+      "min": 0.27,
       "runs": 60
     }
   },
   "http": {
-    "largePageFirstRenderMs": 27.4,
+    "largePageFirstRenderMs": 28.31,
     "largePageHtmlBytes": 66280,
     "typicalPageRenderMs": {
-      "median": 3.16,
-      "p95": 6.11,
-      "min": 2.01,
+      "median": 3.22,
+      "p95": 6.38,
+      "min": 2.2,
       "runs": 60
     },
     "cachedPageMs": {
-      "median": 0.19,
-      "p95": 0.31,
+      "median": 0.18,
+      "p95": 0.26,
       "min": 0.15,
       "runs": 60
     }
   },
   "bundles": {
     "publishedPageBaseline": {
-      "raw": 68165,
-      "gzip": 26178,
+      "raw": 68665,
+      "gzip": 26344,
       "files": 2
     },
     "editor": {
-      "raw": 184364,
-      "gzip": 64821,
+      "raw": 184873,
+      "gzip": 64988,
       "files": 4
     },
     "previewBeforeComponents": {
-      "raw": 119194,
-      "gzip": 44771,
+      "raw": 119699,
+      "gzip": 44937,
       "files": 4
     }
   }

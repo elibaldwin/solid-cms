@@ -431,8 +431,9 @@ test.describe("editing the sandbox page", () => {
     await expect(preview.getByTestId("seo-title")).toHaveText("Sandbox for search");
     await expect(preview).toContainText("18 / 60 characters");
 
-    // Published, the fields reach the page's head.
+    // Published, the fields reach the page's head. The page was published before too, so wait for this publish to finish.
     await page.getByRole("button", { name: "Publish", exact: true }).click();
+    await expect(page.getByRole("status")).toHaveText("No changes");
     await expect(page.locator(".cms-publication")).toHaveText("Published");
     const html = await (await request.get("/sandbox")).text();
     expect(html).toContain("<title>Sandbox for search</title>");

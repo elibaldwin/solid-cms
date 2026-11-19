@@ -18,6 +18,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0003 — PGlite for development and tests
 
+*Superseded by 0033 in v2: Docker Postgres is the primary database and PGlite is the secondary adapter.*
+
 - **Context:** no Postgres server or Docker is installed locally. The requirements allow PGlite for tests and local dev.
 - **Decision:** `@cms/core` talks to the database through a small `Db` interface (`query`, `exec`, `transaction`, `close`). The only adapter so far is PGlite (PostgreSQL 17 in WASM, in-memory or on disk). `instrument(db)` records every statement for the round-trip harness.
 - **Alternatives:** installing Postgres with Homebrew; a Docker container.
@@ -220,3 +222,35 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 - **Context:** MODEL-3 asks for references "to one or more target types". `f.ref` and `f.refs` took one.
 - **Decision:** `f.refAny([a, b], { select: { a: {...}, b: {...} } })` and `f.refsAny`, with one projection per target type, by type name. The value is a union told apart by `type`. At run time every reference field carries `targets` and `selects`; a single-type reference is the one-element case. The fetch planner looks up the entry's type in `cms_entries` and picks the projection with a `CASE`, still inside the one statement. Saving checks the target's type against the list.
 - **Consequences:** `cms.find` can't filter through such a field, and a projection can only select one with `true` (its own per-type projections), not with a nested object. A snapshot records the targets as `"a|b"`.
+
+## 0033 — Postgres in Docker is the primary database; `postgres` (porsager) is the driver
+
+- **Context:** v2 fixes PostgreSQL 17 under Docker Compose as the database for development, tests and demos (supersedes 0003, where PGlite was the only adapter).
+- **Decision:**
+  - `createPostgresDb(url)` in `@cms/core/postgres` implements the same `Db` interface on the `postgres` package (v4): a pool of 10, `sql.begin` for transactions, and the planner's SQL unchanged. PGlite stays as `@cms/core/pglite`.
+  - Statements with parameters are sent as named prepared statements. The planner's SQL is the same text for every read of a page type, so after its first use on a connection a read is one message out and one back.
+  - The driver's JSON type is overridden to pass strings through: the store already serializes JSON itself, which is what PGlite wants. `int8` is read as a number.
+  - `compose.yaml` pins `postgres:17.12-alpine`, publishes it on `127.0.0.1:54329` (never 5432, so it can't collide with another Postgres) and keeps data in a named volume. `scripts/db.ts` backs `db:up`, `db:down`, `db:reset`, `db:seed` and `db:psql`; it finds the docker CLI itself (`DOCKER`, the PATH, then `~/.orbstack/bin`) and starts OrbStack if the daemon is down.
+- **Alternatives:** `Bun.sql` is built in and fast but exists only under Bun, and Playwright's config and the measurement scripts load under Node. `pg` is callback-era and needs a separate pool.
+- **Consequences:** prepared statements are per connection, so a cold pool pays one extra describe per statement per connection (visible as a slower first request). The driver re-prepares a statement whose column types changed, which migrations rely on.
+
+## 0034 — One database per test file, copied from a template; e2e servers get their own
+
+- **Decision:**
+  - `createTestDb()` (`@cms/core/testing`) creates `cms_test_<pid>_<n>` and drops it on `close()`. Given a template (a key and a build function) it builds `cms_tpl_<hash of key>` once, under a server-wide advisory lock, and copies it with `CREATE DATABASE … TEMPLATE`. The core fixture's key is the config snapshot, so every test file with the same config starts from one synced template.
+  - `CMS_TEST_DB=pglite` makes the same helper return in-memory PGlite. `verify` runs the whole core suite on Postgres, then `test:pglite`: the adapter, storage, fetch, migration and CLI tests again on PGlite. That smoke run found a real difference on its first day (PGlite reported `rowCount` 0 for selects).
+  - The e2e dev and prod servers use `cms_reference_e2e_dev` and `cms_reference_e2e_prod`. Playwright's server command runs `db:reset` (drop, create, migrate, seed) before starting each, so every run starts from the seed. This is what remains of v1's reseed-on-boot.
+  - `verify` starts with `db up --clean-tests`, which drops test and template databases left by interrupted runs.
+- **Consequences:** a template is reused until the next `verify` (or `bun scripts/db.ts clean`), so after changing DDL that the snapshot doesn't capture, clean before running a single test file by hand. Parallel test processes share one server; nothing shares a database.
+
+## 0035 — Startup never migrates or seeds a persistent database
+
+- **Decision:** each app's `cms.db.ts` exports its `url` (`DATABASE_URL`, defaulting to the Compose server and a database named after the app). The server only calls `assertInSync` and fails fast if migrations are pending. `bun run dev` runs `db prepare` first: start Postgres, create the database if missing, `cms migrate`, and `db:seed` only if it is empty. `db:seed` on a database with content does nothing.
+- `CMS_DB=pglite` is the zero-setup trial: in memory it migrates and seeds on every start (it has to, it starts empty); with `CMS_DATA_DIR` it persists and follows the same rules as Postgres.
+- **Consequences:** a schema change needs `cms migrate` before the next start, by design. `apps/reference/scripts/persistence.test.ts` checks all of this with real processes.
+
+## 0036 — `random_page_cost = 1.1`
+
+- **Context:** the FETCH-2 fixture page (200 references, 6 deep) read in 5 ms on a fresh PGlite and 15 ms on Postgres. The cause wasn't the network: once autovacuum had analyzed the tables, the planner chose to scan each small table whole for every reference lookup rather than use its primary key, because the default `random_page_cost` of 4 prices an index probe above a three-page sequential scan. PGlite showed the same 16 ms after a manual `ANALYZE`.
+- **Decision:** `compose.yaml` starts Postgres with `random_page_cost=1.1`, the usual setting for SSDs, and the PGlite adapter sets the same for its session. With it the same read is 6.8 ms on Postgres and 5.4 ms on PGlite, statistics or not.
+- **Consequences:** a host running its own Postgres with the default will see slower reads of pages that reference many entries from small tables. It is a planner setting, not a code path, so nothing in the SQL changes. Worth restating in the getting-started doc (REVIEW-5).

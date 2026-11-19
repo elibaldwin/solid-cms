@@ -7,11 +7,17 @@
     "apps/*"
   ],
   "scripts": {
-    "typecheck": "bun run --filter '*' typecheck",
+    "typecheck": "tsc --noEmit -p scripts && bun run --filter '*' typecheck",
     "lint": "bun --bun oxlint --deny-warnings",
     "test": "bun run --filter '*' test",
+    "test:pglite": "bun run --filter @cms/core test:pglite",
     "e2e": "bun run --filter reference e2e",
-    "verify": "bun run typecheck && bun run lint && bun run test && bun run --filter reference migrations:check && bun run e2e"
+    "db:up": "bun scripts/db.ts up",
+    "db:down": "bun scripts/db.ts down",
+    "db:reset": "bun scripts/db.ts reset",
+    "db:seed": "bun scripts/db.ts seed",
+    "db:psql": "bun scripts/db.ts psql",
+    "verify": "bun scripts/db.ts up --clean-tests && bun run typecheck && bun run lint && bun run test && bun run test:pglite && bun run --filter reference migrations:check && bun run e2e"
   },
   "devDependencies": {
     "@types/bun": "^1.4.4",

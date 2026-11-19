@@ -1,0 +1,73 @@
+{
+  "measuredAt": "2026-11-19T17:35:19.717Z",
+  "database": "PostgreSQL 17 in Docker (OrbStack), over TCP on localhost",
+  "data": {
+    "entries": {
+      "asset": 2,
+      "category": 43,
+      "product": 2513,
+      "author": 61,
+      "blogPost": 901,
+      "siteSettings": 1,
+      "landingPage": 307,
+      "blogPage": 1,
+      "productPage": 1
+    },
+    "largePage": {
+      "blocks": 500,
+      "dependencies": 291,
+      "roundTrips": 1
+    },
+    "fetchLargePageMs": {
+      "median": 5.67,
+      "p95": 8.71,
+      "min": 4.69,
+      "runs": 30
+    },
+    "fetchTypicalPageMs": {
+      "median": 0.69,
+      "p95": 1.14,
+      "min": 0.61,
+      "runs": 60
+    },
+    "findProductsInCategoryByPriceMs": {
+      "median": 0.3,
+      "p95": 0.45,
+      "min": 0.26,
+      "runs": 60
+    }
+  },
+  "http": {
+    "largePageFirstRenderMs": 48.94,
+    "largePageHtmlBytes": 66280,
+    "typicalPageRenderMs": {
+      "median": 2.12,
+      "p95": 5.11,
+      "min": 1.65,
+      "runs": 60
+    },
+    "cachedPageMs": {
+      "median": 0.23,
+      "p95": 0.52,
+      "min": 0.16,
+      "runs": 60
+    }
+  },
+  "bundles": {
+    "publishedPageBaseline": {
+      "raw": 68665,
+      "gzip": 26344,
+      "files": 2
+    },
+    "editor": {
+      "raw": 184873,
+      "gzip": 64989,
+      "files": 4
+    },
+    "previewBeforeComponents": {
+      "raw": 119699,
+      "gzip": 44937,
+      "files": 4
+    }
+  }
+}

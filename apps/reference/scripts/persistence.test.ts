@@ -1,0 +1,42 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { createTestDb, type TestDb } from "@cms/core/testing";
+import { join } from "node:path";
+
+// PG-4: the app keeps its content in the database DATABASE_URL names, and starting it never seeds.
+let database: TestDb;
+const app = join(import.meta.dir, "..");
+
+async function run(...command: string[]) {
+  const child = Bun.spawn(command, { cwd: app, env: { ...process.env, DATABASE_URL: database.url }, stdout: "pipe", stderr: "pipe" });
+  const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+  return { out, err, code };
+}
+const probe = async (...args: string[]) => {
+  const result = await run("bun", "scripts/probe.ts", ...args);
+  if (result.code !== 0) throw new Error(result.err);
+  return JSON.parse(result.out.trim().split("\n").at(-1)!) as { entries: number; name: string | null };
+};
+
+beforeAll(async () => {
+  database = await createTestDb();
+});
+afterAll(() => database.close());
+
+test("PG-4: content persists across restarts, and only db:seed seeds", async () => {
+  // A database that was never migrated stops the app at startup instead of being set up behind the host's back.
+  const unprepared = await run("bun", "scripts/probe.ts");
+  expect(unprepared.code).not.toBe(0);
+  expect(unprepared.err).toContain("out of sync");
+
+  expect((await run("bun", "run", "db:migrate")).code).toBe(0);
+  expect((await probe()).entries).toBe(0);
+
+  expect((await run("bun", "run", "db:seed")).out).toContain("Seeded");
+  const seeded = (await probe()).entries;
+  expect(seeded).toBeGreaterThan(20);
+  expect((await run("bun", "run", "db:seed")).out).toContain("already has content");
+
+  expect(await probe("write", "cat-kept")).toEqual({ entries: seeded + 1, name: "Kept across restarts" });
+  // A second process is a restart: the entry is still there and nothing was reseeded.
+  expect(await probe("read", "cat-kept")).toEqual({ entries: seeded + 1, name: "Kept across restarts" });
+}, 120_000);

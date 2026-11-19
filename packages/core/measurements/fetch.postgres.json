@@ -1,0 +1,17 @@
+{
+  "measuredAt": "2026-11-19T17:34:43.916Z",
+  "database": "PostgreSQL 17 in Docker (OrbStack), over TCP on localhost",
+  "page": {
+    "references": 200,
+    "depth": 6,
+    "entriesRead": 1201,
+    "roundTripsPerRead": 1
+  },
+  "firstReadMs": 15.59,
+  "fetchPageMs": {
+    "median": 6.8,
+    "p95": 7.5,
+    "min": 5.15,
+    "runs": 200
+  }
+}

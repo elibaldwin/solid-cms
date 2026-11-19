@@ -1,0 +1,17 @@
+{
+  "measuredAt": "2026-11-19T17:35:01.079Z",
+  "database": "PGlite in memory, in process",
+  "page": {
+    "references": 200,
+    "depth": 6,
+    "entriesRead": 1201,
+    "roundTripsPerRead": 1
+  },
+  "firstReadMs": 8.5,
+  "fetchPageMs": {
+    "median": 5.41,
+    "p95": 5.64,
+    "min": 5.35,
+    "runs": 200
+  }
+}

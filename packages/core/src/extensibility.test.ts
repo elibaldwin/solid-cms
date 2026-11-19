@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { createPgliteDb } from "./db/pglite";
 import { ConfigError, defineConfig, page, type CmsConfigInput, type CmsPlugin } from "./schema/config";
 import { f } from "./schema/fields";
 import { type } from "./schema/types";
 import { AccessDeniedError, createCms } from "./server";
 import { syncSchema } from "./storage/sync";
+import { createTestDb } from "./test/db";
 import { comp } from "./test/fixture";
 
 const note = type("note", { title: f.text({ required: true }), slug: f.text(), owner: f.text() });
@@ -13,7 +13,7 @@ const base = { types: [note], pages: [landing], components: [comp("Text", { body
 
 async function start(input: CmsConfigInput<null>) {
   const config = defineConfig(input);
-  const db = await createPgliteDb();
+  const db = await createTestDb();
   await syncSchema(db, config);
   return { cms: createCms({ config, db }), config, db };
 }

@@ -1,16 +1,14 @@
 import { instrument, walkBlocks } from "@cms/core";
-import { createPgliteDb } from "@cms/core/pglite";
 import { createCms } from "@cms/core/server";
-import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import config from "../cms.config";
 import migrations from "../migrations";
+import { target } from "./target";
 
 // QUAL-1 measurements that need no browser: reading published pages, queries, full page responses and bundle sizes.
 // Run after "bun run seed:large" and "bun run build":   bun scripts/measure.ts
-const DATA_DIR = ".data/large";
+// MEASURE_DB=pglite takes the same measurements on PGlite (seed it the same way first).
 const PORT = 4310;
-if (!existsSync(DATA_DIR)) throw new Error('No large dataset. Run "bun run seed:large" first.');
 
 const stats = (samples: number[]) => {
   const sorted = [...samples].sort((a, b) => a - b);
@@ -28,9 +26,10 @@ async function time(runs: number, work: (run: number) => Promise<unknown>) {
 }
 
 // 1. The data layer, on the large dataset.
-const raw = await createPgliteDb(DATA_DIR);
+const raw = await target.open();
 const { db, log } = instrument(raw);
 const cms = createCms({ config, db, migrations });
+if ((await raw.query("select 1 from cms_entries where id = 'gen-large'").catch(() => ({ rows: [] }))).rows.length === 0) throw new Error('No large dataset. Run "bun run seed:large" first.');
 const counts = Object.fromEntries(await Promise.all([...config.types.keys()].map(async (type) => [type, await cms.count(type)] as const)));
 const large = await cms.fetchPage("/large");
 log.reset();
@@ -47,7 +46,7 @@ const data = {
 await raw.close();
 
 // 2. Whole responses from the built server: a first request renders the page, a repeat is served from the host's tagged cache.
-const server = Bun.spawn(["bun", "dist/server/node.js"], { env: { ...process.env, PORT: String(PORT), CMS_DATA_DIR: DATA_DIR }, stdout: "ignore", stderr: "inherit" });
+const server = Bun.spawn(["bun", "dist/server/node.js"], { env: { ...process.env, PORT: String(PORT), ...target.env }, stdout: "ignore", stderr: "inherit" });
 const origin = `http://localhost:${PORT}`;
 for (let attempt = 0; attempt < 100; attempt++) {
   if (await fetch(`${origin}/about`).then((response) => response.ok, () => false)) break;
@@ -97,7 +96,7 @@ const bundles = {
   previewBeforeComponents: await closure(admin, entryKey(admin, "preview")),
 };
 
-const result = { measuredAt: new Date().toISOString(), database: "PGlite on disk, in process", data, http, bundles };
+const result = { measuredAt: new Date().toISOString(), database: target.label, data, http, bundles };
 await mkdir("measurements", { recursive: true });
-await writeFile("measurements/server.json", `${JSON.stringify(result, null, 2)}\n`);
+await writeFile(`measurements/server.${target.name}.json`, `${JSON.stringify(result, null, 2)}\n`);
 console.log(JSON.stringify(result, null, 2));

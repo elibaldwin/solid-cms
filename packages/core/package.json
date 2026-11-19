@@ -9,16 +9,20 @@
     "./migrate": "./src/migrate/index.ts",
     "./generate": "./src/migrate/generate.ts",
     "./sync": "./src/storage/sync.ts",
-    "./pglite": "./src/db/pglite.ts"
+    "./pglite": "./src/db/pglite.ts",
+    "./postgres": "./src/db/postgres.ts",
+    "./testing": "./src/test/db.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "bun test"
+    "test": "bun test",
+    "test:pglite": "CMS_TEST_DB=pglite bun test src/db src/storage src/fetch src/migrate/migrate.test.ts src/cli.test.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.16",
     "drizzle-kit": "^0.31.11",
-    "drizzle-orm": "^0.45.4"
+    "drizzle-orm": "^0.45.4",
+    "postgres": "^4.1.1"
   },
   "sideEffects": false,
   "bin": {
