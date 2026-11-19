@@ -131,6 +131,36 @@ describe("FETCH-3: only projected fields are selected", () => {
   });
 });
 
+describe("MODEL-3: references to more than one target type", () => {
+  test("each entry is projected by its own type, in the same round trip, and other types are refused", async () => {
+    const { cms, log } = ctx;
+    const cat = await cms.create("category", { name: "Poly cat", slug: "poly", secret: "hidden" });
+    const item = await cms.create("product", { name: "Poly product", price: 7, description: "not selected" });
+    const id = await cms.create("landingPage", {
+      title: "Poly",
+      path: "/fetch-poly",
+      blocks: [block("Teaser", { item }), block("Teaser", { item: cat }), block("Mixed", { items: [cat, item, cat] })],
+    });
+    for (const entry of [cat, item, id]) await cms.publish(entry);
+
+    log.reset();
+    const { page, deps } = await cms.fetchPage("/fetch-poly");
+    expect(log.count).toBe(1);
+    const category = { id: cat, type: "category", name: "Poly cat" };
+    expect(page?.blocks.map((entry) => entry.props)).toEqual([
+      { item: { id: item, type: "product", name: "Poly product", price: 7 } },
+      { item: { ...category, slug: "poly" } },
+      { items: [category, { id: item, type: "product", name: "Poly product" }, category] },
+    ]);
+    expect([...deps].sort()).toEqual([cat, item, id].sort());
+
+    const settings = (await cms.find("siteSettings", { stage: "draft" }))[0]?.id ?? (await cms.create("siteSettings", { siteName: "S" }));
+    await expect(cms.create("landingPage", { title: "Bad", path: "/fetch-poly-bad", blocks: [block("Teaser", { item: settings })] })).rejects.toThrow(
+      "must reference a product or category, not a siteSettings",
+    );
+  });
+});
+
 describe("resolving unsaved content", () => {
   test("references in a draft that was never saved resolve in one round trip, by content path", async () => {
     const { cms, log } = ctx;

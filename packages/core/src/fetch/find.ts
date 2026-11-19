@@ -78,6 +78,7 @@ function compileWhere(config: Config, typeName: string, alias: string, where: Lo
     if (name !== "id" && !field) throw new Error(`"${typeName}" has no field "${name}" to filter on.`);
 
     if (field && isRef(field)) {
+      if (field.targets.length > 1) throw new Error(`"${typeName}.${name}" can point at several types and can't be filtered through.`);
       const target = nextAlias();
       const inner = compileWhere(config, field.target, target, condition as LooseWhere, stage, params);
       const targetRow = `${quote(tableName(field.target))} ${target}`;

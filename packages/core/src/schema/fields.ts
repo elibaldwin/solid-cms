@@ -136,15 +136,43 @@ export interface RefField<
     Options,
     Many extends true ? string[] : string
   > {
-  /** Name of the target content type. */
+  /** Name of the target content type. For a reference with several, the first. */
   readonly target: string;
   readonly select: LooseSelect;
+  /** Every allowed target type, and the projection for each. */
+  readonly targets: readonly string[];
+  readonly selects: Readonly<Record<string, LooseSelect>>;
   readonly min?: number;
   readonly max?: number;
   /** Type-level only. */
   readonly _target?: Target;
   readonly _select?: S;
   readonly _many?: Many;
+}
+
+/** What a reference to one of several types yields: the projection of whichever type the entry is, told apart by `type`. */
+export type PolyProjected<Targets extends readonly RefTarget[], S> = {
+  [T in Targets[number] as T["name"]]: Projected<T, S[T["name"] & keyof S]>;
+}[Targets[number]["name"]];
+
+/** A projection for each target type, by type name. */
+type PolySelect<Targets extends readonly RefTarget[], S> = {
+  [T in Targets[number] as T["name"]]: Select<T["fields"]> & ExactSelect<T["fields"], S[T["name"] & keyof S]>;
+};
+
+export interface PolyRefField<Targets extends readonly RefTarget[], S, Many extends boolean, Options extends FieldOptions<unknown>>
+  extends Field<
+    Many extends true ? "refs" : "ref",
+    Many extends true ? PolyProjected<Targets, S>[] : PolyProjected<Targets, S>,
+    Options,
+    Many extends true ? string[] : string
+  > {
+  readonly target: string;
+  readonly select: LooseSelect;
+  readonly targets: readonly string[];
+  readonly selects: Readonly<Record<string, LooseSelect>>;
+  readonly min?: number;
+  readonly max?: number;
 }
 
 function scalar<Kind extends string, Value>(kind: Kind) {
@@ -155,6 +183,21 @@ function scalar<Kind extends string, Value>(kind: Kind) {
 }
 
 const targetName = (target: RefTarget | string) => (typeof target === "string" ? target : target.name);
+
+/** The runtime description every reference field carries, whatever its static type. */
+export interface RefShape {
+  target: string;
+  select: LooseSelect;
+  targets: readonly string[];
+  selects: Readonly<Record<string, LooseSelect>>;
+  min?: number;
+  max?: number;
+}
+const single = (target: string, select: LooseSelect): RefShape => ({ target, select, targets: [target], selects: { [target]: select } });
+function several(targets: readonly RefTarget[], selects: Record<string, LooseSelect>): RefShape {
+  const names = targets.map((target) => target.name);
+  return { target: names[0] ?? "", select: selects[names[0] ?? ""] ?? {}, targets: names, selects };
+}
 
 type SelectFor<Target, S> = Target extends RefTarget ? Select<Target["fields"]> & ExactSelect<Target["fields"], S> : LooseSelect;
 /** Maps every key that is not a field of the target to never, so a projection can't name unknown fields. */
@@ -220,20 +263,35 @@ export const f = {
     target: Target,
     options: Options & { select: S },
   ): RefField<Target, S, false, Options> {
-    return { kind: "ref", target: targetName(target), select: options.select as LooseSelect, options };
+    return { kind: "ref", ...single(targetName(target), options.select as LooseSelect), options };
   },
   /** An ordered list of references. */
   refs<Target extends RefTarget | string, const S, const Options extends RefOptions<Target, S, readonly string[]> & { min?: number; max?: number }>(
     target: Target,
     options: Options & { select: S },
   ): RefField<Target, S, true, Options> {
-    return { kind: "refs", target: targetName(target), select: options.select as LooseSelect, min: options.min, max: options.max, options };
+    return { kind: "refs", ...single(targetName(target), options.select as LooseSelect), min: options.min, max: options.max, options };
+  },
+  /** A reference to one entry of any of several types. `select` holds one projection per type, by type name. */
+  refAny<const Targets extends readonly RefTarget[], const S, const Options extends FieldOptions<string> & { select: S & PolySelect<Targets, S> }>(
+    targets: Targets,
+    options: Options & { select: S },
+  ): PolyRefField<Targets, S, false, Options> {
+    return { kind: "ref", ...several(targets, options.select as Record<string, LooseSelect>), options };
+  },
+  /** An ordered list of references, each to an entry of any of several types. */
+  refsAny<
+    const Targets extends readonly RefTarget[],
+    const S,
+    const Options extends FieldOptions<readonly string[]> & { select: S & PolySelect<Targets, S>; min?: number; max?: number },
+  >(targets: Targets, options: Options & { select: S }): PolyRefField<Targets, S, true, Options> {
+    return { kind: "refs", ...several(targets, options.select as Record<string, LooseSelect>), min: options.min, max: options.max, options };
   },
   /** An image or file from the asset library. */
   asset<const Options extends FieldOptions<string> & { accept?: string } = {}>(
     options?: Options,
-  ): Field<"ref", AssetValue, Options, string> & { target: string; select: LooseSelect; accept?: string } {
-    return { kind: "ref", target: ASSET_TYPE, select: assetSelect, accept: options?.accept, options: options ?? ({} as Options) };
+  ): Field<"ref", AssetValue, Options, string> & RefShape & { accept?: string } {
+    return { kind: "ref", ...single(ASSET_TYPE, assetSelect), accept: options?.accept, options: options ?? ({} as Options) };
   },
   /** A block tree. */
   blocks<const Options extends FieldOptions<Block[]> & { allow?: readonly string[] } = {}>(options?: Options): BlocksField<Options> {
@@ -245,8 +303,7 @@ export const f = {
   },
 };
 
-export const isRef = (field: AnyField): field is AnyField & { target: string; select: LooseSelect; min?: number; max?: number } =>
-  field.kind === "ref" || field.kind === "refs";
+export const isRef = (field: AnyField): field is AnyField & RefShape => field.kind === "ref" || field.kind === "refs";
 export const fieldsOf = (field: AnyField): FieldMap | undefined =>
   field.kind === "object" ? (field as unknown as { fields: FieldMap }).fields : undefined;
 export const itemOf = (field: AnyField): AnyField | undefined =>

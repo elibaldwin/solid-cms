@@ -34,9 +34,15 @@ test.describe("editing the sandbox page", () => {
     const before = await frame.locator("main").evaluate(canonical);
     const box = await frame.getByRole("heading", { name: "Cards" }).boundingBox();
 
+    // Hovering outlines and labels the block under the pointer, before anything is selected.
+    const overlay = frame.locator("[data-cms-overlay]");
+    await expect(overlay.locator("div")).toHaveCount(0);
+    await frame.locator("dl dt").hover();
+    await expect(overlay.getByText("Stat", { exact: true })).toBeVisible();
+    expect(await frame.locator("main").evaluate(canonical)).toBe(before);
+
     await frame.getByText("Editor tests change this page.").click();
     await expect(page.getByLabel("subtitle")).toHaveValue("Editor tests change this page.");
-    const overlay = frame.locator("[data-cms-overlay]");
     await expect(overlay.getByText("Hero")).toBeVisible();
 
     expect(await frame.locator("main").evaluate(canonical)).toBe(before);

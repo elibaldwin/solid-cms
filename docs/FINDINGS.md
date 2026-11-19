@@ -106,7 +106,7 @@ The large dataset is 3,802 generated entries on top of the demo content: 2,513 p
 
 - **Statement size grows with the config, not the page.** The `CASE` has one arm per reference site in the whole config. That keeps the statement static and cacheable, but a very large config means a large statement. Restricting the arms to the components a page type allows is an easy later refinement.
 - **Draft reads use `ORDER BY (stage = 'draft') DESC LIMIT 1` per target** to fall back to published. Fine for preview, slower than the published path.
-- **Polymorphic references** (one field, several target types) aren't built. The index and planner are per-site, so they'd add a `CASE` on the target's type.
+- **References to several target types** (`f.refAny`) cost one more lookup inside the statement: the entry's type is read from `cms_entries` and a `CASE` picks the projection. `cms.find` can't filter through them.
 - **Query props (FETCH-6)** aren't built yet. They'd be further scalar subqueries in the same statement.
 - **Invalidation over-approximates.** It follows every reference upward, whether or not the referring projection reads the changed field. It never misses a dependent.
 - Only PGlite has been run. The SQL is plain PostgreSQL (`jsonb_build_object`, `jsonb_agg`, correlated subqueries), but a server-Postgres adapter is still unwritten.

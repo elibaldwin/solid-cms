@@ -1,6 +1,6 @@
 import type { Block } from "../content/blocks";
 import type { ComponentDef, SlotMap } from "./component";
-import { f, fieldsOf, isRef, itemOf, type AnyField, type BlocksField, type Field, type FieldMap, type LooseSelect } from "./fields";
+import { f, fieldsOf, isRef, itemOf, type AnyField, type BlocksField, type Field, type FieldMap, type LooseSelect, type RefShape } from "./fields";
 import { assetType, type TypeDef } from "./types";
 
 type PageSystemFields = { path: Field<"text", string, { required: true }>; blocks: BlocksField<{}> };
@@ -133,7 +133,7 @@ export class ConfigError extends Error {}
 export interface RefSite {
   /** Stable id: "product.category" or "@ProductCard.product". Array positions are not part of it. */
   id: string;
-  field: AnyField & { target: string; select: LooseSelect };
+  field: AnyField & RefShape;
   many: boolean;
 }
 
@@ -168,7 +168,13 @@ export interface Projection {
   type: string;
   /** Plain fields to read. */
   fields: string[];
-  refs: { name: string; many: boolean; projection: Projection }[];
+  /** References to follow. `variants` has one projection per type the reference may point at. */
+  refs: { name: string; many: boolean; variants: Projection[] }[];
+}
+
+/** The projections of a reference site: one per target type. */
+export function siteProjections(config: Pick<CmsConfig, "types" | "maxDepth">, site: RefSite): Projection[] {
+  return site.field.targets.map((target) => expandProjection(config, target, site.field.selects[target] ?? {}, `Reference "${site.id}"`));
 }
 
 export function expandProjection(
@@ -196,11 +202,13 @@ export function expandProjection(
     if (selected === true && trail.includes(step)) {
       throw new ConfigError(`${where} has a cyclic projection: ${[...trail, step].join(" -> ")}.`);
     }
-    const nested = selected === true ? field.select : selected;
+    if (selected !== true && field.targets.length > 1) {
+      throw new ConfigError(`${where} selects into "${step}", which has several target types. Select it with true to use its own projections.`);
+    }
     projection.refs.push({
       name,
       many: field.kind === "refs",
-      projection: expandProjection(config, field.target, nested, where, [...trail, step]),
+      variants: field.targets.map((next) => expandProjection(config, next, selected === true ? (field.selects[next] ?? {}) : selected, where, [...trail, step])),
     });
   }
   return projection;
@@ -263,6 +271,6 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
     hooksFor: (type) => [input.hooks, ...plugins.map((plugin) => plugin.hooks)].flatMap((hooks) => [hooks?.["*"], hooks?.[type]]).filter((hooks) => hooks !== undefined),
     accessFor: (type) => [input.access, ...plugins.map((plugin) => plugin.access)].flatMap((rules) => [rules?.["*"], rules?.[type]]).filter((rules) => rules !== undefined),
   };
-  for (const site of refSites(config)) expandProjection(config, site.field.target, site.field.select, `Reference "${site.id}"`);
+  for (const site of refSites(config)) siteProjections(config, site);
   return config;
 }

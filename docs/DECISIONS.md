@@ -214,3 +214,9 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 - **Decision:** a start-mode middleware reads a signed session cookie into `event.locals.user`, handles `POST /admin/login` and `/admin/logout`, and redirects unauthenticated requests under `/admin` to a script-free sign-in form. The editor's server functions each act as `cms.as(currentUser())` and refuse a caller with no session. Users come from `CMS_USERS` or a two-account default (admin, editor). The config lets any signed-in user edit and only admins publish.
 - **Consequences:** this is the "one simple local auth provider" EXT-4 asks for, and nothing more: passwords are compared in plain text and the signing secret is per process unless `CMS_PREVIEW_SECRET` is set.
+
+## 0032 — References to several types are their own builders
+
+- **Context:** MODEL-3 asks for references "to one or more target types". `f.ref` and `f.refs` took one.
+- **Decision:** `f.refAny([a, b], { select: { a: {...}, b: {...} } })` and `f.refsAny`, with one projection per target type, by type name. The value is a union told apart by `type`. At run time every reference field carries `targets` and `selects`; a single-type reference is the one-element case. The fetch planner looks up the entry's type in `cms_entries` and picks the projection with a `CASE`, still inside the one statement. Saving checks the target's type against the list.
+- **Consequences:** `cms.find` can't filter through such a field, and a projection can only select one with `true` (its own per-type projections), not with a nested object. A snapshot records the targets as `"a|b"`.

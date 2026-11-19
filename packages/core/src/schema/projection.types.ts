@@ -41,5 +41,14 @@ export const unknownField = f.ref(product, { select: { nope: true } });
 // @ts-expect-error a nested projection is only possible on a reference field
 export const notARef = f.ref(product, { select: { name: { first: true } } });
 
+// A reference to several types yields a union told apart by `type`.
+const teaser = { item: f.refAny([product, category], { required: true, select: { product: { name: true, price: true }, category: { slug: true } } }) };
+declare const teased: InferFields<typeof teaser>;
+export const narrowed: number | string | undefined = teased.item.type === "product" ? teased.item.price : teased.item.slug;
+// @ts-expect-error price exists only on the product side of the union
+export const notNarrowed = teased.item.price;
+// @ts-expect-error every target type needs its own projection, and only its own fields
+export const wrongSelect = f.refAny([product, category], { select: { product: { name: true }, category: { price: true } } });
+
 // What is written is ids, not the projected objects.
 export const stored: InferStoredFields<typeof props> = { product: "id-1", more: ["id-2"] };

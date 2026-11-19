@@ -158,7 +158,7 @@ export function FieldInput(props: Props) {
             <RefPicker
               api={props.context.api}
               label={props.label}
-              types={[ref().target]}
+              types={[...ref().targets]}
               many={ref().kind === "refs"}
               value={ref().kind === "refs" ? (items() as string[]) : props.value ? [props.value as string] : []}
               onChange={(ids) => set(ref().kind === "refs" ? ids : ids[0])}

@@ -1,6 +1,6 @@
-import { expandProjection, refSites, type CmsConfig, type Projection } from "../schema/config";
+import { expandProjection, refSites, siteProjections, type CmsConfig, type Projection } from "../schema/config";
 import type { LooseSelect } from "../schema/fields";
-import { REFS, columnsOf, literal, quote, snake, tableName, type Stage } from "../storage/names";
+import { ENTRIES, REFS, columnsOf, literal, quote, snake, tableName, type Stage } from "../storage/names";
 import { LINK_SITE } from "../storage/refs";
 
 type Config = Pick<CmsConfig, "types" | "pages" | "components" | "maxDepth">;
@@ -35,6 +35,23 @@ export function oneRow(typeName: string, alias: string, idSql: string, stage: St
     : `(select ${body} ${from} order by (${alias}.stage = 'draft') desc limit 1)`;
 }
 
+/**
+ * The projected JSON for the entry with a given id. A reference with one target type reads that type's table directly.
+ * With several, the entry's type is looked up first and decides which projection applies.
+ */
+function projectedEntry(variants: Projection[], idSql: string, stage: Stage): string {
+  if (variants.length === 1) {
+    const alias = nextAlias();
+    return oneRow(variants[0]!.type, alias, idSql, stage, projectionObject(variants[0]!, alias, stage));
+  }
+  const entry = nextAlias();
+  const cases = variants.map((variant) => {
+    const alias = nextAlias();
+    return `when ${literal(variant.type)} then ${oneRow(variant.type, alias, idSql, stage, projectionObject(variant, alias, stage))}`;
+  });
+  return `(select case ${entry}.type ${cases.join(" ")} end from ${ENTRIES} ${entry} where ${entry}.id = ${idSql})`;
+}
+
 /** The JSON object for one projected entry, read through `alias`. Only the projected columns are named. */
 export function projectionObject(projection: Projection, alias: string, stage: Stage): string {
   const pairs: [string, string][] = [
@@ -43,13 +60,12 @@ export function projectionObject(projection: Projection, alias: string, stage: S
     ...projection.fields.map((field): [string, string] => [field, `${alias}.${quote(snake(field))}`]),
   ];
   for (const ref of projection.refs) {
-    const child = nextAlias();
     if (!ref.many) {
-      pairs.push([ref.name, oneRow(ref.projection.type, child, `${alias}.${quote(snake(ref.name))}`, stage, projectionObject(ref.projection, child, stage))]);
+      pairs.push([ref.name, projectedEntry(ref.variants, `${alias}.${quote(snake(ref.name))}`, stage)]);
       continue;
     }
     const link = nextAlias();
-    const target = oneRow(ref.projection.type, child, `${link}.target_id`, stage, projectionObject(ref.projection, child, stage));
+    const target = projectedEntry(ref.variants, `${link}.target_id`, stage);
     pairs.push([
       ref.name,
       `(select coalesce(jsonb_agg(x.data order by x.position), '[]'::jsonb) from (select ${link}.position, ${target} as data from ${REFS} ${link} where ${link}.source_id = ${alias}.entry_id and ${link}.stage = ${alias}.stage and ${link}.path = ${literal(ref.name)}) x where x.data is not null)`,
@@ -69,11 +85,7 @@ function linkTarget(config: Config, stage: Stage): string {
 
 /** The JSON array of resolved references for the rows of `r` (site, path, position, target_id). */
 function resolvedRefs(config: Config, stage: Stage, from: string): string {
-  const cases = refSites(config).map((site) => {
-    const projection = expandProjection(config, site.field.target, site.field.select, `Reference "${site.id}"`);
-    const alias = nextAlias();
-    return `when ${literal(site.id)} then ${oneRow(projection.type, alias, "r.target_id", stage, projectionObject(projection, alias, stage))}`;
-  });
+  const cases = refSites(config).map((site) => `when ${literal(site.id)} then ${projectedEntry(siteProjections(config, site), "r.target_id", stage)}`);
   cases.push(`when ${literal(LINK_SITE)} then ${linkTarget(config, stage)}`);
   return `(select coalesce(jsonb_agg(jsonb_build_object('path', r.path, 'position', r.position, 'data', case r.site ${cases.join(" ")} end) order by r.path, r.position), '[]'::jsonb) ${from})`;
 }

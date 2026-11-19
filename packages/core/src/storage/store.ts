@@ -111,7 +111,7 @@ export interface Store {
 }
 
 export function createStore(config: CmsConfig, db: Db, migrations: readonly Migration[] = []): Store {
-  const expectedTarget = new Map(refSites(config).map((site) => [site.id, site.field.target]));
+  const expectedTargets = new Map(refSites(config).map((site) => [site.id, site.field.targets]));
   const typeOf = (name: string): TypeDef => {
     const def = config.types.get(name);
     if (!def) throw new NotFoundError(`Unknown type "${name}".`);
@@ -133,9 +133,9 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     const issues: Issue[] = [];
     for (const ref of refs) {
       const actual = types.get(ref.target);
-      const wanted = expectedTarget.get(ref.site);
+      const wanted = expectedTargets.get(ref.site);
       if (!actual) issues.push({ path: ref.path, message: `references missing entry "${ref.target}"` });
-      else if (wanted && actual !== wanted) issues.push({ path: ref.path, message: `must reference a ${wanted}, not a ${actual}` });
+      else if (wanted && !wanted.includes(actual)) issues.push({ path: ref.path, message: `must reference a ${wanted.join(" or ")}, not a ${actual}` });
     }
     return issues;
   }

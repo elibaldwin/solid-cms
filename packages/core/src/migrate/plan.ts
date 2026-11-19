@@ -75,7 +75,9 @@ export async function planMigration(
       `UPDATE ${REFS} SET site = ${literal(def.name)} || substr(site, ${old.length + 1}) WHERE left(site, ${old.length + 1}) = ${literal(`${old}.`)}`,
     );
     for (const type of Object.values(before.types)) {
-      for (const field of Object.values(type.fields)) if (field.target === old) field.target = def.name;
+      for (const field of Object.values(type.fields)) {
+        if (field.target) field.target = field.target.split("|").map((name) => (name === old ? def.name : name)).join("|");
+      }
     }
     before.types[def.name] = before.types[old];
     delete before.types[old];

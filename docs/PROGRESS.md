@@ -4,7 +4,7 @@ Updated at every verified chunk. A fresh session resumes from "Next step".
 
 ## Current milestone: M10 — Remaining SHOULD/COULD
 
-M0 to M9 are done: every MUST requirement has a check in `bun run verify`, and `docs/FINDINGS.md` answers Q1 to Q3 with measurements.
+M0 to M9 are done: every MUST requirement has a check in `bun run verify` (the table below names each one), and `docs/FINDINGS.md` answers Q1 to Q3 with measurements. The caveats on individual rows, and the list of known gaps at the end, say where a check is narrower than the requirement's wording.
 
 **Next step:** work through what is left, in this order. Each is optional for the MVP; stop anywhere with `verify` green.
 
@@ -41,7 +41,7 @@ Only requirements that have been started are listed. Everything else is todo. Co
 |---|---|---|
 | MODEL-1 | done | types, page types, components, tokens and plugins are all declared in `cms.config.ts`; `migrations:check` in `verify` fails if the stored structure drifts from it. The editor has no schema screens (its only routes are pages, entries of a type, and one entry) |
 | MODEL-2 | done | `packages/solid/src/component.types.tsx` and `schema/projection.types.ts` (tsc) |
-| MODEL-3 | in progress | every field kind exists with validation and a storage mapping. Default editor inputs are M6, migration behavior M4. Polymorphic references aren't built |
+| MODEL-3 | done | every field kind has validation (`storage/store.test.ts`, `style/styles.test.ts`), a storage mapping (`storage/store.test.ts` "DATA-1"), a default editor input (`apps/reference/e2e/editor.spec.ts` "EDIT-5 and EDIT-8"; the date, datetime, token and JSON inputs exist but no test drives them) and a migration path (`migrate/scenario.test.ts`). References to several types: `fetch/fetch.test.ts` ("MODEL-3"), `schema/projection.types.ts` |
 | MODEL-4 | done | server: `storage/store.test.ts` ("MODEL-4"). Editor, with the same validators: `editor.spec.ts` ("MODEL-4") |
 | MODEL-5 | done | server validation: `storage/store.test.ts`. Shared rules: `content/ops.test.ts` ("MODEL-5"). Palette and limits in the editor: `editor.spec.ts` ("MODEL-5"); refused drops: `editor.spec.ts` ("EDIT-3") |
 | DATA-1 | done | `storage/store.test.ts` ("DATA-1") |
@@ -68,12 +68,12 @@ Only requirements that have been started are listed. Everything else is todo. Co
 | FETCH-3 | done | `fetch/fetch.test.ts` ("FETCH-3") |
 | FETCH-4 | done | `fetch/fetch.test.ts` ("FETCH-4") |
 | FETCH-5 | done | `storage/store.test.ts` ("FETCH-5") |
-| CACHE-1 | in progress | entry and asset ids: `fetch/fetch.test.ts`. Tags for query props wait for FETCH-6 |
+| CACHE-1 | done for what exists | entry and asset ids: `fetch/fetch.test.ts`, `e2e/cache.spec.ts`. Query props (FETCH-6, SHOULD) aren't built, so there are no query tags to return yet |
 | CACHE-2 | done | `cache/cache.test.ts` (headers; a tagged cache purged by invalidation), `apps/reference/e2e/cache.spec.ts` (the reference host) |
 | CACHE-3 | done | `fetch/fetch.test.ts` ("CACHE-1 and CACHE-3"), `cache/cache.test.ts` (the webhook listener), `e2e/cache.spec.ts` |
 | CACHE-4 | done | `e2e/cache.spec.ts`: page responses carry no `Cache-Control`; nothing in `@cms/core` sets one |
 | EDIT-1 | done | `apps/reference/e2e/editor.spec.ts` (RENDER-8 runs through the iframe preview with the real components) |
-| EDIT-2 | in progress | selection outline and no layout change: `editor.spec.ts` ("EDIT-2"). The hover outline exists but has no test |
+| EDIT-2 | done | `editor.spec.ts` ("EDIT-2"): hovering and selecting each outline and label the block; the canonical `<main>` and a sibling's bounding box are unchanged |
 | EDIT-3 | done | `apps/reference/e2e/editor.spec.ts` ("EDIT-3"): palette to canvas, within the canvas, within the outline, drop indicators, a refused drop |
 | EDIT-4 | done | `packages/solid/src/preview/PreviewBlocks.test.tsx`, `editor.spec.ts` ("EDIT-4") |
 | EDIT-5 | done | inputs for every field kind, generated from the schema, for block props and page fields: `editor.spec.ts` ("EDIT-5 and EDIT-8"). Date, datetime, token and JSON inputs exist but aren't exercised by a test. Custom inputs are EXT-1 |
@@ -100,13 +100,12 @@ Only requirements that have been started are listed. Everything else is todo. Co
 | RENDER-3 | done | `apps/reference/e2e/bundle.prod.spec.ts` (includes: nothing from the editor bundle is requested) |
 | RENDER-4 | done | `apps/reference/e2e/smoke.spec.ts` ("static children of an island stay server HTML") |
 | RENDER-5 | done | `e2e/bundle.prod.spec.ts` snapshots, `e2e/published.spec.ts` |
-| RENDER-6 | done for the current pages | console guard in `e2e/fixtures.ts`, dev and prod. Every new page must be added to `e2e/pages.ts` |
+| RENDER-6 | done | console guard in `e2e/fixtures.ts`, dev and prod, over every page in `e2e/pages.ts` plus `/sandbox`. A new reference page must be added to that list |
 | RENDER-7 | done | `e2e/bundle.prod.spec.ts` |
 
 ## Known gaps carried forward
 
 - No server-Postgres adapter yet (DECISIONS 0003). Everything runs on PGlite.
-- Polymorphic references (several target types on one field) aren't built.
 - `page.fields` and globals from `fetchPage` are typed loosely in host code (`Record<string, unknown>`). `cms.find` results are typed.
 - Query props (FETCH-6) and LatestPosts in the reference app aren't built (M10).
 - `cms.find` has no cursor pagination and can't filter or sort on JSON-stored fields (DECISIONS 0027).

@@ -49,6 +49,8 @@ export const components = [
   comp("Carousel", { products: f.refs(product, { select: { name: true } }) }),
   comp("Features", { items: f.array(f.object({ title: f.text({ required: true }), product: f.ref(product, { select: { name: true } }) })) }),
   comp("Cta", { label: f.text({ required: true }), to: f.link() }),
+  comp("Teaser", { item: f.refAny([product, category], { select: { product: { name: true, price: true }, category: { name: true, slug: true } } }) }),
+  comp("Mixed", { items: f.refsAny([product, category], { select: { product: { name: true }, category: { name: true } } }) }),
   ...chainComponents,
 ];
 

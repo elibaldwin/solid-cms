@@ -32,7 +32,8 @@ export function snapshotOf(config: Pick<CmsConfig, "types" | "components" | "tok
         column: columnType(field),
         required: field.options.required === true,
         ...(field.options.default !== undefined ? { default: field.options.default } : {}),
-        ...(isRef(field) ? { target: field.target } : {}),
+        // Several target types are recorded as "a|b".
+        ...(isRef(field) ? { target: field.targets.join("|") } : {}),
       };
     }
     snapshot.types[def.name] = { fields };
