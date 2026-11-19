@@ -1,48 +1,24 @@
-import type { AnyField, Block, FieldMap } from "@cms/core";
-import { For, Match, Show, Switch } from "solid-js";
+import type { FieldMap, PropPath } from "@cms/core";
+import { For } from "solid-js";
+import { FieldInput, type FieldContext } from "./fields/FieldInput";
 
-function FieldInput(props: { name: string; field: AnyField; value: unknown; onChange: (value: unknown) => void }) {
-  const choices = () => (props.field as unknown as { choices?: readonly string[] }).choices ?? [];
-  return (
-    <label class="cms-field">
-      <span>{props.name}</span>
-      <Switch fallback={<small>{props.field.kind} fields can't be edited here yet.</small>}>
-        <Match when={props.field.kind === "text"}>
-          <input type="text" value={(props.value as string | undefined) ?? ""} onInput={(event) => props.onChange(event.currentTarget.value)} />
-        </Match>
-        <Match when={props.field.kind === "number"}>
-          <input
-            type="number"
-            value={(props.value as number | undefined) ?? ""}
-            onInput={(event) => props.onChange(event.currentTarget.value === "" ? undefined : event.currentTarget.valueAsNumber)}
-          />
-        </Match>
-        <Match when={props.field.kind === "boolean"}>
-          <input type="checkbox" checked={props.value === true} onChange={(event) => props.onChange(event.currentTarget.checked)} />
-        </Match>
-        <Match when={props.field.kind === "select"}>
-          <select value={(props.value as string | undefined) ?? ""} onChange={(event) => props.onChange(event.currentTarget.value)}>
-            <For each={choices()}>{(choice) => <option value={choice}>{choice}</option>}</For>
-          </select>
-        </Match>
-      </Switch>
-      <Show when={props.field.options.help}>
-        <small>{props.field.options.help}</small>
-      </Show>
-    </label>
-  );
-}
-
-/** Inputs for the selected block, generated from its component's prop schema. */
-export function PropsPanel(props: { fields: FieldMap; block: Block; onChange: (name: string, value: unknown) => void }) {
+/** Inputs for a set of fields, generated from their schema. Used for a block's props and for a page's own fields. */
+export function PropsPanel(props: {
+  context: FieldContext;
+  fields: FieldMap;
+  values: Record<string, unknown>;
+  onChange: (path: PropPath, value: unknown) => void;
+}) {
   return (
     <For each={Object.entries(props.fields)}>
       {([name, field]) => (
         <FieldInput
-          name={name}
+          context={props.context}
           field={field}
-          value={props.block.props[name] ?? field.options.default}
-          onChange={(value) => props.onChange(name, value)}
+          label={name}
+          path={name}
+          value={props.values[name] ?? field.options.default}
+          onChange={(path, value) => props.onChange([name, ...path], value)}
         />
       )}
     </For>

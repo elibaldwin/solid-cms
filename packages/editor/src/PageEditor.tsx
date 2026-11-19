@@ -1,6 +1,6 @@
-import { breakpointsOf, type Block, type CmsConfig } from "@cms/core";
+import { breakpointsOf, validateBlocks, validateEntry, type Block, type CmsConfig, type Issue } from "@cms/core";
 import { PREVIEW_BRIDGE, PREVIEW_READY, type PreviewBridge, type PreviewDoc } from "@cms/solid";
-import { For, Match, Show, Switch, onSettled } from "solid-js";
+import { For, Match, Show, Switch, createMemo, deep, onSettled, snapshot } from "solid-js";
 import type { EditorApi } from "./api";
 import { startDrag } from "./drag";
 import { PropsPanel } from "./PropsPanel";
@@ -88,7 +88,8 @@ export function PageEditor(props: { id: string; config: CmsConfig; api: EditorAp
     });
 
     const onKey = (event: KeyboardEvent) => {
-      if (isTyping(event.target)) return;
+      // Escape deselects from anywhere. Other shortcuts stay out of the way while a field is being typed in.
+      if (isTyping(event.target) && event.key !== "Escape") return;
       if (session.key({ key: event.key, meta: event.metaKey || event.ctrlKey, shift: event.shiftKey })) event.preventDefault();
     };
     window.addEventListener("keydown", onKey);
@@ -119,6 +120,22 @@ export function PageEditor(props: { id: string; config: CmsConfig; api: EditorAp
   // Sizing the preview to the breakpoint's minimum width shows exactly the layout the edited rules apply to.
   const frameWidth = () => breakpointsOf(props.config).find((candidate) => candidate.name === state.breakpoint)?.minWidth ?? "100%";
   const blockType = (id: string) => findType(state.doc?.blocks ?? [], id);
+
+  // The same validators the server runs on save, applied to what is being edited, as it is edited.
+  const relative = (issues: Issue[], prefix: string) =>
+    issues.filter((issue) => issue.path.startsWith(prefix)).map((issue) => ({ ...issue, path: issue.path.slice(prefix.length) }));
+  const blockIssues = createMemo(() => {
+    const block = session.selectedBlock();
+    // `deep` subscribes to every nested value; `snapshot` alone reads without tracking.
+    return block ? relative(validateBlocks(props.config, [snapshot(deep(block)) as Block]), `blocks/${block.id}/`) : [];
+  });
+  const pageIssues = createMemo(() =>
+    state.doc ? validateEntry(props.config, state.doc.type, { ...(snapshot(deep(state.doc.fields)) as Record<string, unknown>), blocks: [] }) : [],
+  );
+  const pageFields = () => {
+    const { blocks: _blocks, ...fields } = props.config.types.get(state.doc?.type ?? "")?.fields ?? {};
+    return fields;
+  };
   const targetLabel = () => {
     if (state.target) return `into ${blockType(state.target.parent)} ${state.target.slot}`;
     return state.selected ? `after ${blockType(state.selected)}` : "at the end of the page";
@@ -202,16 +219,34 @@ export function PageEditor(props: { id: string; config: CmsConfig; api: EditorAp
           <iframe ref={frame} src={props.previewUrl} title="Preview" style={{ width: frameWidth() }} />
         </div>
         <aside class="cms-panel" aria-label="Properties">
-          <h2>Properties</h2>
-          <Show when={session.selectedBlock()} fallback={<p>Select a block to edit it.</p>}>
+          <Show
+            when={session.selectedBlock()}
+            fallback={
+              <Show when={state.doc}>
+                {(doc) => (
+                  <>
+                    <h2>Page</h2>
+                    <PropsPanel
+                      context={{ config: props.config, api: props.api, issues: pageIssues() }}
+                      fields={pageFields()}
+                      values={doc().fields}
+                      onChange={(path, value) => session.dispatch({ type: "setField", path, value })}
+                    />
+                  </>
+                )}
+              </Show>
+            }
+          >
             {(block) => (
               <Show when={props.config.components.get(block().type)}>
                 {(def) => (
                   <>
+                    <h2>{block().type}</h2>
                     <PropsPanel
+                      context={{ config: props.config, api: props.api, issues: blockIssues() }}
                       fields={def().props}
-                      block={block()}
-                      onChange={(name, value) => session.dispatch({ type: "setProp", block: block().id, path: [name], value })}
+                      values={block().props}
+                      onChange={(path, value) => session.dispatch({ type: "setProp", block: block().id, path, value })}
                     />
                     <StylePanel
                       config={props.config}

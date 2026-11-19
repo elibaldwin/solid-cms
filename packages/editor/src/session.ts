@@ -5,6 +5,7 @@ import {
   canRemove,
   cloneBlock,
   createBlock,
+  extractRefs,
   findBlock,
   locate,
   type Block,
@@ -64,6 +65,28 @@ export function createSession(options: () => { id: string; config: CmsConfig; ap
   });
   let bridge: PreviewBridge | undefined;
   const undoStack: { inverse: Op; forward: Op; at: number }[] = [];
+  let resolvedFor = "";
+  let resolveTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const docData = () => ({ ...(snapshot(state.doc!.fields) as Record<string, unknown>), blocks: snapshot(state.doc!.blocks) });
+  const refSignature = (data: Record<string, unknown>, type = state.doc!.type) => JSON.stringify(extractRefs(options().config, type, data));
+
+  /** After an edit, fetches projected data for the document's references, but only if the set of references changed. */
+  function resolveSoon(): void {
+    clearTimeout(resolveTimer);
+    resolveTimer = setTimeout(async () => {
+      if (!state.doc) return;
+      const data = docData();
+      const signature = refSignature(data);
+      if (signature === resolvedFor) return;
+      const resolved = await options().api.resolveRefs(state.doc.type, data);
+      resolvedFor = signature;
+      setState((draft) => {
+        draft.resolved = resolved;
+      });
+      bridge?.setResolved(resolved);
+    }, 100);
+  }
   const redoStack: Op[] = [];
 
   const placement = () => ({ type: state.doc?.type ?? "" });
@@ -88,6 +111,7 @@ export function createSession(options: () => { id: string; config: CmsConfig; ap
       draft.message = "";
     });
     bridge?.apply(op);
+    resolveSoon();
     return inverse!;
   }
 
@@ -153,6 +177,8 @@ export function createSession(options: () => { id: string; config: CmsConfig; ap
         draft.resolved = resolved;
         draft.status = "ready";
       });
+      // Read from the argument, not the store: a store write isn't visible until the next flush.
+      resolvedFor = refSignature({ ...doc.fields, blocks: doc.blocks }, doc.type);
     },
     missing: () =>
       setState((draft) => {
@@ -256,7 +282,7 @@ export function createSession(options: () => { id: string; config: CmsConfig; ap
 
     async save(): Promise<void> {
       if (!state.doc) return;
-      const data = { ...(snapshot(state.doc.fields) as Record<string, unknown>), blocks: snapshot(state.doc.blocks) };
+      const data = docData();
       setState((draft) => {
         draft.save = "saving";
       });
@@ -277,6 +303,7 @@ export function createSession(options: () => { id: string; config: CmsConfig; ap
       else if (event.meta && key === "c") this.copy();
       else if (event.meta && key === "v") this.paste();
       else if (key === "delete" || key === "backspace") this.remove();
+      else if (key === "escape") select(null);
       else return false;
       return true;
     },

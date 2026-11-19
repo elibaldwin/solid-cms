@@ -1,7 +1,7 @@
 import { applyOp, applyResolved, pageCss, type Block, type CmsConfig, type EditableDoc, type Op, type ResolvedRefs } from "@cms/core";
 import type { JSX } from "@solidjs/web";
 import { render } from "@solidjs/web";
-import { Loading, Show, createEffect, createMemo, createSignal, createStore, flush, snapshot, type Component } from "solid-js";
+import { Loading, Show, createEffect, createMemo, createSignal, createStore, deep, flush, snapshot, type Component } from "solid-js";
 import type { AnyComponent } from "../component";
 import { dropTargetAt, type Dragged, type DropTarget } from "./dropTarget";
 import { Overlay } from "./Overlay";
@@ -70,7 +70,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
         <Show when={state.doc}>
           {(doc) => {
             const fields = createMemo(() => {
-              const data = snapshot(doc().fields) as Record<string, unknown>;
+              const data = snapshot(deep(doc().fields)) as Record<string, unknown>;
               const copy = own(data);
               applyResolved(config, doc().type, copy, state.resolved);
               return copy;
@@ -206,8 +206,11 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
       });
     },
     setResolved(resolved) {
+      const next = own(resolved);
+      // Updated in place: the renderer holds on to this object and reads paths from it.
       setState((draft) => {
-        draft.resolved = own(resolved);
+        for (const path of Object.keys(draft.resolved)) if (!(path in next)) delete draft.resolved[path];
+        Object.assign(draft.resolved, next);
       });
     },
     select(block) {

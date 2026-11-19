@@ -1,8 +1,8 @@
 import { For, Match, Switch } from "solid-js";
 
 interface Mark {
-  type: "bold" | "italic" | "code" | "link";
-  href?: string;
+  type: string;
+  attrs?: { href?: string };
 }
 interface Text {
   type: "text";
@@ -10,9 +10,9 @@ interface Text {
   marks?: Mark[];
 }
 interface Node {
-  type: "paragraph" | "heading";
-  level?: 1 | 2 | 3 | 4;
-  content: Text[];
+  type: string;
+  attrs?: { level?: number };
+  content?: Text[];
 }
 
 function Span(props: { node: Text; depth?: number }) {
@@ -30,14 +30,14 @@ function Span(props: { node: Text; depth?: number }) {
         <code>{rest()}</code>
       </Match>
       <Match when={mark()?.type === "link"}>
-        <a href={mark()?.href}>{rest()}</a>
+        <a href={mark()?.attrs?.href}>{rest()}</a>
       </Match>
     </Switch>
   );
 }
 
-function Inline(props: { content: Text[] }) {
-  return <For each={props.content}>{(node) => <Span node={node} />}</For>;
+function Inline(props: { content?: Text[] }) {
+  return <For each={props.content ?? []}>{(node) => <Span node={node} />}</For>;
 }
 
 export default function RichText(props: { body: { content: Node[] }; class?: string }) {
@@ -52,7 +52,7 @@ export default function RichText(props: { body: { content: Node[] }; class?: str
               </p>
             }
           >
-            <Match when={node.type === "heading" && node.level === 3}>
+            <Match when={node.type === "heading" && (node.attrs?.level ?? 2) >= 3}>
               <h3>
                 <Inline content={node.content} />
               </h3>

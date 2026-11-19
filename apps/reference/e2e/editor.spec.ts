@@ -219,6 +219,88 @@ test.describe("editing the sandbox page", () => {
     expect(await tags("section")).toEqual(["H2", "ARTICLE", "DIV"]);
   });
 
+  test("EDIT-5 and EDIT-8: every kind of prop has an input, and references are picked from a searchable list", async ({ page }) => {
+    const frame = await openEditor(page, "page-sandbox");
+    const outline = page.getByRole("navigation", { name: "Blocks" });
+    const panel = page.getByRole("complementary", { name: "Properties" });
+    const palette = page.getByRole("region", { name: "Add block" });
+
+    // A reference: the picker shows the current entry, searches, previews each result, and the preview resolves the new one.
+    await outline.getByRole("button", { name: "ProductCard", exact: true }).click();
+    const product = panel.getByRole("group", { name: "product" });
+    await expect(product).toContainText("Tote");
+    await product.getByRole("button", { name: "Change…" }).click();
+    await product.getByRole("searchbox").fill("mu");
+    const results = product.getByRole("listbox", { name: "Results" });
+    await expect(results.getByRole("option")).toHaveCount(1);
+    await expect(results.getByRole("option")).toContainText("Mug");
+    await expect(results.getByRole("option")).toContainText("product · mug");
+    await results.getByRole("option").click();
+    await expect(frame.locator("section article h3")).toHaveText("Mug");
+    await expect(frame.locator("section article img")).toHaveAttribute("alt", "A blue mug");
+
+    // A boolean.
+    await expect(frame.locator("section article")).toContainText("$12.00");
+    await panel.getByLabel("showPrice").uncheck();
+    await expect(frame.locator("section article")).not.toContainText("$12.00");
+
+    // A list of objects: rows are added and typed into without losing focus.
+    await palette.getByRole("button", { name: "Add Accordion" }).click();
+    await panel.getByRole("button", { name: "Add to items" }).click();
+    await panel.locator(".cms-list-item").getByLabel("title").pressSequentially("First question");
+    await panel.locator(".cms-list-item").getByLabel("body").pressSequentially("First answer");
+    await expect(frame.getByRole("button", { name: "First question" })).toBeVisible();
+    await expect(frame.getByText("First answer")).toHaveCount(1);
+
+    // Rich text, with formatting from the keyboard.
+    await outline.getByRole("button", { name: "RichText", exact: true }).click();
+    const body = panel.getByRole("textbox", { name: "body" });
+    await body.click();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type("Plain and ");
+    await page.keyboard.press("ControlOrMeta+b");
+    await page.keyboard.type("bold");
+    await expect(frame.getByText("Plain and bold")).toBeVisible();
+    await expect(frame.locator("section p strong")).toHaveText("bold");
+
+    // A link to a page, chosen with the same picker and resolved to that page's path.
+    await palette.getByRole("button", { name: "Add Button" }).click();
+    await panel.getByLabel("label", { exact: true }).fill("Read more");
+    await panel.getByLabel("to kind").selectOption("internal");
+    await panel.getByRole("button", { name: "Choose…" }).click();
+    await panel.getByRole("searchbox").fill("about");
+    await panel.getByRole("option", { name: /About/ }).click();
+    await expect(frame.getByRole("link", { name: "Read more" })).toHaveAttribute("href", "/about");
+
+    // With nothing selected, the page's own fields are edited the same way.
+    await page.keyboard.press("Escape");
+    await expect(panel.getByRole("heading", { name: "Page" })).toBeVisible();
+    await panel.getByLabel("title", { exact: true }).fill("Sandbox renamed");
+    await expect(page.getByRole("heading", { name: "Sandbox renamed", level: 1 })).toBeVisible();
+
+    // A page field that the page body renders updates the preview too.
+    const blog = await openEditor(page, "page-blog-hello");
+    await page.getByRole("group", { name: "post" }).getByRole("button", { name: "Remove post-hello" }).click();
+    await expect(blog.locator("main article")).toHaveCount(0);
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(blog.locator("main article h1")).toHaveText("Hello, structured content");
+  });
+
+  test("MODEL-4: the editor shows validation problems as they are made, with the server's own rules", async ({ page }) => {
+    await openEditor(page, "page-sandbox");
+    const panel = page.getByRole("complementary", { name: "Properties" });
+    await page.getByRole("navigation", { name: "Blocks" }).getByRole("button", { name: "Hero", exact: true }).click();
+    await expect(panel.getByRole("note")).toHaveCount(0);
+    await panel.getByLabel("title", { exact: true }).fill("");
+    await expect(panel.getByRole("note")).toHaveText("is required");
+    await panel.getByLabel("title", { exact: true }).fill("Back");
+    await expect(panel.getByRole("note")).toHaveCount(0);
+
+    await page.keyboard.press("Escape");
+    await panel.getByLabel("path", { exact: true }).fill("");
+    await expect(panel.getByRole("note")).toHaveText("is required");
+  });
+
   test("MODEL-5: the palette offers only what the page type and the slot allow, and limits are enforced", async ({ page }) => {
     const frame = await openEditor(page, "page-sandbox");
     const palette = page.getByRole("region", { name: "Add block" });

@@ -16,6 +16,26 @@ export interface StoredEntry {
   data: Record<string, unknown>;
 }
 
+/** An entry as pickers and lists show it. */
+export interface EntrySummary {
+  id: string;
+  type: string;
+  label: string;
+  detail?: string;
+  /** An image URL, for assets. */
+  image?: string;
+  published: boolean;
+}
+
+/** A short description of an entry: its first text value as the label, its second as the detail. */
+export function summarize(entry: StoredEntry): EntrySummary {
+  const texts = Object.entries(entry.data).filter(([name, value]) => typeof value === "string" && value !== "" && name !== "url" && name !== "mime");
+  const summary: EntrySummary = { id: entry.id, type: entry.type, label: String(texts[0]?.[1] ?? entry.id), published: entry.published };
+  if (texts[1]) summary.detail = String(texts[1][1]);
+  if (entry.type === "asset" && typeof entry.data.url === "string") summary.image = entry.data.url;
+  return summary;
+}
+
 export interface Usage {
   /** The entry holding the reference. */
   id: string;
@@ -73,6 +93,8 @@ export interface Store {
   get(id: string, stage?: Stage): Promise<StoredEntry | null>;
   /** Every entry of a type, each as its draft if it has one, else as published. */
   list(type: string): Promise<StoredEntry[]>;
+  /** Entries of a type whose label or detail contains the query, for pickers. */
+  search(type: string, query: string, limit?: number): Promise<EntrySummary[]>;
   whereUsed(id: string): Promise<Usage[]>;
   /** The published versions of an entry, oldest first. One is recorded on every publish. */
   versions(id: string): Promise<VersionInfo[]>;
@@ -253,6 +275,12 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
          order by t.entry_id, (t.stage = 'draft') desc`,
       );
       return rows.map((row) => ({ id: row.id, type, stage: row.stage, published: row.published, data: decodeRow(modelOf(def), row.row) }));
+    },
+
+    async search(type, query, limit = 50) {
+      const needle = query.trim().toLowerCase();
+      const all = (await this.list(type)).map(summarize);
+      return all.filter((entry) => !needle || `${entry.label} ${entry.detail ?? ""}`.toLowerCase().includes(needle)).slice(0, limit);
     },
 
     whereUsed: (id) => usages(db, id),

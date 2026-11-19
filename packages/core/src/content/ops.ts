@@ -104,8 +104,9 @@ export function applyOp(doc: EditableDoc, op: Op): Op {
   return { ...op, value: setAt(block.props, op.path, op.value) };
 }
 
-/** An empty value for a required field with no default, so a new block can render before it is filled in. */
-function emptyValue(field: AnyField): unknown {
+/** An empty value for a field, so a new block or list item can render before it is filled in. */
+export function emptyValue(field: AnyField): unknown {
+  if (field.options.default !== undefined) return field.options.default;
   const nested = fieldsOf(field);
   if (nested) return initialValues(nested);
   if (field.kind === "text") return "";

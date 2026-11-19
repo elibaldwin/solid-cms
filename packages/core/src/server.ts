@@ -58,10 +58,11 @@ export {
   PublishBlockedError,
   ReferencedError,
   RestoreError,
+  summarize,
+  type EntrySummary,
   type Store,
   type StoredEntry,
   type Usage,
   type VersionInfo,
 } from "./storage/store";
-export { extractRefs, type RefRow } from "./storage/refs";
 export { tableName, type Stage } from "./storage/names";

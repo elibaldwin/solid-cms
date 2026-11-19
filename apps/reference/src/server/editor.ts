@@ -1,7 +1,7 @@
 "use server";
 
 import { isValidationError } from "@cms/core";
-import type { LoadedPage, PageSummary, SaveResult } from "@cms/editor";
+import type { EntrySummary, LoadedPage, PageSummary, SaveResult } from "@cms/editor";
 import config from "../../cms.config";
 import { cms } from "./cms";
 
@@ -38,6 +38,12 @@ export async function saveDraft(id: string, data: Record<string, unknown>): Prom
     if (isValidationError(error)) return { ok: false, issues: error.issues };
     throw error;
   }
+}
+
+export async function searchEntries(types: string[], query: string): Promise<EntrySummary[]> {
+  const store = await cms;
+  const known = types.filter((type) => config.types.has(type));
+  return (await Promise.all(known.map((type) => store.search(type, query)))).flat();
 }
 
 export async function resolveRefs(type: string, data: Record<string, unknown>) {

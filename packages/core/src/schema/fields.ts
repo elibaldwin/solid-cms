@@ -49,9 +49,10 @@ type Optionalize<T> = { [K in Exclude<keyof T, OptionalKeys<T>>]: T[K] } & { [K 
 export type InferFields<S extends FieldMap> = Optionalize<{ [K in keyof S]: InferField<S[K]> }>;
 export type InferStoredFields<S extends FieldMap> = Optionalize<{ [K in keyof S]: InferStoredField<S[K]> }>;
 
+// Rich text is stored in ProseMirror's JSON shape, so a ProseMirror or TipTap editor can read and write it as is.
 export interface RichTextMark {
   type: "bold" | "italic" | "code" | "link";
-  href?: string;
+  attrs?: { href?: string };
 }
 export interface RichTextText {
   type: "text";
@@ -60,8 +61,8 @@ export interface RichTextText {
 }
 export interface RichTextBlock {
   type: "paragraph" | "heading";
-  level?: 1 | 2 | 3 | 4;
-  content: RichTextText[];
+  attrs?: { level?: number };
+  content?: RichTextText[];
 }
 export interface RichTextDoc {
   type: "doc";

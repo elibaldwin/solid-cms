@@ -30,9 +30,24 @@ export const styles = `
 .cms-canvas { min-width: 0; background: #e5e7eb; padding: 12px; }
 .cms-canvas iframe { width: 100%; height: 100%; border: 0; background: white; }
 .cms-field { display: block; margin-bottom: 10px; }
-.cms-field span { display: block; font-weight: 600; margin-bottom: 2px; }
-.cms-field input[type="text"], .cms-field input[type="number"], .cms-field select { width: 100%; padding: 4px 6px; border: 1px solid #d1d5db; border-radius: 4px; font: inherit; }
-.cms-field small { color: #6b7280; }
+.cms-field-label { display: block; font-weight: 600; margin-bottom: 2px; }
+.cms-field input[type="text"], .cms-field input[type="number"], .cms-field input[type="date"], .cms-field input[type="datetime-local"],
+.cms-field input[type="search"], .cms-field select, .cms-field textarea { width: 100%; padding: 4px 6px; border: 1px solid #d1d5db; border-radius: 4px; font: inherit; }
+.cms-field small { display: block; color: #6b7280; }
+.cms-field small.cms-issue { color: #b91c1c; }
+.cms-group { border: 1px solid #e5e7eb; border-radius: 4px; margin: 0; padding: 8px 8px 0; }
+.cms-list-item { display: grid; grid-template-columns: 1fr auto; gap: 4px; align-items: start; }
+.cms-ref ul { list-style: none; margin: 0 0 4px; padding: 0; }
+.cms-ref li { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+.cms-ref li > button[role="option"] { display: flex; align-items: center; gap: 6px; width: 100%; text-align: left; padding: 4px; border: 1px solid #e5e7eb; background: white; border-radius: 4px; cursor: pointer; font: inherit; }
+.cms-ref-label { font-weight: 600; flex: 1; }
+.cms-ref small { display: inline; }
+.cms-ref-search { border: 1px solid #d1d5db; border-radius: 4px; padding: 6px; margin-top: 4px; }
+.cms-empty { color: #6b7280; }
+.cms-rich-surface { min-height: 4em; padding: 4px 6px; border: 1px solid #d1d5db; border-radius: 4px; background: white; }
+.cms-rich-surface p, .cms-rich-surface h2, .cms-rich-surface h3 { margin: 0 0 4px; }
+.cms-rich-tools { display: flex; gap: 4px; margin-bottom: 4px; }
+.cms-link { display: grid; gap: 4px; }
 .cms-canvas { overflow: auto; }
 .cms-canvas iframe { display: block; margin: 0 auto; max-width: none; }
 .cms-declaration { border: 1px solid #e5e7eb; border-radius: 4px; margin: 0 0 8px; padding: 6px; display: grid; grid-template-columns: 80px 1fr auto; gap: 4px; }
