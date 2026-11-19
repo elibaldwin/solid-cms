@@ -470,3 +470,17 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
   - "Entries" in the requirement are reached through their pages: a menu item links to a page or a URL. A link to an entry with no page stores and protects it, but resolves to no address.
   - Depth is declared (three levels), because a field's shape is a finite tree. A deeper menu is a host's own type.
   - Every page now depends on the header menu's pages. That is true of the site, and it makes "what does publishing this purge" larger than it was.
+
+## 0056 — No just-in-time compilation, and one copy of the page statement's body
+
+- **Context:** after M14's features the page statement's estimated cost on the large dataset passed PostgreSQL's `jit_above_cost`. JIT then compiled the statement on every execution: 4.3 s to compile, 4 ms to run. Nothing in `verify` saw it, because on the small e2e dataset the estimate stays below the threshold.
+- **Decision:**
+  - The Postgres adapter connects with `jit = off`. The statement is hundreds of small index lookups, which compilation can't speed up, and no other statement the CMS issues is the kind JIT is for. A test asserts the setting on a connection and inside a transaction.
+  - `planPageFetch` reads the page row through a `UNION ALL` of one small branch per page type (each gathers that type's own columns into a `fields` JSON value), and writes the references, queries and block handling once over the result. Before, the whole body was repeated in every branch.
+- **Consequences:** the reference app's statement went from 41 kB to 15.6 kB and from 536 plan nodes to 207. A typical page fetch is 1.0 ms and the 500-block page 7.0 ms, against 0.65 ms and 5.3 ms before M14 added query props, rich text references and menus. A host that points the CMS at a pooler which strips startup parameters should set `jit = off` on the role or database instead.
+- **Still true:** the statement grows with the config (one `CASE` arm per reference site). Restricting the arms to what a page type can contain is the next step if a demo's config makes it matter.
+
+## 0057 — Deferred from M14: SEO and feeds, accounts in the database, scheduled publishing
+
+- PLAT-10, PLAT-11 and PLAT-12 are SHOULDs. They are left for M19 so that fragments (M15) and the three demos (M16 to M18), which are MUSTs, come first. The newspaper and restaurant demos name feeds and scheduling as SHOULDs of their own (DEMO-NEWS-5), so they are picked up there if time allows.
+- Nothing built in M14 stands in their way: the SEO plugin already adds its fields to every page type, per-user preferences already live in `cms_prefs`, and publish and unpublish are single calls a scheduler can make.

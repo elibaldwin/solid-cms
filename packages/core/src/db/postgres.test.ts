@@ -16,6 +16,18 @@ test.skipIf(usingPglite)("the suite is talking to a PostgreSQL server over a poo
   expect(new Set(pids.map((result) => result.rows[0]?.pid)).size).toBeGreaterThan(1);
 });
 
+test.skipIf(usingPglite)("FETCH-2: connections run with just-in-time compilation off, which would otherwise recompile the page statement on every request", async () => {
+  const database = await createTestDb();
+  try {
+    const { rows } = await database.query<{ jit: string }>("select current_setting('jit') as jit");
+    expect(rows[0]?.jit).toBe("off");
+    // In a transaction too: it is the connection's setting, not one statement's.
+    expect(await database.transaction(async (tx) => (await tx.query<{ jit: string }>("select current_setting('jit') as jit")).rows[0]?.jit)).toBe("off");
+  } finally {
+    await database.close();
+  }
+});
+
 test("values keep their types through both adapters", async () => {
   await db.exec("create table sample (id text primary key, doc jsonb, n float8, at timestamptz, day date, flag boolean); create table other (id int)");
   const doc = { text: 'quote " and \\ slash', list: [1, "two", null], nested: { ok: true } };

@@ -2,28 +2,17 @@
 
 Updated at every verified chunk. A fresh session resumes from "Next step".
 
-## Current milestone: M14 — Content platform
+## Current milestone: M15 — Fragments
 
 v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) and M13 (viewport and style editor) are done, except two SHOULDs of M13 deferred to M19 (STYLEUI-8 and 9, DECISIONS 0048). Review galleries: `docs/gallery/M12` and `docs/gallery/M13`.
 
-Done so far:
+**M14 (content platform) is done**: PLAT-1 to PLAT-9. Each has a row under Requirements and a decision record (0049 to 0056). PLAT-10 to PLAT-12 (SEO and feeds, accounts in the database, scheduled publishing), all SHOULDs, are deferred to M19 (DECISIONS 0057). Review gallery: `docs/gallery/M14` (82 screenshots). Findings: FINDINGS "v2 — The content platform (M14)".
 
-- **PLAT-1, query props:** `f.query` in `schema/fields.ts`, compiled by `fetch/queries.ts` (DECISIONS 0049), with `LatestPosts`, `ProductList` and the `/journal` page in the reference app.
-- **PLAT-8, the published baseline:** the client entry imports `src/islands.ts`, a map of the interactive components, instead of the config; static components are registered with `deferred()` (DECISIONS 0050). The baseline went from 69.8 kB (26.7 kB gzip) to 56.8 kB (22.2 kB gzip), which is Solid's runtime plus a 3 kB entry.
+**Next step:** M15, fragments (FRAG-2 to FRAG-10; a FINDINGS section is required at its end). Read section 5.5 of `docs/REQUIREMENTS-v2.md` first. What M14 left that fragments can build on:
 
-- **PLAT-2 and PLAT-3, assets and responsive images:** `@cms/core/assets` (storage adapter, sharp behind `ImageTransformer`, the library and its media route), `@cms/solid/image` (`<Image>`), the editor's Assets screens and picker (`packages/editor/src/assets`), and the host's `/media` and upload routes (`apps/reference/src/middleware.ts`). DECISIONS 0051.
-
-- **PLAT-4, rich text:** `@cms/richtext` (TipTap 3 on ProseMirror: the engine, its link, image and embed nodes, paste cleaning), the editor's input and toolbar (`packages/editor/src/fields/RichTextInput.tsx`), in-place editing on the canvas (`mountPreview.tsx`), the renderer (`@cms/solid/richtext`) and the core's handling of what text points at (`storage/refs.ts` `visitRich`, `fetch/plan.ts` `richColumn`). DECISIONS 0052.
-
-- **PLAT-5, starter blocks:** `@cms/blocks` (`packages/blocks`): fourteen static components from `starterBlocks()`, `styles.css`, `embed.ts` (the providers that may be framed) and `forms.ts` (the form handler). The reference app registers the ten whose names it doesn't already use. DECISIONS 0053.
-
-- **PLAT-6, page management:** templates on `page()`, path rules and uniqueness, `cms.duplicate`, redirects (`cms_redirects`, `cms.redirects.resolve`), a path index on page tables (system tables version 3), and the editor's New page dialog, page list (tree order, type filter, search, row actions) and delete dialog. DECISIONS 0054.
-
-- **PLAT-7, menus:** `menuType()` in core, references nested in any projected field resolved in the page's statement (the rich text mechanism, widened), globals picked by a field (`where`), and drag and keyboard reordering in every list input. The reference app's header is the "main" menu. DECISIONS 0055.
-
-**All eight MUSTs of M14 are done.** Next step: the SHOULDs, PLAT-9 to PLAT-12, as time allows; then the M14 gallery and FINDINGS note, and on to M15 (fragments). Exit criteria: PLAT-1 to PLAT-8, then PLAT-9 to PLAT-12 (SHOULDs). Remaining:
-
-7. **PLAT-9 to PLAT-12** as time allows: unknown-component placeholder, SEO and feeds as plugins, real auth with hashed passwords (replaces the fixed account list; preferences already live in `cms_prefs`), scheduled publishing.
+- Blocks embedded in rich text already render through a registry lookup (`EmbedContext`), and references nested inside a value resolve in the page's statement (`richColumn`, `unwrapRich`). A fragment is a block tree in an entry of its own, so resolving a fragment reference is the same shape of problem one level up.
+- The page statement is written once over whichever page row matched (DECISIONS 0056). Fragment content will have to ride in it the same way: check its size and timings with `bun run seed:large && bun run measure` in `apps/reference`, which is not part of `verify`.
+- Every list input reorders, every form's field context is one stable object, and `cms.duplicate` exists.
 
 ## Working with the database
 
@@ -46,7 +35,7 @@ Done so far:
 - e2e helpers for the new shell are in `apps/reference/e2e/editor.ts`: `outlineRow`, `showInsert`, `showOutline`, `pageAction`.
 - After a deliberate visual change: `bunx playwright test --project=prod e2e/ui.spec.ts --update-snapshots` in `apps/reference`, and look at the diff of the PNGs before committing.
 - `bun run screenshots <milestone>` regenerates the review gallery (DECISIONS 0042).
-- Measurements: `bun run seed:large && bun run measure` in `apps/reference`, and `bun scripts/bench-fetch.ts` in `packages/core`. Prefix with `MEASURE_DB=pglite` / `CMS_TEST_DB=pglite` for the PGlite side.
+- Measurements: `bun run seed:large && bun run measure` in `apps/reference`, and `bun scripts/bench-fetch.ts` in `packages/core`. They are not in `verify`, and the large dataset is the only place a slow page statement shows (FINDINGS M14): run them after any change to `fetch/plan.ts`. Prefix with `MEASURE_DB=pglite` / `CMS_TEST_DB=pglite` for the PGlite side.
 
 ## Milestones
 
@@ -66,8 +55,8 @@ Done so far:
 | M11 | Postgres for real | done |
 | M12 | `@cms/ui` and the editor shell | done |
 | M13 | Viewport and style editor | done (STYLEUI-8 and 9 deferred) |
-| M14 | Content platform | next |
-| M15 | Fragments | todo |
+| M14 | Content platform | done (PLAT-10 to 12 deferred) |
+| M15 | Fragments | next |
 | M16 | Demo A: newspaper | todo |
 | M17 | Demo B: store | todo |
 | M18 | Demo C: restaurant | todo |

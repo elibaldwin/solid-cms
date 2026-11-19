@@ -1,16 +1,17 @@
 {
-  "measuredAt": "2026-11-19T18:30:46.846Z",
+  "measuredAt": "2026-11-19T23:00:55.370Z",
   "database": "PostgreSQL 17 in Docker (OrbStack), over TCP on localhost",
   "data": {
     "entries": {
-      "asset": 2,
-      "category": 43,
+      "asset": 3,
+      "category": 44,
       "product": 2513,
-      "author": 61,
-      "blogPost": 901,
+      "author": 62,
+      "blogPost": 905,
+      "menu": 2,
       "siteSettings": 1,
-      "landingPage": 307,
-      "blogPage": 1,
+      "landingPage": 316,
+      "blogPage": 5,
       "productPage": 1
     },
     "largePage": {
@@ -19,55 +20,55 @@
       "roundTrips": 1
     },
     "fetchLargePageMs": {
-      "median": 5.28,
-      "p95": 9.31,
-      "min": 4.69,
+      "median": 7.02,
+      "p95": 11.04,
+      "min": 5.67,
       "runs": 30
     },
     "fetchTypicalPageMs": {
-      "median": 0.65,
-      "p95": 0.93,
-      "min": 0.58,
+      "median": 1.03,
+      "p95": 2.72,
+      "min": 0.86,
       "runs": 60
     },
     "findProductsInCategoryByPriceMs": {
-      "median": 0.29,
-      "p95": 0.4,
-      "min": 0.27,
+      "median": 0.46,
+      "p95": 0.68,
+      "min": 0.38,
       "runs": 60
     }
   },
   "http": {
-    "largePageFirstRenderMs": 48.99,
-    "largePageHtmlBytes": 66296,
+    "largePageFirstRenderMs": 46.19,
+    "largePageHtmlBytes": 69693,
     "typicalPageRenderMs": {
-      "median": 2.8,
-      "p95": 5.14,
-      "min": 1.87,
+      "median": 3.87,
+      "p95": 6.25,
+      "min": 2.7,
       "runs": 60
     },
     "cachedPageMs": {
-      "median": 0.23,
-      "p95": 0.65,
-      "min": 0.19,
+      "median": 0.24,
+      "p95": 0.84,
+      "min": 0.17,
       "runs": 60
     }
   },
   "bundles": {
     "publishedPageBaseline": {
-      "raw": 69780,
-      "gzip": 26738,
+      "raw": 57043,
+      "gzip": 22529,
       "files": 2
     },
     "editor": {
-      "raw": 257010,
-      "gzip": 91862,
-      "files": 8
+      "raw": 367279,
+      "gzip": 130023,
+      "files": 18
     },
     "previewBeforeComponents": {
-      "raw": 127246,
-      "gzip": 47149,
-      "files": 4
+      "raw": 154036,
+      "gzip": 57535,
+      "files": 13
     }
   }
 }

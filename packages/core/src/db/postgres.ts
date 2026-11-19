@@ -26,6 +26,10 @@ function connect(url: string, options: PostgresOptions = {}): Sql {
   return postgres(url, {
     max: options.max ?? 10,
     onnotice: () => {},
+    // A page is read by one large statement with hundreds of small subqueries. Its estimated cost is past the point
+    // where PostgreSQL compiles a query to machine code, and compiling this one takes a thousand times longer than
+    // running it: seconds, on every request. Just-in-time compilation is for analytics; this is the opposite.
+    connection: { jit: "off" } as Record<string, string>,
     types: {
       // The store passes JSON already serialized (PGlite wants it that way), so strings go through untouched.
       json: {

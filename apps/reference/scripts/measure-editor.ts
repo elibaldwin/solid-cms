@@ -74,15 +74,19 @@ test("editor responsiveness on the large page", async ({ page, context }) => {
     // A style change: adding a declaration until the page's stylesheet is rewritten.
     const styles = previewDocument.getElementById("cms-styles")!;
     await tab("Style");
-    const adder = document.querySelector('input[aria-label="New style property"]') as HTMLInputElement;
+    // The Layout section's Display control: one click sets a declaration, the next one changes it.
+    const layout = [...document.querySelectorAll("button[aria-expanded]")].find((button) => button.textContent?.trim().startsWith("Layout")) as HTMLElement | undefined;
+    if (layout?.getAttribute("aria-expanded") === "false") {
+      layout.click();
+      await settle();
+    }
+    const display = (name: string) =>
+      [...document.querySelectorAll('[role="radiogroup"][aria-label="Display"] [role="radio"]')].find((radio) => (radio.getAttribute("aria-label") ?? radio.textContent ?? "").trim() === name) as HTMLElement;
     const style: number[] = [];
     for (let run = 0; run < 20; run++) {
-      type(adder, "padding");
-      // The typed name is a staged signal write; let it land before pressing Add, as a person's click would.
+      style.push(await untilMutation(styles, () => display("Flex").click()));
       await settle();
-      style.push(await untilMutation(styles, () => click(".cms-style-add button")));
-      await settle();
-      await untilMutation(styles, () => click('button[aria-label="Remove padding"]'));
+      await untilMutation(styles, () => display("Block").click());
       await settle();
     }
 

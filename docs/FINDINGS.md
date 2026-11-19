@@ -240,3 +240,35 @@ Measured on the same large dataset and Docker Postgres as above, before and afte
 - **Opening a 500-block page takes about three times as long** (470 ms against 155 ms). The likely causes are the outline, now a tree of some 500 accessible rows with icons instead of 500 plain buttons, and the extra code and stylesheets loaded first; neither was isolated. Caching each icon's shapes made no measurable difference. Editing speed is unchanged, because edits still touch only the nodes that read the changed value. Worth a look in M19, when the newspaper homepage gives a realistic large page.
 - The published baseline grew by 1.1 kB because the config, which the client entry still imports whole, gained component groups and the editor's branding. PLAT-8 removes the config from that entry.
 - **Two things only a production build showed.** The design system's stylesheet vanished from the built editor (a side-effect import in a package marked side-effect-free), while dev looked perfect. And the first accessible-name scan found that a tree item containing its children takes their text as part of its name. Both are in SOLID-NOTES; the visual baselines and the axe run are what would catch either again.
+
+## v2 — The content platform (M14)
+
+Query props, assets and responsive images, a real rich text editor, starter blocks, page management and menus, on the same large dataset and Docker Postgres as above (`apps/reference/measurements/*.postgres.json`).
+
+| Measurement | Before M14 | After M14 |
+|---|---|---|
+| Published page baseline (any page with an island) | 69.8 kB (26.7 kB gzip) | 57.0 kB (22.3 kB gzip) |
+| The page statement for the reference config | (not recorded) | 15.6 kB of SQL, one row |
+| Fetch a typical page | median 0.65 ms | median 1.03 ms |
+| Fetch `/large` (500 blocks, 291 dependencies) | median 5.28 ms | median 7.02 ms |
+| Render a typical page over HTTP | median 2.8 ms | median 3.87 ms |
+| Editor ready on `/large` | 470 ms | 535 ms |
+| Keystroke to preview on `/large` | median 1 ms | median 0.9 ms |
+| Rich text editor (ProseMirror), loaded when first needed | none | 392 kB (123 kB gzip), editor only |
+
+**What Q2 looks like now.** The page's one statement also runs every query prop on the page, resolves the links, images and embedded blocks inside rich text (the page's own and that of entries it references), and reads the site's menus with every address filled in. It is still one round trip, whatever the page holds, and the tests that count round trips say so for each of these. It costs about half as much again as it did.
+
+**The finding of the milestone: a statement can get too clever for the database's own optimizer.** After these features the statement's *estimated* cost on the large dataset crossed the threshold at which PostgreSQL compiles a query to machine code. Compiling it took 4.3 seconds; running it takes 4 milliseconds. Every page request paid that, and nothing failed: the e2e suite, on a small dataset where the estimate stays under the threshold, passed throughout. Only the measurement run on realistic data showed it. Two changes followed (DECISIONS 0056):
+
+- The CMS's connections turn just-in-time compilation off. It is meant for long analytical queries, and this is the opposite.
+- The statement no longer repeats itself per page type. Each page type contributes a small branch that reads its row; references, queries and the rest are written once over whichever row was found. For the reference app's three page types that took the statement from 41 kB to 15.6 kB, and it now grows with the number of page types plus the size of the config, not their product.
+
+The same run was also the first to exercise the measurement scripts since the style editor was rebuilt, and one of them had been broken since then. A measurement that isn't in `verify` goes stale silently; the fix here was by hand.
+
+**Other things worth knowing**
+
+- **PLAT-8 worked as predicted.** The client entry imports a map of the interactive components instead of the config, and the baseline is now Solid's runtime plus 3 kB. Static components are no longer built for the public client at all. That surfaced a rule of Solid's server: a `lazy` component with no client chunk is an error it logs on every render, so static components are loaded by a variant that makes no such promise (DECISIONS 0050).
+- **Every form edit used to refetch every picker.** The object of settings passed to field inputs was rebuilt on each edit, so each reference and asset picker saw a "new" API and asked the server again, and Solid held the edit off the screen until they answered. It had been there since the forms were built; it showed only when a test did two list operations in a row and the second worked from stale data (DECISIONS 0055).
+- **A real rich text library was the right call, and the integration cost was in the seams**: focus returning from a modal dialog without a cursor, a controlled editor overwriting newer typing with its own echo, objects from the preview's window not being plain objects in the editor's. Each is written down in DECISIONS 0052.
+- **References inside values were a gap in the model, not just in rich text.** A link in a list, or a link field on a referenced entry, came back unresolved before M14. One mechanism now covers rich text, menus and any nested reference.
+- **Deferred:** SEO and feeds as plugins, database-backed accounts and scheduled publishing (PLAT-10 to 12, all SHOULDs) wait for the polish milestone, after the fragments and the demos that are MUSTs (DECISIONS 0057).

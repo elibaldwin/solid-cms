@@ -140,32 +140,25 @@ export function planRefResolve(config: Config, stage: Stage): string {
  */
 export function planPageFetch(config: Config, stage: Stage, globals: Record<string, GlobalSelect> = {}): string {
   aliasCounter = 0;
-  const refs = resolvedRefs(config, stage, `from ${REFS} r where r.source_id = p.entry_id and r.stage = p.stage`);
-
+  // Each page type's row is read by path in a small branch of its own: its columns differ, so its fields are gathered
+  // into one JSON value there. Everything expensive (references, queries) is then written once, over whichever row
+  // was found. Written per branch, the statement would grow with the number of page types times everything else.
   const branches = [...config.pages.values()].map((def) => {
     const fields = columnsOf(def).filter((column) => column.field !== "blocks" && column.field !== "path");
-    const row = jsonObject([
-      ["id", "p.entry_id"],
-      ["type", literal(def.name)],
-      ["stage", "p.stage"],
-      ["path", "p.path"],
-      ["fields", jsonObject(fields.map((column) => [column.field, `p.${quote(column.name)}`]))],
-      ["blocks", "coalesce(p.blocks, '[]'::jsonb)"],
-      ["refs", refs],
-      [
-        "queries",
-        queriesSql(config, stage, {
-          blocks: "coalesce(p.blocks, '[]'::jsonb)",
-          url: "$2::jsonb",
-          page: (name) => (name === "id" ? "p.entry_id" : fields.some((column) => column.field === name) ? `p.${quote(snake(name))}::text` : "null::text"),
-        }),
-      ],
-    ]);
-    const from = `from ${quote(tableName(def.name))} p where p.path = $1`;
-    return stage === "published"
-      ? `(select ${row} ${from} and p.stage = 'published' limit 1)`
-      : `(select ${row} ${from} order by (p.stage = 'draft') desc limit 1)`;
+    const columns = `x.entry_id, ${literal(def.name)}::text as type, x.stage, x.path, ${jsonObject(fields.map((column) => [column.field, `x.${quote(column.name)}`]))} as fields, coalesce(x.blocks, '[]'::jsonb) as blocks`;
+    const from = `from ${quote(tableName(def.name))} x where x.path = $1`;
+    return stage === "published" ? `(select ${columns} ${from} and x.stage = 'published' limit 1)` : `(select ${columns} ${from} order by (x.stage = 'draft') desc limit 1)`;
   });
+  const row = jsonObject([
+    ["id", "p.entry_id"],
+    ["type", "p.type"],
+    ["stage", "p.stage"],
+    ["path", "p.path"],
+    ["fields", "p.fields"],
+    ["blocks", "p.blocks"],
+    ["refs", resolvedRefs(config, stage, `from ${REFS} r where r.source_id = p.entry_id and r.stage = p.stage`)],
+    ["queries", queriesSql(config, stage, { blocks: "p.blocks", url: "$2::jsonb", page: (name) => (name === "id" ? "p.entry_id" : `(p.fields->>${literal(name)})`) })],
+  ]);
 
   const globalColumns = Object.entries(globals).map(([name, global]): [string, string] => {
     const projection = expandProjection(config, global.type, global.select, `Global "${name}"`);
@@ -185,6 +178,6 @@ export function planPageFetch(config: Config, stage: Stage, globals: Record<stri
     ];
   });
 
-  const page = branches.length > 0 ? `coalesce(${branches.join(", ")})` : "null";
+  const page = branches.length > 0 ? `(select ${row} from (${branches.join(" union all ")}) p limit 1)` : "null";
   return `select ${page} as page, ${jsonObject(globalColumns)} as globals`;
 }
