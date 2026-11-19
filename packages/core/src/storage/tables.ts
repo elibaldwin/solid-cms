@@ -1,5 +1,5 @@
 import { boolean, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, type PgColumnBuilderBase } from "drizzle-orm/pg-core";
-import { ENTRIES, PREFS, REFS, VERSIONS, type ColumnType, type TableModel } from "./names";
+import { ENTRIES, PREFS, REDIRECTS, REFS, VERSIONS, type ColumnType, type TableModel } from "./names";
 
 /** Constraint and index names, as drizzle-kit derives them. Renames have to move these by hand. */
 export const pkName = (table: string) => `${table}_entry_id_stage_pk`;
@@ -8,7 +8,8 @@ export const indexName = (table: string, column: string) => `${table}_${column}_
 
 /**
  * Builds the Drizzle tables for a set of content types. Used for schema diffing only; queries are written by hand.
- * `system` is the version of the built-in tables to include: 0 for none, 2 adds per-user preferences.
+ * `system` is the version of the built-in tables to include: 0 for none, 2 adds per-user preferences,
+ * 3 adds redirects and an index on every page type's path.
  */
 export function buildTables(models: readonly TableModel[], system: number): Record<string, unknown> {
   if (system < 1) return {};
@@ -66,7 +67,17 @@ export function buildTables(models: readonly TableModel[], system: number): Reco
       (table) => [primaryKey({ columns: [table.userId, table.key] })],
     );
   }
+  if (system >= 3) {
+    // Where a page used to be published. It points at the page, not at a path, so it follows the page wherever it goes next.
+    tables.redirects = pgTable(REDIRECTS, {
+      path: text("path").primaryKey(),
+      targetId: text("target_id").notNull().references(() => entries.id, { onDelete: "cascade" }),
+      createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    });
+  }
   for (const model of models) {
+    // A page type is read by path on every request.
+    const isPage = system >= 3 && model.columns.some((col) => col.field === "path") && model.columns.some((col) => col.field === "blocks");
     const columns: Record<string, PgColumnBuilderBase> = {
       entryId: text("entry_id").notNull().references(() => entries.id, { onDelete: "cascade" }),
       stage: text("stage").notNull(),
@@ -75,6 +86,7 @@ export function buildTables(models: readonly TableModel[], system: number): Reco
     tables[model.table] = pgTable(model.table, columns, (table) => [
       primaryKey({ name: pkName(model.table), columns: [table.entryId!, table.stage!] }),
       ...model.columns.filter((col) => col.type === "ref").map((col) => index(indexName(model.table, col.name)).on(table[`f_${col.field}`]!)),
+      ...(isPage ? [index(indexName(model.table, "path")).on(table.f_path!)] : []),
     ]);
   }
   return tables;

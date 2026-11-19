@@ -10,18 +10,45 @@ type PageSystemFields = { path: Field<"text", string, { required: true }>; block
 export interface PageTypeDef<Name extends string = string, Fields extends FieldMap = FieldMap> extends TypeDef<Name, Fields & PageSystemFields> {
   /** Route pattern, e.g. "/*path" or "/blog/:slug". */
   readonly route: string;
+  /** Starting points for a new page of this type, besides a blank one. */
+  readonly templates: readonly PageTemplate[];
+}
+
+/** A block of a page template: a block without an id. Each page made from the template gets ids of its own. */
+export interface TemplateBlock {
+  type: string;
+  props?: Record<string, unknown>;
+  slots?: Record<string, TemplateBlock[]>;
+}
+
+/** A starting point for a new page of a type, declared in code beside the type. */
+export interface PageTemplate {
+  name: string;
+  label?: string;
+  description?: string;
+  blocks: readonly TemplateBlock[];
+}
+
+/** Whether a path fits a page type's route: "/blog/:slug" takes one segment, "/*path" takes anything. */
+export function routeMatches(route: string, path: string): boolean {
+  const pattern = route
+    .split("/")
+    .map((segment) => (segment.startsWith(":") ? "[^/]+" : segment.startsWith("*") ? ".*" : segment.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))
+    .join("/");
+  return new RegExp(`^${pattern}$`).test(path);
 }
 
 /** A content type with a route and a block tree. `allow` lists the components permitted at the top level. */
 export function page<const Name extends string, Fields extends FieldMap = {}>(
   name: Name,
-  def: { route: string; fields?: Fields; allow: readonly (ComponentDef | string)[]; renamedFrom?: string; label?: string },
+  def: { route: string; fields?: Fields; allow: readonly (ComponentDef | string)[]; renamedFrom?: string; label?: string; templates?: readonly PageTemplate[] },
 ): PageTypeDef<Name, Fields> {
   const allow = def.allow.map((entry) => (typeof entry === "string" ? entry : entry.name));
   const fields = { ...(def.fields ?? ({} as Fields)), path: f.text({ required: true }), blocks: f.blocks({ allow }) };
   return {
     name,
     route: def.route,
+    templates: def.templates ?? [],
     singleton: false,
     renamedFrom: def.renamedFrom,
     ...(def.label ? { label: def.label } : {}),
@@ -387,6 +414,14 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
     if (pageNames.has(def.name)) {
       const pageDef = def as PageTypeDef;
       for (const name of pageDef.fields.blocks.allow ?? []) known(name, `Page type "${def.name}"`);
+      // A template that names a component that isn't there would fail every time someone used it.
+      const inTemplate = (blocks: readonly TemplateBlock[], where: string): void => {
+        for (const block of blocks) {
+          if (!components.has(block.type)) throw new ConfigError(`${where} uses unknown component "${block.type}".`);
+          for (const children of Object.values(block.slots ?? {})) inTemplate(children, where);
+        }
+      };
+      for (const template of pageDef.templates ?? []) inTemplate(template.blocks, `Template "${template.name}" of page type "${def.name}"`);
       pages.set(def.name, pageDef);
     }
   }

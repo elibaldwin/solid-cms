@@ -8,6 +8,7 @@ import type { Block } from "./content/blocks";
 import type { AccessRules, CmsConfig, CmsUser, TypeHooks } from "./schema/config";
 import { ValidationError } from "./schema/validate";
 import { createPreferences, type Preferences } from "./storage/prefs";
+import { createRedirects, type Redirects } from "./storage/redirects";
 import { createStore, type Store } from "./storage/store";
 import { styleRuleIssues } from "./style/sections";
 
@@ -18,6 +19,8 @@ export interface Cms extends CmsApi {
   readonly db: Db;
   /** Each editor user's own settings. Not content: no drafts, versions or access rules. */
   readonly preferences: Preferences;
+  /** Where published pages used to be, for a host to answer a missing path with a redirect. */
+  readonly redirects: Redirects;
   /** Registers a listener for publish and unpublish. Returns a function that removes it. */
   onInvalidate(listener: InvalidationListener): () => void;
   /**
@@ -123,6 +126,13 @@ export function createCms(options: {
         await store.delete(id);
         if (published) await emit({ reason: "delete", entry: id, tags: [id, ...entryTags(config, published.type, published.data)] });
       },
+      async duplicate(id, duplicateOptions = {}) {
+        const entry = await allowEntry("read", id);
+        if (entry) await allow("create", entry.type, undefined, entry.data);
+        const copy = await store.duplicate(id, { ...duplicateOptions, user });
+        if (entry) await after("afterSave", entry.type, { type: entry.type, id: copy, data: (await store.get(copy))?.data ?? {}, user });
+        return copy;
+      },
       async discard(id) {
         await allowEntry("update", id);
         return store.discard(id);
@@ -172,6 +182,7 @@ export function createCms(options: {
     config,
     db,
     preferences: createPreferences(db),
+    redirects: createRedirects(config, db),
     onInvalidate(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -199,5 +210,6 @@ export {
 } from "./storage/store";
 export { tableName, type Stage } from "./storage/names";
 export type { Preferences } from "./storage/prefs";
+export type { Redirects } from "./storage/redirects";
 export { createPreviewToken, verifyPreviewToken } from "./preview-token";
 export { readSignedValue, signValue } from "./signing";

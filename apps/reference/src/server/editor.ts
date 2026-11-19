@@ -1,6 +1,6 @@
 "use server";
 
-import { isRef, isValidationError, type Issue } from "@cms/core";
+import { instantiateTemplate, isRef, isValidationError, type Issue } from "@cms/core";
 import { createPreviewToken, type PublishBlockedError, type ReferencedError, type RestoreError } from "@cms/core/server";
 import type { AssetQuery, AssetRow, CreateResult, EditorSession, EntryQuery, EntryRow, EntrySummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult } from "@cms/editor";
 import config from "../../cms.config";
@@ -230,6 +230,25 @@ export async function deleteAsset(id: string): Promise<SaveResult> {
   try {
     await (await assets).remove(id, { user: currentUser() });
     return { ok: true };
+  } catch (error) {
+    return refusal(error);
+  }
+}
+
+export async function createPage(type: string, data: Record<string, unknown>, template?: string): Promise<CreateResult> {
+  const def = config.pages.get(type);
+  if (!def) return { ok: false, issues: [{ path: "", message: `"${type}" is not a page type` }] };
+  const start = template ? def.templates.find((candidate) => candidate.name === template) : undefined;
+  try {
+    return { ok: true, id: await (await editorCms()).create(type, { ...data, blocks: start ? instantiateTemplate(start) : [] }) };
+  } catch (error) {
+    return refusal(error);
+  }
+}
+
+export async function duplicateEntry(id: string): Promise<CreateResult> {
+  try {
+    return { ok: true, id: await (await editorCms()).duplicate(id) };
   } catch (error) {
     return refusal(error);
   }

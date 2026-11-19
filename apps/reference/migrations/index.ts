@@ -6,5 +6,6 @@ import m4 from "./0005_journal";
 import m5 from "./0006_assets";
 import m6 from "./0007_pull_quote";
 import m7 from "./0008_starter_blocks";
+import m8 from "./0009_redirects";
 
-export default [m0, m1, m2, m3, m4, m5, m6, m7];
+export default [m0, m1, m2, m3, m4, m5, m6, m7, m8];

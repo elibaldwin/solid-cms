@@ -112,6 +112,10 @@ export interface EditorApi {
   listEntries(type: string, query: EntryQuery): Promise<{ rows: EntryRow[]; total: number }>;
   loadEntry(id: string): Promise<LoadedEntry | null>;
   createEntry(type: string, data: Record<string, unknown>): Promise<CreateResult>;
+  /** A new page of a page type: its fields, and the blocks of one of the type's templates if one is named. */
+  createPage(type: string, data: Record<string, unknown>, template?: string): Promise<CreateResult>;
+  /** A draft copy of an entry or a page. A page's copy gets an address beside the original's. */
+  duplicateEntry(id: string): Promise<CreateResult>;
   saveDraft(id: string, data: Record<string, unknown>): Promise<SaveResult>;
   /** Saves the data, then publishes it. Refused, with reasons, if it points at unpublished entries. */
   publishEntry(id: string, data: Record<string, unknown>): Promise<SaveResult>;

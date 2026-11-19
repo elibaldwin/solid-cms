@@ -92,6 +92,9 @@ describe("PLAT-2: the asset library", () => {
 
     const pdf = await library.upload({ name: "Menu.pdf", data: new TextEncoder().encode("%PDF-1.7 not really") });
     expect((await ctx.cms.get(pdf))?.data).toMatchObject({ mime: "application/pdf", url: `/media/${pdf}/menu.pdf` });
+    // A name's accents are dropped, not turned into gaps.
+    const named = await library.upload({ name: "Crème brûlée (été).pdf", data: new TextEncoder().encode("%PDF-1.7") });
+    expect((await ctx.cms.get(named))?.data.url).toBe(`/media/${named}/creme-brulee-ete.pdf`);
     expect((await get(`/media/${pdf}/menu.pdf`)).headers.get("content-type")).toBe("application/pdf");
   });
 

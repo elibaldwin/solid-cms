@@ -1,7 +1,7 @@
 import { schemeAttribute, validateBlocks, validateEntry, type Block, type Issue, type ViewportPreset } from "@cms/core";
 import type { RichEditor } from "@cms/richtext";
 import { PREVIEW_BRIDGE, PREVIEW_READY, type PreviewBridge } from "@cms/solid";
-import { Button, Callout, EmptyState, IconButton, Menu, MenuAt, Panel, Section, Skeleton, Tabs, type MenuItem } from "@cms/ui";
+import { Button, Callout, EmptyState, IconButton, Menu, MenuAt, Panel, Section, Skeleton, Tabs, useToast, type MenuItem } from "@cms/ui";
 import { ArrowDown, ArrowUp, ClipboardPaste, Copy, CopyPlus, CornerLeftUp, Ellipsis, ExternalLink, MousePointerClick, PanelLeft, PanelRight, Redo2, Trash2, Undo2 } from "@cms/ui/icons";
 import { For, Loading, Match, Show, Switch, createEffect, createMemo, createSignal, createStore, deep, onSettled, snapshot } from "solid-js";
 import { Brand } from "./AppShell";
@@ -11,6 +11,7 @@ import { extensionsOf, type EditorContext } from "./extensions";
 import { InsertPanel } from "./InsertPanel";
 import { componentLabel, describeIssue, slotLabel } from "./labels";
 import { Outline } from "./Outline";
+import { DeletePageDialog } from "./PageDialogs";
 import { PropsPanel } from "./PropsPanel";
 import { createSession, type SessionState } from "./session";
 import { PublicationBadge } from "./Status";
@@ -307,9 +308,19 @@ export function PageEditor(props: { id: string }) {
     { label: state.selected ? "Paste after" : "Paste", icon: ClipboardPaste, shortcut: "⌘V", disabled: !session.hasClipboard(), onSelect: () => session.paste() },
     ...(state.selected ? ([{ separator: true }, { label: "Delete", icon: Trash2, shortcut: "⌫", danger: true, onSelect: () => session.remove() }] satisfies MenuItem[]) : []),
   ];
+  const toast = useToast();
+  const [deleting, setDeleting] = createSignal(false);
+  const duplicate = async () => {
+    const made = await env.api.duplicateEntry(props.id);
+    if (made.ok) env.router.navigate(`${env.basePath}/pages/${encodeURIComponent(made.id)}`);
+    else toast?.show({ title: "Not copied", description: made.issues.map((issue) => issue.message).join("; "), tone: "danger" });
+  };
   const pageMenu = (): MenuItem[] => [
     { label: "Discard draft", disabled: !state.published || !state.draft, onSelect: () => void session.discard() },
     { label: "Unpublish", disabled: !state.published, onSelect: () => void session.unpublish() },
+    { separator: true },
+    { label: "Duplicate page", onSelect: () => void duplicate() },
+    { label: "Delete page…", danger: true, onSelect: () => setDeleting(true) },
   ];
   // Above the block when there is room, otherwise tucked inside its top edge. Always within the stage.
   const toolbarStyle = () => {
@@ -371,6 +382,7 @@ export function PageEditor(props: { id: string }) {
             View draft
           </Button>
           <Menu label="Page actions" placement="bottom-end" items={pageMenu()} trigger={(trigger) => <IconButton icon={Ellipsis} label="More actions" {...trigger} />} />
+          <DeletePageDialog page={deleting() ? { id: props.id, title: title() } : null} onClose={() => setDeleting(false)} onDeleted={() => env.router.navigate(env.basePath)} />
           <Button variant="primary" disabled={state.status !== "ready"} onClick={() => void session.publish()}>
             Publish
           </Button>

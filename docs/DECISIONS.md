@@ -441,3 +441,18 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
   - The blocks assume a "spacing" token group. A site without one still gets the stylesheet's own gaps.
   - The names are the stored block types, so a host that already has a "Button" picks one or the other. The reference app keeps its own Grid, RichText, Image and Button.
   - A frame is a request to another site from the visitor's browser. A page with one is not among the pages the no-third-party-requests check reads; that check is about what the CMS adds, and this is content.
+
+## 0054 — Pages: templates in code, one address each, redirects that follow the page
+
+- **Context:** PLAT-6: make a page from a type, blank or from a template declared in code; duplicate, move and delete pages; redirect when a published path changes; a tree or a list filtered by type.
+- **Decision:**
+  - **Templates** are on the page type: `page(name, { templates: [{ name, label, description, blocks }] })`. A template's blocks have no ids. `instantiateTemplate` gives each new page its own, so a template is a starting point and never a link. A template that names an unregistered component fails when the config loads.
+  - **A path is validated as an address:** it starts with a slash, has no empty or trailing part, no space, `?` or `#`, and fits the type's route (`routeMatches`, which until now nothing checked). **No two pages share one**, across all page types and across drafts and published rows: the store looks before it writes. That is a query, not a constraint, because a path lives in one table per page type and in two rows per page.
+  - **Page tables get an index on `path`.** Every request reads by path, and until now that was a scan. It rides with the built-in tables' version 3, so existing databases get it from one generated migration.
+  - **Redirects** are a built-in table, `cms_redirects(path, target_id)`. When a published page is published at a new path, its old path is recorded as pointing at the *page*, so however often it moves, every old address leads to where it is now in one hop, and a move back removes the redirect that would loop. A page published at a path takes the place of any redirect there. Rows go with the page (`ON DELETE CASCADE`), and a redirect to a page that is no longer published resolves to nothing. The host asks `cms.redirects.resolve(path)` only when nothing is published at a path, and answers 301.
+  - **`cms.duplicate(id)`** makes a draft copy of any entry: blocks get new ids, a title gains "(copy)", a page's path gains "-copy" (then "-copy-2"). It needs the right to create.
+  - **In the editor,** the page list is ordered as a tree by path segment (so "/sale/terms" sits under "/sale" rather than after "/sale-copy"), sets a page in under the pages above it that exist, filters by type and searches, and has a menu per row. New page asks for a type, a template, a title and an address that follows the title through the type's route until it is typed over, plus whatever else the type requires. Delete shows what links to the page first and is refused while anything does, as for any entry.
+- **Consequences:**
+  - Uniqueness is checked inside the write's transaction but not locked: two editors saving the same new path in the same instant could both succeed. PG-8 (optimistic concurrency) is the place to close that.
+  - A redirect is only made on publish. Changing a draft's path and discarding it leaves nothing behind.
+  - Moving a page does not move the pages "under" it: the tree is read from addresses, not stored.

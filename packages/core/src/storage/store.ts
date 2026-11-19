@@ -4,7 +4,10 @@ import type { TypeDef } from "../schema/types";
 import { ValidationError, isValidationError, validateEntry, type Issue } from "../schema/validate";
 import { upgradeData } from "../migrate/versions";
 import type { Migration } from "../migrate/runner";
-import { ENTRIES, MIGRATIONS, REFS, VERSIONS, decodeRow, encodeValue, modelOf, placeholder, quote, tableName, type Stage } from "./names";
+import { ENTRIES, MIGRATIONS, REDIRECTS, REFS, VERSIONS, decodeRow, encodeValue, modelOf, placeholder, quote, tableName, type Stage } from "./names";
+import { cloneBlock } from "../content/ops";
+import { newBlockId } from "../content/templates";
+import type { Block } from "../content/blocks";
 import { ASSET_SITE, extractRefs, type RefRow } from "./refs";
 import { ASSET_TYPE } from "../schema/fields";
 
@@ -95,6 +98,11 @@ export interface Store {
   /** Throws away unpublished changes, so the draft is the published content again. Returns false if there was nothing to discard. */
   discard(id: string): Promise<boolean>;
   delete(id: string): Promise<void>;
+  /**
+   * A new draft entry with the same content. A page's copy gets a path of its own next to the original's, a title
+   * that says it is a copy, and new ids for its blocks. Returns the copy's id.
+   */
+  duplicate(id: string, options?: { user?: CmsUser | null }): Promise<string>;
   get(id: string, stage?: Stage): Promise<StoredEntry | null>;
   /** Every entry of a type, each as its draft if it has one, else as published. */
   list(type: string): Promise<StoredEntry[]>;
@@ -141,6 +149,14 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     return issues;
   }
 
+  /** Whether any other page, of any page type, draft or published, already has a path. Two pages can't answer one address. */
+  async function pathTaken(tx: Queryable, path: string, self: string): Promise<boolean> {
+    const lookups = [...config.pages.keys()].map((name) => `select 1 from ${quote(tableName(name))} where path = $1 and entry_id <> $2`);
+    if (lookups.length === 0) return false;
+    const { rows } = await tx.query(`${lookups.join(" union all ")} limit 1`, [path, self]);
+    return rows.length > 0;
+  }
+
   async function writeDraft(tx: Queryable, def: TypeDef, id: string, input: Record<string, unknown>, user: CmsUser | null = null, creating = false): Promise<void> {
     // Hooks see no id while an entry is being created, and may hand back replacement data.
     const context = { type: def.name, user, ...(creating ? {} : { id }) };
@@ -148,6 +164,7 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     for (const hooks of config.hooksFor(def.name)) data = (await hooks.beforeValidate?.({ ...context, data })) ?? data;
     const refs = extractRefs(config, def.name, data);
     const issues = [...validateEntry(config, def.name, data), ...(await checkTargets(tx, refs))];
+    if (config.pages.has(def.name) && typeof data.path === "string" && (await pathTaken(tx, data.path, id))) issues.push({ path: "path", message: "is the address of another page" });
     if (issues.length > 0) throw new ValidationError(issues);
     for (const hooks of config.hooksFor(def.name)) data = (await hooks.beforeSave?.({ ...context, data })) ?? data;
     const stored = extractRefs(config, def.name, data);
@@ -227,6 +244,15 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
         if (unpublished.length > 0) throw new PublishBlockedError(id, unpublished);
 
         const table = quote(tableName(def.name));
+        if (config.pages.has(def.name)) {
+          // A page that moves leaves a redirect where it was. A page that arrives somewhere takes the place of any redirect there.
+          const { rows: was } = await tx.query<{ path: string }>(`select path from ${table} where entry_id = $1 and stage = 'published'`, [id]);
+          const before = was[0]?.path;
+          await tx.query(`delete from ${REDIRECTS} where path = $1`, [data.path]);
+          if (before !== undefined && before !== data.path) {
+            await tx.query(`insert into ${REDIRECTS} (path, target_id) values ($1, $2) on conflict (path) do update set target_id = excluded.target_id, created_at = now()`, [before, id]);
+          }
+        }
         await tx.query(`delete from ${table} where entry_id = $1 and stage = 'published'`, [id]);
         await tx.query(`update ${table} set stage = 'published' where entry_id = $1 and stage = 'draft'`, [id]);
         await tx.query(`delete from ${REFS} where source_id = $1 and stage = 'published'`, [id]);
@@ -270,6 +296,31 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
         const removed = await tx.query(`delete from ${table} where entry_id = $1 and stage = 'draft'`, [id]);
         await tx.query(`delete from ${REFS} where source_id = $1 and stage = 'draft'`, [id]);
         return removed.rowCount > 0;
+      });
+    },
+
+    duplicate(id, options = {}) {
+      return db.transaction(async (tx) => {
+        const def = await entryType(tx, id);
+        if (def.singleton) throw new ValidationError([{ path: "", message: `there is only ever one ${def.name}` }]);
+        const found = await readRow(tx, def, id, "draft");
+        if (!found) throw new NotFoundError(`No entry "${id}".`);
+        const data = JSON.parse(JSON.stringify(decodeRow(modelOf(def), found.row))) as Record<string, unknown>;
+        for (const [name, field] of Object.entries(def.fields)) {
+          if (field.kind === "blocks" && Array.isArray(data[name])) data[name] = (data[name] as Block[]).map((block) => cloneBlock(block, newBlockId));
+        }
+        if (typeof data.title === "string") data.title = `${data.title} (copy)`;
+        if (config.pages.has(def.name) && typeof data.path === "string") {
+          // "/about" becomes "/about-copy", then "/about-copy-2". The home page's copy is "/home-copy".
+          const base = `${data.path === "/" ? "/home" : data.path}-copy`;
+          let path = base;
+          for (let count = 2; await pathTaken(tx, path, ""); count++) path = `${base}-${count}`;
+          data.path = path;
+        }
+        const copy = crypto.randomUUID();
+        await tx.query(`insert into ${ENTRIES} (id, type) values ($1, $2)`, [copy, def.name]);
+        await writeDraft(tx, def, copy, data, options.user ?? null, true);
+        return copy;
       });
     },
 

@@ -61,6 +61,8 @@ export interface AssetLibrary {
 const slug = (name: string) =>
   name
     .normalize("NFKD")
+    // The accents that normalizing split off their letters.
+    .replace(/\p{M}+/gu, "")
     .replace(/[^A-Za-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 80)

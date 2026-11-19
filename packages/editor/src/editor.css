@@ -1265,3 +1265,48 @@
   border-radius: var(--cms-radius-sm);
   object-fit: cover;
 }
+
+/* Pages */
+.cms-page-title {
+  padding-inline-start: calc(var(--cms-tree-indent) * var(--cms-depth, 0));
+}
+.cms-table-actions {
+  inline-size: var(--cms-space-10);
+  text-align: end;
+}
+.cms-choices {
+  display: grid;
+  gap: var(--cms-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.cms-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--cms-space-3);
+  padding: var(--cms-space-3);
+  border: var(--cms-hairline) solid var(--cms-border);
+  border-radius: var(--cms-radius-md);
+  background: var(--cms-control);
+  cursor: pointer;
+}
+.cms-choice:hover {
+  border-color: var(--cms-border-strong);
+}
+.cms-choice:has(input:checked) {
+  border-color: var(--cms-accent);
+  background: var(--cms-accent-subtle);
+}
+.cms-choice > span {
+  display: grid;
+  gap: var(--cms-space-0-5);
+}
+.cms-choice-label {
+  font-weight: var(--cms-weight-medium);
+}
+.cms-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--cms-space-2);
+}

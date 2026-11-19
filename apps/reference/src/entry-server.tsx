@@ -15,6 +15,7 @@ import config from "../cms.config";
 import { islands } from "./islands";
 import App from "./App";
 import Document from "./Document";
+import { cms } from "./server/cms";
 import { pageCache, queryParams } from "./server/page-cache";
 import { getPage, type SiteGlobals } from "./server/pages";
 
@@ -147,7 +148,12 @@ export async function render(request: Request, context: StartServerRenderContext
   const html = withoutUnusedPreloads(
     await renderToStream(() => <NoHydration><Page result={result} clientEntry={context.clientEntry} scheme={scheme} /></NoHydration>, options),
   );
-  if (!result.page) return respond(html, result.deps, "bypass", 404);
+  if (!result.page) {
+    // Nothing is published here. If a page used to be, send the visitor to where it is now.
+    const moved = preview ? null : await (await cms).redirects.resolve(path);
+    if (moved) return new Response(null, { status: 301, headers: { location: `${moved}${url.search}` } });
+    return respond(html, result.deps, "bypass", 404);
+  }
   if (!preview) pageCache.set(key, { html, deps: result.deps }, result.deps);
   return respond(html, result.deps, preview ? "bypass" : "miss");
 }

@@ -38,6 +38,7 @@ export {
   refSites,
   siteProjections,
   expandProjection,
+  routeMatches,
   ConfigError,
   flattenTokens,
   type TokenValue,
@@ -54,6 +55,8 @@ export {
   type TypeHooks,
   type TokenGroup,
   type PageTypeDef,
+  type PageTemplate,
+  type TemplateBlock,
   type Projection,
   type RefSite,
 } from "./schema/config";
@@ -61,6 +64,7 @@ export { validateEntry, validateBlocks, isValidationError, ValidationError, type
 export { walkBlocks, type Block } from "./content/blocks";
 export { applyOp, cloneBlock, createBlock, emptyValue, findBlock, initialValues, locate, type EditableDoc, type Op, type Position, type PropPath } from "./content/ops";
 export { allowedComponents, canPlace, canRemove, type Placement } from "./content/constraints";
+export { instantiateTemplate, newBlockId, pathProblem } from "./content/templates";
 export { applyResolved, resolveRichText, resolvedValue, unwrapRich, type ResolvedRefs } from "./content/resolve";
 export { RICH_MARKS, RICH_NODES, emptyRichText, richPlainText, safeHref } from "./content/richtext";
 export { presentProps, presentValue } from "./content/present";

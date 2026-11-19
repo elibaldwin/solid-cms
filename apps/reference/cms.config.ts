@@ -189,7 +189,28 @@ export default defineConfig({
   types: [category, product, author, blogPost, siteSettings],
   components: [...all, ...generic],
   pages: [
-    page("landingPage", { route: "/*path", fields: { title }, allow: [...all, ...generic] }),
+    page("landingPage", {
+      route: "/*path",
+      fields: { title },
+      allow: [...all, ...generic],
+      // Starting points for a new page, beside a blank one. A page made from one is then its own.
+      templates: [
+        {
+          name: "campaign",
+          label: "Campaign",
+          description: "A headline, a few words and a sign-up.",
+          blocks: [
+            { type: "Hero", props: { title: "A new campaign", subtitle: "Say what it is in a line." } },
+            {
+              type: "Section",
+              props: { heading: "Why now" },
+              slots: { children: [{ type: "RichText", props: { body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Tell the story here." }] }] } } }] },
+            },
+            { type: "Newsletter", props: {} },
+          ],
+        },
+      ],
+    }),
     page("blogPage", {
       route: "/blog/:slug",
       fields: {

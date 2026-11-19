@@ -125,6 +125,20 @@ test.describe("signed in", () => {
         await page.keyboard.press("Escape");
       }
 
+      if (theme === "Light") {
+        await page.getByRole("button", { name: "New page" }).click();
+        await page.getByRole("dialog", { name: "New page" }).getByLabel("Title", { exact: true }).fill("Spring sale");
+        await page.getByRole("dialog", { name: "New page" }).getByRole("radio", { name: /Campaign/ }).check();
+        await shot(page, "Lists and forms", "New page, from a template", { theme: key });
+        await page.keyboard.press("Escape");
+        await page.getByRole("button", { name: "Actions for Shop" }).click();
+        await shot(page, "Lists and forms", "Page actions", { theme: key });
+        await page.getByRole("menuitem", { name: "Delete…" }).click();
+        await expect(page.getByRole("dialog").getByRole("list", { name: "Where used" })).toBeVisible();
+        await shot(page, "Lists and forms", "Deleting a page that is linked to", { theme: key });
+        await page.keyboard.press("Escape");
+      }
+
       await page.goto("/admin/content/product");
       await expect(page.locator("tbody tr")).toHaveCount(10);
       for (const width of widths) await shot(page, "Lists and forms", "Content list", { width, theme: key });

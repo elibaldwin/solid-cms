@@ -1,5 +1,6 @@
 import type { Block } from "../content/blocks";
-import type { CmsConfig } from "./config";
+import { pathProblem } from "../content/templates";
+import { routeMatches, type CmsConfig } from "./config";
 import { validateStyles } from "../style/styles";
 import { RICH_MARKS, RICH_NODES, safeHref } from "../content/richtext";
 import { fieldsOf, isRef, itemOf, type AnyField, type FieldMap, type RichTextNode } from "./fields";
@@ -21,7 +22,7 @@ export class ValidationError extends Error {
 export const isValidationError = (error: unknown): error is ValidationError =>
   error instanceof Error && error.name === "ValidationError" && Array.isArray((error as ValidationError).issues);
 
-type Config = Pick<CmsConfig, "types" | "components"> & Partial<Pick<CmsConfig, "tokens">>;
+type Config = Pick<CmsConfig, "types" | "components"> & Partial<Pick<CmsConfig, "tokens" | "pages">>;
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const isMissing = (value: unknown) => value === undefined || value === null || value === "";
 
@@ -162,6 +163,9 @@ export function validateEntry(config: Config, typeName: string, data: Record<str
   if (!def) return [{ path: "", message: `unknown type "${typeName}"` }];
   const issues: Issue[] = [];
   validateFieldsInto(config, def.fields, data, "", issues);
+  const page = config.pages?.get(typeName);
+  const problem = page ? pathProblem(page.route, data.path, routeMatches) : undefined;
+  if (problem) issues.push({ path: "path", message: problem });
   return issues;
 }
 

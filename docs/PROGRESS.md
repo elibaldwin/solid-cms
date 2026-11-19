@@ -17,9 +17,11 @@ Done so far:
 
 - **PLAT-5, starter blocks:** `@cms/blocks` (`packages/blocks`): fourteen static components from `starterBlocks()`, `styles.css`, `embed.ts` (the providers that may be framed) and `forms.ts` (the form handler). The reference app registers the ten whose names it doesn't already use. DECISIONS 0053.
 
-**Next step:** PLAT-6 (page management) and PLAT-7 (menus). Exit criteria: PLAT-1 to PLAT-8, then PLAT-9 to PLAT-12 (SHOULDs). Remaining:
+- **PLAT-6, page management:** templates on `page()`, path rules and uniqueness, `cms.duplicate`, redirects (`cms_redirects`, `cms.redirects.resolve`), a path index on page tables (system tables version 3), and the editor's New page dialog, page list (tree order, type filter, search, row actions) and delete dialog. DECISIONS 0054.
 
-6. **PLAT-6 and PLAT-7:** page management (create from a template, duplicate, move, delete with where-used) and menus.
+**Next step:** PLAT-7 (menus), then the SHOULDs. Exit criteria: PLAT-1 to PLAT-8, then PLAT-9 to PLAT-12 (SHOULDs). Remaining:
+
+6. **PLAT-7:** menus as structured content, with drag reordering in the editor.
 7. **PLAT-9 to PLAT-12** as time allows: unknown-component placeholder, SEO and feeds as plugins, real auth with hashed passwords (replaces the fixed account list; preferences already live in `cms_prefs`), scheduled publishing.
 
 ## Working with the database
@@ -27,7 +29,7 @@ Done so far:
 - `bun run db:up` starts Postgres 17 (Docker Compose, port 54329). Docker comes from OrbStack; the scripts find the CLI themselves.
 - `bun run dev` in an app prepares its database first (create, migrate, seed if empty). `bun run db:reset [app]` starts one over. `bun run db:psql [database]` opens psql.
 - Tests get a database each (`createTestDb`, DECISIONS 0034). `CMS_TEST_DB=pglite` runs a core test file on PGlite instead.
-- A change to the built-in tables bumps `SYSTEM_VERSION` and needs `cms migrate:generate` in every app (DECISIONS 0040).
+- A change to the built-in tables bumps `SYSTEM_VERSION` and needs `cms migrate:generate` in every app (DECISIONS 0040). It is 3 now: redirects, and an index on each page type's path.
 
 ## Working on a site
 
@@ -77,6 +79,7 @@ Only requirements that have been started are listed. Everything else is todo. Co
 
 | ID | Status | Check in `verify` |
 |---|---|---|
+| PLAT-6 | done | `storage/pages.test.ts` (templates give each page its own block ids, and a template naming an unknown component fails at config load; a path's shape, its fit to the type's route, and uniqueness across page types and stages; the path index; a redirect follows a page through several moves and back, yields to a page published in its place, and goes when its page is unpublished or deleted; a duplicate is a draft with new block ids, its own references and an address beside the original's), `packages/editor/src/pages.test.ts` (suggested addresses, tree order and depth), `apps/reference/e2e/pages.spec.ts` (New page from a type and a template with the address following the title; a refused address; moving a published page and the 301 from its old address; the list as a tree, filtered and searched; duplicate; delete refused with where-used, then allowed, from the list and from the editor) |
 | PLAT-5 | done | `packages/blocks/src/blocks.test.tsx` (all fourteen are ordinary static components, valid as inserted; the server HTML of each; gaps and sizes as custom properties; only listed sites are framed, each provider's address rewriting, and what is refused; the form's markup and its handler, honeypot and redirect included), `apps/reference/e2e/starter.spec.ts` (a page of starter blocks laid out from tokens, three columns to one with no media query and no script; the form posting to the site's handler and showing its thanks; in the editor: frames, the palette, props, and the style editor overriding a block's default), and the `/starter` page in every per-page check (`e2e/pages.ts`) |
 | PLAT-4 | done | `content/richtext.test.ts` (links to pages, images and embedded blocks' references in the reference index; a page, its text and the text of what it references resolved in one round trip; published and draft reads; invalidation through embedded blocks; unsaved content; deep validation; what may be embedded), `packages/richtext/src/richtext.test.ts` (every toolbar command to the stored document; links by URL and by page id; image and embed nodes; paste from Google Docs and from Word, from real clipboard markup; pasted script, unsafe links and foreign embeds dropped), `apps/reference/e2e/richtext.spec.ts` (the panel's editor end to end and the published HTML it produces; the same editor in place on the canvas, driven by the panel's toolbar, with a dialog, a paste and one undo step; an entry's rich text field), `e2e/editor.spec.ts` ("EDIT-5 and EDIT-8", "EDIT-6"), `e2e/bundle.prod.spec.ts` and `e2e/editor.spec.ts` RENDER-8 (the blog page: production and preview render the same rich text), `e2e/ui.spec.ts` (axe on a form with rich text and on the link dialog) |
 | PLAT-2 | done (S3 storage, a SHOULD, not built) | `assets/assets.test.ts` ("PLAT-2": an upload is typed by its bytes, measured and published; refused kinds, empty and oversized files; SVG served sandboxed; descriptive fields; an asset in use can't be deleted, and deleting removes the file and its copies), `apps/reference/e2e/assets.spec.ts` (upload by file dialog and by dropping; search and folder; alt, credit, license, folder and focal point by mouse and keyboard; the picker in an asset field, with upload in place; where used; deletion blocked, then allowed), `e2e/ui.spec.ts` (axe on the library, one asset and the picker, both themes) |
