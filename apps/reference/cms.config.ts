@@ -123,6 +123,10 @@ export default defineConfig({
       logo: "/demo/logo.svg",
       accent: { light: "#1f6f78", dark: "#4fb3bd" },
     },
+    // One preview size of the host's own, after Desktop, Tablet and Mobile.
+    viewports: [{ name: "Small phone", width: 360, height: 740 }],
+    // The site also switches scheme on this attribute, so the editor's preview can set it in any browser.
+    colorScheme: { attribute: "data-theme" },
   },
   plugins: [seoPlugin(), swatchInput()],
   access: { "*": { create: signedIn, update: signedIn, publish: admin } },

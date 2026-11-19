@@ -123,3 +123,40 @@ test("STYLE-3: the Tailwind adapter builds a theme from the same tokens", () => 
   });
   expect(tailwindThemeCss(make())).toContain("  --color-brand: #00f;\n");
 });
+
+test("VIEW-7: a token with a value per color scheme switches under prefers-color-scheme, and under the host's attribute", () => {
+  const schemed: TokenGroup = {
+    color: { surface: { $value: { light: "#fff", dark: "#111" } }, text: { $value: { light: "#111", dark: "#eee" } }, brand: { $value: "#00f" } },
+    spacing: { 2: { $value: "0.5rem" } },
+    breakpoint: { md: { $value: "768px" } },
+  };
+  const config = defineConfig({ tokens: schemed });
+  // The plain value of a schemed token is its light one, so everything that reads a token's value keeps working.
+  expect(config.tokens["color.surface"]).toBe("#fff");
+  expect(config.darkTokens).toEqual({ "color.surface": "#111", "color.text": "#eee" });
+  expect(tokensCss(config)).toBe(
+    ":root{--color-surface:#fff;--color-text:#111;--color-brand:#00f;--spacing-2:0.5rem}" + "@media (prefers-color-scheme:dark){:root{--color-surface:#111;--color-text:#eee}}",
+  );
+
+  // With an attribute declared, it decides in both directions, whatever the system says.
+  const withAttribute = defineConfig({ tokens: schemed, editor: { colorScheme: { attribute: "data-theme" } } });
+  expect(tokensCss(withAttribute)).toEndWith(
+    '@media (prefers-color-scheme:dark){:root{--color-surface:#111;--color-text:#eee}}[data-theme="light"]{--color-surface:#fff;--color-text:#111}[data-theme="dark"]{--color-surface:#111;--color-text:#eee}',
+  );
+  // An attribute name that isn't one is ignored rather than written into the stylesheet.
+  const unsafe = defineConfig({ tokens: schemed, editor: { colorScheme: { attribute: 'x"]{}*{' } } });
+  expect(tokensCss(unsafe)).toBe(tokensCss(config));
+  expect(tailwindThemeCss(unsafe)).toBe(tailwindThemeCss(config));
+
+  // A block's own rules don't change: they point at the custom property, which is what switches.
+  const page: Block[] = [{ id: "a", type: "Box", props: {}, styles: { "": { "background-color": { token: "color.surface" } } } }];
+  expect(blocksCss(config, page)).toBe(".c-a{background-color:var(--color-surface)}");
+
+  // The Tailwind adapter emits both values too.
+  expect(tailwindTheme(config).colors).toEqual({ surface: "var(--color-surface)", text: "var(--color-text)", brand: "var(--color-brand)" });
+  const css = tailwindThemeCss(withAttribute);
+  expect(css).toContain("@theme {\n  --color-surface: #fff;\n  --color-text: #111;\n  --color-brand: #00f;\n  --spacing-2: 0.5rem;\n  --breakpoint-md: 768px;\n}");
+  expect(css).toContain("@media (prefers-color-scheme: dark) {\n  :root {\n    --color-surface: #111;\n    --color-text: #eee;\n  }\n}");
+  expect(css).toContain('[data-theme="dark"] {\n  --color-surface: #111;\n  --color-text: #eee;\n}');
+  expect(tailwindThemeCss(make())).not.toContain("prefers-color-scheme");
+});

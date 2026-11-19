@@ -9,6 +9,8 @@ const onAccent = "var(--cms-overlay-accent-contrast, #ffffff)";
 const danger = "var(--cms-overlay-danger, #c4302b)";
 const font = "var(--cms-overlay-font, 500 11px/16px system-ui, sans-serif)";
 const TOP = "2147483647";
+// The editor may draw the preview zoomed. It sends the inverse, so labels and outlines stay the same size on screen.
+const unzoom = "var(--cms-overlay-unzoom, 1)";
 
 function Box(props: { rect: DOMRect; label: string; strong: boolean }) {
   // The label sits above the block, or just inside it when the block touches the top of the viewport.
@@ -21,8 +23,8 @@ function Box(props: { rect: DOMRect; label: string; strong: boolean }) {
         top: `${props.rect.top}px`,
         width: `${props.rect.width}px`,
         height: `${props.rect.height}px`,
-        outline: props.strong ? `2px solid ${accent}` : `1px solid ${accent}`,
-        "outline-offset": props.strong ? "-2px" : "-1px",
+        outline: props.strong ? `calc(2px * ${unzoom}) solid ${accent}` : `calc(1px * ${unzoom}) solid ${accent}`,
+        "outline-offset": props.strong ? `calc(-2px * ${unzoom})` : `calc(-1px * ${unzoom})`,
         "pointer-events": "none",
         "z-index": TOP,
       }}
@@ -32,6 +34,8 @@ function Box(props: { rect: DOMRect; label: string; strong: boolean }) {
           position: "absolute",
           left: "0",
           top: inside() ? "0" : "-18px",
+          transform: `scale(${unzoom})`,
+          "transform-origin": inside() ? "left top" : "left bottom",
           height: "18px",
           font,
           "line-height": "18px",

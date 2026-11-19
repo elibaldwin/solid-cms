@@ -297,3 +297,28 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
   - UI-3: the same spec runs axe on the gallery, every editor screen and the sign-in page, in both themes, and fails on serious or critical violations. The site inside the preview frame is excluded: it is the host's.
   - Theme tests sign in as the `editor` account, so the `admin` account the other suites use always has the default theme.
 - **Consequences:** baselines are specific to this machine's platform and fonts (macOS, system UI font). On another platform they have to be recorded again.
+
+## 0043 — The preview's color scheme is `color-scheme` on the frame, plus the host's attribute
+
+- **Context:** VIEW-6 wants the preview rendered in light or dark without touching the editor's theme, with `prefers-color-scheme` inside the preview matching the choice. The spec says `color-scheme` on an `<iframe>` element decides the preferred scheme of the framed document.
+- **What the browsers do** (checked 2026-11-19 with a two-file test page, at load and after changing the property with script):
+
+  | Browser | `prefers-color-scheme` in the frame follows the frame's `color-scheme` |
+  |---|---|
+  | Chromium 159 | yes |
+  | WebKit 27.2 | yes |
+  | Firefox 159 | yes |
+
+  One exception: under DevTools media emulation, which is what Playwright's `colorScheme` context option uses, Chromium applies the emulated value to every frame and ignores the property. Tests of the toggle therefore run with `colorScheme: null`.
+- **Decision:** the editor sets `color-scheme: light` or `dark` on the preview frame. "System" is resolved in the editor from the operating system's setting, not inherited, because the editor's own dark theme also sets `color-scheme` on its document and would otherwise leak into the preview. When the host declares `editor.colorScheme.attribute`, the editor also sets that attribute on the preview's root element, and per-scheme tokens compile to rules for it (`[data-theme="dark"]{…}`), after the media query so the attribute wins in both directions.
+- The choice is stored per user (`previewScheme`), kept in the editor's URL, and carried by draft links as `&scheme=`, which the reference host turns into the same attribute on the draft page.
+- **Consequences:** no fallback was needed for any current browser; the attribute is for sites that have a theme switch of their own. A site without per-scheme tokens looks the same in both schemes apart from the browser's own surfaces.
+
+## 0044 — One viewport, and the breakpoint being edited is derived from it
+
+- **Decision:**
+  - The session holds one viewport (width, optional height), a zoom and a scheme. The breakpoint being edited is never set directly: it is the widest breakpoint whose threshold the width has reached (VIEW-5). Choosing a breakpoint in the style panel sets the width to that breakpoint's threshold (or, for the base, to the Mobile width).
+  - Default presets are placed by the site's breakpoint tokens so each shows a different layout: Mobile under the first breakpoint (390 wide at most), Tablet on the breakpoint nearest 768, Desktop at 1440 or the widest breakpoint. The host adds presets with `editor.viewports`, or replaces the defaults with `defaultViewports: false`; users save their own (stored per user).
+  - The frame always has its true CSS size; zoom is a `transform`. "Fit" shrinks to the canvas and never enlarges. Anything the editor draws over the canvas, and drop coordinates sent into it, are converted by the drawn-to-true ratio. The preview's own outlines are given the inverse zoom so their labels stay readable.
+  - Dragging the right edge resizes symmetrically (the frame is centered) and snaps within 8px of a breakpoint; Alt turns snapping off.
+- **A consequence worth the owner's attention:** block styles are min-width rules (v1, DECISIONS 0021), so the editor opens on Desktop editing the *widest* breakpoint, and a style set there does not apply on a phone. That is correct for a mobile-first style model, but it is the opposite of how a Builder user expects to work (design at desktop, then adjust down). The style panel says which breakpoint is being edited and shows inherited values; if that isn't enough, the alternative is a desktop-first model (max-width rules), which is a change to stored styles and their compilation, not to the editor.

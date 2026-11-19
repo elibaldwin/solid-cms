@@ -13,6 +13,7 @@ const accounts: Account[] = process.env.CMS_USERS
   : [
       { id: "admin", password: "admin", role: "admin" },
       { id: "editor", password: "editor", role: "editor" },
+      { id: "designer", password: "designer", role: "admin" },
     ];
 
 const COOKIE = "cms_session";

@@ -1,9 +1,10 @@
-import { breakpointsOf, validateBlocks, validateEntry, type Block, type Issue } from "@cms/core";
+import { schemeAttribute, validateBlocks, validateEntry, type Block, type Issue, type ViewportPreset } from "@cms/core";
 import { PREVIEW_BRIDGE, PREVIEW_READY, type PreviewBridge } from "@cms/solid";
-import { Button, Callout, EmptyState, IconButton, Menu, MenuAt, Panel, Section, SegmentedControl, Skeleton, Tabs, type MenuItem } from "@cms/ui";
+import { Button, Callout, EmptyState, IconButton, Menu, MenuAt, Panel, Section, Skeleton, Tabs, type MenuItem } from "@cms/ui";
 import { ArrowDown, ArrowUp, ClipboardPaste, Copy, CopyPlus, CornerLeftUp, Ellipsis, ExternalLink, MousePointerClick, PanelLeft, PanelRight, Redo2, Trash2, Undo2 } from "@cms/ui/icons";
 import { For, Loading, Match, Show, Switch, createEffect, createMemo, createSignal, createStore, deep, onSettled, snapshot } from "solid-js";
 import { Brand } from "./AppShell";
+import { Canvas } from "./Canvas";
 import { useEnv } from "./env";
 import { extensionsOf, type EditorContext } from "./extensions";
 import { InsertPanel } from "./InsertPanel";
@@ -13,6 +14,8 @@ import { PropsPanel } from "./PropsPanel";
 import { createSession, type SessionState } from "./session";
 import { PublicationBadge } from "./Status";
 import { StylePanel } from "./StylePanel";
+import { breakpointsPx, presetsOf, readView, writeView, type Preset, type Scheme } from "./viewport";
+import { ViewportControls } from "./ViewportControls";
 
 const saveLabels: Record<SessionState["save"], string> = {
   clean: "No changes",
@@ -47,8 +50,26 @@ const sameBox = (a: Box | null, b: Box | null) => a === b || (!!a && !!b && a.le
 /** The visual editor for one page: outline and palette, live preview, and the inspector, around one editing session. */
 export function PageEditor(props: { id: string }) {
   const env = useEnv();
-  const session = createSession(() => ({ id: props.id, config: env.config, api: env.api }));
+  // The view starts from the editor's URL when it carries one (a shared link), otherwise at the first preset, fitted.
+  const linked = readView(location.search);
+  const saved = () => (Array.isArray(env.preference("viewports")) ? (env.preference("viewports") as ViewportPreset[]) : []);
+  const presets = createMemo(() => presetsOf(env.config, saved()));
+  const first = presetsOf(env.config)[0];
+  const session = createSession(() => ({ id: props.id, config: env.config, api: env.api }), {
+    viewport: linked.viewport ?? { width: first?.width ?? 1440, height: first?.height ?? null },
+    zoom: linked.zoom ?? "fit",
+    scheme: linked.scheme ?? "system",
+    breakpoints: breakpointsPx(env.config),
+  });
   const state = session.state;
+  const breakpoints = () => breakpointsPx(env.config);
+  const [systemDark, setSystemDark] = createSignal(window.matchMedia("(prefers-color-scheme: dark)").matches);
+  // "System" follows the operating system, not the editor's theme, so it is resolved here rather than inherited.
+  const scheme = () => (state.scheme === "system" ? (systemDark() ? "dark" : "light") : state.scheme);
+  const chooseScheme = (next: Scheme) => {
+    session.setScheme(next);
+    env.setPreference("previewScheme", next);
+  };
   let frame: HTMLIFrameElement | undefined;
   let stage: HTMLDivElement | undefined;
   const [bridge, setBridge] = createSignal<PreviewBridge>();
@@ -57,6 +78,7 @@ export function PageEditor(props: { id: string }) {
   const [menuAt, setMenuAt] = createSignal<{ x: number; y: number } | null>(null);
   // The selected block's box, in the canvas stage's coordinates, for the toolbar drawn over it.
   const [selectedBox, setSelectedBox] = createSignal<Box | null>(null);
+  const [canvasScale, setCanvasScale] = createSignal(1);
   const [layout, setLayout] = createStore<Layout>(storedLayout());
   const changeLayout = (change: Partial<Layout>) => {
     setLayout((draft) => {
@@ -90,6 +112,10 @@ export function PageEditor(props: { id: string }) {
     };
     window.addEventListener("keydown", onKey);
     stop.push(() => window.removeEventListener("keydown", onKey));
+    const system = window.matchMedia("(prefers-color-scheme: dark)");
+    const onSystem = () => setSystemDark(system.matches);
+    system.addEventListener("change", onSystem);
+    stop.push(() => system.removeEventListener("change", onSystem));
 
     // The toolbar follows the selected block as the preview scrolls, resizes and changes.
     let handle = requestAnimationFrame(function tick() {
@@ -97,7 +123,17 @@ export function PageEditor(props: { id: string }) {
       const inPreview = selected ? found?.rectOf(selected) : null;
       const frameBox = frame?.getBoundingClientRect();
       const stageBox = stage?.getBoundingClientRect();
-      const next = inPreview && frameBox && stageBox ? { ...inPreview, left: inPreview.left + frameBox.left - stageBox.left, top: inPreview.top + frameBox.top - stageBox.top } : null;
+      // The preview may be drawn zoomed: its boxes are in its own pixels, the stage's in the editor's.
+      const zoom = frame && frameBox && frame.offsetWidth > 0 ? frameBox.width / frame.offsetWidth : 1;
+      const next =
+        inPreview && frameBox && stageBox
+          ? {
+              left: inPreview.left * zoom + frameBox.left - stageBox.left + (stage?.scrollLeft ?? 0),
+              top: inPreview.top * zoom + frameBox.top - stageBox.top + (stage?.scrollTop ?? 0),
+              width: inPreview.width * zoom,
+              height: inPreview.height * zoom,
+            }
+          : null;
       if (!sameBox(next, selectedBox())) setSelectedBox(next);
       handle = requestAnimationFrame(tick);
     });
@@ -119,7 +155,8 @@ export function PageEditor(props: { id: string }) {
           if (event.type === "context") {
             session.select(event.block);
             const box = frame?.getBoundingClientRect();
-            setMenuAt({ x: (box?.left ?? 0) + event.x, y: (box?.top ?? 0) + event.y });
+            const zoom = frame && box && frame.offsetWidth > 0 ? box.width / frame.offsetWidth : 1;
+            setMenuAt({ x: (box?.left ?? 0) + event.x * zoom, y: (box?.top ?? 0) + event.y * zoom });
           }
         }),
       );
@@ -151,6 +188,34 @@ export function PageEditor(props: { id: string }) {
     },
   );
   // Selecting a block brings its content forward; with nothing selected the inspector shows the page.
+  createEffect(
+    () => [bridge(), canvasScale()] as const,
+    ([ready, scale]) => {
+      ready?.setTheme({ "--cms-overlay-unzoom": String(1 / scale) });
+    },
+  );
+  // The site's own color-scheme switch, for hosts that declared one: per-scheme tokens follow it as well as the media query.
+  createEffect(
+    () => [bridge(), scheme()] as const,
+    ([ready, resolved]) => {
+      const attribute = schemeAttribute(env.config);
+      if (ready && attribute) ready.setRootAttribute(attribute, resolved);
+    },
+  );
+  // The user's last choice of preview scheme applies unless the link they opened asks for one.
+  createEffect(
+    () => env.preference("previewScheme"),
+    (stored) => {
+      if (!linked.scheme && (stored === "light" || stored === "dark" || stored === "system")) session.setScheme(stored);
+    },
+  );
+  // The view is kept in the URL, so a copied link opens on the same size, zoom and scheme.
+  createEffect(
+    () => writeView(location.search, { viewport: { width: state.viewport.width, height: state.viewport.height }, zoom: state.zoom, scheme: state.scheme }),
+    (search) => {
+      history.replaceState(history.state, "", `${location.pathname}${search}`);
+    },
+  );
   const hasSelection = createMemo(() => state.selected !== null);
   createEffect(hasSelection, (selected) => {
     setRightTab((tab) => (selected ? (tab === "page" ? "content" : tab) : "page"));
@@ -161,12 +226,12 @@ export function PageEditor(props: { id: string }) {
   const viewDraft = async () => {
     const tab = window.open("about:blank", "_blank");
     const link = await session.previewLink();
-    if (link) tab?.location.replace(link);
+    // The draft opens in the scheme it was being previewed in.
+    if (link) tab?.location.replace(state.scheme === "system" ? link : `${link}&scheme=${state.scheme}`);
     else tab?.close();
   };
-  const breakpoints = () => breakpointsOf(env.config);
-  // Sizing the preview to the breakpoint's minimum width shows exactly the layout the edited rules apply to.
-  const frameWidth = () => breakpoints().find((candidate) => candidate.name === state.breakpoint)?.minWidth ?? "100%";
+  const savePreset = (name: string) => env.setPreference("viewports", [...saved(), { name, width: state.viewport.width, ...(state.viewport.height ? { height: state.viewport.height } : {}) }]);
+  const removePreset = (preset: Preset) => env.setPreference("viewports", saved().filter((candidate) => candidate.name !== preset.name));
   const blockType = (id: string) => session.pathTo(id).at(-1)?.type ?? "";
   const blockLabel = (id: string) => componentLabel(env.config, blockType(id));
 
@@ -232,14 +297,16 @@ export function PageEditor(props: { id: string }) {
     const box = selectedBox();
     if (!box) return undefined;
     const room = 36;
+    const scrolled = stage?.scrollTop ?? 0;
     return {
-      top: `${Math.max(4, box.top >= room ? box.top - room + 4 : box.top + 4)}px`,
-      right: `${Math.max(4, (stage?.clientWidth ?? 0) - (box.left + box.width))}px`,
+      top: `${Math.max(scrolled + 4, box.top - scrolled >= room ? box.top - room + 4 : box.top + 4)}px`,
+      left: `${Math.max(4, box.left + box.width)}px`,
     };
   };
   const visible = () => {
     const box = selectedBox();
-    return !!box && box.top + box.height > 0 && box.top < (stage?.clientHeight ?? 0);
+    const scrolled = stage?.scrollTop ?? 0;
+    return !!box && box.top + box.height > scrolled && box.top < scrolled + (stage?.clientHeight ?? 0);
   };
 
   return (
@@ -263,13 +330,7 @@ export function PageEditor(props: { id: string }) {
           </span>
         </div>
         <div class="cms-topbar-center">
-          <SegmentedControl
-            label="Viewport"
-            size="sm"
-            value={state.breakpoint}
-            onChange={(breakpoint) => session.setBreakpoint(breakpoint)}
-            options={[{ value: "", label: "Full" }, ...breakpoints().map((breakpoint) => ({ value: breakpoint.name, label: `${breakpoint.name} · ${breakpoint.minWidth}` }))]}
-          />
+          <ViewportControls session={session} presets={presets()} onSavePreset={savePreset} onRemovePreset={removePreset} onScheme={chooseScheme} />
         </div>
         <div class="cms-topbar-end">
           <IconButton icon={Undo2} label="Undo" shortcut="⌘Z" disabled={state.undoable === 0} onClick={() => session.undo()} />
@@ -363,8 +424,7 @@ export function PageEditor(props: { id: string }) {
               </Callout>
             </Show>
           </div>
-          <div ref={stage} class="cms-canvas-stage">
-            <iframe ref={frame} class="cms-canvas-frame" src={env.previewUrl} title="Preview" style={{ width: frameWidth() }} />
+          <Canvas session={session} previewUrl={env.previewUrl} breakpoints={breakpoints()} scheme={scheme()} onFrame={(element) => (frame = element)} onStage={(element) => (stage = element)} onScale={setCanvasScale}>
             <Show when={state.selected && visible()}>
               <div class="cms-block-toolbar" role="toolbar" aria-label="Block actions" style={toolbarStyle()}>
                 <IconButton size="sm" icon={CornerLeftUp} label="Select parent" disabled={!session.locate(state.selected!)?.parent} onClick={() => session.selectParent()} />
@@ -375,7 +435,7 @@ export function PageEditor(props: { id: string }) {
                 <Menu label="More block actions" placement="bottom-end" items={blockMenu()} trigger={(trigger) => <IconButton size="sm" icon={Ellipsis} label="More" {...trigger} />} />
               </div>
             </Show>
-          </div>
+          </Canvas>
           <nav class="cms-selection-path" aria-label="Selection">
             <button type="button" class="cms-path-step" aria-current={state.selected ? undefined : "true"} onClick={() => session.select(null)}>
               Page

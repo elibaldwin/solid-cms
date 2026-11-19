@@ -16,7 +16,7 @@ export type BlockStyles = Record<string, StyleMap>;
 export const STYLE_STATES = ["hover", "focus"] as const;
 const BREAKPOINT_GROUP = "breakpoint.";
 
-type Config = Pick<CmsConfig, "tokens">;
+type Config = Pick<CmsConfig, "tokens"> & Partial<Pick<CmsConfig, "darkTokens" | "editor">>;
 
 /** The CSS custom property for a token: "color.brand" becomes "--color-brand". */
 export const tokenVar = (name: string) => `--${name.replace(/\./g, "-")}`;
@@ -52,12 +52,31 @@ const declarations = (map: StyleMap) =>
     .map(([property, value]) => `${property}:${cssValue(value)}`)
     .join(";");
 
-/** The `:root` rule that defines every token as a custom property. Breakpoints are left out: media queries can't read variables. */
+/** The host's color-scheme attribute, if it declared one that is safe to write into a selector. */
+export const schemeAttribute = (config: Partial<Pick<CmsConfig, "editor">>): string | undefined => {
+  const attribute = config.editor?.colorScheme?.attribute;
+  return attribute && /^[a-z][a-z0-9-]*$/i.test(attribute) ? attribute : undefined;
+};
+
+/**
+ * The rules that define every token as a custom property. Breakpoints are left out: media queries can't read variables.
+ * Tokens with a dark value switch under `prefers-color-scheme`, and under the host's color-scheme attribute
+ * when it declares one (which then wins over the system setting, in either direction).
+ */
 export function tokensCss(config: Config): string {
-  const vars = Object.entries(config.tokens)
-    .filter(([name]) => !name.startsWith(BREAKPOINT_GROUP))
-    .map(([name, value]) => `${tokenVar(name)}:${value}`);
-  return vars.length > 0 ? `:root{${vars.join(";")}}` : "";
+  const declare = (values: Readonly<Record<string, string | number>>) =>
+    Object.entries(values)
+      .filter(([name]) => !name.startsWith(BREAKPOINT_GROUP))
+      .map(([name, value]) => `${tokenVar(name)}:${value}`)
+      .join(";");
+  const light = declare(config.tokens);
+  if (!light) return "";
+  const dark = declare(config.darkTokens ?? {});
+  if (!dark) return `:root{${light}}`;
+  const lightAgain = declare(Object.fromEntries(Object.keys(config.darkTokens ?? {}).map((name) => [name, config.tokens[name]!])));
+  const attribute = schemeAttribute(config);
+  const byAttribute = attribute ? `[${attribute}="light"]{${lightAgain}}[${attribute}="dark"]{${dark}}` : "";
+  return `:root{${light}}@media (prefers-color-scheme:dark){:root{${dark}}}${byAttribute}`;
 }
 
 /** Static CSS for the styles of every block in a tree: base rules, then states, then breakpoints from narrow to wide. */

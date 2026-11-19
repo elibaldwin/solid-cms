@@ -15,6 +15,10 @@ export interface EditorEnv {
   user: () => EditorSession["user"] | undefined;
   theme: () => ThemePreference;
   setTheme: (theme: ThemePreference) => void;
+  /** One of the signed-in user's own settings, once the session has loaded. */
+  preference: (key: string) => unknown;
+  /** Stores one, here and on the server. */
+  setPreference: (key: string, value: string | number | boolean | object) => void;
 }
 
 const EnvContext = createContext<EditorEnv>();

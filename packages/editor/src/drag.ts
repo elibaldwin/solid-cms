@@ -46,7 +46,9 @@ export function startDrag(session: Session, frame: () => HTMLIFrameElement | und
       const overPreview = rect && event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom;
       if (overPreview) {
         session.setOutlineDrop(null);
-        target = session.previewTargetAt(event.clientX - rect.left, event.clientY - rect.top, source);
+        // The preview may be drawn zoomed; its own coordinates are not.
+        const scale = rect.width / (frame()?.offsetWidth || rect.width);
+        target = session.previewTargetAt((event.clientX - rect.left) / scale, (event.clientY - rect.top) / scale, source);
       } else {
         session.clearPreviewDrop();
         target = outlineTargetAt(session, event.clientX, event.clientY, source);

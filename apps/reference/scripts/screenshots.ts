@@ -116,9 +116,24 @@ test.describe("signed in", () => {
       await shot(page, "Page editor", "Page actions menu");
       await page.keyboard.press("Escape");
 
-      await page.getByRole("radiogroup", { name: "Viewport" }).getByRole("radio", { name: /md/ }).click();
-      await shot(page, "Page editor", "Tablet breakpoint");
-      await page.getByRole("radiogroup", { name: "Viewport" }).getByRole("radio", { name: "Full" }).click();
+      const device = page.getByRole("radiogroup", { name: "Device" });
+      for (const name of ["Tablet", "Mobile", "Desktop"]) {
+        await device.getByRole("radio", { name: new RegExp(name) }).click();
+        await shot(page, "Viewport", `${name} preset`);
+      }
+      await page.getByRole("button", { name: /^Preview size/ }).click();
+      await shot(page, "Viewport", "Preview sizes menu");
+      await page.getByRole("menuitemcheckbox", { name: /Small phone/ }).click();
+      await shot(page, "Viewport", "A size declared by the host");
+      await page.getByRole("spinbutton", { name: "Preview width" }).fill("900");
+      await page.getByRole("spinbutton", { name: "Preview width" }).press("Enter");
+      await page.getByRole("spinbutton", { name: "Preview height" }).fill("");
+      await page.getByRole("spinbutton", { name: "Preview height" }).press("Enter");
+      await shot(page, "Viewport", "A custom width, with the ruler");
+      await page.getByRole("radiogroup", { name: "Preview color scheme" }).getByRole("radio", { name: "Preview in dark" }).click();
+      await shot(page, "Viewport", "Preview in dark, editor in light");
+      await page.getByRole("radiogroup", { name: "Preview color scheme" }).getByRole("radio", { name: "Preview in the system's color scheme" }).click();
+      await device.getByRole("radio", { name: /Desktop/ }).click();
 
       await page.getByRole("tab", { name: "Content" }).click();
       await page.getByLabel("Title", { exact: true }).fill("");

@@ -1,12 +1,15 @@
 import type { TokenGroup } from "@cms/core";
 
-/** The site's design tokens. The CMS, its style editor and the Tailwind theme all read this one object. */
+/**
+ * The site's design tokens. The CMS, its style editor and the Tailwind theme all read this one object.
+ * Colors have a value for each color scheme; the site follows the visitor's system setting.
+ */
 export const tokens = {
   color: {
-    brand: { $value: "#1f4e5f" },
-    text: { $value: "#111827" },
-    muted: { $value: "#6b7280" },
-    surface: { $value: "#f3f0e8" },
+    brand: { $value: { light: "#1f4e5f", dark: "#8fc7d6" } },
+    text: { $value: { light: "#111827", dark: "#f3f4f6" } },
+    muted: { $value: { light: "#6b7280", dark: "#9ca3af" } },
+    surface: { $value: { light: "#f3f0e8", dark: "#1c1917" } },
   },
   spacing: {
     2: { $value: "0.5rem" },

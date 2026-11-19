@@ -6,7 +6,7 @@ Updated at every verified chunk. A fresh session resumes from "Next step".
 
 v1 (M0 to M9) is done. v2: M11 (Postgres for real) and M12 (`@cms/ui` and the editor shell) are done. `bun run verify` runs everything on Docker Postgres, including the keyboard, accessibility and visual checks of the design system. The first review gallery is in `docs/gallery/M12/index.html`.
 
-**Next step:** M13. Exit criteria: VIEW-1 to VIEW-8, STYLEUI-1 to STYLEUI-6 and STYLEUI-10; then VIEW-9 and STYLEUI-7 to 9 as SHOULDs. Suggested order:
+**Next step:** the style editor. VIEW-1 to VIEW-9 are done (viewport presets, free resizing with a ruler, zoom, the preview color scheme, per-scheme tokens). Still to do for M13: STYLEUI-1 to STYLEUI-6 and STYLEUI-10, then STYLEUI-7 to 9 as SHOULDs. Steps 1 to 4 below are finished; start at 5.
 
 1. **VIEW-7 first, in core:** per-scheme token values (`{ $value: { light, dark } }`), compiled to custom properties that switch under `prefers-color-scheme` (and under the fallback attribute), and emitted by the Tailwind adapter. Everything else in the style panel shows these.
 2. **VIEW-1 to VIEW-4:** replace the top bar's interim "Full / md / lg" switch (`PageEditor.tsx`) with device presets derived from breakpoint tokens, host presets from `editor.viewports` in config (add to `EditorSettings` in core), free resizing with handles and a typed size readout, a ruler with breakpoint marks, and zoom (scale the frame visually; keep its CSS width true). The canvas toolbar's position (`selectedBox` in `PageEditor.tsx`) must account for zoom.
@@ -63,6 +63,15 @@ Only requirements that have been started are listed. Everything else is todo. Co
 
 | ID | Status | Check in `verify` |
 |---|---|---|
+| VIEW-1 | done | `packages/editor/src/viewport.test.ts` (presets placed by breakpoints), `e2e/viewport.spec.ts` ("VIEW-1 and VIEW-3": choosing one sets the frame's width and height, and the page's media queries follow) |
+| VIEW-2 | done | `e2e/viewport.spec.ts` ("VIEW-2 and VIEW-5": typed width and height, dragging the edges, keyboard, the ruler's breakpoint marks, snapping) |
+| VIEW-3 | done | `viewport.test.ts` (host presets extend or replace), `e2e/viewport.spec.ts` (the reference app's "Small phone"; saving and removing a preset of the user's own, kept across sessions) |
+| VIEW-4 | done | `e2e/viewport.spec.ts` ("VIEW-4": zoom changes the drawn size, not the CSS width or the media queries; the block toolbar follows; fit never enlarges), `viewport.test.ts` |
+| VIEW-5 | done | `e2e/viewport.spec.ts` ("VIEW-2 and VIEW-5": the style panel's breakpoint follows the width, and choosing one resizes the preview), `viewport.test.ts` |
+| VIEW-6 | done | `e2e/viewport.spec.ts` ("VIEW-6": `prefers-color-scheme` and the host's attribute inside the preview, the site's colors change, the editor's don't, kept per user). Browser check in DECISIONS 0043 |
+| VIEW-7 | done for core | `style/styles.test.ts` ("VIEW-7": custom properties under the media query and the attribute, Tailwind adapter emits both). The reference app's color tokens have both values. Swatches showing both values arrive with STYLEUI-2 |
+| VIEW-8 | done | all of the above, plus "RENDER-8 …, dark" for the six reference pages: canonical DOM, compiled CSS and every element's computed colors equal production under dark emulation |
+| VIEW-9 | done | `e2e/viewport.spec.ts` ("VIEW-9 and VIEW-3": size, zoom and scheme in the editor URL; a draft link carries the scheme), `viewport.test.ts` |
 | UI-1 | done | tokens and every component UI-1 lists (about 30 exports) in `packages/ui`. `packages/ui/src/tokens.test.ts`: no literal color, length or duration outside `tokens.css` (the editor's CSS included); every token used is defined; dark values exist. Behavior: `apps/reference/e2e/ui.spec.ts` |
 | UI-2 | done | `e2e/ui.spec.ts` ("UI-2": the reference app's accent, logo and name; both plugins and the preview's outlines follow them in both themes; the theme is kept per user across sessions), `tokens.test.ts` (overrides per scheme, contrast color), `storage/store.test.ts` ("UI-2": preferences) |
 | UI-3 | done | `e2e/ui.spec.ts`: five keyboard tests over the gallery (choice controls, inputs, overlays, structure, color picker) and axe on the gallery, every editor screen and the sign-in page, in both themes, failing on serious or critical violations |
@@ -149,7 +158,8 @@ Only requirements that have been started are listed. Everything else is todo. Co
 - The palette can't be dragged into the outline any more: they are tabs of one panel (DECISIONS 0038).
 - The where-used list still shows entry ids rather than labels (DECISIONS 0039, UI-8).
 - Visual baselines are recorded on macOS and are specific to it (DECISIONS 0042).
-- The style panel and the viewport switch are interim, restyled versions of v1's; M13 replaces both.
+- The style panel is an interim, restyled version of v1's flat declaration list; STYLEUI replaces it.
+- Styles are min-width rules, so the editor opens editing the widest breakpoint (DECISIONS 0044 says why that may surprise, and what the alternative is).
 - The rich text input is still `contenteditable` with two block formats; PLAT-4 replaces it.
 
 - v1 SHOULDs not built, each now owned by a v2 requirement: query props FETCH-6 (PLAT-1), unknown-component placeholder RENDER-9 (PLAT-9), getting-started doc QUAL-4 (REVIEW-5), `showIf` and grouping MODEL-6 (UI-8), style restrictions STYLE-5 (STYLEUI-5), asset library EDIT-12 (PLAT-2).

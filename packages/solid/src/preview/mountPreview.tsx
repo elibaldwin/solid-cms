@@ -42,6 +42,10 @@ export interface PreviewBridge {
   rectOf(block: string): { left: number; top: number; width: number; height: number } | null;
   /** Custom properties for the overlay (`--cms-overlay-accent` and friends), so outlines follow the editor's theme. */
   setTheme(properties: Readonly<Record<string, string>>): void;
+  /** Sets or removes an attribute on the preview's root element: the host's own color-scheme switch, for one. */
+  setRootAttribute(name: string, value: string | null): void;
+  /** Computed values of CSS properties on a block's first element, for controls that show what an unset property resolves to. */
+  computedStyle(block: string, properties: readonly string[]): Record<string, string>;
   on(listener: (event: PreviewEvent) => void): () => void;
 }
 
@@ -309,6 +313,16 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     },
     setTheme(properties) {
       for (const [name, value] of Object.entries(properties)) overlayHost.style.setProperty(name, value);
+    },
+    setRootAttribute(name, value) {
+      if (value === null) document.documentElement.removeAttribute(name);
+      else document.documentElement.setAttribute(name, value);
+    },
+    computedStyle(block, properties) {
+      const element = registry.nodesOf(block).find((node): node is Element => node instanceof Element);
+      if (!element) return {};
+      const computed = getComputedStyle(element);
+      return Object.fromEntries(properties.map((property) => [property, computed.getPropertyValue(property)]));
     },
     on(listener) {
       listeners.add(listener);

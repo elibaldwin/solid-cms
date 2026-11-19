@@ -511,22 +511,144 @@
   min-inline-size: 0;
   background: var(--cms-surface-sunken);
 }
+.cms-canvas-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  gap: var(--cms-space-3);
+  block-size: calc(var(--cms-control-h-sm) + var(--cms-space-3));
+  padding-inline: var(--cms-space-3);
+  border-block-end: var(--cms-hairline) solid var(--cms-border);
+  background: var(--cms-surface);
+}
+.cms-size {
+  display: flex;
+  align-items: center;
+  gap: var(--cms-space-1-5);
+  min-inline-size: 0;
+}
+.cms-size > .cms-number {
+  inline-size: calc(var(--cms-space-16) + var(--cms-space-4));
+}
+.cms-size-breakpoint {
+  margin-inline-start: var(--cms-space-2);
+  font-size: var(--cms-text-sm);
+  white-space: nowrap;
+}
+.cms-zoom {
+  flex: none;
+  inline-size: calc(var(--cms-space-16) + var(--cms-space-12));
+}
+.cms-viewport-size {
+  font-weight: var(--cms-weight-normal);
+}
 .cms-canvas-stage {
   position: relative;
   flex: 1;
   min-block-size: 0;
   overflow: auto;
-  padding: var(--cms-space-4);
+  padding: var(--cms-space-1) var(--cms-space-6) var(--cms-space-6);
 }
-.cms-canvas-frame {
-  display: block;
-  block-size: 100%;
-  max-inline-size: none;
+.cms-device-column {
   margin-inline: auto;
+}
+/* A ruler in the page's own pixels: a tick every 100, and a flag at each breakpoint. */
+.cms-ruler {
+  position: relative;
+  block-size: var(--cms-leading);
+  background: repeating-linear-gradient(to right, var(--cms-border-strong) 0 var(--cms-hairline), transparent var(--cms-hairline) var(--cms-ruler-step)) bottom / 100% var(--cms-space-1) no-repeat;
+  overflow: hidden;
+}
+.cms-ruler-active {
+  position: absolute;
+  inset-block-end: 0;
+  block-size: var(--cms-ring);
+  background: var(--cms-accent);
+}
+.cms-ruler-mark {
+  position: absolute;
+  inset-block-start: 0;
+  block-size: var(--cms-leading-tight);
+  padding: var(--cms-space-0) var(--cms-space-1);
   border: 0;
+  border-inline-start: var(--cms-hairline) solid var(--cms-accent-border);
+  border-radius: var(--cms-space-0) var(--cms-radius-xs) var(--cms-radius-xs) var(--cms-space-0);
+  background: var(--cms-accent-subtle);
+  color: var(--cms-accent-text);
+  font-size: var(--cms-text-xs);
+  line-height: var(--cms-leading-tight);
+  cursor: pointer;
+}
+.cms-ruler-mark:hover,
+.cms-ruler-mark[aria-pressed="true"] {
+  background: var(--cms-accent-subtle-hover);
+}
+.cms-device {
+  position: relative;
   border-radius: var(--cms-radius-sm);
   background: var(--cms-white);
   box-shadow: var(--cms-shadow-md);
+}
+.cms-device[data-shaped] {
+  border-radius: var(--cms-radius-lg);
+}
+.cms-canvas-frame {
+  display: block;
+  max-inline-size: none;
+  border: 0;
+  border-radius: inherit;
+  transform-origin: 0 0;
+}
+.cms-device-handle {
+  position: absolute;
+  z-index: var(--cms-z-raised);
+  touch-action: none;
+}
+.cms-device-handle[data-edge="right"] {
+  inset-block: 0;
+  inset-inline-end: calc(var(--cms-space-4) * -1);
+  inline-size: var(--cms-space-4);
+  cursor: ew-resize;
+}
+.cms-device-handle[data-edge="bottom"] {
+  inset-inline: 0;
+  inset-block-end: calc(var(--cms-space-4) * -1);
+  block-size: var(--cms-space-4);
+  cursor: ns-resize;
+}
+.cms-device-handle[data-edge="corner"] {
+  inset-inline-end: calc(var(--cms-space-4) * -1);
+  inset-block-end: calc(var(--cms-space-4) * -1);
+  inline-size: var(--cms-space-4);
+  block-size: var(--cms-space-4);
+  cursor: nwse-resize;
+}
+/* The grip: a short bar that shows on hover, focus and while dragging. */
+.cms-device-handle:not([data-edge="corner"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  border-radius: var(--cms-radius-full);
+  background: var(--cms-border-strong);
+  transition: background-color var(--cms-duration-fast) var(--cms-ease);
+}
+.cms-device-handle[data-edge="right"]::after {
+  inline-size: var(--cms-space-1);
+  block-size: var(--cms-space-10);
+}
+.cms-device-handle[data-edge="bottom"]::after {
+  inline-size: var(--cms-space-10);
+  block-size: var(--cms-space-1);
+}
+.cms-device-handle:hover::after,
+.cms-device-handle[data-dragging]::after,
+.cms-device-handle:focus-visible::after {
+  background: var(--cms-accent);
+}
+.cms-ui .cms-device-handle:focus-visible {
+  outline: none;
 }
 .cms-canvas-notes {
   position: absolute;
@@ -546,6 +668,8 @@
 .cms-block-toolbar {
   position: absolute;
   z-index: var(--cms-z-overlay);
+  /* Placed by its right edge, at the block's right edge. */
+  transform: translateX(-100%);
   display: flex;
   gap: var(--cms-space-0-5);
   padding: var(--cms-space-0-5);

@@ -13,14 +13,21 @@ export default function Document(
     /** A class and custom properties for the root element: the editor's screens use them for their theme. */
     rootClass?: string;
     rootStyle?: Record<string, string>;
+    /** Attributes for the root element: the site's color-scheme switch, when a draft link asks for a scheme. */
+    rootAttributes?: Record<string, string>;
+    /** The color schemes the page supports. The browser's own surfaces (canvas, form controls) follow. */
+    colorSchemes?: string;
   }>,
 ) {
   return (
-    <html lang="en" class={props.rootClass} style={props.rootStyle}>
+    <html lang="en" class={props.rootClass} style={props.rootStyle} {...(props.rootAttributes ?? {})}>
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="icon" href="data:," />
+        <Show when={props.colorSchemes}>
+          <meta name="color-scheme" content={props.colorSchemes} />
+        </Show>
         <title>{props.title}</title>
         <Show when={props.description}>
           <meta name="description" content={props.description} />

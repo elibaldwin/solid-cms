@@ -18,6 +18,7 @@ import {
 import type { Dragged, PreviewBridge, PreviewDoc } from "@cms/solid";
 import { createStore, snapshot } from "solid-js";
 import type { EditorApi } from "./api";
+import { activeBreakpoint, clampHeight, clampWidth, widthFor, type Breakpoint, type Scheme, type Viewport, type Zoom } from "./viewport";
 
 export interface SessionState {
   status: "loading" | "ready" | "missing";
@@ -26,7 +27,11 @@ export interface SessionState {
   selected: string | null;
   /** A slot chosen as the place new blocks go. Null means "after the selection". */
   target: { parent: string; slot: string } | null;
-  /** The breakpoint whose styles are being edited. The preview is sized to it. "" is the base. */
+  /** The size the page is previewed at, how large it is drawn, and the color scheme it is shown in. */
+  viewport: Viewport;
+  zoom: Zoom;
+  scheme: Scheme;
+  /** The breakpoint whose styles are being edited: always the one active at the viewport's width. "" is the base. */
   breakpoint: string;
   save: "clean" | "dirty" | "saving" | "saved" | "failed";
   /** Whether a published version exists, and whether the saved draft differs from it. */
@@ -54,14 +59,21 @@ const sameTarget = (a: Op, b: Op) =>
  * One page being edited: the document store, the link to the preview, and every action on it.
  * All changes go through `dispatch` as operations, which is what makes undo and the preview sync uniform.
  */
-export function createSession(options: () => { id: string; config: CmsConfig; api: EditorApi }) {
+export function createSession(
+  options: () => { id: string; config: CmsConfig; api: EditorApi },
+  initial: { viewport: Viewport; zoom: Zoom; scheme: Scheme; breakpoints: readonly Breakpoint[] },
+) {
+  const breakpoints = () => initial.breakpoints;
   const [state, setState] = createStore<SessionState>({
     status: "loading",
     doc: null,
     resolved: {},
     selected: null,
     target: null,
-    breakpoint: "",
+    viewport: initial.viewport,
+    zoom: initial.zoom,
+    scheme: initial.scheme,
+    breakpoint: activeBreakpoint(breakpoints(), initial.viewport.width),
     save: "clean",
     published: false,
     draft: false,
@@ -287,9 +299,31 @@ export function createSession(options: () => { id: string; config: CmsConfig; ap
         draft.target = { parent, slot };
       });
     },
-    setBreakpoint(breakpoint: string): void {
+    /** Resizes the preview. The breakpoint being edited follows the width: there is one source of truth for both. */
+    setViewport(change: Partial<Viewport>): void {
+      const width = clampWidth(change.width ?? state.viewport.width);
+      const height = change.height === undefined ? state.viewport.height : change.height === null ? null : clampHeight(change.height);
       setState((draft) => {
-        draft.breakpoint = breakpoint;
+        draft.viewport = { width, height };
+        draft.breakpoint = activeBreakpoint(breakpoints(), width);
+      });
+    },
+    /** Chooses the breakpoint to edit, by sizing the preview to it. */
+    setBreakpoint(breakpoint: string): void {
+      const width = widthFor(breakpoints(), breakpoint);
+      setState((draft) => {
+        draft.viewport = { width, height: null };
+        draft.breakpoint = activeBreakpoint(breakpoints(), width);
+      });
+    },
+    setZoom(zoom: Zoom): void {
+      setState((draft) => {
+        draft.zoom = zoom;
+      });
+    },
+    setScheme(scheme: Scheme): void {
+      setState((draft) => {
+        draft.scheme = scheme;
       });
     },
 

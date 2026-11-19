@@ -1,5 +1,5 @@
 /// <reference types="@solidjs/vite-plugin/virtual-modules" />
-import { pageCss } from "@cms/core";
+import { pageCss, schemeAttribute } from "@cms/core";
 import { cacheTagHeaders, type PageResult } from "@cms/core/server";
 import { adminEntries } from "@cms/editor/server";
 import editorCss from "@cms/editor/styles.css?inline";
@@ -16,7 +16,10 @@ import Document from "./Document";
 import { pageCache } from "./server/page-cache";
 import { getPage, type SiteGlobals } from "./server/pages";
 
-function Page(props: { result: PageResult<SiteGlobals>; clientEntry: string }) {
+/** The site has a light and a dark value for its color tokens, and follows the visitor's system setting. */
+const SCHEMES = "light dark";
+
+function Page(props: { result: PageResult<SiteGlobals>; clientEntry: string; scheme?: string | null }) {
   const blocks = () => props.result.page?.blocks ?? [];
   // The SEO plugin's fields, when the editor filled them in.
   const fields = () => (props.result.page?.fields ?? {}) as { title?: string; seoTitle?: string; seoDescription?: string };
@@ -26,6 +29,8 @@ function Page(props: { result: PageResult<SiteGlobals>; clientEntry: string }) {
       title={title()}
       description={fields().seoDescription}
       css={pageCss(config, blocks())}
+      colorSchemes={SCHEMES}
+      rootAttributes={props.scheme ? { [schemeAttribute(config) ?? "data-theme"]: props.scheme } : undefined}
       clientEntry={hasInteractiveBlocks(config, blocks()) ? props.clientEntry : undefined}
     >
       <App result={props.result} />
@@ -42,7 +47,12 @@ const productName = branding?.productName ?? "CMS";
 /** The editor and its preview are client-rendered: the server sends only a shell for their script to fill. */
 function Shell(props: { preview: boolean }) {
   return (
-    <Document title={props.preview ? "Preview" : productName} clientEntry={props.preview ? admin().preview : admin().editor} stylesheets={props.preview ? [] : admin().editorCss}>
+    <Document
+      title={props.preview ? "Preview" : productName}
+      clientEntry={props.preview ? admin().preview : admin().editor}
+      stylesheets={props.preview ? [] : admin().editorCss}
+      colorSchemes={props.preview ? SCHEMES : undefined}
+    >
       {props.preview ? <main id="cms-root" /> : <div id="cms-root" />}
     </Document>
   );
@@ -119,8 +129,11 @@ export async function render(request: Request, context: StartServerRenderContext
   if (cached) return respond(cached.html, cached.deps, "hit");
 
   const result = await getPage(path, preview);
+  // A draft link from the editor can ask for the scheme the editor was previewing in (VIEW-9).
+  const asked = url.searchParams.get("scheme");
+  const scheme = preview && (asked === "light" || asked === "dark") ? asked : null;
   const html = withoutUnusedPreloads(
-    await renderToStream(() => <NoHydration><Page result={result} clientEntry={context.clientEntry} /></NoHydration>, options),
+    await renderToStream(() => <NoHydration><Page result={result} clientEntry={context.clientEntry} scheme={scheme} /></NoHydration>, options),
   );
   if (!result.page) return respond(html, result.deps, "bypass", 404);
   if (!preview) pageCache.set(path, { html, deps: result.deps }, result.deps);

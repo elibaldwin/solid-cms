@@ -1,7 +1,7 @@
 import type { CmsConfig } from "@cms/core";
 import { ToastProvider, applyTheme, type EditorTheme, type ThemePreference } from "@cms/ui";
 import { render } from "@solidjs/web";
-import { Loading, Match, Show, Switch, createEffect, createMemo, createSignal, lazy, onSettled } from "solid-js";
+import { Loading, Match, Show, Switch, createEffect, createMemo, createSignal, lazy, onSettled, untrack } from "solid-js";
 import type { EditorApi, EditorSession } from "./api";
 import { AppShell } from "./AppShell";
 import { ContentList } from "./ContentList";
@@ -50,6 +50,11 @@ export function Editor(props: EditorOptions) {
   const router = createRouter();
   const [user, setUser] = createSignal<EditorSession["user"]>();
   const [theme, setThemeSignal] = createSignal<ThemePreference>(rememberedTheme());
+  const [preferences, setPreferences] = createSignal<Record<string, unknown>>({});
+  const setPreference = (key: string, value: string | number | boolean | object) => {
+    setPreferences((current) => ({ ...current, [key]: value }));
+    void props.api.savePreference(key, value);
+  };
   const setTheme = (next: ThemePreference) => {
     setThemeSignal(next);
     localStorage.setItem(THEME_KEY, next);
@@ -64,6 +69,7 @@ export function Editor(props: EditorOptions) {
     document.documentElement.classList.add("cms-document");
     void props.api.loadSession().then((session) => {
       setUser(session.user);
+      setPreferences(session.preferences);
       // The stored preference is the user's; the browser's copy only avoids a flash before this arrives.
       const stored = session.preferences.theme;
       if (isPreference(stored) && stored !== theme()) {
@@ -81,23 +87,16 @@ export function Editor(props: EditorOptions) {
     const current = route();
     return current.view === name ? (current as Extract<Route, { view: T }>) : undefined;
   };
+  // The host's config, API and paths are what the editor was mounted with: they don't change while it lives,
+  // so every screen can read them as plain values.
   const env: EditorEnv = {
-    get config() {
-      return props.config;
-    },
-    get api() {
-      return props.api;
-    },
+    ...untrack(() => ({ config: props.config, api: props.api, basePath: props.basePath, previewUrl: props.previewUrl })),
     router,
-    get basePath() {
-      return props.basePath;
-    },
-    get previewUrl() {
-      return props.previewUrl;
-    },
     user,
     theme,
     setTheme,
+    preference: (key) => preferences()[key],
+    setPreference,
   };
 
   return (

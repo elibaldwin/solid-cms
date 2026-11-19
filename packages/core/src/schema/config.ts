@@ -121,20 +121,56 @@ export interface EditorThemeSettings {
   tokens?: PerScheme<Readonly<Record<`--cms-${string}`, string>>>;
 }
 
+/** A preview size offered in the editor's viewport menu. Without a height the preview is as tall as the canvas. */
+export interface ViewportPreset {
+  name: string;
+  width: number;
+  height?: number;
+}
+
 export interface EditorSettings {
   theme?: EditorThemeSettings;
+  /** Preview sizes of the host's own, listed after Desktop, Tablet and Mobile. */
+  viewports?: readonly ViewportPreset[];
+  /** Set to false to offer only the host's own preview sizes. */
+  defaultViewports?: boolean;
+  /**
+   * An attribute the site also honors for its color scheme, e.g. `{ attribute: "data-theme" }` for a site with a
+   * theme switch of its own. Per-scheme tokens then switch on it as well as on `prefers-color-scheme`,
+   * and the editor's preview sets it to "light" or "dark".
+   */
+  colorScheme?: { attribute: string };
 }
+
+/** A token's value: one for both color schemes, or one for each. */
+export type TokenValue = string | number | { light: string | number; dark: string | number };
 
 export interface TokenGroup {
-  [name: string]: TokenGroup | { $value: string | number };
+  [name: string]: TokenGroup | { $value: TokenValue };
 }
 
-/** Flattens token groups to dotted names: `{ color: { brand: { $value } } }` becomes `color.brand`. */
+const perScheme = (value: unknown): value is { light: string | number; dark: string | number } =>
+  typeof value === "object" && value !== null && "light" in value && "dark" in value;
+
+/**
+ * Flattens token groups to dotted names: `{ color: { brand: { $value } } }` becomes `color.brand`.
+ * A token with a value per color scheme is given by its light one, the default.
+ */
 export function flattenTokens(group: TokenGroup, prefix = ""): Record<string, string | number> {
   const flat: Record<string, string | number> = {};
   for (const [name, value] of Object.entries(group)) {
-    if ("$value" in value) flat[prefix + name] = value.$value as string | number;
+    if ("$value" in value) flat[prefix + name] = perScheme(value.$value) ? value.$value.light : (value.$value as string | number);
     else Object.assign(flat, flattenTokens(value as TokenGroup, `${prefix}${name}.`));
+  }
+  return flat;
+}
+
+/** The dark values of the tokens that have one, by dotted name. */
+export function flattenDarkTokens(group: TokenGroup, prefix = ""): Record<string, string | number> {
+  const flat: Record<string, string | number> = {};
+  for (const [name, value] of Object.entries(group)) {
+    if (!("$value" in value)) Object.assign(flat, flattenDarkTokens(value as TokenGroup, `${prefix}${name}.`));
+    else if (perScheme(value.$value)) flat[prefix + name] = value.$value.dark;
   }
   return flat;
 }
@@ -146,8 +182,10 @@ export interface CmsConfig<Impl = unknown> {
   readonly components: ReadonlyMap<string, ComponentDef<string, FieldMap, SlotMap, Impl>>;
   readonly maxDepth: number;
   readonly removedComponents: Readonly<Record<string, "remove" | ((block: Block) => Block)>>;
-  /** Token values by dotted name. */
+  /** Token values by dotted name. For a token with a value per color scheme, this is the light one. */
   readonly tokens: Readonly<Record<string, string | number>>;
+  /** The dark values of the tokens that have one. */
+  readonly darkTokens: Readonly<Record<string, string | number>>;
   readonly tokenAliases: Readonly<Record<string, string>>;
   readonly plugins: readonly CmsPlugin<Impl>[];
   readonly editor: EditorSettings;
@@ -296,6 +334,7 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
     maxDepth: input.maxDepth ?? 8,
     removedComponents: input.removedComponents ?? {},
     tokens,
+    darkTokens: flattenDarkTokens(input.tokens ?? {}),
     tokenAliases: input.tokenAliases ?? {},
     plugins,
     editor: input.editor ?? {},

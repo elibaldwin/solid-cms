@@ -20,7 +20,7 @@ test("the page list links to the editor without a page load", async ({ page }) =
   await page.goto("/admin");
   await expect(page.getByRole("row", { name: /About \/about Landing page Published/ })).toBeVisible();
   await page.getByRole("link", { name: "Sandbox" }).click();
-  await expect(page).toHaveURL(/\/admin\/pages\/page-sandbox$/);
+  await expect(page).toHaveURL(/\/admin\/pages\/page-sandbox(\?|$)/);
   await expect(page.getByRole("heading", { name: "Sandbox", level: 1 })).toBeVisible();
   await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link", { name: /Pages/ }).click();
   await expect(page.getByRole("heading", { name: "Pages" })).toBeVisible();
@@ -89,6 +89,8 @@ test.describe("editing the sandbox page", () => {
     await frame.getByRole("heading", { level: 1 }).click();
     await page.getByRole("tab", { name: "Style" }).click();
     const styles = page.getByRole("region", { name: "Styles" });
+    // The editor opens on the desktop size, where the widest breakpoint is the one being edited. Start from the base.
+    await styles.getByLabel("Breakpoint").selectOption("");
 
     await expect(styles.getByLabel("color token")).toHaveValue("color.brand");
     await expect(hero).toHaveCSS("color", "rgb(31, 78, 95)");
@@ -473,7 +475,8 @@ test.describe("editing the sandbox page", () => {
     await expect(page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("heading", { level: 1 })).toHaveText("Sandbox");
     await expect(page.getByRole("status")).toHaveText("No changes");
     await expect(page.locator(".cms-publication")).toHaveText("Published");
-    await expect(page.getByRole("radiogroup", { name: "Viewport" }).getByRole("radio")).toHaveText(["Full", "md · 768px", "lg · 1024px"]);
+    await expect(page.getByRole("radiogroup", { name: "Device" }).getByRole("radio")).toHaveCount(3);
+    await expect(page.getByRole("radiogroup", { name: "Preview color scheme" }).getByRole("radio")).toHaveCount(3);
 
     // Left: the outline, or the palette with search and groups (fragments get theirs in M15).
     const structure = page.getByRole("complementary", { name: "Structure" });
@@ -518,7 +521,8 @@ test.describe("editing the sandbox page", () => {
     await expect(structure).toBeHidden();
     await page.getByRole("button", { name: "Hide properties" }).click();
     await expect(properties).toBeHidden();
-    expect((await canvas.boundingBox())!.width).toBeGreaterThan(narrow + 400);
+    // The preview is drawn to fit, so it grows into the room once the layout has settled.
+    await expect.poll(async () => (await canvas.boundingBox())!.width).toBeGreaterThan(narrow + 400);
     await page.getByRole("button", { name: "Show structure" }).click();
     await expect(outline(page)).toBeVisible();
   });

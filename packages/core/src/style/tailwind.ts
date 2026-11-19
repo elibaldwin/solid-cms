@@ -1,5 +1,5 @@
 import type { CmsConfig } from "../schema/config";
-import { tokenVar } from "./styles";
+import { schemeAttribute, tokenVar } from "./styles";
 
 /** Token group to the Tailwind theme key it feeds. Groups not listed here are left out of the theme. */
 const themeKeys: Record<string, string> = {
@@ -28,10 +28,25 @@ export function tailwindTheme(config: Pick<CmsConfig, "tokens">): Record<string,
   return theme;
 }
 
-/** The same tokens as a Tailwind 4 `@theme` block. The custom property names are the ones the CMS emits. */
-export function tailwindThemeCss(config: Pick<CmsConfig, "tokens">): string {
-  const vars = Object.entries(config.tokens)
-    .filter(([name]) => (name.split(".")[0] ?? "") in themeKeys)
+/**
+ * The same tokens as a Tailwind 4 `@theme` block. The custom property names are the ones the CMS emits.
+ * Tokens with a dark value get it in a `prefers-color-scheme` block after the theme (and under the host's
+ * color-scheme attribute, when one is declared), so a utility like `bg-surface` follows the scheme too.
+ */
+export function tailwindThemeCss(config: Pick<CmsConfig, "tokens"> & Partial<Pick<CmsConfig, "darkTokens" | "editor">>): string {
+  const lines = (values: Readonly<Record<string, string | number>>, indent: string) =>
+    Object.entries(values)
+      .filter(([name]) => (name.split(".")[0] ?? "") in themeKeys && name.split(".")[0] !== "breakpoint")
+      .map(([name, value]) => `${indent}${tokenVar(name)}: ${value};`)
+      .join("\n");
+  const screens = Object.entries(config.tokens)
+    .filter(([name]) => name.startsWith("breakpoint."))
     .map(([name, value]) => `  ${tokenVar(name)}: ${value};`);
-  return `@theme {\n${vars.join("\n")}\n}\n`;
+  const theme = `@theme {\n${[lines(config.tokens, "  "), ...screens].filter(Boolean).join("\n")}\n}\n`;
+  const dark = config.darkTokens ?? {};
+  if (!lines(dark, "")) return theme;
+  const lightAgain = Object.fromEntries(Object.keys(dark).map((name) => [name, config.tokens[name]!]));
+  const attribute = schemeAttribute(config);
+  const byAttribute = attribute ? `[${attribute}="light"] {\n${lines(lightAgain, "  ")}\n}\n[${attribute}="dark"] {\n${lines(dark, "  ")}\n}\n` : "";
+  return `${theme}@media (prefers-color-scheme: dark) {\n  :root {\n${lines(dark, "    ")}\n  }\n}\n${byAttribute}`;
 }
