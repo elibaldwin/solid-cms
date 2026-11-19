@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./pglite": "./src/db/pglite.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -12,5 +13,6 @@
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.16"
-  }
+  },
+  "sideEffects": false
 }

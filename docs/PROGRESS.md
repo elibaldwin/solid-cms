@@ -2,16 +2,16 @@
 
 Updated at every verified chunk. A fresh session resumes from "Next step".
 
-## Current milestone: M1 — Q1 spike (config, registry, production rendering)
+## Current milestone: M2 — Q2 (storage, references, fetching)
 
-**Next step:** design the config API (`defineConfig`, `type`, `page`, `f`, `component`) in `@cms/core` and `@cms/solid`, then server-render a seeded block tree in `apps/reference`. Before that, read the vite-plugin README sections on `serverFunctions.components` and decide between `NoHydration`/`Hydration` islands and server components for static blocks.
+**Next step:** pick the query layer (Drizzle or Kysely; record it in DECISIONS), then design the storage model in `@cms/core`: the `entries` base table, per-type tables generated from config, JSONB block trees, and the `content_refs` index with real FKs. Add `type()` and the remaining field kinds (date, asset, link, ref with projection, token, blocks) to `packages/core/src/schema`. Replace `apps/reference/src/seed/pages.ts` with a seed script that writes to PGlite.
 
 ## Milestones
 
 | # | Milestone | Status |
 |---|---|---|
 | M0 | Scaffolding & Solid 2.0 orientation | done |
-| M1 | Q1 spike: config, registry, production rendering | todo |
+| M1 | Q1 spike: config, registry, production rendering | done |
 | M2 | Q2: storage, references, fetching | todo |
 | M3 | Q3 spike: editor shell and client preview | todo |
 | M4 | Migrations | todo |
@@ -22,19 +22,26 @@ Updated at every verified chunk. A fresh session resumes from "Next step".
 | M9 | Measurement & write-up | todo |
 | M10 | Remaining SHOULD/COULD | todo |
 
-## M0 exit criteria
-
-| Criterion | Status | Check |
-|---|---|---|
-| Monorepo: `packages/core` (no framework deps), `packages/solid`, `packages/editor`, `apps/reference` | done | `bun run typecheck` |
-| PGlite wired up | done | `packages/core/src/db/db.test.ts` |
-| `verify` runs typecheck, lint, tests, Playwright with console-error failure | done | `bun run verify`; guard in `apps/reference/e2e/fixtures.ts` |
-| `docs/SOLID-NOTES.md` started (WORK-7) | done | — |
-
 ## Requirements
 
 Only requirements that have been started are listed. Everything else is todo.
 
 | ID | Status | Check in `verify` |
 |---|---|---|
-| RENDER-6 | in progress | console guard runs on the one smoke page, in dev and prod |
+| MODEL-1 | in progress | components and page types are declared in `cms.config.ts`; content types and tokens are not yet |
+| MODEL-2 | in progress | component props: `packages/solid/src/component.types.tsx` (tsc). Query result inference is not started |
+| MODEL-3 | in progress | text, richText, number, boolean, select, array, object, json exist with inference and defaults. No validation or storage mapping yet |
+| RENDER-1 | done | `apps/reference/src/components/purity.test.ts` |
+| RENDER-2 | done | `mode` is required by `component()` (tsc) |
+| RENDER-3 | done | `apps/reference/e2e/bundle.prod.spec.ts` |
+| RENDER-4 | done | `apps/reference/e2e/smoke.spec.ts` ("static children of an island stay server HTML") |
+| RENDER-5 | done | `e2e/bundle.prod.spec.ts` snapshots, `e2e/published.spec.ts` |
+| RENDER-6 | done for the current pages | console guard in `e2e/fixtures.ts`, dev and prod. Every new page must be added to `e2e/pages.ts` |
+| RENDER-7 | done | `e2e/bundle.prod.spec.ts` |
+
+## Known gaps carried forward
+
+- No server-Postgres adapter yet (DECISIONS 0003).
+- Preloads of chunks shared only by static components aren't pruned on pages that have islands (FINDINGS Q1).
+- An island whose root nodes are all removed and re-created is untested (FINDINGS Q1).
+- The reference app has 12 components but no header/footer from `siteSettings`, no refs and no query props yet (M2).

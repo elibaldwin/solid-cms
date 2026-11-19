@@ -30,5 +30,6 @@
   "peerDependencies": {
     "@solidjs/web": "^2.0.2",
     "solid-js": "^2.0.2"
-  }
+  },
+  "sideEffects": false
 }

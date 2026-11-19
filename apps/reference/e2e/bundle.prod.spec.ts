@@ -1,0 +1,52 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
+import { components, pages } from "./pages";
+
+const manifest = JSON.parse(
+  readFileSync(fileURLToPath(new URL("../dist/client/.vite/manifest.json", import.meta.url)), "utf8"),
+) as Record<string, { file: string }>;
+
+function chunkOf(component: string) {
+  const entry = manifest[`src/components/${component}.tsx`];
+  if (!entry) throw new Error(`No client chunk for ${component}`);
+  return `/${entry.file}`;
+}
+
+async function load(page: Page, path: string) {
+  const requests: { type: string; path: string }[] = [];
+  page.on("request", (request) => requests.push({ type: request.resourceType(), path: new URL(request.url()).pathname }));
+  await page.goto(path, { waitUntil: "networkidle" });
+  for (const button of await page.getByRole("button").all()) if (await button.isVisible()) await button.click();
+  await page.waitForLoadState("networkidle");
+  return requests;
+}
+
+for (const { path, name, interactive } of pages) {
+  test(`RENDER-3 ${name}: only the interactive components on the page are loaded`, async ({ page }) => {
+    const scripts = (await load(page, path)).filter((request) => request.type === "script").map((request) => request.path);
+    const loaded = components.filter((component) => scripts.includes(chunkOf(component)));
+    expect(loaded.sort()).toEqual([...interactive].sort());
+    if (interactive.length === 0) expect(scripts).toEqual([]);
+  });
+
+  test(`RENDER-7 ${name}: content needs no client-side data fetching`, async ({ page }) => {
+    const requests = await load(page, path);
+    expect(requests.filter((request) => !["document", "script"].includes(request.type))).toEqual([]);
+  });
+}
+
+const main = (html: string) => /<main>([\s\S]*)<\/main>/.exec(html)?.[1] ?? "";
+
+for (const { path, name } of pages) {
+  test(`RENDER-5 ${name}: published HTML matches its snapshot`, async ({ request }) => {
+    const html = await (await request.get(path)).text();
+    expect(main(html)).toMatchSnapshot(`${name}.html`);
+  });
+}
+
+test("a page with no interactive blocks ships no script at all", async ({ request }) => {
+  const html = await (await request.get("/about")).text();
+  expect(html).not.toContain("<script");
+});

@@ -44,10 +44,24 @@ Facts confirmed against the official docs or the installed packages (solid-js 2.
 - Server components: a `"use server"` function that returns a template. The browser gets the markup and never the code. Client parts go in through typed slots (`Slot` from `@solidjs/web/frames`). Enabled by `serverFunctions: { components: true }`. Not yet used here; a candidate for RENDER-3/4.
 - `import "server-only"` fails the build when the module reaches a client bundle.
 
+## Islands (confirmed in M1)
+
+- `hydrate(fn, element, { renderId })` gathers only nodes whose `_hk` starts with `renderId`, anywhere under `element`. The container can be any ancestor, so an island needs no wrapper. Render ids must be prefix-free (we use `<blockId>:`).
+- On the client, `<NoHydration>` returns `undefined` while hydrating and never reads its children. The parent insert then leaves the server nodes in place.
+- A root hydration (`hydrate(fn, document)` with no `renderId`) gathers every `_hk` node, islands included, and warns "unclaimed server-rendered node(s)". Don't mix a hydrated document root with islands.
+- `hydrate` can't be called from `onSettled`: it flushes, and `flush()` isn't re-entrant there. Call it from the client entry.
+- Async memo values are serialized into the HTML unless the memo is created under `NoHydration`.
+- Server `lazy` knows about `NoHydration`: no `modulepreload` for the component's own chunk there, but its imported chunks are still preloaded.
+- For hydrated `lazy` components the server writes `_$HY.r["_assets"]`, a hydration-key-to-chunk map, and `hydrate` loads those modules before it starts. The compiler passes the module URL to `lazy` when it sees `lazy(() => import("./X"))`.
+- Dev and prod SSR emit different comment markers and key numbering. Compare HTML within one build mode only.
+- Authored entries: `src/entry-server.tsx` exports `render(request, context)` and may be async and return a string. Pass `virtual:solid-manifest` as `manifest` to `renderToStream`, and put `context.clientEntry` in your own script tag.
+- Enumerated ARIA attributes take strings (`aria-expanded={open() ? "true" : "false"}`), not booleans.
+- `const` type parameters make array literals `readonly`, which then fail a mutable-array constraint and silently fall back to the constraint.
+
 ## Build and deploy
 
 - `vite build` writes `dist/client` and `dist/server/server.js`, which exports `handleRequest(request)` and a default `{ fetch }`. `start: { nodeServer: true }` also writes `dist/server/node.js`, which serves the static files and listens on `PORT`.
-- The baseline client bundle for a hydrating one-button app is 47.8 kB (18.9 kB gzip).
+- The island-only client baseline is 61 kB (23.6 kB gzip): the Solid runtime chunk plus the entry.
 
 ## Testing
 

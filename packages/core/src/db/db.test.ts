@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { createPgliteDb, instrument, type Db } from "../index";
+import { instrument, type Db } from "../index";
+import { createPgliteDb } from "./pglite";
 
 let db: Db;
 beforeAll(async () => {

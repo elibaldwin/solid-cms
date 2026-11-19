@@ -5,11 +5,16 @@ const PROD_PORT = 4101;
 
 export default defineConfig({
   testDir: "./e2e",
+  snapshotPathTemplate: "{testDir}/__snapshots__/{arg}{ext}",
   fullyParallel: true,
   forbidOnly: true,
   reporter: [["list"]],
   projects: [
-    { name: "dev", use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${DEV_PORT}` } },
+    {
+      name: "dev",
+      testIgnore: /\.prod\.spec\.ts$/,
+      use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${DEV_PORT}` },
+    },
     { name: "prod", use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${PROD_PORT}` } },
   ],
   webServer: [
