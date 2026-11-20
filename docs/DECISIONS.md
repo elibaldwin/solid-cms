@@ -574,3 +574,17 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 - **Checkout is a plain form post** to `/checkout/place`, which places the order with the platform and redirects to the confirmation, or back to the checkout with the platform's reason.
 - **Filters and sorts are links**, not scripts: `?activity=` and `?sort=` are read by the collection's query, and a page's address is its whole state.
 - **Content** (64 products in 8 collections, six stories, two campaigns) was written by agents from a brief and checked before seeding; photos are CC0 from Openverse, listed in `ASSETS.md`.
+
+## 0066 — The restaurant demo (M18)
+
+- **The layout is data.** The home page and "Our story" are starter Columns, Stacks and Boxes with token styles at the base, `md` and `lg`; the restaurant's own components are only the structured parts (menus, locations, events, press, the reservation steps, open now, the gallery).
+- **A restaurant menu is a page type called `foodMenu`**, because `menu` is the built-in navigation menus' type. Sections and dishes are content types, so a dish is edited once and its sold-out mark shows on its menu at once. The clash first surfaced as a TypeError; `defineConfig` now refuses it by name.
+- **Free tables are an external field.** A location's `availability` is `f.external("reservations")` holding its id at the mock reservation service (`reservations/server.ts`, port 4490), so the store's mechanism (DECISIONS 0063) gives every page one call for all its restaurants with no new code. A booking is a form post to `/reserve/book`, which the service accepts or refuses.
+- **The reservation steps are four editor-composed pages**, each with the Reservation island set to its step and linked to the next. The choices live in `sessionStorage` behind a signal; each step loads them in a mount effect, so the server's HTML (nothing chosen) is what hydration finds.
+- **Open now is computed in the browser** from the structured hours and holidays, in the restaurants' time zone, so a cached page is never wrong about it. The server renders a neutral label.
+- **The dietary filter keeps its choice in the address** (`?diet=vegan,gluten-free`) and hides what doesn't fit; the whole menu is in the page.
+- **Maps are a drawing and a link.** A location stores its coordinates; the page draws the coast with a pin and links to OpenStreetMap. No map service loads on the page, so it works offline, sets no third-party cookies and needs no API key.
+- **Form posts become `submission` entries** (drafts, created by the form handler on the server), which the editor lists like any content type; only admins may change them.
+- **The "Prix fixe" template has no Image block**, because an Image's asset is required and a template can't name a library asset. It is two columns of words and a menu section.
+- **Not built: the scheduled seasonal menu switch** (DEMO-FOOD-7, a SHOULD), which waits for scheduled publishing (PLAT-12, deferred to M19).
+- **Content** (3 locations, 6 menus of 80 dishes, 7 events, 8 press mentions, the story) was written by agents from a brief and checked before seeding; 38 photos are CC0 from Openverse, listed in `ASSETS.md`.

@@ -362,3 +362,27 @@ Fernhill Supply (`apps/demo-store`): 64 products in 8 collections, six journal s
 - **Filtering and sorting cost no JavaScript.** They are links that change the address, and the query reads the address. A sort is a fixed set of orders compiled into one statement (DECISIONS 0064).
 - **Pages with only the basket send about 24 kB gzip of script**, nearly all of it Solid and the client entry; the product page's three more islands add 3.5 kB.
 - **What a real store needs and this one doesn't have:** prices that change between render and order (the platform re-prices at checkout, but the page cache would show the old price until something drops the `external:` tag), sessions, and payment.
+
+## v2 — Demo C, the restaurants (M18)
+
+Saltgrass Kitchen (`apps/demo-restaurant`): 3 locations, 6 menus of 80 dishes, 7 events, 8 press mentions, four reservation pages, two forms, four islands, and a mock reservation service. Measured as for the other demos (`apps/demo-restaurant/measurements/restaurant.json`).
+
+| Page type | Round trips | Postgres p50 / p95 | PGlite p50 / p95 | HTML (gzip) | JS (gzip) |
+|---|---|---|---|---|---|
+| Home page: layout blocks at three breakpoints, locations, events, a fragment | 1 | 2.84 / 3.64 ms | 4.26 / 5.04 ms | 32.4 kB (7.7 kB) | none |
+| Location: open now, gallery, hours, a fragment, its free tables | 1 | 2.61 / 3.57 ms | 4.1 / 4.67 ms | 35.4 kB (8.7 kB) | 64.7 kB (26.5 kB) |
+| Menu: 4 sections, 18 dishes, the dietary filter | 1 | 2.48 / 3.62 ms | 4.96 / 17.6 ms | 42.2 kB (8.9 kB) | 63.9 kB (25.7 kB) |
+| Event | 1 | 1.57 / 4.4 ms | 3.38 / 4.51 ms | 21.9 kB (5.7 kB) | none |
+| Our story: layout blocks only | 1 | 1.7 / 2.27 ms | 3.42 / 4.84 ms | 28.0 kB (7.5 kB) | none |
+| Reservation step: every restaurant's free tables | 1 | 2.71 / 5.02 ms | 3.55 / 4.07 ms | 35.8 kB (6.9 kB) | 67.4 kB (26.6 kB) |
+| Contact: a form and the locations | 1 | 1.73 / 2.29 ms | 3.37 / 3.55 ms | 24.8 kB (6.2 kB) | none |
+
+- **An editor-built page costs nothing extra to serve.** The home page and the story are a few dozen starter blocks with token styles at three breakpoints; they are one round trip like the rest, ship no JavaScript, and their CSS is generated once per page from the styles.
+- **The external-data design carried over unchanged.** Free tables at the reservation service are an external field on each location, so the reservation step that lists all three restaurants makes one call, and a page that shows none makes none (`scripts/reservations.test.ts`). The store's mechanism needed no change for a second, different service.
+- **Islands that read the visitor's state need one pattern, and Solid's diagnostics enforce it** (Q1). Reading stored state behind a "hydrated" signal made one effect relay another's write (EFFECT_RELAY_TEAR); reading a store-backed prop in a `<For>` callback rather than in JSX was flagged in the preview (STRICT_READ_UNTRACKED). Both were caught by the clean-console check. The rule that works: render what the server can know, load the visitor's state in a mount effect, and read props inside JSX or memos.
+- **A multi-step flow across pages works with plain links and session storage.** Each step is a page an editor can rewrite or restyle; the island only knows its step and the links to the next and previous ones.
+- **The starter blocks' zero-specificity CSS loses to a site's own element rules.** The site's `a { color: inherit }` turned the starter buttons' text dark on dark; axe caught it. The site now leaves `.cms-button` alone. A site stylesheet should style elements with `:where()` or exclude the starter classes.
+- **The editor story covered the full chain**: a dish created with dietary tags and a photo, added to a menu section, another marked sold out; a page from a template, a block moved, a grid at the tablet breakpoint, a hover color from the tokens, the dark preview, publishing, and the published page's DOM and CSS equal to the editor's in both schemes.
+- **RENDER-8 can't see a site's own layout around the blocks.** The editor preview's root is `<main id="cms-root">`, not the site's `<main class="…-main">`, so the spacing between top-level blocks differed in the preview of all three demos while the DOM, colors and block CSS matched. The demos' stylesheets now style both; a site should treat the preview root as its main.
+- **The gallery found a bug the tests didn't.** Choosing a time without first changing the party size cleared the time, because the default party of two was taken for a change. The site test always set the party first; it now also books a table for two without touching it.
+- **Not built:** the scheduled seasonal menu switch (DEMO-FOOD-7) waits for PLAT-12.

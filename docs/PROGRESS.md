@@ -2,7 +2,7 @@
 
 Updated at every verified chunk. A fresh session resumes from "Next step".
 
-## Current milestone: M18 — Demo C: restaurant
+## Current milestone: M19 — Polish pass
 
 v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) and M13 (viewport and style editor) are done, except two SHOULDs of M13 deferred to M19 (STYLEUI-8 and 9, DECISIONS 0048). Review galleries: `docs/gallery/M12` and `docs/gallery/M13`.
 
@@ -12,7 +12,9 @@ v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) 
 
 **M17 (the store) is done**: `apps/demo-store`, DEMO-STORE-1 to 5, and DEMO-1 to 6 for it. Core gained external fields resolved once per source per page (DECISIONS 0063) and URL-chosen sort orders (0064); the demo is 0065. Findings: FINDINGS "v2 — Demo B, the store (M17)". Gallery: `docs/gallery/M17`.
 
-**Next step:** M18, the restaurant (`apps/demo-restaurant`, port 4400, database `cms_restaurant`): all DEMO-FOOD in section 5.7. Copy the store's shape. Its own: a mock reservation service batched like the commerce source (an `f.external` source, or availability as one), a multi-step reservation flow of editor-composed pages keeping progress across steps, forms stored in `submission`, "open now" from structured hours on the client, a dietary filter, a lightbox, a parameterized seasonal promo fragment. Layout mostly built in the editor with Columns/Box/Stack and tokens at all three breakpoints. DEMO-FOOD-7 needs PLAT-12 (deferred to M19). Add it to the root `e2e` and `migrations:check` scripts.
+**M18 (the restaurants) is done**: `apps/demo-restaurant`, DEMO-FOOD-1 to 6 and 8, and DEMO-1 to 6 for it; DEMO-FOOD-7 (SHOULD) waits for PLAT-12. Decision 0066. Findings: FINDINGS "v2 — Demo C, the restaurants (M18)". Gallery: `docs/gallery/M18`.
+
+**Next step:** M19 (section 8 of the v2 spec): UI-7 to 9, PG-7 and PG-8, REVIEW-5, STYLEUI-8 and 9 (deferred from M13), PLAT-10 to 12 (deferred from M14; PLAT-12 also unblocks DEMO-NEWS-5's scheduling and DEMO-FOOD-7), a review of the galleries, and the v2 FINDINGS (Q1–Q3 across the three demos). Read section 8's M19 exit criteria first and list what each needs before starting.
 
 ## Working with the database
 
@@ -59,8 +61,8 @@ v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) 
 | M15 | Fragments | done |
 | M16 | Demo A: newspaper | done (DEMO-NEWS-5: scheduling deferred) |
 | M17 | Demo B: store | done |
-| M18 | Demo C: restaurant | next |
-| M19 | Polish pass | todo |
+| M18 | Demo C: restaurant | done (DEMO-FOOD-7: scheduling deferred) |
+| M19 | Polish pass | next |
 | M20 | Stretch | todo |
 
 ## Requirements
@@ -89,6 +91,15 @@ Only requirements that have been started are listed. Everything else is todo. Co
 | DEMO-STORE-3 | done | `scripts/commerce.test.ts` (one round trip and one platform call per page); `site.spec.ts` (external cache tags); core `fetch/external.test.ts` |
 | DEMO-STORE-4 | done | `site.spec.ts` (variant picker, add to basket, basket drawer and count across pages, zoom) |
 | DEMO-STORE-5 | done | `apps/demo-store/e2e/story.spec.ts` |
+| DEMO-1 to 6 (restaurants) | done | `apps/demo-restaurant`: README, ASSETS.md, tokens with dark values, fonts; `e2e/quality.spec.ts`, `e2e/bundle.prod.spec.ts`; header, footer and seasonal promo fragments |
+| DEMO-FOOD-1 | done | `apps/demo-restaurant/scripts/reservations.test.ts` (3 locations, 6 menus, 80 dishes, events, press) |
+| DEMO-FOOD-2 | done | `e2e/site.spec.ts` (location hours and map, menu from sections and dishes); home and story built from layout blocks with breakpoint styles (`src/seed/index.ts`), checked by `quality.spec.ts` |
+| DEMO-FOOD-3 | done | `site.spec.ts` (four pages, choices kept, booking to confirmation); `scripts/reservations.test.ts` (one call per page) |
+| DEMO-FOOD-4 | done | `site.spec.ts` (both forms stored as submissions, listed and opened in the editor) |
+| DEMO-FOOD-5 | done | `site.spec.ts` (open now, lightbox, dietary filter); `scripts/hours.test.ts` (open now at fixed instants, holidays) |
+| DEMO-FOOD-6 | done | `site.spec.ts` (one fragment, a different headline, photo and link on three pages) |
+| DEMO-FOOD-7 | deferred | Needs PLAT-12 (M19) |
+| DEMO-FOOD-8 | done | `apps/demo-restaurant/e2e/story.spec.ts` |
 | PLAT-7 | done | `fetch/menus.test.ts` (a menu's page links are reference rows that protect their targets and block publication; a menu read with a page has every address filled in at three depths, in the one round trip, and is picked by name; a page that moves reaches every page showing the menu; links and references nested in any field of a referenced entry resolve the same way), `apps/reference/e2e/menus.spec.ts` (the site header rendered from the menu, nested, with page and web addresses; a menu reordered by dragging and from the keyboard, an item added with a page link and one under it, published and shown in its new order; a page in a menu can't be deleted) |
 | PLAT-6 | done | `storage/pages.test.ts` (templates give each page its own block ids, and a template naming an unknown component fails at config load; a path's shape, its fit to the type's route, and uniqueness across page types and stages; the path index; a redirect follows a page through several moves and back, yields to a page published in its place, and goes when its page is unpublished or deleted; a duplicate is a draft with new block ids, its own references and an address beside the original's), `packages/editor/src/pages.test.ts` (suggested addresses, tree order and depth), `apps/reference/e2e/pages.spec.ts` (New page from a type and a template with the address following the title; a refused address; moving a published page and the 301 from its old address; the list as a tree, filtered and searched; duplicate; delete refused with where-used, then allowed, from the list and from the editor) |
 | PLAT-5 | done | `packages/blocks/src/blocks.test.tsx` (all fourteen are ordinary static components, valid as inserted; the server HTML of each; gaps and sizes as custom properties; only listed sites are framed, each provider's address rewriting, and what is refused; the form's markup and its handler, honeypot and redirect included), `apps/reference/e2e/starter.spec.ts` (a page of starter blocks laid out from tokens, three columns to one with no media query and no script; the form posting to the site's handler and showing its thanks; in the editor: frames, the palette, props, and the style editor overriding a block's default), and the `/starter` page in every per-page check (`e2e/pages.ts`) |

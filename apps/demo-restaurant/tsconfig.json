@@ -1,0 +1,29 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": [
+      "ESNext",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "jsx": "preserve",
+    "jsxImportSource": "@solidjs/web",
+    "types": [
+      "vite/client",
+      "node",
+      "bun"
+    ]
+  },
+  "include": [
+    "src",
+    "reservations",
+    "e2e",
+    "scripts",
+    "migrations",
+    "cms.config.ts",
+    "cms.db.ts",
+    "vite.config.ts",
+    "playwright.config.ts",
+    "playwright.screenshots.config.ts"
+  ]
+}
