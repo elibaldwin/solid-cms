@@ -1,7 +1,7 @@
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
 import { ConfigError, defineConfig, page, type CmsConfigInput, type CmsPlugin } from "./schema/config";
 import { f } from "./schema/fields";
-import { type } from "./schema/types";
+import { menuType, type } from "./schema/types";
 import { AccessDeniedError, createCms } from "./server";
 import { syncSchema } from "./storage/sync";
 import { createTestDb } from "./test/db";
@@ -134,6 +134,8 @@ describe("EXT-5: plugins", () => {
     const clash: CmsPlugin<null> = { name: "clash", extendType: () => ({ title: f.text() }) };
     expect(() => defineConfig({ ...base, plugins: [clash] })).toThrow(ConfigError);
     expect(() => defineConfig({ ...base, plugins: [{ name: "dupe", types: [note] }] })).toThrow('Type "note" is declared twice');
+    // A page type named like a content type, such as the built-in navigation menus' "menu".
+    expect(() => defineConfig({ ...base, types: [...(base.types ?? []), menuType()], pages: [...(base.pages ?? []), page("menu", { route: "/menus/:slug", fields: { title: f.text() }, allow: [] })] })).toThrow('Type "menu" is declared twice, as a content type and as a page type ("menu" is the name of the built-in menu type)');
   });
 });
 

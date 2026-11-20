@@ -436,7 +436,11 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
   const types = new Map<string, TypeDef>([[assetType.name, assetType]]);
   const pages = new Map<string, PageTypeDef>();
   const pageNames = new Set((input.pages ?? []).map((def) => def.name));
-  for (const declared of [...(input.types ?? []), ...plugins.flatMap((plugin) => plugin.types ?? []), ...(input.pages ?? [])]) {
+  const contentTypes = [...(input.types ?? []), ...plugins.flatMap((plugin) => plugin.types ?? [])];
+  // A page type and a content type of one name would be read as each other, so the name is refused before either is.
+  const clash = contentTypes.find((def) => pageNames.has(def.name));
+  if (clash) throw new ConfigError(`Type "${clash.name}" is declared twice, as a content type and as a page type${clash.name === "menu" || clash.name === FRAGMENT_TYPE ? ` ("${clash.name}" is the name of the built-in ${clash.name} type)` : ""}.`);
+  for (const declared of [...contentTypes, ...(input.pages ?? [])]) {
     if (declared.name === FRAGMENT_TYPE && pageNames.has(declared.name)) throw new ConfigError(`A page type can't be called "${FRAGMENT_TYPE}".`);
     if (types.has(declared.name)) throw new ConfigError(`Type "${declared.name}" is declared twice.`);
     // Plugins may add fields to any type, their own included.
