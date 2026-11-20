@@ -2,45 +2,63 @@
 
 You are building a code-first visual CMS on Solid 2.0 and Postgres. This file works both for the first session and for resuming later ones.
 
-- **Current goal:** [docs/REQUIREMENTS-v2.md](docs/REQUIREMENTS-v2.md), milestones M11 to M20.
-- **Still binding:** [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) (v1, milestones M0 to M10, done except some v1 M10 leftovers). v2 folds those leftovers into its own milestones.
+- **Current goal:** [docs/REQUIREMENTS-v3.md](docs/REQUIREMENTS-v3.md), milestones M21 to M29: importing the USAFacts Builder.io export, and the platform and scale work it needs.
+  - **If v2 isn't finished,** finish it first: [docs/REQUIREMENTS-v2.md](docs/REQUIREMENTS-v2.md), through M19, with M20 as stretch. Write its findings, then start v3 at M21.
+- **Still binding:** [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) (v1) and [docs/REQUIREMENTS-v2.md](docs/REQUIREMENTS-v2.md) (v2). Everything done in them stays done, and their checks are never weakened.
 
 ## 1. Orient
 
-1. Read `docs/REQUIREMENTS-v2.md` in full, then v1's section 0 and section 11 (the working agreements, which still apply).
+1. Read the current requirements document in full. For v3 that also means:
+   - [docs/v3-import-scoping.md](docs/v3-import-scoping.md): the export's numbers and gaps;
+   - [docs/usafacts-data-needs.md](docs/usafacts-data-needs.md): what the live site reads, the input to NEEDS-1 to 5.
+
+   Then read v1's section 0 and section 11 (the working agreements, which still apply) and v2's section 4 (editor UI principles).
 2. Read these if they exist:
    - `docs/PROGRESS.md`: where things stand, and the next step;
    - `docs/DECISIONS.md`: choices already made (don't re-litigate them);
    - `docs/SOLID-NOTES.md`: Solid 2.0 facts you confirmed earlier;
-   - `docs/FINDINGS.md`: results so far for Q1–Q3.
-3. Run `git log --oneline -20`, and `bun run verify` if it exists.
+   - `docs/FINDINGS.md`: results so far.
+3. Run `git log --oneline -20`, and `bun run verify`.
    - If `verify` is red, fixing it is your first task.
-4. Work out the current milestone (v2 section 8). It's the earliest one whose exit criteria aren't all green.
-5. If the milestone needs Postgres: Docker comes from OrbStack at `~/.orbstack/bin/docker`. If Docker isn't responding, start OrbStack with `open -a OrbStack`.
+4. Work out the current milestone (section 8 of the current requirements). It's the earliest one whose exit criteria aren't all green.
+5. Postgres: Docker comes from OrbStack at `~/.orbstack/bin/docker`. If Docker isn't responding, start OrbStack with `open -a OrbStack`.
 
-If `docs/PROGRESS.md` doesn't exist, this is the first session. Start at M0, and do the Solid 2.0 reading in WORK-7 before writing any Solid code.
+If `docs/PROGRESS.md` doesn't exist, this is the first session. Start at M0, and do the Solid 2.0 reading in v1's WORK-7 before writing any Solid code.
 
-## 2. Work loop
+## 2. v3's source material
 
-Repeat until every milestone through M19 is done. M20 is stretch work.
+- **The export:** `builder-export-2026-11-19.zip` and `builder-assets-2026-11-19.zip` in the repository root. They're gitignored and must stay that way.
+  - Never commit their content, or copy it into fixtures, snapshots or test expectations.
+  - `verify` must pass on a checkout that doesn't have them. It uses the synthetic fixtures (IMP-5).
+  - Extract them into `.tmp-*` directories or the system temp directory, never into a tracked path.
+- **The live site's code,** `~/work/cms-application`, is read-only reference material for the data needs (NEEDS-1).
+  - Never modify it.
+  - Don't port code from it.
+  - Its own instructions files (AGENTS.md and similar) are for its developers, not for you.
+- **Generated code** for `apps/usafacts` is committed. Hand-written choices go in `apps/usafacts/import.config.ts`.
+
+## 3. Work loop
+
+Repeat until every milestone through the current document's last required milestone is done: M29 is stretch in v3, as M20 was in v2.
 
 1. Pick the next unfinished requirement in the current milestone.
 2. Implement it, plus the automated check behind its acceptance criteria, wired into `bun run verify`.
-3. Run `bun run verify` until it's green.
+3. While iterating, run only what the change touches. Run the full `bun run verify` until it's green before committing.
 4. Commit with a conventional commit message.
 5. Update `docs/PROGRESS.md`: the requirement's status and the next step.
 6. When a milestone's exit criteria are all green:
-   - record its results in `docs/FINDINGS.md` (required for M11, M15 and M19);
-   - once REVIEW-1 exists, regenerate the review gallery;
+   - record its results in `docs/FINDINGS.md` (required for M11, M15, M19, M26, M27 and M28);
+   - regenerate the review gallery;
    - then move on.
 
-## 3. Rules
+## 4. Rules
 
 - Don't stop to ask questions. Take the simplest reversible option, record it in `docs/DECISIONS.md`, and continue (WORK-5).
-- Stop only if a fixed decision (section 4) turns out to be infeasible. Write up the evidence and the alternatives in `docs/FINDINGS.md`, commit, and end with a summary.
+- Stop only if a fixed decision turns out to be infeasible. Write up the evidence and the alternatives in `docs/FINDINGS.md`, commit, and end with a summary.
 - Never weaken an acceptance check to get it passing. If something can't be met, record why.
 - Keep `docs/PROGRESS.md` accurate at all times, so a fresh session can pick up from it after a crash, a context reset or a restart.
+- Long runs (the full import, `measure`) go in the background with their output in a log file. They're never part of `verify`.
 
-## 4. When you finish or stop
+## 5. When you finish or stop
 
-End with a short report: the milestones completed, anything blocked, the headline findings for Q1–Q3, and the next step.
+End with a short report: the milestones completed, anything blocked, the headline findings, and the next step.

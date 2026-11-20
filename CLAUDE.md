@@ -2,7 +2,8 @@
 
 A prototype code-first visual CMS on Solid 2.0, Bun and Postgres.
 
-- Goal spec: `docs/REQUIREMENTS-v2.md`, with v1 (`docs/REQUIREMENTS.md`) still binding. Kickoff and resume procedure: `START.md`.
+- Goal spec: `docs/REQUIREMENTS-v3.md` once v2 is finished, with v1 (`docs/REQUIREMENTS.md`) and v2 (`docs/REQUIREMENTS-v2.md`) still binding. Kickoff and resume procedure: `START.md`.
+- The Builder export archives in the repo root are gitignored and never committed, copied into fixtures, or required by `verify`. `~/work/cms-application` is read-only reference material: never modify it or port code from it.
 - Status: `docs/PROGRESS.md`. Decisions: `docs/DECISIONS.md`. Solid 2.0 API notes: `docs/SOLID-NOTES.md`.
 - `bun run verify` is the single gate. A requirement is done only when its check is in `verify` and passing.
 - While iterating, run only what the change touches: `bunx playwright test e2e/<spec>.ts` in one app, or one package's tests, plus `bun run typecheck`. Run the full `bun run verify` before every commit.
