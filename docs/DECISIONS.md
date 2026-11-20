@@ -593,3 +593,10 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 - The project owner removed PLAT-11 (real auth for the editor) and PLAT-13 (client-side navigation between published pages) from v2; see section 9 of `docs/REQUIREMENTS-v2.md`, where both are also listed as non-goals (section 6).
 - This supersedes DECISIONS 0057's deferral of PLAT-11 to M19: it is not built. The demo sign-in with its fixed account list stays as it is.
+
+## 0068 — Optimistic concurrency: a draft's revision is its `updated_at` (PG-8, M19)
+
+- **The revision is `cms_entries.updated_at` as text**, which every save, publish and unpublish already set. No new column, so no change to the built-in tables and no migration in the apps.
+- **A save may name the revision it started from** (`cms.save(id, data, { revision })`). The entry row is locked, the revision compared, and a mismatch is a `ConflictError`; the save returns the new revision. A save that names none (seeds, scripts, plugins) is not checked.
+- **The editor sends it with every save and publish** of a page or a form and keeps the one each returns, including from a publish that saved the draft and was then refused (the save has happened). A refused save shows "Changed elsewhere" and a callout with Reload, which loads the other person's version and drops the local changes; autosave keeps being refused until then, so nothing is overwritten silently.
+- **Not merged, not live.** Real multiplayer stays out of scope; the second person reloads and redoes their change.

@@ -28,6 +28,8 @@ export interface LoadedPage {
   draft: boolean;
   /** Stored field values, references as ids. */
   data: Record<string, unknown>;
+  /** What the draft was at when loaded. Saves send it back, so one over someone else's newer save is refused. */
+  revision?: string;
   resolved: ResolvedRefs;
   /** The fragments the content uses, at any depth, as saved. */
   fragments: Record<string, ResolvedFragment>;
@@ -63,6 +65,7 @@ export interface LoadedEntry {
   published: boolean;
   draft: boolean;
   data: Record<string, unknown>;
+  revision?: string;
   /** Where other content references this entry. */
   usages: { id: string; type: string; stage: string; path: string }[];
   versions: { version: number; createdAt: string }[];
@@ -101,7 +104,8 @@ export interface LoadedAsset {
   usages: LoadedEntry["usages"];
 }
 
-export type SaveResult = { ok: true } | { ok: false; issues: Issue[] };
+/** A change that went through carries the entry's new revision; one refused because someone else saved first says so. */
+export type SaveResult = { ok: true; revision?: string } | { ok: false; issues: Issue[]; conflict?: true; revision?: string };
 export type CreateResult = { ok: true; id: string } | { ok: false; issues: Issue[] };
 
 /** The server calls the editor makes. The host implements them as server functions over its Cms instance. */
@@ -126,9 +130,10 @@ export interface EditorApi {
   createPage(type: string, data: Record<string, unknown>, template?: string): Promise<CreateResult>;
   /** A draft copy of an entry or a page. A page's copy gets an address beside the original's. */
   duplicateEntry(id: string): Promise<CreateResult>;
-  saveDraft(id: string, data: Record<string, unknown>): Promise<SaveResult>;
+  /** With the revision the draft was loaded at, refused (`conflict`) if someone else has saved since. */
+  saveDraft(id: string, data: Record<string, unknown>, revision?: string): Promise<SaveResult>;
   /** Saves the data, then publishes it. Refused, with reasons, if it points at unpublished entries. */
-  publishEntry(id: string, data: Record<string, unknown>): Promise<SaveResult>;
+  publishEntry(id: string, data: Record<string, unknown>, revision?: string): Promise<SaveResult>;
   /** Refused, with where it is used, if published content references the entry. */
   unpublishEntry(id: string): Promise<SaveResult>;
   /** Refused, with where it is used, if anything references the entry. */

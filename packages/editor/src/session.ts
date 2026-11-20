@@ -50,7 +50,8 @@ export interface SessionState {
   scheme: Scheme;
   /** The breakpoint whose styles are being edited: always the one active at the viewport's width. "" is the base. */
   breakpoint: string;
-  save: "clean" | "dirty" | "saving" | "saved" | "failed";
+  /** "conflict": someone else saved the page since it was loaded here, so this copy can't be saved over theirs. */
+  save: "clean" | "dirty" | "saving" | "saved" | "failed" | "conflict";
   /** Whether a published version exists, and whether the saved draft differs from it. */
   published: boolean;
   draft: boolean;
@@ -114,6 +115,8 @@ export function createSession(
   let resolveTimer: ReturnType<typeof setTimeout> | undefined;
   let resolveRequests = 0;
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The draft's revision as last loaded or saved here; every save sends it back. */
+  let revision: string | undefined;
 
   const docData = () => ({ ...(snapshot(state.doc!.fields) as Record<string, unknown>), blocks: snapshot(state.doc!.blocks) });
   // What resolved data depends on: the references in the document, and the props its blocks' queries read.
@@ -257,9 +260,10 @@ export function createSession(
     setState((draft) => {
       draft.save = "saving";
     });
-    const result = await options().api.saveDraft(options().id, data);
+    const result = await options().api.saveDraft(options().id, data, revision);
+    if (result.ok) revision = result.revision ?? revision;
     setState((draft) => {
-      draft.save = result.ok ? "saved" : "failed";
+      draft.save = result.ok ? "saved" : result.conflict ? "conflict" : "failed";
       draft.issues = result.ok ? [] : result.issues;
       if (result.ok) draft.draft = true;
     });
@@ -278,6 +282,7 @@ export function createSession(
     const { blocks: stored, ...fields } = page.data;
     const doc: PreviewDoc = { type: page.type, fields, blocks: (stored as Block[] | undefined) ?? [] };
     bridge = preview;
+    revision = page.revision;
     clearTimeout(saveTimer);
     undoStack.length = 0;
     redoStack.length = 0;
@@ -311,9 +316,10 @@ export function createSession(
       setState((draft) => {
         draft.save = "saving";
       });
-      const result = await options().api.publishEntry(options().id, docData());
+      const result = await options().api.publishEntry(options().id, docData(), revision);
+      revision = result.revision ?? revision;
       setState((draft) => {
-        draft.save = result.ok ? "clean" : "failed";
+        draft.save = result.ok ? "clean" : result.conflict ? "conflict" : "failed";
         draft.issues = result.ok ? [] : result.issues;
         if (result.ok) {
           draft.published = true;
@@ -323,6 +329,7 @@ export function createSession(
     },
     async unpublish(): Promise<void> {
       const result = await options().api.unpublishEntry(options().id);
+      if (result.ok) revision = result.revision ?? revision;
       setState((draft) => {
         draft.issues = result.ok ? [] : result.issues;
         if (result.ok) {

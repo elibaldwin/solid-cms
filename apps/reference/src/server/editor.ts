@@ -35,8 +35,8 @@ export async function fragmentPages(id: string) {
   return api.fragmentPages(id);
 }
 
-export async function saveDraft(id: string, data: Record<string, unknown>) {
-  return api.saveDraft(id, data);
+export async function saveDraft(id: string, data: Record<string, unknown>, revision?: string) {
+  return api.saveDraft(id, data, revision);
 }
 
 export async function listEntries(type: string, query: EntryQuery) {
@@ -63,8 +63,8 @@ export async function restoreVersion(id: string, version: number) {
   return api.restoreVersion(id, version);
 }
 
-export async function publishEntry(id: string, data: Record<string, unknown>) {
-  return api.publishEntry(id, data);
+export async function publishEntry(id: string, data: Record<string, unknown>, revision?: string) {
+  return api.publishEntry(id, data, revision);
 }
 
 export async function unpublishEntry(id: string) {

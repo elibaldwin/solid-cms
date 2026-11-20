@@ -16,9 +16,10 @@ export interface EditorApiOptions {
 export type ServerEditorApi = Omit<EditorApi, "uploadAsset">;
 
 /** Turns the errors a write can be refused with into issues the editor shows. Anything else is a real failure. */
-function refusal(error: unknown): { ok: false; issues: Issue[] } {
+function refusal(error: unknown): { ok: false; issues: Issue[]; conflict?: true } {
   // Errors are told apart by name, not by class: a dev server can hold two copies of the module that defines them.
   if (isValidationError(error)) return { ok: false, issues: error.issues };
+  if (error instanceof Error && error.name === "ConflictError") return { ok: false, conflict: true, issues: [{ path: "", message: error.message }] };
   if (error instanceof Error && error.name === "PublishBlockedError") {
     const blocked = error as PublishBlockedError;
     return { ok: false, issues: blocked.unpublished.map((ref) => ({ path: ref.path, message: `points at "${ref.target}", which is not published` })) };
@@ -87,6 +88,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
       published: entry.published,
       draft: entry.stage === "draft",
       data: entry.data,
+      revision: entry.revision,
       ...(await store.resolveContent(entry.type, entry.data, { id: entry.id })),
     };
   }
@@ -112,10 +114,10 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
       .sort((a, b) => a.path.localeCompare(b.path));
   }
 
-  async function saveDraft(id: string, data: Record<string, unknown>): Promise<SaveResult> {
+  /** Saves a draft. With the revision it was loaded at, a save over someone else's newer one is refused. */
+  async function saveDraft(id: string, data: Record<string, unknown>, revision?: string): Promise<SaveResult> {
     try {
-      await (await editorCms()).save(id, data);
-      return { ok: true };
+      return { ok: true, revision: await (await editorCms()).save(id, data, revision === undefined ? {} : { revision }) };
     } catch (error) {
       return refusal(error);
     }
@@ -151,7 +153,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     const entry = await store.get(id, "draft");
     if (!entry) return null;
     const [usages, versions] = await Promise.all([store.whereUsed(id), store.versions(id)]);
-    return { id, type: entry.type, published: entry.published, draft: entry.stage === "draft", data: entry.data, usages, versions };
+    return { id, type: entry.type, published: entry.published, draft: entry.stage === "draft", data: entry.data, revision: entry.revision, usages, versions };
   }
 
   async function createEntry(type: string, data: Record<string, unknown>): Promise<CreateResult> {
@@ -177,28 +179,32 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
 
   async function restoreVersion(id: string, version: number): Promise<SaveResult> {
     try {
-      await (await editorCms()).restore(id, version);
-      return { ok: true };
+      const store = await editorCms();
+      await store.restore(id, version);
+      return { ok: true, revision: (await store.get(id))?.revision };
     } catch (error) {
       return refusal(error);
     }
   }
 
-  async function publishEntry(id: string, data: Record<string, unknown>): Promise<SaveResult> {
+  async function publishEntry(id: string, data: Record<string, unknown>, revision?: string): Promise<SaveResult> {
+    // The save can go through and the publish still be refused: the editor then needs the saved revision.
+    let saved: string | undefined;
     try {
       const store = await editorCms();
-      await store.save(id, data);
+      saved = await store.save(id, data, revision === undefined ? {} : { revision });
       await store.publish(id);
-      return { ok: true };
+      return { ok: true, revision: (await store.get(id))?.revision };
     } catch (error) {
-      return refusal(error);
+      return { ...refusal(error), ...(saved === undefined ? {} : { revision: saved }) };
     }
   }
 
   async function unpublishEntry(id: string): Promise<SaveResult> {
     try {
-      await (await editorCms()).unpublish(id);
-      return { ok: true };
+      const store = await editorCms();
+      await store.unpublish(id);
+      return { ok: true, revision: (await store.get(id))?.revision };
     } catch (error) {
       return refusal(error);
     }

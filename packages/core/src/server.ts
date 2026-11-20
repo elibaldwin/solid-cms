@@ -97,11 +97,12 @@ export function createCms(options: {
         await after("afterSave", type, { type, id, data, user });
         return id;
       },
-      async save(id, data) {
+      async save(id, data, options = {}) {
         const entry = await allowEntry("update", id);
         if (entry) checkStyles(entry.type, data, (await store.get(id, "draft"))?.data);
-        await store.save(id, data, { user });
+        const revision = await store.save(id, data, { user, ...(options.revision === undefined ? {} : { revision: options.revision }) });
         if (entry) await after("afterSave", entry.type, { type: entry.type, id, data, user });
+        return revision;
       },
       async publish(id) {
         const entry = await allowEntry("publish", id);
@@ -205,6 +206,7 @@ export { planFind, type Condition, type Direction, type FindOptions, type Finder
 export type { FetchedPage, PageFetcher, PageResult } from "./fetch/page";
 export { externalTag, type ExternalSource, type ExternalSources } from "./fetch/external";
 export {
+  ConflictError,
   NotFoundError,
   PublishBlockedError,
   ReferencedError,

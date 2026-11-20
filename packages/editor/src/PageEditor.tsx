@@ -28,6 +28,7 @@ const saveLabels: Record<SessionState["save"], string> = {
   saving: "Saving…",
   saved: "Draft saved",
   failed: "Not saved",
+  conflict: "Changed elsewhere",
 };
 
 const isTyping = (target: EventTarget | null) =>
@@ -549,7 +550,15 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
                 {state.message}
               </Callout>
             </Show>
-            <Show when={state.issues.length > 0}>
+            <Show when={state.save === "conflict"}>
+              <Callout tone="warning" title="Someone else saved this page" role="alert">
+                <p>It was saved somewhere else after you opened it, so your changes here can't be saved over it. Reload to see the latest version; your unsaved changes here are lost.</p>
+                <Button variant="secondary" onClick={() => void session.load()}>
+                  Reload
+                </Button>
+              </Callout>
+            </Show>
+            <Show when={state.issues.length > 0 && state.save !== "conflict"}>
               <Callout tone="danger" title="This can't be saved yet">
                 <ul class="cms-issues" aria-label="Problems">
                   <For each={state.issues}>

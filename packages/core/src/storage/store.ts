@@ -19,6 +19,8 @@ export interface StoredEntry {
   stage: Stage;
   published: boolean;
   data: Record<string, unknown>;
+  /** Changes whenever the entry is saved, published or unpublished. A save can require the one it started from. */
+  revision: string;
 }
 
 /** An entry as pickers and lists show it. */
@@ -50,6 +52,14 @@ export interface Usage {
 }
 
 export class NotFoundError extends Error {}
+
+/** Thrown when a save names the revision it started from and the entry has changed since. */
+export class ConflictError extends Error {
+  override readonly name = "ConflictError";
+  constructor(readonly id: string) {
+    super("Someone else saved this since you opened it.");
+  }
+}
 
 export interface VersionInfo {
   version: number;
@@ -92,7 +102,8 @@ export class PublishBlockedError extends Error {
 
 export interface Store {
   create(type: string, data: Record<string, unknown>, options?: { id?: string; user?: CmsUser | null }): Promise<string>;
-  save(id: string, data: Record<string, unknown>, options?: { user?: CmsUser | null }): Promise<void>;
+  /** Saves the draft and returns its new revision. With `revision`, refuses (ConflictError) if the entry has changed since it. */
+  save(id: string, data: Record<string, unknown>, options?: { user?: CmsUser | null; revision?: string }): Promise<string>;
   /** Returns false when there was nothing new to publish. */
   publish(id: string): Promise<boolean>;
   unpublish(id: string): Promise<void>;
@@ -266,7 +277,15 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     },
 
     save(id, data, options = {}) {
-      return db.transaction(async (tx) => writeDraft(tx, await entryType(tx, id), id, data, options.user));
+      return db.transaction(async (tx) => {
+        if (options.revision !== undefined) {
+          const { rows } = await tx.query<{ revision: string }>(`select updated_at::text as revision from ${ENTRIES} where id = $1 for update`, [id]);
+          if (rows[0] && rows[0].revision !== options.revision) throw new ConflictError(id);
+        }
+        await writeDraft(tx, await entryType(tx, id), id, data, options.user);
+        const { rows } = await tx.query<{ revision: string }>(`select updated_at::text as revision from ${ENTRIES} where id = $1`, [id]);
+        return rows[0]!.revision;
+      });
     },
 
     publish(id) {
@@ -386,25 +405,25 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     },
 
     async get(id, stage = "draft") {
-      const { rows } = await db.query<{ type: string; published: boolean }>(
-        `select type, published_at is not null as published from ${ENTRIES} where id = $1`,
+      const { rows } = await db.query<{ type: string; published: boolean; revision: string }>(
+        `select type, published_at is not null as published, updated_at::text as revision from ${ENTRIES} where id = $1`,
         [id],
       );
       if (!rows[0]) return null;
       const def = typeOf(rows[0].type);
       const found = await readRow(db, def, id, stage);
       if (!found) return null;
-      return { id, type: def.name, stage: found.stage, published: rows[0].published, data: decodeRow(modelOf(def), found.row) };
+      return { id, type: def.name, stage: found.stage, published: rows[0].published, data: decodeRow(modelOf(def), found.row), revision: rows[0].revision };
     },
 
     async list(type) {
       const def = typeOf(type);
-      const { rows } = await db.query<{ id: string; stage: Stage; published: boolean; row: Record<string, unknown> }>(
-        `select distinct on (t.entry_id) t.entry_id as id, t.stage, e.published_at is not null as published, to_jsonb(t) as row
+      const { rows } = await db.query<{ id: string; stage: Stage; published: boolean; revision: string; row: Record<string, unknown> }>(
+        `select distinct on (t.entry_id) t.entry_id as id, t.stage, e.published_at is not null as published, e.updated_at::text as revision, to_jsonb(t) as row
          from ${quote(tableName(type))} t join ${ENTRIES} e on e.id = t.entry_id
          order by t.entry_id, (t.stage = 'draft') desc`,
       );
-      return rows.map((row) => ({ id: row.id, type, stage: row.stage, published: row.published, data: decodeRow(modelOf(def), row.row) }));
+      return rows.map((row) => ({ id: row.id, type, stage: row.stage, published: row.published, revision: row.revision, data: decodeRow(modelOf(def), row.row) }));
     },
 
     async search(type, query, limit = 50) {

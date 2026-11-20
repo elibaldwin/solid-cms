@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { ValidationError } from "../schema/validate";
-import { PublishBlockedError, ReferencedError } from "../server";
+import { ConflictError, PublishBlockedError, ReferencedError } from "../server";
 import { block, setup } from "../test/fixture";
 
 let ctx: Awaited<ReturnType<typeof setup>>;
@@ -20,6 +20,28 @@ test("UI-2: preferences are kept per user, by key", async () => {
   expect(await preferences.get("grace")).toEqual({ theme: "system" });
   await preferences.set("ada", "viewports", undefined);
   expect(await preferences.get("ada")).toEqual({ theme: "light" });
+});
+
+test("PG-8: a save that names the revision it started from is refused once someone else has saved", async () => {
+  const { cms } = ctx;
+  const id = await cms.create("category", { name: "Lamps", slug: "lamps-pg8" });
+  const opened = (await cms.get(id))!.revision;
+  // Two editors open the same draft. The first saves; the second, still on the old revision, is refused.
+  const first = await cms.save(id, { name: "Lamps and lights", slug: "lamps-pg8" }, { revision: opened });
+  expect(first).not.toBe(opened);
+  const refused = cms.save(id, { name: "Lighting", slug: "lamps-pg8" }, { revision: opened });
+  await expect(refused).rejects.toBeInstanceOf(ConflictError);
+  expect((await cms.get(id))!.data.name).toBe("Lamps and lights");
+  // After reloading, the second editor's save goes through, and so does one that names no revision.
+  const reloaded = (await cms.get(id))!.revision;
+  expect(reloaded).toBe(first);
+  const second = await cms.save(id, { name: "Lighting", slug: "lamps-pg8" }, { revision: reloaded });
+  expect((await cms.get(id))!.data.name).toBe("Lighting");
+  // Publishing is a change too: a draft opened before it can't be saved over it.
+  await cms.publish(id);
+  await expect(cms.save(id, { name: "Lights", slug: "lamps-pg8" }, { revision: second })).rejects.toBeInstanceOf(ConflictError);
+  await cms.save(id, { name: "Lights", slug: "lamps-pg8" });
+  expect((await cms.get(id))!.data.name).toBe("Lights");
 });
 
 describe("DATA-1: typed relational storage", () => {

@@ -20,6 +20,8 @@ interface State {
   issues: Issue[];
   note: string;
   viewing: { version: number; data: Record<string, unknown> } | null;
+  /** Someone else saved the entry since it was loaded here. */
+  conflict: boolean;
 }
 
 /** A form for one entry of a structured type, generated from the type's fields. With no id, it creates a new entry. */
@@ -35,7 +37,10 @@ export function EntryForm(props: { type: string; id: string | null }) {
     issues: [],
     note: "",
     viewing: null,
+    conflict: false,
   });
+  /** The entry's revision as loaded; saves send it back, and are refused if someone else saved in between. */
+  let revision: string | undefined;
   const listUrl = () => `${env.basePath}/content/${props.type}`;
   const label = () => typeLabel(env.config, props.type);
   // Block trees are edited in the visual editor, not in a form.
@@ -53,8 +58,10 @@ export function EntryForm(props: { type: string; id: string | null }) {
       return;
     }
     const entry = await env.api.loadEntry(props.id);
+    revision = entry?.revision;
     setState((draft) => {
       if (!entry) return void (draft.status = "missing");
+      draft.conflict = false;
       draft.data = entry.data;
       draft.published = entry.published;
       draft.draft = entry.draft;
@@ -87,16 +94,18 @@ export function EntryForm(props: { type: string; id: string | null }) {
   /** Waits for a server action, shows its outcome, and reloads on success. */
   async function run(action: Promise<SaveResult>, done: string): Promise<boolean> {
     const result = await action;
+    revision = result.revision ?? revision;
     setState((draft) => {
-      draft.issues = result.ok ? [] : result.issues;
-      draft.note = result.ok ? done : "Not done";
+      draft.issues = result.ok || result.conflict ? [] : result.issues;
+      draft.conflict = !result.ok && result.conflict === true;
+      draft.note = result.ok ? done : result.conflict ? "Changed elsewhere" : "Not done";
     });
     if (result.ok) await load();
     return result.ok;
   }
 
   const save = async () => {
-    if (props.id) return run(env.api.saveDraft(props.id, current()), "Draft saved");
+    if (props.id) return run(env.api.saveDraft(props.id, current(), revision), "Draft saved");
     const created = await env.api.createEntry(props.type, current());
     if (created.ok) env.router.navigate(`${listUrl()}/${encodeURIComponent(created.id)}`);
     else setState((draft) => void ((draft.issues = created.issues), (draft.note = "Not done")));
@@ -159,11 +168,19 @@ export function EntryForm(props: { type: string; id: string | null }) {
             {props.id ? "Save draft" : "Create"}
           </Button>
           <Show when={props.id}>
-            <Button variant="primary" onClick={() => void run(env.api.publishEntry(props.id!, current()), "Published")}>
+            <Button variant="primary" onClick={() => void run(env.api.publishEntry(props.id!, current(), revision), "Published")}>
               Publish
             </Button>
           </Show>
         </div>
+        <Show when={state.conflict}>
+          <Callout tone="warning" title="Someone else saved this" role="alert">
+            <p>It was saved somewhere else after you opened it, so your changes here can't be saved over it. Reload to see the latest version; your unsaved changes here are lost.</p>
+            <Button variant="secondary" onClick={() => void load()}>
+              Reload
+            </Button>
+          </Callout>
+        </Show>
         <Show when={state.issues.length > 0}>
           <Callout tone="danger" title="That didn't go through" role="alert">
             <ul class="cms-issues" aria-label="Problems">
