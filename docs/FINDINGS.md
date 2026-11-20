@@ -12,6 +12,21 @@ Results for the three feasibility questions. Each section says what was built, w
 
 Two things were harder than expected, both about Solid 2.0 being new: its server output isn't byte-stable (comment markers move), and a single client build shares code between the site and the editor unless they are separate builds. Neither changed an answer. What the prototype did not answer is at the end.
 
+## v2 summary: Q1 to Q3 across three demo sites
+
+v2 (M11 to M19) rebuilt the editor on a design system and added a style editor, a content platform, fragments and three demo sites with distinct designs, each on its own Postgres database: a newspaper, an outdoor-gear store and a restaurant group. The three questions were asked again of each demo, in dev and prod, in both color schemes, with the checks in `verify`. Sections for each milestone follow below; this is the short version.
+
+| Question | Answer after v2 | Evidence |
+|---|---|---|
+| **Q1.** Only the JS a page's interactive components need? | **Yes, on every page type of all three demos.** A page with no islands sends no script. With islands, the baseline is Solid's runtime plus a 3 kB entry: 22.3 kB gzip after PLAT-8, down from 26.7 kB, and the demos' pages with islands send 23–28 kB in all. Each island adds 1–3.5 kB. Islands that share state (the store's basket) use a store outside the islands, and must render the server's state until they have hydrated. | The RENDER-3 bundle assertion for every page type of every demo; the measurement tables below. |
+| **Q2.** A page and everything it references in one round trip? | **Yes, for every page type of every demo**, with fragments nested three deep, query props, menus, rich text with links, images and embedded blocks, and the header and footer. A page that shows data from another system adds one call per system, whatever it shows. Reads take 1.6–4 ms at p50 on Postgres. | Round-trip counts in each demo's tests; `measurements/*.json` per demo. |
+| **Q3.** The editor preview the same DOM as production, from the same components? | **Yes, on every page type of all three demos, in both schemes**: the same DOM, the same colors, the same block CSS (RENDER-8). On the newspaper's front page a keystroke reaches the preview in 1.2 ms (median), and on a 500-block page in about 1 ms. A site has to treat the preview's root as its `main`; styles of the layout's own fragments are kept apart from the page's (DECISIONS 0075). | The RENDER-8 assertion in each demo's quality spec; the editor measurements. |
+
+The two things v2 found hardest were not about the questions:
+
+- **The single statement.** It grew past Postgres's thresholds twice: once for just-in-time compilation, once for planning on every request. Only measurements on realistic data showed either (M14, M15).
+- **Keeping UI honest.** The gallery, read against the spec's section 4, found ids on screen, forms that opened red, and a bug that tests written by the same hand didn't (M18, M19).
+
 ## Q1 — Minimal production JS (M1)
 
 **Answer: yes.** A published page loads JavaScript only for the interactive components that are on it. A page with no interactive components ships no script at all.
@@ -189,7 +204,7 @@ To re-run everything: `bun run seed:large`, then `bun run measure` in `apps/refe
 - **Collaboration.** One editor at a time; the last save wins. The operation model is the natural base for multiplayer, which was out of scope.
 - **A rich text editor library.** Inline editing uses `contenteditable` and a DOM reader. It was enough to answer Q3, and the stored format is ProseMirror's so the input can be swapped.
 - **Touch and accessibility of the editor itself.** Dragging is pointer events tested with a mouse. The editor's controls have roles and labels (the tests find them that way), but keyboard-only block reordering doesn't exist.
-- **SHOULD and COULD requirements not built:** query props (FETCH-6), restricting style properties per role (STYLE-5), `showIf` and field grouping (MODEL-6), the asset library (EDIT-12), a preview placeholder and logging for unknown components (RENDER-9), a getting-started guide (QUAL-4).
+- **SHOULD and COULD requirements not built:** query props (FETCH-6), restricting style properties per role (STYLE-5), `showIf` and field grouping (MODEL-6), the asset library (EDIT-12), a preview placeholder and logging for unknown components (RENDER-9), a getting-started guide (QUAL-4). All six were built in v2 (PLAT-1, STYLEUI-5, UI-8, PLAT-2, PLAT-9 and REVIEW-5).
 
 ## v2 — Postgres for real (M11, PG-6)
 
@@ -386,3 +401,52 @@ Saltgrass Kitchen (`apps/demo-restaurant`): 3 locations, 6 menus of 80 dishes, 7
 - **RENDER-8 can't see a site's own layout around the blocks.** The editor preview's root is `<main id="cms-root">`, not the site's `<main class="…-main">`, so the spacing between top-level blocks differed in the preview of all three demos while the DOM, colors and block CSS matched. The demos' stylesheets now style both; a site should treat the preview root as its main.
 - **The gallery found a bug the tests didn't.** Choosing a time without first changing the party size cleared the time, because the default party of two was taken for a change. The site test always set the party first; it now also books a table for two without touching it.
 - **Not built:** the scheduled seasonal menu switch (DEMO-FOOD-7) waits for PLAT-12.
+
+## v2 — The polish pass (M19)
+
+Search, optimistic concurrency and scheduling for the platform; a command palette, list and form improvements and feedback for the editor; style variants, element choices and anchors; SEO and feeds as a plugin; getting-started and plugin guides; and a review of the gallery against section 4.
+
+**The measurements section 7 still lacked** (`apps/demo-news/measurements/editor.json`, `bunx playwright test -c playwright.measure.config.ts` in `apps/demo-news`):
+
+| Measurement | Result |
+|---|---|
+| Editor ready on the newspaper's front page (22 blocks in the outline; 319 elements in the preview, from fragments and queries) | 178 ms |
+| Keystroke to preview on the front page | median 1.2 ms, p95 1.5 ms |
+| A block added at the end until it is in the preview | median 2.5 ms, p95 17 ms |
+| An image variant (resized, WebP) on its first request | median 50.5 ms, p95 154 ms (12 variants) |
+| The same variants again, from storage | median 1.4 ms, p95 2.7 ms |
+| Postgres search over 152 stories: one `find` / the search page (PG-7) | 27 ms / 44 ms before the indexed column; 1.1 ms / 2.6 ms after |
+| `bun run verify`, with every app's browser tests at once (M19's parallel runner) | 155–193 s, against 247–252 s one app at a time |
+
+- **The editor is quick on a realistic large page.** M12 recorded a 500-block page opening three times slower after the move to `@cms/ui`, and asked for a look at the newspaper's front page. A real front page has a few dozen blocks that expand to hundreds of elements through fragments and queries, and opens in under 200 ms. The slow case is the outline with hundreds of rows, which real pages don't have.
+- **A resized image costs one resize, once.** The first request for a variant resizes it (tens of milliseconds, more for large originals) and stores it; every later request reads it, in about a millisecond. The URL names everything that shapes it, so a CDN in front can keep it forever.
+
+**What the work found**
+
+- **Four components didn't carry a block's class in some state** (STYLEUI-9). A test renders every component of the four sites (over 60) with stand-in data, and checks that the element with the block's class also has its anchor. It found:
+  - two fallbacks that dropped the class, so a block's styles silently didn't apply while the product had no photo or no offer;
+  - two components with two root elements and no class at all, which now put both on their first.
+
+  The check is cheap and runs on every component a site registers.
+- **The editor's server-function file is the one piece of boilerplate a new site has to copy** (REVIEW-5): 33 one-line wrappers. Moving it into `@cms/host` was tried. It works in development; in a production build the editor's client got the real module instead of calls to the server, because `@solidjs/vite-plugin` only transforms `"use server"` modules under the app's `src/`. A site would need a `serverFunctions.filter` setting instead. It was reverted. The getting-started guide shows the file, and a test keeps the guide and the app it builds identical.
+- **Two Bun and macOS traps** while writing the guide's app:
+  - `readingTime.ts` beside `ReadingTime.tsx` resolves to the `.tsx` on a case-insensitive disk, so the CLI loaded JSX and failed.
+  - A `"use server"` function is only known to the dev server once a client has loaded its module. A cold first run of a new app's browser test can therefore see "unknown server function" on its first call.
+- **The gallery review found what the tests didn't** (DECISIONS 0078):
+  - "Where used" and two refusals showed entry ids: `product "prod-tote" (published) at category`.
+  - A new entry's form opened with every required field in red.
+  - Ungrouped fields after a group read as part of it.
+  - A yes-or-no field was a label above a lone box.
+
+  The tests had asserted the id-bearing text, so they agreed with the bug.
+- **Optimistic concurrency needed the session to serialize its own writes** (PG-8). An autosave and a publish raced, and the publish was refused as a conflict with the editor's own save. Edits now go one at a time, each carrying the revision the previous one returned.
+- **A plugin is enough for SEO and feeds** (PLAT-10). A config plugin adds the fields; a host option writes the head; a middleware serves the sitemap, robots.txt and feeds. The newspaper's hand-written feed and sitemap became a few lines of config. A feed of a type that isn't a page only needs a function from an entry to its address.
+
+**SHOULDs and COULDs not built:**
+
+- an `aria-label` override per block (a COULD under STYLEUI-9);
+- the starter Button's look as declared variants (it keeps its `variant` prop: DECISIONS 0075);
+- `og:image` from an asset field (page fields come back unresolved: DECISIONS 0076);
+- caching feeds and sitemaps.
+
+M20's stretch items, per-scheme raw color overrides and style-value parameters, are next.

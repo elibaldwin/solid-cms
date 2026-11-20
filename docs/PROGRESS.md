@@ -14,7 +14,7 @@ v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) 
 
 **M18 (the restaurants) is done**: `apps/demo-restaurant`, DEMO-FOOD-1 to 6 and 8, and DEMO-1 to 6 for it; DEMO-FOOD-7 (SHOULD) waits for PLAT-12. Decision 0066. Findings: FINDINGS "v2 — Demo C, the restaurants (M18)". Gallery: `docs/gallery/M18`.
 
-**M19 so far:** PG-8 (DECISIONS 0068), PLAT-12 with DEMO-NEWS-5 and DEMO-FOOD-7 (0070), PG-7 (0071), UI-9 (0072), UI-7 (0073), UI-8 (0074), STYLEUI-8 and 9 (0075), PLAT-10 (0076), REVIEW-5 (0077), and a faster verify (0069). PLAT-11 and PLAT-13 are removed (DECISIONS 0067). **Next step:** the rest of M19: the gallery review against section 4 (fix what doesn't meet it), the v2 FINDINGS, and the M19 gallery.
+**M19 (polish pass) is done**: PG-8 (DECISIONS 0068), PLAT-12 with DEMO-NEWS-5 and DEMO-FOOD-7 (0070), PG-7 (0071), UI-9 (0072), UI-7 (0073), UI-8 (0074), STYLEUI-8 and 9 (0075), PLAT-10 (0076), REVIEW-5 (0077), a faster verify (0069), and the fixes from reading the gallery against section 4 (0078). PLAT-11 and PLAT-13 are removed (DECISIONS 0067). Review gallery: `docs/gallery/M19` (308 screenshots; the new screens are under "Polish"). Findings: FINDINGS "v2 summary" and "v2 — The polish pass (M19)". **Next step:** M20, the stretch milestone: per-scheme raw color overrides (VIEW-7), style-value parameters (FRAG-4), then any remaining COULDs (an `aria-label` override per block, STYLEUI-9).
 
 ## Working with the database
 
@@ -63,8 +63,8 @@ v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) 
 | M16 | Demo A: newspaper | done (DEMO-NEWS-5's scheduling done in M19) |
 | M17 | Demo B: store | done |
 | M18 | Demo C: restaurant | done (DEMO-FOOD-7: scheduling deferred) |
-| M19 | Polish pass | next |
-| M20 | Stretch | todo |
+| M19 | Polish pass | done |
+| M20 | Stretch | next |
 
 ## Requirements
 
