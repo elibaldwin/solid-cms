@@ -68,7 +68,7 @@ const checks: Record<string, (value: unknown, field: AnyField) => string | undef
 
 function validateField(config: Config, field: AnyField, value: unknown, path: string, issues: Issue[]): void {
   // A query prop is computed when the page is read. Nothing is stored for it, so there is nothing to check.
-  if (field.kind === "query") {
+  if (field.kind === "query" || field.kind === "pageQuery") {
     if (value !== undefined && value !== null) issues.push({ path, message: "is computed and can't be stored" });
     return;
   }
@@ -259,7 +259,7 @@ function validateOverrides(config: Config, block: Block, path: string, issues: I
     for (const [prop, value] of Object.entries(given.props)) {
       const field = def.props[prop] ?? styleParamField(prop);
       if (!field) issues.push({ path: `${at}/${prop}`, message: styleParamProperty(prop) ? "is not a style a fragment can offer" : "is not a declared field" });
-      else if (isQuery(field)) issues.push({ path: `${at}/${prop}`, message: "is computed and can't be a parameter" });
+      else if (isQuery(field) || field.kind === "pageQuery") issues.push({ path: `${at}/${prop}`, message: "is computed and can't be a parameter" });
       // A parameter left empty is not missing: the fragment's own value stands.
       else if (!isMissing(value)) validateField(config, field, value, `${at}/${prop}`, issues);
     }

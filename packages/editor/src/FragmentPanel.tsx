@@ -15,7 +15,7 @@ function describe(config: FieldContext["config"], fragment: Pick<ResolvedFragmen
   const inner = findBlock(fragment.blocks, param.block);
   // A style parameter is set with a token of its property's group; any other, with the field it stands for.
   const field: AnyField | undefined = inner ? (styleParamField(param.prop) ?? config.components.get(inner.type)?.props[param.prop]) : undefined;
-  if (!inner || !field || isQuery(field)) return undefined;
+  if (!inner || !field || isQuery(field) || field.kind === "pageQuery") return undefined;
   // As a parameter the field is never required: left empty, the fragment's own value stands.
   const optional = { ...field, options: { ...field.options, required: false } } as AnyField;
   return { inner, field: optional, label: param.label || fieldLabel(param.prop, field) };

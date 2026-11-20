@@ -31,7 +31,13 @@ export function PropsPanel(props: {
   /** More inputs at the end of a group, which is added when no field names it. */
   extra?: { group: string; content: () => JSX.Element };
 }) {
-  const queried = (field: AnyField) => (isQuery(field) ? field.query.target : undefined);
+  /** Where a computed prop's list comes from, said in words; nothing for a prop an editor sets. */
+  const computed = (name: string, field: AnyField) =>
+    isQuery(field)
+      ? `${fieldLabel(name, field)} are listed automatically from ${typeLabel(props.context.config, field.query.target)} entries.`
+      : field.kind === "pageQuery"
+        ? `${fieldLabel(name, field)} come from the page's "${(field as AnyField & { pageQuery: string }).pageQuery}" list.`
+        : undefined;
   // What `showIf` conditions read: the values as they are, with each field's default where it has none.
   const current = () => Object.fromEntries(Object.entries(props.fields).map(([name, field]) => [name, props.values[name] ?? field.options.default]));
   const sectionsWithExtra = () => {
@@ -42,10 +48,10 @@ export function PropsPanel(props: {
   const input = ([name, field]: [string, AnyField]) => (
     <Show when={isShown(field.options.showIf, current())}>
       <Show
-        when={!queried(field)}
+        when={!computed(name, field)}
         fallback={
           <p class="cms-muted" data-query={name}>
-            {`${fieldLabel(name, field)} are listed automatically from ${typeLabel(props.context.config, queried(field) ?? "")} entries.`}
+            {computed(name, field)}
           </p>
         }
       >

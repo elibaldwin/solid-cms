@@ -194,6 +194,11 @@ function previewBlock(block: Block, context: PreviewContext): JSX.Element {
       const empty = emptyQueryResult();
       const asked = `${context.rootField}/${key}/${name}`;
       Object.defineProperty(blockProps, name, { get: () => context.rootResolved[asked]?.[0] ?? empty, enumerable: true });
+    } else if (field.kind === "pageQuery") {
+      // One of the page's own queries: resolved once for the page, the same for every block that reads it.
+      const empty = emptyQueryResult();
+      const asked = `${context.rootField}/$page/${(field as AnyField & { pageQuery: string }).pageQuery}`;
+      Object.defineProperty(blockProps, name, { get: () => context.rootResolved[asked]?.[0] ?? empty, enumerable: true });
     } else if (hasRefs(field)) {
       // A parameter's references were resolved with the instance, under the instance's path.
       const resolved = createMemo(() => {

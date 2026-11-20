@@ -3,7 +3,7 @@ import { componentSiteId, expandProjection, refSites, siteProjections, type CmsC
 import { ASSET_TYPE, assetSelect, type LooseSelect } from "../schema/fields";
 import { ENTRIES, REFS, columnsOf, literal, quote, snake, tableName, type Stage } from "../storage/names";
 import { ASSET_SITE, LINK_SITE } from "../storage/refs";
-import { queriesSql, querySites } from "./queries";
+import { PAGE_BLOCK, queriesSql, querySites } from "./queries";
 
 type Config = Pick<CmsConfig, "types" | "pages" | "components" | "maxDepth">;
 
@@ -64,6 +64,13 @@ export function projectionObject(projection: Projection, alias: string, stage: S
     ["type", literal(projection.type)],
     ...projection.fields.map((field): [string, string] => [field, rich.has(field) ? richColumn(rich.get(field)!, alias, stage) : `${alias}.${quote(snake(field))}`]),
   ];
+  // How many references the entry has from blocks of some components (a guide's answer cards, say), to one type or any.
+  for (const count of projection.counts ?? []) {
+    const link = nextAlias();
+    const sites = count.components.map((component) => `left(${link}.site, ${component.length + 2}) = ${literal(`@${component}.`)}`);
+    const typed = count.type ? ` and exists (select 1 from ${ENTRIES} e where e.id = ${link}.target_id and e.type = ${literal(count.type)})` : "";
+    pairs.push([count.name, `(select count(*)::int from ${REFS} ${link} where ${link}.source_id = ${alias}.entry_id and ${link}.stage = ${alias}.stage${sites.length > 0 ? ` and (${sites.join(" or ")})` : ""}${typed})`]);
+  }
   for (const ref of projection.refs) {
     if (!ref.many) {
       pairs.push([ref.name, projectedEntry(ref.variants, `${alias}.${quote(snake(ref.name))}`, stage)]);
@@ -164,7 +171,11 @@ function contentPlan(config: Config, stage: Stage, source: ContentSource): { cte
 
   let queries = "'[]'::jsonb";
   if (queried.length > 0) {
-    const own = `select b.value from page_row p cross join lateral jsonb_path_query(p.blocks, ${blocksOf(queried)}) as b(value)`;
+    // A page type's own queries run for one block that stands for the page (NEEDS-2).
+    const paged = [...(config.pages?.values() ?? [])].filter((def) => Object.keys(def.queries ?? {}).length > 0).map((def) => literal(def.name));
+    const pageBlock = paged.length > 0 ? ` union all select jsonb_build_object('id', ${literal(PAGE_BLOCK)}, 'type', ${literal("$page:")} || p.type, 'props', '{}'::jsonb) from page_row p where p.type in (${paged.join(", ")})` : "";
+    const components = queried.filter((name) => !name.startsWith("$page:"));
+    const own = [...(components.length > 0 ? [`select b.value from page_row p cross join lateral jsonb_path_query(p.blocks, ${blocksOf(components)}) as b(value)`] : []), ...(pageBlock ? [pageBlock.replace(/^ union all /, "")] : [])].join(" union all ");
     if (!sites) ctes.push(`qb(value) as (${own})`);
     else {
       const instances = blocksOf([FRAGMENT]);
@@ -175,7 +186,7 @@ function contentPlan(config: Config, stage: Stage, source: ContentSource): { cte
       ctes.push(
         // Every place a fragment is used, by the id its blocks are prefixed with: on the page, inside another fragment, or by itself.
         `inst(key, fragment, overrides, depth) as (select (b.value->>'id') || ${sep}, ${instance}, 1 from page_row p cross join lateral jsonb_path_query(p.blocks, ${instances}) as b(value) union all select d.id || ${sep}, d.id, null::jsonb, 1 from (select distinct id from roots where standalone) d union all select i.key || (b.value->>'id') || ${sep}, ${instance}, i.depth + 1 from inst i join fr on fr.id = i.fragment cross join lateral jsonb_path_query(fr.blocks, ${instances}) as b(value) where i.depth < ${config.maxDepth})`,
-        `qb(value) as (${own} union all select jsonb_build_object('id', i.key || (b.value->>'id'), 'type', b.value->'type', 'props', (b.value->'props') || ${given}) from inst i join fr on fr.id = i.fragment cross join lateral jsonb_path_query(fr.blocks, ${blocksOf(queried)}) as b(value))`,
+        `qb(value) as (${own} union all select jsonb_build_object('id', i.key || (b.value->>'id'), 'type', b.value->'type', 'props', (b.value->'props') || ${given}) from inst i join fr on fr.id = i.fragment cross join lateral jsonb_path_query(fr.blocks, ${blocksOf(components.length > 0 ? components : ["$none"])}) as b(value))`,
       );
     }
     queries = queriesSql(config, stage, { rows: (component) => `(select q.value from qb q where q.value->>'type' = ${literal(component)}) as b`, url: source.url, page: source.page });
@@ -195,8 +206,8 @@ export function planRefResolve(config: Config, stage: Stage): string {
     url: "(select url from given)",
     page: (name) => `(select p.fields->>${literal(name)} from page_row p)`,
   });
-  // Every parameter is named here, so each has a type whether or not a query reads it.
-  const given = plan.queries === "'[]'::jsonb" ? [] : ["given as (select $2::jsonb as blocks, $3::jsonb as url, $4::jsonb as page)", "page_row as (select null::text as entry_id, 'draft'::text as stage, given.page as fields, given.blocks from given)"];
+  // Every parameter is named here, so each has a type whether or not a query reads it. The page's type comes in its fields.
+  const given = plan.queries === "'[]'::jsonb" ? [] : ["given as (select $2::jsonb as blocks, $3::jsonb as url, $4::jsonb as page)", "page_row as (select null::text as entry_id, 'draft'::text as stage, given.page->>'$type' as type, given.page as fields, given.blocks from given)"];
   return `with recursive ${[...given, ...plan.ctes].join(", ")} select ${plan.refs} as refs, ${plan.queries} as queries, ${plan.fragments} as fragments`;
 }
 

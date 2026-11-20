@@ -213,8 +213,16 @@ export type Select<Fields extends FieldMap> = {
     : true;
 };
 export interface LooseSelect {
-  [field: string]: true | LooseSelect;
+  [field: string]: true | LooseSelect | CountSelect;
 }
+/**
+ * In a projection, the number of the entry's references from blocks of some components ("how many answer cards does
+ * this guide have"), optionally only those to one type (NEEDS-2).
+ */
+export interface CountSelect {
+  $count: { components: readonly string[]; type?: string };
+}
+export const isCountSelect = (value: unknown): value is CountSelect => typeof value === "object" && value !== null && "$count" in value;
 
 type SelectedField<F, S> = S extends true
   ? InferField<F>
@@ -319,16 +327,47 @@ type RefOptions<Target, S, Stored> = FieldOptions<Stored> & { select: S & Select
 /** Where a query takes a value from at render time: a sibling prop of the block, the page's URL, or the page's own fields ("id" for its id). */
 export type QuerySource = { prop: string } | { url: string } | { page: string };
 export type QueryValue = string | number | boolean | QuerySource;
-/** A comparison on one field of the queried type. A bare value means equality. `has` is for list-of-reference fields. */
+/** A list of values: written out, or a list prop's (NEEDS-2). */
+export type QueryList_ = readonly (string | number | boolean)[] | { prop: string };
+/**
+ * A comparison on one field of the queried type. A bare value means equality. `has` is for list-of-reference fields;
+ * `in` takes a list, as do `hasAny` and `hasAll` on list fields (NEEDS-2).
+ */
 export type QueryCondition =
   | QueryValue
-  | { eq?: QueryValue; ne?: QueryValue; gt?: QueryValue; gte?: QueryValue; lt?: QueryValue; lte?: QueryValue; contains?: QueryValue; has?: QueryValue };
+  | {
+      eq?: QueryValue;
+      ne?: QueryValue;
+      gt?: QueryValue;
+      gte?: QueryValue;
+      lt?: QueryValue;
+      lte?: QueryValue;
+      contains?: QueryValue;
+      has?: QueryValue;
+      in?: QueryList_;
+      hasAny?: QueryList_;
+      hasAll?: QueryList_;
+    };
+/**
+ * A query's conditions, all of which must hold: on its own fields, on a field of a referenced entry ("geoLocation.type"),
+ * any of several sets (`$or`), and that it references an entry matching conditions (`$references`, which nests).
+ */
+export interface QueryWhere {
+  readonly [field: string]: QueryCondition | readonly QueryWhere[] | QueryReferences | undefined;
+}
+export interface QueryReferences {
+  /** The type of the entry referenced. */
+  type: string;
+  /** Only references from blocks of these components. */
+  components?: readonly string[];
+  where?: QueryWhere;
+}
 
 /** The runtime description of a query prop. Everything is static, so it compiles into the page's statement once. */
 export interface QueryShape {
   target: string;
   select: LooseSelect;
-  where: Readonly<Record<string, QueryCondition>>;
+  where: QueryWhere;
   orderBy: Readonly<Record<string, "asc" | "desc">>;
   /** How many entries a page of results holds: a number, or a sibling number prop the editor sets. */
   limit: number | { prop: string; default: number; max: number };
@@ -366,6 +405,10 @@ export interface QueryField<Target extends RefTarget | string, S> extends Field<
 }
 
 export const isQuery = (field: AnyField): field is AnyField & { query: QueryShape } => field.kind === "query";
+export interface PageQueryField extends Field<"pageQuery", QueryList<unknown>, { required: true }, never> {
+  readonly pageQuery: string;
+}
+export const isPageQuery = (field: AnyField): field is AnyField & { pageQuery: string } => field.kind === "pageQuery";
 
 export const ASSET_TYPE = "asset";
 export const assetSelect = { url: true, width: true, height: true, alt: true, mime: true, focalX: true, focalY: true, storageKey: true } as const;
@@ -499,7 +542,7 @@ export const f = {
     target: Target,
     options: {
       select: S & SelectFor<Target, S>;
-      where?: Target extends RefTarget ? { [K in keyof Target["fields"] | "id"]?: QueryCondition } : Record<string, QueryCondition>;
+      where?: (Target extends RefTarget ? { [K in keyof Target["fields"] | "id"]?: QueryCondition } : Record<string, QueryCondition>) & { $or?: readonly QueryWhere[]; $references?: QueryReferences } & QueryWhere;
       orderBy?: Target extends RefTarget ? { [K in keyof Target["fields"] | "id"]?: "asc" | "desc" } : Record<string, "asc" | "desc">;
       limit: number | { prop: string; default: number; max: number };
       /** The URL parameter that carries the page number, for paginated lists. */
@@ -516,7 +559,7 @@ export const f = {
       query: {
         target: targetName(target),
         select: options.select as LooseSelect,
-        where: (options.where ?? {}) as Record<string, QueryCondition>,
+        where: (options.where ?? {}) as QueryWhere,
         orderBy: (options.orderBy ?? {}) as Record<string, "asc" | "desc">,
         limit: options.limit,
         pageParam: options.page?.url,
@@ -524,6 +567,10 @@ export const f = {
         search: options.search,
       },
     };
+  },
+  /** A query the page type declares, read by this prop: one result for the page, however many blocks show it (NEEDS-2). */
+  pageQuery(name: string): PageQueryField {
+    return { kind: "pageQuery", pageQuery: name, options: { required: true } };
   },
   /** An image or file from the asset library. */
   asset<const Options extends FieldOptions<string> & { accept?: string } = {}>(

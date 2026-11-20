@@ -910,3 +910,18 @@ The new M19 screens were photographed (the gallery's "Polish" group) and read ag
   - A use is a fragment instance, and the values it gives the symbol's state are its overrides, converted to the bound prop's kind.
   - A use of a symbol the export lacks is a "Missing symbol" block holding the id. Inline copies, expression bindings and state values nothing reads are reported.
 - **Real export:** the 66 symbols load as fragments. The round trip is clean over 257 sampled entries.
+
+## 0090 — What queries gained for a real site's data needs (NEEDS-2)
+
+Each addition compiles into the page's one statement; `packages/core/src/fetch/needs.test.ts` shows each on pages shaped like the import's busiest cases.
+
+- **`in`** takes a list, written out or a list prop. A list of references gives its ids. An unset list prop doesn't filter, as an unset value never does.
+- **`hasAny` and `hasAll`** are for list fields: a list of text, by its JSON (`?|`, `?&`), and a list of references, through `cms_refs`. `in` and the comparisons are refused on lists when the config loads.
+- **`$or`** takes a list of wheres; any of them must hold.
+- **Through a reference:** a dotted key (`"geoLocation.type"`) is a condition on the referenced entry, as an `exists` on its row in the stage being read. Only a reference to one type can be followed. Conditions nest at most two references deep.
+- **`$references`** (`{ type, components?, where }`) means "references an entry of that type matching `where`", optionally only from blocks of some components. It is a join on `cms_refs`, not a scan. It nests, which gives the two hops the catalogue asks for: guides whose answer cards point at an answer page of this page's question.
+- **`$count`** in a projection (`{ cards: { $count: { components: ["AnswerCard"], type? } } }`) is the number of the entry's references from blocks of those components: a guide's answer blocks.
+- **Page-level queries.** `page(name, { queries: { siblings: f.query(…) } })` declares queries that run once per page. Their values come from the page (`{ page: "question" }`, `{ page: "id" }`) or the URL, never from a block's props.
+  - They ride in the statement as the queries of one synthetic block per page (`$page`), so nothing about how queries are planned changed.
+  - Results are on `page.queries`. A component reads one with an `f.pageQuery("siblings")` prop, which every block gets the same for. The editor's preview reads them the same way, and its props panel says where they come from.
+- **Cache.** A query's tags now also name the types it reads through references and `$references`. A new or changed answer page drops the guide pages whose query counts it, and the reverse.

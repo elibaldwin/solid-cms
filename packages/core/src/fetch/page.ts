@@ -7,7 +7,8 @@ import type { Stage } from "../storage/names";
 import { extractExternal, extractRefs } from "../storage/refs";
 import { externalSlots, resolveExternal, type ExternalSources } from "./external";
 import { planPageFetch, planRefResolve, type GlobalSelect } from "./plan";
-import { applyQueryRows, queryTags, toQueryResult, type QueryRow } from "./queries";
+import { applyQueryRows, PAGE_BLOCK, queryTags, toQueryResult, type QueryRow } from "./queries";
+import type { QueryList } from "../schema/fields";
 
 export interface FetchedPage {
   id: string;
@@ -18,6 +19,8 @@ export interface FetchedPage {
   fields: Record<string, unknown>;
   /** The block tree, with every reference prop replaced by its projected data. */
   blocks: Block[];
+  /** The results of the page type's own queries, by name (NEEDS-2). */
+  queries?: Record<string, QueryList<unknown>>;
 }
 
 export interface PageResult<Globals = Record<string, unknown>> {
@@ -126,11 +129,14 @@ export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSo
       }
       // Queries are answered by the id a block has once fragments are filled in, so they are placed after that.
       const queries = rows[0]?.queries ?? [];
+      // The page type's own queries: one result each, for the page and for the blocks that read them.
+      const pageQueries = Object.fromEntries(queries.filter((row) => row.block === PAGE_BLOCK).map((row) => [row.prop, toQueryResult(row)]));
       const trees = [data.blocks as Block[], ...Object.values(standalone)];
       for (const tree of trees) {
         for (const tag of queryTags(config, tree, { url, page: raw ? { ...raw.fields, id: raw.id } : {} })) deps.add(tag);
-        applyQueryRows(config, tree, queries, url);
+        applyQueryRows(config, tree, queries, url, pageQueries);
       }
+      if (raw) for (const tag of queryTags(config, [], { url, page: { ...raw.fields, id: raw.id } }, raw.type)) deps.add(tag);
       collectIds(queries, deps);
       unwrapRich(config, data);
       unwrapRich(config, standalone);
@@ -142,7 +148,7 @@ export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSo
       if (!raw) return { page: null, globals, deps: [...deps], fragments: standalone };
       const { blocks, ...fields } = data;
       return {
-        page: { id: raw.id, type: raw.type, stage: raw.stage, path: raw.path, fields, blocks: blocks as Block[] },
+        page: { id: raw.id, type: raw.type, stage: raw.stage, path: raw.path, fields, blocks: blocks as Block[], ...(Object.keys(pageQueries).length > 0 ? { queries: pageQueries } : {}) },
         globals,
         deps: [...deps],
         fragments: standalone,
@@ -157,7 +163,7 @@ export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSo
       const own = externals(type, data);
       if (refs.length === 0 && !queried && own.length === 0) return { resolved: {}, fragments: {} };
       const { blocks, ...fields } = data;
-      const params = queried ? [JSON.stringify(refs), JSON.stringify(blocks ?? []), JSON.stringify(options.url ?? {}), JSON.stringify({ ...fields, ...(options.id ? { id: options.id } : {}) })] : [JSON.stringify(refs)];
+      const params = queried ? [JSON.stringify(refs), JSON.stringify(blocks ?? []), JSON.stringify(options.url ?? {}), JSON.stringify({ ...fields, ...(options.id ? { id: options.id } : {}), $type: type })] : [JSON.stringify(refs)];
       const { rows } = await db.query<{ refs: ResolvedRow[]; queries: QueryRow[]; fragments: Record<string, RawFragment> }>(sql, params);
       const resolved = unwrapRich(config, groupResolved(rows[0]?.refs ?? []));
       for (const row of rows[0]?.queries ?? []) resolved[`blocks/${row.block}/${row.prop}`] = [toQueryResult(row)];

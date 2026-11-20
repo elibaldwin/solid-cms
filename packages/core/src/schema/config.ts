@@ -1,6 +1,6 @@
 import { FRAGMENT, FRAGMENT_TYPE, type Block } from "../content/blocks";
 import { ELEMENT_CHOICES, type ComponentDef, type SlotMap } from "./component";
-import { ASSET_TYPE, assetSelect, f, fieldsOf, isQuery, isRef, itemOf, type AnyField, type BlocksField, type Field, type FieldMap, type LooseSelect, type RefShape } from "./fields";
+import { ASSET_TYPE, assetSelect, f, fieldsOf, isCountSelect, isQuery, isRef, itemOf, type AnyField, type BlocksField, type Field, type FieldMap, type LooseSelect, type RefShape } from "./fields";
 import { checkQueries } from "../fetch/queries";
 import { HIDDEN_PROPERTY, resolveStyleRules, type ResolvedStyleRules, type StyleRules } from "../style/sections";
 import { validateStyles } from "../style/styles";
@@ -14,6 +14,8 @@ export interface PageTypeDef<Name extends string = string, Fields extends FieldM
   readonly route: string;
   /** Starting points for a new page of this type, besides a blank one. */
   readonly templates: readonly PageTemplate[];
+  /** Queries run once per page of this type, read by blocks' `f.pageQuery` props (NEEDS-2). */
+  readonly queries?: Readonly<Record<string, AnyField>>;
 }
 
 /** A block of a page template: a block without an id. Each page made from the template gets ids of its own. */
@@ -43,7 +45,16 @@ export function routeMatches(route: string, path: string): boolean {
 /** A content type with a route and a block tree. `allow` lists the components permitted at the top level. */
 export function page<const Name extends string, Fields extends FieldMap = {}>(
   name: Name,
-  def: { route: string; fields?: Fields; allow: readonly (ComponentDef | string)[]; renamedFrom?: string; label?: string; templates?: readonly PageTemplate[] },
+  def: {
+    route: string;
+    fields?: Fields;
+    allow: readonly (ComponentDef | string)[];
+    renamedFrom?: string;
+    label?: string;
+    templates?: readonly PageTemplate[];
+    /** Queries the page type runs once per page, which its blocks' `f.pageQuery` props read (NEEDS-2). */
+    queries?: Readonly<Record<string, AnyField>>;
+  },
 ): PageTypeDef<Name, Fields> {
   const allow = def.allow.map((entry) => (typeof entry === "string" ? entry : entry.name));
   const fields = { ...(def.fields ?? ({} as Fields)), path: f.text({ required: true }), blocks: f.blocks({ allow }) };
@@ -54,6 +65,7 @@ export function page<const Name extends string, Fields extends FieldMap = {}>(
     singleton: false,
     renamedFrom: def.renamedFrom,
     ...(def.label ? { label: def.label } : {}),
+    ...(def.queries ? { queries: def.queries } : {}),
     fields: fields as unknown as Fields & PageSystemFields,
   };
 }
@@ -287,6 +299,8 @@ export interface Projection {
   refs: { name: string; many: boolean; variants: Projection[] }[];
   /** The rich text fields among `fields`, with what it takes to resolve the references inside them. */
   rich: RichProjection[];
+  /** Counts of the entry's references from blocks of some components (NEEDS-2), by the name they are read as. */
+  counts?: { name: string; components: readonly string[]; type?: string }[];
 }
 
 /**
@@ -330,6 +344,12 @@ export function expandProjection(
   }
   const projection: Projection = { type: target, fields: [], refs: [], rich: [] };
   for (const [name, selected] of Object.entries(select)) {
+    if (isCountSelect(selected)) {
+      for (const component of selected.$count.components) if (config.components && !config.components.has(component)) throw new ConfigError(`${where} counts references from "${component}", which is not a component.`);
+      if (selected.$count.type && !config.types.has(selected.$count.type)) throw new ConfigError(`${where} counts references to unknown type "${selected.$count.type}".`);
+      (projection.counts ??= []).push({ name, components: selected.$count.components, ...(selected.$count.type ? { type: selected.$count.type } : {}) });
+      continue;
+    }
     const field = def.fields[name];
     if (!field) throw new ConfigError(`${where} selects unknown field "${target}.${name}".`);
     if (!isRef(field)) {
