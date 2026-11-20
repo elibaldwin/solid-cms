@@ -1,3 +1,4 @@
+import { sharedSpecs } from "@cms/e2e";
 import { defineConfig, devices } from "@playwright/test";
 
 const DEV_PORT = 4210;
@@ -14,6 +15,8 @@ export default defineConfig({
   projects: [
     { name: "dev", testIgnore: [/\.prod\.spec\.ts$/, /story\.spec\.ts$/], use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${DEV_PORT}` } },
     { name: "prod", testIgnore: /story\.spec\.ts$/, use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${PROD_PORT}` } },
+    // The checks every app runs (ACCESS-2), against the production build.
+    { name: "shared", testDir: sharedSpecs, use: { baseURL: `http://localhost:${PROD_PORT}` } },
     // The editor story changes the front page and adds a story, so it runs once everything that reads them is done.
     { name: "story-dev", testMatch: /story\.spec\.ts$/, dependencies: ["dev", "prod"], use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${DEV_PORT}` } },
     { name: "story-prod", testMatch: /story\.spec\.ts$/, dependencies: ["dev", "prod"], use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${PROD_PORT}` } },

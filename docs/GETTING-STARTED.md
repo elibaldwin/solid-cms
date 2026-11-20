@@ -39,6 +39,7 @@ A Solid app built with `@solidjs/vite-plugin`, in a folder under `apps/`. Its de
     "solid-js": "^2.0.2"
   },
   "devDependencies": {
+    "@cms/e2e": "workspace:*",
     "@playwright/test": "^1.65.1",
     "@solidjs/vite-plugin": "^3.0.1",
     "@types/bun": "^1.4.4",
@@ -189,146 +190,6 @@ export async function getPage(path: string, previewToken?: string | null, url: R
 }
 ```
 
-The editor talks to the server through server functions. This file only lists them: each one calls the editor API the host package provides, which checks who is signed in and what they may do.
-
-```ts title="src/server/editor.ts"
-"use server";
-
-// The editor's server functions: wrappers over the host kit's, so this module is all the bundler needs to see.
-import type { AssetQuery, EntryQuery } from "@cms/editor";
-import { createEditorApi } from "@cms/host/editor-api";
-import config from "../../cms.config";
-import { currentUser } from "./auth";
-import { site } from "./cms";
-import { previewSecret } from "./preview";
-
-const api = createEditorApi({ config, site, currentUser, previewSecret });
-
-export async function loadSession() {
-  return api.loadSession();
-}
-
-export async function savePreference(key: string, value: string | number | boolean | object) {
-  return api.savePreference(key, value);
-}
-
-export async function listPages() {
-  return api.listPages();
-}
-
-export async function loadPage(id: string) {
-  return api.loadPage(id);
-}
-
-export async function listFragments() {
-  return api.listFragments();
-}
-
-export async function fragmentPages(id: string) {
-  return api.fragmentPages(id);
-}
-
-export async function saveDraft(id: string, data: Record<string, unknown>, revision?: string) {
-  return api.saveDraft(id, data, revision);
-}
-
-export async function listEntries(type: string, query: EntryQuery) {
-  return api.listEntries(type, query);
-}
-
-export async function loadEntry(id: string) {
-  return api.loadEntry(id);
-}
-
-export async function createEntry(type: string, data: Record<string, unknown>) {
-  return api.createEntry(type, data);
-}
-
-export async function deleteEntry(id: string) {
-  return api.deleteEntry(id);
-}
-
-export async function loadVersion(id: string, version: number) {
-  return api.loadVersion(id, version);
-}
-
-export async function restoreVersion(id: string, version: number) {
-  return api.restoreVersion(id, version);
-}
-
-export async function publishEntry(id: string, data: Record<string, unknown>, revision?: string) {
-  return api.publishEntry(id, data, revision);
-}
-
-export async function unpublishEntry(id: string) {
-  return api.unpublishEntry(id);
-}
-
-export async function discardDraft(id: string) {
-  return api.discardDraft(id);
-}
-
-export async function previewLink(id: string) {
-  return api.previewLink(id);
-}
-
-export async function searchEntries(types: string[], query: string) {
-  return api.searchEntries(types, query);
-}
-
-export async function resolveContent(type: string, data: Record<string, unknown>, id?: string) {
-  return id ? api.resolveContent(type, data, id) : api.resolveContent(type, data);
-}
-
-export async function listAssets(query: AssetQuery) {
-  return api.listAssets(query);
-}
-
-export async function assetFolders() {
-  return api.assetFolders();
-}
-
-export async function loadAsset(id: string) {
-  return api.loadAsset(id);
-}
-
-export async function updateAsset(id: string, values: Record<string, unknown>) {
-  return api.updateAsset(id, values);
-}
-
-export async function deleteAsset(id: string) {
-  return api.deleteAsset(id);
-}
-
-export async function createPage(type: string, data: Record<string, unknown>, template?: string) {
-  return api.createPage(type, data, template);
-}
-
-export async function duplicateEntry(id: string) {
-  return api.duplicateEntry(id);
-}
-
-export async function scheduleChange(id: string, action: "publish" | "unpublish", at: string) {
-  return api.scheduleChange(id, action, at);
-}
-
-export async function unscheduleChange(scheduleId: string) {
-  return api.unscheduleChange(scheduleId);
-}
-
-export async function listScheduled(entry?: string) {
-  return api.listScheduled(entry);
-}
-
-export async function publishEntries(ids: string[]) {
-  return api.publishEntries(ids);
-}
-
-export async function unpublishEntries(ids: string[]) {
-  return api.unpublishEntries(ids);
-}
-```
-
 ## 4. Rendering
 
 `PageView` draws a page's own fields around its blocks. The published page and the editor's preview both use it, so what an editor sees is what visitors get.
@@ -412,16 +273,18 @@ export const render = createRenderer({
 });
 ```
 
-The middleware serves uploaded files and the sign-in form, and keeps `/admin` for signed-in editors:
+The middleware serves uploaded files and the sign-in form, and keeps `/admin` for signed-in editors. `editorRoutes` answers everything the editor asks of the server at `/admin/api`: each call checks who is signed in and acts as them, so the config's access rules apply.
 
 ```ts title="src/middleware.ts"
-import { authRoutes, mediaRoute, uploadRoute } from "@cms/host/routes";
+import { authRoutes, editorRoutes, mediaRoute } from "@cms/host/routes";
 import type { StartMiddleware } from "@solidjs/vite-plugin";
+import config from "../cms.config";
 import { auth } from "./server/auth";
 import { site } from "./server/cms";
+import { previewSecret } from "./server/preview";
 
-// Uploaded files, sign-in and sign-out (which also guard /admin), and the editor's uploads.
-export default [mediaRoute(site), authRoutes(auth), uploadRoute(site)] satisfies StartMiddleware[];
+// Uploaded files, sign-in and sign-out (which also guard /admin), and the editor's calls and uploads.
+export default [mediaRoute(site), authRoutes(auth), editorRoutes({ config, site, previewSecret })] satisfies StartMiddleware[];
 ```
 
 ## 5. The editor
@@ -429,24 +292,11 @@ export default [mediaRoute(site), authRoutes(auth), uploadRoute(site)] satisfies
 The editor and its preview are two small entries:
 
 ```tsx title="src/admin/editor.tsx"
-import { mountEditor, type EditorApi } from "@cms/editor";
+import { mountEditor } from "@cms/editor";
 import config from "../../cms.config";
-import * as server from "../server/editor";
 
-/** Files are sent to a route rather than a server function. The header marks the request as this site's own. */
-const uploadAsset: EditorApi["uploadAsset"] = async (file, options = {}) => {
-  const body = new FormData();
-  body.set("file", file);
-  if (options.folder) body.set("folder", options.folder);
-  try {
-    const response = await fetch("/admin/assets/upload", { method: "POST", body, headers: { "x-cms-upload": "1" } });
-    return (await response.json()) as Awaited<ReturnType<EditorApi["uploadAsset"]>>;
-  } catch {
-    return { ok: false, issues: [{ path: "", message: "The upload didn't reach the server." }] };
-  }
-};
-
-mountEditor(document.getElementById("cms-root")!, { config, api: { ...server, uploadAsset }, basePath: "/admin", previewUrl: "/admin/preview" });
+// The editor calls the host's editor routes under /admin (see middleware.ts).
+mountEditor(document.getElementById("cms-root")!, { config, basePath: "/admin", previewUrl: "/admin/preview" });
 ```
 
 ```tsx title="src/admin/preview.tsx"

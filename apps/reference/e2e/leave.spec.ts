@@ -1,5 +1,4 @@
 import type { Page } from "@playwright/test";
-import { outline } from "./editor";
 import { expect, test } from "./fixtures";
 
 // SAFE-5: every way out of the editor guards unsaved changes. With a save that fails, each one stays, and says why;
@@ -19,10 +18,14 @@ async function staysAt(page: Page, url: string, leave: () => Promise<unknown>) {
 }
 
 test("SAFE-5: the page editor, with a save that failed, stays put on the breadcrumb, the command palette and Back, and warns before unload", async ({ page }) => {
-  // Opened from the pages list, so Back is the editor's own navigation.
+  // A page of its own, made from the pages list, so Back is the editor's own navigation.
   await page.goto("/admin");
-  await page.getByRole("link", { name: /Sandbox/ }).first().click();
-  await expect(outline(page).getByRole("treeitem").first()).toBeVisible();
+  await page.getByRole("button", { name: "New page" }).click();
+  const dialog = page.getByRole("dialog", { name: "New page" });
+  await dialog.getByLabel("Title", { exact: true }).fill(`Leaving ${Date.now().toString(36)}`);
+  await dialog.getByRole("button", { name: "Create page" }).click();
+  await expect(page).toHaveURL(/\/admin\/pages\/[\w-]{8,}(\?|$)/);
+  await expect(page.locator(".cms-save-state")).toHaveText("No changes");
   const url = page.url();
   expect(await warnsOnUnload(page)).toBe(false);
 

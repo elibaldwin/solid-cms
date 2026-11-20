@@ -1054,3 +1054,23 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
 - **Duplicates are found across every page model**, keyed by path (`analysis.duplicatePaths`), since core allows one page per path across all page tables. The report has one issue, `path.duplicate`.
 - **The first page by id keeps the path. Each other one gets the first suffix no page has**, in the export or among pages made in the CMS: `-2`, `-3` and so on, and `/home-2` for the root. An imported page whose path a page made in the CMS already has is renumbered too, rather than refused.
 - **The fixture has the three cases:** a trailing slash (`/answers/rain-on-the-hill/`), the same path in another page model, and a page already at the suffix the valley copy would get. A how-to page under `/answers/` makes that model's inferred route `/*path`, and GEN-1 now checks both branches of the route rule.
+
+## 0101 — Access on every read, and the editor's calls behind one route (M30: ACCESS-1, ACCESS-2, TEST-1)
+
+- **Lists are filtered by the rule, row by row** (ACCESS-1's first option). `list`, `search`, `status`, `find` and `count`, on behalf of a user, hold only the entries whose own stored data the type's `read` rule allows.
+  - `find` and `count` filter before paging, so a page is full and a total is right. They read every match's id first, then the page asked for.
+  - A type with no `read` rule costs nothing extra.
+  - No type-level check is made without data any more, so a list a user may read nothing of is empty, not refused.
+- **A page, a draft and content being resolved are refused whole.**
+  - `fetchPage` checks the page's own `read` rule.
+  - `fetchPage`, `resolveRefs` and `resolveContent` at the draft stage also need `update`: drafts are for those who may edit them.
+  - What a page *references* is read as the page shows it. Rules on those entries apply when they are read directly. Filtering a page's projections by rule is left for when an app needs it.
+- **The editor's calls are one route, not a server-function module per app.**
+  - `editorRoutes` (`@cms/host/routes`) answers `POST /admin/api/<call>` with `{ args }`, and the uploads. The editor's default API (`httpEditorApi` in `@cms/editor`) calls it.
+  - A call is refused without a session (401), without the `x-cms-editor` header (400), or with an unknown name (404). `authRoutes` answers `/admin/api` with a 401 rather than the sign-in redirect.
+  - `createEditorApi` itself refuses every call with no user before doing anything; before, `updateAsset` and `deleteAsset` didn't.
+  - `EDITOR_CALLS` is checked against `EditorApi` at compile time, and against `createEditorApi`'s calls by the host test.
+- **One shared check runs in every app:** `packages/e2e/specs/access.spec.ts`, as each app's "shared" Playwright project, calls each of `EDITOR_CALLS` with no session.
+- **Why a route instead of server functions:** a server function's wire id is a hash of its module and position, so no shared check could call "every one". A route with named calls can be checked, and every app loses its 135-line copy of the module. That's part of ONE-2, done here. `apps/hello` (`src` and `scripts`) went from 379 lines to 233.
+- **QUAL-2's list of network calls gains the editor's own**: `editor/src/calls.ts`, whose two `fetch`es go only to the site's editor routes (the test checks they use `editorCallPath` and `uploadPath`). The upload call used to be in each app, out of the test's sight.
+- **TEST-1:** `packages/host` has tests against a test database (`editor-api.test.ts`), and no package or app passes with no tests any more.

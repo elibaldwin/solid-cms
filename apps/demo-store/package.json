@@ -31,6 +31,7 @@
     "solid-js": "^2.0.2"
   },
   "devDependencies": {
+    "@cms/e2e": "workspace:*",
     "@axe-core/playwright": "^4.14.0",
     "@playwright/test": "^1.65.1",
     "@solidjs/diagnostics": "^2.0.2",

@@ -29,6 +29,7 @@
       },
       "devDependencies": {
         "@axe-core/playwright": "^4.14.0",
+        "@cms/e2e": "workspace:*",
         "@playwright/test": "^1.65.1",
         "@solidjs/diagnostics": "^2.0.2",
         "@solidjs/vite-plugin": "^3.0.1",
@@ -56,6 +57,7 @@
       },
       "devDependencies": {
         "@axe-core/playwright": "^4.14.0",
+        "@cms/e2e": "workspace:*",
         "@playwright/test": "^1.65.1",
         "@solidjs/diagnostics": "^2.0.2",
         "@solidjs/vite-plugin": "^3.0.1",
@@ -83,6 +85,7 @@
       },
       "devDependencies": {
         "@axe-core/playwright": "^4.14.0",
+        "@cms/e2e": "workspace:*",
         "@playwright/test": "^1.65.1",
         "@solidjs/diagnostics": "^2.0.2",
         "@solidjs/vite-plugin": "^3.0.1",
@@ -108,6 +111,7 @@
         "solid-js": "^2.0.2",
       },
       "devDependencies": {
+        "@cms/e2e": "workspace:*",
         "@playwright/test": "^1.65.1",
         "@solidjs/vite-plugin": "^3.0.1",
         "@types/bun": "^1.4.4",
@@ -133,6 +137,7 @@
       },
       "devDependencies": {
         "@axe-core/playwright": "^4.14.0",
+        "@cms/e2e": "workspace:*",
         "@playwright/test": "^1.65.1",
         "@solidjs/diagnostics": "^2.0.2",
         "@solidjs/testing-library": "^1.0.0-rc.2",
@@ -162,6 +167,7 @@
         "solid-js": "^2.0.2",
       },
       "devDependencies": {
+        "@cms/e2e": "workspace:*",
         "@playwright/test": "^1.65.1",
         "@solidjs/vite-plugin": "^3.0.1",
         "@types/bun": "^1.4.4",
@@ -203,6 +209,17 @@
         "sharp": "^0.35.5",
       },
     },
+    "packages/e2e": {
+      "name": "@cms/e2e",
+      "version": "0.0.0",
+      "dependencies": {
+        "@cms/editor": "workspace:*",
+      },
+      "devDependencies": {
+        "@playwright/test": "^1.65.1",
+        "@types/node": "^26.6.6",
+      },
+    },
     "packages/editor": {
       "name": "@cms/editor",
       "version": "0.0.0",
@@ -239,6 +256,7 @@
       "devDependencies": {
         "@solidjs/vite-plugin": "^3.0.1",
         "@solidjs/web": "^2.0.2",
+        "@types/bun": "^1.4.4",
         "solid-js": "^2.0.2",
         "vite": "^8.3.8",
         "vitest": "^5.1.1",
@@ -352,6 +370,8 @@
     "@cms/blocks": ["@cms/blocks@workspace:packages/blocks"],
 
     "@cms/core": ["@cms/core@workspace:packages/core"],
+
+    "@cms/e2e": ["@cms/e2e@workspace:packages/e2e"],
 
     "@cms/editor": ["@cms/editor@workspace:packages/editor"],
 

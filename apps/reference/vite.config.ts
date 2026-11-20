@@ -14,5 +14,5 @@ export default defineConfig({
     // server bundle and the app lists them as its own dependencies.
     rolldownOptions: { external: [/^@electric-sql\/pglite/, "sharp"] },
   },
-  test: { pool: "threads", environment: "jsdom", include: ["src/**/*.test.{ts,tsx}"], passWithNoTests: true },
+  test: { pool: "threads", environment: "jsdom", include: ["src/**/*.test.{ts,tsx}"] },
 });

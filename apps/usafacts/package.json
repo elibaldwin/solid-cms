@@ -32,6 +32,7 @@
     "@cms/import-builder": "workspace:*"
   },
   "devDependencies": {
+    "@cms/e2e": "workspace:*",
     "@playwright/test": "^1.65.1",
     "@solidjs/vite-plugin": "^3.0.1",
     "@types/bun": "^1.4.4",

@@ -1,3 +1,4 @@
+import { sharedSpecs } from "@cms/e2e";
 import { defineConfig, devices } from "@playwright/test";
 
 const DEV_PORT = 4620;
@@ -13,6 +14,8 @@ export default defineConfig({
   projects: [
     { name: "dev", use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${DEV_PORT}` } },
     { name: "prod", use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${PROD_PORT}` } },
+    // The checks every app runs (ACCESS-2), against the production build.
+    { name: "shared", testDir: sharedSpecs, use: { baseURL: `http://localhost:${PROD_PORT}` } },
   ],
   webServer: [
     { command: `bun run db:reset && bun --bun vite --port ${DEV_PORT} --strictPort`, env: { DATABASE_URL: database("dev") }, port: DEV_PORT, reuseExistingServer: false, timeout: 180_000 },

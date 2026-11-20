@@ -22,7 +22,11 @@ v4 (`docs/REQUIREMENTS-v4.md`) is one milestone, M30, from `docs/REVIEW-v3.md`, 
 
 | SAFE-10 | done | `import-builder/src/load.test.ts` ("MAP-6 and SAFE-10": a trailing slash, the same path in two models, a suffix already taken; "SAFE-10": a CMS page keeps its path), fixture cases in `fixtures/export.ts`. DECISIONS 0100 |
 
-**Next step:** ACCESS-1 (access rules on every read), then ACCESS-2 to ACCESS-4 and TEST-1.
+| ACCESS-1 | done | `core/src/access.test.ts` (get, list, search, status, find and count filtered, paged after filtering; a page, a draft and resolved content refused), `extensibility.test.ts` corrected to assert the rule. DECISIONS 0101 |
+| ACCESS-2 | done | `packages/e2e/specs/access.spec.ts` (every editor call with no session, in every app's "shared" project), `host/src/editor-api.test.ts` (every call refuses; the route's refusals; the call list is complete) |
+| TEST-1 | done | `editor/src/session.test.ts` (SAFE-4), `host/src/editor-api.test.ts` (a stale save, a blocked publish, pages and assets), `passWithNoTests` removed everywhere |
+
+**Next step:** ACCESS-3 (page cache bounded by bytes, LRU), then ACCESS-4 (picker search in SQL).
 
 ## v3 — Importer (M21 to M29, finished)
 

@@ -49,7 +49,7 @@ for (const { path, name, interactive } of pages) {
   test(`RENDER-7 ${name}: content needs no client-side data fetching`, async ({ page }) => {
     const requests = await load(page, path);
     expect(requests.filter((request) => ["fetch", "xhr", "eventsource", "websocket"].includes(request.type))).toEqual([]);
-    expect(requests.filter((request) => request.path.startsWith("/_server"))).toEqual([]);
+    expect(requests.filter((request) => request.path.startsWith("/_server") || request.path.startsWith("/admin/api/"))).toEqual([]);
     // QUAL-2: nothing is requested from anywhere but the site itself. No pixels, no analytics, no fonts from a CDN.
     expect([...new Set(requests.map((request) => request.origin))]).toEqual([new URL(page.url()).origin]);
   });

@@ -26,12 +26,14 @@ test("EXT-4: the editor needs a sign-in, and the sign-in form works without Java
   await context.close();
 });
 
-test("EXT-4: the editor's server functions refuse a caller with no session", async ({ request }) => {
-  // The anonymous request fixture can load public pages, and nothing behind the editor.
+test("EXT-4: nothing behind the editor answers a caller with no session", async ({ request }) => {
+  // The anonymous request fixture can load public pages, and nothing behind the editor. Every editor call is checked
+  // the same way in every app, by the shared ACCESS-2 spec.
   expect((await request.get("/about")).status()).toBe(200);
   const editor = await request.get("/admin", { maxRedirects: 0 });
   expect(editor.status()).toBe(303);
   expect(editor.headers().location).toBe("/admin/login");
+  expect((await request.post("/admin/api/listPages", { headers: { "x-cms-editor": "1" }, data: { args: [] } })).status()).toBe(401);
 });
 
 test("EXT-4: access rules decide what a signed-in user may do", async ({ browser }) => {

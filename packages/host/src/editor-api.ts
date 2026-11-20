@@ -279,8 +279,10 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
   }
 
   async function updateAsset(id: string, values: Record<string, unknown>): Promise<SaveResult> {
+    const user = currentUser();
+    if (!user) throw new Error("Sign in to use the editor.");
     try {
-      await (await assets).update(id, values, { user: currentUser() });
+      await (await assets).update(id, values, { user });
       return { ok: true };
     } catch (error) {
       return refusal(error);
@@ -288,8 +290,10 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
   }
 
   async function deleteAsset(id: string): Promise<SaveResult> {
+    const user = currentUser();
+    if (!user) throw new Error("Sign in to use the editor.");
     try {
-      await (await assets).remove(id, { user: currentUser() });
+      await (await assets).remove(id, { user });
       return { ok: true };
     } catch (error) {
       return refusal(error);
@@ -363,5 +367,15 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
   const publishEntries = (ids: string[]) => eachEntry(ids, (store, id) => store.publish(id));
   const unpublishEntries = (ids: string[]) => eachEntry(ids, (store, id) => store.unpublish(id));
 
-  return { publishEntries, unpublishEntries, scheduleChange, unscheduleChange, listScheduled, loadSession, savePreference, listPages, loadPage, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, resolveContent, listAssets, assetFolders, loadAsset, updateAsset, deleteAsset, createPage, duplicateEntry };
+  const calls: ServerEditorApi = { publishEntries, unpublishEntries, scheduleChange, unscheduleChange, listScheduled, loadSession, savePreference, listPages, loadPage, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, resolveContent, listAssets, assetFolders, loadAsset, updateAsset, deleteAsset, createPage, duplicateEntry };
+  // ACCESS-2: before anything else a call does, there must be a session. Each call also acts as its user.
+  return Object.fromEntries(
+    Object.entries(calls).map(([name, call]) => [
+      name,
+      (...args: unknown[]) => {
+        if (!currentUser()) return Promise.reject(new Error("Sign in to use the editor."));
+        return (call as (...given: unknown[]) => Promise<unknown>)(...args);
+      },
+    ]),
+  ) as unknown as ServerEditorApi;
 }

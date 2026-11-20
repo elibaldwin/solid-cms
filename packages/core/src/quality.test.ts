@@ -19,9 +19,11 @@ test("QUAL-2: the packages contain no tracking, pixels or telemetry", async () =
   expect(files.filter((file) => forbidden.test(file.text)).map((file) => file.path)).toEqual([]);
 
   // The only network calls the packages can make: the invalidation webhook the host configures (a fetch passed in,
-  // defaulting to the global one), and nothing in the browser at all.
+  // defaulting to the global one), and in the browser the editor's calls to its own site's routes, nothing else.
   const fetching = files.filter((file) => /\bfetch\b\s*[(,)]|XMLHttpRequest|WebSocket|EventSource/.test(file.text)).map((file) => file.path);
-  expect(fetching).toEqual(["core/src/cache/invalidation.ts"]);
+  expect(fetching.toSorted()).toEqual(["core/src/cache/invalidation.ts", "editor/src/calls.ts"]);
+  const editorCalls = files.find((file) => file.path === "editor/src/calls.ts")!.text;
+  expect([...editorCalls.matchAll(/\bfetch\((\w+)\(basePath/g)].map((match) => match[1])).toEqual(["editorCallPath", "uploadPath"]);
 });
 
 test("QUAL-3: the only uses of `any` are the two generic constraints that need it", async () => {

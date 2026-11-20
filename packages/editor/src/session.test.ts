@@ -177,6 +177,16 @@ describe("SAFE-4: the editor session's save state", () => {
     await saving;
   });
 
+  test("a reload while a publish is on its way isn't an edit: the refused publish says it failed", async () => {
+    const publishing = session.publish();
+    await settle();
+    await session.load();
+    fake.calls.publishEntry[0]!.resolve({ ok: false, issues: [{ path: "", message: "Not allowed to publish page." }] });
+    expect(await publishing).toBe(false);
+    flush();
+    expect(session.state.save).toBe("failed");
+  });
+
   test("an edit during a publish leaves the page with unsaved changes, and a draft, once it is published", async () => {
     const publishing = session.publish();
     await settle();

@@ -103,7 +103,7 @@ test("PLAT-2 and PLAT-3: an asset field picks from the library, the page shows r
   await dialog.getByRole("searchbox", { name: "Search assets" }).fill("light");
   // The field looks up the asset it shows. A slow answer holds the edit back from a plain read of the editor's store
   // (Solid 2 keeps a write and the async read it feeds together), which once kept the preview from ever asking what it is.
-  await page.route("**/_server/data/loadAsset-*", async (route) => {
+  await page.route("**/admin/api/loadAsset", async (route) => {
     await new Promise((done) => setTimeout(done, 400));
     await route.continue();
   });

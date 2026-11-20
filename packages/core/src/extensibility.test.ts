@@ -98,7 +98,9 @@ describe("EXT-4: access control as code", () => {
     await expect(anonymous.get(mine)).rejects.toBeInstanceOf(AccessDeniedError);
     expect((await anonymous.get(open))?.data.title).toBe("Open");
     expect((await bob.get(mine))?.data.title).toBe("Mine, edited");
-    expect(await anonymous.find("note", { stage: "draft" })).toHaveLength(2);
+    // A list holds only what each entry's own rule allows (ACCESS-1): anonymous readers see the public note alone.
+    expect((await anonymous.find("note", { stage: "draft" })).map((row) => row.title)).toEqual(["Open"]);
+    expect(await anonymous.count("note", { stage: "draft" })).toBe(1);
 
     // The object createCms returns acts as the system: the rules don't apply to it.
     await cms.save(mine, { title: "System", owner: "ada" });

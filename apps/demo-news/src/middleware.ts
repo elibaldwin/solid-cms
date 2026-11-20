@@ -1,8 +1,10 @@
-import { authRoutes, formsRoute, json, mediaRoute, uploadRoute } from "@cms/host/routes";
+import { authRoutes, editorRoutes, formsRoute, json, mediaRoute } from "@cms/host/routes";
 import { seoRoutes } from "@cms/seo/routes";
 import type { StartMiddleware } from "@solidjs/vite-plugin";
+import config from "../cms.config";
 import { auth } from "./server/auth";
 import { site } from "./server/cms";
+import { previewSecret } from "./server/preview";
 import { handleForm, received } from "./server/forms";
 
 export default [
@@ -14,5 +16,5 @@ export default [
   formsRoute(handleForm),
   // What the newsletter and tip forms have received, for whoever is signed in.
   authRoutes(auth, { routes: { "/admin/forms.json": () => json(received) } }),
-  uploadRoute(site),
+  editorRoutes({ config, site, previewSecret }),
 ] satisfies StartMiddleware[];

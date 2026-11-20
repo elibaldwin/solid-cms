@@ -1,6 +1,8 @@
-import { isValidationError } from "@cms/core";
+import { isValidationError, type CmsUser } from "@cms/core";
+import { EDITOR_HEADER, isEditorCall } from "@cms/editor/calls";
 import type { StartMiddleware } from "@solidjs/vite-plugin";
 import type { Auth } from "./auth";
+import { createEditorApi, type EditorApiOptions } from "./editor-api";
 import type { Site } from "./site";
 
 const redirect = (location: string, cookie?: string) => new Response(null, { status: 303, headers: { location, ...(cookie ? { "set-cookie": cookie } : {}) } });
@@ -37,7 +39,8 @@ export const authRoutes =
     }
     if (url.pathname === "/admin/logout") return redirect("/admin/login", auth.signOut());
     const editor = url.pathname === "/admin" || url.pathname.startsWith("/admin/");
-    if (editor && url.pathname !== "/admin/login" && !user) return redirect("/admin/login");
+    // A call from the editor gets an answer it can read; a person gets the sign-in page.
+    if (editor && url.pathname !== "/admin/login" && !user) return url.pathname.startsWith("/admin/api/") ? json({ error: "Sign in to use the editor." }, 401) : redirect("/admin/login");
     const route = options.routes?.[url.pathname];
     return route ? route() : next();
   };
@@ -67,3 +70,32 @@ export const uploadRoute =
       throw error;
     }
   };
+
+/**
+ * The editor's server (ACCESS-2): every call it makes, at `POST /admin/api/<call>` with `{ args }`, and its uploads.
+ * It goes after `authRoutes`. A call without a session, without the editor's header, or of no known name is refused
+ * here; the editor API then acts as the signed-in user, so the config's access rules apply to all it does.
+ */
+export const editorRoutes = (options: Omit<EditorApiOptions, "currentUser" | "site"> & { site: Site }): StartMiddleware => {
+  const upload = uploadRoute(options.site);
+  return async (event, next) => {
+    const url = new URL(event.request.url);
+    if (!url.pathname.startsWith("/admin/api/")) return upload(event, next);
+    const call = url.pathname.slice("/admin/api/".length);
+    if (event.request.method !== "POST") return json({ error: "The editor's calls are posts." }, 405);
+    if (event.request.headers.get(EDITOR_HEADER) !== "1") return json({ error: "Not a call from the editor." }, 400);
+    const user = event.locals.user as CmsUser | null | undefined;
+    if (!user) return json({ error: "Sign in to use the editor." }, 401);
+    if (!isEditorCall(call)) return json({ error: `The editor has no call "${call}".` }, 404);
+    const body = (await event.request.json().catch(() => ({}))) as { args?: unknown };
+    // JSON has no undefined: a missing argument arrives as null, and goes on as undefined.
+    const args = Array.isArray(body.args) ? body.args.map((arg: unknown) => (arg === null ? undefined : arg)) : [];
+    const api = createEditorApi({ ...options, currentUser: () => user });
+    try {
+      const value = await (api[call] as (...given: unknown[]) => Promise<unknown>)(...args);
+      return json({ value });
+    } catch (error) {
+      return json({ error: error instanceof Error ? error.message : String(error) }, 500);
+    }
+  };
+};

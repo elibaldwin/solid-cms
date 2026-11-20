@@ -97,7 +97,6 @@ export function createDraft(options: DraftOptions) {
     loaded(at: string | undefined, fields: { published: boolean; draft: boolean }): void {
       clearTimeout(timer);
       revision = at;
-      generation++;
       set({ save: "clean", conflict: false, issues: [], ...fields });
     },
     /** The entry was changed here. */

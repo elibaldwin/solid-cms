@@ -12,7 +12,7 @@ test("UI-8: a list's columns are chosen and kept, a search is saved, and entries
   // Columns: description off, back after a reload because it is the user's own choice.
   await page.getByRole("button", { name: "Columns" }).click();
   // The choice is kept on the server: the reload waits for it to be written.
-  const stored = page.waitForResponse((response) => response.url().includes("/_server") && (response.request().postData() ?? "").includes("list.columns.product"));
+  const stored = page.waitForResponse((response) => response.url().includes("/admin/api/") && (response.request().postData() ?? "").includes("list.columns.product"));
   await page.getByRole("menuitemcheckbox", { name: "Description" }).click();
   await expect(headers).toHaveText([/^$/, /^name/i, /^slug/i, /^price/i, /^Status/]);
   expect((await stored).ok()).toBe(true);

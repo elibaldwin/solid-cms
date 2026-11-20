@@ -26,7 +26,8 @@
     "@solidjs/web": "^2.0.2",
     "solid-js": "^2.0.2",
     "vite": "^8.3.8",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.1",
+    "@types/bun": "^1.4.4"
   },
   "peerDependencies": {
     "@solidjs/vite-plugin": "^3.0.1",

@@ -173,6 +173,8 @@ export interface Store {
   get(id: string, stage?: Stage): Promise<StoredEntry | null>;
   /** Every entry of a type, each as its draft if it has one, else as published. With `fields`, only those are read. */
   list(type: string, fields?: readonly string[]): Promise<StoredEntry[]>;
+  /** Some entries' stored data, by id, as a stage reads it: what an access rule decides on (ACCESS-1). */
+  dataOf(type: string, ids: readonly string[], stage: Stage): Promise<Map<string, Record<string, unknown>>>;
   /** Entries of a type whose label or detail contains the query, for pickers. */
   search(type: string, query: string, limit?: number): Promise<EntrySummary[]>;
   whereUsed(id: string): Promise<Usage[]>;
@@ -739,6 +741,16 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
          order by t.entry_id, (t.stage = 'draft') desc`,
       );
       return rows.map((each) => ({ id: each.id, type, stage: each.stage, published: each.published, revision: each.revision, data: decodeRow(model, each.row) }));
+    },
+
+    async dataOf(type, ids, stage) {
+      const model = modelOf(typeOf(type));
+      const { rows } = await db.query<{ id: string; row: Record<string, unknown> }>(
+        `select distinct on (t.entry_id) t.entry_id as id, to_jsonb(t) - 'cms_search' as row from ${quote(tableName(type))} t
+         where t.entry_id = any($1::text[]) ${stage === "published" ? "and t.stage = 'published'" : ""} order by t.entry_id, (t.stage = 'draft') desc`,
+        [[...ids]],
+      );
+      return new Map(rows.map((row) => [row.id, decodeRow(model, row.row)]));
     },
 
     async search(type, query, limit = 50) {

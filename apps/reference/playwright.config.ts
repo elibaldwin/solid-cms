@@ -1,3 +1,4 @@
+import { sharedSpecs } from "@cms/e2e";
 import { defineConfig, devices } from "@playwright/test";
 
 const DEV_PORT = 4100;
@@ -20,6 +21,8 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${DEV_PORT}` },
     },
     { name: "prod", use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${PROD_PORT}` } },
+    // The checks every app runs (ACCESS-2), against the production build.
+    { name: "shared", testDir: sharedSpecs, use: { baseURL: `http://localhost:${PROD_PORT}` } },
   ],
   webServer: [
     {

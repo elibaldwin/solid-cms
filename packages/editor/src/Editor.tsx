@@ -15,10 +15,12 @@ import { EnvProvider, type EditorEnv } from "./env";
 import { PageEditor } from "./PageEditor";
 import { PageList } from "./PageList";
 import { createRouter } from "./router";
+import { httpEditorApi } from "./calls";
 
 export interface EditorOptions {
   config: CmsConfig;
-  api: EditorApi;
+  /** The server's API. By default, the host's editor routes under `basePath` (`editorRoutes` in @cms/host). */
+  api?: EditorApi;
   /** Where the editor is mounted in the host app, e.g. "/admin". */
   basePath: string;
   /** The host route that serves the preview document. */
@@ -66,7 +68,7 @@ const rememberedTheme = (): ThemePreference => {
   return isPreference(stored) ? stored : "light";
 };
 
-export function Editor(props: EditorOptions) {
+export function Editor(props: EditorOptions & { api: EditorApi }) {
   const router = createRouter();
   const [user, setUser] = createSignal<EditorSession["user"]>();
   const [theme, setThemeSignal] = createSignal<ThemePreference>(rememberedTheme());
@@ -163,5 +165,5 @@ export function mountEditor(root: HTMLElement, options: EditorOptions): () => vo
   // The editor owns its document: it fills the viewport and scrolls inside its own panels.
   document.documentElement.classList.add("cms-document");
   root.classList.add("cms-root");
-  return render(() => <Editor {...options} />, root);
+  return render(() => <Editor {...options} api={options.api ?? httpEditorApi(options.basePath)} />, root);
 }

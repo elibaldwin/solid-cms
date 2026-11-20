@@ -226,7 +226,7 @@ test("VIEW-9 and VIEW-3: the view is kept in the URL, and a size can be saved as
   const dialog = page.getByRole("dialog", { name: "Save this size" });
   await dialog.getByLabel("Name").fill("Reading tablet");
   // The preset is kept on the server: the next session must not start before it has been written.
-  const stored = page.waitForResponse((response) => response.url().includes("/_server") && (response.request().postData() ?? "").includes("Reading tablet"));
+  const stored = page.waitForResponse((response) => response.url().includes("/admin/api/") && (response.request().postData() ?? "").includes("Reading tablet"));
   await dialog.getByRole("button", { name: "Save size" }).click();
   await expect(page.getByRole("button", { name: /^Preview size: Reading tablet, 820 × 600/ })).toBeVisible();
   expect((await stored).ok()).toBe(true);

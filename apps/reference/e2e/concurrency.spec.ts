@@ -23,7 +23,7 @@ test("PG-8: a form saved over someone else's newer save is refused, and reloads 
   await expect(conflict).toBeVisible();
   await expect(other.getByRole("status")).toHaveText("Changed elsewhere");
   // Publishing the stale copy is refused the same way. Its answer is waited for, so it can't arrive after the reload.
-  const answered = other.waitForResponse((response) => response.url().includes("/_server") && response.request().method() === "POST");
+  const answered = other.waitForResponse((response) => response.url().includes("/admin/api/publishEntry"));
   await other.getByRole("button", { name: "Publish", exact: true }).click();
   await answered;
   await expect(conflict).toBeVisible();

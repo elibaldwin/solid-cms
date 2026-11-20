@@ -1,6 +1,6 @@
 import { affectedBy, type InvalidationEvent, type InvalidationListener } from "./cache/invalidation";
 import type { Db } from "./db/types";
-import { createFinder, type Finder } from "./fetch/find";
+import { createFinder, type Finder, type LooseFindOptions } from "./fetch/find";
 import type { ExternalSources } from "./fetch/external";
 import { createPageFetcher, type PageFetcher } from "./fetch/page";
 import { entryTags } from "./fetch/queries";
@@ -12,6 +12,7 @@ import { createPreferences, type Preferences } from "./storage/prefs";
 import { createRedirects, type Redirects } from "./storage/redirects";
 import { createScheduleStore, type ScheduleApi, type Scheduled } from "./storage/schedule";
 import { createStore, type Store } from "./storage/store";
+import type { Stage } from "./storage/names";
 import { styleRuleIssues } from "./style/sections";
 
 export interface CmsApi extends Store, PageFetcher, Finder, ScheduleApi {}
@@ -120,6 +121,29 @@ export function createCms(options: {
         if (rules[action] && !(await rules[action]({ user, type, ...(id ? { id } : {}), ...(data ? { data } : {}) }))) throw new AccessDeniedError(action, type, id);
       }
     };
+    const readRuled = (type: string) => enforce && config.accessFor(type).some((rules) => rules.read !== undefined);
+    /**
+     * ACCESS-1: of these entries, the ones the user may read, each decided on its own stored data at the stage read.
+     * Lists, searches, finds and counts are filtered by it; a type with no read rule costs nothing.
+     */
+    const readable = async (type: string, ids: readonly string[], stage: Stage): Promise<Set<string>> => {
+      if (!readRuled(type)) return new Set(ids);
+      const data = await store.dataOf(type, ids, stage);
+      const allowed = new Set<string>();
+      for (const id of ids) {
+        const entry = data.get(id);
+        if (entry && (await allow("read", type, id, entry).then(() => true, () => false))) allowed.add(id);
+      }
+      return allowed;
+    };
+    /** A read of content as a stage has it: drafts are for those who may edit the entry, too. */
+    const allowStage = async (type: string, id: string, stage: Stage | undefined) => {
+      // A page read is one round trip: rules that have nothing to say cost nothing.
+      if (!enforce || !config.accessFor(type).some((rules) => rules.read !== undefined || (stage === "draft" && rules.update !== undefined))) return;
+      const data = (await store.dataOf(type, [id], stage ?? "published")).get(id);
+      await allow("read", type, id, data);
+      if (stage === "draft") await allow("update", type, id, data);
+    };
     /** Checks a rule against an existing entry. A missing entry is left for the store to report. */
     const allowEntry = async (action: keyof AccessRules, id: string) => {
       const entry = await store.get(id);
@@ -216,12 +240,34 @@ export function createCms(options: {
         return entry;
       },
       async list(type, fields) {
-        await allow("read", type);
-        return store.list(type, fields);
+        const entries = await store.list(type, fields);
+        const allowed = await readable(type, entries.map((entry) => entry.id), "draft");
+        return entries.filter((entry) => allowed.has(entry.id));
       },
-      async search(type, query, limit) {
-        await allow("read", type);
-        return store.search(type, query, limit);
+      async search(type, query, limit = 50) {
+        if (!readRuled(type)) return store.search(type, query, limit);
+        const found = await store.search(type, query, Number.MAX_SAFE_INTEGER);
+        const allowed = await readable(type, found.map((entry) => entry.id), "draft");
+        return found.filter((entry) => allowed.has(entry.id)).slice(0, limit);
+      },
+      async status(type, ids) {
+        const allowed = await readable(type, ids, "draft");
+        return store.status(type, ids.filter((id) => allowed.has(id)));
+      },
+      async fetchPage(path, fetchOptions) {
+        const result = await reads.fetchPage(path, fetchOptions);
+        if (result.page) await allowStage(result.page.type, result.page.id, fetchOptions?.stage);
+        return result as never;
+      },
+      async resolveRefs(type, data, resolveOptions) {
+        await allow("read", type, resolveOptions?.id, data);
+        if (resolveOptions?.stage === "draft") await allow("update", type, resolveOptions.id, data);
+        return reads.resolveRefs(type, data, resolveOptions);
+      },
+      async resolveContent(type, data, resolveOptions) {
+        await allow("read", type, resolveOptions?.id, data);
+        if (resolveOptions?.stage === "draft") await allow("update", type, resolveOptions.id, data);
+        return reads.resolveContent(type, data, resolveOptions);
       },
       async whereUsed(id) {
         await allowEntry("read", id);
@@ -257,13 +303,23 @@ export function createCms(options: {
         const readable = await Promise.all(items.map((item) => allow("read", item.type, item.entry).then(() => true, () => false)));
         return items.filter((_item, index) => readable[index]);
       },
-      find: (async (type: { name: string } | string, findOptions?: never) => {
-        await allow("read", nameOf(type));
-        return reads.find(type as string, findOptions);
+      find: (async (type: { name: string } | string, findOptions: LooseFindOptions = {}) => {
+        const name = nameOf(type);
+        if (!readRuled(name)) return reads.find(name, findOptions);
+        // Every match, in order, filtered by the rule; then the page asked for, read as asked.
+        const { limit, offset = 0, ...matching } = findOptions;
+        const ids = (await reads.find(name, { ...matching, select: {} })).map((row) => (row as { id: string }).id);
+        const allowed = await readable(name, ids, findOptions.stage ?? "published");
+        const page = ids.filter((id) => allowed.has(id)).slice(offset, limit === undefined ? undefined : offset + limit);
+        if (page.length === 0) return [];
+        const rows = await reads.find(name, { ...matching, where: { id: { in: page } } });
+        return rows;
       }) as Finder["find"],
-      count: (async (type: { name: string } | string, countOptions?: never) => {
-        await allow("read", nameOf(type));
-        return reads.count(type as string, countOptions);
+      count: (async (type: { name: string } | string, countOptions: Pick<LooseFindOptions, "where" | "stage" | "search"> = {}) => {
+        const name = nameOf(type);
+        if (!readRuled(name)) return reads.count(name, countOptions);
+        const ids = (await reads.find(name, { ...countOptions, select: {} })).map((row) => (row as { id: string }).id);
+        return (await readable(name, ids, countOptions.stage ?? "published")).size;
       }) as Finder["count"],
     };
   }
