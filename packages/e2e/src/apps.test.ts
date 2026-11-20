@@ -39,3 +39,15 @@ test("ONE-2 and ONE-3: no app reaches into the repository's scripts or another a
   }
   expect(reaching).toEqual([]);
 });
+
+test("TEST-3: verify checks every app's migrations: each app with a config has a migrations:check script for it to find", () => {
+  const missing: string[] = [];
+  for (const name of new Glob("*/cms.config.ts").scanSync({ cwd: apps })) {
+    const app = name.split("/")[0]!;
+    const scripts = (JSON.parse(readFileSync(join(apps, app, "package.json"), "utf8")) as { scripts?: Record<string, string> }).scripts ?? {};
+    if (!scripts["migrations:check"]) missing.push(app);
+  }
+  expect(missing).toEqual([]);
+  const verify = (JSON.parse(readFileSync(join(apps, "..", "package.json"), "utf8")) as { scripts: Record<string, string> }).scripts.verify!;
+  expect(verify).toContain("--filter './apps/*' migrations:check");
+});

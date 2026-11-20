@@ -62,7 +62,7 @@ test("a transaction's statements share one connection and commit together", asyn
 });
 
 test.skipIf(usingPglite)("databases are created, found and dropped by URL, and content outlives a connection", async () => {
-  const url = `${databaseOf(db.url!).admin.replace(/\/postgres$/, "")}/cms_test_lifecycle_${process.pid}`;
+  const url = `${databaseOf(db.url!).admin.replace(/\/postgres$/, "")}/cms_test_${process.pid}_lifecycle`;
   expect(await createDatabase(url)).toBe(true);
   expect(await createDatabase(url)).toBe(false);
   const first = createPostgresDb(url);

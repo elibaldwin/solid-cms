@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { defineConfig, f, page, type } from "@cms/core";
 import { createCms, type Cms } from "@cms/core/server";
+import { snapshotOf } from "@cms/core/migrate";
 import { syncSchema } from "@cms/core/sync";
 import { createTestDb, type TestDb } from "@cms/core/testing";
 import { seo } from "./plugin";
@@ -29,7 +30,8 @@ const call = async (path: string) => {
 };
 
 beforeAll(async () => {
-  db = await createTestDb({ template: { key: "seo-routes-1", build: async (raw) => void (await syncSchema(raw, config)) } });
+  // Keyed by the schema, so a change to it builds a new template (TEST-3).
+  db = await createTestDb({ template: { key: JSON.stringify(snapshotOf(config)), build: async (raw) => void (await syncSchema(raw, config)) } });
   cms = createCms({ config, db });
   for (const [slug, publishedAt] of [["a", "2026-01-01T09:00:00Z"], ["b", "2026-03-01T09:00:00Z"], ["c", "2026-02-01T09:00:00Z"]] as const) {
     await cms.publish(await cms.create("story", { title: `Story ${slug}`, path: `/stories/${slug}`, publishedAt, blocks: [] }));

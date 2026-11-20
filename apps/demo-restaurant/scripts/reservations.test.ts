@@ -46,6 +46,6 @@ test("DEMO-FOOD-1 and 3: the content model, and one round trip and one reservati
     expect(places.every((place) => place.availability.days.length > 0)).toBe(true);
   } finally {
     await raw.close();
-    service.stop(true);
+    await service.stop(true);
   }
 }, 120_000);

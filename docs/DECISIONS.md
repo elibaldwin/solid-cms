@@ -1176,3 +1176,18 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
 - **Animation-frame loops run only while needed.** The toolbar's loop runs while a block is selected. The preview overlay's loop runs while something is selected, hovered, dropped on or framed. Typing with nothing selected forces no layout.
 - **One block module in `@cms/solid`** (`block.ts`): `blockValues`, `blockAttributes` (classes and anchor) and `missingRequired`. The published renderer, the preview and embedded blocks all use it.
   - The published renderer now applies the guard too. A block that lacks a required value is left out of the published page, and out of the islands' data. Before, its component was handed less than it requires. Since OWN-1 this happens when a block references an entry that was never published. The preview shows its placeholder, as before.
+
+## 0110 — Concurrent runs, and small fixes to verify (M30: TEST-2, TEST-3)
+
+- **Run slots** (`scripts/run.ts`). `verify`'s runner and `bun run e2e` each claim one of ten slots by creating `cms-verify-<slot>.pid` in the temp directory, exclusively. A slot whose process is gone is moved aside and claimed again. The slot is released on exit.
+  - It sets `CMS_RUN_ID` (`r0`…`r9`) and `CMS_PORT_OFFSET` (1000 per slot) for everything the runner starts. One run alone takes slot 0, so its ports are those it always had.
+  - The e2e databases are `cms_<app>_e2e_<run>_<project>`.
+  - `defineCmsPlaywrightConfig` moves the dev and prod ports and every `*_PORT` in the app's server environment (the mock services) by the offset.
+  - Unit-test databases are `cms_test_<pid>_<run>_…`. The launcher's test database became `cms_test_<pid>_launcher`, and its ports move with the run.
+- **`--clean-tests`** drops a `cms_test_` database only when the pid in its name isn't running, and a template only when no other run holds a slot. A name with no pid belongs to an older run, which is gone.
+- **The mock commerce and reservation services** start on their port, or fail and say so. Before, whatever answered `/stats` on the port was used, which might be another run's mock with other data. `COMMERCE_URL` and `RESERVATIONS_URL` still point at a service that is already running.
+- **TEST-3:**
+  - `verify` runs `migrations:check` with `--filter './apps/*'`. A test fails for an app with a config but no such script.
+  - The seo test's template is keyed by `snapshotOf(config)`, as core's fixture is.
+  - Lint runs type-aware (`oxlint-tsgolint`) with `no-floating-promises` and `no-misused-promises` as errors. Their nine findings were fixed: unawaited `stop()`s and `quit()`s, two stream writes, and the session's resolve timer, an async function handed to `setTimeout`.
+  - The other rules type-aware mode turns on are off by name. They weren't asked for, and their findings (string coercion of `unknown`, `void` on void calls, sorting without a comparer) are style, not bugs.

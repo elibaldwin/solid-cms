@@ -205,8 +205,8 @@ const table = (type: string) => quote(`cms_t_${type.replace(/[A-Z]/g, (letter) =
   let next = 1;
   function send(message: Record<string, unknown>) {
     const body = JSON.stringify({ jsonrpc: "2.0", ...message });
-    server.stdin.write(`Content-Length: ${new TextEncoder().encode(body).length}\r\n\r\n${body}`);
-    server.stdin.flush();
+    void server.stdin.write(`Content-Length: ${new TextEncoder().encode(body).length}\r\n\r\n${body}`);
+    void server.stdin.flush();
   }
   const request = (method: string, params: unknown) =>
     new Promise<unknown>((resolve, reject) => {

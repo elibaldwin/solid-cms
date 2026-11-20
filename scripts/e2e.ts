@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { root } from "./docker";
 import { runAll, type Job } from "./parallel";
+import { claimRun } from "./run";
 
 /**
  * Every app's browser tests at once. Each app has its own ports and databases, so they don't meet; each gets a few
@@ -22,4 +23,5 @@ export function e2eJobs(only: readonly string[] = []): Job[] {
     .map((app) => ({ name: `e2e ${basename(app)}`, command: ["bunx", "playwright", "test", `--workers=${workersFor(basename(app))}`], cwd: app }));
 }
 
+if (import.meta.main) claimRun();
 if (import.meta.main) process.exit((await runAll(e2eJobs(process.argv.slice(2)))) ? 0 : 1);

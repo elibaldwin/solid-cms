@@ -148,7 +148,10 @@ export function createSession(
   /** After an edit, fetches projected data for the document's references and queries, but only if what they depend on changed. */
   function resolveSoon(): void {
     clearTimeout(resolveTimer);
-    resolveTimer = setTimeout(async () => {
+    resolveTimer = setTimeout(() => void resolveNow(), 100);
+  }
+  async function resolveNow(): Promise<void> {
+    {
       if (!state.doc) return;
       const data = docData();
       const signature = refSignature(data);
@@ -171,7 +174,7 @@ export function createSession(
         draft.fragments = fragments;
       });
       bridge?.setResolved(resolved, fragments);
-    }, 100);
+    }
   }
   const redoStack: Op[] = [];
 

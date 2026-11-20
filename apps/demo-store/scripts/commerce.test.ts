@@ -42,6 +42,6 @@ test("DEMO-STORE-3: one database round trip and one commerce call per page", asy
     expect(await calls()).toBe(before);
   } finally {
     await raw.close();
-    commerce.stop(true);
+    await commerce.stop(true);
   }
 }, 120_000);

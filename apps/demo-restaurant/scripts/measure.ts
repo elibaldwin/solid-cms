@@ -89,7 +89,7 @@ for (const { type, path, interactive } of pages) {
   weights[type] = { html: html.length, htmlGzip: Bun.gzipSync(Buffer.from(html)).length, js: raw, jsGzip: gzip, islands: interactive };
 }
 server.kill();
-quit();
+await quit();
 
 const result = { measuredAt: new Date().toISOString(), islands, postgres: onPostgres, pglite: onPglite, weights };
 await mkdir("measurements", { recursive: true });

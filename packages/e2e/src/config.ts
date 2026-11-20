@@ -26,16 +26,22 @@ export interface CmsPlaywrightOptions {
   use?: PlaywrightTestConfig["use"];
 }
 
-/** The database an e2e server of this app uses, for specs that load fixtures into it. */
+/** The database an e2e server of this app uses, for specs that load fixtures into it. A run of verify has its own (TEST-2). */
 export const e2eDatabase = (app: string, project: string) =>
-  `${process.env.CMS_TEST_SERVER ?? "postgres://cms:cms@localhost:54329"}/cms_${app}_e2e_${project.replace(/^(quality|story)-/, "")}`;
+  `${process.env.CMS_TEST_SERVER ?? "postgres://cms:cms@localhost:54329"}/cms_${app}_e2e_${process.env.CMS_RUN_ID ? `${process.env.CMS_RUN_ID}_` : ""}${project.replace(/^(quality|story)-/, "")}`;
+
+/** How far this run of verify moves every port, so two runs on one machine don't meet (TEST-2). */
+const portOffset = () => Number(process.env.CMS_PORT_OFFSET ?? 0);
+/** The app's environment with every `*_PORT` moved too: the ports of its mock services. */
+const moved = (env: Record<string, string> = {}) => Object.fromEntries(Object.entries(env).map(([name, value]) => [name, name.endsWith("_PORT") ? String(Number(value) + portOffset()) : value]));
 
 /**
  * An app's Playwright config (ONE-3): a dev server and a production build, each with a database of its own, dropped
  * and seeded at the start of every run; the app's specs in both; the shared checks; and the app's stories after.
  */
 export function defineCmsPlaywrightConfig(options: CmsPlaywrightOptions): PlaywrightTestConfig {
-  const url = { dev: `http://localhost:${options.ports.dev}`, prod: `http://localhost:${options.ports.prod}` };
+  const ports = { dev: options.ports.dev + portOffset(), prod: options.ports.prod + portOffset() };
+  const url = { dev: `http://localhost:${ports.dev}`, prod: `http://localhost:${ports.prod}` };
   const chrome = devices["Desktop Chrome"];
   const stories = options.stories ? [options.stories] : [];
   // The quality suite's pages travel to the workers in the environment: the spec is the package's, the pages the app's.
@@ -70,16 +76,16 @@ export function defineCmsPlaywrightConfig(options: CmsPlaywrightOptions): Playwr
     projects,
     webServer: [
       {
-        command: `bun run db:reset && bun --bun vite --port ${options.ports.dev} --strictPort`,
-        env: { DATABASE_URL: e2eDatabase(options.app, "dev"), ...options.env?.dev },
-        port: options.ports.dev,
+        command: `bun run db:reset && bun --bun vite --port ${ports.dev} --strictPort`,
+        env: { DATABASE_URL: e2eDatabase(options.app, "dev"), ...moved(options.env?.dev) },
+        port: ports.dev,
         reuseExistingServer: false,
         timeout,
       },
       {
         command: "bun run db:reset && bun run build && bun run start",
-        env: { PORT: String(options.ports.prod), DATABASE_URL: e2eDatabase(options.app, "prod"), ...options.env?.prod },
-        port: options.ports.prod,
+        env: { PORT: String(ports.prod), DATABASE_URL: e2eDatabase(options.app, "prod"), ...moved(options.env?.prod) },
+        port: ports.prod,
         reuseExistingServer: false,
         timeout,
       },

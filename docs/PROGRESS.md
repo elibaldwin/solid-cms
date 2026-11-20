@@ -50,7 +50,10 @@ Part B (owner decisions) is done but for OWN-4's re-measure, which needs part E'
 
 Part C (consolidation) is done.
 
-**Next step:** part D (TEST-2 to TEST-7).
+| TEST-2 | done | `packages/e2e/src/run.test.ts` (two runs at once get different ids and ports; clean drops only dead runs' databases), `apps/demo-store/scripts/mock.test.ts` (a taken port fails). DECISIONS 0110 |
+| TEST-3 | done | `packages/e2e/src/apps.test.ts` ("TEST-3": every app's migrations checked), `seo/src/routes.test.ts` keyed by the schema, `bun run lint` type-aware with the two promise rules. DECISIONS 0110 |
+
+**Next step:** TEST-4, TEST-6, TEST-7 (TEST-5 is in part E).
 
 ## v3 — Importer (M21 to M29, finished)
 

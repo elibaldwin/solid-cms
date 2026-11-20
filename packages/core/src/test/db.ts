@@ -50,7 +50,8 @@ export async function createTestDb(options: TestDbOptions = {}): Promise<TestDb>
     return { ...db, url: undefined };
   }
   const template = options.template ? await ensureTemplate(options.template) : undefined;
-  const url = `${server}/cms_test_${process.pid}_${counter++}_${hash(`${performance.now()}${Math.random()}`).slice(0, 6)}`;
+  // The pid first, so `--clean-tests` knows whether its owner is still running; then the run of verify (TEST-2).
+  const url = `${server}/cms_test_${process.pid}_${process.env.CMS_RUN_ID ?? "solo"}_${counter++}_${hash(`${performance.now()}${Math.random()}`).slice(0, 6)}`;
   await createDatabase(url, { template });
   const db = createPostgresDb(url, { max: 4 });
   return {

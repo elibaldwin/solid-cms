@@ -3,17 +3,21 @@ import type { Availability } from "../../reservations/schedule";
 
 /**
  * Where the reservation service is. RESERVATIONS_URL points at a real one; without it, the demo starts its mock on
- * RESERVATIONS_PORT (4490) the first time it is needed, in this process but reached only over HTTP.
+ * RESERVATIONS_PORT (4490) the first time it is needed, and fails if something else holds the port, in this process but reached only over HTTP.
  */
 const holder = globalThis as { __saltReservations?: Promise<string> };
 export function reservationsUrl(): Promise<string> {
   if (process.env.RESERVATIONS_URL) return Promise.resolve(process.env.RESERVATIONS_URL);
   return (holder.__saltReservations ??= (async () => {
     const port = Number(process.env.RESERVATIONS_PORT ?? 4490);
-    const url = `http://localhost:${port}`;
-    const running = await fetch(`${url}/stats`).then((response) => response.ok, () => false);
-    if (!running) (await import("../../reservations/server")).startReservations(port);
-    return url;
+    // Its own mock, or nothing: whatever else answers on the port (another run's, say) isn't this site's (TEST-2).
+    const { startReservations } = await import("../../reservations/server");
+    try {
+      startReservations(port);
+    } catch (error) {
+      throw new Error(`The mock reservation service can't listen on port ${port}: ${(error as Error).message}. Set RESERVATIONS_PORT to a free port, or RESERVATIONS_URL to a running service.`);
+    }
+    return `http://localhost:${port}`;
   })());
 }
 

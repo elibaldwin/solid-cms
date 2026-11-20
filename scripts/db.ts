@@ -2,6 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import { createDatabase, createPostgresDb, databaseOf, dropDatabase, listDatabases, LOCAL_SERVER } from "../packages/core/src/db/postgres";
 import { compose, composeQuiet, ensureDaemon, hasDocker, root } from "./docker";
+import { alive, otherRuns, staleTestDatabases } from "./run";
 
 const usage = `Usage: bun scripts/db.ts <command>
 
@@ -49,7 +50,8 @@ async function up(): Promise<void> {
 }
 
 async function clean(): Promise<void> {
-  const stale = [...(await listDatabases(server, "cms_test_")), ...(await listDatabases(server, "cms_tpl_"))];
+  // Another run of verify may be using its databases and the templates right now (TEST-2).
+  const stale = staleTestDatabases([...(await listDatabases(server, "cms_test_")), ...(await listDatabases(server, "cms_tpl_"))], alive, otherRuns().length > 0);
   // A template is marked as one, which refuses a plain drop.
   const db = createPostgresDb(server, { max: 1 });
   for (const name of stale) await db.query(`alter database "${name}" is_template false`).catch(() => {});

@@ -4,9 +4,10 @@ import { dropDatabase, LOCAL_SERVER } from "@cms/core/postgres";
 
 // DEMO-5: `bun run demo news` prepares the database (create, migrate, seed when empty), starts the site, and lists it.
 test("DEMO-5: the launcher brings up the newspaper on an empty database and lists it", async () => {
-  const database = `${process.env.CMS_TEST_SERVER ?? LOCAL_SERVER}/cms_news_launcher_test`;
+  // Named as test databases are, so `--clean-tests` drops it if this run dies; its ports move with the run (TEST-2).
+  const database = `${process.env.CMS_TEST_SERVER ?? LOCAL_SERVER}/cms_test_${process.pid}_launcher`;
   await dropDatabase(database);
-  const offset = 10_000;
+  const offset = 10_000 + Number(process.env.CMS_PORT_OFFSET ?? 0);
   const launcher = Bun.spawn(["bun", "scripts/demo.ts", "news"], {
     cwd: join(import.meta.dir, "..", "..", ".."),
     env: { ...process.env, DATABASE_URL: database, DEMO_PORT_OFFSET: String(offset) },

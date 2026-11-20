@@ -8,7 +8,7 @@
   ],
   "scripts": {
     "typecheck": "tsc --noEmit -p scripts && bun run --filter '*' typecheck",
-    "lint": "bun --bun oxlint --deny-warnings",
+    "lint": "bun --bun oxlint --type-aware --deny-warnings",
     "test": "bun run --filter '*' test",
     "test:pglite": "bun run --filter @cms/core test:pglite",
     "e2e": "bun scripts/e2e.ts",
@@ -17,7 +17,7 @@
     "db:reset": "bun scripts/db.ts reset",
     "db:seed": "bun scripts/db.ts seed",
     "db:psql": "bun scripts/db.ts psql",
-    "verify": "bun scripts/db.ts up --clean-tests && bun run typecheck && bun run lint && bun run --filter reference --filter demo-news --filter demo-store --filter demo-restaurant --filter hello --filter usafacts migrations:check && bun scripts/check.ts",
+    "verify": "bun scripts/db.ts up --clean-tests && bun run typecheck && bun run lint && bun run --filter './apps/*' migrations:check && bun scripts/check.ts",
     "screenshots": "bun scripts/screenshots.ts",
     "demo": "bun scripts/demo.ts"
   },
@@ -25,6 +25,7 @@
     "@types/bun": "^1.4.4",
     "eslint-plugin-solid": "~0.20.0",
     "oxlint": "^1.94.0",
+    "oxlint-tsgolint": "^7.0.2007",
     "typescript": "^7.0.2"
   }
 }
