@@ -161,7 +161,7 @@ test.describe("fragments in the editor", () => {
 
     // It is not published yet, so the page can't be published with it (FETCH-5).
     await page.getByRole("button", { name: "Publish", exact: true }).click();
-    await expect(page.getByRole("list", { name: "Problems" })).toContainText("which is not published");
+    await expect(page.getByRole("list", { name: "Problems" })).toContainText("points at something that isn't published yet");
 
     // Undo puts the blocks back. The fragment stays, as an entry of its own.
     await page.getByRole("button", { name: "Undo" }).click();
@@ -183,7 +183,7 @@ test.describe("fragments in the editor", () => {
     await page.getByRole("button", { name: "More actions" }).click();
     await page.getByRole("menuitem", { name: "Details and history" }).click();
     await expect(page.getByRole("heading", { name: "Where used" })).toBeVisible();
-    await expect(page.getByText(`landing page "${LAB}" (draft) at blocks/`)).toBeVisible();
+    await expect(page.getByRole("region", { name: "Where used" })).toContainText("Fragment lab · Landing page › a block (draft)");
     await page.getByRole("button", { name: "History" }).click();
     await expect(page.getByRole("dialog", { name: "Version history" }).getByText(/Version 1/)).toBeVisible();
     await page.keyboard.press("Escape");

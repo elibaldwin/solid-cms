@@ -69,6 +69,18 @@ test("UI-8: a form groups its fields, shows one only when it applies, and keeps 
   await page.goto("/admin/content/product/new");
   const selling = page.getByRole("group", { name: "Selling" });
   await expect(selling.getByLabel("Price", { exact: true })).toBeVisible();
+  // Fields in no group come first: a group's heading has no visible end, so nothing outside it follows it.
+  await expect(selling.getByLabel("Description", { exact: true })).toHaveCount(0);
+  const [description, price] = await Promise.all([page.getByLabel("Description", { exact: true }).boundingBox(), selling.getByLabel("Price", { exact: true }).boundingBox()]);
+  expect(description!.y).toBeLessThan(price!.y);
+  // A new entry's blank fields aren't errors yet: each says what it lacks once changed, or once Create is tried.
+  const fieldErrors = page.locator(".cms-field-error", { hasText: "is required" });
+  await expect(fieldErrors).toHaveCount(0);
+  await page.getByLabel("Name", { exact: true }).fill("x");
+  await page.getByLabel("Name", { exact: true }).fill("");
+  await expect(fieldErrors).toHaveCount(1);
+  await page.getByRole("button", { name: "Create" }).click();
+  await expect(fieldErrors).toHaveCount(2);
   // Related products only once there is a category.
   await expect(page.getByRole("group", { name: "Related" })).toHaveCount(0);
   await selling.getByRole("group", { name: "Category" }).getByRole("button", { name: "Choose…" }).click();

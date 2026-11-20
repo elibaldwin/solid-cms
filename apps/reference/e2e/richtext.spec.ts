@@ -118,7 +118,7 @@ test("PLAT-4: the editor in the props panel formats text, links it, and places i
 
   // What the text points at knows it is used there: the image, by its place in the text.
   await page.goto("/admin/assets/asset-harbor");
-  await expect(page.getByRole("region", { name: "Where used" })).toContainText(/landing page "page-text-lab" \(draft\) at blocks\/textlabbody\/body#\d/);
+  await expect(page.getByRole("region", { name: "Where used" })).toContainText("Text lab · Landing page › a block (draft)");
 
   // Published, it is plain HTML: the page link by its path, the image with its sizes, the blocks as their components.
   await openEditor(page, "page-text-lab");

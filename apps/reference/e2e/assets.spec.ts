@@ -132,12 +132,12 @@ test("PLAT-2 and PLAT-3: an asset field picks from the library, the page shows r
   await page.goto("/admin/assets");
   await page.getByRole("searchbox", { name: "Search assets" }).fill("light");
   await library(page).getByRole("button", { name: "Open Lighthouse.jpeg" }).click();
-  await expect(page.getByRole("region", { name: "Where used" }).getByRole("listitem")).toHaveText([/landing page "page-asset-lab" \(draft\) at blocks\/assetlabimage\/image/]);
+  await expect(page.getByRole("region", { name: "Where used" }).getByRole("listitem")).toHaveText(["Asset lab · Landing page › a block (draft)"]);
   const file = await page.getByRole("link", { name: "Open file" }).getAttribute("href");
   expect((await request.get(file!)).status()).toBe(200);
   await page.getByRole("button", { name: "Delete" }).click();
   await expect(page.locator(".cms-form-status")).toHaveText("Not deleted");
-  await expect(page.getByRole("list", { name: "Problems" })).toContainText('is used by landingPage "page-asset-lab"');
+  await expect(page.getByRole("list", { name: "Problems" })).toContainText('It is used by another entry, listed under "Where used".');
   expect((await request.get(file!)).status()).toBe(200);
 
   // Once nothing uses it, it goes, and its file with it.

@@ -285,6 +285,65 @@ test.describe("signed in", () => {
       await shot(page, "Fragments", "The list of fragments", { theme: key });
     });
 
+    test(`polish, ${key}`, async ({ page }) => {
+      await setTheme(page, theme);
+      await openEditor(page, "page-style-lab");
+      // ⌘K, and ? for the shortcuts.
+      await page.keyboard.press("ControlOrMeta+k");
+      const palette = page.getByRole("dialog", { name: "Commands" });
+      await palette.getByRole("combobox", { name: "Search commands" }).fill("pre");
+      await shot(page, "Polish", "Command palette", { theme: key });
+      await page.keyboard.press("Escape");
+      await expect(palette).toBeHidden();
+      await row(page, "Button").click();
+      await page.keyboard.press("?");
+      await expect(page.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeVisible();
+      await shot(page, "Polish", "Keyboard shortcuts", { theme: key });
+      await page.keyboard.press("Escape");
+      // A component's variants come first on the Style tab; element and anchor are under HTML.
+      await page.getByRole("tab", { name: "Style" }).click();
+      await expect(page.getByRole("radiogroup", { name: "Variant" })).toBeVisible();
+      await panelShot(page, "Polish", "A button's variants, above free styling", key);
+      await row(page, "Section").click();
+      await page.getByRole("tab", { name: "Content" }).click();
+      const html = page.getByRole("complementary", { name: "Properties" }).getByRole("group", { name: "HTML" });
+      await html.getByLabel("Anchor", { exact: true }).fill("boxes");
+      await panelShot(page, "Polish", "Element and anchor, under HTML", key);
+      await page.getByRole("tab", { name: "Page" }).click();
+      await panelShot(page, "Polish", "Search-engine fields and the search preview", key);
+      // Scheduling from the page menu.
+      await page.getByRole("button", { name: "More actions" }).click();
+      await page.getByRole("menuitem", { name: "Schedule…" }).click();
+      const scheduling = page.getByRole("dialog", { name: "Schedule" });
+      await scheduling.getByLabel("When").fill(theme === "Light" ? "2030-03-20T09:00" : "2030-06-21T09:00");
+      await scheduling.getByRole("button", { name: "Schedule", exact: true }).click();
+      await expect(scheduling.getByRole("list", { name: "Scheduled" }).getByRole("listitem").first()).toBeVisible();
+      await shot(page, "Polish", "Scheduling a change", { theme: key });
+      await scheduling.getByRole("button", { name: "Done" }).click();
+      await page.goto("/admin/scheduled");
+      await expect(page.locator("tbody tr").first()).toBeVisible();
+      for (const width of widths) await shot(page, "Polish", "Everything scheduled", { width, theme: key });
+      // Lists: several entries at once, and the columns menu.
+      await page.goto("/admin/content/product");
+      await page.getByRole("checkbox", { name: "Select every entry on this page" }).check();
+      await expect(page.getByRole("toolbar", { name: "Selected entries" })).toBeVisible();
+      for (const width of widths) await shot(page, "Polish", "Several entries selected", { width, theme: key });
+      await page.getByRole("checkbox", { name: "Select every entry on this page" }).uncheck();
+      await page.getByRole("button", { name: "Columns" }).click();
+      await shot(page, "Polish", "Choosing a list's columns", { theme: key });
+      await page.keyboard.press("Escape");
+      // A form in groups, and its history drawer.
+      await page.goto("/admin/content/product/new");
+      await expect(page.getByRole("group", { name: "Selling" })).toBeVisible();
+      for (const width of widths) await shot(page, "Polish", "A form with its fields in groups", { width, theme: key, fullPage: true });
+      await page.goto("/admin/content/category");
+      await page.locator("tbody tr").first().getByRole("link").first().click();
+      await page.getByRole("button", { name: "History" }).click();
+      await expect(page.getByRole("dialog", { name: "Version history" })).toBeVisible();
+      await shot(page, "Polish", "Version history, in a drawer", { theme: key });
+      await page.keyboard.press("Escape");
+    });
+
     test(`design system, ${key}`, async ({ page }) => {
       await setTheme(page, theme);
       await page.goto("/admin/_ui");

@@ -1537,3 +1537,7 @@ dialog.cms-drawer {
 .cms-table-select {
   inline-size: var(--cms-control-h);
 }
+/* A yes-or-no field is one line, its label then the box; what it explains takes the whole width below. */
+.cms-field-boolean[data-layout="inline"] > :is(.cms-field-help, .cms-field-error) {
+  grid-column: 1 / -1;
+}

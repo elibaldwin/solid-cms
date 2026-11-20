@@ -67,7 +67,8 @@ export interface LoadedEntry {
   data: Record<string, unknown>;
   revision?: string;
   /** Where other content references this entry. */
-  usages: { id: string; type: string; stage: string; path: string }[];
+  /** What references this entry: each entry by what it is called, and where in it. */
+  usages: { id: string; type: string; stage: string; path: string; label: string }[];
   versions: { version: number; createdAt: string }[];
 }
 

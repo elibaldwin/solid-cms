@@ -232,7 +232,15 @@ export function FieldInput(props: Props) {
           )}
         </Match>
         <Match when={SIMPLE.includes(props.field.kind)}>
-          <Field label={props.label} help={props.field.options.help} error={issue()} required={props.field.options.required} class={`cms-field-${props.field.kind}`}>
+          <Field
+            label={props.label}
+            help={props.field.options.help}
+            error={issue()}
+            required={props.field.options.required}
+            // A yes-or-no reads as one line: its label, then the box.
+            layout={props.field.kind === "boolean" ? "inline" : undefined}
+            class={`cms-field-${props.field.kind}`}
+          >
             <Switch>
               <Match when={props.field.kind === "text"}>
                 <Input type="text" value={(props.value as string | undefined) ?? ""} onInput={(event) => set(event.currentTarget.value)} />

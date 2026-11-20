@@ -1,6 +1,6 @@
 import { FRAGMENT_TYPE, applyOp, initialValues, validateEntry, type Issue, type PropPath } from "@cms/core";
 import { Button, Callout, Dialog, EmptyState, Icon, Skeleton, useToast } from "@cms/ui";
-import { History, Link2, SquarePen, Trash2 } from "@cms/ui/icons";
+import { History, SquarePen, Trash2 } from "@cms/ui/icons";
 import { For, Show, createMemo, createSignal, createStore, deep, onSettled, snapshot } from "solid-js";
 import type { LoadedEntry, SaveResult } from "./api";
 import { PageHeader } from "./AppShell";
@@ -9,6 +9,7 @@ import { describeIssue, fieldLabel, typeLabel } from "./labels";
 import type { FieldContext } from "./fields/FieldInput";
 import { PropsPanel } from "./PropsPanel";
 import { ScheduleDialog } from "./ScheduleDialog";
+import { UsageList } from "./UsageList";
 import { focusField } from "./fields/focus";
 
 interface State {
@@ -78,13 +79,23 @@ export function EntryForm(props: { type: string; id: string | null }) {
   }
   onSettled(() => void load());
 
-  const change = (path: PropPath, value: unknown) =>
+  // A new entry's fields are blank to start with, not wrong: each says what it lacks once it has been changed,
+  // or once creating the entry has been tried.
+  const [touched, setTouched] = createSignal<ReadonlySet<string>>(new Set());
+  const [attempted, setAttempted] = createSignal(false);
+  const change = (path: PropPath, value: unknown) => {
+    if (!touched().has(String(path[0]))) setTouched(new Set([...touched(), String(path[0])]));
     setState((draft) => {
       applyOp({ fields: draft.data, blocks: [] }, { type: "setField", path, value });
       draft.note = "Unsaved changes";
     });
+  };
   // The same validators the server runs, on what is in the form now.
-  const problems = createMemo(() => [...validateEntry(env.config, props.type, snapshot(deep(state.data)) as Record<string, unknown>), ...state.issues]);
+  const problems = createMemo(() => {
+    const found = validateEntry(env.config, props.type, snapshot(deep(state.data)) as Record<string, unknown>);
+    const shown = props.id || attempted() ? found : found.filter((issue) => touched().has(issue.path.split(/[./]/)[0]!));
+    return [...shown, ...state.issues];
+  });
   const current = () => snapshot(state.data) as Record<string, unknown>;
   // One object for the life of the form. An object made anew on every edit would look like a new config and API to
   // every picker in the form, and each would ask the server again for what it already has.
@@ -114,6 +125,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
 
   const save = async () => {
     if (props.id) return run(env.api.saveDraft(props.id, current(), revision), "Draft saved");
+    setAttempted(true);
     const created = await env.api.createEntry(props.type, current());
     if (created.ok) env.router.navigate(`${listUrl()}/${encodeURIComponent(created.id)}`);
     else setState((draft) => void ((draft.issues = created.issues), (draft.note = "Not done")));
@@ -221,18 +233,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
             <h2 class="cms-h3" id="cms-where-used">
               Where used
             </h2>
-            <ul class="cms-rows">
-              <For each={state.usages} fallback={<li class="cms-muted">Nothing references this entry.</li>}>
-                {(usage) => (
-                  <li>
-                    <Icon icon={Link2} class="cms-muted" />
-                    <span>
-                      {typeLabel(env.config, usage.type).toLowerCase()} "{usage.id}" ({usage.stage}) at {usage.path}
-                    </span>
-                  </li>
-                )}
-              </For>
-            </ul>
+            <UsageList usages={state.usages} empty="Nothing references this entry." />
           </section>
           <Dialog open={history()} onClose={() => setHistory(false)} title="Version history" description="Every published version, newest last. Restoring one makes it the draft, to check before publishing." class="cms-drawer">
             <ul class="cms-rows">

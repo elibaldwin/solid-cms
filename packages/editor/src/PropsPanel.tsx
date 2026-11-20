@@ -5,17 +5,19 @@ import { For, Show } from "solid-js";
 import { FieldInput, type FieldContext } from "./fields/FieldInput";
 import { fieldLabel, typeLabel } from "./labels";
 
-/** Fields in the order declared, gathered under the group headings they name, each group where its first field is. */
+/**
+ * Fields in the order declared: those in no group first, then each group under its heading, in the order the groups
+ * first appear. A group has no visible end, so a field outside it never comes after one.
+ */
 export function groupFields(fields: FieldMap): { group: string | undefined; entries: [string, AnyField][] }[] {
-  const sections: { group: string | undefined; entries: [string, AnyField][] }[] = [];
+  const loose: [string, AnyField][] = [];
+  const groups: { group: string; entries: [string, AnyField][] }[] = [];
   for (const entry of Object.entries(fields)) {
     const group = entry[1].options.group;
-    const section = group === undefined ? undefined : sections.find((each) => each.group === group);
-    if (section) section.entries.push(entry);
-    else if (group === undefined && sections.at(-1)?.group === undefined && sections.length > 0) sections.at(-1)!.entries.push(entry);
-    else sections.push({ group, entries: [entry] });
+    if (group === undefined) loose.push(entry);
+    else (groups.find((each) => each.group === group) ?? groups[groups.push({ group, entries: [] }) - 1]!).entries.push(entry);
   }
-  return sections;
+  return [...(loose.length > 0 ? [{ group: undefined, entries: loose }] : []), ...groups];
 }
 
 /** Inputs for a set of fields, generated from their schema. Used for a block's props, a page's own fields and entry forms. */

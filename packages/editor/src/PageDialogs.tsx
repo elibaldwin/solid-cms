@@ -1,10 +1,10 @@
 import { applyOp, labelOf, type Issue, type PropPath } from "@cms/core";
-import { Button, Callout, Dialog, Field, Icon, Input, Select } from "@cms/ui";
-import { Link2 } from "@cms/ui/icons";
+import { Button, Callout, Dialog, Field, Input, Select } from "@cms/ui";
 import { For, Loading, Show, createMemo, createStore, snapshot } from "solid-js";
 import { useEnv } from "./env";
 import { typeLabel } from "./labels";
 import type { FieldContext } from "./fields/FieldInput";
+import { UsageList } from "./UsageList";
 import { PropsPanel } from "./PropsPanel";
 
 const BLANK = "";
@@ -195,18 +195,7 @@ export function DeletePageDialog(props: { page: { id: string; title: string } | 
                 <Callout tone="warning" title={noun() === "page" ? "This page is linked to" : "This fragment is in use"} role="note">
                   {noun() === "page" ? "Remove these links first. A page that others point at can't be deleted from under them." : "Remove or detach it in these places first. A fragment can't be deleted from under what shows it."}
                 </Callout>
-                <ul class="cms-rows" aria-label="Where used">
-                  <For each={loaded()?.usages}>
-                    {(usage) => (
-                      <li>
-                        <Icon icon={Link2} class="cms-muted" />
-                        <span>
-                          {typeLabel(env.config, usage.type).toLowerCase()} "{usage.id}" ({usage.stage}) at {usage.path}
-                        </span>
-                      </li>
-                    )}
-                  </For>
-                </ul>
+                <UsageList usages={loaded()?.usages ?? []} label="Where used" />
               </Show>
               <Show when={state.issues.length > 0}>
                 <Callout tone="danger" title="Not deleted" role="alert">

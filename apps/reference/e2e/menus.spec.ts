@@ -69,6 +69,6 @@ test("PLAT-7: a menu is a list that is reordered by dragging or from the keyboar
   await page.getByRole("button", { name: "Actions for Journal" }).click();
   await page.getByRole("menuitem", { name: "Delete…" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("list", { name: "Where used" })).toContainText(/menu "menu-lab" \(published\) at items\.3\.to/);
+  await expect(dialog.getByRole("list", { name: "Where used" })).toContainText("lab · Menu › Items 4 › To");
   await expect(dialog.getByRole("button", { name: "Delete page" })).toBeDisabled();
 });

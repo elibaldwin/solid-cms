@@ -37,7 +37,12 @@ test("EDIT-11 and DATA-3: a form made from the schema creates, validates, publis
   await page.getByRole("link", { name: "New product" }).click();
   await expect(page.getByRole("heading", { name: "New product" })).toBeVisible();
 
-  // The server's validators run in the form as it is filled in.
+  // The server's validators run in the form as it is filled in. A new entry's blank fields aren't errors until changed.
+  await expect(page.getByRole("note")).toHaveCount(0);
+  await page.getByLabel("Name", { exact: true }).fill("U");
+  await page.getByLabel("Name", { exact: true }).fill("");
+  await page.getByLabel("Slug", { exact: true }).fill("u");
+  await page.getByLabel("Slug", { exact: true }).fill("");
   await expect(page.getByRole("note")).toHaveText(["is required", "is required"]);
   await page.getByLabel("Name", { exact: true }).fill("Umbrella");
   await page.getByLabel("Slug", { exact: true }).fill("umbrella");
@@ -58,10 +63,12 @@ test("EDIT-11 and DATA-3: a form made from the schema creates, validates, publis
   await page.goto("/admin/content/category");
   await page.getByRole("link", { name: "Travel" }).click();
   const usage = page.getByRole("region", { name: "Where used" });
-  await expect(usage.getByRole("listitem").filter({ hasText: 'product "prod-tote" (published) at category' })).toBeVisible();
+  // Each use by what it is called, its type and where in it: never an id.
+  await expect(usage.getByRole("listitem").filter({ hasText: "Tote · Product › Category" })).toBeVisible();
+  await expect(usage).not.toContainText("prod-");
   await page.getByRole("button", { name: "Delete" }).click();
   await expect(page.getByRole("status")).toHaveText("Not deleted");
-  await expect(page.getByRole("list", { name: "Problems" })).toContainText('Category: is used by product "prod-tote"');
+  await expect(page.getByRole("list", { name: "Problems" })).toContainText(/It is used by \d+ other entries, listed under "Where used"\./);
 
   // The new product is in the list, and deleting it removes it.
   await page.goto("/admin/content/product");

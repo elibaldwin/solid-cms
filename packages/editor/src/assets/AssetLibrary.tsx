@@ -1,12 +1,12 @@
 import type { Issue } from "@cms/core";
 import { Button, Callout, Combobox, EmptyState, Field, Icon, Input, Skeleton, Slider, useToast } from "@cms/ui";
-import { ExternalLink, FileText, Link2, Trash2 } from "@cms/ui/icons";
+import { ExternalLink, FileText, Trash2 } from "@cms/ui/icons";
 import { For, Show, createStore, onSettled } from "solid-js";
 import type { AssetRow, LoadedAsset } from "../api";
 import { PageHeader } from "../AppShell";
 import { useEnv } from "../env";
-import { typeLabel } from "../labels";
 import { AssetBrowser } from "./AssetBrowser";
+import { UsageList } from "../UsageList";
 import { assetFacts, assetName, isImage, thumbnail } from "./model";
 
 const assetsUrl = (basePath: string) => `${basePath}/assets`;
@@ -216,18 +216,7 @@ export function AssetDetail(props: { id: string }) {
                   <h2 class="cms-h3" id="cms-asset-used">
                     Where used
                   </h2>
-                  <ul class="cms-rows">
-                    <For each={state.usages} fallback={<li class="cms-muted">Nothing uses this asset.</li>}>
-                      {(usage) => (
-                        <li>
-                          <Icon icon={Link2} class="cms-muted" />
-                          <span>
-                            {typeLabel(env.config, usage.type).toLowerCase()} "{usage.id}" ({usage.stage}) at {usage.path}
-                          </span>
-                        </li>
-                      )}
-                    </For>
-                  </ul>
+                  <UsageList usages={state.usages} empty="Nothing uses this asset." />
                 </section>
               </div>
             </div>

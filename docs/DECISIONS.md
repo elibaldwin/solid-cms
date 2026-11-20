@@ -694,3 +694,16 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 - **Alternatives:**
   - A `cms init` scaffolder would make the guide shorter, but it would hide what the files do.
   - Writing the guide's files into a temporary app at test time needs a package install outside the workspace.
+
+## 0078 — Fixes from the M19 gallery review (section 4)
+
+The new M19 screens were photographed (the gallery's "Polish" group) and read against section 4. These didn't meet it, and are fixed:
+
+- **Ids on screen (4.8).** "Where used" said `product "prod-tote" (published) at category`, in the entry form, the asset library and the delete-page dialog. Refusals said `is used by product "prod-tote"` and `points at "frag-x", which is not published`. Now:
+  - A use is listed by what its entry is called, linked to it, then its type and where in it: "Tote · Product › Category", "Text lab · Landing page › a block (draft)".
+  - A refused delete says how many entries use it and points at "Where used".
+  - A refused publish says the field points at something that isn't published yet.
+  - Entries are named by their title, name, label or headline first, never by their id; "Untitled" if they have none.
+- **A new entry's form opened in red (4.4, 4.5).** Every required field said "is required" before anything was typed. Now a new entry's field says what it lacks once it has been changed, or once Create is tried. A saved entry still shows every problem at once, as before. EDIT-11's test checked the old behavior; it now checks that the errors appear as fields are changed. The server's validators still run in the form as it is filled in.
+- **Fields after a group read as part of it (4.1).** A group's heading has no visible end, so "Description" after the "Selling" group looked like selling. Fields in no group now come first, then each group.
+- **A yes-or-no field was a label over a lone box (4.1).** It is now one line, the label then the box, with its help below at full width.

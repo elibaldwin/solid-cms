@@ -124,11 +124,11 @@ test("PLAT-6: deleting a page says what links to it, and is refused while anythi
   await page.getByRole("menuitem", { name: "Delete…" }).click();
   await expect(dialog.getByRole("list", { name: "Where used" }).getByRole("listitem")).toHaveText([
     // A link inside a fragment is a reference like any other.
-    /fragment "frag-badge" \(published\) at blocks\/badgebutton\/to/,
-    /menu "menu-lab" \(published\) at items\.\d\.to/,
-    /menu "menu-main" \(published\) at items\.1\.to/,
-    /blog page "page-blog-hello" \(published\) at blocks\/\w+\/to/,
-    /blog post "post-hello" \(published\) at body#0/,
+    "Shop badge · Fragment › a block",
+    /^lab · Menu › Items \d › To$/,
+    "main · Menu › Items 2 › To",
+    "Hello, structured content · Blog page › a block",
+    "Hello, structured content · Blog post › Body",
   ]);
   await expect(dialog.getByRole("button", { name: "Delete page" })).toBeDisabled();
   await dialog.getByRole("button", { name: "Cancel" }).click();

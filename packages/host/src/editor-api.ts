@@ -1,6 +1,6 @@
 import { FRAGMENT_TYPE, fragmentRoots, instantiateTemplate, isRef, isValidationError, type Block, type CmsConfig, type CmsUser, type Issue, type ResolvedContent } from "@cms/core";
 import type { AssetLibrary } from "@cms/core/assets";
-import { createPreviewToken, summarize, type Cms, type PublishBlockedError, type ReferencedError, type RestoreError } from "@cms/core/server";
+import { createPreviewToken, summarize, type Cms, type StoredEntry, type Usage, type PublishBlockedError, type ReferencedError, type RestoreError } from "@cms/core/server";
 import type { AssetQuery, AssetRow, CreateResult, EditorApi, EditorSession, EntryQuery, EntryRow, EntrySummary, FragmentSummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult, ScheduledChange, BulkResult } from "@cms/editor";
 
 export interface EditorApiOptions {
@@ -22,11 +22,12 @@ function refusal(error: unknown): { ok: false; issues: Issue[]; conflict?: true 
   if (error instanceof Error && error.name === "ConflictError") return { ok: false, conflict: true, issues: [{ path: "", message: error.message }] };
   if (error instanceof Error && error.name === "PublishBlockedError") {
     const blocked = error as PublishBlockedError;
-    return { ok: false, issues: blocked.unpublished.map((ref) => ({ path: ref.path, message: `points at "${ref.target}", which is not published` })) };
+    return { ok: false, issues: blocked.unpublished.map((ref) => ({ path: ref.path, message: "points at something that isn't published yet" })) };
   }
   if (error instanceof Error && error.name === "ReferencedError") {
     const referenced = error as ReferencedError;
-    return { ok: false, issues: referenced.usages.map((usage) => ({ path: usage.path, message: `is used by ${usage.type} "${usage.id}"` })) };
+    const count = new Set(referenced.usages.map((usage) => usage.id)).size;
+    return { ok: false, issues: [{ path: "", message: `It is used by ${count === 1 ? "another entry" : `${count} other entries`}, listed under "Where used". Remove those uses first.` }] };
   }
   if (error instanceof Error && error.name === "RestoreError") return { ok: false, issues: (error as RestoreError).issues };
   if (error instanceof Error && error.name === "AccessDeniedError") return { ok: false, issues: [{ path: "", message: error.message }] };
@@ -38,6 +39,21 @@ function refusal(error: unknown): { ok: false; issues: Issue[]; conflict?: true 
  * module of one-line wrappers): anyone can call a server function directly, so each one checks the session itself,
  * and acts as the signed-in user, so the config's access rules apply to everything it does.
  */
+/** What an entry is called in lists: its title or name, or failing those its first text. Never its id. */
+function entryLabel(entry: StoredEntry): string {
+  for (const name of ["title", "name", "label", "headline"]) {
+    const value = entry.data[name];
+    if (typeof value === "string" && value.trim() !== "") return value;
+  }
+  const summary = summarize(entry);
+  return summary.label === entry.id ? "Untitled" : summary.label;
+}
+
+/** Usages as the editor lists them: each with what its entry is called. */
+async function labelled(store: { get(id: string, stage?: "draft" | "published"): Promise<StoredEntry | null> }, usages: Usage[]) {
+  return Promise.all(usages.map(async (usage) => ({ ...usage, label: await store.get(usage.id, "draft").then((entry) => (entry ? entryLabel(entry) : "Untitled")) })));
+}
+
 export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
   const { config, currentUser, previewSecret } = options;
   const system = options.site.cms;
@@ -152,7 +168,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     const store = await editorCms();
     const entry = await store.get(id, "draft");
     if (!entry) return null;
-    const [usages, versions] = await Promise.all([store.whereUsed(id), store.versions(id)]);
+    const [usages, versions] = await Promise.all([store.whereUsed(id).then((found) => labelled(store, found)), store.versions(id)]);
     return { id, type: entry.type, published: entry.published, draft: entry.stage === "draft", data: entry.data, revision: entry.revision, usages, versions };
   }
 
@@ -256,7 +272,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     const store = await editorCms();
     const entry = await store.get(id, "draft");
     if (!entry || entry.type !== "asset") return null;
-    return { asset: { id, ...entry.data } as AssetRow, usages: await store.whereUsed(id) };
+    return { asset: { id, ...entry.data } as AssetRow, usages: await labelled(store, await store.whereUsed(id)) };
   }
 
   async function updateAsset(id: string, values: Record<string, unknown>): Promise<SaveResult> {
@@ -321,7 +337,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     return Promise.all(
       items.map(async (item) => {
         const stored = await store.get(item.entry);
-        return { id: item.id, entry: item.entry, type: item.type, label: stored ? summarize(stored).label : item.entry, page: config.pages.has(item.type), action: item.action, at: item.at, error: item.error };
+        return { id: item.id, entry: item.entry, type: item.type, label: stored ? entryLabel(stored) : "Untitled", page: config.pages.has(item.type), action: item.action, at: item.at, error: item.error };
       }),
     );
   }

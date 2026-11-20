@@ -24,6 +24,13 @@ function fieldPath(fields: Record<string, AnyField> | undefined, path: string): 
   return parts.join(" › ");
 }
 
+/** Where in an entry a reference sits, in words: "Category", "Items 4 › To", or "a block" on a page. */
+export function usagePlace(config: CmsConfig, usage: { type: string; path: string }): string {
+  const path = usage.path.replace(/#\d+$/, "");
+  if (path.startsWith("blocks/")) return "a block";
+  return fieldPath(config.types.get(usage.type)?.fields, path.replaceAll("/", "."));
+}
+
 /**
  * A validation issue as a person would say it: the block or page field it is about, in the editor's own labels,
  * never the stored path. Also returns the block to select, when the issue is inside one.
