@@ -1,5 +1,5 @@
 import type { Db } from "../db/types";
-import { PREFS } from "./names";
+import { PREFS } from "../schema/names";
 
 /** What each editor user has chosen for themselves, by key: the theme, saved viewports and so on. */
 export interface Preferences {

@@ -1,5 +1,5 @@
 import type { Db } from "../db/types";
-import { ENTRIES, SCHEDULE } from "./names";
+import { ENTRIES, SCHEDULE } from "../schema/names";
 
 export type ScheduledAction = "publish" | "unpublish";
 

@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { Db } from "../db/types";
 import type { ComponentDef } from "../schema/component";
-import { defineConfig, page, type CmsConfig } from "../schema/config";
+import { defineConfig } from "../config/define";
+import { page, type CmsConfig } from "../schema/config";
 import { f, type FieldMap } from "../schema/fields";
 import { type } from "../schema/types";
 import { createCms } from "../server";

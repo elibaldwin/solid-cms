@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
-import type { Block } from "../content/blocks";
-import { ConfigError, defineConfig } from "../schema/config";
+import type { Block } from "../schema/blocks";
+import { ConfigError } from "../schema/config";
+import { defineConfig } from "../config/define";
 import { f } from "../schema/fields";
 import { comp } from "../test/fixture";
 import { migrateBlocks } from "./content";

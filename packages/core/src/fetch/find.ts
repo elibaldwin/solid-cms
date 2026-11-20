@@ -3,10 +3,10 @@ import type { Db } from "../db/types";
 import { expandProjection, type CmsConfig } from "../schema/config";
 import { isRef, type FieldMap, type LooseSelect, type Projected, type QueryCondition, type QueryReferences, type QueryWhere, type RefTarget, type Select } from "../schema/fields";
 import { parseWhere } from "../schema/where";
-import { quote, columnName, tableName, type Stage } from "../storage/names";
-import { projectionObject, resetAliases } from "./plan";
+import { quote, columnName, tableName, type Stage } from "../schema/names";
+import { projectionObject } from "./plan";
 import { searchDocument, searchQuery } from "./search";
-import { compileCond, parameterValues, stageSql } from "./where";
+import { compileCond, parameterValues, stageSql, compileContext } from "./where";
 
 /** A comparison on one field: a bare value means equality. The query language's (ONE-1). */
 export type Condition = QueryCondition;
@@ -68,7 +68,7 @@ export function planFind(
 ): { sql: string; params: unknown[] } {
   const def = config.types.get(typeName);
   if (!def) throw new Error(`Unknown type "${typeName}".`);
-  resetAliases();
+  const cx = compileContext();
   const stage = options.stage ?? "published";
   const params: unknown[] = [];
   const where = parseWhere({ types: config.types, components: config.components ?? new Map() }, typeName, options.where ?? {}, {
@@ -76,7 +76,7 @@ export function planFind(
       throw new Error(`find("${typeName}") ${message}.`);
     },
   });
-  const conditions = [stageSql(typeName, "t", stage), compileCond(where, "t", stage, parameterValues(params))];
+  const conditions = [stageSql(cx, typeName, "t", stage), compileCond(cx, where, "t", stage, parameterValues(params))];
   const words = options.search?.trim();
   const document = words ? searchDocument(def.fields, "t") : null;
   if (words && !document) throw new Error(`"${typeName}" has no text to search.`);
@@ -102,7 +102,7 @@ export function planFind(
     options.limit !== undefined ? `limit ${Math.max(0, Math.floor(options.limit))}` : "",
     options.offset ? `offset ${Math.max(0, Math.floor(options.offset))}` : "",
   ];
-  return { sql: `select ${projectionObject(projection, "t", stage)} as row ${from} order by ${order.join(", ")} ${page.join(" ")}`.trim(), params };
+  return { sql: `select ${projectionObject(cx, projection, "t", stage)} as row ${from} order by ${order.join(", ")} ${page.join(" ")}`.trim(), params };
 }
 
 export interface Finder {

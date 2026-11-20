@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { defineConfig, page } from "../schema/config";
+import { defineConfig } from "../config/define";
+import { page } from "../schema/config";
 import { f, type QueryList } from "../schema/fields";
 import { type } from "../schema/types";
-import type { InvalidationEvent } from "../server";
+import type { InvalidationEvent } from "../cache/invalidation";
 import { block, comp, setup } from "../test/fixture";
 
 const topic = type("topic", { name: f.text({ required: true }) });

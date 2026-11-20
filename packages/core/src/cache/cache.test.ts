@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { cacheTagHeaders, createTaggedCache, webhook, type InvalidationEvent } from "../server";
+import { cacheTagHeaders, createTaggedCache } from "../server";
+import { webhook, type InvalidationEvent } from "./invalidation";
 import { block, setup } from "../test/fixture";
 
 let ctx: Awaited<ReturnType<typeof setup>>;

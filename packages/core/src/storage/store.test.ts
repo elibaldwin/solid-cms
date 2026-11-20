@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { ValidationError } from "../schema/validate";
+import { ValidationError } from "../content/validate";
 import { ConflictError, PublishBlockedError, ReferencedError } from "../server";
 import { block, setup } from "../test/fixture";
 

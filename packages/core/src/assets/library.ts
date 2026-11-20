@@ -1,7 +1,7 @@
 import type { CmsUser } from "../schema/config";
 import { ASSET_TYPE } from "../schema/fields";
 import type { Cms } from "../server";
-import { quote, tableName } from "../storage/names";
+import { quote, tableName } from "../schema/names";
 import { isStorageKey, type AssetStorage } from "./storage";
 import type { ImageTransformer } from "./transform";
 import { IMAGE_RATIOS, IMAGE_WIDTHS, RESIZABLE, focalPercent, parseVariant, ratioOf, type Variant } from "./variants";

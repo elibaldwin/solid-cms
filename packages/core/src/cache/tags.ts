@@ -1,3 +1,9 @@
+import { walkBlocks, type Block } from "../schema/blocks";
+import type { CmsConfig } from "../schema/config";
+import { isQuery, isRef, type AnyField, type QuerySource } from "../schema/fields";
+import { comparisons, fieldConditions, isSource } from "../schema/where";
+import { pageComponent, type QuerySite, querySites, joinedTypes } from "../schema/queries";
+
 /**
  * Cache-tag headers for a response built from a set of entries: `Cache-Tag` (comma-separated, as Cloudflare and
  * others read it) and `Surrogate-Key` (space-separated, as Fastly reads it). The host decides whether to send them.
@@ -72,4 +78,59 @@ export function createTaggedCache<Value>(options: { maxBytes?: number; sizeOf?: 
       return bytes;
     },
   };
+}
+
+const TYPE_TAG = "type:";
+
+/**
+ * The cache tag a query's result depends on. A query that filters on one entry of a reference field depends only on
+ * entries with that reference ("type:article:section=news"); any other query depends on every entry of the type.
+ */
+function tagOf(site: QuerySite, target: Record<string, AnyField>, read: (source: QuerySource) => unknown): string {
+  for (const [name, condition] of fieldConditions(site.query.where)) {
+    const field = target[name];
+    if (!field || !isRef(field)) continue;
+    for (const [operator, value] of comparisons(condition)) {
+      if (operator !== "eq" && operator !== "has") continue;
+      const stored = isSource(value) ? read(value) : value;
+      // A prop that has been resolved already holds the entry, not its id.
+      const given = typeof stored === "object" && stored !== null ? (stored as { id?: unknown }).id : stored;
+      if (typeof given === "string" && given !== "") return `${TYPE_TAG}${site.query.target}:${name}=${given}`;
+    }
+  }
+  return `${TYPE_TAG}${site.query.target}`;
+}
+
+/** The tags of every query on a page. They join the page's dependency set, so a new matching entry invalidates it (CACHE-1). */
+export function queryTags(config: Pick<CmsConfig, "types" | "components"> & Partial<Pick<CmsConfig, "pages">>, blocks: readonly Block[], context: { url: Readonly<Record<string, string>>; page: Readonly<Record<string, unknown>> }, pageType?: string): string[] {
+  const tags = new Set<string>();
+  const add = (site: QuerySite, read: (source: QuerySource) => unknown) => {
+    tags.add(tagOf(site, config.types.get(site.query.target)?.fields ?? {}, read));
+    // What the query reads through references changes its result too.
+    for (const type of joinedTypes(config, site.query.target, site.query.where)) tags.add(`${TYPE_TAG}${type}`);
+  };
+  for (const block of walkBlocks(blocks)) {
+    const def = config.components.get(block.type);
+    for (const [prop, field] of Object.entries(def?.props ?? {})) {
+      if (!isQuery(field)) continue;
+      add({ component: block.type, prop, query: field.query }, (source) => ("prop" in source ? (block.props[source.prop] ?? def?.props[source.prop]?.options.default) : "url" in source ? context.url[source.url] : context.page[source.page]));
+    }
+  }
+  const page = pageType ? config.pages?.get(pageType) : undefined;
+  for (const [name, field] of Object.entries(page?.queries ?? {})) {
+    if (isQuery(field)) add({ component: pageComponent(pageType!), prop: name, query: field.query }, (source) => ("page" in source ? context.page[source.page] : "url" in source ? context.url[source.url] : undefined));
+  }
+  return [...tags];
+}
+
+/** The tags an entry answers to, if any component queries its type: the type, and the type with each entry it references. */
+export function entryTags(config: Pick<CmsConfig, "types" | "components">, type: string, data: Record<string, unknown> | undefined): string[] {
+  if (!querySites(config).some((site) => site.query.target === type || joinedTypes(config, site.query.target, site.query.where).includes(type))) return [];
+  const tags = [`${TYPE_TAG}${type}`];
+  for (const [name, field] of Object.entries(config.types.get(type)?.fields ?? {})) {
+    if (!isRef(field)) continue;
+    const value = data?.[name];
+    for (const target of Array.isArray(value) ? value : [value]) if (typeof target === "string" && target !== "") tags.push(`${TYPE_TAG}${type}:${name}=${target}`);
+  }
+  return tags;
 }

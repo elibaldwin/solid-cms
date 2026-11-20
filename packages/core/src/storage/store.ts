@@ -1,18 +1,18 @@
 import type { Db, Queryable } from "../db/types";
 import { refSites, type CmsConfig, type CmsUser } from "../schema/config";
 import type { TypeDef } from "../schema/types";
-import { ValidationError, isValidationError, validateEntry, type Issue } from "../schema/validate";
+import { ValidationError, isValidationError, validateEntry, type Issue } from "../content/validate";
 import { upgradeData } from "../migrate/versions";
 import type { Migration } from "../migrate/runner";
-import { ENTRIES, IMPORT_CHECKS, IMPORT_COLUMNS, IMPORT_REFS, MIGRATIONS, PROVENANCE, REDIRECTS, REFS, VERSIONS, decodeRow, encodeValue, literal, modelOf, placeholder, quote, tableName, type Stage } from "./names";
-import { entryTags } from "../fetch/queries";
+import { ENTRIES, IMPORT_CHECKS, IMPORT_COLUMNS, IMPORT_REFS, MIGRATIONS, PROVENANCE, REDIRECTS, REFS, VERSIONS, decodeRow, encodeValue, literal, modelOf, placeholder, quote, tableName, type Stage } from "../schema/names";
+import { entryTags } from "../cache/tags";
 import { cloneBlock } from "../content/ops";
 import { newBlockId } from "../content/templates";
-import { FRAGMENT_TYPE, walkBlocks, type Block } from "../content/blocks";
+import { FRAGMENT_TYPE, walkBlocks, type Block } from "../schema/blocks";
 import { fragmentPlacementProblem, fragmentPlacements, fragmentRoots, fragmentsWithin, type FragmentParam } from "../content/fragments";
-import { ASSET_SITE, extractRefs, type RefRow } from "./refs";
+import { ASSET_SITE, extractRefs, type RefRow } from "../content/refs";
 import { ASSET_TYPE } from "../schema/fields";
-import { canonical } from "../canonical";
+import { canonical } from "../content/canonical";
 
 /** The advisory lock an import holds, so that two never share the staging tables at once (SAFE-2). */
 const IMPORT_LOCK = 7_240_101;

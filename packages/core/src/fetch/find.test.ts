@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { planFind } from "../server";
+import { planFind } from "./find";
 import { category, config, product, setup } from "../test/fixture";
 
 let ctx: Awaited<ReturnType<typeof setup>>;

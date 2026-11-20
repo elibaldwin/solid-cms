@@ -1,12 +1,9 @@
-import { FRAGMENT, FRAGMENT_TYPE, type Block } from "../content/blocks";
-import { ELEMENT_CHOICES, type ComponentDef, type SlotMap } from "./component";
-import { ASSET_TYPE, assetSelect, f, fieldsOf, isCountSelect, isQuery, isRef, itemOf, type AnyField, type BlocksField, type Field, type FieldMap, type LooseSelect, type RefShape } from "./fields";
-import { checkQueries } from "../fetch/queries";
-import { HIDDEN_PROPERTY, resolveStyleRules, type ResolvedStyleRules, type StyleRules } from "../style/sections";
-import { validateStyles } from "../style/styles";
+import { type Block } from "./blocks";
+import { type ComponentDef, type SlotMap } from "./component";
+import { ASSET_TYPE, assetSelect, f, fieldsOf, isCountSelect, isRef, itemOf, type AnyField, type BlocksField, type Field, type FieldMap, type LooseSelect, type RefShape } from "./fields";
+import { type ResolvedStyleRules, type StyleRules } from "../style/sections";
 import type { ColorRules } from "../style/color";
-import { assetType, type TypeDef } from "./types";
-import { SYSTEM_COLUMNS, columnName, tableName } from "../storage/names";
+import { type TypeDef } from "./types";
 
 type PageSystemFields = { path: Field<"text", string, { required: true }>; blocks: BlocksField<{}> };
 
@@ -376,32 +373,13 @@ export function expandProjection(
 }
 
 /** Yields every rich text field in a field map, nested ones included. */
-function* richFields(fields: FieldMap, prefix = ""): Generator<{ path: string; embeds: readonly string[] }> {
+export function* richFields(fields: FieldMap, prefix = ""): Generator<{ path: string; embeds: readonly string[] }> {
   for (const [name, field] of Object.entries(fields)) {
     const inner = itemOf(field) ?? field;
     if (inner.kind === "richText") yield { path: prefix + name, embeds: (inner as AnyField & { embeds?: readonly string[] }).embeds ?? [] };
     const nested = fieldsOf(inner);
     if (nested) yield* richFields(nested, `${prefix}${name}.`);
   }
-}
-
-/** What may sit inside text is narrower than what may sit on a page: a static component with props and nothing else. */
-function checkEmbeds(config: Pick<CmsConfig, "types" | "components">): void {
-  const check = (owner: string, fields: FieldMap) => {
-    for (const { path, embeds } of richFields(fields)) {
-      for (const embed of embeds) {
-        const where = `"${owner}.${path}" embeds "${embed}"`;
-        const def = config.components.get(embed) as ComponentDef<string, FieldMap, SlotMap, unknown> | undefined;
-        if (!def) throw new ConfigError(`${where}, which is not a registered component.`);
-        if (embed === FRAGMENT) throw new ConfigError(`${where}. A fragment is placed among blocks, not inside text.`);
-        if (def.mode !== "static") throw new ConfigError(`${where}, which is interactive. Only static components can be embedded in text.`);
-        if (Object.keys(def.slots).length > 0) throw new ConfigError(`${where}, which has slots. A component embedded in text has props only.`);
-        if (Object.values(def.props).some(isQuery)) throw new ConfigError(`${where}, which has a query prop. Queries run for blocks on a page, not inside text.`);
-      }
-    }
-  };
-  for (const def of config.types.values()) check(def.name, def.fields);
-  for (const def of config.components.values()) check(`@${def.name}`, def.props);
 }
 
 /** Whether a field's value can have references inside it that a plain column read would leave unresolved. */
@@ -425,172 +403,4 @@ function richProjection(config: ProjectionConfig, type: string, name: string, fi
     }
   }
   return { type, field: name, asset: expandProjection(config, ASSET_TYPE, assetSelect, where, [], true), pages: [...(config.pages?.keys() ?? [])], sites };
-}
-
-/** A component that declares its element choices receives the chosen one as an ordinary prop, `element`. */
-function withElement<Def extends ComponentDef>(def: Def): Def {
-  if (!def.elements) return def;
-  const choices = def.elements;
-  if (choices.length === 0) throw new ConfigError(`Component "${def.name}" declares an empty list of elements.`);
-  for (const name of choices) {
-    if (!(ELEMENT_CHOICES as readonly string[]).includes(name)) throw new ConfigError(`Component "${def.name}" offers element "${name}". Choose from: ${ELEMENT_CHOICES.join(", ")}.`);
-  }
-  if ("element" in def.props) throw new ConfigError(`Component "${def.name}" declares elements and a prop called "element", which is where it receives the chosen one.`);
-  const element = f.select(choices, { default: choices[0], label: "Element", group: "HTML", help: "What kind of region this is, for assistive technology and search engines." });
-  return { ...def, props: { ...def.props, element } };
-}
-
-/** Postgres keeps the first 63 bytes of a name: two longer names that start alike are one. */
-function identifier(name: string): string {
-  let bytes = 0;
-  let kept = "";
-  for (const char of name) {
-    bytes += new TextEncoder().encode(char).length;
-    if (bytes > 63) break;
-    kept += char;
-  }
-  return kept;
-}
-const SYSTEM_COLUMN_ROLES: Record<(typeof SYSTEM_COLUMNS)[number], string> = { entry_id: "the entry's id", stage: "draft or published", cms_search: "the full-text search column" };
-/** Keys queries read as operators, not fields (`find`'s and query props'). "id" is the entry's own id there. */
-const QUERY_KEYS = new Set(["id", "and", "or", "not", "eq", "ne", "gt", "gte", "lt", "lte", "in", "contains", "has", "hasAny", "hasAll"]);
-
-/**
- * Refuses names that would collide once mapped to SQL (SAFE-9): two types in one table, two fields in one column, a
- * field in a system column, or a field a query couldn't tell from an operator or a path. Each message names both.
- */
-function checkSqlNames(types: ReadonlyMap<string, TypeDef>): void {
-  const tables = new Map<string, string>();
-  for (const def of types.values()) {
-    const table = identifier(tableName(def.name));
-    const other = tables.get(table);
-    if (other !== undefined) throw new ConfigError(`Types "${other}" and "${def.name}" would both be stored in table "${table}". Rename one of them.`);
-    tables.set(table, def.name);
-    const columns = new Map<string, string>();
-    for (const field of Object.keys(def.fields)) {
-      const where = `Field "${field}" of type "${def.name}"`;
-      const column = identifier(columnName(field));
-      const system = SYSTEM_COLUMNS.find((name) => name === column);
-      if (system) throw new ConfigError(`${where} would be stored in column "${column}", which is the CMS's own (${SYSTEM_COLUMN_ROLES[system]}). Rename the field.`);
-      const same = columns.get(column);
-      if (same !== undefined) throw new ConfigError(`Fields "${same}" and "${field}" of type "${def.name}" would both be stored in column "${column}". Rename one of them.`);
-      columns.set(column, field);
-      if (field.includes(".")) throw new ConfigError(`${where} has a ".", which queries read as a path through a reference. Rename the field.`);
-      if (QUERY_KEYS.has(field) || field.startsWith("$")) throw new ConfigError(`${where} ${field.startsWith("$") ? 'starts with "$", as query keys like "$or" do' : `is named like the query key "${field}"`}, so a query couldn't tell them apart. Rename the field.`);
-    }
-  }
-}
-
-const VARIANT_NAME = /^[a-z][a-z0-9-]*$/;
-
-function checkVariants(def: ComponentDef, tokens: Readonly<Record<string, string | number>>): void {
-  for (const [name, variant] of Object.entries(def.variants ?? {})) {
-    const where = `Variant "${name}" of component "${def.name}"`;
-    if (!VARIANT_NAME.test(name)) throw new ConfigError(`${where} needs a name in lowercase letters, digits and dashes.`);
-    const issues = validateStyles({ tokens }, variant.styles, "styles");
-    if (issues.length > 0) throw new ConfigError(`${where}: ${issues.map((issue) => `${issue.path} ${issue.message}`).join("; ")}.`);
-    if (Object.values(variant.styles).some((map) => HIDDEN_PROPERTY in map)) throw new ConfigError(`${where} hides the block, which only a block's own styles may do.`);
-  }
-}
-
-export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl> {
-  const plugins = (input.plugins ?? []).map((plugin) => (typeof plugin === "function" ? plugin() : plugin));
-  const components = new Map<string, ComponentDef<string, FieldMap, SlotMap, Impl>>();
-  for (const def of [...(input.components ?? []), ...plugins.flatMap((plugin) => plugin.components ?? [])]) {
-    if (components.has(def.name)) throw new ConfigError(`Component "${def.name}" is registered twice.`);
-    components.set(def.name, withElement(def));
-  }
-  // Declaring the fragment type brings the block that places one.
-  const declared = [...(input.types ?? []), ...plugins.flatMap((plugin) => plugin.types ?? [])];
-  const fragment = declared.find((def) => def.name === FRAGMENT_TYPE);
-  if (fragment) {
-    if (fragment.fields.blocks?.kind !== "blocks" || fragment.fields.params?.kind !== "array" || fragment.fields.name?.kind !== "text") {
-      throw new ConfigError(`The "${FRAGMENT_TYPE}" type is the CMS's own. Declare it with fragmentType().`);
-    }
-    if (components.has(FRAGMENT)) throw new ConfigError(`"${FRAGMENT}" is the name of the built-in component that places a fragment.`);
-    components.set(FRAGMENT, {
-      name: FRAGMENT,
-      mode: "static",
-      props: { fragment: f.ref(FRAGMENT_TYPE, { select: { name: true }, required: true }), overrides: f.json() },
-      slots: {},
-      // Never drawn: a renderer draws the fragment's own blocks in its place.
-      impl: undefined as Impl,
-      label: "Fragment",
-      styleSections: [],
-    });
-  }
-  const known = (name: string, where: string) => {
-    if (!components.has(name)) throw new ConfigError(`${where} allows unknown component "${name}".`);
-  };
-  for (const def of components.values()) {
-    for (const [slot, slotDef] of Object.entries(def.slots)) {
-      for (const name of slotDef.allow ?? []) known(name, `Slot "${def.name}.${slot}"`);
-    }
-    for (let version = 2; version <= (def.version ?? 1); version++) {
-      if (!def.migrations?.[version]) throw new ConfigError(`Component "${def.name}" is at version ${def.version} but has no migration to version ${version}.`);
-    }
-  }
-
-  const types = new Map<string, TypeDef>([[assetType.name, assetType]]);
-  const pages = new Map<string, PageTypeDef>();
-  const pageNames = new Set((input.pages ?? []).map((def) => def.name));
-  const contentTypes = [...(input.types ?? []), ...plugins.flatMap((plugin) => plugin.types ?? [])];
-  // A page type and a content type of one name would be read as each other, so the name is refused before either is.
-  const clash = contentTypes.find((def) => pageNames.has(def.name));
-  if (clash) throw new ConfigError(`Type "${clash.name}" is declared twice, as a content type and as a page type${clash.name === "menu" || clash.name === FRAGMENT_TYPE ? ` ("${clash.name}" is the name of the built-in ${clash.name} type)` : ""}.`);
-  for (const declared of [...contentTypes, ...(input.pages ?? [])]) {
-    if (declared.name === FRAGMENT_TYPE && pageNames.has(declared.name)) throw new ConfigError(`A page type can't be called "${FRAGMENT_TYPE}".`);
-    if (types.has(declared.name)) throw new ConfigError(`Type "${declared.name}" is declared twice.`);
-    // Plugins may add fields to any type, their own included.
-    let def = declared;
-    for (const plugin of plugins) {
-      const extra = plugin.extendType?.(def, { page: pageNames.has(def.name) });
-      for (const name of Object.keys(extra ?? {})) {
-        if (name in def.fields) throw new ConfigError(`Plugin "${plugin.name}" adds field "${name}" to "${def.name}", which already has it.`);
-      }
-      if (extra) def = { ...def, fields: { ...def.fields, ...extra } };
-    }
-    types.set(def.name, def);
-    if (pageNames.has(def.name)) {
-      const pageDef = def as PageTypeDef;
-      for (const name of pageDef.fields.blocks.allow ?? []) known(name, `Page type "${def.name}"`);
-      // A template that names a component that isn't there would fail every time someone used it.
-      const inTemplate = (blocks: readonly TemplateBlock[], where: string): void => {
-        for (const block of blocks) {
-          if (!components.has(block.type)) throw new ConfigError(`${where} uses unknown component "${block.type}".`);
-          for (const children of Object.values(block.slots ?? {})) inTemplate(children, where);
-        }
-      };
-      for (const template of pageDef.templates ?? []) inTemplate(template.blocks, `Template "${template.name}" of page type "${def.name}"`);
-      pages.set(def.name, pageDef);
-    }
-  }
-
-  const tokens = flattenTokens(input.tokens ?? {});
-  for (const [from, to] of Object.entries(input.tokenAliases ?? {})) {
-    if (!(to in tokens)) throw new ConfigError(`Token alias "${from}" points at unknown token "${to}".`);
-  }
-  for (const def of components.values()) checkVariants(def, tokens);
-  const config: CmsConfig<Impl> = {
-    types,
-    pages,
-    components,
-    maxDepth: input.maxDepth ?? 8,
-    removedComponents: input.removedComponents ?? {},
-    tokens,
-    darkTokens: flattenDarkTokens(input.tokens ?? {}),
-    tokenAliases: input.tokenAliases ?? {},
-    plugins,
-    editor: input.editor ?? {},
-    richText: input.richText ?? {},
-    ...(input.remoteHosts ? { remoteHosts: input.remoteHosts } : {}),
-    stylesFor: (context) => resolveStyleRules(components.get(context.component)?.styleSections, input.styleRules?.(context)),
-    hooksFor: (type) => [input.hooks, ...plugins.map((plugin) => plugin.hooks)].flatMap((hooks) => [hooks?.["*"], hooks?.[type]]).filter((hooks) => hooks !== undefined),
-    accessFor: (type) => [input.access, ...plugins.map((plugin) => plugin.access)].flatMap((rules) => [rules?.["*"], rules?.[type]]).filter((rules) => rules !== undefined),
-  };
-  checkSqlNames(types);
-  for (const site of refSites(config)) siteProjections(config, site);
-  checkQueries(config);
-  checkEmbeds(config);
-  return config;
 }

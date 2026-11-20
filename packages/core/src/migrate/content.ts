@@ -1,15 +1,15 @@
-import { FRAGMENT, FRAGMENT_TYPE, type Block } from "../content/blocks";
+import { FRAGMENT, FRAGMENT_TYPE, type Block } from "../schema/blocks";
 import type { FragmentOverrides, FragmentParam } from "../content/fragments";
 import { findBlock } from "../content/ops";
 import type { BlockMigration, ComponentDef } from "../schema/component";
 import type { Db } from "../db/types";
 import type { CmsConfig } from "../schema/config";
 import { fieldsOf, itemOf, type AnyField, type FieldMap } from "../schema/fields";
-import { modelOf } from "../storage/names";
-import { extractRefs } from "../storage/refs";
+import { modelOf } from "../schema/names";
+import { extractRefs } from "../content/refs";
 import { CONTENT_BATCH, CONTENT_KEY, ensureMeta, readMeta, rewriteRows, writeMeta } from "./runner";
 import { snapshotOf } from "./snapshot";
-import { canonical } from "../canonical";
+import { canonical } from "../content/canonical";
 
 type Config = Pick<CmsConfig, "types" | "components" | "removedComponents" | "tokenAliases" | "tokens">;
 

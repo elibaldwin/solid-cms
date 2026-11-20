@@ -11,7 +11,7 @@
     "./richtext": "./src/content/richtext.ts",
     "./migrate": "./src/migrate/index.ts",
     "./generate": "./src/migrate/generate.ts",
-    "./sync": "./src/storage/sync.ts",
+    "./sync": "./src/migrate/sync.ts",
     "./pglite": "./src/db/pglite.ts",
     "./postgres": "./src/db/postgres.ts",
     "./testing": "./src/test/db.ts",

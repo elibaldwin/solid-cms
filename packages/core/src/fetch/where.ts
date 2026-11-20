@@ -1,8 +1,17 @@
 import type { QueryList_, QueryValue } from "../schema/fields";
 import { isRef } from "../schema/fields";
 import { isSource, type Cond, type Step } from "../schema/where";
-import { REFS, columnName, columnType, literal, quote, tableName, type ColumnType, type Stage } from "../storage/names";
-import { nextAlias } from "./plan";
+import { REFS, columnName, columnType, literal, quote, tableName, type ColumnType, type Stage } from "../schema/names";
+
+/** What compiling one statement shares: fresh table aliases, so no two subqueries clash (ONE-5). */
+export interface Compile {
+  alias(): string;
+}
+
+export function compileContext(): Compile {
+  let next = 0;
+  return { alias: () => `t${next++}` };
+}
 
 /** How the compiler writes values: as parameters (`cms.find`), or read from props, the URL and the page (query props). */
 export interface ValueSql {
@@ -13,9 +22,9 @@ export interface ValueSql {
 }
 
 /** A row's stage condition, for a type's table under `alias`: published, or the draft with the published row as fallback. */
-export function stageSql(typeName: string, alias: string, stage: Stage): string {
+export function stageSql(cx: Compile, typeName: string, alias: string, stage: Stage): string {
   if (stage === "published") return `${alias}.stage = 'published'`;
-  const other = nextAlias();
+  const other = cx.alias();
   return `(${alias}.stage = 'draft' or not exists (select 1 from ${quote(tableName(typeName))} ${other} where ${other}.entry_id = ${alias}.entry_id and ${other}.stage = 'draft'))`;
 }
 
@@ -23,37 +32,37 @@ const COMPARE: Record<string, string> = { eq: "=", ne: "<>", gt: ">", gte: ">=",
 const column = (alias: string, field: string) => (field === "id" ? `${alias}.entry_id` : `${alias}.${quote(columnName(field))}`);
 
 /** Compiles a parsed where on a type's rows under `alias` (ONE-1): one compiler for `cms.find` and query props. */
-export function compileCond(cond: Cond, alias: string, stage: Stage, values: ValueSql): string {
-  if (cond.kind === "all") return cond.items.length === 0 ? "true" : cond.items.map((item) => compileCond(item, alias, stage, values)).join(" and ");
-  if (cond.kind === "any") return `(${cond.items.map((item) => `(${compileCond(item, alias, stage, values)})`).join(" or ")})`;
+export function compileCond(cx: Compile, cond: Cond, alias: string, stage: Stage, values: ValueSql): string {
+  if (cond.kind === "all") return cond.items.length === 0 ? "true" : cond.items.map((item) => compileCond(cx, item, alias, stage, values)).join(" and ");
+  if (cond.kind === "any") return `(${cond.items.map((item) => `(${compileCond(cx, item, alias, stage, values)})`).join(" or ")})`;
   if (cond.kind === "references") {
     // Entries that reference an entry matching the conditions: a join on the reference index, not a scan.
-    const link = nextAlias();
-    const other = nextAlias();
+    const link = cx.alias();
+    const other = cx.alias();
     const sites = cond.components.map((component) => `left(${link}.site, ${component.length + 2}) = ${literal(`@${component}.`)}`);
-    return `exists (select 1 from ${REFS} ${link} join ${quote(tableName(cond.type))} ${other} on ${other}.entry_id = ${link}.target_id where ${link}.source_id = ${alias}.entry_id and ${link}.stage = ${alias}.stage${sites.length > 0 ? ` and (${sites.join(" or ")})` : ""} and ${stageSql(cond.type, other, stage)} and ${compileCond(cond.where, other, stage, values)})`;
+    return `exists (select 1 from ${REFS} ${link} join ${quote(tableName(cond.type))} ${other} on ${other}.entry_id = ${link}.target_id where ${link}.source_id = ${alias}.entry_id and ${link}.stage = ${alias}.stage${sites.length > 0 ? ` and (${sites.join(" or ")})` : ""} and ${stageSql(cx, cond.type, other, stage)} and ${compileCond(cx, cond.where, other, stage, values)})`;
   }
-  return through(cond.path, alias, stage, (at) => test(cond, at, values));
+  return through(cx, cond.path, alias, stage, (at) => test(cx, cond, at, values));
 }
 
 /** A test on the entry at the end of a path of references, each step an `exists` on the next entry. */
-function through(path: readonly Step[], alias: string, stage: Stage, inner: (alias: string) => string): string {
+function through(cx: Compile, path: readonly Step[], alias: string, stage: Stage, inner: (alias: string) => string): string {
   const [step, ...rest] = path;
   if (!step) return inner(alias);
-  const other = nextAlias();
-  const next = through(rest, other, stage, inner);
-  if (step.via === "ref") return `exists (select 1 from ${quote(tableName(step.to))} ${other} where ${other}.entry_id = ${column(alias, step.field)} and ${stageSql(step.to, other, stage)} and ${next})`;
-  const link = nextAlias();
-  return `exists (select 1 from ${REFS} ${link} join ${quote(tableName(step.to))} ${other} on ${other}.entry_id = ${link}.target_id where ${link}.source_id = ${alias}.entry_id and ${link}.stage = ${alias}.stage and ${link}.path = ${literal(step.field)} and ${stageSql(step.to, other, stage)} and ${next})`;
+  const other = cx.alias();
+  const next = through(cx, rest, other, stage, inner);
+  if (step.via === "ref") return `exists (select 1 from ${quote(tableName(step.to))} ${other} where ${other}.entry_id = ${column(alias, step.field)} and ${stageSql(cx, step.to, other, stage)} and ${next})`;
+  const link = cx.alias();
+  return `exists (select 1 from ${REFS} ${link} join ${quote(tableName(step.to))} ${other} on ${other}.entry_id = ${link}.target_id where ${link}.source_id = ${alias}.entry_id and ${link}.stage = ${alias}.stage and ${link}.path = ${literal(step.field)} and ${stageSql(cx, step.to, other, stage)} and ${next})`;
 }
 
-function test(cond: Extract<Cond, { kind: "test" }>, alias: string, values: ValueSql): string {
+function test(cx: Compile, cond: Extract<Cond, { kind: "test" }>, alias: string, values: ValueSql): string {
   const field = cond.on;
   const type: ColumnType = field && !isRef(field) ? columnType(field) : "text";
   const target = column(alias, cond.field);
   const isRefs = field !== undefined && isRef(field) && field.kind !== "ref";
   const links = (where: string) => {
-    const link = nextAlias();
+    const link = cx.alias();
     return { link, from: `${REFS} ${link} where ${link}.source_id = ${alias}.entry_id and ${link}.stage = ${alias}.stage and ${link}.path = ${literal(cond.field)} and ${where.replaceAll("$link", link)}` };
   };
   if (cond.op === "in" || cond.op === "hasAny" || cond.op === "hasAll") {

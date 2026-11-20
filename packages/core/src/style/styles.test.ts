@@ -1,10 +1,11 @@
 import { expect, test } from "bun:test";
-import type { Block } from "../content/blocks";
+import type { Block } from "../schema/blocks";
 import { applyOp } from "../content/ops";
 import { migrateBlocks } from "../migrate/content";
-import { defineConfig, type TokenGroup } from "../schema/config";
+import { defineConfig } from "../config/define";
+import { type TokenGroup } from "../schema/config";
 import { f } from "../schema/fields";
-import { validateBlocks } from "../schema/validate";
+import { validateBlocks } from "../content/validate";
 import { comp } from "../test/fixture";
 import { expandFragments } from "../content/fragments";
 import { fragmentType } from "../schema/types";

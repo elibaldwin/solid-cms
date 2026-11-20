@@ -1,6 +1,6 @@
-import type { Block } from "../content/blocks";
-import { walkBlocks } from "../content/blocks";
-import type { Issue } from "../schema/validate";
+import type { Block } from "../schema/blocks";
+import { walkBlocks } from "../schema/blocks";
+import type { Issue } from "../content/validate";
 import type { StyleValue } from "./styles";
 
 /** The groups the style editor sorts properties into. "custom" is everything without a control of its own. */

@@ -1,6 +1,6 @@
 import type { CmsConfig } from "../schema/config";
 import { isRef } from "../schema/fields";
-import { searchWeight, columnType, columnName, tableName, type ColumnType, type TableModel } from "../storage/names";
+import { searchWeight, columnType, columnName, tableName, type ColumnType, type TableModel } from "../schema/names";
 
 export interface FieldSnapshot {
   kind: string;

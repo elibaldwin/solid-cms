@@ -1,5 +1,5 @@
 import postgres, { type Sql } from "postgres";
-import type { Db, Queryable, QueryResult } from "./types";
+import type { Db, Queryable, QueryOptions, QueryResult } from "./types";
 
 /** The database `compose.yaml` runs. Apps append their own database name. */
 export const LOCAL_SERVER = "postgres://cms:cms@localhost:54329";
@@ -11,9 +11,10 @@ export interface PostgresOptions {
 
 type Runner = Pick<Sql, "unsafe">;
 
-function queryable(sql: Runner): Queryable {
+function queryable(sql: Runner, generic?: () => Runner): Queryable {
   return {
-    async query<Row>(text: string, params: readonly unknown[] = []): Promise<QueryResult<Row>> {
+    async query<Row>(text: string, params: readonly unknown[] = [], options: QueryOptions = {}): Promise<QueryResult<Row>> {
+      if (options.generic && generic) return queryable(generic()).query<Row>(text, params);
       // Statements with parameters are prepared by name: the planner's SQL is the same text for every read of a
       // page type, so after the first use a statement is one message out and one back.
       const result = params.length > 0 ? await sql.unsafe(text, params as never[], { prepare: true }) : await sql.unsafe(text);
@@ -22,17 +23,16 @@ function queryable(sql: Runner): Queryable {
   };
 }
 
-function connect(url: string, options: PostgresOptions = {}): Sql {
+function connect(url: string, options: PostgresOptions = {}, generic = false): Sql {
   return postgres(url, {
     max: options.max ?? 10,
     onnotice: () => {},
     // A page is read by one large statement with hundreds of small subqueries. Its estimated cost is past the point
     // where PostgreSQL compiles a query to machine code, and compiling this one takes a thousand times longer than
     // running it: seconds, on every request. Just-in-time compilation is for analytics; this is the opposite.
-    // Planning it takes longer than running it too, and by default a prepared statement is planned afresh for its
-    // parameters whenever that looks no worse than a plan made once. Every statement here finds rows by key, so the
-    // plan made once is the right one: it is kept.
-    connection: { jit: "off", plan_cache_mode: "force_generic_plan" } as Record<string, string>,
+    // Planning the page statement takes longer than running it too, and every row it reads is found by key, so its
+    // connections keep the plan made once (ONE-5). Other statements are planned for their parameters as usual.
+    connection: (generic ? { jit: "off", plan_cache_mode: "force_generic_plan" } : { jit: "off" }) as Record<string, string>,
     types: {
       // The store passes JSON already serialized (PGlite wants it that way), so strings go through untouched.
       json: {
@@ -50,8 +50,11 @@ function connect(url: string, options: PostgresOptions = {}): Sql {
 /** A pooled connection to a PostgreSQL server. */
 export function createPostgresDb(url: string, options: PostgresOptions = {}): Db {
   const sql = connect(url, options);
+  // The page statement's connections, opened when it is first read: a few, as each read is one statement.
+  let pages: Sql | undefined;
+  const generic = () => (pages ??= connect(url, { max: Math.max(1, Math.ceil((options.max ?? 10) / 2)) }, true));
   return {
-    ...queryable(sql),
+    ...queryable(sql, generic),
     async exec(text) {
       await sql.unsafe(text).simple();
     },
@@ -74,7 +77,9 @@ export function createPostgresDb(url: string, options: PostgresOptions = {}): Db
         held.release();
       }
     },
-    close: () => sql.end({ timeout: 5 }),
+    close: async () => {
+      await Promise.all([sql.end({ timeout: 5 }), pages?.end({ timeout: 5 })]);
+    },
   };
 }
 

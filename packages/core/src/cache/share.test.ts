@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { createCms, type InvalidationEvent } from "../server";
+import { createCms } from "../server";
+import { type InvalidationEvent } from "./invalidation";
 import { config, setup } from "../test/fixture";
 
 let ctx: Awaited<ReturnType<typeof setup>>;

@@ -1,5 +1,5 @@
-import type { Block } from "../content/blocks";
-import { FRAGMENT, walkBlocks } from "../content/blocks";
+import type { Block } from "../schema/blocks";
+import { FRAGMENT, walkBlocks } from "../schema/blocks";
 import { componentSiteId, typeSiteId, type CmsConfig } from "../schema/config";
 import { fieldsOf, isRef, itemOf, type AnyField, type FieldMap, type RichTextDoc, type RichTextNode } from "../schema/fields";
 

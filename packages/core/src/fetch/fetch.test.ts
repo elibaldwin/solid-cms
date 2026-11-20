@@ -1,8 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { ConfigError, defineConfig } from "../schema/config";
+import { ConfigError } from "../schema/config";
+import { defineConfig } from "../config/define";
 import { f } from "../schema/fields";
 import { type } from "../schema/types";
-import { planPageFetch, type GlobalSelect, type InvalidationEvent } from "../server";
+import { planPageFetch } from "./plan";
+import { type GlobalSelect } from "../server";
+import { type InvalidationEvent } from "../cache/invalidation";
 import { DEPTH, block, comp, config, input, setup } from "../test/fixture";
 
 let ctx: Awaited<ReturnType<typeof setup>>;

@@ -1,7 +1,7 @@
 import type { Db, Queryable } from "../db/types";
 import type { CmsConfig } from "../schema/config";
-import { META, MIGRATIONS, REFS, decodeRow, encodeValue, placeholder, quote, type Stage, type TableModel } from "../storage/names";
-import { extractRefs, type RefRow } from "../storage/refs";
+import { META, MIGRATIONS, REFS, decodeRow, encodeValue, placeholder, quote, type Stage, type TableModel } from "../schema/names";
+import { extractRefs, type RefRow } from "../content/refs";
 import type { Renames } from "./plan";
 import { emptySnapshot, modelOfSnapshot, sameSnapshot, snapshotOf, type Snapshot } from "./snapshot";
 

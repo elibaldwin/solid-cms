@@ -1,10 +1,10 @@
-import type { Block } from "../content/blocks";
+import type { Block } from "../schema/blocks";
 import { isDesignMark } from "../content/richtext";
-import { walkBlocks } from "../content/blocks";
+import { walkBlocks } from "../schema/blocks";
 import type { Db } from "../db/types";
 import type { CmsConfig } from "../schema/config";
-import { validateEntry } from "../schema/validate";
-import { ENTRIES, VERSIONS, modelOf } from "../storage/names";
+import { validateEntry } from "../content/validate";
+import { ENTRIES, VERSIONS, modelOf } from "../schema/names";
 import { eachRow, type Migration } from "./runner";
 import { upgradeData } from "./versions";
 

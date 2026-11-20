@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { comp, setup } from "../test/fixture";
-import { defineConfig, page } from "./config";
+import { defineConfig } from "../config/define";
+import { page } from "./config";
 import { f } from "./fields";
 import { type } from "./types";
 

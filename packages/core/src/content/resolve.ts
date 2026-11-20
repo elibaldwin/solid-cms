@@ -1,6 +1,6 @@
 import type { CmsConfig } from "../schema/config";
 import type { RichTextDoc } from "../schema/fields";
-import { visitRefs, visitRich, visitValue } from "../storage/refs";
+import { visitRefs, visitRich, visitValue } from "./refs";
 
 /** Resolved reference data by content path, e.g. "blocks/b3/product". Each path holds a list, in order. */
 export type ResolvedRefs = Record<string, unknown[]>;

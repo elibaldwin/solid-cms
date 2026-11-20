@@ -2,7 +2,7 @@ import type { CmsConfig } from "../schema/config";
 import { f, type AnyField } from "../schema/fields";
 import { humanize } from "../schema/labels";
 import type { StyleValue } from "../style/styles";
-import { FRAGMENT, FRAGMENT_SEP, FRAGMENT_SLOT, type Block } from "./blocks";
+import { FRAGMENT, FRAGMENT_SEP, FRAGMENT_SLOT, type Block } from "../schema/blocks";
 
 /**
  * A style property of a block, offered as a parameter: its prop is `style:` and the property's name. Each place

@@ -1,6 +1,6 @@
 import type { Db } from "../db/types";
 import type { CmsConfig } from "../schema/config";
-import { REDIRECTS, quote, tableName } from "./names";
+import { REDIRECTS, quote, tableName } from "../schema/names";
 
 /** Where pages used to be published. A row is written when a published page's path changes. */
 export interface Redirects {

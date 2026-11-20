@@ -1,8 +1,10 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { defineConfig, page } from "../schema/config";
+import { defineConfig } from "../config/define";
+import { page } from "../schema/config";
 import { f, type RichTextDoc, type RichTextNode } from "../schema/fields";
 import { type } from "../schema/types";
-import { PublishBlockedError, ReferencedError, type InvalidationEvent } from "../server";
+import { PublishBlockedError, ReferencedError } from "../server";
+import { type InvalidationEvent } from "../cache/invalidation";
 import { block, comp, setup } from "../test/fixture";
 import { resolveRichText } from "./resolve";
 import { richPlainText } from "./richtext";

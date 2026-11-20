@@ -3,19 +3,19 @@ import type { Db } from "./db/types";
 import { createFinder, type Finder, type LooseFindOptions } from "./fetch/find";
 import type { ExternalSources } from "./fetch/external";
 import { createPageFetcher, type PageFetcher } from "./fetch/page";
-import { entryTags } from "./fetch/queries";
+import { entryTags } from "./cache/tags";
 import type { Migration } from "./migrate/runner";
-import type { Block } from "./content/blocks";
+import type { Block } from "./schema/blocks";
 import type { AccessRules, CmsConfig, CmsUser, TypeHooks } from "./schema/config";
-import { ValidationError } from "./schema/validate";
+import { ValidationError } from "./content/validate";
 import { createPreferences, type Preferences } from "./storage/prefs";
 import { createRedirects, type Redirects } from "./storage/redirects";
 import { createScheduleStore, type ScheduleApi, type Scheduled } from "./storage/schedule";
 import { createStore, type Store } from "./storage/store";
-import type { Stage } from "./storage/names";
+import type { Stage } from "./schema/names";
 import { styleRuleIssues } from "./style/sections";
 
-export interface CmsApi extends Store, PageFetcher, Finder, ScheduleApi {}
+interface CmsApi extends Store, PageFetcher, Finder, ScheduleApi {}
 
 export interface Cms extends CmsApi {
   readonly config: CmsConfig;
@@ -41,7 +41,7 @@ export interface Cms extends CmsApi {
 }
 
 /** The Postgres channel invalidations are shared on, between processes using one database. */
-export const INVALIDATION_CHANNEL = "cms_invalidate";
+const INVALIDATION_CHANNEL = "cms_invalidate";
 
 /** Splits tags into lists whose JSON stays well under NOTIFY's 8000-byte payload. */
 function chunkTags(tags: readonly string[]): string[][] {
@@ -358,32 +358,12 @@ export function createCms(options: {
   };
 }
 
-export { affectedBy, webhook, type InvalidationEvent, type InvalidationListener } from "./cache/invalidation";
 export { cacheTagHeaders, createTaggedCache, type TaggedCache } from "./cache/tags";
-export { planPageFetch, planRefResolve, type GlobalSelect } from "./fetch/plan";
-export { planFind, type Condition, type Direction, type FindOptions, type Finder, type LooseFindOptions, type OrderBy, type Where } from "./fetch/find";
-export type { FetchedPage, PageFetcher, PageResult } from "./fetch/page";
-export { externalTag, type ExternalSource, type ExternalSources } from "./fetch/external";
-export {
-  ConflictError,
-  NotFoundError,
-  PublishBlockedError,
-  ReferencedError,
-  RestoreError,
-  summarize,
-  type EntrySummary,
-  type ImportEntry,
-  type ImportedEntry,
-  type ImportOptions,
-  type ImportResult,
-  type Store,
-  type StoredEntry,
-  type Usage,
-  type VersionInfo,
-} from "./storage/store";
-export { tableName, type Stage } from "./storage/names";
-export type { ScheduleApi, Scheduled, ScheduledAction } from "./storage/schedule";
-export type { Preferences } from "./storage/prefs";
-export type { Redirects } from "./storage/redirects";
+export { type GlobalSelect } from "./fetch/plan";
+export { type Where } from "./fetch/find";
+export type { PageResult } from "./fetch/page";
+export { type ExternalSource, type ExternalSources } from "./fetch/external";
+export { ConflictError, NotFoundError, PublishBlockedError, ReferencedError, RestoreError, summarize, type ImportEntry, type StoredEntry, type Usage } from "./storage/store";
+export { tableName } from "./schema/names";
 export { createPreviewToken, verifyPreviewToken } from "./preview-token";
 export { readSignedValue, signValue } from "./signing";

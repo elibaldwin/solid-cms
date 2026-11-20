@@ -1,6 +1,6 @@
 import { applyDefaults, fieldsOf, type AnyField, type FieldMap } from "../schema/fields";
 import type { CmsConfig } from "../schema/config";
-import { walkBlocks, type Block } from "./blocks";
+import { walkBlocks, type Block } from "../schema/blocks";
 
 /** The editable part of an entry that has a block tree. */
 export interface EditableDoc {

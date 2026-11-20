@@ -1,8 +1,10 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { defineConfig, page } from "../schema/config";
+import { defineConfig } from "../config/define";
+import { page } from "../schema/config";
 import { f } from "../schema/fields";
 import { menuType, type, type MenuItem } from "../schema/types";
-import { ReferencedError, type GlobalSelect, type InvalidationEvent } from "../server";
+import { ReferencedError, type GlobalSelect } from "../server";
+import { type InvalidationEvent } from "../cache/invalidation";
 import { comp, setup } from "../test/fixture";
 
 const menu = menuType();

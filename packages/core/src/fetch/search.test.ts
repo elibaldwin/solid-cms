@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { ConfigError, defineConfig, page } from "../schema/config";
+import { ConfigError, page } from "../schema/config";
+import { defineConfig } from "../config/define";
 import { f, type QueryList } from "../schema/fields";
 import { type } from "../schema/types";
 import { block, comp, setup } from "../test/fixture";

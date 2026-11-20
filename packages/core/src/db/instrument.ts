@@ -10,9 +10,9 @@ export interface RoundTripLog {
 export function instrument(db: Db): { db: Db; log: RoundTripLog } {
   const statements: string[] = [];
   const record = (target: Queryable): Queryable => ({
-    query(sql, params) {
+    query(sql, params, options) {
       statements.push(sql);
-      return target.query(sql, params);
+      return target.query(sql, params, options);
     },
   });
   const log: RoundTripLog = {

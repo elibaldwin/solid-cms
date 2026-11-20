@@ -1,6 +1,6 @@
 import type { CmsConfig } from "../schema/config";
-import type { Block } from "./blocks";
-import { FRAGMENT, walkBlocks } from "./blocks";
+import type { Block } from "../schema/blocks";
+import { FRAGMENT, walkBlocks } from "../schema/blocks";
 import { fragmentPlacementProblem } from "./fragments";
 import { findBlock, locate } from "./ops";
 

@@ -44,7 +44,9 @@ Part B (owner decisions) is done but for OWN-4's re-measure, which needs part E'
 | ONE-2 | done (`hello`: 379 lines before M30, 157 after) | `packages/e2e/src/apps.test.ts` (no byte-identical source across apps; nothing resolves outside its app), `apps/hello/scripts/guide.test.ts`, every app's e2e on `cmsHost()`. DECISIONS 0106 |
 | ONE-3 | done | `packages/e2e`: fixtures, editor helpers, `defineCmsPlaywrightConfig`, the shared access and site-quality suites, which every app's Playwright config uses; `apps.test.ts` (no app imports another). DECISIONS 0107 |
 
-**Next step:** ONE-5, ONE-6, then part D (TEST-2 to TEST-7).
+| ONE-5 | done | `core/src/layers.test.ts` (runtime imports go downward only; the editor's import reaches no SQL; the entry points export what is used), `db/postgres.test.ts` ("ONE-5": generic plans for the page statement only, on both adapters). DECISIONS 0108 |
+
+**Next step:** ONE-6, then part D (TEST-2 to TEST-7).
 
 ## v3 — Importer (M21 to M29, finished)
 

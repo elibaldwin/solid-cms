@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
-import { defineConfig, page } from "../schema/config";
+import { defineConfig } from "../config/define";
+import { page } from "../schema/config";
 import { f, type RichTextDoc } from "../schema/fields";
-import { validateEntry } from "../schema/validate";
+import { validateEntry } from "./validate";
 import { tokensCss } from "../style/styles";
 import { designMarkCss, legacyMarks } from "./richtext";
 

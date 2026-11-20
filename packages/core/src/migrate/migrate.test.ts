@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { defineConfig, page, type CmsConfigInput } from "../schema/config";
+import { defineConfig } from "../config/define";
+import { page, type CmsConfigInput } from "../schema/config";
 import { f } from "../schema/fields";
 import { type } from "../schema/types";
 import { createCms } from "../server";

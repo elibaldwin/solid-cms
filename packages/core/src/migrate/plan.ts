@@ -1,8 +1,8 @@
 import { generateDrizzleJson, generateMigration } from "drizzle-kit/api";
 import type { CmsConfig } from "../schema/config";
-import { ENTRIES, REFS, literal, quote, columnName, tableName } from "../storage/names";
-import { buildTables, fkName, indexName, pkName } from "../storage/tables";
-import { searchStatements } from "../fetch/search";
+import { ENTRIES, REFS, literal, quote, columnName, tableName } from "../schema/names";
+import { buildTables, fkName, indexName, pkName } from "./tables";
+import { searchStatements } from "./search";
 import { modelsOf, sameSnapshot, snapshotOf, type FieldSnapshot, type Snapshot } from "./snapshot";
 
 /** New name to old name, for types and for the fields of each type. */

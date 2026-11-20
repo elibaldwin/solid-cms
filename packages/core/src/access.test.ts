@@ -1,8 +1,11 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { defineConfig, page } from "./schema/config";
+import { defineConfig } from "./config/define";
+import { page } from "./schema/config";
 import { f } from "./schema/fields";
 import { type } from "./schema/types";
-import { AccessDeniedError, type Cms, type CmsApi } from "./server";
+import { AccessDeniedError, type Cms } from "./server";
+
+type CmsApi = ReturnType<Cms["as"]>;
 import { comp, setup } from "./test/fixture";
 
 // ACCESS-1: every read on behalf of a user checks the rules. Lists, searches, finds and counts hold only the entries

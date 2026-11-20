@@ -1,4 +1,4 @@
-import type { AnyField, FieldMap } from "../schema/fields";
+import type { AnyField, FieldMap } from "./fields";
 
 export type Stage = "draft" | "published";
 
@@ -96,3 +96,6 @@ export function decodeRow(model: TableModel, row: Record<string, unknown>): Reco
   }
   return data;
 }
+
+/** Whether a type has text to search: a column its search document reads. */
+export const searchable = (fields: FieldMap) => modelOf({ name: "_", fields }).columns.some((column) => column.search);

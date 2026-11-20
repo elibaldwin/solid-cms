@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { instantiateTemplate } from "../content/templates";
-import { defineConfig, page, routeMatches } from "../schema/config";
+import { defineConfig } from "../config/define";
+import { page, routeMatches } from "../schema/config";
 import { f } from "../schema/fields";
 import { type } from "../schema/types";
 import { AccessDeniedError } from "../server";

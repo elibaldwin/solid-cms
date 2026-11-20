@@ -1,13 +1,15 @@
-import { FRAGMENT_TYPE, type Block } from "../content/blocks";
+import { FRAGMENT_TYPE, type Block } from "../schema/blocks";
 import { expandFragments, standaloneFragment, type FragmentContent, type FragmentParam, type ResolvedContent, type ResolvedFragment } from "../content/fragments";
 import { applyResolved, groupResolved, stripNulls, unwrapRich, type ResolvedRefs, type ResolvedRow } from "../content/resolve";
 import type { Db } from "../db/types";
 import type { CmsConfig } from "../schema/config";
-import type { Stage } from "../storage/names";
-import { extractExternal, extractRefs } from "../storage/refs";
+import type { Stage } from "../schema/names";
+import { extractExternal, extractRefs } from "../content/refs";
 import { externalSlots, resolveExternal, type ExternalSources } from "./external";
 import { planPageFetch, planRefResolve, type GlobalSelect } from "./plan";
-import { applyQueryRows, PAGE_BLOCK, queryTags, toQueryResult, type QueryRow } from "./queries";
+import { applyQueryRows, toQueryResult, type QueryRow } from "./queries";
+import { PAGE_BLOCK } from "../schema/queries";
+import { queryTags } from "../cache/tags";
 import type { QueryList } from "../schema/fields";
 
 export interface FetchedPage {
@@ -99,7 +101,7 @@ export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSo
       const sql = plan(`page:${stage}:${JSON.stringify(options.globals ?? {})}`, () => planPageFetch(config, stage, options.globals));
       const url = options.url ?? {};
       // The URL is a parameter only of statements that have a query reading it.
-      const { rows } = await db.query<{ page: RawPage | null; globals: Globals; queries: QueryRow[]; fragments: Record<string, RawFragment> }>(sql, sql.includes("$2") ? [path, JSON.stringify(url)] : [path]);
+      const { rows } = await db.query<{ page: RawPage | null; globals: Globals; queries: QueryRow[]; fragments: Record<string, RawFragment> }>(sql, sql.includes("$2") ? [path, JSON.stringify(url)] : [path], { generic: true });
       const raw = rows[0]?.page ?? null;
       const globals = stripNulls(rows[0]?.globals ?? {}) as Globals;
       const deps = new Set<string>();
@@ -163,7 +165,7 @@ export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSo
       if (refs.length === 0 && !queried && own.length === 0) return { resolved: {}, fragments: {} };
       const { blocks, ...fields } = data;
       const params = queried ? [JSON.stringify(refs), JSON.stringify(blocks ?? []), JSON.stringify(options.url ?? {}), JSON.stringify({ ...fields, ...(options.id ? { id: options.id } : {}), $type: type })] : [JSON.stringify(refs)];
-      const { rows } = await db.query<{ refs: ResolvedRow[]; queries: QueryRow[]; fragments: Record<string, RawFragment> }>(sql, params);
+      const { rows } = await db.query<{ refs: ResolvedRow[]; queries: QueryRow[]; fragments: Record<string, RawFragment> }>(sql, params, { generic: true });
       const resolved = unwrapRich(config, groupResolved(rows[0]?.refs ?? []));
       for (const row of rows[0]?.queries ?? []) resolved[`blocks/${row.block}/${row.prop}`] = [toQueryResult(row)];
       const fragments: Record<string, ResolvedFragment> = {};

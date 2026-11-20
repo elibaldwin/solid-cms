@@ -3,8 +3,17 @@ export interface QueryResult<Row> {
   rowCount: number;
 }
 
+export interface QueryOptions {
+  /**
+   * A statement read again and again whose best plan doesn't depend on its parameters: the page statement, which
+   * finds every row by key and takes longer to plan than to run. It is planned once and the plan kept (FETCH-2).
+   * Every other statement is planned as PostgreSQL decides. Ignored inside a transaction.
+   */
+  generic?: boolean;
+}
+
 export interface Queryable {
-  query<Row = Record<string, unknown>>(sql: string, params?: readonly unknown[]): Promise<QueryResult<Row>>;
+  query<Row = Record<string, unknown>>(sql: string, params?: readonly unknown[], options?: QueryOptions): Promise<QueryResult<Row>>;
 }
 
 export interface Db extends Queryable {

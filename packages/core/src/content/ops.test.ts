@@ -1,8 +1,9 @@
 import { expect, test } from "bun:test";
-import { defineConfig, page } from "../schema/config";
+import { defineConfig } from "../config/define";
+import { page } from "../schema/config";
 import { f } from "../schema/fields";
 import { comp } from "../test/fixture";
-import type { Block } from "./blocks";
+import type { Block } from "../schema/blocks";
 import { allowedComponents, canPlace, canRemove } from "./constraints";
 import { applyOp, cloneBlock, createBlock, locate, type EditableDoc, type Op } from "./ops";
 

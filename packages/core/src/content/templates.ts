@@ -1,5 +1,5 @@
 import type { PageTemplate, TemplateBlock } from "../schema/config";
-import type { Block } from "./blocks";
+import type { Block } from "../schema/blocks";
 
 /** A short id for a block made outside the editor: a template's, a duplicate's. */
 export const newBlockId = (): string => `b${crypto.randomUUID().replace(/-/g, "").slice(0, 10)}`;

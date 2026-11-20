@@ -1,5 +1,5 @@
 import { boolean, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, type PgColumnBuilderBase } from "drizzle-orm/pg-core";
-import { ENTRIES, PREFS, PROVENANCE, REDIRECTS, REFS, SCHEDULE, VERSIONS, type ColumnType, type TableModel } from "./names";
+import { ENTRIES, PREFS, PROVENANCE, REDIRECTS, REFS, SCHEDULE, VERSIONS, type ColumnType, type TableModel } from "../schema/names";
 
 /** Constraint and index names, as drizzle-kit derives them. Renames have to move these by hand. */
 export const pkName = (table: string) => `${table}_entry_id_stage_pk`;

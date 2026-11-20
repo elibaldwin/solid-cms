@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
-import { defineConfig } from "./config";
+import { defineConfig } from "../config/define";
 import { f, isShown } from "./fields";
 import { type } from "./types";
-import { validateEntry } from "./validate";
+import { validateEntry } from "../content/validate";
 
 // MODEL-6 (UI-8): a field shown only under a condition on another field, and asked for only when it is shown.
 const link = type("promo", {

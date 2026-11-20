@@ -1,11 +1,13 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type { Block } from "../content/blocks";
+import type { Block } from "../schema/blocks";
 import { findBlock } from "../content/ops";
 import { migrateBlocks, migrateEntryData } from "../migrate/content";
-import { ConfigError, defineConfig, page } from "../schema/config";
+import { ConfigError, page } from "../schema/config";
+import { defineConfig } from "../config/define";
 import { f, type QueryList } from "../schema/fields";
 import { fragmentType, type } from "../schema/types";
-import { PublishBlockedError, ReferencedError, type GlobalSelect, type InvalidationEvent } from "../server";
+import { PublishBlockedError, ReferencedError, type GlobalSelect } from "../server";
+import { type InvalidationEvent } from "../cache/invalidation";
 import { comp, setup } from "../test/fixture";
 
 const category = type("category", { name: f.text({ required: true }) });

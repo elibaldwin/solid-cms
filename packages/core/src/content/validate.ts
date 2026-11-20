@@ -1,11 +1,11 @@
-import { FRAGMENT, FRAGMENT_SEP, type Block } from "../content/blocks";
-import { styleParamField, styleParamProperty } from "../content/fragments";
+import { FRAGMENT, FRAGMENT_SEP, type Block } from "../schema/blocks";
+import { styleParamField, styleParamProperty } from "./fragments";
 import { isCssColor } from "../style/color";
-import { pathProblem } from "../content/templates";
-import { routeMatches, type CmsConfig } from "./config";
+import { pathProblem } from "./templates";
+import { routeMatches, type CmsConfig } from "../schema/config";
 import { validateStyles } from "../style/styles";
-import { DEFAULT_HEADINGS, DESIGN_MARKS, MAX_INDENT, RICH_MARKS, RICH_NODES, isDesignMark, isLegacyValue, safeHref } from "../content/richtext";
-import { fieldsOf, isFileField, isImageField, isQuery, isRef, isShown, itemOf, type AnyField, type FieldMap, type HeadingLevel, type RichTextNode, type RichTextStyleOptions } from "./fields";
+import { DEFAULT_HEADINGS, DESIGN_MARKS, MAX_INDENT, RICH_MARKS, RICH_NODES, isDesignMark, isLegacyValue, safeHref } from "./richtext";
+import { fieldsOf, isFileField, isImageField, isQuery, isRef, isShown, itemOf, type AnyField, type FieldMap, type HeadingLevel, type RichTextNode, type RichTextStyleOptions } from "../schema/fields";
 
 export interface Issue {
   /** Where the problem is, e.g. "price" or "blocks/b3/items.0.title". */

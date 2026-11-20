@@ -1,13 +1,13 @@
 import { mkdirSync } from "node:fs";
-import { PGlite } from "@electric-sql/pglite";
-import type { Db, Queryable, QueryResult } from "./types";
+import { PGlite, type Results } from "@electric-sql/pglite";
+import type { Db, Queryable, QueryOptions, QueryResult } from "./types";
 
 type PgliteLike = Pick<PGlite, "query">;
 
-function queryable(target: PgliteLike): Queryable {
+function queryable(target: PgliteLike, generic?: (sql: string, params: unknown[]) => Promise<Results<unknown>>): Queryable {
   return {
-    async query<Row>(sql: string, params: readonly unknown[] = []): Promise<QueryResult<Row>> {
-      const result = await target.query<Row>(sql, [...params]);
+    async query<Row>(sql: string, params: readonly unknown[] = [], options: QueryOptions = {}): Promise<QueryResult<Row>> {
+      const result = (options.generic && generic ? await generic(sql, [...params]) : await target.query<Row>(sql, [...params])) as Results<Row>;
       // PGlite reports zero affected rows for a select.
       return { rows: result.rows, rowCount: result.affectedRows || result.rows.length };
     },
@@ -19,8 +19,14 @@ export async function createPgliteDb(dataDir?: string): Promise<Db> {
   // PGlite creates the directory itself, but not its parents.
   if (dataDir) mkdirSync(dataDir, { recursive: true });
   const pg = await PGlite.create(dataDir);
-  // The same planner setting compose.yaml gives the server: reference lookups go through the primary key.
-  await pg.exec("set random_page_cost = 1.1");
+  // The settings the server has: compose.yaml's planner cost, so reference lookups go through the primary key, and
+  // the adapter's connection settings (see postgres.ts), the page statement's generic plan included (ONE-5).
+  await pg.exec("set random_page_cost = 1.1; set jit = off");
+  const generic = (sql: string, params: unknown[]) =>
+    pg.transaction(async (tx) => {
+      await tx.exec("set local plan_cache_mode = force_generic_plan");
+      return tx.query(sql, params);
+    });
   // One process holds the whole database, so a lock is a queue in it.
   const queues = new Map<number, Promise<unknown>>();
   return {
@@ -29,7 +35,7 @@ export async function createPgliteDb(dataDir?: string): Promise<Db> {
       queues.set(key, run.catch(() => {}));
       return run;
     },
-    ...queryable(pg),
+    ...queryable(pg, generic),
     async exec(sql) {
       await pg.exec(sql);
     },

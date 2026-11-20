@@ -1,10 +1,11 @@
 import { instrument } from "../db/instrument";
-import { defineConfig, page, type CmsConfigInput } from "../schema/config";
+import { defineConfig } from "../config/define";
+import { page, type CmsConfigInput } from "../schema/config";
 import type { ComponentDef, SlotMap } from "../schema/component";
 import { f, type FieldMap, type LooseSelect } from "../schema/fields";
 import { type } from "../schema/types";
 import { createCms } from "../server";
-import { syncSchema } from "../storage/sync";
+import { syncSchema } from "../migrate/sync";
 import { snapshotOf } from "../migrate/snapshot";
 import { createTestDb } from "./db";
 

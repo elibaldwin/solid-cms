@@ -1,9 +1,10 @@
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
-import { ConfigError, defineConfig, page, type CmsConfigInput, type CmsPlugin } from "./schema/config";
+import { ConfigError, page, type CmsConfigInput, type CmsPlugin } from "./schema/config";
+import { defineConfig } from "./config/define";
 import { f } from "./schema/fields";
 import { menuType, type } from "./schema/types";
 import { AccessDeniedError, createCms } from "./server";
-import { syncSchema } from "./storage/sync";
+import { syncSchema } from "./migrate/sync";
 import { createTestDb } from "./test/db";
 import { comp } from "./test/fixture";
 

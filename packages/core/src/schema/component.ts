@@ -1,4 +1,4 @@
-import type { Block } from "../content/blocks";
+import type { Block } from "./blocks";
 import type { StyleSection } from "../style/sections";
 import type { BlockStyles } from "../style/styles";
 import type { FieldMap } from "./fields";

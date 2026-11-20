@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { createCms } from "../server";
-import { defineConfig, page } from "../schema/config";
+import { defineConfig } from "../config/define";
+import { page } from "../schema/config";
 import { f } from "../schema/fields";
 import { fragmentType, type } from "../schema/types";
 import { comp, setup } from "../test/fixture";

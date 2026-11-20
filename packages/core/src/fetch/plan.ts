@@ -1,9 +1,11 @@
-import { FRAGMENT, FRAGMENT_SEP, FRAGMENT_TYPE } from "../content/blocks";
+import { FRAGMENT, FRAGMENT_SEP, FRAGMENT_TYPE } from "../schema/blocks";
 import { componentSiteId, expandProjection, refSites, siteProjections, type CmsConfig, type Projection, type RichProjection } from "../schema/config";
 import { ASSET_TYPE, assetSelect, type LooseSelect } from "../schema/fields";
-import { ENTRIES, REFS, columnsOf, literal, quote, columnName, tableName, type Stage } from "../storage/names";
-import { ASSET_SITE, LINK_SITE } from "../storage/refs";
-import { PAGE_BLOCK, queriesSql, querySites } from "./queries";
+import { ENTRIES, REFS, columnsOf, literal, quote, columnName, tableName, type Stage } from "../schema/names";
+import { ASSET_SITE, LINK_SITE } from "../content/refs";
+import { PAGE_BLOCK, querySites } from "../schema/queries";
+import { queriesSql } from "./queries";
+import { compileContext, type Compile } from "./where";
 
 type Config = Pick<CmsConfig, "types" | "pages" | "components" | "maxDepth">;
 
@@ -14,12 +16,6 @@ export interface GlobalSelect {
   /** Picks the entry by the value of some of its plain fields: `{ name: "main" }` for the main menu. */
   where?: Readonly<Record<string, string | number | boolean>>;
 }
-
-let aliasCounter = 0;
-export const nextAlias = () => `t${aliasCounter++}`;
-export const resetAliases = () => {
-  aliasCounter = 0;
-};
 
 /** jsonb_build_object takes at most 100 arguments, so long objects are built in chunks and concatenated. */
 function jsonObject(pairs: [key: string, sql: string][]): string {
@@ -43,41 +39,41 @@ export function oneRow(typeName: string, alias: string, idSql: string, stage: St
  * The projected JSON for the entry with a given id. A reference with one target type reads that type's table directly.
  * With several, the entry's type is looked up first and decides which projection applies.
  */
-function projectedEntry(variants: Projection[], idSql: string, stage: Stage): string {
+function projectedEntry(cx: Compile, variants: Projection[], idSql: string, stage: Stage): string {
   if (variants.length === 1) {
-    const alias = nextAlias();
-    return oneRow(variants[0]!.type, alias, idSql, stage, projectionObject(variants[0]!, alias, stage));
+    const alias = cx.alias();
+    return oneRow(variants[0]!.type, alias, idSql, stage, projectionObject(cx, variants[0]!, alias, stage));
   }
-  const entry = nextAlias();
+  const entry = cx.alias();
   const cases = variants.map((variant) => {
-    const alias = nextAlias();
-    return `when ${literal(variant.type)} then ${oneRow(variant.type, alias, idSql, stage, projectionObject(variant, alias, stage))}`;
+    const alias = cx.alias();
+    return `when ${literal(variant.type)} then ${oneRow(variant.type, alias, idSql, stage, projectionObject(cx, variant, alias, stage))}`;
   });
   return `(select case ${entry}.type ${cases.join(" ")} end from ${ENTRIES} ${entry} where ${entry}.id = ${idSql})`;
 }
 
 /** The JSON object for one projected entry, read through `alias`. Only the projected columns are named. */
-export function projectionObject(projection: Projection, alias: string, stage: Stage): string {
+export function projectionObject(cx: Compile, projection: Projection, alias: string, stage: Stage): string {
   const rich = new Map(projection.rich.map((entry) => [entry.field, entry]));
   const pairs: [string, string][] = [
     ["id", `${alias}.entry_id`],
     ["type", literal(projection.type)],
-    ...projection.fields.map((field): [string, string] => [field, rich.has(field) ? richColumn(rich.get(field)!, alias, stage) : `${alias}.${quote(columnName(field))}`]),
+    ...projection.fields.map((field): [string, string] => [field, rich.has(field) ? richColumn(cx, rich.get(field)!, alias, stage) : `${alias}.${quote(columnName(field))}`]),
   ];
   // How many references the entry has from blocks of some components (a guide's answer cards, say), to one type or any.
   for (const count of projection.counts ?? []) {
-    const link = nextAlias();
+    const link = cx.alias();
     const sites = count.components.map((component) => `left(${link}.site, ${component.length + 2}) = ${literal(`@${component}.`)}`);
     const typed = count.type ? ` and exists (select 1 from ${ENTRIES} e where e.id = ${link}.target_id and e.type = ${literal(count.type)})` : "";
     pairs.push([count.name, `(select count(*)::int from ${REFS} ${link} where ${link}.source_id = ${alias}.entry_id and ${link}.stage = ${alias}.stage${sites.length > 0 ? ` and (${sites.join(" or ")})` : ""}${typed})`]);
   }
   for (const ref of projection.refs) {
     if (!ref.many) {
-      pairs.push([ref.name, projectedEntry(ref.variants, `${alias}.${quote(columnName(ref.name))}`, stage)]);
+      pairs.push([ref.name, projectedEntry(cx, ref.variants, `${alias}.${quote(columnName(ref.name))}`, stage)]);
       continue;
     }
-    const link = nextAlias();
-    const target = projectedEntry(ref.variants, `${link}.target_id`, stage);
+    const link = cx.alias();
+    const target = projectedEntry(cx, ref.variants, `${link}.target_id`, stage);
     pairs.push([
       ref.name,
       `(select coalesce(jsonb_agg(x.data order by x.position), '[]'::jsonb) from (select ${link}.position, ${target} as data from ${REFS} ${link} where ${link}.source_id = ${alias}.entry_id and ${link}.stage = ${alias}.stage and ${link}.path = ${literal(ref.name)}) x where x.data is not null)`,
@@ -87,9 +83,9 @@ export function projectionObject(projection: Projection, alias: string, stage: S
 }
 
 /** Resolves an internal link to the target page's path, whatever its page type. */
-function linkTarget(pages: Iterable<string>, idSql: string, stage: Stage): string {
+function linkTarget(cx: Compile, pages: Iterable<string>, idSql: string, stage: Stage): string {
   const lookups = [...pages].map((name) => {
-    const alias = nextAlias();
+    const alias = cx.alias();
     return oneRow(name, alias, idSql, stage, jsonObject([["id", `${alias}.entry_id`], ["type", literal(name)], ["path", `${alias}.path`]]));
   });
   return lookups.length > 0 ? `coalesce(${lookups.join(", ")})` : "null";
@@ -100,14 +96,14 @@ function linkTarget(pages: Iterable<string>, idSql: string, stage: Stage): strin
  * The entry's rows of the reference index whose path is in this field are resolved beside the document, and
  * `unwrapRich` puts them in place once the row is back. The projections used here are plain, so this doesn't nest.
  */
-function richColumn(rich: RichProjection, alias: string, stage: Stage): string {
+function richColumn(cx: Compile, rich: RichProjection, alias: string, stage: Stage): string {
   const column = `${alias}.${quote(columnName(rich.field))}`;
-  const r = nextAlias();
+  const r = cx.alias();
   const target = `${r}.target_id`;
   const cases = [
-    `when ${literal(ASSET_SITE)} then ${projectedEntry([rich.asset], target, stage)}`,
-    `when ${literal(LINK_SITE)} then ${linkTarget(rich.pages, target, stage)}`,
-    ...rich.sites.map((site) => `when ${literal(site.id)} then ${projectedEntry(site.variants, target, stage)}`),
+    `when ${literal(ASSET_SITE)} then ${projectedEntry(cx, [rich.asset], target, stage)}`,
+    `when ${literal(LINK_SITE)} then ${linkTarget(cx, rich.pages, target, stage)}`,
+    ...rich.sites.map((site) => `when ${literal(site.id)} then ${projectedEntry(cx, site.variants, target, stage)}`),
   ];
   // The field's own rows: the field itself (a link), and anything under it, whether in rich text ("f#0", "f/block/prop")
   // or in a list or an object ("f.0.to").
@@ -118,11 +114,11 @@ function richColumn(rich: RichProjection, alias: string, stage: Stage): string {
 }
 
 /** The SQL for one resolved reference of a row `r` (site, target_id): the projection its site asks for. */
-function resolvedRef(config: Config, stage: Stage): string {
-  const cases = refSites(config).map((site) => `when ${literal(site.id)} then ${projectedEntry(siteProjections(config, site), "r.target_id", stage)}`);
-  cases.push(`when ${literal(LINK_SITE)} then ${linkTarget(config.pages.keys(), "r.target_id", stage)}`);
+function resolvedRef(cx: Compile, config: Config, stage: Stage): string {
+  const cases = refSites(config).map((site) => `when ${literal(site.id)} then ${projectedEntry(cx, siteProjections(config, site), "r.target_id", stage)}`);
+  cases.push(`when ${literal(LINK_SITE)} then ${linkTarget(cx, config.pages.keys(), "r.target_id", stage)}`);
   // An image in rich text points at an asset from no declared field.
-  cases.push(`when ${literal(ASSET_SITE)} then ${projectedEntry([expandProjection(config, ASSET_TYPE, assetSelect, "An image in rich text", [], true)], "r.target_id", stage)}`);
+  cases.push(`when ${literal(ASSET_SITE)} then ${projectedEntry(cx, [expandProjection(config, ASSET_TYPE, assetSelect, "An image in rich text", [], true)], "r.target_id", stage)}`);
   return `case r.site ${cases.join(" ")} end`;
 }
 
@@ -151,7 +147,7 @@ interface ContentSource {
  * deep fragments nest. A query prop inside a fragment runs once for each place the fragment is used, with that
  * place's parameter values, under the id the block has in the expanded tree.
  */
-function contentPlan(config: Config, stage: Stage, source: ContentSource): { ctes: string[]; refs: string; queries: string; fragments: string } {
+function contentPlan(cx: Compile, config: Config, stage: Stage, source: ContentSource): { ctes: string[]; refs: string; queries: string; fragments: string } {
   const sites = config.types.has(FRAGMENT_TYPE) ? refSites(config).filter((site) => site.field.targets.includes(FRAGMENT_TYPE)).map((site) => literal(site.id)).join(", ") : "";
   const queried = [...new Set(querySites(config).map((site) => site.component))];
   const ctes = [`page_refs as (${source.refs})`];
@@ -169,7 +165,7 @@ function contentPlan(config: Config, stage: Stage, source: ContentSource): { cte
     fragments = `(select coalesce(jsonb_object_agg(fr.id, jsonb_build_object('id', fr.id, 'type', ${literal(FRAGMENT_TYPE)}, 'name', fr.name, 'stage', fr.stage, 'blocks', fr.blocks, 'params', fr.params, 'standalone', exists (select 1 from roots where roots.id = fr.id and roots.standalone), 'refs', coalesce((select rr.refs from rr where rr.source_id = fr.id), '[]'::jsonb))), '{}'::jsonb) from fr)`;
   }
   const rows = sites ? `(select * from page_refs union all select r.source_id, r.site, r.path, r.position, r.target_id from ${REFS} r join fr on r.source_id = fr.id and r.stage = fr.stage)` : "page_refs";
-  ctes.push(`rr as (select r.source_id, jsonb_agg(jsonb_build_object('path', r.path, 'position', r.position, 'data', ${resolvedRef(config, stage)}) order by r.path, r.position) as refs from ${rows} r group by r.source_id)`);
+  ctes.push(`rr as (select r.source_id, jsonb_agg(jsonb_build_object('path', r.path, 'position', r.position, 'data', ${resolvedRef(cx, config, stage)}) order by r.path, r.position) as refs from ${rows} r group by r.source_id)`);
 
   let queries = "'[]'::jsonb";
   if (queried.length > 0) {
@@ -191,7 +187,7 @@ function contentPlan(config: Config, stage: Stage, source: ContentSource): { cte
         `qb(value) as (${own} union all select jsonb_build_object('id', i.key || (b.value->>'id'), 'type', b.value->'type', 'props', (b.value->'props') || ${given}) from inst i join fr on fr.id = i.fragment cross join lateral jsonb_path_query(fr.blocks, ${blocksOf(components.length > 0 ? components : ["$none"])}) as b(value))`,
       );
     }
-    queries = queriesSql(config, stage, { rows: (component) => `(select q.value from qb q where q.value->>'type' = ${literal(component)}) as b`, url: source.url, page: source.page });
+    queries = queriesSql(cx, config, stage, { rows: (component) => `(select q.value from qb q where q.value->>'type' = ${literal(component)}) as b`, url: source.url, page: source.page });
   }
   return { ctes, refs: "coalesce((select rr.refs from rr where rr.source_id = ''), '[]'::jsonb)", queries, fragments };
 }
@@ -203,8 +199,8 @@ function contentPlan(config: Config, stage: Stage, source: ContentSource): { cte
  * is the one draft a preview shows.
  */
 export function planRefResolve(config: Config): string {
-  aliasCounter = 0;
-  const plan = contentPlan(config, "published", {
+  const cx = compileContext();
+  const plan = contentPlan(cx, config, "published", {
     refs: "select ''::text as source_id, g.site, g.path, g.position, g.target_id from jsonb_to_recordset($1::jsonb) as g(site text, path text, position int, target_id text)",
     url: "(select url from given)",
     page: (name) => `(select p.fields->>${literal(name)} from page_row p)`,
@@ -233,7 +229,7 @@ function globalFrom(global: GlobalSelect, name: string, config: Config, alias: s
  * Projections are finite trees and fragments nest to a fixed limit, so the statement's size is fixed by the config.
  */
 export function planPageFetch(config: Config, stage: Stage, globals: Record<string, GlobalSelect> = {}): string {
-  aliasCounter = 0;
+  const cx = compileContext();
   // Each page type's row is read by path in a small branch of its own: its columns differ, so its fields are gathered
   // into one JSON value there. Everything expensive (references, queries) is then written once, over whichever row
   // was found. Written per branch, the statement would grow with the number of page types times everything else.
@@ -250,8 +246,8 @@ export function planPageFetch(config: Config, stage: Stage, globals: Record<stri
   const others: Stage = "published";
   const globalColumns = Object.entries(globals).map(([name, global]): [string, string] => {
     const projection = expandProjection(config, global.type, global.select, `Global "${name}"`);
-    const alias = nextAlias();
-    return [name, `(select ${projectionObject(projection, alias, others)} ${globalFrom(global, name, config, alias, others)})`];
+    const alias = cx.alias();
+    return [name, `(select ${projectionObject(cx, projection, alias, others)} ${globalFrom(global, name, config, alias, others)})`];
   });
   // A global's own references to fragments (a site's header and footer) are read with the page's.
   const fragmentSites = (type: string) => refSites(config).filter((site) => site.id.startsWith(`${type}.`) && site.field.targets.includes(FRAGMENT_TYPE)).map((site) => literal(site.id));
@@ -259,7 +255,7 @@ export function planPageFetch(config: Config, stage: Stage, globals: Record<stri
     .filter(([, global]) => config.types.has(FRAGMENT_TYPE) && fragmentSites(global.type).length > 0)
     .map(([name, global]) => `select r.target_id, true from ${REFS} r where r.site in (${fragmentSites(global.type).join(", ")}) and (r.source_id, r.stage) in (select g.entry_id, g.stage ${globalFrom(global, name, config, "g", others)})`);
 
-  const plan = contentPlan(config, others, {
+  const plan = contentPlan(cx, config, others, {
     refs: `select ''::text as source_id, r.site, r.path, r.position, r.target_id from ${REFS} r join page_row p on r.source_id = p.entry_id and r.stage = p.stage`,
     roots,
     url: "$2::jsonb",

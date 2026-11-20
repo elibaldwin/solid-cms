@@ -1,4 +1,4 @@
-import { FRAGMENT_TYPE } from "../content/blocks";
+import { FRAGMENT_TYPE } from "./blocks";
 import { f, type FieldMap, type ResolvedLink } from "./fields";
 
 export interface TypeDef<Name extends string = string, Fields extends FieldMap = FieldMap> {

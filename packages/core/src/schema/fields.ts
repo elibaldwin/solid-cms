@@ -1,4 +1,4 @@
-import type { Block } from "../content/blocks";
+import type { Block } from "./blocks";
 
 export interface FieldOptions<Stored> {
   required?: boolean;

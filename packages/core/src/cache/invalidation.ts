@@ -1,5 +1,5 @@
 import type { Db } from "../db/types";
-import { REFS } from "../storage/names";
+import { REFS } from "../schema/names";
 
 export interface InvalidationEvent {
   /** "delete" is the deletion of an entry that was published; "import" is a bulk load, which changes many. */

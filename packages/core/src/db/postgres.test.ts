@@ -16,14 +16,19 @@ test.skipIf(usingPglite)("the suite is talking to a PostgreSQL server over a poo
   expect(new Set(pids.map((result) => result.rows[0]?.pid)).size).toBeGreaterThan(1);
 });
 
-test.skipIf(usingPglite)("FETCH-2: connections run with just-in-time compilation off and plans kept, or the page statement would be compiled and planned again on every request", async () => {
+test("FETCH-2 and ONE-5: just-in-time compilation is off everywhere, and only the page statement keeps one plan, on both adapters", async () => {
   const database = await createTestDb();
+  const setting = async (name: string, options?: { generic: boolean }) =>
+    (await database.query<{ value: string }>("select current_setting($1) as value", [name], options)).rows[0]?.value;
   try {
-    const { rows } = await database.query<{ jit: string }>("select current_setting('jit') as jit");
-    expect(rows[0]?.jit).toBe("off");
-    expect((await database.query<{ mode: string }>("select current_setting('plan_cache_mode') as mode")).rows[0]?.mode).toBe("force_generic_plan");
-    // In a transaction too: it is the connection's setting, not one statement's.
+    expect(await setting("jit")).toBe("off");
     expect(await database.transaction(async (tx) => (await tx.query<{ jit: string }>("select current_setting('jit') as jit")).rows[0]?.jit)).toBe("off");
+    // Other statements are planned for their parameters: a search by a rare value or a range gets its own plan.
+    expect(await setting("plan_cache_mode")).toBe("auto");
+    expect(await setting("plan_cache_mode", { generic: true })).toBe("force_generic_plan");
+    expect(await setting("jit", { generic: true })).toBe("off");
+    // And it doesn't leak back to the others.
+    expect(await setting("plan_cache_mode")).toBe("auto");
   } finally {
     await database.close();
   }

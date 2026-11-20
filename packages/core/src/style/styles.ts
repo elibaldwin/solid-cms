@@ -1,8 +1,8 @@
-import type { Block } from "../content/blocks";
-import { walkBlocks } from "../content/blocks";
+import type { Block } from "../schema/blocks";
+import { walkBlocks } from "../schema/blocks";
 import type { ComponentDef } from "../schema/component";
 import type { CmsConfig } from "../schema/config";
-import type { Issue } from "../schema/validate";
+import type { Issue } from "../content/validate";
 import { HIDDEN_PROPERTY } from "./sections";
 
 /** A style value is a design token, by name, or a raw CSS value. Tokens are never stored resolved. */

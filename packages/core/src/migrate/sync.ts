@@ -1,7 +1,7 @@
 import type { Db } from "../db/types";
-import { migrateContent } from "../migrate/content";
-import { planMigration } from "../migrate/plan";
-import { appliedSnapshot, applyMigration } from "../migrate/runner";
+import { migrateContent } from "./content";
+import { planMigration } from "./plan";
+import { appliedSnapshot, applyMigration } from "./runner";
 import type { CmsConfig } from "../schema/config";
 
 /**

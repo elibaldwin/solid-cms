@@ -1,5 +1,5 @@
 import { isRef, type AnyField, type QueryCondition, type QueryList_, type QueryReferences, type QueryValue, type QueryWhere } from "./fields";
-import { columnType } from "../storage/names";
+import { columnType } from "./names";
 import type { CmsConfig } from "./config";
 
 type Config = Pick<CmsConfig, "types" | "components">;
@@ -101,3 +101,9 @@ function parseTests(config: Config, typeName: string, name: string, condition: Q
   }
   return tests;
 }
+
+/** A where's conditions on fields that must all hold (its own, `$and`'s, or through a reference with a dotted name). */
+export const fieldConditions = (where: QueryWhere): [string, QueryCondition][] =>
+  Object.entries(where).flatMap(([name, condition]): [string, QueryCondition][] =>
+    name === "$and" ? (condition as QueryWhere[]).flatMap(fieldConditions) : name === "$or" || name === "$references" || condition === undefined ? [] : [[name, condition as QueryCondition]],
+  );

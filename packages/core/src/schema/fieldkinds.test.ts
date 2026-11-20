@@ -1,9 +1,10 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { presentValue } from "../content/present";
 import { comp, setup } from "../test/fixture";
-import { defineConfig, page } from "./config";
+import { defineConfig } from "../config/define";
+import { page } from "./config";
 import { f } from "./fields";
-import { validateEntry } from "./validate";
+import { validateEntry } from "../content/validate";
 import { type } from "./types";
 
 const card = type("card", { title: f.text(), picture: f.image(), accent: f.color("palette"), kinds: f.multiSelect(["chart", "photo", "map"]), data: f.file({ accept: "text/csv" }) });

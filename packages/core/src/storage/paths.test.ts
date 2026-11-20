@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { isValidationError } from "../schema/validate";
+import { isValidationError } from "../content/validate";
 import { setup } from "../test/fixture";
 
 let ctx: Awaited<ReturnType<typeof setup>>;
