@@ -1,7 +1,7 @@
 import { ASSET_TYPE, labelOf } from "@cms/core";
 import { Button, Icon, Menu, type IconNode, type MenuItem } from "@cms/ui";
 import type { JSX } from "@solidjs/web";
-import { ChevronsUpDown, Database, FileText, Images, LayoutTemplate, LogOut, Monitor, Moon, Palette, Settings2, Sun } from "@cms/ui/icons";
+import { CalendarClock, ChevronsUpDown, Database, FileText, Images, LayoutTemplate, LogOut, Monitor, Moon, Palette, Settings2, Sun } from "@cms/ui/icons";
 import { For, Show } from "solid-js";
 import { useEnv } from "./env";
 
@@ -20,6 +20,9 @@ export function Brand() {
 }
 
 /** The frame around the list and form screens: the content navigation on the left, the screen on the right. */
+/** The `current` of the Scheduled screen, which lists no one type. */
+export const SCHEDULED = "#scheduled";
+
 export function AppShell(props: { current: string | null; children: JSX.Element }) {
   const env = useEnv();
   // Assets have a screen of their own.
@@ -48,6 +51,7 @@ export function AppShell(props: { current: string | null; children: JSX.Element 
         <nav class="cms-nav" aria-label="Content">
           {link(env.basePath, "Pages", FileText, () => props.current === null)}
           {link(`${env.basePath}/assets`, "Assets", Images, () => props.current === ASSET_TYPE)}
+          {link(`${env.basePath}/scheduled`, "Scheduled", CalendarClock, () => props.current === SCHEDULED)}
           <For each={structured()}>
             {(def) => link(`${env.basePath}/content/${def.name}`, labelOf(def, def.name), def.singleton ? Settings2 : Database, () => props.current === def.name)}
           </For>

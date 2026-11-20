@@ -10,6 +10,8 @@ import { photoAlt, photoCredits } from "./photos";
 export const locationId = (slug: string) => `location-${slug}`;
 export const menuId = (slug: string) => `menu-${slug}`;
 export const dishId = (slug: string) => `dish-${slug}`;
+/** DEMO-FOOD-7: when the spring menu replaces the winter one, at the Wharf, on the first morning of spring. */
+export const SEASON_CHANGE = "2027-03-20T14:00:00Z";
 const photoId = (name: string) => `photo-${name}`;
 
 const doc = (paragraphs: string[]): RichTextDoc => ({ type: "doc", content: paragraphs.map((text) => ({ type: "paragraph", content: [{ type: "text", text }] })) });
@@ -132,7 +134,8 @@ export async function seedRestaurants(cms: Cms, assets: AssetLibrary): Promise<v
       { block: "promolink", prop: "to", label: "Link to" },
     ],
   });
-  const pageFor = (path: string) => ({ "/menus/winter-tasting": menuId("winter-tasting"), "/events": "page-events", "/private-dining": "page-private-dining", "/gift-cards": "page-gift-cards" })[path] ?? "page-home";
+  // A seasonal menu comes and goes on a schedule, so nothing links to one by name: the menus page lists what is on.
+  const pageFor = (path: string) => ({ "/menus/winter-tasting": "page-menus", "/events": "page-events", "/private-dining": "page-private-dining", "/gift-cards": "page-gift-cards" })[path] ?? "page-home";
   const promo = (index: number): Block => {
     const each = seasonalPromos[index % seasonalPromos.length]!;
     return block("Fragment", {
@@ -156,7 +159,7 @@ export async function seedRestaurants(cms: Cms, assets: AssetLibrary): Promise<v
   }
   // Each restaurant's page, as an editor arranged it: open now, its menus and a booking button, the room, a promo.
   for (const [index, place] of locations.entries()) {
-    const own = menus.filter((menu) => menu.location === place.slug);
+    const own = menus.filter((menu) => menu.location === place.slug && menu.service !== "seasonal");
     await put("location", locationId(place.slug), {
       title: place.name, path: `/locations/${place.slug}`, tagline: place.tagline, town: place.town, street: place.street, postcode: place.postcode, phone: place.phone, email: place.email, about: doc(place.about), photo: photoId(heroFor[place.slug]!), photos: galleryFor[place.slug]!.map(photoId), map: place.map, hours: place.hours, exceptions: place.exceptions, availability: place.slug,
       blocks: [
@@ -167,6 +170,20 @@ export async function seedRestaurants(cms: Cms, assets: AssetLibrary): Promise<v
       ],
     });
   }
+
+  // The spring menu is written ahead as a draft. At the change of season the scheduler publishes it and takes the
+  // winter menu down, in the same minute.
+  const spring = [
+    { slug: "spring-peas", name: "Peas and ricotta", description: "First peas, sheep's milk ricotta, mint, lemon oil", price: 0, dietary: ["vegetarian", "gluten-free"] as const },
+    { slug: "spring-halibut", name: "Halibut, ramps", description: "Line-caught halibut, ramp butter, new potatoes", price: 0, dietary: ["gluten-free"] as const },
+    { slug: "spring-lamb", name: "Hollin Farm lamb", description: "Lamb loin, spring onions, salsa verde, flatbread", price: 0, dietary: ["dairy-free"] as const },
+    { slug: "spring-rhubarb", name: "Rhubarb and custard", description: "Roasted rhubarb, vanilla custard, oat crumble", price: 0, dietary: ["vegetarian", "nut-free"] as const },
+  ];
+  for (const dish of spring) await put("dish", dishId(dish.slug), { title: dish.name, description: dish.description, price: dish.price, dietary: [...dish.dietary], soldOut: false });
+  await put("menuSection", "section-spring-tasting-courses", { title: "The menu", note: "Four courses, $85 a person; $45 more with wine.", dishes: spring.map((dish) => dishId(dish.slug)) });
+  await cms.create("foodMenu", { title: "Spring tasting menu", path: "/menus/spring-tasting", location: locationId("wharf"), service: "seasonal", intro: "Four courses from the first weeks of spring, at the Wharf from the equinox until the peas run out.", sections: ["section-spring-tasting-courses"], blocks: [block("MenuBoard")] }, { id: menuId("spring-tasting") });
+  await cms.schedule(menuId("spring-tasting"), "publish", SEASON_CHANGE);
+  await cms.schedule(menuId("winter-tasting"), "unpublish", SEASON_CHANGE);
 
   for (const event of events) {
     await put("event", `event-${event.slug}`, { title: event.title, path: `/events/${event.slug}`, date: event.date, time: event.time, location: locationId(event.location), price: event.price, seats: event.seats, summary: event.summary, body: doc(event.body), photo: photoId(event.photo === "private-dining" ? "private-dining" : event.photo), blocks: [button("Ask about seats", "page-contact")] });

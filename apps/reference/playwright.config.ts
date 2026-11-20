@@ -22,14 +22,15 @@ export default defineConfig({
   webServer: [
     {
       command: `bun run db:reset && bun --bun vite --port ${DEV_PORT} --strictPort`,
-      env: { DATABASE_URL: database("dev") },
+      // Scheduled publishing looks every second, so a test can see a change happen.
+      env: { DATABASE_URL: database("dev"), CMS_SCHEDULER_MS: "1000" },
       port: DEV_PORT,
       reuseExistingServer: false,
       timeout: 120_000,
     },
     {
       command: "bun run db:reset && bun run build && bun run start",
-      env: { PORT: String(PROD_PORT), DATABASE_URL: database("prod") },
+      env: { PORT: String(PROD_PORT), DATABASE_URL: database("prod"), CMS_SCHEDULER_MS: "1000" },
       port: PROD_PORT,
       reuseExistingServer: false,
       timeout: 120_000,

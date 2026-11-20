@@ -24,6 +24,28 @@ export interface Site {
 export const mediaLibrary = (cms: Cms, dir: string): AssetLibrary =>
   createAssetLibrary({ cms, storage: fileStorage({ dir, baseUrl: "/media" }), transformer: sharpTransformer() });
 
+/** Scheduled publishing, in this process: every so often, whatever has come due is done, one run at a time. */
+function startScheduler(cms: Cms, everyMs: number): void {
+  if (!(everyMs > 0)) return;
+  let running = false;
+  const tick = async () => {
+    if (running) return;
+    running = true;
+    try {
+      for (const item of await cms.runScheduled()) {
+        if (!item.ok) console.warn(`Scheduled ${item.action} of "${item.entry}" failed: ${item.error}`);
+      }
+    } catch (error) {
+      console.warn("Scheduled publishing couldn't run:", error);
+    } finally {
+      running = false;
+    }
+  };
+  // It doesn't keep the process alive on its own.
+  (setInterval(() => void tick(), everyMs) as { unref?: () => void }).unref?.();
+  void tick();
+}
+
 /**
  * Connects a site to its database. Startup never migrates or seeds a database that persists: that is `cms migrate`
  * and the host's seed script, and startup only checks they were run. The one exception is a throwaway database
@@ -38,6 +60,11 @@ export function createSite(options: {
   seed?(cms: Cms, assets: AssetLibrary): Promise<void>;
   /** The systems the content's external fields refer into (see `f.external`). */
   sources?: ExternalSources;
+  /**
+   * How often, in milliseconds, scheduled publishing looks for changes whose time has come. 0 turns it off.
+   * Defaults to CMS_SCHEDULER_MS, or 30 seconds.
+   */
+  schedulerMs?: number;
 }): Site {
   // Held on globalThis so a dev-server module reload keeps the one database connection and the one cache.
   const holder = globalThis as { __cmsSite?: Site };
@@ -52,6 +79,7 @@ export function createSite(options: {
     // Publishing or unpublishing an entry drops every cached page that was built from it, directly or through references.
     cms.onInvalidate((event) => void pageCache.invalidate(event.tags));
     if (options.throwaway) await options.seed?.(cms, assets);
+    startScheduler(cms, options.schedulerMs ?? Number(process.env.CMS_SCHEDULER_MS ?? 30_000));
     return { cms, assets };
   })();
   const read = queryUrlParams(options.config);

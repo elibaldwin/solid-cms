@@ -113,3 +113,15 @@ export async function createPage(type: string, data: Record<string, unknown>, te
 export async function duplicateEntry(id: string) {
   return api.duplicateEntry(id);
 }
+
+export async function scheduleChange(id: string, action: "publish" | "unpublish", at: string) {
+  return api.scheduleChange(id, action, at);
+}
+
+export async function unscheduleChange(scheduleId: string) {
+  return api.unscheduleChange(scheduleId);
+}
+
+export async function listScheduled(entry?: string) {
+  return api.listScheduled(entry);
+}

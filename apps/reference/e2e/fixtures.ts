@@ -10,6 +10,10 @@ export const test = base.extend<{ consoleGuard: void; signedIn: void }>({
         if (type === "error" || type === "warning") problems.push(`[${type}] ${message.text()}`);
       });
       page.on("pageerror", (error) => problems.push(`[pageerror] ${error.message}`));
+      // The console says a resource failed but not which: this names it, next to the console's line.
+      page.on("response", (response) => {
+        if (response.status() >= 400 && response.request().resourceType() !== "document") problems.push(`[http ${response.status()}] ${new URL(response.url()).pathname}`);
+      });
       await use();
       expect(problems, "the browser console must stay clean").toEqual([]);
     },

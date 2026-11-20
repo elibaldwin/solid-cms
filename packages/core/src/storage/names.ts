@@ -9,6 +9,7 @@ export const META = "cms_meta";
 export const MIGRATIONS = "cms_migrations";
 export const PREFS = "cms_prefs";
 export const REDIRECTS = "cms_redirects";
+export const SCHEDULE = "cms_schedule";
 
 export const snake = (name: string) => name.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 export const tableName = (typeName: string) => `cms_t_${snake(typeName)}`;

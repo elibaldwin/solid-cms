@@ -1,7 +1,7 @@
 import { FRAGMENT_TYPE, fragmentRoots, instantiateTemplate, isRef, isValidationError, type Block, type CmsConfig, type CmsUser, type Issue, type ResolvedContent } from "@cms/core";
 import type { AssetLibrary } from "@cms/core/assets";
-import { createPreviewToken, type Cms, type PublishBlockedError, type ReferencedError, type RestoreError } from "@cms/core/server";
-import type { AssetQuery, AssetRow, CreateResult, EditorApi, EditorSession, EntryQuery, EntryRow, EntrySummary, FragmentSummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult } from "@cms/editor";
+import { createPreviewToken, summarize, type Cms, type PublishBlockedError, type ReferencedError, type RestoreError } from "@cms/core/server";
+import type { AssetQuery, AssetRow, CreateResult, EditorApi, EditorSession, EntryQuery, EntryRow, EntrySummary, FragmentSummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult, ScheduledChange } from "@cms/editor";
 
 export interface EditorApiOptions {
   config: CmsConfig;
@@ -296,5 +296,35 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     }
   }
 
-  return { loadSession, savePreference, listPages, loadPage, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, resolveContent, listAssets, assetFolders, loadAsset, updateAsset, deleteAsset, createPage, duplicateEntry };
+  async function scheduleChange(id: string, action: "publish" | "unpublish", at: string): Promise<SaveResult> {
+    try {
+      if (Number.isNaN(Date.parse(at))) return { ok: false, issues: [{ path: "at", message: "is not a date and time" }] };
+      await (await editorCms()).schedule(id, action, at);
+      return { ok: true };
+    } catch (error) {
+      return refusal(error);
+    }
+  }
+
+  async function unscheduleChange(scheduleId: string): Promise<SaveResult> {
+    try {
+      await (await editorCms()).unschedule(scheduleId);
+      return { ok: true };
+    } catch (error) {
+      return refusal(error);
+    }
+  }
+
+  async function listScheduled(entry?: string): Promise<ScheduledChange[]> {
+    const store = await editorCms();
+    const items = await store.scheduled(entry ? { entry } : {});
+    return Promise.all(
+      items.map(async (item) => {
+        const stored = await store.get(item.entry);
+        return { id: item.id, entry: item.entry, type: item.type, label: stored ? summarize(stored).label : item.entry, page: config.pages.has(item.type), action: item.action, at: item.at, error: item.error };
+      }),
+    );
+  }
+
+  return { scheduleChange, unscheduleChange, listScheduled, loadSession, savePreference, listPages, loadPage, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, resolveContent, listAssets, assetFolders, loadAsset, updateAsset, deleteAsset, createPage, duplicateEntry };
 }

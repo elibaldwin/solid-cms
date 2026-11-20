@@ -3,9 +3,10 @@ import { ToastProvider, applyTheme, type EditorTheme, type ThemePreference } fro
 import { render } from "@solidjs/web";
 import { Loading, Match, Show, Switch, createEffect, createMemo, createSignal, lazy, onSettled, untrack } from "solid-js";
 import type { EditorApi, EditorSession } from "./api";
-import { AppShell } from "./AppShell";
+import { AppShell, SCHEDULED } from "./AppShell";
 import { AssetDetail, AssetLibrary } from "./assets/AssetLibrary";
 import { ContentList } from "./ContentList";
+import { ScheduledList } from "./ScheduledList";
 // The design system's stylesheet first, then this package's layout on top of it.
 import "@cms/ui/styles.css";
 import "./editor.css";
@@ -34,6 +35,7 @@ type Route =
   /** A fragment on the canvas: by itself, or as one instance on a page shows it. */
   | { view: "fragment"; id: string; within?: { page: string; instance: string } }
   | { view: "assets" }
+  | { view: "scheduled" }
   | { view: "asset"; id: string }
   | { view: "list"; type: string }
   | { view: "entry"; type: string; id: string | null };
@@ -41,6 +43,7 @@ type Route =
 function parse(path: string): Route {
   if (path === "/_ui") return { view: "gallery" };
   if (path === "/assets") return { view: "assets" };
+  if (path === "/scheduled") return { view: "scheduled" };
   const asset = /^\/assets\/([^/]+)$/.exec(path);
   if (asset) return { view: "asset", id: decodeURIComponent(asset[1]!) };
   const placed = /^\/pages\/([^/]+)\/fragments\/([^/]+)\/([^/]+)$/.exec(path);
@@ -124,8 +127,11 @@ export function Editor(props: EditorOptions) {
             {(_key) => (
               <Switch
                 fallback={
-                  <AppShell current={view("assets") || view("asset") ? ASSET_TYPE : (view("list")?.type ?? view("entry")?.type ?? null)}>
+                  <AppShell current={view("scheduled") ? SCHEDULED : view("assets") || view("asset") ? ASSET_TYPE : (view("list")?.type ?? view("entry")?.type ?? null)}>
                     <Switch fallback={<PageList />}>
+                      <Match when={view("scheduled")}>
+                        <ScheduledList />
+                      </Match>
                       <Match when={view("assets")}>
                         <AssetLibrary />
                       </Match>

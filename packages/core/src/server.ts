@@ -10,10 +10,12 @@ import type { AccessRules, CmsConfig, CmsUser, TypeHooks } from "./schema/config
 import { ValidationError } from "./schema/validate";
 import { createPreferences, type Preferences } from "./storage/prefs";
 import { createRedirects, type Redirects } from "./storage/redirects";
+import { SCHEDULE } from "./storage/names";
+import { createScheduleStore, type ScheduleApi, type Scheduled } from "./storage/schedule";
 import { createStore, type Store } from "./storage/store";
 import { styleRuleIssues } from "./style/sections";
 
-export interface CmsApi extends Store, PageFetcher, Finder {}
+export interface CmsApi extends Store, PageFetcher, Finder, ScheduleApi {}
 
 export interface Cms extends CmsApi {
   readonly config: CmsConfig;
@@ -24,6 +26,11 @@ export interface Cms extends CmsApi {
   readonly redirects: Redirects;
   /** Registers a listener for publish and unpublish. Returns a function that removes it. */
   onInvalidate(listener: InvalidationListener): () => void;
+  /**
+   * Does every scheduled change whose time has come, soonest first, as the system: published or unpublished like any
+   * other, with the same invalidation. One that fails stays on the list with the reason. The host calls this on a timer.
+   */
+  runScheduled(now?: Date): Promise<(Scheduled & { ok: boolean })[]>;
   /**
    * The same API on behalf of a user (or of an anonymous visitor, with null): the config's access rules
    * are enforced and hooks are told who is acting. The object this is called on acts as the system and skips the rules.
@@ -57,6 +64,7 @@ export function createCms(options: {
   const store = createStore(config, db, options.migrations);
   const reads = { ...createPageFetcher(config, db, options.sources), ...createFinder(config, db) };
   const listeners = new Set<InvalidationListener>(options.onInvalidate);
+  const schedule = createScheduleStore(db);
 
   async function emit(event: InvalidationEvent): Promise<void> {
     await Promise.all([...listeners].map((listener) => listener(event)));
@@ -174,6 +182,24 @@ export function createCms(options: {
         await allowEntry("read", id);
         return store.version(id, version);
       },
+      async schedule(id, action, at) {
+        const entry = await allowEntry("publish", id);
+        if (!entry) throw new Error(`No entry "${id}" to schedule.`);
+        return schedule.add(id, action, at instanceof Date ? at : new Date(at), user?.id ?? null);
+      },
+      async unschedule(scheduleId) {
+        const item = await schedule.get(scheduleId);
+        if (!item) return;
+        await allowEntry("publish", item.entry);
+        await schedule.remove(scheduleId);
+      },
+      async scheduled(scheduledOptions = {}) {
+        const items = await schedule.list(scheduledOptions.entry);
+        if (!enforce) return items;
+        // Only what this user could read.
+        const readable = await Promise.all(items.map((item) => allow("read", item.type, item.entry).then(() => true, () => false)));
+        return items.filter((_item, index) => readable[index]);
+      },
       find: (async (type: { name: string } | string, findOptions?: never) => {
         await allow("read", nameOf(type));
         return reads.find(type as string, findOptions);
@@ -194,6 +220,25 @@ export function createCms(options: {
     onInvalidate(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
+    },
+    async runScheduled(now = new Date()) {
+      const system = api(null, false);
+      const done: (Scheduled & { ok: boolean })[] = [];
+      for (const item of await schedule.due(now)) {
+        // Claimed by removing it, so a second process running the same schedule doesn't do it twice.
+        const { rows } = await db.query(`delete from ${SCHEDULE} where id = $1 and error is null returning id`, [item.id]);
+        if (rows.length === 0) continue;
+        try {
+          if (item.action === "publish") await system.publish(item.entry);
+          else await system.unpublish(item.entry);
+          done.push({ ...item, ok: true });
+        } catch (error) {
+          const reason = error instanceof Error ? error.message : String(error);
+          await db.query(`insert into ${SCHEDULE} (id, entry_id, action, at, created_by, error) values ($1, $2, $3, $4, $5, $6)`, [item.id, item.entry, item.action, item.at, item.createdBy, reason]);
+          done.push({ ...item, ok: false, error: reason });
+        }
+      }
+      return done;
     },
     as: (user) => api(user, true),
   };
@@ -219,6 +264,7 @@ export {
   type VersionInfo,
 } from "./storage/store";
 export { tableName, type Stage } from "./storage/names";
+export type { ScheduleApi, Scheduled, ScheduledAction } from "./storage/schedule";
 export type { Preferences } from "./storage/prefs";
 export type { Redirects } from "./storage/redirects";
 export { createPreviewToken, verifyPreviewToken } from "./preview-token";

@@ -105,6 +105,20 @@ export interface LoadedAsset {
 }
 
 /** A change that went through carries the entry's new revision; one refused because someone else saved first says so. */
+/** A publish or unpublish waiting for its time, with what the editor needs to show it. */
+export interface ScheduledChange {
+  id: string;
+  entry: string;
+  type: string;
+  /** The entry's title or name, for lists. */
+  label: string;
+  /** Where the entry is edited: a page's canvas or a form. */
+  page: boolean;
+  action: "publish" | "unpublish";
+  at: string;
+  error: string | null;
+}
+
 export type SaveResult = { ok: true; revision?: string } | { ok: false; issues: Issue[]; conflict?: true; revision?: string };
 export type CreateResult = { ok: true; id: string } | { ok: false; issues: Issue[] };
 
@@ -146,6 +160,12 @@ export interface EditorApi {
   restoreVersion(id: string, version: number): Promise<SaveResult>;
   /** A link to the page's real URL that shows its draft, valid for a limited time. */
   previewLink(id: string): Promise<string>;
+  /** Publishes or unpublishes the entry at a set time (ISO 8601). Needs the right to publish it. */
+  scheduleChange(id: string, action: "publish" | "unpublish", at: string): Promise<SaveResult>;
+  /** Takes a scheduled change off the list. */
+  unscheduleChange(scheduleId: string): Promise<SaveResult>;
+  /** Scheduled changes, soonest first: one entry's, or every entry's. */
+  listScheduled(entry?: string): Promise<ScheduledChange[]>;
   /** What unsaved content's references and queries resolve to, and the fragments it uses. */
   /** `id` is the entry's, for queries that read it ("the stories in this section"). */
   resolveContent(type: string, data: Record<string, unknown>, id?: string): Promise<ResolvedContent>;

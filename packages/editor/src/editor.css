@@ -1399,3 +1399,28 @@
 .cms-fragment-bar-text a {
   text-decoration: underline;
 }
+
+/* Scheduled publishing */
+.cms-schedule-list {
+  display: grid;
+  gap: var(--cms-space-2);
+  margin: 0 0 var(--cms-space-3);
+  padding: 0;
+  list-style: none;
+}
+.cms-schedule-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cms-space-2);
+  padding-block-end: var(--cms-space-2);
+  border-block-end: var(--cms-hairline) solid var(--cms-border);
+  font-size: var(--cms-text-sm);
+}
+.cms-schedule-list > li > .cms-callout {
+  flex-basis: 100%;
+}
+.cms-schedule-error {
+  color: var(--cms-danger);
+}

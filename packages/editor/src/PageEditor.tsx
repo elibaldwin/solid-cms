@@ -11,6 +11,7 @@ import { useEnv } from "./env";
 import { extensionsOf, type EditorContext } from "./extensions";
 import type { FieldContext } from "./fields/FieldInput";
 import { CreateFragmentDialog, FragmentBanner, FragmentParams, InstancePanel } from "./FragmentPanel";
+import { ScheduleDialog } from "./ScheduleDialog";
 import { InsertPanel } from "./InsertPanel";
 import { componentLabel, describeIssue, slotLabel } from "./labels";
 import { Outline } from "./Outline";
@@ -282,6 +283,7 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
     if (fragment) void leaveFor(fragmentUrl(fragment));
   };
   const [naming, setNaming] = createSignal(false);
+  const [scheduling, setScheduling] = createSignal(false);
   /** Makes a fragment of the selection. Resolves with what went wrong, if anything did. */
   const createFragment = async (name: string) => {
     const made = await session.createFragment(name);
@@ -417,6 +419,7 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
   const pageMenu = (): MenuItem[] => [
     { label: "Discard draft", disabled: !state.published || !state.draft, onSelect: () => void session.discard() },
     { label: "Unpublish", disabled: !state.published, onSelect: () => void session.unpublish() },
+    { label: "Schedule…", onSelect: () => void session.save().then(() => setScheduling(true)) },
     { separator: true },
     ...(isFragment() ? ([{ label: "Details and history", onSelect: () => void leaveFor(`${env.basePath}/content/${FRAGMENT_TYPE}/${encodeURIComponent(props.id)}`) }] satisfies MenuItem[]) : []),
     { label: isFragment() ? "Duplicate fragment" : "Duplicate page", onSelect: () => void duplicate() },
@@ -492,6 +495,7 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
             onClose={() => setDeleting(false)}
             onDeleted={() => env.router.navigate(isFragment() ? `${env.basePath}/content/${FRAGMENT_TYPE}` : env.basePath)}
           />
+          <ScheduleDialog open={scheduling()} entry={props.id} title={title() || "Untitled"} onClose={() => setScheduling(false)} />
           <CreateFragmentDialog
             open={naming()}
             count={state.also.length + 1}

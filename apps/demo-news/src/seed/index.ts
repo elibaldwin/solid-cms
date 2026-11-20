@@ -8,6 +8,13 @@ import { articles, authors, photoAlt, photoCredits, photoPools, sections, tags }
 
 
 export const articleId = (section: string, slug: string) => `article-${section}-${slug}`;
+/** DEMO-NEWS-5: an update to a story, written ahead and scheduled to publish itself two days after the seed. */
+export const SCHEDULED_UPDATE = {
+  section: "news",
+  slug: "sound-road-overnight-resurfacing",
+  note: "Updated with the highways team's confirmation of the dates.",
+  paragraph: "The highways team confirmed on Thursday that the first closure will be on the Monday night, with a diversion through Carrow village signed from both ends.",
+};
 export const sectionId = (slug: string) => `section-${slug}`;
 export const authorId = (slug: string) => `author-${slug}`;
 export const tagId = (slug: string) => `tag-${slug}`;
@@ -98,6 +105,14 @@ export async function seedNews(cms: Cms, assets: AssetLibrary): Promise<void> {
       await cms.publish(id);
     }
   }
+
+  // An update written ahead, to go out by itself at its time: the scheduled-publishing timer publishes the draft.
+  const story = articles[SCHEDULED_UPDATE.section]!.find((each) => each.slug === SCHEDULED_UPDATE.slug)!;
+  const updateId = articleId(SCHEDULED_UPDATE.section, SCHEDULED_UPDATE.slug);
+  const current = (await cms.get(updateId))!.data;
+  const updated = data(SCHEDULED_UPDATE.section, { ...story, body: [...story.body, SCHEDULED_UPDATE.paragraph], updateNote: SCHEDULED_UPDATE.note }, articles[SCHEDULED_UPDATE.section]!.indexOf(story), true);
+  await cms.save(updateId, { ...updated, blocks: current.blocks });
+  await cms.schedule(updateId, "publish", new Date(Date.now() + 2 * 86_400_000));
 
   await put("landing", "page-search", { title: "Search", path: "/search", blocks: [block("Search")] });
   await put("landing", "page-tips", {

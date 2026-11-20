@@ -14,7 +14,7 @@ v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) 
 
 **M18 (the restaurants) is done**: `apps/demo-restaurant`, DEMO-FOOD-1 to 6 and 8, and DEMO-1 to 6 for it; DEMO-FOOD-7 (SHOULD) waits for PLAT-12. Decision 0066. Findings: FINDINGS "v2 — Demo C, the restaurants (M18)". Gallery: `docs/gallery/M18`.
 
-**Next step:** M19 (section 8 of the v2 spec): UI-7 to 9, PG-7 and PG-8, REVIEW-5, STYLEUI-8 and 9 (deferred from M13), PLAT-10 and PLAT-12 (deferred from M14; PLAT-11 and PLAT-13 are removed from v2, DECISIONS 0067; PLAT-12 also unblocks DEMO-NEWS-5's scheduling and DEMO-FOOD-7), a review of the galleries, and the v2 FINDINGS (Q1–Q3 across the three demos). Read section 8's M19 exit criteria first and list what each needs before starting.
+**M19 so far:** PG-8 (DECISIONS 0068), PLAT-12 with DEMO-NEWS-5 and DEMO-FOOD-7 (0070), and a faster verify (0069). **Next step:** the rest of M19: PG-7 (full-text search for `cms.find`, LISTEN/NOTIFY for invalidation), UI-7 (shortcut overlay and command palette), UI-8 (list columns, saved filters, bulk publish; form grouping and `showIf`, sticky actions, version drawer), UI-9 (toasts, a validation summary linking to fields), STYLEUI-8 and 9 (deferred from M13), PLAT-10 (SEO and feeds as plugins; PLAT-11 and PLAT-13 are removed, DECISIONS 0067), REVIEW-5 (getting started and a plugin guide), then the gallery review against section 4 and the v2 FINDINGS.
 
 ## Working with the database
 
@@ -84,7 +84,7 @@ Only requirements that have been started are listed. Everything else is todo. Co
 | FRAG-9 | done | `e2e/fragments.spec.ts` ("FRAG-9": detach, then undo) |
 | DEMO-1 to 6 (news) | done | `apps/demo-news`: README, ASSETS.md, tokens with dark values, fonts; `e2e/quality.spec.ts` (every page type, both schemes, dev and prod: clean console, axe, RENDER-8), `e2e/bundle.prod.spec.ts` (RENDER-3), `e2e/story.spec.ts`; `scripts/launcher.test.ts` (DEMO-5); header and footer fragments (DEMO-6) |
 | DEMO-NEWS-1 to 4 | done | `apps/demo-news/e2e/site.spec.ts` (model, front page, archives with paging, search, islands, the section promo fragment) |
-| DEMO-NEWS-5 | partly: RSS and sitemap | `site.spec.ts` ("DEMO-NEWS-5"). Scheduled publishing waits for PLAT-12 |
+| DEMO-NEWS-5 | done | `site.spec.ts` ("DEMO-NEWS-5": feed and sitemap); `apps/demo-news/scripts/schedule.test.ts` (an update written ahead publishes itself at its time) |
 | DEMO-NEWS-6 | done | `apps/demo-news/e2e/story.spec.ts` |
 | DEMO-1 to 6 (store) | done | `apps/demo-store`: README, ASSETS.md, tokens with dark values, fonts; `e2e/quality.spec.ts`, `e2e/bundle.prod.spec.ts`; header, footer and feature band fragments |
 | DEMO-STORE-1 | done | `apps/demo-store/scripts/commerce.test.ts` (64 products, 8 collections, each with an offer) |
@@ -99,7 +99,7 @@ Only requirements that have been started are listed. Everything else is todo. Co
 | DEMO-FOOD-4 | done | `site.spec.ts` (both forms stored as submissions, listed and opened in the editor) |
 | DEMO-FOOD-5 | done | `site.spec.ts` (open now, lightbox, dietary filter); `scripts/hours.test.ts` (open now at fixed instants, holidays) |
 | DEMO-FOOD-6 | done | `site.spec.ts` (one fragment, a different headline, photo and link on three pages) |
-| DEMO-FOOD-7 | deferred | Needs PLAT-12 (M19) |
+| DEMO-FOOD-7 | done | `apps/demo-restaurant/scripts/seasonal.test.ts` (spring menu up, winter menu down at the equinox; the menus page follows) |
 | DEMO-FOOD-8 | done | `apps/demo-restaurant/e2e/story.spec.ts` |
 | PLAT-7 | done | `fetch/menus.test.ts` (a menu's page links are reference rows that protect their targets and block publication; a menu read with a page has every address filled in at three depths, in the one round trip, and is picked by name; a page that moves reaches every page showing the menu; links and references nested in any field of a referenced entry resolve the same way), `apps/reference/e2e/menus.spec.ts` (the site header rendered from the menu, nested, with page and web addresses; a menu reordered by dragging and from the keyboard, an item added with a page link and one under it, published and shown in its new order; a page in a menu can't be deleted) |
 | PLAT-6 | done | `storage/pages.test.ts` (templates give each page its own block ids, and a template naming an unknown component fails at config load; a path's shape, its fit to the type's route, and uniqueness across page types and stages; the path index; a redirect follows a page through several moves and back, yields to a page published in its place, and goes when its page is unpublished or deleted; a duplicate is a draft with new block ids, its own references and an address beside the original's), `packages/editor/src/pages.test.ts` (suggested addresses, tree order and depth), `apps/reference/e2e/pages.spec.ts` (New page from a type and a template with the address following the title; a refused address; moving a published page and the 301 from its old address; the list as a tree, filtered and searched; duplicate; delete refused with where-used, then allowed, from the list and from the editor) |
@@ -145,6 +145,7 @@ Only requirements that have been started are listed. Everything else is todo. Co
 | PG-5 | done | `cli.test.ts` (`cms migrate`, `migrate status`, `check` as real processes), `migrate/migrate.test.ts` and `migrate/scenario.test.ts` (MIGRATE-8), all on Postgres |
 | PG-6 | done | measured, not gated: FINDINGS "v2 — Postgres for real", from `packages/core/measurements/fetch.*.json` and `apps/reference/measurements/*.postgres.json` against `*.pglite.json` |
 | PG-8 | done | `core/src/storage/store.test.ts` ("PG-8": stale saves refused, reload, publish counts as a change); `apps/reference/e2e/concurrency.spec.ts` (two editors on a form and on a page: refused, told, reloaded) |
+| PLAT-12 | done | `core/src/storage/schedule.test.ts` (due and not yet due, invalidation, failure kept with the reason, cancel); `apps/reference/e2e/schedule.spec.ts` (scheduled from the page menu, listed and cancelled on the Scheduled screen, published by the server when due) |
 | MODEL-1 | done | types, page types, components, tokens and plugins are all declared in `cms.config.ts`; `migrations:check` in `verify` fails if the stored structure drifts from it. The editor has no schema screens (its only routes are pages, entries of a type, and one entry) |
 | MODEL-2 | done | `packages/solid/src/component.types.tsx` and `schema/projection.types.ts` (tsc) |
 | MODEL-3 | done | every field kind has validation (`storage/store.test.ts`, `style/styles.test.ts`), a storage mapping (`storage/store.test.ts` "DATA-1"), a default editor input (`apps/reference/e2e/editor.spec.ts` "EDIT-5 and EDIT-8"; the date, datetime, token and JSON inputs exist but no test drives them) and a migration path (`migrate/scenario.test.ts`). References to several types: `fetch/fetch.test.ts` ("MODEL-3"), `schema/projection.types.ts` |

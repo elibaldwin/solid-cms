@@ -1,5 +1,5 @@
 import { boolean, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, type PgColumnBuilderBase } from "drizzle-orm/pg-core";
-import { ENTRIES, PREFS, REDIRECTS, REFS, VERSIONS, type ColumnType, type TableModel } from "./names";
+import { ENTRIES, PREFS, REDIRECTS, REFS, SCHEDULE, VERSIONS, type ColumnType, type TableModel } from "./names";
 
 /** Constraint and index names, as drizzle-kit derives them. Renames have to move these by hand. */
 export const pkName = (table: string) => `${table}_entry_id_stage_pk`;
@@ -9,7 +9,7 @@ export const indexName = (table: string, column: string) => `${table}_${column}_
 /**
  * Builds the Drizzle tables for a set of content types. Used for schema diffing only; queries are written by hand.
  * `system` is the version of the built-in tables to include: 0 for none, 2 adds per-user preferences,
- * 3 adds redirects and an index on every page type's path.
+ * 3 adds redirects and an index on every page type's path, 4 adds scheduled publishing.
  */
 export function buildTables(models: readonly TableModel[], system: number): Record<string, unknown> {
   if (system < 1) return {};
@@ -74,6 +74,22 @@ export function buildTables(models: readonly TableModel[], system: number): Reco
       targetId: text("target_id").notNull().references(() => entries.id, { onDelete: "cascade" }),
       createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     });
+  }
+  if (system >= 4) {
+    // Publish and unpublish at a set time, run by the host's scheduler. A failed one stays, with why, until removed.
+    tables.schedule = pgTable(
+      SCHEDULE,
+      {
+        id: text("id").primaryKey(),
+        entryId: text("entry_id").notNull().references(() => entries.id, { onDelete: "cascade" }),
+        action: text("action").notNull(),
+        at: timestamp("at", { withTimezone: true }).notNull(),
+        createdBy: text("created_by"),
+        createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+        error: text("error"),
+      },
+      (table) => [index(`${SCHEDULE}_at_idx`).on(table.at)],
+    );
   }
   for (const model of models) {
     // A page type is read by path on every request.

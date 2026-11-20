@@ -1,13 +1,14 @@
 import { FRAGMENT_TYPE, applyOp, initialValues, validateEntry, type Issue, type PropPath } from "@cms/core";
 import { Button, Callout, EmptyState, Icon, Skeleton } from "@cms/ui";
 import { History, Link2, SquarePen, Trash2 } from "@cms/ui/icons";
-import { For, Show, createMemo, createStore, deep, onSettled, snapshot } from "solid-js";
+import { For, Show, createMemo, createSignal, createStore, deep, onSettled, snapshot } from "solid-js";
 import type { LoadedEntry, SaveResult } from "./api";
 import { PageHeader } from "./AppShell";
 import { useEnv } from "./env";
 import { describeIssue, fieldLabel, typeLabel } from "./labels";
 import type { FieldContext } from "./fields/FieldInput";
 import { PropsPanel } from "./PropsPanel";
+import { ScheduleDialog } from "./ScheduleDialog";
 
 interface State {
   status: "loading" | "ready" | "missing";
@@ -41,6 +42,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
   });
   /** The entry's revision as loaded; saves send it back, and are refused if someone else saved in between. */
   let revision: string | undefined;
+  const [scheduling, setScheduling] = createSignal(false);
   const listUrl = () => `${env.basePath}/content/${props.type}`;
   const label = () => typeLabel(env.config, props.type);
   // Block trees are edited in the visual editor, not in a form.
@@ -168,6 +170,10 @@ export function EntryForm(props: { type: string; id: string | null }) {
             {props.id ? "Save draft" : "Create"}
           </Button>
           <Show when={props.id}>
+            <Button variant="ghost" onClick={() => void run(env.api.saveDraft(props.id!, current(), revision), "Draft saved").then((ok) => ok && setScheduling(true))}>
+              Schedule…
+            </Button>
+            <ScheduleDialog open={scheduling()} entry={props.id!} title={String(state.data.title ?? state.data.name ?? props.id)} onClose={() => setScheduling(false)} />
             <Button variant="primary" onClick={() => void run(env.api.publishEntry(props.id!, current(), revision), "Published")}>
               Publish
             </Button>
