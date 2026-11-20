@@ -117,14 +117,17 @@ export function summarize(report: ImportReport): string {
   return lines.join("\n");
 }
 
-export const REPORT_FILE = "import-report.json";
+/** Each phase writes a report of its own, so a later analyze leaves the load's in place (ONE-4). */
+export type Phase = "analyze" | "generate" | "load";
+export const PHASES: readonly Phase[] = ["analyze", "generate", "load"];
+export const reportFile = (phase: Phase) => `${phase}-report.json`;
 
-export async function writeReport(dir: string, report: ImportReport): Promise<void> {
+export async function writeReport(dir: string, phase: Phase, report: ImportReport): Promise<void> {
   await mkdir(dir, { recursive: true });
-  await writeFile(join(dir, REPORT_FILE), `${JSON.stringify(report, null, 2)}\n`);
-  await writeFile(join(dir, "import-report.md"), summarize(report));
+  await writeFile(join(dir, reportFile(phase)), `${JSON.stringify(report, null, 2)}\n`);
+  await writeFile(join(dir, `${phase}-report.md`), summarize(report));
 }
 
-export async function readReport(dir: string): Promise<ImportReport> {
-  return JSON.parse(await readFile(join(dir, REPORT_FILE), "utf8")) as ImportReport;
+export async function readReport(dir: string, phase: Phase): Promise<ImportReport> {
+  return JSON.parse(await readFile(join(dir, reportFile(phase)), "utf8")) as ImportReport;
 }

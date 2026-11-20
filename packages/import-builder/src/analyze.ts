@@ -156,6 +156,8 @@ function cyclesAndChains(edges: Map<string, Set<string>>): { groups: string[][];
 }
 
 export interface AnalyzeOptions {
+  /** The component model whose entries are symbols (import.config.ts's `symbolModel`). Default "symbol". */
+  symbolModel?: string;
   /** The optional archive with the asset files themselves. */
   assets?: ExportSource;
   onModel?: (model: string, entries: number) => void;
@@ -346,7 +348,7 @@ export async function analyze(source: ExportSource, options: AnalyzeOptions = {}
     analysis.totals.byKind[model.kind] = (analysis.totals.byKind[model.kind] ?? 0) + entries;
     if (model.kind === "page") analysis.totals.pages += entries;
     if (entries === 0) analysis.totals.emptyModels++;
-    if (model.name === "symbol") analysis.symbols.entries = entries;
+    if (model.name === (options.symbolModel ?? "symbol")) analysis.symbols.entries = entries;
     for (const field of Object.keys(fields)) if (fields[field]!.references === 0) delete fields[field];
     if (Object.keys(fields).length === 0) delete analysis.referenceFields[model.name];
     if (Object.keys(undeclared).length > 0) analysis.undeclared[model.name] = undeclared;
@@ -369,7 +371,7 @@ export async function analyze(source: ExportSource, options: AnalyzeOptions = {}
   analysis.references.longestChain = longest;
 
   analysis.components.registeredUsed = usedRegistered.size;
-  const symbolIds = new Set(index.filter((entry) => entry.model === "symbol").map((entry) => entry.id));
+  const symbolIds = new Set(index.filter((entry) => entry.model === (options.symbolModel ?? "symbol")).map((entry) => entry.id));
   analysis.symbols.uses = symbolUses.length;
   analysis.symbols.used = new Set(symbolUses.filter((use) => symbolIds.has(use.symbol)).map((use) => use.symbol)).size;
   for (const use of symbolUses) if (!symbolIds.has(use.symbol)) note(analysis.symbols.missing, use.from);

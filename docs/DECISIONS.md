@@ -1254,3 +1254,16 @@ Each has a case in the fixture export (`fixtures/export.ts`) and a test that fai
 - **Quill's `<p><img>`.** A paragraph with an image in it is split around it: the text on either side stays a paragraph, and the image is an image block, as a top-level one is.
 - **Nested `uiBlocks`.** Blocks inside a list's items or an object have no place, since a block's slots are its own. They are now said: `report.nestedBlocks`, and the `schema.nested-blocks` issue. Two on the real export: `ABTestWrapper.otherVariants.blocks` and `PersonalizationContainer.variants.blocks`.
 - **Stubs for every required kind.** A stub fills each required field with a stand-in of its kind: text, number, boolean, date, datetime, the first choice, JSON, rich text, an empty list, a nested object's own. Only references and files, which nothing can stand in for, are left out. The fixture's station now requires its elevation, a number.
+
+## 0115 — The importer's output, ready to own (M30: ONE-4)
+
+- **A printer, not string surgery.** `print.ts` holds a small code tree (a raw expression, a call, an object, an array, and `lit()` for plain values) and prints it.
+  - A node prints on one line when it fits in 120 columns, and otherwise one entry per line with trailing commas.
+  - The definitions themselves (components, types, pages and their fields) always break, one per line, for diffs a person can read.
+  - Keys are bare where they can be. Literals are written in the same TypeScript style as the rest, not JSON's.
+  - The usafacts config went from a longest line of 2,691 characters (39 over 400) to 376 (none over 400). What is left over 120 is long help text, and one comment.
+  - Both configs minify to the same code. A second run gives the same bytes (GEN-7).
+- **A stamped mapping.** `mapping.json` records `stamp: { exportedAt, configHash, generator }`: the export's date, the first 16 hex digits of a SHA-256 of `import.config.ts`'s text, and `GENERATOR_VERSION` (4, raised whenever the generated output changes).
+  - `cms import builder load` compares the stamp with the export it is given, the app's `import.config.ts` and the generator, and stops before it opens the database if any differ, saying what and to run `generate` again.
+- **One report per phase.** `analyze-report.json`, `generate-report.json` and `load-report.json`, each with its Markdown, in `<app>/.import`. A later analyze no longer replaces the load's report. `cms import builder report` shows the phase that ran last.
+- **`symbolModel` is honored.** `analyze` counted symbols under a hard-coded `"symbol"`. It now takes the option, and the CLI passes `import.config.ts`'s.

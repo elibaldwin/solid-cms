@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { writeFixtureExport } from "../fixtures/export";
 import { run } from "./cli";
-import { generate } from "./generate";
+import { GENERATOR_VERSION, generate, stampProblems } from "./generate";
+import { WIDTH } from "./print";
 import { translateShowIf } from "./mapping";
 import type { ImportConfig } from "./config";
 import { readReport } from "./report";
@@ -31,7 +32,7 @@ test("OWN-3: a component input or nested field stays required where every use ha
 
 test("OWN-4: the retired palette in import.config.ts is in the generated config, by lowercase hex, for the app's richText", async () => {
   const withAliases = (await generate(openExport(join(dir, "export")), { colorAliases: { "#54555B": "palette.moss.500", "#303134": "palette.moss.100" } })).files["src/generated/config.ts"]!;
-  expect(withAliases).toContain('export const colorAliases: Record<string, string> = {\n  "#303134": "palette.moss.100",\n  "#54555b": "palette.moss.500"\n};');
+  expect(withAliases).toContain('export const colorAliases: Record<string, string> = { "#303134": "palette.moss.100", "#54555b": "palette.moss.500" };');
   expect(source).toContain("export const colorAliases: Record<string, string> = {};");
 });
 
@@ -64,13 +65,13 @@ test("GEN-2 and GEN-3: every component, as a placeholder with its inputs as prop
   expect(source).toContain('slots: { body: {} },');
   const card = source.slice(source.indexOf('name: "Station card"'), source.indexOf("\n  }),", source.indexOf('name: "Station card"')));
   expect(card).toContain('station: f.ref("station", { select: { name: true } }),');
-  expect(card).toContain('layout: f.select(["wide","narrow"], { default: "wide" }),');
-  expect(card).toContain('caption: f.text({ showIf: {"field":"layout","equals":"wide"} }),');
+  expect(card).toContain('layout: f.select(["wide", "narrow"], { default: "wide" }),');
+  expect(card).toContain('caption: f.text({ showIf: { field: "layout", equals: "wide" } }),');
   expect(card).toContain("note: f.text(),");
   expect(card).toContain("idInput: f.text(),");
   expect(card).toContain("months: f.array(f.object({ month: f.text({ required: true }), mm: f.number() })),");
   // Declared twice: one field with both lists of choices, and no condition.
-  expect(card).toContain('units: f.multiSelect(["mm","in"], { default: ["mm"] }),');
+  expect(card).toContain('units: f.multiSelect(["mm", "in"], { default: ["mm"] }),');
   expect(card).toContain("slots: { children: {} },");
   expect(generated.mapping.renamed["Station card"]).toEqual({ id: "idInput" });
   // Used but not registered: props from what its blocks hold.
@@ -78,7 +79,9 @@ test("GEN-2 and GEN-3: every component, as a placeholder with its inputs as prop
   // Builder's Text is the RichText block, with everything imported text uses.
   expect(source).not.toContain('name: "Text"');
   expect(generated.mapping.components).toMatchObject({ Text: "RichText", "": "Box", Symbol: "fragment", "Chart wrapper": "Chart wrapper" });
-  expect(source).toContain('const starter = starterBlocks({ richText: { headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true }, remoteImages: true });');
+  expect(source).toContain(
+    'const starter = starterBlocks({\n  richText: {\n    headings: [1, 2, 3, 4, 5, 6],\n    colors: "palette",\n    highlights: "highlight",\n    sizes: "text",\n    tables: true,\n    indent: true,\n  },\n  remoteImages: true,\n});',
+  );
   // Only the starter blocks the content's built-ins become, and a block for a symbol the export doesn't have.
   expect(source).toContain("export const builtInBlocks = [starter.Box, starter.RichText];");
   expect(source).toContain('component(placeholder("Missing symbol", []), {');
@@ -86,7 +89,7 @@ test("GEN-2 and GEN-3: every component, as a placeholder with its inputs as prop
   expect(source).toMatch(/ \* {3}reference → ref +7\n/);
   // SAFE-12: an input that names no model takes the model its uses point at, or several; a JSON field holding references is one.
   expect(source).toContain('topic: f.ref("topic", { select: { name: true } }),');
-  expect(source).toContain('page: f.refAny(["answer-page","how-to-page"], { select: { "answer-page": { title: true, path: true }, "how-to-page": { title: true, path: true } } }),');
+  expect(source).toContain('page: f.refAny(["answer-page", "how-to-page"], {\n        select: { "answer-page": { title: true, path: true }, "how-to-page": { title: true, path: true } },\n      }),');
   expect(source).toContain('seeAlso: f.ref("topic", { select: { name: true } }),');
   // A JSON field with references inside it gets a list of them beside it, filled by the load.
   expect(source).toContain('stepsRefs: f.refs("question", { select: {}, label: "References in steps", group: "Imported references" }),');
@@ -96,14 +99,21 @@ test("GEN-2 and GEN-3: every component, as a placeholder with its inputs as prop
 });
 
 test("GEN-4: breakpoints at Builder's, the palette's ramps, Quill's sizes and the highlight themes as tokens", () => {
-  expect(source).toContain('"breakpoint": {\n    "md": {\n      "$value": "768px"\n    },\n    "lg": {\n      "$value": "1025px"');
-  expect(source).toContain('"moss": {\n      "100": {\n        "$value": "#e0f2e9"');
-  expect(source).toContain('"huge": {\n      "$value": "2.5em"');
+  expect(source).toContain('breakpoint: { md: { $value: "768px" }, lg: { $value: "1025px" } },');
+  expect(source).toContain('moss: { "100": { $value: "#e0f2e9" },');
+  expect(source).toContain('huge: { $value: "2.5em" }');
   // DEFAULT is the yellow ramp's 100; a theme with no ramp of its name falls back to the default yellow.
-  expect(source).toContain('"default": {\n      "$value": "#fdf6c3"');
-  expect(source).toContain('"MAGENTA": "highlight.magenta"');
+  expect(source).toContain('default: { $value: "#fdf6c3" },');
+  expect(source).toContain('MAGENTA: "highlight.magenta",');
   // Builder's CDN too: its files that didn't download stay as addresses.
-  expect(source).toContain('export const remoteHosts = [\n  "cdn.builder.io",\n  "charts.example.org"\n];');
+  expect(source).toContain('export const remoteHosts = ["cdn.builder.io", "charts.example.org"];');
+});
+
+test("ONE-4: the generated config is printed in one style, with no line over the width but the mapping comment", () => {
+  expect(source.split("\n").filter((line) => line.length > WIDTH && !line.startsWith(" * "))).toEqual([]);
+  // Keys are bare where they can be, and there is a space inside braces and after a comma.
+  expect(source).not.toMatch(/"[A-Za-z_$][\w$]*":/);
+  expect(source.replace(/"(?:[^"\\]|\\.)*"/g, '""')).not.toMatch(/\{[^\s}]|,\S/);
 });
 
 test("GEN-5: the generated config is one the CMS accepts", async () => {
@@ -161,7 +171,7 @@ test("GEN-7 and GEN-3: the same export gives the same bytes, and import.config.t
   expect(overridden).not.toContain("slug: f.text()");
   expect(overridden).toContain('title: override("Chart wrapper.title"),');
   expect(overridden).toContain('import { fields as overrides } from "../../import.config";');
-  expect(overridden).toContain('note: f.text({ showIf: {"field":"layout","set":true} }),');
+  expect(overridden).toContain('note: f.text({ showIf: { field: "layout", set: true } }),');
   expect(overridden).toContain('route: "/guides/*path",');
   expect(overridden).toContain(" * Overrides from import.config.ts:\n *   Chart wrapper.title: a field of its own\n *   station.elevation: as text\n *   topic.slug: left out\n");
 });
@@ -179,7 +189,7 @@ test("IMP-1: `cms import builder generate` writes the files into the app, by its
   }
   expect(await Bun.file(join(app, "src/generated/config.ts")).text()).toContain('route: "/a/*path",');
   expect(await Bun.file(join(app, "src/generated/mapping.json")).json()).toMatchObject({ components: { Text: "RichText" } });
-  const report = await readReport(join(app, ".import"));
+  const report = await readReport(join(app, ".import"), "generate");
   expect(report.generate).toMatchObject({ pageTypes: 2, types: 5, components: { registered: 7, unregistered: 1 } });
   expect(report.issues["schema.nested-blocks"]).toMatchObject({ kind: "lossy", count: 1, samples: ["Tabs.tabs.content"] });
   expect(report.issues["schema.showIf-dropped"]).toMatchObject({ kind: "lossy", count: 1, samples: ["Station card.note (more than one statement)"] });
@@ -208,7 +218,7 @@ export default {
   const given = ((await import(join(app, "import.config.ts"))) as { default: ImportConfig }).default;
   const { files, report } = await generate(openExport(join(dir, "export")), given);
   const source = files["src/generated/config.ts"]!;
-  expect(source).toContain('answerPage: withNeeds(override("Answer link.answerPage"), {"page":{"path":true}})');
+  expect(source).toContain('answerPage: withNeeds(override("Answer link.answerPage"), { page: { path: true } }),');
   expect(report.needsUnmatched).toEqual(["Answer link: answerPage.gone"]);
   for (const [path, text] of Object.entries(files)) {
     await mkdir(dirname(join(app, path)), { recursive: true });
@@ -219,4 +229,37 @@ export default {
   // The site's own select and the catalogue's need, together.
   expect((fieldsOf(link)!.page as AnyField & { select: unknown }).select).toEqual({ title: true, path: true });
   await rm(app, { recursive: true, force: true });
+});
+
+test("ONE-4: the mapping is stamped with its export, import.config.ts and generator, and load refuses one that doesn't match", async () => {
+  const generated = await generate(openExport(join(dir, "export")), {}, undefined, { configHash: "abc" });
+  expect(generated.mapping.stamp).toEqual({ exportedAt: "2026-01-01T00:00:00+00:00", configHash: "abc", generator: GENERATOR_VERSION });
+  const now = { exportedAt: "2026-01-01T00:00:00+00:00", configHash: "abc", generator: GENERATOR_VERSION };
+  expect(stampProblems(generated.mapping.stamp, now)).toEqual([]);
+  expect(stampProblems(generated.mapping.stamp, { ...now, configHash: "def" })).toEqual(["import.config.ts has changed since the mapping was made"]);
+  expect(stampProblems(generated.mapping.stamp, { ...now, exportedAt: "2026-02-01T00:00:00+00:00" })[0]).toContain("this is the export of 2026-02-01");
+  expect(stampProblems(undefined, now)[0]).toContain("no stamp");
+
+  // Through the command: generate, change import.config.ts, and load stops before it opens the database.
+  const app = join(dir, "stamped");
+  await mkdir(app, { recursive: true });
+  await writeFile(join(app, "import.config.ts"), 'export default { routes: { "answer-page": "/a/*path" } };\n');
+  const quiet = { log: console.log, error: console.error };
+  const errors: string[] = [];
+  console.log = () => {};
+  console.error = (line: string) => void errors.push(line);
+  try {
+    expect(await run(["builder", "analyze", join(dir, "export"), "--app", app])).toBe(0);
+    expect(await run(["builder", "generate", join(dir, "export"), "--app", app])).toBe(0);
+    // One report per phase: the generate's didn't replace the analyze's.
+    expect(await Bun.file(join(app, ".import/analyze-report.json")).exists()).toBe(true);
+    expect(await Bun.file(join(app, ".import/generate-report.json")).exists()).toBe(true);
+    await writeFile(join(app, "import.config.ts"), 'export default { routes: { "answer-page": "/b/*path" } };\n');
+    await writeFile(join(app, "cms.config.ts"), "export default {};\n");
+    expect(await run(["builder", "load", join(dir, "export"), "--app", app])).toBe(1);
+  } finally {
+    console.log = quiet.log;
+    console.error = quiet.error;
+  }
+  expect(errors.join("\n")).toContain("import.config.ts has changed since the mapping was made");
 });

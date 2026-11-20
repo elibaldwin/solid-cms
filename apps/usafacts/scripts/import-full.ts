@@ -32,7 +32,7 @@ if (process.argv.includes("--reset")) {
 }
 phases.load = await run(["bunx", "cms", "import", "builder", "load", exported, ...(assets ? ["--assets", assets] : []), "--app", "."]);
 
-const report = (await Bun.file(join(app, ".import/import-report.json")).json()) as { phases: Record<string, { ms: number }>; load?: { models: Record<string, unknown>; timings?: Record<string, number>; peakRss?: number; roundTrip: unknown } };
+const report = (await Bun.file(join(app, ".import/load-report.json")).json()) as { phases: Record<string, { ms: number }>; load?: { models: Record<string, unknown>; timings?: Record<string, number>; peakRss?: number; roundTrip: unknown } };
 const db = createPostgresDb(url, { max: 1 });
 const { rows: tables } = await db.query<{ name: string; rows: string; bytes: string }>(
   "select relname as name, n_live_tup::text as rows, pg_total_relation_size(relid)::text as bytes from pg_stat_user_tables where relname like 'cms_%' order by pg_total_relation_size(relid) desc",

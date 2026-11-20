@@ -1,4 +1,9 @@
 {
+  "stamp": {
+    "exportedAt": "2026-11-20T06:48:35.436276+00:00",
+    "configHash": "8fed00a45a4e0853",
+    "generator": 4
+  },
   "models": {
     "agency": "agency",
     "answer-card": "answer-card",

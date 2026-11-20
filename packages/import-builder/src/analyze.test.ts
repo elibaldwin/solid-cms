@@ -58,7 +58,7 @@ test("IMP-1 and IMP-3: `cms import builder analyze` writes the report and the in
   try {
     expect(await run(["builder", "analyze", join(dir, "export.zip"), "--app", app])).toBe(0);
     expect(existsSync(join(app, ".import/index.ndjson.gz"))).toBe(true);
-    const report = await readReport(join(app, ".import"));
+    const report = await readReport(join(app, ".import"), "analyze");
     expect(report.models["answer-page"]).toEqual({ kind: "page", read: 4, loaded: 0, skipped: 0 });
     expect(Object.keys(report.issues).sort()).toEqual(["asset.failed", "asset.not-in-manifest", "component.unregistered.LegacyBanner", "path.duplicate", "reference.dangling", "symbol.missing"]);
     expect(report.issues["reference.dangling"]).toMatchObject({ kind: "dangling", count: 1, samples: [IDS.answerValley] });
@@ -83,4 +83,10 @@ test("IMP-1: a missing export, and a load into an app that wasn't generated, say
   } finally {
     console.error = original;
   }
+});
+
+test("ONE-4: the symbol model is the one import.config.ts names", async () => {
+  const source = openExport(join(dir, "export"));
+  expect((await analyze(source)).analysis.symbols.entries).toBe(1);
+  expect((await analyze(source, { symbolModel: "empty-model" })).analysis.symbols.entries).toBe(0);
 });

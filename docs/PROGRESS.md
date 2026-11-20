@@ -64,7 +64,9 @@ Part D is done but for TEST-5, which is in part E.
 
 | SAFE-12 | done | the fixture export's new cases; `blocks.test.ts` ("SAFE-12", MAP-2's image, MAP-5's two bindings), `generate.test.ts` (references, `refAny`, lists of references in JSON, nested blocks), `load.test.ts` (MAP-6's stub with a required number). DECISIONS 0114 |
 
-**Next step:** ONE-4, TEST-5, the full re-import, then OWN-6.
+| ONE-4 | done | `import-builder/src/print.test.ts`, `generate.test.ts` ("ONE-4": the printer's layout; the stamp, and load refusing a stale one; a report per phase), `analyze.test.ts` ("ONE-4": `symbolModel`). DECISIONS 0115 |
+
+**Next step:** TEST-5, the full re-import, then OWN-6.
 
 ## v3 — Importer (M21 to M29, finished)
 
