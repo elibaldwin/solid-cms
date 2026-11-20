@@ -163,7 +163,8 @@ These are general CMS features. Each must be usable by any host, and be tested i
 
 - **MAP-1 (MUST)** Values:
   - unwrap `LocalizedValue` (use `Default`);
-  - references become ids, with Builder's `value` snapshots dropped;
+  - references become ids, and nothing Builder stored *inside* a reference is imported: neither the `value` copy from an `includeRefs` read nor the `data` copy the Builder editor saves, and so none of the references nested inside those copies. They are stale snapshots of other entries, a by-product of how Builder stores references, not part of the entry. Only references in the entry's own fields and blocks become links, and the CMS resolves them when a page is read;
+  - real cycles between entries (93 in the export, mostly a question and its default answer page pointing at each other) are imported as they are. They are legitimate links, and fetching stays bounded by projections;
   - Builder asset URLs become library assets when the file was downloaded;
   - failed downloads and URLs on other hosts become remote image URLs (MEDIA-1);
   - dates become CMS dates.
@@ -184,6 +185,12 @@ These are general CMS features. Each must be usable by any host, and be tested i
   - dangling references are set to null and reported (`--dangling=stub` creates stub entries instead);
   - duplicate paths get a numbered suffix and are reported;
   - page-level code (`cssCode`, `jsCode`, `tsCode`, `httpRequests`, `customFonts`), block `animations`, `code`, `repeat` and `class`, and A/B `variations` are dropped and reported.
+- **MAP-7 (SHOULD)** Links that should have been references become references.
+  - USAFacts' `AnswerPagePointer` values (57) become ordinary references.
+  - Snapshot objects standing in for references (SpotlightArticle's `page`) become references; their copied fields are dropped.
+  - Path strings that name an imported page (`guideUrl`, `featuredUrl`, `relatedGuides[].url`, manual card URLs) become references when the path matches, and stay text when it doesn't. Unmatched paths are reported.
+
+  This puts those links in the reference index, so where-used and cache invalidation see them.
 
 **Loading (`LOAD`)**
 
@@ -213,6 +220,8 @@ These are general CMS features. Each must be usable by any host, and be tested i
 - **IMP-4 (MUST)** Round-trip checks. For a sample of entries per model, compare the source with the loaded entry, field by field, through the mapping, and report differences that the report doesn't already explain. Fidelity is judged by data, not by appearance.
 - **IMP-5 (MUST)** Synthetic fixtures in `packages/import-builder/fixtures/`: a small fake export written by hand or by a generator, never derived from the real content. It has the same file layout and shapes, and every hard case from section 4 and the scoping doc:
   - a dangling reference;
+  - a reference cycle (a question and its default answer page);
+  - a reference carrying a stale `value` snapshot with references nested inside it;
   - a duplicate path;
   - `LocalizedValue`;
   - a symbol with a simple and an expression binding;
@@ -227,7 +236,37 @@ These are general CMS features. Each must be usable by any host, and be tested i
   `verify` runs `analyze`, `generate` (into a temporary app) and `load` against them, and checks the report's exact counts.
 - **IMP-6 (MUST)** e2e on a fixture import: an imported page opens in the editor; placeholders show component names and props; a fragment instance edits its parameters; a rich text legacy value is flagged; a prop edit saves and publishes; the published page renders placeholders without console errors.
 
-### 5.3 Scale (`SCALE`)
+### 5.3 Data needs (`NEEDS`)
+
+Placeholders don't render anything real, but the components they stand for read referenced and related data, and that's what tests the CMS's fetching. [usafacts-data-needs.md](usafacts-data-needs.md) catalogues what the live site reads, per page type and per component, with evidence from its codebase. It was read from a clone of the site's code (`~/work/cms-application`) and is the input to these requirements. No code is ported from that codebase.
+
+- **NEEDS-1 (MUST)** The catalogue is encoded in `apps/usafacts/import.config.ts` as data needs per component and per page type. Generated definitions declare them:
+  - reference props and page fields get projections of exactly the fields the site reads, including nested references (for example dataset → source → agency);
+  - the site's component-level fetches become query props where they're queries over CMS content (reverse lookups such as "answer pages whose question is this page's question", lists by category, lookups by a key that isn't an id) or external fields where they're outside data.
+
+  A component the catalogue doesn't cover keeps the generated default projection, which is the referenced entry's title and path.
+- **NEEDS-2 (MUST)** Queries gain what the catalogue's section 6 needs and the CMS lacks. Each addition is recorded in DECISIONS.md:
+  - `in`: the field's value is one of a list, from a prop or from the page;
+  - `or` across conditions;
+  - conditions on a field of a referenced entry (`geoLocation.type`);
+  - `has any` and `has all` on list fields;
+  - reverse reference filters up to two hops, through `cms_refs` (guides whose blocks reference an answer page whose question is this page's question);
+  - counts of an entry's references by component;
+  - **page-level queries** declared on the page type, so a result that several components read (sibling locations) runs once.
+  - *Accept:* core tests for each, compiled into the page's one statement.
+- **NEEDS-3 (MUST)** Placeholders show the data they received: each lists its resolved reference projections and its query results (a count and the first few titles), in the editor and in production. This makes the fetching visible and testable without real renderers.
+  - *Accept:* e2e on the fixture import asserts the data appears, and changes when the referenced entry is published with a new value.
+- **NEEDS-4 (MUST)** One round trip on real-shaped pages. The FETCH-2 harness runs on fixture pages built like the catalogue's busiest cases:
+  - an answer page with its question, geo location, category and datasets (→ agency, source);
+  - the sibling-locations and top-locations page queries;
+  - the parent-guides two-hop reverse lookup;
+  - an inline newsletter's nested reference;
+  - a reference cycle.
+
+  The test asserts exactly one statement, that cycles terminate, and that projection depth limits hold. On the full import, SCALE-2 records the statement's size and time per page type.
+- **NEEDS-5 (SHOULD)** What has no static equivalent is listed in the catalogue with the reason, and left for the rendering phase (FUTURE). For example: a symbol chosen at request time, content transforms at render time, the site's own API endpoints, client-side fetches.
+
+### 5.4 Scale (`SCALE`)
 
 All of these run on the full import, outside `verify`, through `bun run import:full` and `bun run measure` in `apps/usafacts`. The results go in FINDINGS. Anything unworkable gets fixed, with the fix tested in `verify` at a smaller size.
 
@@ -278,10 +317,11 @@ Continue numbering from v2. Each milestone ends with `verify` green, the gallery
 | **M22** | Platform extensions | RT-1 to RT-3, MEDIA-1 and MEDIA-2, FIELD-1 and FIELD-2, then RT-4, RT-5, MEDIA-3, MEDIA-4, FIELD-3 and FIELD-4 as SHOULDs. Built and tested in the reference app first |
 | **M23** | Generated schema | GEN-1 to GEN-5, GEN-6 and GEN-7 as SHOULDs. `apps/usafacts` exists, typechecks and opens in the editor empty |
 | **M24** | Data, fragments and assets | MAP-1, MAP-5, MAP-6, LOAD-1 to LOAD-4, for every data model (agencies, sources, datasets, categories, questions, authors, theme colors, geo locations, CPI tables, configurations), symbols as fragments, and the asset library. IMP-4 on these |
-| **M25** | Page types, phase 1 | MAP-2 to MAP-4 for page, basic, guide, snapshot guide and tag index pages, then articles (682) and explainers (313). IMP-6 |
-| **M26** | Page types, phase 2 | Scale-content templates (192), then **answer pages (36k)**. The full import completes unattended. SCALE-1 |
-| **M27** | Scale | SCALE-2 to SCALE-6: measure, fix what is unworkable, write the v3 FINDINGS |
-| **M28** | Stretch | RT-6, plus anything SHOULD left over |
+| **M25** | Data needs | NEEDS-1 to NEEDS-4 and MAP-7, with NEEDS-5 as a SHOULD, on the fixtures and the data models loaded in M24 |
+| **M26** | Page types, phase 1 | MAP-2 to MAP-4 for page, basic, guide, snapshot guide and tag index pages, then articles (682) and explainers (313). IMP-6 |
+| **M27** | Page types, phase 2 | Scale-content templates (192), then **answer pages (36k)**. The full import completes unattended. SCALE-1 |
+| **M28** | Scale | SCALE-2 to SCALE-6: measure, fix what is unworkable, write the v3 FINDINGS |
+| **M29** | Stretch | RT-6, plus anything SHOULD left over |
 
 ---
 
@@ -294,6 +334,8 @@ Continue numbering from v2. Each milestone ends with `verify` green, the gallery
 | Rendering | **Placeholders for every component** for now. Real renderers are a later phase |
 | Generated config | **Committing it is fine.** The content is essentially public. The archives themselves stay gitignored |
 | Images on other hosts | **Keep them as plain URLs.** The image component handles remote URLs as well as library assets (MEDIA-1, MEDIA-2) |
+| How components use references | **In this round, as data, not rendering.** The live site's data needs are catalogued from its codebase and declared by the generated components (section 5.3). Placeholders show what they received |
+| Builder's nested reference copies | **Not imported.** The copies Builder stores inside references are a by-product of how it stores them, not something to replicate (MAP-1) |
 
 ---
 
