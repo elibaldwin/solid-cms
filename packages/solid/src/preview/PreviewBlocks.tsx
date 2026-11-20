@@ -4,6 +4,7 @@ import {
   fragmentIdOf,
   overrideFor,
   overridesOf,
+  withOverrides,
   type FragmentParam,
   applyDefaults,
   blockClasses,
@@ -49,6 +50,8 @@ interface PreviewContext {
   trail: readonly string[];
   /** Inside a fragment instance: the value the instance gives a parameter, and where its references were resolved. */
   override?: (block: Block, prop: string) => { value: unknown; path: string; resolved: ResolvedRefs } | undefined;
+  /** Inside a fragment instance: a block's styles with the instance's style parameters applied. */
+  stylesOf?: (block: Block) => Block["styles"];
 }
 
 /** A fragment as the preview holds it. */
@@ -90,6 +93,10 @@ function previewFragment(block: Block, id: string, key: string, context: Preview
             const current = fragment();
             const value = current ? overrideFor(current, overridesOf(block), child, prop) : undefined;
             return value === undefined ? undefined : { value, path: `${context.field}/${id}/overrides/${child.id}/${prop}`, resolved: context.resolved };
+          },
+          stylesOf(child) {
+            const current = fragment();
+            return current ? withOverrides({ blocks: [{ ...child, slots: {} }], params: current.params }, overridesOf(block))[0]!.styles : child.styles;
           },
         };
         const content = mapArray(
@@ -205,7 +212,7 @@ function previewBlock(block: Block, context: PreviewContext): JSX.Element {
   }
 
   // The classes are derived from the block's id and variant, exactly as production derives them.
-  const generatedClass = () => blockClasses(context.config, block, key);
+  const generatedClass = () => blockClasses(context.config, { type: block.type, variant: block.variant, styles: context.stylesOf ? context.stylesOf(block) : block.styles }, key);
   const anchor = () => block.anchor || undefined;
   if (!def.wrapper) {
     Object.defineProperty(blockProps, "class", { get: generatedClass, enumerable: true });

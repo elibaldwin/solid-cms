@@ -6,6 +6,8 @@ import { defineConfig, type TokenGroup } from "../schema/config";
 import { f } from "../schema/fields";
 import { validateBlocks } from "../schema/validate";
 import { comp } from "../test/fixture";
+import { expandFragments } from "../content/fragments";
+import { fragmentType } from "../schema/types";
 import { HIDDEN_PROPERTY, resolveStyleRules, sectionOf, styleRuleIssues } from "./sections";
 import { blockClass, blockClasses, blocksCss, isHiddenAt, pageCss, tokensCss, variantOf } from "./styles";
 import { tailwindTheme, tailwindThemeCss } from "./tailwind";
@@ -316,4 +318,17 @@ test("VIEW-7: a raw value can differ in the dark scheme, as a state after the ot
   );
   expect(validateBlocks(make(), tree)).toEqual([]);
   expect(validateBlocks(make(), [{ id: "b", type: "Box", props: {}, styles: { ":dark": { [HIDDEN_PROPERTY]: { raw: "1" } } } }])[0]?.message).toBe("can't depend on a state");
+});
+
+test("FRAG-4's COULD: a fragment offers a block's style as a parameter; each place sets one of the site's tokens, in its own CSS", () => {
+  const config = defineConfig({ types: [fragmentType()], components: [comp("Box", { label: f.text() }, { children: {} })], tokens: tokens("#00f") });
+  const fragment = { id: "f1", name: "Promo", blocks: [{ id: "box", type: "Box", props: {}, styles: { "": { color: { raw: "red" } } } }], params: [{ block: "box", prop: "style:background-color" }] };
+  const placed = (id: string, value?: unknown): Block => ({ id, type: "Fragment", props: { fragment: "f1", ...(value ? { overrides: { box: { type: "Box", props: { "style:background-color": value } } } } : {}) } });
+  const blocks = expandFragments([placed("i1", { token: "color.brand" }), placed("i2")], { f1: fragment });
+  expect(blocksCss(config, blocks)).toBe(".c-i1__box{color:red;background-color:var(--color-brand)}.c-i2__box{color:red}");
+  // A value is checked like the token field it stands for, and only the styles a fragment can offer are accepted.
+  expect(validateBlocks(config, [placed("i3", { token: "color.brand" })])).toEqual([]);
+  expect(validateBlocks(config, [placed("i3", { token: "spacing.2" })])[0]).toEqual({ path: "blocks/i3/overrides/box/style:background-color", message: "must be a color token" });
+  const wide = { id: "i4", type: "Fragment", props: { fragment: "f1", overrides: { box: { type: "Box", props: { "style:width": { raw: "10px" } } } } } };
+  expect(validateBlocks(config, [wide])[0]?.message).toBe("is not a style a fragment can offer");
 });

@@ -1,5 +1,5 @@
-import { emptyValue, findBlock, fragmentIdOf, isQuery, isUnset, overrideFor, overridesOf, type AnyField, type Block, type FragmentParam, type PropPath, type ResolvedFragment } from "@cms/core";
-import { Button, Dialog, Field, Icon, IconButton, Input, Skeleton } from "@cms/ui";
+import { FRAGMENT, STYLE_PARAM, STYLE_PARAM_PROPERTIES, emptyValue, findBlock, fragmentIdOf, humanize, isQuery, isUnset, overrideFor, overridesOf, styleParamField, walkBlocks, type AnyField, type Block, type FragmentParam, type PropPath, type ResolvedFragment } from "@cms/core";
+import { Button, Dialog, Field, Icon, IconButton, Input, Select, Skeleton } from "@cms/ui";
 import { Component, SquarePen, Unlink, X } from "@cms/ui/icons";
 import { For, Show, createSignal } from "solid-js";
 import type { PageSummary } from "./api";
@@ -13,7 +13,8 @@ const copy = <T,>(value: T): T => (value === undefined ? value : (JSON.parse(JSO
 /** A parameter with what it stands for: the block inside the fragment, and that block's field. */
 function describe(config: FieldContext["config"], fragment: Pick<ResolvedFragment, "blocks">, param: FragmentParam) {
   const inner = findBlock(fragment.blocks, param.block);
-  const field: AnyField | undefined = inner ? config.components.get(inner.type)?.props[param.prop] : undefined;
+  // A style parameter is set with a token of its property's group; any other, with the field it stands for.
+  const field: AnyField | undefined = inner ? (styleParamField(param.prop) ?? config.components.get(inner.type)?.props[param.prop]) : undefined;
   if (!inner || !field || isQuery(field)) return undefined;
   // As a parameter the field is never required: left empty, the fragment's own value stands.
   const optional = { ...field, options: { ...field.options, required: false } } as AnyField;
@@ -127,7 +128,44 @@ export function FragmentParams(props: { session: Session; config: FieldContext["
           </For>
         </ul>
       </Show>
+      <OfferStyle session={props.session} config={props.config} />
     </section>
+  );
+}
+
+/** Offers one of a block's style properties as a parameter: each place then picks one of the site's tokens for it. */
+function OfferStyle(props: { session: Session; config: FieldContext["config"] }) {
+  const blocks = () => [...walkBlocks(props.session.state.doc?.blocks ?? [])].filter((block) => block.type !== FRAGMENT);
+  const name = (block: Block) => {
+    const same = blocks().filter((other) => other.type === block.type);
+    return same.length > 1 ? `${componentLabel(props.config, block.type)} ${same.indexOf(block) + 1}` : componentLabel(props.config, block.type);
+  };
+  // Only the properties the site has tokens for.
+  const properties = () =>
+    STYLE_PARAM_PROPERTIES.filter((property) => {
+      const group = (styleParamField(STYLE_PARAM + property) as unknown as { group: string }).group;
+      return Object.keys(props.config.tokens).some((token) => token.startsWith(`${group}.`));
+    });
+  const [chosenBlock, setChosenBlock] = createSignal<string>();
+  const [chosenProperty, setChosenProperty] = createSignal<string>();
+  const block = () => chosenBlock() ?? blocks()[0]?.id ?? "";
+  const property = () => chosenProperty() ?? properties()[0] ?? "";
+  const offered = () => ((props.session.state.doc?.fields.params as FragmentParam[] | undefined) ?? []).some((param) => param.block === block() && param.prop === STYLE_PARAM + property());
+  return (
+    <Show when={blocks().length > 0 && properties().length > 0}>
+      <div class="cms-fields" role="group" aria-label="Offer a style">
+        <h3 class="cms-caps">Offer a style</h3>
+        <Field label="Block">
+          <Select value={block()} onChange={(event) => setChosenBlock(event.currentTarget.value)} options={blocks().map((each) => ({ value: each.id, label: name(each) }))} />
+        </Field>
+        <Field label="Style" help="Each place the fragment is used picks one of the site's tokens for it.">
+          <Select value={property()} onChange={(event) => setChosenProperty(event.currentTarget.value)} options={properties().map((each) => ({ value: each, label: humanize(each) }))} />
+        </Field>
+        <Button size="sm" variant="secondary" disabled={offered()} onClick={() => props.session.toggleParam(block(), STYLE_PARAM + property())}>
+          {offered() ? "Offered" : "Offer this style"}
+        </Button>
+      </div>
+    </Show>
   );
 }
 

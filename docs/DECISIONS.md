@@ -717,3 +717,14 @@ The new M19 screens were photographed (the gallery's "Polish" group) and read ag
 - **Dark comes after the other states** in the stylesheet, so a dark value wins over a light hover. A block can't be hidden in one scheme only: hiding depends on width, never on a state.
 - **The preview shows it in dark.** Its scheme is chosen in the toolbar (or by `?scheme=dark` in the link), so the panel says to preview in dark to see the value.
 - **Alternatives:** a second value inside each raw value (`{ raw, dark }`) would need every control to edit two values at once. A state reuses the panel as it is: set, inherited and unset values, and the dots that mark a set section.
+
+## 0080 — Style values as fragment parameters (FRAG-4's COULD, M20)
+
+- **A fragment can offer one of a block's styles as a parameter**:
+  - text and background color, border color, font size, padding, margin, gap and corner radius;
+  - only those the site has tokens for.
+
+  In the fragment's Parameters section, "Offer a style" picks the block and the property. The parameter is stored like any other, with the prop `style:<property>`, so it is listed, renamed and withdrawn the same way.
+- **Each place picks one of the site's tokens for it**, with the input the site uses for that token group: in the reference app, its swatches. The value applies at the base, over the fragment's own value at that width. Left unset, the fragment's own value shows, as with any parameter. Raw values aren't offered: a place that needs a different look picks from the design system, and anything else is an edit to the fragment.
+- **It costs nothing new to render.** Placing a fragment already gives each place's blocks ids, and so classes, of their own. A place's style value becomes part of its copy of the block's styles, in the page's one stylesheet, in the published page and the preview alike. Values are checked like the token field they stand for, and only the offered properties are accepted.
+- **Alternatives:** marking a property as a parameter from the style panel's own rows was the more direct gesture. It would have needed a parameter switch on every control in ten sections. The Fragment tab's short form covers the properties a design system would vary.

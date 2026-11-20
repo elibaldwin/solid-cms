@@ -1,5 +1,34 @@
 import type { CmsConfig } from "../schema/config";
+import { f, type AnyField } from "../schema/fields";
+import { humanize } from "../schema/labels";
+import type { StyleValue } from "../style/styles";
 import { FRAGMENT, FRAGMENT_SEP, FRAGMENT_SLOT, type Block } from "./blocks";
+
+/**
+ * A style property of a block, offered as a parameter: its prop is `style:` and the property's name. Each place
+ * sets it to one of the site's tokens, which applies at every width, over the fragment's own value.
+ */
+export const STYLE_PARAM = "style:";
+const STYLE_PARAM_GROUPS: Readonly<Record<string, string>> = {
+  color: "color",
+  "background-color": "color",
+  "border-color": "color",
+  "font-size": "text",
+  padding: "spacing",
+  margin: "spacing",
+  gap: "spacing",
+  "border-radius": "radius",
+};
+/** The style properties a fragment may offer, each taking its values from one token group. */
+export const STYLE_PARAM_PROPERTIES = Object.keys(STYLE_PARAM_GROUPS);
+export const styleParamProperty = (prop: string) => (prop.startsWith(STYLE_PARAM) ? prop.slice(STYLE_PARAM.length) : undefined);
+
+/** The field a style parameter is set with, as the editor offers it and the store checks it: a token of the property's group. */
+export function styleParamField(prop: string): AnyField | undefined {
+  const property = styleParamProperty(prop);
+  const group = property ? STYLE_PARAM_GROUPS[property] : undefined;
+  return group ? (f.token(group, { label: humanize(property!) }) as AnyField) : undefined;
+}
 
 /** A prop of a block inside a fragment that each place the fragment is used may set for itself. */
 export interface FragmentParam {
@@ -63,14 +92,19 @@ export function overrideFor(fragment: Pick<FragmentContent, "params">, overrides
 }
 
 /** A fragment's blocks as one instance shows them: its parameter values in place of the fragment's own. Copies, never changes. */
-export function withOverrides(fragment: FragmentContent, overrides: FragmentOverrides): Block[] {
+export function withOverrides(fragment: Pick<FragmentContent, "blocks" | "params">, overrides: FragmentOverrides): Block[] {
   const apply = (block: Block): Block => {
     const props = { ...block.props };
+    let styles = block.styles;
     for (const prop of Object.keys(overrides[block.id]?.props ?? {})) {
       const value = overrideFor(fragment, overrides, block, prop);
-      if (value !== undefined) props[prop] = value;
+      if (value === undefined) continue;
+      const property = styleParamProperty(prop);
+      if (property) styles = { ...styles, "": { ...styles?.[""], [property]: value as StyleValue } };
+      else props[prop] = value;
     }
     const copy: Block = { ...block, props };
+    if (styles) copy.styles = styles;
     if (block.slots) copy.slots = Object.fromEntries(Object.entries(block.slots).map(([name, children]) => [name, children.map(apply)]));
     return copy;
   };

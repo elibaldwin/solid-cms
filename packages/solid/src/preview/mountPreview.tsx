@@ -9,7 +9,9 @@ import {
   fragmentIdOf,
   fragmentRoots,
   labelOf as displayName,
+  overridesOf,
   pageCss,
+  withOverrides,
   resolveRichText,
   type Block,
   type CmsConfig,
@@ -176,7 +178,8 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
                 if (block.type === FRAGMENT) {
                   const fid = fragmentIdOf(block);
                   const fragment = fid !== undefined && !trail.includes(fid) ? state.fragments[fid] : undefined;
-                  return { id, type: FRAGMENT, props: {}, slots: { [FRAGMENT_SLOT]: fragment ? styled(fragment.blocks, id + FRAGMENT_SEP, [...trail, fid!]) : [] } };
+                  // An instance's style parameters are part of the styles of the blocks it shows.
+                  return { id, type: FRAGMENT, props: {}, slots: { [FRAGMENT_SLOT]: fragment ? styled(withOverrides(fragment, overridesOf(block)), id + FRAGMENT_SEP, [...trail, fid!]) : [] } };
                 }
                 const copy: Block = { id, type: block.type, props: {} };
                 if (block.styles) copy.styles = block.styles;

@@ -1,4 +1,5 @@
 import { FRAGMENT, FRAGMENT_SEP, type Block } from "../content/blocks";
+import { styleParamField, styleParamProperty } from "../content/fragments";
 import { pathProblem } from "../content/templates";
 import { routeMatches, type CmsConfig } from "./config";
 import { validateStyles } from "../style/styles";
@@ -191,8 +192,8 @@ function validateOverrides(config: Config, block: Block, path: string, issues: I
       continue;
     }
     for (const [prop, value] of Object.entries(given.props)) {
-      const field = def.props[prop];
-      if (!field) issues.push({ path: `${at}/${prop}`, message: "is not a declared field" });
+      const field = def.props[prop] ?? styleParamField(prop);
+      if (!field) issues.push({ path: `${at}/${prop}`, message: styleParamProperty(prop) ? "is not a style a fragment can offer" : "is not a declared field" });
       else if (isQuery(field)) issues.push({ path: `${at}/${prop}`, message: "is computed and can't be a parameter" });
       // A parameter left empty is not missing: the fragment's own value stands.
       else if (!isMissing(value)) validateField(config, field, value, `${at}/${prop}`, issues);
