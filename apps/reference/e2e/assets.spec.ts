@@ -106,7 +106,8 @@ test("PLAT-2 and PLAT-3: an asset field picks from the library, the page shows r
   await expect(field).toContainText("Lighthouse.jpeg");
 
   // The preview renders it as the published page will: resized copies, the space reserved, the alt text from the asset.
-  await expect(image).toHaveAttribute("alt", "A red lighthouse");
+  // It asks the server what the new asset is first, which takes longer while every app's tests run at once.
+  await expect(image).toHaveAttribute("alt", "A red lighthouse", { timeout: 15_000 });
   await expect(image).toHaveAttribute("srcset", /\?w=320&fm=webp 320w, .*\?w=768&fm=webp 768w$/);
   await expect(image).toHaveAttribute("width", "768");
   await expect(image).toHaveAttribute("height", "512");

@@ -19,6 +19,8 @@ test("DEMO-STORE-5: a campaign page from starter blocks and store components, wi
   await dialog.getByRole("button", { name: "Create page" }).click();
   await expect(page).toHaveURL(/\/admin\/pages\/[\w-]{8,}(\?|$)/);
   const frame = () => page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
+  // The preview frame is attached a moment after the editor opens.
+  await expect.poll(() => page.frames().some((candidate) => candidate.url().includes("/admin/preview"))).toBe(true);
 
   // Starter blocks: a heading and a line of text.
   const insert = async (name: string) => {

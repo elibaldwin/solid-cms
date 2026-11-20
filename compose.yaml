@@ -5,7 +5,8 @@ services:
     image: postgres:17.12-alpine
     # The default random_page_cost (4) assumes spinning disks. With it, once tables have statistics the planner
     # scans small tables whole for every reference lookup instead of using the primary key (DECISIONS 0036).
-    command: ["postgres", "-c", "random_page_cost=1.1"]
+    # verify runs every app's servers and the unit tests at once: eight connection pools and a database per test file.
+    command: ["postgres", "-c", "random_page_cost=1.1", "-c", "max_connections=300"]
     environment:
       POSTGRES_USER: cms
       POSTGRES_PASSWORD: cms

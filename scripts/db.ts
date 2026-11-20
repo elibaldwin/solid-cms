@@ -39,6 +39,8 @@ async function up(): Promise<void> {
     if (await reachable()) return;
     throw new Error(`No docker CLI, and nothing is listening at ${LOCAL_SERVER}.`);
   }
+  // verify brings the server up once, then runs every app's tests at once: their resets needn't each ask Docker again.
+  if (process.env.CMS_DB_READY && (await reachable())) return;
   await ensureDaemon();
   // Idempotent, and it recreates the container when compose.yaml has changed.
   await composeQuiet("up", "--detach", "--wait");

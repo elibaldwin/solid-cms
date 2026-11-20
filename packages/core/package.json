@@ -18,8 +18,8 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "bun test",
-    "test:pglite": "CMS_TEST_DB=pglite bun test src/db src/storage src/fetch src/migrate/migrate.test.ts src/cli.test.ts"
+    "test": "bun test --timeout 20000",
+    "test:pglite": "CMS_TEST_DB=pglite bun test --timeout 20000 src/db src/storage src/fetch src/migrate/migrate.test.ts src/cli.test.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.16",

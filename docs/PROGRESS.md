@@ -20,6 +20,7 @@ v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) 
 
 - `bun run db:up` starts Postgres 17 (Docker Compose, port 54329). Docker comes from OrbStack; the scripts find the CLI themselves.
 - `bun run dev` in an app prepares its database first (create, migrate, seed if empty). `bun run db:reset [app]` starts one over. `bun run db:psql [database]` opens psql.
+- `bun run verify` runs the unit tests and every app's browser tests at once after typecheck and lint (DECISIONS 0069). `bun run e2e` is every app's browser tests in parallel; `bun scripts/e2e.ts demo-news` is some of them; `bunx playwright test e2e/x.spec.ts` in an app is one spec.
 - Tests get a database each (`createTestDb`, DECISIONS 0034). `CMS_TEST_DB=pglite` runs a core test file on PGlite instead.
 - A change to the built-in tables bumps `SYSTEM_VERSION` and needs `cms migrate:generate` in every app (DECISIONS 0040). It is 3 now: redirects, and an index on each page type's path.
 

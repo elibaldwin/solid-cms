@@ -70,6 +70,8 @@ test("DEMO-FOOD-8: a dish and a sold-out mark on a menu, and a Valentine's page 
   await expect(page).toHaveURL(/\/admin\/pages\/[\w-]{8,}(\?|$)/);
   const id = new URL(page.url()).pathname.split("/").pop()!;
   const frame = () => page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
+  // The preview frame is attached a moment after the editor opens.
+  await expect.poll(() => page.frames().some((candidate) => candidate.url().includes("/admin/preview"))).toBe(true);
   await expect(frame().getByRole("heading", { name: "The menu" })).toBeVisible();
 
   // 3. Rearranged: the menu goes above the introduction.

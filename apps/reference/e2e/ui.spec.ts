@@ -280,6 +280,8 @@ test.describe("the editor's screens", () => {
 
   for (const theme of ["Light", "Dark"] as const) {
     test(`UI-3: every editor screen is accessible in the ${theme.toLowerCase()} theme`, async ({ page }) => {
+      // A dozen screens, each with a full accessibility scan: more than one ordinary test's worth of work.
+      test.setTimeout(90_000);
       await chooseTheme(page, theme);
       await expect(page.getByRole("row", { name: /About/ })).toBeVisible();
       await expectAccessible(page, "The page list");
