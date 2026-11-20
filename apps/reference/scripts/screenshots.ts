@@ -288,6 +288,59 @@ test.describe("signed in", () => {
       await shot(page, "Fragments", "The list of fragments", { theme: key });
     });
 
+    test(`content kinds, ${key}`, async ({ page }) => {
+      await setTheme(page, theme);
+      await page.goto("/admin");
+      await page.getByRole("button", { name: "New page" }).click();
+      const dialog = page.getByRole("dialog", { name: "New page" });
+      await dialog.getByLabel("Type", { exact: true }).selectOption("landingPage");
+      await dialog.getByLabel("Title", { exact: true }).fill(`Content kinds ${key}`);
+      await dialog.getByLabel("Address", { exact: true }).fill(`/content-kinds-${key}`);
+      await dialog.getByRole("button", { name: "Create page" }).click();
+      await expect(page).toHaveURL(/\/admin\/pages\/[\w-]{8,}(\?|$)/);
+      await expect.poll(() => page.frames().some((candidate) => candidate.url().includes("/admin/preview"))).toBe(true);
+      const origin = new URL(page.url()).origin;
+      const panel = page.getByRole("complementary", { name: "Properties" });
+      const add = async (name: string) => {
+        await page.getByRole("tab", { name: "Insert" }).click();
+        await page.getByRole("region", { name: "Add block" }).getByRole("button", { name: `Add ${name}`, exact: true }).click();
+      };
+      // An image from an address, a color of its own, and several kinds (MEDIA-1, FIELD-1, FIELD-3).
+      await add("Figure");
+      await panel.getByRole("radiogroup", { name: "Image source" }).getByRole("radio", { name: "From a URL" }).click();
+      await panel.getByLabel("Address", { exact: true }).fill(`${origin}/demo/mug.svg`);
+      await panel.getByLabel("Width", { exact: true }).fill("120");
+      await panel.getByLabel("Height", { exact: true }).fill("90");
+      await panel.getByLabel("Caption", { exact: true }).fill("A mug, from another site");
+      await panel.getByLabel("Rule color", { exact: true }).selectOption({ label: "A color of its own…" });
+      await panel.getByLabel("CSS color", { exact: true }).fill("#205060");
+      await panel.getByRole("group", { name: "Kind" }).getByRole("checkbox", { name: "Photo" }).check();
+      await panelShot(page, "Content kinds", "An image from an address, and a color of its own", key);
+      // A file (MEDIA-4).
+      await add("Download");
+      await panel.getByRole("radiogroup", { name: "File source" }).getByRole("radio", { name: "From a URL" }).click();
+      await panel.getByLabel("Address", { exact: true }).fill(`${origin}/data/rainfall.csv`);
+      await panelShot(page, "Content kinds", "A file from an address", key);
+      // Raw HTML, inert in the editor (FIELD-4).
+      await add("Raw HTML");
+      await panel.getByLabel("HTML", { exact: true }).fill('<iframe src="https://maps.example.org/embed?q=harbor"></iframe>');
+      await shot(page, "Content kinds", "Raw HTML, shown as its source", { theme: key });
+      // A table, and the highlight themes (RT-4, RT-5).
+      await add("Rich text");
+      const body = panel.getByRole("textbox", { name: "Body" });
+      await body.click();
+      await panel.getByRole("toolbar", { name: "Body formatting" }).getByRole("button", { name: "Insert table", exact: true }).click();
+      for (const [index, value] of ["Month", "Rain", "Sun", "January", "81 mm", "52 h", "February", "60 mm", "77 h"].entries()) {
+        if (index > 0) await page.keyboard.press("Tab");
+        await page.keyboard.type(value);
+      }
+      await panel.getByRole("toolbar", { name: "Body formatting" }).getByRole("button", { name: "Highlight", exact: true }).click();
+      await expect(page.getByRole("menu", { name: "Highlight" })).toBeVisible();
+      await panelShot(page, "Content kinds", "A table, with highlight themes in the menu", key);
+      await page.keyboard.press("Escape");
+      await shot(page, "Content kinds", "A table in the preview", { theme: key });
+    });
+
     test(`polish, ${key}`, async ({ page }) => {
       await setTheme(page, theme);
       await openEditor(page, "page-style-lab");
