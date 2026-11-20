@@ -1184,6 +1184,8 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
   - The e2e databases are `cms_<app>_e2e_<run>_<project>`.
   - `defineCmsPlaywrightConfig` moves the dev and prod ports and every `*_PORT` in the app's server environment (the mock services) by the offset.
   - Unit-test databases are `cms_test_<pid>_<run>_…`. The launcher's test database became `cms_test_<pid>_launcher`, and its ports move with the run.
+  - With a run id, `cmsHost()` builds into `dist/e2e-<run>/` (the editor's entries too) and keeps Vite's dependency cache in `node_modules/.vite-<run>`. The production server the config starts is that build's, and specs that read the build find it with `builtDir()`. Two runs building the same app into one `dist` had served each other half-written files. Without a run id, everything is where it always was.
+  - Checked by hand: two runs of `bun scripts/e2e.ts hello usafacts demo-store` at once both pass.
 - **`--clean-tests`** drops a `cms_test_` database only when the pid in its name isn't running, and a template only when no other run holds a slot. A name with no pid belongs to an older run, which is gone.
 - **The mock commerce and reservation services** start on their port, or fail and say so. Before, whatever answered `/stats` on the port was used, which might be another run's mock with other data. `COMMERCE_URL` and `RESERVATIONS_URL` still point at a service that is already running.
 - **TEST-3:**

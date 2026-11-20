@@ -51,6 +51,27 @@ export { default as PageView } from ${path("src/PageView.tsx")};
       serverFunctions: true,
     }),
     // The editor and its preview, as two more entries of the same build.
-    cmsEditor(options.editor),
+    cmsEditor({ outDir: `${runDist()}/client`, ...options.editor }),
+    // Last, so it has the last word on where things go.
+    runDirs(),
   ];
+}
+
+/** Where a run of verify builds and caches, so two runs on one machine don't overwrite each other's (TEST-2). */
+export const runDist = () => (process.env.CMS_RUN_ID ? `dist/e2e-${process.env.CMS_RUN_ID}` : "dist");
+
+function runDirs(): Plugin {
+  return {
+    name: "cms-host-run-dirs",
+    config() {
+      const run = process.env.CMS_RUN_ID;
+      if (!run) return undefined;
+      const dist = runDist();
+      return {
+        cacheDir: `node_modules/.vite-${run}`,
+        build: { outDir: `${dist}/client` },
+        environments: { client: { build: { outDir: `${dist}/client` } }, ssr: { build: { outDir: `${dist}/server` } } },
+      };
+    },
+  };
 }

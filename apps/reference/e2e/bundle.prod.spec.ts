@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
-import { expect, test } from "@cms/e2e";
+import { builtDir, expect, test } from "@cms/e2e";
 import { components, pages } from "./pages";
 
 const manifest = JSON.parse(
-  readFileSync(fileURLToPath(new URL("../dist/client/.vite/manifest.json", import.meta.url)), "utf8"),
+  readFileSync(fileURLToPath(new URL(`../${builtDir()}/client/.vite/manifest.json`, import.meta.url)), "utf8"),
 ) as Record<string, { file: string; imports?: string[]; isEntry?: boolean }>;
 /** The published site's client entry, which the host's Vite preset names (ONE-2). */
 const clientEntry = Object.keys(manifest).find((key) => manifest[key]!.isEntry)!;
@@ -72,7 +72,7 @@ for (const { path, name } of pages) {
 
 test("PLAT-8: the client entry holds the interactive components' loaders and nothing else from the config", () => {
   const files = [...withImports(clientEntry)];
-  const code = files.map((file) => readFileSync(fileURLToPath(new URL(`../dist/client${file}`, import.meta.url)), "utf8")).join("\n");
+  const code = files.map((file) => readFileSync(fileURLToPath(new URL(`../${builtDir()}/client${file}`, import.meta.url)), "utf8")).join("\n");
   // It does hold what it is for: a loader per interactive component, by name. Only those components are built for the public client.
   const interactive = ["Accordion", "ProductCarousel", "Tabs", "Newsletter", "Disclosure"];
   for (const name of interactive) expect(code).toContain(name);
@@ -83,7 +83,7 @@ test("PLAT-8: the client entry holds the interactive components' loaders and not
   // Nor the schema builders the config is written with.
   expect(code).not.toMatch(/richText|jsonb|must be a/);
   // What is left is Solid's runtime and a few hundred bytes of entry. The figure guards against the config creeping back in.
-  const bytes = files.reduce((sum, file) => sum + readFileSync(fileURLToPath(new URL(`../dist/client${file}`, import.meta.url))).byteLength, 0);
+  const bytes = files.reduce((sum, file) => sum + readFileSync(fileURLToPath(new URL(`../${builtDir()}/client${file}`, import.meta.url))).byteLength, 0);
   expect(bytes).toBeLessThan(60_000);
 });
 

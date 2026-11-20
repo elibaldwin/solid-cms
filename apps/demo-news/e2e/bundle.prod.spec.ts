@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { expect, test } from "@cms/e2e";
+import { builtDir, expect, test } from "@cms/e2e";
 import { islands, pages } from "./pages";
 
-const manifest = JSON.parse(readFileSync(fileURLToPath(new URL("../dist/client/.vite/manifest.json", import.meta.url)), "utf8")) as Record<string, { file: string; imports?: string[]; isEntry?: boolean }>;
+const manifest = JSON.parse(readFileSync(fileURLToPath(new URL(`../${builtDir()}/client/.vite/manifest.json`, import.meta.url)), "utf8")) as Record<string, { file: string; imports?: string[]; isEntry?: boolean }>;
 /** The published site's client entry, which the host's Vite preset names (ONE-2). */
 const clientEntry = Object.keys(manifest).find((key) => manifest[key]!.isEntry)!;
 

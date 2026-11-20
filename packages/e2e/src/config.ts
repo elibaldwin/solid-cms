@@ -66,6 +66,9 @@ export function defineCmsPlaywrightConfig(options: CmsPlaywrightOptions): Playwr
       : []),
   ];
   const timeout = options.serverTimeout ?? 180_000;
+  const dist = process.env.CMS_RUN_ID ? `dist/e2e-${process.env.CMS_RUN_ID}` : "dist";
+  // The specs that read the build find it here.
+  process.env.CMS_E2E_DIST = dist;
   return defineConfig({
     testDir: "./e2e",
     snapshotPathTemplate: "{testDir}/__snapshots__/{arg}{ext}",
@@ -83,7 +86,8 @@ export function defineCmsPlaywrightConfig(options: CmsPlaywrightOptions): Playwr
         timeout,
       },
       {
-        command: "bun run db:reset && bun run build && bun run start",
+        // A run of verify builds into a directory of its own, and serves that build (TEST-2).
+        command: `bun run db:reset && bun run build && bun ${dist}/server/node.js`,
         env: { PORT: String(ports.prod), DATABASE_URL: e2eDatabase(options.app, "prod"), ...moved(options.env?.prod) },
         port: ports.prod,
         reuseExistingServer: false,
@@ -92,3 +96,6 @@ export function defineCmsPlaywrightConfig(options: CmsPlaywrightOptions): Playwr
     ],
   });
 }
+
+/** Where the production build the specs run against is, inside the app: `dist`, or a run of verify's own. */
+export const builtDir = () => process.env.CMS_E2E_DIST ?? "dist";
