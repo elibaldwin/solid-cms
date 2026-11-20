@@ -1,4 +1,4 @@
-import { Button, Callout, Dialog, Field, Input, Select } from "@cms/ui";
+import { Button, Callout, Dialog, Field, Input, Select, useToast } from "@cms/ui";
 import { For, Show, createEffect, createSignal } from "solid-js";
 import type { ScheduledChange } from "./api";
 import { useEnv } from "./env";
@@ -16,6 +16,7 @@ const inAnHour = () => {
 /** Schedules a publish or an unpublish of one entry, and lists and cancels what is already scheduled for it. */
 export function ScheduleDialog(props: { open: boolean; entry: string; title: string; onClose: () => void }) {
   const env = useEnv();
+  const toast = useToast();
   const [items, setItems] = createSignal<ScheduledChange[]>([]);
   const [action, setAction] = createSignal<"publish" | "unpublish">("publish");
   const [at, setAt] = createSignal(inAnHour());
@@ -40,6 +41,7 @@ export function ScheduleDialog(props: { open: boolean; entry: string; title: str
     setBusy(false);
     if (!result.ok) return setProblem(result.issues.map((issue) => issue.message).join("; "));
     setProblem(undefined);
+    toast?.show({ title: action() === "publish" ? "Publish scheduled" : "Unpublish scheduled", description: showWhen(time.toISOString()), tone: "success" });
     await refresh(props.entry);
   };
   const cancel = async (id: string) => {

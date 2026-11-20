@@ -329,8 +329,9 @@ export function createSession(
     state,
     load,
 
-    async publish(): Promise<void> {
-      if (!state.doc) return;
+    /** Saves and publishes. Resolves whether it went through. */
+    async publish(): Promise<boolean> {
+      if (!state.doc) return false;
       clearTimeout(saveTimer);
       setState((draft) => {
         draft.save = "saving";
@@ -345,8 +346,10 @@ export function createSession(
           draft.draft = false;
         }
       });
+      return result.ok;
     },
-    async unpublish(): Promise<void> {
+    /** Resolves whether it went through. */
+    async unpublish(): Promise<boolean> {
       const result = await inTurn(() => options().api.unpublishEntry(options().id));
       if (result.ok) revision = result.revision ?? revision;
       setState((draft) => {
@@ -356,6 +359,7 @@ export function createSession(
           draft.draft = true;
         }
       });
+      return result.ok;
     },
     async discard(): Promise<void> {
       clearTimeout(saveTimer);

@@ -22,6 +22,7 @@ import { PublicationBadge } from "./Status";
 import { StylePanel } from "./style/StylePanel";
 import { breakpointsPx, presetsOf, readView, writeView, type Preset, type Scheme } from "./viewport";
 import { ViewportControls } from "./ViewportControls";
+import { focusField } from "./fields/focus";
 
 const saveLabels: Record<SessionState["save"], string> = {
   clean: "No changes",
@@ -410,6 +411,11 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
     ...(state.selected ? ([{ separator: true }, { label: "Delete", icon: Trash2, shortcut: "⌫", danger: true, onSelect: () => session.remove() }] satisfies MenuItem[]) : []),
   ];
   const toast = useToast();
+  /** From a problem with one of the page's own fields: to the Page tab, at that field. */
+  const goToField = (path: string) => {
+    setRightTab("page");
+    requestAnimationFrame(() => focusField(path));
+  };
   const [deleting, setDeleting] = createSignal(false);
   const duplicate = async () => {
     const made = await env.api.duplicateEntry(props.id);
@@ -417,8 +423,8 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
     else toast?.show({ title: "Not copied", description: made.issues.map((issue) => issue.message).join("; "), tone: "danger" });
   };
   const pageMenu = (): MenuItem[] => [
-    { label: "Discard draft", disabled: !state.published || !state.draft, onSelect: () => void session.discard() },
-    { label: "Unpublish", disabled: !state.published, onSelect: () => void session.unpublish() },
+    { label: "Discard draft", disabled: !state.published || !state.draft, onSelect: () => void session.discard().then(() => toast?.show({ title: "Draft discarded", description: "The page is as it was last published." })) },
+    { label: "Unpublish", disabled: !state.published, onSelect: () => void session.unpublish().then((ok) => ok && toast?.show({ title: "Unpublished", description: "Visitors no longer see this page.", tone: "success" })) },
     { label: "Schedule…", onSelect: () => void session.save().then(() => setScheduling(true)) },
     { separator: true },
     ...(isFragment() ? ([{ label: "Details and history", onSelect: () => void leaveFor(`${env.basePath}/content/${FRAGMENT_TYPE}/${encodeURIComponent(props.id)}`) }] satisfies MenuItem[]) : []),
@@ -502,7 +508,7 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
             onClose={() => setNaming(false)}
             onCreate={createFragment}
           />
-          <Button variant="primary" disabled={state.status !== "ready"} onClick={() => void session.publish()}>
+          <Button variant="primary" disabled={state.status !== "ready"} onClick={() => void session.publish().then((ok) => ok && toast?.show({ title: "Published", description: "Visitors see this version now.", tone: "success" }))}>
             Publish
           </Button>
           <IconButton icon={PanelRight} label={layout.rightCollapsed ? "Show properties" : "Hide properties"} pressed={!layout.rightCollapsed} onClick={() => changeLayout({ rightCollapsed: !layout.rightCollapsed })} />
@@ -570,7 +576,16 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
                       const said = () => describeIssue(env.config, state.doc?.type ?? "", issue, blockType);
                       return (
                         <li>
-                          <Show when={said().block} fallback={`${said().where ? `${said().where}: ` : ""}${issue.message}`}>
+                          <Show
+                            when={said().block}
+                            fallback={
+                              <Show when={said().where} fallback={issue.message}>
+                                <button type="button" class="cms-issue-link" onClick={() => goToField(issue.path)}>
+                                  {said().where}: {issue.message}
+                                </button>
+                              </Show>
+                            }
+                          >
                             {(block) => (
                               <button type="button" class="cms-issue-link" onClick={() => session.select(block())}>
                                 {said().where}: {issue.message}

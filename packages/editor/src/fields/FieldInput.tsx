@@ -221,149 +221,152 @@ export function FieldInput(props: Props) {
   );
 
   return (
-    <Switch fallback={group(<p class="cms-muted">This kind of field ({props.field.kind}) can't be edited here.</p>)}>
-      <Match when={custom()}>
-        {group(
-          <Loading fallback={<p class="cms-muted">Loading…</p>}>
-            <Custom config={props.context.config} field={props.field} label={props.label} value={props.value} onChange={set} issue={issue()} />
-          </Loading>,
-        )}
-      </Match>
-      <Match when={SIMPLE.includes(props.field.kind)}>
-        <Field label={props.label} help={props.field.options.help} error={issue()} required={props.field.options.required} class={`cms-field-${props.field.kind}`}>
-          <Switch>
-            <Match when={props.field.kind === "text"}>
-              <Input type="text" value={(props.value as string | undefined) ?? ""} onInput={(event) => set(event.currentTarget.value)} />
-            </Match>
-            <Match when={props.field.kind === "number"}>
-              <NumberInput value={props.value as number | undefined} onChange={set} />
-            </Match>
-            <Match when={props.field.kind === "boolean"}>
-              <Checkbox checked={props.value === true} onChange={(event) => set(event.currentTarget.checked)} />
-            </Match>
-            <Match when={props.field.kind === "select"}>
-              <Select value={(props.value as string | undefined) ?? ""} onChange={(event) => set(event.currentTarget.value)} options={choices().map((choice) => ({ value: choice, label: choice }))} />
-            </Match>
-            <Match when={props.field.kind === "date"}>
-              <Input type="date" value={(props.value as string | undefined) ?? ""} onInput={(event) => set(event.currentTarget.value || undefined)} />
-            </Match>
-            <Match when={props.field.kind === "datetime"}>
-              <Input
-                type="datetime-local"
-                value={toLocal(props.value)}
-                onInput={(event) => set(event.currentTarget.value ? new Date(`${event.currentTarget.value}Z`).toISOString() : undefined)}
+    // Marked with its path, so a list of problems can take the editor straight to it.
+    <div class="cms-field-at" data-field-path={props.path}>
+      <Switch fallback={group(<p class="cms-muted">This kind of field ({props.field.kind}) can't be edited here.</p>)}>
+        <Match when={custom()}>
+          {group(
+            <Loading fallback={<p class="cms-muted">Loading…</p>}>
+              <Custom config={props.context.config} field={props.field} label={props.label} value={props.value} onChange={set} issue={issue()} />
+            </Loading>,
+          )}
+        </Match>
+        <Match when={SIMPLE.includes(props.field.kind)}>
+          <Field label={props.label} help={props.field.options.help} error={issue()} required={props.field.options.required} class={`cms-field-${props.field.kind}`}>
+            <Switch>
+              <Match when={props.field.kind === "text"}>
+                <Input type="text" value={(props.value as string | undefined) ?? ""} onInput={(event) => set(event.currentTarget.value)} />
+              </Match>
+              <Match when={props.field.kind === "number"}>
+                <NumberInput value={props.value as number | undefined} onChange={set} />
+              </Match>
+              <Match when={props.field.kind === "boolean"}>
+                <Checkbox checked={props.value === true} onChange={(event) => set(event.currentTarget.checked)} />
+              </Match>
+              <Match when={props.field.kind === "select"}>
+                <Select value={(props.value as string | undefined) ?? ""} onChange={(event) => set(event.currentTarget.value)} options={choices().map((choice) => ({ value: choice, label: choice }))} />
+              </Match>
+              <Match when={props.field.kind === "date"}>
+                <Input type="date" value={(props.value as string | undefined) ?? ""} onInput={(event) => set(event.currentTarget.value || undefined)} />
+              </Match>
+              <Match when={props.field.kind === "datetime"}>
+                <Input
+                  type="datetime-local"
+                  value={toLocal(props.value)}
+                  onInput={(event) => set(event.currentTarget.value ? new Date(`${event.currentTarget.value}Z`).toISOString() : undefined)}
+                />
+              </Match>
+              <Match when={props.field.kind === "token"}>
+                <Select
+                  value={(props.value as { token: string } | undefined)?.token ?? ""}
+                  onChange={(event) => set(event.currentTarget.value ? { token: event.currentTarget.value } : undefined)}
+                  options={[{ value: "", label: "None" }, ...tokens().map((name) => ({ value: name, label: name.replace(".", " / ") }))]}
+                />
+              </Match>
+              <Match when={props.field.kind === "json"}>
+                <JsonInput value={props.value} onChange={set} />
+              </Match>
+            </Switch>
+          </Field>
+        </Match>
+        <Match when={props.field.kind === "richText"}>
+          {group(
+            <Loading fallback={<p class="cms-muted">Loading the editor…</p>}>
+              <RichTextInput
+                context={props.context}
+                label={props.label}
+                embeds={(props.field as AnyField & { embeds?: readonly string[] }).embeds ?? []}
+                value={props.value as RichTextDoc | undefined}
+                onChange={set}
+                remote={props.context.rich?.(props.path)}
               />
-            </Match>
-            <Match when={props.field.kind === "token"}>
-              <Select
-                value={(props.value as { token: string } | undefined)?.token ?? ""}
-                onChange={(event) => set(event.currentTarget.value ? { token: event.currentTarget.value } : undefined)}
-                options={[{ value: "", label: "None" }, ...tokens().map((name) => ({ value: name, label: name.replace(".", " / ") }))]}
-              />
-            </Match>
-            <Match when={props.field.kind === "json"}>
-              <JsonInput value={props.value} onChange={set} />
-            </Match>
-          </Switch>
-        </Field>
-      </Match>
-      <Match when={props.field.kind === "richText"}>
-        {group(
-          <Loading fallback={<p class="cms-muted">Loading the editor…</p>}>
-            <RichTextInput
-              context={props.context}
-              label={props.label}
-              embeds={(props.field as AnyField & { embeds?: readonly string[] }).embeds ?? []}
-              value={props.value as RichTextDoc | undefined}
-              onChange={set}
-              remote={props.context.rich?.(props.path)}
-            />
-          </Loading>,
-        )}
-      </Match>
-      <Match when={props.field.kind === "link"}>{group(<LinkInput context={props.context} label={props.label} value={props.value as LinkValue | undefined} onChange={set} />)}</Match>
-      <Match when={isRef(props.field) && props.field.kind === "ref" && props.field.targets.length === 1 && props.field.target === ASSET_TYPE ? props.field : undefined}>
-        {(asset) =>
-          group(
-            <AssetPicker
-              api={props.context.api}
-              label={props.label}
-              value={props.value as string | undefined}
-              accept={(asset() as { accept?: string }).accept}
-              onChange={(id) => set(id)}
-            />,
-          )
-        }
-      </Match>
-      <Match when={isRef(props.field) ? props.field : undefined}>
-        {(ref) =>
-          group(
-            <RefPicker
-              config={props.context.config}
-              api={props.context.api}
-              label={props.label}
-              types={[...ref().targets]}
-              many={ref().kind === "refs"}
-              value={ref().kind === "refs" ? (items() as string[]) : props.value ? [props.value as string] : []}
-              onChange={(ids) => set(ref().kind === "refs" ? ids : ids[0])}
-            />,
-          )
-        }
-      </Match>
-      <Match when={fieldsOf(props.field)}>
-        {(nested) =>
-          group(
-            <fieldset class="cms-group">
-              <For each={Object.entries(nested())}>
-                {([name, field]) => (
+            </Loading>,
+          )}
+        </Match>
+        <Match when={props.field.kind === "link"}>{group(<LinkInput context={props.context} label={props.label} value={props.value as LinkValue | undefined} onChange={set} />)}</Match>
+        <Match when={isRef(props.field) && props.field.kind === "ref" && props.field.targets.length === 1 && props.field.target === ASSET_TYPE ? props.field : undefined}>
+          {(asset) =>
+            group(
+              <AssetPicker
+                api={props.context.api}
+                label={props.label}
+                value={props.value as string | undefined}
+                accept={(asset() as { accept?: string }).accept}
+                onChange={(id) => set(id)}
+              />,
+            )
+          }
+        </Match>
+        <Match when={isRef(props.field) ? props.field : undefined}>
+          {(ref) =>
+            group(
+              <RefPicker
+                config={props.context.config}
+                api={props.context.api}
+                label={props.label}
+                types={[...ref().targets]}
+                many={ref().kind === "refs"}
+                value={ref().kind === "refs" ? (items() as string[]) : props.value ? [props.value as string] : []}
+                onChange={(ids) => set(ref().kind === "refs" ? ids : ids[0])}
+              />,
+            )
+          }
+        </Match>
+        <Match when={fieldsOf(props.field)}>
+          {(nested) =>
+            group(
+              <fieldset class="cms-group">
+                <For each={Object.entries(nested())}>
+                  {([name, field]) => (
+                    <FieldInput
+                      context={props.context}
+                      field={field}
+                      label={fieldLabel(name, field)}
+                      path={`${props.path}.${name}`}
+                      value={(props.value as Record<string, unknown> | undefined)?.[name]}
+                      onChange={(path, value) =>
+                        // Until the object exists, the first edit has to create it whole.
+                        typeof props.value === "object" && props.value !== null ? props.onChange([name, ...path], value) : props.onChange([], { [name]: value })
+                      }
+                    />
+                  )}
+                </For>
+              </fieldset>,
+            )
+          }
+        </Match>
+        <Match when={itemOf(props.field)}>
+          {(item) =>
+            group(
+              <ListInput
+                label={props.label}
+                count={items().length}
+                // The list is replaced by plain copies. Handing a store its own objects back in another order shows the
+                // new order on screen but leaves the old one underneath, which is what would be saved.
+                onMove={(from, to) => {
+                  const next = plain(items());
+                  const [moved] = next.splice(from, 1);
+                  next.splice(to, 0, moved);
+                  set(next);
+                }}
+                onRemove={(index) => set(plain(items()).filter((_item, at) => at !== index))}
+                onAdd={() => set([...plain(items()), emptyValue(item()) ?? null])}
+              >
+                {(index) => (
                   <FieldInput
                     context={props.context}
-                    field={field}
-                    label={fieldLabel(name, field)}
-                    path={`${props.path}.${name}`}
-                    value={(props.value as Record<string, unknown> | undefined)?.[name]}
-                    onChange={(path, value) =>
-                      // Until the object exists, the first edit has to create it whole.
-                      typeof props.value === "object" && props.value !== null ? props.onChange([name, ...path], value) : props.onChange([], { [name]: value })
-                    }
+                    field={item()}
+                    label={`${props.label} ${index + 1}`}
+                    path={`${props.path}.${index}`}
+                    value={items()[index]}
+                    onChange={(path, value) => props.onChange([index, ...path], value)}
                   />
                 )}
-              </For>
-            </fieldset>,
-          )
-        }
-      </Match>
-      <Match when={itemOf(props.field)}>
-        {(item) =>
-          group(
-            <ListInput
-              label={props.label}
-              count={items().length}
-              // The list is replaced by plain copies. Handing a store its own objects back in another order shows the
-              // new order on screen but leaves the old one underneath, which is what would be saved.
-              onMove={(from, to) => {
-                const next = plain(items());
-                const [moved] = next.splice(from, 1);
-                next.splice(to, 0, moved);
-                set(next);
-              }}
-              onRemove={(index) => set(plain(items()).filter((_item, at) => at !== index))}
-              onAdd={() => set([...plain(items()), emptyValue(item()) ?? null])}
-            >
-              {(index) => (
-                <FieldInput
-                  context={props.context}
-                  field={item()}
-                  label={`${props.label} ${index + 1}`}
-                  path={`${props.path}.${index}`}
-                  value={items()[index]}
-                  onChange={(path, value) => props.onChange([index, ...path], value)}
-                />
-              )}
-            </ListInput>,
-          )
-        }
-      </Match>
-    </Switch>
+              </ListInput>,
+            )
+          }
+        </Match>
+      </Switch>
+    </div>
   );
 }

@@ -175,7 +175,7 @@ test.describe("@cms/ui components, in the gallery", () => {
     await expect(page.getByRole("tooltip")).toBeHidden();
 
     await page.getByRole("button", { name: "With action" }).click();
-    const toast = page.getByRole("region", { name: "Notifications" }).getByRole("status");
+    const toast = page.getByRole("region", { name: "Notifications" }).locator(".cms-toast");
     await expect(toast).toContainText("Block deleted");
     await toast.getByRole("button", { name: "Undo" }).click();
     await expect(toast).toHaveCount(0);

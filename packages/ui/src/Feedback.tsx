@@ -123,13 +123,14 @@ export function ToastProvider(props: { children: JSX.Element }) {
   return (
     <ToastContext value={{ show }}>
       {props.children}
-      <div ref={region} class="cms-toaster cms-ui" popover="manual" role="region" aria-label="Notifications">
+      {/* The region announces what is added to it; a toast is a status in it, or an alert when something failed. */}
+      <div ref={region} class="cms-toaster cms-ui" popover="manual" role="region" aria-label="Notifications" aria-live="polite">
         <For each={toasts}>
           {(toast) => (
             <div
               class="cms-toast"
               data-tone={toast.tone ?? "neutral"}
-              role={toast.tone === "danger" ? "alert" : "status"}
+              role={toast.tone === "danger" ? "alert" : undefined}
               onPointerEnter={() => clearTimeout(timers.get(toast.id))}
               onPointerLeave={() => arm(toast)}
             >

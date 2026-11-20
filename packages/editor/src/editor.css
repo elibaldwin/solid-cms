@@ -1424,3 +1424,8 @@
 .cms-schedule-error {
   color: var(--cms-danger);
 }
+
+/* A field's place, for the problem list to find it; it adds no box of its own. */
+.cms-field-at {
+  display: contents;
+}

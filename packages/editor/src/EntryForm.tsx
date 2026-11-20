@@ -1,5 +1,5 @@
 import { FRAGMENT_TYPE, applyOp, initialValues, validateEntry, type Issue, type PropPath } from "@cms/core";
-import { Button, Callout, EmptyState, Icon, Skeleton } from "@cms/ui";
+import { Button, Callout, EmptyState, Icon, Skeleton, useToast } from "@cms/ui";
 import { History, Link2, SquarePen, Trash2 } from "@cms/ui/icons";
 import { For, Show, createMemo, createSignal, createStore, deep, onSettled, snapshot } from "solid-js";
 import type { LoadedEntry, SaveResult } from "./api";
@@ -9,6 +9,7 @@ import { describeIssue, fieldLabel, typeLabel } from "./labels";
 import type { FieldContext } from "./fields/FieldInput";
 import { PropsPanel } from "./PropsPanel";
 import { ScheduleDialog } from "./ScheduleDialog";
+import { focusField } from "./fields/focus";
 
 interface State {
   status: "loading" | "ready" | "missing";
@@ -43,6 +44,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
   /** The entry's revision as loaded; saves send it back, and are refused if someone else saved in between. */
   let revision: string | undefined;
   const [scheduling, setScheduling] = createSignal(false);
+  const toast = useToast();
   const listUrl = () => `${env.basePath}/content/${props.type}`;
   const label = () => typeLabel(env.config, props.type);
   // Block trees are edited in the visual editor, not in a form.
@@ -102,7 +104,10 @@ export function EntryForm(props: { type: string; id: string | null }) {
       draft.conflict = !result.ok && result.conflict === true;
       draft.note = result.ok ? done : result.conflict ? "Changed elsewhere" : "Not done";
     });
-    if (result.ok) await load();
+    if (result.ok) {
+      toast?.show({ title: done, tone: "success" });
+      await load();
+    }
     return result.ok;
   }
 
@@ -190,7 +195,15 @@ export function EntryForm(props: { type: string; id: string | null }) {
         <Show when={state.issues.length > 0}>
           <Callout tone="danger" title="That didn't go through" role="alert">
             <ul class="cms-issues" aria-label="Problems">
-              <For each={state.issues}>{(issue) => <li>{said(issue)}</li>}</For>
+              <For each={state.issues}>
+                {(issue) => (
+                  <li>
+                    <button type="button" class="cms-issue-link" onClick={() => focusField(issue.path)}>
+                      {said(issue)}
+                    </button>
+                  </li>
+                )}
+              </For>
             </ul>
           </Callout>
         </Show>
