@@ -122,6 +122,38 @@ export interface TokenRef {
   token: string;
 }
 
+/** An image as stored: a library asset's id, or an address on another host, with alt text and a size. */
+export interface StoredImage {
+  asset?: string;
+  url?: string;
+  alt?: string;
+  width?: number;
+  height?: number;
+}
+/** An image as a component receives it, whichever kind: what `<Image>` takes. `remote` marks one from another host. */
+export interface ImageValue {
+  url: string;
+  alt?: string;
+  width?: number;
+  height?: number;
+  mime?: string;
+  focalX?: number;
+  focalY?: number;
+  storageKey?: string;
+  remote?: boolean;
+}
+export interface ImageField<Options extends FieldOptions<StoredImage>> extends Field<"object", ImageValue, Options, StoredImage> {
+  readonly fields: FieldMap;
+  readonly image: true;
+}
+/** A color field's stored value: a token by name, or a raw CSS color. */
+export type ColorValue = { token: string } | { raw: string };
+export interface ColorField<Options extends FieldOptions<ColorValue>> extends Field<"color", string, Options, ColorValue> {
+  readonly group: string;
+}
+/** Whether a field is an image (`f.image()`). */
+export const isImageField = (field: AnyField): boolean => field.kind === "object" && (field as { image?: boolean }).image === true;
+
 export interface SelectField<Option extends string, Options extends FieldOptions<Option>> extends Field<"select", Option, Options> {
   readonly choices: readonly Option[];
 }
@@ -371,6 +403,24 @@ export const f = {
     options?: Options,
   ): ArrayField<Item, Options> {
     return { kind: "array", of, options: options ?? ({} as Options) };
+  },
+  /**
+   * An image: one of the library's assets, or the address of one on another host, with alt text, and its width and
+   * height when known (MEDIA-1). A component receives one shape either way: `{ url, alt, width, height, … }`.
+   */
+  image<const Options extends FieldOptions<StoredImage> & { accept?: string } = {}>(options?: Options): ImageField<Options> {
+    const fields = {
+      asset: f.asset({ accept: options?.accept ?? "image/*" }),
+      url: f.text({ label: "Address" }),
+      alt: f.text({ label: "Alt text" }),
+      width: f.number(),
+      height: f.number(),
+    };
+    return { kind: "object", fields, image: true, options: options ?? ({} as Options) };
+  },
+  /** A color: a token of one group, or a CSS color of its own, which the editor flags as not in the design system (FIELD-1). */
+  color<const Options extends FieldOptions<ColorValue> = {}>(group: string, options?: Options): ColorField<Options> {
+    return { kind: "color", group, options: options ?? ({} as Options) };
   },
   object<Shape extends FieldMap, const Options extends FieldOptions<InferStoredFields<Shape>> = {}>(
     fields: Shape,

@@ -198,7 +198,8 @@ function previewBlock(block: Block, context: PreviewContext): JSX.Element {
       // A parameter's references were resolved with the instance, under the instance's path.
       const resolved = createMemo(() => {
         const override = given();
-        return materialize(context.config, field, stored(), override?.path ?? path, override?.resolved ?? context.resolved);
+        // Presented as production presents it: an image in one shape whatever its kind.
+        return presentValue(field, materialize(context.config, field, given()?.value ?? block.props[name] ?? field.options.default, override?.path ?? path, override?.resolved ?? context.resolved));
       });
       Object.defineProperty(blockProps, name, { get: resolved, enumerable: true });
     } else Object.defineProperty(blockProps, name, { get: stored, enumerable: true });

@@ -1,10 +1,11 @@
 import { FRAGMENT, FRAGMENT_SEP, type Block } from "../content/blocks";
 import { styleParamField, styleParamProperty } from "../content/fragments";
+import { isCssColor } from "../style/color";
 import { pathProblem } from "../content/templates";
 import { routeMatches, type CmsConfig } from "./config";
 import { validateStyles } from "../style/styles";
 import { DEFAULT_HEADINGS, DESIGN_MARKS, RICH_MARKS, RICH_NODES, isDesignMark, isLegacyValue, safeHref } from "../content/richtext";
-import { fieldsOf, isQuery, isRef, isShown, itemOf, type AnyField, type FieldMap, type HeadingLevel, type RichTextNode, type RichTextStyleOptions } from "./fields";
+import { fieldsOf, isImageField, isQuery, isRef, isShown, itemOf, type AnyField, type FieldMap, type HeadingLevel, type RichTextNode, type RichTextStyleOptions } from "./fields";
 
 export interface Issue {
   /** Where the problem is, e.g. "price" or "blocks/b3/items.0.title". */
@@ -31,6 +32,7 @@ const isMissing = (value: unknown) => value === undefined || value === null || v
 
 const checks: Record<string, (value: unknown, field: AnyField) => string | undefined> = {
   text: (value) => (typeof value === "string" ? undefined : "must be text"),
+  color: (value) => (isRecord(value) && (typeof value.token === "string" || (typeof value.raw === "string" && isCssColor(value.raw))) ? undefined : "must be a token or a CSS color"),
   number: (value) => (typeof value === "number" && Number.isFinite(value) ? undefined : "must be a number"),
   boolean: (value) => (typeof value === "boolean" ? undefined : "must be true or false"),
   date: (value) => (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? undefined : "must be a date (YYYY-MM-DD)"),
@@ -61,7 +63,16 @@ function validateField(config: Config, field: AnyField, value: unknown, path: st
   const item = itemOf(field);
   if (nested) {
     if (!isRecord(value)) issues.push({ path, message: "must be an object" });
-    else validateFieldsInto(config, nested, value, `${path}.`, issues);
+    else {
+      validateFieldsInto(config, nested, value, `${path}.`, issues);
+      // An image is a library asset or an address, and an address is a web address that is safe to load.
+      if (isImageField(field)) {
+        const hasUrl = typeof value.url === "string" && value.url !== "";
+        if (!isMissing(value.asset) && hasUrl) issues.push({ path, message: "is both a library image and an address: choose one" });
+        else if (hasUrl && !/^https?:\/\/[^\s"'<>]+$/i.test(value.url as string)) issues.push({ path: `${path}.url`, message: "must be a web address (http or https)" });
+        else if (field.options.required && isMissing(value.asset) && !hasUrl) issues.push({ path, message: "is required" });
+      }
+    }
   } else if (item) {
     if (!Array.isArray(value)) issues.push({ path, message: "must be a list" });
     else value.forEach((entry, index) => validateField(config, item, entry, `${path}.${index}`, issues));
@@ -128,8 +139,10 @@ function validateRich(config: Config, embeds: readonly string[], content: readon
 }
 
 function tokenProblem(config: Config, field: AnyField, value: unknown): string | undefined {
-  if (field.kind !== "token" || !config.tokens || Object.keys(config.tokens).length === 0) return undefined;
-  const name = (value as { token: string }).token;
+  if ((field.kind !== "token" && field.kind !== "color") || !config.tokens || Object.keys(config.tokens).length === 0) return undefined;
+  const name = (value as { token?: string }).token;
+  // A color field's raw value is checked as a color, above.
+  if (name === undefined) return undefined;
   const group = (field as unknown as { group: string }).group;
   if (!(name in config.tokens)) return `uses unknown token "${name}"`;
   return name.startsWith(`${group}.`) ? undefined : `must be a ${group} token`;

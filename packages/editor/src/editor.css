@@ -1560,3 +1560,20 @@ dialog.cms-drawer {
 .cms-rich-legacy-count {
   font-size: var(--cms-text-sm);
 }
+/* An image from the library or from an address (MEDIA-1), and a color field (FIELD-1). */
+.cms-image-input,
+.cms-color-input {
+  display: grid;
+  gap: var(--cms-space-2);
+}
+.cms-image-size {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--cms-space-2);
+}
+.cms-image-preview {
+  max-inline-size: 100%;
+  max-block-size: var(--cms-space-16);
+  border-radius: var(--cms-radius-sm);
+  object-fit: contain;
+}

@@ -773,3 +773,14 @@ The new M19 screens were photographed (the gallery's "Polish" group) and read ag
   - Anything else that is a valid color becomes a legacy value; the rest is dropped.
 - **Paste** runs it before the editor parses the HTML. A pasted size is kept only when it equals a size token: Google Docs puts `font-size: 11pt` on everything.
 - **Alternatives:** a legacy HTML block for imported text would keep the look but leave the text out of the design system and the editor's tools for good.
+
+## 0084 — Images from anywhere, color fields, and names as they are (MEDIA-1, MEDIA-2, FIELD-1, FIELD-2, M22)
+
+- **`f.image()` is an object field marked as an image**: `{ asset?, url?, alt?, width?, height? }`.
+  - Its asset is an ordinary reference to the library, so it is indexed (where-used, foreign key) and resolved with the page, like any nested reference.
+  - Validation: an image is one kind or the other, never both, and an address must be http or https.
+  - A component receives one shape whichever kind it is: the resolved asset with this place's alt text, or `{ url, alt, width, height, remote: true }`. That shape is what `<Image>` takes. The preview presents values as production does, so it gets the same.
+- **The editor's image input** offers "Library" (the asset picker) or "From a URL" (an address, an optional size, and a preview), plus alt text. Which one is showing follows the value: an address, even an empty one, means "From a URL".
+- **A remote image renders as a plain lazy `<img>`** at its known size, with no `srcset` (MEDIA-2). `imageSource` already resized only library files with a storage key; the change was to give remote images a shape that reaches it.
+- **`f.color(group)`** stores `{ token }` from one group, or `{ raw }`, a CSS color checked as one. A component gets the token's custom property, or the color. The editor offers the group's tokens first. "A color of its own…" shows the value as not in the design system, with "Snap to …" the nearest token, as rich text's legacy values do (RT-2).
+- **FIELD-2: names are taken as they are.** Type, field and component names with dashes, spaces or digits (`"explanser-page"`, `"20"`, `"Chart wrapper"`) work as keys, table and column names, query paths and component names: a core test stores, finds and reads them back on Postgres and PGlite. The generator (M23) keeps Builder's names and gives each a `label` from its `friendlyName`, so the editor shows words and nothing needs a mapping table.

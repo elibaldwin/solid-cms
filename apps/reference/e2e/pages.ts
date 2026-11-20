@@ -16,7 +16,7 @@ export const pages = [
 export const headerDeps = ["frag-footer", "menu-main", "page-about", "page-blog-hello", "page-product-mug", "page-shop", "page-tabs"];
 
 export const components = [
-  "Hero", "RichText", "ProductCard", "Stat", "StatList", "Section", "Grid", "Image", "Button", "LatestPosts", "ProductList", "PullQuote", "SiteMenu",
+  "Hero", "RichText", "ProductCard", "Stat", "StatList", "Section", "Grid", "Image", "Button", "LatestPosts", "ProductList", "PullQuote", "SiteMenu", "Figure",
   // From @cms/blocks.
   "Box", "Stack", "Columns", "Spacer", "Divider", "Heading", "Text", "Video", "Embed", "Form",
   "Accordion", "ProductCarousel", "Tabs", "Newsletter", "Disclosure",

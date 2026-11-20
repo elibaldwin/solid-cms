@@ -1,15 +1,35 @@
-import { fieldsOf, itemOf, type AnyField, type FieldMap } from "../schema/fields";
+import { fieldsOf, isImageField, itemOf, type AnyField, type FieldMap } from "../schema/fields";
 import { tokenCss } from "../style/styles";
 
 /** Turns one stored value into what a component receives. Today that means token references become CSS `var()` values. */
 export function presentValue(field: AnyField, value: unknown): unknown {
   if (value === undefined || value === null) return value;
   if (field.kind === "token") return typeof value === "object" ? tokenCss(value as { token: string }) : value;
+  // A color is a token's custom property, or its own CSS color.
+  if (field.kind === "color" && typeof value === "object") {
+    const color = value as { token?: string; raw?: string };
+    return color.token ? tokenCss({ token: color.token }) : color.raw;
+  }
+  if (isImageField(field) && typeof value === "object") return presentImage(value as Record<string, unknown>);
   const item = itemOf(field);
   if (item && Array.isArray(value) && hasTokens(item)) return value.map((entry) => presentValue(item, entry));
   const nested = fieldsOf(field);
   if (nested && typeof value === "object" && hasTokens(field)) return presentProps(nested, value as Record<string, unknown>);
   return value;
+}
+
+/**
+ * An image as a component receives it, whichever kind it is: the library asset (once resolved) with this place's alt
+ * text, or the address of one elsewhere, with its known size. Nothing at all when it is neither.
+ */
+function presentImage(value: Record<string, unknown>): Record<string, unknown> | undefined {
+  const alt = typeof value.alt === "string" && value.alt !== "" ? value.alt : undefined;
+  const asset = value.asset;
+  if (typeof asset === "object" && asset !== null) return { ...(asset as Record<string, unknown>), ...(alt !== undefined ? { alt } : {}) };
+  if (typeof value.url === "string" && value.url !== "") {
+    return { url: value.url, remote: true, ...(alt !== undefined ? { alt } : {}), ...(typeof value.width === "number" ? { width: value.width } : {}), ...(typeof value.height === "number" ? { height: value.height } : {}) };
+  }
+  return undefined;
 }
 
 const hasTokens = (field: AnyField): boolean => {

@@ -87,11 +87,13 @@ test("PLAT-6: pages are listed as the site's tree, filtered by type and searched
   await page.getByRole("menuitem", { name: "Duplicate" }).click();
   await expect(row(page, "Spring Sale 2026! (copy)")).toContainText("/sale-copy");
   await expect(row(page, "Spring Sale 2026! (copy)")).toContainText("Draft");
-  await expect(count).toHaveText(`${total + 1} pages`);
+  // Other tests add pages of their own at the same time, so the count is at least one more, not exactly.
+  const counted = async () => Number(/(\d+) pages/.exec((await count.textContent()) ?? "")?.[1]);
+  await expect.poll(counted).toBeGreaterThanOrEqual(total + 1);
 
   await page.getByRole("searchbox", { name: "Search pages" }).fill("spring");
   await expect(page.locator("tbody tr")).toHaveCount(2);
-  await expect(count).toHaveText(`2 of ${total + 1} pages`);
+  await expect(count).toHaveText(/^2 of \d+ pages$/);
   await page.getByRole("searchbox", { name: "Search pages" }).fill("/blog/");
   await expect(page.locator("tbody tr").first()).toContainText("/blog/");
   await page.getByRole("searchbox", { name: "Search pages" }).fill("");

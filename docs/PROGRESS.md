@@ -6,7 +6,7 @@ Updated at every verified chunk. A fresh session resumes from "Next step".
 
 v2 is finished (its final report is below, under M20). v3 (`docs/REQUIREMENTS-v3.md`) imports the USAFacts Builder.io export. The archives stay out of git; `verify` runs on the synthetic fixtures in `packages/import-builder/fixtures`.
 
-**M21 so far:** `@cms/import-builder` with `cms import builder analyze|report` (IMP-1), pass 1's index, inferred reference targets and undeclared keys (IMP-2), the report skeleton (IMP-3) and the fixture export (IMP-5). DECISIONS 0082. On the real export, `analyze` takes about 8 s and peaks at about 520 MB. Its numbers match the scoping doc, except where the export was re-synced since (DECISIONS 0082 has the comparison). M21 changes no screen, so its gallery would repeat M20's and isn't regenerated. **M22 so far:** RT-1 to RT-3 (DECISIONS 0083). **Next step:** MEDIA-1 and 2, FIELD-1 and 2, then the M22 SHOULDs (RT-4, RT-5, MEDIA-3, MEDIA-4, FIELD-3, FIELD-4).
+**M21 so far:** `@cms/import-builder` with `cms import builder analyze|report` (IMP-1), pass 1's index, inferred reference targets and undeclared keys (IMP-2), the report skeleton (IMP-3) and the fixture export (IMP-5). DECISIONS 0082. On the real export, `analyze` takes about 8 s and peaks at about 520 MB. Its numbers match the scoping doc, except where the export was re-synced since (DECISIONS 0082 has the comparison). M21 changes no screen, so its gallery would repeat M20's and isn't regenerated. **M22 so far:** RT-1 to RT-3 (DECISIONS 0083), MEDIA-1 and 2, FIELD-1 and 2 (0084). **Next step:** the M22 SHOULDs: RT-4, RT-5, MEDIA-3, MEDIA-4, FIELD-3, FIELD-4.
 
 ### v3 requirements
 
@@ -18,6 +18,10 @@ v2 is finished (its final report is below, under M20). v3 (`docs/REQUIREMENTS-v3
 | RT-1 | done | `core/src/content/richmarks.test.ts`, `richtext/src/design.test.ts` (each mark and heading level round-trips), `apps/reference/e2e/richstyle.spec.ts` (the toolbar offers only the field's levels and tokens; the published text has no literal colors or sizes). DECISIONS 0083 |
 | RT-2 | done | `richstyle.spec.ts` (a pasted off-palette color flagged, snapped, and the count drops), `core/src/migrate/content-check.test.ts` (`cms check --content` by entry) |
 | RT-3 | done | `core/src/style/color.test.ts` (residue, palette tokens, legacy), `richtext/src/design.test.ts` (a Google Docs paste keeps bold, links and lists and drops residue) |
+| MEDIA-1 | done | `core/src/schema/fieldkinds.test.ts` ("MEDIA-1"), `apps/reference/e2e/media.spec.ts` (each kind set, saved and published). DECISIONS 0084 |
+| MEDIA-2 | done | `packages/solid/src/Image.server.test.tsx` (both kinds rendered on the server), `media.spec.ts` |
+| FIELD-1 | done | `fieldkinds.test.ts` ("FIELD-1"), `media.spec.ts` (a token, a color of its own flagged, snapped back) |
+| FIELD-2 | done | `fieldkinds.test.ts` ("FIELD-2": names with dashes, spaces and digits stored, found and read back) |
 | IMP-5 | done | `packages/import-builder/fixtures/export.ts`: an invented export with every hard case of section 5.2, and its exact expected counts |
 
 ## v2 history

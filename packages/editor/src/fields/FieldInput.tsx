@@ -1,4 +1,6 @@
-import { ASSET_TYPE, emptyValue, fieldsOf, isRef, isShown, itemOf, type AnyField, type CmsConfig, type Issue, type LinkValue, type PropPath, type RichTextDoc, type RichTextStyleOptions } from "@cms/core";
+import { ASSET_TYPE, emptyValue, fieldsOf, isImageField, isRef, isShown, itemOf, type AnyField, type CmsConfig, type ColorValue, type Issue, type LinkValue, type PropPath, type RichTextDoc, type RichTextStyleOptions } from "@cms/core";
+import { ColorInput } from "./ColorInput";
+import { ImageInput } from "./ImageInput";
 import { Button, Checkbox, Field, Icon, IconButton, Input, NumberInput, Select, Textarea } from "@cms/ui";
 import { dynamic } from "@solidjs/web";
 import { GripVertical, Plus, X } from "@cms/ui/icons";
@@ -201,7 +203,7 @@ function ListInput(props: { label: string; count: number; onMove: (from: number,
 
 const plain = (list: readonly unknown[]): unknown[] => JSON.parse(JSON.stringify(list)) as unknown[];
 
-const SIMPLE = ["text", "number", "boolean", "select", "date", "datetime", "token", "json"];
+const SIMPLE = ["text", "number", "boolean", "select", "date", "datetime", "token", "json", "color"];
 
 /** The default input for a field, by its kind. Objects and lists recurse into their own fields. */
 export function FieldInput(props: Props) {
@@ -264,6 +266,9 @@ export function FieldInput(props: Props) {
                   onInput={(event) => set(event.currentTarget.value ? new Date(`${event.currentTarget.value}Z`).toISOString() : undefined)}
                 />
               </Match>
+              <Match when={props.field.kind === "color"}>
+                <ColorInput tokens={props.context.config.tokens} group={(props.field as unknown as { group: string }).group} value={props.value as ColorValue | undefined} onChange={set} />
+              </Match>
               <Match when={props.field.kind === "token"}>
                 <Select
                   value={(props.value as { token: string } | undefined)?.token ?? ""}
@@ -320,6 +325,9 @@ export function FieldInput(props: Props) {
               />,
             )
           }
+        </Match>
+        <Match when={isImageField(props.field)}>
+          {group(<ImageInput context={props.context} label={props.label} value={props.value as Parameters<typeof ImageInput>[0]["value"]} onChange={set} />)}
         </Match>
         <Match when={fieldsOf(props.field)}>
           {(nested) =>

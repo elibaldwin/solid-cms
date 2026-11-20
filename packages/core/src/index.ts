@@ -97,7 +97,7 @@ export { classifyColor, colorDistance, isCssColor, nearestColorToken, parseColor
 export { presentProps, presentValue } from "./content/present";
 export { ASSET_SITE, LINK_SITE, extractExternal, extractRefs, visitRich, type RefRow } from "./storage/refs";
 export { emptyQueryResult, entryTags, queryInputsOf, queryTags, queryUrlParams, querySites } from "./fetch/queries";
-export { fieldsOf, itemOf, isExternal, isQuery, isRef, isShown, type ExternalField, type ShowIf } from "./schema/fields";
+export { fieldsOf, itemOf, isExternal, isImageField, isQuery, isRef, isShown, type ColorValue, type ExternalField, type ShowIf } from "./schema/fields";
 export {
   blockClass,
   blockClasses,

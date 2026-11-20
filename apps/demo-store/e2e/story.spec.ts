@@ -46,7 +46,8 @@ test("DEMO-STORE-5: a campaign page from starter blocks and store components, wi
   await option.click();
   await expect(picker).toContainText(chosen);
   // The preview asks the server, and the server the commerce platform, what the product is.
-  await expect(frame().locator(".fern-spotlight h3")).toHaveText(chosen, { timeout: 15_000 });
+  // Two calls deep, which takes a while when every app's tests run at once.
+  await expect(frame().locator(".fern-spotlight h3")).toHaveText(chosen, { timeout: 30_000 });
   await expect(frame().locator(".fern-spotlight .fern-card-price")).toContainText("$");
   // And a grid of products the store's CMS describes.
   await insert("Product grid");

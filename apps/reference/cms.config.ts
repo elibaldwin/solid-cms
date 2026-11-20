@@ -121,6 +121,11 @@ const image = component(
   deferred(() => import("./src/components/Image")),
   { name: "Image", mode: "static", group: "Content", props: { image: f.asset({ required: true, accept: "image/*" }), ratio: f.select(["original", "16:9", "4:3", "1:1"], { label: "Shape", default: "original" }) } },
 );
+// An image from the library or from another host (MEDIA-1), and a color from the tokens or of its own (FIELD-1).
+const figure = component(
+  deferred(() => import("./src/components/Figure")),
+  { name: "Figure", mode: "static", group: "Content", props: { image: f.image(), caption: f.text(), rule: f.color("color", { label: "Rule color" }) } },
+);
 const button = component(
   deferred(() => import("./src/components/Button")),
   {
@@ -183,7 +188,7 @@ const productList = component(
   },
 );
 
-const all = [hero, richText, productCard, stat, statList, section, grid, accordion, productCarousel, tabs, newsletter, disclosure, image, button, latestPosts, productList, pullQuote, siteMenu];
+const all = [hero, richText, productCard, stat, statList, section, grid, accordion, productCarousel, tabs, newsletter, disclosure, image, button, latestPosts, productList, pullQuote, siteMenu, figure];
 // The generic building blocks, beside the site's own. The ones whose names this site already uses are left out.
 const starter = starterBlocks();
 const generic = [starter.Box, starter.Stack, starter.Columns, starter.Spacer, starter.Divider, starter.Heading, starter.Text, starter.Video, starter.Embed, starter.Form];
