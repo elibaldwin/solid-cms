@@ -1163,3 +1163,16 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
   - On the server those statements go to a small pool of their own: half the main pool's size, opened on first use, with `plan_cache_mode = force_generic_plan`. A setting scoped to one statement would otherwise need a transaction around every page read: three more round trips.
   - PGlite now has the same settings: `jit = off`, and the generic plan by `set local` in a transaction, which costs nothing in process. FETCH-2's test runs on both adapters.
 - **Exports.** `index.ts` lost 100 names and `server.ts` 30: internals such as `refSites`, `expandProjection`, `planPageFetch` and `querySites`, plus types no app names. Kept are the names an app or package imports, the names the guides show (GETTING-STARTED, PLUGINS), and the error classes, which apps catch. A test keeps it that way. The subpath entries (`./image`, `./richtext`, `./color`, …) point straight at modules that core's own files import from, so they are left as they are.
+
+## 0109 — The editor's structure (M30: ONE-6)
+
+- **`src/` in three folders.** `page-editor/` holds the page editor, canvas, outline, panels, viewport, session, drag and style. `content/` holds the lists and forms, page dialogs, scheduling, draft, status and assets. `shell/` holds the app shell, palette, keys, router, env, labels and icons. The package's own surface stays at the root (`index`, `Editor`, `api`, `calls`, `server`, `vite`, `extensions`, `client-entry`, the CSS), with `fields/`, which both the page editor and the forms use.
+- **`PageEditor.tsx` went from 806 lines to 509.** Out of it came:
+  - `connectPreview()` (`preview.ts`): it waits for the bridge and keeps the preview's theme, scale and scheme;
+  - `BlockToolbar`;
+  - `Inspector`, with its validation and field contexts;
+  - `commands.ts`: the block menu, the page menu and the ⌘K commands, over one `PageActions` object.
+- **One registry for keys** (`shell/keys.ts`). Each binding has its keys as shown, what it does, and how a press matches it. The session's `key()`, the `?` overlay, the palette's, menus' and buttons' shortcut labels, and both screens' window handlers (`editorKeys`: ⌘K anywhere, `?` and the rest when nothing is being typed in) all read it. The hand-kept `SHORTCUTS` table and the two copies of the typing check are gone.
+- **Animation-frame loops run only while needed.** The toolbar's loop runs while a block is selected. The preview overlay's loop runs while something is selected, hovered, dropped on or framed. Typing with nothing selected forces no layout.
+- **One block module in `@cms/solid`** (`block.ts`): `blockValues`, `blockAttributes` (classes and anchor) and `missingRequired`. The published renderer, the preview and embedded blocks all use it.
+  - The published renderer now applies the guard too. A block that lacks a required value is left out of the published page, and out of the islands' data. Before, its component was handed less than it requires. Since OWN-1 this happens when a block references an entry that was never published. The preview shows its placeholder, as before.

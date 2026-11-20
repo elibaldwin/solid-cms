@@ -2,8 +2,8 @@ import { isQuery, isShown, type AnyField, type FieldMap, type PropPath } from "@
 import { Checkbox } from "@cms/ui";
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
-import { FieldInput, type FieldContext } from "./fields/FieldInput";
-import { fieldLabel, typeLabel } from "./labels";
+import { FieldInput, type FieldContext } from "../fields/FieldInput";
+import { fieldLabel, typeLabel } from "../shell/labels";
 
 /**
  * Fields in the order declared: those in no group first, then each group under its heading, in the order the groups

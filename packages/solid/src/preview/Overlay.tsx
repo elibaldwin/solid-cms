@@ -1,4 +1,4 @@
-import { Show, createSignal, onSettled } from "solid-js";
+import { Show, createEffect, createSignal } from "solid-js";
 import type { DropTarget } from "./dropTarget";
 import type { BlockRegistry } from "./registry";
 
@@ -73,9 +73,12 @@ export function Overlay(props: {
   /** The instance whose fragment is being edited in place: a frame that stays around it. */
   boundary?: { rect: () => DOMRect | undefined; label: string } | null;
 }) {
-  // Block boxes move on scroll, resize and edits. Re-reading them every frame is cheap for two boxes.
+  // Block boxes move on scroll, resize and edits. Re-reading them every frame is cheap for two boxes, and only done
+  // while something is outlined: with nothing selected or hovered, typing forces no layout (ONE-6).
   const [frame, setFrame] = createSignal(0);
-  onSettled(() => {
+  const outlining = () => !!(props.selected || props.hovered || props.drop || props.boundary);
+  createEffect(outlining, (active) => {
+    if (!active) return;
     let handle = requestAnimationFrame(function tick() {
       setFrame((count) => count + 1);
       handle = requestAnimationFrame(tick);

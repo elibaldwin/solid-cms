@@ -1,6 +1,6 @@
 import { Field, Input, NumberInput, SegmentedControl } from "@cms/ui";
 import { Show } from "solid-js";
-import { AssetPicker } from "../assets/AssetPicker";
+import { AssetPicker } from "../content/assets/AssetPicker";
 import type { FieldContext } from "./FieldInput";
 
 interface ImageValue {

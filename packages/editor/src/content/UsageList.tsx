@@ -2,9 +2,9 @@ import { FRAGMENT_TYPE } from "@cms/core";
 import { Icon } from "@cms/ui";
 import { Link2 } from "@cms/ui/icons";
 import { For } from "solid-js";
-import type { LoadedEntry } from "./api";
-import { useEnv } from "./env";
-import { typeLabel, usagePlace } from "./labels";
+import type { LoadedEntry } from "../api";
+import { useEnv } from "../shell/env";
+import { typeLabel, usagePlace } from "../shell/labels";
 
 /** What references an entry: each by its name, with a link to it, its type and where in it. Never an id. */
 export function UsageList(props: { usages: LoadedEntry["usages"]; empty?: string; label?: string }) {

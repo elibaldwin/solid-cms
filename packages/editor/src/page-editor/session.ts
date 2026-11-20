@@ -27,9 +27,10 @@ import {
 } from "@cms/core";
 import type { Dragged, PreviewBridge, PreviewDoc } from "@cms/solid";
 import { createStore, snapshot } from "solid-js";
-import type { EditorApi, FragmentSummary } from "./api";
-import { createDraft, type DraftFields } from "./draft";
+import type { EditorApi, FragmentSummary } from "../api";
+import { createDraft, type DraftFields } from "../content/draft";
 import { activeBreakpoint, clampHeight, clampWidth, widthFor, type Breakpoint, type Scheme, type Viewport, type Zoom } from "./viewport";
+import { actionOf, type BlockAction, type KeyPress } from "../shell/keys";
 
 export interface SessionState extends DraftFields {
   status: "loading" | "ready" | "missing";
@@ -602,17 +603,20 @@ export function createSession(
     save,
 
     /** Handles a keyboard shortcut. Returns true if it did something. */
-    key(event: { key: string; meta: boolean; shift: boolean }): boolean {
-      const key = event.key.toLowerCase();
-      if (event.meta && key === "z" && event.shift) this.redo();
-      else if (event.meta && key === "z") this.undo();
-      else if (event.meta && key === "y") this.redo();
-      else if (event.meta && key === "d") this.duplicate();
-      else if (event.meta && key === "c") this.copy();
-      else if (event.meta && key === "v") this.paste();
-      else if (key === "delete" || key === "backspace") this.remove();
-      else if (key === "escape") select(null);
-      else return false;
+    /** Does what a key asks for, as the shortcuts overlay lists it. Whether it was one of the block keys. */
+    key(event: KeyPress): boolean {
+      const action = actionOf(event);
+      if (!action || action === "palette" || action === "help") return false;
+      const run: Record<BlockAction, () => void> = {
+        undo: () => this.undo(),
+        redo: () => this.redo(),
+        duplicate: () => this.duplicate(),
+        copy: () => this.copy(),
+        paste: () => this.paste(),
+        remove: () => this.remove(),
+        deselect: () => select(null),
+      };
+      run[action]();
       return true;
     },
   };

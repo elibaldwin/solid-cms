@@ -113,3 +113,12 @@ test("STYLEUI-8 and STYLEUI-9: a block's variant class and anchor are on its own
   ]);
   expect(html).toBe('<p id="intro" class="v-Note-lead c-a" data-size="m">one</p><p class="v-Note-plain" data-size="m">two</p><div id="terms"><dt>L</dt><dd>R</dd></div>');
 });
+
+test("ONE-6: a block that lacks a required value is left out of the published page, as the preview guards it, and the rest renders", () => {
+  // A reference to an entry that isn't published reads as null, as an unset value does.
+  const html = render([
+    { id: "a", type: "Text", props: { body: null } },
+    { id: "b", type: "Text", props: { body: "kept" } },
+  ]);
+  expect(html).toBe('<p data-size="m">kept</p>');
+});

@@ -1,7 +1,7 @@
 import { Button, Callout, EmptyState, Icon, Input, Select, Skeleton, useToast } from "@cms/ui";
 import { ChevronLeft, ChevronRight, FileText, Images, Search, Upload } from "@cms/ui/icons";
 import { For, Loading, Show, createMemo, createStore } from "solid-js";
-import type { AssetRow, EditorApi } from "../api";
+import type { AssetRow, EditorApi } from "../../api";
 import { assetFacts, assetName, thumbnail } from "./model";
 
 const ALL = "";

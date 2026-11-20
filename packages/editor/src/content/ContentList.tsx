@@ -2,9 +2,9 @@ import { FRAGMENT_TYPE } from "@cms/core";
 import { Button, Checkbox, EmptyState, Icon, IconButton, Input, Menu, Skeleton, useToast, type MenuItem } from "@cms/ui";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Columns3, Inbox, Plus, Search, X } from "@cms/ui/icons";
 import { For, Loading, Show, createMemo, createSignal, createStore } from "solid-js";
-import { PageHeader } from "./AppShell";
-import { useEnv } from "./env";
-import { fieldLabel, typeLabel } from "./labels";
+import { PageHeader } from "../shell/AppShell";
+import { useEnv } from "../shell/env";
+import { fieldLabel, typeLabel } from "../shell/labels";
 import { PublicationBadge } from "./Status";
 
 const COLUMN_KINDS = ["text", "number", "boolean", "select", "date", "datetime"];

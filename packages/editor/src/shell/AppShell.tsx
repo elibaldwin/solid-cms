@@ -3,9 +3,10 @@ import { Button, Icon, Menu, type IconNode, type MenuItem } from "@cms/ui";
 import type { JSX } from "@solidjs/web";
 import { CalendarClock, ChevronsUpDown, Database, FileText, Images, LayoutTemplate, LogOut, Monitor, Moon, Palette, Settings2, Sun } from "@cms/ui/icons";
 import { For, Show, createEffect, createSignal } from "solid-js";
-import type { PageSummary } from "./api";
+import type { PageSummary } from "../api";
 import { CommandPalette, ShortcutsDialog, type Command } from "./CommandPalette";
 import { useEnv } from "./env";
+import { editorKeys, keysOf } from "./keys";
 
 /** The host's mark and name, or the default ones. */
 export function Brand() {
@@ -44,22 +45,13 @@ export function AppShell(props: { current: string | null; children: JSX.Element 
       ...structured().map((def) => go(labelOf(def, def.name), `${env.basePath}/content/${def.name}`, "list content")),
       ...pages().map((page) => go(page.title || "Untitled", `${env.basePath}/pages/${encodeURIComponent(page.id)}`, page.path)),
       ...(["light", "dark", "system"] as const).map((theme): Command => ({ id: `theme-${theme}`, group: "Theme", label: theme === "system" ? "Match the system" : `${theme[0]!.toUpperCase()}${theme.slice(1)} theme`, run: () => env.setTheme(theme) })),
-      { id: "shortcuts", group: "Help", label: "Keyboard shortcuts", shortcut: "?", run: () => setShortcuts(true) },
+      { id: "shortcuts", group: "Help", label: "Keyboard shortcuts", shortcut: keysOf("help"), run: () => setShortcuts(true) },
     ];
   };
   createEffect(
     () => true,
     () => {
-      const onKey = (event: KeyboardEvent) => {
-        if (document.querySelector("dialog[open]")) return;
-        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-          event.preventDefault();
-          void openPalette();
-        } else if (event.key === "?" && !(event.target instanceof HTMLElement && (event.target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName)))) {
-          event.preventDefault();
-          setShortcuts(true);
-        }
-      };
+      const onKey = editorKeys({ palette: () => void openPalette(), help: () => setShortcuts(true) });
       window.addEventListener("keydown", onKey);
       return () => window.removeEventListener("keydown", onKey);
     },

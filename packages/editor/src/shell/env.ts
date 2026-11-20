@@ -1,7 +1,7 @@
 import type { CmsConfig } from "@cms/core";
 import type { ThemePreference } from "@cms/ui";
 import { createContext, useContext } from "solid-js";
-import type { EditorApi, EditorSession } from "./api";
+import type { EditorApi, EditorSession } from "../api";
 import type { Router } from "./router";
 
 /** What every editor screen needs, provided once at the root. */

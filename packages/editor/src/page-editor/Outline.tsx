@@ -1,9 +1,9 @@
 import { FRAGMENT, fragmentIdOf, type Block, type CmsConfig } from "@cms/core";
 import { ContextMenu, Tree, type MenuItem, type TreeNode } from "@cms/ui";
 import { Component, Rows3 } from "@cms/ui/icons";
-import { componentIcon } from "./icons";
+import { componentIcon } from "../shell/icons";
 import { startDrag } from "./drag";
-import { componentLabel, slotLabel } from "./labels";
+import { componentLabel, slotLabel } from "../shell/labels";
 import type { Session } from "./session";
 
 const slotKey = (block: string, slot: string) => `${block}/${slot}`;

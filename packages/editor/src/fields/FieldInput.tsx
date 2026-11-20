@@ -7,9 +7,9 @@ import { GripVertical, Plus, X } from "@cms/ui/icons";
 import { For, Loading, Match, Repeat, Show, Switch, createSignal, flush, lazy } from "solid-js";
 import type { RichEditor } from "@cms/richtext";
 import type { EditorApi } from "../api";
-import { AssetPicker } from "../assets/AssetPicker";
+import { AssetPicker } from "../content/assets/AssetPicker";
 import { extensionsOf } from "../extensions";
-import { fieldLabel } from "../labels";
+import { fieldLabel } from "../shell/labels";
 import { RefPicker } from "./RefPicker";
 // The rich text editor brings ProseMirror with it, most of the editor's weight. It is fetched when a form first shows one.
 const RichTextInput = lazy(() => import("./RichTextInput").then((module) => ({ default: module.RichTextInput })));

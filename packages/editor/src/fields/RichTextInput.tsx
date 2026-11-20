@@ -4,10 +4,10 @@ import { Button, Dialog, Field, IconButton, Input, Menu, SegmentedControl, Selec
 import { ALargeSmall, Baseline, BetweenHorizontalEnd, BetweenVerticalEnd, Bold, Code, Columns3, Highlighter, Image, Italic, Link2, List, ListIndentDecrease, ListIndentIncrease, ListOrdered, Minus, Pencil, Rows3, SquareCode, SquarePlus, Strikethrough, Subscript, Superscript, Table, TextQuote, Trash2, Underline } from "@cms/ui/icons";
 import { For, Show, createEffect, createMemo, createSignal, createStore, onSettled, snapshot, untrack } from "solid-js";
 import type { AssetRow } from "../api";
-import { AssetDialog } from "../assets/AssetPicker";
-import { thumbnail } from "../assets/model";
-import { componentLabel } from "../labels";
-import { PropsPanel } from "../PropsPanel";
+import { AssetDialog } from "../content/assets/AssetPicker";
+import { thumbnail } from "../content/assets/model";
+import { componentLabel } from "../shell/labels";
+import { PropsPanel } from "../page-editor/PropsPanel";
 import type { FieldContext } from "./FieldInput";
 import { RefPicker } from "./RefPicker";
 

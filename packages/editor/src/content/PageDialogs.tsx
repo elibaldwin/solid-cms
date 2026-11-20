@@ -1,11 +1,11 @@
 import { applyOp, labelOf, type Issue, type PropPath } from "@cms/core";
 import { Button, Callout, Dialog, Field, Input, Select } from "@cms/ui";
 import { For, Loading, Show, createMemo, createStore, snapshot } from "solid-js";
-import { useEnv } from "./env";
-import { typeLabel } from "./labels";
-import type { FieldContext } from "./fields/FieldInput";
+import { useEnv } from "../shell/env";
+import { typeLabel } from "../shell/labels";
+import type { FieldContext } from "../fields/FieldInput";
 import { UsageList } from "./UsageList";
-import { PropsPanel } from "./PropsPanel";
+import { PropsPanel } from "../page-editor/PropsPanel";
 
 const BLANK = "";
 const slug = (text: string) =>

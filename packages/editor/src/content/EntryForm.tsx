@@ -2,16 +2,16 @@ import { FRAGMENT_TYPE, applyOp, initialValues, validateEntry, type Issue, type 
 import { Button, Callout, Dialog, EmptyState, Icon, Skeleton, useToast } from "@cms/ui";
 import { History, SquarePen, Trash2 } from "@cms/ui/icons";
 import { For, Show, createMemo, createSignal, createStore, deep, onSettled, snapshot } from "solid-js";
-import type { LoadedEntry } from "./api";
+import type { LoadedEntry } from "../api";
 import { createDraft, type DraftFields } from "./draft";
-import { PageHeader } from "./AppShell";
-import { useEnv } from "./env";
-import { describeIssue, fieldLabel, typeLabel } from "./labels";
-import type { FieldContext } from "./fields/FieldInput";
-import { PropsPanel } from "./PropsPanel";
+import { PageHeader } from "../shell/AppShell";
+import { useEnv } from "../shell/env";
+import { describeIssue, fieldLabel, typeLabel } from "../shell/labels";
+import type { FieldContext } from "../fields/FieldInput";
+import { PropsPanel } from "../page-editor/PropsPanel";
 import { ScheduleDialog } from "./ScheduleDialog";
 import { UsageList } from "./UsageList";
-import { focusField } from "./fields/focus";
+import { focusField } from "../fields/focus";
 
 interface State extends DraftFields {
   status: "loading" | "ready" | "missing";

@@ -27,8 +27,8 @@ import {
   X,
 } from "@cms/ui/icons";
 import { For, Show, createMemo, createSignal } from "solid-js";
-import { AssetDialog } from "../assets/AssetPicker";
-import { useEnv } from "../env";
+import { AssetDialog } from "../../content/assets/AssetPicker";
+import { useEnv } from "../../shell/env";
 import { useStyle } from "./context";
 import { StyleField, StyleRow, computedHex, type Choice } from "./controls";
 import { BOXES, conditionOf, parseLength } from "./model";

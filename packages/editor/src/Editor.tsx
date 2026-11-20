@@ -3,18 +3,18 @@ import { ToastProvider, applyTheme, type EditorTheme, type ThemePreference } fro
 import { render } from "@solidjs/web";
 import { Loading, Match, Show, Switch, createEffect, createMemo, createSignal, lazy, onSettled, untrack } from "solid-js";
 import type { EditorApi, EditorSession } from "./api";
-import { AppShell, SCHEDULED } from "./AppShell";
-import { AssetDetail, AssetLibrary } from "./assets/AssetLibrary";
-import { ContentList } from "./ContentList";
-import { ScheduledList } from "./ScheduledList";
+import { AppShell, SCHEDULED } from "./shell/AppShell";
+import { AssetDetail, AssetLibrary } from "./content/assets/AssetLibrary";
+import { ContentList } from "./content/ContentList";
+import { ScheduledList } from "./content/ScheduledList";
 // The design system's stylesheet first, then this package's layout on top of it.
 import "@cms/ui/styles.css";
 import "./editor.css";
-import { EntryForm } from "./EntryForm";
-import { EnvProvider, type EditorEnv } from "./env";
-import { PageEditor } from "./PageEditor";
-import { PageList } from "./PageList";
-import { createRouter } from "./router";
+import { EntryForm } from "./content/EntryForm";
+import { EnvProvider, type EditorEnv } from "./shell/env";
+import { PageEditor } from "./page-editor/PageEditor";
+import { PageList } from "./content/PageList";
+import { createRouter } from "./shell/router";
 import { httpEditorApi } from "./calls";
 
 export interface EditorOptions {

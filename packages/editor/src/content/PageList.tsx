@@ -1,10 +1,10 @@
 import { Button, EmptyState, Icon, IconButton, Input, Menu, Select, Skeleton, useToast } from "@cms/ui";
 import { ChevronLeft, ChevronRight, Copy, Ellipsis, FileText, Plus, Search, Trash2 } from "@cms/ui/icons";
 import { For, Loading, Show, createMemo, createSignal, createStore } from "solid-js";
-import type { PageSummary } from "./api";
-import { PageHeader } from "./AppShell";
-import { useEnv } from "./env";
-import { typeLabel } from "./labels";
+import type { PageSummary } from "../api";
+import { PageHeader } from "../shell/AppShell";
+import { useEnv } from "../shell/env";
+import { typeLabel } from "../shell/labels";
 import { DeletePageDialog, NewPageDialog } from "./PageDialogs";
 import { PublicationBadge } from "./Status";
 

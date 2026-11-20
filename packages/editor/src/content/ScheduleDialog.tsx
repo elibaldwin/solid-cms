@@ -1,7 +1,7 @@
 import { Button, Callout, Dialog, Field, Input, Select, useToast } from "@cms/ui";
 import { For, Show, createEffect, createSignal } from "solid-js";
-import type { ScheduledChange } from "./api";
-import { useEnv } from "./env";
+import type { ScheduledChange } from "../api";
+import { useEnv } from "../shell/env";
 
 const when = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 /** A date and time as the editor shows it, in the editor's own time zone. */

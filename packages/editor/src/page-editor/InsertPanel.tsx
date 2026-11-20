@@ -1,10 +1,10 @@
 import { FRAGMENT, FRAGMENT_TYPE, type CmsConfig } from "@cms/core";
 import { EmptyState, Icon, Input, type IconNode } from "@cms/ui";
 import { Component, Search } from "@cms/ui/icons";
-import { componentIcon } from "./icons";
+import { componentIcon } from "../shell/icons";
 import { For, Show, createMemo, createSignal } from "solid-js";
 import { startDrag } from "./drag";
-import { componentLabel } from "./labels";
+import { componentLabel } from "../shell/labels";
 import type { Session } from "./session";
 
 const DEFAULT_GROUP = "Components";

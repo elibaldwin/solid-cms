@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { suggestPath } from "./PageDialogs";
-import type { PageSummary } from "./api";
+import type { PageSummary } from "../api";
 import { PAGE_LIST_SIZE, byTree, depthOf, listWindow } from "./PageList";
 
 test("PLAT-6: a new page's address comes from its title and its type's route", () => {

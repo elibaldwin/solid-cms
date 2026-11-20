@@ -1,6 +1,7 @@
-import { FRAGMENT, FRAGMENT_SLOT, applyDefaults, blockClasses, presentProps, walkBlocks, type Block, type CmsConfig } from "@cms/core";
+import { FRAGMENT, FRAGMENT_SLOT, walkBlocks, type Block, type CmsConfig } from "@cms/core";
 import { Hydration, NoHydration, createComponent, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
+import { blockAttributes, blockValues, missingRequired } from "./block";
 import type { AnyComponent, SlotContent } from "./component";
 import { EmbedContext } from "./embeds";
 import { ISLAND_DATA_ID, islandData, islandRenderId, scriptJson, type IslandData } from "./islands";
@@ -14,18 +15,6 @@ function slotProps(config: Config, block: Block, render: (child: Block) => JSX.E
   return out;
 }
 
-/** The values a block's component receives: props with defaults, plus its classes and its anchor. */
-function blockValues(config: Config, block: Block): Record<string, unknown> {
-  const def = config.components.get(block.type);
-  const values = presentProps(def?.props ?? {}, applyDefaults(def?.props ?? {}, block.props));
-  if (!def?.wrapper) {
-    const classes = blockClasses(config, block, block.id);
-    if (classes) values.class = classes;
-    if (block.anchor) values.id = block.anchor;
-  }
-  return values;
-}
-
 // Published trees are plain data that never changes, so blocks are rendered by plain function calls.
 function renderBlock(config: Config, block: Block): JSX.Element {
   // A fragment is its blocks, which the fetcher put in the instance: in the same tree, with nothing around them.
@@ -33,7 +22,9 @@ function renderBlock(config: Config, block: Block): JSX.Element {
   const def = config.components.get(block.type);
   if (!def) return undefined;
   const values = blockValues(config, block);
-  const wrap = (content: JSX.Element) => (def.wrapper ? <div id={block.anchor} class={blockClasses(config, block, block.id)}>{content}</div> : content);
+  // A block that lacks a required value is left out, as the preview shows it: its component isn't handed less than it requires.
+  if (missingRequired(def.props, values).length > 0) return undefined;
+  const wrap = (content: JSX.Element) => (def.wrapper ? <div {...blockAttributes(config, block, block.id)}>{content}</div> : content);
   if (def.mode === "interactive") {
     const slots = slotProps(config, block, (child) => <NoHydration>{renderBlock(config, child)}</NoHydration>);
     // An island's client has no registry to draw embedded blocks with, so its server render draws none either.
@@ -61,7 +52,9 @@ function collectIslands(config: Config, blocks: readonly Block[]): IslandData[] 
   const islands: IslandData[] = [];
   for (const block of walkBlocks(blocks)) {
     const def = config.components.get(block.type);
-    if (def?.mode === "interactive") islands.push(islandData(block, blockValues(config, block)));
+    if (def?.mode !== "interactive") continue;
+    const values = blockValues(config, block);
+    if (missingRequired(def.props, values).length === 0) islands.push(islandData(block, values));
   }
   return islands;
 }

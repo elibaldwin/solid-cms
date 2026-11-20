@@ -1,7 +1,7 @@
 import { Button, Dialog, Icon, IconButton } from "@cms/ui";
 import { FileText, X } from "@cms/ui/icons";
 import { Loading, Show, createMemo, createSignal } from "solid-js";
-import type { AssetRow, EditorApi } from "../api";
+import type { AssetRow, EditorApi } from "../../api";
 import { AssetBrowser } from "./AssetBrowser";
 import { assetFacts, assetName, thumbnail } from "./model";
 

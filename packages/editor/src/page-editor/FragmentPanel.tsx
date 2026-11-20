@@ -2,10 +2,10 @@ import { FRAGMENT, STYLE_PARAM, STYLE_PARAM_PROPERTIES, emptyValue, findBlock, f
 import { Button, Dialog, Field, Icon, IconButton, Input, Select, Skeleton } from "@cms/ui";
 import { Component, SquarePen, Unlink, X } from "@cms/ui/icons";
 import { For, Show, createSignal } from "solid-js";
-import type { PageSummary } from "./api";
-import { useEnv } from "./env";
-import { FieldInput, type FieldContext } from "./fields/FieldInput";
-import { componentLabel, fieldLabel } from "./labels";
+import type { PageSummary } from "../api";
+import { useEnv } from "../shell/env";
+import { FieldInput, type FieldContext } from "../fields/FieldInput";
+import { componentLabel, fieldLabel } from "../shell/labels";
 import type { Session } from "./session";
 
 const copy = <T,>(value: T): T => (value === undefined ? value : (JSON.parse(JSON.stringify(value)) as T));

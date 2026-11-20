@@ -2,7 +2,8 @@ import { defineConfig, f, page, type ComponentDef, type Op } from "@cms/core";
 import type { PreviewBridge } from "@cms/solid";
 import { flush } from "solid-js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import type { EditorApi, LoadedPage, SaveResult } from "./api";
+import type { EditorApi, LoadedPage, SaveResult } from "../api";
+import { KEYS, SHORTCUTS, actionOf, type BlockAction, type KeyPress } from "../shell/keys";
 import { createSession } from "./session";
 
 const text: ComponentDef<"Text", { body: ReturnType<typeof f.text> }, Record<string, never>, null> = { name: "Text", mode: "static", props: { body: f.text() }, slots: {}, impl: null };
@@ -234,4 +235,33 @@ test("FRAG-2 and OWN-1: a fragment made here keeps drawing its blocks after a re
   expect(Object.keys(session.state.fragments)).toEqual(["f1"]);
   expect(session.state.fragments.f1?.blocks).toEqual([{ id: "b1", type: "Text", props: { body: "" } }]);
   expect(shown.at(-1)).toHaveProperty("f1");
+});
+
+test("ONE-6: one registry: every key the shortcuts overlay lists does that in the session, and ⌘K and ? are left to the screen", () => {
+  const presses: Record<BlockAction, KeyPress[]> = {
+    undo: [{ key: "z", meta: true, shift: false }],
+    redo: [
+      { key: "Z", meta: true, shift: true },
+      { key: "y", meta: true, shift: false },
+    ],
+    duplicate: [{ key: "d", meta: true, shift: false }],
+    copy: [{ key: "c", meta: true, shift: false }],
+    paste: [{ key: "v", meta: true, shift: false }],
+    remove: [
+      { key: "Backspace", meta: false, shift: false },
+      { key: "Delete", meta: false, shift: false },
+    ],
+    deselect: [{ key: "Escape", meta: false, shift: false }],
+  };
+  expect(Object.keys(presses).sort()).toEqual(Object.keys(KEYS).filter((action) => action !== "palette" && action !== "help").sort());
+  for (const [action, each] of Object.entries(presses)) {
+    for (const press of each) {
+      expect(actionOf(press)).toBe(action);
+      expect(session.key(press)).toBe(true);
+    }
+    expect(SHORTCUTS.map((shortcut) => shortcut.does)).toContain(KEYS[action as BlockAction].does);
+  }
+  expect(session.key({ key: "k", meta: true, shift: false })).toBe(false);
+  expect(session.key({ key: "?", meta: false, shift: true })).toBe(false);
+  expect(SHORTCUTS.map((shortcut) => shortcut.keys)).toEqual(expect.arrayContaining(["⌘K", "?"]));
 });

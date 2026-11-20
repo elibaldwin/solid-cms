@@ -2,10 +2,10 @@ import { Button, EmptyState, Skeleton } from "@cms/ui";
 import { CalendarClock } from "@cms/ui/icons";
 import { For, Loading, Show, createMemo, createSignal } from "solid-js";
 import { FRAGMENT_TYPE } from "@cms/core";
-import { PageHeader } from "./AppShell";
-import { useEnv } from "./env";
+import { PageHeader } from "../shell/AppShell";
+import { useEnv } from "../shell/env";
 import { showWhen } from "./ScheduleDialog";
-import { typeLabel } from "./labels";
+import { typeLabel } from "../shell/labels";
 
 /** Everything scheduled to be published or unpublished, soonest first, with a way to cancel each. */
 export function ScheduledList() {

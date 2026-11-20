@@ -1,5 +1,5 @@
 import type { Issue } from "@cms/core";
-import type { EditorApi, SaveResult } from "./api";
+import type { EditorApi, SaveResult } from "../api";
 
 /**
  * Where an entry's unsaved changes stand. "saved" means nothing changed after the last save began; an edit made while a

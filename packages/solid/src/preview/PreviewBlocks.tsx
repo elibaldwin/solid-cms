@@ -7,7 +7,6 @@ import {
   withOverrides,
   type FragmentParam,
   applyDefaults,
-  blockClasses,
   emptyQueryResult,
   fieldsOf,
   isQuery,
@@ -25,6 +24,7 @@ import {
 } from "@cms/core";
 import type { JSX } from "@solidjs/web";
 import { For, Show, children, createComponent, createEffect, createMemo, mapArray, onCleanup, untrack } from "solid-js";
+import { blockAttributes, missingRequired, missingText } from "../block";
 import type { AnyComponent } from "../component";
 import type { BlockRegistry } from "./registry";
 
@@ -154,10 +154,8 @@ export function renderEmbed(config: Config, block: Block): JSX.Element {
   if (!def) return undefined;
   const values = presentProps(def.props, applyDefaults(def.props, block.props ?? {}));
   // As with a block on the page: a component isn't handed less than it requires, such as a reference that is still on its way.
-  const missing = Object.entries(def.props)
-    .filter(([name, field]) => field.options.required && field.options.default === undefined && (values[name] === undefined || values[name] === null))
-    .map(([name]) => name);
-  if (missing.length > 0) return <div data-cms-placeholder="">{`${block.type}: choose ${missing.join(", ")}`}</div>;
+  const missing = missingRequired(def.props, values);
+  if (missing.length > 0) return <div data-cms-placeholder="">{missingText(block.type, missing)}</div>;
   const content = createComponent(def.impl, values);
   return def.wrapper ? <div>{content}</div> : content;
 }
@@ -217,23 +215,18 @@ function previewBlock(block: Block, context: PreviewContext): JSX.Element {
     Object.defineProperty(blockProps, name, { get: content, enumerable: true });
   }
 
-  // The classes are derived from the block's id and variant, exactly as production derives them.
-  const generatedClass = () => blockClasses(context.config, { type: block.type, variant: block.variant, styles: context.stylesOf ? context.stylesOf(block) : block.styles }, key);
-  const anchor = () => block.anchor || undefined;
+  // The classes and anchor are derived from the block's id, variant and styles, exactly as production derives them.
+  const attributes = createMemo(() => blockAttributes(context.config, { type: block.type, variant: block.variant, styles: context.stylesOf ? context.stylesOf(block) : block.styles, anchor: block.anchor }, key));
   if (!def.wrapper) {
-    Object.defineProperty(blockProps, "class", { get: generatedClass, enumerable: true });
-    Object.defineProperty(blockProps, "id", { get: anchor, enumerable: true });
+    Object.defineProperty(blockProps, "class", { get: () => attributes().class, enumerable: true });
+    Object.defineProperty(blockProps, "id", { get: () => attributes().id, enumerable: true });
   }
 
   // A block that lacks a required value (a reference not chosen yet) can't be handed to its component.
-  const missing = createMemo(() =>
-    Object.entries(def.props)
-      .filter(([name, field]) => field.options.required && field.options.default === undefined && (blockProps[name] === undefined || blockProps[name] === null))
-      .map(([name]) => name),
-  );
-  const content = () => (def.wrapper ? <div id={anchor()} class={generatedClass()}>{createComponent(def.impl, blockProps)}</div> : createComponent(def.impl, blockProps));
+  const missing = createMemo(() => missingRequired(def.props, blockProps));
+  const content = () => (def.wrapper ? <div id={attributes().id} class={attributes().class}>{createComponent(def.impl, blockProps)}</div> : createComponent(def.impl, blockProps));
   const rendered = children(() => (
-    <Show when={missing().length === 0} fallback={<div data-cms-placeholder="">{`${type}: choose ${missing().join(", ")}`}</div>}>
+    <Show when={missing().length === 0} fallback={<div data-cms-placeholder="">{missingText(type, missing())}</div>}>
       <Show when={(context.remount?.[key] ?? 0) + 1} keyed>
         {(_generation) => content()}
       </Show>

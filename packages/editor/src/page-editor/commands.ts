@@ -1,0 +1,127 @@
+import { FRAGMENT_TYPE, type Block } from "@cms/core";
+import type { MenuItem } from "@cms/ui";
+import { ArrowDown, ArrowUp, ClipboardPaste, Component, Copy, CopyPlus, CornerLeftUp, SquarePen, Trash2, Unlink } from "@cms/ui/icons";
+import type { PageSummary } from "../api";
+import type { EditorContext, EditorExtensions } from "../extensions";
+import type { Command } from "../shell/CommandPalette";
+import { keysOf } from "../shell/keys";
+import { selectedInstance } from "./Inspector";
+import type { Session } from "./session";
+import type { Preset, Scheme } from "./viewport";
+
+/** What the page editor's menus and palette act on: its session, and the editor's own actions. */
+export interface PageActions {
+  session: Session;
+  id: string;
+  basePath: string;
+  isFragment(): boolean;
+  hasFragments: boolean;
+  label(name: string): string;
+  pages(): PageSummary[];
+  presets(): Preset[];
+  extensions(): Required<EditorExtensions>;
+  context: EditorContext;
+  publish(): void;
+  viewDraft(): void;
+  duplicate(): void;
+  leaveFor(url: string): void;
+  editInPlace(instance: Block): void;
+  openFragment(instance: Block): void;
+  chooseScheme(scheme: Scheme): void;
+  show: {
+    palette(): void;
+    shortcuts(): void;
+    naming(): void;
+    scheduling(): void;
+    deleting(): void;
+    discarded(): void;
+    unpublished(): void;
+    leftTab(tab: "outline" | "insert"): void;
+    rightTab(tab: "page"): void;
+  };
+}
+
+/** The selected block's actions, in its toolbar's menu and on a right-click. */
+export function blockMenu(actions: PageActions): MenuItem[] {
+  const { session } = actions;
+  const state = session.state;
+  const instance = selectedInstance(session);
+  return [
+    ...(state.selected
+      ? ([
+          { label: "Select parent", icon: CornerLeftUp, disabled: !session.locate(state.selected)?.parent, onSelect: () => session.selectParent() },
+          { label: "Move up", icon: ArrowUp, disabled: !session.canMove(-1), onSelect: () => session.moveBy(-1) },
+          { label: "Move down", icon: ArrowDown, disabled: !session.canMove(1), onSelect: () => session.moveBy(1) },
+          { separator: true },
+          { label: "Duplicate", icon: CopyPlus, shortcut: keysOf("duplicate"), onSelect: () => session.duplicate() },
+          { label: "Copy", icon: Copy, shortcut: keysOf("copy"), onSelect: () => session.copy() },
+          { label: "Copy styles", onSelect: () => session.copyStyles() },
+          { label: "Paste styles", disabled: !state.styleClipboard, onSelect: () => session.pasteStyles() },
+          ...(actions.hasFragments
+            ? ([
+                { separator: true },
+                ...(instance
+                  ? ([
+                      ...(actions.isFragment() ? [] : [{ label: "Edit fragment", icon: SquarePen, onSelect: () => actions.editInPlace(instance) }]),
+                      { label: "Open fragment by itself", icon: Component, onSelect: () => actions.openFragment(instance) },
+                      { label: "Detach from fragment", icon: Unlink, onSelect: () => session.detach() },
+                    ] satisfies MenuItem[])
+                  : []),
+                { label: state.also.length > 0 ? `Create fragment from ${state.also.length + 1} blocks…` : "Create fragment…", icon: Component, onSelect: () => actions.show.naming() },
+              ] satisfies MenuItem[])
+            : []),
+        ] satisfies MenuItem[])
+      : []),
+    { label: state.selected ? "Paste after" : "Paste", icon: ClipboardPaste, shortcut: keysOf("paste"), disabled: !session.hasClipboard(), onSelect: () => session.paste() },
+    ...(state.selected ? ([{ separator: true }, { label: "Delete", icon: Trash2, shortcut: keysOf("remove"), danger: true, onSelect: () => session.remove() }] satisfies MenuItem[]) : []),
+  ];
+}
+
+/** The page's own actions, under "More actions". */
+export function pageMenu(actions: PageActions): MenuItem[] {
+  const { session } = actions;
+  const state = session.state;
+  const fragment = actions.isFragment();
+  return [
+    { label: "Discard draft", disabled: !state.published || !state.draft, onSelect: () => void session.discard().then(() => actions.show.discarded()) },
+    { label: "Unpublish", disabled: !state.published, onSelect: () => void session.unpublish().then((ok) => ok && actions.show.unpublished()) },
+    { label: "Schedule…", onSelect: () => void session.save().then(() => actions.show.scheduling()) },
+    { label: "Command palette", shortcut: keysOf("palette"), onSelect: () => actions.show.palette() },
+    { label: "Keyboard shortcuts", shortcut: keysOf("help"), onSelect: () => actions.show.shortcuts() },
+    { separator: true },
+    ...(fragment ? ([{ label: "Details and history", onSelect: () => actions.leaveFor(`${actions.basePath}/content/${FRAGMENT_TYPE}/${encodeURIComponent(actions.id)}`) }] satisfies MenuItem[]) : []),
+    { label: fragment ? "Duplicate fragment" : "Duplicate page", onSelect: () => actions.duplicate() },
+    { label: fragment ? "Delete fragment…" : "Delete page…", danger: true, onSelect: () => actions.show.deleting() },
+  ];
+}
+
+/** What ⌘K offers here: the page's actions, panels, preview sizes and schemes, blocks to insert, other pages. */
+export function pageCommands(actions: PageActions): Command[] {
+  const { session } = actions;
+  const fragment = actions.isFragment();
+  const go = (label: string, url: string, keywords?: string): Command => ({ id: `go-${url}`, group: "Go to", label, ...(keywords ? { keywords } : {}), run: () => actions.leaveFor(url) });
+  return [
+    { id: "publish", group: "Action", label: "Publish", run: () => actions.publish() },
+    { id: "save", group: "Action", label: "Save draft", run: () => void session.save() },
+    { id: "undo", group: "Action", label: "Undo", shortcut: keysOf("undo"), run: () => session.undo() },
+    { id: "redo", group: "Action", label: "Redo", shortcut: keysOf("redo"), run: () => session.redo() },
+    { id: "schedule", group: "Action", label: "Schedule…", run: () => void session.save().then(() => actions.show.scheduling()) },
+    ...(fragment ? [] : [{ id: "view-draft", group: "Action", label: "View draft", run: () => actions.viewDraft() }]),
+    // Plugins' actions, as in the toolbar.
+    ...(fragment ? [] : actions.extensions().actions.map((action): Command => ({ id: `plugin-${action.id}`, group: "Action", label: action.label, run: () => action.run(actions.context) }))),
+    { id: "outline", group: "Show", label: "Outline", run: () => actions.show.leftTab("outline") },
+    { id: "insert", group: "Show", label: "Insert panel", keywords: "blocks add", run: () => actions.show.leftTab("insert") },
+    { id: "page", group: "Show", label: "Page fields", run: () => actions.show.rightTab("page") },
+    { id: "shortcuts", group: "Help", label: "Keyboard shortcuts", shortcut: keysOf("help"), run: () => actions.show.shortcuts() },
+    ...actions.presets().map((preset): Command => ({ id: `preset-${preset.name}`, group: "Preview", label: `${preset.name}, ${preset.width} wide`, keywords: "viewport size device", run: () => session.setViewport({ width: preset.width, height: preset.height ?? null }) })),
+    ...(["light", "dark", "system"] as const).map((each): Command => ({ id: `scheme-${each}`, group: "Preview", label: each === "system" ? "Preview in the system's scheme" : `Preview in ${each}`, keywords: "color scheme theme", run: () => actions.chooseScheme(each) })),
+    ...session.addable().map((name): Command => ({ id: `add-${name}`, group: "Insert", label: actions.label(name), keywords: `${name} block add`, run: () => session.add(name) })),
+    ...actions
+      .pages()
+      .filter((each) => each.id !== actions.id)
+      .map((each) => go(each.title || "Untitled", `${actions.basePath}/pages/${encodeURIComponent(each.id)}`, each.path)),
+    go("All pages", actions.basePath),
+    go("Scheduled", `${actions.basePath}/scheduled`),
+    go("Assets", `${actions.basePath}/assets`),
+  ];
+}

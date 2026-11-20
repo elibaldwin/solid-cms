@@ -46,7 +46,11 @@ Part B (owner decisions) is done but for OWN-4's re-measure, which needs part E'
 
 | ONE-5 | done | `core/src/layers.test.ts` (runtime imports go downward only; the editor's import reaches no SQL; the entry points export what is used), `db/postgres.test.ts` ("ONE-5": generic plans for the page statement only, on both adapters). DECISIONS 0108 |
 
-**Next step:** ONE-6, then part D (TEST-2 to TEST-7).
+| ONE-6 | done (`PageEditor.tsx` 806 → 509 lines) | `editor/src/page-editor/session.test.ts` ("ONE-6": one key registry for the session and `?`), `solid/src/Blocks.server.test.tsx` ("ONE-6": the published guard), the reference app's editor specs over the split editor. DECISIONS 0109 |
+
+Part C (consolidation) is done.
+
+**Next step:** part D (TEST-2 to TEST-7).
 
 ## v3 — Importer (M21 to M29, finished)
 

@@ -3,7 +3,7 @@ import { Badge, Button, IconButton, Input, Icon } from "@cms/ui";
 import { ArrowDown, ArrowUp, Search, X } from "@cms/ui/icons";
 import { For, Loading, Show, createMemo, createSignal } from "solid-js";
 import type { EditorApi, EntrySummary } from "../api";
-import { typeLabel } from "../labels";
+import { typeLabel } from "../shell/labels";
 
 function Result(props: { config: CmsConfig; entry: EntrySummary }) {
   return (

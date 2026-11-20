@@ -1,5 +1,5 @@
 import { imageSource } from "@cms/core";
-import type { AssetRow } from "../api";
+import type { AssetRow } from "../../api";
 
 export const assetName = (asset: AssetRow): string => asset.filename || asset.alt || asset.url.split("/").pop() || asset.id;
 export const isImage = (asset: AssetRow): boolean => (asset.mime ?? "").startsWith("image/") || /\.(svg|png|jpe?g|webp|avif|gif)$/i.test(asset.url);

@@ -1,6 +1,7 @@
 import { Dialog, Input, Icon } from "@cms/ui";
 import { Search } from "@cms/ui/icons";
 import { For, Show, createEffect, createMemo, createSignal } from "solid-js";
+import { SHORTCUTS } from "./keys";
 
 /** Something the palette can do. */
 export interface Command {
@@ -96,20 +97,6 @@ export function CommandPalette(props: { open: boolean; commands: () => Command[]
     </Dialog>
   );
 }
-
-/** The keys that do something, for the `?` overlay. */
-export const SHORTCUTS: readonly { keys: string; does: string }[] = [
-  { keys: "⌘K", does: "Open the command palette" },
-  { keys: "?", does: "Show these shortcuts" },
-  { keys: "⌘Z", does: "Undo" },
-  { keys: "⇧⌘Z or ⌘Y", does: "Redo" },
-  { keys: "⌘D", does: "Duplicate the selected block" },
-  { keys: "⌘C", does: "Copy the selected block" },
-  { keys: "⌘V", does: "Paste after the selected block" },
-  { keys: "Delete", does: "Delete the selected block" },
-  { keys: "Escape", does: "Clear the selection, or close a dialog" },
-  { keys: "Shift-click", does: "Select a run of sibling blocks" },
-];
 
 /** `?`: every keyboard shortcut on one screen. */
 export function ShortcutsDialog(props: { open: boolean; onClose: () => void }) {
