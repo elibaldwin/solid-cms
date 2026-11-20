@@ -3,7 +3,7 @@ import { walkBlocks } from "../content/blocks";
 import { stripNulls } from "../content/resolve";
 import { ConfigError, expandProjection, type CmsConfig } from "../schema/config";
 import { fieldsOf, isPageQuery, isQuery, isRef, itemOf, type AnyField, type QueryCondition, type QueryList, type QueryList_, type QueryReferences, type QueryShape, type QuerySource, type QueryValue, type QueryWhere } from "../schema/fields";
-import { REFS, columnType, literal, quote, snake, tableName, type Stage } from "../storage/names";
+import { REFS, columnType, literal, quote, columnName, tableName, type Stage } from "../storage/names";
 import { nextAlias, projectionObject } from "./plan";
 import { searchDocument, searchQuery } from "./search";
 
@@ -215,11 +215,11 @@ function whereParts(config: Config, typeName: string, where: QueryWhere, alias: 
       // A condition on a field of the referenced entry.
       const inner = field.targets[0]!;
       const other = nextAlias();
-      parts.push(`exists (select 1 from ${quote(tableName(inner))} ${other} where ${other}.entry_id = ${alias}.${quote(snake(head!))} and ${stageSql(inner, other, stage)} and ${whereParts(config, inner, { [rest.join(".")]: given }, other, stage, inputs, props)})`);
+      parts.push(`exists (select 1 from ${quote(tableName(inner))} ${other} where ${other}.entry_id = ${alias}.${quote(columnName(head!))} and ${stageSql(inner, other, stage)} and ${whereParts(config, inner, { [rest.join(".")]: given }, other, stage, inputs, props)})`);
       continue;
     }
     const type = field && !isRef(field) ? columnType(field) : "text";
-    const column = name === "id" ? `${alias}.entry_id` : `${alias}.${quote(snake(name))}`;
+    const column = name === "id" ? `${alias}.entry_id` : `${alias}.${quote(columnName(name))}`;
     for (const [operator, value] of conditionsOf(given as QueryCondition)) {
       if (LIST_OPERATORS.includes(operator)) {
         const list = listSql(value as QueryList_);
@@ -261,7 +261,7 @@ function whereSql(config: Config, site: QuerySite, alias: string, stage: Stage, 
 }
 
 function orderSql(site: QuerySite, alias: string, inputs: QueryInputs): string {
-  const column = (name: string) => (name === "id" ? `${alias}.entry_id` : `${alias}.${quote(snake(name))}`);
+  const column = (name: string) => (name === "id" ? `${alias}.entry_id` : `${alias}.${quote(columnName(name))}`);
   const order = Object.entries(site.query.orderBy).map(([name, direction]) => `${column(name)} ${direction === "desc" ? "desc" : "asc"} nulls last`);
   // An order the reader chose: each of its fields sorts only when that order is the one asked for.
   const sort = site.query.sort;

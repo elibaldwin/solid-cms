@@ -15,7 +15,12 @@ v4 (`docs/REQUIREMENTS-v4.md`) is one milestone, M30, from `docs/REVIEW-v3.md`, 
 | SAFE-4 | done | `editor/src/session.test.ts` (a fake API: an edit during a save, a conflict then an edit, discard during an autosave, network errors, save then publish, a refused publish's revision, undo coalescing). DECISIONS 0098 |
 | SAFE-5 | done | `apps/reference/e2e/leave.spec.ts` (with a failed save: the breadcrumb, the command palette, Back; the shell's nav, the back link, Back; `beforeunload` while unsaved) |
 
-**Next step:** SAFE-6 (migration transforms through the batched content loop), then SAFE-7 to SAFE-10, ACCESS-1 to ACCESS-4 and TEST-1.
+| SAFE-6 | done | `core/src/migrate/transform-refs.test.ts` (a transform that moves references over 300 posts: where-used and a page's projection follow). DECISIONS 0099 |
+| SAFE-7 | done | `core/src/storage/schedule.test.ts` ("SAFE-7": the database goes away after the claim; the item stays and the next run publishes it) |
+| SAFE-8 | done | `core/src/storage/paths.test.ts` (two creates, and a save and a create, racing for one path: one wins) |
+| SAFE-9 | done | `core/src/schema/sqlnames.test.ts` (each collision refused with both names; a quoted component name's query runs). The generator renaming such names gets its fixture case with SAFE-12 |
+
+**Next step:** SAFE-10 (import paths deduplicated across page models), then ACCESS-1 to ACCESS-4 and TEST-1.
 
 ## v3 — Importer (M21 to M29, finished)
 

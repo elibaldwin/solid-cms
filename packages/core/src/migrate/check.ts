@@ -5,7 +5,7 @@ import type { Db } from "../db/types";
 import type { CmsConfig } from "../schema/config";
 import { validateEntry } from "../schema/validate";
 import { ENTRIES, VERSIONS, modelOf } from "../storage/names";
-import { readRows, type Migration } from "./runner";
+import { eachRow, type Migration } from "./runner";
 import { upgradeData } from "./versions";
 
 export interface CheckIssue {
@@ -39,8 +39,8 @@ function problems(config: CmsConfig, typeName: string, data: Record<string, unkn
 export async function check(db: Db, config: CmsConfig, migrations: readonly Migration[] = []): Promise<CheckIssue[]> {
   const issues: CheckIssue[] = [];
   for (const def of config.types.values()) {
-    for (const row of await readRows(db, modelOf(def))) {
-      for (const problem of problems(config, def.name, row.data)) issues.push({ entry: row.id, type: def.name, where: row.stage, ...problem });
+    for await (const rows of eachRow(db, modelOf(def))) {
+      for (const row of rows) for (const problem of problems(config, def.name, row.data)) issues.push({ entry: row.id, type: def.name, where: row.stage, ...problem });
     }
   }
   const { rows } = await db.query<{ id: string; type: string; version: number; migration: string | null; data: Record<string, unknown> }>(
@@ -67,7 +67,7 @@ export interface LegacyCount {
 export async function checkContent(db: Db, config: CmsConfig): Promise<LegacyCount[]> {
   const found: LegacyCount[] = [];
   for (const def of config.types.values()) {
-    for (const row of await readRows(db, modelOf(def))) {
+    for await (const rows of eachRow(db, modelOf(def))) for (const row of rows) {
       const values: Record<string, number> = {};
       const walk = (value: unknown): void => {
         if (Array.isArray(value)) return void value.forEach(walk);

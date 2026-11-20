@@ -6,6 +6,7 @@ import { HIDDEN_PROPERTY, resolveStyleRules, type ResolvedStyleRules, type Style
 import { validateStyles } from "../style/styles";
 import type { ColorRules } from "../style/color";
 import { assetType, type TypeDef } from "./types";
+import { SYSTEM_COLUMNS, columnName, tableName } from "../storage/names";
 
 type PageSystemFields = { path: Field<"text", string, { required: true }>; blocks: BlocksField<{}> };
 
@@ -439,6 +440,47 @@ function withElement<Def extends ComponentDef>(def: Def): Def {
   return { ...def, props: { ...def.props, element } };
 }
 
+/** Postgres keeps the first 63 bytes of a name: two longer names that start alike are one. */
+function identifier(name: string): string {
+  let bytes = 0;
+  let kept = "";
+  for (const char of name) {
+    bytes += new TextEncoder().encode(char).length;
+    if (bytes > 63) break;
+    kept += char;
+  }
+  return kept;
+}
+const SYSTEM_COLUMN_ROLES: Record<(typeof SYSTEM_COLUMNS)[number], string> = { entry_id: "the entry's id", stage: "draft or published", cms_search: "the full-text search column" };
+/** Keys queries read as operators, not fields (`find`'s and query props'). "id" is the entry's own id there. */
+const QUERY_KEYS = new Set(["id", "and", "or", "not", "eq", "ne", "gt", "gte", "lt", "lte", "in", "contains", "has", "hasAny", "hasAll"]);
+
+/**
+ * Refuses names that would collide once mapped to SQL (SAFE-9): two types in one table, two fields in one column, a
+ * field in a system column, or a field a query couldn't tell from an operator or a path. Each message names both.
+ */
+function checkSqlNames(types: ReadonlyMap<string, TypeDef>): void {
+  const tables = new Map<string, string>();
+  for (const def of types.values()) {
+    const table = identifier(tableName(def.name));
+    const other = tables.get(table);
+    if (other !== undefined) throw new ConfigError(`Types "${other}" and "${def.name}" would both be stored in table "${table}". Rename one of them.`);
+    tables.set(table, def.name);
+    const columns = new Map<string, string>();
+    for (const field of Object.keys(def.fields)) {
+      const where = `Field "${field}" of type "${def.name}"`;
+      const column = identifier(columnName(field));
+      const system = SYSTEM_COLUMNS.find((name) => name === column);
+      if (system) throw new ConfigError(`${where} would be stored in column "${column}", which is the CMS's own (${SYSTEM_COLUMN_ROLES[system]}). Rename the field.`);
+      const same = columns.get(column);
+      if (same !== undefined) throw new ConfigError(`Fields "${same}" and "${field}" of type "${def.name}" would both be stored in column "${column}". Rename one of them.`);
+      columns.set(column, field);
+      if (field.includes(".")) throw new ConfigError(`${where} has a ".", which queries read as a path through a reference. Rename the field.`);
+      if (QUERY_KEYS.has(field) || field.startsWith("$")) throw new ConfigError(`${where} ${field.startsWith("$") ? 'starts with "$", as query keys like "$or" do' : `is named like the query key "${field}"`}, so a query couldn't tell them apart. Rename the field.`);
+    }
+  }
+}
+
 const VARIANT_NAME = /^[a-z][a-z0-9-]*$/;
 
 function checkVariants(def: ComponentDef, tokens: Readonly<Record<string, string | number>>): void {
@@ -546,6 +588,7 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
     hooksFor: (type) => [input.hooks, ...plugins.map((plugin) => plugin.hooks)].flatMap((hooks) => [hooks?.["*"], hooks?.[type]]).filter((hooks) => hooks !== undefined),
     accessFor: (type) => [input.access, ...plugins.map((plugin) => plugin.access)].flatMap((rules) => [rules?.["*"], rules?.[type]]).filter((rules) => rules !== undefined),
   };
+  checkSqlNames(types);
   for (const site of refSites(config)) siteProjections(config, site);
   checkQueries(config);
   checkEmbeds(config);

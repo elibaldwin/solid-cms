@@ -1,6 +1,9 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import type { InvalidationEvent } from "../cache/invalidation";
-import { setup } from "../test/fixture";
+import type { Db } from "../db/types";
+import { createCms } from "../server";
+import { config, setup } from "../test/fixture";
+import { CLAIM_MS } from "./schedule";
 
 let ctx: Awaited<ReturnType<typeof setup>>;
 beforeAll(async () => {
@@ -55,4 +58,33 @@ test("PLAT-12: a scheduled change that can't be done stays listed with the reaso
   // A change can't be scheduled for an entry that isn't there, or at no time at all.
   await expect(cms.schedule("no-such-entry", "publish", new Date())).rejects.toThrow();
   await expect(cms.schedule(product, "publish", "not a date")).rejects.toThrow("valid time");
+});
+
+test("SAFE-7: a run that dies partway through a scheduled publish leaves it scheduled, and the next run does it", async () => {
+  const { cms, raw } = ctx;
+  const id = await cms.create("category", { name: "Autumn", slug: "autumn-safe7" });
+  await cms.schedule(id, "publish", "2027-09-01T00:00:00Z");
+  // A database that goes away as soon as the run has claimed its change: the process died there.
+  let gone = false;
+  const dying: Db = {
+    ...raw,
+    async query(sql, params) {
+      if (gone) throw new Error("The connection dropped.");
+      const result = await raw.query(sql, params);
+      if (/^\s*(delete|update)\s+(from\s+)?cms_schedule/i.test(sql)) gone = true;
+      return result as never;
+    },
+    transaction: (fn) => (gone ? Promise.reject(new Error("The connection dropped.")) : raw.transaction(fn)),
+  };
+  const at = new Date("2027-09-01T00:00:01Z");
+  await expect(createCms({ config, db: dying }).runScheduled(at)).rejects.toThrow("The connection dropped.");
+  expect(gone).toBe(true);
+  expect((await cms.get(id))!.published).toBe(false);
+  expect((await cms.scheduled({ entry: id })).map((item) => [item.action, item.error])).toEqual([["publish", null]]);
+  // Another run while the claim holds leaves it alone; once it runs out, the change is done.
+  expect((await cms.runScheduled(new Date(at.getTime() + 1000))).filter((item) => item.entry === id)).toEqual([]);
+  const later = await cms.runScheduled(new Date(at.getTime() + CLAIM_MS + 1000));
+  expect(later.filter((item) => item.entry === id).map((item) => item.ok)).toEqual([true]);
+  expect((await cms.get(id))!.published).toBe(true);
+  expect(await cms.scheduled({ entry: id })).toEqual([]);
 });

@@ -1,6 +1,6 @@
 import { generateDrizzleJson, generateMigration } from "drizzle-kit/api";
 import type { CmsConfig } from "../schema/config";
-import { ENTRIES, REFS, literal, quote, snake, tableName } from "../storage/names";
+import { ENTRIES, REFS, literal, quote, columnName, tableName } from "../storage/names";
 import { buildTables, fkName, indexName, pkName } from "../storage/tables";
 import { searchStatements } from "../fetch/search";
 import { modelsOf, sameSnapshot, snapshotOf, type FieldSnapshot, type Snapshot } from "./snapshot";
@@ -68,8 +68,8 @@ export async function planMigration(
     sql.push(`ALTER TABLE ${quote(to)} RENAME CONSTRAINT ${quote(fkName(from, "entry_id"))} TO ${quote(fkName(to, "entry_id"))}`);
     for (const [field, snap] of Object.entries(before.types[old].fields)) {
       if (snap.column !== "ref") continue;
-      sql.push(`ALTER TABLE ${quote(to)} RENAME CONSTRAINT ${quote(fkName(from, snake(field)))} TO ${quote(fkName(to, snake(field)))}`);
-      sql.push(`ALTER INDEX ${quote(indexName(from, snake(field)))} RENAME TO ${quote(indexName(to, snake(field)))}`);
+      sql.push(`ALTER TABLE ${quote(to)} RENAME CONSTRAINT ${quote(fkName(from, columnName(field)))} TO ${quote(fkName(to, columnName(field)))}`);
+      sql.push(`ALTER INDEX ${quote(indexName(from, columnName(field)))} RENAME TO ${quote(indexName(to, columnName(field)))}`);
     }
     sql.push(`UPDATE ${ENTRIES} SET type = ${literal(def.name)} WHERE type = ${literal(old)}`);
     sql.push(
@@ -93,10 +93,10 @@ export async function planMigration(
       if (!old || !snap || existing.fields[name]) continue;
       (renames.fields[def.name] ??= {})[name] = old;
       const table = tableName(def.name);
-      sql.push(`ALTER TABLE ${quote(table)} RENAME COLUMN ${quote(snake(old))} TO ${quote(snake(name))}`);
+      sql.push(`ALTER TABLE ${quote(table)} RENAME COLUMN ${quote(columnName(old))} TO ${quote(columnName(name))}`);
       if (snap.column === "ref") {
-        sql.push(`ALTER TABLE ${quote(table)} RENAME CONSTRAINT ${quote(fkName(table, snake(old)))} TO ${quote(fkName(table, snake(name)))}`);
-        sql.push(`ALTER INDEX ${quote(indexName(table, snake(old)))} RENAME TO ${quote(indexName(table, snake(name)))}`);
+        sql.push(`ALTER TABLE ${quote(table)} RENAME CONSTRAINT ${quote(fkName(table, columnName(old)))} TO ${quote(fkName(table, columnName(name)))}`);
+        sql.push(`ALTER INDEX ${quote(indexName(table, columnName(old)))} RENAME TO ${quote(indexName(table, columnName(name)))}`);
       }
       const oldSite = `${def.name}.${old}`;
       sql.push(
@@ -127,7 +127,7 @@ export async function planMigration(
         destructive.push(`field "${type}.${field}" changes storage from ${snap.column} to ${after.column}`);
         need(type, `"${field}" changes from ${snap.kind} to ${after.kind}`);
       }
-      sql.push(`ALTER TABLE ${quote(tableName(type))} DROP COLUMN ${quote(snake(field))}`);
+      sql.push(`ALTER TABLE ${quote(tableName(type))} DROP COLUMN ${quote(columnName(field))}`);
       delete existing.fields[field];
     }
     for (const [field, after] of Object.entries(next.fields)) {
@@ -145,7 +145,7 @@ export async function planMigration(
   for (const [type, existing] of Object.entries(before.types)) {
     for (const [field, after] of Object.entries(current.types[type]?.fields ?? {})) {
       const value = existing.fields[field] ? undefined : sqlLiteral(after);
-      if (value) sql.push(`UPDATE ${quote(tableName(type))} SET ${quote(snake(field))} = ${value} WHERE ${quote(snake(field))} IS NULL`);
+      if (value) sql.push(`UPDATE ${quote(tableName(type))} SET ${quote(columnName(field))} = ${value} WHERE ${quote(columnName(field))} IS NULL`);
     }
   }
 

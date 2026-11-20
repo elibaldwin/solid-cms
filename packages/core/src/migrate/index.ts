@@ -13,7 +13,7 @@ export async function migrate(db: Db, config: CmsConfig, migrations: readonly Mi
   const applied: string[] = [];
   for (const migration of migrations) {
     if (done.includes(migration.id)) continue;
-    await applyMigration(db, migration);
+    await applyMigration(db, migration, { config });
     applied.push(migration.id);
   }
   if (!sameSnapshot(await appliedSnapshot(db), snapshotOf(config))) {

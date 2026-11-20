@@ -37,6 +37,9 @@ interface Row {
 const toScheduled = (row: Row): Scheduled => ({ id: row.id, entry: row.entry, type: row.type, action: row.action, at: new Date(row.at).toISOString(), createdBy: row.created_by, error: row.error });
 const SELECT = `select s.id, s.entry_id as entry, e.type, s.action, s.at, s.created_by, s.error from ${SCHEDULE} s join ${ENTRIES} e on e.id = s.entry_id`;
 
+/** How long a claim on a due change holds. One whose publish never finished (the process died) is tried again after it. */
+export const CLAIM_MS = 5 * 60_000;
+
 /** The table behind scheduled publishing. Access rules and the actions themselves are the Cms's. */
 export function createScheduleStore(db: Db) {
   return {
@@ -58,13 +61,27 @@ export function createScheduleStore(db: Db) {
       const { rows } = await db.query<Row>(`${SELECT} ${entry ? "where s.entry_id = $1" : ""} order by s.at, s.id`, entry ? [entry] : []);
       return rows.map(toScheduled);
     },
-    /** What has come due and hasn't failed, soonest first. */
+    /** What has come due and hasn't failed, soonest first, unless another run has it in hand. */
     async due(now: Date): Promise<Scheduled[]> {
-      const { rows } = await db.query<Row>(`${SELECT} where s.at <= $1 and s.error is null order by s.at, s.id`, [now.toISOString()]);
+      const { rows } = await db.query<Row>(
+        `${SELECT} where s.at <= $1 and s.error is null and (s.claimed_at is null or s.claimed_at < $1::timestamptz - $2 * interval '1 millisecond') order by s.at, s.id`,
+        [now.toISOString(), CLAIM_MS],
+      );
       return rows.map(toScheduled);
     },
+    /**
+     * Claims a due change for one run, in one statement, so two runs don't both do it (SAFE-7). It stays on the list
+     * until it is done: a run that dies with it in hand leaves it to be claimed again once the claim runs out.
+     */
+    async claim(id: string, now: Date): Promise<boolean> {
+      const { rows } = await db.query(
+        `update ${SCHEDULE} set claimed_at = $2 where id = $1 and error is null and (claimed_at is null or claimed_at < $2::timestamptz - $3 * interval '1 millisecond') returning id`,
+        [id, now.toISOString(), CLAIM_MS],
+      );
+      return rows.length > 0;
+    },
     async fail(id: string, error: string): Promise<void> {
-      await db.query(`update ${SCHEDULE} set error = $2 where id = $1`, [id, error]);
+      await db.query(`update ${SCHEDULE} set error = $2, claimed_at = null where id = $1`, [id, error]);
     },
   };
 }

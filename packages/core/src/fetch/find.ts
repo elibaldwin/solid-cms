@@ -2,7 +2,7 @@ import { stripNulls, unwrapRich } from "../content/resolve";
 import type { Db } from "../db/types";
 import { expandProjection, type CmsConfig } from "../schema/config";
 import { isRef, type FieldMap, type LooseSelect, type Projected, type RefTarget, type Select } from "../schema/fields";
-import { REFS, columnType, literal, quote, snake, tableName, type Stage } from "../storage/names";
+import { REFS, columnType, literal, quote, columnName, tableName, type Stage } from "../storage/names";
 import { nextAlias, projectionObject, resetAliases } from "./plan";
 import { searchDocument, searchQuery } from "./search";
 
@@ -90,7 +90,7 @@ function compileWhere(config: Config, typeName: string, alias: string, where: Lo
       const inner = compileWhere(config, field.target, target, condition as LooseWhere, stage, params);
       const targetRow = `${quote(tableName(field.target))} ${target}`;
       if (field.kind === "ref") {
-        parts.push(`exists (select 1 from ${targetRow} where ${target}.entry_id = ${alias}.${quote(snake(name))} and ${stageCondition(field.target, target, stage)} and ${inner})`);
+        parts.push(`exists (select 1 from ${targetRow} where ${target}.entry_id = ${alias}.${quote(columnName(name))} and ${stageCondition(field.target, target, stage)} and ${inner})`);
       } else {
         const link = nextAlias();
         parts.push(
@@ -103,7 +103,7 @@ function compileWhere(config: Config, typeName: string, alias: string, where: Lo
     const type = field ? columnType(field) : "text";
     if (type === "jsonb") throw new Error(`"${typeName}.${name}" is stored as JSON and can't be filtered on.`);
     const cast = type === "date" ? "::date" : type === "timestamptz" ? "::timestamptz" : "";
-    const column = name === "id" ? `${alias}.entry_id` : `${alias}.${quote(snake(name))}`;
+    const column = name === "id" ? `${alias}.entry_id` : `${alias}.${quote(columnName(name))}`;
     const tests = typeof condition === "object" && condition !== null ? (condition as Record<string, unknown>) : { eq: condition };
     for (const [operator, value] of Object.entries(tests)) {
       if (value === undefined) continue;
@@ -149,7 +149,7 @@ export function planFind(
   const projection = expandProjection(config, typeName, options.select ?? defaultSelect(def.fields), `find("${typeName}")`);
   const order = Object.entries(options.orderBy ?? {}).map(([name, direction]) => {
     if (name !== "id" && !def.fields[name]) throw new Error(`"${typeName}" has no field "${name}" to sort by.`);
-    return `${name === "id" ? "t.entry_id" : `t.${quote(snake(name))}`} ${direction === "desc" ? "desc" : "asc"} nulls last`;
+    return `${name === "id" ? "t.entry_id" : `t.${quote(columnName(name))}`} ${direction === "desc" ? "desc" : "asc"} nulls last`;
   });
   if (rank && order.length === 0) order.push(rank);
   // The id breaks ties, so paging through equal sort values is stable.

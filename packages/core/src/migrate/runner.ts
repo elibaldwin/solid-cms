@@ -1,6 +1,7 @@
 import type { Db, Queryable } from "../db/types";
 import type { CmsConfig } from "../schema/config";
-import { META, MIGRATIONS, decodeRow, encodeValue, placeholder, quote, type Stage, type TableModel } from "../storage/names";
+import { META, MIGRATIONS, REFS, decodeRow, encodeValue, placeholder, quote, type Stage, type TableModel } from "../storage/names";
+import { extractRefs, type RefRow } from "../storage/refs";
 import type { Renames } from "./plan";
 import { emptySnapshot, modelOfSnapshot, sameSnapshot, snapshotOf, type Snapshot } from "./snapshot";
 
@@ -72,25 +73,74 @@ export async function writeRow(tx: Queryable, model: TableModel, id: string, sta
   ]);
 }
 
-/** One page of a table's rows, after a row (by entry id and stage), so that a pass over a large table holds a page at a time. */
-export async function readRowsAfter(tx: Queryable, model: TableModel, after: { id: string; stage: Stage } | undefined, limit: number): Promise<{ id: string; stage: Stage; data: Record<string, unknown> }[]> {
+/** How many rows a pass over a table reads at a time: what it holds in memory, whatever the size of the table (SCALE-4). */
+export const CONTENT_BATCH = 250;
+
+export type StoredRow = { id: string; stage: Stage; data: Record<string, unknown> };
+
+/**
+ * One page of a table's rows, after a row (by entry id and stage), so that a pass over a large table holds a page at a
+ * time. `from` reads a copy of the table instead (one a migration took before changing it), decoded as `model`.
+ */
+export async function readRowsAfter(tx: Queryable, model: TableModel, after: { id: string; stage: Stage } | undefined, limit: number, from?: string): Promise<StoredRow[]> {
   const { rows } = await tx.query<{ id: string; stage: Stage; row: Record<string, unknown> }>(
-    `select t.entry_id as id, t.stage, to_jsonb(t) - 'cms_search' as row from ${quote(model.table)} t
+    `select t.entry_id as id, t.stage, ${from ? "t.row" : "to_jsonb(t) - 'cms_search'"} as row from ${quote(from ?? model.table)} t
      ${after ? "where (t.entry_id, t.stage) > ($1, $2)" : ""} order by t.entry_id, t.stage limit ${Math.max(1, Math.floor(limit))}`,
     after ? [after.id, after.stage] : [],
   );
   return rows.map((row) => ({ id: row.id, stage: row.stage, data: decodeRow(model, row.row) }));
 }
 
-export async function readRows(tx: Queryable, model: TableModel): Promise<{ id: string; stage: Stage; data: Record<string, unknown> }[]> {
-  const { rows } = await tx.query<{ id: string; stage: Stage; row: Record<string, unknown> }>(
-    `select t.entry_id as id, t.stage, to_jsonb(t) - 'cms_search' as row from ${quote(model.table)} t order by t.entry_id, t.stage`,
-  );
-  return rows.map((row) => ({ id: row.id, stage: row.stage, data: decodeRow(model, row.row) }));
+/** Every row of a table, a batch at a time. */
+export async function* eachRow(tx: Queryable, model: TableModel, batch = CONTENT_BATCH, from?: string): AsyncGenerator<StoredRow[]> {
+  let after: { id: string; stage: Stage } | undefined;
+  for (;;) {
+    const rows = await readRowsAfter(tx, model, after, batch, from);
+    if (rows.length === 0) return;
+    yield rows;
+    after = { id: rows.at(-1)!.id, stage: rows.at(-1)!.stage };
+  }
 }
 
-/** Applies one migration in a transaction: SQL first, then the data transforms over the rows read beforehand. */
-export async function applyMigration(db: Db, migration: Migration, options: { record?: boolean } = {}): Promise<void> {
+/**
+ * The one pass that rewrites stored content: a table a batch at a time, each row's new data written (or only those that
+ * changed), and each row's reference index rebuilt from what it now holds (SAFE-6). The content pass and a migration's
+ * data transforms both go through it. Returns how many rows were written.
+ */
+export async function rewriteRows(
+  tx: Queryable,
+  options: { read: TableModel; write: TableModel; next: (row: StoredRow) => Record<string, unknown>; refs: (data: Record<string, unknown>) => RefRow[]; changed?: (before: StoredRow, after: Record<string, unknown>) => boolean; from?: string; batch?: number },
+): Promise<number> {
+  let written = 0;
+  for await (const rows of eachRow(tx, options.read, options.batch, options.from)) {
+    const refs: { source: string; stage: string; site: string; path: string; position: number; target: string }[] = [];
+    for (const row of rows) {
+      const next = options.next(row);
+      if (!options.changed || options.changed(row, next)) {
+        await writeRow(tx, options.write, row.id, row.stage, next);
+        written++;
+      }
+      for (const ref of options.refs(next)) refs.push({ source: row.id, stage: row.stage, ...ref });
+    }
+    // These rows' references, as the rewritten content has them.
+    await tx.query(`delete from ${REFS} where (source_id, stage) in (select * from unnest($1::text[], $2::text[]))`, [rows.map((row) => row.id), rows.map((row) => row.stage)]);
+    if (refs.length > 0) {
+      await tx.query(
+        `insert into ${REFS} (source_id, stage, site, path, position, target_id)
+         select source, stage, site, path, position, target
+         from jsonb_to_recordset($1::jsonb) as r(source text, stage text, site text, path text, position int, target text)`,
+        [JSON.stringify(refs)],
+      );
+    }
+  }
+  return written;
+}
+
+/**
+ * Applies one migration in a transaction: SQL first, then the data transforms, a batch at a time, over a copy of the
+ * rows taken beforehand. With `config` (what `migrate` gives), each transformed row's references are rebuilt too.
+ */
+export async function applyMigration(db: Db, migration: Migration, options: { record?: boolean; config?: Pick<CmsConfig, "types" | "components"> } = {}): Promise<void> {
   await ensureMeta(db);
   await db.transaction(async (tx) => {
     const before = (await readMeta<Snapshot>(tx, SNAPSHOT_KEY)) ?? emptySnapshot();
@@ -105,19 +155,30 @@ export async function applyMigration(db: Db, migration: Migration, options: { re
       }
     }
 
-    const pending: { type: string; rows: Awaited<ReturnType<typeof readRows>> }[] = [];
+    // The rows as they were, kept in the database rather than in memory: the SQL may drop columns a transform reads.
+    const pending: { type: string; copy: string; model: TableModel }[] = [];
     for (const type of Object.keys(migration.transform ?? {})) {
       const model = modelOfSnapshot(before, oldName(type));
-      if (model) pending.push({ type, rows: await readRows(tx, model) });
+      if (!model) continue;
+      const copy = `cms_migrate_${pending.length}`;
+      await tx.query(`create temp table ${copy} on commit drop as select entry_id, stage, to_jsonb(t) - 'cms_search' as row from ${quote(model.table)} t`);
+      pending.push({ type, copy, model });
     }
 
     for (const statement of migration.sql) await tx.query(statement);
 
-    for (const { type, rows } of pending) {
+    for (const { type, copy, model: old } of pending) {
       const model = modelOfSnapshot(migration.snapshot, type);
       const transform = migration.transform?.[type];
       if (!model || !transform) continue;
-      for (const row of rows) await writeRow(tx, model, row.id, row.stage, transform(renameKeys(row.data, migration.renames.fields[type])));
+      const config = options.config;
+      await rewriteRows(tx, {
+        read: old,
+        from: copy,
+        write: model,
+        next: (row) => transform(renameKeys(row.data, migration.renames.fields[type])),
+        refs: (data) => (config?.types.has(type) ? extractRefs(config as CmsConfig, type, data) : []),
+      });
     }
 
     await writeMeta(tx, SNAPSHOT_KEY, migration.snapshot);

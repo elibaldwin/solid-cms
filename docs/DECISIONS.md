@@ -1034,3 +1034,16 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
 - **The router asks guards before every way out** (`router.beforeLeave`): links, `navigate` (the breadcrumb, the shell's nav, the command palette) and Back and Forward. On Back, the router puts the address back while the guards answer, and steps back itself if they agree. `navigate(to, { force: true })` skips them after a delete.
 - **A guard saves first, and stays if something would still be lost.** It then says why in a toast. The page editor and an existing entry's form guard; a new entry's form doesn't, since nothing of it exists until "Create".
 - **`beforeunload` is set while `unsaved()`**, so the browser warns before a close or reload.
+
+## 0099 — Migrations, the scheduler, page paths and SQL names (M30: SAFE-6 to SAFE-9)
+
+- **One rewrite loop for stored content** (`rewriteRows` in `migrate/runner.ts`). It reads a table a batch at a time, writes each row's new data, and rebuilds that batch's reference rows. The content pass and a migration's data transforms both use it, so a transform that moves a reference leaves where-used, publish blocking and projections right. `readRows` is gone; `cms check` reads in batches too.
+- **A transform reads a copy of the rows taken in the database before the migration's SQL** (a temporary table dropped at commit), not one held in memory: the SQL may drop columns the transform reads. `migrate` passes its config, so the references are rebuilt by the final config's fields.
+- **A scheduled change is claimed, not removed** (system tables v8: `cms_schedule.claimed_at`). A run sets the claim in one conditional statement, so two runs can't both take it, and removes the item only once the publish is done. A run that dies leaves the item listed, and it's claimed again once the claim is 5 minutes old (`CLAIM_MS`). I chose a claim column over `for update skip locked` because the lock would have to be held on a second connection while the publish runs, and PGlite has one.
+- **Page paths are locked for the length of a save's transaction** (`pg_advisory_xact_lock` on the path's hash), before the check that the path is free. Imports lock a batch's paths in one order. With no constraint across page tables, this is what makes the check hold.
+- **`defineConfig` refuses names that collide in SQL, naming both sides:**
+  - two types in one table, or two fields in one column, after Postgres's 63-byte cut;
+  - a field stored in a system column (`entry_id`, `stage`, `cms_search`);
+  - a field with a `.`;
+  - a field named like a query key (`id`, `and`, `or`, `not`, the operators), or starting with `$`.
+- **Every column name goes through `columnName()`.** Component names are escaped in the page statement's jsonpath.

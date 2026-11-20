@@ -16,6 +16,8 @@ import { canonical } from "../canonical";
 
 /** The advisory lock an import holds, so that two never share the staging tables at once (SAFE-2). */
 const IMPORT_LOCK = 7_240_101;
+/** The namespace of the transaction locks on page paths: one per path, so that two saves can't both claim it (SAFE-8). */
+const PATH_LOCK = 7_240_102;
 
 export interface StoredEntry {
   id: string;
@@ -265,8 +267,18 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     return issues;
   }
 
+  /**
+   * Holds each path until the transaction ends, in one order, so that whoever checks a path next sees what this one
+   * writes to it. Without it, two saves at once could both find a path free (SAFE-8).
+   */
+  async function lockPaths(tx: Queryable, paths: readonly string[]): Promise<void> {
+    if (paths.length === 0) return;
+    await tx.query(`select pg_advisory_xact_lock($1::int4, h) from (select distinct hashtext(p) as h from unnest($2::text[]) p order by 1) locks`, [PATH_LOCK, [...paths]]);
+  }
+
   /** Whether any other page, of any page type, draft or published, already has a path. Two pages can't answer one address. */
   async function pathTaken(tx: Queryable, path: string, self: string): Promise<boolean> {
+    await lockPaths(tx, [path]);
     const lookups = [...config.pages.keys()].map((name) => `select 1 from ${quote(tableName(name))} where path = $1 and entry_id <> $2`);
     if (lookups.length === 0) return false;
     const { rows } = await tx.query(`${lookups.join(" union all ")} limit 1`, [path, self]);
@@ -488,6 +500,7 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
         const existing = new Map(rows.map((row) => [row.id, row]));
         // Paths taken by other pages, already in or earlier in this batch.
         const paths = batch.filter((entry) => config.pages.has(entry.type) && typeof entry.data.path === "string").map((entry) => entry.data.path as string);
+        await lockPaths(tx, paths);
         const lookups = [...config.pages.keys()].map((name) => `select path, entry_id from ${quote(tableName(name))} where path = any($1::text[])`);
         const taken = new Map<string, string>();
         if (paths.length > 0 && lookups.length > 0) for (const row of (await tx.query<{ path: string; entry_id: string }>(lookups.join(" union all "), [paths])).rows) if (!taken.has(row.path)) taken.set(row.path, row.entry_id);

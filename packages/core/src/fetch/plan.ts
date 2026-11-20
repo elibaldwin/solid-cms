@@ -1,7 +1,7 @@
 import { FRAGMENT, FRAGMENT_SEP, FRAGMENT_TYPE } from "../content/blocks";
 import { componentSiteId, expandProjection, refSites, siteProjections, type CmsConfig, type Projection, type RichProjection } from "../schema/config";
 import { ASSET_TYPE, assetSelect, type LooseSelect } from "../schema/fields";
-import { ENTRIES, REFS, columnsOf, literal, quote, snake, tableName, type Stage } from "../storage/names";
+import { ENTRIES, REFS, columnsOf, literal, quote, columnName, tableName, type Stage } from "../storage/names";
 import { ASSET_SITE, LINK_SITE } from "../storage/refs";
 import { PAGE_BLOCK, queriesSql, querySites } from "./queries";
 
@@ -62,7 +62,7 @@ export function projectionObject(projection: Projection, alias: string, stage: S
   const pairs: [string, string][] = [
     ["id", `${alias}.entry_id`],
     ["type", literal(projection.type)],
-    ...projection.fields.map((field): [string, string] => [field, rich.has(field) ? richColumn(rich.get(field)!, alias, stage) : `${alias}.${quote(snake(field))}`]),
+    ...projection.fields.map((field): [string, string] => [field, rich.has(field) ? richColumn(rich.get(field)!, alias, stage) : `${alias}.${quote(columnName(field))}`]),
   ];
   // How many references the entry has from blocks of some components (a guide's answer cards, say), to one type or any.
   for (const count of projection.counts ?? []) {
@@ -73,7 +73,7 @@ export function projectionObject(projection: Projection, alias: string, stage: S
   }
   for (const ref of projection.refs) {
     if (!ref.many) {
-      pairs.push([ref.name, projectedEntry(ref.variants, `${alias}.${quote(snake(ref.name))}`, stage)]);
+      pairs.push([ref.name, projectedEntry(ref.variants, `${alias}.${quote(columnName(ref.name))}`, stage)]);
       continue;
     }
     const link = nextAlias();
@@ -101,7 +101,7 @@ function linkTarget(pages: Iterable<string>, idSql: string, stage: Stage): strin
  * `unwrapRich` puts them in place once the row is back. The projections used here are plain, so this doesn't nest.
  */
 function richColumn(rich: RichProjection, alias: string, stage: Stage): string {
-  const column = `${alias}.${quote(snake(rich.field))}`;
+  const column = `${alias}.${quote(columnName(rich.field))}`;
   const r = nextAlias();
   const target = `${r}.target_id`;
   const cases = [
@@ -127,7 +127,9 @@ function resolvedRef(config: Config, stage: Stage): string {
 }
 
 /** A jsonpath that finds the blocks of some components anywhere in a tree. A block is told from other JSON with a "type" key (a link, a rich text node) by having an id and props. */
-const blocksOf = (components: readonly string[]) => literal(`strict $.** ? ((${components.map((name) => `@.type == "${name}"`).join(" || ")}) && exists(@.id) && exists(@.props))`);
+/** A string in jsonpath, its quotes and backslashes escaped: component names come from the config, and may hold either. */
+const jsonpathString = (value: string) => `"${value.replace(/[\\"]/g, (char) => `\\${char}`)}"`;
+const blocksOf = (components: readonly string[]) => literal(`strict $.** ? ((${components.map((name) => `@.type == ${jsonpathString(name)}`).join(" || ")}) && exists(@.id) && exists(@.props))`);
 
 interface ContentSource {
   /** A select of the content's own references: (source_id, site, path, position, target_id), with '' as the source. */
@@ -215,7 +217,7 @@ function globalFrom(global: GlobalSelect, name: string, config: Config, alias: s
   const fields = config.types.get(global.type)?.fields ?? {};
   const picked = Object.entries(global.where ?? {}).map(([field, value]) => {
     if (!fields[field]) throw new Error(`Global "${name}" picks by "${field}", which "${global.type}" doesn't have.`);
-    return `${alias}.${quote(snake(field))} = ${typeof value === "string" ? literal(value) : typeof value === "number" ? String(Number(value)) : value ? "true" : "false"}`;
+    return `${alias}.${quote(columnName(field))} = ${typeof value === "string" ? literal(value) : typeof value === "number" ? String(Number(value)) : value ? "true" : "false"}`;
   });
   const from = `from ${quote(tableName(global.type))} ${alias}`;
   return stage === "published"

@@ -11,7 +11,8 @@ export const indexName = (table: string, column: string) => `${table}_${column}_
  * `system` is the version of the built-in tables to include: 0 for none, 2 adds per-user preferences,
  * 3 adds redirects and an index on every page type's path, 4 adds scheduled publishing. 5 adds a full-text search
  * column to content tables, which the migration planner writes itself (see `searchStatements`). 6 marked a version
- * that an import wrote (`origin`). 7 drops that, since an import writes no versions, and adds import provenance.
+ * that an import wrote (`origin`). 7 drops that, since an import writes no versions, and adds import provenance. 8 adds
+ * the time a scheduled change was claimed, so that one whose publish never finished is tried again.
  */
 export function buildTables(models: readonly TableModel[], system: number): Record<string, unknown> {
   if (system < 1) return {};
@@ -91,6 +92,7 @@ export function buildTables(models: readonly TableModel[], system: number): Reco
         createdBy: text("created_by"),
         createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
         error: text("error"),
+        ...(system >= 8 ? { claimedAt: timestamp("claimed_at", { withTimezone: true }) } : {}),
       },
       (table) => [index(`${SCHEDULE}_at_idx`).on(table.at)],
     );

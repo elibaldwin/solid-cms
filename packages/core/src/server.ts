@@ -10,7 +10,6 @@ import type { AccessRules, CmsConfig, CmsUser, TypeHooks } from "./schema/config
 import { ValidationError } from "./schema/validate";
 import { createPreferences, type Preferences } from "./storage/prefs";
 import { createRedirects, type Redirects } from "./storage/redirects";
-import { SCHEDULE } from "./storage/names";
 import { createScheduleStore, type ScheduleApi, type Scheduled } from "./storage/schedule";
 import { createStore, type Store } from "./storage/store";
 import { styleRuleIssues } from "./style/sections";
@@ -284,16 +283,16 @@ export function createCms(options: {
       const system = api(null, false);
       const done: (Scheduled & { ok: boolean })[] = [];
       for (const item of await schedule.due(now)) {
-        // Claimed by removing it, so a second process running the same schedule doesn't do it twice.
-        const { rows } = await db.query(`delete from ${SCHEDULE} where id = $1 and error is null returning id`, [item.id]);
-        if (rows.length === 0) continue;
+        // Claimed, not removed: if this process dies before it is done, the change is still on the list (SAFE-7).
+        if (!(await schedule.claim(item.id, now))) continue;
         try {
           if (item.action === "publish") await system.publish(item.entry);
           else await system.unpublish(item.entry);
+          await schedule.remove(item.id);
           done.push({ ...item, ok: true });
         } catch (error) {
           const reason = error instanceof Error ? error.message : String(error);
-          await db.query(`insert into ${SCHEDULE} (id, entry_id, action, at, created_by, error) values ($1, $2, $3, $4, $5, $6)`, [item.id, item.entry, item.action, item.at, item.createdBy, reason]);
+          await schedule.fail(item.id, reason);
           done.push({ ...item, ok: false, error: reason });
         }
       }

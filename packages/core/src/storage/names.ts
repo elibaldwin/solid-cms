@@ -17,8 +17,12 @@ export const IMPORT_COLUMNS = "cms_import_columns";
 /** Where each imported entry came from, and what it was when imported: what a re-sync compares (SAFE-1). */
 export const PROVENANCE = "cms_provenance";
 
-export const snake = (name: string) => name.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+const snake = (name: string) => name.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+/** The one mapping from names in the config to names in SQL (SAFE-9). `defineConfig` refuses names that collide in it. */
 export const tableName = (typeName: string) => `cms_t_${snake(typeName)}`;
+export const columnName = (field: string) => snake(field);
+/** The columns every content table has, which no field may be stored as. */
+export const SYSTEM_COLUMNS = ["entry_id", "stage", "cms_search"] as const;
 export const quote = (identifier: string) => `"${identifier.replace(/"/g, '""')}"`;
 export const literal = (value: string) => `'${value.replace(/'/g, "''")}'`;
 
@@ -63,7 +67,7 @@ export const searchWeight = (field: string, kind: string): Column["search"] => (
 export const columnsOf = (def: { fields: FieldMap }): Column[] =>
   Object.entries(def.fields).map(([field, fieldDef]) => {
     const search = searchWeight(field, fieldDef.kind);
-    return { field, name: snake(field), type: columnType(fieldDef), token: fieldDef.kind === "token", ...(search ? { search } : {}) };
+    return { field, name: columnName(field), type: columnType(fieldDef), token: fieldDef.kind === "token", ...(search ? { search } : {}) };
   });
 
 /** The generated column holding each row's words for full-text search, on every content table that has text. */

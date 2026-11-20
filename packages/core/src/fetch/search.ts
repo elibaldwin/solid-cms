@@ -1,4 +1,4 @@
-import { modelOf, quote, SEARCH_COLUMN, tableName, type Column, type TableModel } from "../storage/names";
+import { columnName, modelOf, quote, SEARCH_COLUMN, tableName, type Column, type TableModel } from "../storage/names";
 import type { FieldMap } from "../schema/fields";
 
 /** The language full-text search stems words in. */
@@ -36,7 +36,7 @@ export function searchStatements(
       ? before.map((model) => {
           const type = Object.entries(renamedFrom).find(([, old]) => old === model.type)?.[0] ?? model.type;
           const fieldRenames = Object.fromEntries(Object.entries(renames.fields[type] ?? {}).map(([now, old]) => [old, now]));
-          const columns = model.columns.map((column) => (fieldRenames[column.field] ? { ...column, field: fieldRenames[column.field]!, name: fieldRenames[column.field]!.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`) } : column));
+          const columns = model.columns.map((column) => (fieldRenames[column.field] ? { ...column, field: fieldRenames[column.field]!, name: columnName(fieldRenames[column.field]!) } : column));
           return [model.type, searchExpression(columns)];
         })
       : [],
