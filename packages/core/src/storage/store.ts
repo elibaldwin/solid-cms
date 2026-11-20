@@ -398,9 +398,9 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
           [pair.table_name, pair.column_name],
         );
       }
-      await tx.query(`delete from ${IMPORT_COLUMNS}`);
       await tx.query(`insert into ${REFS} (source_id, stage, site, path, position, target_id) select source_id, stage, site, path, position, target_id from ${IMPORT_REFS}`);
-      await tx.query(`delete from ${IMPORT_REFS}`);
+      // Emptied by truncation, which gives the space back at once: a large import parks hundreds of thousands of rows.
+      await tx.query(`truncate ${IMPORT_REFS}, ${IMPORT_COLUMNS}`);
     });
     const { rows: checks } = await db.query<{ entry_id: string; type: string }>(`select c.entry_id, e.type from ${IMPORT_CHECKS} c join ${ENTRIES} e on e.id = c.entry_id order by c.entry_id`);
     for (const check of checks) {
@@ -412,7 +412,7 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
         result.loaded--;
       }
     }
-    await db.query(`delete from ${IMPORT_CHECKS}`);
+    await db.query(`truncate ${IMPORT_CHECKS}`);
     // Published content pointing at what isn't published: a publish here would refuse it, but it was so there.
     const { rows: unpublished } = await db.query<{ source_id: string; target_id: string }>(
       `select distinct r.source_id, r.target_id from ${REFS} r join ${ENTRIES} t on t.id = r.target_id

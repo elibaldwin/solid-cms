@@ -1,0 +1,66 @@
+// SCALE-1: the full import, unattended, with its measurements. Never part of verify: it needs the export archives,
+// which are kept out of the repository. "bun run import:full [--reset]" in apps/usafacts.
+import { readdirSync, statSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { createPostgresDb } from "@cms/core/postgres";
+import { url } from "../cms.db";
+
+const app = resolve(import.meta.dir, "..");
+const root = resolve(app, "../..");
+const newest = (prefix: string) =>
+  readdirSync(root)
+    .filter((name) => name.startsWith(prefix) && name.endsWith(".zip"))
+    .sort()
+    .at(-1);
+const exported = process.env.BUILDER_EXPORT ?? (newest("builder-export-") ? join(root, newest("builder-export-")!) : undefined);
+const assets = process.env.BUILDER_ASSETS ?? (newest("builder-assets-") ? join(root, newest("builder-assets-")!) : undefined);
+if (!exported) {
+  console.error("No builder-export-<date>.zip in the repository root (or BUILDER_EXPORT). The archives aren't in the repository: put them there.");
+  process.exit(1);
+}
+const run = async (command: string[]) => {
+  const started = performance.now();
+  const code = await Bun.spawn(command, { cwd: app, stdout: "inherit", stderr: "inherit" }).exited;
+  if (code !== 0) throw new Error(`${command.join(" ")} exited with ${code}`);
+  return Math.round(performance.now() - started);
+};
+
+const phases: Record<string, number> = {};
+if (process.argv.includes("--reset")) {
+  phases.reset = await run(["bun", "../../scripts/db.ts", "reset"]);
+  await run(["rm", "-f", ".import/load-state.json"]);
+}
+phases.load = await run(["bunx", "cms", "import", "builder", "load", exported, ...(assets ? ["--assets", assets] : []), "--app", "."]);
+
+const report = (await Bun.file(join(app, ".import/import-report.json")).json()) as { phases: Record<string, { ms: number }>; load?: { models: Record<string, unknown>; timings?: Record<string, number>; peakRss?: number; roundTrip: unknown } };
+const db = createPostgresDb(url, { max: 1 });
+const { rows: tables } = await db.query<{ name: string; rows: string; bytes: string }>(
+  "select relname as name, n_live_tup::text as rows, pg_total_relation_size(relid)::text as bytes from pg_stat_user_tables where relname like 'cms_%' order by pg_total_relation_size(relid) desc",
+);
+const { rows: size } = await db.query<{ bytes: string }>("select pg_database_size(current_database())::text as bytes");
+await db.close();
+let media = 0;
+const walk = (dir: string) => {
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    const stat = statSync(path);
+    if (stat.isDirectory()) walk(path);
+    else media += stat.size;
+  }
+};
+try {
+  walk(join(app, ".data/media"));
+} catch {
+  media = 0;
+}
+const scale = {
+  measuredAt: new Date().toISOString(),
+  export: exported.split("/").at(-1),
+  phases: { ...Object.fromEntries(Object.entries(report.phases).map(([name, value]) => [name, value.ms])), ...phases },
+  load: { timings: report.load?.timings, peakRss: report.load?.peakRss, models: report.load?.models, roundTrip: report.load?.roundTrip },
+  database: { bytes: Number(size[0]!.bytes), tables: Object.fromEntries(tables.map((table) => [table.name, { rows: Number(table.rows), bytes: Number(table.bytes) }])) },
+  media: { bytes: media },
+};
+await Bun.write(join(app, ".import/scale-1.json"), `${JSON.stringify(scale, null, 2)}\n`);
+const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+console.log(`\nSCALE-1: load ${(phases.load / 1000).toFixed(1)} s, peak memory ${mb(report.load?.peakRss ?? 0)}, database ${mb(scale.database.bytes)}, media ${mb(media)}. Written to .import/scale-1.json.`);

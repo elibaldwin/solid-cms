@@ -964,3 +964,11 @@ Each addition compiles into the page's one statement; `packages/core/src/fetch/n
 - **Block migrations keep `variant` and `anchor`.** `migrateBlock` dropped both, so any content migration erased them; a core test now covers it.
 - **The round trip names where a value differs**, as a JSON path with both values, so a difference is something to act on rather than a count.
 - **IMP-6 imports into the real schema.** `apps/usafacts/e2e/import-fixture.ts` writes a tiny Builder export, invented and shaped like the site's models: a question, a symbol with a bound heading, and an answer page with Quill text, a symbol use and a placeholder. It loads that with the real `analyze` and `load` into the test database. The browser test then opens the page in the editor, sees the legacy color flagged, edits the fragment's parameter and a placeholder's prop, publishes, and reads the page.
+
+## 0093 — The full import, unattended and measured (M27, SCALE-1)
+
+- **`bun run import:full [--reset]`** in `apps/usafacts` loads the newest `builder-export-*.zip` and `builder-assets-*.zip` in the repository root (or `BUILDER_EXPORT` and `BUILDER_ASSETS`). It is never part of `verify`, and says so plainly when the archives aren't there.
+  - It writes `.import/scale-1.json`: the time per phase and per model, the loader's own timings (assets, stream, final checks, waiting references, removals, round trip), peak memory, rows and bytes per table, and database and media size.
+  - `--reset` drops the app's database and the load state first.
+- **The loader measures itself:** time per model as it streams, peak memory sampled every 250 ms. The report carries both, so any load, not only a full one, says what it cost.
+- **Staging tables are truncated** at the end of an import, not deleted from, so a full import leaves no dead rows behind.

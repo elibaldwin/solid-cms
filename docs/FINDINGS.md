@@ -486,3 +486,25 @@ Measured on the real export (2026-11-19, 56,165 entries), loading the 22 data mo
 - **MAP-7** turned 39 pointers and copies into references; 4 pointed at an entry of a type the field doesn't take. 323 Builder files that didn't download stay as their addresses on Builder's CDN.
 - **Reads.** The first page of each phase-1 type reads in one statement in 2 to 50 ms, the explainer with its two page-level queries included. Measuring that properly is M28's.
 - **Testing on the real schema with invented content works.** The usafacts e2e builds a tiny Builder export shaped like the real models and runs the real loader into the test database, so IMP-6 exercises the import path itself and never touches the archives.
+
+## v3 — Page types, phase 2, and the full import (M27, SCALE-1)
+
+Measured with `bun run import:full --reset` in `apps/usafacts`: the whole export (2026-11-19: 34 models, 56,165 entries, 1.44M blocks) and its asset archive, into an empty Postgres 17 on a laptop (Apple silicon), unattended.
+
+- **SCALE-1, the full import**, measured at 56,165 entries and 4,708 downloaded files:
+  - It completes unattended in **196 s**, plus 8 s to read the export. Of that: assets 43 s, the entry stream 128 s (answer pages 116 s), and the final reference check and indexing 16 s.
+  - Peak memory is **314 MB**, so the stream holds its memory flat however many entries pass through.
+  - Everything loads but the same 6 entries the export itself leaves invalid: 2 sources without their agency, 4 datasets on those. That includes all 36,148 answer pages and 192 scale-content templates.
+  - References that waited for later models (97 questions on their default answer pages, 6 video configurations on their annotations) are filled in by the end.
+  - The round trip compares 398 sampled entries with their source, with no differences.
+  - The database is **1.45 GB** and the media **224 MB**. Largest tables:
+  - `cms_t_answer-page`: 36,148 rows, 721 MB
+  - `cms_versions`: 60,586 rows, 485 MB
+  - `cms_refs`: 361,324 rows, 106 MB
+  - `cms_import_refs`: 38 rows, 59 MB
+  - `cms_import_columns`: 0 rows, 21 MB
+  - `cms_entries`: 60,586 rows, 10 MB
+  - Versions are a third of the database: one per published entry, with the entry's whole data, as LOAD-1 asks. A site that doesn't need imported history could skip them; it would roughly halve the import's writes.
+- **Per model**, the time is proportional to blocks, not entries: 36,148 answer pages take 116 s (about 310 a second), and 11,193 CPI rows take 3.5 s.
+- **Fixed on the way:** the staging tables were emptied with `delete`, which left 80 MB of dead rows after a full import. They are truncated now.
+- **Answer pages needed nothing new.** Everything they hold was already handled by phase 1's fixes: generated blocks (Text, BigNumber, Chart wrapper, FlourishLive, Table), symbols, inline icons, Quill text. That supports the owner's phasing: modelling problems first, scale second.

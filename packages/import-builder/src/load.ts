@@ -39,7 +39,10 @@ export interface LoadOptions {
 }
 
 export interface LoadReport {
-  models: Record<string, { read: number; loaded: number; unchanged: number; skipped: number; removed: number }>;
+  models: Record<string, { read: number; loaded: number; unchanged: number; skipped: number; removed: number; ms?: number }>;
+  /** SCALE-1: how long each part took, in ms, and the most memory the process held, in bytes. */
+  timings?: { assets: number; stream: number; finish: number; waiting: number; removals: number; roundTrip: number; total: number };
+  peakRss?: number;
   assets: { uploaded: number; existing: number; refused: number; inline: number };
   roundTrip: { checked: number; differences: number };
   issues: Record<string, Issue>;
@@ -165,6 +168,12 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   const config = cms.config;
   const log = options.log ?? (() => {});
   const report: LoadReport = { models: {}, assets: { uploaded: 0, existing: 0, refused: 0, inline: 0 }, roundTrip: { checked: 0, differences: 0 }, issues: {} };
+  const began = performance.now();
+  let peak = process.memoryUsage().rss;
+  const sampler = setInterval(() => void (peak = Math.max(peak, process.memoryUsage().rss)), 250);
+  const modelMs: Record<string, number> = {};
+  const marks = { assets: 0, stream: 0, finish: 0, waiting: 0, removals: 0, roundTrip: 0 };
+  try {
   const notes = notesInto(report.issues);
   const models = JSON.parse(await source.text("schema/models.json")) as BuilderModel[];
   const byName = new Map(models.map((model) => [model.name, model]));
@@ -175,7 +184,9 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   const symbolModel = models.find((model) => mapping.models[model.name] === "fragment")?.name;
   const chosen = [...(symbolModel ? [symbolModel] : []), ...loadOrder(config, mapping, options.models ? all.filter((name) => options.models!.includes(name)) : all)];
 
+  const assetsStarted = performance.now();
   const assets = await loadAssets(options, source, report, notes);
+  marks.assets = performance.now() - assetsStarted;
   if (options.assets) log(`Assets: ${report.assets.uploaded} added, ${report.assets.existing} already there, ${report.assets.refused} refused.`);
   const library = options.assets?.library ?? options.library;
 
@@ -316,8 +327,10 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
     return done;
   };
 
+  let streamEnded = 0;
   async function* stream() {
     for (const name of chosen) {
+      const modelStarted = performance.now();
       const model = byName.get(name)!;
       const total = options.analysis.models[name]?.entries ?? 0;
       const every = Math.max(1, Math.floor(total / sample));
@@ -331,7 +344,8 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
         if (done) yield before !== undefined && done.waiting.length < before ? { ...done.entry, force: true } : done.entry;
       }
       seen.set(name, read);
-      log(`  ${name}: ${read}`);
+      modelMs[name] = performance.now() - modelStarted;
+      log(`  ${name}: ${read} in ${(modelMs[name] / 1000).toFixed(1)} s`);
     }
     // Entries the export doesn't have, made as stubs: their required text says so.
     for (const [id, model] of stubs) {
@@ -344,13 +358,18 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
       notes.add("reference.stub", "dangling", "stub entries made for references to entries the export doesn't have", id);
       yield { id, type, data, published: false };
     }
+    streamEnded = performance.now();
   }
 
+  const streamStarted = performance.now();
   const result = await cms.importEntries(stream(), { batchSize: options.batchSize ?? 250, onBatch: (progress) => log(`    ${progress.loaded} loaded, ${progress.unchanged} unchanged, ${progress.skipped} skipped`) });
   const skippedById = new Map(result.skipped.map((skip) => [skip.id, skip]));
   for (const skip of result.skipped) notes.add(`entry.refused.${skip.type}`, "lossy", `${skip.type} entries a save would refuse, not loaded: ${skip.issues[0] ? `${skip.issues[0].path} ${skip.issues[0].message}` : ""}`, `${skip.id}: ${skip.issues.map((issue) => `${issue.path} ${issue.message}`).join("; ")}`);
   for (const warning of result.warnings) notes.add("entry.warning", "lossy", "entries loaded with something to say", `${warning.id} ${warning.message}`);
 
+  marks.stream = (streamEnded || performance.now()) - streamStarted;
+  marks.finish = performance.now() - (streamEnded || performance.now());
+  const waitingStarted = performance.now();
   // References that waited for an entry loaded now: their entries again, in full.
   const now = new Set((await cms.db.query<{ id: string }>("select id from cms_entries")).rows.map((row) => row.id));
   for (const id of now) loadedIds.add(id);
@@ -374,6 +393,8 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   }
   for (const [id, wait] of Object.entries(waiting)) notes.add(`reference.waiting.${wait.model}`, "dangling", `${wait.model} entries with references to entries not loaded yet; filled in when those are`, `${id} → ${wait.targets.slice(0, 3).join(", ")}`);
 
+  marks.waiting = performance.now() - waitingStarted;
+  const removalsStarted = performance.now();
   // LOAD-2: what the export no longer has goes.
   for (const name of chosen) {
     const type = mapping.models[name]!;
@@ -404,6 +425,8 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
     else counts.unchanged++;
   }
 
+  marks.removals = performance.now() - removalsStarted;
+  const roundTripStarted = performance.now();
   // IMP-4: the sampled entries, compared field by field with what their source becomes. Refusals are explained already.
   for (const [id, expected] of samples) {
     if (skippedById.has(id)) continue;
@@ -418,5 +441,12 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
       notes.add(`roundtrip.${expected.type}`, "lossy", `${expected.type} fields that read back differently from their source`, `${id}.${name}${firstDifference(sorted(expected.data[name] ?? null), sorted(actual?.data[name] ?? null)) ?? ""}`);
     }
   }
+  marks.roundTrip = performance.now() - roundTripStarted;
+  for (const [name, ms] of Object.entries(modelMs)) if (report.models[name]) report.models[name].ms = Math.round(ms);
+  report.timings = { ...Object.fromEntries(Object.entries(marks).map(([key, ms]) => [key, Math.round(ms)])), total: Math.round(performance.now() - began) } as NonNullable<LoadReport["timings"]>;
+  report.peakRss = Math.max(peak, process.memoryUsage().rss);
   return report;
+  } finally {
+    clearInterval(sampler);
+  }
 }
