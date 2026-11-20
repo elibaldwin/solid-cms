@@ -35,7 +35,7 @@ async function load(page: Page, path: string) {
 }
 
 for (const { path, name, interactive } of pages) {
-  test(`RENDER-3 ${name}: only the interactive components on the page are loaded`, async ({ page }) => {
+  test(`RENDER-3 ${name}: only the interactive components on the page are loaded`, { tag: "@site" }, async ({ page }) => {
     const scripts = (await load(page, path)).filter((request) => request.type === "script").map((request) => request.path);
     const loaded = components.filter((component) => scripts.includes(chunkOf(component) ?? ""));
     expect(loaded.sort()).toEqual([...interactive].sort());
@@ -48,7 +48,7 @@ for (const { path, name, interactive } of pages) {
     expect(scripts.filter((script) => script.startsWith("/_admin/"))).toEqual([]);
   });
 
-  test(`RENDER-7 ${name}: content needs no client-side data fetching`, async ({ page }) => {
+  test(`RENDER-7 ${name}: content needs no client-side data fetching`, { tag: "@site" }, async ({ page }) => {
     const requests = await load(page, path);
     expect(requests.filter((request) => ["fetch", "xhr", "eventsource", "websocket"].includes(request.type))).toEqual([]);
     expect(requests.filter((request) => request.path.startsWith("/_server") || request.path.startsWith("/admin/api/"))).toEqual([]);
@@ -60,7 +60,7 @@ for (const { path, name, interactive } of pages) {
 const main = (html: string) => /<main>([\s\S]*)<\/main>/.exec(html)?.[1] ?? "";
 
 for (const { path, name } of pages) {
-  test(`RENDER-5 ${name}: published HTML matches its snapshot`, async ({ request }) => {
+  test(`RENDER-5 ${name}: published HTML matches its snapshot`, { tag: "@site" }, async ({ request }) => {
     const content = main(await (await request.get(path)).text());
     // The only comments are Solid's hydration markers. Where they fall depends on whether a lazy component
     // had already loaded when the page was rendered, so the snapshot is taken without them.
@@ -70,7 +70,7 @@ for (const { path, name } of pages) {
   });
 }
 
-test("PLAT-8: the client entry holds the interactive components' loaders and nothing else from the config", () => {
+test("PLAT-8: the client entry holds the interactive components' loaders and nothing else from the config", { tag: "@site" }, () => {
   const files = [...withImports(clientEntry)];
   const code = files.map((file) => readFileSync(fileURLToPath(new URL(`../${builtDir()}/client${file}`, import.meta.url)), "utf8")).join("\n");
   // It does hold what it is for: a loader per interactive component, by name. Only those components are built for the public client.
@@ -87,7 +87,7 @@ test("PLAT-8: the client entry holds the interactive components' loaders and not
   expect(bytes).toBeLessThan(60_000);
 });
 
-test("a page with no interactive blocks ships no script at all", async ({ request }) => {
+test("a page with no interactive blocks ships no script at all", { tag: "@site" }, async ({ request }) => {
   const html = await (await request.get("/about")).text();
   expect(html).not.toContain("<script");
 });

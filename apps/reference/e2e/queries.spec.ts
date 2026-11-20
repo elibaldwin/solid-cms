@@ -8,7 +8,7 @@ async function get(request: APIRequestContext, path: string) {
   return { status: response.status(), cache: headers["x-cms-cache"], tags: (headers["cache-tag"] ?? "").split(","), body: await response.text() };
 }
 
-test("PLAT-1: a list is filled by a query and paged through the URL", async ({ page, request }) => {
+test("PLAT-1: a list is filled by a query and paged through the URL", { tag: "@site" }, async ({ page, request }) => {
   expect(posts((await get(request, "/journal")).body)).toEqual(["Drafts and previews", "Islands of interactivity"]);
   expect(posts((await get(request, "/journal?page=3")).body)).toEqual(["Hello, structured content"]);
   // A page number that isn't one is the first page, not an error.
@@ -26,7 +26,7 @@ test("PLAT-1: a list is filled by a query and paged through the URL", async ({ p
   await expect(list.getByRole("listitem").first()).toContainText("Drafts and previews");
 });
 
-test("CACHE-1: a page with a list depends on its query, and each page of the list is cached apart", async ({ request }) => {
+test("CACHE-1: a page with a list depends on its query, and each page of the list is cached apart", { tag: "@site" }, async ({ request }) => {
   const first = await get(request, "/journal");
   // The page depends on the posts it lists, on what they reference, and on the query itself.
   expect(first.tags).toEqual(expect.arrayContaining(["page-journal", "post-drafts", "post-islands", "author-lin", "type:blogPost"]));

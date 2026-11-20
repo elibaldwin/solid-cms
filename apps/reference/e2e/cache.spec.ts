@@ -8,7 +8,7 @@ async function get(request: APIRequestContext, path: string) {
   return { status: response.status(), cache: headers["x-cms-cache"], tags: headers["cache-tag"], headers, body: await response.text() };
 }
 
-test("CACHE-2 to 4: pages carry their dependency set as cache tags; publishing purges exactly the pages built from the entry", async ({ page, request }) => {
+test("CACHE-2 to 4: pages carry their dependency set as cache tags; publishing purges exactly the pages built from the entry", { tag: "@site" }, async ({ page, request }) => {
   const first = await get(request, "/cache-test");
   // What the page itself shows, the site's settings, and the header's menu with the pages it names.
   const deps = ["cat-cache", "page-cache-test", "prod-cache", "settings", ...headerDeps].sort();

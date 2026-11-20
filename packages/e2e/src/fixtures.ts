@@ -1,8 +1,64 @@
 import { test as base, expect } from "@playwright/test";
+import { relative } from "node:path";
+import { callEffects, pageReads, record } from "./audit";
 
 // Every app's tests use these (ONE-3): a console that must stay clean, HTTP errors named, and a signed-in browser.
 
-export const test = base.extend<{ consoleGuard: void; signedIn: void }>({
+interface AuditLog {
+  writes: Set<string>;
+  reads: Set<string>;
+  created: Set<string>;
+  pending: Promise<unknown>[];
+}
+
+export const test = base.extend<{ consoleGuard: void; signedIn: void; dataAudit: void; auditLog: AuditLog }>({
+  // Playwright reads a fixture's dependencies from its first parameter, so one that has none takes `{}`.
+  // oxlint-disable-next-line no-empty-pattern
+  auditLog: async ({}, use) => use({ writes: new Set(), reads: new Set(), created: new Set(), pending: [] }),
+  /** The anonymous `request` fixture, whose answers' cache tags are what a spec reads without a browser. */
+  request: async ({ request, auditLog }, use) => {
+    await use(
+      new Proxy(request, {
+        get(target, key) {
+          const value: unknown = Reflect.get(target, key);
+          if (typeof value !== "function") return value;
+          return async (...args: unknown[]) => {
+            const answer: unknown = await (value as (...given: unknown[]) => Promise<unknown>).apply(target, args);
+            const headers = (answer as { headers?: () => Record<string, string> } | undefined)?.headers;
+            if (typeof headers === "function") for (const id of pageReads(headers.call(answer)["cache-tag"])) auditLog.reads.add(id);
+            return answer;
+          };
+        },
+      }),
+    );
+  },
+  /** TEST-7: what this test changed and read, for the check after the run. */
+  dataAudit: [
+    async ({ page, auditLog }, use, testInfo) => {
+      const { writes, reads, created, pending } = auditLog;
+      page.on("response", (response) => {
+        const url = new URL(response.url());
+        const call = /\/api\/(\w+)$/.exec(url.pathname)?.[1];
+        if (call && response.request().method() === "POST") {
+          const args = ((response.request().postDataJSON() as { args?: unknown[] } | null)?.args ?? []) as unknown[];
+          const answered = response.json().then(
+            (answer: unknown) => {
+              const effects = callEffects(call, args, answer);
+              for (const id of effects.writes) writes.add(id);
+              for (const id of effects.reads) reads.add(id);
+              for (const id of effects.created) created.add(id);
+            },
+            () => {},
+          );
+          pending.push(answered);
+        } else for (const id of pageReads(response.headers()["cache-tag"])) reads.add(id);
+      });
+      await use();
+      await Promise.allSettled(pending);
+      record({ project: testInfo.project.name, file: relative(testInfo.project.testDir, testInfo.file), writes: [...writes], reads: [...reads], created: [...created] });
+    },
+    { auto: true },
+  ],
   /** Every test fails if the page logs a console warning or error, or throws. */
   consoleGuard: [
     async ({ page }, use) => {

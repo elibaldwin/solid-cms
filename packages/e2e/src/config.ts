@@ -19,6 +19,11 @@ export interface CmsPlaywrightOptions {
   env?: { dev?: Record<string, string>; prod?: Record<string, string> };
   /** Specs that change what others read, run after the others in their mode. */
   stories?: RegExp;
+  /**
+   * Which tests also run against the production build (TEST-6): those of the published site, and an editor smoke test.
+   * The editor's own specs run in dev only. Without it, every spec runs in both.
+   */
+  prodGrep?: RegExp;
   /** The site-quality suite: these pages, in these color schemes, rendered clean and the same in the editor. */
   quality?: { pages: readonly QualityPage[]; schemes: readonly ("light" | "dark")[]; minDom?: number };
   /** Starting a server takes longer than Playwright's default. */
@@ -49,7 +54,7 @@ export function defineCmsPlaywrightConfig(options: CmsPlaywrightOptions): Playwr
   const projects: Project[] = [
     // The quality suite only reads, so it goes first: the app's specs change what it compares.
     { name: "dev", testIgnore: [/\.prod\.spec\.ts$/, ...stories], dependencies: options.quality ? ["quality-dev"] : [], use: { ...chrome, baseURL: url.dev } },
-    { name: "prod", testIgnore: stories, dependencies: options.quality ? ["quality-prod"] : [], use: { ...chrome, baseURL: url.prod } },
+    { name: "prod", testIgnore: stories, ...(options.prodGrep ? { grep: options.prodGrep } : {}), dependencies: options.quality ? ["quality-prod"] : [], use: { ...chrome, baseURL: url.prod } },
     { name: "shared", testDir: sharedSpecs, testMatch: /access\.spec\.ts$/, use: { baseURL: url.prod } },
     ...(options.quality
       ? [
@@ -69,12 +74,16 @@ export function defineCmsPlaywrightConfig(options: CmsPlaywrightOptions): Playwr
   const dist = process.env.CMS_RUN_ID ? `dist/e2e-${process.env.CMS_RUN_ID}` : "dist";
   // The specs that read the build find it here.
   process.env.CMS_E2E_DIST = dist;
+  // What each test changed and read, checked after the run (TEST-7).
+  process.env.CMS_E2E_AUDIT ??= `test-results/.data-audit-${process.env.CMS_RUN_ID ?? "solo"}`;
   return defineConfig({
     testDir: "./e2e",
     snapshotPathTemplate: "{testDir}/__snapshots__/{arg}{ext}",
     fullyParallel: true,
     forbidOnly: true,
     reporter: [["list"]],
+    globalSetup: fileURLToPath(new URL("./setup.ts", import.meta.url)),
+    globalTeardown: fileURLToPath(new URL("./teardown.ts", import.meta.url)),
     ...(options.use ? { use: options.use } : {}),
     projects,
     webServer: [

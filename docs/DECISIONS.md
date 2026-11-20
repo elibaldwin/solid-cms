@@ -1193,3 +1193,18 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
   - The seo test's template is keyed by `snapshotOf(config)`, as core's fixture is.
   - Lint runs type-aware (`oxlint-tsgolint`) with `no-floating-promises` and `no-misused-promises` as errors. Their nine findings were fixed: unawaited `stop()`s and `quit()`s, two stream writes, and the session's resolve timer, an async function handed to `setTimeout`.
   - The other rules type-aware mode turns on are off by name. They weren't asked for, and their findings (string coercion of `unknown`, `void` on void calls, sorting without a comparer) are style, not bugs.
+
+## 0111 — Less run twice, and specs that can't share data (M30: TEST-6, TEST-7)
+
+- **TEST-6.** `defineCmsPlaywrightConfig` takes `prodGrep`. The reference app sets `/@site|@smoke/`, so its prod project runs only the tests tagged `@site` (its published-site tests) and the editor smoke test, EDIT-10, tagged `@smoke`. The editor's specs run in dev only. The bundle specs (`*.prod.spec.ts`) are tagged too.
+  - The reference suite went from 318 tests to 232 (144 dev, 87 prod, 1 shared).
+  - A test in a serial file that needs its file's earlier tests isn't tagged: PLAT-6's redirect test is dev-only.
+  - The demos' prod runs were already their published-site specs, and their stories now depend only on their own mode (ONE-3).
+  - Verify's time before and after is in FINDINGS.
+- **TEST-7: a check, not a convention.**
+  - The shared fixture records what each test changes and reads. Changes are the editor calls that succeed, with the ids they name; a refused delete changes nothing. Reads are the entries a page's `Cache-Tag` header lists, whether the page came through the browser or the `request` fixture, and the entries the editor opens by id. Type tags aren't counted.
+  - A global teardown fails the run when, within one project, an entry is changed by two spec files, or changed by one and read by another. An entry a spec created is its own. Stories run after their mode's other specs, in projects of their own, so they don't count against them.
+- **What it found** in the reference app:
+  - `smoke.spec` read `/sandbox`, which the editor specs change. It now reads the seeded pages only.
+  - `content.spec`'s refused delete of a category in use, which no longer counts.
+  - The demos had no conflicts.

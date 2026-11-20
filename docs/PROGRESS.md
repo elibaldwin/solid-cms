@@ -53,7 +53,10 @@ Part C (consolidation) is done.
 | TEST-2 | done | `packages/e2e/src/run.test.ts` (two runs at once get different ids and ports; clean drops only dead runs' databases), `apps/demo-store/scripts/mock.test.ts` (a taken port fails). DECISIONS 0110 |
 | TEST-3 | done | `packages/e2e/src/apps.test.ts` ("TEST-3": every app's migrations checked), `seo/src/routes.test.ts` keyed by the schema, `bun run lint` type-aware with the two promise rules. DECISIONS 0110 |
 
-**Next step:** TEST-4, TEST-6, TEST-7 (TEST-5 is in part E).
+| TEST-6 | done (reference suite 318 → 232 tests) | `apps/reference/playwright.config.ts` (`prodGrep: /@site|@smoke/`), the tags in its specs. DECISIONS 0111 |
+| TEST-7 | done | `packages/e2e/src/audit.ts` (the fixture's record and the teardown's check, in every app's run), `audit.test.ts`. DECISIONS 0111 |
+
+**Next step:** TEST-4 (TEST-5 is in part E).
 
 ## v3 — Importer (M21 to M29, finished)
 

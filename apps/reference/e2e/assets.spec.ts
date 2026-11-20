@@ -160,7 +160,7 @@ test("PLAT-2 and PLAT-3: an asset field picks from the library, the page shows r
   expect((await request.get(`${file}?w=320`)).status()).toBe(404);
 });
 
-test("PLAT-3: a published page's images have a srcset of copies made on demand, in the size asked for", async ({ page, request }) => {
+test("PLAT-3: a published page's images have a srcset of copies made on demand, in the size asked for", { tag: "@site" }, async ({ page, request }) => {
   const html = await (await request.get("/journal")).text();
   const img = /<img[^>]*asset-harbor[^>]*>/.exec(html)?.[0] ?? "";
   // 16:9 from a 1600 by 1000 picture, around the focal point the asset was given.

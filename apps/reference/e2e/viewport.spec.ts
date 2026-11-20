@@ -253,7 +253,7 @@ function colors(root: Element): string[] {
 }
 
 for (const { path, id, name } of pages) {
-  test(`RENDER-8 ${name}, dark: the preview in dark matches production under a dark system setting`, async ({ page, browser }) => {
+  test(`RENDER-8 ${name}, dark: the preview in dark matches production under a dark system setting`, { tag: "@site" }, async ({ page, browser }) => {
     // Production, as a visitor whose system is set to dark sees it.
     const visitor = await browser.newContext({ colorScheme: "dark" });
     const live = await visitor.newPage();

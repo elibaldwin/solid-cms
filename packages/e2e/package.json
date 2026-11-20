@@ -8,7 +8,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "bun test src/apps.test.ts src/run.test.ts && bun --bun vitest run"
+    "test": "bun test src/apps.test.ts src/run.test.ts src/audit.test.ts && bun --bun vitest run"
   },
   "dependencies": {
     "@cms/editor": "workspace:*",

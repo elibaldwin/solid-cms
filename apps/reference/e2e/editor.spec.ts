@@ -3,7 +3,7 @@ import { canonical, expect, openEditor, outline, outlineRow, pageAction, showIns
 import { components, pages } from "./pages";
 
 for (const { path, id, name } of pages) {
-  test(`RENDER-8 ${name}: the preview DOM matches the production DOM`, async ({ page }) => {
+  test(`RENDER-8 ${name}: the preview DOM matches the production DOM`, { tag: "@site" }, async ({ page }) => {
     await page.goto(path, { waitUntil: "networkidle" });
     const production = await page.locator("main").evaluate(canonical);
     const productionCss = await page.locator("#cms-styles").textContent();
@@ -615,7 +615,7 @@ test.describe("editing the sandbox page", () => {
     await expect(frame.locator("main > section")).toHaveCount(2);
   });
 
-  test("EDIT-10: drafts save themselves; publish, unpublish, discard and a signed draft link all work", async ({ page, request, context }) => {
+  test("EDIT-10: drafts save themselves; publish, unpublish, discard and a signed draft link all work", { tag: "@smoke" }, async ({ page, request, context }) => {
     const frame = await openEditor(page, "page-sandbox", { fresh: true });
     const panel = page.getByRole("complementary", { name: "Properties" });
     const status = page.getByRole("status");
