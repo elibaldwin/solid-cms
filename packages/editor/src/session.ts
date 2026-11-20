@@ -14,6 +14,7 @@ import {
   canRemove,
   cloneBlock,
   createBlock,
+  extractExternal,
   extractRefs, queryInputsOf,
   findBlock,
   locate,
@@ -119,7 +120,7 @@ export function createSession(
   // A fragment instance's parameter values feed the queries inside the fragment, so they count as well.
   const instancesOf = (list: readonly Block[]) => [...walkBlocks(list)].filter((block) => block.type === FRAGMENT).map((block) => [block.id, block.props.fragment, block.props.overrides ?? null]);
   const refSignature = (data: Record<string, unknown>, type = state.doc!.type) =>
-    JSON.stringify([extractRefs(options().config, type, data), queryInputsOf(options().config, (data.blocks ?? []) as Block[]), instancesOf((data.blocks ?? []) as Block[])]);
+    JSON.stringify([extractRefs(options().config, type, data), extractExternal(options().config, type, data), queryInputsOf(options().config, (data.blocks ?? []) as Block[]), instancesOf((data.blocks ?? []) as Block[])]);
 
   /** After an edit, fetches projected data for the document's references and queries, but only if what they depend on changed. */
   function resolveSoon(): void {

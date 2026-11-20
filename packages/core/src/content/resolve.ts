@@ -33,7 +33,9 @@ export function groupResolved(rows: readonly ResolvedRow[]): ResolvedRefs {
 }
 
 /** What a component receives in place of a stored reference, list of references or link. */
-export function resolvedValue(kind: "ref" | "refs" | "link", stored: unknown, found: readonly unknown[] = []): unknown {
+export function resolvedValue(kind: "ref" | "refs" | "link" | "external", stored: unknown, found: readonly unknown[] = []): unknown {
+  // An external id is resolved by its source, after the database's references: until then it stays the id.
+  if (kind === "external") return found.length > 0 ? found[0] : stored;
   if (kind === "refs") return [...found];
   if (kind === "ref") return found[0];
   const link = stored as { type?: string; url?: string };

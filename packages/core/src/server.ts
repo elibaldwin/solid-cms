@@ -1,6 +1,7 @@
 import { affectedBy, type InvalidationEvent, type InvalidationListener } from "./cache/invalidation";
 import type { Db } from "./db/types";
 import { createFinder, type Finder } from "./fetch/find";
+import type { ExternalSources } from "./fetch/external";
 import { createPageFetcher, type PageFetcher } from "./fetch/page";
 import { entryTags } from "./fetch/queries";
 import type { Migration } from "./migrate/runner";
@@ -49,10 +50,12 @@ export function createCms(options: {
   onInvalidate?: InvalidationListener[];
   /** The host's migration files. Needed to restore versions written before a migration. */
   migrations?: readonly Migration[];
+  /** The systems `f.external` fields refer into, by source name: each resolves the ids a page holds, once per page. */
+  sources?: ExternalSources;
 }): Cms {
   const { config, db } = options;
   const store = createStore(config, db, options.migrations);
-  const reads = { ...createPageFetcher(config, db), ...createFinder(config, db) };
+  const reads = { ...createPageFetcher(config, db, options.sources), ...createFinder(config, db) };
   const listeners = new Set<InvalidationListener>(options.onInvalidate);
 
   async function emit(event: InvalidationEvent): Promise<void> {
@@ -200,6 +203,7 @@ export { cacheTagHeaders, createTaggedCache, type TaggedCache } from "./cache/ta
 export { planPageFetch, planRefResolve, type GlobalSelect } from "./fetch/plan";
 export { planFind, type Condition, type Direction, type FindOptions, type Finder, type LooseFindOptions, type OrderBy, type Where } from "./fetch/find";
 export type { FetchedPage, PageFetcher, PageResult } from "./fetch/page";
+export { externalTag, type ExternalSource, type ExternalSources } from "./fetch/external";
 export {
   NotFoundError,
   PublishBlockedError,

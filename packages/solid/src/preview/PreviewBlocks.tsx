@@ -115,7 +115,7 @@ function previewFragment(block: Block, id: string, key: string, context: Preview
 
 const hasRefs = (field: AnyField): boolean => {
   // Rich text may hold links to pages, images and embedded blocks with references of their own.
-  if (isRef(field) || field.kind === "link" || field.kind === "richText") return true;
+  if (isRef(field) || field.kind === "link" || field.kind === "richText" || field.kind === "external") return true;
   const item = itemOf(field);
   if (item) return hasRefs(item);
   return Object.values(fieldsOf(field) ?? {}).some(hasRefs);
@@ -127,6 +127,8 @@ function materialize(config: Config, field: AnyField, value: unknown, path: stri
   if (field.kind === "richText") return resolveRichText(config, value as RichTextDoc, path, resolved);
   if (isRef(field)) return resolvedValue(field.kind === "refs" ? "refs" : "ref", value, resolved[path]);
   if (field.kind === "link") return resolvedValue("link", value, resolved[path]);
+  // An id in another system: what its source answered, once it has. Until then, nothing to show.
+  if (field.kind === "external") return resolved[path]?.[0] ?? null;
   const item = itemOf(field);
   if (item && Array.isArray(value)) return value.map((entry, index) => materialize(config, item, entry, `${path}.${index}`, resolved));
   const nested = fieldsOf(field);

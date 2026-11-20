@@ -26,6 +26,7 @@ const columnTypes: Record<string, ColumnType> = {
   date: "date",
   datetime: "timestamptz",
   ref: "ref",
+  external: "text",
 };
 
 /** How a field is stored. Structured kinds are JSONB. A single reference is a text column with a foreign key. */

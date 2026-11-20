@@ -40,6 +40,7 @@ const checks: Record<string, (value: unknown, field: AnyField) => string | undef
       : "must be a link",
   token: (value) => (isRecord(value) && typeof value.token === "string" ? undefined : "must be a token reference"),
   ref: (value) => (typeof value === "string" && value !== "" ? undefined : "must be a reference"),
+  external: (value) => (typeof value === "string" && value !== "" ? undefined : "must be an id"),
   json: () => undefined,
 };
 

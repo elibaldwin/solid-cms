@@ -259,6 +259,11 @@ export interface QueryList<T> {
   params: Record<string, string>;
 }
 
+export interface ExternalField<Value, Options extends FieldOptions<string>> extends Field<"external", Value | null, Options, string> {
+  readonly source: string;
+}
+export const isExternal = (field: AnyField): field is AnyField & { source: string } => field.kind === "external";
+
 export interface QueryField<Target extends RefTarget | string, S> extends Field<"query", QueryList<Projected<Target, S>>, { required: true }, never> {
   readonly query: QueryShape;
 }
@@ -300,6 +305,14 @@ export const f = {
     return { kind: "link", options: options ?? ({} as Options) };
   },
   json: scalar<"json", unknown>("json"),
+  /**
+   * An id in another system, such as a product in a commerce platform. It is stored as the id, and read as whatever
+   * the host's source of that name answers for it: one call per source for everything on a page, beside the page's
+   * one database round trip. Null when the source doesn't know the id.
+   */
+  external<Value = unknown, const Options extends FieldOptions<string> = {}>(source: string, options?: Options): ExternalField<Value, Options> {
+    return { kind: "external", source, options: options ?? ({} as Options) };
+  },
   select<const Option extends string, const Options extends FieldOptions<Option> = {}>(
     choices: readonly Option[],
     options?: Options,

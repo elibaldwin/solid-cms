@@ -4,7 +4,8 @@ import { applyResolved, groupResolved, stripNulls, unwrapRich, type ResolvedRefs
 import type { Db } from "../db/types";
 import type { CmsConfig } from "../schema/config";
 import type { Stage } from "../storage/names";
-import { extractRefs } from "../storage/refs";
+import { extractExternal, extractRefs } from "../storage/refs";
+import { externalSlots, resolveExternal, type ExternalSources } from "./external";
 import { planPageFetch, planRefResolve, type GlobalSelect } from "./plan";
 import { applyQueryRows, queryTags, toQueryResult, type QueryRow } from "./queries";
 
@@ -77,13 +78,17 @@ export interface PageFetcher {
   resolveContent(type: string, data: Record<string, unknown>, options?: { stage?: Stage; url?: Readonly<Record<string, string>>; id?: string }): Promise<ResolvedContent>;
 }
 
-export function createPageFetcher(config: CmsConfig, db: Db): PageFetcher {
+export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSources = {}): PageFetcher {
   const plans = new Map<string, string>();
   const plan = (key: string, compile: () => string) => {
     let sql = plans.get(key);
     if (!sql) plans.set(key, (sql = compile()));
     return sql;
   };
+
+  /** The external ids in content as stored, with the content path each is at. */
+  const externals = (type: string, data: Record<string, unknown>) =>
+    extractExternal(config, type, JSON.parse(JSON.stringify(data)) as Record<string, unknown>).map(({ path, source, id }) => ({ path, slot: { source, id } }));
 
   return {
     async fetchPage<Globals>(path: string, options: { stage?: Stage; globals?: Record<string, GlobalSelect>; url?: Readonly<Record<string, string>> } = {}) {
@@ -129,6 +134,11 @@ export function createPageFetcher(config: CmsConfig, db: Db): PageFetcher {
       collectIds(queries, deps);
       unwrapRich(config, data);
       unwrapRich(config, standalone);
+      // Ids in other systems, everywhere in what was read: one call per source, after the one database round trip.
+      const slots = externalSlots(config, globals, []);
+      externalSlots(config, standalone, slots);
+      if (raw) externalSlots(config, data, slots, config.types.get(raw.type)?.fields);
+      for (const tag of await resolveExternal(sources, slots)) deps.add(tag);
       if (!raw) return { page: null, globals, deps: [...deps], fragments: standalone };
       const { blocks, ...fields } = data;
       return {
@@ -144,7 +154,8 @@ export function createPageFetcher(config: CmsConfig, db: Db): PageFetcher {
       const refs = extractRefs(config, type, data).map((ref) => ({ site: ref.site, path: ref.path, position: ref.position, target_id: ref.target }));
       const sql = plan(`refs:${stage}`, () => planRefResolve(config, stage));
       const queried = sql.includes("$2");
-      if (refs.length === 0 && !queried) return { resolved: {}, fragments: {} };
+      const own = externals(type, data);
+      if (refs.length === 0 && !queried && own.length === 0) return { resolved: {}, fragments: {} };
       const { blocks, ...fields } = data;
       const params = queried ? [JSON.stringify(refs), JSON.stringify(blocks ?? []), JSON.stringify(options.url ?? {}), JSON.stringify({ ...fields, ...(options.id ? { id: options.id } : {}) })] : [JSON.stringify(refs)];
       const { rows } = await db.query<{ refs: ResolvedRow[]; queries: QueryRow[]; fragments: Record<string, RawFragment> }>(sql, params);
@@ -154,6 +165,15 @@ export function createPageFetcher(config: CmsConfig, db: Db): PageFetcher {
       for (const fragment of Object.values(rows[0]?.fragments ?? {})) {
         fragments[fragment.id] = { id: fragment.id, name: fragment.name, stage: fragment.stage, blocks: fragment.blocks, params: fragment.params ?? [], resolved: unwrapRich(config, groupResolved(fragment.refs)) };
       }
+      // The content's own external ids are answered by path, as references are; those in what was read (a projected
+      // entry, a fragment's blocks) in place. One call per source for all of them.
+      const slots = own.map(({ path, slot }) => ({ ...slot, set: (value: unknown) => void (resolved[path] = [value]) }));
+      externalSlots(config, Object.values(resolved), slots);
+      for (const fragment of Object.values(fragments)) {
+        for (const { path, slot } of externals(FRAGMENT_TYPE, { blocks: fragment.blocks, params: fragment.params })) slots.push({ ...slot, set: (value: unknown) => void (fragment.resolved[path] = [value]) });
+        externalSlots(config, Object.values(fragment.resolved), slots);
+      }
+      await resolveExternal(sources, slots);
       return { resolved, fragments };
     },
 

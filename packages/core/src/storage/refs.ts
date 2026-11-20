@@ -18,7 +18,8 @@ type Config = Pick<CmsConfig, "types" | "components">;
 
 /** A reference found in content. `replace` swaps the stored value for a resolved one. */
 export interface RefVisit {
-  kind: "ref" | "refs" | "link";
+  /** "external" is an id in another system: the host's source of that name (`site`) resolves it. */
+  kind: "ref" | "refs" | "link" | "external";
   site: string;
   path: string;
   value: unknown;
@@ -44,6 +45,7 @@ function visitField(
   const item = itemOf(field);
   if (isRef(field)) visit({ kind: field.kind === "refs" ? "refs" : "ref", site: site(sitePath), path, value, replace });
   else if (field.kind === "link") visit({ kind: "link", site: LINK_SITE, path, value, replace });
+  else if (field.kind === "external") visit({ kind: "external", site: (field as unknown as { source: string }).source, path, value, replace });
   else if (nested && typeof value === "object") visitFields(config, nested, value as Record<string, unknown>, site, `${sitePath}.`, `${path}.`, visit);
   else if (item && Array.isArray(value)) {
     const list = value as unknown as Record<number, unknown>;
@@ -139,6 +141,15 @@ export function visitValue(config: Config, typeName: string, fieldName: string, 
 export function visitRefs(config: Config, typeName: string, data: Record<string, unknown>, visit: (found: RefVisit) => void): void {
   const def = config.types.get(typeName);
   if (def) visitFields(config, def.fields, data, (path) => typeSiteId(typeName, path), "", "", visit);
+}
+
+/** The external ids in an entry's data, with the source each belongs to and the content path it is at. */
+export function extractExternal(config: Config, typeName: string, data: Record<string, unknown>): { path: string; source: string; id: string }[] {
+  const found: { path: string; source: string; id: string }[] = [];
+  visitRefs(config, typeName, data, ({ kind, site, path, value }) => {
+    if (kind === "external" && typeof value === "string" && value !== "") found.push({ path, source: site, id: value });
+  });
+  return found;
 }
 
 /** The rows of the reference index for one entry. */

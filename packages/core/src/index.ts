@@ -86,9 +86,9 @@ export { instantiateTemplate, newBlockId, pathProblem } from "./content/template
 export { applyResolved, resolveRichText, resolvedValue, unwrapRich, type ResolvedRefs } from "./content/resolve";
 export { RICH_MARKS, RICH_NODES, emptyRichText, richPlainText, safeHref } from "./content/richtext";
 export { presentProps, presentValue } from "./content/present";
-export { ASSET_SITE, LINK_SITE, extractRefs, visitRich, type RefRow } from "./storage/refs";
+export { ASSET_SITE, LINK_SITE, extractExternal, extractRefs, visitRich, type RefRow } from "./storage/refs";
 export { emptyQueryResult, entryTags, queryInputsOf, queryTags, queryUrlParams, querySites } from "./fetch/queries";
-export { fieldsOf, itemOf, isQuery, isRef } from "./schema/fields";
+export { fieldsOf, itemOf, isExternal, isQuery, isRef, type ExternalField } from "./schema/fields";
 export {
   blockClass,
   blocksCss,
