@@ -3,7 +3,7 @@ import { defineConfig, f, fragmentType, menuType, page, type, type AccessRule } 
 import { component, deferred } from "@cms/solid";
 import { tokens } from "./src/design/tokens";
 import { islands } from "./src/islands";
-import { seoPlugin } from "./src/plugins/seo";
+import { seo } from "@cms/seo";
 import { swatchInput } from "./src/plugins/swatch";
 
 const category = type("category", { name: f.text({ required: true }), slug: f.text({ required: true }) });
@@ -206,7 +206,7 @@ export default defineConfig({
     // The site also switches scheme on this attribute, so the editor's preview can set it in any browser.
     colorScheme: { attribute: "data-theme" },
   },
-  plugins: [seoPlugin(), swatchInput()],
+  plugins: [seo(), swatchInput()],
   access: { "*": { create: signedIn, update: signedIn, publish: admin } },
   // Editors style with the design tokens only. Raw values, and so custom CSS, are for admins.
   styleRules: ({ user }) => (user?.role === "admin" ? undefined : { raw: false }),

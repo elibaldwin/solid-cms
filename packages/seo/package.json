@@ -1,0 +1,33 @@
+{
+  "name": "@cms/seo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./routes": "./src/routes.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test src"
+  },
+  "dependencies": {
+    "@cms/core": "workspace:*",
+    "@cms/editor": "workspace:*",
+    "@cms/ui": "workspace:*"
+  },
+  "devDependencies": {
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@solidjs/web": "^2.0.2",
+    "solid-js": "^2.0.2",
+    "vite": "^8.3.8"
+  },
+  "peerDependencies": {
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@solidjs/web": "^2.0.2",
+    "solid-js": "^2.0.2"
+  },
+  "sideEffects": [
+    "**/*.css"
+  ]
+}

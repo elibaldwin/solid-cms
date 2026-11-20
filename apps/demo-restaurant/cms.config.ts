@@ -1,5 +1,6 @@
 import { starterBlocks } from "@cms/blocks";
 import { assetSelect, assetType, defineConfig, f, fragmentType, menuType, page, type, type AccessRule } from "@cms/core";
+import { seo } from "@cms/seo";
 import { component, deferred } from "@cms/solid";
 import type { Availability } from "./reservations/schedule";
 import { tokens } from "./src/design/tokens";
@@ -200,6 +201,8 @@ const admin: AccessRule = ({ user }) => user?.role === "admin";
 const course = (title: string, text: string) => ({ type: "Stack", props: { gap: { token: "spacing.2" } }, slots: { children: [{ type: "Heading", props: { text: title, level: "3" } }, { type: "Text", props: { text } }] } });
 
 export default defineConfig({
+  // Search-engine fields on every page type, read by the page's head and the sitemap.
+  plugins: [seo()],
   tokens,
   editor: { theme: { productName: "Saltgrass Kitchen", logo: "/brand/mark.svg", accent: { light: "#1d4b4f", dark: "#8cc5c9" } } },
   access: { "*": { create: signedIn, update: signedIn, publish: admin }, submission: { create: admin, update: admin, publish: admin } },

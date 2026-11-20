@@ -1,6 +1,7 @@
 /// <reference types="@solidjs/vite-plugin/virtual-modules" />
 import blocksCss from "@cms/blocks/styles.css?inline";
 import { createRenderer } from "@cms/host/render";
+import { seoMeta } from "@cms/seo";
 import manifest from "virtual:solid-manifest";
 import config from "../cms.config";
 import App, { footerBlocks } from "./App";
@@ -20,4 +21,5 @@ export const render = createRenderer({
   baseCss: blocksCss,
   // The site has a light and a dark value for its color tokens, and follows the visitor's system setting.
   schemes: "light dark",
+  meta: seoMeta({ siteName: "Solid Goods", type: (result) => (result.page?.type === "blogPage" ? "article" : "website") }),
 });

@@ -1,0 +1,34 @@
+import { f } from "@cms/core";
+import type { EditorPlugin } from "@cms/editor";
+import { lazy } from "solid-js";
+
+/** The heading the plugin's fields are shown under. */
+export const SEO_GROUP = "Search engines";
+
+/**
+ * Adds what search engines and link previews read to every page type: a title and a description for the result,
+ * the page's canonical address, and a switch that keeps it out of search. With a panel that shows the search
+ * result as it will look, and an action that fills the title in from the page's own.
+ */
+export const seo = (): EditorPlugin => ({
+  name: "seo",
+  extendType: (_def, { page }) =>
+    page
+      ? {
+          seoTitle: f.text({ label: "SEO title", group: SEO_GROUP, help: "Shown as the page title in search results. Defaults to the page's title." }),
+          seoDescription: f.text({ label: "SEO description", group: SEO_GROUP, help: "One or two sentences for the search result." }),
+          seoCanonical: f.text({ label: "Canonical address", group: SEO_GROUP, help: "Where the original of this page is, when it repeats another. Leave empty for its own address." }),
+          seoNoindex: f.boolean({ label: "Hide from search engines", group: SEO_GROUP, default: false, help: "Left out of the sitemap, and search engines are asked not to list it." }),
+        }
+      : undefined,
+  editor: {
+    panels: [{ id: "seo-preview", title: "Search preview", component: lazy(() => import("./SeoPanel")) }],
+    actions: [
+      {
+        id: "seo-title",
+        label: "Use title for SEO",
+        run: (editor) => editor.dispatch({ type: "setField", path: ["seoTitle"], value: editor.fields.title }),
+      },
+    ],
+  },
+});

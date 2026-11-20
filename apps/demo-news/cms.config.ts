@@ -1,5 +1,6 @@
 import { starterBlocks } from "@cms/blocks";
 import { defineConfig, f, fragmentType, menuType, page, type, type AccessRule, type TemplateBlock } from "@cms/core";
+import { seo } from "@cms/seo";
 import { component, deferred } from "@cms/solid";
 import { tokens } from "./src/design/tokens";
 import { islands } from "./src/islands";
@@ -183,6 +184,8 @@ const signedIn: AccessRule = ({ user }) => user !== null;
 const admin: AccessRule = ({ user }) => user?.role === "admin";
 
 export default defineConfig({
+  // Search-engine fields on every page type, read by the page's head and the sitemap.
+  plugins: [seo()],
   tokens,
   editor: {
     theme: { productName: "Harbor Ledger", logo: "/brand/mark.svg", accent: { light: "#0d5878", dark: "#7cc4e2" } },

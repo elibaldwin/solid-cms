@@ -1,6 +1,7 @@
 /// <reference types="@solidjs/vite-plugin/virtual-modules" />
 import blocksCss from "@cms/blocks/styles.css?inline";
 import { createRenderer } from "@cms/host/render";
+import { seoMeta } from "@cms/seo";
 import manifest from "virtual:solid-manifest";
 import config from "../cms.config";
 import App, { layoutBlocks } from "./App";
@@ -22,8 +23,12 @@ export const render = createRenderer({
   schemes: "light dark",
   preload: fonts,
   icon: "/brand/mark.svg",
-  meta: (result) => ({
-    title: result.page ? (result.page.type === "homepage" ? "The Harbor Ledger" : `${String(result.page.fields.title)} · The Harbor Ledger`) : "Not found · The Harbor Ledger",
-    description: typeof result.page?.fields.dek === "string" ? result.page.fields.dek : "News from Wrenmouth and the Ossory Sound.",
+  meta: seoMeta({
+    siteName: "The Harbor Ledger",
+    fallback: (result) => ({
+      title: result.page ? (result.page.type === "homepage" ? "The Harbor Ledger" : `${String(result.page.fields.title)} · The Harbor Ledger`) : "Not found · The Harbor Ledger",
+      description: typeof result.page?.fields.dek === "string" ? result.page.fields.dek : "News from Wrenmouth and the Ossory Sound.",
+    }),
+    type: (result) => (result.page?.type === "article" ? "article" : "website"),
   }),
 });

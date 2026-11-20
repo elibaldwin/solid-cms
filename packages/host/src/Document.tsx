@@ -6,6 +6,10 @@ export default function Document(
   props: ParentProps<{
     title: string;
     description?: string;
+    /** The page's address as search engines should list it, its robots directive and Open Graph properties. */
+    canonical?: string | undefined;
+    robots?: string | undefined;
+    openGraph?: Readonly<Record<string, string>> | undefined;
     css?: string;
     /** The styles of the blocks the layout draws around the page: a header or footer fragment's. */
     layoutCss?: string;
@@ -42,6 +46,13 @@ export default function Document(
         <Show when={props.description}>
           <meta name="description" content={props.description} />
         </Show>
+        <Show when={props.canonical}>
+          <link rel="canonical" href={props.canonical} />
+        </Show>
+        <Show when={props.robots}>
+          <meta name="robots" content={props.robots} />
+        </Show>
+        <For each={Object.entries(props.openGraph ?? {})}>{([property, content]) => <meta property={property} content={content} />}</For>
         <For each={props.stylesheets}>{(href) => <link rel="stylesheet" href={href} />}</For>
         <Show when={props.baseCss}>
           <style>{props.baseCss}</style>

@@ -660,3 +660,21 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 - **The layout's fragments have a stylesheet of their own** on a published page (`#cms-layout-styles`): `#cms-styles` holds the page's own blocks, which is exactly what the preview has. Until variants, a footer fragment's blocks added no CSS, so the two were equal by accident.
 - **Alternatives:** variants as a prop the component reads (the starter Button's `variant` select, which drives `data-variant` in the blocks' stylesheet) keep the look out of the token-based style model and out of the style panel; element choices as a block-level field would have needed every stored Box migrated.
 - **Consequences:** the starter Button keeps its `variant` prop: its look lives in `@cms/blocks/styles.css`, and moving it to declared variants would change the three demos' buttons and needs a block-level content migration, which component migrations can't express yet. Anchors inside a fragment that is placed twice repeat on the page; the editor can't see that from either side.
+
+## 0076 — SEO and feeds as a plugin package (PLAT-10, M19)
+
+- **`@cms/seo` is an ordinary package** with three parts, each usable alone:
+  - `seo()`, a config plugin. It adds four fields to every page type, under "Search engines": an SEO title and description (the reference app's plugin, moved here), a canonical address, and "Hide from search engines". It also brings the search-preview panel and the "Use title for SEO" action.
+  - `seoMeta()`, for a host's `meta` option. The SEO fields win when filled in; otherwise the site's own title and description apply (a `fallback` function). It also writes a canonical address, `robots: noindex` for a hidden page, and Open Graph properties (`og:type`, `og:title`, `og:description`, `og:url`, `og:site_name`).
+  - `seoRoutes()`, a middleware from `@cms/seo/routes`. It serves `/sitemap.xml`: every published page of every page type, except hidden ones. It serves `/robots.txt`, which keeps crawlers out of `/admin` and points at the sitemap. It serves RSS 2.0 or Atom feeds of **any type** that has a title field and a date field: a page type links to an entry's path, any other type to an address the host's `link` function makes.
+- **The host's head grew** canonical, robots and Open Graph tags. `meta(result, { origin })` gets the request's origin. A site can name its public origin instead, which a CDN in front of it would need.
+- **All four sites use it.**
+  - Each has a sitemap and robots.txt, and its existing titles become the fallback.
+  - The newspaper's hand-written feed and sitemap are replaced by the plugin's, with the same RSS feed of stories.
+  - The reference app adds an Atom feed of its journal posts, a type that isn't a page.
+- **Alternatives:**
+  - Building the routes into `@cms/host` would tie SEO to the host. A plugin that also renders the head would have needed a hook for the head that the host doesn't have.
+  - `og:image` from an asset field would need the page's own fields resolved with the page, which `fetchPage` doesn't do for page fields (they come back as stored). A site can still add the property in its `meta` function.
+- **Consequences:**
+  - Feeds and sitemaps aren't cached: each is a query or two per request. The page cache's invalidation tags cover a type only when a component queries it, so caching them would need a tag per type on every publish.
+  - The plugin's CSS is checked by `@cms/ui`'s token test, like the editor's.

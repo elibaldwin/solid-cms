@@ -1,5 +1,6 @@
 import { starterBlocks } from "@cms/blocks";
 import { assetSelect, assetType, defineConfig, f, fragmentType, menuType, page, type, type AccessRule } from "@cms/core";
+import { seo } from "@cms/seo";
 import { component, deferred } from "@cms/solid";
 import type { CatalogItem } from "./commerce/catalog";
 import { tokens } from "./src/design/tokens";
@@ -179,7 +180,7 @@ const admin: AccessRule = ({ user }) => user?.role === "admin";
 
 export default defineConfig({
   tokens,
-  plugins: [commercePlugin()],
+  plugins: [commercePlugin(), seo()],
   editor: { theme: { productName: "Fernhill Supply", logo: "/brand/mark.svg", accent: { light: "#24503c", dark: "#8fcfa9" } } },
   access: { "*": { create: signedIn, update: signedIn, publish: admin } },
   types: [

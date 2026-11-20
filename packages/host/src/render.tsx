@@ -34,11 +34,20 @@ export interface SiteRendererOptions<Globals> {
   /** Font files to preload. */
   preload?: readonly string[];
   icon?: string;
-  /** The page's title and description. By default the SEO plugin's fields when filled in, then the page's title. */
-  meta?(result: PageResult<Globals>): { title: string; description?: string | undefined };
+  /** What the page's head says about it: `seoMeta` from `@cms/seo` fills it from the SEO fields. By default its title. */
+  meta?(result: PageResult<Globals>, request: { origin: string }): PageHead;
 }
 
-const defaultMeta = (result: PageResult<unknown>) => {
+/** A page's title, description, canonical address, robots directive and Open Graph properties. */
+export interface PageHead {
+  title: string;
+  description?: string | undefined;
+  canonical?: string | undefined;
+  robots?: string | undefined;
+  openGraph?: Readonly<Record<string, string>> | undefined;
+}
+
+const defaultMeta = (result: PageResult<unknown>): PageHead => {
   const fields = (result.page?.fields ?? {}) as { title?: string; seoTitle?: string; seoDescription?: string };
   return { title: fields.seoTitle || fields.title || "Not found", description: fields.seoDescription };
 };
@@ -74,12 +83,15 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
     return blocksOf(result).filter((block) => !own.has(block));
   };
 
-  function Page(props: { result: PageResult<Globals>; clientEntry: string; scheme?: string | null }) {
-    const meta = () => metaOf(props.result);
+  function Page(props: { result: PageResult<Globals>; clientEntry: string; scheme?: string | null; origin: string }) {
+    const meta = () => metaOf(props.result, { origin: props.origin });
     return (
       <Document
         title={meta().title}
         description={meta().description ?? undefined}
+        canonical={meta().canonical}
+        robots={meta().robots}
+        openGraph={meta().openGraph}
         css={pageCss(config, props.result.page?.blocks ?? [])}
         layoutCss={blocksCss(config, layoutBlocks(props.result))}
         baseCss={options.baseCss}
@@ -181,7 +193,7 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
     const asked = url.searchParams.get("scheme");
     const scheme = preview && (asked === "light" || asked === "dark") ? asked : null;
     const html = withoutUnusedPreloads(
-      await renderToStream(() => <NoHydration><Page result={result} clientEntry={context.clientEntry} scheme={scheme} /></NoHydration>, renderOptions),
+      await renderToStream(() => <NoHydration><Page result={result} clientEntry={context.clientEntry} scheme={scheme} origin={url.origin} /></NoHydration>, renderOptions),
     );
     if (!result.page) {
       // Nothing is published here. If a page used to be, send the visitor to where it is now.

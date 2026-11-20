@@ -14,7 +14,7 @@ v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) 
 
 **M18 (the restaurants) is done**: `apps/demo-restaurant`, DEMO-FOOD-1 to 6 and 8, and DEMO-1 to 6 for it; DEMO-FOOD-7 (SHOULD) waits for PLAT-12. Decision 0066. Findings: FINDINGS "v2 — Demo C, the restaurants (M18)". Gallery: `docs/gallery/M18`.
 
-**M19 so far:** PG-8 (DECISIONS 0068), PLAT-12 with DEMO-NEWS-5 and DEMO-FOOD-7 (0070), PG-7 (0071), UI-9 (0072), UI-7 (0073), UI-8 (0074), STYLEUI-8 and 9 (0075), and a faster verify (0069). **Next step:** the rest of M19: PLAT-10 (SEO and feeds as plugins; PLAT-11 and PLAT-13 are removed, DECISIONS 0067), REVIEW-5 (getting started and a plugin guide), then the gallery review against section 4 and the v2 FINDINGS.
+**M19 so far:** PG-8 (DECISIONS 0068), PLAT-12 with DEMO-NEWS-5 and DEMO-FOOD-7 (0070), PG-7 (0071), UI-9 (0072), UI-7 (0073), UI-8 (0074), STYLEUI-8 and 9 (0075), PLAT-10 (0076), and a faster verify (0069). PLAT-11 and PLAT-13 are removed (DECISIONS 0067). **Next step:** the rest of M19: REVIEW-5 (getting started and a plugin guide), then the gallery review against section 4 and the v2 FINDINGS.
 
 ## Working with the database
 
@@ -58,9 +58,9 @@ v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) 
 | M11 | Postgres for real | done |
 | M12 | `@cms/ui` and the editor shell | done |
 | M13 | Viewport and style editor | done (STYLEUI-8 and 9 deferred, done in M19) |
-| M14 | Content platform | done (PLAT-10 and 12 deferred, PLAT-11 removed) |
+| M14 | Content platform | done (PLAT-10 and 12 deferred, both done in M19; PLAT-11 removed) |
 | M15 | Fragments | done |
-| M16 | Demo A: newspaper | done (DEMO-NEWS-5: scheduling deferred) |
+| M16 | Demo A: newspaper | done (DEMO-NEWS-5's scheduling done in M19) |
 | M17 | Demo B: store | done |
 | M18 | Demo C: restaurant | done (DEMO-FOOD-7: scheduling deferred) |
 | M19 | Polish pass | next |
@@ -73,6 +73,7 @@ Only requirements that have been started are listed. Everything else is todo. Co
 | ID | Status | Check in `verify` |
 |---|---|---|
 | PLAT-9 | done | `packages/solid/src/Blocks.server.test.tsx` ("PLAT-9": blocks of an unregistered component are left out, the rest renders, one error is logged per render however many there are), `preview/PreviewBlocks.test.tsx` ("PLAT-9": a placeholder in the block's place that the editor can select and remove) |
+| PLAT-10 | done | `packages/seo/src/routes.test.ts` (the sitemap lists published pages of every page type but not drafts or hidden ones; RSS and Atom feeds of a page type and of a plain type, newest first), `packages/seo/src/meta.test.ts` (the head from the SEO fields, the site's own otherwise; escaping), `apps/reference/e2e/seo.spec.ts` (canonical and Open Graph tags on a published page, hiding it from search, the journal's Atom feed, robots.txt), `apps/demo-news/e2e/site.spec.ts` ("DEMO-NEWS-5"). DECISIONS 0076 |
 | FRAG-5 | done | `packages/core/src/fetch/fragments.test.ts` ("FRAG-5": a fragment a global points at comes with the page, also when no page matches), `apps/reference/e2e/fragments.spec.ts` ("FRAG-5": the footer fragment on every page) |
 | FRAG-6 | done | `fragments.test.ts` ("FETCH-2": three deep, with parameters and a query inside, one round trip; the editor's read too), `packages/solid/src/Blocks.server.test.tsx` ("FRAG-6"), `e2e/fragments.spec.ts` ("FRAG-6": islands in a twice-placed fragment), and `/fragments` in the page list that RENDER-3, 5, 6, 7 and 8 run over |
 | FRAG-7 | done | `fragments.test.ts` ("FRAG-7": self-containment refused, in use can't be deleted, "CACHE-3" invalidation through nesting) |

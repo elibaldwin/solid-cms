@@ -1,6 +1,7 @@
 /// <reference types="@solidjs/vite-plugin/virtual-modules" />
 import blocksCss from "@cms/blocks/styles.css?inline";
 import { createRenderer } from "@cms/host/render";
+import { seoMeta } from "@cms/seo";
 import manifest from "virtual:solid-manifest";
 import config from "../cms.config";
 import App, { layoutBlocks } from "./App";
@@ -22,8 +23,11 @@ export const render = createRenderer({
   schemes: "light dark",
   preload: fonts,
   icon: "/brand/mark.svg",
-  meta: (result) => ({
-    title: result.page ? (result.page.path === "/" ? "Saltgrass Kitchen" : `${String(result.page.fields.title)} · Saltgrass Kitchen`) : "Not found · Saltgrass Kitchen",
-    description: [result.page?.fields.tagline, result.page?.fields.intro, result.page?.fields.summary].find((text): text is string => typeof text === "string") ?? "Three kitchens on the Calder Coast: seafood from the day boats, bread from the Mill, and a shack on the dunes.",
+  meta: seoMeta({
+    siteName: "Saltgrass Kitchen",
+    fallback: (result) => ({
+      title: result.page ? (result.page.path === "/" ? "Saltgrass Kitchen" : `${String(result.page.fields.title)} · Saltgrass Kitchen`) : "Not found · Saltgrass Kitchen",
+      description: [result.page?.fields.tagline, result.page?.fields.intro, result.page?.fields.summary].find((text): text is string => typeof text === "string") ?? "Three kitchens on the Calder Coast: seafood from the day boats, bread from the Mill, and a shack on the dunes.",
+    }),
   }),
 });

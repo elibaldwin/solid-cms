@@ -108,4 +108,10 @@ test("DEMO-NEWS-5: an RSS feed of the newest stories and a sitemap of every page
   const sitemap = await (await request.get("/sitemap.xml")).text();
   // 152 stories, 8 sections, 20 authors, 24 tags, the front page, search, about and tips.
   expect(sitemap.match(/<url>/g)).toHaveLength(152 + 8 + 20 + 24 + 4);
+  // Both come from the SEO plugin (PLAT-10), which also writes a story's head for link previews.
+  const story = new URL(xml.match(/<item><title>[^<]*<\/title><link>([^<]+)<\/link>/)![1]!);
+  const head = await (await request.get(story.pathname)).text();
+  expect(head).toContain(`<link rel="canonical" href="${story.href}">`);
+  expect(head).toContain('<meta property="og:type" content="article">');
+  expect(head).toContain('<meta property="og:site_name" content="The Harbor Ledger">');
 });
