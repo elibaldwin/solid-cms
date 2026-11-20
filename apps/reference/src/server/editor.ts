@@ -126,3 +126,11 @@ export async function unscheduleChange(scheduleId: string) {
 export async function listScheduled(entry?: string) {
   return api.listScheduled(entry);
 }
+
+export async function publishEntries(ids: string[]) {
+  return api.publishEntries(ids);
+}
+
+export async function unpublishEntries(ids: string[]) {
+  return api.unpublishEntries(ids);
+}

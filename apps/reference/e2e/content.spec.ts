@@ -78,14 +78,19 @@ test("DATA-6: an entry's published versions can be listed, viewed and restored",
   await page.getByLabel("Name", { exact: true }).fill("Grace");
   await page.getByRole("button", { name: "Create" }).click();
   await expect(page.getByRole("heading", { name: "Edit author" })).toBeVisible();
-  const versions = page.getByRole("region", { name: "Versions" });
+  // History is a drawer beside the form.
+  const versions = page.getByRole("dialog", { name: "Version history" });
+  await page.getByRole("button", { name: "History" }).click();
   await expect(versions).toContainText("Not published yet.");
+  await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Published");
   await page.getByLabel("Name", { exact: true }).fill("Grace Hopper");
   await page.getByLabel("Bio", { exact: true }).fill("Wrote a compiler.");
   await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Published");
+  await page.getByRole("button", { name: "History" }).click();
   await expect(versions.getByRole("listitem")).toHaveCount(2);
 
   await versions.getByRole("button", { name: "View version 1" }).click();
@@ -95,6 +100,7 @@ test("DATA-6: an entry's published versions can be listed, viewed and restored",
 
   await versions.getByRole("button", { name: "Restore version 1" }).click();
   await expect(page.getByRole("status")).toHaveText("Version 1 restored as a draft");
+  await expect(versions).toBeHidden();
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Grace");
   await expect(page.getByLabel("Bio", { exact: true })).toHaveValue("");
 });

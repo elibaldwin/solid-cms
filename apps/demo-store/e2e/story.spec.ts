@@ -39,11 +39,14 @@ test("DEMO-STORE-5: a campaign page from starter blocks and store components, wi
   await picker.getByRole("button", { name: "Choose from the catalog…" }).click();
   await picker.getByRole("searchbox", { name: "Search the catalog" }).fill("lantern");
   const option = picker.getByRole("option").first();
+  // The search answers after the default list: wait for its results, not whatever was listed first.
+  await expect(option).toContainText(/lantern/i);
   await expect(option).toContainText("$");
   const chosen = (await option.locator("span").first().textContent()) ?? "";
   await option.click();
   await expect(picker).toContainText(chosen);
-  await expect(frame().locator(".fern-spotlight h3")).toHaveText(chosen);
+  // The preview asks the server, and the server the commerce platform, what the product is.
+  await expect(frame().locator(".fern-spotlight h3")).toHaveText(chosen, { timeout: 15_000 });
   await expect(frame().locator(".fern-spotlight .fern-card-price")).toContainText("$");
   // And a grid of products the store's CMS describes.
   await insert("Product grid");

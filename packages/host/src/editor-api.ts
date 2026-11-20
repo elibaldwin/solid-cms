@@ -1,7 +1,7 @@
 import { FRAGMENT_TYPE, fragmentRoots, instantiateTemplate, isRef, isValidationError, type Block, type CmsConfig, type CmsUser, type Issue, type ResolvedContent } from "@cms/core";
 import type { AssetLibrary } from "@cms/core/assets";
 import { createPreviewToken, summarize, type Cms, type PublishBlockedError, type ReferencedError, type RestoreError } from "@cms/core/server";
-import type { AssetQuery, AssetRow, CreateResult, EditorApi, EditorSession, EntryQuery, EntryRow, EntrySummary, FragmentSummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult, ScheduledChange } from "@cms/editor";
+import type { AssetQuery, AssetRow, CreateResult, EditorApi, EditorSession, EntryQuery, EntryRow, EntrySummary, FragmentSummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult, ScheduledChange, BulkResult } from "@cms/editor";
 
 export interface EditorApiOptions {
   config: CmsConfig;
@@ -326,5 +326,23 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     );
   }
 
-  return { scheduleChange, unscheduleChange, listScheduled, loadSession, savePreference, listPages, loadPage, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, resolveContent, listAssets, assetFolders, loadAsset, updateAsset, deleteAsset, createPage, duplicateEntry };
+  /** One change to several entries, each on its own: one that is refused doesn't stop the rest. */
+  async function eachEntry(ids: string[], change: (store: Awaited<ReturnType<typeof editorCms>>, id: string) => Promise<unknown>): Promise<BulkResult> {
+    const store = await editorCms();
+    const result: BulkResult = { done: [], failed: [] };
+    for (const id of ids) {
+      try {
+        await change(store, id);
+        result.done.push(id);
+      } catch (error) {
+        result.failed.push({ id, message: refusal(error).issues.map((issue) => `${issue.path ? `${issue.path}: ` : ""}${issue.message}`).join("; ") });
+      }
+    }
+    return result;
+  }
+
+  const publishEntries = (ids: string[]) => eachEntry(ids, (store, id) => store.publish(id));
+  const unpublishEntries = (ids: string[]) => eachEntry(ids, (store, id) => store.unpublish(id));
+
+  return { publishEntries, unpublishEntries, scheduleChange, unscheduleChange, listScheduled, loadSession, savePreference, listPages, loadPage, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, resolveContent, listAssets, assetFolders, loadAsset, updateAsset, deleteAsset, createPage, duplicateEntry };
 }

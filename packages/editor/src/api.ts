@@ -119,6 +119,12 @@ export interface ScheduledChange {
   error: string | null;
 }
 
+/** What a change to several entries did: those it was done to, and those it wasn't, with why. */
+export interface BulkResult {
+  done: string[];
+  failed: { id: string; message: string }[];
+}
+
 export type SaveResult = { ok: true; revision?: string } | { ok: false; issues: Issue[]; conflict?: true; revision?: string };
 export type CreateResult = { ok: true; id: string } | { ok: false; issues: Issue[] };
 
@@ -150,6 +156,10 @@ export interface EditorApi {
   publishEntry(id: string, data: Record<string, unknown>, revision?: string): Promise<SaveResult>;
   /** Refused, with where it is used, if published content references the entry. */
   unpublishEntry(id: string): Promise<SaveResult>;
+  /** Publishes the saved drafts of several entries; any that can't be published are listed with why. */
+  publishEntries(ids: string[]): Promise<BulkResult>;
+  /** Unpublishes several entries; any that can't be are listed with why. */
+  unpublishEntries(ids: string[]): Promise<BulkResult>;
   /** Refused, with where it is used, if anything references the entry. */
   deleteEntry(id: string): Promise<SaveResult>;
   /** Throws away the saved draft, back to what is published. */

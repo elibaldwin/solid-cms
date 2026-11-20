@@ -1,7 +1,7 @@
 import { FRAGMENT_TYPE } from "@cms/core";
-import { Button, EmptyState, Icon, Input, Skeleton } from "@cms/ui";
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Inbox, Plus, Search } from "@cms/ui/icons";
-import { For, Loading, Show, createMemo, createStore } from "solid-js";
+import { Button, Checkbox, EmptyState, Icon, IconButton, Input, Menu, Skeleton, useToast, type MenuItem } from "@cms/ui";
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Columns3, Inbox, Plus, Search, X } from "@cms/ui/icons";
+import { For, Loading, Show, createMemo, createSignal, createStore } from "solid-js";
 import { PageHeader } from "./AppShell";
 import { useEnv } from "./env";
 import { fieldLabel, typeLabel } from "./labels";
@@ -15,28 +15,76 @@ const cell = (value: unknown) => (value === true ? "Yes" : value === false ? "No
 /** A table of one content type's entries, with search, sorting by column and pagination, all done by the server query. */
 export function ContentList(props: { type: string }) {
   const env = useEnv();
-  const [query, setQuery] = createStore<{ search: string; field: string; direction: "asc" | "desc"; page: number }>({
+  const toast = useToast();
+  const [query, setQuery] = createStore<{ search: string; field: string; direction: "asc" | "desc"; page: number; version: number }>({
     search: "",
     field: "",
     direction: "asc",
     page: 1,
+    version: 0,
   });
   const fields = () => env.config.types.get(props.type)?.fields ?? {};
-  const columns = () =>
+  const listable = () =>
     Object.entries(fields())
       .filter(([, field]) => COLUMN_KINDS.includes(field.kind))
-      .slice(0, 5)
       .map(([name]) => name);
+  // The columns each user chose for each type, kept with their preferences; the first five until they choose.
+  const columnsKey = () => `list.columns.${props.type}`;
+  const columns = () => {
+    const chosen = env.preference(columnsKey());
+    const kept = Array.isArray(chosen) ? listable().filter((name) => chosen.includes(name)) : [];
+    return kept.length > 0 ? kept : listable().slice(0, 5);
+  };
+  const toggleColumn = (name: string) => {
+    const now = columns();
+    const next = now.includes(name) ? now.filter((each) => each !== name) : listable().filter((each) => each === name || now.includes(each));
+    if (next.length > 0) env.setPreference(columnsKey(), next);
+  };
+  const columnMenu = (): MenuItem[] => listable().map((name) => ({ label: fieldLabel(name, fields()[name]), checked: columns().includes(name), onSelect: () => toggleColumn(name) }));
+  // Searches a user keeps, by type: the words and the order.
+  type Saved = { name: string; search: string; field: string; direction: "asc" | "desc" };
+  const savedKey = () => `list.saved.${props.type}`;
+  const saved = (): Saved[] => {
+    const kept = env.preference(savedKey());
+    return Array.isArray(kept) ? (kept as Saved[]) : [];
+  };
+  const saveSearch = () => {
+    const name = query.search.trim();
+    if (!name) return;
+    env.setPreference(savedKey(), [...saved().filter((each) => each.name !== name), { name, search: query.search, field: query.field, direction: query.direction }]);
+    toast?.show({ title: `Search “${name}” saved`, tone: "success" });
+  };
+  const applySaved = (each: Saved) =>
+    setQuery((draft) => {
+      draft.search = each.search;
+      draft.field = each.field;
+      draft.direction = each.direction;
+      draft.page = 1;
+    });
+  const removeSaved = (name: string) => env.setPreference(savedKey(), saved().filter((each) => each.name !== name));
+  // Rows chosen for a change to several at once.
+  const [selected, setSelected] = createSignal<string[]>([]);
+  const toggleRow = (id: string) => setSelected(selected().includes(id) ? selected().filter((each) => each !== id) : [...selected(), id]);
+  const bulk = async (action: "publish" | "unpublish") => {
+    const ids = selected();
+    const result = action === "publish" ? await env.api.publishEntries(ids) : await env.api.unpublishEntries(ids);
+    if (result.done.length > 0) toast?.show({ title: `${action === "publish" ? "Published" : "Unpublished"} ${result.done.length} ${result.done.length === 1 ? "entry" : "entries"}`, tone: "success" });
+    if (result.failed.length > 0) toast?.show({ title: `${result.failed.length} not ${action === "publish" ? "published" : "unpublished"}`, description: result.failed.map((each) => each.message).join(" "), tone: "danger" });
+    setSelected(result.failed.map((each) => each.id));
+    setQuery((draft) => void (draft.version += 1));
+  };
   const label = () => typeLabel(env.config, props.type);
   // Server function arguments travel as JSON, which has no undefined: optional keys are left out, not set to undefined.
-  const result = createMemo(() =>
-    env.api.listEntries(props.type, {
+  const result = createMemo(() => {
+    // Read so that a change to several entries shows at once.
+    void query.version;
+    return env.api.listEntries(props.type, {
       ...(query.search ? { search: query.search } : {}),
       ...(query.field ? { sort: { field: query.field, direction: query.direction } } : {}),
       page: query.page,
       pageSize: PAGE_SIZE,
-    }),
-  );
+    });
+  });
   const sortBy = (field: string) =>
     setQuery((draft) => {
       draft.direction = draft.field === field && draft.direction === "asc" ? "desc" : "asc";
@@ -60,6 +108,7 @@ export function ContentList(props: { type: string }) {
           aria-label={`Search ${label().toLowerCase()}`}
           placeholder="Search"
           leading={<Icon icon={Search} size="sm" />}
+          value={query.search}
           onInput={(event) => {
             const search = event.currentTarget.value;
             setQuery((draft) => {
@@ -68,7 +117,39 @@ export function ContentList(props: { type: string }) {
             });
           }}
         />
+        <Button variant="ghost" disabled={!query.search.trim()} onClick={saveSearch}>
+          Save search
+        </Button>
+        <Menu label="Columns" items={columnMenu()} trigger={(trigger) => <Button variant="ghost" icon={Columns3} {...trigger}>Columns</Button>} />
       </div>
+      <Show when={saved().length > 0}>
+        <nav class="cms-saved-searches" aria-label="Saved searches">
+          <For each={saved()}>
+            {(each) => (
+              <span class="cms-saved-search">
+                <Button size="sm" variant="secondary" aria-pressed={query.search === each.search ? "true" : "false"} onClick={() => applySaved(each)}>
+                  {each.name}
+                </Button>
+                <IconButton size="sm" icon={X} label={`Remove saved search “${each.name}”`} onClick={() => removeSaved(each.name)} />
+              </span>
+            )}
+          </For>
+        </nav>
+      </Show>
+      <Show when={selected().length > 0}>
+        <div class="cms-bulk" role="toolbar" aria-label="Selected entries">
+          <span>{selected().length} selected</span>
+          <Button size="sm" variant="primary" onClick={() => void bulk("publish")}>
+            Publish
+          </Button>
+          <Button size="sm" variant="secondary" onClick={() => void bulk("unpublish")}>
+            Unpublish
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setSelected([])}>
+            Clear selection
+          </Button>
+        </div>
+      </Show>
       <div class="cms-table-wrap">
         <Loading
           fallback={
@@ -80,6 +161,13 @@ export function ContentList(props: { type: string }) {
           <table class="cms-table">
             <thead>
               <tr>
+                <th scope="col" class="cms-table-select">
+                  <Checkbox
+                    aria-label="Select every entry on this page"
+                    checked={result().rows.length > 0 && result().rows.every((row) => selected().includes(row.id))}
+                    onChange={(event) => setSelected(event.currentTarget.checked ? [...new Set([...selected(), ...result().rows.map((row) => row.id)])] : selected().filter((id) => !result().rows.some((row) => row.id === id)))}
+                  />
+                </th>
                 <For each={columns()}>
                   {(name) => (
                     <th scope="col" aria-sort={query.field === name ? (query.direction === "asc" ? "ascending" : "descending") : "none"}>
@@ -100,7 +188,7 @@ export function ContentList(props: { type: string }) {
                 each={result().rows}
                 fallback={
                   <tr>
-                    <td colspan={columns().length + 1}>
+                    <td colspan={columns().length + 2}>
                       <EmptyState icon={Inbox} title="No entries." description={query.search ? "Nothing matches the search." : `Create the first ${label().toLowerCase()}.`} />
                     </td>
                   </tr>
@@ -108,6 +196,9 @@ export function ContentList(props: { type: string }) {
               >
                 {(row) => (
                   <tr>
+                    <td class="cms-table-select">
+                      <Checkbox aria-label={`Select ${String(row.values[columns()[0] ?? ""] ?? row.id)}`} checked={selected().includes(row.id)} onChange={() => toggleRow(row.id)} />
+                    </td>
                     <For each={columns()}>
                       {(name, index) => (
                         <td>

@@ -184,7 +184,9 @@ test.describe("fragments in the editor", () => {
     await page.getByRole("menuitem", { name: "Details and history" }).click();
     await expect(page.getByRole("heading", { name: "Where used" })).toBeVisible();
     await expect(page.getByText(`landing page "${LAB}" (draft) at blocks/`)).toBeVisible();
-    await expect(page.getByRole("button", { name: /Version 1/ }).or(page.getByText(/Version 1/)).first()).toBeVisible();
+    await page.getByRole("button", { name: "History" }).click();
+    await expect(page.getByRole("dialog", { name: "Version history" }).getByText(/Version 1/)).toBeVisible();
+    await page.keyboard.press("Escape");
     // In use, so it can't be deleted from under the page.
     page.once("dialog", (confirm) => void confirm.accept());
     await page.getByRole("button", { name: "Delete" }).click();

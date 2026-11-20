@@ -7,3 +7,6 @@ playwright-report
 .tmp-*
 *.tsbuildinfo
 .env
+# Archives the owner keeps here for later work; not part of the repository.
+/builder-assets-2026-11-19.zip
+/builder-export-2026-11-19.zip

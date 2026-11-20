@@ -14,7 +14,7 @@ v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) 
 
 **M18 (the restaurants) is done**: `apps/demo-restaurant`, DEMO-FOOD-1 to 6 and 8, and DEMO-1 to 6 for it; DEMO-FOOD-7 (SHOULD) waits for PLAT-12. Decision 0066. Findings: FINDINGS "v2 — Demo C, the restaurants (M18)". Gallery: `docs/gallery/M18`.
 
-**M19 so far:** PG-8 (DECISIONS 0068), PLAT-12 with DEMO-NEWS-5 and DEMO-FOOD-7 (0070), PG-7 (0071), UI-9 (0072), UI-7 (0073), and a faster verify (0069). **Next step:** the rest of M19: UI-8 (list columns, saved filters, bulk publish; form grouping and `showIf`, sticky actions, version drawer), STYLEUI-8 and 9 (deferred from M13), PLAT-10 (SEO and feeds as plugins; PLAT-11 and PLAT-13 are removed, DECISIONS 0067), REVIEW-5 (getting started and a plugin guide), then the gallery review against section 4 and the v2 FINDINGS.
+**M19 so far:** PG-8 (DECISIONS 0068), PLAT-12 with DEMO-NEWS-5 and DEMO-FOOD-7 (0070), PG-7 (0071), UI-9 (0072), UI-7 (0073), UI-8 (0074), and a faster verify (0069). **Next step:** the rest of M19: STYLEUI-8 and 9 (deferred from M13), PLAT-10 (SEO and feeds as plugins; PLAT-11 and PLAT-13 are removed, DECISIONS 0067), REVIEW-5 (getting started and a plugin guide), then the gallery review against section 4 and the v2 FINDINGS.
 
 ## Working with the database
 
@@ -135,6 +135,7 @@ Only requirements that have been started are listed. Everything else is todo. Co
 | UI-5 | done | `e2e/editor.spec.ts` ("UI-5": breadcrumb and state, tabs on both sides, palette search and groups including Fragments, panels that resize by drag and keyboard, remember their size and collapse). The viewport switch is the interim breakpoint one until VIEW-1 |
 | UI-6 | done | `e2e/editor.spec.ts` ("UI-6": outline in the host's accent, toolbar at the block with parent, move, duplicate, delete and more, the context menu on the canvas and the outline, the ancestor path) |
 | UI-7 | done | `apps/reference/e2e/palette.spec.ts` (⌘K: a preview size, a block inserted and saved before leaving, a panel, keyboard choice among matches, going to another page; from a list, to a screen and a page; `?` lists the shortcuts); `feedback.spec.ts` (an unsaveable draft is not left) |
+| UI-8 | done | `apps/reference/e2e/lists.spec.ts` (columns chosen and kept, a saved search, two entries published and unpublished together; a form's group, a field shown only once it applies, actions in view at the bottom of a long form); `content.spec.ts` ("DATA-6": history in a drawer); `core/src/schema/showif.test.ts` (showIf, and hidden fields not required) |
 | UI-9 | done | `apps/reference/e2e/feedback.spec.ts` (a form's problems linked to their fields and shown beside them, a page field's problem leading to the Page tab and the field, toasts for save and publish); `ui.spec.ts` (toasts in the notifications region) |
 | REVIEW-1 | done | `bun run screenshots M12` wrote `docs/gallery/M12/` (52 pictures and `index.html`). Not in `verify`. Demo pages, style sections and viewport presets join as those milestones land |
 | REVIEW-2 | done | `e2e/ui.spec.ts` ("REVIEW-2"): 16 baselines in `e2e/__snapshots__/ui-*.png`, compared in the production project |
@@ -226,7 +227,7 @@ Only requirements that have been started are listed. Everything else is todo. Co
 - Assets (DECISIONS 0051): storage is the local filesystem only (S3 is a SHOULD); folders are one level of names, with no tags; a file can't be replaced in place; resized copies are only removed with their asset; an image used as a CSS background isn't in "where used", because a raw style value isn't a reference; and there is no per-request size limit below the library's own 25 MB.
 - A dev database made before a seed change keeps its old content: `bun run dev` migrates it but seeds only an empty one. `bun run db:reset reference` starts it over with the `/journal` page.
 
-- v1 SHOULDs not built, each now owned by a v2 requirement: unknown-component placeholder RENDER-9 (PLAT-9), getting-started doc QUAL-4 (REVIEW-5), `showIf` and grouping MODEL-6 (UI-8). (STYLE-5 is done, as STYLEUI-5.)
+- v1 SHOULDs not built, each now owned by a v2 requirement: unknown-component placeholder RENDER-9 (PLAT-9), getting-started doc QUAL-4 (REVIEW-5), `showIf` and grouping MODEL-6 (UI-8, done). (STYLE-5 is done, as STYLEUI-5.)
 - A test-database template is reused until the next `verify` or `bun scripts/db.ts clean` (DECISIONS 0034).
 - The e2e editing tests share the `/sandbox` page across parallel workers. On a connection pool their timing is less forgiving than it was on PGlite; one test needed a real wait (FINDINGS v2). If flakes appear, give each editing test its own page.
 

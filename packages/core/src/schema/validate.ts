@@ -3,7 +3,7 @@ import { pathProblem } from "../content/templates";
 import { routeMatches, type CmsConfig } from "./config";
 import { validateStyles } from "../style/styles";
 import { RICH_MARKS, RICH_NODES, safeHref } from "../content/richtext";
-import { fieldsOf, isQuery, isRef, itemOf, type AnyField, type FieldMap, type RichTextNode } from "./fields";
+import { fieldsOf, isQuery, isRef, isShown, itemOf, type AnyField, type FieldMap, type RichTextNode } from "./fields";
 
 export interface Issue {
   /** Where the problem is, e.g. "price" or "blocks/b3/items.0.title". */
@@ -121,7 +121,11 @@ function tokenProblem(config: Config, field: AnyField, value: unknown): string |
 }
 
 function validateFieldsInto(config: Config, fields: FieldMap, data: Record<string, unknown>, prefix: string, issues: Issue[]): void {
-  for (const [name, field] of Object.entries(fields)) validateField(config, field, data[name], prefix + name, issues);
+  for (const [name, field] of Object.entries(fields)) {
+    // A field the editor isn't showing can't be asked for; what it holds is still checked.
+    if (!isShown(field.options.showIf, data) && isMissing(data[name])) continue;
+    validateField(config, field, data[name], prefix + name, issues);
+  }
   for (const name of Object.keys(data)) if (!(name in fields)) issues.push({ path: prefix + name, message: "is not a declared field" });
 }
 

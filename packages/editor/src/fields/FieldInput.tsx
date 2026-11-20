@@ -1,4 +1,4 @@
-import { ASSET_TYPE, emptyValue, fieldsOf, isRef, itemOf, type AnyField, type CmsConfig, type Issue, type LinkValue, type PropPath, type RichTextDoc } from "@cms/core";
+import { ASSET_TYPE, emptyValue, fieldsOf, isRef, isShown, itemOf, type AnyField, type CmsConfig, type Issue, type LinkValue, type PropPath, type RichTextDoc } from "@cms/core";
 import { Button, Checkbox, Field, Icon, IconButton, Input, NumberInput, Select, Textarea } from "@cms/ui";
 import { dynamic } from "@solidjs/web";
 import { GripVertical, Plus, X } from "@cms/ui/icons";
@@ -318,17 +318,20 @@ export function FieldInput(props: Props) {
               <fieldset class="cms-group">
                 <For each={Object.entries(nested())}>
                   {([name, field]) => (
-                    <FieldInput
-                      context={props.context}
-                      field={field}
-                      label={fieldLabel(name, field)}
-                      path={`${props.path}.${name}`}
-                      value={(props.value as Record<string, unknown> | undefined)?.[name]}
-                      onChange={(path, value) =>
-                        // Until the object exists, the first edit has to create it whole.
-                        typeof props.value === "object" && props.value !== null ? props.onChange([name, ...path], value) : props.onChange([], { [name]: value })
-                      }
-                    />
+                    // A field of an object can be shown on a condition on its siblings, as one at the top can.
+                    <Show when={isShown(field.options.showIf, (props.value as Record<string, unknown> | undefined) ?? {})}>
+                      <FieldInput
+                        context={props.context}
+                        field={field}
+                        label={fieldLabel(name, field)}
+                        path={`${props.path}.${name}`}
+                        value={(props.value as Record<string, unknown> | undefined)?.[name]}
+                        onChange={(path, value) =>
+                          // Until the object exists, the first edit has to create it whole.
+                          typeof props.value === "object" && props.value !== null ? props.onChange([name, ...path], value) : props.onChange([], { [name]: value })
+                        }
+                      />
+                    </Show>
                   )}
                 </For>
               </fieldset>,

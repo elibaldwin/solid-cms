@@ -1,5 +1,5 @@
 import { FRAGMENT_TYPE, applyOp, initialValues, validateEntry, type Issue, type PropPath } from "@cms/core";
-import { Button, Callout, EmptyState, Icon, Skeleton, useToast } from "@cms/ui";
+import { Button, Callout, Dialog, EmptyState, Icon, Skeleton, useToast } from "@cms/ui";
 import { History, Link2, SquarePen, Trash2 } from "@cms/ui/icons";
 import { For, Show, createMemo, createSignal, createStore, deep, onSettled, snapshot } from "solid-js";
 import type { LoadedEntry, SaveResult } from "./api";
@@ -44,6 +44,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
   /** The entry's revision as loaded; saves send it back, and are refused if someone else saved in between. */
   let revision: string | undefined;
   const [scheduling, setScheduling] = createSignal(false);
+  const [history, setHistory] = createSignal(false);
   const toast = useToast();
   const listUrl = () => `${env.basePath}/content/${props.type}`;
   const label = () => typeLabel(env.config, props.type);
@@ -161,6 +162,9 @@ export function EntryForm(props: { type: string; id: string | null }) {
             </a>
           </Show>
           <Show when={props.id}>
+            <Button variant="ghost" icon={History} onClick={() => setHistory(true)}>
+              History
+            </Button>
             <Button variant="ghost" icon={Trash2} onClick={() => void remove()}>
               Delete
             </Button>
@@ -230,10 +234,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
               </For>
             </ul>
           </section>
-          <section class="cms-card" aria-labelledby="cms-versions">
-            <h2 class="cms-h3" id="cms-versions">
-              Versions
-            </h2>
+          <Dialog open={history()} onClose={() => setHistory(false)} title="Version history" description="Every published version, newest last. Restoring one makes it the draft, to check before publishing." class="cms-drawer">
             <ul class="cms-rows">
               <For each={state.versions} fallback={<li class="cms-muted">Not published yet.</li>}>
                 {(version) => (
@@ -249,7 +250,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
                     <Button
                       size="sm"
                       aria-label={`Restore version ${version.version}`}
-                      onClick={() => void run(env.api.restoreVersion(props.id!, version.version), `Version ${version.version} restored as a draft`)}
+                      onClick={() => void run(env.api.restoreVersion(props.id!, version.version), `Version ${version.version} restored as a draft`).then((ok) => ok && setHistory(false))}
                     >
                       Restore
                     </Button>
@@ -271,7 +272,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
                 </dl>
               )}
             </Show>
-          </section>
+          </Dialog>
         </Show>
       </Show>
     </div>

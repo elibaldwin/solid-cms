@@ -8,6 +8,26 @@ export interface FieldOptions<Stored> {
   label?: string;
   /** The field's previous name. Makes the next migration a rename instead of a drop and an add. */
   renamedFrom?: string;
+  /** A heading the editor shows the field under, with the other fields of the same group. */
+  group?: string;
+  /**
+   * When the editor shows the field, by the value of a sibling field: equal to a value, one of several, or set at
+   * all. A field that isn't shown isn't required, and a value it holds is kept.
+   */
+  showIf?: ShowIf;
+}
+
+/** The condition of a field's `showIf`, on another field of the same object. */
+export type ShowIf = { field: string; equals: string | number | boolean } | { field: string; in: readonly (string | number | boolean)[] } | { field: string; set: boolean };
+
+/** Whether a field with this `showIf` is shown, given the values of the object it is in. */
+export function isShown(showIf: ShowIf | undefined, values: Readonly<Record<string, unknown>>): boolean {
+  if (!showIf) return true;
+  const value = values[showIf.field];
+  if ("equals" in showIf) return value === showIf.equals;
+  if ("in" in showIf) return showIf.in.includes(value as string | number | boolean);
+  const set = value !== undefined && value !== null && value !== "" && !(Array.isArray(value) && value.length === 0);
+  return set === showIf.set;
 }
 
 /**

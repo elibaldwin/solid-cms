@@ -1,8 +1,21 @@
-import { isQuery, type AnyField, type FieldMap, type PropPath } from "@cms/core";
+import { isQuery, isShown, type AnyField, type FieldMap, type PropPath } from "@cms/core";
 import { Checkbox } from "@cms/ui";
 import { For, Show } from "solid-js";
 import { FieldInput, type FieldContext } from "./fields/FieldInput";
 import { fieldLabel, typeLabel } from "./labels";
+
+/** Fields in the order declared, gathered under the group headings they name, each group where its first field is. */
+export function groupFields(fields: FieldMap): { group: string | undefined; entries: [string, AnyField][] }[] {
+  const sections: { group: string | undefined; entries: [string, AnyField][] }[] = [];
+  for (const entry of Object.entries(fields)) {
+    const group = entry[1].options.group;
+    const section = group === undefined ? undefined : sections.find((each) => each.group === group);
+    if (section) section.entries.push(entry);
+    else if (group === undefined && sections.at(-1)?.group === undefined && sections.length > 0) sections.at(-1)!.entries.push(entry);
+    else sections.push({ group, entries: [entry] });
+  }
+  return sections;
+}
 
 /** Inputs for a set of fields, generated from their schema. Used for a block's props, a page's own fields and entry forms. */
 export function PropsPanel(props: {
@@ -14,33 +27,47 @@ export function PropsPanel(props: {
   params?: { has: (name: string) => boolean; toggle: (name: string, label: string) => void };
 }) {
   const queried = (field: AnyField) => (isQuery(field) ? field.query.target : undefined);
+  // What `showIf` conditions read: the values as they are, with each field's default where it has none.
+  const current = () => Object.fromEntries(Object.entries(props.fields).map(([name, field]) => [name, props.values[name] ?? field.options.default]));
+  const input = ([name, field]: [string, AnyField]) => (
+    <Show when={isShown(field.options.showIf, current())}>
+      <Show
+        when={!queried(field)}
+        fallback={
+          <p class="cms-muted" data-query={name}>
+            {`${fieldLabel(name, field)} are listed automatically from ${typeLabel(props.context.config, queried(field) ?? "")} entries.`}
+          </p>
+        }
+      >
+        <FieldInput
+          context={props.context}
+          field={field}
+          label={fieldLabel(name, field)}
+          path={name}
+          value={props.values[name] ?? field.options.default}
+          onChange={(path, value) => props.onChange([name, ...path], value)}
+        />
+        <Show when={props.params}>
+          {(params) => (
+            <Checkbox class="cms-param-toggle" checked={params().has(name)} aria-label={`${fieldLabel(name, field)} is a parameter`} onChange={() => params().toggle(name, fieldLabel(name, field))}>
+              A parameter: each place can set its own
+            </Checkbox>
+          )}
+        </Show>
+      </Show>
+    </Show>
+  );
   return (
     <div class="cms-fields">
-      <For each={Object.entries(props.fields)}>
-        {([name, field]) => (
-          <Show
-            when={!queried(field)}
-            fallback={
-              <p class="cms-muted" data-query={name}>
-                {`${fieldLabel(name, field)} are listed automatically from ${typeLabel(props.context.config, queried(field) ?? "")} entries.`}
-              </p>
-            }
-          >
-            <FieldInput
-              context={props.context}
-              field={field}
-              label={fieldLabel(name, field)}
-              path={name}
-              value={props.values[name] ?? field.options.default}
-              onChange={(path, value) => props.onChange([name, ...path], value)}
-            />
-            <Show when={props.params}>
-              {(params) => (
-                <Checkbox class="cms-param-toggle" checked={params().has(name)} aria-label={`${fieldLabel(name, field)} is a parameter`} onChange={() => params().toggle(name, fieldLabel(name, field))}>
-                  A parameter: each place can set its own
-                </Checkbox>
-              )}
-            </Show>
+      <For each={groupFields(props.fields)}>
+        {(section) => (
+          <Show when={section.group} fallback={<For each={section.entries}>{input}</For>}>
+            {(group) => (
+              <fieldset class="cms-field-group">
+                <legend>{group()}</legend>
+                <For each={section.entries}>{input}</For>
+              </fieldset>
+            )}
           </Show>
         )}
       </For>

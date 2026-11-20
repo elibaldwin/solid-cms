@@ -1474,3 +1474,60 @@
 .cms-shortcuts dd {
   margin: 0;
 }
+
+/* Fields under a group heading */
+.cms-field-group {
+  display: grid;
+  gap: var(--cms-space-3);
+  margin: 0;
+  padding: var(--cms-space-3) 0 0;
+  border: 0;
+  border-block-start: var(--cms-hairline) solid var(--cms-border);
+}
+.cms-field-group > legend {
+  padding: 0;
+  color: var(--cms-text-muted);
+  font-size: var(--cms-text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+/* A form's actions stay in reach while it scrolls */
+.cms-form-actions {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  padding-block: var(--cms-space-2);
+  background: var(--cms-bg);
+}
+
+/* A dialog that slides from the inline end, for history beside the form */
+dialog.cms-drawer {
+  margin-inline: auto 0;
+  block-size: 100dvh;
+  max-block-size: 100dvh;
+  border-radius: 0;
+}
+
+/* Lists: saved searches, bulk actions, a column of checkboxes */
+.cms-saved-searches,
+.cms-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cms-space-2);
+  margin-block-end: var(--cms-space-3);
+}
+.cms-saved-search {
+  display: inline-flex;
+  align-items: center;
+}
+.cms-bulk {
+  padding: var(--cms-space-2) var(--cms-space-3);
+  border-radius: var(--cms-radius-md);
+  background: var(--cms-surface-sunken);
+  font-size: var(--cms-text-sm);
+}
+.cms-table-select {
+  inline-size: var(--cms-control-h);
+}

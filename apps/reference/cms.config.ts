@@ -10,11 +10,12 @@ const category = type("category", { name: f.text({ required: true }), slug: f.te
 const product = type("product", {
   name: f.text({ required: true }),
   slug: f.text({ required: true }),
-  price: f.number({ required: true }),
+  price: f.number({ required: true, group: "Selling" }),
   description: f.text(),
   image: f.asset({ accept: "image/*" }),
-  category: f.ref(category, { select: { name: true, slug: true } }),
-  related: f.refs("product", { select: { name: true, slug: true } }),
+  category: f.ref(category, { select: { name: true, slug: true }, group: "Selling" }),
+  // Related products make sense once a product has a category to be related through.
+  related: f.refs("product", { select: { name: true, slug: true }, group: "Selling", showIf: { field: "category", set: true } }),
 });
 const author = type("author", { name: f.text({ required: true }), bio: f.text() });
 const blogPost = type("blogPost", {
