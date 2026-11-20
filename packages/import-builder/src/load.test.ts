@@ -113,6 +113,16 @@ test("LOAD-2: a second run changes nothing, and an entry the export no longer ha
   expect(await cms.get(moss.id)).toBeNull();
 });
 
+test("LOAD-2: an entry made in the CMS, never in the export, stays through a re-sync, and so does everything with a fresh state", async () => {
+  const type = mapping.models["theme-color"]!;
+  const made = await cms.create(type, {});
+  const resync = await load(source, { cms, mapping, analysis, index, state, models: ["theme-color"] });
+  expect(resync.models["theme-color"]).toMatchObject({ removed: 0 });
+  expect(await cms.get(made)).not.toBeNull();
+  const unknown = await load(source, { cms, mapping, analysis, index: index.filter((entry) => entry.model !== "theme-color"), state: emptyState(), models: ["theme-color"] });
+  expect(unknown.models["theme-color"]).toMatchObject({ removed: 0 });
+});
+
 test("MAP-6: with --dangling=stub, a reference to an entry the export doesn't have points at a stub instead", async () => {
   const fresh = await createTestDb();
   try {

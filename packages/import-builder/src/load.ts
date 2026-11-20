@@ -15,7 +15,8 @@ export interface LoadState {
   version: 1;
   /** By entry: its model, and the entries it points at that weren't loaded yet. */
   waiting: Record<string, { model: string; targets: string[] }>;
-  loaded: Record<string, { at: string; entries: number }>;
+  /** By model: when it was last loaded, and the ids the export had then, which are the only ones a later load may remove. */
+  loaded: Record<string, { at: string; entries: number; ids?: string[] }>;
 }
 export const emptyState = (): LoadState => ({ version: 1, waiting: {}, loaded: {} });
 
@@ -395,12 +396,13 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
 
   marks.waiting = performance.now() - waitingStarted;
   const removalsStarted = performance.now();
-  // LOAD-2: what the export no longer has goes.
+  // LOAD-2: what the export no longer has goes: entries an earlier load brought in, never ones made in the CMS.
   for (const name of chosen) {
     const type = mapping.models[name]!;
     const present = new Set(options.index.filter((entry) => entry.model === name).map((entry) => entry.id));
+    const before = new Set(options.state.loaded[name]?.ids ?? []);
     const { rows } = await cms.db.query<{ id: string }>("select id from cms_entries where type = $1", [type]);
-    const gone = rows.map((row) => row.id).filter((id) => !present.has(id) && !stubs.has(id));
+    const gone = rows.map((row) => row.id).filter((id) => before.has(id) && !present.has(id) && !stubs.has(id));
     let removed = 0;
     if (gone.length > 0) {
       try {
@@ -411,7 +413,7 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
     }
     const types = options.index.filter((entry) => entry.model === name).length;
     report.models[name] = { read: seen.get(name) ?? 0, loaded: 0, unchanged: 0, skipped: 0, removed };
-    options.state.loaded[name] = { at: new Date().toISOString(), entries: types };
+    options.state.loaded[name] = { at: new Date().toISOString(), entries: types, ids: [...present] };
   }
   for (const skip of result.skipped) {
     const model = Object.entries(mapping.models).find(([, type]) => type === skip.type)?.[0];

@@ -988,3 +988,9 @@ Each addition compiles into the page's one statement; `packages/core/src/fetch/n
 - **The pages list pages its rows**, 100 at a time (`PAGE_LIST_SIZE`). It works out each row's depth from one set of paths. Before, it built that set again for every row and rendered all 37k rows, each with its own menu, which took 96 s.
 - **SCALE-5 needs no fix.** With 147 components, `tsc` checks the app in about half a second, and completions and hovers take milliseconds over the language server (FINDINGS M28).
 - **The import uses the site's body color.** `richText.bodyColor` is `#1d1c1d`, the site's own near-black. RT-3 then treats the darker greys pasted from elsewhere as residue. A grey it doesn't match stays visible as legacy.
+
+## 0096 — A re-sync removes only what it brought in (LOAD-2)
+
+- **The load state records, per model, the ids the export had when it was loaded.** A later load removes an entry only if an earlier load recorded it and the export no longer has it. Before, a load removed every entry of an imported type that wasn't in the export, which would have deleted anything editors had made in the CMS since the import.
+- **A load with a fresh state removes nothing.** That covers the usafacts e2e fixtures, which share a database: the import fixture's load removed the question that NEEDS-3's fixture had just made, and the test failed whenever the two overlapped.
+- A state written before this change has no ids, so the load after it removes nothing, and the one after that has ids to go by.
