@@ -1089,3 +1089,22 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
 - **The fragment editor previews the fragment's draft**, because the content it sends is that draft. The fragments placed inside it are published ones. A page placing a fragment shows the published fragment, so a parameter added in a fragment's draft is offered on the page once the fragment is published. The FRAG-3/4 and FRAG-4 style specs now publish the fragment first.
 - **This replaces PLAT-1's draft-list behavior and 0070's note.** The tests that asserted other entries' drafts in a draft read (query props, menus, links in rich text, fragments) now assert the published version, and `fetch/drafts.test.ts` covers OWN-1's cases.
 - **The demos' workarounds from 0070 stay.** The newspaper's scheduled update and the restaurant's menus reached through a list still work. Simplifying them isn't required, and they still read naturally.
+
+## 0104 — Multi-line text, required inferred from data, retired palette aliases (M30: OWN-2, OWN-3, OWN-4)
+
+- **`f.multiline()` is the multi-line text field** (OWN-2). It's a text field with `multiline: true`, so it is stored, searched and validated like `f.text()`, and changing a field between the two needs no migration. The editor shows a text area. The generator maps Builder's `longText` to it, keeping defaults as for text: 44 fields on the real export. The reference app's author bio uses it.
+- **`required` on component inputs and nested fields comes from the data** (OWN-3, replacing 0092's blanket rule):
+  - `analyze` counts, for each registered component's input and each field inside a list or object, its uses and how many have a value. "A value" is what a save's `required` checks: not missing, not null, not "", a localized value by its default.
+  - The generator keeps `required` where every use has one, and drops it where some don't, or where nothing uses the input (no evidence).
+  - The report lists both, and `schema.required-dropped` gives the count and how many uses lack a value.
+  - On the real export: 125 kept, 59 dropped (48 of them never used).
+  - A model's own top-level fields keep Builder's `required`, as before.
+- **Retired palettes are aliases to tokens** (OWN-4):
+  - `ColorRules.colorAliases` (a config's `richText`) maps a retired color, by hex, to the token that replaced it. `classifyColor` applies it first, before residue, matching or legacy. A retired grey is a deliberate color, not paste residue.
+  - The importer's color fields use it too.
+  - `import.config.ts` declares the aliases, and the generated config exports them as `colorAliases` for the app's `richText`. So pastes in the editor get them as well as imports.
+- **The usafacts aliases are the live site's previous palette, written as data** (84 colors):
+  - Each shade goes to the new palette one step down, as the live site's `style-mappings.ts` does: grey 800, `#54555b`, is `palette.grey.700`. Blue goes to indigo and cyan to blue. Yellow goes to yellow 300, and grey 100 to grey 20, as there.
+  - **One departure:** a 1000 shade goes to 900. The live script maps it to the new 20, because 1000 has no same-named new shade, which would turn the darkest shade into the lightest.
+  - Orange is the same in both palettes, so its colors are tokens already.
+  - The legacy colors are re-measured with part E's full import.

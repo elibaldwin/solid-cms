@@ -231,6 +231,8 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   // Palette tokens by their colors, for color fields.
   const palette = new Map<string, string>();
   for (const [name, value] of Object.entries(config.tokens)) if (name.startsWith("palette.") && typeof value === "string") palette.set(value.toLowerCase(), name);
+  // A retired palette's colors are their successors' tokens (OWN-4).
+  for (const [value, name] of Object.entries(config.richText.colorAliases ?? {})) if (name in config.tokens) palette.set(value.toLowerCase(), name);
 
   const indexIds = new Set(options.index.map((entry) => entry.id));
   const inLoad = new Set(options.index.filter((entry) => chosen.includes(entry.model)).map((entry) => entry.id));

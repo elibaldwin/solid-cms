@@ -2,6 +2,8 @@ import type { Block } from "../content/blocks";
 
 export interface FieldOptions<Stored> {
   required?: boolean;
+  /** A text field edited as several lines: `f.multiline()` sets it. Stored as plain text all the same. */
+  multiline?: boolean;
   default?: Stored;
   help?: string;
   /** What the editor calls the field. Defaults to its name in words ("seoTitle" becomes "Seo title"). */
@@ -432,6 +434,10 @@ export interface AssetValue {
 
 export const f = {
   text: scalar<"text", string>("text"),
+  /** Plain text of several lines, kept as typed, line breaks and all: an address, a caption, a short note (OWN-2). */
+  multiline<const Options extends FieldOptions<string> = {}>(options?: Options): Field<"text", string, Options & { multiline: true }> {
+    return { kind: "text", options: { ...(options ?? ({} as Options)), multiline: true } };
+  },
   /** Formatted text. `embeds` lists the components an editor may place between its paragraphs. */
   richText<const Options extends FieldOptions<RichTextDoc> & RichTextStyleOptions & { embeds?: readonly (string | { readonly name: string })[] } = {}>(options?: Options): RichTextField<Options> {
     const styles: RichTextStyleOptions = {

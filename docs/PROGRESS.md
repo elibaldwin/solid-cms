@@ -33,7 +33,13 @@ Part A (safety and access) is done.
 
 | OWN-1 | done | `core/src/fetch/drafts.test.ts` (a draft-only entry absent, an edited entry published, the page's own draft, unsaved content), `fetch/fragments.test.ts` ("OWN-1": a fragment's draft only in its own preview), `fetch/queries.test.ts`, `menus.test.ts`; the reference app's fragment specs. DECISIONS 0103 |
 
-**Next step:** OWN-2 (a multi-line text field), then OWN-3 and OWN-4 (generator required inference, retired palette aliases). OWN-5 is done.
+| OWN-2 | done | `apps/reference/e2e/multiline.spec.ts` (typed over lines, saved, read back), `import-builder/src/generate.test.ts` ("OWN-2": longText → multiline). DECISIONS 0104 |
+| OWN-3 | done (125 kept, 59 dropped on the real export) | `generate.test.ts` ("OWN-3": kept and dropped, an input and a nested field, counted) |
+| OWN-4 | done; legacy colors re-measured with part E's import | `core/src/style/color.test.ts` ("OWN-4"), `import-builder/src/richtext.test.ts` ("OWN-4"), `generate.test.ts` ("OWN-4"); `apps/usafacts/import.config.ts` has the retired palette |
+
+Part B (owner decisions) is done but for OWN-4's re-measure, which needs part E's full import.
+
+**Next step:** part C: ONE-1 (one query language), then ONE-2 (the rest of a small app: editor mount and upload client are done; `prepare`, `reset` and `seed` into the `cms` CLI), ONE-3 (`packages/e2e` is started), ONE-5, ONE-6.
 
 ## v3 — Importer (M21 to M29, finished)
 

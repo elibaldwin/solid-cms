@@ -142,4 +142,93 @@ export default defineImport({
       },
     },
   },
+  // OWN-4: the site's previous palette (the live site's style-mappings.ts, read as data), each shade to the new
+  // palette one step down: grey 800, #54555b, is grey 700, the "secondary" text color. Blue is indigo now and cyan is
+  // blue. A 1000 goes to 900. Orange is the same in both palettes, so its shades are tokens already.
+  colorAliases: {
+    // grey → grey
+    "#f7f7f7": "palette.grey.20", // grey 100
+    "#e9e9ea": "palette.grey.100", // grey 200
+    "#d1d1d3": "palette.grey.200", // grey 300
+    "#b6b6b9": "palette.grey.300", // grey 400
+    "#8c8d91": "palette.grey.400", // grey 500
+    "#6c6e75": "palette.grey.500", // grey 600
+    "#616269": "palette.grey.600", // grey 700
+    "#54555b": "palette.grey.700", // grey 800
+    "#44464a": "palette.grey.800", // grey 900
+    "#303134": "palette.grey.900", // grey 1000
+    // red → red
+    "#ffeceb": "palette.red.50", // red 100
+    "#ffc5bf": "palette.red.100", // red 200
+    "#ffaaa3": "palette.red.200", // red 300
+    "#ff8c82": "palette.red.300", // red 400
+    "#fc6353": "palette.red.400", // red 500
+    "#fa3205": "palette.red.500", // red 600
+    "#e02d04": "palette.red.600", // red 700
+    "#c92904": "palette.red.700", // red 800
+    "#a12003": "palette.red.800", // red 900
+    "#731602": "palette.red.900", // red 1000
+    // magenta → magenta
+    "#fce5f2": "palette.magenta.50", // magenta 100
+    "#f9cce5": "palette.magenta.100", // magenta 200
+    "#f499cb": "palette.magenta.200", // magenta 300
+    "#ee66b1": "palette.magenta.300", // magenta 400
+    "#e93397": "palette.magenta.400", // magenta 500
+    "#e3007d": "palette.magenta.500", // magenta 600
+    "#cc0070": "palette.magenta.600", // magenta 700
+    "#b60064": "palette.magenta.700", // magenta 800
+    "#9f0057": "palette.magenta.800", // magenta 900
+    "#72003f": "palette.magenta.900", // magenta 1000
+    // purple → purple
+    "#f0eaf9": "palette.purple.50", // purple 100
+    "#e1d4f3": "palette.purple.100", // purple 200
+    "#c3a9e7": "palette.purple.200", // purple 300
+    "#a57fdc": "palette.purple.300", // purple 400
+    "#8754d0": "palette.purple.400", // purple 500
+    "#6929c4": "palette.purple.500", // purple 600
+    "#5e25b0": "palette.purple.600", // purple 700
+    "#54219d": "palette.purple.700", // purple 800
+    "#491d89": "palette.purple.800", // purple 900
+    "#3f1976": "palette.purple.900", // purple 1000
+    // blue → indigo
+    "#e6eef4": "palette.indigo.50", // blue 100
+    "#ccdce9": "palette.indigo.100", // blue 200
+    "#99b9d4": "palette.indigo.200", // blue 300
+    "#6797be": "palette.indigo.300", // blue 400
+    "#3474a9": "palette.indigo.400", // blue 500
+    "#015193": "palette.indigo.500", // blue 600
+    "#014984": "palette.indigo.600", // blue 700
+    "#014176": "palette.indigo.700", // blue 800
+    "#013967": "palette.indigo.800", // blue 900
+    "#013158": "palette.indigo.900", // blue 1000
+    // cyan → blue
+    "#e5f5fc": "palette.blue.50", // cyan 100
+    "#ccebfa": "palette.blue.100", // cyan 200
+    "#99d8f4": "palette.blue.200", // cyan 300
+    "#66c4ef": "palette.blue.300", // cyan 400
+    "#33b1e9": "palette.blue.400", // cyan 500
+    "#249edc": "palette.blue.500", // cyan 600
+    "#208ec6": "palette.blue.600", // cyan 700
+    "#1d7eb0": "palette.blue.700", // cyan 800
+    "#196f9a": "palette.blue.800", // cyan 900
+    "#165f84": "palette.blue.900", // cyan 1000
+    // green → green
+    "#e5f4f0": "palette.green.50", // green 100
+    "#cce9e2": "palette.green.100", // green 200
+    "#99d3c5": "palette.green.200", // green 300
+    "#66bca8": "palette.green.300", // green 400
+    "#33a68b": "palette.green.400", // green 500
+    "#00906e": "palette.green.500", // green 600
+    "#008263": "palette.green.600", // green 700
+    "#007358": "palette.green.700", // green 800
+    "#00654d": "palette.green.800", // green 900
+    "#005642": "palette.green.900", // green 1000
+    // yellow → yellow
+    "#fffef4": "palette.yellow.300", // yellow 100
+    "#fffde9": "palette.yellow.300", // yellow 200
+    "#fffad3": "palette.yellow.300", // yellow 300
+    "#fff8be": "palette.yellow.300", // yellow 400
+    "#fff5a8": "palette.yellow.300", // yellow 500
+    "#fff392": "palette.yellow.300", // yellow 600
+  },
 });

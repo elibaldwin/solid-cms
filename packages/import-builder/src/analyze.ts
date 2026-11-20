@@ -1,5 +1,5 @@
 import type { ExportSource } from "./source";
-import { ASSET_URL, BUILT_INS, INLINE_COLOR, REMOTE_IMAGE, isElement, isRecord, isReference, LOCALIZED, normalizePath, urlPathOf, type BuilderComponent, type BuilderEntry, type BuilderModel } from "./builder";
+import { ASSET_URL, BUILT_INS, INLINE_COLOR, REMOTE_IMAGE, isElement, isRecord, isReference, LOCALIZED, normalizePath, urlPathOf, type BuilderComponent, type BuilderEntry, type BuilderField, type BuilderModel } from "./builder";
 
 /** One entry, as pass 1 knows it. */
 export interface IndexEntry {
@@ -71,6 +71,17 @@ export interface Analysis {
   richText: { inlineColors: { uses: number; usesIncludingSnapshots: number; distinct: number; values: Record<string, number> } };
   /** Paths more than one page has, once normalized, across every page model: by path, the pages' ids in order. */
   duplicatePaths: Record<string, string[]>;
+  /**
+   * OWN-3: for each registered component's inputs ("@Component.input") and the fields nested in lists and objects
+   * ("model.field.sub", "@Component.input.sub"), how many uses there are and how many of them have a value.
+   */
+  presence: Record<string, { uses: number; set: number }>;
+}
+
+/** Whether a field has a value, as a save's "required" sees it: a localized value by its default. */
+export function hasValue(value: unknown): boolean {
+  if (isRecord(value) && value["@type"] === LOCALIZED) return hasValue(value.Default);
+  return value !== undefined && value !== null && value !== "";
 }
 
 /** What a value is, in the terms a field kind is chosen by. */
@@ -156,6 +167,19 @@ export async function analyze(source: ExportSource, options: AnalyzeOptions = {}
   const models = JSON.parse(await source.text("schema/models.json")) as BuilderModel[];
   const registry = (await source.has("schema/components-registry.json")) ? (JSON.parse(await source.text("schema/components-registry.json")) as BuilderComponent[]) : [];
   const registered = new Set(registry.map((component) => component.name));
+  const inputsOf = new Map(registry.map((component) => [component.name, component.inputs ?? []]));
+  /** Counts, for each field, a use and, if it has one, a value; and the same for the fields nested in its items. */
+  const countPresence = (fields: readonly BuilderField[], values: Record<string, unknown>, prefix: string) => {
+    for (const field of fields) {
+      const key = `${prefix}.${field.name}`;
+      const value = values[field.name];
+      const seen = (analysis.presence[key] ??= { uses: 0, set: 0 });
+      seen.uses++;
+      if (hasValue(value)) seen.set++;
+      if (!field.subFields?.length) continue;
+      for (const item of Array.isArray(value) ? value : [value]) if (isRecord(item)) countPresence(field.subFields, item, key);
+    }
+  };
   const files = new Set(await source.files());
 
   const analysis: Analysis = {
@@ -169,6 +193,7 @@ export async function analyze(source: ExportSource, options: AnalyzeOptions = {}
     undeclared: {},
     undeclaredKinds: {},
     componentOptions: {},
+    presence: {},
     localizedValues: tally(),
     symbols: { entries: 0, used: 0, uses: 0, inlineCopies: 0, missing: tally() },
     assets: { referencedUrls: 0, referencedAssets: 0, inManifest: 0, notInManifest: tally(), downloaded: 0, failed: { errors: 0, notFound: 0 }, remoteImages: 0, remoteImagesIncludingSnapshots: 0, remoteHosts: {} },
@@ -266,6 +291,7 @@ export async function analyze(source: ExportSource, options: AnalyzeOptions = {}
                 else if (BUILT_INS.has(name)) analysis.components.builtIns[name] = (analysis.components.builtIns[name] ?? 0) + 1;
                 else analysis.components.unregistered[name] = (analysis.components.unregistered[name] ?? 0) + 1;
               }
+              if (name && registered.has(name)) countPresence(inputsOf.get(name) ?? [], value.component?.options ?? {}, `@${name}`);
               if (name && !registered.has(name)) {
                 const options = (analysis.componentOptions[name] ??= {});
                 for (const [option, inner] of Object.entries(value.component?.options ?? {})) {
@@ -296,6 +322,12 @@ export async function analyze(source: ExportSource, options: AnalyzeOptions = {}
           for (const [key, inner] of Object.entries(value)) visit(inner, at === "" ? key : at.startsWith("@") || at.includes(".") || at.endsWith("[]") ? `${at}.${key}` : `${at}.${key}`, depth, snapshot);
         };
         for (const [key, value] of Object.entries(entry.data ?? {})) visit(value, key === "blocks" ? "" : key, 1, false);
+        // A model's own fields keep Builder's "required"; those nested in its lists and objects are counted (OWN-3).
+        for (const field of model.fields) {
+          if (!field.subFields?.length) continue;
+          const value = entry.data?.[field.name];
+          for (const item of Array.isArray(value) ? value : [value]) if (isRecord(item)) countPresence(field.subFields, item, `${model.name}.${field.name}`);
+        }
         analysis.blocks.total += blocks + (Array.isArray(entry.data?.blocks) ? (entry.data.blocks as { id?: string }[]).filter((block) => block.id?.startsWith("builder-pixel")).length : 0);
         if (Array.isArray(entry.data?.blocks)) {
           perPage.push(blocks);

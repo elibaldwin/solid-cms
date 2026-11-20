@@ -85,7 +85,7 @@ test("MAP-5: a symbol is a fragment, a plain state binding its parameter, and ea
   expect(fragment!.data).toMatchObject({ name: "Section title", params: [{ block: inner[0]!.id, prop: "body", label: "title" }] });
   const instance = (await blocksOfPage(IDS.answer))[5]!;
   expect(instance.props).toEqual({ fragment: IDS.symbol, overrides: { [inner[0]!.id]: { type: "RichText", props: { body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Hill rain" }] }] } } } } });
-  const howTo = (await blocksOfPage(IDS.howTo)).filter((block) => block.type !== "Answer link");
+  const howTo = (await blocksOfPage(IDS.howTo)).filter((block) => block.type !== "Answer link" && block.type !== "Station card");
   expect(howTo.map((block) => block.type)).toEqual(["Callout", "Fragment", "Missing symbol"]);
   expect(howTo[0]!.slots?.body?.map((block) => block.type)).toEqual(["RichText"]);
   expect(howTo[2]!.props).toEqual({ symbol: IDS.missingSymbol });

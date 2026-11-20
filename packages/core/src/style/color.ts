@@ -75,6 +75,17 @@ export interface ColorRules {
   residue?: number;
   /** Distance under which a color becomes the nearest token. Default 0.02, a just-noticeable difference. */
   match?: number;
+  /**
+   * Colors of a retired palette, by hex ("#54555b"), and the token that replaced each (OWN-4). One of these becomes its
+   * token before anything else is decided about it, however far the token's own value is from it.
+   */
+  colorAliases?: Readonly<Record<string, string>>;
+}
+
+/** A color as lowercase "#rrggbb", or with alpha "#rrggbbaa" when it isn't opaque. */
+export function hexOf(color: Rgb): string {
+  const byte = (channel: number) => Math.round(Math.min(1, Math.max(0, channel)) * 255).toString(16).padStart(2, "0");
+  return `#${byte(color.r)}${byte(color.g)}${byte(color.b)}${color.a < 1 ? byte(color.a) : ""}`;
 }
 
 export type ColorOutcome = { drop: true; reason: string } | { token: string } | { legacy: string };
@@ -89,6 +100,9 @@ export function classifyColor(value: string, kind: "text" | "background", tokens
   const text = value.trim().toLowerCase();
   if (KEYWORD_RESIDUE.has(text)) return { drop: true, reason: "a keyword" };
   const color = parseColor(text);
+  // A retired palette's color is the token that replaced it, if this kind of color can be that token.
+  const alias = color ? rules.colorAliases?.[hexOf(color)] : undefined;
+  if (alias !== undefined && alias in tokens) return { token: alias };
   const nearest = color ? nearestColorToken(text, tokens) : undefined;
   // A pale palette highlight is close to white: for a background, being a token comes first.
   if (kind === "background" && nearest && nearest.distance < (rules.match ?? 0.02) && color!.a > 0) return { token: nearest.token };

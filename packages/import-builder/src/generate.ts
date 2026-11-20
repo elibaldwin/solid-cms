@@ -62,6 +62,8 @@ export interface GenerateReport {
   renamed: string[];
   /** Fields declared more than once in one place, made one. */
   merged: string[];
+  /** OWN-3: component inputs and nested fields Builder marks required, kept where every use has a value, dropped otherwise. */
+  required: { kept: string[]; dropped: string[] };
 }
 
 interface Context {
@@ -84,7 +86,7 @@ function options(entries: [string, string | undefined][]): string {
 /** The default Builder gave a field, in the form its CMS field stores, or nothing when it doesn't fit. */
 function defaultFor(kind: string, value: unknown, choices: string[]): string | undefined {
   if (value === undefined || value === null || value === "") return undefined;
-  if (kind === "text" && typeof value === "string") return lit(value);
+  if ((kind === "text" || kind === "multiline") && typeof value === "string") return lit(value);
   if (kind === "number" && (typeof value === "number" || (typeof value === "string" && /^-?\d+(\.\d+)?$/.test(value)))) return String(Number(value));
   if (kind === "boolean" && (typeof value === "boolean" || value === "true" || value === "false")) return String(value === true || value === "true");
   if (kind === "select" && typeof value === "string" && choices.includes(value)) return lit(value);
@@ -98,8 +100,17 @@ function defaultFor(kind: string, value: unknown, choices: string[]): string | u
  */
 function fieldSource(field: BuilderField & { advanced?: boolean; modelId?: string; allowedFileTypes?: string[] }, at: string, ref: { owner: string; path: string }, siblings: ReadonlySet<string>, ctx: Context, depth: number, extra: { group?: string } = {}): string | undefined {
   // Builder holds a component's inputs, and the fields inside lists and objects, to "required" only in its editor, and
-  // imported content often lacks them: there, a required field would refuse whole pages. A model's own fields keep it.
-  if ((ref.owner.startsWith("@") || depth > 0) && field.required) field = { ...field, required: false };
+  // imported content often lacks them. OWN-3: one stays required where every use in the export has a value, so new
+  // content is held to it too, and drops it otherwise, where it would refuse imported pages. A model's own fields keep it.
+  if ((ref.owner.startsWith("@") || depth > 0) && field.required) {
+    // An input no use has a value for, or that nothing uses, is no evidence: it isn't required.
+    const seen = ctx.analysis.presence?.[ref.owner.startsWith("@") ? `@${at}` : at];
+    if (seen && seen.uses > 0 && seen.set === seen.uses) ctx.report.required.kept.push(at);
+    else {
+      field = { ...field, required: false };
+      ctx.report.required.dropped.push(seen && seen.uses > 0 ? `${at} (${seen.uses - seen.set} of ${seen.uses} uses have no value)` : `${at} (never used)`);
+    }
+  }
   const override: FieldOverride | undefined = ctx.config.fields?.[at];
   if (override && "drop" in override) {
     ctx.report.overrides.push(`${at}: left out`);
@@ -141,6 +152,7 @@ function fieldSource(field: BuilderField & { advanced?: boolean; modelId?: strin
   if (override && "code" in override) return override.code;
 
   switch (kind) {
+    case "multiline":
     case "text":
     case "number":
     case "boolean":
@@ -296,6 +308,7 @@ export async function generate(source: ExportSource, config: ImportConfig = {}, 
     references: { untargeted: [], ambiguous: [] },
     renamed: [],
     merged: [],
+    required: { kept: [], dropped: [] },
   };
   const mapping: GeneratedMapping = { models: {}, components: { "": BOX }, renamed: {}, slots: {}, legacy: {} };
   const ctx: Context = { analysis, config, lookup: modelLookup(models), report };
@@ -469,6 +482,7 @@ export async function generate(source: ExportSource, config: ImportConfig = {}, 
     highlight: Object.fromEntries(Object.entries(highlight).map(([name, value]) => [name, { $value: value }])),
   };
   const highlightThemes = Object.fromEntries(HIGHLIGHT_THEMES.map((theme) => [theme, `highlight.${theme.toLowerCase()}`]));
+  const colorAliases = Object.fromEntries(Object.entries(config.colorAliases ?? {}).map(([value, token]): [string, string] => [value.toLowerCase(), token]).sort(([a], [b]) => (a < b ? -1 : 1)));
   // Builder's own files that didn't download stay as their addresses (MAP-1), so its CDN is one of the hosts.
   const remoteHosts = [...new Set([...Object.keys(analysis.assets.remoteHosts ?? {}), ...(analysis.assets.referencedUrls > 0 ? ["cdn.builder.io"] : [])])].sort();
 
@@ -522,6 +536,9 @@ export const highlightThemes = ${JSON.stringify(highlightThemes, null, 2)};
 
 /** The hosts the content's images by address are on: the only ones an editor may add more from (MEDIA-3). */
 export const remoteHosts = ${JSON.stringify(remoteHosts, null, 2)};
+
+/** A retired palette's colors and the tokens that replaced them, from import.config.ts (OWN-4). */
+export const colorAliases: Record<string, string> = ${JSON.stringify(colorAliases, null, 2)};
 `;
   const files = {
     "src/generated/config.ts": configSource,

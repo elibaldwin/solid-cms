@@ -29,3 +29,18 @@ test("colors are compared in OKLab: a perceptual distance, not RGB", () => {
   expect(nearestColorToken("#4f46e6", palette)).toMatchObject({ token: "palette.indigo.500" });
   expect(nearestColorToken("not a color", palette)).toBeUndefined();
 });
+
+test("OWN-4: a retired palette's color becomes the token that replaced it, before it could be residue or legacy", () => {
+  const palette = { "palette.grey.700": "#4e4e4e", "palette.grey.20": "#f7f7f3" };
+  const rules = { bodyColor: "#1d1c1d", colorAliases: { "#54555b": "palette.grey.700", "#303134": "palette.grey.700", "#f7f7f7": "palette.grey.20", "#123456": "palette.nowhere.1" } };
+  // Too far from grey 700 to be matched as it, and kept as legacy without the alias.
+  expect(classifyColor("rgb(84, 85, 91)", "text", palette, { bodyColor: "#1d1c1d" })).toEqual({ legacy: "rgb(84, 85, 91)" });
+  expect(classifyColor("rgb(84, 85, 91)", "text", palette, rules)).toEqual({ token: "palette.grey.700" });
+  expect(classifyColor("#54555B", "text", palette, rules)).toEqual({ token: "palette.grey.700" });
+  // A dark retired grey is its successor, not the residue it would look like.
+  expect(classifyColor("#303134", "text", palette, rules)).toEqual({ token: "palette.grey.700" });
+  // A pale one as a background, too.
+  expect(classifyColor("#f7f7f7", "background", palette, rules)).toEqual({ token: "palette.grey.20" });
+  // An alias to a token this kind of color can't be is no alias.
+  expect(classifyColor("#123456", "text", palette, rules)).toEqual({ legacy: "#123456" });
+});

@@ -65,6 +65,7 @@ export function addGenerateIssues(report: ImportReport): void {
   add("schema.legacy-dropped", "legacy", "undeclared keys too rare to keep as Legacy fields", Object.entries(generated.legacyDropped).flatMap(([model, keys]) => keys.map((name) => `${model}.${name}`)));
   add("schema.merged", "lossy", "fields declared more than once in one place, made one with every one's choices and no condition", generated.merged);
   add("schema.renamed", "lossy", "names that clashed with the CMS's own and were renamed (the mapping records each)", generated.renamed);
+  add("schema.required-dropped", "lossy", "component inputs and nested fields Builder marks required that some uses leave empty: not required here (OWN-3)", generated.required?.dropped ?? []);
 }
 
 const n = (value: number) => value.toLocaleString("en-US");

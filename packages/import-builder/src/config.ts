@@ -1,7 +1,7 @@
 import type { LooseSelect, QueryWhere, ShowIf } from "@cms/core";
 
 /** The kinds of field the generator makes, by name: what an override may ask for instead of the mapping's choice. */
-export type FieldKindName = "text" | "richText" | "number" | "boolean" | "date" | "datetime" | "color" | "image" | "file" | "json" | "texts" | "blocks";
+export type FieldKindName = "text" | "multiline" | "richText" | "number" | "boolean" | "date" | "datetime" | "color" | "image" | "file" | "json" | "texts" | "blocks";
 
 /** A field the generator would make, replaced: by another kind, by TypeScript of your own (with `f` in scope), or left out. */
 export type FieldOverride = { as: FieldKindName } | { code: string } | { drop: true };
@@ -22,6 +22,11 @@ export interface ImportConfig {
   fields?: Readonly<Record<string, FieldOverride>>;
   /** Conditions for fields whose Builder `showIf` is code the generator can't read. */
   showIf?: Readonly<Record<string, ShowIf>>;
+  /**
+   * OWN-4: a retired palette's colors, by hex, and the token that replaced each ("#54555b": "palette.grey.700"). The
+   * generated config exports them for the app's `richText.colorAliases`, so imported text and pastes use the successor.
+   */
+  colorAliases?: Readonly<Record<string, string>>;
   /** What the site reads, per page type and per component (NEEDS-1): the generated schema declares it. */
   needs?: {
     pages?: Readonly<Record<string, PageNeeds>>;

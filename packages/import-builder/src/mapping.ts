@@ -10,7 +10,7 @@ import type { FieldKindName, ImportConfig } from "./config";
 export const FIELD_TYPES: Readonly<Record<string, FieldKindName | "select" | "multiSelect" | "object" | "list" | "ref" | "model">> = {
   text: "text",
   string: "text",
-  longText: "text",
+  longText: "multiline",
   html: "text",
   code: "text",
   url: "text",

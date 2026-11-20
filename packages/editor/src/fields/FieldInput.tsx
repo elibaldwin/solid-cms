@@ -246,6 +246,9 @@ export function FieldInput(props: Props) {
             class={`cms-field-${props.field.kind}`}
           >
             <Switch>
+              <Match when={props.field.kind === "text" && props.field.options.multiline}>
+                <Textarea rows="4" value={(props.value as string | undefined) ?? ""} onInput={(event) => set(event.currentTarget.value)} />
+              </Match>
               <Match when={props.field.kind === "text"}>
                 <Input type="text" value={(props.value as string | undefined) ?? ""} onInput={(event) => set(event.currentTarget.value)} />
               </Match>

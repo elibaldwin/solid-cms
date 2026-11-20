@@ -61,3 +61,11 @@ test("RT-6: Quill's indents set paragraphs and headings in where the field allow
     { type: "bulletList", content: [item("one", { type: "bulletList", content: [item("one a")] }, { type: "orderedList", content: [item("first")] }), item("two")] },
   ]);
 });
+
+test("OWN-4: a retired palette's color in imported text becomes its successor's token, not a legacy value", () => {
+  const html = '<p><span style="color: rgb(84, 85, 91);">retired grey</span> <span style="color: #e11d48;">rose</span></p>';
+  const options = { styles: { colors: "palette" }, tokens: { ...tokens, "palette.grey.700": "#4e4e4e" }, themes: new Set<string>(), assets: new Set<string>(), leftover: () => {} };
+  const marksOf = (rules: Parameters<typeof htmlToDoc>[1]["rules"]) => (htmlToDoc(html, { ...options, rules })!.content[0]!.content as { text: string; marks?: unknown[] }[]).filter((each) => each.marks).map((each) => [each.text, each.marks]);
+  expect(marksOf({ bodyColor: "#111827" })).toEqual([["retired grey", [{ type: "textColor", attrs: { legacy: "rgb(84, 85, 91)" } }]], ["rose", [{ type: "textColor", attrs: { legacy: "#e11d48" } }]]]);
+  expect(marksOf({ bodyColor: "#111827", colorAliases: { "#54555b": "palette.grey.700" } })).toEqual([["retired grey", [{ type: "textColor", attrs: { token: "palette.grey.700" } }]], ["rose", [{ type: "textColor", attrs: { legacy: "#e11d48" } }]]]);
+});

@@ -17,7 +17,7 @@ const product = type("product", {
   // Related products make sense once a product has a category to be related through.
   related: f.refs("product", { select: { name: true, slug: true }, group: "Selling", showIf: { field: "category", set: true } }),
 });
-const author = type("author", { name: f.text({ required: true }), bio: f.text() });
+const author = type("author", { name: f.text({ required: true }), bio: f.multiline() });
 const blogPost = type("blogPost", {
   title: f.text({ required: true }),
   slug: f.text({ required: true }),

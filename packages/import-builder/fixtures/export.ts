@@ -54,7 +54,7 @@ const MODEL_IDS: Record<string, string> = { topic: "m1", question: "m2", station
 export const models = [
   { id: "m1", name: "topic", kind: "data", fields: [field("name", "text", { required: true }), field("slug", "text"), field("icon", "PageBannerIconPicker")] },
   { id: "m2", name: "question", kind: "data", fields: [field("title", "text", { required: true }), field("defaultAnswer", "reference", { model: "" }), field("topic", "reference", { model: "" })] },
-  { id: "m3", name: "station", kind: "data", fields: [field("name", "text"), field("elevation", "number"), field("photo", "file", { allowedFileTypes: ["jpeg", "png"] })] },
+  { id: "m3", name: "station", kind: "data", fields: [field("name", "text"), field("elevation", "number"), field("photo", "file", { allowedFileTypes: ["jpeg", "png"] }), field("directions", "longText")] },
   {
     id: "m4",
     name: "answer-page",
@@ -71,7 +71,8 @@ export const models = [
 export const registry = [
   { name: "Text", friendlyName: "Text", noWrap: true, inputs: [field("text", "richText")] },
   { name: "Spacer", inputs: [field("height", "number", { defaultValue: 16 })] },
-  { name: "Chart wrapper", friendlyName: "Chart", inputs: [field("title", "text"), field("image", "file"), field("20", "number")] },
+  // OWN-3: every chart has a title, and one of three has "20".
+  { name: "Chart wrapper", friendlyName: "Chart", inputs: [field("title", "text", { required: true }), field("image", "file"), field("20", "number", { required: true })] },
   { name: "Callout", inputs: [field("heading", "text"), field("body", "uiBlocks")] },
   // An editor plugin's picker that stores a pointer, a copy or a path where a reference belongs (MAP-7).
   { name: "Answer link", inputs: [field("answerPage", "AnswerPickerSelector")] },
@@ -86,7 +87,8 @@ export const registry = [
       field("note", "text", { showIf: "options => { const layout = options.get('layout'); return layout && layout.length > 3; }" }),
       // A name the renderer gives every block itself.
       field("id", "text"),
-      field("months", "list", { subFields: [field("month", "text"), field("mm", "number")] }),
+      // OWN-3: every month the one use lists is named, and one of two has its rainfall.
+      field("months", "list", { subFields: [field("month", "text", { required: true }), field("mm", "number", { required: true })] }),
       // The same input twice, each with its own choices.
       field("units", "enumMultipleSelect", { enum: ["mm"], defaultValue: ["mm"], showIf: "options.get('layout') === 'wide'" }),
       field("units", "enumMultipleSelect", { enum: ["in"], showIf: "options.get('layout') === 'narrow'" }),
@@ -157,6 +159,7 @@ export function entries(): Record<string, unknown[]> {
           element("Answer link", { answerPage: "/answers/rain-on-the-hill" }),
           element("Answer link", { answerPage: "/answers/nowhere" }),
           element("Answer link", { answerPage: { id: IDS.topicRain } }),
+          element("Station card", { layout: "wide", months: [{ month: "Jan", mm: 31 }, { month: "Feb" }] }),
         ],
       }),
       // SAFE-10: an answer page's path in another page model, and a page already at the suffix the valley copy would get.
