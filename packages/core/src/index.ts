@@ -108,6 +108,7 @@ export {
   variantClass,
   variantOf,
   STYLE_STATES,
+  DARK_STATE,
   type BlockStyles,
   type StyleMap,
   type StyleValue,

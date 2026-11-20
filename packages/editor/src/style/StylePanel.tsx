@@ -26,6 +26,8 @@ const STATES = [
   { value: "hover", label: "Hover" },
   { value: "focus-visible", label: "Focus" },
   { value: "active", label: "Active" },
+  // Not a state of the block but the visitor's color scheme: a value for dark, over the block's own (VIEW-7).
+  { value: "dark", label: "Dark" },
 ] as const;
 const OPEN_KEY = "cms-style-sections";
 const DEFAULT_OPEN: StyleSection[] = ["layout", "size", "spacing", "typography"];
@@ -179,7 +181,12 @@ export function StylePanel(props: {
           <SegmentedControl size="sm" fill label="State" value={state()} onChange={setState} options={STATES.map((option) => ({ ...option }))} />
           <p class="cms-style-scope-note cms-muted">
             Changes apply {props.breakpoint ? `from ${props.breakpoints.find((breakpoint) => breakpoint.name === props.breakpoint)?.min}px up` : "at every width"}
-            {state() ? `, while the block is in its ${STATES.find((option) => option.value === state())?.label.toLowerCase()} state` : ""}.
+            {state() === "dark"
+              ? ", when the visitor's color scheme is dark. Preview in dark to see it"
+              : state()
+                ? `, while the block is in its ${STATES.find((option) => option.value === state())?.label.toLowerCase()} state`
+                : ""}
+            .
           </p>
         </div>
         <Show when={sections().length > 0} fallback={<EmptyState size="sm" title="Nothing to style here" description="This block's styles can't be changed on this page." />}>

@@ -302,3 +302,18 @@ test("STYLEUI-9: an anchor is a plain name, unique on the page, and setting one 
   applyOp(doc, undo);
   expect("anchor" in doc.blocks[0]!).toBe(false);
 });
+
+test("VIEW-7: a raw value can differ in the dark scheme, as a state after the others, on the system's setting and the host's attribute", () => {
+  const styles = { "": { color: { raw: "#222" } }, ":hover": { color: { raw: "#000" } }, ":dark": { color: { raw: "#eee" } }, "md:dark": { "background-color": { raw: "#111" } } };
+  const tree: Block[] = [{ id: "a", type: "Box", props: {}, styles }];
+  expect(blocksCss(make(), tree)).toBe(
+    [".c-a{color:#222}", ".c-a:hover{color:#000}", "@media (prefers-color-scheme:dark){.c-a{color:#eee}}", "@media (min-width:768px) and (prefers-color-scheme:dark){.c-a{background-color:#111}}"].join(""),
+  );
+  // With a scheme attribute, the attribute decides, either way, as it does for tokens.
+  const withAttribute = defineConfig({ components: [comp("Box", {}, { children: {} })], tokens: tokens("#00f"), editor: { colorScheme: { attribute: "data-theme" } } });
+  expect(blocksCss(withAttribute, [{ id: "a", type: "Box", props: {}, styles: { ":dark": { color: { raw: "#eee" } } } }])).toBe(
+    '@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .c-a{color:#eee}}[data-theme="dark"] .c-a{color:#eee}',
+  );
+  expect(validateBlocks(make(), tree)).toEqual([]);
+  expect(validateBlocks(make(), [{ id: "b", type: "Box", props: {}, styles: { ":dark": { [HIDDEN_PROPERTY]: { raw: "1" } } } }])[0]?.message).toBe("can't depend on a state");
+});

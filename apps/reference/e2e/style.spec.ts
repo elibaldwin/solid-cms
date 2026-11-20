@@ -351,7 +351,7 @@ test("STYLEUI-3 and STYLEUI-4: set, inherited and unset values are told apart, a
 
   // States: an edit applies to the chosen state at this breakpoint only.
   const state = styles(page).getByRole("radiogroup", { name: "State" });
-  await expect(state.getByRole("radio")).toHaveText(["Default", "Hover", "Focus", "Active"]);
+  await expect(state.getByRole("radio")).toHaveText(["Default", "Hover", "Focus", "Active", "Dark"]);
   await state.getByRole("radio", { name: "Hover" }).click();
   await expect(row(page, "font-size")).toHaveAttribute("data-status", "inherited");
   await expect(row(page, "font-size")).toContainText("from base, default state");
@@ -518,4 +518,30 @@ test("STYLEUI-8: a component's variants come first, above free styling, and a bl
   await page.getByRole("button", { name: /^Undo/ }).click();
   await expect(variant.getByRole("radio", { name: "Primary" })).toBeChecked();
   await expect(button).toHaveCSS("background-color", "rgb(31, 78, 95)");
+});
+
+test("VIEW-7: a raw color for the dark scheme only, set like a state, shows in the preview in dark and not in light", async ({ page }) => {
+  const frame = await open(page, "Hero");
+  const hero = frame.locator("main > header");
+  await styles(page).getByRole("radiogroup", { name: "State" }).getByRole("radio", { name: "Dark" }).click();
+  await expect(styles(page)).toContainText("when the visitor's color scheme is dark");
+  const type = await section(page, "Typography");
+  await type.getByRole("button", { name: "Use a custom value for color" }).click();
+  await type.getByRole("button", { name: /^Color:/ }).click();
+  const picker = page.getByRole("dialog", { name: "Color" });
+  await picker.getByRole("textbox", { name: "Hex color" }).fill("#ffcc00");
+  await picker.getByRole("textbox", { name: "Hex color" }).press("Enter");
+  await page.keyboard.press("Escape");
+  // The site has a theme switch of its own, which decides either way, as it does for the tokens.
+  await expect.poll(() => css(frame)).toContain('@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .c-labhero{color:#ffcc00}}[data-theme="dark"] .c-labhero{color:#ffcc00}');
+  await expect(page.locator(".cms-save-state")).toHaveText("Draft saved");
+
+  // The preview in each scheme, chosen by the link so the user's own preference is left alone.
+  await page.goto("/admin/pages/page-style-lab?scheme=dark");
+  const dark = page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
+  await expect(dark.locator("main > header")).toHaveCSS("color", "rgb(255, 204, 0)");
+  await page.goto("/admin/pages/page-style-lab?scheme=light");
+  const light = page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
+  await expect(light.locator("main > header")).not.toHaveCSS("color", "rgb(255, 204, 0)");
+  void hero;
 });

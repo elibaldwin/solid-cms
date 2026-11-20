@@ -17,6 +17,12 @@ export type BlockStyles = Record<string, StyleMap>;
 
 /** In cascade order: a later state's rule wins over an earlier one's when both match. */
 export const STYLE_STATES = ["hover", "focus", "focus-visible", "active"] as const;
+/**
+ * Not a pseudo-class but the visitor's color scheme: values that apply when it is dark, over the block's own.
+ * It comes after the states, so a dark value wins over a light hover.
+ */
+export const DARK_STATE = "dark";
+const CONDITION_STATES: readonly string[] = [...STYLE_STATES, DARK_STATE];
 const BREAKPOINT_GROUP = "breakpoint.";
 
 type Config = Pick<CmsConfig, "tokens"> & Partial<Pick<CmsConfig, "darkTokens" | "editor" | "components">>;
@@ -96,10 +102,11 @@ function compileTargets(config: Config, targets: readonly Target[]): string {
   const breakpoints = breakpointsOf(config);
   const order = (condition: string) => {
     const { breakpoint, state } = parseCondition(condition);
-    return (breakpoints.findIndex((candidate) => candidate.name === breakpoint) + 1) * 10 + (state ? (STYLE_STATES as readonly string[]).indexOf(state) + 1 : 0);
+    return (breakpoints.findIndex((candidate) => candidate.name === breakpoint) + 1) * 10 + (state ? CONDITION_STATES.indexOf(state) + 1 : 0);
   };
+  const attribute = schemeAttribute(config);
   const rules: string[] = [];
-  const queued: { rank: number; minWidth?: string; rule: string }[] = [];
+  const queued: { rank: number; media: string[]; rule: string }[] = [];
   const hidden: string[] = [];
   for (const { selector, styles } of targets) {
     for (const [condition, map] of Object.entries(styles)) {
@@ -113,13 +120,19 @@ function compileTargets(config: Config, targets: readonly Target[]): string {
       }
       const body = declarations(map);
       if (!body) continue;
-      const rule = `${selector}${state ? `:${state}` : ""}{${body}}`;
-      queued.push({ rank: order(condition), minWidth: breakpoints[at]?.minWidth, rule });
+      const rank = order(condition);
+      const width = breakpoints[at] ? [`(min-width:${breakpoints[at]!.minWidth})`] : [];
+      if (state === DARK_STATE) {
+        // As the tokens switch: on the system's setting, unless the host's attribute says otherwise, and on the attribute.
+        const system = attribute ? `:root:not([${attribute}="light"]) ${selector}{${body}}` : `${selector}{${body}}`;
+        queued.push({ rank, media: [...width, "(prefers-color-scheme:dark)"], rule: system });
+        if (attribute) queued.push({ rank, media: width, rule: `[${attribute}="dark"] ${selector}{${body}}` });
+      } else queued.push({ rank, media: width, rule: `${selector}${state ? `:${state}` : ""}{${body}}` });
     }
   }
   // A stable sort keeps targets in document order within each condition.
-  for (const { minWidth, rule } of queued.sort((a, b) => a.rank - b.rank)) {
-    rules.push(minWidth ? `@media (min-width:${minWidth}){${rule}}` : rule);
+  for (const { media, rule } of queued.sort((a, b) => a.rank - b.rank)) {
+    rules.push(media.length > 0 ? `@media ${media.join(" and ")}{${rule}}` : rule);
   }
   return rules.join("") + hidden.join("");
 }
@@ -174,7 +187,7 @@ export function validateStyles(config: Config, styles: unknown, path: string): I
     const at = `${path}/${condition || "base"}`;
     const { breakpoint, state } = parseCondition(condition);
     if (breakpoint && !breakpoints.has(breakpoint)) issues.push({ path: at, message: `uses unknown breakpoint "${breakpoint}"` });
-    if (state && !(STYLE_STATES as readonly string[]).includes(state)) issues.push({ path: at, message: `uses unknown state "${state}"` });
+    if (state && !CONDITION_STATES.includes(state)) issues.push({ path: at, message: `uses unknown state "${state}"` });
     for (const [property, value] of Object.entries(map ?? {})) {
       const where = `${at}/${property}`;
       if (!PROPERTY.test(property) && !/^--[a-z][a-z0-9-]*$/i.test(property)) issues.push({ path: where, message: "is not a CSS property name" });

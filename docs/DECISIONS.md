@@ -707,3 +707,13 @@ The new M19 screens were photographed (the gallery's "Polish" group) and read ag
 - **A new entry's form opened in red (4.4, 4.5).** Every required field said "is required" before anything was typed. Now a new entry's field says what it lacks once it has been changed, or once Create is tried. A saved entry still shows every problem at once, as before. EDIT-11's test checked the old behavior; it now checks that the errors appear as fields are changed. The server's validators still run in the form as it is filled in.
 - **Fields after a group read as part of it (4.1).** A group's heading has no visible end, so "Description" after the "Selling" group looked like selling. Fields in no group now come first, then each group.
 - **A yes-or-no field was a label over a lone box (4.1).** It is now one line, the label then the box, with its help below at full width.
+
+## 0079 — Values for the dark scheme, as a state (VIEW-7's COULD, M20)
+
+- **"Dark" is offered beside Hover, Focus and Active** in the style panel's State control. A value set there applies when the visitor's color scheme is dark, over the block's own, at the breakpoint being edited. It is stored like a state: condition `":dark"` or `"md:dark"`. Tokens and raw values are both allowed; a raw color is what it is for, since a token already has a value per scheme.
+- **It compiles the way the tokens switch.**
+  - Without a theme attribute, it is a `(prefers-color-scheme:dark)` media rule, joined to the breakpoint's `min-width` when there is one.
+  - With a host's theme attribute, the media rule applies unless the root says `light`, and a rule on `[attr="dark"]` applies whatever the system says. A site's own switch therefore decides either way, as it does for tokens.
+- **Dark comes after the other states** in the stylesheet, so a dark value wins over a light hover. A block can't be hidden in one scheme only: hiding depends on width, never on a state.
+- **The preview shows it in dark.** Its scheme is chosen in the toolbar (or by `?scheme=dark` in the link), so the panel says to preview in dark to see the value.
+- **Alternatives:** a second value inside each raw value (`{ raw, dark }`) would need every control to edit two values at once. A state reuses the panel as it is: set, inherited and unset values, and the dots that mark a set section.
