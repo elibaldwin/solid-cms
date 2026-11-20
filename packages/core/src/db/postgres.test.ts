@@ -16,11 +16,12 @@ test.skipIf(usingPglite)("the suite is talking to a PostgreSQL server over a poo
   expect(new Set(pids.map((result) => result.rows[0]?.pid)).size).toBeGreaterThan(1);
 });
 
-test.skipIf(usingPglite)("FETCH-2: connections run with just-in-time compilation off, which would otherwise recompile the page statement on every request", async () => {
+test.skipIf(usingPglite)("FETCH-2: connections run with just-in-time compilation off and plans kept, or the page statement would be compiled and planned again on every request", async () => {
   const database = await createTestDb();
   try {
     const { rows } = await database.query<{ jit: string }>("select current_setting('jit') as jit");
     expect(rows[0]?.jit).toBe("off");
+    expect((await database.query<{ mode: string }>("select current_setting('plan_cache_mode') as mode")).rows[0]?.mode).toBe("force_generic_plan");
     // In a transaction too: it is the connection's setting, not one statement's.
     expect(await database.transaction(async (tx) => (await tx.query<{ jit: string }>("select current_setting('jit') as jit")).rows[0]?.jit)).toBe("off");
   } finally {

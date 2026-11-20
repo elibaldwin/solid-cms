@@ -29,7 +29,10 @@ function connect(url: string, options: PostgresOptions = {}): Sql {
     // A page is read by one large statement with hundreds of small subqueries. Its estimated cost is past the point
     // where PostgreSQL compiles a query to machine code, and compiling this one takes a thousand times longer than
     // running it: seconds, on every request. Just-in-time compilation is for analytics; this is the opposite.
-    connection: { jit: "off" } as Record<string, string>,
+    // Planning it takes longer than running it too, and by default a prepared statement is planned afresh for its
+    // parameters whenever that looks no worse than a plan made once. Every statement here finds rows by key, so the
+    // plan made once is the right one: it is kept.
+    connection: { jit: "off", plan_cache_mode: "force_generic_plan" } as Record<string, string>,
     types: {
       // The store passes JSON already serialized (PGlite wants it that way), so strings go through untouched.
       json: {

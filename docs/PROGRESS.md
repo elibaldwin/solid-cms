@@ -2,19 +2,19 @@
 
 Updated at every verified chunk. A fresh session resumes from "Next step".
 
-## Current milestone: M15 — Fragments
+## Current milestone: M16 — Demo A: newspaper
 
 v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) and M13 (viewport and style editor) are done, except two SHOULDs of M13 deferred to M19 (STYLEUI-8 and 9, DECISIONS 0048). Review galleries: `docs/gallery/M12` and `docs/gallery/M13`.
 
 **M14 (content platform) is done**: PLAT-1 to PLAT-9. Each has a row under Requirements and a decision record (0049 to 0056). PLAT-10 to PLAT-12 (SEO and feeds, accounts in the database, scheduled publishing), all SHOULDs, are deferred to M19 (DECISIONS 0057). Review gallery: `docs/gallery/M14` (82 screenshots). Findings: FINDINGS "v2 — The content platform (M14)".
 
-**M15 so far:** fragments exist in the model, the page statement and both renderers (DECISIONS 0058); the preview can draw them and scope editing to one (`PreviewBridge.setScope`). **Next step:** the editor for them (FRAG-2, 3, 4, 9, and FRAG-8's palette and drop checks), then the FINDINGS section, which is required for this milestone. Design: a fragment is edited by the page editor itself, opened on the fragment entry; "in place" is the same with the page left on the canvas and the preview scoped to one instance.
+**M15 (fragments) is done**: FRAG-2 to FRAG-10, on the reference app. Decisions 0058 (model, statement, renderers), 0059 (editor) and 0060 (statement plans are kept). Findings: FINDINGS "v2 — Fragments (M15)". Review gallery: `docs/gallery/M15` (98 screenshots, with a Fragments group).
 
-**Original M15 notes:** fragments (FRAG-2 to FRAG-10; a FINDINGS section is required at its end). Read section 5.5 of `docs/REQUIREMENTS-v2.md` first. What M14 left that fragments can build on:
+**Next step:** M16, the newspaper demo (`apps/demo-news`): DEMO-1 to DEMO-6 and all DEMO-NEWS in section 5.7 of `docs/REQUIREMENTS-v2.md`. Read that section and the fixed decisions (fictional brands, openly licensed photos listed in `ASSETS.md`, self-hosted fonts) first. What exists to build it from:
 
-- Blocks embedded in rich text already render through a registry lookup (`EmbedContext`), and references nested inside a value resolve in the page's statement (`richColumn`, `unwrapRich`). A fragment is a block tree in an entry of its own, so resolving a fragment reference is the same shape of problem one level up.
-- The page statement is written once over whichever page row matched (DECISIONS 0056). Fragment content will have to ride in it the same way: check its size and timings with `bun run seed:large && bun run measure` in `apps/reference`, which is not part of `verify`.
-- Every list input reorders, every form's field context is one stable object, and `cms.duplicate` exists.
+- The reference app is the pattern for a host: `cms.config.ts`, `src/islands.ts`, `entry-server.tsx`, `middleware.ts`, `server/*.ts`, migrations, a seed, Playwright config. A demo is a second app with the same shape, its own database and its own port.
+- `@cms/blocks` gives the generic blocks; fragments give the header, the footer (DEMO-6) and the parameterized "section promo" (DEMO-NEWS-4). A query prop inside a fragment runs with each place's parameter values, so a promo can list a section's latest articles by a `section` parameter.
+- `verify` runs every workspace's `typecheck`, `test` and `e2e` scripts; `bun run screenshots <milestone>` photographs every app that has a `screenshots` script.
 
 ## Working with the database
 
@@ -37,7 +37,7 @@ v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) 
 - e2e helpers for the new shell are in `apps/reference/e2e/editor.ts`: `outlineRow`, `showInsert`, `showOutline`, `pageAction`.
 - After a deliberate visual change: `bunx playwright test --project=prod e2e/ui.spec.ts --update-snapshots` in `apps/reference`, and look at the diff of the PNGs before committing.
 - `bun run screenshots <milestone>` regenerates the review gallery (DECISIONS 0042).
-- Measurements: `bun run seed:large && bun run measure` in `apps/reference`, and `bun scripts/bench-fetch.ts` in `packages/core`. They are not in `verify`, and the large dataset is the only place a slow page statement shows (FINDINGS M14): run them after any change to `fetch/plan.ts`. Prefix with `MEASURE_DB=pglite` / `CMS_TEST_DB=pglite` for the PGlite side.
+- Measurements: `bun run seed:large && bun run measure` in `apps/reference`, and `bun scripts/bench-fetch.ts` in `packages/core`. They are not in `verify`, and the large dataset is the only place a slow page statement shows (FINDINGS M14 and M15): run them after any change to `fetch/plan.ts`. The large seed also holds the fragments comparison (`/fragments-nested` against `/fragments-inlined`). Prefix with `MEASURE_DB=pglite` / `CMS_TEST_DB=pglite` for the PGlite side.
 
 ## Milestones
 
@@ -58,8 +58,8 @@ v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) 
 | M12 | `@cms/ui` and the editor shell | done |
 | M13 | Viewport and style editor | done (STYLEUI-8 and 9 deferred) |
 | M14 | Content platform | done (PLAT-10 to 12 deferred) |
-| M15 | Fragments | next |
-| M16 | Demo A: newspaper | todo |
+| M15 | Fragments | done |
+| M16 | Demo A: newspaper | next |
 | M17 | Demo B: store | todo |
 | M18 | Demo C: restaurant | todo |
 | M19 | Polish pass | todo |
@@ -75,9 +75,12 @@ Only requirements that have been started are listed. Everything else is todo. Co
 | FRAG-5 | done | `packages/core/src/fetch/fragments.test.ts` ("FRAG-5": a fragment a global points at comes with the page, also when no page matches), `apps/reference/e2e/fragments.spec.ts` ("FRAG-5": the footer fragment on every page) |
 | FRAG-6 | done | `fragments.test.ts` ("FETCH-2": three deep, with parameters and a query inside, one round trip; the editor's read too), `packages/solid/src/Blocks.server.test.tsx` ("FRAG-6"), `e2e/fragments.spec.ts` ("FRAG-6": islands in a twice-placed fragment), and `/fragments` in the page list that RENDER-3, 5, 6, 7 and 8 run over |
 | FRAG-7 | done | `fragments.test.ts` ("FRAG-7": self-containment refused, in use can't be deleted, "CACHE-3" invalidation through nesting) |
-| FRAG-8 | server done; palette and drop with the editor | `fragments.test.ts` ("FRAG-8": placement by what is at the fragment's top) |
+| FRAG-8 | done | `fragments.test.ts` ("FRAG-8": placement by what is at the fragment's top, on save), `e2e/fragments.spec.ts` ("FRAG-8": the palette offers only fragments that fit, and a drop elsewhere is refused with the reason) |
 | FRAG-10 | done | `fragments.test.ts` ("FRAG-10": parameters and instance values follow renamed components and props) |
-| FRAG-2, 3, 4 (editor), 9 | todo | The editor: creating, placing, parameters panel, edit in place and in isolation, detach |
+| FRAG-2 | done | `e2e/fragments.spec.ts` ("FRAG-2": sibling blocks become a fragment with an instance in their place; the fragment has drafts, history and where-used, and can't be deleted in use) |
+| FRAG-3 | done | `e2e/fragments.spec.ts` ("FRAG-3": Insert panel group with search, one outline row, its own look on the canvas; edited in place inside a boundary with the "used on N pages" bar; opened by itself with the viewport controls), `packages/solid/src/preview/PreviewBlocks.test.tsx` ("FRAG-3 and FRAG-4"), `e2e/ui.spec.ts` (the fragment screens in the accessibility run) |
+| FRAG-4 | done | `e2e/fragments.spec.ts` ("FRAG-4": parameters set per instance with the field's own input, cleared ones fall back; props offered as parameters while editing the fragment), `fragments.test.ts` ("FRAG-4": values checked and indexed like props). Style values as parameters are a COULD, in M20 |
+| FRAG-9 | done | `e2e/fragments.spec.ts` ("FRAG-9": detach, then undo) |
 | PLAT-7 | done | `fetch/menus.test.ts` (a menu's page links are reference rows that protect their targets and block publication; a menu read with a page has every address filled in at three depths, in the one round trip, and is picked by name; a page that moves reaches every page showing the menu; links and references nested in any field of a referenced entry resolve the same way), `apps/reference/e2e/menus.spec.ts` (the site header rendered from the menu, nested, with page and web addresses; a menu reordered by dragging and from the keyboard, an item added with a page link and one under it, published and shown in its new order; a page in a menu can't be deleted) |
 | PLAT-6 | done | `storage/pages.test.ts` (templates give each page its own block ids, and a template naming an unknown component fails at config load; a path's shape, its fit to the type's route, and uniqueness across page types and stages; the path index; a redirect follows a page through several moves and back, yields to a page published in its place, and goes when its page is unpublished or deleted; a duplicate is a draft with new block ids, its own references and an address beside the original's), `packages/editor/src/pages.test.ts` (suggested addresses, tree order and depth), `apps/reference/e2e/pages.spec.ts` (New page from a type and a template with the address following the title; a refused address; moving a published page and the 301 from its old address; the list as a tree, filtered and searched; duplicate; delete refused with where-used, then allowed, from the list and from the editor) |
 | PLAT-5 | done | `packages/blocks/src/blocks.test.tsx` (all fourteen are ordinary static components, valid as inserted; the server HTML of each; gaps and sizes as custom properties; only listed sites are framed, each provider's address rewriting, and what is refused; the form's markup and its handler, honeypot and redirect included), `apps/reference/e2e/starter.spec.ts` (a page of starter blocks laid out from tokens, three columns to one with no media query and no script; the form posting to the site's handler and showing its thanks; in the editor: frames, the palette, props, and the style editor overriding a block's default), and the `/starter` page in every per-page check (`e2e/pages.ts`) |

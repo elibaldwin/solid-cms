@@ -10,6 +10,8 @@ export interface LargeSeedOptions {
   pages: number;
   /** Blocks on the one very large page, "/large". */
   largePageBlocks: number;
+  /** How many times the page of nested fragments places its row fragment. Thirty by default: 300 blocks once filled in. */
+  fragmentRows?: number;
 }
 
 export const FULL_SCALE: LargeSeedOptions = { categories: 40, products: 2500, authors: 60, posts: 900, pages: 300, largePageBlocks: 500 };
@@ -92,6 +94,55 @@ export async function seedLarge(cms: Cms, options: LargeSeedOptions = FULL_SCALE
       ...Array.from({ length: sections }, (_unused, at) => section(at)),
       block("Accordion", { items: [{ title: "Why so big?", body: "To measure the editor." }] }),
     ],
+  });
+  // The same content twice, for comparing what fragments cost: once as fragments nested three deep (a row places
+  // three cards, each of which places a badge), with parameters at each level, and once as the same blocks written out.
+  const rows = options.fragmentRows ?? 30;
+  const more = { type: "internal", ref: "gen-page-0" };
+  await put("fragment", "gen-frag-badge", { name: "Generated badge", blocks: [{ id: "badge", type: "Button", props: { label: "See it", to: more } }], params: [{ block: "badge", prop: "label" }] });
+  await put("fragment", "gen-frag-card", {
+    name: "Generated card",
+    blocks: [
+      {
+        id: "cardbox",
+        type: "Section",
+        props: { heading: "Card" },
+        slots: { children: [{ id: "card", type: "ProductCard", props: { product: productId(0) } }, { id: "cardbadge", type: "Fragment", props: { fragment: "gen-frag-badge", overrides: { badge: { type: "Button", props: { label: "More" } } } } }] },
+      },
+    ],
+    params: [{ block: "cardbox", prop: "heading" }, { block: "card", prop: "product" }],
+  });
+  await put("fragment", "gen-frag-row", {
+    name: "Generated row",
+    blocks: [
+      {
+        id: "rowbox",
+        type: "Section",
+        props: { heading: "Row" },
+        slots: {
+          children: [0, 1, 2].map((at) => ({
+            id: `rowcard${at}`,
+            type: "Fragment",
+            props: { fragment: "gen-frag-card", overrides: { cardbox: { type: "Section", props: { heading: `Card ${at}` } }, card: { type: "ProductCard", props: { product: productId(at + 1) } } } },
+          })),
+        },
+      },
+    ],
+    params: [{ block: "rowbox", prop: "heading" }],
+  });
+  await put("landingPage", "gen-fragments", {
+    title: "Fragments, nested",
+    path: "/fragments-nested",
+    blocks: Array.from({ length: rows }, (_unused, row) => ({ id: `row${row}`, type: "Fragment", props: { fragment: "gen-frag-row", overrides: { rowbox: { type: "Section", props: { heading: `Row ${row}` } } } } })),
+  });
+  await put("landingPage", "gen-inlined", {
+    title: "Fragments, written out",
+    path: "/fragments-inlined",
+    blocks: Array.from({ length: rows }, (_unused, row) =>
+      block("Section", { heading: `Row ${row}` }, {
+        children: [0, 1, 2].map((at) => block("Section", { heading: `Card ${at}` }, { children: [block("ProductCard", { product: productId(at + 1) }), block("Button", { label: "More", to: more })] })),
+      }),
+    ),
   });
   return created;
 }

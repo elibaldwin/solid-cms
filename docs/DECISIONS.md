@@ -507,3 +507,25 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
   - Not checked: changing what is at the top of a fragment doesn't re-validate the places that already use it. They are refused the next time they are saved.
   - Deleting, unpublishing, publishing and invalidation needed nothing new: an instance is a reference.
 - **Migrations (FRAG-10):** the content pass follows a renamed component into instances' values, and a renamed prop into both those values and the fragment's parameters. A block migration is a function over whole blocks, so a single prop's new name is found by sending a marker through it as that prop's value.
+
+## 0059 — Fragments in the editor (M15)
+
+- **A fragment is edited by the page editor, opened on the fragment entry.** `/admin/fragments/<id>` is the fragment by itself (FRAG-3, "open in isolation"): the same canvas, viewport controls, outline, inspector and history as a page, because a fragment is a block tree with a few fields. The host's `loadPage` server function answers for fragments too.
+- **"Edit in place" is that editor with a context.** `/admin/pages/<page>/fragments/<instance>/<fragment>` loads the page into the preview as it is saved, then tells the preview its scope (`PreviewBridge.setScope({ instance, fragment })`). From then on every bridge call is about the fragment: `load` replaces its content, `apply` edits it, and block ids are the fragment's own. The page around the instance stays drawn and out of reach, inside a dashed boundary, and a bar above the canvas says how many pages the fragment is used on (counted through other fragments too, `Store.entriesUsing`).
+  - The page's own editing session ends when the fragment's begins: the page is saved first, and its undo history does not survive the round trip.
+  - Rejected: a second session inside the page's editor. Every panel reads the one session; swapping it under them would have been a rewrite of the editor's shell.
+- **Ids on the bridge are relative to the scope.** The preview registers nodes under full ids (`<instance>__<block>`), and translates at its edge: outside a scope, anything inside an instance is the instance; inside one, ids lose the scope's prefix. The editor never sees a composite id.
+- **An instance in the Content panel** shows the fragment's parameters with the inputs of the fields they stand for (never required: empty means the fragment's own value), and Edit fragment, Open by itself and Detach. An instance has no style of its own.
+- **Offering a parameter** is a checkbox under each field of a block, shown while a fragment is being edited. The fragment's own tab lists them, with the label each has where the fragment is placed.
+- **Selecting several blocks** (FRAG-2's "one or more sibling blocks") is Shift-click in the outline, which extends the selection over siblings only. Nothing else acts on more than the one selected block yet.
+- **Operations:** creating and detaching are single undo steps through a new `batch` operation. Detach copies the fragment's blocks with new ids and the instance's values applied.
+- **Plugins' page panels and actions are not shown for a fragment**, which has no address, title or search listing for them to work on.
+- **The fragment type's list** opens rows on the canvas; "New fragment" and "Details and history" (versions, where-used, delete) are the ordinary entry form, without the block and parameter fields.
+- **`@cms/ui`:** a `--cms-fragment` color (violet, with a subtle variant) marks what belongs to a fragment in the palette, the outline, the inspector and the canvas overlay. `Tree` reports whether a selection extends, and takes extra selected rows.
+
+## 0060 — Statement plans are kept
+
+- **Context:** FINDINGS M15. PostgreSQL plans a prepared statement afresh for each execution's parameters until a plan made once looks no worse on average. For the page statement it never did, so each read paid about 1 ms of planning for 0.6 ms of execution.
+- **Decision:** the Postgres adapter connects with `plan_cache_mode = force_generic_plan`, beside `jit = off` (0056). Every statement the CMS issues finds rows by key or by an indexed column, where the generic plan is the plan.
+- **Consequences:** a typical page reads in about 1.0 ms with fragments in the statement, as it did without them. A host that points the CMS at a pooler which strips startup parameters, or that prepares nothing (transaction pooling), should set both on the role or database, and will otherwise pay planning on every read.
+- **Not done:** a `find` with a filter whose best plan depends on the value (a very skewed column) now gets the average plan. Nothing in the reference app or the measurements is like that.

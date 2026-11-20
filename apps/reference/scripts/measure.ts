@@ -34,11 +34,23 @@ const counts = Object.fromEntries(await Promise.all([...config.types.keys()].map
 const large = await cms.fetchPage("/large");
 log.reset();
 await cms.fetchPage("/large");
+const nested = await cms.fetchPage("/fragments-nested");
+log.reset();
+await cms.fetchPage("/fragments-nested");
+const fragmentTrips = log.count;
 const data = {
   entries: counts,
   largePage: { blocks: [...walkBlocks(large.page?.blocks ?? [])].length, dependencies: large.deps.length, roundTrips: log.count },
   fetchLargePageMs: await time(30, () => cms.fetchPage("/large")),
   fetchTypicalPageMs: await time(60, (run) => cms.fetchPage(`/generated/${run}`)),
+  // The cost of fragments: thirty places of a fragment that nests two more, against the same 300 blocks written out.
+  fragments: {
+    blocksShown: [...walkBlocks(nested.page?.blocks ?? [])].filter((block) => block.type !== "Fragment").length,
+    instances: [...walkBlocks(nested.page?.blocks ?? [])].filter((block) => block.type === "Fragment").length,
+    roundTrips: fragmentTrips,
+    fetchNestedMs: await time(60, () => cms.fetchPage("/fragments-nested")),
+    fetchInlinedMs: await time(60, () => cms.fetchPage("/fragments-inlined")),
+  },
   findProductsInCategoryByPriceMs: await time(60, (run) =>
     cms.find("product", { where: { category: { slug: `category-${run % 40}` } }, orderBy: { price: "asc" }, limit: 20, select: { name: true, price: true, category: { name: true } } }),
   ),
@@ -64,6 +76,9 @@ const http = {
   largePageHtmlBytes: largeResponse.bytes,
   typicalPageRenderMs: await time(60, (run) => get(`/generated/${run + 100}`)),
   cachedPageMs: await time(60, () => get("/large")),
+  // Whole responses, uncached: a draft preview token isn't needed, a query string the cache doesn't know is enough to miss it.
+  fragmentsNestedBytes: (await get("/fragments-nested")).bytes,
+  fragmentsInlinedBytes: (await get("/fragments-inlined")).bytes,
 };
 server.kill();
 

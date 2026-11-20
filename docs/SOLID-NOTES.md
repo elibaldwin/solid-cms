@@ -152,3 +152,9 @@ Facts confirmed against the official docs or the installed packages (solid-js 2.
 - `prop={{ a: x, b: signal() }}` makes a new object every time `signal()` changes. Everything downstream that reads `props.prop.a` then re-runs, though `a` didn't change. When what re-runs is an async memo (a picker's search), the write that caused it is held until the request settles: the screen is a round trip behind, and a read of the store just after the write returns the old value. Build such an object once, with a getter for the part that changes: `{ a: x, get b() { return signal(); } }`.
 - A store setter given its own proxies back in a new order (`draft.list = [draft.list[2], draft.list[0]]`) shows the new order and snapshots the old. Give it plain copies.
 - `flush()` applies staged writes at once, which an event handler needs when the next event may arrive before the scheduler's own flush.
+
+## Found while building fragments (M15)
+
+- An object spread reads every property it copies. `{ ...context, more }`, where `context` has a getter over a store or signal, is a reactive read at that point: untracked if it runs in a `<Show>` callback, and frozen at the value it had then. Write the copied properties out, and keep the live one a getter.
+- A reactive list from `mapArray` handed to `<Show>` as plain children (`<Show when={…}>{list()}</Show>`) is read by `<Show>` untracked (`STRICT_READ_UNTRACKED`). Return a `createMemo` that chooses between the list and its fallback instead.
+- A prop that is an inline `async` arrow (`onCreate={async () => …}`) trips the lint rule against async tracked scopes. Name the function outside the JSX.

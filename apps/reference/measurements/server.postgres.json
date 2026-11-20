@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-11-19T23:00:55.370Z",
+  "measuredAt": "2026-11-19T23:59:55.086Z",
   "database": "PostgreSQL 17 in Docker (OrbStack), over TCP on localhost",
   "data": {
     "entries": {
@@ -9,8 +9,9 @@
       "author": 62,
       "blogPost": 905,
       "menu": 2,
+      "fragment": 8,
       "siteSettings": 1,
-      "landingPage": 316,
+      "landingPage": 320,
       "blogPage": 5,
       "productPage": 1
     },
@@ -20,54 +21,73 @@
       "roundTrips": 1
     },
     "fetchLargePageMs": {
-      "median": 7.02,
-      "p95": 11.04,
-      "min": 5.67,
+      "median": 7.45,
+      "p95": 11.46,
+      "min": 5.8,
       "runs": 30
     },
     "fetchTypicalPageMs": {
-      "median": 1.03,
-      "p95": 2.72,
-      "min": 0.86,
+      "median": 1.06,
+      "p95": 1.35,
+      "min": 0.89,
       "runs": 60
     },
+    "fragments": {
+      "blocksShown": 300,
+      "instances": 210,
+      "roundTrips": 1,
+      "fetchNestedMs": {
+        "median": 2.42,
+        "p95": 3.76,
+        "min": 1.66,
+        "runs": 60
+      },
+      "fetchInlinedMs": {
+        "median": 4.41,
+        "p95": 7.7,
+        "min": 3,
+        "runs": 60
+      }
+    },
     "findProductsInCategoryByPriceMs": {
-      "median": 0.46,
-      "p95": 0.68,
-      "min": 0.38,
+      "median": 0.32,
+      "p95": 0.39,
+      "min": 0.29,
       "runs": 60
     }
   },
   "http": {
-    "largePageFirstRenderMs": 46.19,
-    "largePageHtmlBytes": 69693,
+    "largePageFirstRenderMs": 42.44,
+    "largePageHtmlBytes": 69761,
     "typicalPageRenderMs": {
-      "median": 3.87,
-      "p95": 6.25,
-      "min": 2.7,
+      "median": 3.93,
+      "p95": 5.55,
+      "min": 2.97,
       "runs": 60
     },
     "cachedPageMs": {
-      "median": 0.24,
-      "p95": 0.84,
-      "min": 0.17,
+      "median": 0.27,
+      "p95": 0.66,
+      "min": 0.21,
       "runs": 60
-    }
+    },
+    "fragmentsNestedBytes": 32500,
+    "fragmentsInlinedBytes": 32505
   },
   "bundles": {
     "publishedPageBaseline": {
-      "raw": 57043,
-      "gzip": 22529,
+      "raw": 57059,
+      "gzip": 22532,
       "files": 2
     },
     "editor": {
-      "raw": 367279,
-      "gzip": 130023,
+      "raw": 391117,
+      "gzip": 137482,
       "files": 18
     },
     "previewBeforeComponents": {
-      "raw": 154036,
-      "gzip": 57535,
+      "raw": 160314,
+      "gzip": 59636,
       "files": 13
     }
   }

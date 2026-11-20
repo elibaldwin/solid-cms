@@ -272,3 +272,52 @@ The same run was also the first to exercise the measurement scripts since the st
 - **A real rich text library was the right call, and the integration cost was in the seams**: focus returning from a modal dialog without a cursor, a controlled editor overwriting newer typing with its own echo, objects from the preview's window not being plain objects in the editor's. Each is written down in DECISIONS 0052.
 - **References inside values were a gap in the model, not just in rich text.** A link in a list, or a link field on a referenced entry, came back unresolved before M14. One mechanism now covers rich text, menus and any nested reference.
 - **Deferred:** SEO and feeds as plugins, database-backed accounts and scheduled publishing (PLAT-10 to 12, all SHOULDs) wait for the polish milestone, after the fragments and the demos that are MUSTs (DECISIONS 0057).
+
+## v2 — Fragments (M15)
+
+Builder's "symbols", as content: a block tree saved as an entry, placed by a built-in block, with chosen props of its blocks offered as parameters. Measured on the same large dataset and Docker Postgres as above (`apps/reference/measurements/*.postgres.json`). Runs vary by a few tenths of a millisecond; the tables give one run.
+
+**What fragments cost to read (section 7 of the spec)**
+
+The large seed now holds the same content twice: a page that places a "row" fragment 30 times, each row placing a "card" fragment three times and each card a "badge" (210 instances, three deep, with parameters at every level), and a page with the same 300 blocks written out.
+
+| | Fragments, nested three deep | The same blocks, written out |
+|---|---|---|
+| Database round trips | 1 | 1 |
+| Read the page | median 2.4 ms | median 4.4 ms |
+| HTML sent | 32,500 bytes | 32,505 bytes |
+
+- **Still one round trip, at any depth.** The page statement walks the reference index to find fragments inside fragments, so nesting adds no statements and no copies of anything to the statement (DECISIONS 0058).
+- **A page built from fragments reads faster than the same page written out**, by about half here. Each fragment's references are resolved once, however many times it is placed; written out, the same 90 product cards and 90 links are 180 lookups. Only what a place sets for itself (its parameter values) is resolved per place.
+- **Nothing of a fragment reaches the visitor.** The two pages' HTML differs by five bytes, which is the length of the ids. No wrapper element, no hydration boundary, and no client code: the published baseline is 57.06 kB (22.5 kB gzip) against 57.04 kB before.
+
+**The whole picture, before and after**
+
+| Measurement | Before M15 | After M15 |
+|---|---|---|
+| The page statement for the reference config | 15.6 kB | 17.3 kB, whatever the nesting |
+| Fetch a typical page (no fragments on it) | median 1.03 ms | median 1.06 ms |
+| Fetch `/large` (500 blocks) | median 7.02 ms | median 7.45 ms |
+| Render a typical page over HTTP, with the footer fragment | median 3.87 ms | median 3.93 ms |
+| Editor JS | 367.3 kB (130.0 kB gzip) | 391.1 kB (137.5 kB gzip) |
+| Preview JS, before the page's components | 154.0 kB (57.5 kB gzip) | 160.3 kB (59.6 kB gzip) |
+| Editor ready on `/large` | 535 ms | 582 ms |
+
+**The finding of the milestone: the statement was being planned again on every request.** The first measurement after fragments went in showed a page *without* fragments taking twice as long (2.1 ms against 1.0). Execution had not changed: `EXPLAIN ANALYZE` put it at 0.6 ms. Planning had: about 1 ms, every time. A prepared statement is planned afresh for its parameters for as long as PostgreSQL judges that no worse than a plan made once, and for this statement it always did. The CMS's connections now keep the plan made once (`plan_cache_mode = force_generic_plan`, DECISIONS 0060), which is right for statements that find rows by key and nothing else. With it, the larger statement costs what the smaller one did.
+
+This is the second milestone running where the data layer's real cost was not in executing the statement (M14: compiling it; M15: planning it), and where only the measurement run on realistic data showed it. The numbers from M11 to M14 above all include that planning time.
+
+**What the design got right**
+
+- **An instance's values name their component** (`overrides: { <block>: { type, props } }`). That one decision meant validation, the reference index, publish blocking, where-used, invalidation and the preview's resolution all worked on parameter values with the code that already handled props. Parameters added no schema and no second kind of reference.
+- **Filling instances in at fetch time, under ids that carry the instance's**, meant the renderer, the stylesheet compiler, island hydration and the preview needed one special case between them: "draw the blocks instead of the block". An island inside a fragment placed twice is two islands with no further work.
+- **Editing a fragment is the page editor, opened on the fragment.** "In place" is the same session with the page left on the canvas and the preview told which instance the editing is about (`PreviewBridge.setScope`). The outline, the inspector, undo, autosave, drag and drop and the style editor are the page's own, unchanged. The alternative, a second session inside the page's editor, would have touched every panel.
+
+**What it costs, and what is not there**
+
+- A fragment's styles are emitted once per place it is used, as they would be for the same blocks written out. Thirty promos are thirty copies of the promo's rules. Sharing a class across places would undo the id scheme that made everything else simple; left as it is unless a demo page shows it matters.
+- While a fragment is edited in place, a query prop inside it shows the list it had when the page loaded. It is refreshed in the fragment's own editor and on return to the page.
+- A parameter is a prop of one of the fragment's own blocks. A fragment can set a parameter of a fragment inside it, and can't pass one through.
+- Changing what is at the top of a fragment doesn't re-check the places already using it; a place the change makes invalid is refused the next time it is saved.
+- Creating a fragment from blocks is undone on the page (the blocks come back) but leaves the new, unused fragment behind.
+- Solid: a store read inside an object spread is a read like any other. The first version of the preview copied a context object that had a getter over a store, and Solid's strict-read diagnostic caught it (SOLID-NOTES).
