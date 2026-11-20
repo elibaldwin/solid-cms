@@ -1,0 +1,151 @@
+import type { Issue } from "@cms/core";
+import type { EditorApi, SaveResult } from "./api";
+
+/**
+ * Where an entry's unsaved changes stand. "saved" means nothing changed after the last save began; an edit made while a
+ * save was on its way leaves it "dirty". A conflict (someone else saved since this copy was loaded) is a flag of its own.
+ */
+export type SaveStatus = "clean" | "dirty" | "saving" | "saved" | "failed";
+
+/** What the draft lifecycle keeps in its owner's store, for the screen to show. */
+export interface DraftFields {
+  save: SaveStatus;
+  /** Someone else saved since this copy was loaded, so it can't be saved over theirs until it is reloaded. */
+  conflict: boolean;
+  /** Why the last write was refused. */
+  issues: Issue[];
+  published: boolean;
+  /** Saved changes that aren't published. */
+  draft: boolean;
+}
+
+export interface DraftOptions {
+  api: () => Pick<EditorApi, "saveDraft" | "publishEntry" | "unpublishEntry" | "discardDraft">;
+  id: () => string;
+  /** The data as it is now, read through the store's draft so that no staged write is missed (SOLID-NOTES, M22). */
+  read: () => Record<string, unknown>;
+  /** Writes the fields into the owner's store. */
+  update: (fields: Partial<DraftFields>) => void;
+  /** Saves this many ms after the last edit. Without it, only on request. */
+  autosave?: number;
+}
+
+const unreachable = (error: unknown): SaveResult => ({
+  ok: false,
+  issues: [{ path: "", message: `The server couldn't be reached, so this wasn't saved. Your changes are still here: try again. (${error instanceof Error ? error.message : String(error)})` }],
+});
+
+/**
+ * One entry's draft lifecycle (SAFE-4), shared by the page editor and the entry form: every write (save, publish,
+ * unpublish, discard) goes through one queue, in order, each with the revision the one before it came back with.
+ */
+export function createDraft(options: DraftOptions) {
+  let revision: string | undefined;
+  /** Bumped by every edit: a write that began at another generation leaves the draft dirty. */
+  let generation = 0;
+  let status: SaveStatus = "clean";
+  let conflict = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let writing: Promise<unknown> = Promise.resolve();
+  const inTurn = <T>(work: () => Promise<T>): Promise<T> => {
+    const next = writing.then(work, work);
+    writing = next.catch(() => undefined);
+    return next;
+  };
+  const set = (fields: Partial<DraftFields>) => {
+    if (fields.save) status = fields.save;
+    if (fields.conflict !== undefined) conflict = fields.conflict;
+    options.update(fields);
+  };
+  const schedule = () => {
+    clearTimeout(timer);
+    if (options.autosave !== undefined && !conflict) timer = setTimeout(() => void save(), options.autosave);
+  };
+  const call = async (work: () => Promise<SaveResult>): Promise<SaveResult> => {
+    try {
+      return await work();
+    } catch (error) {
+      return unreachable(error);
+    }
+  };
+
+  /** Saves, or saves and publishes, what the entry holds when its turn comes. */
+  function write(kind: "save" | "publish"): Promise<boolean> {
+    clearTimeout(timer);
+    return inTurn(async () => {
+      const began = generation;
+      const data = options.read();
+      set({ save: "saving" });
+      const api = options.api();
+      const result = await call(() => (kind === "publish" ? api.publishEntry(options.id(), data, revision) : api.saveDraft(options.id(), data, revision)));
+      // A refused publish may still have saved the draft first: its revision is the one to send next.
+      revision = result.revision ?? revision;
+      const later = generation !== began;
+      if (result.ok) set({ save: later ? "dirty" : kind === "publish" ? "clean" : "saved", issues: [], ...(kind === "publish" ? { published: true, draft: false } : { draft: true }) });
+      else set({ save: later ? "dirty" : "failed", issues: result.conflict ? [] : result.issues, ...(result.conflict ? { conflict: true } : {}) });
+      if (later) schedule();
+      return result.ok;
+    });
+  }
+
+  function save(): Promise<boolean> {
+    return write("save");
+  }
+
+  return {
+    /** A fresh copy from the server: nothing unsaved, no conflict. */
+    loaded(at: string | undefined, fields: { published: boolean; draft: boolean }): void {
+      clearTimeout(timer);
+      revision = at;
+      generation++;
+      set({ save: "clean", conflict: false, issues: [], ...fields });
+    },
+    /** The entry was changed here. */
+    edited(): void {
+      generation++;
+      set({ save: "dirty" });
+      schedule();
+    },
+    save,
+    publish: () => write("publish"),
+    unpublish(): Promise<boolean> {
+      return inTurn(async () => {
+        const result = await call(() => options.api().unpublishEntry(options.id()));
+        revision = result.revision ?? revision;
+        set({ issues: result.ok ? [] : result.issues, ...(result.ok ? { published: false, draft: true } : { save: "failed" }) });
+        return result.ok;
+      });
+    },
+    /** Any other write to the entry (restoring a version, say), in its turn. The owner then reloads. */
+    perform(work: () => Promise<SaveResult>): Promise<boolean> {
+      clearTimeout(timer);
+      return inTurn(async () => {
+        const result = await call(work);
+        revision = result.revision ?? revision;
+        set({ issues: result.ok ? [] : result.issues, ...(result.ok ? {} : result.conflict ? { conflict: true } : { save: "failed" }) });
+        return result.ok;
+      });
+    },
+    /** Throws the saved draft away, after any write already on its way. The owner then reloads. */
+    discard(): Promise<boolean> {
+      clearTimeout(timer);
+      return inTurn(async () => {
+        const result = await call(async () => (await options.api().discardDraft(options.id()), { ok: true }));
+        if (!result.ok) set({ save: "failed", issues: result.issues });
+        return result.ok;
+      });
+    },
+    /** Resolves once nothing more can be saved: what is pending is saved, and a write on its way has come back. */
+    async settle(): Promise<void> {
+      if (!conflict && (status === "dirty" || status === "failed")) await save();
+      else await inTurn(() => Promise.resolve());
+    },
+    /** Whether leaving now would lose something: changes not saved, a save that failed, or a conflict. */
+    unsaved: () => conflict || status === "dirty" || status === "failed" || status === "saving",
+    status: () => status,
+    conflicted: () => conflict,
+    revision: () => revision,
+  };
+}
+
+export type Draft = ReturnType<typeof createDraft>;

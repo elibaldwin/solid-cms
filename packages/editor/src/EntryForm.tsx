@@ -2,7 +2,8 @@ import { FRAGMENT_TYPE, applyOp, initialValues, validateEntry, type Issue, type 
 import { Button, Callout, Dialog, EmptyState, Icon, Skeleton, useToast } from "@cms/ui";
 import { History, SquarePen, Trash2 } from "@cms/ui/icons";
 import { For, Show, createMemo, createSignal, createStore, deep, onSettled, snapshot } from "solid-js";
-import type { LoadedEntry, SaveResult } from "./api";
+import type { LoadedEntry } from "./api";
+import { createDraft, type DraftFields } from "./draft";
 import { PageHeader } from "./AppShell";
 import { useEnv } from "./env";
 import { describeIssue, fieldLabel, typeLabel } from "./labels";
@@ -12,19 +13,14 @@ import { ScheduleDialog } from "./ScheduleDialog";
 import { UsageList } from "./UsageList";
 import { focusField } from "./fields/focus";
 
-interface State {
+interface State extends DraftFields {
   status: "loading" | "ready" | "missing";
   data: Record<string, unknown>;
-  published: boolean;
-  draft: boolean;
   usages: LoadedEntry["usages"];
   versions: LoadedEntry["versions"];
-  /** What the server said about the last action. */
-  issues: Issue[];
+  /** What the last action that went through did, or why one that isn't a save was refused. */
   note: string;
   viewing: { version: number; data: Record<string, unknown> } | null;
-  /** Someone else saved the entry since it was loaded here. */
-  conflict: boolean;
 }
 
 /** A form for one entry of a structured type, generated from the type's fields. With no id, it creates a new entry. */
@@ -40,10 +36,27 @@ export function EntryForm(props: { type: string; id: string | null }) {
     issues: [],
     note: "",
     viewing: null,
+    save: "clean",
     conflict: false,
   });
-  /** The entry's revision as loaded; saves send it back, and are refused if someone else saved in between. */
-  let revision: string | undefined;
+  /** The form as it is now, read through a draft: a plain read can miss a write still staged (SOLID-NOTES, M22). */
+  const current = (): Record<string, unknown> => {
+    let data: Record<string, unknown> = {};
+    setState((draft) => {
+      data = JSON.parse(JSON.stringify(draft.data)) as Record<string, unknown>;
+    });
+    return data;
+  };
+  // The same lifecycle as the page editor's, without autosave: each write in turn, with the revision the last came back with.
+  const drafts = createDraft({
+    api: () => env.api,
+    id: () => props.id!,
+    read: current,
+    update: (fields) =>
+      setState((draft) => {
+        Object.assign(draft, fields);
+      }),
+  });
   const [scheduling, setScheduling] = createSignal(false);
   const [history, setHistory] = createSignal(false);
   const toast = useToast();
@@ -64,13 +77,10 @@ export function EntryForm(props: { type: string; id: string | null }) {
       return;
     }
     const entry = await env.api.loadEntry(props.id);
-    revision = entry?.revision;
+    if (entry) drafts.loaded(entry.revision, { published: entry.published, draft: entry.draft });
     setState((draft) => {
       if (!entry) return void (draft.status = "missing");
-      draft.conflict = false;
       draft.data = entry.data;
-      draft.published = entry.published;
-      draft.draft = entry.draft;
       draft.usages = entry.usages;
       draft.versions = entry.versions;
       draft.viewing = null;
@@ -78,6 +88,27 @@ export function EntryForm(props: { type: string; id: string | null }) {
     });
   }
   onSettled(() => void load());
+  // SAFE-5: leaving saves the changes first, and stays, saying why, if they can't be saved.
+  const leaveGuard = async () => {
+    if (!drafts.unsaved()) return true;
+    await drafts.settle();
+    if (!drafts.unsaved()) return true;
+    toast?.show({ title: "Not left: this entry has unsaved changes", description: drafts.conflicted() ? "Someone else saved this entry. Reload it, or copy your changes, first." : "Fix the problems listed on the form first.", tone: "warning" });
+    return false;
+  };
+  onSettled(() => {
+    const unguard = env.router.beforeLeave(leaveGuard);
+    const onUnload = (event: BeforeUnloadEvent) => {
+      if (!drafts.unsaved()) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onUnload);
+    return () => {
+      unguard();
+      window.removeEventListener("beforeunload", onUnload);
+    };
+  });
 
   // A new entry's fields are blank to start with, not wrong: each says what it lacks once it has been changed,
   // or once creating the entry has been tried.
@@ -87,8 +118,9 @@ export function EntryForm(props: { type: string; id: string | null }) {
     if (!touched().has(String(path[0]))) setTouched(new Set([...touched(), String(path[0])]));
     setState((draft) => {
       applyOp({ fields: draft.data, blocks: [] }, { type: "setField", path, value });
-      draft.note = "Unsaved changes";
+      draft.note = "";
     });
+    if (props.id) drafts.edited();
   };
   // The same validators the server runs, on what is in the form now.
   const problems = createMemo(() => {
@@ -96,7 +128,6 @@ export function EntryForm(props: { type: string; id: string | null }) {
     const shown = props.id || attempted() ? found : found.filter((issue) => touched().has(issue.path.split(/[./]/)[0]!));
     return [...shown, ...state.issues];
   });
-  const current = () => snapshot(state.data) as Record<string, unknown>;
   // One object for the life of the form. An object made anew on every edit would look like a new config and API to
   // every picker in the form, and each would ask the server again for what it already has.
   const context: FieldContext = {
@@ -107,33 +138,39 @@ export function EntryForm(props: { type: string; id: string | null }) {
     },
   };
 
-  /** Waits for a server action, shows its outcome, and reloads on success. */
-  async function run(action: Promise<SaveResult>, done: string): Promise<boolean> {
-    const result = await action;
-    revision = result.revision ?? revision;
+  /** Waits for a write, shows its outcome, and on success reloads what the server now has, unless there are newer edits. */
+  async function run(action: Promise<boolean>, done: string, reload: "always" | "unless-edited" = "unless-edited"): Promise<boolean> {
+    const ok = await action;
     setState((draft) => {
-      draft.issues = result.ok || result.conflict ? [] : result.issues;
-      draft.conflict = !result.ok && result.conflict === true;
-      draft.note = result.ok ? done : result.conflict ? "Changed elsewhere" : "Not done";
+      draft.note = ok ? done : "";
     });
-    if (result.ok) {
+    if (ok) {
       toast?.show({ title: done, tone: "success" });
-      await load();
+      if (reload === "always" || !drafts.unsaved()) {
+        await load();
+        setState((draft) => {
+          draft.note = done;
+        });
+      }
     }
-    return result.ok;
+    return ok;
   }
 
   const save = async () => {
-    if (props.id) return run(env.api.saveDraft(props.id, current(), revision), "Draft saved");
+    if (props.id) return run(drafts.save(), "Draft saved");
     setAttempted(true);
     const created = await env.api.createEntry(props.type, current());
     if (created.ok) env.router.navigate(`${listUrl()}/${encodeURIComponent(created.id)}`);
     else setState((draft) => void ((draft.issues = created.issues), (draft.note = "Not done")));
     return created.ok;
   };
+  const restore = async (version: number) => {
+    const id = props.id!;
+    if (await run(drafts.perform(() => env.api.restoreVersion(id, version)), `Version ${version} restored as a draft`, "always")) setHistory(false);
+  };
   const remove = async () => {
     const result = await env.api.deleteEntry(props.id!);
-    if (result.ok) env.router.navigate(listUrl());
+    if (result.ok) env.router.navigate(listUrl(), { force: true });
     else setState((draft) => void ((draft.issues = result.issues), (draft.note = "Not deleted")));
   };
   const view = async (version: number) => {
@@ -142,7 +179,9 @@ export function EntryForm(props: { type: string; id: string | null }) {
       draft.viewing = data ? { version, data } : null;
     });
   };
-  const status = () => state.note || (props.id ? (state.published ? (state.draft ? "Published, with draft changes" : "Published") : "Draft") : "");
+  const saveNote: Partial<Record<DraftFields["save"], string>> = { dirty: "Unsaved changes", saving: "Saving…", failed: "Not done" };
+  const status = () =>
+    state.conflict ? "Changed elsewhere" : (saveNote[state.save] ?? (state.note || (props.id ? (state.published ? (state.draft ? "Published, with draft changes" : "Published") : "Draft") : "")));
   const said = (issue: Issue) => {
     const where = describeIssue(env.config, props.type, issue, () => "").where;
     return `${where ? `${where}: ` : ""}${issue.message}`;
@@ -180,10 +219,10 @@ export function EntryForm(props: { type: string; id: string | null }) {
             <Button variant="ghost" icon={Trash2} onClick={() => void remove()}>
               Delete
             </Button>
-            <Button variant="ghost" disabled={!state.published || !state.draft} onClick={() => void run(env.api.discardDraft(props.id!).then(() => ({ ok: true as const })), "Draft discarded")}>
+            <Button variant="ghost" disabled={!state.published || !state.draft} onClick={() => void run(drafts.discard(), "Draft discarded", "always")}>
               Discard draft
             </Button>
-            <Button variant="ghost" disabled={!state.published} onClick={() => void run(env.api.unpublishEntry(props.id!), "Unpublished")}>
+            <Button variant="ghost" disabled={!state.published} onClick={() => void run(drafts.unpublish(), "Unpublished")}>
               Unpublish
             </Button>
           </Show>
@@ -191,11 +230,11 @@ export function EntryForm(props: { type: string; id: string | null }) {
             {props.id ? "Save draft" : "Create"}
           </Button>
           <Show when={props.id}>
-            <Button variant="ghost" onClick={() => void run(env.api.saveDraft(props.id!, current(), revision), "Draft saved").then((ok) => ok && setScheduling(true))}>
+            <Button variant="ghost" onClick={() => void run(drafts.save(), "Draft saved").then((ok) => ok && setScheduling(true))}>
               Schedule…
             </Button>
             <ScheduleDialog open={scheduling()} entry={props.id!} title={String(state.data.title ?? state.data.name ?? props.id)} onClose={() => setScheduling(false)} />
-            <Button variant="primary" onClick={() => void run(env.api.publishEntry(props.id!, current(), revision), "Published")}>
+            <Button variant="primary" onClick={() => void run(drafts.publish(), "Published")}>
               Publish
             </Button>
           </Show>
@@ -251,7 +290,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
                     <Button
                       size="sm"
                       aria-label={`Restore version ${version.version}`}
-                      onClick={() => void run(env.api.restoreVersion(props.id!, version.version), `Version ${version.version} restored as a draft`).then((ok) => ok && setHistory(false))}
+                      onClick={() => void restore(version.version)}
                     >
                       Restore
                     </Button>

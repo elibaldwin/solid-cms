@@ -1021,3 +1021,16 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
 - **Removals come from provenance, one entry at a time** (`removeEntries` returns `{ removed, refused }`). Entries that only point at each other go together. A refused one keeps its provenance, so the next sync tries again. An entry edited in the CMS whose source is gone is kept and reported as a conflict, unless `--overwrite-edits`. The load state no longer records ids.
 - **The import writes no versions (OWN-5).** An imported entry's history starts at its first publish in the CMS. The `origin` column on `cms_versions` is dropped. The editor's history list is empty for an entry imported and not published since, and has nothing to restore; that is the intended reading of OWN-5.
 - **The usafacts e2e fixture removes its own entries before loading**, so it no longer relies on a re-sync overwriting the test's edits.
+
+## 0098 — One draft lifecycle, and guarded ways out of the editor (M30: SAFE-4, SAFE-5)
+
+- **`createDraft` (`packages/editor/src/draft.ts`) is the one draft lifecycle.** The page editor's session and `EntryForm` both use it; the form has no autosave.
+  - Every write (save, publish, unpublish, discard, restore) goes through one queue, and sends the revision the write before it came back with. A refused publish can still have saved the draft first, so its revision is kept too.
+  - An edit bumps a generation. A write that comes back after a later edit leaves the status "dirty", never "saved" or "clean", and autosave runs again.
+  - A rejected call (the server unreachable) is "failed", with the reason as an issue.
+  - A conflict is `conflict: true`, apart from the status. It stays through further edits until a reload. Autosave stops while it's set; an explicit save or publish is still sent, and refused.
+  - `unsaved()` is dirty, failed, saving or in conflict. The leave guard and `beforeunload` go by it.
+  - The form reads its data through the store's draft, as the session does since M22.
+- **The router asks guards before every way out** (`router.beforeLeave`): links, `navigate` (the breadcrumb, the shell's nav, the command palette) and Back and Forward. On Back, the router puts the address back while the guards answer, and steps back itself if they agree. `navigate(to, { force: true })` skips them after a delete.
+- **A guard saves first, and stays if something would still be lost.** It then says why in a toast. The page editor and an existing entry's form guard; a new entry's form doesn't, since nothing of it exists until "Create".
+- **`beforeunload` is set while `unsaved()`**, so the browser warns before a close or reload.

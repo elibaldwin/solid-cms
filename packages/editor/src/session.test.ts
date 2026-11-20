@@ -1,0 +1,211 @@
+import { defineConfig, f, page, type ComponentDef, type Op } from "@cms/core";
+import type { PreviewBridge } from "@cms/solid";
+import { flush } from "solid-js";
+import { beforeEach, describe, expect, test, vi } from "vitest";
+import type { EditorApi, LoadedPage, SaveResult } from "./api";
+import { createSession } from "./session";
+
+const text: ComponentDef<"Text", { body: ReturnType<typeof f.text> }, Record<string, never>, null> = { name: "Text", mode: "static", props: { body: f.text() }, slots: {}, impl: null };
+const config = defineConfig({
+  pages: [page("page", { route: "/*path", fields: { title: f.text({ required: true }), path: f.text({ required: true }) }, allow: [text] })],
+  components: [text],
+});
+
+/** A call the test answers when it chooses. */
+interface Pending<T> {
+  args: unknown[];
+  resolve(value: T): void;
+  reject(error: unknown): void;
+}
+
+function fakeApi() {
+  const calls = { saveDraft: [] as Pending<SaveResult>[], publishEntry: [] as Pending<SaveResult>[], unpublishEntry: [] as Pending<SaveResult>[], discardDraft: [] as Pending<void>[] };
+  const pending =
+    <K extends keyof typeof calls>(name: K) =>
+    (...args: unknown[]) =>
+      new Promise((resolve, reject) => (calls[name] as Pending<unknown>[]).push({ args, resolve, reject }));
+  let stored: LoadedPage = { id: "p1", type: "page", published: true, draft: false, data: { title: "Home", path: "/", blocks: [{ id: "b1", type: "Text", props: { body: "" } }] }, revision: "r1", resolved: {}, fragments: {} };
+  const api = {
+    loadPage: async () => structuredClone(stored),
+    resolveContent: async () => ({ resolved: {}, fragments: {} }),
+    listFragments: async () => [],
+    saveDraft: pending("saveDraft"),
+    publishEntry: pending("publishEntry"),
+    unpublishEntry: pending("unpublishEntry"),
+    discardDraft: pending("discardDraft"),
+  } as unknown as EditorApi;
+  return { api, calls, setStored: (next: Partial<LoadedPage>) => (stored = { ...stored, ...next }) };
+}
+
+const bridge = { load: async () => {}, apply: () => {}, setResolved: () => {}, select: () => {} } as unknown as PreviewBridge;
+const settle = async () => {
+  for (let index = 0; index < 5; index++) await Promise.resolve();
+  flush();
+};
+const title = (value: string): Op => ({ type: "setField", path: ["title"], value });
+
+let fake: ReturnType<typeof fakeApi>;
+let session: ReturnType<typeof createSession>;
+beforeEach(async () => {
+  vi.useFakeTimers();
+  fake = fakeApi();
+  session = createSession(() => ({ id: "p1", config, api: fake.api }), { viewport: { width: 1280, height: 800 }, zoom: "fit", scheme: "light", breakpoints: [] });
+  await session.load(bridge);
+  flush();
+});
+
+describe("SAFE-4: the editor session's save state", () => {
+  test("an edit made while a save is on its way is still unsaved when the save comes back, and is saved next", async () => {
+    session.dispatch(title("One"));
+    const saving = session.save();
+    await settle();
+    expect(fake.calls.saveDraft).toHaveLength(1);
+    session.dispatch(title("Two"));
+    fake.calls.saveDraft[0]!.resolve({ ok: true, revision: "r2" });
+    await saving;
+    flush();
+    expect(session.state.save).toBe("dirty");
+    expect(session.unsaved()).toBe(true);
+    // Leaving waits for the rest to be saved, with the revision the first save came back with.
+    const leaving = session.settle();
+    await settle();
+    expect(fake.calls.saveDraft[1]!.args).toEqual(["p1", expect.objectContaining({ title: "Two" }), "r2"]);
+    fake.calls.saveDraft[1]!.resolve({ ok: true, revision: "r3" });
+    await leaving;
+    flush();
+    expect(session.state.save).toBe("saved");
+    expect(session.unsaved()).toBe(false);
+  });
+
+  test("a conflict stays flagged after further edits, and nothing more is sent over the other save", async () => {
+    session.dispatch(title("Mine"));
+    const saving = session.save();
+    await settle();
+    fake.calls.saveDraft[0]!.resolve({ ok: false, issues: [], conflict: true });
+    expect(await saving).toBe(false);
+    flush();
+    expect(session.state.conflict).toBe(true);
+    session.dispatch(title("Mine, again"));
+    flush();
+    expect(session.state.conflict).toBe(true);
+    expect(session.state.save).toBe("dirty");
+    expect(session.unsaved()).toBe(true);
+    vi.advanceTimersByTime(5000);
+    await settle();
+    expect(fake.calls.saveDraft).toHaveLength(1);
+    // Reloading takes the other save, and clears the flag.
+    await session.load();
+    flush();
+    expect(session.state.conflict).toBe(false);
+    expect(session.state.save).toBe("clean");
+  });
+
+  test("a discard waits for an autosave already on its way, so the autosave can't bring the draft back", async () => {
+    session.dispatch(title("Autosaved"));
+    vi.advanceTimersByTime(2000);
+    await settle();
+    expect(fake.calls.saveDraft).toHaveLength(1);
+    const discarding = session.discard();
+    await settle();
+    expect(fake.calls.discardDraft).toHaveLength(0);
+    fake.calls.saveDraft[0]!.resolve({ ok: true, revision: "r2" });
+    await settle();
+    expect(fake.calls.discardDraft).toHaveLength(1);
+    fake.calls.discardDraft[0]!.resolve();
+    await discarding;
+    flush();
+    expect(session.state.doc?.fields.title).toBe("Home");
+    expect(session.state.save).toBe("clean");
+    vi.advanceTimersByTime(5000);
+    await settle();
+    expect(fake.calls.saveDraft).toHaveLength(1);
+  });
+
+  test("a network error is a failed save, said, not a save stuck on its way", async () => {
+    session.dispatch(title("Offline"));
+    const saving = session.save();
+    await settle();
+    fake.calls.saveDraft[0]!.reject(new TypeError("Failed to fetch"));
+    expect(await saving).toBe(false);
+    flush();
+    expect(session.state.save).toBe("failed");
+    expect(session.state.issues[0]?.message).toMatch(/server/i);
+    expect(session.unsaved()).toBe(true);
+  });
+
+  test("a rejected publish and unpublish fail too", async () => {
+    const publishing = session.publish();
+    await settle();
+    fake.calls.publishEntry[0]!.reject(new Error("offline"));
+    expect(await publishing).toBe(false);
+    const unpublishing = session.unpublish();
+    await settle();
+    fake.calls.unpublishEntry[0]!.reject(new Error("offline"));
+    expect(await unpublishing).toBe(false);
+    flush();
+    expect(session.state.save).toBe("failed");
+  });
+
+  test("save then publish: the publish waits for the save and sends the revision it came back with", async () => {
+    session.dispatch(title("To publish"));
+    const saving = session.save();
+    const publishing = session.publish();
+    await settle();
+    expect(fake.calls.publishEntry).toHaveLength(0);
+    fake.calls.saveDraft[0]!.resolve({ ok: true, revision: "r2" });
+    await settle();
+    expect(fake.calls.publishEntry[0]!.args).toEqual(["p1", expect.objectContaining({ title: "To publish" }), "r2"]);
+    fake.calls.publishEntry[0]!.resolve({ ok: true, revision: "r3" });
+    expect(await saving).toBe(true);
+    expect(await publishing).toBe(true);
+    flush();
+    expect(session.state.save).toBe("clean");
+    expect(session.state.published).toBe(true);
+    expect(session.state.draft).toBe(false);
+  });
+
+  test("a refused publish that saved the draft first hands on its revision to the next save", async () => {
+    const publishing = session.publish();
+    await settle();
+    fake.calls.publishEntry[0]!.resolve({ ok: false, issues: [{ path: "blocks", message: "points at something that isn't published yet" }], revision: "r2" });
+    expect(await publishing).toBe(false);
+    session.dispatch(title("Then"));
+    const saving = session.save();
+    await settle();
+    expect(fake.calls.saveDraft[0]!.args[2]).toBe("r2");
+    fake.calls.saveDraft[0]!.resolve({ ok: true, revision: "r3" });
+    await saving;
+  });
+
+  test("an edit during a publish leaves the page with unsaved changes, and a draft, once it is published", async () => {
+    const publishing = session.publish();
+    await settle();
+    session.dispatch(title("Later"));
+    fake.calls.publishEntry[0]!.resolve({ ok: true, revision: "r2" });
+    await publishing;
+    flush();
+    expect(session.state.save).toBe("dirty");
+    expect(session.unsaved()).toBe(true);
+  });
+
+  test("keystrokes in one prop undo as one step; a pause, or another field, starts a new one", () => {
+    const body = (value: string): Op => ({ type: "setProp", block: "b1", path: ["body"], value });
+    session.dispatch(body("H"));
+    session.dispatch(body("He"));
+    session.dispatch(body("Hey"));
+    flush();
+    expect(session.state.undoable).toBe(1);
+    vi.advanceTimersByTime(1000);
+    session.dispatch(body("Hey!"));
+    session.dispatch(title("Hey"));
+    flush();
+    expect(session.state.undoable).toBe(3);
+    session.undo();
+    session.undo();
+    flush();
+    expect(session.state.doc?.blocks[0]?.props.body).toBe("Hey");
+    session.undo();
+    flush();
+    expect(session.state.doc?.blocks[0]?.props.body).toBe("");
+  });
+});

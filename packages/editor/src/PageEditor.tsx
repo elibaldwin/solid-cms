@@ -32,7 +32,6 @@ const saveLabels: Record<SessionState["save"], string> = {
   saving: "Saving…",
   saved: "Draft saved",
   failed: "Not saved",
-  conflict: "Changed elsewhere",
 };
 
 const isTyping = (target: EventTarget | null) =>
@@ -270,7 +269,7 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
   createEffect(
     () => writeView(location.search, { viewport: { width: state.viewport.width, height: state.viewport.height }, zoom: state.zoom, scheme: state.scheme }),
     (search) => {
-      history.replaceState(history.state, "", `${location.pathname}${search}`);
+      env.router.replace(`${location.pathname}${search}`);
     },
   );
   const hasSelection = createMemo(() => state.selected !== null);
@@ -282,16 +281,28 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
   const [usedOn, setUsedOn] = createSignal<PageSummary[]>();
   const title = () => ((isFragment() ? state.doc?.fields.name : state.doc?.fields.title) as string | undefined) ?? "";
   const fragmentUrl = (id: string) => `${env.basePath}/fragments/${encodeURIComponent(id)}`;
-  /** Leaves for another screen with nothing unsaved behind. */
-  const leaveFor = async (url: string) => {
+  // SAFE-5: every way out (a link, the breadcrumb, the command palette, Back) saves what is pending first, and stays,
+  // saying why, if something would still be lost. Closing or reloading the tab asks the browser to warn instead.
+  const leaveGuard = async () => {
     await session.settle();
-    // A draft that can't be saved would be lost on the way out: stay, and say why.
-    if (state.save === "failed") {
-      toast?.show({ title: "Not left: this page has unsaved changes", description: "Fix the problems listed on the page, or undo them, first.", tone: "warning" });
-      return;
-    }
-    env.router.navigate(url);
+    if (!session.unsaved()) return true;
+    toast?.show({ title: "Not left: this page has unsaved changes", description: state.conflict ? "Someone else saved this page. Reload it, or copy your changes, first." : "Fix the problems listed on the page, or undo them, first.", tone: "warning" });
+    return false;
   };
+  onSettled(() => {
+    const unguard = env.router.beforeLeave(leaveGuard);
+    const onUnload = (event: BeforeUnloadEvent) => {
+      if (!session.unsaved()) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onUnload);
+    return () => {
+      unguard();
+      window.removeEventListener("beforeunload", onUnload);
+    };
+  });
+  const leaveFor = (url: string) => env.router.navigate(url);
   // "Edit fragment": the fragment's own session, with this page left on the canvas. Inside a fragment there is no page to leave there.
   const editInPlace = (instance: Block) => {
     const fragment = fragmentIdOf(instance);
@@ -520,8 +531,8 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
             <h1 class="cms-crumb-current">{title() || "Untitled"}</h1>
           </nav>
           <PublicationBadge class="cms-publication" published={state.published} draft={state.draft} unpublishedLabel="Not published" />
-          <span class="cms-save-state" role="status" data-state={state.save}>
-            {saveLabels[state.save]}
+          <span class="cms-save-state" role="status" data-state={state.conflict ? "conflict" : state.save}>
+            {state.conflict ? "Changed elsewhere" : saveLabels[state.save]}
           </span>
         </div>
         <div class="cms-topbar-center">
@@ -539,7 +550,7 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
               </Button>
             )}
           </For>
-          <Show when={state.save === "dirty" || state.save === "failed"}>
+          <Show when={!state.conflict && (state.save === "dirty" || state.save === "failed")}>
             <Button variant="ghost" onClick={() => void session.save()}>
               Save draft
             </Button>
@@ -554,7 +565,7 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
             page={deleting() ? { id: props.id, title: title() } : null}
             noun={isFragment() ? "fragment" : "page"}
             onClose={() => setDeleting(false)}
-            onDeleted={() => env.router.navigate(isFragment() ? `${env.basePath}/content/${FRAGMENT_TYPE}` : env.basePath)}
+            onDeleted={() => env.router.navigate(isFragment() ? `${env.basePath}/content/${FRAGMENT_TYPE}` : env.basePath, { force: true })}
           />
           <ScheduleDialog open={scheduling()} entry={props.id} title={title() || "Untitled"} onClose={() => setScheduling(false)} />
           <CommandPalette open={palette()} commands={commands} onClose={() => setPalette(false)} />
@@ -617,7 +628,7 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
                 {state.message}
               </Callout>
             </Show>
-            <Show when={state.save === "conflict"}>
+            <Show when={state.conflict}>
               <Callout tone="warning" title="Someone else saved this page" role="alert">
                 <p>It was saved somewhere else after you opened it, so your changes here can't be saved over it. Reload to see the latest version; your unsaved changes here are lost.</p>
                 <Button variant="secondary" onClick={() => void session.load()}>
@@ -625,7 +636,7 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
                 </Button>
               </Callout>
             </Show>
-            <Show when={state.issues.length > 0 && state.save !== "conflict"}>
+            <Show when={state.issues.length > 0 && !state.conflict}>
               <Callout tone="danger" title="This can't be saved yet">
                 <ul class="cms-issues" aria-label="Problems">
                   <For each={state.issues}>

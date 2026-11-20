@@ -21,17 +21,17 @@ import {
   type Block,
   type BlockStyles,
   type CmsConfig,
-  type Issue,
   type Op,
   type Position,
   type ResolvedRefs,
 } from "@cms/core";
 import type { Dragged, PreviewBridge, PreviewDoc } from "@cms/solid";
 import { createStore, snapshot } from "solid-js";
-import type { EditorApi, FragmentSummary, SaveResult } from "./api";
+import type { EditorApi, FragmentSummary } from "./api";
+import { createDraft, type DraftFields } from "./draft";
 import { activeBreakpoint, clampHeight, clampWidth, widthFor, type Breakpoint, type Scheme, type Viewport, type Zoom } from "./viewport";
 
-export interface SessionState {
+export interface SessionState extends DraftFields {
   status: "loading" | "ready" | "missing";
   doc: PreviewDoc | null;
   resolved: ResolvedRefs;
@@ -50,12 +50,6 @@ export interface SessionState {
   scheme: Scheme;
   /** The breakpoint whose styles are being edited: always the one active at the viewport's width. "" is the base. */
   breakpoint: string;
-  /** "conflict": someone else saved the page since it was loaded here, so this copy can't be saved over theirs. */
-  save: "clean" | "dirty" | "saving" | "saved" | "failed" | "conflict";
-  /** Whether a published version exists, and whether the saved draft differs from it. */
-  published: boolean;
-  draft: boolean;
-  issues: Issue[];
   /** Why the last action was refused, if it was. */
   message: string;
   /** The outline row a drag is over, and whether a drop there would be accepted. */
@@ -100,6 +94,7 @@ export function createSession(
     scheme: initial.scheme,
     breakpoint: activeBreakpoint(breakpoints(), initial.viewport.width),
     save: "clean",
+    conflict: false,
     published: false,
     draft: false,
     issues: [],
@@ -115,19 +110,6 @@ export function createSession(
   let resolvedFor = "";
   let resolveTimer: ReturnType<typeof setTimeout> | undefined;
   let resolveRequests = 0;
-  let saveTimer: ReturnType<typeof setTimeout> | undefined;
-  /** The draft's revision as last loaded or saved here; every save sends it back. */
-  let revision: string | undefined;
-  /**
-   * This session's own writes, one at a time: a publish that starts while an autosave is on its way waits for it,
-   * and sends the revision it came back with rather than the one before it.
-   */
-  let writing: Promise<unknown> = Promise.resolve();
-  const inTurn = <T,>(work: () => Promise<T>): Promise<T> => {
-    const next = writing.then(work, work);
-    writing = next.catch(() => undefined);
-    return next;
-  };
 
   /**
    * The document as it is now, read through a draft. A plain read can be a step behind: an edit that an async read
@@ -140,6 +122,17 @@ export function createSession(
     });
     return data;
   };
+  /** Saves, publishes and the rest, one at a time, with the save state they leave (SAFE-4). */
+  const drafts = createDraft({
+    api: () => options().api,
+    id: () => options().id,
+    read: docData,
+    update: (fields) =>
+      setState((draft) => {
+        Object.assign(draft, fields);
+      }),
+    autosave: AUTOSAVE_MS,
+  });
   // What resolved data depends on: the references in the document, and the props its blocks' queries read.
   // A fragment instance's parameter values feed the queries inside the fragment, so they count as well.
   const instancesOf = (list: readonly Block[]) => [...walkBlocks(list)].filter((block) => block.type === FRAGMENT).map((block) => [block.id, block.props.fragment, block.props.overrides ?? null]);
@@ -155,7 +148,14 @@ export function createSession(
       const signature = refSignature(data);
       if (signature === resolvedFor) return;
       const request = ++resolveRequests;
-      const { resolved, fragments } = await options().api.resolveContent(state.doc.type, data, options().id);
+      let answer: Awaited<ReturnType<EditorApi["resolveContent"]>>;
+      try {
+        answer = await options().api.resolveContent(state.doc.type, data, options().id);
+      } catch {
+        // The preview keeps what it last had; the next edit asks again.
+        return;
+      }
+      const { resolved, fragments } = answer;
       // A newer request may have been sent while this one was in flight. Its answer is the one to keep.
       if (request !== resolveRequests) return;
       resolvedFor = signature;
@@ -188,14 +188,12 @@ export function createSession(
       // Copied to plain data while the draft is live: the inverse of a removal carries the removed block,
       // and a reference to a store draft is useless once this setter returns.
       inverse = JSON.parse(JSON.stringify(applyOp(draft.doc, op))) as Op;
-      draft.save = "dirty";
       draft.message = "";
     });
     if (!fromPreview) bridge?.apply(op);
     resolveSoon();
     // Autosave: a draft is written once editing has paused.
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => void save(), AUTOSAVE_MS);
+    drafts.edited();
     return inverse!;
   }
 
@@ -275,29 +273,7 @@ export function createSession(
   }
 
   function save(): Promise<boolean> {
-    clearTimeout(saveTimer);
-    return inTurn(saveNow);
-  }
-
-  /** Saves and publishes what is on the canvas when its turn comes. */
-  function publishNow(): Promise<SaveResult> {
-    return options().api.publishEntry(options().id, docData(), revision);
-  }
-
-  async function saveNow(): Promise<boolean> {
-    if (!state.doc) return false;
-    const data = docData();
-    setState((draft) => {
-      draft.save = "saving";
-    });
-    const result = await options().api.saveDraft(options().id, data, revision);
-    if (result.ok) revision = result.revision ?? revision;
-    setState((draft) => {
-      draft.save = result.ok ? "saved" : result.conflict ? "conflict" : "failed";
-      draft.issues = result.ok ? [] : result.issues;
-      if (result.ok) draft.draft = true;
-    });
-    return result.ok;
+    return state.doc ? drafts.save() : Promise.resolve(false);
   }
 
   /** Loads the page from the server into this store and the preview, dropping local history. */
@@ -312,8 +288,7 @@ export function createSession(
     const { blocks: stored, ...fields } = page.data;
     const doc: PreviewDoc = { type: page.type, fields, blocks: (stored as Block[] | undefined) ?? [] };
     bridge = preview;
-    revision = page.revision;
-    clearTimeout(saveTimer);
+    drafts.loaded(page.revision, { published: page.published, draft: page.draft });
     undoStack.length = 0;
     redoStack.length = 0;
     await preview.load(doc, page.resolved, page.fragments);
@@ -324,11 +299,7 @@ export function createSession(
       draft.fragments = page.fragments;
       draft.also = [];
       draft.status = "ready";
-      draft.save = "clean";
-      draft.issues = [];
       draft.selected = null;
-      draft.published = page.published;
-      draft.draft = page.draft;
       draft.undoable = 0;
       draft.redoable = 0;
     });
@@ -341,47 +312,19 @@ export function createSession(
     load,
 
     /** Saves and publishes. Resolves whether it went through. */
-    async publish(): Promise<boolean> {
-      if (!state.doc) return false;
-      clearTimeout(saveTimer);
-      setState((draft) => {
-        draft.save = "saving";
-      });
-      const result = await inTurn(publishNow);
-      revision = result.revision ?? revision;
-      setState((draft) => {
-        draft.save = result.ok ? "clean" : result.conflict ? "conflict" : "failed";
-        draft.issues = result.ok ? [] : result.issues;
-        if (result.ok) {
-          draft.published = true;
-          draft.draft = false;
-        }
-      });
-      return result.ok;
+    publish(): Promise<boolean> {
+      return state.doc ? drafts.publish() : Promise.resolve(false);
     },
     /** Resolves whether it went through. */
-    async unpublish(): Promise<boolean> {
-      const result = await inTurn(() => options().api.unpublishEntry(options().id));
-      if (result.ok) revision = result.revision ?? revision;
-      setState((draft) => {
-        draft.issues = result.ok ? [] : result.issues;
-        if (result.ok) {
-          draft.published = false;
-          draft.draft = true;
-        }
-      });
-      return result.ok;
-    },
+    unpublish: () => drafts.unpublish(),
+    /** Throws the saved draft away, once any save on its way is done, and reloads what is published. */
     async discard(): Promise<void> {
-      clearTimeout(saveTimer);
-      await options().api.discardDraft(options().id);
-      await load();
+      if (await drafts.discard()) await load();
     },
-    /** Resolves once nothing is left unsaved: saves what is pending, and waits for a save already on its way. */
-    async settle(): Promise<void> {
-      if (state.save === "dirty" || state.save === "failed") await save();
-      else await inTurn(() => Promise.resolve());
-    },
+    /** Resolves once nothing is left unsaved that can be saved: saves what is pending, and waits for a save already on its way. */
+    settle: () => drafts.settle(),
+    /** Whether leaving would lose changes: unsaved, failed, on their way, or in conflict with someone else's save. */
+    unsaved: () => drafts.unsaved(),
     /** Saves, then returns a link that shows this draft at the page's real URL. */
     async previewLink(): Promise<string | undefined> {
       return (await save()) ? options().api.previewLink(options().id) : undefined;

@@ -1,25 +1,69 @@
 import { createSignal } from "solid-js";
 
+/** Asked before the editor leaves a screen. Resolving false keeps it where it is. */
+export type LeaveGuard = (to: string) => boolean | Promise<boolean>;
+
 export interface Router {
   path: () => string;
-  navigate(to: string): void;
+  /** Goes to another screen, once every guard agrees. `force` skips them: after a delete, there is nothing left to guard. */
+  navigate(to: string, options?: { force?: boolean }): void;
+  /** Changes the address without leaving the screen: view state kept in the query, say. */
+  replace(url: string): void;
   /** Props for an anchor that navigates without a page load. */
   link(to: string): { href: string; onClick: (event: MouseEvent) => void };
+  /**
+   * Adds a guard asked before every way out of the current screen (SAFE-5): links, `navigate`, and the browser's Back
+   * and Forward. Returns a function that removes it.
+   */
+  beforeLeave(guard: LeaveGuard): () => void;
   dispose(): void;
 }
 
 /** The editor has a handful of routes, so the History API and one signal are all the routing it needs. */
 export function createRouter(): Router {
   const [path, setPath] = createSignal(location.pathname);
-  const onPop = () => setPath(location.pathname);
-  window.addEventListener("popstate", onPop);
-  const navigate = (to: string) => {
+  const guards = new Set<LeaveGuard>();
+  /** Where the editor is, query included: what Back goes back to when a guard says no. */
+  let here = location.pathname + location.search;
+  /** Set while the router itself steps back through history, after the guards agreed. */
+  let stepping = false;
+  const allowed = async (to: string) => {
+    for (const guard of guards) if (!(await guard(to))) return false;
+    return true;
+  };
+  const go = (to: string) => {
     history.pushState(null, "", to);
-    setPath(to);
+    here = to;
+    setPath(new URL(to, location.href).pathname);
+  };
+  const onPop = () => {
+    const to = location.pathname + location.search;
+    if (stepping || guards.size === 0) {
+      stepping = false;
+      here = to;
+      setPath(location.pathname);
+      return;
+    }
+    // Back has already moved the address: put it back until the guards answer.
+    history.pushState(null, "", here);
+    void allowed(to).then((ok) => {
+      if (!ok) return;
+      stepping = true;
+      history.back();
+    });
+  };
+  window.addEventListener("popstate", onPop);
+  const navigate = (to: string, options: { force?: boolean } = {}) => {
+    if (options.force || guards.size === 0) return go(to);
+    void allowed(to).then((ok) => ok && go(to));
   };
   return {
     path,
     navigate,
+    replace(url) {
+      history.replaceState(history.state, "", url);
+      here = url;
+    },
     link: (to) => ({
       href: to,
       onClick(event) {
@@ -28,6 +72,10 @@ export function createRouter(): Router {
         navigate(to);
       },
     }),
+    beforeLeave(guard) {
+      guards.add(guard);
+      return () => guards.delete(guard);
+    },
     dispose: () => window.removeEventListener("popstate", onPop),
   };
 }

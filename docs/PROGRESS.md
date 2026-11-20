@@ -12,8 +12,10 @@ v4 (`docs/REQUIREMENTS-v4.md`) is one milestone, M30, from `docs/REVIEW-v3.md`, 
 | SAFE-2 | done | `provenance.test.ts` ("SAFE-2": the reviewer's probe finishes; two imports at once) |
 | SAFE-3 | done | `provenance.test.ts` ("SAFE-3": one referenced entry doesn't block the others), `load.test.ts` ("SAFE-3": refused, then removed on the next sync) |
 | OWN-5 | done (time and size re-measured with part E's full import) | `core/src/storage/import.test.ts` ("LOAD-1 and OWN-5": no versions written) |
+| SAFE-4 | done | `editor/src/session.test.ts` (a fake API: an edit during a save, a conflict then an edit, discard during an autosave, network errors, save then publish, a refused publish's revision, undo coalescing). DECISIONS 0098 |
+| SAFE-5 | done | `apps/reference/e2e/leave.spec.ts` (with a failed save: the breadcrumb, the command palette, Back; the shell's nav, the back link, Back; `beforeunload` while unsaved) |
 
-**Next step:** SAFE-4 (the editor session's state machine), then SAFE-5 to SAFE-10, ACCESS-1 to ACCESS-4 and TEST-1.
+**Next step:** SAFE-6 (migration transforms through the batched content loop), then SAFE-7 to SAFE-10, ACCESS-1 to ACCESS-4 and TEST-1.
 
 ## v3 — Importer (M21 to M29, finished)
 
