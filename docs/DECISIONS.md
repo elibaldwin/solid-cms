@@ -955,3 +955,12 @@ Each addition compiles into the page's one statement; `packages/core/src/fetch/n
 
   The page reads in one statement, and the cycle ends where the projection does. Projection depth beyond `maxDepth` is refused when the config loads.
 - **NEEDS-5** is the catalogue's section 5. The tag index joins it: its list would need a query value from one of the page's own list fields.
+
+## 0092 — Phase-1 pages (M26: MAP-2 to MAP-4 on pages, IMP-6)
+
+- **Required, as Builder means it.** The generator keeps `required` on a model's own fields only. Component inputs and fields inside lists and objects are optional: Builder enforces them only in its editor, and published content lacks them often enough to refuse whole pages (FINDINGS M26).
+- **Paths** lose trailing slashes and empty segments, which are counted. A page with no address gets `/<model>/<id>`, which is reported.
+- **Anchors** are one per page: the first block with an id keeps it, and a later one loses it and is counted.
+- **Block migrations keep `variant` and `anchor`.** `migrateBlock` dropped both, so any content migration erased them; a core test now covers it.
+- **The round trip names where a value differs**, as a JSON path with both values, so a difference is something to act on rather than a count.
+- **IMP-6 imports into the real schema.** `apps/usafacts/e2e/import-fixture.ts` writes a tiny Builder export, invented and shaped like the site's models: a question, a symbol with a bound heading, and an answer page with Quill text, a symbol use and a placeholder. It loads that with the real `analyze` and `load` into the test database. The browser test then opens the page in the editor, sees the legacy color flagged, edits the fragment's parameter and a placeholder's prop, publishes, and reads the page.

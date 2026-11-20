@@ -131,6 +131,9 @@ function migrateBlock(config: Config, block: Block): Block[] {
   }
 
   const next: Block = { id: current.id, type: current.type, props: rewriteFields(config, def.props, props) };
+  // What the block is besides its props stays: its variant and anchor.
+  if (current.variant !== undefined) next.variant = current.variant;
+  if (current.anchor !== undefined) next.anchor = current.anchor;
   if (current.type === FRAGMENT && "overrides" in next.props) next.props.overrides = migrateOverrides(config, next.props.overrides);
   if (current.styles) {
     next.styles = Object.fromEntries(

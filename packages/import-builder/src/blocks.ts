@@ -24,6 +24,8 @@ export interface BlockContext {
   bindings?: { params: { block: string; prop: string; label: string }[] };
   /** Where a note's sample says it was. */
   at: string;
+  /** The anchors given so far in this entry. */
+  anchors?: Set<string>;
 }
 
 const ANCHOR = /^[A-Za-z][\w-]*$/;
@@ -176,8 +178,12 @@ function blockOf(given: unknown, ctx: BlockContext): Block | undefined {
   }
   const properties = isRecord(element.properties) ? element.properties : {};
   if (typeof properties.id === "string" && properties.id) {
-    if (ANCHOR.test(properties.id)) block.anchor = properties.id;
-    else lose("block.anchor", "ids that can't be anchors, dropped");
+    if (!ANCHOR.test(properties.id)) lose("block.anchor", "ids that can't be anchors, dropped");
+    else if (ctx.anchors?.has(properties.id)) lose("block.anchor-repeated", "ids another block of the page already has, dropped (the first keeps it)");
+    else {
+      block.anchor = properties.id;
+      ctx.anchors?.add(properties.id);
+    }
   }
   if (Object.keys(properties).some((key) => key !== "id")) lose("block.properties", "HTML attributes on blocks (other than an id), dropped");
   if (element.linkUrl) {

@@ -72,6 +72,8 @@ function cleanJson(value: unknown): unknown {
 export interface Scope {
   entry: string;
   model: string;
+  /** The anchors given so far in this entry: an anchor names one block of a page. */
+  anchors?: Set<string>;
   waiting: Set<string>;
   stubs: Transformed["stubs"];
   inlineAssets: InlineAsset[];
@@ -232,7 +234,12 @@ export function transformEntry(model: BuilderModel, entry: BuilderEntry, ctx: Tr
   const used = new Set<string>(["blocks"]);
   for (const [name, field] of Object.entries(def.fields)) {
     if (isPage && name === "path") {
-      data.path = urlPathOf(entry) ?? (typeof source.url === "string" && source.url.startsWith("/") ? source.url : undefined);
+      const given = urlPathOf(entry) ?? (typeof source.url === "string" && source.url.startsWith("/") ? source.url : undefined);
+      // An address with a trailing slash or an empty part is the same page without them; a page with none gets one of its own.
+      const path = given === undefined ? undefined : `/${given.split("/").filter(Boolean).join("/")}`;
+      if (given !== undefined && path !== given) ctx.notes.add("path.normalized", "path", "paths with a trailing slash or an empty part, written without them", `${entry.id}: ${given} → ${path}`);
+      if (path === undefined) ctx.notes.add("path.missing", "path", "pages with no address in the export, given one by their id", entry.id);
+      data.path = path ?? `/${model.name}/${entry.id}`;
       continue;
     }
     const key = renamed[name] ?? name;

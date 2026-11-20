@@ -461,3 +461,28 @@ Values for the dark scheme (VIEW-7's COULD), style values as fragment parameters
 - **The `aria-label` override was declined.** On a component whose root is a `div` or a `span` it would be ARIA that axe calls serious, and the editor can't know which element a component draws. Components that need a name declare it (DECISIONS 0081).
 
 **v2 is finished.** Every MUST and SHOULD of M11 to M19 is done with its check in `verify`, two of the three M20 COULDs are built, and the third is declined with a reason. The answers to Q1 to Q3 held across three very different sites (the v2 summary above). v3 (`docs/REQUIREMENTS-v3.md`) is next: importing a real Builder.io export.
+
+## v3 — Page types, phase 1 (M26)
+
+Measured on the real export (2026-11-19, 56,165 entries), loading the 22 data models, the 66 symbols and the first seven page types into an empty `cms_usafacts` on a laptop.
+
+- **The import holds for everything but answer pages and templates.**
+  - From empty, 20,453 entries and 3,958 assets load in 53 s, plus 7 s to read the export.
+  - A second run writes nothing: 0.6 s for the data models.
+  - All 682 articles, 100 basic pages, 313 explainers, 5 guides, 5 tag indexes, the snapshot guide and the one `page` load.
+  - 6 entries are refused, and both causes are in the export itself: 2 sources whose required agency it doesn't have, and the 4 datasets that point at them.
+- **IMP-4 found a bug in the CMS, not the importer.** `migrateBlocks` rebuilt each block from id, type, props, styles and slots, so every content migration since STYLEUI-8/9 silently dropped each block's anchor and variant. The importer's round trip compared four basic pages with their source and found the anchors gone. Fixed, with a core test.
+- **Builder's "required" means "required in Builder's editor".**
+  - Kept as it was, it refused 478 of 682 articles and 27 basic pages. Most of that was paths (below); the rest were component inputs and fields inside lists that were empty in published content.
+  - The generator keeps `required` on a model's own fields and drops it on component inputs and nested fields.
+  - The CMS validates harder than the source system ever did. That was right for new content and wrong for a migration, and the choice belongs in the generated schema, not in validation.
+- **Paths.** 452 page addresses had a trailing slash or an empty segment, which the CMS refuses as written. They are written without, and counted. One page model entry had no address at all and gets one by its id.
+- **Anchors.** Builder lets two blocks of a page share an id property; the CMS refuses it, so 4 basic pages were refused. The first block keeps the anchor and later ones lose it (6 cases).
+- **What doesn't come over is mostly configuration, not content.**
+  - The largest losses are Builder options with no input in the registry: 3,732 on Image (`backgroundSize`, `lazy`, `aspectRatio`…), 2,685 on Chart wrapper, 1,910 on Text (`annotations`), 1,795 on FlourishLive.
+  - There are 1,705 keys inside objects that their schema doesn't declare.
+  - Each is counted by component in the report.
+- **Rich text needed little.** Across the phase-1 Text blocks, only 9 indents, 1 image on another host and 1 image inside a paragraph were left out. Colors, sizes and highlight themes all have a place (RT-1 to RT-5).
+- **MAP-7** turned 39 pointers and copies into references; 4 pointed at an entry of a type the field doesn't take. 323 Builder files that didn't download stay as their addresses on Builder's CDN.
+- **Reads.** The first page of each phase-1 type reads in one statement in 2 to 50 ms, the explainer with its two page-level queries included. Measuring that properly is M28's.
+- **Testing on the real schema with invented content works.** The usafacts e2e builds a tiny Builder export shaped like the real models and runs the real loader into the test database, so IMP-6 exercises the import path itself and never touches the archives.

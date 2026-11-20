@@ -30,3 +30,12 @@ test("MIGRATE-4: removed components follow their declared strategy, and undeclar
 test("a component version without a migration to it is rejected when the config loads", () => {
   expect(() => defineConfig({ components: [{ ...comp("Card", {}), version: 3, migrations: { 2: (props) => props } }] })).toThrow(ConfigError);
 });
+
+test("a block's variant and anchor survive a content migration, renamed and upgraded or not", () => {
+  const config = defineConfig({ components: [{ ...comp("New", { text: f.text() }), renamedFrom: ["Old"], version: 2, migrations: { 2: (values) => ({ ...values, text: `${String(values.text)}!` }) } }, comp("Box", {}, { children: {} })] });
+  const blocks: Block[] = [{ id: "a", type: "Old", props: { text: "kept" }, variant: "loud", anchor: "intro" }, { id: "b", type: "Box", props: {}, anchor: "more", slots: { children: [{ id: "c", type: "New", props: { text: "x" }, variant: "quiet", v: 2 }] } }];
+  expect(migrateBlocks(config, blocks)).toEqual([
+    { id: "a", type: "New", props: { text: "kept!" }, variant: "loud", anchor: "intro", v: 2 },
+    { id: "b", type: "Box", props: {}, anchor: "more", slots: { children: [{ id: "c", type: "New", props: { text: "x" }, variant: "quiet", v: 2 }] } },
+  ]);
+});

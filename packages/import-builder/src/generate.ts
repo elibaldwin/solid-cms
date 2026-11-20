@@ -97,6 +97,9 @@ function defaultFor(kind: string, value: unknown, choices: string[]): string | u
  * condition. `at` is the field's key for overrides and reports: "model.field" or "Component.input", plus ".sub".
  */
 function fieldSource(field: BuilderField & { advanced?: boolean; modelId?: string; allowedFileTypes?: string[] }, at: string, ref: { owner: string; path: string }, siblings: ReadonlySet<string>, ctx: Context, depth: number, extra: { group?: string } = {}): string | undefined {
+  // Builder holds a component's inputs, and the fields inside lists and objects, to "required" only in its editor, and
+  // imported content often lacks them: there, a required field would refuse whole pages. A model's own fields keep it.
+  if ((ref.owner.startsWith("@") || depth > 0) && field.required) field = { ...field, required: false };
   const override: FieldOverride | undefined = ctx.config.fields?.[at];
   if (override && "drop" in override) {
     ctx.report.overrides.push(`${at}: left out`);

@@ -135,6 +135,24 @@ async function loadAssets(options: LoadOptions, source: ExportSource, report: Lo
   return library;
 }
 
+/** Where two values first differ, as a JSON path, and what each holds there. */
+function firstDifference(want: unknown, got: unknown, path = ""): string | undefined {
+  if (JSON.stringify(want) === JSON.stringify(got)) return undefined;
+  if (Array.isArray(want) && Array.isArray(got)) {
+    for (let index = 0; index < Math.max(want.length, got.length); index++) {
+      const found = firstDifference(want[index], got[index], `${path}[${index}]`);
+      if (found) return found;
+    }
+  }
+  if (want && got && typeof want === "object" && typeof got === "object" && !Array.isArray(want) && !Array.isArray(got)) {
+    for (const key of new Set([...Object.keys(want), ...Object.keys(got)])) {
+      const found = firstDifference((want as Record<string, unknown>)[key], (got as Record<string, unknown>)[key], `${path}.${key}`);
+      if (found) return found;
+    }
+  }
+  return `${path || "."}: ${JSON.stringify(want)?.slice(0, 60)} ≠ ${JSON.stringify(got)?.slice(0, 60)}`;
+}
+
 const sorted = (value: unknown): unknown =>
   Array.isArray(value) ? value.map(sorted) : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)).map(([key, inner]) => [key, sorted(inner)])) : value;
 
@@ -210,6 +228,7 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
     richText: richText(scope, notesTo),
     ...(bindings ? { bindings } : {}),
     at: scope.entry,
+    anchors: (scope.anchors ??= new Set()),
   });
   context.richText = (html, field, at) => richText(newScope(at.entry, at.model), notes)(html, field);
   context.blocks = (elements, scope) => blocksOf(elements, blockContext(scope, notes));
@@ -396,7 +415,7 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
       const got = JSON.stringify(sorted(actual?.data[name] ?? null));
       if (want === got) continue;
       report.roundTrip.differences++;
-      notes.add(`roundtrip.${expected.type}`, "lossy", `${expected.type} fields that read back differently from their source`, `${id}.${name}`);
+      notes.add(`roundtrip.${expected.type}`, "lossy", `${expected.type} fields that read back differently from their source`, `${id}.${name}${firstDifference(sorted(expected.data[name] ?? null), sorted(actual?.data[name] ?? null)) ?? ""}`);
     }
   }
   return report;

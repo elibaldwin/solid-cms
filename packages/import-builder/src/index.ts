@@ -5,3 +5,4 @@ export { run, usage } from "./cli";
 export { defineImport, type ComponentNeeds, type FieldKindName, type FieldOverride, type ImportConfig, type PageNeeds, type QueryNeed } from "./config";
 export { BUILT_IN_BLOCKS, generate, type GeneratedMapping, type GenerateReport } from "./generate";
 export { FIELD_TYPES, translateShowIf } from "./mapping";
+export { emptyState, load, loadOrder, type LoadOptions, type LoadReport, type LoadState } from "./load";
