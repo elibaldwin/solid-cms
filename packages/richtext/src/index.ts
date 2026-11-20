@@ -1,7 +1,7 @@
 import type { Block, ColorRules, HeadingLevel, RichTextDoc, RichTextNode, RichTextStyleOptions } from "@cms/core";
-import { DEFAULT_HEADINGS, DESIGN_MARKS, designMarkCss, safeHref, type DesignMark } from "@cms/core/richtext";
+import { DEFAULT_HEADINGS, DESIGN_MARKS, MAX_INDENT, designMarkCss, safeHref, type DesignMark } from "@cms/core/richtext";
 import { nearestColorToken } from "@cms/core/color";
-import { Editor, Mark, Node, type Extensions } from "@tiptap/core";
+import { Editor, Extension, Mark, Node, type Extensions } from "@tiptap/core";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import StarterKit from "@tiptap/starter-kit";
 import { cleanPastedHtml } from "./paste";
@@ -61,6 +61,8 @@ export interface RichState {
   canRedo: boolean;
   /** Whether the cursor is in a table. */
   table: boolean;
+  /** How many steps the paragraph or heading at the cursor is set in (RT-6). */
+  indent: number;
 }
 
 export type RichCommand =
@@ -77,6 +79,8 @@ export type RichCommand =
   | { type: "image"; asset: string }
   /** Inserts a table with a header row, or changes the one the cursor is in (RT-4). */
   | { type: "insertTable" | "addRow" | "addColumn" | "deleteRow" | "deleteColumn" }
+  /** Sets the selected paragraphs and headings in by a step, or back out by one (RT-6). */
+  | { type: "indent" | "outdent" }
   /** Inserts a block, or with the id of one already there, replaces it. */
   | { type: "embed"; block: Block };
 
@@ -207,6 +211,53 @@ function highlightThemeMark(host: RichHost) {
   });
 }
 
+/** The keys that set text in and back out (RT-6). Tab stays the keyboard's way out of the text, and moves between table cells. */
+export const INDENT_KEYS = { indent: "Mod-]", outdent: "Mod-[" } as const;
+
+const INDENTABLE = new Set(["paragraph", "heading"]);
+
+/** Moves every paragraph and heading in the selection a step in or out. One in a list item or a table cell isn't: a list is set in by nesting. */
+function changeIndent(editor: Editor, by: 1 | -1): boolean {
+  const { state } = editor;
+  const tr = state.tr;
+  state.doc.nodesBetween(state.selection.from, state.selection.to, (node, pos, parent) => {
+    if (!INDENTABLE.has(node.type.name)) return true;
+    if (parent && ["listItem", "tableCell", "tableHeader"].includes(parent.type.name)) return false;
+    const now = (node.attrs.indent as number | null) ?? 0;
+    const next = Math.min(MAX_INDENT, Math.max(0, now + by));
+    if (next !== now) tr.setNodeMarkup(pos, undefined, { ...node.attrs, indent: next === 0 ? null : next });
+    return false;
+  });
+  if (!tr.docChanged) return false;
+  editor.view.dispatch(tr);
+  return true;
+}
+
+/** Paragraphs and headings set in by steps (RT-6). Quill's `ql-indent-N` classes read as the same. */
+const Indent = Extension.create({
+  name: "indent",
+  addGlobalAttributes() {
+    return [
+      {
+        types: [...INDENTABLE],
+        attributes: {
+          indent: {
+            default: null,
+            parseHTML: (element) => {
+              const value = Number(element.getAttribute("data-indent") ?? /(?:^|\s)ql-indent-(\d+)/.exec(element.className)?.[1]);
+              return Number.isInteger(value) && value >= 1 ? Math.min(value, MAX_INDENT) : null;
+            },
+            renderHTML: (attrs) => (attrs.indent ? { "data-indent": String(attrs.indent), style: `--cms-indent: ${attrs.indent}` } : {}),
+          },
+        },
+      },
+    ];
+  },
+  addKeyboardShortcuts() {
+    return { [INDENT_KEYS.indent]: () => changeIndent(this.editor, 1), [INDENT_KEYS.outdent]: () => changeIndent(this.editor, -1) };
+  },
+});
+
 /** The keys that change a table, besides Tab and Shift-Tab between cells (Tab in the last cell adds a row). */
 export const TABLE_KEYS = { addRow: "Alt-Shift-ArrowDown", addColumn: "Alt-Shift-ArrowRight", deleteRow: "Alt-Shift-Backspace", deleteColumn: "Mod-Alt-Shift-Backspace" } as const;
 
@@ -305,7 +356,8 @@ function extensions(host: RichHost, drawn: Set<Drawn>): Extensions {
   const designs = (Object.keys(DESIGN_MARKS) as DesignMark[]).filter((name) => styles[DESIGN_MARKS[name].option]).map((name) => designMark(name, host));
   const themes = styles.highlights && Object.keys(host.highlightThemes ?? {}).length > 0 ? [highlightThemeMark(host)] : [];
   const tables = styles.tables ? tableExtensions() : [];
-  return [StarterKit.configure({ link: false, heading: { levels: [...(styles.headings ?? DEFAULT_HEADINGS)] } }), Link, Superscript, Subscript, ...designs, ...themes, ...tables, Image, Embed];
+  const indent = styles.indent ? [Indent] : [];
+  return [StarterKit.configure({ link: false, heading: { levels: [...(styles.headings ?? DEFAULT_HEADINGS)] } }), Link, Superscript, Subscript, ...designs, ...themes, ...tables, ...indent, Image, Embed];
 }
 
 /** ProseMirror writes every attribute, set or not. The stored document has only the ones that say something. */
@@ -418,6 +470,7 @@ export function createRichEditor(options: {
         canUndo: editor.can().undo(),
         canRedo: editor.can().redo(),
         table: editor.isActive("table"),
+        indent: Number((heading ? editor.getAttributes("heading") : editor.getAttributes("paragraph")).indent ?? 0),
       };
     },
     run(command) {
@@ -451,6 +504,10 @@ export function createRichEditor(options: {
           return void chain().deleteRow().run();
         case "deleteColumn":
           return void chain().deleteColumn().run();
+        case "indent":
+        case "outdent":
+          editor.commands.focus();
+          return void changeIndent(editor, command.type === "indent" ? 1 : -1);
         case "highlightTheme":
           return void (command.theme ? chain().setMark("highlightTheme", { theme: command.theme }).run() : chain().unsetMark("highlightTheme", { extendEmptyMarkRange: true }).run());
         case "snapLegacy": {

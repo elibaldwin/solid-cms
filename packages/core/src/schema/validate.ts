@@ -4,7 +4,7 @@ import { isCssColor } from "../style/color";
 import { pathProblem } from "../content/templates";
 import { routeMatches, type CmsConfig } from "./config";
 import { validateStyles } from "../style/styles";
-import { DEFAULT_HEADINGS, DESIGN_MARKS, RICH_MARKS, RICH_NODES, isDesignMark, isLegacyValue, safeHref } from "../content/richtext";
+import { DEFAULT_HEADINGS, DESIGN_MARKS, MAX_INDENT, RICH_MARKS, RICH_NODES, isDesignMark, isLegacyValue, safeHref } from "../content/richtext";
 import { fieldsOf, isFileField, isImageField, isQuery, isRef, isShown, itemOf, type AnyField, type FieldMap, type HeadingLevel, type RichTextNode, type RichTextStyleOptions } from "./fields";
 
 export interface Issue {
@@ -135,6 +135,11 @@ function validateRich(config: Config, embeds: readonly string[], content: readon
     if (!isRecord(node) || !(RICH_NODES as readonly string[]).includes(node.type)) return void problem(`holds content of an unknown kind "${String((node as { type?: unknown })?.type)}"`);
     if (node.type === "text" && typeof node.text !== "string") problem("holds text that isn't text");
     if (node.type === "heading" && !headings.includes((node.attrs?.level ?? 2) as HeadingLevel)) problem(`has a heading of level ${String(node.attrs?.level)}, which this text doesn't allow`);
+    if ((node.type === "paragraph" || node.type === "heading") && node.attrs?.indent !== undefined) {
+      const indent = node.attrs.indent;
+      if (!styles.indent) problem("is indented, which this text doesn't allow");
+      else if (typeof indent !== "number" || !Number.isInteger(indent) || indent < 1 || indent > MAX_INDENT) problem(`has an indent of ${String(indent)}, which must be a whole number from 1 to ${MAX_INDENT}`);
+    }
     if (node.type === "table") {
       if (!styles.tables) problem("has a table, which this text doesn't allow");
       else tableProblem(node).forEach(problem);

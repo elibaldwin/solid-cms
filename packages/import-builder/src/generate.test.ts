@@ -57,7 +57,7 @@ test("GEN-2 and GEN-3: every component, as a placeholder with its inputs as prop
   // Builder's Text is the RichText block, with everything imported text uses.
   expect(source).not.toContain('name: "Text"');
   expect(generated.mapping.components).toMatchObject({ Text: "RichText", "": "Box", Symbol: "fragment", "Chart wrapper": "Chart wrapper" });
-  expect(source).toContain('const starter = starterBlocks({ richText: { headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true }, remoteImages: true });');
+  expect(source).toContain('const starter = starterBlocks({ richText: { headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true }, remoteImages: true });');
   // Only the starter blocks the content's built-ins become, and a block for a symbol the export doesn't have.
   expect(source).toContain("export const builtInBlocks = [starter.Box, starter.RichText];");
   expect(source).toContain('component(placeholder("Missing symbol", []), {');

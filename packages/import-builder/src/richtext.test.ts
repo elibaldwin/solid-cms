@@ -44,3 +44,20 @@ test("MAP-4: what has no place in a document is left out and said by kind; a lib
   expect(convert("<p><br></p>").doc).toEqual({ type: "doc", content: [{ type: "paragraph" }] });
   expect(convert("").doc).toBeUndefined();
 });
+
+test("RT-6: Quill's indents set paragraphs and headings in where the field allows it, and a flat list's indents nest it", () => {
+  const left: string[] = [];
+  const doc = htmlToDoc(
+    '<p class="ql-indent-2">Set in</p><h2 class="ql-indent-1">Head</h2><p class="ql-indent-12">Far</p>' +
+      '<ol><li data-list="bullet">one</li><li data-list="bullet" class="ql-indent-1">one a</li><li data-list="ordered" class="ql-indent-1">first</li><li data-list="bullet">two</li></ol>',
+    { styles: { headings: [2] as const, indent: true }, tokens, rules: {}, themes: new Set<string>(), assets: new Set<string>(), leftover: (kind) => left.push(kind) },
+  );
+  expect(left).toEqual([]);
+  const item = (value: string, ...nested: unknown[]) => ({ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: value }] }, ...nested] });
+  expect(doc!.content as unknown[]).toEqual([
+    { type: "paragraph", attrs: { indent: 2 }, content: [{ type: "text", text: "Set in" }] },
+    { type: "heading", attrs: { level: 2, indent: 1 }, content: [{ type: "text", text: "Head" }] },
+    { type: "paragraph", attrs: { indent: 8 }, content: [{ type: "text", text: "Far" }] },
+    { type: "bulletList", content: [item("one", { type: "bulletList", content: [item("one a")] }, { type: "orderedList", content: [item("first")] }), item("two")] },
+  ]);
+});

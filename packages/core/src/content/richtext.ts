@@ -9,6 +9,9 @@ export const RICH_MARKS = ["bold", "italic", "code", "strike", "link", "underlin
 
 export const DEFAULT_HEADINGS: readonly HeadingLevel[] = [2, 3, 4];
 
+/** How many steps a paragraph or heading may be set in (RT-6): Quill's eight. */
+export const MAX_INDENT = 8;
+
 /** The marks whose values are design tokens: the CSS each sets, and the field option naming its token group. */
 export const DESIGN_MARKS = {
   textColor: { property: "color", option: "colors", label: "text color" },

@@ -49,6 +49,10 @@
 :where(.cms-image) {
   margin: 0;
 }
+/* Indented paragraphs and headings (RT-6): their step count arrives as --cms-indent. */
+:where(.cms-rich-text [data-indent]) {
+  margin-inline-start: calc(var(--cms-indent, 0) * var(--cms-indent-step, 2em));
+}
 :where(.cms-image img, .cms-rich-text img) {
   display: block;
   max-inline-size: 100%;

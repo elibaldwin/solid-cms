@@ -47,7 +47,7 @@ const richText = component(
     mode: "static",
     group: "Content",
     // Every heading level, and colors, highlights and sizes from the site's tokens (RT-1).
-    props: { body: f.richText({ required: true, embeds: ["PullQuote", "ProductCard"], headings: [1, 2, 3, 4, 5, 6], colors: "color", highlights: "highlight", sizes: "text", tables: true }) },
+    props: { body: f.richText({ required: true, embeds: ["PullQuote", "ProductCard"], headings: [1, 2, 3, 4, 5, 6], colors: "color", highlights: "highlight", sizes: "text", tables: true, indent: true }) },
     // Running text: no layout or background of its own to set.
     styleSections: ["size", "spacing", "typography", "border", "effects", "visibility", "custom"],
   },

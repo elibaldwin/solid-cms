@@ -87,6 +87,11 @@ function Node(props: { node: RichTextNode; sizes?: string }): JSX.Element {
     const value = props.node.attrs?.[name];
     return typeof value === "number" && value > 1 ? value : undefined;
   };
+  // A paragraph or heading set in (RT-6): how far is a custom property, so the site's stylesheet decides the step.
+  const indented = () => {
+    const indent = props.node.attrs?.indent;
+    return typeof indent === "number" && indent > 0 ? { "data-indent": String(indent), style: { "--cms-indent": String(indent) } } : {};
+  };
   const block = () => props.node.attrs?.block as Parameters<NonNullable<typeof embed>>[0] | undefined;
   return (
     <Switch>
@@ -94,25 +99,25 @@ function Node(props: { node: RichTextNode; sizes?: string }): JSX.Element {
         <Text node={props.node} depth={0} />
       </Match>
       <Match when={is("paragraph")}>
-        <p>{inner()}</p>
+        <p {...indented()}>{inner()}</p>
       </Match>
       <Match when={is("heading", 1)}>
-        <h1>{inner()}</h1>
+        <h1 {...indented()}>{inner()}</h1>
       </Match>
       <Match when={is("heading", 2)}>
-        <h2>{inner()}</h2>
+        <h2 {...indented()}>{inner()}</h2>
       </Match>
       <Match when={is("heading", 3)}>
-        <h3>{inner()}</h3>
+        <h3 {...indented()}>{inner()}</h3>
       </Match>
       <Match when={is("heading", 5)}>
-        <h5>{inner()}</h5>
+        <h5 {...indented()}>{inner()}</h5>
       </Match>
       <Match when={is("heading", 6)}>
-        <h6>{inner()}</h6>
+        <h6 {...indented()}>{inner()}</h6>
       </Match>
       <Match when={is("heading")}>
-        <h4>{inner()}</h4>
+        <h4 {...indented()}>{inner()}</h4>
       </Match>
       <Match when={is("bulletList")}>
         <ul>{inner()}</ul>

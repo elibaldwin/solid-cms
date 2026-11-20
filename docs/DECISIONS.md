@@ -989,6 +989,14 @@ Each addition compiles into the page's one statement; `packages/core/src/fetch/n
 - **SCALE-5 needs no fix.** With 147 components, `tsc` checks the app in about half a second, and completions and hovers take milliseconds over the language server (FINDINGS M28).
 - **The import uses the site's body color.** `richText.bodyColor` is `#1d1c1d`, the site's own near-black. RT-3 then treats the darker greys pasted from elsewhere as residue. A grey it doesn't match stays visible as legacy.
 
+## 0095 — Indentation in rich text (M29: RT-6)
+
+- **An indent is a step count on a paragraph or heading**: `attrs.indent`, 1 to 8 (`MAX_INDENT`, Quill's range), allowed where a rich text field sets `indent: true`. Validation refuses an indent where the field doesn't allow one, or one outside the range.
+- **The step's size is the site's.** The renderer writes `data-indent` and `--cms-indent` on the element. `@cms/blocks`' stylesheet sets `.cms-rich-text [data-indent]` in by `--cms-indent-step` (default `2em`) per step, inside `:where()` like its other rules. The editor's surface uses its own spacing token.
+- **List items aren't indented: they nest.** The commands skip paragraphs inside list items and table cells. The importer turns Quill 2's flat list items with `ql-indent-N` into nested lists, at the depth each says.
+- **Keys:** `Mod-]` and `Mod-[`, with Indent and Outdent in the toolbar. Tab is left alone: it moves between table cells, and it is how the keyboard leaves the text.
+- **Paste** reads Quill's `ql-indent-N` classes as indents where the field allows them. The generator turns `indent` on for every rich text field it makes, as it does tables.
+
 ## 0096 — A re-sync removes only what it brought in (LOAD-2)
 
 - **The load state records, per model, the ids the export had when it was loaded.** A later load removes an entry only if an earlier load recorded it and the export no longer has it. Before, a load removed every entry of an imported type that wasn't in the export, which would have deleted anything editors had made in the CMS since the import.

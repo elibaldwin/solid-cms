@@ -467,6 +467,9 @@
 .cms-rich-surface :is(ul, ol) {
   padding-inline-start: var(--cms-space-5);
 }
+.cms-rich-surface [data-indent] {
+  margin-inline-start: calc(var(--cms-indent) * var(--cms-space-6));
+}
 .cms-rich-surface ul {
   list-style: disc;
 }

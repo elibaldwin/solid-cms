@@ -1,7 +1,7 @@
 import { DEFAULT_HEADINGS, DESIGN_MARKS, applyOp, createBlock, legacyMarks, type Block, type DesignMark, type PropPath, type RichTextDoc, type RichTextStyleOptions } from "@cms/core";
-import { TABLE_KEYS, createRichEditor, type RichCommand, type RichEditor, type RichHost } from "@cms/richtext";
+import { INDENT_KEYS, TABLE_KEYS, createRichEditor, type RichCommand, type RichEditor, type RichHost } from "@cms/richtext";
 import { Button, Dialog, Field, IconButton, Input, Menu, SegmentedControl, Select } from "@cms/ui";
-import { ALargeSmall, Baseline, BetweenHorizontalEnd, BetweenVerticalEnd, Bold, Code, Columns3, Highlighter, Image, Italic, Link2, List, ListOrdered, Minus, Pencil, Rows3, SquareCode, SquarePlus, Strikethrough, Subscript, Superscript, Table, TextQuote, Trash2, Underline } from "@cms/ui/icons";
+import { ALargeSmall, Baseline, BetweenHorizontalEnd, BetweenVerticalEnd, Bold, Code, Columns3, Highlighter, Image, Italic, Link2, List, ListIndentDecrease, ListIndentIncrease, ListOrdered, Minus, Pencil, Rows3, SquareCode, SquarePlus, Strikethrough, Subscript, Superscript, Table, TextQuote, Trash2, Underline } from "@cms/ui/icons";
 import { For, Show, createEffect, createMemo, createSignal, createStore, onSettled, snapshot, untrack } from "solid-js";
 import type { AssetRow } from "../api";
 import { AssetDialog } from "../assets/AssetPicker";
@@ -209,6 +209,13 @@ function RichToolbar(props: { context: FieldContext; label: string; embeds: read
         {tool(Minus, "Horizontal rule", { type: "horizontalRule" })}
         <Show when={props.styles?.tables}>{tool(Table, "Insert table", { type: "insertTable" })}</Show>
       </span>
+      {/* Paragraphs and headings set in and back out, a step at a time (RT-6). */}
+      <Show when={props.styles?.indent}>
+        <span class="cms-rich-group" role="group" aria-label="Indent">
+          {tool(ListIndentDecrease, "Outdent", { type: "outdent" }, undefined, keyLabel(INDENT_KEYS.outdent))}
+          {tool(ListIndentIncrease, "Indent", { type: "indent" }, undefined, keyLabel(INDENT_KEYS.indent))}
+        </span>
+      </Show>
       {/* In a table: its rows and columns, each with a key (RT-4). */}
       <Show when={state()?.table}>
         <span class="cms-rich-group" role="group" aria-label="Table">

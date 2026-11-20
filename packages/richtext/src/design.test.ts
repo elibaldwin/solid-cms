@@ -1,6 +1,6 @@
 import type { Block, RichTextDoc } from "@cms/core";
 import { afterEach, expect, test } from "vitest";
-import { createRichEditor, type RichEditor, type RichHost } from "./index";
+import { INDENT_KEYS, createRichEditor, type RichEditor, type RichHost } from "./index";
 
 const tokens = { "palette.purple.600": "#6d28d9", "palette.green.500": "#22c55e", "highlight.yellow": "#fef08a", "text.sm": "0.875rem", "text.lg": "1.25rem" };
 const host: RichHost = {
@@ -98,4 +98,45 @@ test("RT-3: a paste from Google Docs keeps bold, links and lists, drops residue 
   editor?.destroy();
   const plain = paste(mount(undefined, { ...host, styles: {} }), googleDocs);
   expect(JSON.stringify(plain)).not.toContain("textColor");
+});
+
+test("RT-6: indent and outdent move paragraphs and headings a step at a time, from none to eight; a list item isn't set in", () => {
+  const rich = mount(
+    {
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [text("One")] },
+        { type: "heading", attrs: { level: 2 }, content: [text("Two")] },
+        { type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [text("Item")] }] }] },
+      ],
+    },
+    { ...host, styles: { ...host.styles, indent: true } },
+  );
+  const tiptap = (rich.element as HTMLElement & { editor: { commands: { setTextSelection(range: { from: number; to: number }): void; selectAll(): void } } }).editor;
+  tiptap.commands.selectAll();
+  rich.run({ type: "indent" });
+  rich.run({ type: "indent" });
+  const doc = rich.getDoc();
+  expect(doc.content.slice(0, 2).map((node) => node.attrs)).toEqual([{ indent: 2 }, { level: 2, indent: 2 }]);
+  expect(doc.content[2]).toEqual({ type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [text("Item")] }] }] });
+  expect(rich.element.querySelector("p")?.getAttribute("data-indent")).toBe("2");
+  tiptap.commands.setTextSelection({ from: 2, to: 2 });
+  expect(rich.state().indent).toBe(2);
+  for (let step = 0; step < 10; step++) rich.run({ type: "indent" });
+  expect(rich.state().indent).toBe(8);
+  for (let step = 0; step < 10; step++) rich.run({ type: "outdent" });
+  expect(rich.getDoc().content[0]).toEqual({ type: "paragraph", content: [text("One")] });
+  expect(INDENT_KEYS).toEqual({ indent: "Mod-]", outdent: "Mod-[" });
+});
+
+test("RT-6: a paste keeps Quill's indents where the field allows them, and nowhere else", () => {
+  // The first pasted paragraph joins the one under the cursor, and takes its place's attributes, as any paste does.
+  const html = '<p>Lead</p><p class="ql-indent-2">Set in</p><h1 class="ql-indent-1">Title</h1><p>Flush</p>';
+  const indented = paste(mount(undefined, { ...host, styles: { ...host.styles, indent: true } }), html);
+  // A pasted top-level heading becomes the editor's level 2, and keeps its indent.
+  expect(indented.content.map((node) => node.attrs ?? null)).toEqual([null, { indent: 2 }, { level: 2, indent: 1 }, null]);
+  editor?.destroy();
+  document.body.replaceChildren();
+  const plain = paste(mount(), html);
+  expect(plain.content.map((node) => node.attrs ?? null)).toEqual([null, null, { level: 2 }, null]);
 });

@@ -25,7 +25,7 @@ export const BOX = "Box";
 const RESERVED_PROPS = new Set(["id", "class"]);
 /** Fields every page type has already. */
 const PAGE_FIELDS = new Set(["path", "blocks"]);
-const RICH_TEXT = `{ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true }`;
+const RICH_TEXT = `{ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true }`;
 /** Quill's size classes, at Quill's own sizes (GEN-4). */
 const QUILL_SIZES = { small: "0.75em", large: "1.5em", huge: "2.5em" };
 /** Builder's highlight themes, each drawn with the 100 step of the palette ramp of its name (DEFAULT is yellow). */
@@ -152,7 +152,7 @@ function fieldSource(field: BuilderField & { advanced?: boolean; modelId?: strin
     case "file":
       return `f.file(${options([...(file && "accept" in file && file.accept ? [["accept", lit(file.accept)] as [string, string]] : []), ...common()])})`;
     case "richText":
-      return `f.richText(${options([["headings", "[1, 2, 3, 4, 5, 6]"], ["colors", lit("palette")], ["highlights", lit("highlight")], ["sizes", lit("text")], ["tables", "true"], ...common()])})`;
+      return `f.richText(${options([["headings", "[1, 2, 3, 4, 5, 6]"], ["colors", lit("palette")], ["highlights", lit("highlight")], ["sizes", lit("text")], ["tables", "true"], ["indent", "true"], ...common()])})`;
     case "color":
       return `f.color("palette"${plain ? `, ${plain}` : ""})`;
     case "select":

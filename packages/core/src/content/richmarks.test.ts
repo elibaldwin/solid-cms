@@ -7,7 +7,7 @@ import { designMarkCss, legacyMarks } from "./richtext";
 
 const article = page("article", {
   route: "/*path",
-  fields: { title: f.text(), body: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true }), plain: f.richText() },
+  fields: { title: f.text(), body: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true }), plain: f.richText(), indented: f.richText({ indent: true }) },
   allow: [],
 });
 const config = defineConfig({
@@ -76,4 +76,13 @@ test("RT-4: a table is a header row, then rows of cells of inline content, and o
   expect(check(doc(headless as RichTextDoc["content"][number]))).toEqual(["has a table whose first row isn't its header"]);
   const nested = { type: "table", content: [row(cell("tableHeader", "A")), { type: "tableRow", content: [{ type: "tableCell", content: [{ type: "paragraph", content: [text("x")] }] }] }] };
   expect(check(doc(nested as RichTextDoc["content"][number]))).toEqual(["has a table cell holding more than text"]);
+});
+
+test("RT-6: paragraphs and headings are set in by 1 to 8 steps, only where the field allows it", () => {
+  const set = (indent: unknown) => doc({ type: "paragraph", attrs: { indent } as never, content: [text("In")] }, { type: "heading", attrs: { level: 2, indent } as never, content: [text("Head")] });
+  expect(check(set(1), "indented")).toEqual([]);
+  expect(check(set(8), "indented")).toEqual([]);
+  expect(check(set(9), "indented")).toEqual(Array(2).fill("has an indent of 9, which must be a whole number from 1 to 8"));
+  expect(check(set(1.5), "indented")).toEqual(Array(2).fill("has an indent of 1.5, which must be a whole number from 1 to 8"));
+  expect(check(set(2), "plain")).toEqual(Array(2).fill("is indented, which this text doesn't allow"));
 });

@@ -1,6 +1,6 @@
 import type { RichTextStyleOptions } from "@cms/core";
 import { classifyColor, type ColorRules } from "@cms/core/color";
-import { safeHref } from "@cms/core/richtext";
+import { MAX_INDENT, safeHref } from "@cms/core/richtext";
 import { parseFragment } from "parse5";
 import { ASSET_URL } from "./builder";
 
@@ -110,9 +110,24 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
     }
   };
   const paragraph = (content: Inline[]): Block => (content.length > 0 ? { type: "paragraph", content } : { type: "paragraph" });
+  /** Quill's indent: a list item's is how deeply it is nested; a paragraph's or heading's is RT-6's indent. */
+  const indentOf = (node: HtmlNode) => {
+    const steps = Number(classes(node).find((name) => /^ql-indent-\d+$/.test(name))?.slice("ql-indent-".length) ?? 0);
+    return Math.min(steps, MAX_INDENT);
+  };
+  /** Sets a paragraph or heading in, where the field allows it, or says it couldn't. */
+  const indented = (node: HtmlNode, block: Block): Block => {
+    const steps = indentOf(node);
+    if (steps === 0) return block;
+    if (!styles.indent) {
+      options.leftover("indent");
+      return block;
+    }
+    return { ...block, attrs: { ...block.attrs, indent: steps } };
+  };
   const blockNotes = (node: HtmlNode) => {
     for (const name of classes(node)) {
-      if (name.startsWith("ql-indent-")) options.leftover("indent");
+      if (name.startsWith("ql-indent-") && !["p", "li", "h1", "h2", "h3", "h4", "h5", "h6"].includes(node.tagName ?? "")) options.leftover("indent");
       else if (name.startsWith("ql-align-")) options.leftover("alignment");
     }
   };
@@ -139,34 +154,44 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
       if (tag === "p") {
         const content: Inline[] = [];
         inline(node.childNodes ?? [], [], content);
-        out.push(paragraph(content.length === 1 && content[0]!.type === "hardBreak" ? [] : content));
+        out.push(indented(node, paragraph(content.length === 1 && content[0]!.type === "hardBreak" ? [] : content)));
       } else if (/^h[1-6]$/.test(tag)) {
         const level = Number(tag[1]);
         const allowed = styles.headings ?? [2, 3, 4];
         const content: Inline[] = [];
         inline(node.childNodes ?? [], [], content);
-        if (allowed.includes(level as never)) out.push({ type: "heading", attrs: { level }, content });
+        if (allowed.includes(level as never)) out.push(indented(node, { type: "heading", attrs: { level }, content }));
         else {
           options.leftover(`heading ${level}`);
-          out.push(paragraph(content));
+          out.push(indented(node, paragraph(content)));
         }
       } else if (tag === "ul" || tag === "ol") {
         // Quill writes every list as an <ol>, and says what each item is: a bullet or a number.
+        // Quill 2 writes nested items flat, each with its depth as an indent: they become lists inside the item before.
         const items = (node.childNodes ?? []).filter((child) => child.tagName === "li");
-        let current: Block | undefined;
+        const open: { depth: number; list: Block }[] = [];
         for (const item of items) {
           const kind = attr(item, "data-list") ?? (tag === "ul" ? "bullet" : "ordered");
           const type = kind === "bullet" || kind === "unchecked" || kind === "checked" ? "bulletList" : "orderedList";
-          if (!current || current.type !== type) {
-            current = { type, content: [] };
-            out.push(current);
+          const depth = indentOf(item);
+          while (open.length > 0 && open.at(-1)!.depth > depth) open.pop();
+          if (open.length > 0 && open.at(-1)!.depth === depth && open.at(-1)!.list.type !== type) open.pop();
+          if (open.length === 0 || open.at(-1)!.depth < depth) {
+            const list: Block = { type, content: [] };
+            const parent = open.at(-1)?.list;
+            if (!parent) out.push(list);
+            else {
+              if (parent.content!.length === 0) parent.content!.push({ type: "listItem", content: [paragraph([])] });
+              (parent.content!.at(-1) as Block).content!.push(list);
+            }
+            open.push({ depth, list });
           }
           const nested = (item.childNodes ?? []).filter((child) => child.tagName === "ul" || child.tagName === "ol");
           const own = (item.childNodes ?? []).filter((child) => !nested.includes(child) && !(child.nodeName === "span" && classes(child).includes("ql-ui")));
           const content: Inline[] = [];
           inline(own, [], content);
           blockNotes(item);
-          current.content!.push({ type: "listItem", content: [paragraph(content), ...blocks(nested)] });
+          open.at(-1)!.list.content!.push({ type: "listItem", content: [paragraph(content), ...blocks(nested)] });
         }
       } else if (tag === "blockquote") {
         const inner = blocks(node.childNodes ?? []);

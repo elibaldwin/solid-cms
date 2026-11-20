@@ -94,6 +94,8 @@ export interface RichTextStyleOptions {
   sizes?: string;
   /** Tables: a header row, then rows of cells of inline content (RT-4). */
   tables?: boolean;
+  /** Paragraphs and headings set in by 1 to 8 steps, as `attrs.indent` (RT-6). */
+  indent?: boolean;
 }
 /**
  * A node of a rich text document: paragraph, heading, bulletList, orderedList, listItem, blockquote, codeBlock,
@@ -438,6 +440,7 @@ export const f = {
       ...(options?.highlights ? { highlights: options.highlights } : {}),
       ...(options?.sizes ? { sizes: options.sizes } : {}),
       ...(options?.tables ? { tables: true } : {}),
+      ...(options?.indent ? { indent: true } : {}),
     };
     return { kind: "richText", embeds: (options?.embeds ?? []).map((embed) => (typeof embed === "string" ? embed : embed.name)), styles, options: options ?? ({} as Options) };
   },

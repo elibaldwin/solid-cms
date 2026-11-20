@@ -74,7 +74,7 @@ import { f, fragmentType, page, type } from "@cms/core";
 import { component } from "@cms/solid";
 import { placeholder } from "../placeholder";
 
-const starter = starterBlocks({ richText: { headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true }, remoteImages: true });
+const starter = starterBlocks({ richText: { headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true }, remoteImages: true });
 
 /** Builder's built-ins that are blocks here (GEN-2), and the raw HTML block for its custom code and embeds. */
 export const builtInBlocks = [starter.Box, starter.Columns, starter.Image, starter.RichText, rawHtmlBlock()];
@@ -100,7 +100,7 @@ export const imported = [
     mode: "static",
     group: "Imported",
     props: {
-      items: f.array(f.object({ title: f.text({ label: "Dropdown List header title", help: "The text to display in the dropdown list header and when it is closed" }), content: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, label: "Dropdown List content", help: "The content that will be displayed when the dropdown list is expanded" }) })),
+      items: f.array(f.object({ title: f.text({ label: "Dropdown List header title", help: "The text to display in the dropdown list header and when it is closed" }), content: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true, label: "Dropdown List content", help: "The content that will be displayed when the dropdown list is expanded" }) })),
     },
   }),
   component(placeholder("Agency Picker Card", []), {
@@ -283,7 +283,7 @@ export const imported = [
     group: "Imported",
     props: {
       type: f.text(),
-      title: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true }),
+      title: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true }),
       eyebrow: f.text({ showIf: {"field":"type","equals":"Colorful"} }),
       detail: f.text({ showIf: {"field":"type","equals":"Colorful"} }),
       url: f.text(),
@@ -292,7 +292,7 @@ export const imported = [
       ctaText: f.text({ label: "Claude button text", default: "Add USAFacts to Claude", showIf: {"field":"type","equals":"Prompt"} }),
       ctaUrl: f.text({ label: "Claude button URL", help: "Opens in a new tab", default: "https://claude.ai/directory/connectors/usafacts-connector", showIf: {"field":"type","equals":"Prompt"} }),
       buttonText: f.text({ help: "Shown on a button at the bottom of the card when a URL is set", default: "Read more", showIf: {"field":"type","equals":"Stripe"} }),
-      description: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true }),
+      description: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true }),
       image: f.image({ showIf: {"field":"type","in":["Large","Small","Colorful"]} }),
       color: f.select(["Indigo","Green","Yellow","Blue","Olive","Purple"], { showIf: {"field":"type","equals":"Colorful"} }),
       localized: f.boolean({ help: "Display local data available flag", default: false, showIf: {"field":"type","equals":"Small"} }),
@@ -442,8 +442,8 @@ export const imported = [
     mode: "static",
     group: "Imported",
     props: {
-      title: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true }),
-      description: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true }),
+      title: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true }),
+      description: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true }),
       image: f.image(),
       background: f.select(["Grey","White"], { label: "Background colour", help: "White auto-corrects any button color designed for a grey/dark/branded surface back to Default, since it would blend into a white card.", default: "Grey" }),
       buttonAlignment: f.select(["left","right"], { label: "Button alignment", default: "left" }),
@@ -457,7 +457,7 @@ export const imported = [
     mode: "static",
     group: "Imported",
     props: {
-      text: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true }),
+      text: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true }),
       vertical: f.boolean({ default: false }),
       autoplayIntervalSeconds: f.number({ label: "Seconds per slide", help: "How long each slide is shown before moving to the next one", default: 3 }),
     },
@@ -521,7 +521,7 @@ export const imported = [
     props: {
       title: f.text(),
       subtitle: f.text(),
-      chartText: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true }),
+      chartText: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true }),
       chartExplanationTriggerText: f.text({ label: "Chart Text Custom Trigger", help: "Custom text to use for the link that opens the chart text modal. If empty, the default text “This chart described” will be used.", default: "This chart described" }),
       shouldHideAiDisclaimer: f.boolean({ label: "Hide AI banner", default: true }),
       footnote: f.text(),
@@ -670,7 +670,7 @@ export const imported = [
     mode: "static",
     group: "Imported",
     props: {
-      text: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true }),
+      text: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true }),
       display: f.text({ default: "block", group: "Advanced" }),
       boxDecorationBreak: f.text({ default: "slice", group: "Advanced" }),
     },
@@ -681,7 +681,7 @@ export const imported = [
     mode: "static",
     group: "Imported",
     props: {
-      text: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, help: "Data disclaimer content" }),
+      text: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true, help: "Data disclaimer content" }),
     },
   }),
   component(placeholder("Data Update Status", []), {
@@ -776,7 +776,7 @@ export const imported = [
       thumbnail: f.image({ label: "Thumbnail", help: "Overrides thumbnail from Youtube. Required when there is no YouTube URL." }),
       duration: f.text({ label: "Duration", help: "Optional badge, overrides value pulled from YouTube when a video is provided." }),
       title: f.text(),
-      description: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, help: "Supports bold, italics, bullets, and the pink highlight treatment." }),
+      description: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true, help: "Supports bold, italics, bullets, and the pink highlight treatment." }),
       showButton: f.boolean({ label: "Show button", default: true }),
       buttonText: f.text({ label: "Button text", default: "Open episode" }),
       buttonUrl: f.text({ label: "Button destination", help: "Defaults to the component’s destination when left empty." }),
@@ -989,7 +989,7 @@ export const imported = [
       prePickerTitle: f.text({ label: "Title before location", help: "Text before the location control. Use Intl MessageFormat with {location} when you need conditional copy.", default: "What the data helps answer in " }),
       postPickerTitle: f.text({ label: "Title after location", help: "Optional text after the location control. Use Intl MessageFormat with {location}." }),
       locationsCsvFile: f.file({ accept: "text/csv", label: "Locations (CSV file)", help: "Upload a CSV with columns: name, displayName, displayNameAbbreviated, slug (header row optional). Slug is used as /state/{slug} for answer cards and geolocation matching." }),
-      tabs: f.array(f.object({ tabLabel: f.text({ label: "Tab label" }), featuredImageUrl: f.image({ label: "Featured image" }), cards: f.array(f.object({ url: f.text({ label: "Builder page URL", help: "For answer pages, use the default (e.g. national) URL for that question. The selected state is applied per card, so different cards can use different questions." }), updatedCadenceOverride: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, label: "Updated line override", help: "Optional. Replaces the page updated line for this card (e.g. strikethrough). Leave empty to use the fetched page cadence." }) }), { label: "Cards" }) }), { label: "Tabs", help: "Each tab has its own hero image and list of Builder page URLs (answer, article, or basic pages)." }),
+      tabs: f.array(f.object({ tabLabel: f.text({ label: "Tab label" }), featuredImageUrl: f.image({ label: "Featured image" }), cards: f.array(f.object({ url: f.text({ label: "Builder page URL", help: "For answer pages, use the default (e.g. national) URL for that question. The selected state is applied per card, so different cards can use different questions." }), updatedCadenceOverride: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true, label: "Updated line override", help: "Optional. Replaces the page updated line for this card (e.g. strikethrough). Leave empty to use the fetched page cadence." }) }), { label: "Cards" }) }), { label: "Tabs", help: "Each tab has its own hero image and list of Builder page URLs (answer, article, or basic pages)." }),
     },
     slots: { children: {} },
   }),
@@ -1062,7 +1062,7 @@ export const imported = [
     group: "Imported",
     props: {
       label: f.text({ label: "Title", default: "How we can help" }),
-      groups: f.array(f.object({ label: f.text({ label: "Option label", help: "Label shown on the selectable option for this group", default: "Group" }), color: f.text({ label: "Options box color", help: "Brand color used for the options box while this group is selected", default: "Indigo" }), cards: f.array(f.object({ kind: f.text({ label: "Card type", help: "Basic card, or Search card (highlights site search with rotating example queries)", default: "Basic" }), heading: f.text({ label: "Heading", help: "Heading shown above the search bar", default: "Find the data you need for your work", showIf: {"field":"kind","equals":"Search"} }), searchDescription: f.text({ label: "Description", help: "Optional supporting line under the heading", showIf: {"field":"kind","equals":"Search"} }), example1: f.text({ label: "Search example 1", help: "First example query cycled through the search bar", default: "How much does the federal government spend?", showIf: {"field":"kind","equals":"Search"} }), example2: f.text({ label: "Search example 2", help: "Second example query cycled through the search bar", default: "New Jersey minimum wage", showIf: {"field":"kind","equals":"Search"} }), example3: f.text({ label: "Search example 3", help: "Third example query cycled through the search bar", default: "US population by state", showIf: {"field":"kind","equals":"Search"} }), type: f.text({ label: "Type", help: "Visual style of the basic card", default: "Large", showIf: {"field":"kind","equals":"Basic"} }), title: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, label: "Title", showIf: {"field":"kind","equals":"Basic"} }), description: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, label: "Description" }), url: f.text({ label: "Link URL", showIf: {"field":"kind","equals":"Basic"} }), image: f.image({ label: "Image" }), localized: f.boolean({ label: "Localized", help: "Display local data available flag", default: false }), number: f.text({ label: "Number" }), numberColor: f.text({ label: "Number color", help: "Select a color for the number" }), arrowAlignment: f.text({ label: "Arrow alignment", default: "right" }), openInNewWindow: f.boolean({ label: "Open link in new window", default: false, showIf: {"field":"kind","equals":"Basic"} }) }), { label: "Cards", help: "Cards shown when this group is selected (up to 3); drag items to reorder" }) }), { label: "Groups", help: "Up to 3 selectable groups of cards. The first group is selected on page load; drag items to reorder." }),
+      groups: f.array(f.object({ label: f.text({ label: "Option label", help: "Label shown on the selectable option for this group", default: "Group" }), color: f.text({ label: "Options box color", help: "Brand color used for the options box while this group is selected", default: "Indigo" }), cards: f.array(f.object({ kind: f.text({ label: "Card type", help: "Basic card, or Search card (highlights site search with rotating example queries)", default: "Basic" }), heading: f.text({ label: "Heading", help: "Heading shown above the search bar", default: "Find the data you need for your work", showIf: {"field":"kind","equals":"Search"} }), searchDescription: f.text({ label: "Description", help: "Optional supporting line under the heading", showIf: {"field":"kind","equals":"Search"} }), example1: f.text({ label: "Search example 1", help: "First example query cycled through the search bar", default: "How much does the federal government spend?", showIf: {"field":"kind","equals":"Search"} }), example2: f.text({ label: "Search example 2", help: "Second example query cycled through the search bar", default: "New Jersey minimum wage", showIf: {"field":"kind","equals":"Search"} }), example3: f.text({ label: "Search example 3", help: "Third example query cycled through the search bar", default: "US population by state", showIf: {"field":"kind","equals":"Search"} }), type: f.text({ label: "Type", help: "Visual style of the basic card", default: "Large", showIf: {"field":"kind","equals":"Basic"} }), title: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true, label: "Title", showIf: {"field":"kind","equals":"Basic"} }), description: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true, label: "Description" }), url: f.text({ label: "Link URL", showIf: {"field":"kind","equals":"Basic"} }), image: f.image({ label: "Image" }), localized: f.boolean({ label: "Localized", help: "Display local data available flag", default: false }), number: f.text({ label: "Number" }), numberColor: f.text({ label: "Number color", help: "Select a color for the number" }), arrowAlignment: f.text({ label: "Arrow alignment", default: "right" }), openInNewWindow: f.boolean({ label: "Open link in new window", default: false, showIf: {"field":"kind","equals":"Basic"} }) }), { label: "Cards", help: "Cards shown when this group is selected (up to 3); drag items to reorder" }) }), { label: "Groups", help: "Up to 3 selectable groups of cards. The first group is selected on page load; drag items to reorder." }),
     },
   }),
   component(placeholder("How We Can Help (Article)", []), {
@@ -1072,7 +1072,7 @@ export const imported = [
     group: "Imported",
     props: {
       label: f.text({ label: "Title", default: "How we can help" }),
-      groups: f.array(f.object({ label: f.text({ label: "Option label", help: "Label shown on the selectable option for this group", default: "Group" }), color: f.text({ label: "Options box color", help: "Brand color used for the options box while this group is selected", default: "Indigo" }), cards: f.array(f.object({ kind: f.text({ label: "Card type", help: "Basic card, or Search card (highlights site search with rotating example queries)", default: "Basic" }), heading: f.text({ label: "Heading", help: "Heading shown above the search bar", default: "Find the data you need for your work", showIf: {"field":"kind","equals":"Search"} }), searchDescription: f.text({ label: "Description", help: "Optional supporting line under the heading", showIf: {"field":"kind","equals":"Search"} }), example1: f.text({ label: "Search example 1", help: "First example query cycled through the search bar", default: "How much does the federal government spend?", showIf: {"field":"kind","equals":"Search"} }), example2: f.text({ label: "Search example 2", help: "Second example query cycled through the search bar", default: "New Jersey minimum wage", showIf: {"field":"kind","equals":"Search"} }), example3: f.text({ label: "Search example 3", help: "Third example query cycled through the search bar", default: "US population by state", showIf: {"field":"kind","equals":"Search"} }), type: f.text({ label: "Type", help: "Visual style of the basic card", default: "Large", showIf: {"field":"kind","equals":"Basic"} }), title: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, label: "Title", showIf: {"field":"kind","equals":"Basic"} }), description: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, label: "Description" }), url: f.text({ label: "Link URL", showIf: {"field":"kind","equals":"Basic"} }), image: f.image({ label: "Image" }), localized: f.boolean({ label: "Localized", help: "Display local data available flag", default: false }), number: f.text({ label: "Number" }), numberColor: f.text({ label: "Number color", help: "Select a color for the number" }), arrowAlignment: f.text({ label: "Arrow alignment", default: "right" }), openInNewWindow: f.boolean({ label: "Open link in new window", default: false, showIf: {"field":"kind","equals":"Basic"} }) }), { label: "Cards", help: "Cards shown when this group is selected (up to 3); drag items to reorder" }) }), { label: "Groups", help: "Up to 3 selectable groups of cards. The first group is selected on page load; drag items to reorder." }),
+      groups: f.array(f.object({ label: f.text({ label: "Option label", help: "Label shown on the selectable option for this group", default: "Group" }), color: f.text({ label: "Options box color", help: "Brand color used for the options box while this group is selected", default: "Indigo" }), cards: f.array(f.object({ kind: f.text({ label: "Card type", help: "Basic card, or Search card (highlights site search with rotating example queries)", default: "Basic" }), heading: f.text({ label: "Heading", help: "Heading shown above the search bar", default: "Find the data you need for your work", showIf: {"field":"kind","equals":"Search"} }), searchDescription: f.text({ label: "Description", help: "Optional supporting line under the heading", showIf: {"field":"kind","equals":"Search"} }), example1: f.text({ label: "Search example 1", help: "First example query cycled through the search bar", default: "How much does the federal government spend?", showIf: {"field":"kind","equals":"Search"} }), example2: f.text({ label: "Search example 2", help: "Second example query cycled through the search bar", default: "New Jersey minimum wage", showIf: {"field":"kind","equals":"Search"} }), example3: f.text({ label: "Search example 3", help: "Third example query cycled through the search bar", default: "US population by state", showIf: {"field":"kind","equals":"Search"} }), type: f.text({ label: "Type", help: "Visual style of the basic card", default: "Large", showIf: {"field":"kind","equals":"Basic"} }), title: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true, label: "Title", showIf: {"field":"kind","equals":"Basic"} }), description: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true, label: "Description" }), url: f.text({ label: "Link URL", showIf: {"field":"kind","equals":"Basic"} }), image: f.image({ label: "Image" }), localized: f.boolean({ label: "Localized", help: "Display local data available flag", default: false }), number: f.text({ label: "Number" }), numberColor: f.text({ label: "Number color", help: "Select a color for the number" }), arrowAlignment: f.text({ label: "Arrow alignment", default: "right" }), openInNewWindow: f.boolean({ label: "Open link in new window", default: false, showIf: {"field":"kind","equals":"Basic"} }) }), { label: "Cards", help: "Cards shown when this group is selected (up to 3); drag items to reorder" }) }), { label: "Groups", help: "Up to 3 selectable groups of cards. The first group is selected on page load; drag items to reorder." }),
     },
   }),
   component(placeholder("Icon Title", []), {
@@ -1081,7 +1081,7 @@ export const imported = [
     mode: "static",
     group: "Imported",
     props: {
-      text: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true }),
+      text: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true }),
       icon: f.text({ default: "none" }),
       iconName: f.text({ help: "Choose an icon from the design system library", showIf: {"field":"icon","equals":"library"} }),
       iconImage: f.image({ showIf: {"field":"icon","equals":"upload"} }),
@@ -1171,7 +1171,7 @@ export const imported = [
       tooltipText: f.text({ help: "Text to show on tooltip under the chart picker. It will not be shown again once dismissed", showIf: {"field":"experienceType","equals":"picker"} }),
       subtitle: f.text(),
       paginatorItems: f.array(f.object({ description: f.text({ label: "Description", help: "The description of the paginator item. Will be displayed between the pagination buttons. If not provided, the item will have a blank description. Text will be capped at 3 lines ~180 characters" }) }), { label: "Paginator items descriptions", showIf: {"field":"experienceType","equals":"paginated"} }),
-      chartText: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true }),
+      chartText: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true }),
       headingLevel: f.text({ default: "h2" }),
       sources: f.array(f.object({ agencyName: f.text(), sourceName: f.text(), sourceExplanation: f.text(), datasetName: f.text(), sourceDisplayUrl: f.text({ label: "Source URL" }), url: f.text({ label: "Agency URL (deprecated)", help: "Legacy field. Use Source URL for new content" }), urlDisplayText: f.text(), dateOfRetrieval: f.text() })),
       image: f.image(),
@@ -1275,7 +1275,7 @@ export const imported = [
       newsOutletName: f.text({ help: "Name of the news outlet" }),
       newsOutletIcon: f.image({ help: "Icon of the news outlet" }),
       headline: f.text({ help: "Headline or title of the media mention" }),
-      quote: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, help: "Optional quote or excerpt from the article. Wrap any portion of the quote in double curly braces ({{text}}) to style it as highlighted text." }),
+      quote: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true, help: "Optional quote or excerpt from the article. Wrap any portion of the quote in double curly braces ({{text}}) to style it as highlighted text." }),
       newsArticleUrl: f.text({ help: "Link to the full news article" }),
       usafactsArticleUrl: f.text({ help: "Link to the USAFacts article. It can be a relative or absolute URL. Example: /articles/usafacts-article" }),
       ctaButtonText: f.text({ help: "Text for the CTA button", default: "See our data" }),
@@ -1324,7 +1324,7 @@ export const imported = [
     mode: "static",
     group: "Imported",
     props: {
-      text: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true }),
+      text: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true }),
       contentModalId: f.text({ label: "Content modal id", help: "Same value as “Modal id” on the Content Modal this button should open (mobile “Show more”)." }),
     },
   }),
@@ -1343,7 +1343,7 @@ export const imported = [
     mode: "static",
     group: "Imported",
     props: {
-      title: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true }),
+      title: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true }),
       description: f.text(),
       code: f.text({ help: "HTML or embed snippet (e.g. embedded form). Shown below the description. Scripts are executed on the client." }),
       priorityLoading: f.boolean({ help: "Whether to load the image with priority. Set this to true if this banner is the first one on the page.", default: false }),
@@ -1357,11 +1357,11 @@ export const imported = [
     mode: "static",
     group: "Imported",
     props: {
-      question: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true }),
+      question: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true }),
       options: f.array(f.text()),
       answer: f.text(),
-      successText: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, help: "Optional custom success message. \"See how others answered below\" is always automatically appended. Defaults to \"Nice work, that's right!\" if not provided." }),
-      errorText: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, help: "Optional custom error message when answer is incorrect. \"The correct value is [answer].\" and \"See how others answered below\" are always automatically appended. Defaults to \"Oops, better dig into the data.\" if not provided." }),
+      successText: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true, help: "Optional custom success message. \"See how others answered below\" is always automatically appended. Defaults to \"Nice work, that's right!\" if not provided." }),
+      errorText: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true, help: "Optional custom error message when answer is incorrect. \"The correct value is [answer].\" and \"See how others answered below\" are always automatically appended. Defaults to \"Oops, better dig into the data.\" if not provided." }),
       tiktokVideoId: f.text(),
     },
   }),
@@ -1432,8 +1432,8 @@ export const imported = [
       isFilterButtonsHidden: f.boolean({ label: "Hide filter buttons" }),
       isAlphaSort: f.boolean({ label: "Sort alphabetically" }),
       tileType: f.text(),
-      headline: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, label: "Headline", help: "Pulls pages by category and tags. This component does NOT take AI relevance into consideration." }),
-      subheading: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, label: "Subheading" }),
+      headline: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true, label: "Headline", help: "Pulls pages by category and tags. This component does NOT take AI relevance into consideration." }),
+      subheading: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true, label: "Subheading" }),
       headerSpacing: f.text({ help: "Spacing between the header and the subheading", default: "XXS" }),
       category: f.ref("category", { select: {"name":true,"url":true,"indexPageFilters":true,"indexPageFilterSlugs":true}, label: "Category" }),
       audience: f.multiSelect(["press-and-media","tech-and-ai","gov-partners","educators"], { label: "Audience", help: "Optional. When set, only article pages tagged with the selected audiences are pulled. Leave empty to include every audience.", default: [] }),
@@ -1498,7 +1498,7 @@ export const imported = [
     mode: "static",
     group: "Imported",
     props: {
-      steps: f.array(f.object({ title: f.text(), body: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true }), flourishId: f.text({ label: "Flourish ID", help: "Optional (will use previous chart if empty)" }) })),
+      steps: f.array(f.object({ title: f.text(), body: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true }), flourishId: f.text({ label: "Flourish ID", help: "Optional (will use previous chart if empty)" }) })),
     },
   }),
   component(placeholder("Search Card", []), {
@@ -1636,12 +1636,12 @@ export const imported = [
     group: "Imported",
     props: {
       heading: f.text({ label: "Heading", default: "Why you can trust USAFacts" }),
-      description: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, label: "Description", help: "Optional text shown under the heading" }),
+      description: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true, label: "Description", help: "Optional text shown under the heading" }),
       mode: f.text({ label: "Card behavior", help: "Expandable cards open to reveal their body; link cards navigate to a URL", default: "Expandable (accordion)" }),
       showStripe: f.boolean({ label: "Show pink stripe", help: "Display a magenta bar on the left edge of every card", default: false }),
       allowMultipleOpen: f.boolean({ label: "Allow multiple open", help: "Let more than one card be expanded at the same time", default: false, showIf: {"field":"mode","equals":"Expandable (accordion)"} }),
       firstCardOpen: f.boolean({ label: "First card starts open", default: false, showIf: {"field":"mode","equals":"Expandable (accordion)"} }),
-      cards: f.array(f.object({ title: f.text({ label: "Header text" }), body: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, label: "Body text", help: "Expandable mode only: content revealed when the card is opened" }), showCta: f.boolean({ label: "Show CTA button", help: "Expandable mode only: show a button inside the expanded card", default: false }), ctaText: f.text({ label: "CTA button text", help: "Expandable mode only" }), ctaUrl: f.text({ label: "CTA button URL", help: "Expandable mode only" }), ctaOpenInNewWindow: f.boolean({ label: "Open CTA in new window", help: "Expandable mode only", default: false }), linkUrl: f.text({ label: "Card link URL", help: "Link mode only: destination when the card is clicked" }), linkOpenInNewWindow: f.boolean({ label: "Open card link in new window", help: "Link mode only", default: false }) }), { label: "Cards", help: "Between 1 and 3 cards" }),
+      cards: f.array(f.object({ title: f.text({ label: "Header text" }), body: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true, label: "Body text", help: "Expandable mode only: content revealed when the card is opened" }), showCta: f.boolean({ label: "Show CTA button", help: "Expandable mode only: show a button inside the expanded card", default: false }), ctaText: f.text({ label: "CTA button text", help: "Expandable mode only" }), ctaUrl: f.text({ label: "CTA button URL", help: "Expandable mode only" }), ctaOpenInNewWindow: f.boolean({ label: "Open CTA in new window", help: "Expandable mode only", default: false }), linkUrl: f.text({ label: "Card link URL", help: "Link mode only: destination when the card is clicked" }), linkOpenInNewWindow: f.boolean({ label: "Open card link in new window", help: "Link mode only", default: false }) }), { label: "Cards", help: "Between 1 and 3 cards" }),
       learnMoreText: f.text({ label: "Learn more button text", help: "Leave empty to hide the button" }),
       learnMoreUrl: f.text({ label: "Learn more button URL", showIf: {"field":"learnMoreText","set":true} }),
       learnMoreStyle: f.text({ label: "Learn more button style", default: "Outline", showIf: {"field":"learnMoreText","set":true} }),
@@ -1656,12 +1656,12 @@ export const imported = [
     group: "Imported",
     props: {
       heading: f.text({ label: "Heading", default: "Why you can trust USAFacts" }),
-      description: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, label: "Description", help: "Optional text shown under the heading" }),
+      description: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true, label: "Description", help: "Optional text shown under the heading" }),
       mode: f.text({ label: "Card behavior", help: "Expandable cards open to reveal their body; link cards navigate to a URL", default: "Expandable (accordion)" }),
       showStripe: f.boolean({ label: "Show pink stripe", help: "Display a magenta bar on the left edge of every card", default: false }),
       allowMultipleOpen: f.boolean({ label: "Allow multiple open", help: "Let more than one card be expanded at the same time", default: false, showIf: {"field":"mode","equals":"Expandable (accordion)"} }),
       firstCardOpen: f.boolean({ label: "First card starts open", default: false, showIf: {"field":"mode","equals":"Expandable (accordion)"} }),
-      cards: f.array(f.object({ title: f.text({ label: "Header text" }), body: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, label: "Body text", help: "Expandable mode only: content revealed when the card is opened" }), showCta: f.boolean({ label: "Show CTA button", help: "Expandable mode only: show a button inside the expanded card", default: false }), ctaText: f.text({ label: "CTA button text", help: "Expandable mode only" }), ctaUrl: f.text({ label: "CTA button URL", help: "Expandable mode only" }), ctaOpenInNewWindow: f.boolean({ label: "Open CTA in new window", help: "Expandable mode only", default: false }), linkUrl: f.text({ label: "Card link URL", help: "Link mode only: destination when the card is clicked" }), linkOpenInNewWindow: f.boolean({ label: "Open card link in new window", help: "Link mode only", default: false }) }), { label: "Cards", help: "Between 1 and 3 cards" }),
+      cards: f.array(f.object({ title: f.text({ label: "Header text" }), body: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true, label: "Body text", help: "Expandable mode only: content revealed when the card is opened" }), showCta: f.boolean({ label: "Show CTA button", help: "Expandable mode only: show a button inside the expanded card", default: false }), ctaText: f.text({ label: "CTA button text", help: "Expandable mode only" }), ctaUrl: f.text({ label: "CTA button URL", help: "Expandable mode only" }), ctaOpenInNewWindow: f.boolean({ label: "Open CTA in new window", help: "Expandable mode only", default: false }), linkUrl: f.text({ label: "Card link URL", help: "Link mode only: destination when the card is clicked" }), linkOpenInNewWindow: f.boolean({ label: "Open card link in new window", help: "Link mode only", default: false }) }), { label: "Cards", help: "Between 1 and 3 cards" }),
       learnMoreText: f.text({ label: "Learn more button text", help: "Leave empty to hide the button" }),
       learnMoreUrl: f.text({ label: "Learn more button URL", showIf: {"field":"learnMoreText","set":true} }),
       learnMoreStyle: f.text({ label: "Learn more button style", default: "Outline", showIf: {"field":"learnMoreText","set":true} }),
@@ -2093,7 +2093,7 @@ export const pages = [
       audience: f.array(f.text()),
       pageBanner: f.object({ pageBannerIcon: f.image(), pageBannerTheme: f.select(["Indigo","Green","Purple","Lavender","Blue","BRAND_CONTENT"], { default: "Indigo" }) }),
       vizBanner: f.object({ header: f.object({ backgroundColor: f.select(["grey","white"], { help: "If a hero viz is added, the background color will be grey" }), bottomPadding: f.object({ mobile: f.text(), desktopAndTablet: f.text({ label: "Desktop and Tablet" }) }, { help: "Adjust the distance between the title text and the bottom divider to refine the page." }), bottomDivider: f.object({ showOnMobileTablet: f.boolean({ label: "Show on Mobile and Tablet", help: "Most times this should be on to separate the viz from ‘copy link’ button on these breakpoints" }), showOnDesktop: f.boolean({ help: "Always hide when there is no hero viz. An aesthetic decision when there is a hero viz." }), desktopWidth: f.select(["8 columns","12 columns"], { help: "Match the width of the hero viz, or make an aesthetic decision. Never make narrower than the hero viz.", default: "12 columns" }) }) }), heroViz: f.object({ show: f.boolean({ label: "Show hero viz", help: "Enable a viz to be visible above the fold" }), flourishId: f.number({ label: "Flourish ID" }), fitEightColumnsWide: f.boolean({ help: "Recommended for tall and narrow viz", default: true }), title: f.text(), subtitle: f.text(), footnote: f.text(), sources: f.array(f.object({ agencyName: f.text(), sourceName: f.text(), sourceExplanation: f.text(), datasetName: f.text(), url: f.text(), urlDisplayText: f.text(), dateOfRetrieval: f.text() })), insetPadding: f.boolean(), skeletonHeight: f.object({ mobile: f.text({ default: "400px" }), tablet: f.text({ default: "400px" }), desktop: f.text({ default: "575px" }) }, { label: "Chart Skeleton Height", help: "Usually this is the same height as the flourish chart." }) }, { label: "Hero Viz" }) }, { label: "Viz Lab Components", help: "Customize viz lab components, as available to the viz-lab-page content format.", showIf: {"field":"contentFormat","equals":"viz-lab-page"} }),
-      byline: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, showIf: {"field":"contentFormat","in":["analyst-notes-page","viz-lab-page"]} }),
+      byline: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true, showIf: {"field":"contentFormat","in":["analyst-notes-page","viz-lab-page"]} }),
       author: f.ref("authors-list", { select: {"name":true,"surname":true} }),
       image: f.image({ label: "Share Image", help: "Image to be used for related articles and SEO purposes", required: true }),
       articleCardImage: f.image(),

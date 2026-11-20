@@ -17,7 +17,7 @@ export function starterBlocks(
   options: {
     /** The components that may be embedded in the RichText block's text. */
     richTextEmbeds?: readonly string[];
-    /** What the RichText block's text may use besides the basics: heading levels, token groups, tables (RT-1, RT-4). */
+    /** What the RichText block's text may use besides the basics: heading levels, token groups, tables, indents (RT-1, RT-4, RT-6). */
     richText?: RichTextStyleOptions;
     /** The Image block takes an address on another host as well as a library asset (MEDIA-1), as imported content needs. */
     remoteImages?: boolean;

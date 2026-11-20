@@ -81,6 +81,11 @@ export function cleanPastedHtml(html: string, options: PasteOptions = {}): strin
     unwrap(element);
   }
 
+  // Quill sets text in with a class (RT-6); the editor reads it as data-indent, where the field allows it.
+  for (const element of body.querySelectorAll("p, h1, h2, h3, h4, h5, h6")) {
+    const steps = /(?:^|\s)ql-indent-(\d+)/.exec(element.getAttribute("class") ?? "")?.[1];
+    if (steps) element.setAttribute("data-indent", steps);
+  }
   // The editor has three heading levels. A pasted title is a heading, not a page title.
   for (const [from, to] of [["h1", "h2"], ["h5", "h4"], ["h6", "h4"]] as const) {
     for (const heading of body.querySelectorAll(from)) rename(doc, heading, to);
@@ -92,7 +97,8 @@ export function cleanPastedHtml(html: string, options: PasteOptions = {}): strin
       const kept =
         (element.localName === "a" && attribute.name === "href") ||
         (element.hasAttribute("data-mark") && ["data-mark", "data-token", "data-legacy"].includes(attribute.name)) ||
-        attribute.name === "data-highlight-theme";
+        attribute.name === "data-highlight-theme" ||
+        (attribute.name === "data-indent" && /^(p|h[1-6])$/.test(element.localName));
       if (!kept) element.removeAttribute(attribute.name);
     }
   }
@@ -107,6 +113,8 @@ function unwrap(element: Element): void {
 
 function rename(doc: Document, element: Element, tag: string): Element {
   const next = doc.createElement(tag);
+  const indent = element.getAttribute("data-indent");
+  if (indent) next.setAttribute("data-indent", indent);
   while (element.firstChild) next.append(element.firstChild);
   element.replaceWith(next);
   return next;
