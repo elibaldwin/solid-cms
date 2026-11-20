@@ -74,7 +74,7 @@ export async function writeRow(tx: Queryable, model: TableModel, id: string, sta
 
 export async function readRows(tx: Queryable, model: TableModel): Promise<{ id: string; stage: Stage; data: Record<string, unknown> }[]> {
   const { rows } = await tx.query<{ id: string; stage: Stage; row: Record<string, unknown> }>(
-    `select t.entry_id as id, t.stage, to_jsonb(t) as row from ${quote(model.table)} t order by t.entry_id, t.stage`,
+    `select t.entry_id as id, t.stage, to_jsonb(t) - 'cms_search' as row from ${quote(model.table)} t order by t.entry_id, t.stage`,
   );
   return rows.map((row) => ({ id: row.id, stage: row.stage, data: decodeRow(model, row.row) }));
 }

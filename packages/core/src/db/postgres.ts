@@ -56,6 +56,10 @@ export function createPostgresDb(url: string, options: PostgresOptions = {}): Db
       await sql.unsafe(text).simple();
     },
     transaction: <T>(fn: (tx: Queryable) => Promise<T>) => sql.begin((tx) => fn(queryable(tx))) as Promise<T>,
+    async listen(channel, onMessage) {
+      const { unlisten } = await sql.listen(channel, onMessage);
+      return unlisten;
+    },
     close: () => sql.end({ timeout: 5 }),
   };
 }

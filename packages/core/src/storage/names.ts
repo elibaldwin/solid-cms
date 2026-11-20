@@ -39,6 +39,8 @@ export interface Column {
   type: ColumnType;
   /** Token fields are stored as the bare token name. */
   token: boolean;
+  /** How much the column's words count in full-text search: A for a title, B for other text, C for rich text. */
+  search?: "A" | "B" | "C";
 }
 
 /** A content type as the storage layer sees it. Built from the live config or from a recorded snapshot. */
@@ -48,8 +50,18 @@ export interface TableModel {
   columns: Column[];
 }
 
+/** Fields whose words count most in search: a title or name. */
+const TITLES = new Set(["title", "name", "label", "headline"]);
+export const searchWeight = (field: string, kind: string): Column["search"] => (kind === "text" ? (TITLES.has(field) ? "A" : "B") : kind === "richText" ? "C" : undefined);
+
 export const columnsOf = (def: { fields: FieldMap }): Column[] =>
-  Object.entries(def.fields).map(([field, fieldDef]) => ({ field, name: snake(field), type: columnType(fieldDef), token: fieldDef.kind === "token" }));
+  Object.entries(def.fields).map(([field, fieldDef]) => {
+    const search = searchWeight(field, fieldDef.kind);
+    return { field, name: snake(field), type: columnType(fieldDef), token: fieldDef.kind === "token", ...(search ? { search } : {}) };
+  });
+
+/** The generated column holding each row's words for full-text search, on every content table that has text. */
+export const SEARCH_COLUMN = "cms_search";
 
 export const modelOf = (def: { name: string; fields: FieldMap }): TableModel => ({ type: def.name, table: tableName(def.name), columns: columnsOf(def) });
 

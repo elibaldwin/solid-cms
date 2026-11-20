@@ -1,6 +1,6 @@
 import type { CmsConfig } from "../schema/config";
 import { isRef } from "../schema/fields";
-import { columnType, snake, tableName, type ColumnType, type TableModel } from "../storage/names";
+import { searchWeight, columnType, snake, tableName, type ColumnType, type TableModel } from "../storage/names";
 
 export interface FieldSnapshot {
   kind: string;
@@ -20,7 +20,7 @@ export interface Snapshot {
 }
 
 /** 1: entries, references and versions. 2: adds per-user preferences. 3: adds redirects, and an index on page paths. */
-export const SYSTEM_VERSION = 4;
+export const SYSTEM_VERSION = 5;
 export const emptySnapshot = (): Snapshot => ({ system: 0, types: {}, components: {}, tokens: [] });
 
 export function snapshotOf(config: Pick<CmsConfig, "types" | "components" | "tokens">): Snapshot {
@@ -49,7 +49,10 @@ export const modelOfSnapshot = (snapshot: Snapshot, type: string): TableModel | 
   return {
     type,
     table: tableName(type),
-    columns: Object.entries(fields).map(([field, snap]) => ({ field, name: snake(field), type: snap.column, token: snap.kind === "token" })),
+    columns: Object.entries(fields).map(([field, snap]) => {
+      const search = searchWeight(field, snap.kind);
+      return { field, name: snake(field), type: snap.column, token: snap.kind === "token", ...(search ? { search } : {}) };
+    }),
   };
 };
 

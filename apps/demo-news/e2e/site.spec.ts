@@ -47,16 +47,24 @@ test("DEMO-NEWS-2: an article has its byline, photo, text with a pull quote and 
   await expect(article.locator(".ledger-bio").first()).toContainText("covers");
 });
 
-test("DEMO-NEWS-2: search finds stories by their headline, and keeps the words across pages", async ({ page }) => {
+test("DEMO-NEWS-2 and PG-7: search finds stories by the words of their headline and text, and keeps the words across pages", async ({ page }) => {
   await page.goto("/search");
   await page.getByLabel("Search the Ledger").fill("seawall");
   await page.getByRole("button", { name: "Search" }).click();
   await expect(page).toHaveURL(/\/search\?q=seawall$/);
-  await expect(page.getByRole("status")).toContainText("with “seawall” in the headline");
+  // Nine headlines say "seawall"; the stories that only mention it in their text are found too.
+  await expect(page.getByRole("status")).toHaveText("31 stories about “seawall”");
   await expect(page.getByLabel("Search the Ledger")).toHaveValue("seawall");
   const results = page.locator("main .ledger-search .ledger-stories > li");
-  await expect(results.first()).toContainText(/seawall/i);
-  for (const title of await results.locator("h3").allTextContents()) expect(title.toLowerCase()).toContain("seawall");
+  await expect(results).toHaveCount(12);
+  // Kept across pages.
+  await page.locator("main .ledger-search a[rel=next]").click();
+  await expect(page).toHaveURL(/\?q=seawall&page=2$/);
+  await expect(page.getByLabel("Search the Ledger")).toHaveValue("seawall");
+  // A word only in stories' text, and stemmed: "outpatients" finds "outpatient".
+  await page.goto("/search?q=outpatients");
+  await expect(page.getByRole("status")).toHaveText("3 stories about “outpatients”");
+  for (const title of await results.locator("h3").allTextContents()) expect(title.toLowerCase()).not.toContain("outpatient");
 });
 
 test("DEMO-NEWS-3: the breaking banner closes and stays closed; the share menu offers the story's address", async ({ page, context }) => {

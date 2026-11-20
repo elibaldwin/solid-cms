@@ -244,7 +244,7 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
 
   async function readRow(tx: Queryable, def: TypeDef, id: string, stage: Stage): Promise<{ stage: Stage; row: Record<string, unknown> } | undefined> {
     const { rows } = await tx.query<{ stage: Stage; row: Record<string, unknown> }>(
-      `select t.stage, to_jsonb(t) as row from ${quote(tableName(def.name))} t
+      `select t.stage, to_jsonb(t) - 'cms_search' as row from ${quote(tableName(def.name))} t
        where t.entry_id = $1 ${stage === "published" ? "and t.stage = 'published'" : ""}
        order by (t.stage = 'draft') desc limit 1`,
       [id],
@@ -419,7 +419,7 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     async list(type) {
       const def = typeOf(type);
       const { rows } = await db.query<{ id: string; stage: Stage; published: boolean; revision: string; row: Record<string, unknown> }>(
-        `select distinct on (t.entry_id) t.entry_id as id, t.stage, e.published_at is not null as published, e.updated_at::text as revision, to_jsonb(t) as row
+        `select distinct on (t.entry_id) t.entry_id as id, t.stage, e.published_at is not null as published, e.updated_at::text as revision, to_jsonb(t) - 'cms_search' as row
          from ${quote(tableName(type))} t join ${ENTRIES} e on e.id = t.entry_id
          order by t.entry_id, (t.stage = 'draft') desc`,
       );

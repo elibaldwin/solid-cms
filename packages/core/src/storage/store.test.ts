@@ -51,6 +51,8 @@ describe("DATA-1: typed relational storage", () => {
     );
     expect(Object.fromEntries(rows.map((row) => [row.column_name, row.data_type]))).toEqual({
       category: "text",
+      // Every row's words, generated and indexed for full-text search (PG-7).
+      cms_search: "tsvector",
       description: "text",
       entry_id: "text",
       image: "text",

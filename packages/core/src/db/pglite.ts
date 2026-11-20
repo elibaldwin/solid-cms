@@ -27,6 +27,10 @@ export async function createPgliteDb(dataDir?: string): Promise<Db> {
       await pg.exec(sql);
     },
     transaction: (fn) => pg.transaction((tx) => fn(queryable(tx))),
+    async listen(channel, onMessage) {
+      const stop = await pg.listen(channel, onMessage);
+      return () => stop();
+    },
     close: () => pg.close(),
   };
 }

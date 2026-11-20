@@ -2,6 +2,7 @@ import { generateDrizzleJson, generateMigration } from "drizzle-kit/api";
 import type { CmsConfig } from "../schema/config";
 import { ENTRIES, REFS, literal, quote, snake, tableName } from "../storage/names";
 import { buildTables, fkName, indexName, pkName } from "../storage/tables";
+import { searchStatements } from "../fetch/search";
 import { modelsOf, sameSnapshot, snapshotOf, type FieldSnapshot, type Snapshot } from "./snapshot";
 
 /** New name to old name, for types and for the fields of each type. */
@@ -147,6 +148,11 @@ export async function planMigration(
       if (value) sql.push(`UPDATE ${quote(tableName(type))} SET ${quote(snake(field))} = ${value} WHERE ${quote(snake(field))} IS NULL`);
     }
   }
+
+  // Search columns are written here, not diffed: one depends on the columns it reads, so it goes first and comes back last.
+  const search = searchStatements(modelsOf(previous), previous.system, modelsOf(current), current.system, renames);
+  sql.unshift(...search.first);
+  sql.push(...search.last);
 
   return { changed: !sameSnapshot(previous, current), sql, renames, destructive, needsTransform, snapshot: current };
 }

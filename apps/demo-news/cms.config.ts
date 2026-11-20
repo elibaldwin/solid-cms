@@ -114,7 +114,7 @@ const search = component(deferred(() => import("./src/components/Search")), {
   mode: "static",
   group: "Archives",
   props: {
-    stories: f.query(article, { select: teaser, where: { title: { contains: { url: "q" } } }, orderBy: { publishedAt: "desc" }, limit: 12, page: { url: "page" } }),
+    stories: f.query(article, { select: teaser, search: { url: "q" }, orderBy: { publishedAt: "desc" }, limit: 12, page: { url: "page" } }),
   },
 });
 const linkedFrom = component(deferred(() => import("./src/components/LinkedFrom")), {

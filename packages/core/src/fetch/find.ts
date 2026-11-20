@@ -4,6 +4,7 @@ import { expandProjection, type CmsConfig } from "../schema/config";
 import { isRef, type FieldMap, type LooseSelect, type Projected, type RefTarget, type Select } from "../schema/fields";
 import { REFS, columnType, literal, quote, snake, tableName, type Stage } from "../storage/names";
 import { nextAlias, projectionObject, resetAliases } from "./plan";
+import { searchDocument, searchQuery } from "./search";
 
 type Scalar = string | number | boolean | null;
 
@@ -36,6 +37,11 @@ export interface FindOptions<Fields extends FieldMap, S> {
   select?: S & Select<Fields>;
   /** "published" (the default) or "draft", which reads each entry's draft if it has one. */
   stage?: Stage;
+  /**
+   * Words to look for in the entries' text and rich text, with Postgres full-text search: stemmed, so "sailing"
+   * finds "sails", with "quoted phrases" and -excluded words. Without an `orderBy`, the best matches come first.
+   */
+  search?: string;
 }
 
 /** The same options for a type given by name, where nothing about its fields is known statically. */
@@ -46,6 +52,7 @@ export interface LooseFindOptions {
   offset?: number;
   select?: LooseSelect;
   stage?: Stage;
+  search?: string;
 }
 
 type Config = Pick<CmsConfig, "types" | "maxDepth"> & Partial<Pick<CmsConfig, "components" | "pages">>;
@@ -126,6 +133,16 @@ export function planFind(
   const stage = options.stage ?? "published";
   const params: unknown[] = [];
   const conditions = [stageCondition(typeName, "t", stage), compileWhere(config, typeName, "t", options.where ?? {}, stage, params)];
+  const words = options.search?.trim();
+  const document = words ? searchDocument(def.fields, "t") : null;
+  if (words && !document) throw new Error(`"${typeName}" has no text to search.`);
+  let rank: string | undefined;
+  if (words && document) {
+    params.push(words);
+    const query = searchQuery(`$${params.length}`);
+    conditions.push(`${document} @@ ${query}`);
+    rank = `ts_rank(${document}, ${query}) desc`;
+  }
   const from = `from ${quote(tableName(typeName))} t where ${conditions.join(" and ")}`;
   if (options.count) return { sql: `select count(*)::int as count ${from}`, params };
 
@@ -134,6 +151,7 @@ export function planFind(
     if (name !== "id" && !def.fields[name]) throw new Error(`"${typeName}" has no field "${name}" to sort by.`);
     return `${name === "id" ? "t.entry_id" : `t.${quote(snake(name))}`} ${direction === "desc" ? "desc" : "asc"} nulls last`;
   });
+  if (rank && order.length === 0) order.push(rank);
   // The id breaks ties, so paging through equal sort values is stable.
   order.push("t.entry_id asc");
   const page = [
@@ -150,8 +168,8 @@ export interface Finder {
     options?: FindOptions<Target["fields"], S>,
   ): Promise<Projected<Target, S>[]>;
   find(type: string, options?: LooseFindOptions): Promise<({ id: string; type: string } & Record<string, unknown>)[]>;
-  count<Target extends RefTarget>(type: Target, options?: Pick<FindOptions<Target["fields"], unknown>, "where" | "stage">): Promise<number>;
-  count(type: string, options?: Pick<LooseFindOptions, "where" | "stage">): Promise<number>;
+  count<Target extends RefTarget>(type: Target, options?: Pick<FindOptions<Target["fields"], unknown>, "where" | "stage" | "search">): Promise<number>;
+  count(type: string, options?: Pick<LooseFindOptions, "where" | "stage" | "search">): Promise<number>;
 }
 
 export function createFinder(config: Config, db: Db): Finder {
@@ -163,7 +181,7 @@ export function createFinder(config: Config, db: Db): Finder {
       const resolving = { types: config.types, components: config.components ?? new Map() };
       return rows.map((entry) => unwrapRich(resolving, stripNulls(entry.row)));
     },
-    async count(type: RefTarget | string, options: Pick<LooseFindOptions, "where" | "stage"> = {}) {
+    async count(type: RefTarget | string, options: Pick<LooseFindOptions, "where" | "stage" | "search"> = {}) {
       const { sql, params } = planFind(config, nameOf(type), { ...options, count: true });
       const { rows } = await db.query<{ count: number }>(sql, params);
       return rows[0]?.count ?? 0;

@@ -26,6 +26,8 @@ export interface Cms extends CmsApi {
   readonly redirects: Redirects;
   /** Registers a listener for publish and unpublish. Returns a function that removes it. */
   onInvalidate(listener: InvalidationListener): () => void;
+  /** Resolves once other processes' invalidations are being heard (at once, unless `shareInvalidations` is on). */
+  readonly listening: Promise<void>;
   /**
    * Does every scheduled change whose time has come, soonest first, as the system: published or unpublished like any
    * other, with the same invalidation. One that fails stays on the list with the reason. The host calls this on a timer.
@@ -36,6 +38,24 @@ export interface Cms extends CmsApi {
    * are enforced and hooks are told who is acting. The object this is called on acts as the system and skips the rules.
    */
   as(user: CmsUser | null): CmsApi;
+}
+
+/** The Postgres channel invalidations are shared on, between processes using one database. */
+export const INVALIDATION_CHANNEL = "cms_invalidate";
+
+/** Splits tags into lists whose JSON stays well under NOTIFY's 8000-byte payload. */
+function chunkTags(tags: readonly string[]): string[][] {
+  const chunks: string[][] = [[]];
+  let size = 0;
+  for (const tag of tags) {
+    if (size + tag.length + 3 > 6000 && chunks.at(-1)!.length > 0) {
+      chunks.push([]);
+      size = 0;
+    }
+    chunks.at(-1)!.push(tag);
+    size += tag.length + 3;
+  }
+  return chunks;
 }
 
 /** Thrown when an access rule refuses an action. */
@@ -59,15 +79,36 @@ export function createCms(options: {
   migrations?: readonly Migration[];
   /** The systems `f.external` fields refer into, by source name: each resolves the ids a page holds, once per page. */
   sources?: ExternalSources;
+  /**
+   * Shares invalidation with every other process using this database, through Postgres `NOTIFY`: a publish in one
+   * server drops the cached pages of all of them. Listeners hear the other processes' events as their own.
+   */
+  shareInvalidations?: boolean;
 }): Cms {
   const { config, db } = options;
   const store = createStore(config, db, options.migrations);
   const reads = { ...createPageFetcher(config, db, options.sources), ...createFinder(config, db) };
   const listeners = new Set<InvalidationListener>(options.onInvalidate);
   const schedule = createScheduleStore(db);
+  // Other processes' invalidations, as NOTIFY payloads tagged with the process they came from.
+  const origin = crypto.randomUUID();
+  const sharing = options.shareInvalidations && db.listen;
+  const listening: Promise<void> = sharing
+    ? db.listen!(INVALIDATION_CHANNEL, (payload) => {
+        const message = JSON.parse(payload) as { origin: string; event: InvalidationEvent };
+        if (message.origin !== origin) for (const listener of listeners) void listener(message.event);
+      }).then(
+        () => undefined,
+        // Closing the database while it connects, say. This process still invalidates its own pages.
+        (error: unknown) => console.warn("Other processes' invalidations won't be heard:", error instanceof Error ? error.message : error),
+      )
+    : Promise.resolve();
 
   async function emit(event: InvalidationEvent): Promise<void> {
     await Promise.all([...listeners].map((listener) => listener(event)));
+    if (!sharing) return;
+    // A notification carries at most 8000 bytes, so a long list of tags goes in several.
+    for (const tags of chunkTags(event.tags)) await db.query("select pg_notify($1, $2)", [INVALIDATION_CHANNEL, JSON.stringify({ origin, event: { ...event, tags } })]);
   }
   async function after<K extends "afterSave" | "afterPublish" | "afterUnpublish">(hook: K, type: string, context: Parameters<NonNullable<TypeHooks[K]>>[0]) {
     for (const hooks of config.hooksFor(type)) await (hooks[hook] as ((context: unknown) => unknown) | undefined)?.(context);
@@ -215,6 +256,7 @@ export function createCms(options: {
     ...api(null, false),
     config,
     db,
+    listening,
     preferences: createPreferences(db),
     redirects: createRedirects(config, db),
     onInvalidate(listener) {

@@ -74,7 +74,8 @@ export function createSite(options: {
     const db = await options.openDb();
     if (options.throwaway) await migrate(db, options.config, options.migrations);
     await assertInSync(db, options.config, options.migrations);
-    const cms = createCms({ config: options.config, db, migrations: options.migrations, ...(options.sources ? { sources: options.sources } : {}) });
+    // Every server process on this database hears every publish, so none keeps serving a page that changed.
+    const cms = createCms({ config: options.config, db, migrations: options.migrations, shareInvalidations: !options.throwaway, ...(options.sources ? { sources: options.sources } : {}) });
     const assets = mediaLibrary(cms, options.mediaDir);
     // Publishing or unpublishing an entry drops every cached page that was built from it, directly or through references.
     cms.onInvalidate((event) => void pageCache.invalidate(event.tags));

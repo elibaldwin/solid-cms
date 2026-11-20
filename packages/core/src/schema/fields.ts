@@ -243,6 +243,8 @@ export interface QueryShape {
   pageParam: string | undefined;
   /** Orders a reader can choose by a URL parameter, by name, before `orderBy`. */
   sort: { param: string; options: Readonly<Record<string, Readonly<Record<string, "asc" | "desc">>>>; default: string } | undefined;
+  /** Where the words a full-text search looks for come from. Without them, the query doesn't filter by words. */
+  search?: { url: string } | { prop: string } | undefined;
 }
 
 /** What a query prop yields to its component. */
@@ -377,6 +379,8 @@ export const f = {
       page?: { url: string };
       /** Orders a reader chooses with a URL parameter (`?sort=newest`), by name. An unknown or missing value means `default`. */
       sort?: { url: string; options: Record<string, Target extends RefTarget ? { [K in keyof Target["fields"] | "id"]?: "asc" | "desc" } : Record<string, "asc" | "desc">>; default: string };
+      /** Words to find in the entries' text, with full-text search (as `cms.find`'s `search`): from the URL (`?q=`) or a prop. */
+      search?: { url: string } | { prop: string };
     },
   ): QueryField<Target, S> {
     return {
@@ -390,6 +394,7 @@ export const f = {
         limit: options.limit,
         pageParam: options.page?.url,
         sort: options.sort ? { param: options.sort.url, options: options.sort.options as Record<string, Record<string, "asc" | "desc">>, default: options.sort.default } : undefined,
+        search: options.search,
       },
     };
   },

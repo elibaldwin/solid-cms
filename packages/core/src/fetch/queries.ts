@@ -5,6 +5,7 @@ import { ConfigError, expandProjection, type CmsConfig } from "../schema/config"
 import { fieldsOf, isQuery, isRef, itemOf, type AnyField, type QueryCondition, type QueryList, type QueryShape, type QuerySource, type QueryValue } from "../schema/fields";
 import { REFS, columnType, literal, quote, snake, tableName, type Stage } from "../storage/names";
 import { nextAlias, projectionObject } from "./plan";
+import { searchDocument, searchQuery } from "./search";
 
 type Config = Pick<CmsConfig, "types" | "components" | "maxDepth">;
 
@@ -74,6 +75,10 @@ export function checkQueries(config: Config): void {
       for (const order of Object.values(query.sort.options)) for (const name of Object.keys(order)) sortable(name);
     }
     if (typeof query.limit === "object" && props[query.limit.prop]?.kind !== "number") throw new ConfigError(`${where} takes its limit from "${query.limit.prop}", which is not a number prop.`);
+    if (query.search) {
+      checkValue(query.search);
+      if (!searchDocument(target.fields, "t")) throw new ConfigError(`${where} searches "${query.target}", which has no text to search.`);
+    }
   }
 }
 
@@ -134,6 +139,12 @@ function whereSql(config: Config, site: QuerySite, alias: string, stage: Stage, 
       // A filter whose value isn't given (an unset prop, a URL without the parameter) doesn't filter.
       parts.push(fixed ? test : `(${given} is null or ${test})`);
     }
+  }
+  if (site.query.search) {
+    // The words a reader typed: empty or missing means no word filter, as for any other filter from the URL.
+    const { sql } = valueSql(site.query.search, props, inputs);
+    const document = searchDocument(target.fields, alias)!;
+    parts.push(`(coalesce(${sql}, '') = '' or ${document} @@ ${searchQuery(sql)})`);
   }
   return parts.join(" and ");
 }
@@ -207,7 +218,7 @@ export const toQueryResult = (row: QueryRow, params: Record<string, string> = {}
 
 /** The URL parameters one query reads: its page parameter and those its conditions take values from. */
 function urlParamsOf(query: QueryShape): string[] {
-  const names = new Set<string>([...(query.pageParam ? [query.pageParam] : []), ...(query.sort ? [query.sort.param] : [])]);
+  const names = new Set<string>([...(query.pageParam ? [query.pageParam] : []), ...(query.sort ? [query.sort.param] : []), ...(query.search && "url" in query.search ? [query.search.url] : [])]);
   for (const condition of Object.values(query.where)) for (const [, value] of conditionsOf(condition)) if (isSource(value) && "url" in value) names.add(value.url);
   return [...names];
 }
@@ -282,6 +293,7 @@ export function queryUrlParams(config: Pick<CmsConfig, "components">): string[] 
   for (const { query } of querySites(config)) {
     if (query.pageParam) names.add(query.pageParam);
     if (query.sort) names.add(query.sort.param);
+    if (query.search && "url" in query.search) names.add(query.search.url);
     for (const condition of Object.values(query.where)) for (const [, value] of conditionsOf(condition)) if (isSource(value) && "url" in value) names.add(value.url);
   }
   return [...names].sort();
