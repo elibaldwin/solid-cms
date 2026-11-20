@@ -101,6 +101,12 @@ test("PLAT-2 and PLAT-3: an asset field picks from the library, the page shows r
   const dialog = page.getByRole("dialog", { name: "Choose an asset" });
   await expect(dialog.getByRole("button", { name: "Choose A blue mug" })).toHaveAttribute("aria-pressed", "true");
   await dialog.getByRole("searchbox", { name: "Search assets" }).fill("light");
+  // The field looks up the asset it shows. A slow answer holds the edit back from a plain read of the editor's store
+  // (Solid 2 keeps a write and the async read it feeds together), which once kept the preview from ever asking what it is.
+  await page.route("**/_server/data/loadAsset-*", async (route) => {
+    await new Promise((done) => setTimeout(done, 400));
+    await route.continue();
+  });
   await dialog.getByRole("button", { name: "Choose Lighthouse.jpeg" }).click();
   await expect(dialog).toBeHidden();
   await expect(field).toContainText("Lighthouse.jpeg");

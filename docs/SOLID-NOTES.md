@@ -158,3 +158,7 @@ Facts confirmed against the official docs or the installed packages (solid-js 2.
 - An object spread reads every property it copies. `{ ...context, more }`, where `context` has a getter over a store or signal, is a reactive read at that point: untracked if it runs in a `<Show>` callback, and frozen at the value it had then. Write the copied properties out, and keep the live one a getter.
 - A reactive list from `mapArray` handed to `<Show>` as plain children (`<Show when={…}>{list()}</Show>`) is read by `<Show>` untracked (`STRICT_READ_UNTRACKED`). Return a `createMemo` that chooses between the list and its fallback instead.
 - A prop that is an inline `async` arrow (`onCreate={async () => …}`) trips the lint rule against async tracked scopes. Name the function outside the JSX.
+
+## Found while building M22
+
+- A write that an async read depends on is held back from plain reads until that read settles, even from code outside any reactive scope, such as a timer. The editor's session read its document with `snapshot(state.doc)` 100 ms after an edit. When the edit was a picked asset that the field then looked up, a slow lookup meant the session saw the old document, decided no references had changed, and never asked the server to resolve the new one. A setter's draft holds every staged write: code that must see the latest value reads it there (`setState((draft) => { copy = JSON.parse(JSON.stringify(draft.doc)) })`). `apps/reference/e2e/assets.spec.ts` slows the lookup to keep this covered.

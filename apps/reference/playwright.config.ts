@@ -11,6 +11,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: true,
   reporter: [["list"]],
+  // CMS_E2E_TRACE=1 keeps a trace of each failing test, to see what a flaky one sent and got back.
+  use: { trace: process.env.CMS_E2E_TRACE ? "retain-on-failure" : "off" },
   projects: [
     {
       name: "dev",

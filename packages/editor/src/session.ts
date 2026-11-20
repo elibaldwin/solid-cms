@@ -129,7 +129,17 @@ export function createSession(
     return next;
   };
 
-  const docData = () => ({ ...(snapshot(state.doc!.fields) as Record<string, unknown>), blocks: snapshot(state.doc!.blocks) });
+  /**
+   * The document as it is now, read through a draft. A plain read can be a step behind: an edit that an async read
+   * depends on (a picked asset the field then looks up) is held back from it until that read settles.
+   */
+  const docData = (): Record<string, unknown> => {
+    let data: Record<string, unknown> = {};
+    setState((draft) => {
+      if (draft.doc) data = JSON.parse(JSON.stringify({ ...draft.doc.fields, blocks: draft.doc.blocks })) as Record<string, unknown>;
+    });
+    return data;
+  };
   // What resolved data depends on: the references in the document, and the props its blocks' queries read.
   // A fragment instance's parameter values feed the queries inside the fragment, so they count as well.
   const instancesOf = (list: readonly Block[]) => [...walkBlocks(list)].filter((block) => block.type === FRAGMENT).map((block) => [block.id, block.props.fragment, block.props.overrides ?? null]);
