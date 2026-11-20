@@ -529,3 +529,10 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 - **Decision:** the Postgres adapter connects with `plan_cache_mode = force_generic_plan`, beside `jit = off` (0056). Every statement the CMS issues finds rows by key or by an indexed column, where the generic plan is the plan.
 - **Consequences:** a typical page reads in about 1.0 ms with fragments in the statement, as it did without them. A host that points the CMS at a pooler which strips startup parameters, or that prepares nothing (transaction pooling), should set both on the role or database, and will otherwise pay planning on every read.
 - **Not done:** a `find` with a filter whose best plan depends on the value (a very skewed column) now gets the average plan. Nothing in the reference app or the measurements is like that.
+
+## 0061 — @cms/host: what every site's server does, in one package (M16)
+
+- **Context:** each of the three demos needs what the reference app's server does: the editor's server functions, a local sign-in, the media, upload and form routes, the tagged page cache, the published-page renderer with draft previews and redirects, and the editor's shell. Copied three times, those 800 lines would drift.
+- **Decision:** a workspace package, `@cms/host`, with `auth`, `secret`, `site` (`createSite`: the Cms, the asset library and the page cache, held across dev-server reloads), `editor-api` (`createEditorApi`), `routes` (middleware factories) and `render` (`createRenderer` and `Document`). The reference app now uses it, with no change in behavior: its whole e2e suite passed unchanged.
+- **What stays in each host:** its config, components, layout (`App`), `getPage` (which globals it reads), the "use server" module (one-line wrappers, because the bundler makes server functions from the functions a "use server" module declares), the client entry and the upload `fetch` (QUAL-2 keeps network calls out of the packages).
+- It is host code, not CMS code: a site can ignore it and write its own server, as the reference app did until now.

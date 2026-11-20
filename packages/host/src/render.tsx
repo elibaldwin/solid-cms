@@ -1,0 +1,189 @@
+/// <reference types="@solidjs/vite-plugin/virtual-modules" />
+import { pageCss, schemeAttribute, type Block, type CmsConfig } from "@cms/core";
+import { cacheTagHeaders, type PageResult } from "@cms/core/server";
+import { adminEntries } from "@cms/editor/server";
+import editorCss from "@cms/editor/styles.css?inline";
+import { hasInteractiveBlocks, missingIslands, withoutUnusedPreloads, type AnyComponent, type IslandMap } from "@cms/solid";
+import { themeProperties } from "@cms/ui/theme";
+import uiCss from "@cms/ui/styles.css?inline";
+import type { StartServerRenderContext } from "@solidjs/vite-plugin";
+import { renderToStream, type JSX } from "@solidjs/web";
+import { NoHydration, type Component } from "solid-js";
+import Document from "./Document";
+import type { Site } from "./site";
+
+type RenderOptions = NonNullable<Parameters<typeof renderToStream>[1]>;
+
+export interface SiteRendererOptions<Globals> {
+  config: CmsConfig<AnyComponent>;
+  /** The map the client entry hydrates from. Checked against the config at startup. */
+  islands: IslandMap;
+  /** `virtual:solid-manifest`, which only the host's own build can import. */
+  manifest: RenderOptions["manifest"];
+  site: Site;
+  /** A page, its globals and dependencies, in one round trip: published, unless the preview token asks for the draft. */
+  getPage(path: string, preview: string | null, params: Record<string, string>): Promise<PageResult<Globals>>;
+  /** The site's layout around a published page. Rendered on the server only. */
+  App: Component<{ result: PageResult<Globals> }>;
+  /** Every block the layout draws: the page's own, and those of fragments it shows (a header, a footer). Their styles and islands are the page's. */
+  blocks?(result: PageResult<Globals>): Block[];
+  /** The site's own stylesheet, small enough to travel in every page. */
+  baseCss: string;
+  /** The color schemes the site supports, as the color-scheme meta tag says them. */
+  schemes?: string;
+  /** Font files to preload. */
+  preload?: readonly string[];
+  icon?: string;
+  /** The page's title and description. By default the SEO plugin's fields when filled in, then the page's title. */
+  meta?(result: PageResult<Globals>): { title: string; description?: string | undefined };
+}
+
+const defaultMeta = (result: PageResult<unknown>) => {
+  const fields = (result.page?.fields ?? {}) as { title?: string; seoTitle?: string; seoDescription?: string };
+  return { title: fields.seoTitle || fields.title || "Not found", description: fields.seoDescription };
+};
+
+/**
+ * A page response. It carries the page's dependency set as cache tags, for a CDN in front of the site.
+ * It sets no Cache-Control: how long anything may be cached is the host's choice to add.
+ */
+const respond = (html: string, deps: string[], cache: "hit" | "miss" | "bypass", status = 200) =>
+  new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8", "x-cms-cache": cache, ...cacheTagHeaders(deps) } });
+
+/**
+ * The server entry of a site: published pages through the site's tagged cache, draft previews, redirects from moved
+ * pages, the editor's shell and its sign-in screen. Everything renders under NoHydration: no hydration keys and no
+ * serialized state outside the islands.
+ */
+export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
+  const { config } = options;
+  // The client entry hydrates from `islands` alone, so an interactive component missing from it would silently stay static.
+  const unlisted = missingIslands(config, options.islands);
+  if (unlisted.length > 0) throw new Error(`Interactive components missing from the islands map: ${unlisted.join(", ")}.`);
+
+  // The editor and its preview are a separate bundle. In development Vite serves their sources directly,
+  // and their styles arrive with the script.
+  const admin = () => (import.meta.env.DEV ? { editor: "/src/admin/editor.tsx", preview: "/src/admin/preview.tsx", editorCss: [] } : adminEntries());
+  const branding = config.editor.theme;
+  const productName = branding?.productName ?? "CMS";
+  const blocksOf = options.blocks ?? ((result: PageResult<Globals>) => result.page?.blocks ?? []);
+  const metaOf = options.meta ?? defaultMeta;
+
+  function Page(props: { result: PageResult<Globals>; clientEntry: string; scheme?: string | null }) {
+    const meta = () => metaOf(props.result);
+    return (
+      <Document
+        title={meta().title}
+        description={meta().description ?? undefined}
+        css={pageCss(config, blocksOf(props.result))}
+        baseCss={options.baseCss}
+        colorSchemes={options.schemes}
+        preload={options.preload}
+        icon={options.icon}
+        rootAttributes={props.scheme ? { [schemeAttribute(config) ?? "data-theme"]: props.scheme } : undefined}
+        clientEntry={hasInteractiveBlocks(config, blocksOf(props.result)) ? props.clientEntry : undefined}
+      >
+        <options.App result={props.result} />
+      </Document>
+    );
+  }
+
+  /** The editor and its preview are client-rendered: the server sends only a shell for their script to fill. */
+  function Shell(props: { preview: boolean }) {
+    return (
+      <Document
+        title={props.preview ? "Preview" : productName}
+        clientEntry={props.preview ? admin().preview : admin().editor}
+        stylesheets={props.preview ? [] : admin().editorCss}
+        // The preview is the site: it gets the site's stylesheet, and none of the editor's.
+        baseCss={props.preview ? options.baseCss : undefined}
+        colorSchemes={props.preview ? options.schemes : undefined}
+        preload={props.preview ? options.preload : undefined}
+      >
+        {props.preview ? <main id="cms-root" /> : <div id="cms-root" />}
+      </Document>
+    );
+  }
+
+  /** The sign-in form. Plain HTML in the editor's design system, posting to the auth middleware; it needs no script. */
+  function Login(props: { failed: boolean }) {
+    return (
+      <Document title={`Sign in · ${productName}`} css={uiCss + editorCss} rootClass="cms-document" rootStyle={themeProperties(branding, "light")}>
+        <main class="cms-ui cms-signin">
+          <div class="cms-signin-card">
+            <span class="cms-brand">
+              {branding?.logo ? <img class="cms-brand-logo" src={branding.logo} alt="" /> : null}
+              <span class="cms-brand-name">{productName}</span>
+            </span>
+            <div>
+              <h1 class="cms-h1">Sign in</h1>
+              <p class="cms-muted">Use your editor account to continue.</p>
+            </div>
+            {props.failed ? (
+              <div class="cms-callout" data-tone="danger" role="alert">
+                <div class="cms-callout-body">Wrong username or password.</div>
+              </div>
+            ) : null}
+            <form method="post" action="/admin/login">
+              <div class="cms-field">
+                <label class="cms-field-label" for="cms-username">
+                  Username
+                </label>
+                <span class="cms-input">
+                  <input class="cms-input-el" id="cms-username" name="username" autocomplete="username" required />
+                </span>
+              </div>
+              <div class="cms-field">
+                <label class="cms-field-label" for="cms-password">
+                  Password
+                </label>
+                <span class="cms-input">
+                  <input class="cms-input-el" id="cms-password" name="password" type="password" autocomplete="current-password" required />
+                </span>
+              </div>
+              <button type="submit" class="cms-button" data-variant="primary">
+                Sign in
+              </button>
+            </form>
+          </div>
+        </main>
+      </Document>
+    );
+  }
+
+  return async function render(request: Request, context: StartServerRenderContext): Promise<Response | string | JSX.Element> {
+    const url = new URL(request.url);
+    const path = url.pathname;
+    const renderOptions = { manifest: options.manifest, nonce: context.nonce ?? undefined };
+    if (path === "/admin/login") {
+      return renderToStream(() => <NoHydration><Login failed={url.searchParams.has("failed")} /></NoHydration>, renderOptions);
+    }
+    if (path === "/admin" || path.startsWith("/admin/")) {
+      return renderToStream(() => <NoHydration><Shell preview={path === "/admin/preview"} /></NoHydration>, renderOptions);
+    }
+
+    // Draft previews are never cached. Published pages are, until something they were built from is published again.
+    const preview = url.searchParams.get("preview");
+    // A page with a list on it is a different page for each page of the list, so the cache key holds what its queries read.
+    const params = options.site.queryParams(url);
+    const key = Object.keys(params).length > 0 ? `${path}?${new URLSearchParams(params)}` : path;
+    const cached = preview ? undefined : options.site.pageCache.get(key);
+    if (cached) return respond(cached.html, cached.deps, "hit");
+
+    const result = await options.getPage(path, preview, params);
+    // A draft link from the editor can ask for the scheme the editor was previewing in (VIEW-9).
+    const asked = url.searchParams.get("scheme");
+    const scheme = preview && (asked === "light" || asked === "dark") ? asked : null;
+    const html = withoutUnusedPreloads(
+      await renderToStream(() => <NoHydration><Page result={result} clientEntry={context.clientEntry} scheme={scheme} /></NoHydration>, renderOptions),
+    );
+    if (!result.page) {
+      // Nothing is published here. If a page used to be, send the visitor to where it is now.
+      const moved = preview ? null : await (await options.site.cms).redirects.resolve(path);
+      if (moved) return new Response(null, { status: 301, headers: { location: `${moved}${url.search}` } });
+      return respond(html, result.deps, "bypass", 404);
+    }
+    if (!preview) options.site.pageCache.set(key, { html, deps: result.deps }, result.deps);
+    return respond(html, result.deps, preview ? "bypass" : "miss");
+  };
+}

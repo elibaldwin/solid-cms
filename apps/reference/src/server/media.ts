@@ -1,5 +1,6 @@
-import { createAssetLibrary, fileStorage, sharpTransformer, type AssetLibrary } from "@cms/core/assets";
+import type { AssetLibrary } from "@cms/core/assets";
 import type { Cms } from "@cms/core/server";
+import { mediaLibrary } from "@cms/host/site";
 import { url, usesPglite } from "../../cms.db";
 
 /**
@@ -8,4 +9,4 @@ import { url, usesPglite } from "../../cms.db";
  */
 export const mediaDir = process.env.CMS_MEDIA_DIR ?? `.data/media/${usesPglite ? "pglite" : new URL(url).pathname.slice(1)}`;
 
-export const createLibrary = (cms: Cms, dir = mediaDir): AssetLibrary => createAssetLibrary({ cms, storage: fileStorage({ dir, baseUrl: "/media" }), transformer: sharpTransformer() });
+export const createLibrary = (cms: Cms, dir = mediaDir): AssetLibrary => mediaLibrary(cms, dir);

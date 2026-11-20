@@ -1,0 +1,69 @@
+import { queryUrlParams, type CmsConfig, type Db } from "@cms/core";
+import { createAssetLibrary, fileStorage, sharpTransformer, type AssetLibrary } from "@cms/core/assets";
+import { assertInSync, migrate } from "@cms/core/migrate";
+import { createCms, createTaggedCache, type Cms, type TaggedCache } from "@cms/core/server";
+
+type Migrations = Parameters<typeof migrate>[2];
+
+/** A rendered published page and what it was built from. */
+export interface CachedPage {
+  html: string;
+  deps: string[];
+}
+
+/** One running site: its CMS, its uploaded files, and its cache of rendered pages. */
+export interface Site {
+  cms: Promise<Cms>;
+  assets: Promise<AssetLibrary>;
+  pageCache: TaggedCache<CachedPage>;
+  /** The part of a query string that decides what a page shows: the parameters its queries read. Everything else is ignored. */
+  queryParams(url: URL): Record<string, string>;
+}
+
+/** Uploaded files kept in a folder on this machine, served from /media, with resized copies made on request. */
+export const mediaLibrary = (cms: Cms, dir: string): AssetLibrary =>
+  createAssetLibrary({ cms, storage: fileStorage({ dir, baseUrl: "/media" }), transformer: sharpTransformer() });
+
+/**
+ * Connects a site to its database. Startup never migrates or seeds a database that persists: that is `cms migrate`
+ * and the host's seed script, and startup only checks they were run. The one exception is a throwaway database
+ * (in-memory PGlite), which starts empty every time.
+ */
+export function createSite(options: {
+  config: CmsConfig;
+  migrations: Migrations;
+  openDb(): Promise<Db>;
+  mediaDir: string;
+  throwaway?: boolean;
+  seed?(cms: Cms, assets: AssetLibrary): Promise<void>;
+}): Site {
+  // Held on globalThis so a dev-server module reload keeps the one database connection and the one cache.
+  const holder = globalThis as { __cmsSite?: Site };
+  if (holder.__cmsSite) return holder.__cmsSite;
+  const pageCache = createTaggedCache<CachedPage>();
+  const started = (async () => {
+    const db = await options.openDb();
+    if (options.throwaway) await migrate(db, options.config, options.migrations);
+    await assertInSync(db, options.config, options.migrations);
+    const cms = createCms({ config: options.config, db, migrations: options.migrations });
+    const assets = mediaLibrary(cms, options.mediaDir);
+    // Publishing or unpublishing an entry drops every cached page that was built from it, directly or through references.
+    cms.onInvalidate((event) => void pageCache.invalidate(event.tags));
+    if (options.throwaway) await options.seed?.(cms, assets);
+    return { cms, assets };
+  })();
+  const read = queryUrlParams(options.config);
+  return (holder.__cmsSite = {
+    cms: started.then((site) => site.cms),
+    assets: started.then((site) => site.assets),
+    pageCache,
+    queryParams(url) {
+      const params: Record<string, string> = {};
+      for (const name of read) {
+        const value = url.searchParams.get(name);
+        if (value !== null && value !== "" && value.length <= 64) params[name] = value;
+      }
+      return params;
+    },
+  });
+}

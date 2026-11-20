@@ -22,6 +22,7 @@
     "@cms/blocks": "workspace:*",
     "@cms/core": "workspace:*",
     "@cms/editor": "workspace:*",
+    "@cms/host": "workspace:*",
     "@cms/solid": "workspace:*",
     "@cms/ui": "workspace:*",
     "@electric-sql/pglite": "^0.5.16",

@@ -1,277 +1,116 @@
 "use server";
 
-import { FRAGMENT_TYPE, fragmentRoots, instantiateTemplate, isRef, isValidationError, type Block, type Issue, type ResolvedContent } from "@cms/core";
-import { createPreviewToken, type PublishBlockedError, type ReferencedError, type RestoreError } from "@cms/core/server";
-import type { AssetQuery, AssetRow, CreateResult, EditorSession, EntryQuery, EntryRow, EntrySummary, FragmentSummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult } from "@cms/editor";
+// The editor's server functions: each a wrapper over the host kit's, so this module is all the bundler needs to
+// see to make them callable from the browser.
+import type { AssetQuery, EntryQuery } from "@cms/editor";
+import { createEditorApi } from "@cms/host/editor-api";
 import config from "../../cms.config";
 import { currentUser } from "./auth";
-import { assets, cms as system } from "./cms";
+import { site } from "./cms";
 import { previewSecret } from "./preview";
 
-// These back the editor. Each acts as the signed-in user, so the config's access rules apply to everything they do.
-// Anyone can call a server function directly, so each one checks the session itself.
-async function editorCms() {
-  const user = currentUser();
-  if (!user) throw new Error("Sign in to use the editor.");
-  return (await system).as(user);
+const api = createEditorApi({ config, site, currentUser, previewSecret });
+
+export async function loadSession() {
+  return api.loadSession();
 }
 
-/** Turns the errors a write can be refused with into issues the editor shows. Anything else is a real failure. */
-function refusal(error: unknown): { ok: false; issues: Issue[] } {
-  // Errors are told apart by name, not by class: a dev server can hold two copies of the module that defines them.
-  if (isValidationError(error)) return { ok: false, issues: error.issues };
-  if (error instanceof Error && error.name === "PublishBlockedError") {
-    const blocked = error as PublishBlockedError;
-    return { ok: false, issues: blocked.unpublished.map((ref) => ({ path: ref.path, message: `points at "${ref.target}", which is not published` })) };
-  }
-  if (error instanceof Error && error.name === "ReferencedError") {
-    const referenced = error as ReferencedError;
-    return { ok: false, issues: referenced.usages.map((usage) => ({ path: usage.path, message: `is used by ${usage.type} "${usage.id}"` })) };
-  }
-  if (error instanceof Error && error.name === "RestoreError") return { ok: false, issues: (error as RestoreError).issues };
-  if (error instanceof Error && error.name === "AccessDeniedError") return { ok: false, issues: [{ path: "", message: error.message }] };
-  throw error;
+export async function savePreference(key: string, value: string | number | boolean | object) {
+  return api.savePreference(key, value);
 }
 
-/** Who is signed in, and their own settings. */
-export async function loadSession(): Promise<EditorSession> {
-  const user = currentUser();
-  if (!user) throw new Error("Sign in to use the editor.");
-  return { user: { id: user.id, ...(user.role ? { role: user.role } : {}) }, preferences: await (await system).preferences.get(user.id) };
+export async function listPages() {
+  return api.listPages();
 }
 
-export async function savePreference(key: string, value: string | number | boolean | object): Promise<void> {
-  const user = currentUser();
-  if (!user) throw new Error("Sign in to use the editor.");
-  await (await system).preferences.set(user.id, key, value);
+export async function loadPage(id: string) {
+  return api.loadPage(id);
 }
 
-export async function listPages(): Promise<PageSummary[]> {
-  const store = await editorCms();
-  const lists = await Promise.all([...config.pages.keys()].map((type) => store.list(type)));
-  return lists
-    .flat()
-    .map((entry) => ({
-      id: entry.id,
-      type: entry.type,
-      title: String(entry.data.title ?? ""),
-      path: String(entry.data.path ?? ""),
-      published: entry.published,
-      draft: entry.stage === "draft",
-    }))
-    .sort((a, b) => a.path.localeCompare(b.path));
+export async function listFragments() {
+  return api.listFragments();
 }
 
-export async function loadPage(id: string): Promise<LoadedPage | null> {
-  const store = await editorCms();
-  const entry = await store.get(id, "draft");
-  // A fragment is edited on the same canvas as a page: it is a block tree with a few fields too.
-  if (!entry || !(config.pages.has(entry.type) || entry.type === FRAGMENT_TYPE)) return null;
-  return {
-    id: entry.id,
-    type: entry.type,
-    published: entry.published,
-    draft: entry.stage === "draft",
-    data: entry.data,
-    ...(await store.resolveContent(entry.type, entry.data)),
-  };
+export async function fragmentPages(id: string) {
+  return api.fragmentPages(id);
 }
 
-/** Every fragment, for the editor's Insert panel, with the components at its top: they decide where it may be placed. */
-export async function listFragments(): Promise<FragmentSummary[]> {
-  if (!config.types.has(FRAGMENT_TYPE)) return [];
-  const entries = await (await editorCms()).list(FRAGMENT_TYPE);
-  const all = Object.fromEntries(entries.map((entry) => [entry.id, { blocks: (entry.data.blocks as Block[] | undefined) ?? [] }]));
-  return entries
-    .map((entry) => ({ id: entry.id, name: String(entry.data.name ?? ""), published: entry.published, roots: fragmentRoots(all, entry.id) }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+export async function saveDraft(id: string, data: Record<string, unknown>) {
+  return api.saveDraft(id, data);
 }
 
-/** The pages a fragment shows on, whether they place it themselves or place a fragment that does. */
-export async function fragmentPages(id: string): Promise<PageSummary[]> {
-  const store = await editorCms();
-  const using = await store.entriesUsing(id);
-  const pages = await Promise.all(using.filter((entry) => config.pages.has(entry.type)).map((entry) => store.get(entry.id, "draft")));
-  return pages
-    .filter((entry) => entry !== null)
-    .map((entry) => ({ id: entry.id, type: entry.type, title: String(entry.data.title ?? ""), path: String(entry.data.path ?? ""), published: entry.published, draft: entry.stage === "draft" }))
-    .sort((a, b) => a.path.localeCompare(b.path));
+export async function listEntries(type: string, query: EntryQuery) {
+  return api.listEntries(type, query);
 }
 
-export async function saveDraft(id: string, data: Record<string, unknown>): Promise<SaveResult> {
-  try {
-    await (await editorCms()).save(id, data);
-    return { ok: true };
-  } catch (error) {
-    return refusal(error);
-  }
+export async function loadEntry(id: string) {
+  return api.loadEntry(id);
 }
 
-export async function listEntries(type: string, query: EntryQuery): Promise<{ rows: EntryRow[]; total: number }> {
-  const store = await editorCms();
-  const def = config.types.get(type);
-  if (!def) return { rows: [], total: 0 };
-  const textFields = Object.entries(def.fields).filter(([, field]) => field.kind === "text").map(([name]) => name);
-  const where = query.search ? { or: textFields.map((name) => ({ [name]: { contains: query.search! } })) } : {};
-  const select = Object.fromEntries(Object.entries(def.fields).filter(([, field]) => !isRef(field) && field.kind !== "blocks").map(([name]) => [name, true as const]));
-  const [found, total] = await Promise.all([
-    store.find(type, {
-      stage: "draft",
-      where,
-      select,
-      orderBy: query.sort ? { [query.sort.field]: query.sort.direction } : {},
-      limit: query.pageSize,
-      offset: (query.page - 1) * query.pageSize,
-    }),
-    store.count(type, { stage: "draft", where }),
-  ]);
-  const status = await store.status(type, found.map((row) => row.id));
-  return {
-    total,
-    rows: found.map(({ id, type: _type, ...values }) => ({ id, values, published: status[id]?.published ?? false, draft: status[id]?.draft ?? false })),
-  };
+export async function createEntry(type: string, data: Record<string, unknown>) {
+  return api.createEntry(type, data);
 }
 
-export async function loadEntry(id: string): Promise<LoadedEntry | null> {
-  const store = await editorCms();
-  const entry = await store.get(id, "draft");
-  if (!entry) return null;
-  const [usages, versions] = await Promise.all([store.whereUsed(id), store.versions(id)]);
-  return { id, type: entry.type, published: entry.published, draft: entry.stage === "draft", data: entry.data, usages, versions };
-}
-
-export async function createEntry(type: string, data: Record<string, unknown>): Promise<CreateResult> {
-  try {
-    return { ok: true, id: await (await editorCms()).create(type, data) };
-  } catch (error) {
-    return refusal(error);
-  }
-}
-
-export async function deleteEntry(id: string): Promise<SaveResult> {
-  try {
-    await (await editorCms()).delete(id);
-    return { ok: true };
-  } catch (error) {
-    return refusal(error);
-  }
+export async function deleteEntry(id: string) {
+  return api.deleteEntry(id);
 }
 
 export async function loadVersion(id: string, version: number) {
-  return (await editorCms()).version(id, version);
+  return api.loadVersion(id, version);
 }
 
-export async function restoreVersion(id: string, version: number): Promise<SaveResult> {
-  try {
-    await (await editorCms()).restore(id, version);
-    return { ok: true };
-  } catch (error) {
-    return refusal(error);
-  }
+export async function restoreVersion(id: string, version: number) {
+  return api.restoreVersion(id, version);
 }
 
-export async function publishEntry(id: string, data: Record<string, unknown>): Promise<SaveResult> {
-  try {
-    const store = await editorCms();
-    await store.save(id, data);
-    await store.publish(id);
-    return { ok: true };
-  } catch (error) {
-    return refusal(error);
-  }
+export async function publishEntry(id: string, data: Record<string, unknown>) {
+  return api.publishEntry(id, data);
 }
 
-export async function unpublishEntry(id: string): Promise<SaveResult> {
-  try {
-    await (await editorCms()).unpublish(id);
-    return { ok: true };
-  } catch (error) {
-    return refusal(error);
-  }
+export async function unpublishEntry(id: string) {
+  return api.unpublishEntry(id);
 }
 
-export async function discardDraft(id: string): Promise<void> {
-  await (await editorCms()).discard(id);
+export async function discardDraft(id: string) {
+  return api.discardDraft(id);
 }
 
-export async function previewLink(id: string): Promise<string> {
-  const entry = await (await editorCms()).get(id, "draft");
-  const path = String(entry?.data.path ?? "/");
-  return `${path}?preview=${createPreviewToken(previewSecret, path)}`;
+export async function previewLink(id: string) {
+  return api.previewLink(id);
 }
 
-export async function searchEntries(types: string[], query: string): Promise<EntrySummary[]> {
-  const store = await editorCms();
-  const known = types.filter((type) => config.types.has(type));
-  return (await Promise.all(known.map((type) => store.search(type, query)))).flat();
+export async function searchEntries(types: string[], query: string) {
+  return api.searchEntries(types, query);
 }
 
-export async function resolveContent(type: string, data: Record<string, unknown>): Promise<ResolvedContent> {
-  return (await editorCms()).resolveContent(type, data);
+export async function resolveContent(type: string, data: Record<string, unknown>) {
+  return api.resolveContent(type, data);
 }
 
-export async function listAssets(query: AssetQuery): Promise<{ rows: AssetRow[]; total: number }> {
-  const store = await editorCms();
-  const where = {
-    and: [
-      ...(query.search ? [{ or: ["filename", "alt", "credit", "folder"].map((name) => ({ [name]: { contains: query.search! } })) }] : []),
-      ...(query.folder ? [{ folder: query.folder }] : []),
-      // "image/*" means every type that starts with "image/".
-      ...(query.accept?.endsWith("/*") ? [{ mime: { contains: query.accept.slice(0, -1) } }] : []),
-    ],
-  };
-  const [rows, total] = await Promise.all([
-    store.find("asset", { stage: "draft", where, orderBy: { filename: "asc", alt: "asc" }, limit: query.pageSize, offset: (query.page - 1) * query.pageSize }),
-    store.count("asset", { stage: "draft", where }),
-  ]);
-  return { total, rows: rows.map(({ type: _type, ...asset }) => asset as unknown as AssetRow) };
+export async function listAssets(query: AssetQuery) {
+  return api.listAssets(query);
 }
 
-export async function assetFolders(): Promise<string[]> {
-  await editorCms();
-  return (await assets).folders();
+export async function assetFolders() {
+  return api.assetFolders();
 }
 
-export async function loadAsset(id: string): Promise<LoadedAsset | null> {
-  const store = await editorCms();
-  const entry = await store.get(id, "draft");
-  if (!entry || entry.type !== "asset") return null;
-  return { asset: { id, ...entry.data } as AssetRow, usages: await store.whereUsed(id) };
+export async function loadAsset(id: string) {
+  return api.loadAsset(id);
 }
 
-export async function updateAsset(id: string, values: Record<string, unknown>): Promise<SaveResult> {
-  try {
-    await (await assets).update(id, values, { user: currentUser() });
-    return { ok: true };
-  } catch (error) {
-    return refusal(error);
-  }
+export async function updateAsset(id: string, values: Record<string, unknown>) {
+  return api.updateAsset(id, values);
 }
 
-export async function deleteAsset(id: string): Promise<SaveResult> {
-  try {
-    await (await assets).remove(id, { user: currentUser() });
-    return { ok: true };
-  } catch (error) {
-    return refusal(error);
-  }
+export async function deleteAsset(id: string) {
+  return api.deleteAsset(id);
 }
 
-export async function createPage(type: string, data: Record<string, unknown>, template?: string): Promise<CreateResult> {
-  const def = config.pages.get(type);
-  if (!def) return { ok: false, issues: [{ path: "", message: `"${type}" is not a page type` }] };
-  const start = template ? def.templates.find((candidate) => candidate.name === template) : undefined;
-  try {
-    return { ok: true, id: await (await editorCms()).create(type, { ...data, blocks: start ? instantiateTemplate(start) : [] }) };
-  } catch (error) {
-    return refusal(error);
-  }
+export async function createPage(type: string, data: Record<string, unknown>, template?: string) {
+  return api.createPage(type, data, template);
 }
 
-export async function duplicateEntry(id: string): Promise<CreateResult> {
-  try {
-    return { ok: true, id: await (await editorCms()).duplicate(id) };
-  } catch (error) {
-    return refusal(error);
-  }
+export async function duplicateEntry(id: string) {
+  return api.duplicateEntry(id);
 }

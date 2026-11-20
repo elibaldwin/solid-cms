@@ -19,14 +19,20 @@ export default function Document(
     rootAttributes?: Record<string, string>;
     /** The color schemes the page supports. The browser's own surfaces (canvas, form controls) follow. */
     colorSchemes?: string;
+    /** Font files the page needs at once, fetched before the stylesheet asks for them. */
+    preload?: readonly string[];
+    /** The page's icon. None by default, so the browser doesn't ask for one. */
+    icon?: string;
+    lang?: string;
   }>,
 ) {
   return (
-    <html lang="en" class={props.rootClass} style={props.rootStyle} {...(props.rootAttributes ?? {})}>
+    <html lang={props.lang ?? "en"} class={props.rootClass} style={props.rootStyle} {...(props.rootAttributes ?? {})}>
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <link rel="icon" href="data:," />
+        <link rel="icon" href={props.icon ?? "data:,"} />
+        <For each={props.preload}>{(href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin="anonymous" />}</For>
         <Show when={props.colorSchemes}>
           <meta name="color-scheme" content={props.colorSchemes} />
         </Show>
