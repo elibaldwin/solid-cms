@@ -4,6 +4,36 @@ import { dirname, join, resolve } from "node:path";
 import { analyze } from "./analyze";
 import type { ImportConfig } from "./config";
 import { generate } from "./generate";
+import { emptyState, load, type LoadReport, type LoadState } from "./load";
+import type { Analysis, IndexEntry } from "./analyze";
+import type { ExportSource } from "./source";
+
+/** Opens the app the way its server does (its config, database, migrations and media folder), and loads into it. */
+async function loadIntoApp(app: string, source: ExportSource, assets: ExportSource | undefined, analysis: Analysis, index: IndexEntry[], options: { models?: string[]; dangling: "null" | "stub" }, out: string): Promise<LoadReport> {
+  const { createCms } = await import("@cms/core/server");
+  const { migrate } = await import("@cms/core/migrate");
+  const { createAssetLibrary, fileStorage, sharpTransformer } = await import("@cms/core/assets");
+  const config = ((await import(join(app, "cms.config.ts"))) as { default: import("@cms/core").CmsConfig }).default;
+  const openDb = ((await import(join(app, "cms.db.ts"))) as { default: () => Promise<import("@cms/core").Db> }).default;
+  const migrations = ((await import(join(app, "migrations/index.ts"))) as { default: import("@cms/core/migrate").Migration[] }).default;
+  const mapping = (await Bun.file(join(app, "src/generated/mapping.json")).json()) as import("./generate").GeneratedMapping;
+  const db = await openDb();
+  try {
+    await migrate(db, config, migrations);
+    const cms = createCms({ config, db, migrations });
+    const library = createAssetLibrary({ cms, storage: fileStorage({ dir: join(app, ".data/media"), baseUrl: "/media" }), transformer: sharpTransformer() });
+    const statePath = join(out, "load-state.json");
+    const state = existsSync(statePath) ? ((await Bun.file(statePath).json()) as LoadState) : emptyState();
+    try {
+      return await load(source, { cms, mapping, analysis, index, state, library, ...(assets ? { assets: { source: assets, library } } : {}), ...options, log: (line) => console.log(line) });
+    } finally {
+      await mkdir(out, { recursive: true });
+      await Bun.write(statePath, `${JSON.stringify(state, null, 2)}\n`);
+    }
+  } finally {
+    await db.close();
+  }
+}
 import { addGenerateIssues, readReport, summarize, writeReport, REPORT_FILE, reportFromAnalysis } from "./report";
 import { MissingExportError, openExport } from "./source";
 
@@ -12,12 +42,14 @@ export const usage = `Usage: cms import builder <command> [export] [options]
 Commands
   analyze <export>     Read the export (a zip or its extracted folder) and write the inventory and gap report
   generate <export>    Write the schema and components into <app>/src/generated, by <app>/import.config.ts
-  load <export>        Transform and load the content (not built yet: M24)
+  load <export>        Transform and load the content into the app's database, by its generated mapping
   report               Show the last run's report
 
 Options
   --assets <zip|dir>   The archive with the asset files
   --app <dir>          The app the import is for (default .). The report goes in <app>/.import, which is never committed
+  --models <a,b,…>     load: these models only, in dependency order
+  --dangling stub      load: make stub entries for references to entries the export doesn't have, instead of dropping them
 `;
 
 /** `cms import builder …`. Returns the exit code. */
@@ -79,8 +111,23 @@ export async function run(args: readonly string[]): Promise<number> {
       return 0;
     }
     if (command === "load") {
-      console.error(`"load" isn't built yet (M24). "analyze", "generate" and "report" are.`);
-      return 2;
+      const app = resolve(flag("app") ?? ".");
+      if (!existsSync(join(app, "cms.config.ts")) || !existsSync(join(app, "src/generated/mapping.json"))) {
+        console.error(`No generated app at ${app}: "load" needs its cms.config.ts and src/generated/mapping.json. Run "generate" first.`);
+        return 1;
+      }
+      const started = performance.now();
+      const { analysis, index } = await analyze(source);
+      const analyzed = performance.now();
+      const loaded = await loadIntoApp(app, source, assets, analysis, index, { ...(flag("models") ? { models: flag("models")!.split(",").map((name) => name.trim()).filter(Boolean) } : {}), dangling: flag("dangling") === "stub" ? "stub" : "null" }, out);
+      const report = { ...reportFromAnalysis(analysis, analyzed - started), ...(existsSync(join(out, REPORT_FILE)) ? { generate: (await readReport(out)).generate } : {}), load: loaded };
+      report.phases.load = { ms: Math.round(performance.now() - analyzed) };
+      for (const [name, counts] of Object.entries(loaded.models)) report.models[name] = { kind: report.models[name]?.kind ?? "", read: counts.read, loaded: counts.loaded + counts.unchanged, skipped: counts.skipped };
+      Object.assign(report.issues, loaded.issues);
+      addGenerateIssues(report);
+      await writeReport(out, report);
+      console.log(summarize(report));
+      return 0;
     }
     console.log(usage);
     return 1;

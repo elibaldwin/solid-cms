@@ -49,9 +49,9 @@ const entry = (n: number, model: string, data: Record<string, unknown>) => ({ ..
 const field = (name: string, type: string, more: Record<string, unknown> = {}) => ({ "@type": "@builder.io/core:Field", name, type, ...more });
 const MODEL_IDS: Record<string, string> = { topic: "m1", question: "m2", station: "m3", "answer-page": "m4", "how-to-page": "m5", symbol: "m6", "empty-model": "m7", "theme-color": "m8" };
 export const models = [
-  { id: "m1", name: "topic", kind: "data", fields: [field("name", "text", { required: true }), field("slug", "text")] },
+  { id: "m1", name: "topic", kind: "data", fields: [field("name", "text", { required: true }), field("slug", "text"), field("icon", "PageBannerIconPicker")] },
   { id: "m2", name: "question", kind: "data", fields: [field("title", "text", { required: true }), field("defaultAnswer", "reference", { model: "" }), field("topic", "reference", { model: "" })] },
-  { id: "m3", name: "station", kind: "data", fields: [field("name", "text"), field("elevation", "number")] },
+  { id: "m3", name: "station", kind: "data", fields: [field("name", "text"), field("elevation", "number"), field("photo", "file", { allowedFileTypes: ["jpeg", "png"] })] },
   {
     id: "m4",
     name: "answer-page",
@@ -100,16 +100,19 @@ const symbolBlocks = () => [
   element("Text", { text: "" }, { bindings: { "component.options.text": '"<h4>" + state.title + "</h4>"' } }),
 ];
 
+export const ICON = { id: "a0000000000000000000000000000005", name: "Drop", type: "image/svg+xml", url: "", svgContent: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>' };
+
 export function entries(): Record<string, unknown[]> {
   blockCounter = 0;
   return {
-    topic: [entry(1, "topic", { name: "Rainfall", slug: "rain" }), entry(2, "topic", { name: "Rivers", slug: "rivers" })],
+    // The same picked icon on both: a copy of an asset, with its SVG, which becomes one asset.
+    topic: [entry(1, "topic", { name: "Rainfall", slug: "rain", icon: ICON }), entry(2, "topic", { name: "Rivers", slug: "rivers", icon: ICON })],
     question: [
       // A cycle: the question names its default answer, which names the question.
       entry(3, "question", { title: "How much rain fell on the hill?", defaultAnswer: ref("answer-page", IDS.answer), topic: ref("topic", IDS.topicRain) }),
       entry(4, "question", { title: "Do rivers rise in spring?", topic: ref("topic", IDS.topicRivers), legacyNote: "kept from an old schema" }),
     ],
-    station: [entry(5, "station", { name: { "@type": "@builder.io/core:LocalizedValue", Default: "Hilltop" }, elevation: 412 })],
+    station: [entry(5, "station", { name: { "@type": "@builder.io/core:LocalizedValue", Default: "Hilltop" }, elevation: 412, photo: asset(ASSETS.ok) })],
     "answer-page": [
       page(6, "answer-page", "/answers/rain-on-the-hill", {
         title: "Rain on the hill",

@@ -71,15 +71,15 @@ test("IMP-1 and IMP-3: `cms import builder analyze` writes the report and the in
   }
 });
 
-test("IMP-1: a missing export, and the commands that come later, say so plainly", async () => {
+test("IMP-1: a missing export, and a load into an app that wasn't generated, say so plainly", async () => {
   const errors: string[] = [];
   const original = console.error;
   console.error = (...parts: unknown[]) => void errors.push(parts.join(" "));
   try {
     expect(await run(["builder", "analyze", join(dir, "nowhere.zip")])).toBe(1);
     expect(errors.at(-1)).toContain("No Builder export at");
-    expect(await run(["builder", "load", join(dir, "export")])).toBe(2);
-    expect(errors.at(-1)).toContain("isn't built yet");
+    expect(await run(["builder", "load", join(dir, "export"), "--app", join(dir, "nowhere")])).toBe(1);
+    expect(errors.at(-1)).toContain('"load" needs its cms.config.ts and src/generated/mapping.json. Run "generate" first.');
   } finally {
     console.error = original;
   }

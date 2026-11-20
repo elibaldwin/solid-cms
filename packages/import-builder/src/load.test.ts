@@ -1,0 +1,128 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { defineConfig, type CmsConfig } from "@cms/core";
+import { createAssetLibrary, fileStorage, sharpTransformer } from "@cms/core/assets";
+import { createCms, type Cms } from "@cms/core/server";
+import { syncSchema } from "@cms/core/sync";
+import { createTestDb, type TestDb } from "@cms/core/testing";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { ASSETS, ICON, IDS, writeFixtureExport } from "../fixtures/export";
+import { analyze, type Analysis, type IndexEntry } from "./analyze";
+import { generate, type GeneratedMapping } from "./generate";
+import { emptyState, load, loadOrder, type LoadState } from "./load";
+import { openExport, type ExportSource } from "./source";
+
+let dir: string;
+let app: string;
+let source: ExportSource;
+let assets: ExportSource;
+let config: CmsConfig;
+let mapping: GeneratedMapping;
+let analysis: Analysis;
+let index: IndexEntry[];
+let db: TestDb;
+let cms: Cms;
+let state: LoadState;
+const library = () => createAssetLibrary({ cms, storage: fileStorage({ dir: join(dir, "media"), baseUrl: "/media" }), transformer: sharpTransformer() });
+
+beforeAll(async () => {
+  dir = await mkdtemp(join(tmpdir(), "import-builder-load-"));
+  await writeFixtureExport(join(dir, "export"), { assets: join(dir, "assets") });
+  source = openExport(join(dir, "export"));
+  assets = openExport(join(dir, "assets"));
+  // The generated schema, written inside the package so that its imports resolve.
+  app = join(import.meta.dir, "..", `.tmp-load-${process.pid}`);
+  const generated = await generate(source);
+  for (const [path, text] of Object.entries(generated.files)) {
+    await mkdir(dirname(join(app, path)), { recursive: true });
+    await writeFile(join(app, path), text);
+  }
+  await writeFile(join(app, "src/placeholder.ts"), "export const placeholder = (_label: string, _slots: readonly string[]) => () => null;\n");
+  const module = (await import(join(app, "src/generated/config.ts"))) as Record<string, never>;
+  config = defineConfig({ components: module.components, types: module.types, pages: module.pages, tokens: module.tokens, richText: { highlightThemes: module.highlightThemes } });
+  mapping = generated.mapping;
+  ({ analysis, index } = await analyze(source, { assets }));
+  db = await createTestDb();
+  await syncSchema(db, config);
+  cms = createCms({ config, db });
+  state = emptyState();
+});
+afterAll(async () => {
+  await db.close();
+  await rm(app, { recursive: true, force: true });
+  await rm(dir, { recursive: true, force: true });
+});
+
+test("LOAD-4: models load in the order they depend on each other, a cycle broken by name", () => {
+  const order = loadOrder(config, mapping, ["answer-page", "question", "station", "topic"]);
+  expect(order.toSorted()).toEqual(["answer-page", "question", "station", "topic"]);
+  expect(order.indexOf("topic")).toBeLessThan(order.indexOf("question"));
+  expect(order.indexOf("station")).toBeLessThan(order.indexOf("answer-page"));
+});
+
+test("LOAD-4 and MAP-1: a subset loads first, its references to models not loaded yet wait, and are filled in when those are", async () => {
+  const first = await load(source, { cms, mapping, analysis, index, state, models: ["question"] });
+  expect(first.models.question).toMatchObject({ read: 2, loaded: 2, skipped: 0 });
+  expect((await cms.get(IDS.question))?.data).toEqual({ title: "How much rain fell on the hill?" });
+  expect(Object.keys(state.waiting).sort()).toEqual([IDS.question, IDS.questionWithLegacy].sort());
+  expect(first.issues["reference.waiting.question"]).toMatchObject({ kind: "dangling", count: 2 });
+
+  const all = await load(source, { cms, mapping, analysis, index, state, assets: { source: assets, library: library() } });
+  // The cycle: the question names its default answer, which names the question.
+  expect((await cms.get(IDS.question, "published"))?.data).toMatchObject({ topic: IDS.topicRain, defaultAnswer: IDS.answer });
+  expect((await cms.get(IDS.answer, "published"))?.data).toMatchObject({ question: IDS.question, station: IDS.station, path: "/answers/rain-on-the-hill", url: "/answers/rain-on-the-hill" });
+  expect(state.waiting).toEqual({});
+  expect(all.issues["reference.waiting.question"]).toBeUndefined();
+  // Undeclared keys most entries carry are Legacy fields; a localized value is its default; a palette color is its token.
+  expect((await cms.get(IDS.questionWithLegacy, "published"))?.data).toMatchObject({ legacyNote: "kept from an old schema" });
+  expect((await cms.get(IDS.station, "published"))?.data).toMatchObject({ name: "Hilltop", elevation: 412, photo: { asset: ASSETS.ok } });
+  const [moss] = (await cms.find("theme-color", { select: { 100: true, 500: true }, limit: 1 })) as Record<string, unknown>[];
+  expect(moss).toMatchObject({ 100: { token: "palette.moss.100" } });
+  // IMP-4: the sampled entries read back as their source became.
+  expect(all.roundTrip.checked).toBeGreaterThan(0);
+  expect(all.roundTrip.differences).toBe(0);
+});
+
+test("MAP-6: a dangling reference is dropped and said, a path two pages have gets a numbered suffix, and blocks wait for MAP-2", async () => {
+  const valley = await cms.get(IDS.answerValley, "published");
+  expect(valley?.data.station).toBeUndefined();
+  expect((await cms.get(IDS.answerValleyCopy, "published"))?.data.path).toBe("/answers/rain-in-the-valley-2");
+  const again = await load(source, { cms, mapping, analysis, index, state });
+  expect(again.issues["reference.dangling"]).toMatchObject({ kind: "dangling", count: 1 });
+  expect(again.issues["path.renumbered"]?.samples).toEqual([`${IDS.answerValleyCopy}: /answers/rain-in-the-valley → /answers/rain-in-the-valley-2`]);
+});
+
+test("LOAD-3: downloaded files are library assets with their names, folders and ids; the rest stay addresses", async () => {
+  const asset = await cms.get(ASSETS.ok, "published");
+  expect(asset?.data).toMatchObject({ filename: "hill-chart.png", folder: "Charts", mime: "image/png", width: 1, height: 1 });
+  expect(await cms.get(ASSETS.gone)).toBeNull();
+  // A picker's copy of an asset, with its SVG: one asset, however often it is used.
+  expect((await cms.get(IDS.topicRain, "published"))?.data.icon).toEqual({ asset: ICON.id });
+  expect((await cms.get(IDS.topicRivers, "published"))?.data.icon).toEqual({ asset: ICON.id });
+  expect((await cms.get(ICON.id, "published"))?.data).toMatchObject({ mime: "image/svg+xml", folder: "Icons", filename: "Drop.svg" });
+});
+
+test("LOAD-2: a second run changes nothing, and an entry the export no longer has is removed", async () => {
+  const again = await load(source, { cms, mapping, analysis, index, state, assets: { source: assets, library: library() } });
+  expect(Object.values(again.models).every((counts) => counts.loaded === 0)).toBe(true);
+  expect(again.assets).toMatchObject({ uploaded: 0, existing: 1 });
+  const moss = index.find((entry) => entry.model === "theme-color")!;
+  const fewer = await load(source, { cms, mapping, analysis, index: index.filter((entry) => entry !== moss), state, models: ["theme-color"] });
+  expect(fewer.models["theme-color"]).toMatchObject({ removed: 1 });
+  expect(await cms.get(moss.id)).toBeNull();
+});
+
+test("MAP-6: with --dangling=stub, a reference to an entry the export doesn't have points at a stub instead", async () => {
+  const fresh = await createTestDb();
+  try {
+    await syncSchema(fresh, config);
+    const other = createCms({ config, db: fresh });
+    const stubbed = await load(source, { cms: other, mapping, analysis, index, state: emptyState(), models: ["answer-page", "question", "station", "topic"], dangling: "stub" });
+    expect(stubbed.issues["reference.stub"]).toMatchObject({ count: 1, samples: [IDS.missingStation] });
+    expect((await other.get(IDS.answerValley))?.data.station).toBe(IDS.missingStation);
+    expect((await other.get(IDS.missingStation))?.published).toBe(false);
+  } finally {
+    await fresh.close();
+  }
+});

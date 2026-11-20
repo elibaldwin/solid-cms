@@ -435,6 +435,8 @@ export async function generate(source: ExportSource, config: ImportConfig = {}, 
     highlight: Object.fromEntries(Object.entries(highlight).map(([name, value]) => [name, { $value: value }])),
   };
   const highlightThemes = Object.fromEntries(HIGHLIGHT_THEMES.map((theme) => [theme, `highlight.${theme.toLowerCase()}`]));
+  // Builder's own files that didn't download stay as their addresses (MAP-1), so its CDN is one of the hosts.
+  const remoteHosts = [...new Set([...Object.keys(analysis.assets.remoteHosts ?? {}), ...(analysis.assets.referencedUrls > 0 ? ["cdn.builder.io"] : [])])].sort();
 
   const table = Object.entries(report.rules).sort(([a], [b]) => (a < b ? -1 : 1));
   const width = Math.max(0, ...table.map(([rule]) => rule.length));
@@ -485,7 +487,7 @@ export const tokens = ${JSON.stringify(tokens, null, 2)};
 export const highlightThemes = ${JSON.stringify(highlightThemes, null, 2)};
 
 /** The hosts the content's images by address are on: the only ones an editor may add more from (MEDIA-3). */
-export const remoteHosts = ${JSON.stringify(Object.keys(analysis.assets.remoteHosts ?? {}).sort(), null, 2)};
+export const remoteHosts = ${JSON.stringify(remoteHosts, null, 2)};
 `;
   const files = {
     "src/generated/config.ts": configSource,

@@ -855,3 +855,32 @@ The new M19 screens were photographed (the gallery's "Polish" group) and read ag
 - **Cache.** One invalidation event (`reason: "import"`) names every entry written or removed, plus the query tags of the published ones. Pages are cached under the ids they depend on, so that is enough.
 - **Only the system imports.** `cms.as(user).importEntries` is refused: an import writes past access rules. After-hooks don't run, since they are for edits.
 - The staging tables (`cms_import_*`) are made by the import itself when it first runs, not by migrations: they hold nothing between imports.
+
+## 0088 — The loader: values, integrity, assets, phasing (M24: MAP-1, MAP-6, LOAD-2 to LOAD-4, IMP-4)
+
+- **`cms import builder load <export> [--assets <zip>] --app <app> [--models a,b] [--dangling stub]`** opens the app as its server does: its config, database and migrations (applied first), and its media folder. It loads by the generated `mapping.json` and writes its report into `<app>/.import`, with a `load-state.json` beside it.
+- **Values (MAP-1)** are coerced to the field they land on, and what doesn't fit is left out and counted:
+  - localized values are their default;
+  - references are ids, and nothing Builder copied into them is read; inside JSON a reference keeps only its id and model;
+  - dates and times are ISO;
+  - a color is a palette token when it is exactly a token's value, and otherwise a raw color;
+  - a select keeps only its choices.
+  - Images and files are library assets when Builder's file came, and addresses when it didn't. Builder's CDN is therefore one of the generated `remoteHosts`: without it, nine categories were refused (MEDIA-3), and everything that pointed at them.
+- **Phasing (LOAD-4).** The chosen models load as one stream in the order their references need, with a cycle broken by name.
+  - A reference to an entry the export has but that isn't loaded yet waits: it is left out, and recorded in the state file.
+  - When a later load brings the target in, the waiting entries are written again with the reference.
+  - So questions can load before the answer pages they point at, as section 8's phasing asks.
+- **Re-runs (LOAD-2).**
+  - An entry whose `lastUpdated` (or, when it was never updated, `createdDate`) matches what was loaded is left alone. The second load of the 22 data models writes nothing and takes 0.6 s.
+  - Entries of a loaded model that the export no longer has are removed, unless something references them, which is reported.
+- **Integrity (MAP-6).**
+  - A reference to an entry the export lacks is dropped and reported, or with `--dangling stub` points at a draft stub whose required text says it is missing.
+  - A path two pages share goes to the first by id; the others get `-2`, `-3`.
+  - Page-level code and A/B variations are dropped and reported. The block-level part (animations, code, repeat, class) comes with blocks (MAP-2).
+- **Assets (LOAD-3).** Every downloaded file goes into the library under its Builder asset id, with its name and its folder path from `library-folders.json`; that is 3,958 files on the real export. A file the library refuses stays an address, reported.
+  - A `PageBannerIconPicker` value is a copy of an asset with its SVG inside, so the generator maps that type to an image. The SVG becomes the asset of that id, once, however often it is used (56 distinct icons in 661 uses).
+- **Round trip (IMP-4).** About 20 entries per model, spread through the file, are read back after the load and compared, field by field, with what their source became. Refused entries are explained already and left out. On the data models: 235 compared, no differences.
+- **Real export, data models:**
+  - 18,628 entries are read; all but 6 load.
+  - The 6 are 2 sources whose required agency the export doesn't have, and 4 datasets that point at those sources. Both are reported.
+  - 97 questions and 6 video configurations wait for the answer pages and videos of later milestones.

@@ -1,0 +1,226 @@
+import { fieldsOf, isFileField, isImageField, isRef, itemOf, type AnyField, type CmsConfig } from "@cms/core";
+import type { ImportEntry } from "@cms/core/server";
+import { isCssColor } from "@cms/core/color";
+import { ASSET_URL, isElement, isRecord, isReference, LOCALIZED, REFERENCE, urlPathOf, type BuilderEntry, type BuilderModel } from "./builder";
+import type { GeneratedMapping } from "./generate";
+import type { IssueKind } from "./report";
+
+/** What the transform can't carry over, counted by kind, with sample ids (IMP-3). */
+export interface Notes {
+  add(key: string, kind: IssueKind, about: string, sample: string): void;
+}
+
+/** An image that exists only inside the content: a picker's copy of an asset, with its SVG. It becomes a library asset. */
+export interface InlineAsset {
+  id: string;
+  name: string;
+  svg: string;
+}
+
+export interface TransformContext {
+  config: CmsConfig;
+  mapping: GeneratedMapping;
+  /** Whether an entry can be referenced now: it is loaded, or is in this load. */
+  available(id: string): boolean;
+  /** Whether the export has the entry at all. One it has that isn't available yet is waited for, not lost. */
+  exists(id: string): boolean;
+  /** Builder asset ids that are library assets. */
+  assets: ReadonlySet<string>;
+  /** Color values as the palette has them (lowercased), to their tokens. */
+  palette: ReadonlyMap<string, string>;
+  dangling: "null" | "stub";
+  /** Whether images found inside the content can become assets: there is a library to put them in. */
+  inlineAssets: boolean;
+  notes: Notes;
+  /** Blocks, once MAP-2 is in: elements to blocks. Until then, none. */
+  blocks?: (elements: unknown[], at: { entry: string; model: string }) => unknown[];
+  /** Rich text, once MAP-4 is in: HTML to a document. */
+  richText?: (html: string, field: AnyField, at: { entry: string; model: string }) => unknown;
+}
+
+export interface Transformed {
+  entry: ImportEntry;
+  /** Entries the export has that this one points at and that aren't loaded yet: its references to them wait. */
+  waiting: string[];
+  /** Entries the export doesn't have, to be made as stubs (`--dangling=stub`). */
+  stubs: { id: string; model: string }[];
+  /** Images found inside the content, to put in the library first. */
+  inlineAssets: InlineAsset[];
+}
+
+/** Keys that hold a page's own code, never content (MAP-6). */
+const PAGE_CODE = ["cssCode", "jsCode", "tsCode", "httpRequests", "customFonts"];
+
+const unwrap = (value: unknown): unknown => (isRecord(value) && value["@type"] === LOCALIZED ? unwrap(value.Default) : value);
+const dateOf = (value: unknown): Date | undefined => {
+  const date = typeof value === "number" || (typeof value === "string" && value.trim() !== "") ? new Date(value) : undefined;
+  return date && !Number.isNaN(date.getTime()) ? date : undefined;
+};
+
+/** JSON as Builder held it, without what it copied into references: a reference is its id and model. */
+function cleanJson(value: unknown): unknown {
+  const plain = unwrap(value);
+  if (isReference(plain)) return { "@type": REFERENCE, id: plain.id, model: plain.model };
+  if (Array.isArray(plain)) return plain.map(cleanJson);
+  if (isRecord(plain)) return Object.fromEntries(Object.entries(plain).map(([key, inner]) => [key, cleanJson(inner)]));
+  return plain;
+}
+
+/**
+ * MAP-1: one Builder entry as a CMS entry of its generated type. Values are coerced to their fields; references become
+ * ids, with nothing Builder copied into them; asset URLs become library assets when the file came, and addresses when
+ * it didn't; dates become dates. What doesn't fit is left out, and said.
+ */
+export function transformEntry(model: BuilderModel, entry: BuilderEntry, ctx: TransformContext): Transformed | undefined {
+  const type = ctx.mapping.models[model.name];
+  const def = type ? ctx.config.types.get(type) : undefined;
+  if (!type || !def) {
+    ctx.notes.add(`model.unmapped.${model.name}`, "unmapped", `entries of "${model.name}", which the schema has no type for`, entry.id);
+    return undefined;
+  }
+  const waiting = new Set<string>();
+  const stubs: Transformed["stubs"] = [];
+  const inlineAssets: InlineAsset[] = [];
+  const at = (path: string) => `${entry.id} ${model.name}.${path}`;
+  const lose = (key: string, about: string, path: string) => ctx.notes.add(key, "lossy", about, at(path));
+
+  const value = (field: AnyField, given: unknown, path: string): unknown => {
+    const raw = unwrap(given);
+    if (raw === undefined || raw === null || raw === "") return undefined;
+    if (isRef(field) && field.kind === "ref") {
+      const id = isReference(raw) ? raw.id : typeof raw === "string" ? raw : undefined;
+      if (typeof id !== "string" || id === "") return undefined;
+      if (ctx.available(id)) return id;
+      if (ctx.exists(id)) {
+        waiting.add(id);
+        return undefined;
+      }
+      ctx.notes.add("reference.dangling", "dangling", ctx.dangling === "stub" ? "references to entries the export doesn't have, pointed at stubs" : "references to entries the export doesn't have, set to nothing", at(path));
+      if (ctx.dangling !== "stub") return undefined;
+      stubs.push({ id, model: isReference(raw) && typeof raw.model === "string" ? raw.model : "" });
+      return id;
+    }
+    if (isImageField(field) || isFileField(field)) return media(raw, path);
+    switch (field.kind) {
+      case "text":
+        if (typeof raw === "string") return raw;
+        if (typeof raw === "number" || typeof raw === "boolean") return String(raw);
+        return void lose("value.not-text", "values that aren't text in text fields, left out", path);
+      case "number": {
+        const number = typeof raw === "number" ? raw : typeof raw === "string" && raw.trim() !== "" ? Number(raw) : Number.NaN;
+        return Number.isFinite(number) ? number : void lose("value.not-a-number", "values that aren't numbers in number fields, left out", path);
+      }
+      case "boolean":
+        if (typeof raw === "boolean") return raw;
+        if (raw === "true" || raw === "false") return raw === "true";
+        return void lose("value.not-boolean", "values that aren't yes or no in yes-or-no fields, left out", path);
+      case "date":
+      case "datetime": {
+        const date = dateOf(raw);
+        if (!date) return void lose("value.not-a-date", "values that aren't dates in date fields, left out", path);
+        return field.kind === "date" ? date.toISOString().slice(0, 10) : date.toISOString();
+      }
+      case "select": {
+        const choices = (field as unknown as { choices: readonly string[] }).choices;
+        return choices.includes(String(raw)) ? String(raw) : void lose("value.not-a-choice", "values that aren't one of a select's choices, left out", path);
+      }
+      case "multiSelect": {
+        const choices = (field as unknown as { choices: readonly string[] }).choices;
+        const list = (Array.isArray(raw) ? raw : [raw]).map(String);
+        const kept = choices.filter((choice) => list.includes(choice));
+        if (kept.length < new Set(list).size) lose("value.not-a-choice", "values that aren't one of a select's choices, left out", path);
+        return kept.length > 0 ? kept : undefined;
+      }
+      case "color": {
+        if (typeof raw !== "string") return void lose("value.not-a-color", "values that aren't colors in color fields, left out", path);
+        const token = ctx.palette.get(raw.trim().toLowerCase());
+        if (token) return { token };
+        return isCssColor(raw.trim()) ? { raw: raw.trim() } : void lose("value.not-a-color", "values that aren't colors in color fields, left out", path);
+      }
+      case "json":
+        return cleanJson(raw);
+      case "richText":
+        if (typeof raw !== "string") return isRecord(raw) && raw.type === "doc" ? raw : void lose("value.not-rich-text", "rich text that is neither HTML nor a document, left out", path);
+        if (!ctx.richText) return void lose("richtext.waiting", "rich text left out until MAP-4 converts Quill's HTML", path);
+        return ctx.richText(raw, field, { entry: entry.id, model: model.name });
+      case "blocks":
+        if (!Array.isArray(raw)) return undefined;
+        if (!ctx.blocks) return raw.some(isElement) ? void lose("blocks.waiting", "blocks left out until MAP-2 converts Builder's elements", path) : undefined;
+        return ctx.blocks(raw, { entry: entry.id, model: model.name });
+    }
+    const item = itemOf(field);
+    if (item && field.kind === "array") {
+      if (!Array.isArray(raw)) return void lose("value.not-a-list", "values that aren't lists in list fields, left out", path);
+      const items = raw.map((each, index) => value(item, each, `${path}[${index}]`)).filter((each) => each !== undefined);
+      return items.length > 0 ? items : undefined;
+    }
+    const nested = fieldsOf(field);
+    if (nested) {
+      if (!isRecord(raw)) return void lose("value.not-an-object", "values that aren't objects in object fields, left out", path);
+      const out: Record<string, unknown> = {};
+      for (const [name, inner] of Object.entries(nested)) {
+        const next = value(inner, raw[name], `${path}.${name}`);
+        if (next !== undefined) out[name] = next;
+      }
+      for (const key of Object.keys(raw)) if (!(key in nested) && raw[key] !== undefined && raw[key] !== null && raw[key] !== "") ctx.notes.add("field.undeclared-inner", "legacy", "keys inside objects that the schema doesn't declare, left out", at(`${path}.${key}`));
+      return Object.keys(out).length > 0 ? out : undefined;
+    }
+    return cleanJson(raw);
+  };
+
+  /** An image or file: a library asset when Builder's file came, an address when it didn't or lives elsewhere, or an SVG made an asset. */
+  const media = (raw: unknown, path: string): unknown => {
+    const picked = isRecord(raw) ? raw : undefined;
+    if (picked && typeof picked.svgContent === "string" && picked.svgContent.trim().startsWith("<svg")) {
+      const id = typeof picked.id === "string" && /^[0-9a-f]{32}$/.test(picked.id) ? picked.id : undefined;
+      if (id && ctx.assets.has(id)) return { asset: id };
+      if (!ctx.inlineAssets) return void lose("asset.inline-skipped", "inline SVG images left out, with no library to put them in", path);
+      const made = id ?? `svg-${Bun.hash(picked.svgContent).toString(16)}`;
+      inlineAssets.push({ id: made, name: typeof picked.name === "string" && picked.name ? picked.name : `${made}.svg`, svg: picked.svgContent });
+      return { asset: made };
+    }
+    const url = typeof raw === "string" ? raw.trim() : picked && typeof picked.url === "string" ? picked.url.trim() : undefined;
+    if (!url) return void lose("value.not-a-file", "values that aren't files in file fields, left out", path);
+    const asset = new RegExp(ASSET_URL.source).exec(url)?.[1];
+    if (asset && ctx.assets.has(asset)) return { asset };
+    if (/^https?:\/\//i.test(url)) {
+      if (asset) lose("asset.kept-as-address", "Builder files that didn't download, kept as their addresses", path);
+      return { url };
+    }
+    return void lose("value.not-a-file", "values that aren't files in file fields, left out", path);
+  };
+
+  const renamed = Object.fromEntries(Object.entries(ctx.mapping.renamed[model.name] ?? {}).map(([builder, cms]) => [cms, builder]));
+  const isPage = ctx.config.pages.has(type);
+  const data: Record<string, unknown> = {};
+  const source = entry.data ?? {};
+  const used = new Set<string>(["blocks"]);
+  for (const [name, field] of Object.entries(def.fields)) {
+    if (isPage && name === "path") {
+      data.path = urlPathOf(entry) ?? (typeof source.url === "string" && source.url.startsWith("/") ? source.url : undefined);
+      continue;
+    }
+    const key = renamed[name] ?? name;
+    used.add(key);
+    const next = value(field, source[key], key);
+    if (next !== undefined) data[name] = next;
+  }
+  for (const key of PAGE_CODE) if (source[key] !== undefined && source[key] !== null && source[key] !== "" && !(key in def.fields)) ctx.notes.add("page-code.dropped", "lossy", "page-level code (CSS, scripts, requests, fonts), dropped", at(key));
+  for (const key of Object.keys(source)) if (!used.has(key) && !PAGE_CODE.includes(key) && source[key] !== undefined && source[key] !== null) ctx.notes.add(`field.dropped.${model.name}.${key}`, "legacy", `values of "${model.name}.${key}", which the schema doesn't keep`, entry.id);
+  if (entry.variations && Object.keys(entry.variations).length > 0) ctx.notes.add("variations.dropped", "lossy", "A/B variations, dropped (the default is imported)", entry.id);
+  return {
+    entry: {
+      id: entry.id,
+      type,
+      data,
+      published: entry.published === "published",
+      ...(entry.createdDate !== undefined ? { createdAt: entry.createdDate } : {}),
+      // Some entries were never updated: their last change is their creation, which keeps a re-run from rewriting them.
+      ...((entry.lastUpdated ?? entry.createdDate) !== undefined ? { updatedAt: (entry.lastUpdated ?? entry.createdDate)! } : {}),
+      ...(entry.firstPublished !== undefined ? { publishedAt: entry.firstPublished } : {}),
+    },
+    waiting: [...waiting].sort(),
+    stubs,
+    inlineAssets,
+  };
+}

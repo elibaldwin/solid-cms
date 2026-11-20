@@ -69,7 +69,8 @@ test("GEN-4: breakpoints at Builder's, the palette's ramps, Quill's sizes and th
   // DEFAULT is the yellow ramp's 100; a theme with no ramp of its name falls back to the default yellow.
   expect(source).toContain('"default": {\n      "$value": "#fdf6c3"');
   expect(source).toContain('"MAGENTA": "highlight.magenta"');
-  expect(source).toContain('export const remoteHosts = [\n  "charts.example.org"\n];');
+  // Builder's CDN too: its files that didn't download stay as addresses.
+  expect(source).toContain('export const remoteHosts = [\n  "cdn.builder.io",\n  "charts.example.org"\n];');
 });
 
 test("GEN-5: the generated config is one the CMS accepts", async () => {

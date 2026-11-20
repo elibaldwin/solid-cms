@@ -8,6 +8,7 @@ export interface ExportSource {
   files(): Promise<string[]>;
   has(path: string): Promise<boolean>;
   text(path: string): Promise<string>;
+  bytes(path: string): Promise<Uint8Array>;
   /** The lines of a file, decompressed when it ends in .gz. One line at a time: memory stays bounded whatever the file's size. */
   lines(path: string): AsyncGenerator<string>;
 }
@@ -54,6 +55,7 @@ function directorySource(dir: string): ExportSource {
     files: async () => (await walk(dir)).map((path) => relative(dir, path)).sort(),
     has: async (path) => existsSync(join(dir, path)),
     text: (path) => Bun.file(join(dir, path)).text(),
+    bytes: async (path) => new Uint8Array(await Bun.file(join(dir, path)).arrayBuffer()),
     lines: (path) => splitLines(decoded(Bun.file(join(dir, path)).stream(), path)),
   };
 }
@@ -81,6 +83,7 @@ function zipSource(zip: string): ExportSource {
     },
     has: async (path) => (await entries()).includes((await prefix()) + path),
     text: async (path) => new Response(await read(path)).text(),
+    bytes: async (path) => new Uint8Array(await new Response(await read(path)).arrayBuffer()),
     async *lines(path) {
       yield* splitLines(decoded(await read(path), path));
     },

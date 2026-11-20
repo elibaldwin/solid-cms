@@ -17,7 +17,8 @@ export const FIELD_TYPES: Readonly<Record<string, FieldKindName | "select" | "mu
   normalizedUrl: "text",
   function: "text",
   "builder:domSelector": "text",
-  PageBannerIconPicker: "text",
+  // A copy of a library asset, with the SVG itself: an image (LOAD-3).
+  PageBannerIconPicker: "image",
   gridPicker: "text",
   richText: "richText",
   number: "number",

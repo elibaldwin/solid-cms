@@ -112,6 +112,8 @@ export interface ImportEntry {
   publishedAt?: string | number | Date | null;
   /** Loaded published, as it was there, or else as a draft. */
   published?: boolean;
+  /** Written even when its `updatedAt` is the one already loaded: a reference that had to wait for its target, say. */
+  force?: boolean;
 }
 
 export interface ImportResult {
@@ -663,7 +665,7 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
             const refuse = (issues: Issue[]) => void result.skipped.push({ id: entry.id, type: entry.type, issues });
             if (!def) refuse([{ path: "", message: `is of unknown type "${entry.type}"` }]);
             else if (was && was.type !== entry.type) refuse([{ path: "", message: `is already a ${was.type}` }]);
-            else if (was && entry.updatedAt !== undefined && was.updated === String(new Date(when(entry.updatedAt)!).getTime())) result.unchanged++;
+            else if (was && !entry.force && entry.updatedAt !== undefined && was.updated === String(new Date(when(entry.updatedAt)!).getTime())) result.unchanged++;
             else {
               const context = { type: def.name, user: null, id: entry.id };
               let data = entry.data;

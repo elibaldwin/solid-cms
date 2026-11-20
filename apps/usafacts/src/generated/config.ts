@@ -11,7 +11,7 @@
  *   CategoryMultiSelect → texts            2
  *   CategoryTags → texts                   7
  *   ExplanserCardSelector → json           1
- *   PageBannerIconPicker → text            4
+ *   PageBannerIconPicker → image           4
  *   ScaleContentBigNumberConfig → json     1
  *   ScaleContentFlourishLiveConfig → json  1
  *   ScaleContentPageConfig → json          1
@@ -110,7 +110,7 @@ export const imported = [
     mode: "static",
     group: "Imported",
     props: {
-      pageBanner: f.object({ pageBannerIcon: f.text({ label: "Page Icon" }), pageBannerTheme: f.select(["INDIGO","GREEN","PURPLE","LAVENDER","BLUE","DARK_MAGENTA","BRAND_CONTENT"], { label: "Page Color Theme", default: "INDIGO" }) }, { label: "Page Theme", help: "Page banner settings. When blank, no page banner will be displayed." }),
+      pageBanner: f.object({ pageBannerIcon: f.image({ label: "Page Icon" }), pageBannerTheme: f.select(["INDIGO","GREEN","PURPLE","LAVENDER","BLUE","DARK_MAGENTA","BRAND_CONTENT"], { label: "Page Color Theme", default: "INDIGO" }) }, { label: "Page Theme", help: "Page banner settings. When blank, no page banner will be displayed." }),
     },
   }),
   component(placeholder("AnalyticsVideo", []), {
@@ -174,7 +174,7 @@ export const imported = [
     mode: "static",
     group: "Imported",
     props: {
-      pageBanner: f.object({ pageBannerIcon: f.text(), pageBannerTheme: f.select(["INDIGO","GREEN","PURPLE","LAVENDER","BLUE","DARK_MAGENTA","BRAND_CONTENT"], { default: "INDIGO" }) }, { help: "Page banner settings. When blank, no page banner will be displayed." }),
+      pageBanner: f.object({ pageBannerIcon: f.image(), pageBannerTheme: f.select(["INDIGO","GREEN","PURPLE","LAVENDER","BLUE","DARK_MAGENTA","BRAND_CONTENT"], { default: "INDIGO" }) }, { help: "Page banner settings. When blank, no page banner will be displayed." }),
       pickerType: f.text({ help: "The type to display in the user facing text on the picker" }),
     },
   }),
@@ -936,7 +936,7 @@ export const imported = [
     mode: "static",
     group: "Imported",
     props: {
-      pageBanner: f.object({ pageBannerIcon: f.text({ label: "Page Icon" }), pageBannerTheme: f.select(["INDIGO","GREEN","PURPLE","LAVENDER","BLUE","DARK_MAGENTA","BRAND_CONTENT"], { label: "Page Color Theme", default: "INDIGO" }) }, { label: "Page Theme", help: "Page banner settings. When blank, no page banner will be displayed." }),
+      pageBanner: f.object({ pageBannerIcon: f.image({ label: "Page Icon" }), pageBannerTheme: f.select(["INDIGO","GREEN","PURPLE","LAVENDER","BLUE","DARK_MAGENTA","BRAND_CONTENT"], { label: "Page Color Theme", default: "INDIGO" }) }, { label: "Page Theme", help: "Page banner settings. When blank, no page banner will be displayed." }),
     },
   }),
   component(placeholder("Geo Relevant Related Content", ["children"]), {
@@ -2035,7 +2035,7 @@ export const pages = [
       title: f.text({ label: "Headline", help: "This value will be used as the title for SEO purposes (can be overridden in the SEO metadata section)", required: true }),
       description: f.text({ label: "Summary", help: "This value will be used as the description for SEO purposes (can be overridden in the SEO metadata section)" }),
       audience: f.array(f.text()),
-      pageBanner: f.object({ pageBannerIcon: f.text(), pageBannerTheme: f.select(["Indigo","Green","Purple","Lavender","Blue","BRAND_CONTENT"], { default: "Indigo" }) }),
+      pageBanner: f.object({ pageBannerIcon: f.image(), pageBannerTheme: f.select(["Indigo","Green","Purple","Lavender","Blue","BRAND_CONTENT"], { default: "Indigo" }) }),
       vizBanner: f.object({ header: f.object({ backgroundColor: f.select(["grey","white"], { help: "If a hero viz is added, the background color will be grey" }), bottomPadding: f.object({ mobile: f.text(), desktopAndTablet: f.text({ label: "Desktop and Tablet" }) }, { help: "Adjust the distance between the title text and the bottom divider to refine the page." }), bottomDivider: f.object({ showOnMobileTablet: f.boolean({ label: "Show on Mobile and Tablet", help: "Most times this should be on to separate the viz from ‘copy link’ button on these breakpoints" }), showOnDesktop: f.boolean({ help: "Always hide when there is no hero viz. An aesthetic decision when there is a hero viz." }), desktopWidth: f.select(["8 columns","12 columns"], { help: "Match the width of the hero viz, or make an aesthetic decision. Never make narrower than the hero viz.", default: "12 columns" }) }) }), heroViz: f.object({ show: f.boolean({ label: "Show hero viz", help: "Enable a viz to be visible above the fold" }), flourishId: f.number({ label: "Flourish ID" }), fitEightColumnsWide: f.boolean({ help: "Recommended for tall and narrow viz", default: true }), title: f.text(), subtitle: f.text(), footnote: f.text(), sources: f.array(f.object({ agencyName: f.text({ required: true }), sourceName: f.text({ required: true }), sourceExplanation: f.text(), datasetName: f.text(), url: f.text(), urlDisplayText: f.text(), dateOfRetrieval: f.text() })), insetPadding: f.boolean(), skeletonHeight: f.object({ mobile: f.text({ default: "400px" }), tablet: f.text({ default: "400px" }), desktop: f.text({ default: "575px" }) }, { label: "Chart Skeleton Height", help: "Usually this is the same height as the flourish chart." }) }, { label: "Hero Viz" }) }, { label: "Viz Lab Components", help: "Customize viz lab components, as available to the viz-lab-page content format.", showIf: {"field":"contentFormat","equals":"viz-lab-page"} }),
       byline: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, showIf: {"field":"contentFormat","in":["analyst-notes-page","viz-lab-page"]} }),
       author: f.ref("authors-list", { select: { name: true } }),
@@ -2802,6 +2802,7 @@ export const highlightThemes = {
 
 /** The hosts the content's images by address are on: the only ones an editor may add more from (MEDIA-3). */
 export const remoteHosts = [
+  "cdn.builder.io",
   "cdn.usafacts.org",
   "datawrapper.dwcdn.net",
   "media.usafacts.org",

@@ -24,6 +24,8 @@ export interface ImportReport {
   inventory: Analysis;
   /** What `generate` made, and what it couldn't carry over. */
   generate?: GenerateReport;
+  /** What `load` wrote, the assets it added, and how the sampled entries compared with their source (IMP-4). */
+  load?: import("./load").LoadReport;
 }
 
 /** The report that `analyze` leaves: the inventory, and what pass 1 can already tell won't come over exactly. */
