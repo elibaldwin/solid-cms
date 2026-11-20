@@ -1,0 +1,143 @@
+{
+  "measuredAt": "2026-11-20T03:04:23.536Z",
+  "islands": [
+    "BreakingBanner",
+    "Newsletter",
+    "ShareMenu"
+  ],
+  "postgres": {
+    "homepage": {
+      "roundTrips": 1,
+      "p50": 3.97,
+      "p95": 5.62,
+      "runs": 50
+    },
+    "section": {
+      "roundTrips": 1,
+      "p50": 2.16,
+      "p95": 2.96,
+      "runs": 50
+    },
+    "article": {
+      "roundTrips": 1,
+      "p50": 2.31,
+      "p95": 3.16,
+      "runs": 50
+    },
+    "author": {
+      "roundTrips": 1,
+      "p50": 2.69,
+      "p95": 3.45,
+      "runs": 50
+    },
+    "tag": {
+      "roundTrips": 1,
+      "p50": 2.5,
+      "p95": 3.77,
+      "runs": 50
+    },
+    "landing": {
+      "roundTrips": 1,
+      "p50": 2.42,
+      "p95": 3.16,
+      "runs": 50
+    },
+    "findSectionPage": {
+      "p50": 0.31,
+      "p95": 0.56,
+      "runs": 50
+    }
+  },
+  "pglite": {
+    "homepage": {
+      "roundTrips": 1,
+      "p50": 6.89,
+      "p95": 7.68,
+      "runs": 50
+    },
+    "section": {
+      "roundTrips": 1,
+      "p50": 4.81,
+      "p95": 5.28,
+      "runs": 50
+    },
+    "article": {
+      "roundTrips": 1,
+      "p50": 4.62,
+      "p95": 5.51,
+      "runs": 50
+    },
+    "author": {
+      "roundTrips": 1,
+      "p50": 4.9,
+      "p95": 5.49,
+      "runs": 50
+    },
+    "tag": {
+      "roundTrips": 1,
+      "p50": 4.89,
+      "p95": 5.34,
+      "runs": 50
+    },
+    "landing": {
+      "roundTrips": 1,
+      "p50": 4.48,
+      "p95": 4.97,
+      "runs": 50
+    },
+    "findSectionPage": {
+      "p50": 0.16,
+      "p95": 0.2,
+      "runs": 50
+    }
+  },
+  "weights": {
+    "homepage": {
+      "html": 45214,
+      "htmlGzip": 9673,
+      "js": 59203,
+      "jsGzip": 23959,
+      "islands": [
+        "BreakingBanner",
+        "Newsletter"
+      ]
+    },
+    "section": {
+      "html": 32805,
+      "htmlGzip": 7066,
+      "js": 0,
+      "jsGzip": 0,
+      "islands": []
+    },
+    "article": {
+      "html": 27902,
+      "htmlGzip": 7744,
+      "js": 57790,
+      "jsGzip": 23205,
+      "islands": [
+        "ShareMenu"
+      ]
+    },
+    "author": {
+      "html": 33836,
+      "htmlGzip": 7356,
+      "js": 0,
+      "jsGzip": 0,
+      "islands": []
+    },
+    "tag": {
+      "html": 33058,
+      "htmlGzip": 7144,
+      "js": 0,
+      "jsGzip": 0,
+      "islands": []
+    },
+    "landing": {
+      "html": 24613,
+      "htmlGzip": 6334,
+      "js": 0,
+      "jsGzip": 0,
+      "islands": []
+    }
+  }
+}

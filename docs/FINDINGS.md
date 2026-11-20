@@ -321,3 +321,24 @@ This is the second milestone running where the data layer's real cost was not in
 - Changing what is at the top of a fragment doesn't re-check the places already using it; a place the change makes invalid is refused the next time it is saved.
 - Creating a fragment from blocks is undone on the page (the blocks come back) but leaves the new, unused fragment behind.
 - Solid: a store read inside an object spread is a read like any other. The first version of the preview copied a context object that had a getter over a store, and Solid's strict-read diagnostic caught it (SOLID-NOTES).
+
+## v2 — Demo A, the newspaper (M16)
+
+The Harbor Ledger (`apps/demo-news`): 152 stories, 8 sections, 20 authors, 24 tags, a composed front page, three islands. Measured on Docker Postgres and in-process PGlite, same content, 50 reads each after warming up (`apps/demo-news/measurements/news.json`).
+
+| Page type | Round trips | Postgres p50 / p95 | PGlite p50 / p95 | HTML (gzip) | JS (gzip) |
+|---|---|---|---|---|---|
+| Front page: 6 promos (a fragment), latest, picks, 2 islands | 1 | 4.0 / 5.6 ms | 6.9 / 7.7 ms | 45.2 kB (9.7 kB) | 59.2 kB (24.0 kB) |
+| Section front: a paged query | 1 | 2.2 / 3.0 ms | 4.8 / 5.3 ms | 32.8 kB (7.1 kB) | none |
+| Article: rich text with links and a pull quote, related, bios | 1 | 2.3 / 3.2 ms | 4.6 / 5.5 ms | 27.9 kB (7.7 kB) | 57.8 kB (23.2 kB) |
+| Author page | 1 | 2.7 / 3.5 ms | 4.9 / 5.5 ms | 33.8 kB (7.4 kB) | none |
+| Tag archive | 1 | 2.5 / 3.8 ms | 4.9 / 5.3 ms | 33.1 kB (7.1 kB) | none |
+| Search page | 1 | 2.4 / 3.2 ms | 4.5 / 5.0 ms | 24.6 kB (6.3 kB) | none |
+| `cms.find`: a section's 12 newest, with the section | 1 | 0.31 / 0.56 ms | 0.16 / 0.20 ms | | |
+
+- **Every page is one round trip**, the front page included: its six section promos are one fragment with three queries' worth of parameters each, its picks are references, its header and footer are fragments read with the page.
+- **Pages without islands send no JavaScript at all**; with one, the cost is Solid's runtime and the client entry (about 22 kB gzip) plus a kilobyte or two per island.
+- **PGlite reads pages at about half Postgres's speed and `find` at twice it.** The page statement is CPU-bound planning and JSON assembly, which a WASM build of Postgres does more slowly; a small `find` is dominated by the TCP round trip that PGlite doesn't have.
+- **The demo found a real bug.** A query that lists what points at the page itself (`{ page: "id" }`) listed everything in the editor's preview, because the editor's read of unsaved content was never given the page's id. Nothing in the reference app used such a query. It is fixed and tested (DECISIONS 0062).
+- **A second app was cheap, once `@cms/host` existed** (DECISIONS 0061): the newspaper's server is eight short files, most of them one call into the kit. The content took more work than the code: it was written by eight agents from a shared brief, and checked mechanically for broken references before seeding.
+- **Cache invalidation was exactly right, which made one test expectation wrong.** Publishing the front page refreshes every page, because every page's footer links to it. The editor story asserts what the requirement asks (a new story refreshes the front page, its section front and the story it follows up, and leaves other sections, articles, authors and tags cached) and says why the front page is different.

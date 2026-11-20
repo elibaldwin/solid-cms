@@ -129,7 +129,7 @@ h3 {
   text-decoration: none;
 }
 .ledger-brand-name {
-  font: 700 var(--text-3xl) / 1 var(--font-serif);
+  font: 700 clamp(var(--text-xl), 8vw, var(--text-3xl)) / 1 var(--font-serif);
   letter-spacing: -0.01em;
 }
 .ledger-logo {
@@ -310,7 +310,7 @@ h3 {
   border-radius: var(--radius-sm);
 }
 .ledger-lead-title {
-  font-size: var(--text-3xl);
+  font-size: clamp(var(--text-xl), 6vw, var(--text-3xl));
   letter-spacing: -0.01em;
 }
 @media (min-width: 1100px) {
@@ -388,7 +388,7 @@ h3 {
   gap: var(--spacing-2);
 }
 .ledger-article-head h1 {
-  font-size: var(--text-3xl);
+  font-size: clamp(var(--text-2xl), 6vw, var(--text-3xl));
   letter-spacing: -0.01em;
 }
 .ledger-update {

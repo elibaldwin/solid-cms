@@ -2,19 +2,15 @@
 
 Updated at every verified chunk. A fresh session resumes from "Next step".
 
-## Current milestone: M16 — Demo A: newspaper
+## Current milestone: M17 — Demo B: store
 
 v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) and M13 (viewport and style editor) are done, except two SHOULDs of M13 deferred to M19 (STYLEUI-8 and 9, DECISIONS 0048). Review galleries: `docs/gallery/M12` and `docs/gallery/M13`.
 
 **M14 (content platform) is done**: PLAT-1 to PLAT-9. Each has a row under Requirements and a decision record (0049 to 0056). PLAT-10 to PLAT-12 (SEO and feeds, accounts in the database, scheduled publishing), all SHOULDs, are deferred to M19 (DECISIONS 0057). Review gallery: `docs/gallery/M14` (82 screenshots). Findings: FINDINGS "v2 — The content platform (M14)".
 
-**M15 (fragments) is done**: FRAG-2 to FRAG-10, on the reference app. Decisions 0058 (model, statement, renderers), 0059 (editor) and 0060 (statement plans are kept). Findings: FINDINGS "v2 — Fragments (M15)". Review gallery: `docs/gallery/M15` (98 screenshots, with a Fragments group).
+**M16 (the newspaper) is done**: `apps/demo-news`, with DEMO-1 to DEMO-6 for it and DEMO-NEWS-1 to 4 and 6; DEMO-NEWS-5 has its feed and sitemap but not scheduled publishing (PLAT-12, deferred to M19). Decisions 0061 (`@cms/host`) and 0062. Findings: FINDINGS "v2 — Demo A, the newspaper (M16)". Gallery: `docs/gallery/M16` (the reference editor, and every newspaper page type at three widths in both schemes).
 
-**Next step:** M16, the newspaper demo (`apps/demo-news`): DEMO-1 to DEMO-6 and all DEMO-NEWS in section 5.7 of `docs/REQUIREMENTS-v2.md`. Read that section and the fixed decisions (fictional brands, openly licensed photos listed in `ASSETS.md`, self-hosted fonts) first. What exists to build it from:
-
-- The reference app is the pattern for a host: `cms.config.ts`, `src/islands.ts`, `entry-server.tsx`, `middleware.ts`, `server/*.ts`, migrations, a seed, Playwright config. A demo is a second app with the same shape, its own database and its own port.
-- `@cms/blocks` gives the generic blocks; fragments give the header, the footer (DEMO-6) and the parameterized "section promo" (DEMO-NEWS-4). A query prop inside a fragment runs with each place's parameter values, so a promo can list a section's latest articles by a `section` parameter.
-- `verify` runs every workspace's `typecheck`, `test` and `e2e` scripts; `bun run screenshots <milestone>` photographs every app that has a `screenshots` script.
+**Next step:** M17, the store (`apps/demo-store`): all DEMO-STORE in section 5.7. Copy the newspaper's shape (`cms.config.ts`, `src/server/*` on `@cms/host`, `src/seed/`, `e2e/` importing the reference's fixtures and helpers, `scripts/screenshots.ts`, `scripts/measure.ts`), then add the store's own: a mock commerce service as a separate local HTTP API, a plugin with an "external product" field input and a server-side resolver that batches one call per source per page alongside the page's one database round trip (the round-trip harness must count external calls too), and cart state shared across islands through a small store outside them. Add it to the root `e2e` and `migrations:check` scripts and to `scripts/demo.ts` (it is listed there already, port 4300). Content: write it with agents from a brief, as the newspaper did; photos from Openverse (CC0) with `ASSETS.md`.
 
 ## Working with the database
 
@@ -59,8 +55,8 @@ v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) 
 | M13 | Viewport and style editor | done (STYLEUI-8 and 9 deferred) |
 | M14 | Content platform | done (PLAT-10 to 12 deferred) |
 | M15 | Fragments | done |
-| M16 | Demo A: newspaper | next |
-| M17 | Demo B: store | todo |
+| M16 | Demo A: newspaper | done (DEMO-NEWS-5: scheduling deferred) |
+| M17 | Demo B: store | next |
 | M18 | Demo C: restaurant | todo |
 | M19 | Polish pass | todo |
 | M20 | Stretch | todo |
@@ -81,6 +77,10 @@ Only requirements that have been started are listed. Everything else is todo. Co
 | FRAG-3 | done | `e2e/fragments.spec.ts` ("FRAG-3": Insert panel group with search, one outline row, its own look on the canvas; edited in place inside a boundary with the "used on N pages" bar; opened by itself with the viewport controls), `packages/solid/src/preview/PreviewBlocks.test.tsx` ("FRAG-3 and FRAG-4"), `e2e/ui.spec.ts` (the fragment screens in the accessibility run) |
 | FRAG-4 | done | `e2e/fragments.spec.ts` ("FRAG-4": parameters set per instance with the field's own input, cleared ones fall back; props offered as parameters while editing the fragment), `fragments.test.ts` ("FRAG-4": values checked and indexed like props). Style values as parameters are a COULD, in M20 |
 | FRAG-9 | done | `e2e/fragments.spec.ts` ("FRAG-9": detach, then undo) |
+| DEMO-1 to 6 (news) | done | `apps/demo-news`: README, ASSETS.md, tokens with dark values, fonts; `e2e/quality.spec.ts` (every page type, both schemes, dev and prod: clean console, axe, RENDER-8), `e2e/bundle.prod.spec.ts` (RENDER-3), `e2e/story.spec.ts`; `scripts/launcher.test.ts` (DEMO-5); header and footer fragments (DEMO-6) |
+| DEMO-NEWS-1 to 4 | done | `apps/demo-news/e2e/site.spec.ts` (model, front page, archives with paging, search, islands, the section promo fragment) |
+| DEMO-NEWS-5 | partly: RSS and sitemap | `site.spec.ts` ("DEMO-NEWS-5"). Scheduled publishing waits for PLAT-12 |
+| DEMO-NEWS-6 | done | `apps/demo-news/e2e/story.spec.ts` |
 | PLAT-7 | done | `fetch/menus.test.ts` (a menu's page links are reference rows that protect their targets and block publication; a menu read with a page has every address filled in at three depths, in the one round trip, and is picked by name; a page that moves reaches every page showing the menu; links and references nested in any field of a referenced entry resolve the same way), `apps/reference/e2e/menus.spec.ts` (the site header rendered from the menu, nested, with page and web addresses; a menu reordered by dragging and from the keyboard, an item added with a page link and one under it, published and shown in its new order; a page in a menu can't be deleted) |
 | PLAT-6 | done | `storage/pages.test.ts` (templates give each page its own block ids, and a template naming an unknown component fails at config load; a path's shape, its fit to the type's route, and uniqueness across page types and stages; the path index; a redirect follows a page through several moves and back, yields to a page published in its place, and goes when its page is unpublished or deleted; a duplicate is a draft with new block ids, its own references and an address beside the original's), `packages/editor/src/pages.test.ts` (suggested addresses, tree order and depth), `apps/reference/e2e/pages.spec.ts` (New page from a type and a template with the address following the title; a refused address; moving a published page and the 301 from its old address; the list as a tree, filtered and searched; duplicate; delete refused with where-used, then allowed, from the list and from the editor) |
 | PLAT-5 | done | `packages/blocks/src/blocks.test.tsx` (all fourteen are ordinary static components, valid as inserted; the server HTML of each; gaps and sizes as custom properties; only listed sites are framed, each provider's address rewriting, and what is refused; the form's markup and its handler, honeypot and redirect included), `apps/reference/e2e/starter.spec.ts` (a page of starter blocks laid out from tokens, three columns to one with no media query and no script; the form posting to the site's handler and showing its thanks; in the editor: frames, the palette, props, and the style editor overriding a block's default), and the `/starter` page in every per-page check (`e2e/pages.ts`) |
