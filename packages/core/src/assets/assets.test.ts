@@ -96,6 +96,10 @@ describe("PLAT-2: the asset library", () => {
     const named = await library.upload({ name: "Crème brûlée (été).pdf", data: new TextEncoder().encode("%PDF-1.7") });
     expect((await ctx.cms.get(named))?.data.url).toBe(`/media/${named}/creme-brulee-ete.pdf`);
     expect((await get(`/media/${pdf}/menu.pdf`)).headers.get("content-type")).toBe("application/pdf");
+    // MEDIA-4: data files too.
+    const csv = await library.upload({ name: "Rainfall.csv", data: new TextEncoder().encode("month,mm\nJan,81\n") });
+    expect((await ctx.cms.get(csv))?.data).toMatchObject({ mime: "text/csv", url: `/media/${csv}/rainfall.csv` });
+    expect((await get(`/media/${csv}/rainfall.csv`)).headers.get("content-type")).toBe("text/csv");
   });
 
   test("an SVG is served sandboxed, so a script in it can't act as the site", async () => {

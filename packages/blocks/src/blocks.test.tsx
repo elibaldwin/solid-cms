@@ -4,7 +4,7 @@ import { renderToString } from "@solidjs/web";
 import { beforeAll, expect, test } from "vitest";
 import { embedSrc } from "./embed";
 import { HONEYPOT, createFormHandler } from "./forms";
-import { starterBlocks } from "./index";
+import { rawHtmlBlock, starterBlocks } from "./index";
 
 const starter = starterBlocks({ richTextEmbeds: ["Divider"] });
 const config = defineConfig({ components: Object.values(starter), tokens: { spacing: { 4: { $value: "1rem" }, 8: { $value: "2rem" } } } });
@@ -117,4 +117,17 @@ test("PLAT-5: a form posts to the host's handler without script, and its handler
   expect((await post("/forms/constructor", {}))?.status).toBe(404);
   expect(await handle(new Request("https://site.test/forms/contact"))).toBeNull();
   expect(await handle(new Request("https://site.test/about", { method: "POST" }))).toBeNull();
+});
+
+test("FIELD-4: raw HTML is stored as it is and written into the published page only when the host allows it", async () => {
+  const strict = rawHtmlBlock();
+  await (strict.impl as unknown as { preload(): Promise<unknown> }).preload();
+  const rawConfig = defineConfig({ components: [strict] });
+  const markup = '<iframe src="https://example.org/map"></iframe><script>window.ran = true</script>';
+  const draw = () => renderToString(() => <PublishedBlocks config={rawConfig} blocks={[{ id: "r1", type: "RawHtml", props: { html: markup } }]} />).replace(/<!--.*?-->/g, "");
+  expect(validateBlocks(rawConfig, [{ id: "r1", type: "RawHtml", props: { html: markup } }])).toEqual([]);
+  expect(draw()).not.toContain("iframe");
+  rawHtmlBlock({ allowRawHtml: true });
+  expect(draw()).toContain(`<div>${markup}</div>`);
+  rawHtmlBlock();
 });

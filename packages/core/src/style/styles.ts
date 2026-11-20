@@ -25,7 +25,10 @@ export const DARK_STATE = "dark";
 const CONDITION_STATES: readonly string[] = [...STYLE_STATES, DARK_STATE];
 const BREAKPOINT_GROUP = "breakpoint.";
 
-type Config = Pick<CmsConfig, "tokens"> & Partial<Pick<CmsConfig, "darkTokens" | "editor" | "components">>;
+type Config = Pick<CmsConfig, "tokens"> & Partial<Pick<CmsConfig, "darkTokens" | "editor" | "components" | "richText">>;
+
+/** The custom property a highlight theme is drawn with. The host's config says which token each theme is (RT-5). */
+export const highlightThemeVar = (theme: string) => `--highlight-theme-${theme.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
 
 /** The CSS custom property for a token: "color.brand" becomes "--color-brand". */
 export const tokenVar = (name: string) => `--${name.replace(/\./g, "-")}`;
@@ -82,7 +85,12 @@ export function tokensCss(config: Config): string {
       .filter(([name]) => !name.startsWith(BREAKPOINT_GROUP))
       .map(([name, value]) => `${tokenVar(name)}:${value}`)
       .join(";");
-  const light = declare(config.tokens);
+  // Highlight themes are names for tokens (RT-5): each is a custom property that points at its token's.
+  const themes = Object.entries(config.richText?.highlightThemes ?? {})
+    .filter(([, token]) => token in config.tokens)
+    .map(([theme, token]) => `${highlightThemeVar(theme)}:var(${tokenVar(token)})`)
+    .join(";");
+  const light = [declare(config.tokens), themes].filter(Boolean).join(";");
   if (!light) return "";
   const dark = declare(config.darkTokens ?? {});
   if (!dark) return `:root{${light}}`;

@@ -89,7 +89,10 @@ export function cleanPastedHtml(html: string, options: PasteOptions = {}): strin
   for (const br of body.querySelectorAll("body > br, div > br:only-child")) br.remove();
   for (const element of body.querySelectorAll("*")) {
     for (const attribute of Array.from(element.attributes)) {
-      const kept = (element.localName === "a" && attribute.name === "href") || (element.hasAttribute("data-mark") && ["data-mark", "data-token", "data-legacy"].includes(attribute.name));
+      const kept =
+        (element.localName === "a" && attribute.name === "href") ||
+        (element.hasAttribute("data-mark") && ["data-mark", "data-token", "data-legacy"].includes(attribute.name)) ||
+        attribute.name === "data-highlight-theme";
       if (!kept) element.removeAttribute(attribute.name);
     }
   }

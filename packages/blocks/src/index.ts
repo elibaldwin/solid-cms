@@ -1,8 +1,9 @@
 import { f } from "@cms/core";
 import { component, deferred } from "@cms/solid";
-import { AppWindow, Columns3, FormInput, Grid3x3, Heading as HeadingIcon, Image as ImageIcon, LayoutList, Minus, MousePointerClick, MoveVertical, Pilcrow, Square, TextQuote, Video as VideoIcon } from "lucide";
+import { AppWindow, CodeXml, Columns3, FormInput, Grid3x3, Heading as HeadingIcon, Image as ImageIcon, LayoutList, Minus, MousePointerClick, MoveVertical, Pilcrow, Square, TextQuote, Video as VideoIcon } from "lucide";
 
 export { EMBED_PROVIDERS, embedSrc, type EmbedProvider } from "./embed";
+import { rawHtmlPolicy } from "./rawHtml";
 
 const SHAPES = ["original", "16:9", "4:3", "3:2", "1:1", "3:4", "9:16"] as const;
 const FRAME_SHAPES = ["16:9", "4:3", "1:1", "9:16", "21:9"] as const;
@@ -166,4 +167,21 @@ export function starterBlocks(options: { /** The components that may be embedded
       },
     ),
   };
+}
+
+/**
+ * A block of markup that can't be modelled: an import's custom code or embed (FIELD-4). It is stored as it is, shown in
+ * the editor as its source, and written into the published page only with `allowRawHtml`. Scripts in it never run in the
+ * editor's preview. A host adds it on purpose: it isn't one of the starter blocks.
+ */
+export function rawHtmlBlock(options: { allowRawHtml?: boolean } = {}) {
+  rawHtmlPolicy.allow = options.allowRawHtml === true;
+  return component(deferred(() => import("./components/RawHtml")), {
+    name: "RawHtml",
+    label: "Raw HTML",
+    mode: "static",
+    group: "Content",
+    icon: CodeXml,
+    props: { html: f.text({ label: "HTML", required: true, help: "Markup that can't be built from blocks. It runs only on the published page, and only if the site allows it." }) },
+  });
 }

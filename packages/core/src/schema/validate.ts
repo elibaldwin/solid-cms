@@ -5,7 +5,7 @@ import { pathProblem } from "../content/templates";
 import { routeMatches, type CmsConfig } from "./config";
 import { validateStyles } from "../style/styles";
 import { DEFAULT_HEADINGS, DESIGN_MARKS, RICH_MARKS, RICH_NODES, isDesignMark, isLegacyValue, safeHref } from "../content/richtext";
-import { fieldsOf, isImageField, isQuery, isRef, isShown, itemOf, type AnyField, type FieldMap, type HeadingLevel, type RichTextNode, type RichTextStyleOptions } from "./fields";
+import { fieldsOf, isFileField, isImageField, isQuery, isRef, isShown, itemOf, type AnyField, type FieldMap, type HeadingLevel, type RichTextNode, type RichTextStyleOptions } from "./fields";
 
 export interface Issue {
   /** Where the problem is, e.g. "price" or "blocks/b3/items.0.title". */
@@ -24,7 +24,18 @@ export class ValidationError extends Error {
 export const isValidationError = (error: unknown): error is ValidationError =>
   error instanceof Error && error.name === "ValidationError" && Array.isArray((error as ValidationError).issues);
 
-type Config = Pick<CmsConfig, "types" | "components"> & Partial<Pick<CmsConfig, "tokens" | "pages">>;
+type Config = Pick<CmsConfig, "types" | "components"> & Partial<Pick<CmsConfig, "tokens" | "pages" | "remoteHosts" | "richText">>;
+
+/** Whether an address's host is one of a site's allowed hosts: an exact name, or "*.example.org" for its subdomains. */
+export function hostAllowed(url: string, hosts: readonly string[]): boolean {
+  let host: string;
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return false;
+  }
+  return hosts.some((allowed) => (allowed.startsWith("*.") ? host.endsWith(allowed.slice(1).toLowerCase()) : host === allowed.toLowerCase()));
+}
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 /** An anchor is an HTML id that reads as a word in a link: "#opening-hours". */
 export const ANCHOR = /^[A-Za-z][\w-]*$/;
@@ -37,6 +48,12 @@ const checks: Record<string, (value: unknown, field: AnyField) => string | undef
   boolean: (value) => (typeof value === "boolean" ? undefined : "must be true or false"),
   date: (value) => (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? undefined : "must be a date (YYYY-MM-DD)"),
   datetime: (value) => (typeof value === "string" && !Number.isNaN(Date.parse(value)) ? undefined : "must be a date and time"),
+  multiSelect: (value, field) => {
+    const choices = (field as unknown as { choices: readonly string[] }).choices;
+    if (!Array.isArray(value) || value.some((each) => typeof each !== "string")) return "must be a list of options";
+    if (value.some((each) => !choices.includes(each as string))) return "holds an option that isn't allowed";
+    return new Set(value).size === value.length ? undefined : "holds an option twice";
+  },
   select: (value, field) =>
     (field as unknown as { choices: readonly string[] }).choices.includes(value as string) ? undefined : "is not one of the allowed options",
   link: (value) =>
@@ -66,10 +83,12 @@ function validateField(config: Config, field: AnyField, value: unknown, path: st
     else {
       validateFieldsInto(config, nested, value, `${path}.`, issues);
       // An image is a library asset or an address, and an address is a web address that is safe to load.
-      if (isImageField(field)) {
+      if (isImageField(field) || isFileField(field)) {
         const hasUrl = typeof value.url === "string" && value.url !== "";
-        if (!isMissing(value.asset) && hasUrl) issues.push({ path, message: "is both a library image and an address: choose one" });
+        const noun = isImageField(field) ? "image" : "file";
+        if (!isMissing(value.asset) && hasUrl) issues.push({ path, message: `is both a library ${noun} and an address: choose one` });
         else if (hasUrl && !/^https?:\/\/[^\s"'<>]+$/i.test(value.url as string)) issues.push({ path: `${path}.url`, message: "must be a web address (http or https)" });
+        else if (hasUrl && config.remoteHosts && !hostAllowed(value.url as string, config.remoteHosts)) issues.push({ path: `${path}.url`, message: `is on ${new URL(value.url as string).host}, which this site doesn't take ${noun}s from` });
         else if (field.options.required && isMissing(value.asset) && !hasUrl) issues.push({ path, message: "is required" });
       }
     }
@@ -94,6 +113,19 @@ function validateField(config: Config, field: AnyField, value: unknown, path: st
 
 const validId = (id: unknown): id is string => typeof id === "string" && id !== "" && !/[:/#]/.test(id);
 
+/** What is wrong with a table's shape (RT-4): rows of cells, a header row first and only there, and cells of inline content. */
+function tableProblem(table: RichTextNode): string[] {
+  const rows = table.content ?? [];
+  if (rows.length === 0 || rows.some((row) => row.type !== "tableRow" || !(row.content?.length))) return ["has a table that isn't rows of cells"];
+  const out: string[] = [];
+  rows.forEach((row, index) => {
+    const header = index === 0;
+    if (row.content!.some((cell) => cell.type !== (header ? "tableHeader" : "tableCell"))) out.push(header ? "has a table whose first row isn't its header" : "has a table with a header cell below its first row");
+    if (row.content!.some((cell) => (cell.content ?? []).some((inner) => inner.type !== "text" && inner.type !== "hardBreak"))) out.push("has a table cell holding more than text");
+  });
+  return [...new Set(out)];
+}
+
 /** Checks a rich text document: only known nodes and marks, links that can be followed safely, and embedded blocks the field allows. */
 function validateRich(config: Config, embeds: readonly string[], content: readonly RichTextNode[], path: string, issues: Issue[], styles: RichTextStyleOptions = {}): void {
   const seen = new Set<string>();
@@ -103,9 +135,17 @@ function validateRich(config: Config, embeds: readonly string[], content: readon
     if (!isRecord(node) || !(RICH_NODES as readonly string[]).includes(node.type)) return void problem(`holds content of an unknown kind "${String((node as { type?: unknown })?.type)}"`);
     if (node.type === "text" && typeof node.text !== "string") problem("holds text that isn't text");
     if (node.type === "heading" && !headings.includes((node.attrs?.level ?? 2) as HeadingLevel)) problem(`has a heading of level ${String(node.attrs?.level)}, which this text doesn't allow`);
+    if (node.type === "table") {
+      if (!styles.tables) problem("has a table, which this text doesn't allow");
+      else tableProblem(node).forEach(problem);
+    }
     for (const mark of node.marks ?? []) {
       if (!(RICH_MARKS as readonly string[]).includes(mark.type)) problem(`uses unknown formatting "${mark.type}"`);
-      else if (isDesignMark(mark.type)) {
+      else if (mark.type === "highlightTheme") {
+        const themes = config.richText?.highlightThemes ?? {};
+        if (!styles.highlights) problem("uses a highlight, which this text doesn't allow");
+        else if (typeof mark.attrs?.theme !== "string" || !(mark.attrs.theme in themes)) problem(`uses highlight theme "${String(mark.attrs?.theme)}", which the site doesn't define`);
+      } else if (isDesignMark(mark.type)) {
         const { option, label } = DESIGN_MARKS[mark.type];
         const group = styles[option] as string | undefined;
         const { token, legacy } = mark.attrs ?? {};

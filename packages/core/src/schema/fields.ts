@@ -73,13 +73,13 @@ export type InferStoredFields<S extends FieldMap> = Optionalize<{ [K in keyof S]
 
 // Rich text is stored in ProseMirror's JSON shape, so a ProseMirror or TipTap editor reads and writes it as is.
 export interface RichTextMark {
-  type: "bold" | "italic" | "code" | "strike" | "link" | "underline" | "superscript" | "subscript" | "textColor" | "highlight" | "textSize";
+  type: "bold" | "italic" | "code" | "strike" | "link" | "underline" | "superscript" | "subscript" | "textColor" | "highlight" | "textSize" | "highlightTheme";
   /**
    * A link has `href` for a URL, or `ref` for the id of a page. A resolved internal link has both.
    * A text color, highlight or size has `token`, one of the design tokens the field names, or `legacy` for an
    * imported value that matches none: kept as it was, and flagged in the editor (RT-2).
    */
-  attrs?: { href?: string; ref?: string; token?: string; legacy?: string };
+  attrs?: { href?: string; ref?: string; token?: string; legacy?: string; theme?: string };
 }
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 /** What a rich text field allows beyond the basics: heading levels, and the token groups its colors, highlights and sizes come from. */
@@ -92,6 +92,8 @@ export interface RichTextStyleOptions {
   highlights?: string;
   /** The token group text sizes come from, e.g. "text". */
   sizes?: string;
+  /** Tables: a header row, then rows of cells of inline content (RT-4). */
+  tables?: boolean;
 }
 /**
  * A node of a rich text document: paragraph, heading, bulletList, orderedList, listItem, blockquote, codeBlock,
@@ -146,6 +148,25 @@ export interface ImageField<Options extends FieldOptions<StoredImage>> extends F
   readonly fields: FieldMap;
   readonly image: true;
 }
+/** A file as stored: a library asset's id, or an address on another host. */
+export interface StoredFile {
+  asset?: string;
+  url?: string;
+}
+/** A file as a component receives it: its address, and for a library file its type and name. `remote` marks one from another host. */
+export interface FileValue {
+  url: string;
+  mime?: string;
+  filename?: string;
+  size?: number;
+  remote?: boolean;
+}
+export interface FileField<Options extends FieldOptions<StoredFile>> extends Field<"object", FileValue, Options, StoredFile> {
+  readonly fields: FieldMap;
+  readonly file: true;
+}
+/** Whether a field is a file (`f.file()`). */
+export const isFileField = (field: AnyField): boolean => field.kind === "object" && (field as { file?: boolean }).file === true;
 /** A color field's stored value: a token by name, or a raw CSS color. */
 export type ColorValue = { token: string } | { raw: string };
 export interface ColorField<Options extends FieldOptions<ColorValue>> extends Field<"color", string, Options, ColorValue> {
@@ -154,6 +175,9 @@ export interface ColorField<Options extends FieldOptions<ColorValue>> extends Fi
 /** Whether a field is an image (`f.image()`). */
 export const isImageField = (field: AnyField): boolean => field.kind === "object" && (field as { image?: boolean }).image === true;
 
+export interface MultiSelectField<Option extends string, Options extends FieldOptions<readonly Option[]>> extends Field<"multiSelect", Option[], Options> {
+  readonly choices: readonly Option[];
+}
 export interface SelectField<Option extends string, Options extends FieldOptions<Option>> extends Field<"select", Option, Options> {
   readonly choices: readonly Option[];
 }
@@ -370,6 +394,7 @@ export const f = {
       ...(options?.colors ? { colors: options.colors } : {}),
       ...(options?.highlights ? { highlights: options.highlights } : {}),
       ...(options?.sizes ? { sizes: options.sizes } : {}),
+      ...(options?.tables ? { tables: true } : {}),
     };
     return { kind: "richText", embeds: (options?.embeds ?? []).map((embed) => (typeof embed === "string" ? embed : embed.name)), styles, options: options ?? ({} as Options) };
   },
@@ -398,6 +423,10 @@ export const f = {
   ): SelectField<Option, Options> {
     return { kind: "select", choices, options: options ?? ({} as Options) };
   },
+  /** Several of a fixed list of choices, stored as a list in the choices' order (FIELD-3). */
+  multiSelect<const Option extends string, const Options extends FieldOptions<readonly Option[]> = {}>(choices: readonly Option[], options?: Options): MultiSelectField<Option, Options> {
+    return { kind: "multiSelect", choices, options: options ?? ({} as Options) };
+  },
   array<Item extends AnyField, const Options extends FieldOptions<readonly FieldStored<Item>[]> = {}>(
     of: Item,
     options?: Options,
@@ -417,6 +446,11 @@ export const f = {
       height: f.number(),
     };
     return { kind: "object", fields, image: true, options: options ?? ({} as Options) };
+  },
+  /** A file: a library asset of any accepted kind, or an address on another host (MEDIA-4). */
+  file<const Options extends FieldOptions<StoredFile> & { accept?: string } = {}>(options?: Options): FileField<Options> {
+    const fields = { asset: f.asset(options?.accept ? { accept: options.accept } : {}), url: f.text({ label: "Address" }) };
+    return { kind: "object", fields, file: true, options: options ?? ({} as Options) };
   },
   /** A color: a token of one group, or a CSS color of its own, which the editor flags as not in the design system (FIELD-1). */
   color<const Options extends FieldOptions<ColorValue> = {}>(group: string, options?: Options): ColorField<Options> {

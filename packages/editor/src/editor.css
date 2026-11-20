@@ -1577,3 +1577,23 @@ dialog.cms-drawer {
   border-radius: var(--cms-radius-sm);
   object-fit: contain;
 }
+.cms-multi-select {
+  display: grid;
+  gap: var(--cms-space-1);
+}
+.cms-rich-surface table {
+  border-collapse: collapse;
+  inline-size: 100%;
+}
+.cms-rich-surface :is(th, td) {
+  border: var(--cms-hairline) solid var(--cms-border);
+  padding: var(--cms-space-1) var(--cms-space-2);
+  text-align: start;
+  vertical-align: top;
+}
+.cms-rich-surface th {
+  background: var(--cms-surface-sunken);
+}
+.cms-rich-surface .selectedCell {
+  outline: var(--cms-hairline) solid var(--cms-accent);
+}

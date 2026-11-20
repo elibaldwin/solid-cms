@@ -1,4 +1,4 @@
-import { ASSET_TYPE, emptyValue, fieldsOf, isImageField, isRef, isShown, itemOf, type AnyField, type CmsConfig, type ColorValue, type Issue, type LinkValue, type PropPath, type RichTextDoc, type RichTextStyleOptions } from "@cms/core";
+import { ASSET_TYPE, emptyValue, fieldsOf, isFileField, isImageField, isRef, isShown, itemOf, type AnyField, type CmsConfig, type ColorValue, type Issue, type LinkValue, type PropPath, type RichTextDoc, type RichTextStyleOptions } from "@cms/core";
 import { ColorInput } from "./ColorInput";
 import { ImageInput } from "./ImageInput";
 import { Button, Checkbox, Field, Icon, IconButton, Input, NumberInput, Select, Textarea } from "@cms/ui";
@@ -207,7 +207,9 @@ const SIMPLE = ["text", "number", "boolean", "select", "date", "datetime", "toke
 
 /** The default input for a field, by its kind. Objects and lists recurse into their own fields. */
 export function FieldInput(props: Props) {
-  const issue = () => props.context.issues.find((candidate) => candidate.path === props.path)?.message;
+  // An image's or file's address is checked on its own, and shown with the field (MEDIA-3).
+  const media = () => isImageField(props.field) || isFileField(props.field);
+  const issue = () => props.context.issues.find((candidate) => candidate.path === props.path || (media() && candidate.path === `${props.path}.url`))?.message;
   const set = (value: unknown) => props.onChange([], value);
   const choices = () => (props.field as unknown as { choices?: readonly string[] }).choices ?? [];
   const items = () => (Array.isArray(props.value) ? (props.value as unknown[]) : []);
@@ -326,8 +328,41 @@ export function FieldInput(props: Props) {
             )
           }
         </Match>
-        <Match when={isImageField(props.field)}>
-          {group(<ImageInput context={props.context} label={props.label} value={props.value as Parameters<typeof ImageInput>[0]["value"]} onChange={set} />)}
+        <Match when={props.field.kind === "multiSelect"}>
+          {group(
+            <div class="cms-multi-select" role="group" aria-label={props.label}>
+              <For each={choices()}>
+                {(choice) => {
+                  const chosen = () => (Array.isArray(props.value) ? (props.value as string[]) : []);
+                  return (
+                    <Checkbox
+                      checked={chosen().includes(choice)}
+                      onChange={(event) => {
+                        const on = event.currentTarget.checked;
+                        // Kept in the choices' own order, whatever order they were ticked in.
+                        const next = choices().filter((each) => (each === choice ? on : chosen().includes(each)));
+                        set(next.length > 0 ? next : undefined);
+                      }}
+                    >
+                      {choice}
+                    </Checkbox>
+                  );
+                }}
+              </For>
+            </div>,
+          )}
+        </Match>
+        <Match when={isImageField(props.field) || isFileField(props.field)}>
+          {group(
+            <ImageInput
+              context={props.context}
+              label={props.label}
+              file={isFileField(props.field)}
+              accept={(fieldsOf(props.field)?.asset as { accept?: string } | undefined)?.accept}
+              value={props.value as Parameters<typeof ImageInput>[0]["value"]}
+              onChange={set}
+            />,
+          )}
         </Match>
         <Match when={fieldsOf(props.field)}>
           {(nested) =>

@@ -1,10 +1,12 @@
 import type { HeadingLevel, RichTextDoc, RichTextMark, RichTextNode, RichTextStyleOptions } from "../schema/fields";
 import { isCssColor } from "../style/color";
-import { tokenVar } from "../style/styles";
+import { highlightThemeVar, tokenVar } from "../style/styles";
+export { highlightThemeVar };
 
 /** The kinds of node a rich text document may hold. */
-export const RICH_NODES = ["paragraph", "heading", "bulletList", "orderedList", "listItem", "blockquote", "codeBlock", "horizontalRule", "hardBreak", "image", "embed", "text"] as const;
-export const RICH_MARKS = ["bold", "italic", "code", "strike", "link", "underline", "superscript", "subscript", "textColor", "highlight", "textSize"] as const;
+export const RICH_NODES = ["paragraph", "heading", "bulletList", "orderedList", "listItem", "blockquote", "codeBlock", "horizontalRule", "hardBreak", "image", "embed", "text", "table", "tableRow", "tableHeader", "tableCell"] as const;
+export const RICH_MARKS = ["bold", "italic", "code", "strike", "link", "underline", "superscript", "subscript", "textColor", "highlight", "textSize", "highlightTheme"] as const;
+
 export const DEFAULT_HEADINGS: readonly HeadingLevel[] = [2, 3, 4];
 
 /** The marks whose values are design tokens: the CSS each sets, and the field option naming its token group. */
@@ -24,7 +26,8 @@ export const isLegacyValue = (type: DesignMark, value: string) => (type === "tex
  * The declaration a design mark renders as: a token's custom property, never its value, or for a legacy value the
  * value as it was imported. Undefined for anything else.
  */
-export function designMarkCss(mark: { type: string; attrs?: RichTextMark["attrs"] }): string | undefined {
+export function designMarkCss(mark: { type: string; attrs?: RichTextMark["attrs"] & { theme?: string } }): string | undefined {
+  if (mark.type === "highlightTheme") return typeof mark.attrs?.theme === "string" && /^[\w-]+$/.test(mark.attrs.theme) ? `background-color:var(${highlightThemeVar(mark.attrs.theme)})` : undefined;
   if (!isDesignMark(mark.type)) return undefined;
   const { property } = DESIGN_MARKS[mark.type];
   if (typeof mark.attrs?.token === "string") return `${property}:var(${tokenVar(mark.attrs.token)})`;

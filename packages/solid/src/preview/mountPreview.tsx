@@ -275,6 +275,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     styles: field?.styles ?? {},
     tokens: config.tokens,
     colorRules: config.richText,
+    ...(config.richText.highlightThemes ? { highlightThemes: config.richText.highlightThemes } : {}),
     image(asset, into) {
       // What the page has already resolved knows this asset, unless it was put in a moment ago.
       const known = Object.values(editing(state)?.resolved ?? {})

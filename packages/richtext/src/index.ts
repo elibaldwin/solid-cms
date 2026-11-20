@@ -2,6 +2,7 @@ import type { Block, ColorRules, HeadingLevel, RichTextDoc, RichTextNode, RichTe
 import { DEFAULT_HEADINGS, DESIGN_MARKS, designMarkCss, safeHref, type DesignMark } from "@cms/core/richtext";
 import { nearestColorToken } from "@cms/core/color";
 import { Editor, Mark, Node, type Extensions } from "@tiptap/core";
+import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
 import StarterKit from "@tiptap/starter-kit";
 import { cleanPastedHtml } from "./paste";
 
@@ -23,6 +24,8 @@ export interface RichHost {
   tokens?: Readonly<Record<string, string | number>>;
   /** How pasted colors are judged (RT-3). */
   colorRules?: ColorRules;
+  /** The site's highlight themes, each the token it is drawn with (RT-5). */
+  highlightThemes?: Readonly<Record<string, string>>;
 }
 
 /** A design mark's value: a token, or a legacy value an import kept (RT-2). */
@@ -39,6 +42,8 @@ export interface RichState {
   textColor: DesignValue | null;
   highlight: DesignValue | null;
   textSize: DesignValue | null;
+  /** The highlight theme the cursor is in, if any. */
+  highlightTheme: string | null;
   /** The kind of block the cursor is in. */
   block: "paragraph" | `heading${HeadingLevel}` | "codeBlock" | "other";
   bulletList: boolean;
@@ -54,6 +59,8 @@ export interface RichState {
   image: string | null;
   canUndo: boolean;
   canRedo: boolean;
+  /** Whether the cursor is in a table. */
+  table: boolean;
 }
 
 export type RichCommand =
@@ -61,11 +68,15 @@ export type RichCommand =
   | { type: "heading"; level: HeadingLevel }
   /** Sets a color, highlight or size from the field's tokens on the selection, or with null takes it off. */
   | { type: DesignMark; token: string | null }
+  /** Sets a highlight theme on the selection, or with null takes it off. */
+  | { type: "highlightTheme"; theme: string | null }
   /** Replaces the legacy value under the cursor with the nearest token of the field's group. */
   | { type: "snapLegacy"; mark: DesignMark }
   /** Links the selection. With nothing selected and `text`, inserts that text as a link. */
   | { type: "link"; href?: string; ref?: string; text?: string }
   | { type: "image"; asset: string }
+  /** Inserts a table with a header row, or changes the one the cursor is in (RT-4). */
+  | { type: "insertTable" | "addRow" | "addColumn" | "deleteRow" | "deleteColumn" }
   /** Inserts a block, or with the id of one already there, replaces it. */
   | { type: "embed"; block: Block };
 
@@ -176,6 +187,50 @@ function designMark(name: DesignMark, host: RichHost) {
   });
 }
 
+/** A semantic highlight (`data-highlight-theme`), drawn with the token the site's config names for it. */
+function highlightThemeMark(host: RichHost) {
+  return Mark.create({
+    name: "highlightTheme",
+    addAttributes() {
+      return { theme: { default: null, parseHTML: (element) => element.getAttribute("data-highlight-theme") } };
+    },
+    parseHTML() {
+      return [{ tag: "mark[data-highlight-theme]" }, { tag: "span[data-highlight-theme]" }];
+    },
+    renderHTML({ mark }) {
+      const theme = (mark.attrs as { theme: string | null }).theme ?? "";
+      const token = host.highlightThemes?.[theme];
+      const value = token ? host.tokens?.[token] : undefined;
+      const css = designMarkCss({ type: "highlightTheme", attrs: { theme } });
+      return ["mark", { "data-highlight-theme": theme, ...(css ? { style: value !== undefined ? css.replace(/\)$/, `, ${value})`) : css } : {}) }, 0];
+    },
+  });
+}
+
+/** The keys that change a table, besides Tab and Shift-Tab between cells (Tab in the last cell adds a row). */
+export const TABLE_KEYS = { addRow: "Alt-Shift-ArrowDown", addColumn: "Alt-Shift-ArrowRight", deleteRow: "Alt-Shift-Backspace", deleteColumn: "Mod-Alt-Shift-Backspace" } as const;
+
+/** Tables of a header row and rows of cells holding inline content (RT-4), with no resizing: widths are the site's. */
+function tableExtensions(): Extensions {
+  const inline = { content: "inline*" };
+  return [
+    Table.extend({
+      addKeyboardShortcuts() {
+        return {
+          ...this.parent?.(),
+          [TABLE_KEYS.addRow]: () => this.editor.commands.addRowAfter(),
+          [TABLE_KEYS.addColumn]: () => this.editor.commands.addColumnAfter(),
+          [TABLE_KEYS.deleteRow]: () => this.editor.commands.deleteRow(),
+          [TABLE_KEYS.deleteColumn]: () => this.editor.commands.deleteColumn(),
+        };
+      },
+    }).configure({ resizable: false }),
+    TableRow,
+    TableHeader.extend(inline),
+    TableCell.extend(inline),
+  ];
+}
+
 function extensions(host: RichHost, drawn: Set<Drawn>): Extensions {
   /** A node that is drawn by the host and edited as a whole. */
   const view = (className: string, draw: (node: { attrs: Record<string, unknown> }, dom: HTMLElement) => void) => (given: { node: { type: unknown; attrs: Record<string, unknown> } }) => {
@@ -248,7 +303,9 @@ function extensions(host: RichHost, drawn: Set<Drawn>): Extensions {
   });
   const styles = host.styles ?? {};
   const designs = (Object.keys(DESIGN_MARKS) as DesignMark[]).filter((name) => styles[DESIGN_MARKS[name].option]).map((name) => designMark(name, host));
-  return [StarterKit.configure({ link: false, heading: { levels: [...(styles.headings ?? DEFAULT_HEADINGS)] } }), Link, Superscript, Subscript, ...designs, Image, Embed];
+  const themes = styles.highlights && Object.keys(host.highlightThemes ?? {}).length > 0 ? [highlightThemeMark(host)] : [];
+  const tables = styles.tables ? tableExtensions() : [];
+  return [StarterKit.configure({ link: false, heading: { levels: [...(styles.headings ?? DEFAULT_HEADINGS)] } }), Link, Superscript, Subscript, ...designs, ...themes, ...tables, Image, Embed];
 }
 
 /** ProseMirror writes every attribute, set or not. The stored document has only the ones that say something. */
@@ -349,6 +406,7 @@ export function createRichEditor(options: {
         textColor: design("textColor"),
         highlight: design("highlight"),
         textSize: design("textSize"),
+        highlightTheme: editor.isActive("highlightTheme") ? ((editor.getAttributes("highlightTheme") as { theme?: string | null }).theme ?? null) : null,
         block: heading ? `heading${heading}` : editor.isActive("codeBlock") ? "codeBlock" : editor.isActive("paragraph") ? "paragraph" : "other",
         bulletList: editor.isActive("bulletList"),
         orderedList: editor.isActive("orderedList"),
@@ -359,6 +417,7 @@ export function createRichEditor(options: {
         image: node?.type.name === "image" ? String(node.attrs.asset) : null,
         canUndo: editor.can().undo(),
         canRedo: editor.can().redo(),
+        table: editor.isActive("table"),
       };
     },
     run(command) {
@@ -382,6 +441,18 @@ export function createRichEditor(options: {
         case "highlight":
         case "textSize":
           return void (command.token ? chain().setMark(command.type, { token: command.token, legacy: null }).run() : chain().unsetMark(command.type, { extendEmptyMarkRange: true }).run());
+        case "insertTable":
+          return void chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run();
+        case "addRow":
+          return void chain().addRowAfter().run();
+        case "addColumn":
+          return void chain().addColumnAfter().run();
+        case "deleteRow":
+          return void chain().deleteRow().run();
+        case "deleteColumn":
+          return void chain().deleteColumn().run();
+        case "highlightTheme":
+          return void (command.theme ? chain().setMark("highlightTheme", { theme: command.theme }).run() : chain().unsetMark("highlightTheme", { extendEmptyMarkRange: true }).run());
         case "snapLegacy": {
           const legacy = (editor.getAttributes(command.mark) as { legacy?: string | null }).legacy;
           const group = options.host.styles?.[DESIGN_MARKS[command.mark].option];

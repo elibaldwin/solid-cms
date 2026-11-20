@@ -13,7 +13,7 @@ interface RichTextNode {
   attrs?: Record<string, unknown>;
   content?: RichTextNode[];
   text?: string;
-  marks?: { type: string; attrs?: { href?: string; ref?: string; token?: string; legacy?: string } }[];
+  marks?: { type: string; attrs?: { href?: string; ref?: string; token?: string; legacy?: string; theme?: string } }[];
 }
 
 function Text(props: { node: RichTextNode; depth: number }): JSX.Element {
@@ -52,8 +52,8 @@ function Text(props: { node: RichTextNode; depth: number }): JSX.Element {
         <sub>{rest()}</sub>
       </Match>
       {/* Colors, highlights and sizes come from the design tokens' custom properties. An imported value outside them is kept, and marked as legacy. */}
-      <Match when={mark()?.type === "highlight" && designMarkCss(mark()!)}>
-        <mark style={designMarkCss(mark()!)} data-legacy={mark()?.attrs?.legacy ? "" : undefined}>
+      <Match when={(mark()?.type === "highlight" || mark()?.type === "highlightTheme") && designMarkCss(mark()!)}>
+        <mark style={designMarkCss(mark()!)} data-legacy={mark()?.attrs?.legacy ? "" : undefined} data-highlight-theme={mark()?.attrs?.theme}>
           {rest()}
         </mark>
       </Match>
@@ -82,6 +82,10 @@ function Node(props: { node: RichTextNode; sizes?: string }): JSX.Element {
   const asset = () => {
     const value = props.node.attrs?.asset;
     return typeof value === "object" && value !== null ? (value as ImageAsset) : undefined;
+  };
+  const span = (name: "colspan" | "rowspan") => {
+    const value = props.node.attrs?.[name];
+    return typeof value === "number" && value > 1 ? value : undefined;
   };
   const block = () => props.node.attrs?.block as Parameters<NonNullable<typeof embed>>[0] | undefined;
   return (
@@ -118,6 +122,32 @@ function Node(props: { node: RichTextNode; sizes?: string }): JSX.Element {
       </Match>
       <Match when={is("listItem")}>
         <li>{inner()}</li>
+      </Match>
+      {/* A table's header row is its head (RT-4). */}
+      <Match when={is("table")}>
+        <table>
+          <Show when={props.node.content?.[0]?.content?.[0]?.type === "tableHeader"}>
+            <thead>
+              <Node node={props.node.content![0]!} sizes={props.sizes} />
+            </thead>
+          </Show>
+          <tbody>
+            <Nodes content={props.node.content?.[0]?.content?.[0]?.type === "tableHeader" ? props.node.content.slice(1) : props.node.content} sizes={props.sizes} />
+          </tbody>
+        </table>
+      </Match>
+      <Match when={is("tableRow")}>
+        <tr>{inner()}</tr>
+      </Match>
+      <Match when={is("tableHeader")}>
+        <th scope="col" colspan={span("colspan")} rowspan={span("rowspan")}>
+          {inner()}
+        </th>
+      </Match>
+      <Match when={is("tableCell")}>
+        <td colspan={span("colspan")} rowspan={span("rowspan")}>
+          {inner()}
+        </td>
       </Match>
       <Match when={is("blockquote")}>
         <blockquote>{inner()}</blockquote>

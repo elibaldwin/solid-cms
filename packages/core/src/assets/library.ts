@@ -19,6 +19,7 @@ export class UploadError extends Error {
 /** Files accepted besides the images the transformer can read, by extension. What a file is called decides nothing else. */
 export const UPLOAD_TYPES: Readonly<Record<string, string>> = {
   pdf: "application/pdf",
+  csv: "text/csv",
   mp4: "video/mp4",
   webm: "video/webm",
   mp3: "audio/mpeg",
@@ -143,7 +144,7 @@ export function createAssetLibrary(options: {
       const named = dot > 0 ? file.name.slice(dot + 1).toLowerCase() : "";
       const extension = image ? IMAGE_EXTENSIONS[image.mime] : named in UPLOAD_TYPES ? named : undefined;
       const mime = image ? image.mime : UPLOAD_TYPES[named];
-      if (!extension || !mime) throw new UploadError(`${named ? `.${named} files` : "Files of this kind"} can't be uploaded. Images, PDF, MP4, WebM, MP3 and WOFF2 can.`);
+      if (!extension || !mime) throw new UploadError(`${named ? `.${named} files` : "Files of this kind"} can't be uploaded. Images, PDF, CSV, MP4, WebM, MP3 and WOFF2 can.`);
 
       const key = `${id}/${slug(dot > 0 ? file.name.slice(0, dot) : file.name) || "file"}.${extension}`;
       await storage.put(key, file.data);

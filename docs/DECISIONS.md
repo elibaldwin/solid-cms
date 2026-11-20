@@ -784,3 +784,25 @@ The new M19 screens were photographed (the gallery's "Polish" group) and read ag
 - **A remote image renders as a plain lazy `<img>`** at its known size, with no `srcset` (MEDIA-2). `imageSource` already resized only library files with a storage key; the change was to give remote images a shape that reaches it.
 - **`f.color(group)`** stores `{ token }` from one group, or `{ raw }`, a CSS color checked as one. A component gets the token's custom property, or the color. The editor offers the group's tokens first. "A color of its own…" shows the value as not in the design system, with "Snap to …" the nearest token, as rich text's legacy values do (RT-2).
 - **FIELD-2: names are taken as they are.** Type, field and component names with dashes, spaces or digits (`"explanser-page"`, `"20"`, `"Chart wrapper"`) work as keys, table and column names, query paths and component names: a core test stores, finds and reads them back on Postgres and PGlite. The generator (M23) keeps Builder's names and gives each a `label` from its `friendlyName`, so the editor shows words and nothing needs a mapping table.
+
+## 0085 — The M22 SHOULDs: tables, highlight themes, remote hosts, files, multi-select and raw HTML
+
+- **RT-4 tables** are opt-in per field (`f.richText({ tables: true })`), as headings and colors are.
+  - Shape: a header row, then rows of cells of inline content: text, marks and line breaks, no paragraphs or lists. Validation enforces the shape; the renderer writes the header row as `<thead>` with `<th scope="col">`.
+  - Editing uses Tiptap's table extension with resizing off, since widths are the site's CSS. Tab and Shift-Tab move between cells, and Tab in the last cell adds a row.
+  - Keys: ⌥⇧↓ adds a row, ⌥⇧→ adds a column, ⌥⇧⌫ deletes the row, ⌘⌥⇧⌫ deletes the column. Each also has a button in a "Table" group of the toolbar that shows while the cursor is in a table. Cmd-Option-arrows were avoided because browsers use them to switch tabs.
+- **RT-5 highlight themes** are a mark of their own, `highlightTheme` with `{ theme }`, so an import keeps Builder's semantic name.
+  - The host's config maps each theme to a token (`richText.highlightThemes`). `tokensCss` declares `--highlight-theme-<name>: var(--<token>)`, and the mark draws with that property, so a theme follows its token, dark mode included.
+  - The field must allow highlights. The themes are listed in the Highlight menu after the field's tokens. Pasted `data-highlight-theme` survives cleaning.
+- **MEDIA-3**: `remoteHosts` in config is a list of exact hosts or `*.domain` patterns.
+  - With a list, an address on any other host fails validation, which refuses a publish. The message is shown on the field: "is on X, which this site doesn't take images from". Without a list, any http(s) host is accepted.
+  - The same list applies to files, since one list of trusted hosts is simpler than two.
+  - Adding the hosts an import meets to the generated config is the generator's job (M23, GEN).
+- **MEDIA-4**: `f.file({ accept })` has the same shape as `f.image()` without alt text or size: a library asset or an address.
+  - A component receives `{ url, mime?, filename, remote? }`. The filename is the last segment of the address, which for a library file is its slug; `assetSelect` isn't widened, so every other asset payload stays as it was.
+  - The library now takes CSV as well; it already took PDF and SVG.
+  - The asset picker's `accept` is a list as a file input takes one, exact types or `type/*`.
+- **FIELD-3**: `f.multiSelect(choices)` stores an array of choices in the choices' own order, each once. The editor shows one checkbox per choice.
+- **FIELD-4**: `rawHtmlBlock({ allowRawHtml })` from `@cms/blocks` is not one of the starter blocks: a host adds it on purpose.
+  - In the editor's preview it is always an inert placeholder showing its source as text, so its scripts never run there.
+  - On the server it writes the markup only with `allowRawHtml: true`, and otherwise writes nothing. The reference site leaves it off.

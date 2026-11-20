@@ -1,4 +1,4 @@
-import { starterBlocks } from "@cms/blocks";
+import { rawHtmlBlock, starterBlocks } from "@cms/blocks";
 import { defineConfig, f, fragmentType, menuType, page, type, type AccessRule } from "@cms/core";
 import { component, deferred } from "@cms/solid";
 import { tokens } from "./src/design/tokens";
@@ -47,7 +47,7 @@ const richText = component(
     mode: "static",
     group: "Content",
     // Every heading level, and colors, highlights and sizes from the site's tokens (RT-1).
-    props: { body: f.richText({ required: true, embeds: ["PullQuote", "ProductCard"], headings: [1, 2, 3, 4, 5, 6], colors: "color", highlights: "highlight", sizes: "text" }) },
+    props: { body: f.richText({ required: true, embeds: ["PullQuote", "ProductCard"], headings: [1, 2, 3, 4, 5, 6], colors: "color", highlights: "highlight", sizes: "text", tables: true }) },
     // Running text: no layout or background of its own to set.
     styleSections: ["size", "spacing", "typography", "border", "effects", "visibility", "custom"],
   },
@@ -124,7 +124,7 @@ const image = component(
 // An image from the library or from another host (MEDIA-1), and a color from the tokens or of its own (FIELD-1).
 const figure = component(
   deferred(() => import("./src/components/Figure")),
-  { name: "Figure", mode: "static", group: "Content", props: { image: f.image(), caption: f.text(), rule: f.color("color", { label: "Rule color" }) } },
+  { name: "Figure", mode: "static", group: "Content", props: { image: f.image(), caption: f.text(), rule: f.color("color", { label: "Rule color" }), kinds: f.multiSelect(["Chart", "Photo", "Map"], { label: "Kind" }) } },
 );
 const button = component(
   deferred(() => import("./src/components/Button")),
@@ -188,7 +188,15 @@ const productList = component(
   },
 );
 
-const all = [hero, richText, productCard, stat, statList, section, grid, accordion, productCarousel, tabs, newsletter, disclosure, image, button, latestPosts, productList, pullQuote, siteMenu, figure];
+// Markup that can't be modelled (FIELD-4): shown as its source in the editor, and never written into this site's pages.
+const rawHtml = rawHtmlBlock({ allowRawHtml: false });
+const download = component(deferred(() => import("./src/components/Download")), {
+  name: "Download",
+  mode: "static",
+  group: "Content",
+  props: { file: f.file({ accept: "application/pdf,text/csv,image/svg+xml" }), label: f.text() },
+});
+const all = [hero, richText, productCard, stat, statList, section, grid, accordion, productCarousel, tabs, newsletter, disclosure, image, button, latestPosts, productList, pullQuote, siteMenu, figure, rawHtml, download];
 // The generic building blocks, beside the site's own. The ones whose names this site already uses are left out.
 const starter = starterBlocks();
 const generic = [starter.Box, starter.Stack, starter.Columns, starter.Spacer, starter.Divider, starter.Heading, starter.Text, starter.Video, starter.Embed, starter.Form];
@@ -215,7 +223,9 @@ export default defineConfig({
   plugins: [seo(), swatchInput()],
   access: { "*": { create: signedIn, update: signedIn, publish: admin } },
   // Pasted text colors near the body text are residue (RT-3).
-  richText: { bodyColor: "#111827" },
+  richText: { bodyColor: "#111827", highlightThemes: { DEFAULT: "highlight.yellow", MINT: "highlight.mint" } },
+  // Images by address only from these hosts (MEDIA-3).
+  remoteHosts: ["localhost", "127.0.0.1", "*.example.org"],
   // Editors style with the design tokens only. Raw values, and so custom CSS, are for admins.
   styleRules: ({ user }) => (user?.role === "admin" ? undefined : { raw: false }),
   types: [category, product, author, blogPost, menu, fragment, siteSettings],

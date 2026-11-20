@@ -140,7 +140,12 @@ export interface CmsConfigInput<Impl> {
    */
   styleRules?: (context: { user: CmsUser | null; type: string; component: string }) => StyleRules | undefined;
   /** How pasted and imported text colors are judged: what is residue, and how close counts as a token (RT-3). */
-  richText?: ColorRules;
+  richText?: ColorRules & {
+    /** Semantic highlight themes (an import's `data-highlight-theme`), each drawn with a token (RT-5). */
+    highlightThemes?: Readonly<Record<string, string>>;
+  };
+  /** The hosts an image may come from by address (MEDIA-3): "cdn.example.org", or "*.example.org" for its subdomains. Any host when left out. */
+  remoteHosts?: readonly string[];
 }
 
 type PerScheme<T> = T | { light: T; dark: T };
@@ -227,7 +232,8 @@ export interface CmsConfig<Impl = unknown> {
   readonly tokenAliases: Readonly<Record<string, string>>;
   readonly plugins: readonly CmsPlugin<Impl>[];
   readonly editor: EditorSettings;
-  readonly richText: ColorRules;
+  readonly richText: ColorRules & { highlightThemes?: Readonly<Record<string, string>> };
+  readonly remoteHosts?: readonly string[];
   /** What a user may style on a component of a page type: the component's own sections, narrowed by the host's rule. */
   stylesFor(context: { user: CmsUser | null; type: string; component: string }): ResolvedStyleRules;
   /** The hooks that apply to a type, in order: the config's own, then each plugin's. */
@@ -515,6 +521,7 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
     plugins,
     editor: input.editor ?? {},
     richText: input.richText ?? {},
+    ...(input.remoteHosts ? { remoteHosts: input.remoteHosts } : {}),
     stylesFor: (context) => resolveStyleRules(components.get(context.component)?.styleSections, input.styleRules?.(context)),
     hooksFor: (type) => [input.hooks, ...plugins.map((plugin) => plugin.hooks)].flatMap((hooks) => [hooks?.["*"], hooks?.[type]]).filter((hooks) => hooks !== undefined),
     accessFor: (type) => [input.access, ...plugins.map((plugin) => plugin.access)].flatMap((rules) => [rules?.["*"], rules?.[type]]).filter((rules) => rules !== undefined),

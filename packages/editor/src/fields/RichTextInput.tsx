@@ -1,7 +1,7 @@
 import { DEFAULT_HEADINGS, DESIGN_MARKS, applyOp, createBlock, legacyMarks, type Block, type DesignMark, type PropPath, type RichTextDoc, type RichTextStyleOptions } from "@cms/core";
-import { createRichEditor, type RichCommand, type RichEditor, type RichHost } from "@cms/richtext";
+import { TABLE_KEYS, createRichEditor, type RichCommand, type RichEditor, type RichHost } from "@cms/richtext";
 import { Button, Dialog, Field, IconButton, Input, Menu, SegmentedControl, Select } from "@cms/ui";
-import { ALargeSmall, Baseline, Bold, Code, Highlighter, Image, Italic, Link2, List, ListOrdered, Minus, Pencil, SquareCode, SquarePlus, Strikethrough, Subscript, Superscript, TextQuote, Trash2, Underline } from "@cms/ui/icons";
+import { ALargeSmall, Baseline, BetweenHorizontalEnd, BetweenVerticalEnd, Bold, Code, Columns3, Highlighter, Image, Italic, Link2, List, ListOrdered, Minus, Pencil, Rows3, SquareCode, SquarePlus, Strikethrough, Subscript, Superscript, Table, TextQuote, Trash2, Underline } from "@cms/ui/icons";
 import { For, Show, createEffect, createMemo, createSignal, createStore, onSettled, snapshot, untrack } from "solid-js";
 import type { AssetRow } from "../api";
 import { AssetDialog } from "../assets/AssetPicker";
@@ -16,6 +16,12 @@ const canon = (value: unknown): string =>
   JSON.stringify(value ?? { type: "doc", content: [] }, (_key, item: unknown) =>
     item && typeof item === "object" && !Array.isArray(item) ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => (a < b ? -1 : 1))) : item,
   );
+/** A key as ProseMirror names it ("Alt-Shift-ArrowDown"), as a Mac shows it. */
+const keyLabel = (key: string) =>
+  key
+    .split("-")
+    .map((part) => ({ Mod: "⌘", Alt: "⌥", Shift: "⇧", ArrowDown: "↓", ArrowRight: "→", Backspace: "⌫" })[part] ?? part)
+    .join("");
 const newId = () => `e${crypto.randomUUID().replace(/-/g, "").slice(0, 10)}`;
 /** The text styles a field offers: a paragraph, the heading levels it allows, and code. */
 const blocksFor = (styles: RichTextStyleOptions) => [
@@ -163,8 +169,10 @@ function RichToolbar(props: { context: FieldContext; label: string; embeds: read
               <Menu
                 label={DESIGN_TOOLS[mark].label}
                 items={[
-                  { label: "None", onSelect: () => run({ type: mark, token: null }) },
+                  { label: "None", onSelect: () => (run({ type: mark, token: null }), mark === "highlight" && run({ type: "highlightTheme", theme: null })) },
                   ...tokensOf(mark).map((token) => ({ label: token.slice(token.indexOf(".") + 1), onSelect: () => run({ type: mark, token }) })),
+                  // The site's named highlight themes come with the highlights (RT-5).
+                  ...(mark === "highlight" ? Object.keys(props.context.config.richText.highlightThemes ?? {}).map((theme) => ({ label: `Theme: ${theme.charAt(0)}${theme.slice(1).toLowerCase()}`, onSelect: () => run({ type: "highlightTheme", theme }) })) : []),
                 ]}
                 trigger={(trigger) => <IconButton icon={DESIGN_TOOLS[mark].icon} size="sm" label={DESIGN_TOOLS[mark].label} pressed={!!state()?.[mark]} disabled={!props.editor} {...trigger} />}
               />
@@ -199,7 +207,17 @@ function RichToolbar(props: { context: FieldContext; label: string; embeds: read
         {tool(TextQuote, "Quote", { type: "blockquote" }, () => state()?.blockquote)}
         {tool(SquareCode, "Code block", { type: "codeBlock" }, () => state()?.block === "codeBlock")}
         {tool(Minus, "Horizontal rule", { type: "horizontalRule" })}
+        <Show when={props.styles?.tables}>{tool(Table, "Insert table", { type: "insertTable" })}</Show>
       </span>
+      {/* In a table: its rows and columns, each with a key (RT-4). */}
+      <Show when={state()?.table}>
+        <span class="cms-rich-group" role="group" aria-label="Table">
+          {tool(BetweenHorizontalEnd, "Add row", { type: "addRow" }, undefined, keyLabel(TABLE_KEYS.addRow))}
+          {tool(BetweenVerticalEnd, "Add column", { type: "addColumn" }, undefined, keyLabel(TABLE_KEYS.addColumn))}
+          {tool(Rows3, "Delete row", { type: "deleteRow" }, undefined, keyLabel(TABLE_KEYS.deleteRow))}
+          {tool(Columns3, "Delete column", { type: "deleteColumn" }, undefined, keyLabel(TABLE_KEYS.deleteColumn))}
+        </span>
+      </Show>
       <span class="cms-rich-group">
         <IconButton icon={Link2} size="sm" label="Link" pressed={!!state()?.link} disabled={!props.editor} onClick={openLink} />
         <IconButton icon={Image} size="sm" label="Image" disabled={!props.editor} onClick={() => setChoosingImage(true)} />
@@ -349,6 +367,7 @@ export function RichTextInput(props: {
     styles,
     tokens: config.tokens,
     colorRules: config.richText,
+    ...(config.richText.highlightThemes ? { highlightThemes: config.richText.highlightThemes } : {}),
     image(asset, into) {
       const known = assets.get(asset);
       if (known === undefined) {

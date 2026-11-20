@@ -11,8 +11,11 @@ interface ImageValue {
   height?: number;
 }
 
-/** An image from the library, or from an address on another host (MEDIA-1). Either way: its alt text, and a preview. */
-export function ImageInput(props: { context: FieldContext; label: string; value: ImageValue | undefined; onChange: (value: ImageValue | undefined) => void }) {
+/**
+ * An image from the library, or from an address on another host (MEDIA-1). Either way: its alt text, and a preview.
+ * With `file`, any file the field accepts, from the library or an address, with neither (MEDIA-4).
+ */
+export function ImageInput(props: { context: FieldContext; label: string; file?: boolean; accept?: string | undefined; value: ImageValue | undefined; onChange: (value: ImageValue | undefined) => void }) {
   // Which kind it is, from the value itself: an address, even one not typed yet, or else the library.
   const kind = () => (props.value && "url" in props.value ? "url" : "library");
   const value = () => props.value ?? {};
@@ -41,24 +44,28 @@ export function ImageInput(props: { context: FieldContext; label: string; value:
       />
       <Show
         when={kind() === "url"}
-        fallback={<AssetPicker api={props.context.api} label={`${props.label} from the library`} value={value().asset} accept="image/*" onChange={(asset) => update({ asset: asset ?? undefined })} />}
+        fallback={<AssetPicker api={props.context.api} label={`${props.label} from the library`} value={value().asset} accept={props.file ? props.accept : (props.accept ?? "image/*")} onChange={(asset) => update({ asset: asset ?? undefined })} />}
       >
-        <Field label="Address" help="An image on another site, shown as it is there.">
+        <Field label="Address" help={props.file ? "A file on another site, linked as it is there." : "An image on another site, shown as it is there."}>
           <Input type="url" placeholder="https://" value={value().url ?? ""} onInput={(event) => update({ url: event.currentTarget.value.trim() })} />
         </Field>
-        <div class="cms-image-size">
-          <Field label="Width">
-            <NumberInput value={value().width} onChange={(width) => update({ width: width ?? undefined })} />
-          </Field>
-          <Field label="Height">
-            <NumberInput value={value().height} onChange={(height) => update({ height: height ?? undefined })} />
-          </Field>
-        </div>
-        <Show when={value().url}>{(url) => <img class="cms-image-preview" src={url()} alt="" />}</Show>
+        <Show when={!props.file}>
+          <div class="cms-image-size">
+            <Field label="Width">
+              <NumberInput value={value().width} onChange={(width) => update({ width: width ?? undefined })} />
+            </Field>
+            <Field label="Height">
+              <NumberInput value={value().height} onChange={(height) => update({ height: height ?? undefined })} />
+            </Field>
+          </div>
+          <Show when={value().url}>{(url) => <img class="cms-image-preview" src={url()} alt="" />}</Show>
+        </Show>
       </Show>
-      <Field label="Alt text" help="What the image shows, for people who can't see it. Leave it empty for a library image's own.">
-        <Input value={value().alt ?? ""} onInput={(event) => update({ alt: event.currentTarget.value || undefined })} />
-      </Field>
+      <Show when={!props.file}>
+        <Field label="Alt text" help="What the image shows, for people who can't see it. Leave it empty for a library image's own.">
+          <Input value={value().alt ?? ""} onInput={(event) => update({ alt: event.currentTarget.value || undefined })} />
+        </Field>
+      </Show>
     </div>
   );
 }

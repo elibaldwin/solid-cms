@@ -38,7 +38,7 @@ test("RT-1 to RT-3: marks and headings the field allows, colors from its tokens 
   await expect(page.getByRole("menu", { name: "Text color" }).getByRole("menuitem")).toHaveText(["None", "brand", "text", "muted", "surface"]);
   await page.keyboard.press("Escape");
   await tool(page, "Highlight").click();
-  await expect(page.getByRole("menu", { name: "Highlight" }).getByRole("menuitem")).toHaveText(["None", "yellow", "mint"]);
+  await expect(page.getByRole("menu", { name: "Highlight" }).getByRole("menuitem")).toHaveText(["None", "yellow", "mint", "Theme: Default", "Theme: Mint"]);
   await page.keyboard.press("Escape");
 
   // A heading 5, then underlined, superscript and colored text.

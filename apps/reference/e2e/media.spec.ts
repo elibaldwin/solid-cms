@@ -6,7 +6,7 @@ const panel = (page: Page) => page.getByRole("complementary", { name: "Propertie
 
 test("MEDIA-1, MEDIA-2 and FIELD-1: an image from the library or from a URL, and a color from the tokens or of its own, saved and published", async ({ page, request }, testInfo) => {
   test.setTimeout(90_000);
-  const path = `/media-${testInfo.project.name}`;
+  const path = `/media-${testInfo.project.name}-${testInfo.repeatEachIndex}`;
   await page.goto("/admin");
   await page.getByRole("button", { name: "New page" }).click();
   const dialog = page.getByRole("dialog", { name: "New page" });
@@ -51,6 +51,8 @@ test("MEDIA-1, MEDIA-2 and FIELD-1: an image from the library or from a URL, and
   const choosing = page.getByRole("dialog", { name: "Choose an asset" });
   await choosing.getByRole("searchbox", { name: "Search assets" }).fill("harbor");
   await choosing.getByRole("button", { name: /^Choose harbor\.jpg/ }).click();
+  await expect(choosing).toBeHidden();
+  await expect(second.getByRole("group", { name: "Image from the library" })).toContainText("harbor.jpg");
   // The preview asks the server what the new asset is, which takes a while when every app's tests run at once.
   await expect(frame().locator("main figure img").nth(1)).toHaveAttribute("srcset", /\?w=320/, { timeout: 30_000 });
 

@@ -6,8 +6,9 @@ import { f } from "./fields";
 import { validateEntry } from "./validate";
 import { type } from "./types";
 
-const card = type("card", { title: f.text(), picture: f.image(), accent: f.color("palette") });
+const card = type("card", { title: f.text(), picture: f.image(), accent: f.color("palette"), kinds: f.multiSelect(["chart", "photo", "map"]), data: f.file({ accept: "text/csv" }) });
 const config = defineConfig({ types: [card], tokens: { palette: { blue: { $value: "#2563eb" } }, text: { lg: { $value: "1.25rem" } } } });
+const strict = defineConfig({ types: [card], remoteHosts: ["charts.example.org", "*.cdn.example.net"] });
 const check = (data: Record<string, unknown>) => validateEntry(config, "card", { title: "T", ...data }).map((issue) => `${issue.path}: ${issue.message}`);
 
 test("MEDIA-1: an image is a library asset or a web address, never both, and reaches a component in one shape", () => {
@@ -28,6 +29,31 @@ test("FIELD-1: a color is a token of its group or a valid CSS color, and a compo
   expect(check({ accent: { raw: "red;}body{color:blue" } })).toEqual(["accent: must be a token or a CSS color"]);
   expect(presentValue(card.fields.accent, { token: "palette.blue" })).toBe("var(--palette-blue)");
   expect(presentValue(card.fields.accent, { raw: "#205060" })).toBe("#205060");
+});
+
+test("FIELD-3: a multi-select holds several of its choices, each once", () => {
+  expect(check({ kinds: ["chart", "map"] })).toEqual([]);
+  expect(check({ kinds: ["chart", "video"] })).toEqual(["kinds: holds an option that isn't allowed"]);
+  expect(check({ kinds: ["map", "map"] })).toEqual(["kinds: holds an option twice"]);
+  expect(check({ kinds: "chart" })).toEqual(["kinds: must be a list of options"]);
+});
+
+test("MEDIA-3: with a list of hosts, an image by address is refused from any other, with a plain reason", () => {
+  const strictCheck = (url: string) => validateEntry(strict, "card", { title: "T", picture: { url } }).map((issue) => `${issue.path}: ${issue.message}`);
+  expect(strictCheck("https://charts.example.org/a.png")).toEqual([]);
+  expect(strictCheck("https://img.cdn.example.net/a.png")).toEqual([]);
+  expect(strictCheck("https://elsewhere.example.com/a.png")).toEqual(["picture.url: is on elsewhere.example.com, which this site doesn't take images from"]);
+  // Without a list, any host will do.
+  expect(check({ picture: { url: "https://elsewhere.example.com/a.png" } })).toEqual([]);
+});
+
+test("MEDIA-4: a file is a library asset or an address, and a component gets its address and name either way", () => {
+  expect(check({ data: { url: "https://example.org/data/rain%20fall.csv" } })).toEqual([]);
+  expect(check({ data: { asset: "asset-2", url: "https://example.org/a.csv" } })).toEqual(["data: is both a library file and an address: choose one"]);
+  expect(validateEntry(strict, "card", { title: "T", data: { url: "https://elsewhere.example.com/a.csv" } }).map((issue) => issue.message)).toEqual(["is on elsewhere.example.com, which this site doesn't take files from"]);
+  expect(presentValue(card.fields.data, { url: "https://example.org/data/rain%20fall.csv" })).toEqual({ url: "https://example.org/data/rain%20fall.csv", remote: true, filename: "rain fall.csv" });
+  const asset = { id: "asset-2", url: "/media/asset-2/rain.csv", mime: "text/csv", filename: "rain.csv" };
+  expect(presentValue(card.fields.data, { asset })).toEqual(asset);
 });
 
 // FIELD-2: names that aren't JavaScript identifiers are taken as they are, as keys, columns and component names.

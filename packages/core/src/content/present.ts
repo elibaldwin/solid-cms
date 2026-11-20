@@ -1,4 +1,4 @@
-import { fieldsOf, isImageField, itemOf, type AnyField, type FieldMap } from "../schema/fields";
+import { fieldsOf, isFileField, isImageField, itemOf, type AnyField, type FieldMap } from "../schema/fields";
 import { tokenCss } from "../style/styles";
 
 /** Turns one stored value into what a component receives. Today that means token references become CSS `var()` values. */
@@ -11,6 +11,7 @@ export function presentValue(field: AnyField, value: unknown): unknown {
     return color.token ? tokenCss({ token: color.token }) : color.raw;
   }
   if (isImageField(field) && typeof value === "object") return presentImage(value as Record<string, unknown>);
+  if (isFileField(field) && typeof value === "object") return presentFile(value as Record<string, unknown>);
   const item = itemOf(field);
   if (item && Array.isArray(value) && hasTokens(item)) return value.map((entry) => presentValue(item, entry));
   const nested = fieldsOf(field);
@@ -28,6 +29,21 @@ function presentImage(value: Record<string, unknown>): Record<string, unknown> |
   if (typeof asset === "object" && asset !== null) return { ...(asset as Record<string, unknown>), ...(alt !== undefined ? { alt } : {}) };
   if (typeof value.url === "string" && value.url !== "") {
     return { url: value.url, remote: true, ...(alt !== undefined ? { alt } : {}), ...(typeof value.width === "number" ? { width: value.width } : {}), ...(typeof value.height === "number" ? { height: value.height } : {}) };
+  }
+  return undefined;
+}
+
+/** A file as a component receives it: the library asset, or an address elsewhere named by its last segment. */
+function presentFile(value: Record<string, unknown>): Record<string, unknown> | undefined {
+  const named = (url: string) => decodeURIComponent(new URL(url, "http://x").pathname.split("/").at(-1) ?? "") || undefined;
+  if (typeof value.asset === "object" && value.asset !== null) {
+    const asset = value.asset as Record<string, unknown>;
+    const filename = asset.filename ?? (typeof asset.url === "string" ? named(asset.url) : undefined);
+    return { ...asset, ...(filename ? { filename } : {}) };
+  }
+  if (typeof value.url === "string" && value.url !== "") {
+    const filename = named(value.url);
+    return { url: value.url, remote: true, ...(filename ? { filename } : {}) };
   }
   return undefined;
 }

@@ -2,16 +2,18 @@ import { expect, test } from "bun:test";
 import { defineConfig, page } from "../schema/config";
 import { f, type RichTextDoc } from "../schema/fields";
 import { validateEntry } from "../schema/validate";
+import { tokensCss } from "../style/styles";
 import { designMarkCss, legacyMarks } from "./richtext";
 
 const article = page("article", {
   route: "/*path",
-  fields: { title: f.text(), body: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text" }), plain: f.richText() },
+  fields: { title: f.text(), body: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true }), plain: f.richText() },
   allow: [],
 });
 const config = defineConfig({
   pages: [article],
   tokens: { palette: { purple: { 600: { $value: "#6d28d9" } } }, highlight: { yellow: { $value: "#fef08a" } }, text: { lg: { $value: "1.25rem" } } },
+  richText: { highlightThemes: { MAGENTA: "highlight.yellow" } },
 });
 const doc = (...content: RichTextDoc["content"]): RichTextDoc => ({ type: "doc", content });
 const text = (value: string, ...marks: { type: string; attrs?: Record<string, string> }[]) => ({ type: "text", text: value, marks } as RichTextDoc["content"][number]);
@@ -55,4 +57,23 @@ test("RT-1 and RT-2: a token renders as its custom property, never its value; an
     { type: "textSize", value: "22px", text: "big" },
   ]);
   expect(check(doc({ type: "paragraph", content: [text("bad", { type: "textSize", attrs: { legacy: "huge" } })] }))).toEqual(["has a text size that is neither a token nor a valid value"]);
+});
+
+test("RT-5: a highlight theme is a name the site's config gives a token, drawn through a custom property of its own", () => {
+  expect(check(doc({ type: "paragraph", content: [text("x", { type: "highlightTheme", attrs: { theme: "MAGENTA" } })] }))).toEqual([]);
+  expect(check(doc({ type: "paragraph", content: [text("x", { type: "highlightTheme", attrs: { theme: "TEAL" } })] }))).toEqual(['uses highlight theme "TEAL", which the site doesn\'t define']);
+  expect(designMarkCss({ type: "highlightTheme", attrs: { theme: "MAGENTA" } })).toBe("background-color:var(--highlight-theme-magenta)");
+  expect(tokensCss(config)).toContain("--highlight-theme-magenta:var(--highlight-yellow)");
+});
+
+test("RT-4: a table is a header row, then rows of cells of inline content, and only where the field allows tables", () => {
+  const cell = (type: "tableHeader" | "tableCell", value: string) => ({ type, content: [text(value)] });
+  const row = (...cells: ReturnType<typeof cell>[]) => ({ type: "tableRow", content: cells });
+  const table = { type: "table", content: [row(cell("tableHeader", "Month"), cell("tableHeader", "Rain")), row(cell("tableCell", "Jan"), cell("tableCell", "81 mm"))] };
+  expect(check(doc(table as RichTextDoc["content"][number]))).toEqual([]);
+  expect(check(doc(table as RichTextDoc["content"][number]), "plain")).toEqual(["has a table, which this text doesn't allow"]);
+  const headless = { type: "table", content: [row(cell("tableCell", "Jan"), cell("tableCell", "81 mm"))] };
+  expect(check(doc(headless as RichTextDoc["content"][number]))).toEqual(["has a table whose first row isn't its header"]);
+  const nested = { type: "table", content: [row(cell("tableHeader", "A")), { type: "tableRow", content: [{ type: "tableCell", content: [{ type: "paragraph", content: [text("x")] }] }] }] };
+  expect(check(doc(nested as RichTextDoc["content"][number]))).toEqual(["has a table cell holding more than text"]);
 });

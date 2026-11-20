@@ -252,8 +252,10 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
       and: [
         ...(query.search ? [{ or: ["filename", "alt", "credit", "folder"].map((name) => ({ [name]: { contains: query.search! } })) }] : []),
         ...(query.folder ? [{ folder: query.folder }] : []),
-        // "image/*" means every type that starts with "image/".
-        ...(query.accept?.endsWith("/*") ? [{ mime: { contains: query.accept.slice(0, -1) } }] : []),
+        // A list as a file input takes it: exact types, and "image/*" for every type that starts with "image/".
+        ...(query.accept
+          ? [{ or: query.accept.split(",").map((each) => each.trim()).filter(Boolean).map((each) => (each.endsWith("/*") ? { mime: { contains: each.slice(0, -1) } } : { mime: each })) }]
+          : []),
       ],
     };
     const [rows, total] = await Promise.all([

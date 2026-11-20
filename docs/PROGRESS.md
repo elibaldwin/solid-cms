@@ -6,7 +6,7 @@ Updated at every verified chunk. A fresh session resumes from "Next step".
 
 v2 is finished (its final report is below, under M20). v3 (`docs/REQUIREMENTS-v3.md`) imports the USAFacts Builder.io export. The archives stay out of git; `verify` runs on the synthetic fixtures in `packages/import-builder/fixtures`.
 
-**M21 so far:** `@cms/import-builder` with `cms import builder analyze|report` (IMP-1), pass 1's index, inferred reference targets and undeclared keys (IMP-2), the report skeleton (IMP-3) and the fixture export (IMP-5). DECISIONS 0082. On the real export, `analyze` takes about 8 s and peaks at about 520 MB. Its numbers match the scoping doc, except where the export was re-synced since (DECISIONS 0082 has the comparison). M21 changes no screen, so its gallery would repeat M20's and isn't regenerated. **M22 so far:** RT-1 to RT-3 (DECISIONS 0083), MEDIA-1 and 2, FIELD-1 and 2 (0084). **Next step:** the M22 SHOULDs: RT-4, RT-5, MEDIA-3, MEDIA-4, FIELD-3, FIELD-4.
+**M21 so far:** `@cms/import-builder` with `cms import builder analyze|report` (IMP-1), pass 1's index, inferred reference targets and undeclared keys (IMP-2), the report skeleton (IMP-3) and the fixture export (IMP-5). DECISIONS 0082. On the real export, `analyze` takes about 8 s and peaks at about 520 MB. Its numbers match the scoping doc, except where the export was re-synced since (DECISIONS 0082 has the comparison). M21 changes no screen, so its gallery would repeat M20's and isn't regenerated. **M22 so far:** RT-1 to RT-3 (DECISIONS 0083), MEDIA-1 and 2, FIELD-1 and 2 (0084), and the SHOULDs RT-4, RT-5, MEDIA-3, MEDIA-4, FIELD-3, FIELD-4 (0085). **Next step:** the M22 gallery, then M23.
 
 ### v3 requirements
 
@@ -22,6 +22,12 @@ v2 is finished (its final report is below, under M20). v3 (`docs/REQUIREMENTS-v3
 | MEDIA-2 | done | `packages/solid/src/Image.server.test.tsx` (both kinds rendered on the server), `media.spec.ts` |
 | FIELD-1 | done | `fieldkinds.test.ts` ("FIELD-1"), `media.spec.ts` (a token, a color of its own flagged, snapped back) |
 | FIELD-2 | done | `fieldkinds.test.ts` ("FIELD-2": names with dashes, spaces and digits stored, found and read back) |
+| RT-4 | done | `richmarks.test.ts` ("RT-4": shape and opt-in), `apps/reference/e2e/fields.spec.ts` ("RT-4": built, then rows and columns added and removed from the keyboard, published as thead/tbody). DECISIONS 0085 |
+| RT-5 | done | `richmarks.test.ts` ("RT-5"), `fields.spec.ts` (a theme chosen from the Highlight menu, drawn with its token, published) |
+| MEDIA-3 | done | `fieldkinds.test.ts` ("MEDIA-3"), `fields.spec.ts` (refused with the reason shown, publish refused). Adding hosts an import meets: GEN, M23 |
+| MEDIA-4 | done | `fieldkinds.test.ts` ("MEDIA-4"), `assets.test.ts` (CSV upload), `fields.spec.ts` (a file by address and a CSV uploaded from the picker, linked on the published page) |
+| FIELD-3 | done | `fieldkinds.test.ts` ("FIELD-3"), `fields.spec.ts` (checkboxes, stored in the choices' order) |
+| FIELD-4 | done | `packages/blocks/src/blocks.test.tsx` ("FIELD-4": written only when allowed), `fields.spec.ts` (source shown, script not run in the preview, nothing on the published page) |
 | IMP-5 | done | `packages/import-builder/fixtures/export.ts`: an invented export with every hard case of section 5.2, and its exact expected counts |
 
 ## v2 history
