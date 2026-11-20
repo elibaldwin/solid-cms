@@ -734,3 +734,27 @@ The new M19 screens were photographed (the gallery's "Polish" group) and read ag
 - **Not built, on purpose.** An `aria-label` that an editor can put on any block lands on whatever element the component draws as its root. For many that is a `div` or a `span`, where ARIA 1.2 prohibits a label, and axe reports it as a serious problem: the label would usually be ignored, and the site would fail its own quality check. The editor can't tell in advance which element a component draws.
 - **A component that needs a name declares it**, as the menus do (the menu's name labels its `nav`) and the restaurant's sections do (their heading labels them). Choosing a landmark element is already offered where it makes sense (STYLEUI-9's element choices). Together those cover what the override was for, and a component's author knows which element the name belongs to.
 - **Revisit** if components start declaring their root's role. A label field could then be offered only where a name is allowed.
+
+## 0082 — The importer's foundation (IMP-1, IMP-2, IMP-3, IMP-5, M21)
+
+- **`@cms/import-builder` is its own package.** `cms import builder …` is answered by core's CLI. Core resolves the package from the app it runs in, so core doesn't depend on the importer, and an app without it is told to add it.
+- **An export is read where it lies.**
+  - An extracted folder is read as files.
+  - A zip is read with `unzip -p`, one file at a time, through a gzip stream, one line at a time.
+
+  Nothing is extracted to disk, and memory doesn't grow with a file's size. The whole real export (1.5 GB of JSON) is analyzed in about 8 s, at a peak of about 520 MB. That peak is the pass-1 index and reference list for 56k entries, not any one file.
+- **Pass 1 (`analyze`)** writes `<app>/.import/import-report.json`, a readable `import-report.md` and the entry index (`index.ndjson.gz`). `.import` is gitignored, since all three hold content. It infers each reference field's targets from the values it holds: a block's prop is keyed `@Component.prop`. It also counts the data keys each model doesn't declare.
+- **References are counted the way MAP-1 will treat them.** Only references in an entry's own fields and blocks are "stored". Anything inside a reference's `value` or `data`, and inside a symbol's inline copy, is a snapshot: it is counted apart and never followed.
+- **The fixture export is invented**, a weather almanac, written as code that lays out the same files as Builder's archives (folder or zip). It has every hard case of section 5.2, and the test asserts its exact counts.
+- **Against the scoping doc.** The export was re-synced after the scoping (`generatedAt` 2026-11-20 06:48), and its own manifest says 34 models and 56,165 entries, against the doc's 36 and 57,079. Everything that doesn't depend on that matches, once counted the same way:
+  - blocks: 1.44M, a median of 41 per page without the tracking pixel, depth 8;
+  - components: 140 registered and 7 unregistered;
+  - references: 285k stored and 664k with snapshots;
+  - 64 missing entries, which is what "dangling" means here (from 135 places);
+  - 93 cycles; symbols 66, 36 used, 27 inline copies, 1 missing;
+  - asset downloads: 4,708, with 694 errors and 257 404s; 29 URLs with no record;
+  - remote images (245k) and inline colors (28.5k, 52 distinct) counted over raw text, snapshots included.
+
+  Two figures depend on definitions:
+  - **Chains:** counting a cycle's group as one step, they run to 9 entries. The doc's 11 counted differently.
+  - **Asset URLs:** 2,485, from 2,470 assets, against the doc's 2,509 from the earlier sync.

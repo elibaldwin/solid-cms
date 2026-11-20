@@ -1,0 +1,198 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+
+// A small, invented Builder export with the same layout and shapes as a real one, and every hard case an importer
+// meets (IMP-5). Nothing here comes from any real export: the site is a made-up weather almanac.
+const SPACE = "5pace000000000000000000000000000".replace(/[^0-9a-f]/g, "0");
+const id = (n: number) => `f${String(n).padStart(31, "0")}`;
+export const IDS = {
+  topicRain: id(1),
+  topicRivers: id(2),
+  question: id(3),
+  questionWithLegacy: id(4),
+  station: id(5),
+  answer: id(6),
+  answerValley: id(7),
+  answerValleyCopy: id(8),
+  howTo: id(9),
+  symbol: id(10),
+  missingStation: id(99),
+  missingSymbol: id(98),
+};
+const asset = (assetId: string, kind: "image" | "file" = "image") => `https://cdn.builder.io/api/v1/${kind}/assets%2F${SPACE}%2F${assetId}`;
+export const ASSETS = { ok: "a0000000000000000000000000000001", gone: "a0000000000000000000000000000002", failed: "a0000000000000000000000000000003", unrecorded: "a0000000000000000000000000000004" };
+
+const ref = (model: string, target: string, value?: unknown) => ({ "@type": "@builder.io/core:Reference", id: target, model, ...(value ? { value } : {}) });
+let blockCounter = 0;
+const element = (name: string | undefined, options: Record<string, unknown> = {}, extra: Record<string, unknown> = {}) => ({
+  "@type": "@builder.io/sdk:Element",
+  "@version": 2,
+  id: `builder-${(++blockCounter).toString(16).padStart(8, "0")}`,
+  ...(name ? { component: { name, options } } : {}),
+  ...extra,
+});
+const pixel = () => ({ "@type": "@builder.io/sdk:Element", id: `builder-pixel-${++blockCounter}`, tagName: "img", properties: { src: "https://cdn.builder.io/api/v1/pixel?apiKey=x", "aria-hidden": "true" } });
+const page = (n: number, model: string, path: string, data: Record<string, unknown>) => ({
+  id: id(n),
+  name: String(data.title ?? path),
+  modelId: MODEL_IDS[model],
+  published: "published",
+  createdDate: 1_700_000_000_000 + n,
+  lastUpdated: 1_710_000_000_000 + n,
+  firstPublished: 1_700_000_500_000 + n,
+  query: [{ "@type": "@builder.io/core:Query", property: "urlPath", operator: "is", value: path }],
+  data,
+  variations: {},
+});
+const entry = (n: number, model: string, data: Record<string, unknown>) => ({ ...page(n, model, "", data), query: [] });
+
+const field = (name: string, type: string, more: Record<string, unknown> = {}) => ({ "@type": "@builder.io/core:Field", name, type, ...more });
+const MODEL_IDS: Record<string, string> = { topic: "m1", question: "m2", station: "m3", "answer-page": "m4", "how-to-page": "m5", symbol: "m6", "empty-model": "m7" };
+export const models = [
+  { id: "m1", name: "topic", kind: "data", fields: [field("name", "text", { required: true }), field("slug", "text")] },
+  { id: "m2", name: "question", kind: "data", fields: [field("title", "text", { required: true }), field("defaultAnswer", "reference", { model: "" }), field("topic", "reference", { model: "" })] },
+  { id: "m3", name: "station", kind: "data", fields: [field("name", "text"), field("elevation", "number")] },
+  {
+    id: "m4",
+    name: "answer-page",
+    kind: "page",
+    fields: [field("title", "text"), field("question", "reference", { model: "" }), field("station", "reference", { model: "" }), field("seoMetadata", "model", { model: "seo" })],
+  },
+  // Not an identifier, as a model name and as a field name.
+  { id: "m5", name: "how-to-page", kind: "page", fields: [field("title", "text"), field("20", "number", { friendlyName: "Twenty" })] },
+  { id: "m6", name: "symbol", kind: "component", fields: [field("title", "text")] },
+  { id: "m7", name: "empty-model", kind: "data", fields: [field("label", "text")] },
+];
+export const registry = [
+  { name: "Text", friendlyName: "Text", noWrap: true, inputs: [field("text", "richText")] },
+  { name: "Spacer", inputs: [field("height", "number", { defaultValue: 16 })] },
+  { name: "Chart wrapper", friendlyName: "Chart", inputs: [field("title", "text"), field("image", "file"), field("20", "number")] },
+  { name: "Callout", inputs: [field("heading", "text"), field("body", "uiBlocks")] },
+];
+
+// Quill HTML with paste residue, a palette color, a size class and a highlight theme.
+const QUILL =
+  '<p><span style="color: rgb(0, 0, 0);">Residue black,</span> <span style="color: windowtext;">windowtext,</span> ' +
+  '<span style="color: rgb(77, 77, 77);">near-black,</span> <span style="color: #6d28d9;">a palette purple,</span> ' +
+  '<span class="ql-size-large">large</span> and <mark data-highlight-theme="MAGENTA">a highlight</mark>.</p>';
+
+const symbolBlocks = () => [
+  element("Text", { text: "<h4>Title goes here</h4>" }, { bindings: { "component.options.text": "state.title" } }),
+  element("Text", { text: "" }, { bindings: { "component.options.text": '"<h4>" + state.title + "</h4>"' } }),
+];
+
+export function entries(): Record<string, unknown[]> {
+  blockCounter = 0;
+  return {
+    topic: [entry(1, "topic", { name: "Rainfall", slug: "rain" }), entry(2, "topic", { name: "Rivers", slug: "rivers" })],
+    question: [
+      // A cycle: the question names its default answer, which names the question.
+      entry(3, "question", { title: "How much rain fell on the hill?", defaultAnswer: ref("answer-page", IDS.answer), topic: ref("topic", IDS.topicRain) }),
+      entry(4, "question", { title: "Do rivers rise in spring?", topic: ref("topic", IDS.topicRivers), legacyNote: "kept from an old schema" }),
+    ],
+    station: [entry(5, "station", { name: { "@type": "@builder.io/core:LocalizedValue", Default: "Hilltop" }, elevation: 412 })],
+    "answer-page": [
+      page(6, "answer-page", "/answers/rain-on-the-hill", {
+        title: "Rain on the hill",
+        // A stale snapshot, with a reference nested inside it: neither is the entry's own.
+        question: ref("question", IDS.question, { data: { title: "An old title", topic: ref("topic", IDS.topicRivers) } }),
+        station: ref("station", IDS.station),
+        url: "/answers/rain-on-the-hill",
+        blocks: [
+          pixel(),
+          element("Text", { text: QUILL }, { responsiveStyles: { large: { marginTop: "40px", color: "rgb(20, 20, 20)" }, medium: { marginTop: "24px" }, small: { marginTop: "12px" } } }),
+          element("Chart wrapper", { title: "Rain by month", image: "https://charts.example.org/rain/hill.png", 20: 3 }),
+          element("Chart wrapper", { title: "Old chart", image: asset(ASSETS.ok) }),
+          element("Chart wrapper", { title: "Lost chart", image: asset(ASSETS.gone) }),
+          element("LegacyBanner", { message: "Not in the registry" }),
+          element("Symbol", { symbol: { entry: IDS.symbol, data: { title: "Hill rain" } } }),
+          element(undefined, {}, { children: [element("Spacer", { height: 8 })], tagName: "section", properties: { id: "more" } }),
+        ],
+      }),
+      page(7, "answer-page", "/answers/rain-in-the-valley", { title: "Rain in the valley", question: ref("question", IDS.question), station: ref("station", IDS.missingStation), blocks: [pixel(), element("Spacer", { height: 4 })] }),
+      // The same path again.
+      page(8, "answer-page", "/answers/rain-in-the-valley", { title: "Rain in the valley, again", blocks: [pixel(), element("Text", { text: `<p>See <img src="${asset(ASSETS.failed)}"> and <img src="${asset(ASSETS.unrecorded)}"></p>` })] }),
+    ],
+    "how-to-page": [
+      page(9, "how-to-page", "/how-to/measure-rain", {
+        title: "How to measure rain",
+        20: 20,
+        blocks: [
+          pixel(),
+          element("Callout", { heading: "You need a gauge", body: [element("Text", { text: "<p>Any straight-sided jar.</p>" })] }),
+          // A symbol used with an inline copy, and one that isn't in the export.
+          element("Symbol", { symbol: { entry: IDS.symbol, data: { title: "Measuring" }, content: { data: { blocks: symbolBlocks() } } } }),
+          element("Symbol", { symbol: { entry: IDS.missingSymbol } }),
+        ],
+      }),
+    ],
+    symbol: [entry(10, "symbol", { title: "Section title", blocks: symbolBlocks() })],
+    "empty-model": [],
+  };
+}
+
+/** What `analyze` must find in this export, exactly. */
+export const EXPECTED = {
+  models: 7,
+  emptyModels: 1,
+  entries: 10,
+  pages: 4,
+  layouts: 5,
+  trackingPixels: 4,
+  dangling: 1,
+  danglingTargets: 1,
+  cycles: 1,
+  storedReferences: 7,
+  referencesIncludingSnapshots: 8,
+  localizedValues: 1,
+  symbols: { entries: 1, used: 1, uses: 3, inlineCopies: 1, missing: 1 },
+  unregistered: { LegacyBanner: 1 },
+  assetUrls: 4,
+  assetsNotInManifest: 1,
+  downloads: { downloaded: 1, notFound: 1, errors: 1 },
+  remoteImages: 1,
+  inlineColors: 4,
+  duplicatePaths: { "answer-page": 1 },
+  undeclared: { question: { legacyNote: 1 }, "answer-page": { url: 1 } },
+  referenceTargets: { "question.defaultAnswer": { "answer-page": 1 }, "question.topic": { topic: 2 }, "answer-page.question": { question: 2 }, "answer-page.station": { station: 2 } },
+};
+
+/** Writes the export into a folder, laid out as Builder's archives are. With `assets`, the optional asset files too. */
+export async function writeFixtureExport(dir: string, options: { assets?: string } = {}): Promise<void> {
+  const content = entries();
+  const put = async (path: string, data: string | Uint8Array) => {
+    await mkdir(dirname(join(dir, path)), { recursive: true });
+    await writeFile(join(dir, path), data);
+  };
+  await put("README.md", "An invented export for the importer's tests.\n");
+  await put("schema/models.json", JSON.stringify(models, null, 2));
+  await put("schema/components-registry.json", JSON.stringify(registry, null, 2));
+  for (const [model, list] of Object.entries(content)) await put(`content/${model}.ndjson.gz`, Bun.gzipSync(new TextEncoder().encode(list.map((each) => JSON.stringify(each)).join("\n") + (list.length ? "\n" : ""))));
+  const downloads = {
+    [asset(ASSETS.ok)]: { url: asset(ASSETS.ok), file: `${SPACE}_${ASSETS.ok}.png`, contentType: "image/png", bytes: 68, status: 200 },
+    [asset(ASSETS.gone)]: { url: asset(ASSETS.gone), file: null, contentType: null, bytes: 0, status: 404 },
+    [asset(ASSETS.failed)]: { url: asset(ASSETS.failed), file: null, contentType: null, bytes: 0, status: "error" },
+  };
+  await put("assets/download-manifest.json", JSON.stringify(downloads, null, 2));
+  await put("assets/library-assets.json", JSON.stringify({ [ASSETS.ok]: { assetId: ASSETS.ok, name: "hill-chart.png", type: "image/png", folder: "fold1", createdDate: 1_700_000_000_000, bytes: 68, width: 1, height: 1, url: asset(ASSETS.ok) } }, null, 2));
+  await put("assets/library-folders.json", JSON.stringify([{ id: "fold1", name: "Charts", parentFolder: null }], null, 2));
+  await put(
+    "manifest.json",
+    JSON.stringify({ generatedAt: "2026-01-01T00:00:00+00:00", models: models.map((model) => ({ name: model.name, id: model.id, kind: model.kind, file: `content/${model.name}.ndjson.gz`, entries: content[model.name]?.length ?? 0 })), totals: { models: models.length, entries: 10 } }, null, 2),
+  );
+  if (options.assets) {
+    // A one-pixel PNG.
+    const png = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="), (char) => char.charCodeAt(0));
+    await mkdir(join(options.assets, "assets/files"), { recursive: true });
+    await writeFile(join(options.assets, `assets/files/${SPACE}_${ASSETS.ok}.png`), png);
+    await writeFile(join(options.assets, "assets/download-manifest.json"), JSON.stringify(downloads));
+  }
+}
+
+/** The same export as a zip archive, with the one top folder Builder's archives have. */
+export async function zipFixtureExport(dir: string, zip: string): Promise<void> {
+  const root = join(dir, "builder-export-fixture");
+  await writeFixtureExport(root);
+  const child = Bun.spawn(["zip", "-qr", zip, "builder-export-fixture"], { cwd: dir });
+  if ((await child.exited) !== 0) throw new Error("zip failed");
+}

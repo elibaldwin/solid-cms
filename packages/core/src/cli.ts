@@ -15,6 +15,7 @@ Commands
   migrate                          Apply pending migrations, then rewrite stored content to match the config
   migrate:status                   Show applied and pending migrations
   check                            Validate every stored entry, block and version against the config
+  import builder <command> …       Import a Builder.io export (needs @cms/import-builder in the app; "cms import builder --help")
 
 Options
   --config <file>        Config module (default ./cms.config.ts)
@@ -37,9 +38,20 @@ const migrationsDir = resolve(flag("migrations", "./migrations"));
 const indexFile = resolve(migrationsDir, "index.ts");
 
 async function main(): Promise<number> {
-  if (!command || command === "help" || args.includes("--help")) {
+  if (!command || command === "help" || (args.includes("--help") && command !== "import")) {
     console.log(usage);
     return command ? 0 : 1;
+  }
+  // The importer is a package of its own, resolved from the app it imports into, so core doesn't depend on it.
+  if (command === "import") {
+    let entry: string;
+    try {
+      entry = Bun.resolveSync("@cms/import-builder/cli", process.cwd());
+    } catch {
+      console.error('"cms import" needs @cms/import-builder: add it to this app\'s dependencies.');
+      return 1;
+    }
+    return ((await import(entry)) as { run(args: readonly string[]): Promise<number> }).run(args.slice(1));
   }
   const config = await load<CmsConfig>(flag("config", "./cms.config.ts"));
   const migrations = existsSync(indexFile) ? await load<Migration[]>(indexFile) : [];

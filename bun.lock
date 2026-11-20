@@ -225,6 +225,16 @@
         "solid-js": "^2.0.2",
       },
     },
+    "packages/import-builder": {
+      "name": "@cms/import-builder",
+      "version": "0.0.0",
+      "dependencies": {
+        "@cms/core": "workspace:*",
+      },
+      "devDependencies": {
+        "@types/bun": "^1.4.4",
+      },
+    },
     "packages/richtext": {
       "name": "@cms/richtext",
       "version": "0.0.0",
@@ -318,6 +328,8 @@
     "@cms/editor": ["@cms/editor@workspace:packages/editor"],
 
     "@cms/host": ["@cms/host@workspace:packages/host"],
+
+    "@cms/import-builder": ["@cms/import-builder@workspace:packages/import-builder"],
 
     "@cms/richtext": ["@cms/richtext@workspace:packages/richtext"],
 

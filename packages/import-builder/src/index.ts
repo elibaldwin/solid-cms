@@ -1,0 +1,4 @@
+export { analyze, type Analysis, type AnalyzeOptions, type IndexEntry, type ReferenceField, type Tally } from "./analyze";
+export { openExport, MissingExportError, type ExportSource } from "./source";
+export { readReport, reportFromAnalysis, summarize, writeReport, type ImportReport, type Issue, type IssueKind } from "./report";
+export { run, usage } from "./cli";

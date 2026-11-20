@@ -10,3 +10,5 @@ playwright-report
 # Archives the owner keeps here for later work; not part of the repository.
 /builder-assets-2026-11-19.zip
 /builder-export-2026-11-19.zip
+# An import's report and index hold the content they were made from.
+.import

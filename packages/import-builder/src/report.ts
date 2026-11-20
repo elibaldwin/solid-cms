@@ -1,0 +1,95 @@
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import type { Analysis, Tally } from "./analyze";
+
+/** The kinds of things an import can't carry over exactly. Every one is counted, with sample entry ids (IMP-3). */
+export type IssueKind = "lossy" | "dangling" | "asset" | "path" | "unmapped" | "legacy";
+
+export interface Issue extends Tally {
+  kind: IssueKind;
+  /** What happened, in words. */
+  about: string;
+}
+
+export interface ImportReport {
+  version: 1;
+  createdAt: string;
+  source: Analysis["export"];
+  /** How long each phase took. */
+  phases: Record<string, { ms: number }>;
+  /** Per model: entries read, loaded and skipped. Loading comes with `load` (M24). */
+  models: Record<string, { kind: string; read: number; loaded: number; skipped: number }>;
+  issues: Record<string, Issue>;
+  inventory: Analysis;
+}
+
+/** The report that `analyze` leaves: the inventory, and what pass 1 can already tell won't come over exactly. */
+export function reportFromAnalysis(analysis: Analysis, ms: number): ImportReport {
+  const issues: Record<string, Issue> = {};
+  const add = (key: string, kind: IssueKind, about: string, tally: Tally) => {
+    if (tally.count > 0) issues[key] = { kind, about, ...tally };
+  };
+  add("reference.dangling", "dangling", `references to ${analysis.references.dangling.targets} entries the export doesn't have`, analysis.references.dangling);
+  add("asset.not-in-manifest", "asset", "Builder asset URLs with no download record", analysis.assets.notInManifest);
+  add("asset.failed", "asset", "asset downloads that failed (404 or an error)", { count: analysis.assets.failed.errors + analysis.assets.failed.notFound, samples: [] });
+  add("symbol.missing", "lossy", "symbol uses whose symbol isn't in the export", analysis.symbols.missing);
+  for (const [model, byPath] of Object.entries(analysis.duplicatePaths)) {
+    add(`path.duplicate.${model}`, "path", `paths used by more than one ${model}`, { count: Object.keys(byPath).length, samples: Object.values(byPath).flat().slice(0, 10) });
+  }
+  for (const [name, uses] of Object.entries(analysis.components.unregistered)) add(`component.unregistered.${name}`, "unmapped", `uses of "${name}", which the registry doesn't describe`, { count: uses, samples: [] });
+  return {
+    version: 1,
+    createdAt: new Date().toISOString(),
+    source: analysis.export,
+    phases: { analyze: { ms: Math.round(ms) } },
+    models: Object.fromEntries(Object.entries(analysis.models).map(([name, model]) => [name, { kind: model.kind, read: model.entries, loaded: 0, skipped: 0 }])),
+    issues,
+    inventory: analysis,
+  };
+}
+
+const n = (value: number) => value.toLocaleString("en-US");
+
+/** The report, readable. */
+export function summarize(report: ImportReport): string {
+  const a = report.inventory;
+  const lines = [
+    "# Builder import report",
+    "",
+    `Export ${a.export.generatedAt ?? "(undated)"}, read ${report.createdAt}.`,
+    "",
+    "## Inventory",
+    "",
+    `- ${n(a.totals.entries)} entries in ${a.totals.models} models (${a.totals.emptyModels} empty): ${Object.entries(a.totals.byKind).map(([kind, count]) => `${n(count)} ${kind}`).join(", ")}.`,
+    `- ${n(a.blocks.total)} blocks in ${n(a.blocks.layouts)} layouts: median ${a.blocks.perPage.median}, p99 ${a.blocks.perPage.p99}, at most ${a.blocks.perPage.max} per layout and ${a.blocks.maxDepth} deep; ${n(a.blocks.trackingPixels)} tracking pixels.`,
+    `- ${a.components.registered} registered components, ${a.components.registeredUsed} of them used; ${Object.keys(a.components.unregistered).length} used but not registered.`,
+    `- ${n(a.references.stored)} stored references (${n(a.references.includingSnapshots)} counting Builder's snapshots), to ${a.references.dangling.targets} missing entries from ${n(a.references.dangling.count)} places; ${a.references.cycles.groups} reference cycles; chains up to ${a.references.longestChain} steps.`,
+    `- ${a.symbols.entries} symbols, ${a.symbols.used} used ${a.symbols.uses} times; ${a.symbols.inlineCopies} uses carry an inline copy; ${a.symbols.missing.count} point at a missing symbol.`,
+    `- ${n(a.assets.referencedUrls)} Builder asset URLs (${n(a.assets.referencedAssets)} assets); ${n(a.assets.downloaded)} files downloaded, ${n(a.assets.failed.errors)} errors and ${n(a.assets.failed.notFound)} not found; ${a.assets.notInManifest.count} URLs with no download record.`,
+    ...(a.assets.files !== undefined ? [`- ${n(a.assets.files)} files in the asset archive.`] : []),
+    `- ${n(a.assets.remoteImages)} images on other hosts (${n(a.assets.remoteImagesIncludingSnapshots)} counting snapshots).`,
+    `- ${n(a.richText.inlineColors.uses)} inline text colors in HTML (${n(a.richText.inlineColors.usesIncludingSnapshots)} counting snapshots), ${a.richText.inlineColors.distinct} distinct.`,
+    "",
+    "## Issues",
+    "",
+    ...Object.entries(report.issues).map(([key, issue]) => `- **${key}** (${issue.kind}): ${n(issue.count)} ${issue.about}${issue.samples.length > 0 ? `. For example: ${issue.samples.slice(0, 3).join(", ")}` : ""}`),
+    "",
+    "## Phases",
+    "",
+    ...Object.entries(report.phases).map(([phase, time]) => `- ${phase}: ${(time.ms / 1000).toFixed(1)} s`),
+    "",
+  ];
+  return lines.join("\n");
+}
+
+export const REPORT_FILE = "import-report.json";
+
+export async function writeReport(dir: string, report: ImportReport): Promise<void> {
+  await mkdir(dir, { recursive: true });
+  await writeFile(join(dir, REPORT_FILE), `${JSON.stringify(report, null, 2)}\n`);
+  await writeFile(join(dir, "import-report.md"), summarize(report));
+}
+
+export async function readReport(dir: string): Promise<ImportReport> {
+  return JSON.parse(await readFile(join(dir, REPORT_FILE), "utf8")) as ImportReport;
+}

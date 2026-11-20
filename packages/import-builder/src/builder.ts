@@ -1,0 +1,78 @@
+/** Builder.io's own shapes, as an export holds them. */
+
+export const REFERENCE = "@builder.io/core:Reference";
+export const LOCALIZED = "@builder.io/core:LocalizedValue";
+export const ELEMENT = "@builder.io/sdk:Element";
+
+/** Components Builder provides itself. Anything else a block names is the site's own, registered or not. */
+export const BUILT_INS = new Set(["Text", "Image", "Columns", "Section", "Symbol", "Button", "Embed", "Custom Code", "Video", "Core:Section", "Core:Button", "Form:Form", "Form:Input", "Form:Submit", "Fragment", "Slot"]);
+
+export interface BuilderField {
+  name: string;
+  type: string;
+  friendlyName?: string;
+  helperText?: string;
+  defaultValue?: unknown;
+  required?: boolean;
+  enum?: unknown[];
+  subFields?: BuilderField[];
+  model?: string;
+  showIf?: string;
+  hideFromUI?: boolean;
+}
+
+export interface BuilderModel {
+  id: string;
+  name: string;
+  kind: "page" | "data" | "component" | string;
+  fields: BuilderField[];
+}
+
+export interface BuilderComponent {
+  name: string;
+  friendlyName?: string;
+  inputs?: BuilderField[];
+  noWrap?: boolean;
+}
+
+export interface BuilderEntry {
+  id: string;
+  name?: string;
+  modelId?: string;
+  published?: string;
+  createdDate?: number;
+  lastUpdated?: number;
+  firstPublished?: number;
+  query?: { property?: string; operator?: string; value?: unknown }[];
+  data?: Record<string, unknown>;
+  variations?: Record<string, unknown>;
+}
+
+export interface BuilderElement {
+  "@type": typeof ELEMENT;
+  id?: string;
+  component?: { name?: string; options?: Record<string, unknown> };
+  children?: unknown[];
+  responsiveStyles?: Record<string, Record<string, unknown>>;
+  tagName?: string;
+  properties?: Record<string, unknown>;
+  bindings?: Record<string, unknown>;
+  linkUrl?: string;
+}
+
+export const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+export const isReference = (value: unknown): value is { id?: unknown; model?: unknown; value?: unknown; data?: unknown } => isRecord(value) && value["@type"] === REFERENCE;
+export const isElement = (value: unknown): value is BuilderElement => isRecord(value) && value["@type"] === ELEMENT;
+
+/** A page entry's address: its `urlPath` targeting rule. */
+export function urlPathOf(entry: BuilderEntry): string | undefined {
+  const rule = (entry.query ?? []).find((each) => each.property === "urlPath" && each.operator === "is");
+  return typeof rule?.value === "string" ? rule.value : undefined;
+}
+
+/** A Builder asset URL, by the asset id in it (the reliable key), whatever its form: image or file, with a name or a query. */
+export const ASSET_URL = /https:\/\/cdn\.builder\.io\/api\/v1\/(?:image|file)\/assets%2F[0-9a-f]+%2F([0-9a-f]{32})[^\s"'<>)\\]*/g;
+/** An image on another host. */
+export const REMOTE_IMAGE = /https?:\/\/(?![^/\s"'<>]*builder\.io)[^\s"'<>()\\]+?\.(?:png|jpe?g|gif|svg|webp|avif)(?=[?#"'\s<>)\\]|$)/gi;
+/** A text color inside an HTML style attribute (not a background color). */
+export const INLINE_COLOR = /style\s*=\s*"[^"]*?(?<![\w-])color\s*:\s*([^;"]+)/gi;

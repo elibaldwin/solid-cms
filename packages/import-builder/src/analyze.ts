@@ -1,0 +1,330 @@
+import type { ExportSource } from "./source";
+import { ASSET_URL, BUILT_INS, INLINE_COLOR, REMOTE_IMAGE, isElement, isRecord, isReference, LOCALIZED, urlPathOf, type BuilderComponent, type BuilderEntry, type BuilderModel } from "./builder";
+
+/** One entry, as pass 1 knows it. */
+export interface IndexEntry {
+  id: string;
+  model: string;
+  path?: string;
+  lastUpdated?: number;
+}
+
+const SAMPLES = 10;
+
+/** A count, with up to ten ids that show it. */
+export interface Tally {
+  count: number;
+  samples: string[];
+}
+const tally = (): Tally => ({ count: 0, samples: [] });
+const note = (into: Tally, id: string, by = 1) => {
+  into.count += by;
+  if (into.samples.length < SAMPLES && !into.samples.includes(id)) into.samples.push(id);
+};
+
+/** What pass 1 learns about a reference field: how often it holds a reference, and to which models. */
+export interface ReferenceField {
+  references: number;
+  targets: Record<string, number>;
+}
+
+export interface Analysis {
+  export: { location: string; generatedAt?: string };
+  models: Record<string, { id: string; kind: string; entries: number; fields: number }>;
+  totals: { models: number; emptyModels: number; entries: number; pages: number; byKind: Record<string, number> };
+  /** Blocks of layouts (pages and component models), the tracking pixel left out of the per-layout figures. */
+  blocks: { total: number; layouts: number; perPage: { median: number; p99: number; max: number }; maxDepth: number; trackingPixels: number };
+  components: { registered: number; registeredUsed: number; uses: number; unregistered: Record<string, number>; builtIns: Record<string, number> };
+  references: {
+    stored: number;
+    includingSnapshots: number;
+    /** Stored references to entries the export doesn't have; `targets` counts the distinct missing entries. */
+    dangling: Tally & { targets: number; byModel: Record<string, number> };
+    cycles: { groups: number; largest: number; samples: string[][] };
+    /** The most entries a chain of references passes through, counting a cycle's group as one step. */
+    longestChain: number;
+  };
+  /** IMP-2: reference targets per field, inferred from what the fields hold. A block's props are keyed "@Component.prop". */
+  referenceFields: Record<string, Record<string, ReferenceField>>;
+  /** IMP-2: data keys the model's schema doesn't declare, with how many entries use each. */
+  undeclared: Record<string, Record<string, number>>;
+  localizedValues: Tally;
+  symbols: { entries: number; used: number; uses: number; inlineCopies: number; missing: Tally };
+  assets: {
+    referencedUrls: number;
+    /** Distinct asset ids, which is what a library entry is. */
+    referencedAssets: number;
+    inManifest: number;
+    notInManifest: Tally;
+    downloaded: number;
+    failed: { errors: number; notFound: number };
+    files?: number;
+    remoteImages: number;
+    remoteImagesIncludingSnapshots: number;
+  };
+  richText: { inlineColors: { uses: number; usesIncludingSnapshots: number; distinct: number; values: Record<string, number> } };
+  duplicatePaths: Record<string, Record<string, string[]>>;
+}
+
+const percentile = (sorted: number[], q: number) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] ?? 0;
+
+/** Strongly connected groups of more than one entry, iteratively (the graph is too deep for recursion), and the longest chain through the rest. */
+function cyclesAndChains(edges: Map<string, Set<string>>): { groups: string[][]; longest: number } {
+  const index = new Map<string, number>();
+  const low = new Map<string, number>();
+  const onStack = new Set<string>();
+  const stack: string[] = [];
+  const component = new Map<string, number>();
+  const groups: string[][] = [];
+  let counter = 0;
+  let componentCount = 0;
+  for (const start of edges.keys()) {
+    if (index.has(start)) continue;
+    const work: { node: string; next: Iterator<string> }[] = [{ node: start, next: (edges.get(start) ?? new Set()).values() }];
+    index.set(start, counter);
+    low.set(start, counter++);
+    stack.push(start);
+    onStack.add(start);
+    while (work.length > 0) {
+      const top = work[work.length - 1]!;
+      const step = top.next.next();
+      if (!step.done) {
+        const to = step.value;
+        if (!index.has(to)) {
+          index.set(to, counter);
+          low.set(to, counter++);
+          stack.push(to);
+          onStack.add(to);
+          work.push({ node: to, next: (edges.get(to) ?? new Set()).values() });
+        } else if (onStack.has(to)) low.set(top.node, Math.min(low.get(top.node)!, index.get(to)!));
+        continue;
+      }
+      work.pop();
+      const parent = work[work.length - 1];
+      if (parent) low.set(parent.node, Math.min(low.get(parent.node)!, low.get(top.node)!));
+      if (low.get(top.node) === index.get(top.node)) {
+        const members: string[] = [];
+        let member: string;
+        do {
+          member = stack.pop()!;
+          onStack.delete(member);
+          component.set(member, componentCount);
+          members.push(member);
+        } while (member !== top.node);
+        if (members.length > 1) groups.push(members.sort());
+        componentCount++;
+      }
+    }
+  }
+  // Tarjan numbers components in reverse topological order, so each one's successors are already measured.
+  const members = new Map<number, string[]>();
+  for (const [node, id] of component) (members.get(id) ?? members.set(id, []).get(id)!).push(node);
+  const depth = new Map<number, number>();
+  for (let id = 0; id < componentCount; id++) {
+    let deepest = 0;
+    for (const node of members.get(id) ?? []) for (const to of edges.get(node) ?? []) if (component.get(to) !== id) deepest = Math.max(deepest, depth.get(component.get(to)!) ?? 0);
+    depth.set(id, deepest + 1);
+  }
+  return { groups, longest: Math.max(0, ...depth.values()) };
+}
+
+export interface AnalyzeOptions {
+  /** The optional archive with the asset files themselves. */
+  assets?: ExportSource;
+  onModel?: (model: string, entries: number) => void;
+}
+
+/** Pass 1: reads every entry once, line by line, and builds the index and the inventory. Nothing is written anywhere. */
+export async function analyze(source: ExportSource, options: AnalyzeOptions = {}): Promise<{ analysis: Analysis; index: IndexEntry[] }> {
+  const manifest = (await source.has("manifest.json")) ? (JSON.parse(await source.text("manifest.json")) as { generatedAt?: string; models?: { name: string; file: string }[] }) : {};
+  const models = JSON.parse(await source.text("schema/models.json")) as BuilderModel[];
+  const registry = (await source.has("schema/components-registry.json")) ? (JSON.parse(await source.text("schema/components-registry.json")) as BuilderComponent[]) : [];
+  const registered = new Set(registry.map((component) => component.name));
+  const files = new Set(await source.files());
+
+  const analysis: Analysis = {
+    export: { location: source.location, ...(manifest.generatedAt ? { generatedAt: manifest.generatedAt } : {}) },
+    models: {},
+    totals: { models: models.length, emptyModels: 0, entries: 0, pages: 0, byKind: {} },
+    blocks: { total: 0, layouts: 0, perPage: { median: 0, p99: 0, max: 0 }, maxDepth: 0, trackingPixels: 0 },
+    components: { registered: registered.size, registeredUsed: 0, uses: 0, unregistered: {}, builtIns: {} },
+    references: { stored: 0, includingSnapshots: 0, dangling: { ...tally(), targets: 0, byModel: {} }, cycles: { groups: 0, largest: 0, samples: [] }, longestChain: 0 },
+    referenceFields: {},
+    undeclared: {},
+    localizedValues: tally(),
+    symbols: { entries: 0, used: 0, uses: 0, inlineCopies: 0, missing: tally() },
+    assets: { referencedUrls: 0, referencedAssets: 0, inManifest: 0, notInManifest: tally(), downloaded: 0, failed: { errors: 0, notFound: 0 }, remoteImages: 0, remoteImagesIncludingSnapshots: 0 },
+    richText: { inlineColors: { uses: 0, usesIncludingSnapshots: 0, distinct: 0, values: {} } },
+    duplicatePaths: {},
+  };
+  const index: IndexEntry[] = [];
+  const known = new Set<string>();
+  const refs: { from: string; to: string; model: string }[] = [];
+  const edges = new Map<string, Set<string>>();
+  const usedRegistered = new Set<string>();
+  const symbolUses: { from: string; symbol: string }[] = [];
+  const assetUrls = new Map<string, { from: string; asset: string }>();
+  const perPage: number[] = [];
+  const paths = new Map<string, Map<string, string[]>>();
+
+  for (const model of models) {
+    const declared = new Set(model.fields.map((field) => field.name));
+    const file = manifest.models?.find((each) => each.name === model.name)?.file ?? `content/${model.name}.ndjson.gz`;
+    let entries = 0;
+    const fields: Record<string, ReferenceField> = (analysis.referenceFields[model.name] = {});
+    const undeclared: Record<string, number> = {};
+    if (files.has(file)) {
+      for await (const line of source.lines(file)) {
+        const entry = JSON.parse(line) as BuilderEntry;
+        entries++;
+        const path = model.kind === "page" ? urlPathOf(entry) : undefined;
+        index.push({ id: entry.id, model: model.name, ...(path !== undefined ? { path } : {}), ...(entry.lastUpdated !== undefined ? { lastUpdated: entry.lastUpdated } : {}) });
+        known.add(entry.id);
+        if (path !== undefined) {
+          const byPath = paths.get(model.name) ?? paths.set(model.name, new Map()).get(model.name)!;
+          (byPath.get(path) ?? byPath.set(path, []).get(path)!).push(entry.id);
+        }
+        for (const key of Object.keys(entry.data ?? {})) if (!declared.has(key) && key !== "blocks") undeclared[key] = (undeclared[key] ?? 0) + 1;
+
+        let blocks = 0;
+        const visit = (value: unknown, at: string, depth: number, snapshot: boolean): void => {
+          if (typeof value === "string") {
+            const remote = [...value.matchAll(REMOTE_IMAGE)].length;
+            analysis.assets.remoteImagesIncludingSnapshots += remote;
+            const colors = value.includes("style") ? [...value.matchAll(INLINE_COLOR)].map((match) => match[1]!.trim().toLowerCase()) : [];
+            analysis.richText.inlineColors.usesIncludingSnapshots += colors.length;
+            if (snapshot) return;
+            for (const match of value.matchAll(ASSET_URL)) assetUrls.set(match[0], { from: entry.id, asset: match[1]! });
+            analysis.assets.remoteImages += remote;
+            for (const color of colors) {
+              analysis.richText.inlineColors.uses++;
+              analysis.richText.inlineColors.values[color] = (analysis.richText.inlineColors.values[color] ?? 0) + 1;
+            }
+            return;
+          }
+          if (Array.isArray(value)) {
+            for (const item of value) visit(item, at.endsWith("[]") || at === "" ? at : `${at}[]`, depth, snapshot);
+            return;
+          }
+          if (!isRecord(value)) return;
+          if (isReference(value)) {
+            analysis.references.includingSnapshots++;
+            if (!snapshot && typeof value.id === "string") {
+              analysis.references.stored++;
+              const target = typeof value.model === "string" ? value.model : "";
+              refs.push({ from: entry.id, to: value.id, model: target });
+              const field = (fields[at] ??= { references: 0, targets: {} });
+              field.references++;
+              field.targets[target] = (field.targets[target] ?? 0) + 1;
+            }
+            // What Builder copied into a reference is a stale snapshot: counted, never taken for the entry's own.
+            visit(value.value, at, depth, true);
+            visit(value.data, at, depth, true);
+            return;
+          }
+          if (value["@type"] === LOCALIZED) {
+            if (!snapshot) note(analysis.localizedValues, entry.id);
+            visit(value.Default, at, depth, snapshot);
+            return;
+          }
+          if (isElement(value)) {
+            const name = value.component?.name;
+            if (!snapshot) {
+              if (!value.id?.startsWith("builder-pixel")) blocks++;
+              analysis.blocks.maxDepth = Math.max(analysis.blocks.maxDepth, depth);
+              if (value.id?.startsWith("builder-pixel")) analysis.blocks.trackingPixels++;
+              if (name) {
+                analysis.components.uses++;
+                if (registered.has(name)) usedRegistered.add(name);
+                else if (BUILT_INS.has(name)) analysis.components.builtIns[name] = (analysis.components.builtIns[name] ?? 0) + 1;
+                else analysis.components.unregistered[name] = (analysis.components.unregistered[name] ?? 0) + 1;
+              }
+              if (name === "Symbol") {
+                const symbol = value.component?.options?.symbol;
+                if (isRecord(symbol)) {
+                  if (typeof symbol.entry === "string") symbolUses.push({ from: entry.id, symbol: symbol.entry });
+                  if (symbol.content !== undefined && symbol.content !== null) analysis.symbols.inlineCopies++;
+                }
+              }
+            }
+            const prefix = name ? `@${name}` : "@Box";
+            for (const [option, inner] of Object.entries(value.component?.options ?? {})) {
+              // A symbol's inline copy is another snapshot of what the symbol entry holds.
+              if (name === "Symbol" && option === "symbol" && isRecord(inner)) {
+                visit(inner.content, `${prefix}.symbol.content`, depth + 1, true);
+                visit({ ...inner, content: undefined }, `${prefix}.symbol`, depth + 1, snapshot);
+              } else visit(inner, `${prefix}.${option}`, depth + 1, snapshot);
+            }
+            for (const child of value.children ?? []) visit(child, prefix, depth + 1, snapshot);
+            for (const key of ["linkUrl", "properties", "bindings"] as const) visit(value[key], `${prefix}.${key}`, depth, snapshot);
+            return;
+          }
+          for (const [key, inner] of Object.entries(value)) visit(inner, at === "" ? key : at.startsWith("@") || at.includes(".") || at.endsWith("[]") ? `${at}.${key}` : `${at}.${key}`, depth, snapshot);
+        };
+        for (const [key, value] of Object.entries(entry.data ?? {})) visit(value, key === "blocks" ? "" : key, 1, false);
+        analysis.blocks.total += blocks + (Array.isArray(entry.data?.blocks) ? (entry.data.blocks as { id?: string }[]).filter((block) => block.id?.startsWith("builder-pixel")).length : 0);
+        if (Array.isArray(entry.data?.blocks)) {
+          perPage.push(blocks);
+          analysis.blocks.layouts++;
+        }
+      }
+    }
+    analysis.models[model.name] = { id: model.id, kind: model.kind, entries, fields: model.fields.length };
+    analysis.totals.entries += entries;
+    analysis.totals.byKind[model.kind] = (analysis.totals.byKind[model.kind] ?? 0) + entries;
+    if (model.kind === "page") analysis.totals.pages += entries;
+    if (entries === 0) analysis.totals.emptyModels++;
+    if (model.name === "symbol") analysis.symbols.entries = entries;
+    for (const field of Object.keys(fields)) if (fields[field]!.references === 0) delete fields[field];
+    if (Object.keys(fields).length === 0) delete analysis.referenceFields[model.name];
+    if (Object.keys(undeclared).length > 0) analysis.undeclared[model.name] = undeclared;
+    options.onModel?.(model.name, entries);
+  }
+
+  const missingTargets = new Set<string>();
+  for (const ref of refs) {
+    if (!known.has(ref.to)) {
+      missingTargets.add(ref.to);
+      note(analysis.references.dangling, ref.from);
+      analysis.references.dangling.byModel[ref.model] = (analysis.references.dangling.byModel[ref.model] ?? 0) + 1;
+      continue;
+    }
+    (edges.get(ref.from) ?? edges.set(ref.from, new Set()).get(ref.from)!).add(ref.to);
+  }
+  analysis.references.dangling.targets = missingTargets.size;
+  const { groups, longest } = cyclesAndChains(edges);
+  analysis.references.cycles = { groups: groups.length, largest: Math.max(0, ...groups.map((group) => group.length)), samples: groups.slice(0, SAMPLES) };
+  analysis.references.longestChain = longest;
+
+  analysis.components.registeredUsed = usedRegistered.size;
+  const symbolIds = new Set(index.filter((entry) => entry.model === "symbol").map((entry) => entry.id));
+  analysis.symbols.uses = symbolUses.length;
+  analysis.symbols.used = new Set(symbolUses.filter((use) => symbolIds.has(use.symbol)).map((use) => use.symbol)).size;
+  for (const use of symbolUses) if (!symbolIds.has(use.symbol)) note(analysis.symbols.missing, use.from);
+
+  const sorted = perPage.sort((a, b) => a - b);
+  analysis.blocks.perPage = { median: percentile(sorted, 0.5), p99: percentile(sorted, 0.99), max: sorted.at(-1) ?? 0 };
+  analysis.richText.inlineColors.distinct = Object.keys(analysis.richText.inlineColors.values).length;
+
+  const downloads = (await source.has("assets/download-manifest.json"))
+    ? (JSON.parse(await source.text("assets/download-manifest.json")) as Record<string, { status?: number | string }>)
+    : {};
+  analysis.assets.referencedUrls = assetUrls.size;
+  analysis.assets.referencedAssets = new Set([...assetUrls.values()].map((use) => use.asset)).size;
+  for (const [url, use] of assetUrls) {
+    if (url in downloads) analysis.assets.inManifest++;
+    else note(analysis.assets.notInManifest, use.from);
+  }
+  for (const download of Object.values(downloads)) {
+    if (download.status === 200) analysis.assets.downloaded++;
+    else if (download.status === 404) analysis.assets.failed.notFound++;
+    else analysis.assets.failed.errors++;
+  }
+  if (options.assets) analysis.assets.files = (await options.assets.files()).filter((path) => path.startsWith("assets/files/")).length;
+
+  for (const [model, byPath] of paths) {
+    const duplicates = Object.fromEntries([...byPath].filter(([, ids]) => ids.length > 1));
+    if (Object.keys(duplicates).length > 0) analysis.duplicatePaths[model] = duplicates;
+  }
+  return { analysis, index };
+}

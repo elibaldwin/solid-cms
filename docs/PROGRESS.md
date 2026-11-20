@@ -2,7 +2,22 @@
 
 Updated at every verified chunk. A fresh session resumes from "Next step".
 
-## Current milestone: M19 — Polish pass
+## Current milestone: M21 — Importer foundation (v3)
+
+v2 is finished (its final report is below, under M20). v3 (`docs/REQUIREMENTS-v3.md`) imports the USAFacts Builder.io export. The archives stay out of git; `verify` runs on the synthetic fixtures in `packages/import-builder/fixtures`.
+
+**M21 so far:** `@cms/import-builder` with `cms import builder analyze|report` (IMP-1), pass 1's index, inferred reference targets and undeclared keys (IMP-2), the report skeleton (IMP-3) and the fixture export (IMP-5). DECISIONS 0082. On the real export, `analyze` takes about 8 s and peaks at about 520 MB. Its numbers match the scoping doc, except where the export was re-synced since (DECISIONS 0082 has the comparison). **Next step:** M22, the platform extensions: RT-1 to RT-3, MEDIA-1 and 2, FIELD-1 and 2, built and tested in the reference app first.
+
+### v3 requirements
+
+| Requirement | Status | Check |
+|---|---|---|
+| IMP-1 | done (analyze, report; generate and load come with M23 and M24) | `packages/import-builder/src/analyze.test.ts` ("IMP-1": the zip read directly; the command writes and reads the report; a missing export and the later commands say so) |
+| IMP-2 | done | `analyze.test.ts` ("IMP-2 and IMP-5": the index, reference targets per field inferred from values, undeclared keys) |
+| IMP-3 | skeleton (counts per model, issues by kind with samples, phases; filled in by later milestones) | `analyze.test.ts` ("IMP-1 and IMP-3") |
+| IMP-5 | done | `packages/import-builder/fixtures/export.ts`: an invented export with every hard case of section 5.2, and its exact expected counts |
+
+## v2 history
 
 v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) and M13 (viewport and style editor) are done, except two SHOULDs of M13 deferred to M19 (STYLEUI-8 and 9, DECISIONS 0048). Review galleries: `docs/gallery/M12` and `docs/gallery/M13`.
 
