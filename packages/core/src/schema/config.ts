@@ -4,6 +4,7 @@ import { ASSET_TYPE, assetSelect, f, fieldsOf, isQuery, isRef, itemOf, type AnyF
 import { checkQueries } from "../fetch/queries";
 import { HIDDEN_PROPERTY, resolveStyleRules, type ResolvedStyleRules, type StyleRules } from "../style/sections";
 import { validateStyles } from "../style/styles";
+import type { ColorRules } from "../style/color";
 import { assetType, type TypeDef } from "./types";
 
 type PageSystemFields = { path: Field<"text", string, { required: true }>; blocks: BlocksField<{}> };
@@ -138,6 +139,8 @@ export interface CmsConfigInput<Impl> {
    * For example: `({ user }) => (user?.role === "admin" ? undefined : { raw: false })` keeps editors to design tokens.
    */
   styleRules?: (context: { user: CmsUser | null; type: string; component: string }) => StyleRules | undefined;
+  /** How pasted and imported text colors are judged: what is residue, and how close counts as a token (RT-3). */
+  richText?: ColorRules;
 }
 
 type PerScheme<T> = T | { light: T; dark: T };
@@ -224,6 +227,7 @@ export interface CmsConfig<Impl = unknown> {
   readonly tokenAliases: Readonly<Record<string, string>>;
   readonly plugins: readonly CmsPlugin<Impl>[];
   readonly editor: EditorSettings;
+  readonly richText: ColorRules;
   /** What a user may style on a component of a page type: the component's own sections, narrowed by the host's rule. */
   stylesFor(context: { user: CmsUser | null; type: string; component: string }): ResolvedStyleRules;
   /** The hooks that apply to a type, in order: the config's own, then each plugin's. */
@@ -510,6 +514,7 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
     tokenAliases: input.tokenAliases ?? {},
     plugins,
     editor: input.editor ?? {},
+    richText: input.richText ?? {},
     stylesFor: (context) => resolveStyleRules(components.get(context.component)?.styleSections, input.styleRules?.(context)),
     hooksFor: (type) => [input.hooks, ...plugins.map((plugin) => plugin.hooks)].flatMap((hooks) => [hooks?.["*"], hooks?.[type]]).filter((hooks) => hooks !== undefined),
     accessFor: (type) => [input.access, ...plugins.map((plugin) => plugin.access)].flatMap((rules) => [rules?.["*"], rules?.[type]]).filter((rules) => rules !== undefined),

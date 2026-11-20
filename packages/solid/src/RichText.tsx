@@ -1,4 +1,4 @@
-import { safeHref } from "@cms/core/richtext";
+import { designMarkCss, safeHref } from "@cms/core/richtext";
 import type { JSX } from "@solidjs/web";
 import { For, Match, Show, Switch } from "solid-js";
 import { useEmbed } from "./embeds";
@@ -13,7 +13,7 @@ interface RichTextNode {
   attrs?: Record<string, unknown>;
   content?: RichTextNode[];
   text?: string;
-  marks?: { type: string; attrs?: { href?: string; ref?: string } }[];
+  marks?: { type: string; attrs?: { href?: string; ref?: string; token?: string; legacy?: string } }[];
 }
 
 function Text(props: { node: RichTextNode; depth: number }): JSX.Element {
@@ -41,6 +41,26 @@ function Text(props: { node: RichTextNode; depth: number }): JSX.Element {
       </Match>
       <Match when={mark()?.type === "link" && href()}>
         <a href={href()}>{rest()}</a>
+      </Match>
+      <Match when={mark()?.type === "underline"}>
+        <u>{rest()}</u>
+      </Match>
+      <Match when={mark()?.type === "superscript"}>
+        <sup>{rest()}</sup>
+      </Match>
+      <Match when={mark()?.type === "subscript"}>
+        <sub>{rest()}</sub>
+      </Match>
+      {/* Colors, highlights and sizes come from the design tokens' custom properties. An imported value outside them is kept, and marked as legacy. */}
+      <Match when={mark()?.type === "highlight" && designMarkCss(mark()!)}>
+        <mark style={designMarkCss(mark()!)} data-legacy={mark()?.attrs?.legacy ? "" : undefined}>
+          {rest()}
+        </mark>
+      </Match>
+      <Match when={designMarkCss(mark()!)}>
+        <span style={designMarkCss(mark()!)} data-legacy={mark()?.attrs?.legacy ? "" : undefined}>
+          {rest()}
+        </span>
       </Match>
     </Switch>
   );
@@ -80,6 +100,12 @@ function Node(props: { node: RichTextNode; sizes?: string }): JSX.Element {
       </Match>
       <Match when={is("heading", 3)}>
         <h3>{inner()}</h3>
+      </Match>
+      <Match when={is("heading", 5)}>
+        <h5>{inner()}</h5>
+      </Match>
+      <Match when={is("heading", 6)}>
+        <h6>{inner()}</h6>
       </Match>
       <Match when={is("heading")}>
         <h4>{inner()}</h4>

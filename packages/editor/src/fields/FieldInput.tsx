@@ -1,4 +1,4 @@
-import { ASSET_TYPE, emptyValue, fieldsOf, isRef, isShown, itemOf, type AnyField, type CmsConfig, type Issue, type LinkValue, type PropPath, type RichTextDoc } from "@cms/core";
+import { ASSET_TYPE, emptyValue, fieldsOf, isRef, isShown, itemOf, type AnyField, type CmsConfig, type Issue, type LinkValue, type PropPath, type RichTextDoc, type RichTextStyleOptions } from "@cms/core";
 import { Button, Checkbox, Field, Icon, IconButton, Input, NumberInput, Select, Textarea } from "@cms/ui";
 import { dynamic } from "@solidjs/web";
 import { GripVertical, Plus, X } from "@cms/ui/icons";
@@ -284,6 +284,7 @@ export function FieldInput(props: Props) {
                 context={props.context}
                 label={props.label}
                 embeds={(props.field as AnyField & { embeds?: readonly string[] }).embeds ?? []}
+                styles={(props.field as AnyField & { styles?: RichTextStyleOptions }).styles ?? {}}
                 value={props.value as RichTextDoc | undefined}
                 onChange={set}
                 remote={props.context.rich?.(props.path)}

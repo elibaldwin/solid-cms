@@ -11,6 +11,10 @@ export const tokens = {
     muted: { $value: { light: "#6b7280", dark: "#9ca3af" } },
     surface: { $value: { light: "#f3f0e8", dark: "#1c1917" } },
   },
+  highlight: {
+    yellow: { $value: { light: "#fef08a", dark: "#713f12" } },
+    mint: { $value: { light: "#bbf7d0", dark: "#14532d" } },
+  },
   spacing: {
     2: { $value: "0.5rem" },
     4: { $value: "1rem" },

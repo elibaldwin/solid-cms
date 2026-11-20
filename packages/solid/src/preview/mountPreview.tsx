@@ -20,6 +20,7 @@ import {
   type ResolvedFragment,
   type ResolvedRefs,
   type RichTextDoc,
+  type RichTextStyleOptions,
 } from "@cms/core";
 import type { RichEditor, RichHost } from "@cms/richtext";
 import type { JSX } from "@solidjs/web";
@@ -269,8 +270,11 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     into.replaceChildren();
     drawings.set(into, render(() => <Loading>{view()}</Loading>, into));
   };
-  const richHost = (path: string, embeds: readonly string[]): RichHost => ({
-    embeds,
+  const richHost = (path: string, field: { embeds?: readonly string[]; styles?: RichTextStyleOptions } | undefined): RichHost => ({
+    embeds: field?.embeds ?? [],
+    styles: field?.styles ?? {},
+    tokens: config.tokens,
+    colorRules: config.richText,
     image(asset, into) {
       // What the page has already resolved knows this asset, unless it was put in a moment ago.
       const known = Object.values(editing(state)?.resolved ?? {})
@@ -316,12 +320,12 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     });
   };
   const mountRich = ({ createRichEditor }: typeof import("@cms/richtext"), element: HTMLElement, block: string, prop: string, x: number, y: number) => {
-    const field = config.components.get(labelOf(block))?.props[prop] as { embeds?: readonly string[] } | undefined;
+    const field = config.components.get(labelOf(block))?.props[prop] as { embeds?: readonly string[]; styles?: RichTextStyleOptions } | undefined;
     const stored = findBlock(blocksNow(), block)?.props[prop];
     const editor = createRichEditor({
       element,
       doc: stored ? own(snapshot(stored) as RichTextDoc) : undefined,
-      host: richHost(`blocks/${block}/${prop}`, field?.embeds ?? []),
+      host: richHost(`blocks/${block}/${prop}`, field),
       label: displayName(config.components.get(labelOf(block))?.props[prop], prop),
       onChange(doc) {
         if (rich) rich.changed = true;

@@ -1,9 +1,22 @@
+import type { ColorRules, RichTextStyleOptions } from "@cms/core";
+import { classifyColor } from "@cms/core/color";
+
+export interface PasteOptions {
+  /** What the field allows: its token groups for colors, highlights and sizes. */
+  styles?: RichTextStyleOptions;
+  tokens?: Readonly<Record<string, string | number>>;
+  rules?: ColorRules;
+}
+
+const inGroup = (tokens: Readonly<Record<string, string | number>> | undefined, group: string | undefined) =>
+  Object.fromEntries(Object.entries(tokens ?? {}).filter(([name]) => group && name.startsWith(`${group}.`)));
+
 /**
  * Turns what Google Docs and Word put on the clipboard into plain semantic HTML, before the editor's own parser
  * reads it. Both describe formatting with inline styles on spans rather than with elements, wrap everything in
  * containers of their own, and Word adds comments, XML and paragraphs that only look like lists.
  */
-export function cleanPastedHtml(html: string): string {
+export function cleanPastedHtml(html: string, options: PasteOptions = {}): string {
   const doc = new DOMParser().parseFromString(html, "text/html");
   const body = doc.body;
 
@@ -20,6 +33,8 @@ export function cleanPastedHtml(html: string): string {
   // Formatting that is only a style becomes an element. Google Docs marks bold with font-weight: 700 on a span,
   // and wraps the whole clipping in a <b> whose weight is normal.
   for (const element of body.querySelectorAll<HTMLElement>("span, b, i, p, li, font")) {
+    // A color or size copied from this editor is already what it should be.
+    if (element.hasAttribute("data-mark")) continue;
     const style = element.getAttribute("style") ?? "";
     const weight = /font-weight:\s*([a-z0-9]+)/i.exec(style)?.[1]?.toLowerCase();
     const bold = weight ? weight === "bold" || weight === "bolder" || Number(weight) >= 600 : undefined;
@@ -31,6 +46,31 @@ export function cleanPastedHtml(html: string): string {
     }
     if (element.localName !== "span" && element.localName !== "font") continue;
     let inner: Element = element;
+    // Colors and sizes go through the same rules as an import's (RT-3): residue is dropped, a token's value becomes
+    // the token, anything else is kept as a legacy value to resolve. Only what the field allows is kept at all.
+    const designs: [string, string, string][] = [];
+    const color = /(?:^|;)\s*color:\s*([^;]+)/i.exec(style)?.[1] ?? (element.localName === "font" ? element.getAttribute("color") ?? undefined : undefined);
+    const background = /background(?:-color)?:\s*([^;]+)/i.exec(style)?.[1];
+    const size = /font-size:\s*([^;]+)/i.exec(style)?.[1]?.trim();
+    const styles = options.styles ?? {};
+    for (const [value, mark, kind, group] of [[color, "textColor", "text", styles.colors], [background, "highlight", "background", styles.highlights]] as const) {
+      if (!value || !group) continue;
+      const outcome = classifyColor(value, kind, inGroup(options.tokens, group), options.rules);
+      if ("token" in outcome) designs.push([mark, "data-token", outcome.token]);
+      else if ("legacy" in outcome) designs.push([mark, "data-legacy", outcome.legacy]);
+    }
+    if (size && styles.sizes) {
+      const token = Object.entries(inGroup(options.tokens, styles.sizes)).find(([, value]) => String(value).trim() === size)?.[0];
+      if (token) designs.push(["textSize", "data-token", token]);
+    }
+    for (const [mark, attribute, value] of designs) {
+      const wrapper = doc.createElement(mark === "highlight" ? "mark" : "span");
+      wrapper.setAttribute("data-mark", mark);
+      wrapper.setAttribute(attribute, value);
+      while (inner.firstChild) wrapper.append(inner.firstChild);
+      inner.append(wrapper);
+      inner = wrapper;
+    }
     for (const [on, tag] of [[bold === true, "strong"], [italic, "em"], [struck, "s"]] as const) {
       if (!on) continue;
       const wrapper = doc.createElement(tag);
@@ -49,7 +89,8 @@ export function cleanPastedHtml(html: string): string {
   for (const br of body.querySelectorAll("body > br, div > br:only-child")) br.remove();
   for (const element of body.querySelectorAll("*")) {
     for (const attribute of Array.from(element.attributes)) {
-      if (!(element.localName === "a" && attribute.name === "href")) element.removeAttribute(attribute.name);
+      const kept = (element.localName === "a" && attribute.name === "href") || (element.hasAttribute("data-mark") && ["data-mark", "data-token", "data-legacy"].includes(attribute.name));
+      if (!kept) element.removeAttribute(attribute.name);
     }
   }
   // Word fills an empty paragraph with a non-breaking space.

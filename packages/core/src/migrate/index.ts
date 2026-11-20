@@ -22,7 +22,7 @@ export async function migrate(db: Db, config: CmsConfig, migrations: readonly Mi
   return { applied, rewritten: await migrateContent(db, config) };
 }
 
-export { check, type CheckIssue } from "./check";
+export { check, checkContent, type CheckIssue, type LegacyCount } from "./check";
 export { migrateBlocks, migrateContent, migrateEntryData } from "./content";
 export {
   MigrationError,

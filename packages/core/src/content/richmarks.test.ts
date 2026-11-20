@@ -1,0 +1,58 @@
+import { expect, test } from "bun:test";
+import { defineConfig, page } from "../schema/config";
+import { f, type RichTextDoc } from "../schema/fields";
+import { validateEntry } from "../schema/validate";
+import { designMarkCss, legacyMarks } from "./richtext";
+
+const article = page("article", {
+  route: "/*path",
+  fields: { title: f.text(), body: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text" }), plain: f.richText() },
+  allow: [],
+});
+const config = defineConfig({
+  pages: [article],
+  tokens: { palette: { purple: { 600: { $value: "#6d28d9" } } }, highlight: { yellow: { $value: "#fef08a" } }, text: { lg: { $value: "1.25rem" } } },
+});
+const doc = (...content: RichTextDoc["content"]): RichTextDoc => ({ type: "doc", content });
+const text = (value: string, ...marks: { type: string; attrs?: Record<string, string> }[]) => ({ type: "text", text: value, marks } as RichTextDoc["content"][number]);
+const check = (body: RichTextDoc, field = "body") => validateEntry(config, "article", { title: "T", path: "/t", blocks: [], [field]: body }).map((issue) => issue.message);
+
+test("RT-1: underline, superscript, subscript, every heading level the field allows, and colors, highlights and sizes from its token groups", () => {
+  const body = doc(
+    { type: "heading", attrs: { level: 1 }, content: [text("One")] },
+    { type: "heading", attrs: { level: 6 }, content: [text("Six")] },
+    {
+      type: "paragraph",
+      content: [
+        text("under", { type: "underline" }),
+        text("2", { type: "superscript" }),
+        text("x", { type: "subscript" }),
+        text("purple", { type: "textColor", attrs: { token: "palette.purple.600" } }),
+        text("marked", { type: "highlight", attrs: { token: "highlight.yellow" } }),
+        text("big", { type: "textSize", attrs: { token: "text.lg" } }),
+      ],
+    },
+  );
+  expect(check(body)).toEqual([]);
+  // A round trip through JSON, as the store makes, changes nothing.
+  expect(check(JSON.parse(JSON.stringify(body)) as RichTextDoc)).toEqual([]);
+  // Tokens only, from the field's own groups; and a field that names no group allows no color.
+  expect(check(doc({ type: "paragraph", content: [text("x", { type: "textColor", attrs: { token: "highlight.yellow" } })] }))).toEqual(["uses a text color that isn't a palette token"]);
+  expect(check(doc({ type: "paragraph", content: [text("x", { type: "textColor", attrs: { token: "palette.purple.600" } })] }), "plain")).toEqual(["uses a text color, which this text doesn't allow"]);
+  expect(check(doc({ type: "heading", attrs: { level: 1 }, content: [text("One")] }), "plain")).toEqual(["has a heading of level 1, which this text doesn't allow"]);
+});
+
+test("RT-1 and RT-2: a token renders as its custom property, never its value; an off-palette value is kept as a flagged legacy value", () => {
+  expect(designMarkCss({ type: "textColor", attrs: { token: "palette.purple.600" } })).toBe("color:var(--palette-purple-600)");
+  expect(designMarkCss({ type: "highlight", attrs: { token: "highlight.yellow" } })).toBe("background-color:var(--highlight-yellow)");
+  expect(designMarkCss({ type: "textSize", attrs: { token: "text.lg" } })).toBe("font-size:var(--text-lg)");
+  expect(designMarkCss({ type: "textColor", attrs: { legacy: "#e11d48" } })).toBe("color:#e11d48");
+  expect(designMarkCss({ type: "textColor", attrs: { legacy: "red;}body{x:y" } })).toBeUndefined();
+  const body = doc({ type: "paragraph", content: [text("old", { type: "textColor", attrs: { legacy: "#e11d48" } }), text("big", { type: "textSize", attrs: { legacy: "22px" } })] });
+  expect(check(body)).toEqual([]);
+  expect(legacyMarks(body)).toEqual([
+    { type: "textColor", value: "#e11d48", text: "old" },
+    { type: "textSize", value: "22px", text: "big" },
+  ]);
+  expect(check(doc({ type: "paragraph", content: [text("bad", { type: "textSize", attrs: { legacy: "huge" } })] }))).toEqual(["has a text size that is neither a token nor a valid value"]);
+});

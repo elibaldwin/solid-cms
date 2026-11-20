@@ -1,5 +1,6 @@
-import type { Block, RichTextDoc, RichTextNode } from "@cms/core";
-import { safeHref } from "@cms/core/richtext";
+import type { Block, ColorRules, HeadingLevel, RichTextDoc, RichTextNode, RichTextStyleOptions } from "@cms/core";
+import { DEFAULT_HEADINGS, DESIGN_MARKS, designMarkCss, safeHref, type DesignMark } from "@cms/core/richtext";
+import { nearestColorToken } from "@cms/core/color";
 import { Editor, Mark, Node, type Extensions } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { cleanPastedHtml } from "./paste";
@@ -16,15 +17,30 @@ export interface RichHost {
   release?(into: HTMLElement): void;
   /** The components that may be embedded. Pasted embeds of anything else are dropped. */
   embeds?: readonly string[];
+  /** What the field allows: heading levels, and the token groups of its colors, highlights and sizes. */
+  styles?: RichTextStyleOptions;
+  /** The site's design tokens, by name: to show a token's value where the site's stylesheet isn't loaded, and to judge pasted colors. */
+  tokens?: Readonly<Record<string, string | number>>;
+  /** How pasted colors are judged (RT-3). */
+  colorRules?: ColorRules;
 }
+
+/** A design mark's value: a token, or a legacy value an import kept (RT-2). */
+export type DesignValue = { token: string } | { legacy: string };
 
 export interface RichState {
   bold: boolean;
   italic: boolean;
   code: boolean;
   strike: boolean;
+  underline: boolean;
+  superscript: boolean;
+  subscript: boolean;
+  textColor: DesignValue | null;
+  highlight: DesignValue | null;
+  textSize: DesignValue | null;
   /** The kind of block the cursor is in. */
-  block: "paragraph" | "heading2" | "heading3" | "heading4" | "codeBlock" | "other";
+  block: "paragraph" | `heading${HeadingLevel}` | "codeBlock" | "other";
   bulletList: boolean;
   orderedList: boolean;
   blockquote: boolean;
@@ -41,8 +57,12 @@ export interface RichState {
 }
 
 export type RichCommand =
-  | { type: "bold" | "italic" | "code" | "strike" | "bulletList" | "orderedList" | "blockquote" | "codeBlock" | "horizontalRule" | "paragraph" | "undo" | "redo" | "unlink" | "remove" }
-  | { type: "heading"; level: 2 | 3 | 4 }
+  | { type: "bold" | "italic" | "code" | "strike" | "underline" | "superscript" | "subscript" | "bulletList" | "orderedList" | "blockquote" | "codeBlock" | "horizontalRule" | "paragraph" | "undo" | "redo" | "unlink" | "remove" }
+  | { type: "heading"; level: HeadingLevel }
+  /** Sets a color, highlight or size from the field's tokens on the selection, or with null takes it off. */
+  | { type: DesignMark; token: string | null }
+  /** Replaces the legacy value under the cursor with the nearest token of the field's group. */
+  | { type: "snapLegacy"; mark: DesignMark }
   /** Links the selection. With nothing selected and `text`, inserts that text as a link. */
   | { type: "link"; href?: string; ref?: string; text?: string }
   | { type: "image"; asset: string }
@@ -88,6 +108,72 @@ const Link = Mark.create({
 interface Drawn {
   dom: HTMLElement;
   draw(): void;
+}
+
+/** A size in pixels, from px or rem (at 16px). */
+const pixels = (value: string | number) => {
+  const match = /^([\d.]+)(px|rem|em)?$/.exec(String(value).trim());
+  return match ? Number(match[1]) * (match[2] === "rem" || match[2] === "em" ? 16 : 1) : undefined;
+};
+/** The size token closest to a size. */
+function nearestSizeToken(value: string, tokens: Readonly<Record<string, string | number>>): { token: string } | undefined {
+  const target = pixels(value);
+  if (target === undefined) return undefined;
+  let best: { token: string; distance: number } | undefined;
+  for (const [token, raw] of Object.entries(tokens)) {
+    const size = pixels(raw);
+    if (size !== undefined && (!best || Math.abs(size - target) < best.distance)) best = { token, distance: Math.abs(size - target) };
+  }
+  return best;
+}
+
+const Superscript = Mark.create({
+  name: "superscript",
+  excludes: "subscript",
+  parseHTML: () => [{ tag: "sup" }],
+  renderHTML: () => ["sup", 0],
+});
+const Subscript = Mark.create({
+  name: "subscript",
+  excludes: "superscript",
+  parseHTML: () => [{ tag: "sub" }],
+  renderHTML: () => ["sub", 0],
+});
+
+/**
+ * A color, highlight or size: a token by name, or a legacy value (RT-2). In the editor it is drawn with the token's
+ * custom property, falling back to the token's value where the site's stylesheet isn't loaded, and a legacy value is
+ * underlined as not in the design system.
+ */
+function designMark(name: DesignMark, host: RichHost) {
+  const tag = name === "highlight" ? "mark" : "span";
+  return Mark.create({
+    name,
+    addAttributes() {
+      return {
+        token: { default: null, parseHTML: (element) => element.getAttribute("data-token") },
+        legacy: { default: null, parseHTML: (element) => element.getAttribute("data-legacy") },
+      };
+    },
+    parseHTML() {
+      return [{ tag: `${tag}[data-mark="${name}"]` }];
+    },
+    renderHTML({ mark }) {
+      const attrs = mark.attrs as { token: string | null; legacy: string | null };
+      const css = designMarkCss({ type: name, attrs: { ...(attrs.token ? { token: attrs.token } : {}), ...(attrs.legacy ? { legacy: attrs.legacy } : {}) } });
+      const fallback = attrs.token ? host.tokens?.[attrs.token] : undefined;
+      return [
+        tag,
+        {
+          "data-mark": name,
+          ...(attrs.token ? { "data-token": attrs.token } : {}),
+          ...(attrs.legacy ? { "data-legacy": attrs.legacy, class: "cms-rich-legacy", title: "Not in the design system" } : {}),
+          ...(css ? { style: fallback !== undefined ? css.replace(/\)$/, `, ${fallback})`) : css } : {}),
+        },
+        0,
+      ];
+    },
+  });
 }
 
 function extensions(host: RichHost, drawn: Set<Drawn>): Extensions {
@@ -160,7 +246,9 @@ function extensions(host: RichHost, drawn: Set<Drawn>): Extensions {
       return view("cms-rich-embed", (node, dom) => node.attrs.block && host.embed(node.attrs.block as Block, dom)) as never;
     },
   });
-  return [StarterKit.configure({ link: false, underline: false, heading: { levels: [2, 3, 4] } }), Link, Image, Embed];
+  const styles = host.styles ?? {};
+  const designs = (Object.keys(DESIGN_MARKS) as DesignMark[]).filter((name) => styles[DESIGN_MARKS[name].option]).map((name) => designMark(name, host));
+  return [StarterKit.configure({ link: false, heading: { levels: [...(styles.headings ?? DEFAULT_HEADINGS)] } }), Link, Superscript, Subscript, ...designs, Image, Embed];
 }
 
 /** ProseMirror writes every attribute, set or not. The stored document has only the ones that say something. */
@@ -210,7 +298,7 @@ export function createRichEditor(options: {
     content: options.doc && !isBlank(options.doc) ? options.doc : blank(),
     editorProps: {
       attributes: { role: "textbox", "aria-multiline": "true", ...(options.label ? { "aria-label": options.label } : {}) },
-      transformPastedHTML: cleanPastedHtml,
+      transformPastedHTML: (html) => cleanPastedHtml(html, { ...(options.host.styles ? { styles: options.host.styles } : {}), ...(options.host.tokens ? { tokens: options.host.tokens } : {}), ...(options.host.colorRules ? { rules: options.host.colorRules } : {}) }),
     },
     onUpdate: ({ editor: current }) => options.onChange(read(current)),
     onTransaction: () => {
@@ -244,13 +332,24 @@ export function createRichEditor(options: {
     state() {
       const node = selectedNode();
       const mark = editor.getAttributes("link") as { href?: string | null; ref?: string | null };
-      const heading = editor.isActive("heading") ? (editor.getAttributes("heading").level as number) : 0;
+      const heading = editor.isActive("heading") ? (editor.getAttributes("heading").level as HeadingLevel) : 0;
+      const design = (name: DesignMark): DesignValue | null => {
+        if (!editor.isActive(name)) return null;
+        const attrs = editor.getAttributes(name) as { token?: string | null; legacy?: string | null };
+        return attrs.token ? { token: attrs.token } : attrs.legacy ? { legacy: attrs.legacy } : null;
+      };
       return {
         bold: editor.isActive("bold"),
         italic: editor.isActive("italic"),
         code: editor.isActive("code"),
         strike: editor.isActive("strike"),
-        block: heading === 2 ? "heading2" : heading === 3 ? "heading3" : heading === 4 ? "heading4" : editor.isActive("codeBlock") ? "codeBlock" : editor.isActive("paragraph") ? "paragraph" : "other",
+        underline: editor.isActive("underline"),
+        superscript: editor.isActive("superscript"),
+        subscript: editor.isActive("subscript"),
+        textColor: design("textColor"),
+        highlight: design("highlight"),
+        textSize: design("textSize"),
+        block: heading ? `heading${heading}` : editor.isActive("codeBlock") ? "codeBlock" : editor.isActive("paragraph") ? "paragraph" : "other",
         bulletList: editor.isActive("bulletList"),
         orderedList: editor.isActive("orderedList"),
         blockquote: editor.isActive("blockquote"),
@@ -273,6 +372,24 @@ export function createRichEditor(options: {
           return void chain().toggleCode().run();
         case "strike":
           return void chain().toggleStrike().run();
+        case "underline":
+          return void chain().toggleUnderline().run();
+        case "superscript":
+          return void chain().toggleMark("superscript").run();
+        case "subscript":
+          return void chain().toggleMark("subscript").run();
+        case "textColor":
+        case "highlight":
+        case "textSize":
+          return void (command.token ? chain().setMark(command.type, { token: command.token, legacy: null }).run() : chain().unsetMark(command.type, { extendEmptyMarkRange: true }).run());
+        case "snapLegacy": {
+          const legacy = (editor.getAttributes(command.mark) as { legacy?: string | null }).legacy;
+          const group = options.host.styles?.[DESIGN_MARKS[command.mark].option];
+          const inGroup = Object.fromEntries(Object.entries(options.host.tokens ?? {}).filter(([name]) => group && name.startsWith(`${group}.`)));
+          const nearest = legacy ? (command.mark === "textSize" ? nearestSizeToken(legacy, inGroup) : nearestColorToken(legacy, inGroup)) : undefined;
+          if (nearest) chain().extendMarkRange(command.mark).setMark(command.mark, { token: nearest.token, legacy: null }).run();
+          return;
+        }
         case "bulletList":
           return void chain().toggleBulletList().run();
         case "orderedList":

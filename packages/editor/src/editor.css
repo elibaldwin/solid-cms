@@ -1541,3 +1541,22 @@ dialog.cms-drawer {
 .cms-field-boolean[data-layout="inline"] > :is(.cms-field-help, .cms-field-error) {
   grid-column: 1 / -1;
 }
+/* Rich text: a value an import kept that is in no design token, and what the toolbar says about it (RT-2). */
+.cms-rich-legacy {
+  text-decoration-line: underline;
+  text-decoration-style: wavy;
+  text-decoration-color: var(--cms-warning);
+}
+.cms-rich-legacy-note {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cms-space-1);
+  padding: var(--cms-space-1) var(--cms-space-2);
+  border-radius: var(--cms-radius-sm);
+  background: var(--cms-warning-subtle);
+  font-size: var(--cms-text-sm);
+}
+.cms-rich-legacy-count {
+  font-size: var(--cms-text-sm);
+}

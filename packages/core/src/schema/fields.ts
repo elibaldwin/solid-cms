@@ -73,9 +73,25 @@ export type InferStoredFields<S extends FieldMap> = Optionalize<{ [K in keyof S]
 
 // Rich text is stored in ProseMirror's JSON shape, so a ProseMirror or TipTap editor reads and writes it as is.
 export interface RichTextMark {
-  type: "bold" | "italic" | "code" | "strike" | "link";
-  /** A link has `href` for a URL, or `ref` for the id of a page. A resolved internal link has both. */
-  attrs?: { href?: string; ref?: string };
+  type: "bold" | "italic" | "code" | "strike" | "link" | "underline" | "superscript" | "subscript" | "textColor" | "highlight" | "textSize";
+  /**
+   * A link has `href` for a URL, or `ref` for the id of a page. A resolved internal link has both.
+   * A text color, highlight or size has `token`, one of the design tokens the field names, or `legacy` for an
+   * imported value that matches none: kept as it was, and flagged in the editor (RT-2).
+   */
+  attrs?: { href?: string; ref?: string; token?: string; legacy?: string };
+}
+export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
+/** What a rich text field allows beyond the basics: heading levels, and the token groups its colors, highlights and sizes come from. */
+export interface RichTextStyleOptions {
+  /** Heading levels the text may use. Default 2 to 4. */
+  headings?: readonly HeadingLevel[];
+  /** The token group text colors come from, e.g. "palette". Without it, text has no color of its own. */
+  colors?: string;
+  /** The token group highlights come from. */
+  highlights?: string;
+  /** The token group text sizes come from, e.g. "text". */
+  sizes?: string;
 }
 /**
  * A node of a rich text document: paragraph, heading, bulletList, orderedList, listItem, blockquote, codeBlock,
@@ -96,6 +112,7 @@ export interface RichTextDoc {
 export interface RichTextField<Options extends FieldOptions<RichTextDoc>> extends Field<"richText", RichTextDoc, Options> {
   /** Names of the components that may be embedded in the text. */
   readonly embeds: readonly string[];
+  readonly styles: RichTextStyleOptions;
 }
 
 export type LinkValue = { type: "external"; url: string } | { type: "internal"; ref: string };
@@ -315,8 +332,14 @@ export interface AssetValue {
 export const f = {
   text: scalar<"text", string>("text"),
   /** Formatted text. `embeds` lists the components an editor may place between its paragraphs. */
-  richText<const Options extends FieldOptions<RichTextDoc> & { embeds?: readonly (string | { readonly name: string })[] } = {}>(options?: Options): RichTextField<Options> {
-    return { kind: "richText", embeds: (options?.embeds ?? []).map((embed) => (typeof embed === "string" ? embed : embed.name)), options: options ?? ({} as Options) };
+  richText<const Options extends FieldOptions<RichTextDoc> & RichTextStyleOptions & { embeds?: readonly (string | { readonly name: string })[] } = {}>(options?: Options): RichTextField<Options> {
+    const styles: RichTextStyleOptions = {
+      ...(options?.headings ? { headings: options.headings } : {}),
+      ...(options?.colors ? { colors: options.colors } : {}),
+      ...(options?.highlights ? { highlights: options.highlights } : {}),
+      ...(options?.sizes ? { sizes: options.sizes } : {}),
+    };
+    return { kind: "richText", embeds: (options?.embeds ?? []).map((embed) => (typeof embed === "string" ? embed : embed.name)), styles, options: options ?? ({} as Options) };
   },
   number: scalar<"number", number>("number"),
   boolean: scalar<"boolean", boolean>("boolean"),

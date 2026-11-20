@@ -3,8 +3,8 @@ import { styleParamField, styleParamProperty } from "../content/fragments";
 import { pathProblem } from "../content/templates";
 import { routeMatches, type CmsConfig } from "./config";
 import { validateStyles } from "../style/styles";
-import { RICH_MARKS, RICH_NODES, safeHref } from "../content/richtext";
-import { fieldsOf, isQuery, isRef, isShown, itemOf, type AnyField, type FieldMap, type RichTextNode } from "./fields";
+import { DEFAULT_HEADINGS, DESIGN_MARKS, RICH_MARKS, RICH_NODES, isDesignMark, isLegacyValue, safeHref } from "../content/richtext";
+import { fieldsOf, isQuery, isRef, isShown, itemOf, type AnyField, type FieldMap, type HeadingLevel, type RichTextNode, type RichTextStyleOptions } from "./fields";
 
 export interface Issue {
   /** Where the problem is, e.g. "price" or "blocks/b3/items.0.title". */
@@ -71,7 +71,7 @@ function validateField(config: Config, field: AnyField, value: unknown, path: st
     else if (field.max !== undefined && value.length > field.max) issues.push({ path, message: `allows at most ${field.max}` });
   } else if (field.kind === "richText") {
     if (!isRecord(value) || value.type !== "doc" || !Array.isArray(value.content)) issues.push({ path, message: "must be a rich text document" });
-    else validateRich(config, (field as AnyField & { embeds?: readonly string[] }).embeds ?? [], value.content as RichTextNode[], path, issues);
+    else validateRich(config, (field as AnyField & { embeds?: readonly string[] }).embeds ?? [], value.content as RichTextNode[], path, issues, (field as AnyField & { styles?: RichTextStyleOptions }).styles ?? {});
   } else if (field.kind === "blocks") {
     if (!Array.isArray(value)) issues.push({ path, message: "must be a block tree" });
     else validateBlocksInto(config, value as Block[], (field as unknown as { allow?: readonly string[] }).allow, path, new Set(), issues);
@@ -84,14 +84,26 @@ function validateField(config: Config, field: AnyField, value: unknown, path: st
 const validId = (id: unknown): id is string => typeof id === "string" && id !== "" && !/[:/#]/.test(id);
 
 /** Checks a rich text document: only known nodes and marks, links that can be followed safely, and embedded blocks the field allows. */
-function validateRich(config: Config, embeds: readonly string[], content: readonly RichTextNode[], path: string, issues: Issue[]): void {
+function validateRich(config: Config, embeds: readonly string[], content: readonly RichTextNode[], path: string, issues: Issue[], styles: RichTextStyleOptions = {}): void {
   const seen = new Set<string>();
   const problem = (message: string) => issues.push({ path, message });
+  const headings = styles.headings ?? DEFAULT_HEADINGS;
   const walk = (node: RichTextNode) => {
     if (!isRecord(node) || !(RICH_NODES as readonly string[]).includes(node.type)) return void problem(`holds content of an unknown kind "${String((node as { type?: unknown })?.type)}"`);
     if (node.type === "text" && typeof node.text !== "string") problem("holds text that isn't text");
+    if (node.type === "heading" && !headings.includes((node.attrs?.level ?? 2) as HeadingLevel)) problem(`has a heading of level ${String(node.attrs?.level)}, which this text doesn't allow`);
     for (const mark of node.marks ?? []) {
       if (!(RICH_MARKS as readonly string[]).includes(mark.type)) problem(`uses unknown formatting "${mark.type}"`);
+      else if (isDesignMark(mark.type)) {
+        const { option, label } = DESIGN_MARKS[mark.type];
+        const group = styles[option] as string | undefined;
+        const { token, legacy } = mark.attrs ?? {};
+        if (!group) problem(`uses a ${label}, which this text doesn't allow`);
+        else if (typeof token === "string") {
+          if (config.tokens && Object.keys(config.tokens).length > 0 && !(token in config.tokens)) problem(`uses unknown token "${token}"`);
+          else if (!token.startsWith(`${group}.`)) problem(`uses a ${label} that isn't a ${group} token`);
+        } else if (typeof legacy !== "string" || !isLegacyValue(mark.type, legacy)) problem(`has a ${label} that is neither a token nor a valid value`);
+      }
       else if (mark.type === "link") {
         const { href, ref } = mark.attrs ?? {};
         if (ref !== undefined ? typeof ref !== "string" || ref === "" : typeof href !== "string" || href === "") problem("has a link that leads nowhere");

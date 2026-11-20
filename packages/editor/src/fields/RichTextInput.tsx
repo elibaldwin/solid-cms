@@ -1,8 +1,8 @@
-import { applyOp, createBlock, type Block, type PropPath, type RichTextDoc } from "@cms/core";
+import { DEFAULT_HEADINGS, DESIGN_MARKS, applyOp, createBlock, legacyMarks, type Block, type DesignMark, type PropPath, type RichTextDoc, type RichTextStyleOptions } from "@cms/core";
 import { createRichEditor, type RichCommand, type RichEditor, type RichHost } from "@cms/richtext";
 import { Button, Dialog, Field, IconButton, Input, Menu, SegmentedControl, Select } from "@cms/ui";
-import { Bold, Code, Image, Italic, Link2, List, ListOrdered, Minus, Pencil, SquareCode, SquarePlus, Strikethrough, TextQuote, Trash2 } from "@cms/ui/icons";
-import { Show, createEffect, createMemo, createSignal, createStore, onSettled, snapshot, untrack } from "solid-js";
+import { ALargeSmall, Baseline, Bold, Code, Highlighter, Image, Italic, Link2, List, ListOrdered, Minus, Pencil, SquareCode, SquarePlus, Strikethrough, Subscript, Superscript, TextQuote, Trash2, Underline } from "@cms/ui/icons";
+import { For, Show, createEffect, createMemo, createSignal, createStore, onSettled, snapshot, untrack } from "solid-js";
 import type { AssetRow } from "../api";
 import { AssetDialog } from "../assets/AssetPicker";
 import { thumbnail } from "../assets/model";
@@ -17,13 +17,17 @@ const canon = (value: unknown): string =>
     item && typeof item === "object" && !Array.isArray(item) ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => (a < b ? -1 : 1))) : item,
   );
 const newId = () => `e${crypto.randomUUID().replace(/-/g, "").slice(0, 10)}`;
-const BLOCKS = [
+/** The text styles a field offers: a paragraph, the heading levels it allows, and code. */
+const blocksFor = (styles: RichTextStyleOptions) => [
   { value: "paragraph", label: "Paragraph" },
-  { value: "heading2", label: "Heading 2" },
-  { value: "heading3", label: "Heading 3" },
-  { value: "heading4", label: "Heading 4" },
+  ...(styles.headings ?? DEFAULT_HEADINGS).map((level) => ({ value: `heading${level}`, label: `Heading ${level}` })),
   { value: "codeBlock", label: "Code" },
 ];
+const DESIGN_TOOLS: Record<DesignMark, { label: string; icon: typeof Baseline }> = {
+  textColor: { label: "Text color", icon: Baseline },
+  highlight: { label: "Highlight", icon: Highlighter },
+  textSize: { label: "Text size", icon: ALargeSmall },
+};
 
 /** What a block says in a line, for the card that stands in for it in the panel. */
 const summaryOf = (block: Block) =>
@@ -37,7 +41,7 @@ const summaryOf = (block: Block) =>
  * from the asset library, a block to embed. It drives whichever editor it is given: the one below it in the panel,
  * or the one on the canvas while the same text is being edited there.
  */
-function RichToolbar(props: { context: FieldContext; label: string; embeds: readonly string[]; editor: RichEditor | undefined }) {
+function RichToolbar(props: { context: FieldContext; label: string; embeds: readonly string[]; styles: RichTextStyleOptions; editor: RichEditor | undefined }) {
   const [version, setVersion] = createSignal(0);
   createEffect(
     () => props.editor,
@@ -48,6 +52,20 @@ function RichToolbar(props: { context: FieldContext; label: string; embeds: read
     return props.editor?.state();
   });
   const run = (command: RichCommand) => props.editor?.run(command);
+  const designs = () => (Object.keys(DESIGN_MARKS) as DesignMark[]).filter((mark) => props.styles[DESIGN_MARKS[mark].option]);
+  const tokensOf = (mark: DesignMark) => Object.keys(props.context.config.tokens).filter((token) => token.startsWith(`${props.styles[DESIGN_MARKS[mark].option]}.`));
+  const legacyAtCursor = () => {
+    const now = state();
+    for (const mark of designs()) {
+      const value = now?.[mark];
+      if (value && "legacy" in value) return { mark, value: value.legacy };
+    }
+    return undefined;
+  };
+  const legacyCount = () => {
+    version();
+    return legacyMarks(props.editor?.getDoc()).length;
+  };
   // A dialog takes the focus, and the browser gives it back without a cursor. So what a dialog decides is done
   // once it has closed, after the editor has been focused again with the selection it had.
   let pending: RichCommand | undefined;
@@ -120,20 +138,61 @@ function RichToolbar(props: { context: FieldContext; label: string; embeds: read
         aria-label="Text style"
         disabled={!props.editor}
         value={state()?.block === "other" ? "paragraph" : (state()?.block ?? "paragraph")}
-        options={BLOCKS}
+        options={blocksFor(props.styles)}
         onChange={(event) => {
           const value = event.currentTarget.value;
           if (value === "paragraph") run({ type: "paragraph" });
           else if (value === "codeBlock") run({ type: "codeBlock" });
-          else run({ type: "heading", level: Number(value.slice(-1)) as 2 | 3 | 4 });
+          else run({ type: "heading", level: Number(value.slice(-1)) as 1 | 2 | 3 | 4 | 5 | 6 });
         }}
       />
       <span class="cms-rich-group">
         {tool(Bold, "Bold", { type: "bold" }, () => state()?.bold, "⌘B")}
         {tool(Italic, "Italic", { type: "italic" }, () => state()?.italic, "⌘I")}
         {tool(Strikethrough, "Strikethrough", { type: "strike" }, () => state()?.strike)}
+        {tool(Underline, "Underline", { type: "underline" }, () => state()?.underline, "⌘U")}
         {tool(Code, "Inline code", { type: "code" }, () => state()?.code)}
+        {tool(Superscript, "Superscript", { type: "superscript" }, () => state()?.superscript)}
+        {tool(Subscript, "Subscript", { type: "subscript" }, () => state()?.subscript)}
       </span>
+      {/* Colors, highlights and sizes: only the tokens of the groups the field names. */}
+      <Show when={designs().length > 0}>
+        <span class="cms-rich-group">
+          <For each={designs()}>
+            {(mark) => (
+              <Menu
+                label={DESIGN_TOOLS[mark].label}
+                items={[
+                  { label: "None", onSelect: () => run({ type: mark, token: null }) },
+                  ...tokensOf(mark).map((token) => ({ label: token.slice(token.indexOf(".") + 1), onSelect: () => run({ type: mark, token }) })),
+                ]}
+                trigger={(trigger) => <IconButton icon={DESIGN_TOOLS[mark].icon} size="sm" label={DESIGN_TOOLS[mark].label} pressed={!!state()?.[mark]} disabled={!props.editor} {...trigger} />}
+              />
+            )}
+          </For>
+        </span>
+      </Show>
+      {/* A value an import kept that is in no token: said, with a way to bring it into the design system (RT-2). */}
+      <Show when={legacyAtCursor()}>
+        {(found) => (
+          <span class="cms-rich-group cms-rich-legacy-note" role="note">
+            <span>
+              Not in the design system: <code>{found().value}</code>
+            </span>
+            <Button size="sm" onClick={() => run({ type: "snapLegacy", mark: found().mark })}>
+              Snap to nearest token
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => run({ type: found().mark, token: null })}>
+              Remove
+            </Button>
+          </span>
+        )}
+      </Show>
+      <Show when={legacyCount() > 0}>
+        <span class="cms-rich-legacy-count cms-muted" data-legacy-count={legacyCount()}>
+          {legacyCount() === 1 ? "1 value isn't in the design system" : `${legacyCount()} values aren't in the design system`}
+        </span>
+      </Show>
       <span class="cms-rich-group">
         {tool(List, "Bullet list", { type: "bulletList" }, () => state()?.bulletList)}
         {tool(ListOrdered, "Numbered list", { type: "orderedList" }, () => state()?.orderedList)}
@@ -273,6 +332,8 @@ export function RichTextInput(props: {
   label: string;
   /** The components that may be embedded in this text. */
   embeds: readonly string[];
+  /** Its heading levels and token groups. */
+  styles: RichTextStyleOptions;
   value: RichTextDoc | undefined;
   onChange: (doc: RichTextDoc) => void;
   /** The editor on the canvas, while it is editing this text. */
@@ -281,10 +342,13 @@ export function RichTextInput(props: {
   let surface: HTMLDivElement | undefined;
   const [local, setLocal] = createSignal<RichEditor>();
   // The field and its context don't change while the input lives.
-  const { api, config, embeds, label } = untrack(() => ({ api: props.context.api, config: props.context.config, embeds: props.embeds, label: props.label }));
+  const { api, config, embeds, label, styles } = untrack(() => ({ api: props.context.api, config: props.context.config, embeds: props.embeds, label: props.label, styles: props.styles }));
   const assets = new Map<string, AssetRow | null>();
   const host: RichHost = {
     embeds,
+    styles,
+    tokens: config.tokens,
+    colorRules: config.richText,
     image(asset, into) {
       const known = assets.get(asset);
       if (known === undefined) {
@@ -341,7 +405,7 @@ export function RichTextInput(props: {
   );
   return (
     <div class="cms-rich" data-remote={props.remote ? "" : undefined}>
-      <RichToolbar context={props.context} label={props.label} embeds={props.embeds} editor={props.remote ?? local()} />
+      <RichToolbar context={props.context} label={props.label} embeds={props.embeds} styles={props.styles} editor={props.remote ?? local()} />
       <div
         ref={(element) => {
           surface = element;

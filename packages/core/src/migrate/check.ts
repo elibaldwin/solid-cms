@@ -1,4 +1,5 @@
 import type { Block } from "../content/blocks";
+import { isDesignMark } from "../content/richtext";
 import { walkBlocks } from "../content/blocks";
 import type { Db } from "../db/types";
 import type { CmsConfig } from "../schema/config";
@@ -51,4 +52,38 @@ export async function check(db: Db, config: CmsConfig, migrations: readonly Migr
     for (const problem of problems(config, row.type, upgraded)) issues.push({ entry: row.id, type: row.type, where: `version ${row.version}`, ...problem });
   }
   return issues;
+}
+
+/** One entry's legacy rich text values: imported colors and sizes that match no design token (RT-2). */
+export interface LegacyCount {
+  entry: string;
+  type: string;
+  where: string;
+  count: number;
+  values: Record<string, number>;
+}
+
+/** Counts the legacy values in every stored row, wherever rich text holds them: fields, blocks, embedded blocks. */
+export async function checkContent(db: Db, config: CmsConfig): Promise<LegacyCount[]> {
+  const found: LegacyCount[] = [];
+  for (const def of config.types.values()) {
+    for (const row of await readRows(db, modelOf(def))) {
+      const values: Record<string, number> = {};
+      const walk = (value: unknown): void => {
+        if (Array.isArray(value)) return void value.forEach(walk);
+        if (typeof value !== "object" || value === null) return;
+        const node = value as { marks?: unknown; [key: string]: unknown };
+        if (Array.isArray(node.marks)) {
+          for (const mark of node.marks as { type?: string; attrs?: { legacy?: unknown } }[]) {
+            if (mark.type && isDesignMark(mark.type) && typeof mark.attrs?.legacy === "string") values[mark.attrs.legacy] = (values[mark.attrs.legacy] ?? 0) + 1;
+          }
+        }
+        for (const inner of Object.values(node)) walk(inner);
+      };
+      walk(row.data);
+      const count = Object.values(values).reduce((sum, each) => sum + each, 0);
+      if (count > 0) found.push({ entry: row.id, type: def.name, where: row.stage, count, values });
+    }
+  }
+  return found.sort((a, b) => b.count - a.count || (a.entry < b.entry ? -1 : 1));
 }

@@ -758,3 +758,18 @@ The new M19 screens were photographed (the gallery's "Polish" group) and read ag
   Two figures depend on definitions:
   - **Chains:** counting a cycle's group as one step, they run to 9 entries. The doc's 11 counted differently.
   - **Asset URLs:** 2,485, from 2,470 assets, against the doc's 2,509 from the earlier sync.
+
+## 0083 — Rich text that keeps to the design system (RT-1 to RT-3, M22)
+
+- **New marks:** underline, superscript and subscript (they exclude each other). There are also three design marks:
+  - `textColor`, `highlight` and `textSize`. Each value is `{ token }`, one of the design tokens of the group the field names: `f.richText({ colors: "palette", highlights: "highlight", sizes: "text" })`.
+  - A field that names no group allows none of them.
+  - Heading levels are a field option too (`headings: [1, …, 6]`, default 2 to 4).
+- **A token renders as its custom property** (`style="color:var(--palette-purple-600)"`), never as its value, in the published page and on the canvas. In the props panel, where the site's stylesheet isn't loaded, the token's value is the `var()`'s fallback.
+- **Legacy values (RT-2).** A design mark may instead hold `{ legacy }`, a valid CSS color or size that matches no token, as an import found it. It renders as it was (`data-legacy` on the element). The editor underlines it with a wavy line. With the cursor in it, the toolbar says "Not in the design system: …" and offers "Snap to nearest token" (OKLab distance for colors, size for sizes) and "Remove". The toolbar also counts the legacy values in the text. `cms check --content` counts them by entry, wherever rich text holds them (fields, blocks, embedded blocks). The editor never makes a legacy value itself; only paste and import do.
+- **One classifier for paste and import (RT-3)** in `@cms/core/color`, with rules the host sets in its config's `richText` (`bodyColor`, and distances).
+  - Residue is dropped: keywords such as `windowtext` and `inherit`, transparent or white backgrounds, and any dark neutral grey, from black to the body text's own lightness. The last rule comes from the real export, whose five most common inline colors are all near-neutral greys between black and its body text.
+  - A color within a just-noticeable difference (OKLab 0.02) of a token in the field's group becomes that token. A pale palette highlight is close to white, so for backgrounds being a token is checked first.
+  - Anything else that is a valid color becomes a legacy value; the rest is dropped.
+- **Paste** runs it before the editor parses the HTML. A pasted size is kept only when it equals a size token: Google Docs puts `font-size: 11pt` on everything.
+- **Alternatives:** a legacy HTML block for imported text would keep the look but leave the text out of the design system and the editor's tools for good.

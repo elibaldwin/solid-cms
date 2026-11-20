@@ -1,8 +1,47 @@
-import type { RichTextDoc, RichTextNode } from "../schema/fields";
+import type { HeadingLevel, RichTextDoc, RichTextMark, RichTextNode, RichTextStyleOptions } from "../schema/fields";
+import { isCssColor } from "../style/color";
+import { tokenVar } from "../style/styles";
 
 /** The kinds of node a rich text document may hold. */
 export const RICH_NODES = ["paragraph", "heading", "bulletList", "orderedList", "listItem", "blockquote", "codeBlock", "horizontalRule", "hardBreak", "image", "embed", "text"] as const;
-export const RICH_MARKS = ["bold", "italic", "code", "strike", "link"] as const;
+export const RICH_MARKS = ["bold", "italic", "code", "strike", "link", "underline", "superscript", "subscript", "textColor", "highlight", "textSize"] as const;
+export const DEFAULT_HEADINGS: readonly HeadingLevel[] = [2, 3, 4];
+
+/** The marks whose values are design tokens: the CSS each sets, and the field option naming its token group. */
+export const DESIGN_MARKS = {
+  textColor: { property: "color", option: "colors", label: "text color" },
+  highlight: { property: "background-color", option: "highlights", label: "highlight" },
+  textSize: { property: "font-size", option: "sizes", label: "text size" },
+} as const satisfies Record<string, { property: string; option: keyof RichTextStyleOptions; label: string }>;
+export type DesignMark = keyof typeof DESIGN_MARKS;
+export const isDesignMark = (type: string): type is DesignMark => type in DESIGN_MARKS;
+
+const isCssSize = (value: string) => /^\d*\.?\d+(px|rem|em|%|pt)$/.test(value.trim());
+/** Whether a legacy value can be written into a declaration as it is. */
+export const isLegacyValue = (type: DesignMark, value: string) => (type === "textSize" ? isCssSize(value) : isCssColor(value));
+
+/**
+ * The declaration a design mark renders as: a token's custom property, never its value, or for a legacy value the
+ * value as it was imported. Undefined for anything else.
+ */
+export function designMarkCss(mark: { type: string; attrs?: RichTextMark["attrs"] }): string | undefined {
+  if (!isDesignMark(mark.type)) return undefined;
+  const { property } = DESIGN_MARKS[mark.type];
+  if (typeof mark.attrs?.token === "string") return `${property}:var(${tokenVar(mark.attrs.token)})`;
+  if (typeof mark.attrs?.legacy === "string" && isLegacyValue(mark.type, mark.attrs.legacy)) return `${property}:${mark.attrs.legacy.trim()}`;
+  return undefined;
+}
+
+/** Every legacy value in a document: where an import kept a color or size that is in no design token (RT-2). */
+export function legacyMarks(doc: RichTextDoc | undefined): { type: DesignMark; value: string; text: string }[] {
+  const found: { type: DesignMark; value: string; text: string }[] = [];
+  const walk = (node: RichTextNode) => {
+    for (const mark of node.marks ?? []) if (isDesignMark(mark.type) && typeof mark.attrs?.legacy === "string") found.push({ type: mark.type, value: mark.attrs.legacy, text: node.text ?? "" });
+    for (const child of node.content ?? []) walk(child);
+  };
+  for (const node of doc?.content ?? []) walk(node);
+  return found;
+}
 
 /**
  * A link's address is refused if it would run script when followed. Everything else, relative or absolute, is the

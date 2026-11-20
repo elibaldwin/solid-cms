@@ -46,7 +46,8 @@ const richText = component(
     name: "RichText",
     mode: "static",
     group: "Content",
-    props: { body: f.richText({ required: true, embeds: ["PullQuote", "ProductCard"] }) },
+    // Every heading level, and colors, highlights and sizes from the site's tokens (RT-1).
+    props: { body: f.richText({ required: true, embeds: ["PullQuote", "ProductCard"], headings: [1, 2, 3, 4, 5, 6], colors: "color", highlights: "highlight", sizes: "text" }) },
     // Running text: no layout or background of its own to set.
     styleSections: ["size", "spacing", "typography", "border", "effects", "visibility", "custom"],
   },
@@ -208,6 +209,8 @@ export default defineConfig({
   },
   plugins: [seo(), swatchInput()],
   access: { "*": { create: signedIn, update: signedIn, publish: admin } },
+  // Pasted text colors near the body text are residue (RT-3).
+  richText: { bodyColor: "#111827" },
   // Editors style with the design tokens only. Raw values, and so custom CSS, are for admins.
   styleRules: ({ user }) => (user?.role === "admin" ? undefined : { raw: false }),
   types: [category, product, author, blogPost, menu, fragment, siteSettings],

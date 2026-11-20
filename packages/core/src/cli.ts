@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { Db } from "./db/types";
 import { DestructiveChangeError, generateMigration, renderIndex } from "./migrate/generate";
-import { check, migrate, migrationStatus, type Migration } from "./migrate/index";
+import { check, checkContent, migrate, migrationStatus, type Migration } from "./migrate/index";
 import type { CmsConfig } from "./schema/config";
 
 const usage = `Usage: cms <command> [options]
@@ -15,6 +15,7 @@ Commands
   migrate                          Apply pending migrations, then rewrite stored content to match the config
   migrate:status                   Show applied and pending migrations
   check                            Validate every stored entry, block and version against the config
+  check --content                  Count the rich text values that are in no design token, by entry
   import builder <command> …       Import a Builder.io export (needs @cms/import-builder in the app; "cms import builder --help")
 
 Options
@@ -89,6 +90,13 @@ async function main(): Promise<number> {
       console.log(`Pending: ${status.pending.join(", ") || "none"}`);
       if (status.needsGenerate) console.log('The config has changes that no migration covers. Run "cms migrate:generate".');
       return status.pending.length > 0 || status.needsGenerate ? 1 : 0;
+    }
+    if (command === "check" && args.includes("--content")) {
+      const counts = await checkContent(db, config);
+      for (const each of counts) console.log(`${each.type} "${each.entry}" (${each.where}): ${each.count} legacy value${each.count === 1 ? "" : "s"}: ${Object.entries(each.values).map(([value, times]) => `${value} ×${times}`).join(", ")}`);
+      const total = counts.reduce((sum, each) => sum + each.count, 0);
+      console.log(total === 0 ? "No legacy values: every color and size is a design token." : `${total} legacy values in ${counts.length} entries.`);
+      return 0;
     }
     if (command === "check") {
       const issues = await check(db, config, migrations);

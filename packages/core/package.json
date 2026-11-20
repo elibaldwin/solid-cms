@@ -14,7 +14,8 @@
     "./sync": "./src/storage/sync.ts",
     "./pglite": "./src/db/pglite.ts",
     "./postgres": "./src/db/postgres.ts",
-    "./testing": "./src/test/db.ts"
+    "./testing": "./src/test/db.ts",
+    "./color": "./src/style/color.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

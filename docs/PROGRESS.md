@@ -6,7 +6,7 @@ Updated at every verified chunk. A fresh session resumes from "Next step".
 
 v2 is finished (its final report is below, under M20). v3 (`docs/REQUIREMENTS-v3.md`) imports the USAFacts Builder.io export. The archives stay out of git; `verify` runs on the synthetic fixtures in `packages/import-builder/fixtures`.
 
-**M21 so far:** `@cms/import-builder` with `cms import builder analyze|report` (IMP-1), pass 1's index, inferred reference targets and undeclared keys (IMP-2), the report skeleton (IMP-3) and the fixture export (IMP-5). DECISIONS 0082. On the real export, `analyze` takes about 8 s and peaks at about 520 MB. Its numbers match the scoping doc, except where the export was re-synced since (DECISIONS 0082 has the comparison). **Next step:** M22, the platform extensions: RT-1 to RT-3, MEDIA-1 and 2, FIELD-1 and 2, built and tested in the reference app first.
+**M21 so far:** `@cms/import-builder` with `cms import builder analyze|report` (IMP-1), pass 1's index, inferred reference targets and undeclared keys (IMP-2), the report skeleton (IMP-3) and the fixture export (IMP-5). DECISIONS 0082. On the real export, `analyze` takes about 8 s and peaks at about 520 MB. Its numbers match the scoping doc, except where the export was re-synced since (DECISIONS 0082 has the comparison). M21 changes no screen, so its gallery would repeat M20's and isn't regenerated. **M22 so far:** RT-1 to RT-3 (DECISIONS 0083). **Next step:** MEDIA-1 and 2, FIELD-1 and 2, then the M22 SHOULDs (RT-4, RT-5, MEDIA-3, MEDIA-4, FIELD-3, FIELD-4).
 
 ### v3 requirements
 
@@ -15,6 +15,9 @@ v2 is finished (its final report is below, under M20). v3 (`docs/REQUIREMENTS-v3
 | IMP-1 | done (analyze, report; generate and load come with M23 and M24) | `packages/import-builder/src/analyze.test.ts` ("IMP-1": the zip read directly; the command writes and reads the report; a missing export and the later commands say so) |
 | IMP-2 | done | `analyze.test.ts` ("IMP-2 and IMP-5": the index, reference targets per field inferred from values, undeclared keys) |
 | IMP-3 | skeleton (counts per model, issues by kind with samples, phases; filled in by later milestones) | `analyze.test.ts` ("IMP-1 and IMP-3") |
+| RT-1 | done | `core/src/content/richmarks.test.ts`, `richtext/src/design.test.ts` (each mark and heading level round-trips), `apps/reference/e2e/richstyle.spec.ts` (the toolbar offers only the field's levels and tokens; the published text has no literal colors or sizes). DECISIONS 0083 |
+| RT-2 | done | `richstyle.spec.ts` (a pasted off-palette color flagged, snapped, and the count drops), `core/src/migrate/content-check.test.ts` (`cms check --content` by entry) |
+| RT-3 | done | `core/src/style/color.test.ts` (residue, palette tokens, legacy), `richtext/src/design.test.ts` (a Google Docs paste keeps bold, links and lists and drops residue) |
 | IMP-5 | done | `packages/import-builder/fixtures/export.ts`: an invented export with every hard case of section 5.2, and its exact expected counts |
 
 ## v2 history

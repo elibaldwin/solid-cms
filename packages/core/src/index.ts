@@ -24,6 +24,8 @@ export {
   type Projected,
   type RefShape,
   type RichTextDoc,
+  type HeadingLevel,
+  type RichTextStyleOptions,
   type RichTextField,
   type RichTextNode,
   type RichTextMark,
@@ -90,7 +92,8 @@ export { applyOp, cloneBlock, createBlock, emptyValue, findBlock, initialValues,
 export { allowedComponents, canPlace, canRemove, type Placement } from "./content/constraints";
 export { instantiateTemplate, newBlockId, pathProblem } from "./content/templates";
 export { applyResolved, resolveRichText, resolvedValue, unwrapRich, type ResolvedRefs } from "./content/resolve";
-export { RICH_MARKS, RICH_NODES, emptyRichText, richPlainText, safeHref } from "./content/richtext";
+export { DEFAULT_HEADINGS, DESIGN_MARKS, RICH_MARKS, RICH_NODES, designMarkCss, emptyRichText, isDesignMark, isLegacyValue, legacyMarks, richPlainText, safeHref, type DesignMark } from "./content/richtext";
+export { classifyColor, colorDistance, isCssColor, nearestColorToken, parseColor, type ColorOutcome, type ColorRules } from "./style/color";
 export { presentProps, presentValue } from "./content/present";
 export { ASSET_SITE, LINK_SITE, extractExternal, extractRefs, visitRich, type RefRow } from "./storage/refs";
 export { emptyQueryResult, entryTags, queryInputsOf, queryTags, queryUrlParams, querySites } from "./fetch/queries";

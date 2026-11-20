@@ -1,0 +1,88 @@
+import type { Page } from "@playwright/test";
+import { outlineRow, showInsert, showOutline } from "./editor";
+import { expect, test } from "./fixtures";
+
+const panel = (page: Page) => page.getByRole("complementary", { name: "Properties" });
+const surface = (page: Page) => panel(page).getByRole("textbox", { name: "Body" });
+const toolbar = (page: Page) => panel(page).getByRole("toolbar", { name: "Body formatting" });
+const tool = (page: Page, name: string) => toolbar(page).getByRole("button", { name, exact: true });
+
+/** Pastes HTML into the focused editor, as the browser would from the clipboard. */
+const pasteHtml = (page: Page, html: string) =>
+  page.evaluate((markup) => {
+    const data = new DataTransfer();
+    data.setData("text/html", markup);
+    data.setData("text/plain", markup.replace(/<[^>]+>/g, ""));
+    document.activeElement!.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+  }, html);
+
+test("RT-1 to RT-3: marks and headings the field allows, colors from its tokens only, a pasted off-palette color flagged and snapped", async ({ page, request }, testInfo) => {
+  const path = `/rich-style-${testInfo.project.name}`;
+  await page.goto("/admin");
+  await page.getByRole("button", { name: "New page" }).click();
+  const dialog = page.getByRole("dialog", { name: "New page" });
+  await dialog.getByLabel("Type", { exact: true }).selectOption("landingPage");
+  await dialog.getByLabel("Title", { exact: true }).fill("Rich style");
+  await dialog.getByLabel("Address", { exact: true }).fill(path);
+  await dialog.getByRole("button", { name: "Create page" }).click();
+  await expect(page).toHaveURL(/\/admin\/pages\/[\w-]{8,}(\?|$)/);
+  await expect.poll(() => page.frames().some((candidate) => candidate.url().includes("/admin/preview"))).toBe(true);
+  const frame = () => page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
+  await (await showInsert(page)).getByRole("button", { name: "Add Rich text", exact: true }).click();
+  await showOutline(page);
+  await outlineRow(page, "Rich text").click();
+
+  // Only what the field allows: its heading levels, and its token groups.
+  await expect(toolbar(page).getByRole("combobox", { name: "Text style" }).locator("option")).toHaveText(["Paragraph", "Heading 1", "Heading 2", "Heading 3", "Heading 4", "Heading 5", "Heading 6", "Code"]);
+  await tool(page, "Text color").click();
+  await expect(page.getByRole("menu", { name: "Text color" }).getByRole("menuitem")).toHaveText(["None", "brand", "text", "muted", "surface"]);
+  await page.keyboard.press("Escape");
+  await tool(page, "Highlight").click();
+  await expect(page.getByRole("menu", { name: "Highlight" }).getByRole("menuitem")).toHaveText(["None", "yellow", "mint"]);
+  await page.keyboard.press("Escape");
+
+  // A heading 5, then underlined, superscript and colored text.
+  await surface(page).click();
+  await page.keyboard.type("Fine print");
+  await toolbar(page).getByRole("combobox", { name: "Text style" }).selectOption("heading5");
+  await expect(frame().locator("main h5")).toHaveText("Fine print");
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await tool(page, "Underline").click();
+  await page.keyboard.type("under");
+  await tool(page, "Underline").click();
+  await tool(page, "Superscript").click();
+  await page.keyboard.type("2");
+  await tool(page, "Superscript").click();
+  await page.keyboard.type(" brand");
+  for (let count = 0; count < "brand".length; count++) await page.keyboard.press("Shift+ArrowLeft");
+  await tool(page, "Text color").click();
+  await page.getByRole("menu", { name: "Text color" }).getByRole("menuitem", { name: "brand" }).click();
+  await expect(frame().locator("main u")).toHaveText("under");
+  await expect(frame().locator("main sup")).toHaveText("2");
+  await expect(frame().locator("main span", { hasText: "brand" })).toHaveCSS("color", "rgb(31, 78, 95)");
+
+  // Pasted text: residue goes, the site's own color becomes its token, anything else is kept and flagged.
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await pasteHtml(page, '<p><span style="color:#000000">plain</span> <span style="color:#1f4e5f">teal</span> <span style="color:#e11d48">rose</span></p>');
+  await expect(toolbar(page).locator("[data-legacy-count]")).toHaveText("1 value isn't in the design system");
+  await expect(surface(page).locator(".cms-rich-legacy")).toHaveText("rose");
+  await surface(page).locator(".cms-rich-legacy").click();
+  const note = toolbar(page).getByRole("note");
+  await expect(note).toContainText("Not in the design system: #e11d48");
+  await note.getByRole("button", { name: "Snap to nearest token" }).click();
+  await expect(toolbar(page).locator("[data-legacy-count]")).toHaveCount(0);
+  await expect(surface(page).locator(".cms-rich-legacy")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(page.locator(".cms-publication")).toHaveText("Published");
+  const html = await (await request.get(path)).text();
+  const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
+  expect(main).toContain("<h5>Fine print</h5>");
+  expect(main).toContain("<u>under</u>");
+  expect(main).toContain("<sup>2</sup>");
+  expect(main).toContain('style="color:var(--color-brand)"');
+  // Tokens only: no literal color or size anywhere in the published text.
+  expect(main).not.toMatch(/style="[^"]*(#[0-9a-f]{3,8}|rgb|\d+px)/i);
+});
