@@ -10,7 +10,7 @@ A first pass, written before any v3 requirements. Source: `builder-export-2026-1
 | Pages | 37,537. Answer pages alone are 36,148 |
 | Blocks | 1.43 million. Per page: median 41, p99 57, maximum 143. Nesting is at most 8 deep |
 | Raw size | 1.52 GB of JSON. Answer pages are 1.50 GB of it, about 52 kB each |
-| References | 664,048 reference values. 64 point at entries that don't exist (50 of them to geo locations) |
+| References | About 286k stored references; 664,048 counting the copies nested inside Builder's stale `value` snapshots. 64 point at entries that don't exist (50 of them to geo locations). 93 groups of entries reference each other in cycles, mostly a question and its default answer page. Chains run up to 11 entries deep |
 | Registered components | 140, plus 7 used but not registered (ChartCard, BrandRefreshWrapper and others) and Builder's built-ins (Text, Image, Columns, Section, Symbol, Button, Embed, Custom Code) |
 | Symbols | 66 entries. 36 are used, 194 times in all. 27 uses also carry an inline copy, and 1 points at a missing symbol |
 | Assets | 2,509 distinct Builder asset URLs are referenced. The asset archive holds 4,708 downloaded files (243 MB). 951 downloads failed (694 errors, 257 404s), and 29 referenced URLs aren't in the manifest. There are also about 245,000 references to images on other hosts, mostly `cdn.usafacts.org` and `static.usafacts.org` |

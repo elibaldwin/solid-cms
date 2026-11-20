@@ -67,7 +67,7 @@ From the scoping pass ([v3-import-scoping.md](v3-import-scoping.md) has the deta
 | Entries | 57,079. Answer pages are 36,148, items in the CPI table 11,193, geo locations 5,308 |
 | Blocks | 1.43M. Per page: median 41, maximum 143, at most 8 deep |
 | Components | 140 registered, 7 used but unregistered, and Builder's built-ins |
-| References | 664k values, 64 dangling. None of the 34 reference fields in the schema names its target model |
+| References | About 286k stored references (664k counting the copies nested inside Builder's stale snapshots), 64 dangling, and 93 reference cycles, mostly question ↔ answer page. Chains run up to 11 entries deep. None of the 34 reference fields in the schema names its target model |
 | Rich text | 285k Text blocks and 32 rich text inputs of Quill HTML |
 | Inline colors in rich text | 28.5k uses but only 52 distinct values. About 96% are five near-black text colors left over from pasting. Intentional ones are rare: palette highlights such as `Magenta.100`, plus 247 `data-highlight-theme` marks |
 | Assets | 2,509 Builder asset URLs referenced, 4,708 files downloaded, 951 failed downloads, about 245k image URLs on other hosts |
@@ -232,7 +232,7 @@ These are general CMS features. Each must be usable by any host, and be tested i
 All of these run on the full import, outside `verify`, through `bun run import:full` and `bun run measure` in `apps/usafacts`. The results go in FINDINGS. Anything unworkable gets fixed, with the fix tested in `verify` at a smaller size.
 
 - **SCALE-1 (MUST)** Import: time per phase and per model, peak memory, rows per table, database and media size.
-- **SCALE-2 (MUST)** Reads: page fetch p50 and p95 for each page type, including the largest answer, article and basic pages; `cms.find`, filters and full-text search over 36k answer pages; where-used for the most-referenced entries (agencies, sources and datasets are the targets of most of the 664k references).
+- **SCALE-2 (MUST)** Reads: page fetch p50 and p95 for each page type, including the largest answer, article and basic pages; `cms.find`, filters and full-text search over 36k answer pages; where-used for the most-referenced entries (datasets and categories alone are the targets of about 170k of the 286k references).
 - **SCALE-3 (MUST)** Editor:
   - ready time on the largest page;
   - entry list, search, filters and saved searches over 36k entries;
