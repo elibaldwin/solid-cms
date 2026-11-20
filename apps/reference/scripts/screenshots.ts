@@ -280,6 +280,9 @@ test.describe("signed in", () => {
       await expect(page.getByRole("tree", { name: "Blocks" }).getByRole("treeitem").first()).toBeVisible();
       await expect(page.getByRole("note").filter({ hasText: "Editing fragment, used on" })).toBeVisible();
       await shot(page, "Fragments", "A fragment by itself", { theme: key });
+      await page.getByRole("tab", { name: "Fragment", exact: true }).click();
+      await expect(page.getByRole("group", { name: "Offer a style" })).toBeVisible();
+      await panelShot(page, "Fragments", "Its parameters, and a style to offer", key);
       await page.goto("/admin/content/fragment");
       await expect(page.getByRole("row", { name: /Lab note/ })).toBeVisible();
       await shot(page, "Fragments", "The list of fragments", { theme: key });
@@ -311,6 +314,12 @@ test.describe("signed in", () => {
       await panelShot(page, "Polish", "Element and anchor, under HTML", key);
       await page.getByRole("tab", { name: "Page" }).click();
       await panelShot(page, "Polish", "Search-engine fields and the search preview", key);
+      // A value for the dark scheme, set as a state (VIEW-7).
+      await row(page, "Hero").click();
+      await page.getByRole("tab", { name: "Style" }).click();
+      await page.getByRole("region", { name: "Styles" }).getByRole("radiogroup", { name: "State" }).getByRole("radio", { name: "Dark" }).click();
+      await panelShot(page, "Polish", "Styles for the dark scheme", key);
+      await page.getByRole("region", { name: "Styles" }).getByRole("radiogroup", { name: "State" }).getByRole("radio", { name: "Default" }).click();
       // Scheduling from the page menu.
       await page.getByRole("button", { name: "More actions" }).click();
       await page.getByRole("menuitem", { name: "Schedule…" }).click();

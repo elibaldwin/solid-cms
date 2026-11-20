@@ -14,7 +14,7 @@ v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) 
 
 **M18 (the restaurants) is done**: `apps/demo-restaurant`, DEMO-FOOD-1 to 6 and 8, and DEMO-1 to 6 for it; DEMO-FOOD-7 (SHOULD) waits for PLAT-12. Decision 0066. Findings: FINDINGS "v2 — Demo C, the restaurants (M18)". Gallery: `docs/gallery/M18`.
 
-**M19 (polish pass) is done**: PG-8 (DECISIONS 0068), PLAT-12 with DEMO-NEWS-5 and DEMO-FOOD-7 (0070), PG-7 (0071), UI-9 (0072), UI-7 (0073), UI-8 (0074), STYLEUI-8 and 9 (0075), PLAT-10 (0076), REVIEW-5 (0077), a faster verify (0069), and the fixes from reading the gallery against section 4 (0078). PLAT-11 and PLAT-13 are removed (DECISIONS 0067). Review gallery: `docs/gallery/M19` (308 screenshots; the new screens are under "Polish"). Findings: FINDINGS "v2 summary" and "v2 — The polish pass (M19)". **M20 so far:** per-scheme raw overrides (VIEW-7, DECISIONS 0079), style values as fragment parameters (FRAG-4, 0080). **Next step:** an `aria-label` override per block (STYLEUI-9's COULD), then the M20 gallery and FINDINGS.
+**M19 (polish pass) is done**: PG-8 (DECISIONS 0068), PLAT-12 with DEMO-NEWS-5 and DEMO-FOOD-7 (0070), PG-7 (0071), UI-9 (0072), UI-7 (0073), UI-8 (0074), STYLEUI-8 and 9 (0075), PLAT-10 (0076), REVIEW-5 (0077), a faster verify (0069), and the fixes from reading the gallery against section 4 (0078). PLAT-11 and PLAT-13 are removed (DECISIONS 0067). Review gallery: `docs/gallery/M19` (308 screenshots; the new screens are under "Polish"). Findings: FINDINGS "v2 summary" and "v2 — The polish pass (M19)". **M20 so far:** per-scheme raw overrides (VIEW-7, DECISIONS 0079), style values as fragment parameters (FRAG-4, 0080). The `aria-label` override (STYLEUI-9's COULD) is declined, DECISIONS 0081. **Next step:** the M20 gallery and FINDINGS.
 
 ## Working with the database
 
@@ -64,7 +64,7 @@ v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) 
 | M17 | Demo B: store | done |
 | M18 | Demo C: restaurant | done (DEMO-FOOD-7: scheduling deferred) |
 | M19 | Polish pass | done |
-| M20 | Stretch | next |
+| M20 | Stretch | done (the `aria-label` override declined, DECISIONS 0081) |
 
 ## Requirements
 

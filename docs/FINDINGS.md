@@ -449,4 +449,15 @@ Search, optimistic concurrency and scheduling for the platform; a command palett
 - `og:image` from an asset field (page fields come back unresolved: DECISIONS 0076);
 - caching feeds and sitemaps.
 
-M20's stretch items, per-scheme raw color overrides and style-value parameters, are next.
+## v2 — Stretch (M20)
+
+Values for the dark scheme (VIEW-7's COULD), style values as fragment parameters (FRAG-4's COULD), and a decision not to build an `aria-label` override (STYLEUI-9's COULD). Gallery: `docs/gallery/M20`.
+
+- **Both COULDs fit the existing model without a new mechanism.**
+  - A value for the dark scheme is one more state beside Hover and Focus. The panel's set, inherited and unset display, its section dots, copy and paste, and undo all work for it unchanged.
+  - A style parameter is one more parameter. Placing a fragment already gives each place's blocks classes of their own, so a place's style value is just part of its copy of the block's styles.
+- **Dark values compile the way tokens switch**, on the system setting and on a host's theme attribute either way. A raw color set for dark therefore behaves like a token with two values, which is what an editor expects (DECISIONS 0079).
+- **Style parameters take tokens only.** A place picks from the design system with the site's own input for that token group (the reference app's swatches); anything else is an edit to the fragment (DECISIONS 0080).
+- **The `aria-label` override was declined.** On a component whose root is a `div` or a `span` it would be ARIA that axe calls serious, and the editor can't know which element a component draws. Components that need a name declare it (DECISIONS 0081).
+
+**v2 is finished.** Every MUST and SHOULD of M11 to M19 is done with its check in `verify`, two of the three M20 COULDs are built, and the third is declined with a reason. The answers to Q1 to Q3 held across three very different sites (the v2 summary above). v3 (`docs/REQUIREMENTS-v3.md`) is next: importing a real Builder.io export.
