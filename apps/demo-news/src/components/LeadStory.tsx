@@ -3,9 +3,9 @@ import { For, Show } from "solid-js";
 import { formatDay, type Teaser } from "./story";
 
 /** The front page's main story, picked by an editor: a large photo and headline. */
-export default function LeadStory(props: { story: Teaser & { heroCaption?: string }; layout: string; class?: string }) {
+export default function LeadStory(props: { story: Teaser & { heroCaption?: string }; layout: string; class?: string; id?: string }) {
   return (
-    <article class={["ledger-lead", props.class]} data-layout={props.layout}>
+    <article id={props.id} class={["ledger-lead", props.class]} data-layout={props.layout}>
       <Show when={props.story.hero}>
         {(hero) => (
           <a class="ledger-lead-photo" href={props.story.path} tabindex="-1" aria-hidden="true">

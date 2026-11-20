@@ -1,4 +1,4 @@
-import { FRAGMENT, FRAGMENT_SLOT, applyDefaults, blockClass, hasStyles, presentProps, walkBlocks, type Block, type CmsConfig } from "@cms/core";
+import { FRAGMENT, FRAGMENT_SLOT, applyDefaults, blockClasses, presentProps, walkBlocks, type Block, type CmsConfig } from "@cms/core";
 import { Hydration, NoHydration, createComponent, untrack } from "solid-js";
 import type { JSX } from "@solidjs/web";
 import type { AnyComponent, SlotContent } from "./component";
@@ -14,11 +14,15 @@ function slotProps(config: Config, block: Block, render: (child: Block) => JSX.E
   return out;
 }
 
-/** The values a block's component receives: props with defaults, plus the generated class when the block has styles. */
+/** The values a block's component receives: props with defaults, plus its classes and its anchor. */
 function blockValues(config: Config, block: Block): Record<string, unknown> {
   const def = config.components.get(block.type);
   const values = presentProps(def?.props ?? {}, applyDefaults(def?.props ?? {}, block.props));
-  if (hasStyles(block) && !def?.wrapper) values.class = blockClass(block.id);
+  if (!def?.wrapper) {
+    const classes = blockClasses(config, block, block.id);
+    if (classes) values.class = classes;
+    if (block.anchor) values.id = block.anchor;
+  }
   return values;
 }
 
@@ -29,7 +33,7 @@ function renderBlock(config: Config, block: Block): JSX.Element {
   const def = config.components.get(block.type);
   if (!def) return undefined;
   const values = blockValues(config, block);
-  const wrap = (content: JSX.Element) => (def.wrapper ? <div class={hasStyles(block) ? blockClass(block.id) : undefined}>{content}</div> : content);
+  const wrap = (content: JSX.Element) => (def.wrapper ? <div id={block.anchor} class={blockClasses(config, block, block.id)}>{content}</div> : content);
   if (def.mode === "interactive") {
     const slots = slotProps(config, block, (child) => <NoHydration>{renderBlock(config, child)}</NoHydration>);
     // An island's client has no registry to draw embedded blocks with, so its server render draws none either.

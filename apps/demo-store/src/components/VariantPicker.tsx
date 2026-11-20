@@ -9,7 +9,7 @@ interface Product {
 }
 
 /** A product's options, as buttons. What is chosen is shared with the basket button through the basket's store. */
-export default function VariantPicker(props: { product: { items: Product[] }; class?: string }) {
+export default function VariantPicker(props: { product: { items: Product[] }; class?: string; id?: string }) {
   const product = () => props.product.items[0];
   const offer = () => product()?.offer ?? null;
   const current = () => (offer() ? (basket.chosen(offer()!.id) ?? firstVariant(offer())) : "default");
@@ -29,7 +29,7 @@ export default function VariantPicker(props: { product: { items: Product[] }; cl
   };
   return (
     <Show when={(product()?.options?.length ?? 0) > 0}>
-      <div class={["fern-picker", props.class]}>
+      <div id={props.id} class={["fern-picker", props.class]}>
         <For each={product()?.options ?? []}>
           {(option, index) => (
             <fieldset class="fern-option">

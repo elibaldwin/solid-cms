@@ -10,7 +10,7 @@ interface Product {
 }
 
 /** Adds the variant chosen in the picker to the basket. Sold out is said, not hidden. */
-export default function AddToCart(props: { product: { items: Product[] }; class?: string }) {
+export default function AddToCart(props: { product: { items: Product[] }; class?: string; id?: string }) {
   const product = () => props.product.items[0];
   const offer = () => product()?.offer ?? null;
   const variant = () => (offer() ? (basket.chosen(offer()!.id) ?? firstVariant(offer())) : "default");
@@ -21,9 +21,13 @@ export default function AddToCart(props: { product: { items: Product[] }; class?
     () => basket.load(),
   );
   return (
-    <Show when={offer()} fallback={<p class="fern-muted">Not available to buy online.</p>}>
+    <Show when={offer()} fallback={
+        <p id={props.id} class={["fern-muted", props.class]}>
+          Not available to buy online.
+        </p>
+      }>
       {(item) => (
-        <div class={["fern-buy", props.class]}>
+        <div id={props.id} class={["fern-buy", props.class]}>
           <label class="fern-quantity">
             <span>Quantity</span>
             <input type="number" min="1" max={Math.max(1, stock())} value={quantity()} onInput={(event) => setQuantity(Math.max(1, Number(event.currentTarget.value) || 1))} />

@@ -30,7 +30,8 @@ export {
   type Select,
   type TokenRef,
 } from "./schema/fields";
-export type { BlockContent, BlockMigration, ComponentDef, ComponentMode, IconData, SlotDef, SlotMap } from "./schema/component";
+export type { BlockContent, BlockMigration, ComponentDef, ComponentMode, IconData, SlotDef, SlotMap, StyleVariant } from "./schema/component";
+export { ELEMENT_CHOICES } from "./schema/component";
 export { humanize, labelOf } from "./schema/labels";
 export { type, assetType, fragmentType, menuType, type MenuItem, type TypeDef } from "./schema/types";
 export {
@@ -61,7 +62,7 @@ export {
   type Projection,
   type RefSite,
 } from "./schema/config";
-export { validateEntry, validateBlocks, isValidationError, ValidationError, type Issue } from "./schema/validate";
+export { ANCHOR, validateEntry, validateBlocks, isValidationError, ValidationError, type Issue } from "./schema/validate";
 export { FRAGMENT, FRAGMENT_SEP, FRAGMENT_SLOT, FRAGMENT_TYPE, walkBlocks, type Block } from "./content/blocks";
 export {
   expandFragments,
@@ -92,6 +93,7 @@ export { emptyQueryResult, entryTags, queryInputsOf, queryTags, queryUrlParams, 
 export { fieldsOf, itemOf, isExternal, isQuery, isRef, isShown, type ExternalField, type ShowIf } from "./schema/fields";
 export {
   blockClass,
+  blockClasses,
   blocksCss,
   breakpointsOf,
   hasStyles,
@@ -103,6 +105,8 @@ export {
   tokenVar,
   tokensCss,
   validateStyles,
+  variantClass,
+  variantOf,
   STYLE_STATES,
   type BlockStyles,
   type StyleMap,

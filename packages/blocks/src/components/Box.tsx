@@ -2,26 +2,26 @@ import type { JSX } from "@solidjs/web";
 import { Match, Switch } from "solid-js";
 
 /** A plain container: one element of the kind chosen, with whatever is put in it. Its look is all in the style editor. */
-export default function Box(props: { element?: string; children: JSX.Element; class?: string }) {
+export default function Box(props: { element?: string; children: JSX.Element; class?: string; id?: string }) {
   return (
-    <Switch fallback={<div class={props.class}>{props.children}</div>}>
+    <Switch fallback={<div id={props.id} class={props.class}>{props.children}</div>}>
       <Match when={props.element === "section"}>
-        <section class={props.class}>{props.children}</section>
+        <section id={props.id} class={props.class}>{props.children}</section>
       </Match>
       <Match when={props.element === "article"}>
-        <article class={props.class}>{props.children}</article>
+        <article id={props.id} class={props.class}>{props.children}</article>
       </Match>
       <Match when={props.element === "aside"}>
-        <aside class={props.class}>{props.children}</aside>
+        <aside id={props.id} class={props.class}>{props.children}</aside>
       </Match>
       <Match when={props.element === "header"}>
-        <header class={props.class}>{props.children}</header>
+        <header id={props.id} class={props.class}>{props.children}</header>
       </Match>
       <Match when={props.element === "footer"}>
-        <footer class={props.class}>{props.children}</footer>
+        <footer id={props.id} class={props.class}>{props.children}</footer>
       </Match>
       <Match when={props.element === "nav"}>
-        <nav class={props.class}>{props.children}</nav>
+        <nav id={props.id} class={props.class}>{props.children}</nav>
       </Match>
     </Switch>
   );

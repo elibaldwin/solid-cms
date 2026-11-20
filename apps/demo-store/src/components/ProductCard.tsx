@@ -4,10 +4,10 @@ import { money } from "../cart/store";
 import type { ProductTeaser } from "./product";
 
 /** A product in a grid: its photo, name, line and price. Price and stock are the commerce platform's, read with the page. */
-export default function ProductCard(props: { product: ProductTeaser; class?: string }) {
+export default function ProductCard(props: { product: ProductTeaser; class?: string; id?: string }) {
   const stock = () => props.product.offer?.variants.reduce((total, variant) => total + variant.stock, 0) ?? 0;
   return (
-    <article class={["fern-card", props.class]}>
+    <article id={props.id} class={["fern-card", props.class]}>
       <Show when={props.product.gallery?.[0]}>{(photo) => <Image class="fern-card-photo" asset={photo()} ratio="4:3" sizes="(min-width: 1080px) 18rem, (min-width: 720px) 33vw, 100vw" />}</Show>
       <h3 class="fern-card-title">
         <a href={props.product.path}>{props.product.title}</a>

@@ -1,8 +1,9 @@
 import { FRAGMENT, FRAGMENT_TYPE, type Block } from "../content/blocks";
-import type { ComponentDef, SlotMap } from "./component";
+import { ELEMENT_CHOICES, type ComponentDef, type SlotMap } from "./component";
 import { ASSET_TYPE, assetSelect, f, fieldsOf, isQuery, isRef, itemOf, type AnyField, type BlocksField, type Field, type FieldMap, type LooseSelect, type RefShape } from "./fields";
 import { checkQueries } from "../fetch/queries";
-import { resolveStyleRules, type ResolvedStyleRules, type StyleRules } from "../style/sections";
+import { HIDDEN_PROPERTY, resolveStyleRules, type ResolvedStyleRules, type StyleRules } from "../style/sections";
+import { validateStyles } from "../style/styles";
 import { assetType, type TypeDef } from "./types";
 
 type PageSystemFields = { path: Field<"text", string, { required: true }>; blocks: BlocksField<{}> };
@@ -395,12 +396,37 @@ function richProjection(config: ProjectionConfig, type: string, name: string, fi
   return { type, field: name, asset: expandProjection(config, ASSET_TYPE, assetSelect, where, [], true), pages: [...(config.pages?.keys() ?? [])], sites };
 }
 
+/** A component that declares its element choices receives the chosen one as an ordinary prop, `element`. */
+function withElement<Def extends ComponentDef>(def: Def): Def {
+  if (!def.elements) return def;
+  const choices = def.elements;
+  if (choices.length === 0) throw new ConfigError(`Component "${def.name}" declares an empty list of elements.`);
+  for (const name of choices) {
+    if (!(ELEMENT_CHOICES as readonly string[]).includes(name)) throw new ConfigError(`Component "${def.name}" offers element "${name}". Choose from: ${ELEMENT_CHOICES.join(", ")}.`);
+  }
+  if ("element" in def.props) throw new ConfigError(`Component "${def.name}" declares elements and a prop called "element", which is where it receives the chosen one.`);
+  const element = f.select(choices, { default: choices[0], label: "Element", group: "HTML", help: "What kind of region this is, for assistive technology and search engines." });
+  return { ...def, props: { ...def.props, element } };
+}
+
+const VARIANT_NAME = /^[a-z][a-z0-9-]*$/;
+
+function checkVariants(def: ComponentDef, tokens: Readonly<Record<string, string | number>>): void {
+  for (const [name, variant] of Object.entries(def.variants ?? {})) {
+    const where = `Variant "${name}" of component "${def.name}"`;
+    if (!VARIANT_NAME.test(name)) throw new ConfigError(`${where} needs a name in lowercase letters, digits and dashes.`);
+    const issues = validateStyles({ tokens }, variant.styles, "styles");
+    if (issues.length > 0) throw new ConfigError(`${where}: ${issues.map((issue) => `${issue.path} ${issue.message}`).join("; ")}.`);
+    if (Object.values(variant.styles).some((map) => HIDDEN_PROPERTY in map)) throw new ConfigError(`${where} hides the block, which only a block's own styles may do.`);
+  }
+}
+
 export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl> {
   const plugins = (input.plugins ?? []).map((plugin) => (typeof plugin === "function" ? plugin() : plugin));
   const components = new Map<string, ComponentDef<string, FieldMap, SlotMap, Impl>>();
   for (const def of [...(input.components ?? []), ...plugins.flatMap((plugin) => plugin.components ?? [])]) {
     if (components.has(def.name)) throw new ConfigError(`Component "${def.name}" is registered twice.`);
-    components.set(def.name, def);
+    components.set(def.name, withElement(def));
   }
   // Declaring the fragment type brings the block that places one.
   const declared = [...(input.types ?? []), ...plugins.flatMap((plugin) => plugin.types ?? [])];
@@ -472,6 +498,7 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
   for (const [from, to] of Object.entries(input.tokenAliases ?? {})) {
     if (!(to in tokens)) throw new ConfigError(`Token alias "${from}" points at unknown token "${to}".`);
   }
+  for (const def of components.values()) checkVariants(def, tokens);
   const config: CmsConfig<Impl> = {
     types,
     pages,

@@ -24,6 +24,8 @@ export const isValidationError = (error: unknown): error is ValidationError =>
 
 type Config = Pick<CmsConfig, "types" | "components"> & Partial<Pick<CmsConfig, "tokens" | "pages">>;
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+/** An anchor is an HTML id that reads as a word in a link: "#opening-hours". */
+export const ANCHOR = /^[A-Za-z][\w-]*$/;
 const isMissing = (value: unknown) => value === undefined || value === null || value === "";
 
 const checks: Record<string, (value: unknown, field: AnyField) => string | undefined> = {
@@ -154,6 +156,13 @@ function validateBlocksInto(
     validateFieldsInto(config, def.props, block.props ?? {}, `${at}/`, issues);
     if (block.type === FRAGMENT) validateOverrides(config, block, `${at}/overrides`, issues);
     issues.push(...validateStyles({ tokens: config.tokens ?? {} }, block.styles, `${at}/styles`));
+    if (block.variant !== undefined && !Object.hasOwn(def.variants ?? {}, block.variant)) issues.push({ path: `${at}/variant`, message: `uses unknown variant "${String(block.variant)}"` });
+    if (block.anchor !== undefined) {
+      if (typeof block.anchor !== "string" || !ANCHOR.test(block.anchor)) issues.push({ path: `${at}/anchor`, message: "must start with a letter, and hold only letters, digits, dashes and underscores" });
+      // Block ids can't hold ":", so these keys never meet one.
+      else if (seen.has(`anchor:${block.anchor}`)) issues.push({ path: `${at}/anchor`, message: `"${block.anchor}" is already another block's anchor` });
+      seen.add(`anchor:${block.anchor}`);
+    }
     for (const [slot, slotDef] of Object.entries(def.slots)) {
       const children = block.slots?.[slot] ?? [];
       const slotPath = `${at}/${slot}`;

@@ -74,6 +74,7 @@ const AUTOSAVE_MS = 1500;
 const sameTarget = (a: Op, b: Op) =>
   (a.type === "setProp" && b.type === "setProp" && a.block === b.block && a.path.join("/") === b.path.join("/")) ||
   (a.type === "setStyle" && b.type === "setStyle" && a.block === b.block && a.condition === b.condition && a.property === b.property) ||
+  (a.type === "setAttr" && b.type === "setAttr" && a.block === b.block && a.name === "anchor" && b.name === "anchor") ||
   (a.type === "setStyles" && b.type === "setStyles" && a.block === b.block && a.condition === b.condition && Object.keys(a.values).join() === Object.keys(b.values).join());
 
 /**

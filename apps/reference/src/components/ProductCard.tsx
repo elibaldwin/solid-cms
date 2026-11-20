@@ -7,9 +7,9 @@ interface Product {
   category?: { name: string };
 }
 
-export default function ProductCard(props: { product: Product; showPrice: boolean; class?: string }) {
+export default function ProductCard(props: { product: Product; showPrice: boolean; class?: string; id?: string }) {
   return (
-    <article class={props.class}>
+    <article id={props.id} class={props.class}>
       <Show when={props.product.image}>
         {(image) => <img src={image().url} width={image().width} height={image().height} alt={image().alt ?? ""} />}
       </Show>

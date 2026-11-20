@@ -10,14 +10,14 @@ interface MenuTeaser {
 }
 
 /** Every menu, by restaurant. */
-export default function MenuLinks(props: { heading: string; menus: { items: MenuTeaser[] }; class?: string }) {
+export default function MenuLinks(props: { heading: string; menus: { items: MenuTeaser[] }; class?: string; id?: string }) {
   const byPlace = () => {
     const groups = new Map<string, MenuTeaser[]>();
     for (const menu of props.menus.items) groups.set(menu.location.title, [...(groups.get(menu.location.title) ?? []), menu]);
     return [...groups].sort(([a], [b]) => a.localeCompare(b));
   };
   return (
-    <section class={["salt-menu-links", props.class]} aria-label={props.heading}>
+    <section id={props.id} class={["salt-menu-links", props.class]} aria-label={props.heading}>
       <h2 data-cms-edit={editable("heading")}>{props.heading}</h2>
       <div class="salt-menu-groups">
         <For each={byPlace()}>

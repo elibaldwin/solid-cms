@@ -1,10 +1,10 @@
 import { createSignal } from "solid-js";
 
-export default function ProductCarousel(props: { products: { name: string; price: number }[]; class?: string }) {
+export default function ProductCarousel(props: { products: { name: string; price: number }[]; class?: string; id?: string }) {
   const [index, setIndex] = createSignal(0);
   const step = (by: number) => setIndex((current) => (current + by + props.products.length) % props.products.length);
   return (
-    <div class={props.class} role="group" aria-label="Featured products">
+    <div id={props.id} class={props.class} role="group" aria-label="Featured products">
       <button type="button" onClick={() => step(-1)}>
         Previous
       </button>

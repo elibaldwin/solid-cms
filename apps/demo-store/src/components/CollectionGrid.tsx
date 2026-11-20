@@ -27,7 +27,7 @@ const SORTS = [
  * A collection's products, filtered by activity and sorted, a page at a time. The filter and the order are in the
  * address, so they work without a script, can be linked to, and are cached like any page.
  */
-export default function CollectionGrid(props: { products: Page; class?: string }) {
+export default function CollectionGrid(props: { products: Page; class?: string; id?: string }) {
   const link = (change: Record<string, string>) => {
     // Empty values and the defaults are left out, so every list has one address.
     const kept = Object.entries({ ...props.products.params, ...change }).filter(([key, value]) => value && !(key === "sort" && value === "newest") && !(key === "page" && value === "1"));
@@ -37,7 +37,7 @@ export default function CollectionGrid(props: { products: Page; class?: string }
   const activity = () => props.products.params.activity ?? "";
   const sort = () => props.products.params.sort ?? "newest";
   return (
-    <section class={["fern-collection", props.class]}>
+    <section id={props.id} class={["fern-collection", props.class]}>
       <div class="fern-filters">
         <nav aria-label="Filter by activity">
           <ul class="fern-chips">

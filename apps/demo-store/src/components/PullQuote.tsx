@@ -1,8 +1,8 @@
 import { Show } from "solid-js";
 
-export default function PullQuote(props: { quote: string; by?: string; class?: string }) {
+export default function PullQuote(props: { quote: string; by?: string; class?: string; id?: string }) {
   return (
-    <figure class={["fern-quote", props.class]}>
+    <figure id={props.id} class={["fern-quote", props.class]}>
       <blockquote>{props.quote}</blockquote>
       <Show when={props.by}>
         <figcaption>{props.by}</figcaption>

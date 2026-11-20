@@ -27,6 +27,8 @@ export type Op =
   | { type: "setBlockStyles"; block: string; styles: Record<string, Record<string, { token: string } | { raw: string }>> }
   /** Sets or removes (with null) several CSS properties of a block under one condition, as one step. */
   | { type: "setStyles"; block: string; condition: string; values: Record<string, { token: string } | { raw: string } | null> }
+  /** Sets or removes (with undefined) a block's variant or anchor. */
+  | { type: "setAttr"; block: string; name: "variant" | "anchor"; value: string | undefined }
   | ({ type: "insert"; block: Block } & Position)
   | { type: "remove"; block: string }
   /** `index` is the position in the destination list once the block has left its old place. */
@@ -106,6 +108,12 @@ export function applyOp(doc: EditableDoc, op: Op): Op {
     const previous = map[op.property];
     if (op.value === undefined) delete map[op.property];
     else map[op.property] = op.value;
+    return { ...op, value: previous };
+  }
+  if (op.type === "setAttr") {
+    const previous = block[op.name];
+    if (op.value === undefined) delete block[op.name];
+    else block[op.name] = op.value;
     return { ...op, value: previous };
   }
   if (op.type === "setBlockStyles") {

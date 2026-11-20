@@ -908,6 +908,12 @@
   padding: var(--cms-space-3);
   border-block-end: var(--cms-hairline) solid var(--cms-border);
 }
+.cms-style-variant {
+  display: grid;
+  gap: var(--cms-space-2);
+  padding: var(--cms-space-3);
+  border-block-end: var(--cms-hairline) solid var(--cms-border);
+}
 .cms-style-scope-row {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 5fr) var(--cms-control-h-sm);

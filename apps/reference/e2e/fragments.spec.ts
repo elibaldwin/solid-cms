@@ -41,7 +41,7 @@ test("FRAG-5: the site's footer is a fragment the settings point at, on every pa
   // A path with no page still has the site around it.
   const missing = await request.get("/no-such-page");
   expect(missing.status()).toBe(404);
-  expect(/<footer>[\s\S]*<a href="\/about">About this site<\/a>[\s\S]*<\/footer>/.test(await missing.text())).toBe(true);
+  expect(/<footer>[\s\S]*<a class="v-Button-primary" href="\/about">About this site<\/a>[\s\S]*<\/footer>/.test(await missing.text())).toBe(true);
 });
 
 const LAB = "page-fragment-lab";
@@ -220,7 +220,7 @@ test.describe("fragments in the editor", () => {
     await expect(page.locator(".cms-publication")).toHaveText("Published");
     const html = await (await request.get("/fragment-lab")).text();
     expect(html).toContain("<h2>Kept</h2>");
-    expect(html).toContain('<a href="https://example.com/elsewhere">Read on</a>');
+    expect(html).toContain('<a class="v-Button-primary" href="https://example.com/elsewhere">Read on</a>');
   });
 
   test("FRAG-3 and FRAG-4: a fragment is edited in place, inside a boundary on the page, where its props are offered as parameters; publishing it changes the pages that show it", async ({ page, request }) => {

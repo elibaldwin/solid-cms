@@ -4,9 +4,9 @@ import type { Teaser as Story } from "./story";
 import Teaser from "./Teaser";
 
 /** Stories an editor picked, in the order they picked them. */
-export default function StoryList(props: { heading?: string; stories?: Story[]; look: string; class?: string }) {
+export default function StoryList(props: { heading?: string; stories?: Story[]; look: string; class?: string; id?: string }) {
   return (
-    <section class={["ledger-list", props.class]} data-look={props.look}>
+    <section id={props.id} class={["ledger-list", props.class]} data-look={props.look}>
       <Show when={props.heading}>
         <h2 class="ledger-list-heading" data-cms-edit={editable("heading")}>{props.heading}</h2>
       </Show>

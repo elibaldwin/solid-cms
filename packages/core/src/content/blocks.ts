@@ -7,6 +7,10 @@ export interface Block {
   styles?: Record<string, Record<string, { token: string } | { raw: string }>>;
   /** The component schema version the block was written with. Absent means 1. */
   v?: number;
+  /** One of the style variants its component declares. Absent means the first. */
+  variant?: string;
+  /** The block's id in the page's HTML, for in-page links. */
+  anchor?: string;
 }
 
 /** The built-in component that places a fragment, and the content type a fragment is an entry of. */

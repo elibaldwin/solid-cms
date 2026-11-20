@@ -5,9 +5,9 @@ import { For, Show } from "solid-js";
 const day = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 /** The newest stories from the workshop and the hills. */
-export default function Journal(props: { heading: string; stories: { items: { title: string; dek?: string; path: string; date: string; hero?: ImageAsset }[] }; class?: string }) {
+export default function Journal(props: { heading: string; stories: { items: { title: string; dek?: string; path: string; date: string; hero?: ImageAsset }[] }; class?: string; id?: string }) {
   return (
-    <section class={["fern-journal", props.class]}>
+    <section id={props.id} class={["fern-journal", props.class]}>
       <h2 data-cms-edit={editable("heading")}>{props.heading}</h2>
       <ul class="fern-stories">
         <For each={props.stories.items}>

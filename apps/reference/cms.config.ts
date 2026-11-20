@@ -73,7 +73,7 @@ const statList = component(
 );
 const section = component(
   deferred(() => import("./src/components/Section")),
-  { name: "Section", mode: "static", group: "Layout", props: { heading: f.text() }, slots: { children: {} } },
+  { name: "Section", mode: "static", group: "Layout", props: { heading: f.text() }, elements: ["section", "article", "div"], slots: { children: {} } },
 );
 const grid = component(
   deferred(() => import("./src/components/Grid")),
@@ -122,7 +122,18 @@ const image = component(
 );
 const button = component(
   deferred(() => import("./src/components/Button")),
-  { name: "Button", mode: "static", group: "Content", props: { label: f.text({ required: true }), to: f.link({ required: true }) } },
+  {
+    name: "Button",
+    mode: "static",
+    group: "Content",
+    props: { label: f.text({ required: true }), to: f.link({ required: true }) },
+    // Looks the design system made, offered before free styling. A block's own styles apply over them.
+    variants: {
+      primary: { styles: { "": { display: { raw: "inline-block" }, padding: { token: "spacing.2" }, "background-color": { token: "color.brand" }, color: { token: "color.surface" }, "border-radius": { token: "radius.sm" }, "text-decoration-line": { raw: "none" } } } },
+      secondary: { styles: { "": { display: { raw: "inline-block" }, padding: { token: "spacing.2" }, "border-style": { raw: "solid" }, "border-width": { raw: "1px" }, "border-color": { token: "color.brand" }, color: { token: "color.brand" }, "border-radius": { token: "radius.sm" }, "text-decoration-line": { raw: "none" } } } },
+      ghost: { styles: { "": { color: { token: "color.brand" } }, ":hover": { "text-decoration-line": { raw: "underline" } } } },
+    },
+  },
 );
 
 // A list that is a query, not a set of picked entries: the newest posts, optionally by one author, a page at a time.

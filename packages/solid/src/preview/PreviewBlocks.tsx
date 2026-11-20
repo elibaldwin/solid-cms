@@ -6,10 +6,9 @@ import {
   overridesOf,
   type FragmentParam,
   applyDefaults,
-  blockClass,
+  blockClasses,
   emptyQueryResult,
   fieldsOf,
-  hasStyles,
   isQuery,
   isRef,
   itemOf,
@@ -205,9 +204,13 @@ function previewBlock(block: Block, context: PreviewContext): JSX.Element {
     Object.defineProperty(blockProps, name, { get: content, enumerable: true });
   }
 
-  // The class is derived from the block id, exactly as production derives it, and appears once the block has styles.
-  const generatedClass = () => (hasStyles(block) ? blockClass(key) : undefined);
-  if (!def.wrapper) Object.defineProperty(blockProps, "class", { get: generatedClass, enumerable: true });
+  // The classes are derived from the block's id and variant, exactly as production derives them.
+  const generatedClass = () => blockClasses(context.config, block, key);
+  const anchor = () => block.anchor || undefined;
+  if (!def.wrapper) {
+    Object.defineProperty(blockProps, "class", { get: generatedClass, enumerable: true });
+    Object.defineProperty(blockProps, "id", { get: anchor, enumerable: true });
+  }
 
   // A block that lacks a required value (a reference not chosen yet) can't be handed to its component.
   const missing = createMemo(() =>
@@ -215,7 +218,7 @@ function previewBlock(block: Block, context: PreviewContext): JSX.Element {
       .filter(([name, field]) => field.options.required && field.options.default === undefined && (blockProps[name] === undefined || blockProps[name] === null))
       .map(([name]) => name),
   );
-  const content = () => (def.wrapper ? <div class={generatedClass()}>{createComponent(def.impl, blockProps)}</div> : createComponent(def.impl, blockProps));
+  const content = () => (def.wrapper ? <div id={anchor()} class={generatedClass()}>{createComponent(def.impl, blockProps)}</div> : createComponent(def.impl, blockProps));
   const rendered = children(() => (
     <Show when={missing().length === 0} fallback={<div data-cms-placeholder="">{`${type}: choose ${missing().join(", ")}`}</div>}>
       <Show when={(context.remount?.[key] ?? 0) + 1} keyed>

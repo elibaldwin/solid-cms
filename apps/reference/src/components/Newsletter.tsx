@@ -1,11 +1,11 @@
 import { Show, createSignal } from "solid-js";
 
-export default function Newsletter(props: { heading: string; class?: string }) {
+export default function Newsletter(props: { heading: string; class?: string; id?: string }) {
   const [email, setEmail] = createSignal("");
   const [sent, setSent] = createSignal(false);
   return (
     <form
-      class={props.class}
+      id={props.id} class={props.class}
       onSubmit={(event) => {
         event.preventDefault();
         setSent(true);

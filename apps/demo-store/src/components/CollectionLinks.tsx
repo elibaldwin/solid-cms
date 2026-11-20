@@ -3,9 +3,9 @@ import { Image, type ImageAsset } from "@cms/solid/image";
 import { For, Show } from "solid-js";
 
 /** Collections as tiles with their photos. */
-export default function CollectionLinks(props: { heading?: string; collections?: { title: string; path: string; hero?: ImageAsset }[]; class?: string }) {
+export default function CollectionLinks(props: { heading?: string; collections?: { title: string; path: string; hero?: ImageAsset }[]; class?: string; id?: string }) {
   return (
-    <section class={["fern-collections", props.class]}>
+    <section id={props.id} class={["fern-collections", props.class]}>
       <Show when={props.heading}>
         <h2 data-cms-edit={editable("heading")}>{props.heading}</h2>
       </Show>

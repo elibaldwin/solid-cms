@@ -13,9 +13,9 @@ interface Place {
 }
 
 /** The three restaurants, side by side. */
-export default function LocationCards(props: { heading?: string; locations: { items: Place[] }; class?: string }) {
+export default function LocationCards(props: { heading?: string; locations: { items: Place[] }; class?: string; id?: string }) {
   return (
-    <section class={["salt-locations", props.class]} aria-label={props.heading || "Our restaurants"}>
+    <section id={props.id} class={["salt-locations", props.class]} aria-label={props.heading || "Our restaurants"}>
       <Show when={props.heading}>
         <h2 data-cms-edit={editable("heading")}>{props.heading}</h2>
       </Show>

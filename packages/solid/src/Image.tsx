@@ -27,6 +27,7 @@ export function Image(props: {
   sizes?: string;
   /** Replaces the asset's own alt text. Pass "" for a decorative image. */
   alt?: string;
+  id?: string;
   class?: string;
   loading?: "lazy" | "eager";
   format?: ImageFormat;
@@ -46,6 +47,7 @@ export function Image(props: {
     <Show when={source()}>
       {(image) => (
         <img
+          id={props.id}
           class={props.class}
           src={image().src}
           srcset={image().srcset}

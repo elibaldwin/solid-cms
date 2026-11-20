@@ -1,5 +1,6 @@
 import { isQuery, isShown, type AnyField, type FieldMap, type PropPath } from "@cms/core";
 import { Checkbox } from "@cms/ui";
+import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import { FieldInput, type FieldContext } from "./fields/FieldInput";
 import { fieldLabel, typeLabel } from "./labels";
@@ -25,10 +26,17 @@ export function PropsPanel(props: {
   onChange: (path: PropPath, value: unknown) => void;
   /** For a block inside a fragment: which of its props are parameters, and how to change that. */
   params?: { has: (name: string) => boolean; toggle: (name: string, label: string) => void };
+  /** More inputs at the end of a group, which is added when no field names it. */
+  extra?: { group: string; content: () => JSX.Element };
 }) {
   const queried = (field: AnyField) => (isQuery(field) ? field.query.target : undefined);
   // What `showIf` conditions read: the values as they are, with each field's default where it has none.
   const current = () => Object.fromEntries(Object.entries(props.fields).map(([name, field]) => [name, props.values[name] ?? field.options.default]));
+  const sectionsWithExtra = () => {
+    const sections = groupFields(props.fields);
+    const extra = props.extra;
+    return extra && !sections.some((section) => section.group === extra.group) ? [...sections, { group: extra.group, entries: [] }] : sections;
+  };
   const input = ([name, field]: [string, AnyField]) => (
     <Show when={isShown(field.options.showIf, current())}>
       <Show
@@ -59,13 +67,14 @@ export function PropsPanel(props: {
   );
   return (
     <div class="cms-fields">
-      <For each={groupFields(props.fields)}>
+      <For each={sectionsWithExtra()}>
         {(section) => (
           <Show when={section.group} fallback={<For each={section.entries}>{input}</For>}>
             {(group) => (
               <fieldset class="cms-field-group">
                 <legend>{group()}</legend>
                 <For each={section.entries}>{input}</For>
+                <Show when={props.extra?.group === group()}>{props.extra!.content()}</Show>
               </fieldset>
             )}
           </Show>

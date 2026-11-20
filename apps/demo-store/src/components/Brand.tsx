@@ -1,9 +1,9 @@
 import { editable } from "@cms/solid/edit";
 
 /** The shop's name and mark. */
-export default function Brand(props: { tagline: string; class?: string }) {
+export default function Brand(props: { tagline: string; class?: string; id?: string }) {
   return (
-    <div class={["fern-brand", props.class]}>
+    <div id={props.id} class={["fern-brand", props.class]}>
       <a href="/" class="fern-brand-link" aria-label="Fernhill Supply, home">
         <svg viewBox="0 0 48 48" width="36" height="36" aria-hidden="true">
           <rect width="48" height="48" rx="12" fill="currentColor" />

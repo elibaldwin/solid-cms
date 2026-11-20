@@ -5,8 +5,8 @@ import { expect, test, vi } from "vitest";
 import { PublishedBlocks, hasInteractiveBlocks } from "./Blocks";
 import { component } from "./component";
 
-const Text = (props: { body: string; size: string; class?: string }) => (
-  <p class={props.class} data-size={props.size}>
+const Text = (props: { body: string; size: string; class?: string; id?: string }) => (
+  <p id={props.id} class={props.class} data-size={props.size}>
     {props.body}
   </p>
 );
@@ -21,6 +21,12 @@ const Pair = (props: { left: string; right: string }) => (
 const config = defineConfig({
   components: [
     component(Text, { name: "Text", mode: "static", props: { body: f.text({ required: true }), size: f.select(["s", "m"], { default: "m" }) } }),
+    component(Text, {
+      name: "Note",
+      mode: "static",
+      props: { body: f.text({ required: true }), size: f.select(["s", "m"], { default: "m" }) },
+      variants: { plain: { styles: {} }, lead: { styles: { "": { "font-size": { raw: "1.25rem" } } } } },
+    }),
     component(Box, { name: "Box", mode: "static", props: {}, slots: { children: {} } }),
     component(Pair, { name: "Pair", mode: "static", wrapper: true, props: { left: f.text({ required: true }), right: f.text({ required: true }) } }),
   ],
@@ -97,4 +103,13 @@ test("FRAG-6: a fragment renders as its blocks, with nothing around them, and an
   // Each has an id of its own to hydrate under: the instance's, then the block's.
   expect((JSON.parse(data!.replace("</script>", "")) as { id: string }[]).map((entry) => entry.id)).toEqual(["i1__k", "i2__k"]);
   expect(hasInteractiveBlocks(withFragments, blocks)).toBe(true);
+});
+
+test("STYLEUI-8 and STYLEUI-9: a block's variant class and anchor are on its own root, or on the wrapper of a component that asks for one", () => {
+  const html = render([
+    { id: "a", type: "Note", props: { body: "one" }, variant: "lead", anchor: "intro", styles: { "": { color: { raw: "red" } } } },
+    { id: "b", type: "Note", props: { body: "two" } },
+    { id: "p", type: "Pair", props: { left: "L", right: "R" }, anchor: "terms" },
+  ]);
+  expect(html).toBe('<p id="intro" class="v-Note-lead c-a" data-size="m">one</p><p class="v-Note-plain" data-size="m">two</p><div id="terms"><dt>L</dt><dd>R</dd></div>');
 });

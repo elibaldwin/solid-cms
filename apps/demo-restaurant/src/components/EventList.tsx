@@ -18,9 +18,9 @@ const month = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC"
 const weekday = new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "UTC" });
 
 /** Dinners, classes and nights out, soonest first. */
-export default function EventList(props: { heading: string; events: { items: EventTeaser[] }; class?: string }) {
+export default function EventList(props: { heading: string; events: { items: EventTeaser[] }; class?: string; id?: string }) {
   return (
-    <section class={["salt-events", props.class]} aria-label={props.heading}>
+    <section id={props.id} class={["salt-events", props.class]} aria-label={props.heading}>
       <h2 data-cms-edit={editable("heading")}>{props.heading}</h2>
       <ul class="salt-event-list">
         <For each={props.events.items}>

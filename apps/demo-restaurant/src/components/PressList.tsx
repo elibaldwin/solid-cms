@@ -13,9 +13,9 @@ interface Mention {
 const monthYear = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 
 /** What has been written about the restaurants, newest first. */
-export default function PressList(props: { heading?: string; mentions: { items: Mention[] }; class?: string }) {
+export default function PressList(props: { heading?: string; mentions: { items: Mention[] }; class?: string; id?: string }) {
   return (
-    <section class={["salt-press", props.class]} aria-label={props.heading || "Press"}>
+    <section id={props.id} class={["salt-press", props.class]} aria-label={props.heading || "Press"}>
       <Show when={props.heading}>
         <h2 data-cms-edit={editable("heading")}>{props.heading}</h2>
       </Show>

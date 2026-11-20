@@ -180,6 +180,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
                 }
                 const copy: Block = { id, type: block.type, props: {} };
                 if (block.styles) copy.styles = block.styles;
+                if (block.variant !== undefined) copy.variant = block.variant;
                 if (block.slots) copy.slots = Object.fromEntries(Object.entries(block.slots).map(([name, children]) => [name, styled(children, before, trail)]));
                 return copy;
               });

@@ -8,7 +8,7 @@ const DIETS = Object.keys(DIETARY_LABELS) as Dietary[];
  * A menu, section by section, with a filter for dietary needs. The whole menu is in the page; the filter only hides
  * what doesn't fit, and keeps the choice in the address (?diet=vegan,gluten-free) so it can be shared.
  */
-export default function MenuBoard(props: { menu: { items: { title: string; sections?: MenuSection[] }[] }; class?: string }) {
+export default function MenuBoard(props: { menu: { items: { title: string; sections?: MenuSection[] }[] }; class?: string; id?: string }) {
   const sections = () => props.menu.items[0]?.sections ?? [];
   const all = createMemo(() => sections().flatMap((section) => section.dishes ?? []));
   const [chosen, setChosen] = createSignal<Dietary[]>([]);
@@ -30,7 +30,7 @@ export default function MenuBoard(props: { menu: { items: { title: string; secti
     history.replaceState(history.state, "", url);
   };
   return (
-    <div class={["salt-menu-board", props.class]}>
+    <div id={props.id} class={["salt-menu-board", props.class]}>
       <div class="salt-diet-filter" role="group" aria-label="Show only dishes that are">
         <For each={DIETS}>
           {(diet) => (

@@ -1,4 +1,4 @@
-import { SECTION_PROPERTIES, STYLE_SECTIONS, sectionOf, type Block, type CmsConfig, type ResolvedStyleRules, type StyleSection, type StyleValue } from "@cms/core";
+import { SECTION_PROPERTIES, STYLE_SECTIONS, sectionOf, variantOf, type Block, type CmsConfig, type ResolvedStyleRules, type StyleSection, type StyleValue } from "@cms/core";
 import type { PreviewBridge } from "@cms/solid";
 import { EmptyState, IconButton, Menu, Section, SegmentedControl, Select } from "@cms/ui";
 import { ClipboardPaste, Copy, Ellipsis, Eraser } from "@cms/ui/icons";
@@ -58,6 +58,8 @@ export function StylePanel(props: {
   /** Changes when the preview's size or scheme does, so computed values are read again. */
   viewKey: string;
   onChange: (condition: string, values: Record<string, StyleValue | null>) => void;
+  /** Chooses one of the component's variants. Undefined is its first, the default. */
+  onVariant: (variant: string | undefined) => void;
   /** Copying, pasting and clearing whole sets of styles. */
   actions: { copy: () => void; paste: () => void; canPaste: boolean; clear: () => void };
 }) {
@@ -70,7 +72,7 @@ export function StylePanel(props: {
 
   // Computed values come from the preview once it has drawn the change: one frame after anything they depend on.
   createEffect(
-    () => [props.bridge, props.block.id, JSON.stringify(props.block.styles ?? {}), props.viewKey] as const,
+    () => [props.bridge, props.block.id, JSON.stringify(props.block.styles ?? {}), props.block.variant, props.viewKey] as const,
     ([bridge, id]) => {
       const handle = requestAnimationFrame(() => requestAnimationFrame(() => setComputed(bridge?.computedStyle(id, EVERY_PROPERTY) ?? {})));
       return () => cancelAnimationFrame(handle);
@@ -101,6 +103,10 @@ export function StylePanel(props: {
       }),
   };
 
+  const variants = () =>
+    Object.entries(props.config.components.get(props.block.type)?.variants ?? {}).map(([name, variant]) => ({ value: name, label: variant.label ?? name[0]!.toUpperCase() + name.slice(1).replace(/-/g, " ") }));
+  const chooseVariant = (name: string) => props.onVariant(name === variants()[0]?.value ? undefined : name);
+  const currentVariant = () => variantOf(props.config.components.get(props.block.type), props.block) ?? "";
   const toggle = (section: StyleSection, isOpen: boolean) => {
     const next = isOpen ? [...open(), section] : open().filter((name) => name !== section);
     setOpen(next);
@@ -136,6 +142,18 @@ export function StylePanel(props: {
   return (
     <StyleProvider value={context}>
       <section class="cms-style" aria-label="Styles">
+        <Show when={variants().length > 0}>
+          <div class="cms-style-variant">
+            <span class="cms-style-label">Variant</span>
+            <Show
+              when={variants().length <= 4}
+              fallback={<Select size="sm" aria-label="Variant" value={currentVariant()} onChange={(event) => chooseVariant(event.currentTarget.value)} options={variants()} />}
+            >
+              <SegmentedControl size="sm" fill label="Variant" value={currentVariant()} onChange={chooseVariant} options={variants()} />
+            </Show>
+            <p class="cms-style-scope-note cms-muted">A look made for this component. What you set below applies on top of it, to this block only.</p>
+          </div>
+        </Show>
         <div class="cms-style-scope">
           <div class="cms-style-scope-row">
             <span class="cms-style-label">Breakpoint</span>

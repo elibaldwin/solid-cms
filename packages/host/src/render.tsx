@@ -1,5 +1,5 @@
 /// <reference types="@solidjs/vite-plugin/virtual-modules" />
-import { pageCss, schemeAttribute, type Block, type CmsConfig } from "@cms/core";
+import { blocksCss, pageCss, schemeAttribute, type Block, type CmsConfig } from "@cms/core";
 import { cacheTagHeaders, type PageResult } from "@cms/core/server";
 import { adminEntries } from "@cms/editor/server";
 import editorCss from "@cms/editor/styles.css?inline";
@@ -68,6 +68,11 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
   const productName = branding?.productName ?? "CMS";
   const blocksOf = options.blocks ?? ((result: PageResult<Globals>) => result.page?.blocks ?? []);
   const metaOf = options.meta ?? defaultMeta;
+  // The page's own styles are what its preview has too; the rest are kept apart, in a stylesheet of their own.
+  const layoutBlocks = (result: PageResult<Globals>) => {
+    const own = new Set(result.page?.blocks ?? []);
+    return blocksOf(result).filter((block) => !own.has(block));
+  };
 
   function Page(props: { result: PageResult<Globals>; clientEntry: string; scheme?: string | null }) {
     const meta = () => metaOf(props.result);
@@ -75,7 +80,8 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
       <Document
         title={meta().title}
         description={meta().description ?? undefined}
-        css={pageCss(config, blocksOf(props.result))}
+        css={pageCss(config, props.result.page?.blocks ?? [])}
+        layoutCss={blocksCss(config, layoutBlocks(props.result))}
         baseCss={options.baseCss}
         colorSchemes={options.schemes}
         preload={options.preload}

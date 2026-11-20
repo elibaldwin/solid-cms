@@ -1,9 +1,9 @@
 import { For, createSignal } from "solid-js";
 
-export default function Accordion(props: { items: { title: string; body: string }[]; class?: string }) {
+export default function Accordion(props: { items: { title: string; body: string }[]; class?: string; id?: string }) {
   const [open, setOpen] = createSignal(-1);
   return (
-    <div class={props.class}>
+    <div id={props.id} class={props.class}>
       <For each={props.items}>
         {(item, index) => (
           <div>

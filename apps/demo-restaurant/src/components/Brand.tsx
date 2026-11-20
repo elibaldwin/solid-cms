@@ -1,9 +1,9 @@
 import { editable } from "@cms/solid/edit";
 
 /** The group's name and mark. */
-export default function Brand(props: { tagline: string; class?: string }) {
+export default function Brand(props: { tagline: string; class?: string; id?: string }) {
   return (
-    <div class={["salt-brand", props.class]}>
+    <div id={props.id} class={["salt-brand", props.class]}>
       <a href="/" class="salt-brand-link" aria-label="Saltgrass Kitchen, home">
         <svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
           <rect width="48" height="48" rx="24" fill="currentColor" />

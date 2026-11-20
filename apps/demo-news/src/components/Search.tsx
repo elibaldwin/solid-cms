@@ -4,10 +4,10 @@ import type { StoryPage } from "./story";
 import Teaser from "./Teaser";
 
 /** A search of every story's words, headline and text. The form needs no script: it asks for the page again with the words in its address. */
-export default function Search(props: { stories: StoryPage; class?: string }) {
+export default function Search(props: { stories: StoryPage; class?: string; id?: string }) {
   const words = () => props.stories.params?.q ?? "";
   return (
-    <section class={["ledger-search", props.class]}>
+    <section id={props.id} class={["ledger-search", props.class]}>
       <form class="ledger-search-form" method="get" role="search">
         <label for="ledger-q">Search the Ledger</label>
         <input id="ledger-q" type="search" name="q" value={words()} />

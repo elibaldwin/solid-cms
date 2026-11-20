@@ -484,3 +484,38 @@ test("STYLEUI-5: a component offers only the sections that suit it, and an edito
   await expect(other.getByRole("status")).toHaveText("No changes");
   await context.close();
 });
+
+test("STYLEUI-8: a component's variants come first, above free styling, and a block's own styles apply over its variant", async ({ page }) => {
+  const frame = await open(page, "Button");
+  const button = frame.getByRole("link", { name: "A button" });
+  const variant = styles(page).getByRole("radiogroup", { name: "Variant" });
+  // The first choice in the panel, above the breakpoint and every section.
+  const [variantBox, breakpointBox] = await Promise.all([variant.boundingBox(), styles(page).getByLabel("Breakpoint", { exact: true }).boundingBox()]);
+  expect(variantBox!.y).toBeLessThan(breakpointBox!.y);
+  await expect(variant.getByRole("radio")).toHaveText(["Primary", "Secondary", "Ghost"]);
+  await expect(variant.getByRole("radio", { name: "Primary" })).toBeChecked();
+  await expect(button).toHaveCSS("background-color", "rgb(31, 78, 95)");
+  await expect(button).toHaveCSS("color", "rgb(243, 240, 232)");
+
+  await variant.getByRole("radio", { name: "Secondary" }).click();
+  await expect(button).toHaveCSS("border-top-style", "solid");
+  await expect(button).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(button).toHaveCSS("color", "rgb(31, 78, 95)");
+  // The panel shows what the variant gives as the computed value, and the block has no styles of its own yet.
+  expect(await css(frame)).toContain(".v-Button-secondary{");
+  expect(await css(frame)).not.toContain(".c-labbutton{");
+
+  // A color set here is the block's own, and wins over the variant's.
+  const type = await section(page, "Typography");
+  await type.getByRole("combobox", { name: "Color" }).click();
+  await page.getByRole("listbox", { name: "Color" }).getByRole("option", { name: /^muted/ }).click();
+  await expect(button).toHaveCSS("color", "rgb(107, 114, 128)");
+  const compiled = (await css(frame)) ?? "";
+  expect(compiled.indexOf(".c-labbutton{color:var(--color-muted)}")).toBeGreaterThan(compiled.indexOf(".v-Button-secondary{"));
+
+  // Choosing a variant is one undo step, like any other change.
+  await page.getByRole("button", { name: /^Undo/ }).click();
+  await page.getByRole("button", { name: /^Undo/ }).click();
+  await expect(variant.getByRole("radio", { name: "Primary" })).toBeChecked();
+  await expect(button).toHaveCSS("background-color", "rgb(31, 78, 95)");
+});

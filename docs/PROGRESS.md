@@ -14,7 +14,7 @@ v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) 
 
 **M18 (the restaurants) is done**: `apps/demo-restaurant`, DEMO-FOOD-1 to 6 and 8, and DEMO-1 to 6 for it; DEMO-FOOD-7 (SHOULD) waits for PLAT-12. Decision 0066. Findings: FINDINGS "v2 — Demo C, the restaurants (M18)". Gallery: `docs/gallery/M18`.
 
-**M19 so far:** PG-8 (DECISIONS 0068), PLAT-12 with DEMO-NEWS-5 and DEMO-FOOD-7 (0070), PG-7 (0071), UI-9 (0072), UI-7 (0073), UI-8 (0074), and a faster verify (0069). **Next step:** the rest of M19: STYLEUI-8 and 9 (deferred from M13), PLAT-10 (SEO and feeds as plugins; PLAT-11 and PLAT-13 are removed, DECISIONS 0067), REVIEW-5 (getting started and a plugin guide), then the gallery review against section 4 and the v2 FINDINGS.
+**M19 so far:** PG-8 (DECISIONS 0068), PLAT-12 with DEMO-NEWS-5 and DEMO-FOOD-7 (0070), PG-7 (0071), UI-9 (0072), UI-7 (0073), UI-8 (0074), STYLEUI-8 and 9 (0075), and a faster verify (0069). **Next step:** the rest of M19: PLAT-10 (SEO and feeds as plugins; PLAT-11 and PLAT-13 are removed, DECISIONS 0067), REVIEW-5 (getting started and a plugin guide), then the gallery review against section 4 and the v2 FINDINGS.
 
 ## Working with the database
 
@@ -57,7 +57,7 @@ v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) 
 | M10 | Remaining SHOULD/COULD | folded into v2 (M12 to M19) |
 | M11 | Postgres for real | done |
 | M12 | `@cms/ui` and the editor shell | done |
-| M13 | Viewport and style editor | done (STYLEUI-8 and 9 deferred) |
+| M13 | Viewport and style editor | done (STYLEUI-8 and 9 deferred, done in M19) |
 | M14 | Content platform | done (PLAT-10 and 12 deferred, PLAT-11 removed) |
 | M15 | Fragments | done |
 | M16 | Demo A: newspaper | done (DEMO-NEWS-5: scheduling deferred) |
@@ -116,8 +116,8 @@ Only requirements that have been started are listed. Everything else is todo. Co
 | STYLEUI-5 | done | `style.spec.ts` ("STYLEUI-5": a component's own sections; an editor limited to tokens), `core/src/style/styles.test.ts` and `core/src/extensibility.test.ts` ("STYLEUI-5": the same rule enforced on save). This is also v1's STYLE-5 |
 | STYLEUI-6 | done | `style.spec.ts` ("STYLEUI-6": completion, value validation, a property with its own control is never listed and opens that control) |
 | STYLEUI-7 | done | `style.spec.ts` ("STYLEUI-7": copy and paste styles between blocks, clear a breakpoint, each one undo step) |
-| STYLEUI-8 | todo (SHOULD) | deferred to M19, DECISIONS 0048 |
-| STYLEUI-9 | todo (SHOULD) | deferred to M19, DECISIONS 0048 |
+| STYLEUI-8 | done | `apps/reference/e2e/style.spec.ts` ("STYLEUI-8": variants first in the panel, the preview's computed styles, a block's own style over its variant, undo), `core/src/style/styles.test.ts` ("STYLEUI-8": compiled once each before the blocks' rules, checked at config time and on save), `solid/src/Blocks.server.test.tsx`. DECISIONS 0075 |
+| STYLEUI-9 | done | `apps/reference/e2e/html.spec.ts` (an element from the component's list, an anchor per block, a clash refused, a published in-page link that lands on it), `apps/reference/src/anchors.test.tsx` (every component of the four sites puts the anchor beside its class), `core/src/style/styles.test.ts` ("STYLEUI-9"). DECISIONS 0075 |
 | STYLEUI-10 | done | `style.spec.ts` as a whole (10 tests), in dev and prod |
 | VIEW-7 | done | `style/styles.test.ts` ("VIEW-7"), and the style panel's swatches show both values (`style.spec.ts` "STYLEUI-2") |
 | VIEW-1 | done | `packages/editor/src/viewport.test.ts` (presets placed by breakpoints), `e2e/viewport.spec.ts` ("VIEW-1 and VIEW-3": choosing one sets the frame's width and height, and the page's media queries follow) |

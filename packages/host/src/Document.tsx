@@ -7,6 +7,8 @@ export default function Document(
     title: string;
     description?: string;
     css?: string;
+    /** The styles of the blocks the layout draws around the page: a header or footer fragment's. */
+    layoutCss?: string;
     /** The site's own stylesheet, small enough to travel in the page. */
     baseCss?: string;
     clientEntry?: string;
@@ -46,6 +48,9 @@ export default function Document(
         </Show>
         <Show when={props.css}>
           <style id="cms-styles">{props.css}</style>
+        </Show>
+        <Show when={props.layoutCss}>
+          <style id="cms-layout-styles">{props.layoutCss}</style>
         </Show>
         <Show when={props.clientEntry}>
           <HydrationScript />

@@ -1,5 +1,6 @@
 import type { Block } from "../content/blocks";
 import type { StyleSection } from "../style/sections";
+import type { BlockStyles } from "../style/styles";
 import type { FieldMap } from "./fields";
 
 export type ComponentMode = "static" | "interactive";
@@ -58,4 +59,16 @@ export interface ComponentDef<
   readonly icon?: IconData;
   /** The style editor's sections that make sense for this component. Leave out for all of them. */
   readonly styleSections?: readonly StyleSection[];
+  /** Named looks offered before free styling. The first is the default; a block's own styles apply over its variant's. */
+  readonly variants?: Readonly<Record<string, StyleVariant>>;
+  /** The HTML elements the component may be drawn as, the first by default. It receives the chosen one as `element`. */
+  readonly elements?: readonly string[];
+}
+
+/** The elements a component may offer as its choice of element: regions and blocks of text, never anything that runs or embeds. */
+export const ELEMENT_CHOICES = ["div", "section", "article", "aside", "header", "footer", "nav", "main", "figure", "blockquote", "address", "p", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6", "span"] as const;
+
+export interface StyleVariant {
+  label?: string;
+  styles: BlockStyles;
 }

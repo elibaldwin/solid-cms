@@ -2,7 +2,7 @@ import { For, Show, createEffect } from "solid-js";
 import { basket, money, useHydrated } from "../cart/store";
 
 /** The basket: a button in the header with the count, and a panel that slides over the page. */
-export default function CartDrawer(props: { class?: string }) {
+export default function CartDrawer(props: { class?: string; id?: string }) {
   const ready = useHydrated();
   const lines = () => (ready() ? basket.lines() : []);
   createEffect(
@@ -15,7 +15,7 @@ export default function CartDrawer(props: { class?: string }) {
     },
   );
   return (
-    <div class={["fern-cart", props.class]}>
+    <div id={props.id} class={["fern-cart", props.class]}>
       <button type="button" class="fern-cart-toggle" aria-expanded={basket.open() ? "true" : "false"} aria-controls="fern-cart-panel" onClick={() => basket.setOpen(!basket.open())}>
         Basket <span class="fern-cart-count">{ready() ? basket.count() : 0}</span>
       </button>

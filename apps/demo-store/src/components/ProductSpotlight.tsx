@@ -3,12 +3,12 @@ import { money } from "../cart/store";
 import { stockLabel, type Offer } from "../cart/offer";
 
 /** One product, picked straight from the commerce platform's catalog, with the price and stock it has today. */
-export default function ProductSpotlight(props: { offer?: Offer | null; note?: string; class?: string }) {
+export default function ProductSpotlight(props: { offer?: Offer | null; note?: string; class?: string; id?: string }) {
   const stock = () => props.offer?.variants.reduce((total, variant) => total + variant.stock, 0) ?? 0;
   return (
-    <Show when={props.offer} fallback={<aside class={["fern-spotlight", props.class]}>This product is no longer sold.</aside>}>
+    <Show when={props.offer} fallback={<aside id={props.id} class={["fern-spotlight", props.class]}>This product is no longer sold.</aside>}>
       {(offer) => (
-        <aside class={["fern-spotlight", props.class]}>
+        <aside id={props.id} class={["fern-spotlight", props.class]}>
           <p class="fern-eyebrow">From the shop</p>
           <h3>
             <a href={`/products/${offer().handle}`}>{offer().title}</a>

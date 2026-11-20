@@ -10,11 +10,11 @@ const EDITIONS = [
  * A sign-up that works without its script: it posts to the newsletter form handler. With it, the reader sees what
  * they are choosing as they choose it.
  */
-export default function Newsletter(props: { heading: string; blurb: string; class?: string }) {
+export default function Newsletter(props: { heading: string; blurb: string; class?: string; id?: string }) {
   const [edition, setEdition] = createSignal("weekly");
   const detail = () => EDITIONS.find((each) => each.value === edition())?.detail ?? "";
   return (
-    <form class={["ledger-newsletter", props.class]} method="post" action="/forms/newsletter">
+    <form id={props.id} class={["ledger-newsletter", props.class]} method="post" action="/forms/newsletter">
       <h2>{props.heading}</h2>
       <p>{props.blurb}</p>
       <p class="ledger-sent" id={sentId("newsletter")} role="status">

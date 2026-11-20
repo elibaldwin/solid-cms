@@ -18,6 +18,7 @@ import { componentLabel, describeIssue, slotLabel } from "./labels";
 import { Outline } from "./Outline";
 import { DeletePageDialog } from "./PageDialogs";
 import { PropsPanel } from "./PropsPanel";
+import { AnchorField } from "./AnchorField";
 import { createSession, type SessionState } from "./session";
 import { PublicationBadge } from "./Status";
 import { StylePanel } from "./style/StylePanel";
@@ -753,24 +754,27 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
                             bridge={bridge()}
                             viewKey={`${state.viewport.width}x${state.viewport.height}/${scheme()}`}
                             onChange={(condition, values) => session.dispatch({ type: "setStyles", block: block().id, condition, values })}
+                            onVariant={(variant) => session.dispatch({ type: "setAttr", block: block().id, name: "variant", value: variant })}
                             actions={{ copy: () => session.copyStyles(), paste: () => session.pasteStyles(), canPaste: state.styleClipboard, clear: () => session.clearStylesAt(state.breakpoint) }}
                           />
                         }
                       >
                         <div class="cms-inspector-fields">
                           <h2 class="cms-inspector-title">{componentLabel(env.config, block().type)}</h2>
-                          <Show
-                            when={Object.keys(def().props).length > 0}
-                            fallback={<p class="cms-muted">This block has no content settings. Its look is on the Style tab.</p>}
-                          >
-                            <PropsPanel
-                              context={blockContext}
-                              fields={def().props}
-                              values={block().props}
-                              onChange={(path, value) => session.dispatch({ type: "setProp", block: block().id, path, value })}
-                              params={isFragment() ? paramsOf(block()) : undefined}
-                            />
+                          <Show when={Object.keys(def().props).length === 0}>
+                            <p class="cms-muted">This block has nothing to fill in. Its look is on the Style tab.</p>
                           </Show>
+                          <PropsPanel
+                            context={blockContext}
+                            fields={def().props}
+                            values={block().props}
+                            onChange={(path, value) => session.dispatch({ type: "setProp", block: block().id, path, value })}
+                            params={isFragment() ? paramsOf(block()) : undefined}
+                            extra={{
+                              group: "HTML",
+                              content: () => <AnchorField block={block()} blocks={state.doc?.blocks ?? []} onChange={(value) => session.dispatch({ type: "setAttr", block: block().id, name: "anchor", value })} />,
+                            }}
+                          />
                         </div>
                       </Show>
                     )}

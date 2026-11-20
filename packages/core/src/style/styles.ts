@@ -1,5 +1,6 @@
 import type { Block } from "../content/blocks";
 import { walkBlocks } from "../content/blocks";
+import type { ComponentDef } from "../schema/component";
 import type { CmsConfig } from "../schema/config";
 import type { Issue } from "../schema/validate";
 import { HIDDEN_PROPERTY } from "./sections";
@@ -18,7 +19,7 @@ export type BlockStyles = Record<string, StyleMap>;
 export const STYLE_STATES = ["hover", "focus", "focus-visible", "active"] as const;
 const BREAKPOINT_GROUP = "breakpoint.";
 
-type Config = Pick<CmsConfig, "tokens"> & Partial<Pick<CmsConfig, "darkTokens" | "editor">>;
+type Config = Pick<CmsConfig, "tokens"> & Partial<Pick<CmsConfig, "darkTokens" | "editor" | "components">>;
 
 /** The CSS custom property for a token: "color.brand" becomes "--color-brand". */
 export const tokenVar = (name: string) => `--${name.replace(/\./g, "-")}`;
@@ -85,11 +86,13 @@ export function tokensCss(config: Config): string {
   return `:root{${light}}@media (prefers-color-scheme:dark){:root{${dark}}}${byAttribute}`;
 }
 
+type Target = { selector: string; styles: BlockStyles };
+
 /**
- * Static CSS for the styles of every block in a tree: base rules, then states, then breakpoints from narrow to wide.
- * Last come the rules that hide a block for one breakpoint's range only (from its threshold up to the next one's).
+ * Static CSS for a list of style targets: base rules, then states, then breakpoints from narrow to wide.
+ * Last come the rules that hide a target for one breakpoint's range only (from its threshold up to the next one's).
  */
-export function blocksCss(config: Config, blocks: readonly Block[]): string {
+function compileTargets(config: Config, targets: readonly Target[]): string {
   const breakpoints = breakpointsOf(config);
   const order = (condition: string) => {
     const { breakpoint, state } = parseCondition(condition);
@@ -98,27 +101,60 @@ export function blocksCss(config: Config, blocks: readonly Block[]): string {
   const rules: string[] = [];
   const queued: { rank: number; minWidth?: string; rule: string }[] = [];
   const hidden: string[] = [];
-  for (const block of walkBlocks(blocks)) {
-    for (const [condition, map] of Object.entries(block.styles ?? {})) {
+  for (const { selector, styles } of targets) {
+    for (const [condition, map] of Object.entries(styles)) {
       const { breakpoint, state } = parseCondition(condition);
       const at = breakpoints.findIndex((candidate) => candidate.name === breakpoint);
       if (HIDDEN_PROPERTY in map && !state) {
         // A range, not a threshold: hiding on tablets must not hide on desktops too.
         const range = [at >= 0 ? `(min-width:${breakpoints[at]!.minWidth})` : "", breakpoints[at + 1] ? `(width<${breakpoints[at + 1]!.minWidth})` : ""].filter(Boolean).join(" and ");
-        const rule = `.${blockClass(block.id)}{display:none!important}`;
+        const rule = `${selector}{display:none!important}`;
         hidden.push(range ? `@media ${range}{${rule}}` : rule);
       }
       const body = declarations(map);
       if (!body) continue;
-      const rule = `.${blockClass(block.id)}${state ? `:${state}` : ""}{${body}}`;
+      const rule = `${selector}${state ? `:${state}` : ""}{${body}}`;
       queued.push({ rank: order(condition), minWidth: breakpoints[at]?.minWidth, rule });
     }
   }
-  // A stable sort keeps blocks in document order within each condition.
+  // A stable sort keeps targets in document order within each condition.
   for (const { minWidth, rule } of queued.sort((a, b) => a.rank - b.rank)) {
     rules.push(minWidth ? `@media (min-width:${minWidth}){${rule}}` : rule);
   }
   return rules.join("") + hidden.join("");
+}
+
+/** The class that carries a component's style variant. */
+export const variantClass = (component: string, variant: string) => `v-${component.replace(/[^\w-]/g, "_")}-${variant}`;
+
+/** The variant a block is drawn with: the one it names when its component declares it, or else the component's first. */
+export function variantOf(def: Pick<ComponentDef, "variants"> | undefined, block: Pick<Block, "variant">): string | undefined {
+  const names = Object.keys(def?.variants ?? {});
+  return block.variant !== undefined && names.includes(block.variant) ? block.variant : names[0];
+}
+
+/** The classes a renderer gives a block's root element: its variant's, then its own once it has styles. */
+export function blockClasses(config: Partial<Pick<CmsConfig, "components">>, block: Pick<Block, "type" | "variant" | "styles">, key: string): string | undefined {
+  const variant = variantOf(config.components?.get(block.type), block);
+  const classes = [variant ? variantClass(block.type, variant) : "", hasStyles(block) ? blockClass(key) : ""].filter(Boolean);
+  return classes.length > 0 ? classes.join(" ") : undefined;
+}
+
+/**
+ * Static CSS for the styles of every block in a tree. The variants the tree uses come first, each once, so a block's
+ * own styles win over its variant's at every width and in every state.
+ */
+export function blocksCss(config: Config, blocks: readonly Block[]): string {
+  const variants = new Map<string, Target>();
+  const own: Target[] = [];
+  for (const block of walkBlocks(blocks)) {
+    const def = config.components?.get(block.type);
+    const variant = variantOf(def, block);
+    const selector = variant ? `.${variantClass(block.type, variant)}` : "";
+    if (variant && !variants.has(selector)) variants.set(selector, { selector, styles: def!.variants![variant]!.styles });
+    if (block.styles) own.push({ selector: `.${blockClass(block.id)}`, styles: block.styles });
+  }
+  return compileTargets(config, [...variants.values()]) + compileTargets(config, own);
 }
 
 /** Everything a page needs: token variables, then its blocks' rules. */

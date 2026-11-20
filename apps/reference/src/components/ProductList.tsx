@@ -7,9 +7,9 @@ interface Product {
   price: number;
 }
 
-export default function ProductList(props: { heading?: string; products: { items: Product[]; total: number }; class?: string }) {
+export default function ProductList(props: { heading?: string; products: { items: Product[]; total: number }; class?: string; id?: string }) {
   return (
-    <section class={props.class}>
+    <section id={props.id} class={props.class}>
       <Show when={props.heading}>
         <h2 data-cms-edit={editable("heading")}>{props.heading}</h2>
       </Show>

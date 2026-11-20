@@ -7,9 +7,9 @@ interface Item {
 }
 
 /** One of the site's menus: a bar of sections under the masthead, or columns of links in the footer. */
-export default function SiteMenu(props: { menu: { name: string; items?: Item[] }; look: string; class?: string }) {
+export default function SiteMenu(props: { menu: { name: string; items?: Item[] }; look: string; class?: string; id?: string }) {
   return (
-    <nav class={["ledger-menu", props.class]} data-look={props.look} aria-label={props.menu.name}>
+    <nav id={props.id} class={["ledger-menu", props.class]} data-look={props.look} aria-label={props.menu.name}>
       <ul>
         <For each={props.menu.items ?? []}>
           {(item) => (

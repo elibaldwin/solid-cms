@@ -21,7 +21,7 @@ const PARTY = [1, 2, 3, 4, 5, 6, 7, 8];
  * far are kept in the browser between steps (reservation/store.ts). Free tables come from the reservation service,
  * read with the page: one call for every restaurant the page shows.
  */
-export default function Reservation(props: { step: Step; next?: { href: string | null }; back?: { href: string | null }; locations: { items: Place[] }; class?: string }) {
+export default function Reservation(props: { step: Step; next?: { href: string | null }; back?: { href: string | null }; locations: { items: Place[] }; class?: string; id?: string }) {
   const [problem, setProblem] = createSignal("");
   const [reference, setReference] = createSignal("");
   // Once in the browser: the choices from earlier steps, and what the address says. Until then (and on the server),
@@ -69,7 +69,7 @@ export default function Reservation(props: { step: Step; next?: { href: string |
   );
 
   return (
-    <section class={["salt-reservation", props.class]} aria-label="Book a table" data-step={props.step}>
+    <section id={props.id} class={["salt-reservation", props.class]} aria-label="Book a table" data-step={props.step}>
       <Switch>
         <Match when={props.step === "location"}>
           <fieldset class="salt-choices">

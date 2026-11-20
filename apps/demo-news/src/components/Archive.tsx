@@ -5,9 +5,9 @@ import type { StoryPage } from "./story";
 import Teaser from "./Teaser";
 
 /** Every story of a section, an author or a tag, newest first, twelve to a page. */
-export default function Archive(props: { heading?: string; stories: StoryPage; class?: string }) {
+export default function Archive(props: { heading?: string; stories: StoryPage; class?: string; id?: string }) {
   return (
-    <section class={["ledger-archive", props.class]}>
+    <section id={props.id} class={["ledger-archive", props.class]}>
       <Show when={props.heading}>
         <h2 class="ledger-list-heading" data-cms-edit={editable("heading")}>{props.heading}</h2>
       </Show>

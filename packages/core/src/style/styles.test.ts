@@ -7,7 +7,7 @@ import { f } from "../schema/fields";
 import { validateBlocks } from "../schema/validate";
 import { comp } from "../test/fixture";
 import { HIDDEN_PROPERTY, resolveStyleRules, sectionOf, styleRuleIssues } from "./sections";
-import { blockClass, blocksCss, isHiddenAt, pageCss, tokensCss } from "./styles";
+import { blockClass, blockClasses, blocksCss, isHiddenAt, pageCss, tokensCss, variantOf } from "./styles";
 import { tailwindTheme, tailwindThemeCss } from "./tailwind";
 
 const tokens = (brand: string): TokenGroup => ({
@@ -222,4 +222,83 @@ test("STYLEUI-5: sections and raw values can be limited per component and by the
     { path: "blocks/t/styles/base/display", message: "may not be styled here" },
   ]);
   expect(issues(editor, "legal").map((issue) => issue.path)).toHaveLength(5);
+});
+
+
+const withVariants = () =>
+  defineConfig({
+    components: [
+      {
+        ...comp("Button", { label: f.text() }),
+        variants: {
+          primary: { styles: { "": { color: { token: "color.brand" } }, md: { padding: { token: "spacing.4" } } } },
+          ghost: { label: "Quiet", styles: { "": { color: { token: "color.text" } } } },
+        },
+      },
+      { ...comp("Section", { heading: f.text() }, { children: {} }), elements: ["section", "article", "div"] },
+    ],
+    tokens: tokens("#00f"),
+  });
+
+test("STYLEUI-8: a component's variants compile once each, before the blocks' own styles, and the first is the default", () => {
+  const config = withVariants();
+  const tree: Block[] = [
+    { id: "a", type: "Button", props: {} },
+    { id: "b", type: "Button", props: {}, variant: "ghost", styles: { "": { color: { raw: "red" } } } },
+    { id: "c", type: "Button", props: {}, variant: "primary" },
+  ];
+  expect(blocksCss(config, tree)).toBe(
+    [
+      ".v-Button-primary{color:var(--color-brand)}",
+      ".v-Button-ghost{color:var(--color-text)}",
+      "@media (min-width:768px){.v-Button-primary{padding:var(--spacing-4)}}",
+      // The block's own color comes after its variant's: it wins at every width.
+      ".c-b{color:red}",
+    ].join(""),
+  );
+  expect(variantOf(config.components.get("Button"), {})).toBe("primary");
+  expect(blockClasses(config, tree[0]!, "a")).toBe("v-Button-primary");
+  expect(blockClasses(config, tree[1]!, "b")).toBe("v-Button-ghost c-b");
+  // A component without variants gives a block only its own class, and only once it has styles.
+  expect(blockClasses(config, { type: "Section" }, "s")).toBeUndefined();
+});
+
+test("STYLEUI-8: a variant is checked like stored styles when the config is defined, and a block may only name a declared one", () => {
+  const define = (styles: Record<string, Record<string, { token: string } | { raw: string }>>, name = "primary") =>
+    defineConfig({ components: [{ ...comp("Button", {}), variants: { [name]: { styles } } }], tokens: tokens("#00f") });
+  expect(() => define({ "": { color: { token: "color.nope" } } })).toThrow('Variant "primary" of component "Button": styles/base/color uses unknown token "color.nope"');
+  expect(() => define({ "": { color: { raw: "red" } } }, "Primary Look")).toThrow("lowercase letters, digits and dashes");
+  expect(() => define({ "": { [HIDDEN_PROPERTY]: { raw: "1" } } })).toThrow("hides the block");
+  const config = withVariants();
+  expect(validateBlocks(config, [{ id: "a", type: "Button", props: {}, variant: "loud" }])).toEqual([{ path: "blocks/a/variant", message: 'uses unknown variant "loud"' }]);
+  expect(validateBlocks(config, [{ id: "a", type: "Button", props: {}, variant: "ghost" }])).toEqual([]);
+});
+
+test("STYLEUI-9: element choices become an ordinary prop, from a closed list of elements", () => {
+  const config = withVariants();
+  const element = config.components.get("Section")!.props.element!;
+  expect(element.kind).toBe("select");
+  expect(element.options).toMatchObject({ default: "section", group: "HTML" });
+  expect(validateBlocks(config, [{ id: "a", type: "Section", props: { element: "article" } }])).toEqual([]);
+  expect(validateBlocks(config, [{ id: "a", type: "Section", props: { element: "script" } }])[0]?.path).toBe("blocks/a/element");
+  expect(() => defineConfig({ components: [{ ...comp("Bad", {}), elements: ["script"] }] })).toThrow('offers element "script"');
+  expect(() => defineConfig({ components: [{ ...comp("Bad", { element: f.text() }), elements: ["div"] }] })).toThrow('a prop called "element"');
+});
+
+test("STYLEUI-9: an anchor is a plain name, unique on the page, and setting one is an undoable step", () => {
+  const config = withVariants();
+  const tree: Block[] = [
+    { id: "a", type: "Button", props: {}, anchor: "menu" },
+    { id: "b", type: "Section", props: {}, slots: { children: [{ id: "c", type: "Button", props: {}, anchor: "menu" }] } },
+    { id: "d", type: "Button", props: {}, anchor: "2 words" },
+  ];
+  expect(validateBlocks(config, tree)).toEqual([
+    { path: "blocks/c/anchor", message: '"menu" is already another block\'s anchor' },
+    { path: "blocks/d/anchor", message: "must start with a letter, and hold only letters, digits, dashes and underscores" },
+  ]);
+  const doc = { fields: {}, blocks: [{ id: "a", type: "Button", props: {} } as Block] };
+  const undo = applyOp(doc, { type: "setAttr", block: "a", name: "anchor", value: "opening-hours" });
+  expect(doc.blocks[0]!.anchor).toBe("opening-hours");
+  applyOp(doc, undo);
+  expect("anchor" in doc.blocks[0]!).toBe(false);
 });

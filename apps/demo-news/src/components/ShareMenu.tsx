@@ -1,7 +1,7 @@
 import { Show, createSignal } from "solid-js";
 
 /** Sharing without anyone else's script: the address copied, or put in an email. */
-export default function ShareMenu(props: { label: string; class?: string }) {
+export default function ShareMenu(props: { label: string; class?: string; id?: string }) {
   const [open, setOpen] = createSignal(false);
   const [address, setAddress] = createSignal("");
   const [said, setSaid] = createSignal("");
@@ -20,7 +20,7 @@ export default function ShareMenu(props: { label: string; class?: string }) {
   };
   const mail = () => `mailto:?subject=${encodeURIComponent(document.title)}&body=${encodeURIComponent(address())}`;
   return (
-    <div class={["ledger-share", props.class]}>
+    <div id={props.id} class={["ledger-share", props.class]}>
       <button type="button" class="ledger-share-toggle" aria-expanded={open() ? "true" : "false"} aria-controls="ledger-share-panel" onClick={toggle}>
         {props.label}
       </button>

@@ -5,7 +5,7 @@ import { basket, money, useHydrated } from "../cart/store";
  * The mock checkout: the basket, and a form that posts to the site, which places the order with the commerce
  * platform and sends the browser on to the confirmation. Prices are checked again there.
  */
-export default function Checkout(props: { note: string; class?: string }) {
+export default function Checkout(props: { note: string; class?: string; id?: string }) {
   // Why the last attempt was refused, when the platform sent the browser back here.
   const [problem, setProblem] = createSignal("");
   const ready = useHydrated();
@@ -20,7 +20,7 @@ export default function Checkout(props: { note: string; class?: string }) {
   );
   const lines = () => JSON.stringify(current().map((line) => ({ id: line.id, variant: line.variant, quantity: line.quantity })));
   return (
-    <section class={["fern-checkout", props.class]} aria-label="Checkout">
+    <section id={props.id} class={["fern-checkout", props.class]} aria-label="Checkout">
       <Show when={problem()}>
         <p class="fern-problem" role="alert">
           {problem()}

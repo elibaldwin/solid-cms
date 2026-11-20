@@ -27,9 +27,9 @@ function Items(props: { items: Item[] }) {
 }
 
 /** One of the site's menus, as nested lists of links. */
-export default function SiteMenu(props: { menu: { name: string; items?: Item[] }; class?: string }) {
+export default function SiteMenu(props: { menu: { name: string; items?: Item[] }; class?: string; id?: string }) {
   return (
-    <nav class={props.class} aria-label={props.menu.name}>
+    <nav id={props.id} class={props.class} aria-label={props.menu.name}>
       <Items items={props.menu.items ?? []} />
     </nav>
   );

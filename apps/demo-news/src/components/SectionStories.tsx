@@ -3,9 +3,9 @@ import type { StoryPage } from "./story";
 import Teaser from "./Teaser";
 
 /** The newest stories of one section, under the section's name. */
-export default function SectionStories(props: { section: { title: string; path: string }; stories: StoryPage; class?: string }) {
+export default function SectionStories(props: { section: { title: string; path: string }; stories: StoryPage; class?: string; id?: string }) {
   return (
-    <section class={["ledger-section-stories", props.class]}>
+    <section id={props.id} class={["ledger-section-stories", props.class]}>
       <h2 class="ledger-list-heading">
         <a href={props.section.path}>{props.section.title}</a>
       </h2>

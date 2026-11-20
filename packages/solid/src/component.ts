@@ -1,4 +1,4 @@
-import type { BlockMigration, ComponentDef, ComponentMode, FieldMap, IconData, InferFields, SlotMap, StyleSection } from "@cms/core";
+import type { BlockMigration, ComponentDef, ComponentMode, FieldMap, IconData, InferFields, SlotMap, StyleSection, StyleVariant } from "@cms/core";
 import type { JSX } from "@solidjs/web";
 import { lazy, type Component } from "solid-js";
 
@@ -8,7 +8,7 @@ export type SlotContent = JSX.Element[];
 /** The props a registered component receives: its schema's values, one entry per slot, and the generated class. */
 export type BlockProps<Props extends FieldMap, Slots extends SlotMap = {}> = InferFields<Props> & {
   [K in keyof Slots]: SlotContent;
-} & { class?: string };
+} & { class?: string; id?: string };
 
 // oxlint-disable-next-line typescript/no-explicit-any -- a registry holds components of every props type
 export type AnyComponent = Component<any>;
@@ -40,6 +40,10 @@ export function component<const Name extends string, Props extends FieldMap, Slo
     icon?: IconData;
     /** The style editor's sections that make sense for this component. */
     styleSections?: readonly StyleSection[];
+    /** Named looks offered before free styling, the first by default. */
+    variants?: Readonly<Record<string, StyleVariant>>;
+    /** The elements it may be drawn as, the first by default. It receives the chosen one as `element`. */
+    elements?: readonly string[];
   },
 ): ComponentDef<Name, Props, Slots, AnyComponent> {
   // The build gives a literal lazy(() => import(…)) its module's URL, which Solid's server then looks up in the client

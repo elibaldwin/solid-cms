@@ -12,9 +12,9 @@ interface FormField {
  * A form that posts to the host's form handler, with no script: the browser validates and sends it, and the
  * redirect that follows shows the thank-you message.
  */
-export default function Form(props: { name: string; fields?: FormField[]; submitLabel?: string; sent?: string; action?: string; class?: string }) {
+export default function Form(props: { name: string; fields?: FormField[]; submitLabel?: string; sent?: string; action?: string; class?: string; id?: string }) {
   return (
-    <form class={["cms-form", props.class]} method="post" action={`${props.action || "/forms"}/${encodeURIComponent(props.name)}`}>
+    <form id={props.id} class={["cms-form", props.class]} method="post" action={`${props.action || "/forms"}/${encodeURIComponent(props.name)}`}>
       <p class="cms-form-sent" id={sentId(props.name)} role="status">
         {props.sent || "Thank you. Your message was sent."}
       </p>

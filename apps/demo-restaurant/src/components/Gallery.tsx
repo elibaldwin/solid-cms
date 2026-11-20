@@ -3,7 +3,7 @@ import { Image, type ImageAsset } from "@cms/solid/image";
 import { For, Show, createSignal } from "solid-js";
 
 /** Photos in a grid; one opens large in a lightbox, with the others a key press away. */
-export default function Gallery(props: { heading?: string; photos: ImageAsset[]; class?: string }) {
+export default function Gallery(props: { heading?: string; photos: ImageAsset[]; class?: string; id?: string }) {
   const [open, setOpen] = createSignal(0);
   let dialog: HTMLDialogElement | undefined;
   const photos = () => props.photos ?? [];
@@ -16,7 +16,7 @@ export default function Gallery(props: { heading?: string; photos: ImageAsset[];
     if (event.key === "ArrowLeft") show(open() - 1);
   };
   return (
-    <section class={["salt-gallery", props.class]} aria-label={props.heading || "Photos"}>
+    <section id={props.id} class={["salt-gallery", props.class]} aria-label={props.heading || "Photos"}>
       <Show when={props.heading}>
         <h2 data-cms-edit={editable("heading")}>{props.heading}</h2>
       </Show>

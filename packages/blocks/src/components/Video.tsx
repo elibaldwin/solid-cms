@@ -5,10 +5,10 @@ import { vars } from "../vars";
 const players = EMBED_PROVIDERS.filter((provider) => provider.video);
 
 /** A video file from the asset library, or a video on a site that can be framed. */
-export default function Video(props: { file?: { url: string; mime?: string }; url?: string; title?: string; poster?: { url: string }; shape?: string; class?: string }) {
+export default function Video(props: { file?: { url: string; mime?: string }; url?: string; title?: string; poster?: { url: string }; shape?: string; class?: string; id?: string }) {
   const framed = () => (props.file ? null : embedSrc(props.url, players));
   return (
-    <div class={["cms-video", props.class]} style={vars({ "--cms-ratio": props.shape?.replace(":", " / ") })}>
+    <div id={props.id} class={["cms-video", props.class]} style={vars({ "--cms-ratio": props.shape?.replace(":", " / ") })}>
       <Show when={props.file}>
         {(file) => (
           <video controls preload="metadata" poster={props.poster?.url} aria-label={props.title}>
