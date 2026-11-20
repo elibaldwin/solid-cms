@@ -1,0 +1,495 @@
+import type { ShowIf } from "@cms/core";
+import { analyze, type Analysis, type IndexEntry } from "./analyze";
+import { BUILT_INS, type BuilderComponent, type BuilderEntry, type BuilderField, type BuilderModel } from "./builder";
+import type { FieldOverride, ImportConfig } from "./config";
+import { choicesOf, fileKind, FIELD_TYPES, modelLookup, referenceTarget, ruleFor, translateShowIf } from "./mapping";
+import type { ExportSource } from "./source";
+
+/** Builder's built-ins that correspond cleanly to a block of `@cms/blocks` (GEN-2). Symbols become fragments instead. */
+export const BUILT_IN_BLOCKS: Readonly<Record<string, string>> = {
+  Text: "RichText",
+  Image: "Image",
+  Columns: "Columns",
+  Section: "Box",
+  "Core:Section": "Box",
+  Button: "Button",
+  "Core:Button": "Button",
+  "Custom Code": "RawHtml",
+  Embed: "RawHtml",
+};
+/** The name a block with no component (a plain box) gets. */
+export const BOX = "Box";
+const STARTER = ["Box", "Button", "Columns", "Image", "RichText"] as const;
+/** Props the renderer gives every block itself, which an input of the same name would hide. */
+const RESERVED_PROPS = new Set(["id", "class"]);
+/** Fields every page type has already. */
+const PAGE_FIELDS = new Set(["path", "blocks"]);
+const RICH_TEXT = `{ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true }`;
+/** Quill's size classes, at Quill's own sizes (GEN-4). */
+const QUILL_SIZES = { small: "0.75em", large: "1.5em", huge: "2.5em" };
+/** Builder's highlight themes, each drawn with the 100 step of the palette ramp of its name (DEFAULT is yellow). */
+const HIGHLIGHT_THEMES = ["DEFAULT", "MAGENTA", "BLUE", "GREEN", "PURPLE", "INDIGO"];
+
+/** What the loader needs to put Builder's content where the generated schema expects it. */
+export interface GeneratedMapping {
+  /** Builder model to CMS type. The symbol model maps to the fragment type. */
+  models: Record<string, string>;
+  /** Builder component to CMS component: built-ins to their blocks, the rest to themselves. "" is a box with no component. */
+  components: Record<string, string>;
+  /** Per model or component, a Builder name that had to change, to its CMS name. */
+  renamed: Record<string, Record<string, string>>;
+  /** Per component, the inputs that became slots. */
+  slots: Record<string, string[]>;
+  /** Per model, its Legacy fields: undeclared keys kept. */
+  legacy: Record<string, string[]>;
+}
+
+export interface GenerateReport {
+  pageTypes: number;
+  types: number;
+  components: { registered: number; unregistered: number; builtInPlaceholders: number; builtInBlocks: string[] };
+  /** How many fields each rule made, by rule. */
+  rules: Record<string, number>;
+  overrides: string[];
+  legacy: Record<string, string[]>;
+  /** Keys under the share, left out. */
+  legacyDropped: Record<string, string[]>;
+  showIf: { translated: number; dropped: { at: string; reason: string }[] };
+  /** Defaults that don't fit the field they ended up on. */
+  defaultsDropped: string[];
+  references: { untargeted: string[]; ambiguous: string[] };
+  renamed: string[];
+  /** Fields declared more than once in one place, made one. */
+  merged: string[];
+}
+
+interface Context {
+  analysis: Analysis;
+  config: ImportConfig;
+  lookup: ReturnType<typeof modelLookup>;
+  report: GenerateReport;
+}
+
+const lit = (value: unknown) => JSON.stringify(value);
+const key = (name: string) => (/^[A-Za-z_$][\w$]*$/.test(name) ? name : lit(name));
+const count = (into: Record<string, number>, rule: string) => (into[rule] = (into[rule] ?? 0) + 1);
+
+/** An options object as source, or nothing when there are none. */
+function options(entries: [string, string | undefined][]): string {
+  const present = entries.filter(([, value]) => value !== undefined);
+  return present.length === 0 ? "" : `{ ${present.map(([name, value]) => `${name}: ${value}`).join(", ")} }`;
+}
+
+/** The default Builder gave a field, in the form its CMS field stores, or nothing when it doesn't fit. */
+function defaultFor(kind: string, value: unknown, choices: string[]): string | undefined {
+  if (value === undefined || value === null || value === "") return undefined;
+  if (kind === "text" && typeof value === "string") return lit(value);
+  if (kind === "number" && (typeof value === "number" || (typeof value === "string" && /^-?\d+(\.\d+)?$/.test(value)))) return String(Number(value));
+  if (kind === "boolean" && (typeof value === "boolean" || value === "true" || value === "false")) return String(value === true || value === "true");
+  if (kind === "select" && typeof value === "string" && choices.includes(value)) return lit(value);
+  if (kind === "multiSelect" && Array.isArray(value) && value.every((each) => choices.includes(String(each)))) return lit(value.map(String));
+  return undefined;
+}
+
+/**
+ * One field as source: the mapping's choice or the override's, with Builder's label, help, default, requiredness and
+ * condition. `at` is the field's key for overrides and reports: "model.field" or "Component.input", plus ".sub".
+ */
+function fieldSource(field: BuilderField & { advanced?: boolean; modelId?: string; allowedFileTypes?: string[] }, at: string, ref: { owner: string; path: string }, siblings: ReadonlySet<string>, ctx: Context, depth: number, extra: { group?: string } = {}): string | undefined {
+  const override: FieldOverride | undefined = ctx.config.fields?.[at];
+  if (override && "drop" in override) {
+    ctx.report.overrides.push(`${at}: left out`);
+    return undefined;
+  }
+  const rule = ruleFor(field.type);
+  let kind: string = override && "as" in override ? override.as : rule.kind;
+  if (override) ctx.report.overrides.push(`${at}: ${"as" in override ? `as ${override.as}` : "code of its own"}`);
+  const choices = choicesOf(field);
+  let file: ReturnType<typeof fileKind> | undefined;
+  if (!override && kind === "image") {
+    file = fileKind(field);
+    kind = file.kind;
+  }
+  if ((kind === "select" || kind === "multiSelect") && choices.length === 0) kind = kind === "select" ? "text" : "texts";
+
+  let showIf: ShowIf | undefined = ctx.config.showIf?.[at];
+  if (!showIf && typeof field.showIf === "string" && field.showIf.trim() !== "") {
+    const translated = translateShowIf(field.showIf, siblings);
+    if ("showIf" in translated) {
+      showIf = translated.showIf;
+      ctx.report.showIf.translated++;
+    } else ctx.report.showIf.dropped.push({ at, reason: translated.reason });
+  }
+  const group = extra.group ?? (field.hideFromUI ? "Hidden in Builder" : field.advanced ? "Advanced" : undefined);
+  const fallback = defaultFor(kind, field.defaultValue, choices);
+  if (field.defaultValue !== undefined && field.defaultValue !== null && field.defaultValue !== "" && fallback === undefined && kind !== "blocks") ctx.report.defaultsDropped.push(at);
+  const common = (withDefault = true): [string, string | undefined][] => [
+    ["label", field.friendlyName ? lit(field.friendlyName) : undefined],
+    ["help", field.helperText ? lit(field.helperText) : undefined],
+    ["required", field.required ? "true" : undefined],
+    ["default", withDefault ? fallback : undefined],
+    ["group", group ? lit(group) : undefined],
+    ["showIf", showIf ? lit(showIf) : undefined],
+  ];
+  const plain = options(common());
+  const label = `${field.type} → ${kind}${rule.known || override ? "" : " (an unknown type)"}`;
+  if (!override || "as" in override) count(ctx.report.rules, label);
+  if (override && "code" in override) return override.code;
+
+  switch (kind) {
+    case "text":
+    case "number":
+    case "boolean":
+    case "date":
+    case "datetime":
+    case "json":
+    case "image":
+      return `f.${kind}(${plain})`;
+    case "file":
+      return `f.file(${options([...(file && "accept" in file && file.accept ? [["accept", lit(file.accept)] as [string, string]] : []), ...common()])})`;
+    case "richText":
+      return `f.richText(${options([["headings", "[1, 2, 3, 4, 5, 6]"], ["colors", lit("palette")], ["highlights", lit("highlight")], ["sizes", lit("text")], ["tables", "true"], ...common()])})`;
+    case "color":
+      return `f.color("palette"${plain ? `, ${plain}` : ""})`;
+    case "select":
+    case "multiSelect":
+      return `f.${kind}(${lit(choices)}${plain ? `, ${plain}` : ""})`;
+    case "texts":
+      return `f.array(f.text()${plain ? `, ${options(common(false))}` : ""})`;
+    case "blocks":
+      return `f.blocks(${options(common(false))})`;
+    case "ref": {
+      const { target, others } = referenceTarget(field, ref, ctx.analysis, ctx.lookup);
+      if (!target) {
+        ctx.report.references.untargeted.push(at);
+        return `f.json(${plain})`;
+      }
+      if (others.length > 0) ctx.report.references.ambiguous.push(`${at}: ${[target, ...others].join(", ")}`);
+      return `f.ref(${lit(target)}, ${options([["select", selectFor(ctx.lookup(target))], ...common(false)])})`;
+    }
+    case "model": {
+      const embedded = ctx.lookup(field.model) ?? ctx.lookup(field.modelId);
+      if (!embedded || depth > 3) return `f.json(${plain})`;
+      return `f.object(${objectSource(embedded.fields, `${at}`, ref, ctx, depth + 1)}${plain ? `, ${options(common(false))}` : ""})`;
+    }
+    case "object":
+    case "list": {
+      const sub = field.subFields ?? [];
+      const inner = sub.length > 0 ? `f.object(${objectSource(sub, at, { owner: ref.owner, path: `${ref.path}${kind === "list" ? "[]" : ""}` }, ctx, depth + 1)})` : "f.json()";
+      if (kind === "object") return sub.length > 0 ? inner.replace(/\)$/, plain ? `, ${options(common(false))})` : ")") : `f.json(${plain})`;
+      return `f.array(${inner}${plain ? `, ${options(common(false))}` : ""})`;
+    }
+    default:
+      return `f.json(${plain})`;
+  }
+}
+
+/**
+ * Builder lets a component declare one input twice, each shown on its own condition (a list of choices per page type,
+ * say), and both write the same option. Here they are one field: the first's, with every one's choices, and no condition.
+ */
+function merged(fields: readonly BuilderField[], at: string, report: GenerateReport): BuilderField[] {
+  const byName = new Map<string, BuilderField[]>();
+  for (const field of fields) (byName.get(field.name) ?? byName.set(field.name, []).get(field.name)!).push(field);
+  return [...byName.values()].map((same) => {
+    if (same.length === 1) return same[0]!;
+    report.merged.push(`${at}.${same[0]!.name}: ${same.length} definitions`);
+    const choices = same.flatMap((field) => field.enum ?? []);
+    const seen = new Set<string>();
+    const unique = choices.filter((choice) => {
+      const value = JSON.stringify(typeof choice === "object" && choice !== null ? (choice as { value?: unknown }).value : choice);
+      return seen.has(value) ? false : (seen.add(value), true);
+    });
+    const { showIf: _showIf, ...first } = same[0]!;
+    return { ...first, ...(unique.length > 0 ? { enum: unique } : {}) };
+  });
+}
+
+/** Lines as an object literal, one to a line, closing at the indent given. */
+const block = (lines: readonly string[], indent: number) =>
+  lines.length === 0 ? "{}" : `{\n${lines.map((line) => `${" ".repeat(indent + 2)}${line},`).join("\n")}\n${" ".repeat(indent)}}`;
+
+/** What a reference to a model reads of its target: a name for it, if it has one. */
+function selectFor(model: BuilderModel | undefined): string {
+  const names = new Set(model?.fields.filter((field) => ruleFor(field.type).kind === "text").map((field) => field.name) ?? []);
+  const label = ["title", "name", "displayName", "label", "headline"].find((name) => names.has(name)) ?? [...names].sort()[0];
+  return label ? `{ ${key(label)}: true }` : "{}";
+}
+
+function objectSource(given: readonly BuilderField[], at: string, ref: { owner: string; path: string }, ctx: Context, depth: number): string {
+  const fields = merged(given, at, ctx.report);
+  const siblings = new Set(fields.map((field) => field.name));
+  const lines = fields
+    .filter((field) => FIELD_TYPES[field.type] !== "blocks")
+    .map((field) => [field.name, fieldSource(field, `${at}.${field.name}`, { owner: ref.owner, path: `${ref.path}.${field.name}` }, siblings, ctx, depth)] as const)
+    .filter((entry): entry is readonly [string, string] => entry[1] !== undefined);
+  return `{ ${lines.map(([name, source]) => `${key(name)}: ${source}`).join(", ")} }`;
+}
+
+/** A page model's route: the first segment all its entries share, or anything at all. */
+function routeOf(model: string, index: readonly IndexEntry[], config: ImportConfig): string {
+  if (config.routes?.[model]) return config.routes[model]!;
+  const segments = new Set(index.filter((entry) => entry.model === model && entry.path !== undefined).map((entry) => entry.path!.split("/")[1] ?? ""));
+  const only = segments.size === 1 ? [...segments][0]! : "";
+  return only ? `/${only}/*path` : "/*path";
+}
+
+/** A name in a list of names, made unique and reserved-free the plain way: by a suffix, which the mapping records. */
+function rename(name: string, taken: ReadonlySet<string>, suffix: string): string {
+  let next = `${name}${suffix}`;
+  for (let n = 2; taken.has(next); n++) next = `${name}${suffix}${n}`;
+  return next;
+}
+
+/** The palette's ramps, from the theme-color model's entries: one group per entry, a token per step. */
+async function paletteOf(source: ExportSource, model: string | undefined): Promise<Record<string, Record<string, string>>> {
+  const ramps: Record<string, Record<string, string>> = {};
+  if (!model || !(await source.has(`content/${model}.ndjson.gz`))) return ramps;
+  for await (const line of source.lines(`content/${model}.ndjson.gz`)) {
+    const entry = JSON.parse(line) as BuilderEntry;
+    const name = (entry.name ?? entry.id).toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const steps = Object.entries(entry.data ?? {}).filter(([step, value]) => /^\d+$/.test(step) && typeof value === "string" && value.trim() !== "");
+    if (name && steps.length > 0) ramps[name] = Object.fromEntries(steps.sort((a, b) => Number(a[0]) - Number(b[0])).map(([step, value]) => [step, (value as string).trim()]));
+  }
+  return Object.fromEntries(Object.entries(ramps).sort(([a], [b]) => (a < b ? -1 : 1)));
+}
+
+const HEADER = (exported: string | undefined) => `// Generated by "cms import builder generate" from the Builder export of ${exported ?? "an undated export"}.
+// Don't edit this file: change import.config.ts and generate again.`;
+
+/**
+ * GEN-1 to GEN-4: the schema and components for an app, from an export. Returns the files to write, relative to the
+ * app, and what was done. The same export and config give the same bytes (GEN-7): everything is sorted, and nothing
+ * depends on the time.
+ */
+export async function generate(source: ExportSource, config: ImportConfig = {}, given?: { analysis: Analysis; index: IndexEntry[] }): Promise<{ files: Record<string, string>; report: GenerateReport; mapping: GeneratedMapping }> {
+  const { analysis, index } = given ?? (await analyze(source));
+  const models = (JSON.parse(await source.text("schema/models.json")) as BuilderModel[]).slice().sort((a, b) => (a.name < b.name ? -1 : 1));
+  const registry = ((await source.has("schema/components-registry.json")) ? (JSON.parse(await source.text("schema/components-registry.json")) as BuilderComponent[]) : []).slice().sort((a, b) => (a.name < b.name ? -1 : 1));
+  const report: GenerateReport = {
+    pageTypes: 0,
+    types: 0,
+    components: { registered: 0, unregistered: 0, builtInPlaceholders: 0, builtInBlocks: [] },
+    rules: {},
+    overrides: [],
+    legacy: {},
+    legacyDropped: {},
+    showIf: { translated: 0, dropped: [] },
+    defaultsDropped: [],
+    references: { untargeted: [], ambiguous: [] },
+    renamed: [],
+    merged: [],
+  };
+  const mapping: GeneratedMapping = { models: {}, components: { "": BOX }, renamed: {}, slots: {}, legacy: {} };
+  const ctx: Context = { analysis, config, lookup: modelLookup(models), report };
+  const symbolModel = config.symbolModel ?? "symbol";
+  const share = config.legacyShare ?? 0.05;
+
+  // Types and page types (GEN-1).
+  const typeLines: string[] = [];
+  const pageLines: string[] = [];
+  for (const model of models) {
+    const entries = analysis.models[model.name]?.entries ?? 0;
+    if (model.name === symbolModel) {
+      mapping.models[model.name] = "fragment";
+      continue;
+    }
+    mapping.models[model.name] = model.name;
+    const isPage = model.kind === "page";
+    const fields = merged(model.fields, model.name, report).filter((field) => FIELD_TYPES[field.type] !== "blocks" || !isPage);
+    const names = new Set(fields.map((field) => field.name));
+    const renamed: Record<string, string> = {};
+    const lines: string[] = [];
+    const taken = new Set([...names, ...(isPage ? PAGE_FIELDS : [])]);
+    for (const field of fields) {
+      const source = fieldSource(field, `${model.name}.${field.name}`, { owner: model.name, path: field.name }, names, ctx, 0);
+      if (source === undefined) continue;
+      let name = field.name;
+      if (isPage && PAGE_FIELDS.has(name)) {
+        name = rename(name, taken, "Field");
+        renamed[field.name] = name;
+      }
+      lines.push(`${key(name)}: ${source}`);
+    }
+    // Undeclared keys most entries carry are kept as Legacy fields; the rest are dropped, and said (GEN-1).
+    const undeclared = Object.entries(analysis.undeclared[model.name] ?? {}).sort(([a], [b]) => (a < b ? -1 : 1));
+    for (const [name, uses] of undeclared) {
+      if (entries === 0 || uses / entries <= share || taken.has(name)) {
+        (report.legacyDropped[model.name] ??= []).push(name);
+        continue;
+      }
+      const kinds = Object.entries(analysis.undeclaredKinds[model.name]?.[name] ?? {}).filter(([kind]) => kind !== "null").sort((a, b) => b[1] - a[1]);
+      const kind = kinds.length === 1 ? kinds[0]![0] : "mixed";
+      const source = { string: "f.text", number: "f.number", boolean: "f.boolean", blocks: "f.blocks" }[kind] ?? "f.json";
+      lines.push(`${key(name)}: ${source}({ group: "Legacy" })`);
+      count(report.rules, `undeclared ${kind} → ${source.slice(2)} (Legacy)`);
+      (report.legacy[model.name] ??= []).push(name);
+      (mapping.legacy[model.name] ??= []).push(name);
+    }
+    if (Object.keys(renamed).length > 0) mapping.renamed[model.name] = renamed;
+    if (isPage) {
+      report.pageTypes++;
+      pageLines.push(`  page(${lit(model.name)}, {\n    route: ${lit(routeOf(model.name, index, config))},\n    allow: componentNames,\n    fields: ${block(lines, 4)},\n  }),`);
+    } else {
+      report.types++;
+      // A component model is a block tree of its own, like a page without an address.
+      if (model.kind === "component" && !names.has("blocks")) lines.push("blocks: f.blocks()");
+      typeLines.push(`  type(${lit(model.name)}, ${block(lines, 2)}),`);
+    }
+  }
+
+  // Components (GEN-2): every registered one, every unregistered one that is used, and the built-ins used.
+  const blocksUsed = new Set<string>();
+  for (const [builtIn, block] of Object.entries(BUILT_IN_BLOCKS)) {
+    mapping.components[builtIn] = block;
+    if (registry.some((component) => component.name === builtIn) || analysis.components.builtIns[builtIn]) blocksUsed.add(block);
+  }
+  blocksUsed.add(BOX);
+  mapping.components.Symbol = "fragment";
+  const componentNames = new Set<string>([...STARTER, "RawHtml"]);
+  const componentLines: string[] = [];
+  const placeholder = (name: string, def: { label?: string; group: string; props: string[]; slots: string[] }) => {
+    let cmsName = name;
+    if (componentNames.has(name)) {
+      cmsName = rename(name, componentNames, " (imported)");
+      report.renamed.push(`component ${name} → ${cmsName}`);
+    }
+    componentNames.add(cmsName);
+    mapping.components[name] = cmsName;
+    if (def.slots.length > 0) mapping.slots[name] = def.slots;
+    const label = def.label ?? name;
+    const lines = [
+      `name: ${lit(cmsName)}`,
+      ...(def.label ? [`label: ${lit(def.label)}`] : []),
+      `mode: "static"`,
+      `group: ${lit(def.group)}`,
+      `props: ${block(def.props, 4)}`,
+      ...(def.slots.length > 0 ? [`slots: { ${def.slots.map((slot) => `${key(slot)}: {}`).join(", ")} }`] : []),
+    ];
+    componentLines.push(`  component(placeholder(${lit(label)}, ${lit(def.slots)}), ${block(lines, 2)}),`);
+  };
+  for (const component of registry) {
+    if (BUILT_IN_BLOCKS[component.name] || component.name === "Symbol") continue;
+    const builtIn = BUILT_INS.has(component.name);
+    const inputs = merged(component.inputs ?? [], component.name, report);
+    const siblings = new Set(inputs.map((input) => input.name));
+    const slots = inputs.filter((input) => FIELD_TYPES[input.type] === "blocks").map((input) => input.name);
+    if ((component as { canHaveChildren?: boolean }).canHaveChildren && !slots.includes("children")) slots.push("children");
+    const props: string[] = [];
+    const renamed: Record<string, string> = {};
+    for (const input of inputs) {
+      if (FIELD_TYPES[input.type] === "blocks") continue;
+      const source = fieldSource(input, `${component.name}.${input.name}`, { owner: `@${component.name}`, path: input.name }, siblings, ctx, 0);
+      if (source === undefined) continue;
+      let name = input.name;
+      if (RESERVED_PROPS.has(name)) {
+        name = rename(name, siblings, "Input");
+        renamed[input.name] = name;
+      }
+      props.push(`${key(name)}: ${source}`);
+    }
+    if (Object.keys(renamed).length > 0) mapping.renamed[component.name] = renamed;
+    if (builtIn) report.components.builtInPlaceholders++;
+    else report.components.registered++;
+    placeholder(component.name, { ...(component.friendlyName && component.friendlyName !== component.name ? { label: component.friendlyName } : {}), group: builtIn ? "Builder" : "Imported", props, slots });
+  }
+  // Used but described nowhere: props from what the blocks hold.
+  const described = new Set(registry.map((component) => component.name));
+  const undescribed = [...Object.keys(analysis.components.unregistered), ...Object.keys(analysis.components.builtIns).filter((name) => !BUILT_IN_BLOCKS[name] && name !== "Symbol")]
+    .filter((name) => !described.has(name))
+    .sort();
+  for (const name of undescribed) {
+    const options = Object.entries(analysis.componentOptions[name] ?? {}).sort(([a], [b]) => (a < b ? -1 : 1));
+    const slots = options.filter(([, kinds]) => kinds.blocks && Object.keys(kinds).every((kind) => kind === "blocks" || kind === "null")).map(([option]) => option);
+    const taken = new Set(options.map(([option]) => option));
+    const props: string[] = [];
+    const renamed: Record<string, string> = {};
+    for (const [option, kinds] of options) {
+      if (slots.includes(option)) continue;
+      const seen = Object.keys(kinds).filter((kind) => kind !== "null");
+      const kind = seen.length === 1 ? seen[0]! : "mixed";
+      const field = { string: "f.text()", number: "f.number()", boolean: "f.boolean()" }[kind] ?? "f.json()";
+      count(report.rules, `unregistered ${kind} → ${field.slice(2, -2)}`);
+      let prop = option;
+      if (RESERVED_PROPS.has(option)) {
+        prop = rename(option, taken, "Input");
+        renamed[option] = prop;
+      }
+      props.push(`${key(prop)}: ${field}`);
+    }
+    if (Object.keys(renamed).length > 0) mapping.renamed[name] = renamed;
+    if (BUILT_INS.has(name)) report.components.builtInPlaceholders++;
+    else report.components.unregistered++;
+    placeholder(name, { group: BUILT_INS.has(name) ? "Builder" : "Not registered", props, slots });
+  }
+  report.components.builtInBlocks = [...blocksUsed].sort();
+
+  // Tokens (GEN-4).
+  const palette = await paletteOf(source, config.themeColorModel ?? "theme-color");
+  const ramp = (name: string) => palette[name]?.["100"];
+  const highlight = Object.fromEntries(HIGHLIGHT_THEMES.map((theme) => [theme.toLowerCase(), ramp(theme === "DEFAULT" ? "yellow" : theme.toLowerCase()) ?? "#fef08a"]));
+  const tokens = {
+    breakpoint: { md: { $value: "768px" }, lg: { $value: "1025px" } },
+    palette: Object.fromEntries(Object.entries(palette).map(([name, steps]) => [name, Object.fromEntries(Object.entries(steps).map(([step, value]) => [step, { $value: value }]))])),
+    text: Object.fromEntries(Object.entries(QUILL_SIZES).map(([name, value]) => [name, { $value: value }])),
+    highlight: Object.fromEntries(Object.entries(highlight).map(([name, value]) => [name, { $value: value }])),
+  };
+  const highlightThemes = Object.fromEntries(HIGHLIGHT_THEMES.map((theme) => [theme, `highlight.${theme.toLowerCase()}`]));
+
+  const table = Object.entries(report.rules).sort(([a], [b]) => (a < b ? -1 : 1));
+  const width = Math.max(0, ...table.map(([rule]) => rule.length));
+  const comment = [
+    "/*",
+    " * The field mapping applied (GEN-3), with how many fields each rule made:",
+    " *",
+    ...table.map(([rule, n]) => ` *   ${rule.padEnd(width)}  ${n}`),
+    ...(report.overrides.length > 0 ? [" *", " * Overrides from import.config.ts:", ...report.overrides.slice().sort().map((line) => ` *   ${line}`)] : []),
+    " *",
+    ` * Built-ins as blocks: ${Object.entries(BUILT_IN_BLOCKS).map(([from, to]) => `${from} → ${to}`).join(", ")}; a box with no component → Box; Symbol → a fragment.`,
+    ` * Every other component renders as a placeholder that shows its props.`,
+    " */",
+  ].join("\n");
+
+  const configSource = `${HEADER(analysis.export.generatedAt)}
+${comment}
+import { rawHtmlBlock, starterBlocks } from "@cms/blocks";
+import { f, fragmentType, page, type } from "@cms/core";
+import { component } from "@cms/solid";
+import { placeholder } from "../placeholder";
+
+const starter = starterBlocks({ richText: ${RICH_TEXT} });
+
+/** Builder's built-ins that are blocks here (GEN-2), and the raw HTML block for its custom code and embeds. */
+export const builtInBlocks = [${STARTER.map((name) => `starter.${name}`).join(", ")}, rawHtmlBlock()];
+
+/** Every other component Builder knew, or the content used: placeholders that show their props. */
+export const imported = [
+${componentLines.join("\n")}
+];
+
+export const components = [...builtInBlocks, ...imported];
+const componentNames = components.map((each) => each.name);
+
+export const types = [
+  fragmentType(),
+${typeLines.join("\n")}
+];
+
+export const pages = [
+${pageLines.join("\n")}
+];
+
+export const tokens = ${JSON.stringify(tokens, null, 2)};
+
+/** Builder's highlight themes, each drawn with a highlight token (RT-5). */
+export const highlightThemes = ${JSON.stringify(highlightThemes, null, 2)};
+
+/** The hosts the content's images by address are on: the only ones an editor may add more from (MEDIA-3). */
+export const remoteHosts = ${JSON.stringify(Object.keys(analysis.assets.remoteHosts ?? {}).sort(), null, 2)};
+`;
+  const files = {
+    "src/generated/config.ts": configSource,
+    "src/generated/mapping.json": `${JSON.stringify(mapping, null, 2)}\n`,
+  };
+  return { files, report, mapping };
+}

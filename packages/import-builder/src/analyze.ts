@@ -48,6 +48,10 @@ export interface Analysis {
   referenceFields: Record<string, Record<string, ReferenceField>>;
   /** IMP-2: data keys the model's schema doesn't declare, with how many entries use each. */
   undeclared: Record<string, Record<string, number>>;
+  /** What the undeclared keys hold, by kind ("string", "number", "array", …), for the fields the generator makes of them. */
+  undeclaredKinds: Record<string, Record<string, Record<string, number>>>;
+  /** The options of components the registry doesn't describe (built-ins and unregistered ones), by kind, keyed by component and option. */
+  componentOptions: Record<string, Record<string, Record<string, number>>>;
   localizedValues: Tally;
   symbols: { entries: number; used: number; uses: number; inlineCopies: number; missing: Tally };
   assets: {
@@ -61,9 +65,20 @@ export interface Analysis {
     files?: number;
     remoteImages: number;
     remoteImagesIncludingSnapshots: number;
+    /** The hosts of the images on other hosts, with how many each has, for the generated config's allow-list (MEDIA-3). */
+    remoteHosts: Record<string, number>;
   };
   richText: { inlineColors: { uses: number; usesIncludingSnapshots: number; distinct: number; values: Record<string, number> } };
   duplicatePaths: Record<string, Record<string, string[]>>;
+}
+
+/** What a value is, in the terms a field kind is chosen by. */
+export function valueKind(value: unknown): string {
+  if (isRecord(value) && value["@type"] === LOCALIZED) return valueKind(value.Default);
+  if (isReference(value)) return "reference";
+  if (Array.isArray(value)) return value.length > 0 && value.every(isElement) ? "blocks" : value.length > 0 && value.every(isReference) ? "references" : "array";
+  if (value === null) return "null";
+  return isRecord(value) ? "object" : typeof value;
 }
 
 const percentile = (sorted: number[], q: number) => sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))] ?? 0;
@@ -151,9 +166,11 @@ export async function analyze(source: ExportSource, options: AnalyzeOptions = {}
     references: { stored: 0, includingSnapshots: 0, dangling: { ...tally(), targets: 0, byModel: {} }, cycles: { groups: 0, largest: 0, samples: [] }, longestChain: 0 },
     referenceFields: {},
     undeclared: {},
+    undeclaredKinds: {},
+    componentOptions: {},
     localizedValues: tally(),
     symbols: { entries: 0, used: 0, uses: 0, inlineCopies: 0, missing: tally() },
-    assets: { referencedUrls: 0, referencedAssets: 0, inManifest: 0, notInManifest: tally(), downloaded: 0, failed: { errors: 0, notFound: 0 }, remoteImages: 0, remoteImagesIncludingSnapshots: 0 },
+    assets: { referencedUrls: 0, referencedAssets: 0, inManifest: 0, notInManifest: tally(), downloaded: 0, failed: { errors: 0, notFound: 0 }, remoteImages: 0, remoteImagesIncludingSnapshots: 0, remoteHosts: {} },
     richText: { inlineColors: { uses: 0, usesIncludingSnapshots: 0, distinct: 0, values: {} } },
     duplicatePaths: {},
   };
@@ -184,18 +201,29 @@ export async function analyze(source: ExportSource, options: AnalyzeOptions = {}
           const byPath = paths.get(model.name) ?? paths.set(model.name, new Map()).get(model.name)!;
           (byPath.get(path) ?? byPath.set(path, []).get(path)!).push(entry.id);
         }
-        for (const key of Object.keys(entry.data ?? {})) if (!declared.has(key) && key !== "blocks") undeclared[key] = (undeclared[key] ?? 0) + 1;
+        for (const [key, value] of Object.entries(entry.data ?? {})) {
+          if (declared.has(key) || key === "blocks") continue;
+          undeclared[key] = (undeclared[key] ?? 0) + 1;
+          const kinds = ((analysis.undeclaredKinds[model.name] ??= {})[key] ??= {});
+          const kind = valueKind(value);
+          kinds[kind] = (kinds[kind] ?? 0) + 1;
+        }
 
         let blocks = 0;
         const visit = (value: unknown, at: string, depth: number, snapshot: boolean): void => {
           if (typeof value === "string") {
-            const remote = [...value.matchAll(REMOTE_IMAGE)].length;
+            const found = [...value.matchAll(REMOTE_IMAGE)];
+            const remote = found.length;
             analysis.assets.remoteImagesIncludingSnapshots += remote;
             const colors = value.includes("style") ? [...value.matchAll(INLINE_COLOR)].map((match) => match[1]!.trim().toLowerCase()) : [];
             analysis.richText.inlineColors.usesIncludingSnapshots += colors.length;
             if (snapshot) return;
             for (const match of value.matchAll(ASSET_URL)) assetUrls.set(match[0], { from: entry.id, asset: match[1]! });
             analysis.assets.remoteImages += remote;
+            for (const match of found) {
+              const host = /^https?:\/\/([^/:?#]+)/i.exec(match[0])?.[1]?.toLowerCase();
+              if (host) analysis.assets.remoteHosts[host] = (analysis.assets.remoteHosts[host] ?? 0) + 1;
+            }
             for (const color of colors) {
               analysis.richText.inlineColors.uses++;
               analysis.richText.inlineColors.values[color] = (analysis.richText.inlineColors.values[color] ?? 0) + 1;
@@ -238,6 +266,13 @@ export async function analyze(source: ExportSource, options: AnalyzeOptions = {}
                 if (registered.has(name)) usedRegistered.add(name);
                 else if (BUILT_INS.has(name)) analysis.components.builtIns[name] = (analysis.components.builtIns[name] ?? 0) + 1;
                 else analysis.components.unregistered[name] = (analysis.components.unregistered[name] ?? 0) + 1;
+              }
+              if (name && !registered.has(name)) {
+                const options = (analysis.componentOptions[name] ??= {});
+                for (const [option, inner] of Object.entries(value.component?.options ?? {})) {
+                  const kind = valueKind(inner);
+                  (options[option] ??= {})[kind] = (options[option]![kind] ?? 0) + 1;
+                }
               }
               if (name === "Symbol") {
                 const symbol = value.component?.options?.symbol;

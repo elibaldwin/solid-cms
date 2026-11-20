@@ -145,6 +145,30 @@
         "vitest": "^5.1.1",
       },
     },
+    "apps/usafacts": {
+      "name": "usafacts",
+      "version": "0.0.0",
+      "dependencies": {
+        "@cms/blocks": "workspace:*",
+        "@cms/core": "workspace:*",
+        "@cms/editor": "workspace:*",
+        "@cms/host": "workspace:*",
+        "@cms/import-builder": "workspace:*",
+        "@cms/solid": "workspace:*",
+        "@cms/ui": "workspace:*",
+        "@electric-sql/pglite": "^0.5.16",
+        "@solidjs/web": "^2.0.2",
+        "sharp": "^0.35.5",
+        "solid-js": "^2.0.2",
+      },
+      "devDependencies": {
+        "@playwright/test": "^1.65.1",
+        "@solidjs/vite-plugin": "^3.0.1",
+        "@types/bun": "^1.4.4",
+        "@types/node": "^26.6.6",
+        "vite": "^8.3.8",
+      },
+    },
     "packages/blocks": {
       "name": "@cms/blocks",
       "version": "0.0.0",
@@ -232,6 +256,8 @@
         "@cms/core": "workspace:*",
       },
       "devDependencies": {
+        "@cms/blocks": "workspace:*",
+        "@cms/solid": "workspace:*",
         "@types/bun": "^1.4.4",
       },
     },
@@ -939,6 +965,8 @@
     "undici": ["undici@8.12.4", "", {}, "sha512-8Mx+uNKKER2bA4AdtedkqRbwUCIJFr2nJckXRe5yrDqzePqwLP7VNcctN8/XdmDSbF7mS+jJKIszlL+vbam1VA=="],
 
     "undici-types": ["undici-types@8.9.0", "", {}, "sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg=="],
+
+    "usafacts": ["usafacts@workspace:apps/usafacts"],
 
     "validate-html-nesting": ["validate-html-nesting@1.2.4", "", {}, "sha512-doQi7e8EJ2OWneSG1aZpJluS6A49aZM0+EICXWKm1i6WvqTLmq0tpUcImc4KTWG50mORO0C4YDBtOCSYvElftw=="],
 

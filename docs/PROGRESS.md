@@ -6,7 +6,7 @@ Updated at every verified chunk. A fresh session resumes from "Next step".
 
 v2 is finished (its final report is below, under M20). v3 (`docs/REQUIREMENTS-v3.md`) imports the USAFacts Builder.io export. The archives stay out of git; `verify` runs on the synthetic fixtures in `packages/import-builder/fixtures`.
 
-**M21 so far:** `@cms/import-builder` with `cms import builder analyze|report` (IMP-1), pass 1's index, inferred reference targets and undeclared keys (IMP-2), the report skeleton (IMP-3) and the fixture export (IMP-5). DECISIONS 0082. On the real export, `analyze` takes about 8 s and peaks at about 520 MB. Its numbers match the scoping doc, except where the export was re-synced since (DECISIONS 0082 has the comparison). M21 changes no screen, so its gallery would repeat M20's and isn't regenerated. **M22 (content model gaps) is done**: RT-1 to RT-5, MEDIA-1 to 4, FIELD-1 to 4 (DECISIONS 0083 to 0085). The picked-asset preview bug it turned up is fixed and noted in SOLID-NOTES. Review gallery: `docs/gallery/M22` (322 screenshots; the new inputs are under "Content kinds"). **Next step:** M23, the generated schema: GEN-1 to GEN-5, then GEN-6 and GEN-7, in a new `apps/usafacts`.
+**M21 so far:** `@cms/import-builder` with `cms import builder analyze|report` (IMP-1), pass 1's index, inferred reference targets and undeclared keys (IMP-2), the report skeleton (IMP-3) and the fixture export (IMP-5). DECISIONS 0082. On the real export, `analyze` takes about 8 s and peaks at about 520 MB. Its numbers match the scoping doc, except where the export was re-synced since (DECISIONS 0082 has the comparison). M21 changes no screen, so its gallery would repeat M20's and isn't regenerated. **M22 (content model gaps) is done**: RT-1 to RT-5, MEDIA-1 to 4, FIELD-1 to 4 (DECISIONS 0083 to 0085). The picked-asset preview bug it turned up is fixed and noted in SOLID-NOTES. Review gallery: `docs/gallery/M22` (322 screenshots; the new inputs are under "Content kinds"). **M23 (generated schema) is done**: GEN-1 to GEN-7 (DECISIONS 0086). `cms import builder generate` writes `apps/usafacts/src/generated` from the export: 9 page types, 24 types, 127 registered and 7 unregistered components as placeholders, 4 built-ins as placeholders, and 6 built-ins as `@cms/blocks`. M23 has no gallery (DECISIONS 0086). **Next step:** M24, data, fragments and assets: MAP-1, MAP-5, MAP-6, LOAD-1 to LOAD-4 for every data model, symbols as fragments, and the asset library.
 
 ### v3 requirements
 
@@ -29,6 +29,13 @@ v2 is finished (its final report is below, under M20). v3 (`docs/REQUIREMENTS-v3
 | FIELD-3 | done | `fieldkinds.test.ts` ("FIELD-3"), `fields.spec.ts` (checkboxes, stored in the choices' order) |
 | FIELD-4 | done | `packages/blocks/src/blocks.test.tsx` ("FIELD-4": written only when allowed), `fields.spec.ts` (source shown, script not run in the preview, nothing on the published page) |
 | IMP-5 | done | `packages/import-builder/fixtures/export.ts`: an invented export with every hard case of section 5.2, and its exact expected counts |
+| GEN-1 | done | `packages/import-builder/src/generate.test.ts` ("GEN-1": routes, embedded and listed fields, inferred reference targets, Legacy keys, odd names), `apps/usafacts/scripts/generated.test.ts`. DECISIONS 0086 |
+| GEN-2 | done | `generate.test.ts` ("GEN-2 and GEN-3": placeholders, slots, built-ins as blocks, reserved and repeated names), `apps/usafacts/e2e/generated.spec.ts` (a placeholder drawn in the preview) |
+| GEN-3 | done | `generate.test.ts` (the mapping, its table at the top of the file, and overrides from `import.config.ts`) |
+| GEN-4 | done | `generate.test.ts` ("GEN-4"), `generated.test.ts` (breakpoints, 15 ramps, sizes, highlight themes) |
+| GEN-5 | done | `generated.test.ts` (the config loads, 140+ components), `generated.spec.ts` (the editor offers 140+ components, dev and prod builds); `tsc` and build size against the reference app in DECISIONS 0086 |
+| GEN-6 | done | `generate.test.ts` ("GEN-6": each simple pattern, and what is left out); 107 of 191 on the real export |
+| GEN-7 | done | `generate.test.ts` ("GEN-7"); byte-identical on the real export too |
 
 ## v2 history
 

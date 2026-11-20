@@ -1,4 +1,4 @@
-import { f } from "@cms/core";
+import { f, type RichTextStyleOptions } from "@cms/core";
 import { component, deferred } from "@cms/solid";
 import { AppWindow, CodeXml, Columns3, FormInput, Grid3x3, Heading as HeadingIcon, Image as ImageIcon, LayoutList, Minus, MousePointerClick, MoveVertical, Pilcrow, Square, TextQuote, Video as VideoIcon } from "lucide";
 
@@ -13,7 +13,14 @@ const FRAME_SHAPES = ["16:9", "4:3", "1:1", "9:16", "21:9"] as const;
  * links `@cms/blocks/styles.css`. They have no look of their own beyond layout: color, type and spacing come from the
  * site's tokens through the style editor. Gaps and sizes are chosen from the "spacing" token group.
  */
-export function starterBlocks(options: { /** The components that may be embedded in the RichText block's text. */ richTextEmbeds?: readonly string[] } = {}) {
+export function starterBlocks(
+  options: {
+    /** The components that may be embedded in the RichText block's text. */
+    richTextEmbeds?: readonly string[];
+    /** What the RichText block's text may use besides the basics: heading levels, token groups, tables (RT-1, RT-4). */
+    richText?: RichTextStyleOptions;
+  } = {},
+) {
   return {
     Box: component(
       deferred(() => import("./components/Box")),
@@ -80,7 +87,7 @@ export function starterBlocks(options: { /** The components that may be embedded
     ),
     RichText: component(
       deferred(() => import("./components/RichText")),
-      { name: "RichText", mode: "static", group: "Content", icon: TextQuote, props: { body: f.richText({ required: true, embeds: options.richTextEmbeds ?? [] }) } },
+      { name: "RichText", mode: "static", group: "Content", icon: TextQuote, props: { body: f.richText({ required: true, embeds: options.richTextEmbeds ?? [], ...options.richText }) } },
     ),
     Image: component(
       deferred(() => import("./components/Image")),

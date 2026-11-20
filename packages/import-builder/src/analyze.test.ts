@@ -65,7 +65,7 @@ test("IMP-1 and IMP-3: `cms import builder analyze` writes the report and the in
     expect(report.phases.analyze!.ms).toBeGreaterThanOrEqual(0);
     log.length = 0;
     expect(await run(["builder", "report", "--app", app])).toBe(0);
-    expect(log.join("\n")).toContain("10 entries in 7 models (1 empty)");
+    expect(log.join("\n")).toContain("12 entries in 8 models (1 empty)");
   } finally {
     console.log = original;
   }

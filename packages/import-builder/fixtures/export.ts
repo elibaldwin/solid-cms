@@ -47,7 +47,7 @@ const page = (n: number, model: string, path: string, data: Record<string, unkno
 const entry = (n: number, model: string, data: Record<string, unknown>) => ({ ...page(n, model, "", data), query: [] });
 
 const field = (name: string, type: string, more: Record<string, unknown> = {}) => ({ "@type": "@builder.io/core:Field", name, type, ...more });
-const MODEL_IDS: Record<string, string> = { topic: "m1", question: "m2", station: "m3", "answer-page": "m4", "how-to-page": "m5", symbol: "m6", "empty-model": "m7" };
+const MODEL_IDS: Record<string, string> = { topic: "m1", question: "m2", station: "m3", "answer-page": "m4", "how-to-page": "m5", symbol: "m6", "empty-model": "m7", "theme-color": "m8" };
 export const models = [
   { id: "m1", name: "topic", kind: "data", fields: [field("name", "text", { required: true }), field("slug", "text")] },
   { id: "m2", name: "question", kind: "data", fields: [field("title", "text", { required: true }), field("defaultAnswer", "reference", { model: "" }), field("topic", "reference", { model: "" })] },
@@ -62,12 +62,31 @@ export const models = [
   { id: "m5", name: "how-to-page", kind: "page", fields: [field("title", "text"), field("20", "number", { friendlyName: "Twenty" })] },
   { id: "m6", name: "symbol", kind: "component", fields: [field("title", "text")] },
   { id: "m7", name: "empty-model", kind: "data", fields: [field("label", "text")] },
+  // The palette: each entry a ramp of colors by step, named by the entry.
+  { id: "m8", name: "theme-color", kind: "data", fields: [field("100", "color"), field("500", "color")] },
 ];
 export const registry = [
   { name: "Text", friendlyName: "Text", noWrap: true, inputs: [field("text", "richText")] },
   { name: "Spacer", inputs: [field("height", "number", { defaultValue: 16 })] },
   { name: "Chart wrapper", friendlyName: "Chart", inputs: [field("title", "text"), field("image", "file"), field("20", "number")] },
   { name: "Callout", inputs: [field("heading", "text"), field("body", "uiBlocks")] },
+  {
+    name: "Station card",
+    friendlyName: "Station",
+    canHaveChildren: true,
+    inputs: [
+      field("station", "reference", { model: "m3" }),
+      field("layout", "enum", { enum: [{ label: "Wide", value: "wide" }, { label: "Narrow", value: "narrow" }], defaultValue: "wide" }),
+      field("caption", "text", { showIf: "(options) => options.get('layout') === 'wide'" }),
+      field("note", "text", { showIf: "options => { const layout = options.get('layout'); return layout && layout.length > 3; }" }),
+      // A name the renderer gives every block itself.
+      field("id", "text"),
+      field("months", "list", { subFields: [field("month", "text"), field("mm", "number")] }),
+      // The same input twice, each with its own choices.
+      field("units", "enumMultipleSelect", { enum: ["mm"], defaultValue: ["mm"], showIf: "options.get('layout') === 'wide'" }),
+      field("units", "enumMultipleSelect", { enum: ["in"], showIf: "options.get('layout') === 'narrow'" }),
+    ],
+  },
 ];
 
 // Quill HTML with paste residue, a palette color, a size class and a highlight theme.
@@ -128,14 +147,18 @@ export function entries(): Record<string, unknown[]> {
     ],
     symbol: [entry(10, "symbol", { title: "Section title", blocks: symbolBlocks() })],
     "empty-model": [],
+    "theme-color": [
+      { ...entry(11, "theme-color", { 100: "#e0f2e9", 500: "#2f855a" }), name: "Moss" },
+      { ...entry(12, "theme-color", { 100: "#fdf6c3", 500: "#d4a72c" }), name: "Yellow" },
+    ],
   };
 }
 
 /** What `analyze` must find in this export, exactly. */
 export const EXPECTED = {
-  models: 7,
+  models: 8,
   emptyModels: 1,
-  entries: 10,
+  entries: 12,
   pages: 4,
   layouts: 5,
   trackingPixels: 4,
@@ -178,7 +201,7 @@ export async function writeFixtureExport(dir: string, options: { assets?: string
   await put("assets/library-folders.json", JSON.stringify([{ id: "fold1", name: "Charts", parentFolder: null }], null, 2));
   await put(
     "manifest.json",
-    JSON.stringify({ generatedAt: "2026-01-01T00:00:00+00:00", models: models.map((model) => ({ name: model.name, id: model.id, kind: model.kind, file: `content/${model.name}.ndjson.gz`, entries: content[model.name]?.length ?? 0 })), totals: { models: models.length, entries: 10 } }, null, 2),
+    JSON.stringify({ generatedAt: "2026-01-01T00:00:00+00:00", models: models.map((model) => ({ name: model.name, id: model.id, kind: model.kind, file: `content/${model.name}.ndjson.gz`, entries: content[model.name]?.length ?? 0 })), totals: { models: models.length, entries: 12 } }, null, 2),
   );
   if (options.assets) {
     // A one-pixel PNG.

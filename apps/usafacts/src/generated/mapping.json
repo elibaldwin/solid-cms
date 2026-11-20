@@ -1,0 +1,379 @@
+{
+  "models": {
+    "agency": "agency",
+    "answer-card": "answer-card",
+    "answer-page": "answer-page",
+    "article-page": "article-page",
+    "authors-list": "authors-list",
+    "banner": "banner",
+    "basic-page": "basic-page",
+    "category": "category",
+    "dataset": "dataset",
+    "document": "document",
+    "explanser-page": "explanser-page",
+    "featured-content": "featured-content",
+    "footer": "footer",
+    "geo-location": "geo-location",
+    "gold-cpi-table": "gold-cpi-table",
+    "guide-page": "guide-page",
+    "header": "header",
+    "insights-dashboard": "insights-dashboard",
+    "interactive-video-configuration": "interactive-video-configuration",
+    "item-cpi-table": "item-cpi-table",
+    "newsletter-configuration": "newsletter-configuration",
+    "page": "page",
+    "page-tags": "page-tags",
+    "question": "question",
+    "scale-content-template": "scale-content-template",
+    "search-examples": "search-examples",
+    "search-experience-contact": "search-experience-contact",
+    "seo-metadata": "seo-metadata",
+    "snapshot-guide-page": "snapshot-guide-page",
+    "source": "source",
+    "symbol": "fragment",
+    "tag-index-page": "tag-index-page",
+    "theme-color": "theme-color",
+    "video-annotation": "video-annotation"
+  },
+  "components": {
+    "": "Box",
+    "Text": "RichText",
+    "Image": "Image",
+    "Columns": "Columns",
+    "Section": "Box",
+    "Core:Section": "Box",
+    "Button": "Button",
+    "Core:Button": "Button",
+    "Custom Code": "RawHtml",
+    "Embed": "RawHtml",
+    "Symbol": "fragment",
+    "ABTestWrapper": "ABTestWrapper",
+    "Accordion List": "Accordion List",
+    "AgencyPickerCard": "AgencyPickerCard",
+    "AgencyPickerTitle": "AgencyPickerTitle",
+    "AnalyticsVideo": "AnalyticsVideo",
+    "AnchorScrollButton": "AnchorScrollButton",
+    "AnimatedHeadlineRotation": "AnimatedHeadlineRotation",
+    "Answer Card": "Answer Card",
+    "AnswerCarousel": "AnswerCarousel",
+    "AnyPickerTitle": "AnyPickerTitle",
+    "Archive": "Archive",
+    "ArrowCarousel": "ArrowCarousel",
+    "ArticleListing": "ArticleListing",
+    "ArticleNewsletterAsk": "ArticleNewsletterAsk",
+    "AssetList": "AssetList",
+    "AutoplayCarousel": "AutoplayCarousel",
+    "BasicCard": "BasicCard",
+    "BasicHeader": "BasicHeader",
+    "BasicInlineNewsletter": "BasicInlineNewsletter",
+    "BasicPageNewsletterAsk": "BasicPageNewsletterAsk",
+    "BigNumber": "BigNumber",
+    "BigNumberGroup": "BigNumberGroup",
+    "Breadcrumb": "Breadcrumb",
+    "Builder:Mutation": "Builder:Mutation",
+    "Builder:RawText": "Builder:RawText",
+    "Builder:StateProvider": "Builder:StateProvider",
+    "ButtonCard": "ButtonCard",
+    "CTACarousel": "CTACarousel",
+    "CTACarouselTile": "CTACarouselTile",
+    "Callout": "Callout",
+    "CardLockup": "CardLockup",
+    "Carousel": "Carousel",
+    "Chart wrapper": "Chart wrapper",
+    "ChartCards": "ChartCards",
+    "CollapsibleSection": "CollapsibleSection",
+    "ContactForm": "ContactForm",
+    "ContactFormArticle": "ContactFormArticle",
+    "ContentModal": "ContentModal",
+    "Core:Fragment": "Core:Fragment",
+    "Core:Router": "Core:Router",
+    "CustomGuideTile": "CustomGuideTile",
+    "CustomStyledText": "CustomStyledText",
+    "DataDisclaimer": "DataDisclaimer",
+    "DataUpdateStatus": "DataUpdateStatus",
+    "Datawrapper": "Datawrapper",
+    "DatePicker": "DatePicker",
+    "Divider": "Divider",
+    "DotCarousel": "DotCarousel",
+    "ExplanserCard": "ExplanserCard",
+    "FancyCard": "FancyCard",
+    "FeaturedVideo": "FeaturedVideo",
+    "FeaturedVisualization": "FeaturedVisualization",
+    "Featurette": "Featurette",
+    "FeaturetteV2": "FeaturetteV2",
+    "Flourish": "Flourish",
+    "Flourish Embed": "Flourish Embed",
+    "FlourishLive": "FlourishLive",
+    "Form:Form": "Form:Form",
+    "Form:Input": "Form:Input",
+    "Form:Label": "Form:Label",
+    "Form:Select": "Form:Select",
+    "Form:SubmitButton": "Form:SubmitButton",
+    "Form:TextArea": "Form:TextArea",
+    "GenericTileGrid": "GenericTileGrid",
+    "GeoBasedRelatedPages": "GeoBasedRelatedPages",
+    "GeoPickerCard": "GeoPickerCard",
+    "GeoPickerTitle": "GeoPickerTitle",
+    "GeoRelevantRelatedContent": "GeoRelevantRelatedContent",
+    "GridItem": "GridItem",
+    "Group": "Group",
+    "GuidePageAnswerSentence": "GuidePageAnswerSentence",
+    "GuideSectionWrapper": "GuideSectionWrapper",
+    "GuideTileGrid": "GuideTileGrid",
+    "HighlightQuote": "HighlightQuote",
+    "HowWeCanHelp": "HowWeCanHelp",
+    "HowWeCanHelpArticle": "HowWeCanHelpArticle",
+    "IconTitle": "IconTitle",
+    "InlineNewsletter": "InlineNewsletter",
+    "InlineNewsletterCollapsed": "InlineNewsletterCollapsed",
+    "InlineNewsletterHighlight": "InlineNewsletterHighlight",
+    "Interactive Inflation Calculator": "Interactive Inflation Calculator",
+    "InteractiveChartWrapper": "InteractiveChartWrapper",
+    "JumpToButton": "JumpToButton",
+    "LandingHeader": "LandingHeader",
+    "LayoutGrid": "LayoutGrid",
+    "LinkedGuideTile": "LinkedGuideTile",
+    "LinkedTile": "LinkedTile",
+    "List": "List",
+    "LogoContainer": "LogoContainer",
+    "ManualRelatedCards": "ManualRelatedCards",
+    "MediaMentionCard": "MediaMentionCard",
+    "ModalTriggerButton": "ModalTriggerButton",
+    "NominationsLiveTable": "NominationsLiveTable",
+    "PCMEntry": "PCMEntry",
+    "PeakabooCollapse": "PeakabooCollapse",
+    "PersonalizationContainer": "PersonalizationContainer",
+    "PhotoBanner": "PhotoBanner",
+    "Quiz": "Quiz",
+    "Raw:Img": "Raw:Img",
+    "RecentArticles": "RecentArticles",
+    "RecentlyAskedQuestions": "RecentlyAskedQuestions",
+    "RelatedPages": "RelatedPages",
+    "RelatedPagesBrandArticles": "RelatedPagesBrandArticles",
+    "RelatedPagesByCategory": "RelatedPagesByCategory",
+    "ScaleContentBigNumber": "ScaleContentBigNumber",
+    "ScaleContentBigNumberGroup": "ScaleContentBigNumberGroup",
+    "ScaleContentFlourishLive": "ScaleContentFlourishLive",
+    "ScaleContentTable": "ScaleContentTable",
+    "ScaleContentText": "ScaleContentText",
+    "ScrollyTelling": "ScrollyTelling",
+    "SearchCard": "SearchCard",
+    "SectionIntro": "SectionIntro",
+    "Slot": "Slot",
+    "SourcesOnFooter": "SourcesOnFooter",
+    "Spacer": "Spacer",
+    "SpotlightArticle": "SpotlightArticle",
+    "StickyButton": "StickyButton",
+    "StickyTabNav": "StickyTabNav",
+    "SwooshyHeader": "SwooshyHeader",
+    "SymbolSkeleton": "SymbolSkeleton",
+    "Table": "Table",
+    "TrustModule": "TrustModule",
+    "TrustModuleArticle": "TrustModuleArticle",
+    "UpdatedDate": "UpdatedDate",
+    "Video": "Video",
+    "VideoBanner": "VideoBanner",
+    "VideoPlayerCTA": "VideoPlayerCTA",
+    "VideoPlayerModal": "VideoPlayerModal",
+    "VideoSeries": "VideoSeries",
+    "VideoSeriesArticle": "VideoSeriesArticle",
+    "WaveyContainer": "WaveyContainer",
+    "BrandRefreshWrapper": "BrandRefreshWrapper",
+    "ChartCard": "ChartCard",
+    "Counter": "Counter",
+    "DividerBlock": "DividerBlock",
+    "LinkedTilesSection": "LinkedTilesSection",
+    "ScaleContentAiIndicatorButton": "ScaleContentAiIndicatorButton",
+    "Wide Callout Card": "Wide Callout Card"
+  },
+  "renamed": {
+    "Flourish": {
+      "id": "idInput"
+    }
+  },
+  "slots": {
+    "ABTestWrapper": [
+      "control",
+      "variant"
+    ],
+    "ArrowCarousel": [
+      "children"
+    ],
+    "AutoplayCarousel": [
+      "children"
+    ],
+    "BigNumberGroup": [
+      "children"
+    ],
+    "Builder:Mutation": [
+      "children"
+    ],
+    "Builder:StateProvider": [
+      "children"
+    ],
+    "CTACarousel": [
+      "children"
+    ],
+    "CardLockup": [
+      "children"
+    ],
+    "Carousel": [
+      "children"
+    ],
+    "Chart wrapper": [
+      "children"
+    ],
+    "CollapsibleSection": [
+      "children"
+    ],
+    "ContentModal": [
+      "blocks"
+    ],
+    "Core:Fragment": [
+      "children"
+    ],
+    "DotCarousel": [
+      "children"
+    ],
+    "Form:Form": [
+      "successMessage",
+      "errorMessage",
+      "sendingMessage",
+      "children"
+    ],
+    "Form:Label": [
+      "children"
+    ],
+    "GenericTileGrid": [
+      "children"
+    ],
+    "GeoRelevantRelatedContent": [
+      "children"
+    ],
+    "GridItem": [
+      "children"
+    ],
+    "Group": [
+      "children"
+    ],
+    "GuideSectionWrapper": [
+      "children"
+    ],
+    "GuideTileGrid": [
+      "children"
+    ],
+    "InteractiveChartWrapper": [
+      "children"
+    ],
+    "LandingHeader": [
+      "children"
+    ],
+    "LayoutGrid": [
+      "children"
+    ],
+    "LinkedTile": [
+      "children"
+    ],
+    "LogoContainer": [
+      "children"
+    ],
+    "ManualRelatedCards": [
+      "children"
+    ],
+    "PersonalizationContainer": [
+      "children"
+    ],
+    "ScaleContentBigNumberGroup": [
+      "children"
+    ],
+    "SymbolSkeleton": [
+      "children"
+    ],
+    "Video": [
+      "children"
+    ],
+    "VideoPlayerModal": [
+      "children"
+    ],
+    "WaveyContainer": [
+      "children"
+    ]
+  },
+  "legacy": {
+    "answer-page": [
+      "state",
+      "url"
+    ],
+    "article-page": [
+      "state",
+      "themeId",
+      "url"
+    ],
+    "authors-list": [
+      "authorsList"
+    ],
+    "basic-page": [
+      "inputs",
+      "state",
+      "tags",
+      "themeId",
+      "url"
+    ],
+    "explanser-page": [
+      "pickerJson",
+      "state",
+      "url"
+    ],
+    "guide-page": [
+      "highlightColor",
+      "secondaryThumbnail",
+      "sections",
+      "showNewLayout",
+      "state",
+      "themeId",
+      "thumbnail",
+      "url"
+    ],
+    "header": [
+      "beta",
+      "newsletterSecondaryText"
+    ],
+    "interactive-video-configuration": [
+      "isLightboxHidden"
+    ],
+    "newsletter-configuration": [
+      "educator",
+      "flagship",
+      "policy"
+    ],
+    "page": [
+      "state",
+      "url"
+    ],
+    "scale-content-template": [
+      "cssCode",
+      "inputs",
+      "searchable",
+      "state",
+      "themeId",
+      "title",
+      "url"
+    ],
+    "snapshot-guide-page": [
+      "state",
+      "subTitle",
+      "themeId",
+      "url"
+    ],
+    "tag-index-page": [
+      "state",
+      "themeId",
+      "title",
+      "url"
+    ],
+    "video-annotation": [
+      "inputs",
+      "state"
+    ]
+  }
+}

@@ -2,3 +2,6 @@ export { analyze, type Analysis, type AnalyzeOptions, type IndexEntry, type Refe
 export { openExport, MissingExportError, type ExportSource } from "./source";
 export { readReport, reportFromAnalysis, summarize, writeReport, type ImportReport, type Issue, type IssueKind } from "./report";
 export { run, usage } from "./cli";
+export { defineImport, type FieldKindName, type FieldOverride, type ImportConfig } from "./config";
+export { BUILT_IN_BLOCKS, generate, type GeneratedMapping, type GenerateReport } from "./generate";
+export { FIELD_TYPES, translateShowIf } from "./mapping";

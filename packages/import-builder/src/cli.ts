@@ -1,15 +1,17 @@
 import { existsSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { analyze } from "./analyze";
-import { readReport, summarize, writeReport, REPORT_FILE, reportFromAnalysis } from "./report";
+import type { ImportConfig } from "./config";
+import { generate } from "./generate";
+import { addGenerateIssues, readReport, summarize, writeReport, REPORT_FILE, reportFromAnalysis } from "./report";
 import { MissingExportError, openExport } from "./source";
 
 export const usage = `Usage: cms import builder <command> [export] [options]
 
 Commands
   analyze <export>     Read the export (a zip or its extracted folder) and write the inventory and gap report
-  generate <export>    Write the schema and components (not built yet: M23)
+  generate <export>    Write the schema and components into <app>/src/generated, by <app>/import.config.ts
   load <export>        Transform and load the content (not built yet: M24)
   report               Show the last run's report
 
@@ -56,8 +58,28 @@ export async function run(args: readonly string[]): Promise<number> {
       console.log(`Wrote ${join(out, REPORT_FILE)}.`);
       return 0;
     }
-    if (command === "generate" || command === "load") {
-      console.error(`"${command}" isn't built yet (${command === "generate" ? "M23" : "M24"}). "analyze" and "report" are.`);
+    if (command === "generate") {
+      const app = resolve(flag("app") ?? ".");
+      const configFile = join(app, "import.config.ts");
+      const config = existsSync(configFile) ? ((await import(configFile)) as { default: ImportConfig }).default : {};
+      const started = performance.now();
+      const { analysis, index } = await analyze(source);
+      const analyzed = performance.now();
+      const { files, report: generated } = await generate(source, config, { analysis, index });
+      for (const [path, text] of Object.entries(files)) {
+        await mkdir(dirname(join(app, path)), { recursive: true });
+        await Bun.write(join(app, path), text);
+        console.log(`Wrote ${join(app, path)}.`);
+      }
+      const report = { ...reportFromAnalysis(analysis, analyzed - started), generate: generated };
+      report.phases.generate = { ms: Math.round(performance.now() - analyzed) };
+      addGenerateIssues(report);
+      await writeReport(out, report);
+      console.log(summarize(report));
+      return 0;
+    }
+    if (command === "load") {
+      console.error(`"load" isn't built yet (M24). "analyze", "generate" and "report" are.`);
       return 2;
     }
     console.log(usage);

@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Analysis, Tally } from "./analyze";
+import type { GenerateReport } from "./generate";
 
 /** The kinds of things an import can't carry over exactly. Every one is counted, with sample entry ids (IMP-3). */
 export type IssueKind = "lossy" | "dangling" | "asset" | "path" | "unmapped" | "legacy";
@@ -21,6 +22,8 @@ export interface ImportReport {
   models: Record<string, { kind: string; read: number; loaded: number; skipped: number }>;
   issues: Record<string, Issue>;
   inventory: Analysis;
+  /** What `generate` made, and what it couldn't carry over. */
+  generate?: GenerateReport;
 }
 
 /** The report that `analyze` leaves: the inventory, and what pass 1 can already tell won't come over exactly. */
@@ -48,6 +51,22 @@ export function reportFromAnalysis(analysis: Analysis, ms: number): ImportReport
   };
 }
 
+/** The schema's losses, as issues beside pass 1's. */
+export function addGenerateIssues(report: ImportReport): void {
+  const generated = report.generate;
+  if (!generated) return;
+  const add = (key: string, kind: IssueKind, about: string, samples: string[]) => {
+    if (samples.length > 0) report.issues[key] = { kind, about, count: samples.length, samples: samples.slice(0, 10) };
+  };
+  add("schema.showIf-dropped", "lossy", "fields whose showIf is code the generator can't read, shown always (overrides can supply one)", generated.showIf.dropped.map((each) => `${each.at} (${each.reason})`));
+  add("schema.default-dropped", "lossy", "defaults that don't fit the field they ended up on", generated.defaultsDropped);
+  add("schema.reference-untargeted", "unmapped", "reference fields with no target model, kept as JSON", generated.references.untargeted);
+  add("schema.reference-ambiguous", "lossy", "reference fields whose entries point at more than one model; the most common is the target", generated.references.ambiguous);
+  add("schema.legacy-dropped", "legacy", "undeclared keys too rare to keep as Legacy fields", Object.entries(generated.legacyDropped).flatMap(([model, keys]) => keys.map((name) => `${model}.${name}`)));
+  add("schema.merged", "lossy", "fields declared more than once in one place, made one with every one's choices and no condition", generated.merged);
+  add("schema.renamed", "lossy", "names that clashed with the CMS's own and were renamed (the mapping records each)", generated.renamed);
+}
+
 const n = (value: number) => value.toLocaleString("en-US");
 
 /** The report, readable. */
@@ -67,9 +86,23 @@ export function summarize(report: ImportReport): string {
     `- ${a.symbols.entries} symbols, ${a.symbols.used} used ${a.symbols.uses} times; ${a.symbols.inlineCopies} uses carry an inline copy; ${a.symbols.missing.count} point at a missing symbol.`,
     `- ${n(a.assets.referencedUrls)} Builder asset URLs (${n(a.assets.referencedAssets)} assets); ${n(a.assets.downloaded)} files downloaded, ${n(a.assets.failed.errors)} errors and ${n(a.assets.failed.notFound)} not found; ${a.assets.notInManifest.count} URLs with no download record.`,
     ...(a.assets.files !== undefined ? [`- ${n(a.assets.files)} files in the asset archive.`] : []),
-    `- ${n(a.assets.remoteImages)} images on other hosts (${n(a.assets.remoteImagesIncludingSnapshots)} counting snapshots).`,
+    `- ${n(a.assets.remoteImages)} images on other hosts (${n(a.assets.remoteImagesIncludingSnapshots)} counting snapshots), on ${Object.keys(a.assets.remoteHosts ?? {}).length} hosts, which the generated config allows (MEDIA-3).`,
     `- ${n(a.richText.inlineColors.uses)} inline text colors in HTML (${n(a.richText.inlineColors.usesIncludingSnapshots)} counting snapshots), ${a.richText.inlineColors.distinct} distinct.`,
     "",
+    ...(report.generate
+      ? [
+          "## Generated",
+          "",
+          `- ${report.generate.pageTypes} page types and ${report.generate.types} types.`,
+          `- ${report.generate.components.registered} registered components, ${report.generate.components.unregistered} used but not registered, and ${report.generate.components.builtInPlaceholders} built-ins as placeholders; built-ins as blocks: ${report.generate.components.builtInBlocks.join(", ")}.`,
+          `- showIf: ${report.generate.showIf.translated} translated, ${report.generate.showIf.dropped.length} left out.`,
+          `- Legacy fields: ${Object.values(report.generate.legacy).flat().length} kept, ${Object.values(report.generate.legacyDropped).flat().length} dropped.`,
+          ...Object.entries(report.generate.rules)
+            .sort(([a], [b]) => (a < b ? -1 : 1))
+            .map(([rule, count]) => `  - ${rule}: ${count}`),
+          "",
+        ]
+      : []),
     "## Issues",
     "",
     ...Object.entries(report.issues).map(([key, issue]) => `- **${key}** (${issue.kind}): ${n(issue.count)} ${issue.about}${issue.samples.length > 0 ? `. For example: ${issue.samples.slice(0, 3).join(", ")}` : ""}`),

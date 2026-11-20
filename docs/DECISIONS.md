@@ -806,3 +806,37 @@ The new M19 screens were photographed (the gallery's "Polish" group) and read ag
 - **FIELD-4**: `rawHtmlBlock({ allowRawHtml })` from `@cms/blocks` is not one of the starter blocks: a host adds it on purpose.
   - In the editor's preview it is always an inert placeholder showing its source as text, so its scripts never run there.
   - On the server it writes the markup only with `allowRawHtml: true`, and otherwise writes nothing. The reference site leaves it off.
+
+## 0086 — The generated schema (M23, GEN-1 to GEN-7)
+
+- **What is generated, and what isn't.** `cms import builder generate <export> --app apps/usafacts` writes two files:
+  - `src/generated/config.ts`: the types, page types, components, tokens, highlight themes and remote hosts;
+  - `src/generated/mapping.json`: what the loader (M24) needs to put content where the schema expects it. That is Builder model to type, component to component, slots, Legacy keys, and every name that had to change.
+  - Both say they are generated. The app around them (`cms.config.ts`, the placeholder, the server files) is written by hand once, like any app; `import.config.ts` holds the overrides. The real export's output is committed, as the fixed decisions say. The export itself, entries and assets are not.
+- **Types (GEN-1).** Page models become page types. Their route is `/<segment>/*path` when every entry's URL shares a first segment, and `/*path` otherwise; `basic-page`'s URLs spread over 54 segments.
+  - The symbol model becomes the fragment type (MAP-5). Other component models become types with a `blocks` field.
+  - `model` fields embed the named model's fields as an object; one whose model isn't in the export is JSON. `list` is an array of objects, and `object` an object.
+  - Undeclared keys on more than 5% of a model's entries (`legacyShare`) become fields in a "Legacy" group, by the kind of value they hold. The real export gets 47 such fields; 26 rarer keys are dropped and reported.
+- **Components (GEN-2).** There is one placeholder renderer, loaded lazily so that the config can be read without compiling JSX, as `cms migrate` must.
+  - Registered components take their props from their inputs. Unregistered ones take them from the kinds of value their blocks hold.
+  - Builder's built-ins that correspond map to `@cms/blocks` (Text, Image, Columns, Section, Button, Custom Code and Embed). Only those starter blocks are included, so the site's own `Divider` and `Spacer` keep their names.
+  - The starter RichText takes rich-text style options now (`starterBlocks({ richText })`), so imported text can use every heading, the palette, highlights, sizes and tables.
+  - An input named `id` or `class` (props the renderer passes itself) gets an `Input` suffix. A page field named `path` or `blocks` gets a `Field` suffix. Both are recorded in the mapping.
+  - An input declared twice in one component is one field. It takes the union of the choices and has no condition: Builder allows this, and three components do it.
+- **Field types (GEN-3)** follow `FIELD_TYPES`:
+  - Text-like types, URLs and code are `f.text()`; there is no multi-line text field, which is a finding.
+  - `file` is `f.image()` when every allowed type is an image, and `f.file({ accept })` otherwise.
+  - `color` is `f.color("palette")`.
+  - The site's list-of-strings plugins are `f.array(f.text())`, and its configurations and pickers are JSON.
+  - A reference without a declared model points at the model its entries point at most; ambiguity is reported.
+  - Labels, help, requiredness and defaults that fit their field carry over. Builder's "advanced" and hidden fields get groups of those names.
+  - Overrides in `import.config.ts` replace a field's kind, give it code of its own, or leave it out, keyed "model.field" or "Component.input".
+- **Tokens (GEN-4)**: breakpoints `md` 768px and `lg` 1025px; the 15 theme-color entries as `palette.<name>.<step>`; Quill's sizes as `text.small|large|huge`; and six highlight tokens, each the 100 step of the ramp of its theme's name (DEFAULT is yellow).
+- **MEDIA-3**: the hosts of the content's images by address (10) are the generated `remoteHosts`.
+- **GEN-5, measured**:
+  - `tsc` on the app takes about 0.50 s, against the reference app's 0.47 s.
+  - The editor build is 1.10 MB (334 kB gzipped) in 39 files, against the reference's 0.98 MB (314 kB) in 66. The generated config is one chunk of 193 kB (47 kB gzipped).
+  - The editor offers 140+ components.
+- **GEN-6**: `showIf` code becomes a declarative condition when it is "a sibling equals a value", "is one of several" (an `includes` or an `||` chain on one field) or "is set or not", whatever the function's form. On the real export that is 107 of 191; the rest (`!==`, `&&`, statements) are dropped and reported, and `import.config.ts` can supply them.
+- **GEN-7**: the output is sorted and doesn't depend on the time, so the same export gives the same bytes (checked on the fixture and the real export).
+- **M23 has no gallery.** Its one new screen is the usafacts editor, and the gallery never shows the export's material. The other apps' screens didn't change.
