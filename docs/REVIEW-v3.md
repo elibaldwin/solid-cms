@@ -309,6 +309,8 @@ These checks held up when read: LOAD-1, PG-8, GEN-5, MAP-2, RT-1 and NEEDS-3.
 
 These were decided provisionally, or left open, and never asked. A recommendation follows each.
 
+**The owner answered them on 2026-11-20.** The answers are in [REQUIREMENTS-v4.md](REQUIREMENTS-v4.md) section 2, and they override the recommendations below. In particular, question 3 turned out to be a retired palette shade, not a missing token.
+
 1. **Mobile-first or desktop-first styles?** (DECISIONS 0044)
    - The CMS is mobile-first, and the import converts Builder's desktop-first styles.
    - Recommend: keep mobile-first, and record it as final.

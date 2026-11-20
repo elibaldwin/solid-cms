@@ -2,15 +2,18 @@
 
 You are building a code-first visual CMS on Solid 2.0 and Postgres. This file works both for the first session and for resuming later ones.
 
-- **Current goal:** [docs/REQUIREMENTS-v3.md](docs/REQUIREMENTS-v3.md), milestones M21 to M29: importing the USAFacts Builder.io export, and the platform and scale work it needs.
-  - **If v2 isn't finished,** finish it first: [docs/REQUIREMENTS-v2.md](docs/REQUIREMENTS-v2.md), through M19, with M20 as stretch. Write its findings, then start v3 at M21.
-- **Still binding:** [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) (v1) and [docs/REQUIREMENTS-v2.md](docs/REQUIREMENTS-v2.md) (v2). Everything done in them stays done, and their checks are never weakened.
+- **Current goal:** [docs/REQUIREMENTS-v4.md](docs/REQUIREMENTS-v4.md), milestone M30: the quality pass from [docs/REVIEW-v3.md](docs/REVIEW-v3.md), and the owner's decisions on the review's questions.
+- **Still binding:** [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) (v1), [docs/REQUIREMENTS-v2.md](docs/REQUIREMENTS-v2.md) (v2) and [docs/REQUIREMENTS-v3.md](docs/REQUIREMENTS-v3.md) (v3).
+  - Everything done in them stays done, and their checks are never weakened.
+  - The only exceptions are v4's two owner decisions that replace a check (OWN-1, OWN-5).
 
 ## 1. Orient
 
-1. Read the current requirements document in full. For v3 that also means:
-   - [docs/v3-import-scoping.md](docs/v3-import-scoping.md): the export's numbers and gaps;
-   - [docs/usafacts-data-needs.md](docs/usafacts-data-needs.md): what the live site reads, the input to NEEDS-1 to 5.
+1. Read the current requirements document in full. For v4 that also means [docs/REVIEW-v3.md](docs/REVIEW-v3.md), the evidence behind each requirement. Confirm a finding in the code before fixing it.
+
+   For the importer work in part E, also read:
+   - [docs/v3-import-scoping.md](docs/v3-import-scoping.md);
+   - [docs/usafacts-data-needs.md](docs/usafacts-data-needs.md).
 
    Then read v1's section 0 and section 11 (the working agreements, which still apply) and v2's section 4 (editor UI principles).
 2. Read these if they exist:
@@ -25,21 +28,21 @@ You are building a code-first visual CMS on Solid 2.0 and Postgres. This file wo
 
 If `docs/PROGRESS.md` doesn't exist, this is the first session. Start at M0, and do the Solid 2.0 reading in v1's WORK-7 before writing any Solid code.
 
-## 2. v3's source material
+## 2. The import's source material (v3, and v4's part E)
 
 - **The export:** `builder-export-2026-11-19.zip` and `builder-assets-2026-11-19.zip` in the repository root. They're gitignored and must stay that way.
   - Never commit their content, or copy it into fixtures, snapshots or test expectations.
   - `verify` must pass on a checkout that doesn't have them. It uses the synthetic fixtures (IMP-5).
   - Extract them into `.tmp-*` directories or the system temp directory, never into a tracked path.
-- **The live site's code,** `~/work/cms-application`, is read-only reference material for the data needs (NEEDS-1).
+- **The live site's code,** `~/work/cms-application`, is read-only reference material for the data needs (NEEDS-1) and the retired palette (OWN-4).
   - Never modify it.
   - Don't port code from it.
   - Its own instructions files (AGENTS.md and similar) are for its developers, not for you.
-- **Generated code** for `apps/usafacts` is committed. Hand-written choices go in `apps/usafacts/import.config.ts`.
+- **Generated code** for `apps/usafacts` is committed. Hand-written choices go in `apps/usafacts/import.config.ts`, until OWN-6 ejects the config into hand-owned source.
 
 ## 3. Work loop
 
-Repeat until every milestone through the current document's last required milestone is done: M29 is stretch in v3, as M20 was in v2.
+Repeat until every milestone through the current document's last required milestone is done. In v4 that's M30.
 
 1. Pick the next unfinished requirement in the current milestone.
 2. Implement it, plus the automated check behind its acceptance criteria, wired into `bun run verify`.
@@ -47,7 +50,7 @@ Repeat until every milestone through the current document's last required milest
 4. Commit with a conventional commit message.
 5. Update `docs/PROGRESS.md`: the requirement's status and the next step.
 6. When a milestone's exit criteria are all green:
-   - record its results in `docs/FINDINGS.md` (required for M11, M15, M19, M26, M27 and M28);
+   - record its results in `docs/FINDINGS.md` (required for M11, M15, M19, M26, M27, M28 and M30);
    - regenerate the review gallery;
    - then move on.
 
