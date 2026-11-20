@@ -70,6 +70,8 @@ export const registry = [
   { name: "Spacer", inputs: [field("height", "number", { defaultValue: 16 })] },
   { name: "Chart wrapper", friendlyName: "Chart", inputs: [field("title", "text"), field("image", "file"), field("20", "number")] },
   { name: "Callout", inputs: [field("heading", "text"), field("body", "uiBlocks")] },
+  // An editor plugin's picker that stores a pointer, a copy or a path where a reference belongs (MAP-7).
+  { name: "Answer link", inputs: [field("answerPage", "AnswerPickerSelector")] },
   {
     name: "Station card",
     friendlyName: "Station",
@@ -145,6 +147,11 @@ export function entries(): Record<string, unknown[]> {
           // A symbol used with an inline copy, and one that isn't in the export.
           element("Symbol", { symbol: { entry: IDS.symbol, data: { title: "Measuring" }, content: { data: { blocks: symbolBlocks() } } } }),
           element("Symbol", { symbol: { entry: IDS.missingSymbol } }),
+          element("Answer link", { answerPage: { "@type": "almanac:AnswerPointer", id: IDS.answer } }),
+          element("Answer link", { answerPage: { url: "/answers/rain-in-the-valley", title: "A copy of its title" } }),
+          element("Answer link", { answerPage: "/answers/rain-on-the-hill" }),
+          element("Answer link", { answerPage: "/answers/nowhere" }),
+          element("Answer link", { answerPage: { id: IDS.topicRain } }),
         ],
       }),
     ],

@@ -3,11 +3,9 @@
 /*
  * The field mapping applied (GEN-3), with how many fields each rule made:
  *
- *   AnswerCardSelector → json              1
  *   AssetListButtons → json                1
  *   AudienceSelect → texts                 1
  *   BuilderQuery → json                    1
- *   CalloutCardSelector → json             1
  *   CategoryMultiSelect → texts            2
  *   CategoryTags → texts                   7
  *   ExplanserCardSelector → json           1
@@ -17,7 +15,6 @@
  *   ScaleContentPageConfig → json          1
  *   ScaleContentTableConfig → json         1
  *   ScaleContentTextConfig → json          1
- *   SpotlightArticleSelector → json        1
  *   SpotlightChartPicker → json            1
  *   Tags → texts                           9
  *   array → list                           6
@@ -39,7 +36,6 @@
  *   longText → text                        44
  *   map → json                             1
  *   model → model                          6
- *   newsletterListSelect → json            5
  *   normalizedUrl → text                   63
  *   number → number                        24
  *   object → object                        44
@@ -59,6 +55,16 @@
  *   unregistered number → number           2
  *   unregistered string → text             9
  *   url → text                             14
+ *
+ * Overrides from import.config.ts:
+ *   Answer Card.answerPage: code of its own
+ *   ArticleNewsletterAsk.emailList: code of its own
+ *   BasicInlineNewsletter.emailList: code of its own
+ *   Callout.articlePage: code of its own
+ *   InlineNewsletter.emailList: code of its own
+ *   InlineNewsletterCollapsed.emailList: code of its own
+ *   InlineNewsletterHighlight.emailList: code of its own
+ *   SpotlightArticle.page: code of its own
  *
  * Built-ins as blocks: Text → RichText, Image → Image, Columns → Columns, Core:Section → Box, Custom Code → RawHtml, Embed → RawHtml; a box with no component → Box; Symbol → a fragment.
  * Every other component renders as a placeholder that shows its props.
@@ -111,6 +117,7 @@ export const imported = [
     group: "Imported",
     props: {
       pageBanner: f.object({ pageBannerIcon: f.image({ label: "Page Icon" }), pageBannerTheme: f.select(["INDIGO","GREEN","PURPLE","LAVENDER","BLUE","DARK_MAGENTA","BRAND_CONTENT"], { label: "Page Color Theme", default: "INDIGO" }) }, { label: "Page Theme", help: "Page banner settings. When blank, no page banner will be displayed." }),
+      options: f.pageQuery("pickerOptions"),
     },
   }),
   component(placeholder("AnalyticsVideo", []), {
@@ -124,7 +131,7 @@ export const imported = [
       isLightboxHidden: f.boolean({ label: "Hide Lightbox", help: "When enabled, videos play inline instead of in a lightbox modal" }),
       shouldAutoplay: f.boolean({ label: "Autoplay Video", help: "When enabled, the video starts playing as soon as the page loads. This forces inline playback (no lightbox). Pair it with Start Muted: browsers only allow autoplay with sound for viewers who already engage with the site, so an unmuted autoplay falls back to muted playback when the browser refuses it. Not supported for videos driven by a Video Configuration." }),
       isMuted: f.boolean({ label: "Start Muted", help: "When enabled, the video starts with its audio muted. Viewers can unmute using the player controls." }),
-      videoConfig: f.ref("interactive-video-configuration", { select: { desktopVideoId: true }, label: "Video Configuration", help: "Metadata and configuration for the video" }),
+      videoConfig: f.ref("interactive-video-configuration", { select: {"videoId":true,"desktopVideoId":true,"videoTitle":true,"pauseEnabled":true,"pauseDuration":true,"splashScreen":true,"source":true,"areAnnotationTriggersEnabled":true,"areDismissedAnnotationsRemembered":true,"youtubePlayerOptions":true,"annotations":true}, label: "Video Configuration", help: "Metadata and configuration for the video" }),
     },
   }),
   component(placeholder("Jump to Section Button", []), {
@@ -153,7 +160,7 @@ export const imported = [
     mode: "static",
     group: "Imported",
     props: {
-      answerPage: f.json({ required: true }),
+      answerPage: f.ref("answer-page", { select: { title: true, path: true, answerCard: true, question: {} } }),
       openInSameWindow: f.boolean({ default: false }),
       backgroundColor: f.select(["white","grey"], { default: "grey" }),
       size: f.select(["small","large","aside"], { label: "Variant", default: "large" }),
@@ -165,7 +172,7 @@ export const imported = [
     group: "Imported",
     props: {
       heading: f.text({ default: "Fast facts:" }),
-      answerPages: f.array(f.object({ answerPage: f.ref("answer-page", { select: { title: true } }), customTitle: f.text(), ctaCopy: f.text({ label: "Call to action", default: "See the data" }) })),
+      answerPages: f.array(f.object({ answerPage: f.ref("answer-page", { select: {"title":true,"path":true,"answerCard":true} }), customTitle: f.text(), ctaCopy: f.text({ label: "Call to action", default: "See the data" }) })),
     },
   }),
   component(placeholder("Any Picker Title", []), {
@@ -176,6 +183,7 @@ export const imported = [
     props: {
       pageBanner: f.object({ pageBannerIcon: f.image(), pageBannerTheme: f.select(["INDIGO","GREEN","PURPLE","LAVENDER","BLUE","DARK_MAGENTA","BRAND_CONTENT"], { default: "INDIGO" }) }, { help: "Page banner settings. When blank, no page banner will be displayed." }),
       pickerType: f.text({ help: "The type to display in the user facing text on the picker" }),
+      options: f.pageQuery("pickerOptions"),
     },
   }),
   component(placeholder("Archive", []), {
@@ -228,7 +236,7 @@ export const imported = [
     mode: "static",
     group: "Imported",
     props: {
-      emailList: f.json({ label: "Email List", help: "Select a managed list to use its centrally configured title, description, confirmation message, and Klaviyo ID, or \"Custom\" to write your own." }),
+      emailList: f.object({ listKey: f.text(), reference: f.ref("newsletter-configuration", { select: { title: true, description: true, confirmationMessage: true, klaviyoIdForThatEmailList: true } }) }),
       variant: f.select(["Inline","Aside"], { help: "Inline interrupts the body text; Aside sits in the right-hand column.", required: true, default: "Inline" }),
       title: f.text({ help: "Recommended: 40 characters or fewer.", default: "Get weekly insights" }),
       description: f.text({ help: "Recommended: 50 characters or fewer.", default: "Subscribe for data-driven insights. No spin, just the facts." }),
@@ -311,7 +319,7 @@ export const imported = [
     mode: "static",
     group: "Imported",
     props: {
-      emailList: f.json({ label: "Email List", help: "Select a managed list to use its centrally configured title, description, confirmation message, and Klaviyo ID, or \"Custom\" to write your own." }),
+      emailList: f.object({ listKey: f.text(), reference: f.ref("newsletter-configuration", { select: { title: true, description: true, confirmationMessage: true, klaviyoIdForThatEmailList: true } }) }),
       title: f.text({ label: "Title", help: "Recommended: 40 characters or fewer.", default: "Our government is complex. Our data doesn’t have to be." }),
       description: f.text({ label: "Description", help: "Recommended: 50 characters or fewer.", default: "Lorem ipsum dolor sit amet" }),
       topHairline: f.boolean({ label: "Top hairline", default: false }),
@@ -481,7 +489,7 @@ export const imported = [
       title: f.text({ required: true }),
       preheading: f.text(),
       description: f.text(),
-      articlePage: f.json({ label: "Article page", help: "Select an article page. When set, overrides the title and URL fields below." }),
+      articlePage: f.ref("article-page", { select: { title: true, path: true } }),
       url: f.text({ label: "Path for linked page (manual override)" }),
       openInNewWindow: f.boolean({ default: false }),
       button: f.boolean({ default: true }),
@@ -647,9 +655,9 @@ export const imported = [
       variant: f.text({ help: "Select whether the tile should have a filled background or just an outline.", default: "filled" }),
       title: f.text(),
       description: f.text(),
-      color: f.ref("theme-color", { select: { name: true }, help: "Select a color theme." }),
-      primaryCategory: f.ref("category", { select: { name: true } }),
-      secondaryCategory: f.ref("category", { select: { name: true } }),
+      color: f.ref("theme-color", { select: {"500":true,"600":true,"name":true}, help: "Select a color theme." }),
+      primaryCategory: f.ref("category", { select: {"name":true} }),
+      secondaryCategory: f.ref("category", { select: {"name":true} }),
       url: f.text({ label: "Path for linked page" }),
       image: f.image(),
       articleCount: f.number({ help: "The number of articles linked to this guide.", default: 0 }),
@@ -797,7 +805,7 @@ export const imported = [
       title: f.text({ label: "Title", required: true }),
       subtitle: f.text({ label: "Subtitle", required: true }),
       image: f.image({ label: "Icon", required: true }),
-      color: f.ref("theme-color", { select: { name: true }, label: "Background color", help: "Select a color theme.", required: true }),
+      color: f.ref("theme-color", { select: {"500":true,"600":true}, label: "Background color", help: "Select a color theme.", required: true }),
       openInNewWindow: f.boolean({ default: false }),
       url: f.text({ label: "Path for linked page", required: true }),
       buttonText: f.text(),
@@ -957,7 +965,9 @@ export const imported = [
     label: "Location Picker Card",
     mode: "static",
     group: "Imported",
-    props: {},
+    props: {
+      siblings: f.pageQuery("siblings"),
+    },
   }),
   component(placeholder("Location Picker Title", []), {
     name: "GeoPickerTitle",
@@ -966,6 +976,8 @@ export const imported = [
     group: "Imported",
     props: {
       pageBanner: f.object({ pageBannerIcon: f.image({ label: "Page Icon" }), pageBannerTheme: f.select(["INDIGO","GREEN","PURPLE","LAVENDER","BLUE","DARK_MAGENTA","BRAND_CONTENT"], { label: "Page Color Theme", default: "INDIGO" }) }, { label: "Page Theme", help: "Page banner settings. When blank, no page banner will be displayed." }),
+      siblings: f.pageQuery("siblings"),
+      top: f.pageQuery("top"),
     },
   }),
   component(placeholder("Geo Relevant Related Content", ["children"]), {
@@ -1009,7 +1021,7 @@ export const imported = [
     mode: "static",
     group: "Imported",
     props: {
-      answerPage: f.ref("answer-page", { select: { title: true }, required: true }),
+      answerPage: f.ref("answer-page", { select: { title: true, path: true }, required: true }),
     },
   }),
   component(placeholder("Guide Section Wrapper", ["children"]), {
@@ -1040,7 +1052,7 @@ export const imported = [
     group: "Imported",
     props: {
       quote: f.text({ help: "The quote text to display", required: true }),
-      color: f.ref("theme-color", { select: { name: true }, label: "Theme Color", help: "Optional: Override the page banner theme. If not provided, will use the page banner theme automatically." }),
+      color: f.ref("theme-color", { select: {"500":true,"600":true,"name":true}, label: "Theme Color", help: "Optional: Override the page banner theme. If not provided, will use the page banner theme automatically." }),
     },
   }),
   component(placeholder("How We Can Help", []), {
@@ -1085,7 +1097,7 @@ export const imported = [
     mode: "static",
     group: "Imported",
     props: {
-      emailList: f.json({ label: "Email List", help: "Select a managed list to use its centrally configured title, description, confirmation message, and Klaviyo ID, or \"Custom\" to write your own." }),
+      emailList: f.object({ listKey: f.text(), reference: f.ref("newsletter-configuration", { select: { title: true, description: true, confirmationMessage: true, klaviyoIdForThatEmailList: true } }) }),
       title: f.text({ help: "Title to display in the newsletter. Recommended: 40 characters or fewer." }),
       description: f.text({ help: "Description to display in the newsletter. Recommended: 50 characters or fewer." }),
       successMessage: f.text({ help: "Success message to display after subscribing", default: "Thanks! You're signed up for our weekly newsletter." }),
@@ -1101,7 +1113,7 @@ export const imported = [
     mode: "static",
     group: "Imported",
     props: {
-      emailList: f.json({ label: "Email List", help: "Select a managed list to use its centrally configured title, description, confirmation message, and Klaviyo ID, or \"Custom\" to write your own." }),
+      emailList: f.object({ listKey: f.text(), reference: f.ref("newsletter-configuration", { select: { title: true, description: true, confirmationMessage: true, klaviyoIdForThatEmailList: true } }) }),
       variant: f.select(["Clear","Fill","Aside"], { help: "Variant to use for the newsletter", required: true, default: "Clear" }),
       title: f.text(),
       description: f.text(),
@@ -1123,7 +1135,7 @@ export const imported = [
     mode: "static",
     group: "Imported",
     props: {
-      emailList: f.json({ label: "Email List", help: "Select a managed list to use its centrally configured title, description, confirmation message, and Klaviyo ID, or \"Custom\" to write your own." }),
+      emailList: f.object({ listKey: f.text(), reference: f.ref("newsletter-configuration", { select: { title: true, description: true, confirmationMessage: true, klaviyoIdForThatEmailList: true } }) }),
       title: f.text({ default: "Sign up for our public policy newsletter" }),
       subscribeText: f.text({ label: "Description", help: "Description to display below the title", default: "Subscribe for weekly, data-driven insights. No spin, just the facts." }),
       topSpacing: f.boolean({ default: true }),
@@ -1206,10 +1218,10 @@ export const imported = [
       size: f.text({ help: "Select a size corresponding to the desired width of the component on desktop.", default: "1/3" }),
       variant: f.text({ help: "Select whether the tile should have a filled background or just an outline.", default: "filled" }),
       guideUrl: f.text({ label: "Guide Page URL", help: "Enter the path of the guide page to link to this tile (e.g. /guides/housing-affordability)." }),
-      guide: f.ref("guide-page", { select: { title: true }, label: "Guide Page (Deprecated — use Guide Page URL)", help: "Deprecated: use the \"Guide Page URL\" field instead. Retained so existing tiles keep working.", group: "Advanced" }),
-      color: f.ref("theme-color", { select: { name: true }, help: "Select a color theme." }),
-      primaryCategory: f.ref("category", { select: { name: true } }),
-      secondaryCategory: f.ref("category", { select: { name: true } }),
+      guide: f.ref("guide-page", { select: {"title":true,"description":true,"path":true,"indexable":true,"cardImage":true,"thumbnail":true,"highlightColor":true,"answerBlocks":{"$count":{"components":["Answer Card","GuidePageAnswerSentence"]}}}, label: "Guide Page (Deprecated — use Guide Page URL)", help: "Deprecated: use the \"Guide Page URL\" field instead. Retained so existing tiles keep working.", group: "Advanced" }),
+      color: f.ref("theme-color", { select: {"500":true,"600":true,"name":true}, help: "Select a color theme." }),
+      primaryCategory: f.ref("category", { select: {"name":true} }),
+      secondaryCategory: f.ref("category", { select: {"name":true} }),
     },
   }),
   component(placeholder("Linked Tile", ["children"]), {
@@ -1423,7 +1435,7 @@ export const imported = [
       headline: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, label: "Headline", help: "Pulls pages by category and tags. This component does NOT take AI relevance into consideration." }),
       subheading: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, label: "Subheading" }),
       headerSpacing: f.text({ help: "Spacing between the header and the subheading", default: "XXS" }),
-      category: f.ref("category", { select: { name: true }, label: "Category", required: true }),
+      category: f.ref("category", { select: {"name":true,"url":true,"indexPageFilters":true,"indexPageFilterSlugs":true}, label: "Category", required: true }),
       audience: f.multiSelect(["press-and-media","tech-and-ai","gov-partners","educators"], { label: "Audience", help: "Optional. When set, only article pages tagged with the selected audiences are pulled. Leave empty to include every audience.", default: [] }),
       tags: f.array(f.text()),
       numberOfItems: f.number({ label: "Number of Items", help: "Maximum number of items to fetch", default: 6 }),
@@ -1432,6 +1444,7 @@ export const imported = [
       contentFormats: f.multiSelect(["basic-page","video-landing-page","video-detail-page","newsletter-page","hub-page","landing-page","article-page","viz-lab-page","analyst-notes-page","brand-content-page"], { label: "Basic Page Content Formats", help: "If no content formats are selected, all basic page content formats will be pulled", default: ["newsletter-page","video-landing-page","hub-page","landing-page","article-page","viz-lab-page","analyst-notes-page","brand-content-page"] }),
       otherCategories: f.array(f.text(), { label: "Other Categories", help: "When filled, the related pages will be filtered by these categories in addition to the category selected above." }),
       seeAllButton: f.object({ isButtonHidden: f.boolean({ label: "Hide button", default: false }), text: f.text({ label: "Text" }), url: f.text({ label: "URL", help: "It defaults to the category index page but can be overridden." }) }, { label: "See All Button" }),
+      related: f.query("article-page", { select: {"title":true,"path":true,"publishedTimestamp":true}, where: {"$or":[{"category":{"prop":"category"}},{"secondaryCategory":{"prop":"category"}}],"tags":{"hasAll":{"prop":"tags"}},"audience":{"hasAny":{"prop":"audience"}}}, orderBy: {"publishedTimestamp":"desc"}, limit: 24 }),
     },
   }),
   component(placeholder("Scale Big Number", []), {
@@ -1545,7 +1558,7 @@ export const imported = [
     mode: "static",
     group: "Imported",
     props: {
-      page: f.json({ label: "Article or answer page", help: "Select the article or answer page this spotlight links to. Title and description auto-fill from the page.", required: true }),
+      page: f.ref("article-page", { select: { title: true, path: true, description: true } }),
       chart: f.json({ label: "Chart from page", help: "Pick a chart from the selected page. Rendered non-interactively." }),
       title: f.text({ label: "Title override", help: "Optional. Defaults to the selected page’s title." }),
       description: f.text({ label: "Description", help: "Auto-fills from the page — the article excerpt, or an answer page’s first paragraph. Enter text here to override it." }),
@@ -1613,6 +1626,7 @@ export const imported = [
     props: {
       tableContent: f.json({ required: true }),
       maxRows: f.number({ label: "Maximum number of rows displayed", default: 10 }),
+      siblings: f.pageQuery("siblings"),
     },
   }),
   component(placeholder("Trust Module", []), {
@@ -1987,7 +2001,7 @@ export const types = [
     shortName: f.text({ label: "Name", help: "Short descriptive name for this Question on Builder. This is an internal field, it will not be used by the application as an ID or exposed as content", required: true }),
     question: f.text({ help: "Full question text. This will be the actual content to be displayed as question.", required: true }),
     relatedQuestions: f.array(f.object({ item: f.ref("question", { select: { question: true } }) }), { help: "Reference to the main answer page for this question. Used on guide pages as the default link to answer a question, for instance." }),
-    defaultAnswerPage: f.ref("answer-page", { select: { title: true }, help: "A question that is answered by one or more answer pages. This is commonly used to group answers." }),
+    defaultAnswerPage: f.ref("answer-page", { select: { title: true, path: true }, help: "A question that is answered by one or more answer pages. This is commonly used to group answers." }),
     category: f.ref("category", { select: { name: true }, help: "Primary category for this question, and all children answer pages", required: true }),
     secondaryCategory: f.ref("category", { select: { name: true }, help: "Taxonomical secondary category for this question and all children answer pages" }),
   }),
@@ -2042,19 +2056,19 @@ export const pages = [
       title: f.text({ label: "Title/Name", help: "Specific title for this answer page. This will also be the Name of the page on Builder", required: true }),
       titleHtml: f.text({ group: "Hidden in Builder" }),
       articleCardImage: f.image({ help: "This image is displayed on related pages article cards" }),
-      question: f.ref("question", { select: { question: true }, help: "The canonical Question that this page answers. This will be used to group answer pages by the question they answer. For instance, answer pages for each region that answer a question.", required: true }),
+      question: f.ref("question", { select: {"question":true}, help: "The canonical Question that this page answers. This will be used to group answer pages by the question they answer. For instance, answer pages for each region that answer a question.", required: true }),
       readingTime: f.number({ help: "Estimated time needed to read this page, in minutes", default: 5 }),
-      category: f.ref("category", { select: { name: true }, help: "Primary category for this page", required: true }),
-      secondaryCategory: f.ref("category", { select: { name: true }, help: "Taxonomical secondary category for this page" }),
+      category: f.ref("category", { select: {"name":true,"url":true}, help: "Primary category for this page", required: true }),
+      secondaryCategory: f.ref("category", { select: {"name":true,"url":true}, help: "Taxonomical secondary category for this page" }),
       categoryTags: f.array(f.text(), { label: "Tags" }),
       highlightColor: f.ref("theme-color", { select: { name: true }, help: "Accent color for page styling" }),
-      geoLocation: f.ref("geo-location", { select: { name: true }, help: "Geographical location that applies for this answer page. This is useful to group all answers for a particular location. It also allows the page to know which location should be selected on the GeoPicker" }),
-      datasets: f.array(f.object({ dataset: f.ref("dataset", { select: { name: true }, help: "Reference to a Dataset model that has been used as source for the information displayed on this page", required: true }) }), { help: "List of all the sources from which the data displayed on this page has been extracted. " }),
+      geoLocation: f.ref("geo-location", { select: {"name":true,"displayName":true,"displayNameAbbreviated":true,"displaySubtitle":true,"type":true,"typeDisplayName":true,"alternateNames":true}, help: "Geographical location that applies for this answer page. This is useful to group all answers for a particular location. It also allows the page to know which location should be selected on the GeoPicker" }),
+      datasets: f.array(f.object({ dataset: f.ref("dataset", { select: {"name":true,"lastRetrieved":true,"agency":{"name":true,"image":true,"url":true},"source":{"name":true}}, help: "Reference to a Dataset model that has been used as source for the information displayed on this page", required: true }) }), { help: "List of all the sources from which the data displayed on this page has been extracted. " }),
       indexable: f.boolean({ help: "Set to make this page indexable by search engines", required: true, default: true }),
       searchable: f.boolean({ default: true }),
       methodology: f.text(),
       hasLlmGeneratedContent: f.boolean(),
-      template: f.ref("scale-content-template", { select: {}, help: "The Scale Content Template that was used to create an answer page, if any. When empty, it means that this Answer Page has not been scaled from any template, but created manually. ", group: "Hidden in Builder" }),
+      template: f.ref("scale-content-template", { select: { path: true }, help: "The Scale Content Template that was used to create an answer page, if any. When empty, it means that this Answer Page has not been scaled from any template, but created manually. ", group: "Hidden in Builder" }),
       seoMetadata: f.object({ title: f.text({ label: "Custom Title Tag (appears in the browser tab)", help: "The <title> tag for this page. This will override any title set automatically for this page type." }), description: f.text({ label: "Meta Description" }), image: f.image({ label: "Share Image", help: "The image to be used for search engine listing previews, social media share previews, and more." }), openGraph: f.object({ title: f.text({ help: "Open graph title, for use facebook share previews and elsewhere. If left blank, this defaults to using the value from the top-level \"title\" field" }), description: f.text(), image: f.image() }, { help: "Open Graph metadata, which is the standard started by Facebook to specify data used in social media share previews", group: "Hidden in Builder" }), twitter: f.object({ title: f.text({ help: "Title for display in Twitter share previews. If left blank, this will default to the value from the top-level \"title\" field." }), card: f.text({ default: "summary_large_image" }), description: f.text(), image: f.image({ help: "Image for display in Twitter share previews. If left blank, this will default to the image from the top-level \"image\" field." }) }, { help: "Twitter's tag format for social media previews. These provide the ability to specify different title/image/description values specific to Twitter link previews.", group: "Hidden in Builder" }), ldSchema: f.array(f.object({ ldSchemaItem: f.json() }), { help: "List of LD Schema items to apply to page" }), canonicalUrl: f.text({ help: "Override the default canonical URL slug with this value" }) }, { label: "SEO Metadata Fields", help: "Use these fields to override any SEO Metadata values." }),
       answerCard: f.object({ title: f.text(), preHeading: f.text(), sources: f.array(f.text()), chart: f.json(), image: f.text() }),
       customUpdatedTimestamp: f.date({ help: "Updated date that will be used to calculate the page relevance in search" }),
@@ -2062,6 +2076,11 @@ export const pages = [
       disableInterlinking: f.boolean({ help: "Prevents the interlinking service from adding links to this page" }),
       state: f.json({ group: "Legacy" }),
       url: f.text({ group: "Legacy" }),
+    },
+    queries: {
+      siblings: f.query("answer-page", { select: {"path":true,"indexable":true,"geoLocation":{"name":true,"displayName":true,"displayNameAbbreviated":true,"displaySubtitle":true,"type":true,"typeDisplayName":true,"alternateNames":true}}, where: {"question":{"page":"question"}}, orderBy: {"path":"asc"}, limit: 500 }),
+      top: f.query("answer-page", { select: {"path":true,"geoLocation":{"name":true,"displayName":true,"type":true}}, where: {"question":{"page":"question"},"$or":[{"geoLocation.type":"Metropolitan Statistical Area","geoLocation.slug":{"in":["san-francisco-ca","new-york-ny","las-vegas-nv","los-angeles-ca","houston-tx","denver-co","dallas-tx","chicago-il","atlanta-ga","seattle-wa"]}},{"geoLocation.type":"County","geoLocation.name":{"in":["Los Angeles County, CA","Cook County, IL","Harris County, TX","Maricopa County, AZ","San Diego County, CA","Orange County, CA","Miami-Dade County, FL","Dallas County, TX","Kings County, NY","Riverside County, CA"]}}]}, orderBy: {"path":"asc"}, limit: 20 }),
+      parents: f.query("guide-page", { select: {"title":true,"shortTitle":true,"path":true,"indexable":true,"cardImage":true,"answerBlocks":{"$count":{"components":["Answer Card","GuidePageAnswerSentence"]}}}, where: {"$references":{"type":"answer-page","components":["Answer Card","GuidePageAnswerSentence"],"where":{"question":{"page":"question"}}}}, orderBy: {"title":"asc"}, limit: 20 }),
     },
   }),
   page("article-page", {
@@ -2075,7 +2094,7 @@ export const pages = [
       pageBanner: f.object({ pageBannerIcon: f.image(), pageBannerTheme: f.select(["Indigo","Green","Purple","Lavender","Blue","BRAND_CONTENT"], { default: "Indigo" }) }),
       vizBanner: f.object({ header: f.object({ backgroundColor: f.select(["grey","white"], { help: "If a hero viz is added, the background color will be grey" }), bottomPadding: f.object({ mobile: f.text(), desktopAndTablet: f.text({ label: "Desktop and Tablet" }) }, { help: "Adjust the distance between the title text and the bottom divider to refine the page." }), bottomDivider: f.object({ showOnMobileTablet: f.boolean({ label: "Show on Mobile and Tablet", help: "Most times this should be on to separate the viz from ‘copy link’ button on these breakpoints" }), showOnDesktop: f.boolean({ help: "Always hide when there is no hero viz. An aesthetic decision when there is a hero viz." }), desktopWidth: f.select(["8 columns","12 columns"], { help: "Match the width of the hero viz, or make an aesthetic decision. Never make narrower than the hero viz.", default: "12 columns" }) }) }), heroViz: f.object({ show: f.boolean({ label: "Show hero viz", help: "Enable a viz to be visible above the fold" }), flourishId: f.number({ label: "Flourish ID" }), fitEightColumnsWide: f.boolean({ help: "Recommended for tall and narrow viz", default: true }), title: f.text(), subtitle: f.text(), footnote: f.text(), sources: f.array(f.object({ agencyName: f.text({ required: true }), sourceName: f.text({ required: true }), sourceExplanation: f.text(), datasetName: f.text(), url: f.text(), urlDisplayText: f.text(), dateOfRetrieval: f.text() })), insetPadding: f.boolean(), skeletonHeight: f.object({ mobile: f.text({ default: "400px" }), tablet: f.text({ default: "400px" }), desktop: f.text({ default: "575px" }) }, { label: "Chart Skeleton Height", help: "Usually this is the same height as the flourish chart." }) }, { label: "Hero Viz" }) }, { label: "Viz Lab Components", help: "Customize viz lab components, as available to the viz-lab-page content format.", showIf: {"field":"contentFormat","equals":"viz-lab-page"} }),
       byline: f.richText({ headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, showIf: {"field":"contentFormat","in":["analyst-notes-page","viz-lab-page"]} }),
-      author: f.ref("authors-list", { select: { name: true } }),
+      author: f.ref("authors-list", { select: {"name":true,"surname":true} }),
       image: f.image({ label: "Share Image", help: "Image to be used for related articles and SEO purposes", required: true }),
       articleCardImage: f.image(),
       publishedTimestamp: f.date({ label: "Published date", help: "Published date to be displayed for this article", required: true }),
@@ -2084,9 +2103,9 @@ export const pages = [
       searchable: f.boolean({ default: true }),
       sources: f.array(f.object({ agencyName: f.text({ required: true }), agencyLogo: f.image(), sourceName: f.text({ required: true }), datasetName: f.text(), url: f.text(), openUrlInSameTab: f.boolean({ default: false }) })),
       relatedArticlesLimit: f.number({ default: 3 }),
-      category: f.ref("category", { select: { name: true }, label: "Primary category", required: true }),
-      secondaryCategory: f.ref("category", { select: { name: true } }),
-      tertiaryCategory: f.ref("category", { select: { name: true } }),
+      category: f.ref("category", { select: {"name":true,"url":true}, label: "Primary category", required: true }),
+      secondaryCategory: f.ref("category", { select: {"name":true,"url":true} }),
+      tertiaryCategory: f.ref("category", { select: {"name":true,"url":true} }),
       tags: f.array(f.text()),
       seoMetadata: f.object({ title: f.text({ label: "Custom Title Tag (appears in the browser tab)", help: "The <title> tag for this page. This will override any title set automatically for this page type." }), description: f.text({ label: "Meta Description" }), image: f.image({ label: "Share Image", help: "The image to be used for search engine listing previews, social media share previews, and more." }), openGraph: f.object({ title: f.text({ help: "Open graph title, for use facebook share previews and elsewhere. If left blank, this defaults to using the value from the top-level \"title\" field" }), description: f.text(), image: f.image() }, { help: "Open Graph metadata, which is the standard started by Facebook to specify data used in social media share previews", group: "Hidden in Builder" }), twitter: f.object({ title: f.text({ help: "Title for display in Twitter share previews. If left blank, this will default to the value from the top-level \"title\" field." }), card: f.text({ default: "summary_large_image" }), description: f.text(), image: f.image({ help: "Image for display in Twitter share previews. If left blank, this will default to the image from the top-level \"image\" field." }) }, { help: "Twitter's tag format for social media previews. These provide the ability to specify different title/image/description values specific to Twitter link previews.", group: "Hidden in Builder" }), ldSchema: f.array(f.object({ ldSchemaItem: f.json() }), { help: "List of LD Schema items to apply to page" }), canonicalUrl: f.text({ help: "Override the default canonical URL slug with this value" }) }, { label: "Custom SEO options", required: true }),
       isMigrated: f.boolean({ group: "Hidden in Builder" }),
@@ -2104,8 +2123,8 @@ export const pages = [
     fields: {
       contentFormat: f.select(["basic-page","video-landing-page","newsletter-page","hub-page","visualization-page","landing-page","video-detail-page"], { help: "Defines the format of the content layout and can be used as a filter for analytics and listings", default: "basic-page" }),
       title: f.text({ required: true }),
-      category: f.ref("category", { select: { name: true }, help: "The primary category for the page." }),
-      secondaryCategory: f.ref("category", { select: { name: true } }),
+      category: f.ref("category", { select: {"name":true}, help: "The primary category for the page." }),
+      secondaryCategory: f.ref("category", { select: {"name":true} }),
       categoryTags: f.array(f.text(), { label: "Tags" }),
       indexable: f.boolean({ help: "Set to make this page indexable by search engines", required: true, default: true }),
       searchable: f.boolean({ help: "Whether to include this page in site search or not", required: true, default: true }),
@@ -2138,16 +2157,16 @@ export const pages = [
       title: f.text({ label: "Title/Name", help: "Specific title for this explanser page. This will also be the Name of the page on Builder", required: true }),
       titleHtml: f.text(),
       articleCardImage: f.image(),
-      question: f.ref("question", { select: { question: true }, help: "The canonical Question that this page answers. This will be used to group answer/explanser pages by the question they answer. For instance, answer/explanser pages for each region that answer a question.", required: true }),
+      question: f.ref("question", { select: {}, help: "The canonical Question that this page answers. This will be used to group answer/explanser pages by the question they answer. For instance, answer/explanser pages for each region that answer a question.", required: true }),
       readingTime: f.number({ help: "Estimated time needed to read this page, in minutes", default: 5 }),
-      category: f.ref("category", { select: { name: true }, required: true }),
-      secondaryCategory: f.ref("category", { select: { name: true } }),
+      category: f.ref("category", { select: {"name":true}, required: true }),
+      secondaryCategory: f.ref("category", { select: {"name":true} }),
       categoryTags: f.array(f.text(), { label: "Tags" }),
       highlightColor: f.ref("theme-color", { select: { name: true }, help: "Accent color for page styling" }),
-      datasets: f.array(f.object({ dataset: f.ref("dataset", { select: { name: true }, help: "Reference to a Dataset model that has been used as source for the information displayed on this page", required: true }) }), { help: "List of all the sources from which the data displayed on this page has been extracted. " }),
+      datasets: f.array(f.object({ dataset: f.ref("dataset", { select: {"name":true,"lastRetrieved":true,"agency":{"name":true,"image":true,"url":true},"source":{"name":true}}, help: "Reference to a Dataset model that has been used as source for the information displayed on this page", required: true }) }), { help: "List of all the sources from which the data displayed on this page has been extracted. " }),
       methodology: f.text(),
       hasLlmGeneratedContent: f.boolean(),
-      template: f.ref("scale-content-template", { select: {}, help: "The Scale Content Template that was used to create an answer page, if any. When empty, it means that this Explanser Page has not been scaled from any template, but created manually. " }),
+      template: f.ref("scale-content-template", { select: { path: true }, help: "The Scale Content Template that was used to create an answer page, if any. When empty, it means that this Explanser Page has not been scaled from any template, but created manually. " }),
       indexable: f.boolean({ help: "Set to make this page indexable by search engines", required: true, default: true }),
       searchable: f.boolean({ default: true }),
       seoMetadata: f.object({ title: f.text({ label: "Custom Title Tag (appears in the browser tab)", help: "The <title> tag for this page. This will override any title set automatically for this page type." }), description: f.text({ label: "Meta Description" }), image: f.image({ label: "Share Image", help: "The image to be used for search engine listing previews, social media share previews, and more." }), openGraph: f.object({ title: f.text({ help: "Open graph title, for use facebook share previews and elsewhere. If left blank, this defaults to using the value from the top-level \"title\" field" }), description: f.text(), image: f.image() }, { help: "Open Graph metadata, which is the standard started by Facebook to specify data used in social media share previews", group: "Hidden in Builder" }), twitter: f.object({ title: f.text({ help: "Title for display in Twitter share previews. If left blank, this will default to the value from the top-level \"title\" field." }), card: f.text({ default: "summary_large_image" }), description: f.text(), image: f.image({ help: "Image for display in Twitter share previews. If left blank, this will default to the image from the top-level \"image\" field." }) }, { help: "Twitter's tag format for social media previews. These provide the ability to specify different title/image/description values specific to Twitter link previews.", group: "Hidden in Builder" }), ldSchema: f.array(f.object({ ldSchemaItem: f.json() }), { help: "List of LD Schema items to apply to page" }), canonicalUrl: f.text({ help: "Override the default canonical URL slug with this value" }) }, { help: "Use these fields to override any SEO Metadata values." }),
@@ -2158,6 +2177,10 @@ export const pages = [
       pickerJson: f.json({ group: "Legacy" }),
       state: f.json({ group: "Legacy" }),
       url: f.text({ group: "Legacy" }),
+    },
+    queries: {
+      pickerOptions: f.query("explanser-page", { select: {"path":true,"indexable":true,"agencyJson":true,"pickerJson":true}, where: {"question":{"page":"question"}}, orderBy: {"path":"asc"}, limit: 500 }),
+      parents: f.query("guide-page", { select: {"title":true,"shortTitle":true,"path":true,"indexable":true,"cardImage":true,"answerBlocks":{"$count":{"components":["Answer Card","GuidePageAnswerSentence"]}}}, where: {"$references":{"type":"answer-page","components":["Answer Card","GuidePageAnswerSentence"],"where":{"question":{"page":"question"}}}}, orderBy: {"title":"asc"}, limit: 20 }),
     },
   }),
   page("guide-page", {
@@ -2170,9 +2193,9 @@ export const pages = [
       browserTitle: f.text({ help: "This value will be displayed in the browser tab, and used as the SEO title of the page. If undefined the title/name will be used", group: "Hidden in Builder" }),
       description: f.text({ required: true, default: " " }),
       cardImage: f.image({ help: "Background image for the header section. This image is also used in the cards for the RelatedGuides and ParentGuides components." }),
-      relatedGuides: f.array(f.object({ guide: f.ref("guide-page", { select: { title: true }, help: "Deprecated use url instead " }), url: f.text({ help: "Url of related guide page " }) }), { help: "Related guide pages to be displayed as links at the bottom of the page" }),
-      category: f.ref("category", { select: { name: true }, help: "The primary category for the page." }),
-      secondaryCategory: f.ref("category", { select: { name: true }, help: "Taxonomical secondary category for this page" }),
+      relatedGuides: f.array(f.object({ guide: f.ref("guide-page", { select: {"title":true,"path":true,"indexable":true,"cardImage":true,"answerBlocks":{"$count":{"components":["Answer Card","GuidePageAnswerSentence"]}}}, help: "Deprecated use url instead " }), url: f.text({ help: "Url of related guide page " }) }), { help: "Related guide pages to be displayed as links at the bottom of the page" }),
+      category: f.ref("category", { select: {"name":true,"url":true}, help: "The primary category for the page." }),
+      secondaryCategory: f.ref("category", { select: {"name":true}, help: "Taxonomical secondary category for this page" }),
       categoryTags: f.array(f.text(), { label: "Tags" }),
       includeNewsletter: f.boolean({ help: "Whether to display an Inline Newsletter Collapsed component in the Guide header " }),
       newsletterFields: f.object({ variant: f.select(["Scaled Guide"]), toggleText: f.text({ default: "Subscribe for data-driven insights on this topic" }), modalTitle: f.text({ default: "Subscribe to get the data behind the headlines" }), modalDescription: f.text({ default: "We’ll send you emails breaking down recent stories on government spending, including in-depth coverage of the Department of Government Efficiency." }), subscribeDisclaimer: f.text({ default: "You’ll only hear from us when it’s pressing and relevant—never more than a few times a week." }), successMessage: f.text({ default: "Thank you! You’re now signed up for government spending email updates." }), listId: f.text({ label: "List ID", default: "RQCPX9" }), analyticsTag: f.text({ default: "guide_inline" }) }, { showIf: {"field":"includeNewsletter","equals":true} }),
@@ -2238,7 +2261,7 @@ export const pages = [
     allow: componentNames,
     fields: {
       description: f.text(),
-      category: f.ref("category", { select: { name: true }, required: true }),
+      category: f.ref("category", { select: {"name":true,"url":true}, required: true }),
       categoryTag: f.array(f.text(), { label: "Tag", help: "Please choose only 1 category", required: true }),
       indexable: f.boolean({ help: "Set to make this page indexable by search engines", required: true, default: true }),
       state: f.json({ group: "Legacy" }),

@@ -24,6 +24,8 @@ export interface TransformContext {
   available(id: string): boolean;
   /** Whether the export has the entry at all. One it has that isn't available yet is waited for, not lost. */
   exists(id: string): boolean;
+  /** MAP-7: the imported page at a path, and the model an entry is of, for links that should have been references. */
+  pages?: { at(path: string): { id: string; model: string } | undefined; model(id: string): string | undefined };
   /** Builder asset ids that are library assets. */
   assets: ReadonlySet<string>;
   /** Color values as the palette has them (lowercased), to their tokens. */
@@ -86,8 +88,23 @@ export function makeConverter(ctx: TransformContext, scope: Scope) {
     const raw = unwrap(given);
     if (raw === undefined || raw === null || raw === "") return undefined;
     if (isRef(field) && field.kind === "ref") {
-      const id = isReference(raw) ? raw.id : typeof raw === "string" ? raw : undefined;
+      let id = isReference(raw) ? raw.id : typeof raw === "string" ? raw : undefined;
+      // MAP-7: a pointer that stands for a reference, a copy of a page's fields, or a page's path, as a reference.
+      if (!isReference(raw) && isRecord(raw)) {
+        if (typeof raw.id === "string" && raw.id !== "") {
+          id = raw.id;
+          ctx.notes.add("reference.from-pointer", "lossy", "pointers and copies that stood for references, now references", at(path));
+        } else if (typeof raw.url === "string") id = raw.url;
+      }
+      if (typeof id === "string" && id.startsWith("/") && ctx.pages) {
+        const page = ctx.pages.at(id.replace(/\/$/, "") || "/");
+        if (!page) return void ctx.notes.add("reference.path-unmatched", "dangling", "paths in reference fields that name no imported page, left out", `${at(path)}: ${id}`);
+        id = page.id;
+      }
       if (typeof id !== "string" || id === "") return undefined;
+      const model = ctx.pages?.model(id);
+      const targets = (field as unknown as { targets: readonly string[] }).targets;
+      if (model && !targets.includes(ctx.mapping.models[model] ?? model)) return void ctx.notes.add("reference.wrong-type", "lossy", "references to an entry of a type the field doesn't take, left out", at(path));
       if (ctx.available(id)) return id;
       if (ctx.exists(id)) {
         waiting.add(id);

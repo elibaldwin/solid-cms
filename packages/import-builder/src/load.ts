@@ -168,11 +168,19 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   const indexIds = new Set(options.index.map((entry) => entry.id));
   const inLoad = new Set(options.index.filter((entry) => chosen.includes(entry.model)).map((entry) => entry.id));
   const loadedIds = new Set((await cms.db.query<{ id: string }>("select id from cms_entries")).rows.map((row) => row.id));
+  // A page's path as it will be: a path two pages have stays with the first by id, and the others are numbered (MAP-6).
+  const finalPaths = new Map<string, string>();
+  for (const byPathOfModel of Object.values(options.analysis.duplicatePaths)) {
+    for (const [path, ids] of Object.entries(byPathOfModel)) [...ids].sort().slice(1).forEach((id, index) => finalPaths.set(id, `${path.replace(/\/$/, "")}-${index + 2}`));
+  }
+  const byPath = new Map(options.index.filter((entry) => entry.path !== undefined).map((entry) => [(finalPaths.get(entry.id) ?? entry.path!).replace(/\/$/, "") || "/", { id: entry.id, model: entry.model }]));
+  const modelById = new Map(options.index.map((entry) => [entry.id, entry.model]));
   const context: TransformContext = {
     config,
     mapping,
     available: (id) => inLoad.has(id) || loadedIds.has(id),
     exists: (id) => indexIds.has(id),
+    pages: { at: (path) => byPath.get(path), model: (id) => modelById.get(id) },
     assets,
     palette,
     dangling: options.dangling ?? "null",

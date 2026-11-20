@@ -23,7 +23,8 @@ beforeAll(async () => {
   dir = await mkdtemp(join(tmpdir(), "import-builder-blocks-"));
   await writeFixtureExport(join(dir, "export"), { assets: join(dir, "assets") });
   const source = openExport(join(dir, "export"));
-  const generated = await generate(source);
+  // The picker's values are references here (MAP-7).
+  const generated = await generate(source, { fields: { "Answer link.answerPage": { code: 'f.ref("answer-page", { select: { title: true } })' } } });
   app = join(import.meta.dir, "..", `.tmp-blocks-${process.pid}`);
   for (const [path, text] of Object.entries(generated.files)) {
     await mkdir(dirname(join(app, path)), { recursive: true });
@@ -84,7 +85,7 @@ test("MAP-5: a symbol is a fragment, a plain state binding its parameter, and ea
   expect(fragment!.data).toMatchObject({ name: "Section title", params: [{ block: inner[0]!.id, prop: "body", label: "title" }] });
   const instance = (await blocksOfPage(IDS.answer))[5]!;
   expect(instance.props).toEqual({ fragment: IDS.symbol, overrides: { [inner[0]!.id]: { type: "RichText", props: { body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Hill rain" }] }] } } } } });
-  const howTo = await blocksOfPage(IDS.howTo);
+  const howTo = (await blocksOfPage(IDS.howTo)).filter((block) => block.type !== "Answer link");
   expect(howTo.map((block) => block.type)).toEqual(["Callout", "Fragment", "Missing symbol"]);
   expect(howTo[0]!.slots?.body?.map((block) => block.type)).toEqual(["RichText"]);
   expect(howTo[2]!.props).toEqual({ symbol: IDS.missingSymbol });
@@ -94,4 +95,14 @@ test("MAP-5: a symbol is a fragment, a plain state binding its parameter, and ea
   // A page reads with its fragment's blocks in place, the instance's value in them.
   const page = await cms.fetchPage("/answers/rain-on-the-hill");
   expect(page.page?.blocks[5]?.slots?.content?.[0]?.props.body).toEqual({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Hill rain" }] }] });
+});
+
+test("MAP-7: a pointer, a copy of a page and a page's path are references; a path to no page, and a pointer to the wrong type, are said", async () => {
+  const links = (await blocksOfPage(IDS.howTo)).filter((block) => block.type === "Answer link").map((block) => block.props.answerPage);
+  expect(links).toEqual([IDS.answer, IDS.answerValley, IDS.answer, undefined, undefined]);
+  expect(report.issues["reference.from-pointer"]?.count).toBe(2);
+  expect(report.issues["reference.path-unmatched"]?.samples[0]).toContain("/answers/nowhere");
+  expect(report.issues["reference.wrong-type"]?.count).toBe(1);
+  // In the reference index like any other, so where-used sees them.
+  expect((await cms.whereUsed(IDS.answer)).map((usage) => usage.id)).toContain(IDS.howTo);
 });

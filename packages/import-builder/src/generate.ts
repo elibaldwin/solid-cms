@@ -1,7 +1,8 @@
 import type { ShowIf } from "@cms/core";
 import { analyze, type Analysis, type IndexEntry } from "./analyze";
 import { BUILT_INS, type BuilderComponent, type BuilderEntry, type BuilderField, type BuilderModel } from "./builder";
-import type { FieldOverride, ImportConfig } from "./config";
+import type { FieldOverride, ImportConfig, QueryNeed } from "./config";
+import type { LooseSelect } from "@cms/core";
 import { choicesOf, fileKind, FIELD_TYPES, modelLookup, referenceTarget, ruleFor, translateShowIf } from "./mapping";
 import type { ExportSource } from "./source";
 
@@ -165,7 +166,8 @@ function fieldSource(field: BuilderField & { advanced?: boolean; modelId?: strin
         return `f.json(${plain})`;
       }
       if (others.length > 0) ctx.report.references.ambiguous.push(`${at}: ${[target, ...others].join(", ")}`);
-      return `f.ref(${lit(target)}, ${options([["select", selectFor(ctx.lookup(target))], ...common(false)])})`;
+      const needed = needsSelect(ctx, ref);
+      return `f.ref(${lit(target)}, ${options([["select", needed ? lit(needed) : selectFor(ctx.lookup(target))], ...common(false)])})`;
     }
     case "model": {
       const embedded = ctx.lookup(field.model) ?? ctx.lookup(field.modelId);
@@ -209,12 +211,24 @@ function merged(fields: readonly BuilderField[], at: string, report: GenerateRep
 const block = (lines: readonly string[], indent: number) =>
   lines.length === 0 ? "{}" : `{\n${lines.map((line) => `${" ".repeat(indent + 2)}${line},`).join("\n")}\n${" ".repeat(indent)}}`;
 
-/** What a reference to a model reads of its target: a name for it, if it has one. */
+/** What a reference to a model reads of its target when the catalogue doesn't say: its title (or another name for it), and a page's path. */
 function selectFor(model: BuilderModel | undefined): string {
   const names = new Set(model?.fields.filter((field) => ruleFor(field.type).kind === "text").map((field) => field.name) ?? []);
   const label = ["title", "name", "displayName", "label", "headline"].find((name) => names.has(name)) ?? [...names].sort()[0];
-  return label ? `{ ${key(label)}: true }` : "{}";
+  const fields = [...(label ? [`${key(label)}: true`] : []), ...(model?.kind === "page" ? ["path: true"] : [])];
+  return fields.length > 0 ? `{ ${fields.join(", ")} }` : "{}";
 }
+
+/** The projection the catalogue asks for at a reference, if it asks (NEEDS-1): by the owner and the reference's path. */
+function needsSelect(ctx: Context, ref: { owner: string; path: string }): LooseSelect | undefined {
+  const path = ref.path.replace(/\[\]/g, "");
+  if (ref.owner.startsWith("@")) return ctx.config.needs?.components?.[ref.owner.slice(1)]?.select?.[path];
+  return ctx.config.needs?.pages?.[ref.owner]?.select?.[path];
+}
+
+/** A catalogued query as source. */
+const querySource = (need: QueryNeed) =>
+  `f.query(${lit(need.target)}, { select: ${lit(need.select)}${need.where ? `, where: ${lit(need.where)}` : ""}${need.orderBy ? `, orderBy: ${lit(need.orderBy)}` : ""}, limit: ${need.limit} })`;
 
 function objectSource(given: readonly BuilderField[], at: string, ref: { owner: string; path: string }, ctx: Context, depth: number): string {
   const fields = merged(given, at, ctx.report);
@@ -329,7 +343,8 @@ export async function generate(source: ExportSource, config: ImportConfig = {}, 
     if (Object.keys(renamed).length > 0) mapping.renamed[model.name] = renamed;
     if (isPage) {
       report.pageTypes++;
-      pageLines.push(`  page(${lit(model.name)}, {\n    route: ${lit(routeOf(model.name, index, config))},\n    allow: componentNames,\n    fields: ${block(lines, 4)},\n  }),`);
+      const queries = Object.entries(config.needs?.pages?.[model.name]?.queries ?? {}).map(([name, need]) => `${key(name)}: ${querySource(need)}`);
+      pageLines.push(`  page(${lit(model.name)}, {\n    route: ${lit(routeOf(model.name, index, config))},\n    allow: componentNames,\n    fields: ${block(lines, 4)},${queries.length > 0 ? `\n    queries: ${block(queries, 4)},` : ""}\n  }),`);
     } else {
       report.types++;
       // A component model is a block tree of its own, like a page without an address.
@@ -394,6 +409,10 @@ export async function generate(source: ExportSource, config: ImportConfig = {}, 
       }
       props.push(`${key(name)}: ${source}`);
     }
+    // What the catalogue says the component reads beyond its own props: queries, and the page's queries (NEEDS-1).
+    const needs = config.needs?.components?.[component.name];
+    for (const [name, need] of Object.entries(needs?.queries ?? {})) props.push(`${key(name)}: ${querySource(need)}`);
+    for (const [name, query] of Object.entries(needs?.pageQueries ?? {})) props.push(`${key(name)}: f.pageQuery(${lit(query)})`);
     if (Object.keys(renamed).length > 0) mapping.renamed[component.name] = renamed;
     if (builtIn) report.components.builtInPlaceholders++;
     else report.components.registered++;

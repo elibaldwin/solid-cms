@@ -117,6 +117,7 @@ In this CMS these are globals in the page's one statement. Trending is a fragmen
 | Content interlinking | a render-time text rewrite against a fixed phrase-to-URL map (`api/_services/content-interlinking/content-interlinking.service.ts`); no fetch |
 | Flourish live data, remote chart JSON, YouTube and Vimeo, the data warehouse ("Pyrite"), CSV and blob assets | outside data, fetched on the client or at generation time. Candidates for external fields when rendering is built |
 | Client-side SWR fetches (guide tiles, annotation content, editor previews) | rendering-time behavior; their data needs are captured above |
+| Tag index lists (`categoryTags` has the page's tag) | **representable** once a query can take a list from the page's own fields; today `in` and `hasAny` take a written list or a block's list prop. Left until the tag index is rendered |
 
 ## 6. What this asks of the CMS (feeds NEEDS-2)
 

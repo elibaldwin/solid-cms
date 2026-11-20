@@ -25,7 +25,8 @@ test("GEN-1: models become types and page types, with routes from their URLs, em
   expect(source).toContain('page("answer-page", {\n    route: "/answers/*path",');
   expect(source).toContain('page("how-to-page", {\n    route: "/how-to/*path",');
   // A reference's target, inferred from what its entries point at; and keys most entries carry that the schema doesn't declare.
-  expect(source).toContain('defaultAnswer: f.ref("answer-page", { select: { title: true } }),');
+  // A page by default: its title and its path (NEEDS-1).
+  expect(source).toContain('defaultAnswer: f.ref("answer-page", { select: { title: true, path: true } }),');
   expect(source).toContain('legacyNote: f.text({ group: "Legacy" }),');
   expect(source).toContain('"20": f.number({ label: "Twenty" }),');
   // A model that isn't in the export embeds as JSON; the symbol model is the fragment type.
@@ -87,7 +88,7 @@ test("GEN-5: the generated config is one the CMS accepts", async () => {
     await writeFile(join(app, "src/placeholder.ts"), "export const placeholder = (_label: string, _slots: readonly string[]) => () => null;\n");
     const module = (await import(join(app, "src/generated/config.ts"))) as Record<string, never>;
     const config = defineConfig({ components: module.components, types: module.types, pages: module.pages, tokens: module.tokens, richText: { highlightThemes: module.highlightThemes } });
-    expect([...config.components.keys()].sort()).toEqual(["Box", "Callout", "Chart wrapper", "Fragment", "LegacyBanner", "Missing symbol", "RichText", "Spacer", "Station card"]);
+    expect([...config.components.keys()].sort()).toEqual(["Answer link", "Box", "Callout", "Chart wrapper", "Fragment", "LegacyBanner", "Missing symbol", "RichText", "Spacer", "Station card"]);
     expect([...config.pages.keys()].sort()).toEqual(["answer-page", "how-to-page"]);
     expect([...config.types.keys()]).toContain("fragment");
   } finally {
@@ -149,7 +150,7 @@ test("IMP-1: `cms import builder generate` writes the files into the app, by its
   expect(await Bun.file(join(app, "src/generated/config.ts")).text()).toContain('route: "/a/*path",');
   expect(await Bun.file(join(app, "src/generated/mapping.json")).json()).toMatchObject({ components: { Text: "RichText" } });
   const report = await readReport(join(app, ".import"));
-  expect(report.generate).toMatchObject({ pageTypes: 2, types: 5, components: { registered: 4, unregistered: 1 } });
+  expect(report.generate).toMatchObject({ pageTypes: 2, types: 5, components: { registered: 5, unregistered: 1 } });
   expect(report.issues["schema.showIf-dropped"]).toMatchObject({ kind: "lossy", count: 1, samples: ["Station card.note (more than one statement)"] });
   expect(report.issues["schema.merged"]).toMatchObject({ count: 1 });
 });

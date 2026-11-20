@@ -1,4 +1,4 @@
-import type { ShowIf } from "@cms/core";
+import type { LooseSelect, QueryWhere, ShowIf } from "@cms/core";
 
 /** The kinds of field the generator makes, by name: what an override may ask for instead of the mapping's choice. */
 export type FieldKindName = "text" | "richText" | "number" | "boolean" | "date" | "datetime" | "color" | "image" | "file" | "json" | "texts" | "blocks";
@@ -22,6 +22,36 @@ export interface ImportConfig {
   fields?: Readonly<Record<string, FieldOverride>>;
   /** Conditions for fields whose Builder `showIf` is code the generator can't read. */
   showIf?: Readonly<Record<string, ShowIf>>;
+  /** What the site reads, per page type and per component (NEEDS-1): the generated schema declares it. */
+  needs?: {
+    pages?: Readonly<Record<string, PageNeeds>>;
+    components?: Readonly<Record<string, ComponentNeeds>>;
+  };
+}
+
+/** A query to declare, over a Builder model's entries, by the generated type's field names. */
+export interface QueryNeed {
+  target: string;
+  select: LooseSelect;
+  where?: QueryWhere;
+  orderBy?: Readonly<Record<string, "asc" | "desc">>;
+  limit: number;
+}
+
+export interface PageNeeds {
+  /** Projections for reference fields, by their path ("datasets.dataset" for a reference inside a list). */
+  select?: Readonly<Record<string, LooseSelect>>;
+  /** Queries the page type runs once per page. */
+  queries?: Readonly<Record<string, QueryNeed>>;
+}
+
+export interface ComponentNeeds {
+  /** Projections for reference props, by their path ("emailList.reference" for one inside an object). */
+  select?: Readonly<Record<string, LooseSelect>>;
+  /** Query props the component gets. */
+  queries?: Readonly<Record<string, QueryNeed>>;
+  /** Props that read one of the page's queries, by prop: the query's name. */
+  pageQueries?: Readonly<Record<string, string>>;
 }
 
 export function defineImport(config: ImportConfig): ImportConfig {

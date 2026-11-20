@@ -925,3 +925,33 @@ Each addition compiles into the page's one statement; `packages/core/src/fetch/n
   - They ride in the statement as the queries of one synthetic block per page (`$page`), so nothing about how queries are planned changed.
   - Results are on `page.queries`. A component reads one with an `f.pageQuery("siblings")` prop, which every block gets the same for. The editor's preview reads them the same way, and its props panel says where they come from.
 - **Cache.** A query's tags now also name the types it reads through references and `$references`. A new or changed answer page drops the guide pages whose query counts it, and the reverse.
+
+## 0091 — The catalogue declared, shown and measured (M25: NEEDS-1, NEEDS-3 to NEEDS-5, MAP-7)
+
+- **NEEDS-1.** `import.config.ts` now carries `needs`, per page type and per component:
+  - `select` by a reference's path (`"datasets.dataset"`, `"emailList.reference"`);
+  - `queries`: page-level ones on page types, query props on components;
+  - `pageQueries`: props that read a page's query.
+
+  The generator writes each into the definitions. A reference the catalogue doesn't cover projects its target's title, or another name for it, plus a page's `path`.
+- **MAP-7.** The selectors that stored pointers or copies (Answer Card, Callout, SpotlightArticle and the newsletters' `emailList`) are overridden into references in `import.config.ts`. The loader converts any reference field's value the same way:
+  - an object with an `id` (a pointer) is that id;
+  - an object with a `url`, or a path string, is the imported page at that path, after MAP-6's renumbering;
+  - a target of a type the field doesn't take, and a path that names no page, are left out and reported.
+
+  So those links are in the reference index, which where-used and cache invalidation read. The live site's top-location lists were read from its code (`geo-picker-v2.fetch.ts`), which the catalogue cites; they are site configuration, written out as `in` conditions.
+- **NEEDS-3.** A placeholder lists each prop with the data it received:
+  - a resolved reference by its name and the other values its projection read;
+  - a query's result by its count and first three entries;
+  - rich text as its text.
+
+  Each value is marked `data-prop`, so tests read it. The browser test makes invented content with a small Bun script (Playwright's Node runtime doesn't run the CMS's TypeScript). It publishes a new title the same way: invalidations are shared between processes, so the server's cached page drops it.
+- **NEEDS-4.** `apps/usafacts/scripts/needs.test.ts` runs the real generated schema and catalogue on invented content shaped like the busiest answer page:
+  - datasets with their agency and source;
+  - the sibling and top-location page queries;
+  - parent guides through two hops, with their answer-block count;
+  - a newsletter's nested reference;
+  - the question ↔ default answer cycle.
+
+  The page reads in one statement, and the cycle ends where the projection does. Projection depth beyond `maxDepth` is refused when the config loads.
+- **NEEDS-5** is the catalogue's section 5. The tag index joins it: its list would need a query value from one of the page's own list fields.
