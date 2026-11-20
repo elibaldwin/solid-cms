@@ -300,11 +300,9 @@ Builder's "symbols", rebuilt on v1's foundations. A fragment is **content**: a r
   - *Accept:* `bundle.prod.spec.ts` asserts the entry no longer contains config-only code (type names, token values, plugin code).
 - **PLAT-9 (SHOULD)** Unknown-component handling (v1 RENDER-9): a placeholder in the preview, and one logged error per render.
 - **PLAT-10 (SHOULD)** SEO and feeds as reusable plugins: `sitemap.xml` from published routes, RSS/Atom for any type, canonical and Open Graph meta from the SEO fields.
-- **PLAT-11 (SHOULD)** Real auth for the editor:
-  - users stored in the database with hashed passwords (`Bun.password`), roles, sessions, sign-out, and per-user preferences (UI-2, VIEW-3, VIEW-6);
-  - a seeded admin whose password is generated at seed time and printed once to the terminal.
+- **PLAT-11 (removed)** ~~Real auth for the editor~~. Out of scope for v2 (section 9): the demo sign-in stays as it is.
 - **PLAT-12 (SHOULD)** Scheduled publish and unpublish for any entry, run by a small in-process scheduler, with an editor UI showing what's scheduled. The newspaper and the restaurant both use it.
-- **PLAT-13 (COULD)** Client-side navigation between published pages. Leave it out unless Solid 2.0 server components make it cheap (FINDINGS Q1).
+- **PLAT-13 (removed)** ~~Client-side navigation between published pages~~. Out of scope for v2 (section 9).
 
 ### 5.7 Demo sites (`DEMO`)
 
@@ -437,6 +435,8 @@ Rules for all three demos:
 - A real payment provider, commerce platform or reservation system. Mock services stand in for them.
 - Hosting, a CDN or multi-tenancy.
 - A/B testing and personalization.
+- Real editor auth (PLAT-11). The demo sign-in with a fixed account list stays.
+- Client-side navigation between published pages (PLAT-13).
 
 ---
 
@@ -468,7 +468,7 @@ Continue numbering from v1. Each milestone ends with `verify` green, the gallery
 | **M17** | Demo B: store | All DEMO-STORE |
 | **M18** | Demo C: restaurant | All DEMO-FOOD |
 | **M19** | Polish pass | UI-7 to UI-9, PG-7 and PG-8, REVIEW-5. A full gallery review against section 4; fix what doesn't meet it. Write the v2 FINDINGS |
-| **M20** | Stretch | PLAT-13, per-scheme raw color overrides (VIEW-7), style-value parameters (FRAG-4), any remaining COULDs |
+| **M20** | Stretch | Per-scheme raw color overrides (VIEW-7), style-value parameters (FRAG-4), any remaining COULDs |
 
 ---
 
@@ -481,6 +481,7 @@ Continue numbering from v1. Each milestone ends with `verify` green, the gallery
 | Images | **Openly licensed stock photos**, with a manifest |
 | Editor look | **Light first**, with a polished dark theme as a user preference |
 | Preview controls (added) | Device presets, free resizing, custom screen sizes, and a light/dark toggle for the rendered preview only (section 5.3) |
+| Real auth and client-side navigation (added 2026-11-19, evening) | **Removed for now.** PLAT-11 and PLAT-13 are not built in v2 and are not deferred anywhere; they are listed under non-goals (section 6) |
 
 ---
 
