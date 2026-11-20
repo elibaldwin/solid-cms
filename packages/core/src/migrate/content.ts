@@ -5,9 +5,9 @@ import type { BlockMigration, ComponentDef } from "../schema/component";
 import type { Db } from "../db/types";
 import type { CmsConfig } from "../schema/config";
 import { fieldsOf, itemOf, type AnyField, type FieldMap } from "../schema/fields";
-import { REFS, modelOf } from "../storage/names";
+import { REFS, modelOf, type Stage } from "../storage/names";
 import { extractRefs } from "../storage/refs";
-import { CONTENT_KEY, ensureMeta, readRows, writeMeta, writeRow } from "./runner";
+import { CONTENT_KEY, ensureMeta, readMeta, readRowsAfter, writeMeta, writeRow } from "./runner";
 import { snapshotOf } from "./snapshot";
 
 type Config = Pick<CmsConfig, "types" | "components" | "removedComponents" | "tokenAliases" | "tokens">;
@@ -168,36 +168,55 @@ export function migrateEntryData(config: Config, typeName: string, data: Record<
   return next;
 }
 
+/** JSON with every object's keys in order: two values that differ only in how the database ordered them compare equal. */
+const canonical = (value: unknown): string =>
+  JSON.stringify(value, (_key, inner: unknown) =>
+    inner && typeof inner === "object" && !Array.isArray(inner) ? Object.fromEntries(Object.entries(inner as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : inner,
+  );
+
+/** How many rows the content pass reads at a time: what it holds in memory, whatever the size of the table. */
+export const CONTENT_BATCH = 250;
+
 /**
- * Rewrites every stored entry to the current components and tokens, in both stages,
- * then rebuilds the reference index from the rewritten content. Returns how many rows changed.
+ * Rewrites every stored entry to the current components and tokens, in both stages, and rebuilds each one's rows of
+ * the reference index from the rewritten content. Returns how many rows changed. One transaction, read a page of rows
+ * at a time (SCALE-4). Content already migrated to the current components and tokens is left alone, unless `force`.
  */
-export async function migrateContent(db: Db, config: Config): Promise<number> {
+export async function migrateContent(db: Db, config: Config, options: { force?: boolean; batch?: number } = {}): Promise<number> {
   await ensureMeta(db);
+  const { components, tokens } = snapshotOf(config);
+  if (!options.force && canonical((await readMeta(db, CONTENT_KEY)) ?? null) === canonical({ components, tokens })) return 0;
+  const batch = options.batch ?? CONTENT_BATCH;
   return db.transaction(async (tx) => {
     let changed = 0;
-    const refs: { source: string; stage: string; site: string; path: string; position: number; target: string }[] = [];
     for (const def of config.types.values()) {
       const model = modelOf(def);
-      for (const row of await readRows(tx, model)) {
-        const next = migrateEntryData(config, def.name, row.data);
-        if (JSON.stringify(next) !== JSON.stringify(row.data)) {
-          await writeRow(tx, model, row.id, row.stage, next);
-          changed++;
+      let after: { id: string; stage: Stage } | undefined;
+      for (;;) {
+        const rows = await readRowsAfter(tx, model, after, batch);
+        if (rows.length === 0) break;
+        const refs: { source: string; stage: string; site: string; path: string; position: number; target: string }[] = [];
+        for (const row of rows) {
+          const next = migrateEntryData(config, def.name, row.data);
+          if (canonical(next) !== canonical(row.data)) {
+            await writeRow(tx, model, row.id, row.stage, next);
+            changed++;
+          }
+          for (const ref of extractRefs(config, def.name, next)) refs.push({ source: row.id, stage: row.stage, ...ref });
         }
-        for (const ref of extractRefs(config, def.name, next)) refs.push({ source: row.id, stage: row.stage, ...ref });
+        // These rows' references, as the rewritten content has them.
+        await tx.query(`delete from ${REFS} where (source_id, stage) in (select * from unnest($1::text[], $2::text[]))`, [rows.map((row) => row.id), rows.map((row) => row.stage)]);
+        if (refs.length > 0) {
+          await tx.query(
+            `insert into ${REFS} (source_id, stage, site, path, position, target_id)
+             select source, stage, site, path, position, target
+             from jsonb_to_recordset($1::jsonb) as r(source text, stage text, site text, path text, position int, target text)`,
+            [JSON.stringify(refs)],
+          );
+        }
+        after = { id: rows.at(-1)!.id, stage: rows.at(-1)!.stage };
       }
     }
-    await tx.query(`delete from ${REFS}`);
-    if (refs.length > 0) {
-      await tx.query(
-        `insert into ${REFS} (source_id, stage, site, path, position, target_id)
-         select source, stage, site, path, position, target
-         from jsonb_to_recordset($1::jsonb) as r(source text, stage text, site text, path text, position int, target text)`,
-        [JSON.stringify(refs)],
-      );
-    }
-    const { components, tokens } = snapshotOf(config);
     await writeMeta(tx, CONTENT_KEY, { components, tokens });
     return changed;
   });

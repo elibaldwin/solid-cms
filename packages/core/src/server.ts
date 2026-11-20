@@ -212,9 +212,9 @@ export function createCms(options: {
         if (entry) await allow("read", entry.type, id, entry.data);
         return entry;
       },
-      async list(type) {
+      async list(type, fields) {
         await allow("read", type);
-        return store.list(type);
+        return store.list(type, fields);
       },
       async search(type, query, limit) {
         await allow("read", type);

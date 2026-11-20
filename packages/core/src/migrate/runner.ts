@@ -72,6 +72,16 @@ export async function writeRow(tx: Queryable, model: TableModel, id: string, sta
   ]);
 }
 
+/** One page of a table's rows, after a row (by entry id and stage), so that a pass over a large table holds a page at a time. */
+export async function readRowsAfter(tx: Queryable, model: TableModel, after: { id: string; stage: Stage } | undefined, limit: number): Promise<{ id: string; stage: Stage; data: Record<string, unknown> }[]> {
+  const { rows } = await tx.query<{ id: string; stage: Stage; row: Record<string, unknown> }>(
+    `select t.entry_id as id, t.stage, to_jsonb(t) - 'cms_search' as row from ${quote(model.table)} t
+     ${after ? "where (t.entry_id, t.stage) > ($1, $2)" : ""} order by t.entry_id, t.stage limit ${Math.max(1, Math.floor(limit))}`,
+    after ? [after.id, after.stage] : [],
+  );
+  return rows.map((row) => ({ id: row.id, stage: row.stage, data: decodeRow(model, row.row) }));
+}
+
 export async function readRows(tx: Queryable, model: TableModel): Promise<{ id: string; stage: Stage; data: Record<string, unknown> }[]> {
   const { rows } = await tx.query<{ id: string; stage: Stage; row: Record<string, unknown> }>(
     `select t.entry_id as id, t.stage, to_jsonb(t) - 'cms_search' as row from ${quote(model.table)} t order by t.entry_id, t.stage`,

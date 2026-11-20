@@ -8,6 +8,8 @@ export default defineConfig({
   types,
   pages,
   tokens,
-  richText: { highlightThemes },
+  // The body text is near-black: pasted text carries the darkest greys of its source, which are residue (RT-3). The
+  // content's own colors say so: its two commonest text colors, 8k uses on answer pages alone, are #0f0f0f and #1d1c1d.
+  richText: { highlightThemes, bodyColor: "#1d1c1d" },
   remoteHosts,
 });

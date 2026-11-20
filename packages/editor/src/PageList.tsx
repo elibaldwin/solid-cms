@@ -1,5 +1,5 @@
 import { Button, EmptyState, Icon, IconButton, Input, Menu, Select, Skeleton, useToast } from "@cms/ui";
-import { Copy, Ellipsis, FileText, Plus, Search, Trash2 } from "@cms/ui/icons";
+import { ChevronLeft, ChevronRight, Copy, Ellipsis, FileText, Plus, Search, Trash2 } from "@cms/ui/icons";
 import { For, Loading, Show, createMemo, createSignal, createStore } from "solid-js";
 import type { PageSummary } from "./api";
 import { PageHeader } from "./AppShell";
@@ -28,22 +28,35 @@ export function byTree(a: string, b: string): number {
   return left.length - right.length;
 }
 
+/** How many pages the list shows at a time: a site of 37k pages lists in pages of these (SCALE-3). */
+export const PAGE_LIST_SIZE = 100;
+
+/**
+ * One page of the list: the pages that match a search and type, those of page `page` among them, and how far each
+ * is set in. The tree's addresses are gathered once for all the rows, never once a row.
+ */
+export function listWindow(pages: readonly PageSummary[], filter: { search: string; type: string }, page: number) {
+  const wanted = filter.search.trim().toLowerCase();
+  const matching = pages.filter((each) => (filter.type === ALL || each.type === filter.type) && (wanted === "" || each.title.toLowerCase().includes(wanted) || each.path.toLowerCase().includes(wanted)));
+  const paths = new Set(pages.map((each) => each.path));
+  const last = Math.max(1, Math.ceil(matching.length / PAGE_LIST_SIZE));
+  const current = Math.min(Math.max(1, page), last);
+  const rows = matching.slice((current - 1) * PAGE_LIST_SIZE, current * PAGE_LIST_SIZE).map((each) => ({ page: each, depth: depthOf(each.path, paths) }));
+  return { rows, matching: matching.length, page: current, last };
+}
+
 /** Every page, in the order of their addresses so that a section's pages sit under it, to filter, open, make, copy and delete. */
 export function PageList() {
   const env = useEnv();
   const toast = useToast();
-  const [filter, setFilter] = createStore({ search: "", type: ALL, version: 0 });
+  const [filter, setFilter] = createStore({ search: "", type: ALL, version: 0, page: 1 });
   const [creating, setCreating] = createSignal(false);
   const [deleting, setDeleting] = createSignal<PageSummary | null>(null);
   const pages = createMemo(async () => {
     void filter.version;
     return (await env.api.listPages()).sort((a, b) => byTree(a.path, b.path));
   });
-  const shown = () => {
-    const wanted = filter.search.trim().toLowerCase();
-    return pages().filter((page) => (filter.type === ALL || page.type === filter.type) && (wanted === "" || page.title.toLowerCase().includes(wanted) || page.path.toLowerCase().includes(wanted)));
-  };
-  const paths = () => new Set(pages().map((page) => page.path));
+  const shown = createMemo(() => listWindow(pages(), filter, filter.page));
   const reload = () => setFilter((draft) => void (draft.version += 1));
   const duplicate = async (page: PageSummary) => {
     const made = await env.api.duplicateEntry(page.id);
@@ -69,7 +82,10 @@ export function PageList() {
           leading={<Icon icon={Search} size="sm" />}
           onInput={(event) => {
             const search = event.currentTarget.value;
-            setFilter((draft) => void (draft.search = search));
+            setFilter((draft) => {
+              draft.search = search;
+              draft.page = 1;
+            });
           }}
         />
         <Show when={types().length > 1}>
@@ -79,7 +95,10 @@ export function PageList() {
             options={[{ value: ALL, label: "All types" }, ...types().map((type) => ({ value: type, label: typeLabel(env.config, type) }))]}
             onChange={(event) => {
               const type = event.currentTarget.value;
-              setFilter((draft) => void (draft.type = type));
+              setFilter((draft) => {
+                draft.type = type;
+                draft.page = 1;
+              });
             }}
           />
         </Show>
@@ -106,7 +125,7 @@ export function PageList() {
             </thead>
             <tbody>
               <For
-                each={shown()}
+                each={shown().rows}
                 fallback={
                   <tr>
                     <td colspan="5">
@@ -115,11 +134,11 @@ export function PageList() {
                   </tr>
                 }
               >
-                {(page) => (
-                  <tr data-depth={depthOf(page.path, paths())}>
+                {({ page, depth }) => (
+                  <tr data-depth={depth}>
                     <td>
                       {/* A page under another page is set in from it, so the list reads as the site's tree. */}
-                      <a class="cms-table-primary cms-page-title" style={{ "--cms-depth": String(depthOf(page.path, paths())) }} {...env.router.link(`${env.basePath}/pages/${encodeURIComponent(page.id)}`)}>
+                      <a class="cms-table-primary cms-page-title" style={{ "--cms-depth": String(depth) }} {...env.router.link(`${env.basePath}/pages/${encodeURIComponent(page.id)}`)}>
                         {page.title || "Untitled"}
                       </a>
                     </td>
@@ -147,8 +166,19 @@ export function PageList() {
           </table>
           <div class="cms-pager">
             <span role="status" class="cms-muted">
-              {shown().length === pages().length ? `${pages().length} pages` : `${shown().length} of ${pages().length} pages`}
+              {shown().matching === pages().length ? `${pages().length} pages` : `${shown().matching} of ${pages().length} pages`}
             </span>
+            <Show when={shown().last > 1}>
+              <span class="cms-muted">
+                Page {shown().page} of {shown().last}
+              </span>
+              <Button size="sm" icon={ChevronLeft} disabled={shown().page === 1} onClick={() => setFilter((draft) => void (draft.page = shown().page - 1))}>
+                Previous
+              </Button>
+              <Button size="sm" iconEnd={ChevronRight} disabled={shown().page === shown().last} onClick={() => setFilter((draft) => void (draft.page = shown().page + 1))}>
+                Next
+              </Button>
+            </Show>
           </div>
         </Loading>
       </div>

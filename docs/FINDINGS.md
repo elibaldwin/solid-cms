@@ -508,3 +508,161 @@ Measured with `bun run import:full --reset` in `apps/usafacts`: the whole export
 - **Per model**, the time is proportional to blocks, not entries: 36,148 answer pages take 116 s (about 310 a second), and 11,193 CPI rows take 3.5 s.
 - **Fixed on the way:** the staging tables were emptied with `delete`, which left 80 MB of dead rows after a full import. They are truncated now.
 - **Answer pages needed nothing new.** Everything they hold was already handled by phase 1's fixes: generated blocks (Text, BigNumber, Chart wrapper, FlourishLive, Table), symbols, inline icons, Quill text. That supports the owner's phasing: modelling problems first, scale second.
+
+## v3 — Scale (M28: SCALE-2 to SCALE-6)
+
+Measured with `bun run measure` in `apps/usafacts`, on what `bun run import:full` left behind. That is the whole export: 56,165 entries, of which 37,447 are pages and 36,148 answer pages, with 1.44M blocks and 361k reference rows. It is a 1.37 GB database on Postgres 17, on a laptop (Apple silicon), with a production build. The raw numbers are in `.import/measure.json`.
+
+### SCALE-2, reads
+
+- **Every page is one statement.** It is the same compiled statement for every page type, 97 KB of SQL.
+- **Page fetch, p50 / p95 over 50 random pages of each type**, in ms:
+
+  | Type | p50 | p95 |
+  |---|---|---|
+  | answer | 47 | 54 |
+  | explainer | 6.5 | 8.4 |
+  | snapshot guide (1) | 5.2 | 5.2 |
+  | basic | 3.2 | 5.3 |
+  | article | 3.2 | 5.1 |
+  | guide (5) | 2.4 | 2.8 |
+  | scale-content template | 2.0 | 2.6 |
+  | tag index (5) | 1.4 | 1.5 |
+
+  Answer pages are the one slow type, and their largest page is no slower than their median, so the blocks aren't the cost. What differs is the page-level queries over 36k sibling pages (sibling locations, top locations). They are the likely cause, but this run didn't profile them.
+- **The largest pages** read no slower than their type:
+
+  | Page | Blocks | p50 |
+  |---|---|---|
+  | Answer | 352 KB | 52 ms |
+  | Article | 152 KB | 3.1 ms |
+  | Basic | 83 KB | 5.2 ms |
+- **`cms.find` over 36k answer pages**, p50 / p95:
+  - by category, sorted: 0.2 / 0.3 ms;
+  - count by question: 0.2 / 0.2 ms;
+  - full-text search: 1.6 / 1.9 ms, and its count 0.7 / 1.5 ms;
+  - 20 titles at offset 30,000 of a title-sorted list: 59 / 60 ms.
+
+  Deep offsets are the one slow read. A cursor would fix them (DECISIONS 0027); nothing in the site pages that deep.
+- **Where-used for the three most-referenced entries**, p50, with the three measured side by side:
+  - a category with 24,057 references: 51 ms;
+  - another category, 18,371 references: 43 ms;
+  - an asset with 13,187 references: 28 ms.
+
+### SCALE-3, the editor
+
+Measured in Chromium against the production build, signed in. It was measured after the two fixes below.
+
+- **The pages list, 37,447 pages:**
+  - opens in 351 ms;
+  - a search takes 37 ms (43 matches);
+  - a type filter takes 31 ms.
+- **A content list of 11,193 entries** (CPI rows) is paged on the server:
+  - opens in 37 ms;
+  - a search takes 28 ms;
+  - applying a saved search takes 62 ms.
+- **Ready time** runs from a click in the list to the outline and preview showing the page:
+  - the largest answer page: 360 ms (46 outline rows);
+  - the largest article: 138 ms;
+  - the largest basic page: 220 ms.
+- **The palette** lists all 146 placeable components in 35 ms.
+- **Bulk publish of 1,000 answer pages**, done as the editor's bulk action does it, one by one, on a copy of the database:
+  - 1,000 saves take 8.9 s;
+  - 1,000 publishes take 11.4 s, 11 ms each.
+- **Bundles.** The admin's JavaScript is 1.10 MB in 39 files, 337 KB gzipped:
+  - the editor entry is 175 KB (54 KB gzipped);
+  - the generated config's chunk is 197 KB (48 KB gzipped), which the preview shares;
+  - the preview's own entry is under 1 KB.
+- **Fixed: the pages list was unworkable.** It took **96 s** to open.
+  - It read every page whole, block trees included, so 1 GB came off disk to show titles.
+  - Every row built a fresh set of all 37k paths to work out its depth, twice, which is quadratic.
+  - It rendered all 37k rows, each with its own menu.
+
+  The list now reads titles and paths only (`cms.list(type, fields)`), works out depths from one set, and shows 100 rows a page. An editor unit test covers 40,000 pages; a core test covers reading only some fields.
+
+### SCALE-4, migrations
+
+- **Renaming `Spacer.size` to `spacing`** touches 531,737 uses on 36,148 answer pages, and more on other pages: 36,803 rows rewritten in all.
+  - The content pass takes **114 s** and peaks at **230 MB**.
+  - Before the fix, it took 102 s and peaked at **2.4 GB**. It read each table whole and gathered every reference in memory, which is unworkable for a larger site or a smaller machine.
+  - It now reads 250 rows at a time inside the same transaction and replaces each batch's references as it goes (DECISIONS 0094). MIGRATE-1 to 8 stay green, and a new core test runs a version upgrade in batches of two.
+- **A `cms migrate` with nothing to do is now free.** The pass used to read every row on every run, and it rewrote rows whose `jsonb` keys had only come back in another order (203 extra rows here). It now skips when the stored content is already at the current component versions, and it compares rows with their keys sorted.
+- **The pass costs about 3 ms a rewritten row.** A rename could be done in SQL, but migrations are functions, and 2 minutes for a one-off isn't worth a second code path.
+
+### SCALE-5, typing
+
+- The generated config:
+  - 147 components with 966 props;
+  - 35 types (9 of them page types) with 611 fields;
+  - 2,876 lines.
+- `tsc` on the app takes **0.45 s** at p50 and 0.77 s at p95, over 3 runs, with TypeScript 7.
+- Over the language server:
+  - the first hover after opening the config takes 159 ms;
+  - completions inside a component's props take 3.7 ms at p50 and 9.4 ms at p95;
+  - hovers take 0.2 ms.
+- `bun run build` takes 2.4 s.
+- Nothing needed fixing: with 140+ components, inference doesn't slow `tsc` or the editor noticeably.
+
+### SCALE-6, re-sync
+
+- 1,000 answer pages were given a newer `lastUpdated` in a wrapped copy of the export. The re-sync loaded exactly those 1,000 and left the other 35,148 unchanged.
+- It took **24.6 s**, and putting the pages back took the same. Every run reads the whole answer-page stream to find what changed, which sets a floor whatever the size of the change. This run didn't split out how much of the time that is.
+
+### Section 7: the import as a whole
+
+- **The import report's totals, by kind:**
+
+  | Kind | Count |
+  |---|---|
+  | legacy (dropped options and undeclared keys) | 507,441 |
+  | lossy | 1,230 |
+  | asset | 980 |
+  | path | 463 |
+  | dangling | 143 |
+  | unmapped | 44 |
+
+  All the rest came over exactly: 56,159 of 56,165 entries, and 398 sampled entries round-trip with no differences.
+  - Legacy is almost entirely configuration that the component registry never declared. The largest are 100,843 FlourishLive options, 91,881 Chart wrapper options, 66,845 RelatedPages options, and 209,133 undeclared keys inside objects.
+  - Lossy is mostly field defaults and `showIf` code the generator can't read, plus 9 rich-text indents and 2 images.
+  - Asset means downloads that failed in the export itself.
+- **Rich-text colors** come from the 27,384 inline colors in the export's Quill HTML, 52 distinct values, classified by RT-3:
+
+  | Outcome | Uses | Share |
+  |---|---|---|
+  | token | 3,452 | 13% |
+  | residue, dropped | 10,057 | 37% |
+  | legacy | 13,875 | 51% |
+
+  - The tokens are almost all `palette.grey.700`, with a few blues and the guide-page accents.
+  - Residue is black, `windowtext` and the near-black greys of pasted text.
+  - Legacy is one value: `rgb(84, 85, 91)` accounts for 13,572 of the 13,875 uses. That grey is the site's secondary text color, and its theme has no token for it. One token would make nearly all legacy colors tokens. That is a design-system call for the owner, so the import leaves the color visible as legacy.
+  - Before `bodyColor` was set to the site's near-black, 22,164 uses stayed legacy.
+- **Rich-text sizes and highlights:**
+  - all 257 sizes became tokens;
+  - 236 highlight themes carried over;
+  - 1 highlight stayed legacy.
+- **Answer pages before and after the transform.** The 36,148 answer pages are 1,503 MB in the export:
+  - Builder's reference snapshots are 225 MB (15%), dropped;
+  - the banner icon's inline SVG is 150 MB (10%), with 36,162 copies of 34 distinct SVGs, which become 34 assets;
+  - the 36,215 tracking pixels are 13 MB (1%), removed.
+
+  The blocks the CMS stores for them are 950 MB, and the whole table 1.04 GB, about two thirds of the source.
+- **The generated config** was measured as SCALE-5 above:
+  - 147 components;
+  - 35 types;
+  - 1,577 fields and props;
+  - 2,876 lines, with `tsc` at 0.45 s and the build at 2.4 s.
+
+### What M28 says
+
+- **Reads and the import scale.** Every page is one statement in single-digit milliseconds, except answer pages, whose sibling queries cost about 50 ms.
+- **Three things didn't scale, all now fixed and tested:**
+  - the editor's pages list, a whole-table read made quadratic in the browser;
+  - the content pass's memory;
+  - the pass running when it had nothing to do.
+
+  None of them showed at the demo sites' size, which is the case for measuring on the real one.
+- **Left as they are:**
+  - deep-offset paging, at 59 ms;
+  - the answer page's sibling queries, at about 50 ms;
+  - the re-sync reading the whole export to find what changed. Builder's API could list changes since a date, but live sync is a non-goal.

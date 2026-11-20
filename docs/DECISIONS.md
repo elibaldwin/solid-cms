@@ -972,3 +972,19 @@ Each addition compiles into the page's one statement; `packages/core/src/fetch/n
   - `--reset` drops the app's database and the load state first.
 - **The loader measures itself:** time per model as it streams, peak memory sampled every 250 ms. The report carries both, so any load, not only a full one, says what it cost.
 - **Staging tables are truncated** at the end of an import, not deleted from, so a full import leaves no dead rows behind.
+
+## 0094 — Scale (M28: SCALE-2 to SCALE-6)
+
+- **`bun run measure`** in `apps/usafacts` runs on the database `import:full` left behind, and never in `verify`. It writes `.import/measure.json`.
+  - `scripts/measure.ts` covers SCALE-2, SCALE-4, SCALE-5, SCALE-6 and the bulk publish.
+  - `scripts/measure-editor.ts` (Playwright, `playwright.measure.config.ts`) builds the app and starts it on `cms_usafacts` as it is, then times the editor for SCALE-3. It adds its numbers to the same file.
+- **SCALE-4 runs on a copy.** The database is copied (`create database … template cms_usafacts`), `Spacer` gets a version 2 that renames `size` to `spacing`, and the content pass that `cms migrate` runs after its schema steps is timed with peak memory. The copy is dropped afterwards. The bulk publish (1,000 answer pages saved, then published one by one, as the editor's bulk action does) runs on the same copy, so the imported database is never changed.
+- **The content pass reads a page of rows at a time** (`CONTENT_BATCH`, 250) and keeps one transaction. It used to read whole tables at once, which peaked at 2.4 GB on the 36k answer pages (FINDINGS M28).
+  - Each batch's reference rows are replaced as the batch is written, rather than all references being gathered and rewritten at the end.
+  - The pass is skipped when the stored content is already at the current components and tokens. `CONTENT_KEY` was written before but never read. `force` runs it anyway.
+  - Rows are compared with their keys in order, since Postgres returns `jsonb` keys in its own order. Before, a row could count as changed when nothing had changed.
+  - The pass still runs in JavaScript: a rename could be a `jsonb` update, but migrations are functions, and 2 minutes for 36k pages doesn't call for a second path.
+- **`cms.list(type, fields)`** reads only the named fields. The editor's pages list asks for titles and paths, and the reference picker's search asks for text fields, so neither reads block trees.
+- **The pages list pages its rows**, 100 at a time (`PAGE_LIST_SIZE`). It works out each row's depth from one set of paths. Before, it built that set again for every row and rendered all 37k rows, each with its own menu, which took 96 s.
+- **SCALE-5 needs no fix.** With 147 components, `tsc` checks the app in about half a second, and completions and hovers take milliseconds over the language server (FINDINGS M28).
+- **The import uses the site's body color.** `richText.bodyColor` is `#1d1c1d`, the site's own near-black. RT-3 then treats the darker greys pasted from elsewhere as residue. A grey it doesn't match stays visible as legacy.

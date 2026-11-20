@@ -139,3 +139,9 @@ test("LOAD-2: an interrupted import leaves its references parked, and the next r
 test("LOAD-1: an import is the system's, never a user's", async () => {
   expect(a.cms.as({ id: "editor" }).importEntries([])).rejects.toBeInstanceOf(AccessDeniedError);
 });
+
+test("SCALE-3: a list reads only the fields asked for, which is how 37k pages list without their block trees", async () => {
+  const listed = await a.cms.list("landingPage", ["title", "path"]);
+  expect(listed.map((entry) => entry.data)).toEqual([{ title: "Shop", path: "/shop" }]);
+  expect((await a.cms.list("landingPage"))[0]!.data.blocks).toHaveLength(3);
+});

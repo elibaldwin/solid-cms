@@ -1,0 +1,84 @@
+import { expect, test } from "@playwright/test";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+
+// SCALE-3: the editor on 56k imported entries. Results join .import/measure.json under "editor".
+const app = join(import.meta.dirname, "..");
+const since = (started: number) => Math.round(performance.now() - started);
+
+test("the editor on the full import", async ({ page, context }) => {
+  const measured = JSON.parse(readFileSync(join(app, ".import/measure.json"), "utf8")) as { largestPages?: Record<string, { path: string }>; editor?: unknown };
+  await context.request.post("/admin/login", { form: { username: "admin", password: "admin" } });
+  const result: Record<string, unknown> = {};
+
+  // The pages list: 37k pages as a tree, a search over them, and a filter by type.
+  let started = performance.now();
+  await page.goto("/admin");
+  const status = page.locator(".cms-pager").getByRole("status");
+  await expect(status).toHaveText(/pages$/, { timeout: 120_000 });
+  result.pagesListMs = since(started);
+  result.pagesListSays = await status.textContent();
+  started = performance.now();
+  await page.getByRole("searchbox", { name: "Search pages" }).fill("inflation");
+  await expect(status).toHaveText(/ of /, { timeout: 60_000 });
+  result.pagesSearchMs = since(started);
+  result.pagesSearchSays = await status.textContent();
+  await page.getByRole("searchbox", { name: "Search pages" }).fill("");
+  started = performance.now();
+  await page.getByRole("combobox", { name: "Page type" }).selectOption("article-page");
+  await expect(status).toHaveText(/ of /, { timeout: 60_000 });
+  result.pagesFilterMs = since(started);
+
+  // A content list of 11k entries: open, search, save the search, apply it again.
+  started = performance.now();
+  await page.goto("/admin/content/item-cpi-table");
+  await expect(page.locator("tbody tr").first()).toBeVisible({ timeout: 60_000 });
+  result.listMs = since(started);
+  started = performance.now();
+  await page.getByRole("searchbox").first().fill("2020");
+  await expect(page.locator("tbody tr").first()).toContainText("2020", { timeout: 60_000 });
+  result.listSearchMs = since(started);
+  await page.getByRole("button", { name: "Save search" }).click();
+  const naming = page.getByRole("dialog");
+  if (await naming.isVisible().catch(() => false)) {
+    await naming.getByRole("textbox").first().fill("Twenty-twenty");
+    await naming.getByRole("button", { name: /Save/ }).click();
+  }
+  await page.getByRole("searchbox").first().fill("");
+  const savedSearch = page.getByRole("navigation", { name: "Saved searches" }).getByRole("button").first();
+  started = performance.now();
+  await savedSearch.click();
+  await expect(page.locator("tbody tr").first()).toContainText("2020", { timeout: 60_000 });
+  result.savedSearchMs = since(started);
+
+  // The largest page in the editor: from opening it to its outline and preview, then the palette.
+  for (const [type, largest] of Object.entries(measured.largestPages ?? {})) {
+    await page.goto("/admin");
+    await page.getByRole("searchbox", { name: "Search pages" }).fill(largest.path);
+    const row = page.locator("tbody tr").filter({ hasText: largest.path }).first();
+    await expect(row).toBeVisible({ timeout: 60_000 });
+    started = performance.now();
+    await row.getByRole("link").first().click();
+    await expect(page.getByRole("tree", { name: "Blocks" }).getByRole("treeitem").first()).toBeVisible({ timeout: 120_000 });
+    await expect.poll(() => page.frames().some((candidate) => candidate.url().includes("/admin/preview")), { timeout: 60_000 }).toBe(true);
+    const frame = page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
+    await expect(frame.locator("main").first()).toBeVisible({ timeout: 60_000 });
+    await expect(frame.locator("[data-component]").first()).toBeVisible({ timeout: 60_000 });
+    result[`ready ${type}`] = { ms: since(started), outlineRows: await page.getByRole("tree", { name: "Blocks" }).getByRole("treeitem").count() };
+  }
+  started = performance.now();
+  await page.getByRole("tab", { name: "Insert" }).click();
+  const palette = page.getByRole("region", { name: "Add block" }).locator("button:not([data-fragment])");
+  await expect.poll(() => palette.count(), { timeout: 60_000 }).toBeGreaterThanOrEqual(140);
+  result.palette = { ms: since(started), components: await palette.count() };
+
+  // What the editor and its preview load: the admin build's JavaScript.
+  const dir = join(app, "dist/client/_admin");
+  const files = readdirSync(dir).filter((name) => name.endsWith(".js"));
+  const bytes = (match: RegExp) => files.filter((name) => match.test(name)).reduce((sum, name) => sum + statSync(join(dir, name)).size, 0);
+  result.bundles = { totalBytes: bytes(/./), files: files.length, editorEntryBytes: bytes(/^editor-/), previewEntryBytes: bytes(/^preview-/), configBytes: bytes(/^cms\.config-/) };
+
+  const { writeFileSync } = await import("node:fs");
+  writeFileSync(join(app, ".import/measure.json"), `${JSON.stringify({ ...measured, editor: result }, null, 2)}\n`);
+  console.log(JSON.stringify(result, null, 2));
+});

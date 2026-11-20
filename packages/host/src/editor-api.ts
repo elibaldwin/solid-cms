@@ -79,7 +79,8 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
 
   async function listPages(): Promise<PageSummary[]> {
     const store = await editorCms();
-    const lists = await Promise.all([...config.pages.keys()].map((type) => store.list(type)));
+    // Titles and paths only: the pages' block trees are most of the database.
+    const lists = await Promise.all([...config.pages.keys()].map((type) => store.list(type, ["title", "path"])));
     return lists
       .flat()
       .map((entry) => ({

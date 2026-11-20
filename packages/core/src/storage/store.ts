@@ -4,7 +4,7 @@ import type { TypeDef } from "../schema/types";
 import { ValidationError, isValidationError, validateEntry, type Issue } from "../schema/validate";
 import { upgradeData } from "../migrate/versions";
 import type { Migration } from "../migrate/runner";
-import { ENTRIES, IMPORT_CHECKS, IMPORT_COLUMNS, IMPORT_REFS, MIGRATIONS, REDIRECTS, REFS, VERSIONS, decodeRow, encodeValue, modelOf, placeholder, quote, tableName, type Stage } from "./names";
+import { ENTRIES, IMPORT_CHECKS, IMPORT_COLUMNS, IMPORT_REFS, MIGRATIONS, REDIRECTS, REFS, VERSIONS, decodeRow, encodeValue, literal, modelOf, placeholder, quote, tableName, type Stage } from "./names";
 import { entryTags } from "../fetch/queries";
 import { cloneBlock } from "../content/ops";
 import { newBlockId } from "../content/templates";
@@ -145,8 +145,8 @@ export interface Store {
    */
   duplicate(id: string, options?: { user?: CmsUser | null }): Promise<string>;
   get(id: string, stage?: Stage): Promise<StoredEntry | null>;
-  /** Every entry of a type, each as its draft if it has one, else as published. */
-  list(type: string): Promise<StoredEntry[]>;
+  /** Every entry of a type, each as its draft if it has one, else as published. With `fields`, only those are read. */
+  list(type: string, fields?: readonly string[]): Promise<StoredEntry[]>;
   /** Entries of a type whose label or detail contains the query, for pickers. */
   search(type: string, query: string, limit?: number): Promise<EntrySummary[]>;
   whereUsed(id: string): Promise<Usage[]>;
@@ -586,19 +586,25 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
       return { id, type: def.name, stage: found.stage, published: rows[0].published, data: decodeRow(modelOf(def), found.row), revision: rows[0].revision };
     },
 
-    async list(type) {
+    async list(type, fields) {
       const def = typeOf(type);
+      const full = modelOf(def);
+      // Only what is asked for: a list of 37k pages needs their titles, not their block trees.
+      const model = fields ? { ...full, columns: full.columns.filter((column) => fields.includes(column.field)) } : full;
+      const row = fields ? `jsonb_build_object(${model.columns.map((column) => `${literal(column.name)}, t.${quote(column.name)}`).join(", ")})` : "to_jsonb(t) - 'cms_search'";
       const { rows } = await db.query<{ id: string; stage: Stage; published: boolean; revision: string; row: Record<string, unknown> }>(
-        `select distinct on (t.entry_id) t.entry_id as id, t.stage, e.published_at is not null as published, e.updated_at::text as revision, to_jsonb(t) - 'cms_search' as row
+        `select distinct on (t.entry_id) t.entry_id as id, t.stage, e.published_at is not null as published, e.updated_at::text as revision, ${row} as row
          from ${quote(tableName(type))} t join ${ENTRIES} e on e.id = t.entry_id
          order by t.entry_id, (t.stage = 'draft') desc`,
       );
-      return rows.map((row) => ({ id: row.id, type, stage: row.stage, published: row.published, revision: row.revision, data: decodeRow(modelOf(def), row.row) }));
+      return rows.map((each) => ({ id: each.id, type, stage: each.stage, published: each.published, revision: each.revision, data: decodeRow(model, each.row) }));
     },
 
     async search(type, query, limit = 50) {
       const needle = query.trim().toLowerCase();
-      const all = (await this.list(type)).map(summarize);
+      // A summary is made of text fields (and an asset's address): only those are read.
+      const texts = Object.entries(typeOf(type).fields).filter(([, field]) => field.kind === "text").map(([name]) => name);
+      const all = (await this.list(type, texts)).map(summarize);
       return all.filter((entry) => !needle || `${entry.label} ${entry.detail ?? ""}`.toLowerCase().includes(needle)).slice(0, limit);
     },
 
