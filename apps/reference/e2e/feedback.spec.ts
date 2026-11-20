@@ -43,6 +43,14 @@ test("UI-9: on the canvas, a problem with a page field leads to the Page tab and
   await expect(page.getByRole("tab", { name: "Page" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByLabel("Title", { exact: true })).toBeFocused();
 
+  // Leaving now would lose a change that can't be saved: the editor stays, and says why.
+  const here = page.url();
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByRole("combobox", { name: "Search commands" }).fill("all pages");
+  await page.getByRole("combobox", { name: "Search commands" }).press("Enter");
+  await expect(toasts(page).filter({ hasText: "Not left: this page has unsaved changes" })).toBeVisible();
+  expect(page.url()).toBe(here);
+
   await page.getByLabel("Title", { exact: true }).fill("Feedback page");
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(toasts(page).filter({ hasText: "Published" })).toBeVisible();

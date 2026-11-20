@@ -366,6 +366,11 @@ export function createSession(
       await options().api.discardDraft(options().id);
       await load();
     },
+    /** Resolves once nothing is left unsaved: saves what is pending, and waits for a save already on its way. */
+    async settle(): Promise<void> {
+      if (state.save === "dirty" || state.save === "failed") await save();
+      else await inTurn(() => Promise.resolve());
+    },
     /** Saves, then returns a link that shows this draft at the page's real URL. */
     async previewLink(): Promise<string | undefined> {
       return (await save()) ? options().api.previewLink(options().id) : undefined;

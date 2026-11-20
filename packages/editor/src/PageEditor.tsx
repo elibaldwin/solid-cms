@@ -12,6 +12,7 @@ import { extensionsOf, type EditorContext } from "./extensions";
 import type { FieldContext } from "./fields/FieldInput";
 import { CreateFragmentDialog, FragmentBanner, FragmentParams, InstancePanel } from "./FragmentPanel";
 import { ScheduleDialog } from "./ScheduleDialog";
+import { CommandPalette, ShortcutsDialog, type Command } from "./CommandPalette";
 import { InsertPanel } from "./InsertPanel";
 import { componentLabel, describeIssue, slotLabel } from "./labels";
 import { Outline } from "./Outline";
@@ -123,10 +124,21 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
     });
 
     const onKey = (event: KeyboardEvent) => {
+      // ⌘K opens the palette from anywhere, a field being typed in included.
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k" && !document.querySelector("dialog[open]")) {
+        event.preventDefault();
+        void openPalette();
+        return;
+      }
       // Escape deselects from anywhere. Other shortcuts stay out of the way while a field is being typed in.
       if (isTyping(event.target) && event.key !== "Escape") return;
       // An open menu, popover or dialog handles its own keys, Escape included.
       if (document.querySelector('[popover="auto"]:popover-open, dialog[open]')) return;
+      if (event.key === "?") {
+        event.preventDefault();
+        setShortcuts(true);
+        return;
+      }
       if (session.key({ key: event.key, meta: event.metaKey || event.ctrlKey, shift: event.shiftKey })) event.preventDefault();
     };
     window.addEventListener("keydown", onKey);
@@ -271,7 +283,12 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
   const fragmentUrl = (id: string) => `${env.basePath}/fragments/${encodeURIComponent(id)}`;
   /** Leaves for another screen with nothing unsaved behind. */
   const leaveFor = async (url: string) => {
-    if (state.save === "dirty" || state.save === "failed") await session.save();
+    await session.settle();
+    // A draft that can't be saved would be lost on the way out: stay, and say why.
+    if (state.save === "failed") {
+      toast?.show({ title: "Not left: this page has unsaved changes", description: "Fix the problems listed on the page, or undo them, first.", tone: "warning" });
+      return;
+    }
     env.router.navigate(url);
   };
   // "Edit fragment": the fragment's own session, with this page left on the canvas. Inside a fragment there is no page to leave there.
@@ -285,6 +302,13 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
   };
   const [naming, setNaming] = createSignal(false);
   const [scheduling, setScheduling] = createSignal(false);
+  const [palette, setPalette] = createSignal(false);
+  const [shortcuts, setShortcuts] = createSignal(false);
+  const [pages, setPages] = createSignal<PageSummary[]>([]);
+  const openPalette = async () => {
+    setPages(await env.api.listPages());
+    setPalette(true);
+  };
   /** Makes a fragment of the selection. Resolves with what went wrong, if anything did. */
   const createFragment = async (name: string) => {
     const made = await session.createFragment(name);
@@ -426,11 +450,39 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
     { label: "Discard draft", disabled: !state.published || !state.draft, onSelect: () => void session.discard().then(() => toast?.show({ title: "Draft discarded", description: "The page is as it was last published." })) },
     { label: "Unpublish", disabled: !state.published, onSelect: () => void session.unpublish().then((ok) => ok && toast?.show({ title: "Unpublished", description: "Visitors no longer see this page.", tone: "success" })) },
     { label: "Schedule…", onSelect: () => void session.save().then(() => setScheduling(true)) },
+    { label: "Command palette", shortcut: "⌘K", onSelect: () => void openPalette() },
+    { label: "Keyboard shortcuts", shortcut: "?", onSelect: () => setShortcuts(true) },
     { separator: true },
     ...(isFragment() ? ([{ label: "Details and history", onSelect: () => void leaveFor(`${env.basePath}/content/${FRAGMENT_TYPE}/${encodeURIComponent(props.id)}`) }] satisfies MenuItem[]) : []),
     { label: isFragment() ? "Duplicate fragment" : "Duplicate page", onSelect: () => void duplicate() },
     { label: isFragment() ? "Delete fragment…" : "Delete page…", danger: true, onSelect: () => setDeleting(true) },
   ];
+  /** What ⌘K offers here: the page's actions, panels, preview sizes and schemes, blocks to insert, other pages. */
+  const commands = (): Command[] => {
+    const published = () => toast?.show({ title: "Published", description: "Visitors see this version now.", tone: "success" });
+    const go = (label: string, url: string, keywords?: string): Command => ({ id: `go-${url}`, group: "Go to", label, ...(keywords ? { keywords } : {}), run: () => void leaveFor(url) });
+    return [
+      { id: "publish", group: "Action", label: "Publish", run: () => void session.publish().then((ok) => ok && published()) },
+      { id: "save", group: "Action", label: "Save draft", run: () => void session.save() },
+      { id: "undo", group: "Action", label: "Undo", shortcut: "⌘Z", run: () => session.undo() },
+      { id: "redo", group: "Action", label: "Redo", shortcut: "⇧⌘Z", run: () => session.redo() },
+      { id: "schedule", group: "Action", label: "Schedule…", run: () => void session.save().then(() => setScheduling(true)) },
+      ...(isFragment() ? [] : [{ id: "view-draft", group: "Action", label: "View draft", run: () => void viewDraft() }]),
+      { id: "outline", group: "Show", label: "Outline", run: () => setLeftTab("outline") },
+      { id: "insert", group: "Show", label: "Insert panel", keywords: "blocks add", run: () => setLeftTab("insert") },
+      { id: "page", group: "Show", label: "Page fields", run: () => setRightTab("page") },
+      { id: "shortcuts", group: "Help", label: "Keyboard shortcuts", shortcut: "?", run: () => setShortcuts(true) },
+      ...presets().map((preset): Command => ({ id: `preset-${preset.name}`, group: "Preview", label: `${preset.name}, ${preset.width} wide`, keywords: "viewport size device", run: () => session.setViewport({ width: preset.width, height: preset.height ?? null }) })),
+      ...(["light", "dark", "system"] as const).map((each): Command => ({ id: `scheme-${each}`, group: "Preview", label: each === "system" ? "Preview in the system's scheme" : `Preview in ${each}`, keywords: "color scheme theme", run: () => chooseScheme(each) })),
+      ...session.addable().map((name): Command => ({ id: `add-${name}`, group: "Insert", label: componentLabel(env.config, name), keywords: `${name} block add`, run: () => session.add(name) })),
+      ...pages()
+        .filter((each) => each.id !== props.id)
+        .map((each) => go(each.title || "Untitled", `${env.basePath}/pages/${encodeURIComponent(each.id)}`, each.path)),
+      go("All pages", env.basePath),
+      go("Scheduled", `${env.basePath}/scheduled`),
+      go("Assets", `${env.basePath}/assets`),
+    ];
+  };
   // Above the block when there is room, otherwise tucked inside its top edge. Always within the stage.
   const toolbarStyle = () => {
     const box = selectedBox();
@@ -502,6 +554,8 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
             onDeleted={() => env.router.navigate(isFragment() ? `${env.basePath}/content/${FRAGMENT_TYPE}` : env.basePath)}
           />
           <ScheduleDialog open={scheduling()} entry={props.id} title={title() || "Untitled"} onClose={() => setScheduling(false)} />
+          <CommandPalette open={palette()} commands={commands} onClose={() => setPalette(false)} />
+          <ShortcutsDialog open={shortcuts()} onClose={() => setShortcuts(false)} />
           <CreateFragmentDialog
             open={naming()}
             count={state.also.length + 1}

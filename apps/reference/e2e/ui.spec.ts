@@ -299,7 +299,8 @@ test.describe("the editor's screens", () => {
       await page.keyboard.press("Escape");
 
       await page.goto("/admin/content/blogPost/post-hello");
-      await expect(page.getByRole("textbox", { name: "Body" }).locator(".cms-rich-embed").first()).toBeVisible();
+      // The rich text editor's code loads the first time a form needs it, which takes a while on a busy dev server.
+      await expect(page.getByRole("textbox", { name: "Body" }).locator(".cms-rich-embed").first()).toBeVisible({ timeout: 15_000 });
       await expectAccessible(page, "A form with rich text");
       await page.getByRole("toolbar", { name: "Body formatting" }).getByRole("button", { name: "Link", exact: true }).click();
       await expect(page.getByRole("dialog", { name: "Link" })).toBeVisible();

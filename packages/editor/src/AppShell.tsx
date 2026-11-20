@@ -2,7 +2,9 @@ import { ASSET_TYPE, labelOf } from "@cms/core";
 import { Button, Icon, Menu, type IconNode, type MenuItem } from "@cms/ui";
 import type { JSX } from "@solidjs/web";
 import { CalendarClock, ChevronsUpDown, Database, FileText, Images, LayoutTemplate, LogOut, Monitor, Moon, Palette, Settings2, Sun } from "@cms/ui/icons";
-import { For, Show } from "solid-js";
+import { For, Show, createEffect, createSignal } from "solid-js";
+import type { PageSummary } from "./api";
+import { CommandPalette, ShortcutsDialog, type Command } from "./CommandPalette";
 import { useEnv } from "./env";
 
 /** The host's mark and name, or the default ones. */
@@ -25,6 +27,43 @@ export const SCHEDULED = "#scheduled";
 
 export function AppShell(props: { current: string | null; children: JSX.Element }) {
   const env = useEnv();
+  // ⌘K here goes places: every page, every list, assets and what is scheduled, and the editor's theme.
+  const [palette, setPalette] = createSignal(false);
+  const [shortcuts, setShortcuts] = createSignal(false);
+  const [pages, setPages] = createSignal<PageSummary[]>([]);
+  const openPalette = async () => {
+    setPages(await env.api.listPages());
+    setPalette(true);
+  };
+  const commands = (): Command[] => {
+    const go = (label: string, url: string, keywords?: string): Command => ({ id: url, group: "Go to", label, ...(keywords ? { keywords } : {}), run: () => env.router.navigate(url) });
+    return [
+      go("All pages", env.basePath),
+      go("Assets", `${env.basePath}/assets`),
+      go("Scheduled", `${env.basePath}/scheduled`),
+      ...structured().map((def) => go(labelOf(def, def.name), `${env.basePath}/content/${def.name}`, "list content")),
+      ...pages().map((page) => go(page.title || "Untitled", `${env.basePath}/pages/${encodeURIComponent(page.id)}`, page.path)),
+      ...(["light", "dark", "system"] as const).map((theme): Command => ({ id: `theme-${theme}`, group: "Theme", label: theme === "system" ? "Match the system" : `${theme[0]!.toUpperCase()}${theme.slice(1)} theme`, run: () => env.setTheme(theme) })),
+      { id: "shortcuts", group: "Help", label: "Keyboard shortcuts", shortcut: "?", run: () => setShortcuts(true) },
+    ];
+  };
+  createEffect(
+    () => true,
+    () => {
+      const onKey = (event: KeyboardEvent) => {
+        if (document.querySelector("dialog[open]")) return;
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+          event.preventDefault();
+          void openPalette();
+        } else if (event.key === "?" && !(event.target instanceof HTMLElement && (event.target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName)))) {
+          event.preventDefault();
+          setShortcuts(true);
+        }
+      };
+      window.addEventListener("keydown", onKey);
+      return () => window.removeEventListener("keydown", onKey);
+    },
+  );
   // Assets have a screen of their own.
   const structured = () => [...env.config.types.values()].filter((def) => !env.config.pages.has(def.name) && def.name !== ASSET_TYPE);
   const link = (to: string, label: string, icon: IconNode, current: () => boolean) => (
@@ -71,6 +110,8 @@ export function AppShell(props: { current: string | null; children: JSX.Element 
         />
       </div>
       <main class="cms-main">{props.children}</main>
+      <CommandPalette open={palette()} commands={commands} onClose={() => setPalette(false)} />
+      <ShortcutsDialog open={shortcuts()} onClose={() => setShortcuts(false)} />
     </div>
   );
 }

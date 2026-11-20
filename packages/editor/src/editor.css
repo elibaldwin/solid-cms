@@ -1429,3 +1429,48 @@
 .cms-field-at {
   display: contents;
 }
+
+/* Command palette and shortcuts */
+.cms-palette {
+  display: grid;
+  gap: var(--cms-space-2);
+}
+.cms-palette-list {
+  display: grid;
+  max-block-size: var(--cms-listbox-max-h);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.cms-palette-option {
+  display: grid;
+  grid-template-columns: var(--cms-space-16) 1fr auto;
+  align-items: center;
+  gap: var(--cms-space-2);
+  padding: var(--cms-space-2);
+  border-radius: var(--cms-radius-sm);
+  font-size: var(--cms-text-sm);
+  cursor: pointer;
+}
+.cms-palette-option[aria-selected="true"] {
+  background: var(--cms-surface-sunken);
+  outline: var(--cms-hairline) solid var(--cms-border-strong);
+}
+.cms-palette-group {
+  color: var(--cms-text-muted);
+  font-size: var(--cms-text-xs);
+}
+.cms-palette-empty {
+  padding: var(--cms-space-2);
+}
+.cms-shortcuts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--cms-space-2) var(--cms-space-4);
+  margin: 0;
+  font-size: var(--cms-text-sm);
+}
+.cms-shortcuts dd {
+  margin: 0;
+}
