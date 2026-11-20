@@ -25,6 +25,12 @@ export const PAGE_CACHE_BYTES = Number(process.env.CMS_PAGE_CACHE_BYTES ?? 64 * 
 /** A cached page's size, about: its HTML and its dependency ids, at two bytes a character. */
 export const cachedPageBytes = (page: CachedPage) => 2 * (page.html.length + page.deps.reduce((sum, dep) => sum + dep.length + 1, 0));
 
+/**
+ * Where uploaded files are kept for a database: a folder per database, so two never share files and seeding one can't
+ * touch another's. CMS_MEDIA_DIR names it outright.
+ */
+export const mediaDirFor = (url: string, pglite = false) => process.env.CMS_MEDIA_DIR ?? `.data/media/${pglite ? "pglite" : new URL(url).pathname.slice(1)}`;
+
 /** Uploaded files kept in a folder on this machine, served from /media, with resized copies made on request. */
 export const mediaLibrary = (cms: Cms, dir: string): AssetLibrary =>
   createAssetLibrary({ cms, storage: fileStorage({ dir, baseUrl: "/media" }), transformer: sharpTransformer() });

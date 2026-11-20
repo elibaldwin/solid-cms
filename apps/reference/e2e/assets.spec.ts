@@ -1,7 +1,6 @@
 import type { Page } from "@playwright/test";
 import sharp from "sharp";
-import { openEditor, outlineRow } from "./editor";
-import { expect, test } from "./fixtures";
+import { expect, openEditor, outlineRow, test } from "@cms/e2e";
 
 // These tests upload and delete files, and edit a page of their own ("/asset-lab"), one after another.
 test.describe.configure({ mode: "serial" });

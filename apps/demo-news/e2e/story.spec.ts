@@ -1,6 +1,5 @@
 import type { APIRequestContext, Page } from "@playwright/test";
-import { openEditor, outlineRow } from "../../reference/e2e/editor";
-import { expect, test } from "../../reference/e2e/fixtures";
+import { expect, openEditor, outlineRow, test } from "@cms/e2e";
 
 // DEMO-NEWS-6: a reporter's afternoon, from a new story to the front page.
 const TITLE = "Gull Point light shines again after storm repairs";

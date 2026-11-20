@@ -1126,3 +1126,22 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
 - **What each gained.** `find` gained `has`, `hasAny`, `hasAll`, `$references` and `$and`. Query props gained `$and`, a list written out for `in`, and paths through a list of references. A literal `null` is `is null` in both.
 - **Moved to the one syntax:** `find`'s tests, the editor API's lists, and the apps' measure scripts. The demo and usafacts configs already used it. 0027's `and`/`or` and nested objects are gone.
 - **Lines:** `find.ts` went from 191 to 134 and `queries.ts` from 455 to 367. The shared `schema/where.ts` and `fetch/where.ts` add 205.
+
+## 0106 — A small app (M30: ONE-2)
+
+- **Convention over glue.** `cmsHost()` (`@cms/host/vite`) is an app's whole Vite config. It reads `cms.config.ts`, `cms.db.ts`, `migrations/`, `src/PageView.tsx` and `src/islands.ts` (default `{}`), and generates `virtual:cms-app`. From that it builds the client entry, the editor's entry and the preview's (`cmsEditor()`).
+  - The site, sign-in, middleware and server entry are the host's (`@cms/host/app`), unless the app writes `src/server/cms.ts`, `src/middleware.ts` or `src/entry-server.tsx` of its own. The demos and the reference app do, for their forms, sitemaps and mock services. `hello` writes only its server entry, for its page styles.
+  - Solid's start mode needs a real file for the client entry inside the Vite root, so it is `node_modules/@cms/editor/src/client-entry.ts`. In dev the admin page loads the entries by their `/@id/` ids.
+  - The host's plugin goes first in the plugin list. Solid's plugin removes the client manifest unless `build.manifest` is already set when its own config hook runs.
+- **One dispatching route** replaces the generated server-function module (done with ACCESS-2, 0101). `prepare`, `reset` and `seed` are `cms db:prepare`, `db:reset` and `db:seed`, which start the compose Postgres they find upward.
+- **The check's scope** (`packages/e2e/src/apps.test.ts`): every `.ts`, `.tsx` and `.css` file under an app, except what a command writes (`migrations/`, `src/generated/`) and build output. No two apps share a byte-identical file. No import, and no package script, resolves outside its own app, which also covers `../../scripts` and ONE-3's "no app imports from another app".
+  - The bundle specs find the client entry by `isEntry` in the manifest, not by a path in the app.
+- **`hello`'s `src` and `scripts`:** 379 lines before M30, 233 after ACCESS-2, 157 now. GETTING-STARTED shows its six remaining files, and its guide test's floor on the scan went from 15 files to 5.
+
+## 0107 — Shared e2e (M30: ONE-3)
+
+- `@cms/e2e` holds the console and HTTP guards with the signed-in fixture, the editor helpers, `defineCmsPlaywrightConfig({ app, ports, env?, stories?, quality?, serverTimeout?, use? })`, `e2eDatabase(app, project)`, and two shared spec files: the access check (ACCESS-2) and the site-quality suite.
+- **The site-quality suite** replaces the three demos' copies (store and restaurant were identical, and news differed by one threshold, now `minDom`). The suite is the package's, but the pages are the app's, so the config passes them to the workers in `CMS_E2E_QUALITY`. The suite's own browser context names failing resources, as the fixture does.
+- **Order:** the quality projects only read, so the app's projects depend on them, and the stories depend on the app's projects in their own mode. Before, the demos' quality spec ran beside specs that changed a product's stock, and compared a preview against a page published before the change (`max="5"` against `max="4"`).
+- **The cross-app anchor test** (every demo's components draw their anchors) read three other apps' configs from the reference app. It is a repository check, so it moved to `packages/e2e/src/anchors.test.tsx`, under vitest with jsdom as before.
+- **Lines** (ONE-2 and ONE-3 together): the apps lost 1,164 lines and gained 228. The packages gained 509 lines in new files.

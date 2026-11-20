@@ -17,6 +17,9 @@ Commands
   check                            Validate every stored entry, block and version against the config
   check --content                  Count the rich text values that are in no design token, by entry
   import builder <command> …       Import a Builder.io export (needs @cms/import-builder in the app; "cms import builder --help")
+  db:prepare                       Create the app's database if it is missing, migrate it, and seed it if it is empty
+  db:reset                         Drop and create the app's database, migrate it and seed it
+  db:seed                          Run the app's seed (its "db:seed" script)
 
 Options
   --config <file>        Config module (default ./cms.config.ts)
@@ -56,6 +59,7 @@ async function main(): Promise<number> {
   }
   const config = await load<CmsConfig>(flag("config", "./cms.config.ts"));
   const migrations = existsSync(indexFile) ? await load<Migration[]>(indexFile) : [];
+  if (command === "db:prepare" || command === "db:reset" || command === "db:seed") return database(command, config, migrations);
 
   if (command === "migrate:generate") {
     const generated = await generateMigration(config, migrations, { name: flag("name", "migration"), allowDestructive: args.includes("--allow-destructive") });
@@ -109,6 +113,60 @@ async function main(): Promise<number> {
   }
   console.error(`Unknown command "${command}".\n\n${usage}`);
   return 1;
+}
+
+/** The script the app names "db:seed", run in it. */
+async function seed(): Promise<void> {
+  const code = await Bun.spawn(["bun", "run", "db:seed"], { stdin: "inherit", stdout: "inherit", stderr: "inherit" }).exited;
+  if (code !== 0) throw new Error('The app\'s "db:seed" failed.');
+}
+
+/** Waits for the Postgres server at `url`, starting the compose.yaml found above the app if nothing answers. */
+async function serverUp(url: string): Promise<void> {
+  const { createPostgresDb, databaseOf } = await import("./db/postgres");
+  const reachable = async () => {
+    const db = createPostgresDb(databaseOf(url).admin, { max: 1 });
+    try {
+      await db.query("select 1");
+      return true;
+    } catch {
+      return false;
+    } finally {
+      await db.close().catch(() => {});
+    }
+  };
+  if (await reachable()) return;
+  let dir = process.cwd();
+  while (!existsSync(resolve(dir, "compose.yaml")) && resolve(dir, "..") !== dir) dir = resolve(dir, "..");
+  if (!existsSync(resolve(dir, "compose.yaml"))) throw new Error(`Nothing is listening at ${new URL(url).host}. Start Postgres, or set DATABASE_URL.`);
+  const code = await Bun.spawn(["docker", "compose", "up", "--detach", "--wait"], { cwd: dir, stdout: "inherit", stderr: "inherit" }).exited;
+  if (code !== 0 || !(await reachable())) throw new Error(`Postgres didn't start from ${resolve(dir, "compose.yaml")}. Is Docker running?`);
+}
+
+/** ONE-2: the app's database, made ready from the app's own folder, as its dev server and tests need it. */
+async function database(command: "db:prepare" | "db:reset" | "db:seed", config: CmsConfig, migrations: Migration[]): Promise<number> {
+  const module = (await import(pathToFileURL(resolve(flag("db", "./cms.db.ts"))).href)) as { default: () => Promise<Db>; url?: string; usesPglite?: boolean };
+  if (command === "db:seed") {
+    await seed();
+    return 0;
+  }
+  // A throwaway in-process database is migrated and seeded by the site itself when it starts.
+  if (module.usesPglite || !module.url) return 0;
+  const { createDatabase, databaseOf, dropDatabase } = await import("./db/postgres");
+  await serverUp(module.url);
+  if (command === "db:reset") await dropDatabase(module.url);
+  await createDatabase(module.url);
+  const db = await module.default();
+  let empty: boolean;
+  try {
+    await migrate(db, config, migrations);
+    empty = (await db.query("select 1 from cms_entries limit 1")).rows.length === 0;
+  } finally {
+    await db.close();
+  }
+  if (command === "db:reset" || empty) await seed();
+  console.log(`${command === "db:reset" ? "Reset" : "Ready:"} ${databaseOf(module.url).name}.`);
+  return 0;
 }
 
 main().then(

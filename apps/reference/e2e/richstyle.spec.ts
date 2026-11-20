@@ -1,6 +1,5 @@
 import type { Page } from "@playwright/test";
-import { outlineRow, showInsert, showOutline } from "./editor";
-import { expect, test } from "./fixtures";
+import { expect, outlineRow, showInsert, showOutline, test } from "@cms/e2e";
 
 const panel = (page: Page) => page.getByRole("complementary", { name: "Properties" });
 const surface = (page: Page) => panel(page).getByRole("textbox", { name: "Body" });

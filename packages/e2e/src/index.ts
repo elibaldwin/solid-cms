@@ -1,4 +1,3 @@
-import { fileURLToPath } from "node:url";
-
-/** The checks every app runs, as a Playwright project of each app's own (`testDir: sharedSpecs`). */
-export const sharedSpecs = fileURLToPath(new URL("../specs", import.meta.url));
+export { defineCmsPlaywrightConfig, e2eDatabase, sharedSpecs, type CmsPlaywrightOptions, type QualityPage } from "./config";
+export { canonical, openEditor, outline, outlineRow, pageAction, showInsert, showOutline } from "./editor";
+export { expect, test } from "./fixtures";

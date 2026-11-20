@@ -41,7 +41,10 @@ Part B (owner decisions) is done but for OWN-4's re-measure, which needs part E'
 
 | ONE-1 | done | `core/src/fetch/find.test.ts` ("ONE-1": every operator in find; old forms refused), `fetch/queries.test.ts` ("ONE-1": find's operators in a query prop), and every find and query test in the one syntax. DECISIONS 0105 |
 
-**Next step:** ONE-2 (the rest of a small app: editor mount and upload client are done; `prepare`, `reset` and `seed` into the `cms` CLI), ONE-3 (`packages/e2e` is started), ONE-5, ONE-6.
+| ONE-2 | done (`hello`: 379 lines before M30, 157 after) | `packages/e2e/src/apps.test.ts` (no byte-identical source across apps; nothing resolves outside its app), `apps/hello/scripts/guide.test.ts`, every app's e2e on `cmsHost()`. DECISIONS 0106 |
+| ONE-3 | done | `packages/e2e`: fixtures, editor helpers, `defineCmsPlaywrightConfig`, the shared access and site-quality suites, which every app's Playwright config uses; `apps.test.ts` (no app imports another). DECISIONS 0107 |
+
+**Next step:** ONE-5, ONE-6, then part D (TEST-2 to TEST-7).
 
 ## v3 — Importer (M21 to M29, finished)
 

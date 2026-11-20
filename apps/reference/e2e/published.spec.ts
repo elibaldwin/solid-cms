@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, test } from "@cms/e2e";
 import { pages } from "./pages";
 
 test("STYLE-2 to 4: block styles reach the page as static CSS, with token values behind custom properties", async ({ page }) => {

@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, test } from "@cms/e2e";
 
 // PG-8: two people editing one draft. Whoever saves second, from a copy older than the first one's save, is refused
 // with a clear message and a way to reload; nothing the first one saved is lost.

@@ -3,14 +3,20 @@
   "compilerOptions": {
     "lib": [
       "ESNext",
-      "DOM"
+      "DOM",
+      "DOM.Iterable"
     ],
     "types": [
-      "node"
-    ]
+      "node",
+      "bun",
+      "vite/client"
+    ],
+    "jsx": "preserve",
+    "jsxImportSource": "@solidjs/web"
   },
   "include": [
     "src",
-    "specs"
+    "specs",
+    "vitest.config.ts"
   ]
 }

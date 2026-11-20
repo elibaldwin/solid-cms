@@ -1,6 +1,5 @@
 import type { Frame, Page } from "@playwright/test";
-import { openEditor, outlineRow } from "./editor";
-import { expect, test } from "./fixtures";
+import { expect, openEditor, outlineRow, test } from "@cms/e2e";
 
 // The style editor's tests have a page of their own ("/style-lab") and run one after another on it.
 test.describe.configure({ mode: "serial" });

@@ -1,12 +1,14 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, test } from "@cms/e2e";
 import { components, pages } from "./pages";
 
 const manifest = JSON.parse(
   readFileSync(fileURLToPath(new URL("../dist/client/.vite/manifest.json", import.meta.url)), "utf8"),
-) as Record<string, { file: string; imports?: string[] }>;
+) as Record<string, { file: string; imports?: string[]; isEntry?: boolean }>;
+/** The published site's client entry, which the host's Vite preset names (ONE-2). */
+const clientEntry = Object.keys(manifest).find((key) => manifest[key]!.isEntry)!;
 
 /** A manifest entry's file plus everything it imports statically. */
 function withImports(key: string, into = new Set<string>()): Set<string> {
@@ -40,7 +42,7 @@ for (const { path, name, interactive } of pages) {
     if (interactive.length === 0) expect(scripts).toEqual([]);
 
     // Nothing else either: no editor, no preview, no shared chunk beyond what these import.
-    const allowed = withImports("src/entry-client.tsx");
+    const allowed = withImports(clientEntry);
     for (const component of interactive) withImports(`src/components/${component}.tsx`, allowed);
     expect(scripts.filter((script) => !allowed.has(script))).toEqual([]);
     expect(scripts.filter((script) => script.startsWith("/_admin/"))).toEqual([]);
@@ -69,7 +71,7 @@ for (const { path, name } of pages) {
 }
 
 test("PLAT-8: the client entry holds the interactive components' loaders and nothing else from the config", () => {
-  const files = [...withImports("src/entry-client.tsx")];
+  const files = [...withImports(clientEntry)];
   const code = files.map((file) => readFileSync(fileURLToPath(new URL(`../dist/client${file}`, import.meta.url)), "utf8")).join("\n");
   // It does hold what it is for: a loader per interactive component, by name. Only those components are built for the public client.
   const interactive = ["Accordion", "ProductCarousel", "Tabs", "Newsletter", "Disclosure"];

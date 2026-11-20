@@ -1,0 +1,41 @@
+import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { dirname, join, resolve, sep } from "node:path";
+import { Glob } from "bun";
+
+const apps = join(import.meta.dir, "..", "..", "..", "apps");
+/** What a command writes, which apps share by construction: migrations and generated schemas. */
+const GENERATED = /(^|\/)(migrations|src\/generated|node_modules|dist|test-results|\.data|\.import)\//;
+
+async function sources(): Promise<string[]> {
+  const found: string[] = [];
+  for await (const path of new Glob("*/**/*.{ts,tsx,css}").scan({ cwd: apps })) if (!GENERATED.test(path)) found.push(path);
+  return found.sort();
+}
+
+test("ONE-2: no source file is the same, byte for byte, in two apps: what they share is in the packages", async () => {
+  const byText = new Map<string, string[]>();
+  for (const path of await sources()) {
+    const text = readFileSync(join(apps, path), "utf8");
+    byText.set(text, [...(byText.get(text) ?? []), path]);
+  }
+  const shared = [...byText.values()].filter((paths) => new Set(paths.map((path) => path.split("/")[0])).size > 1);
+  expect(shared).toEqual([]);
+});
+
+test("ONE-2 and ONE-3: no app reaches into the repository's scripts or another app", async () => {
+  const reaching: string[] = [];
+  for (const path of await sources()) {
+    const text = readFileSync(join(apps, path), "utf8");
+    const app = join(apps, path.split("/")[0]!);
+    for (const match of text.matchAll(/(?:from |import\()\s*"(\.\.?\/[^"]+)"/g)) {
+      const target = resolve(join(apps, dirname(path)), match[1]!);
+      if (target !== app && !target.startsWith(app + sep)) reaching.push(`${path}: ${match[1]}`);
+    }
+  }
+  for (const name of new Glob("*/package.json").scanSync({ cwd: apps })) {
+    const scripts = (JSON.parse(readFileSync(join(apps, name), "utf8")) as { scripts?: Record<string, string> }).scripts ?? {};
+    for (const [script, command] of Object.entries(scripts)) if (command.includes("../../")) reaching.push(`${name} ${script}: ${command}`);
+  }
+  expect(reaching).toEqual([]);
+});

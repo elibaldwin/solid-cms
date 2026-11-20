@@ -15,7 +15,7 @@ A Solid app built with `@solidjs/vite-plugin`, in a folder under `apps/`. Its de
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun ../../scripts/db.ts prepare && bun --bun vite --port 4500 --strictPort",
+    "dev": "cms db:prepare && bun --bun vite --port 4500 --strictPort",
     "build": "bun --bun vite build",
     "start": "bun dist/server/node.js",
     "typecheck": "tsc --noEmit",
@@ -24,7 +24,7 @@ A Solid app built with `@solidjs/vite-plugin`, in a folder under `apps/`. Its de
     "migrations:check": "cms migrate:generate --check",
     "db:migrate": "cms migrate",
     "db:seed": "bun scripts/seed.ts",
-    "db:reset": "bun ../../scripts/db.ts reset"
+    "db:reset": "cms db:reset"
   },
   "dependencies": {
     "@cms/blocks": "workspace:*",
@@ -81,22 +81,14 @@ A Solid app built with `@solidjs/vite-plugin`, in a folder under `apps/`. Its de
 }
 ```
 
-Vite renders on the server, runs server functions and middleware, and builds the editor as entries of their own, so published pages never load its code:
+Vite renders on the server and builds the editor as entries of its own, so published pages never load its code. `cmsHost()` sets that up by convention: it reads `cms.config.ts`, `cms.db.ts`, `migrations/`, `src/PageView.tsx` and `src/islands.ts`, and writes the client entry, the editor's entry and the preview's. It also brings the host's site, sign-in, middleware and server entry, unless the app writes `src/server/cms.ts`, `src/middleware.ts` or `src/entry-server.tsx` of its own.
 
 ```ts title="vite.config.ts"
-import { cmsEditor } from "@cms/editor/vite";
-import solid from "@solidjs/vite-plugin";
+import { cmsHost } from "@cms/host/vite";
 import { defineConfig } from "vite";
 
-export default defineConfig({
-  plugins: [
-    // Server rendering, server functions, and the middleware that serves media and sign-in.
-    solid({ start: { nodeServer: true, middleware: "./src/middleware.ts" }, ssr: true, serverFunctions: true }),
-    // The editor and its preview, as two more entries of the same build.
-    cmsEditor({ editor: "src/admin/editor.tsx", preview: "src/admin/preview.tsx" }),
-  ],
-  build: { target: "esnext", manifest: true, rolldownOptions: { external: [/^@electric-sql\/pglite/, "sharp"] } },
-});
+// Server rendering, the editor and its preview, sign-in and uploaded files, by convention: see cmsHost().
+export default defineConfig({ plugins: [cmsHost()] });
 ```
 
 ## 2. The content model
@@ -148,47 +140,13 @@ Run `cms migrate:generate` again whenever the config changes. It writes the next
 
 ## 3. The server
 
-The site: the database, an asset library for uploads, and a cache of rendered pages that a publish clears.
+The host package brings what every site needs on the server, with nothing to write:
 
-```ts title="src/server/cms.ts"
-import { createSite } from "@cms/host/site";
-import config from "../../cms.config";
-import openDb from "../../cms.db";
-import migrations from "../../migrations";
+- the site (the database, an asset library for uploads, and a cache of rendered pages that a publish clears), from `cms.db.ts` and `migrations/`;
+- a secret that signs preview links and sessions, and a sign-in with a fixed list of accounts for trying things out (admin/admin and editor/editor, unless `CMS_USERS` lists others);
+- the middleware: uploaded files at `/media`, the sign-in form, `/admin` kept for signed-in editors, and `/admin/api`, where everything the editor asks of the server is answered. Each call checks who is signed in and acts as them, so the config's access rules apply.
 
-/** The site's connection to its database, its asset library and its page cache. */
-export const site = createSite({ config, migrations, openDb, mediaDir: ".data/media" });
-```
-
-A secret signs preview links and sessions. Sign-in is a fixed list of accounts, for trying things out:
-
-```ts title="src/server/preview.ts"
-export { previewSecret } from "@cms/host/secret";
-```
-
-```ts title="src/server/auth.ts"
-import { createAuth } from "@cms/host/auth";
-import { previewSecret } from "./preview";
-
-// The demo sign-in: admin/admin and editor/editor, unless CMS_USERS lists others.
-export const auth = createAuth({ secret: previewSecret });
-export { currentUser } from "@cms/host/auth";
-```
-
-A page is read by its address, with everything it references, in one query. A preview link from the editor reads the draft instead:
-
-```ts title="src/server/pages.ts"
-"use server";
-
-import { verifyPreviewToken, type PageResult } from "@cms/core/server";
-import { site } from "./cms";
-import { previewSecret } from "./preview";
-
-/** A page by its address, with everything it references, in one query. A valid preview link reads the draft. */
-export async function getPage(path: string, previewToken?: string | null, url: Record<string, string> = {}): Promise<PageResult<{}>> {
-  return (await site.cms).fetchPage(path, { url, stage: verifyPreviewToken(previewSecret, path, previewToken) ? "draft" : "published" });
-}
-```
+A site with more to do (forms, a sitemap, its own sources of data) writes `src/server/cms.ts` and `src/middleware.ts` itself, from the same parts: see the demos.
 
 ## 4. Rendering
 
@@ -208,33 +166,6 @@ export default function PageView(props: { type: string; fields: Record<string, u
 }
 ```
 
-The layout around a published page:
-
-```tsx title="src/App.tsx"
-import type { PageResult } from "@cms/core/server";
-import { Embeds, PublishedBlocks } from "@cms/solid";
-import { Show } from "solid-js";
-import config from "../cms.config";
-import PageView from "./PageView";
-
-/** The layout around a published page. Rendered on the server only. */
-export default function App(props: { result: PageResult<{}> }) {
-  return (
-    <main>
-      <Show when={props.result.page} fallback={<h1>Not found</h1>}>
-        {(page) => (
-          <Embeds config={config}>
-            <PageView type={page().type} fields={page().fields}>
-              <PublishedBlocks config={config} blocks={page().blocks} />
-            </PageView>
-          </Embeds>
-        )}
-      </Show>
-    </main>
-  );
-}
-```
-
 Interactive components hydrate as islands. The starter blocks are static, so a page made of them ships no JavaScript at all:
 
 ```ts title="src/islands.ts"
@@ -242,73 +173,30 @@ Interactive components hydrate as islands. The starter blocks are static, so a p
 export const islands = {};
 ```
 
-```tsx title="src/entry-client.tsx"
-import { hydrateIslands } from "@cms/solid/islands";
-import { islands } from "./islands";
 
-hydrateIslands(islands);
-```
-
-The server entry renders a page, caches it until something it was built from is published again, and answers 404 (or a redirect, for a page that moved) when nothing is there:
+The server entry renders a page, caches it until something it was built from is published again, and answers 404 (or a redirect, for a page that moved) when nothing is there: `pageApp` lays out a published page: its `PageView` around the blocks, in `<main>`. This app writes the entry only for its own page styles; without it, the host's entry does the same with the starter blocks' styles alone.
 
 ```tsx title="src/entry-server.tsx"
 /// <reference types="@solidjs/vite-plugin/virtual-modules" />
 import blocksCss from "@cms/blocks/styles.css?inline";
+import { config, islands, pageApp, PageView, site } from "@cms/host/app";
 import { createRenderer } from "@cms/host/render";
 import manifest from "virtual:solid-manifest";
-import config from "../cms.config";
-import App from "./App";
-import { islands } from "./islands";
-import { site } from "./server/cms";
-import { getPage } from "./server/pages";
 
 export const render = createRenderer({
   config,
   islands,
   manifest,
   site,
-  getPage,
-  App,
+  App: pageApp(config, PageView),
   baseCss: `${blocksCss}body{margin:0 auto;max-width:44rem;padding:2rem 1rem;font-family:system-ui,sans-serif;color:var(--color-ink);background:var(--color-paper)}`,
 });
 ```
 
-The middleware serves uploaded files and the sign-in form, and keeps `/admin` for signed-in editors. `editorRoutes` answers everything the editor asks of the server at `/admin/api`: each call checks who is signed in and acts as them, so the config's access rules apply.
-
-```ts title="src/middleware.ts"
-import { authRoutes, editorRoutes, mediaRoute } from "@cms/host/routes";
-import type { StartMiddleware } from "@solidjs/vite-plugin";
-import config from "../cms.config";
-import { auth } from "./server/auth";
-import { site } from "./server/cms";
-import { previewSecret } from "./server/preview";
-
-// Uploaded files, sign-in and sign-out (which also guard /admin), and the editor's calls and uploads.
-export default [mediaRoute(site), authRoutes(auth), editorRoutes({ config, site, previewSecret })] satisfies StartMiddleware[];
-```
 
 ## 5. The editor
 
-The editor and its preview are two small entries:
-
-```tsx title="src/admin/editor.tsx"
-import { mountEditor } from "@cms/editor";
-import config from "../../cms.config";
-
-// The editor calls the host's editor routes under /admin (see middleware.ts).
-mountEditor(document.getElementById("cms-root")!, { config, basePath: "/admin", previewUrl: "/admin/preview" });
-```
-
-```tsx title="src/admin/preview.tsx"
-import { PREVIEW_BRIDGE, PREVIEW_READY, mountPreview } from "@cms/solid";
-import config from "../../cms.config";
-import PageView from "../PageView";
-
-// The page as it is being edited, drawn by the same components as the published site.
-const bridge = mountPreview({ config, root: document.getElementById("cms-root")!, PageView });
-(window as unknown as Record<string, unknown>)[PREVIEW_BRIDGE] = bridge;
-window.parent.postMessage(PREVIEW_READY, location.origin);
-```
+The editor and its preview need no files: `cmsHost()` writes their entries from the config and `PageView`. The editor is at `/admin`, and the preview draws the page with the same `PageView` as the published site.
 
 ## 6. A first page
 

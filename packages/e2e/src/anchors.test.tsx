@@ -2,10 +2,10 @@ import { FRAGMENT, emptyQueryResult, fieldsOf, initialValues, isQuery, itemOf, p
 import { render } from "@solidjs/web";
 import { createComponent, flush } from "solid-js";
 import { expect, test } from "vitest";
-import news from "../../demo-news/cms.config";
-import restaurant from "../../demo-restaurant/cms.config";
-import store from "../../demo-store/cms.config";
-import reference from "../cms.config";
+import news from "../../../apps/demo-news/cms.config";
+import restaurant from "../../../apps/demo-restaurant/cms.config";
+import store from "../../../apps/demo-store/cms.config";
+import reference from "../../../apps/reference/cms.config";
 
 // A stand-in for an entry or a value from another system: whatever is read from it is another stand-in, which
 // reads as a date when drawn (it does for a title too), as an empty list when called or iterated, and as 0 in sums.

@@ -1,6 +1,5 @@
 import type { APIRequestContext } from "@playwright/test";
-import { openEditor, outlineRow } from "./editor";
-import { expect, test } from "./fixtures";
+import { expect, openEditor, outlineRow, test } from "@cms/e2e";
 
 const posts = (html: string) => [...html.matchAll(/<li><a href="\/blog\/[\w-]+">([^<]+)<\/a>/g)].map((match) => match[1]);
 async function get(request: APIRequestContext, path: string) {

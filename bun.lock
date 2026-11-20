@@ -213,11 +213,20 @@
       "name": "@cms/e2e",
       "version": "0.0.0",
       "dependencies": {
+        "@cms/core": "workspace:*",
         "@cms/editor": "workspace:*",
+        "@solidjs/web": "^2.0.2",
+        "solid-js": "^2.0.2",
       },
       "devDependencies": {
+        "@axe-core/playwright": "^4.14.0",
         "@playwright/test": "^1.65.1",
+        "@solidjs/vite-plugin": "^3.0.1",
+        "@types/bun": "^1.4.4",
         "@types/node": "^26.6.6",
+        "jsdom": "^31.0.1",
+        "vite": "^8.3.8",
+        "vitest": "^5.1.1",
       },
     },
     "packages/editor": {

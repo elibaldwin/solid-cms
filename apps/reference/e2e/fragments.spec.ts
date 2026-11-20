@@ -1,6 +1,5 @@
 import type { Page } from "@playwright/test";
-import { openEditor, outline, outlineRow, showInsert, showOutline } from "./editor";
-import { expect, test } from "./fixtures";
+import { expect, openEditor, outline, outlineRow, showInsert, showOutline, test } from "@cms/e2e";
 
 test("FRAG-6: a fragment placed twice renders inline with each place's parameters, and the island inside it hydrates both times", async ({ page, request }) => {
   await page.goto("/fragments");

@@ -1,6 +1,5 @@
 import type { Locator } from "@playwright/test";
-import { canonical, openEditor, outline, outlineRow, pageAction, showInsert, showOutline } from "./editor";
-import { expect, test } from "./fixtures";
+import { canonical, expect, openEditor, outline, outlineRow, pageAction, showInsert, showOutline, test } from "@cms/e2e";
 import { components, pages } from "./pages";
 
 for (const { path, id, name } of pages) {

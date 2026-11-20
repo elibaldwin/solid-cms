@@ -1,6 +1,5 @@
 import type { Page } from "@playwright/test";
-import { outline } from "./editor";
-import { expect, test } from "./fixtures";
+import { expect, outline, test } from "@cms/e2e";
 
 // These tests make, move, copy and delete pages of their own, one after another.
 test.describe.configure({ mode: "serial" });

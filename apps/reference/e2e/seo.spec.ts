@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, test } from "@cms/e2e";
 
 test("PLAT-10: canonical and Open Graph meta from the SEO fields; a page hidden from search leaves the sitemap", async ({ page, request }, testInfo) => {
   const path = `/seo-${testInfo.project.name}`;

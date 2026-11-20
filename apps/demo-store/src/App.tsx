@@ -4,7 +4,11 @@ import { Embeds, PublishedBlocks } from "@cms/solid";
 import { Show } from "solid-js";
 import config from "../cms.config";
 import PageView from "./PageView";
-import type { SiteGlobals } from "./server/pages";
+
+export interface SiteGlobals {
+  /** The header and footer are fragments; their blocks come back with the page, in `fragments`. */
+  settings: { siteName: string; header?: { id: string; name: string }; footer?: { id: string; name: string } } | null;
+}
 
 /** The blocks of the header and footer fragments the settings point at. */
 export const layoutBlocks = (result: PageResult<SiteGlobals>, which: "header" | "footer"): Block[] => result.fragments[result.globals.settings?.[which]?.id ?? ""] ?? [];

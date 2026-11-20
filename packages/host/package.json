@@ -9,7 +9,9 @@
     "./site": "./src/site.ts",
     "./editor-api": "./src/editor-api.ts",
     "./routes": "./src/routes.ts",
-    "./render": "./src/render.tsx"
+    "./render": "./src/render.tsx",
+    "./vite": "./src/vite.ts",
+    "./app": "./src/app/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

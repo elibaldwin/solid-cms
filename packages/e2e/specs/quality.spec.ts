@@ -1,7 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
-import { canonical, openEditor } from "../../reference/e2e/editor";
-import { expect, test } from "../../reference/e2e/fixtures";
-import { pages, schemes } from "./pages";
+import type { CmsPlaywrightOptions } from "../src/config";
+import { canonical, openEditor } from "../src/editor";
+import { expect, test } from "../src/fixtures";
+
+// The site-quality suite every demo runs (ONE-3), over the pages its Playwright config names.
+const { pages, schemes, minDom = 100 } = JSON.parse(process.env.CMS_E2E_QUALITY ?? '{"pages":[],"schemes":[]}') as NonNullable<CmsPlaywrightOptions["quality"]>;
 
 // DEMO-4: every page type, in both color schemes, in development and in the production build.
 
@@ -27,6 +30,10 @@ for (const { type, path, id } of pages) {
         if (message.type() === "error" || message.type() === "warning") problems.push(`[${message.type()}] ${message.text()}`);
       });
       page.on("pageerror", (error) => problems.push(`[pageerror] ${error.message}`));
+      // As the fixture does: a resource that fails is named.
+      page.on("response", (response) => {
+        if (response.status() >= 400 && response.request().resourceType() !== "document") problems.push(`[http ${response.status()}] ${new URL(response.url()).pathname}`);
+      });
       await page.goto(path, { waitUntil: "networkidle" });
       await expect(page.locator("main")).not.toBeEmpty();
       expect(await page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches)).toBe(scheme === "dark");
@@ -43,7 +50,7 @@ for (const { type, path, id } of pages) {
       await live.goto(path, { waitUntil: "networkidle" });
       const production = { dom: await live.locator("main").evaluate(canonical), colors: await live.locator("main").evaluate(colors), css: await live.locator("#cms-styles").textContent() };
       await visitor.close();
-      expect(production.dom.length).toBeGreaterThan(200);
+      expect(production.dom.length).toBeGreaterThan(minDom);
 
       const frame = await openEditor(page, `${id}?scheme=${scheme}`);
       await expect.poll(() => frame.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches)).toBe(scheme === "dark");

@@ -7,7 +7,7 @@ import config from "../cms.config";
 import migrations from "../migrations";
 import { startReservations } from "../reservations/server";
 import { seedRestaurants } from "../src/seed";
-import { createLibrary } from "../src/server/media";
+import { mediaLibrary } from "@cms/host/site";
 
 // DEMO-FOOD-1 and 3: the model, and free tables read like the store's prices: every page is one database round trip
 // and at most one call to the reservation service, however many restaurants it shows tables for.
@@ -19,7 +19,7 @@ test("DEMO-FOOD-1 and 3: the content model, and one round trip and one reservati
   await migrate(raw, config, migrations);
   const { db, log } = instrument(raw);
   const cms = createCms({ config, db, migrations, sources: { reservations: reservationsSource } });
-  await seedRestaurants(cms, createLibrary(cms, `.data/media/test-${process.pid}`));
+  await seedRestaurants(cms, mediaLibrary(cms, `.data/media/test-${process.pid}`));
   try {
     const count = async (type: string) => ((await cms.find(type, { select: { title: true }, limit: 500 })) as unknown[]).length;
     expect(await count("location")).toBe(3);

@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun ../../scripts/db.ts prepare && bun --bun vite",
+    "dev": "cms db:prepare && bun --bun vite",
     "build": "bun --bun vite build",
     "start": "bun dist/server/node.js",
     "typecheck": "tsc --noEmit",
@@ -13,7 +13,7 @@
     "migrations:check": "cms migrate:generate --check",
     "db:migrate": "cms migrate",
     "db:seed": "bun scripts/seed.ts",
-    "db:reset": "bun ../../scripts/db.ts reset",
+    "db:reset": "cms db:reset",
     "seed:large": "bun scripts/seed-large.ts",
     "measure": "bun run build && bun scripts/measure.ts && playwright test -c playwright.measure.config.ts",
     "screenshots": "playwright test -c playwright.screenshots.config.ts"

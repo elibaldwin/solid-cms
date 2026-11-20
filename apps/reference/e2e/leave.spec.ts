@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, test } from "@cms/e2e";
 
 // SAFE-5: every way out of the editor guards unsaved changes. With a save that fails, each one stays, and says why;
 // closing or reloading the tab is warned of while anything is unsaved.

@@ -1,8 +1,7 @@
 import type { Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { outline, outlineRow, showInsert, showOutline } from "../../reference/e2e/editor";
-import { expect, test } from "../../reference/e2e/fixtures";
+import { expect, outline, outlineRow, showInsert, showOutline, test } from "@cms/e2e";
 
 // DEMO-STORE-5: a merchandiser builds a campaign page from starter blocks and store components, picks products from
 // the commerce platform, styles it with the store's tokens and publishes it; the page loads only its islands' code.

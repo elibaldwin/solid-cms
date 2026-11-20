@@ -1,4 +1,4 @@
-import { expect, test } from "../../reference/e2e/fixtures";
+import { expect, test } from "@cms/e2e";
 
 test("DEMO-STORE-2: a collection filters and sorts from its address, and keeps both across pages", async ({ page }) => {
   await page.goto("/collections/outerwear");

@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, test } from "@cms/e2e";
 
 test("EXT-4: the editor needs a sign-in, and the sign-in form works without JavaScript", async ({ browser }, testInfo) => {
   const context = await browser.newContext({ javaScriptEnabled: false });

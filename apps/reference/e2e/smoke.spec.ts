@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, test } from "@cms/e2e";
 import { pages } from "./pages";
 
 for (const { path, name } of [...pages, { path: "/sandbox", name: "sandbox" }]) {

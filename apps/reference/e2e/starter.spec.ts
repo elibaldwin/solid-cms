@@ -1,6 +1,5 @@
 import type { Page } from "@playwright/test";
-import { openEditor, outlineRow, showInsert, showOutline } from "./editor";
-import { expect, test } from "./fixtures";
+import { expect, openEditor, outlineRow, showInsert, showOutline, test } from "@cms/e2e";
 
 // The editor test changes a page of its own ("/starter-lab"); the others only read "/starter".
 test.describe.configure({ mode: "serial" });

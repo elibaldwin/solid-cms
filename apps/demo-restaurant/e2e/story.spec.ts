@@ -1,6 +1,5 @@
 import type { Page } from "@playwright/test";
-import { canonical, outline, outlineRow, showOutline } from "../../reference/e2e/editor";
-import { expect, test } from "../../reference/e2e/fixtures";
+import { canonical, expect, outline, outlineRow, showOutline, test } from "@cms/e2e";
 
 // DEMO-FOOD-8: the restaurant's editor story. A dish is added to a menu and another marked sold out; a "Valentine's
 // prix fixe" page is built from a template, rearranged, laid out for tablets, given a hover state, checked in the

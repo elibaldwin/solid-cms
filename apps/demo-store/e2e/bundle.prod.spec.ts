@@ -1,9 +1,11 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { expect, test } from "../../reference/e2e/fixtures";
+import { expect, test } from "@cms/e2e";
 import { islands, pages } from "./pages";
 
-const manifest = JSON.parse(readFileSync(fileURLToPath(new URL("../dist/client/.vite/manifest.json", import.meta.url)), "utf8")) as Record<string, { file: string; imports?: string[] }>;
+const manifest = JSON.parse(readFileSync(fileURLToPath(new URL("../dist/client/.vite/manifest.json", import.meta.url)), "utf8")) as Record<string, { file: string; imports?: string[]; isEntry?: boolean }>;
+/** The published site's client entry, which the host's Vite preset names (ONE-2). */
+const clientEntry = Object.keys(manifest).find((key) => manifest[key]!.isEntry)!;
 
 function withImports(key: string, into = new Set<string>()): Set<string> {
   const entry = manifest[key];
@@ -24,7 +26,7 @@ for (const { type, path, interactive } of pages) {
     await page.goto(path, { waitUntil: "networkidle" });
     const scripts = requests.filter((request) => request.type === "script").map((request) => request.path);
     expect(islands.filter((name) => scripts.includes(chunkOf(name) ?? "")).sort()).toEqual([...interactive].sort());
-    const allowed = withImports("src/entry-client.tsx");
+    const allowed = withImports(clientEntry);
     for (const name of interactive) withImports(`src/components/${name}.tsx`, allowed);
     expect(scripts.filter((script) => !allowed.has(script))).toEqual([]);
     // RENDER-7 and QUAL-2: no data is fetched on the client, and nothing comes from anywhere but the site itself.

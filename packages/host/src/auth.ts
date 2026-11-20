@@ -1,6 +1,7 @@
 import type { CmsUser } from "@cms/core";
 import { readSignedValue, signValue } from "@cms/core/server";
 import { getRequestEvent, parseCookieHeader, serializeCookie } from "@solidjs/web";
+import { previewSecret } from "./secret";
 
 /** A sign-in for the editor. Passwords are compared as given: this is a local provider for demos and trials. */
 export interface Account extends CmsUser {
@@ -43,6 +44,9 @@ export function createAuth(options: { secret: string; accounts?: Account[] }): A
     },
   };
 }
+
+/** The site's sign-in, with the default accounts (or CMS_USERS) and the host's secret. */
+export const auth = createAuth({ secret: previewSecret });
 
 /** The signed-in user of the current request, as the auth routes found it. */
 export const currentUser = (): CmsUser | null => (getRequestEvent()?.locals.user as CmsUser | undefined) ?? null;

@@ -1,9 +1,9 @@
 import { execFileSync } from "node:child_process";
-import { expect, test } from "../../reference/e2e/fixtures";
+import { e2eDatabase, expect, test } from "@cms/e2e";
 
 // NEEDS-3: a placeholder shows the data its component received, in production and in the editor, and shows it anew
 // when a referenced entry is published with a new value.
-const database = (project: string) => `${process.env.CMS_TEST_SERVER ?? "postgres://cms:cms@localhost:54329"}/cms_usafacts_e2e_${project}`;
+const database = (project: string) => e2eDatabase("usafacts", project);
 const fixture = (project: string, ...rest: string[]) => execFileSync("bun", ["e2e/needs-fixture.ts", database(project), ...rest], { cwd: process.cwd(), stdio: "pipe" });
 
 test("NEEDS-3: placeholders list their projections and query results, and follow a referenced entry's new value", async ({ page, request }, testInfo) => {

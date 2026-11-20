@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, test } from "@cms/e2e";
 
 // PLAT-12: publishing and unpublishing at a set time, done by the server's scheduler (every second in these tests).
 test("PLAT-12: a page is scheduled from its menu, listed on the Scheduled screen, cancelled there, and published when due", async ({ page, request }) => {

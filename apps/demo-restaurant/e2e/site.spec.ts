@@ -1,4 +1,4 @@
-import { expect, test } from "../../reference/e2e/fixtures";
+import { expect, test } from "@cms/e2e";
 
 test("DEMO-FOOD-2 and 5: a location has its hours, a map, whether it is open now, and a gallery with a lightbox", async ({ page }) => {
   await page.goto("/locations/wharf", { waitUntil: "networkidle" });

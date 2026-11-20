@@ -1,7 +1,8 @@
 /// <reference types="@solidjs/vite-plugin/virtual-modules" />
 import { blocksCss, pageCss, schemeAttribute, type Block, type CmsConfig } from "@cms/core";
-import { cacheTagHeaders, type PageResult } from "@cms/core/server";
+import { cacheTagHeaders, verifyPreviewToken, type GlobalSelect, type PageResult } from "@cms/core/server";
 import { adminEntries } from "@cms/editor/server";
+import { EDITOR_ENTRY, PREVIEW_ENTRY } from "@cms/editor/vite";
 import editorCss from "@cms/editor/styles.css?inline";
 import { hasInteractiveBlocks, missingIslands, withoutUnusedPreloads, type AnyComponent, type IslandMap } from "@cms/solid";
 import { themeProperties } from "@cms/ui/theme";
@@ -10,6 +11,7 @@ import type { StartServerRenderContext } from "@solidjs/vite-plugin";
 import { renderToStream, type JSX } from "@solidjs/web";
 import { NoHydration, type Component } from "solid-js";
 import Document from "./Document";
+import { previewSecret } from "./secret";
 import type { Site } from "./site";
 
 type RenderOptions = NonNullable<Parameters<typeof renderToStream>[1]>;
@@ -21,8 +23,13 @@ export interface SiteRendererOptions<Globals> {
   /** `virtual:solid-manifest`, which only the host's own build can import. */
   manifest: RenderOptions["manifest"];
   site: Site;
-  /** A page, its globals and dependencies, in one round trip: published, unless the preview token asks for the draft. */
-  getPage(path: string, preview: string | null, params: Record<string, string>): Promise<PageResult<Globals>>;
+  /**
+   * A page, its globals and dependencies, in one round trip: published, unless the preview token asks for the draft.
+   * By default the site's `fetchPage` with `globals`, checking the token with the host's preview secret.
+   */
+  getPage?(path: string, preview: string | null, params: Record<string, string>): Promise<PageResult<Globals>>;
+  /** What every page reads besides itself, for the default `getPage`: site settings, a menu. */
+  globals?: Record<string, GlobalSelect>;
   /** The site's layout around a published page. Rendered on the server only. */
   App: Component<{ result: PageResult<Globals> }>;
   /** Every block the layout draws: the page's own, and those of fragments it shows (a header, a footer). Their styles and islands are the page's. */
@@ -66,13 +73,18 @@ const respond = (html: string, deps: string[], cache: "hit" | "miss" | "bypass",
  */
 export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
   const { config } = options;
+  const getPage =
+    options.getPage ??
+    (async (path: string, preview: string | null, url: Record<string, string>) =>
+      (await options.site.cms).fetchPage<Globals>(path, { url, stage: verifyPreviewToken(previewSecret, path, preview) ? "draft" : "published", ...(options.globals ? { globals: options.globals } : {}) }));
   // The client entry hydrates from `islands` alone, so an interactive component missing from it would silently stay static.
   const unlisted = missingIslands(config, options.islands);
   if (unlisted.length > 0) throw new Error(`Interactive components missing from the islands map: ${unlisted.join(", ")}.`);
 
   // The editor and its preview are a separate bundle. In development Vite serves their sources directly,
   // and their styles arrive with the script.
-  const admin = () => (import.meta.env.DEV ? { editor: "/src/admin/editor.tsx", preview: "/src/admin/preview.tsx", editorCss: [] } : adminEntries());
+  // In development the dev server serves the entries the cmsEditor() plugin writes, by their ids.
+  const admin = () => (import.meta.env.DEV ? { editor: `/@id/${EDITOR_ENTRY}`, preview: `/@id/${PREVIEW_ENTRY}`, editorCss: [] } : adminEntries());
   const branding = config.editor.theme;
   const productName = branding?.productName ?? "CMS";
   const blocksOf = options.blocks ?? ((result: PageResult<Globals>) => result.page?.blocks ?? []);
@@ -188,7 +200,7 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
     const cached = preview ? undefined : options.site.pageCache.get(key);
     if (cached) return respond(cached.html, cached.deps, "hit");
 
-    const result = await options.getPage(path, preview, params);
+    const result = await getPage(path, preview, params);
     // A draft link from the editor can ask for the scheme the editor was previewing in (VIEW-9).
     const asked = url.searchParams.get("scheme");
     const scheme = preview && (asked === "light" || asked === "dark") ? asked : null;

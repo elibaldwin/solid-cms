@@ -7,7 +7,7 @@ import config from "../cms.config";
 import { startCommerce } from "../commerce/server";
 import migrations from "../migrations";
 import { seedStore } from "../src/seed";
-import { createLibrary } from "../src/server/media";
+import { mediaLibrary } from "@cms/host/site";
 
 // DEMO-STORE-3: the round-trip harness counts the commerce platform's calls too. Every page is one database round trip
 // and at most one call to the platform, however many products it shows, in grids, queries, fragments or text.
@@ -19,7 +19,7 @@ test("DEMO-STORE-3: one database round trip and one commerce call per page", asy
   await migrate(raw, config, migrations);
   const { db, log } = instrument(raw);
   const cms = createCms({ config, db, migrations, sources: { commerce: commerceSource } });
-  await seedStore(cms, createLibrary(cms, `.data/media/test-${process.pid}`));
+  await seedStore(cms, mediaLibrary(cms, `.data/media/test-${process.pid}`));
   // DEMO-STORE-1: around sixty products in eight collections, each with an offer on the platform.
   const all = (await cms.find("product", { select: { title: true, offer: true, collection: { title: true } }, limit: 500 })) as unknown as { offer: unknown; collection: { title: string } }[];
   expect(all.length).toBeGreaterThanOrEqual(55);

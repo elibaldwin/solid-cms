@@ -1,6 +1,5 @@
 import type { Page } from "@playwright/test";
-import { outline, outlineRow, showInsert, showOutline } from "./editor";
-import { expect, test } from "./fixtures";
+import { expect, outline, outlineRow, showInsert, showOutline, test } from "@cms/e2e";
 
 const panel = (page: Page) => page.getByRole("complementary", { name: "Properties" });
 

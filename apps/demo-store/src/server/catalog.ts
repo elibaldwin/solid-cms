@@ -1,7 +1,7 @@
 "use server";
 
 import type { CatalogItem } from "../../commerce/catalog";
-import { currentUser } from "./auth";
+import { currentUser } from "@cms/host/auth";
 import { commerceSource, searchCatalog } from "./commerce";
 
 // What the editor's product picker asks of the commerce platform. Only for whoever is signed in.

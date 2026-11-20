@@ -1,4 +1,4 @@
-import { expect, test } from "../../reference/e2e/fixtures";
+import { expect, test } from "@cms/e2e";
 
 test("DEMO-NEWS-2: the front page is composed of picked stories, section promos, the latest list and a sign-up", async ({ page }) => {
   await page.goto("/");

@@ -1,18 +1,9 @@
-import { cmsEditor } from "@cms/editor/vite";
-import solid from "@solidjs/vite-plugin";
+import { cmsHost } from "@cms/host/vite";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  plugins: [
-    solid({ start: { nodeServer: true, middleware: "./src/middleware.ts" }, ssr: true, serverFunctions: true }),
-    cmsEditor({ editor: "src/admin/editor.tsx", preview: "src/admin/preview.tsx" }),
-  ],
-  build: {
-    target: "esnext",
-    manifest: true,
-    // PGlite loads its own WASM files at runtime and sharp its own native library, so both stay out of the
-    // server bundle and the app lists them as its own dependencies.
-    rolldownOptions: { external: [/^@electric-sql\/pglite/, "sharp"] },
-  },
+  // Server rendering, the editor and its preview, by the host's conventions; this app writes its own middleware,
+  // server entry, site and islands.
+  plugins: [cmsHost()],
   test: { pool: "threads", environment: "jsdom", include: ["src/**/*.test.{ts,tsx}"] },
 });

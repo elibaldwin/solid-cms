@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, test } from "@cms/e2e";
 
 // UI-9: a list of what is wrong that takes you to each problem, errors beside their fields, and a toast for what
 // was done.

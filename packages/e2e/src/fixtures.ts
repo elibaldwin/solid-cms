@@ -1,5 +1,7 @@
 import { test as base, expect } from "@playwright/test";
 
+// Every app's tests use these (ONE-3): a console that must stay clean, HTTP errors named, and a signed-in browser.
+
 export const test = base.extend<{ consoleGuard: void; signedIn: void }>({
   /** Every test fails if the page logs a console warning or error, or throws. */
   consoleGuard: [

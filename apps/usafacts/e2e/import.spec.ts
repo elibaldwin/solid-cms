@@ -1,10 +1,9 @@
 import type { Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { outlineRow } from "../../reference/e2e/editor";
-import { expect, test } from "../../reference/e2e/fixtures";
+import { e2eDatabase, expect, outlineRow, test } from "@cms/e2e";
 
 // IMP-6: a page brought in by the importer, from a small invented export shaped like this site's, is edited and published.
-const database = (project: string) => `${process.env.CMS_TEST_SERVER ?? "postgres://cms:cms@localhost:54329"}/cms_usafacts_e2e_${project}`;
+const database = (project: string) => e2eDatabase("usafacts", project);
 const panel = (page: Page) => page.getByRole("complementary", { name: "Properties" });
 
 test("IMP-6: an imported page opens in the editor with placeholders, its fragment's parameter and a prop are edited, a legacy color is flagged, and it publishes", async ({ page }, testInfo) => {

@@ -27,7 +27,7 @@ const run = async (command: string[]) => {
 
 const phases: Record<string, number> = {};
 if (process.argv.includes("--reset")) {
-  phases.reset = await run(["bun", "../../scripts/db.ts", "reset"]);
+  phases.reset = await run(["bunx", "cms", "db:reset"]);
   await run(["rm", "-f", ".import/load-state.json"]);
 }
 phases.load = await run(["bunx", "cms", "import", "builder", "load", exported, ...(assets ? ["--assets", assets] : []), "--app", "."]);

@@ -1,5 +1,4 @@
-import { expect, test } from "./fixtures";
-import { outline } from "./editor";
+import { expect, outline, test } from "@cms/e2e";
 
 // UI-7: ⌘K finds and runs any command by a few letters of it; ? shows every keyboard shortcut.
 test("UI-7: the command palette switches the preview, inserts a block, changes the scheme and goes to another page", async ({ page }) => {

@@ -1,6 +1,5 @@
 import type { Page } from "@playwright/test";
-import { outlineRow, showInsert } from "../../reference/e2e/editor";
-import { expect, test } from "../../reference/e2e/fixtures";
+import { expect, outlineRow, showInsert, test } from "@cms/e2e";
 
 // REVIEW-5: the app docs/GETTING-STARTED.md builds, doing what its last step says.
 const panel = (page: Page) => page.getByRole("complementary", { name: "Properties" });

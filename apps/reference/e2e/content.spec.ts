@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, test } from "@cms/e2e";
 import { headerDeps } from "./pages";
 
 // These tests create and change structured entries, so they run one after another.

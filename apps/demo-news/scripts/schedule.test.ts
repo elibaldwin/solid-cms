@@ -5,7 +5,7 @@ import { createTestDb } from "@cms/core/testing";
 import config from "../cms.config";
 import migrations from "../migrations";
 import { SCHEDULED_UPDATE, articleId, seedNews } from "../src/seed";
-import { createLibrary } from "../src/server/media";
+import { mediaLibrary } from "@cms/host/site";
 
 // DEMO-NEWS-5: scheduled publishing of articles. An update to a story is written ahead as its draft and goes out by
 // itself at its time; until then readers see the story as it was.
@@ -13,7 +13,7 @@ test("DEMO-NEWS-5: an update written ahead publishes itself at its time", async 
   const raw = await createTestDb();
   await migrate(raw, config, migrations);
   const cms = createCms({ config, db: raw, migrations });
-  await seedNews(cms, createLibrary(cms, `.data/media/test-${process.pid}`));
+  await seedNews(cms, mediaLibrary(cms, `.data/media/test-${process.pid}`));
   try {
     const id = articleId(SCHEDULED_UPDATE.section, SCHEDULED_UPDATE.slug);
     const path = `/${SCHEDULED_UPDATE.section}/${SCHEDULED_UPDATE.slug}`;

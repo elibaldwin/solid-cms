@@ -1,7 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { BrowserContext, Page } from "@playwright/test";
-import { openEditor, outline, outlineRow, showInsert } from "./editor";
-import { expect, test } from "./fixtures";
+import { expect, openEditor, outline, outlineRow, showInsert, test } from "@cms/e2e";
 
 // These tests switch the signed-in user's theme, which is stored per user. They use the editor account and run one
 // after another, so the admin account the other suites use always sees the default (light) theme.

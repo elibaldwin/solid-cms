@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, test } from "@cms/e2e";
 
 // OWN-2: a multi-line text field is a text area, and keeps its line breaks as plain text.
 test("OWN-2: a multi-line field is typed over several lines, and saved and read back with its line breaks", async ({ page }) => {

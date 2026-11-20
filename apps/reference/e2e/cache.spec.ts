@@ -1,5 +1,5 @@
 import type { APIRequestContext } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, test } from "@cms/e2e";
 import { headerDeps } from "./pages";
 
 async function get(request: APIRequestContext, path: string) {

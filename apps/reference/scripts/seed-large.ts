@@ -4,7 +4,7 @@ import config from "../cms.config";
 import migrations from "../migrations";
 import { seedDemo } from "../src/seed/demo";
 import { FULL_SCALE, seedLarge } from "../src/seed/large";
-import { createLibrary } from "../src/server/media";
+import { mediaLibrary } from "@cms/host/site";
 import { target } from "./target";
 
 // Builds the measurement database: the demo content plus the large generated dataset.
@@ -16,7 +16,7 @@ await migrate(db, config, migrations);
 const cms = createCms({ config, db, migrations });
 
 const started = performance.now();
-await seedDemo(cms, createLibrary(cms, target.mediaDir));
+await seedDemo(cms, mediaLibrary(cms, target.mediaDir));
 const created = await seedLarge(cms, FULL_SCALE);
 await db.query("analyze");
 const seconds = ((performance.now() - started) / 1000).toFixed(1);

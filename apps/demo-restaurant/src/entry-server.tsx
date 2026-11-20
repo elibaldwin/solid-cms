@@ -8,14 +8,13 @@ import App, { layoutBlocks } from "./App";
 import { siteCss, fonts } from "./design/css";
 import { islands } from "./islands";
 import { site } from "./server/cms";
-import { getPage } from "./server/pages";
 
 export const render = createRenderer({
   config,
   islands,
   manifest,
   site,
-  getPage,
+  globals: { settings: { type: "siteSettings", select: { siteName: true, header: { name: true }, footer: { name: true } } } },
   App,
   // The header and footer are fragments the layout draws: their styles and islands are the page's too.
   blocks: (result) => [...layoutBlocks(result, "header"), ...(result.page?.blocks ?? []), ...layoutBlocks(result, "footer")],

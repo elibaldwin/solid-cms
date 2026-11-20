@@ -5,7 +5,7 @@ import { createTestDb } from "@cms/core/testing";
 import config from "../cms.config";
 import migrations from "../migrations";
 import { SEASON_CHANGE, menuId, seedRestaurants } from "../src/seed";
-import { createLibrary } from "../src/server/media";
+import { mediaLibrary } from "@cms/host/site";
 
 // DEMO-FOOD-7: the seasonal menu switch. The spring menu is published and the winter menu unpublished by the
 // scheduler at the change of season, and the menus page, which lists what is on, follows.
@@ -13,7 +13,7 @@ test("DEMO-FOOD-7: at the change of season the spring menu goes up and the winte
   const raw = await createTestDb();
   await migrate(raw, config, migrations);
   const cms = createCms({ config, db: raw, migrations });
-  await seedRestaurants(cms, createLibrary(cms, `.data/media/test-${process.pid}`));
+  await seedRestaurants(cms, mediaLibrary(cms, `.data/media/test-${process.pid}`));
   const onMenus = async () => {
     const { page } = await cms.fetchPage("/menus");
     const list = page!.blocks.find((block) => block.type === "MenuLinks")!;

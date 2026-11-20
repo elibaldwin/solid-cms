@@ -5,7 +5,7 @@ import config from "../cms.config";
 import openDb from "../cms.db";
 import migrations from "../migrations";
 import { seedNews } from "../src/seed";
-import { createLibrary } from "../src/server/media";
+import { mediaLibrary } from "@cms/host/site";
 import { islands, pages } from "../e2e/pages";
 
 // Section 7 of the v2 spec, for the newspaper: page reads and a list query on Postgres and on PGlite, and what each
@@ -48,7 +48,7 @@ const { migrate } = await import("@cms/core/migrate");
 const lite = instrument(await createPgliteDb());
 await migrate(lite.db, config, migrations);
 const liteCms = createCms({ config, db: lite.db, migrations });
-await seedNews(liteCms, createLibrary(liteCms, ".data/media/measure-pglite"));
+await seedNews(liteCms, mediaLibrary(liteCms, ".data/media/measure-pglite"));
 const onPglite = await reads(liteCms, lite.log);
 await lite.db.close();
 

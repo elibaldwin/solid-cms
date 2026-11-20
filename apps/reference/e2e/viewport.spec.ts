@@ -1,6 +1,5 @@
 import type { Frame, Page } from "@playwright/test";
-import { canonical, openEditor, outlineRow } from "./editor";
-import { expect, test } from "./fixtures";
+import { canonical, expect, openEditor, outlineRow, test } from "@cms/e2e";
 import { pages } from "./pages";
 
 // These tests store preferences (the preview's color scheme, saved sizes), which are kept per user.

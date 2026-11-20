@@ -31,7 +31,8 @@ test("REVIEW-5: the getting-started and plugin guides show every file of apps/he
   for await (const path of new Glob("**/*.{ts,tsx,css,json}").scan({ cwd: app })) {
     if (!path.startsWith("node_modules/") && !path.startsWith("dist/") && !path.startsWith("test-results/") && !UNSHOWN.test(path)) files.push(path);
   }
-  expect(files.length).toBeGreaterThan(15);
+  // The scan found the app (it is small on purpose, ONE-2).
+  expect(files.length).toBeGreaterThan(5);
   expect(files.filter((path) => !shown.some((block) => block.path === path)).sort()).toEqual([]);
   for (const path of new Set(shown.map((block) => block.path))) {
     const actual = (await Bun.file(join(app, path)).text()).trimEnd();

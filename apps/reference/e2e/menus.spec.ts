@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { expect, test } from "@cms/e2e";
 import { headerDeps } from "./pages";
 
 // The second test changes a menu of its own ("lab"), which only "/menu-lab" shows.
