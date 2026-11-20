@@ -588,3 +588,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 - **The "Prix fixe" template has no Image block**, because an Image's asset is required and a template can't name a library asset. It is two columns of words and a menu section.
 - **Not built: the scheduled seasonal menu switch** (DEMO-FOOD-7, a SHOULD), which waits for scheduled publishing (PLAT-12, deferred to M19).
 - **Content** (3 locations, 6 menus of 80 dishes, 7 events, 8 press mentions, the story) was written by agents from a brief and checked before seeding; 38 photos are CC0 from Openverse, listed in `ASSETS.md`.
+
+## 0067 — Real editor auth and client-side navigation are out of v2 (owner decision)
+
+- The project owner removed PLAT-11 (real auth for the editor) and PLAT-13 (client-side navigation between published pages) from v2; see section 9 of `docs/REQUIREMENTS-v2.md`, where both are also listed as non-goals (section 6).
+- This supersedes DECISIONS 0057's deferral of PLAT-11 to M19: it is not built. The demo sign-in with its fixed account list stays as it is.

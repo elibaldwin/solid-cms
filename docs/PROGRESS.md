@@ -6,7 +6,7 @@ Updated at every verified chunk. A fresh session resumes from "Next step".
 
 v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) and M13 (viewport and style editor) are done, except two SHOULDs of M13 deferred to M19 (STYLEUI-8 and 9, DECISIONS 0048). Review galleries: `docs/gallery/M12` and `docs/gallery/M13`.
 
-**M14 (content platform) is done**: PLAT-1 to PLAT-9. Each has a row under Requirements and a decision record (0049 to 0056). PLAT-10 to PLAT-12 (SEO and feeds, accounts in the database, scheduled publishing), all SHOULDs, are deferred to M19 (DECISIONS 0057). Review gallery: `docs/gallery/M14` (82 screenshots). Findings: FINDINGS "v2 — The content platform (M14)".
+**M14 (content platform) is done**: PLAT-1 to PLAT-9. Each has a row under Requirements and a decision record (0049 to 0056). PLAT-10 and PLAT-12 (SEO and feeds, scheduled publishing), SHOULDs, are deferred to M19 (DECISIONS 0057); PLAT-11 (accounts in the database) was removed from v2 by the owner (DECISIONS 0067). Review gallery: `docs/gallery/M14` (82 screenshots). Findings: FINDINGS "v2 — The content platform (M14)".
 
 **M16 (the newspaper) is done**: `apps/demo-news`, with DEMO-1 to DEMO-6 for it and DEMO-NEWS-1 to 4 and 6; DEMO-NEWS-5 has its feed and sitemap but not scheduled publishing (PLAT-12, deferred to M19). Decisions 0061 (`@cms/host`) and 0062. Findings: FINDINGS "v2 — Demo A, the newspaper (M16)". Gallery: `docs/gallery/M16` (the reference editor, and every newspaper page type at three widths in both schemes).
 
@@ -14,7 +14,7 @@ v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) 
 
 **M18 (the restaurants) is done**: `apps/demo-restaurant`, DEMO-FOOD-1 to 6 and 8, and DEMO-1 to 6 for it; DEMO-FOOD-7 (SHOULD) waits for PLAT-12. Decision 0066. Findings: FINDINGS "v2 — Demo C, the restaurants (M18)". Gallery: `docs/gallery/M18`.
 
-**Next step:** M19 (section 8 of the v2 spec): UI-7 to 9, PG-7 and PG-8, REVIEW-5, STYLEUI-8 and 9 (deferred from M13), PLAT-10 to 12 (deferred from M14; PLAT-12 also unblocks DEMO-NEWS-5's scheduling and DEMO-FOOD-7), a review of the galleries, and the v2 FINDINGS (Q1–Q3 across the three demos). Read section 8's M19 exit criteria first and list what each needs before starting.
+**Next step:** M19 (section 8 of the v2 spec): UI-7 to 9, PG-7 and PG-8, REVIEW-5, STYLEUI-8 and 9 (deferred from M13), PLAT-10 and PLAT-12 (deferred from M14; PLAT-11 and PLAT-13 are removed from v2, DECISIONS 0067; PLAT-12 also unblocks DEMO-NEWS-5's scheduling and DEMO-FOOD-7), a review of the galleries, and the v2 FINDINGS (Q1–Q3 across the three demos). Read section 8's M19 exit criteria first and list what each needs before starting.
 
 ## Working with the database
 
@@ -57,7 +57,7 @@ v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) 
 | M11 | Postgres for real | done |
 | M12 | `@cms/ui` and the editor shell | done |
 | M13 | Viewport and style editor | done (STYLEUI-8 and 9 deferred) |
-| M14 | Content platform | done (PLAT-10 to 12 deferred) |
+| M14 | Content platform | done (PLAT-10 and 12 deferred, PLAT-11 removed) |
 | M15 | Fragments | done |
 | M16 | Demo A: newspaper | done (DEMO-NEWS-5: scheduling deferred) |
 | M17 | Demo B: store | done |
