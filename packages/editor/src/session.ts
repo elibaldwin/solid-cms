@@ -28,7 +28,7 @@ import {
 } from "@cms/core";
 import type { Dragged, PreviewBridge, PreviewDoc } from "@cms/solid";
 import { createStore, snapshot } from "solid-js";
-import type { EditorApi, FragmentSummary } from "./api";
+import type { EditorApi, FragmentSummary, SaveResult } from "./api";
 import { activeBreakpoint, clampHeight, clampWidth, widthFor, type Breakpoint, type Scheme, type Viewport, type Zoom } from "./viewport";
 
 export interface SessionState {
@@ -117,6 +117,16 @@ export function createSession(
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
   /** The draft's revision as last loaded or saved here; every save sends it back. */
   let revision: string | undefined;
+  /**
+   * This session's own writes, one at a time: a publish that starts while an autosave is on its way waits for it,
+   * and sends the revision it came back with rather than the one before it.
+   */
+  let writing: Promise<unknown> = Promise.resolve();
+  const inTurn = <T,>(work: () => Promise<T>): Promise<T> => {
+    const next = writing.then(work, work);
+    writing = next.catch(() => undefined);
+    return next;
+  };
 
   const docData = () => ({ ...(snapshot(state.doc!.fields) as Record<string, unknown>), blocks: snapshot(state.doc!.blocks) });
   // What resolved data depends on: the references in the document, and the props its blocks' queries read.
@@ -253,8 +263,17 @@ export function createSession(
     return true;
   }
 
-  async function save(): Promise<boolean> {
+  function save(): Promise<boolean> {
     clearTimeout(saveTimer);
+    return inTurn(saveNow);
+  }
+
+  /** Saves and publishes what is on the canvas when its turn comes. */
+  function publishNow(): Promise<SaveResult> {
+    return options().api.publishEntry(options().id, docData(), revision);
+  }
+
+  async function saveNow(): Promise<boolean> {
     if (!state.doc) return false;
     const data = docData();
     setState((draft) => {
@@ -316,7 +335,7 @@ export function createSession(
       setState((draft) => {
         draft.save = "saving";
       });
-      const result = await options().api.publishEntry(options().id, docData(), revision);
+      const result = await inTurn(publishNow);
       revision = result.revision ?? revision;
       setState((draft) => {
         draft.save = result.ok ? "clean" : result.conflict ? "conflict" : "failed";
@@ -328,7 +347,7 @@ export function createSession(
       });
     },
     async unpublish(): Promise<void> {
-      const result = await options().api.unpublishEntry(options().id);
+      const result = await inTurn(() => options().api.unpublishEntry(options().id));
       if (result.ok) revision = result.revision ?? revision;
       setState((draft) => {
         draft.issues = result.ok ? [] : result.issues;
