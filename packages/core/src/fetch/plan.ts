@@ -199,11 +199,12 @@ function contentPlan(config: Config, stage: Stage, source: ContentSource): { cte
 /**
  * Compiles the statement that resolves content that isn't saved yet, for the editor: its references passed as JSON
  * ($1, without reading `cms_refs`), the query props of its block tree ($2), given the URL's parameters ($3) and the
- * page's fields ($4), and the fragments it uses, which are read as saved.
+ * page's fields ($4), and the fragments it uses. All of those are read as published (OWN-1): the content being edited
+ * is the one draft a preview shows.
  */
-export function planRefResolve(config: Config, stage: Stage): string {
+export function planRefResolve(config: Config): string {
   aliasCounter = 0;
-  const plan = contentPlan(config, stage, {
+  const plan = contentPlan(config, "published", {
     refs: "select ''::text as source_id, g.site, g.path, g.position, g.target_id from jsonb_to_recordset($1::jsonb) as g(site text, path text, position int, target_id text)",
     url: "(select url from given)",
     page: (name) => `(select p.fields->>${literal(name)} from page_row p)`,
@@ -244,18 +245,21 @@ export function planPageFetch(config: Config, stage: Stage, globals: Record<stri
   });
   const none = "select null::text as entry_id, null::text as type, null::text as stage, null::text as path, null::jsonb as fields, null::jsonb as blocks where false";
 
+  // OWN-1: a draft read shows the draft of the page being read, and nothing else's. Everything around and inside it
+  // (globals, references, lists, fragments) is read as published, and what was never published isn't there.
+  const others: Stage = "published";
   const globalColumns = Object.entries(globals).map(([name, global]): [string, string] => {
     const projection = expandProjection(config, global.type, global.select, `Global "${name}"`);
     const alias = nextAlias();
-    return [name, `(select ${projectionObject(projection, alias, stage)} ${globalFrom(global, name, config, alias, stage)})`];
+    return [name, `(select ${projectionObject(projection, alias, others)} ${globalFrom(global, name, config, alias, others)})`];
   });
   // A global's own references to fragments (a site's header and footer) are read with the page's.
   const fragmentSites = (type: string) => refSites(config).filter((site) => site.id.startsWith(`${type}.`) && site.field.targets.includes(FRAGMENT_TYPE)).map((site) => literal(site.id));
   const roots = Object.entries(globals)
     .filter(([, global]) => config.types.has(FRAGMENT_TYPE) && fragmentSites(global.type).length > 0)
-    .map(([name, global]) => `select r.target_id, true from ${REFS} r where r.site in (${fragmentSites(global.type).join(", ")}) and (r.source_id, r.stage) in (select g.entry_id, g.stage ${globalFrom(global, name, config, "g", stage)})`);
+    .map(([name, global]) => `select r.target_id, true from ${REFS} r where r.site in (${fragmentSites(global.type).join(", ")}) and (r.source_id, r.stage) in (select g.entry_id, g.stage ${globalFrom(global, name, config, "g", others)})`);
 
-  const plan = contentPlan(config, stage, {
+  const plan = contentPlan(config, others, {
     refs: `select ''::text as source_id, r.site, r.path, r.position, r.target_id from ${REFS} r join page_row p on r.source_id = p.entry_id and r.stage = p.stage`,
     roots,
     url: "$2::jsonb",

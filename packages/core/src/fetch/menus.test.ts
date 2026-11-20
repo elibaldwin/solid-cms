@@ -103,10 +103,16 @@ describe("PLAT-7: menus", () => {
     await cms.publish(ids.main);
     await cms.unpublish(ids.hidden);
     await cms.save(ids.main, { name: "main", items: [{ label: "Home", to: to(ids.home) }, { label: "Soon", to: to(ids.hidden) }] });
+    // A draft read of a page shows the menu as published (OWN-1): its unpublished draft, and the item, aren't there.
     const draft = (await cms.fetchPage<{ nav: { items: MenuItem[] } }>("/", { globals, stage: "draft" })).globals.nav;
-    expect(draft.items.map((item) => item.to.href)).toEqual(["/", "/hidden"]);
+    expect(draft.items.map((item) => item.to.href)).toEqual(["/"]);
     const live = (await cms.fetchPage<{ nav: { items: MenuItem[] } }>("/", { globals })).globals.nav;
     expect(live.items.map((item) => item.label)).toEqual(["Home"]);
+    // Once both are published, the item is there and goes somewhere.
+    await cms.publish(ids.hidden);
+    await cms.publish(ids.main);
+    const linked = (await cms.fetchPage<{ nav: { items: MenuItem[] } }>("/", { globals })).globals.nav;
+    expect(linked.items.map((item) => item.to.href)).toEqual(["/", "/hidden"]);
   });
 
   test("any field of a referenced entry with links or references inside it is resolved the same way", async () => {

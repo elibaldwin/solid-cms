@@ -138,7 +138,7 @@ describe("FRAG-6: fetching", () => {
     expect(missing.fragments[ids.header]).toEqual(header);
   });
 
-  test("a draft of a fragment shows in a draft read of the page and nowhere else, and a parameter it stops offering falls back", async () => {
+  test("OWN-1: a fragment's draft shows in its own preview only, not in a draft read of a page; published, a parameter it stops offering falls back", async () => {
     const { cms } = ctx;
     const next = promo();
     next.blocks[0]!.props.heading = "Promo, reworked";
@@ -146,8 +146,14 @@ describe("FRAG-6: fetching", () => {
     await cms.save(ids.a, next);
     const heading = async (stage: "draft" | "published") => (await cms.fetchPage("/", { stage })).page!.blocks.slice(0, 2).map((block) => block.slots!.content![0]!.props.heading);
     expect(await heading("published")).toEqual(["First", "Second"]);
-    expect(await heading("draft")).toEqual(["Promo, reworked", "Promo, reworked"]);
-    await cms.discard(ids.a);
+    expect(await heading("draft")).toEqual(["First", "Second"]);
+    // The fragment editor previews the fragment's own draft, which is the content it sends.
+    const own = await cms.resolveContent("fragment", (await cms.get(ids.a, "draft"))!.data, { id: ids.a });
+    expect(own.fragments[ids.a]).toBeUndefined();
+    await cms.publish(ids.a);
+    expect(await heading("published")).toEqual(["Promo, reworked", "Promo, reworked"]);
+    await cms.save(ids.a, promo());
+    await cms.publish(ids.a);
   });
 
   test("the editor gets unsaved content's fragments with it: each as saved, with its references by path, in one round trip", async () => {

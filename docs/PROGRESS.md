@@ -31,7 +31,9 @@ v4 (`docs/REQUIREMENTS-v4.md`) is one milestone, M30, from `docs/REVIEW-v3.md`, 
 
 Part A (safety and access) is done.
 
-**Next step:** part B: OWN-1 (draft isolation), then OWN-2 (a multi-line text field), OWN-3 and OWN-4 (generator required inference, retired palette aliases). OWN-5 is done.
+| OWN-1 | done | `core/src/fetch/drafts.test.ts` (a draft-only entry absent, an edited entry published, the page's own draft, unsaved content), `fetch/fragments.test.ts` ("OWN-1": a fragment's draft only in its own preview), `fetch/queries.test.ts`, `menus.test.ts`; the reference app's fragment specs. DECISIONS 0103 |
+
+**Next step:** OWN-2 (a multi-line text field), then OWN-3 and OWN-4 (generator required inference, retired palette aliases). OWN-5 is done.
 
 ## v3 — Importer (M21 to M29, finished)
 

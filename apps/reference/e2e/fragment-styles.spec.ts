@@ -36,6 +36,9 @@ test("FRAG-4: a style offered as a parameter is set per place from the site's to
   await offer.getByLabel("Style", { exact: true }).selectOption("background-color");
   await offer.getByRole("button", { name: "Offer this style" }).click();
   await expect(panel(page).getByRole("region", { name: "Parameters" })).toContainText("Section › Background color");
+  // A page shows a fragment as published (OWN-1), so it is published before its places can use the new parameter.
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(page.locator(".cms-publication")).toHaveText("Published");
   await page.getByRole("button", { name: "Back to the page" }).click();
 
   // The place sets it to one of the site's color tokens; the preview shows it.
@@ -48,11 +51,7 @@ test("FRAG-4: a style offered as a parameter is set per place from the site's to
   await expect(page.getByRole("status")).toHaveText("Draft saved", { timeout: 10_000 });
   const editorUrl = page.url();
 
-  // Published, fragment first, the page carries the value in its own CSS, under this place's class.
-  await panel(page).getByRole("button", { name: "Open by itself" }).click();
-  await expect(page).toHaveURL(/\/admin\/fragments\//);
-  await page.getByRole("button", { name: "Publish", exact: true }).click();
-  await expect(page.locator(".cms-publication")).toHaveText("Published");
+  // Published, the page carries the value in its own CSS, under this place's class.
   await page.goto(editorUrl);
   await expect(outline(page).getByRole("treeitem").first()).toBeVisible();
   await page.getByRole("button", { name: "Publish", exact: true }).click();

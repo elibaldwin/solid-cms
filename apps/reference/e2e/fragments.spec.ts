@@ -257,16 +257,13 @@ test.describe("fragments in the editor", () => {
     await listed.nth(2).getByRole("textbox").fill("Button words");
     await saved(page);
 
-    // Back on the page, the instance has the new parameter, by the name it was given, and shows the fragment's draft.
+    // Back on the page, the instance shows the fragment as published (OWN-1): its draft shows in its own editor only.
     await page.getByRole("button", { name: "Back to the page" }).click();
     await expect(page).toHaveURL(/\/admin\/pages\/page-fragment-lab(\?|$)/);
     await outlineRow(page, "Lab note Fragment").click();
-    await expect(parameters(page).getByLabel("Button words", { exact: true })).toHaveValue("");
-    const back = page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
-    await expect(back.getByRole("link", { name: "Read more" })).toBeVisible();
-    await parameters(page).getByLabel("Button words", { exact: true }).fill("Only here");
-    await expect(back.getByRole("link", { name: "Only here" })).toBeVisible();
-    await page.getByRole("button", { name: "Undo" }).click();
+    const back = () => page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
+    await expect(back().getByRole("link", { name: "Read on" })).toBeVisible();
+    await expect(parameters(page).getByLabel("Button words", { exact: true })).toHaveCount(0);
 
     // Nothing is public until the fragment is published. Then every page that shows it is new (CACHE-3).
     expect(await (await request.get("/fragment-lab")).text()).toContain(">Read on</a>");
@@ -279,6 +276,15 @@ test.describe("fragments in the editor", () => {
     const after = await request.get("/fragment-lab");
     expect(after.headers()["x-cms-cache"]).toBe("miss");
     expect(await after.text()).toContain(">Read more</a>");
+
+    // Published, the page's instance has the new parameter, by the name it was given, and shows the new label.
+    await openEditor(page, LAB);
+    await outlineRow(page, "Lab note Fragment").click();
+    await expect(parameters(page).getByLabel("Button words", { exact: true })).toHaveValue("");
+    await expect(back().getByRole("link", { name: "Read more" })).toBeVisible();
+    await parameters(page).getByLabel("Button words", { exact: true }).fill("Only here");
+    await expect(back().getByRole("link", { name: "Only here" })).toBeVisible();
+    await page.getByRole("button", { name: "Undo" }).click();
   });
 
   test("FRAG-3: a fragment opens by itself on a canvas of its own, with the viewport controls, and says where it is used, at any depth", async ({ page }) => {

@@ -137,13 +137,13 @@ describe("PLAT-1: query props", () => {
     expect(titles(searched.page!.blocks[0]!.props.posts)).toEqual(["p7"]);
   });
 
-  test("a published read never sees a draft; a draft read does", async () => {
+  test("OWN-1: a list reads the same in a page's draft read as in its published one: another entry's draft never shows", async () => {
     await listingPage("/q-stage", [block("Latest", { topic: ids.news, count: 1 })]);
     const published = await ctx.cms.fetchPage("/q-stage");
     expect(titles(published.page!.blocks[0]!.props.posts)).toEqual(["p8"]);
     const draft = await ctx.cms.fetchPage("/q-stage", { stage: "draft" });
-    expect(titles(draft.page!.blocks[0]!.props.posts)).toEqual(["p9 draft"]);
-    expect(draft.page!.blocks[0]!.props.posts).toMatchObject({ total: 5 });
+    expect(titles(draft.page!.blocks[0]!.props.posts)).toEqual(["p8"]);
+    expect(draft.page!.blocks[0]!.props.posts).toEqual(published.page!.blocks[0]!.props.posts);
   });
 
   test("queries in content that isn't saved yet resolve in one round trip", async () => {

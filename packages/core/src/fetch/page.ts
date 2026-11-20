@@ -156,9 +156,8 @@ export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSo
     },
 
     async resolveContent(type, data, options = {}) {
-      const stage = options.stage ?? "draft";
       const refs = extractRefs(config, type, data).map((ref) => ({ site: ref.site, path: ref.path, position: ref.position, target_id: ref.target }));
-      const sql = plan(`refs:${stage}`, () => planRefResolve(config, stage));
+      const sql = plan("refs", () => planRefResolve(config));
       const queried = sql.includes("$2");
       const own = externals(type, data);
       if (refs.length === 0 && !queried && own.length === 0) return { resolved: {}, fragments: {} };

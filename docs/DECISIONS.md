@@ -1082,3 +1082,10 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
 - **Picker search is one statement with a limit.** It matches any text field (an asset's address and type aside) with `ilike`, on each entry's draft if it has one, in id order, with `%` and `_` taken literally. It returns summaries built as before.
   - It can find a word in a third text field, which the old filter, over the label and detail only, didn't.
   - A type with a read rule still has its matches filtered before the limit (ACCESS-1).
+
+## 0103 — Draft isolation (M30: OWN-1)
+
+- **A draft read shows the draft of the entry being read, and nothing else's** (the owner's decision 6). `fetchPage(path, { stage: "draft" })`, which serves the editor's preview and draft links, reads the page's own row at its draft. Everything else in the statement is read as published: its references, lists and query props, the fragments it places, and the globals. `resolveRefs` and `resolveContent`, which resolve unsaved content for the editor, read everything they resolve as published too. An entry that was never published isn't there.
+- **The fragment editor previews the fragment's draft**, because the content it sends is that draft. The fragments placed inside it are published ones. A page placing a fragment shows the published fragment, so a parameter added in a fragment's draft is offered on the page once the fragment is published. The FRAG-3/4 and FRAG-4 style specs now publish the fragment first.
+- **This replaces PLAT-1's draft-list behavior and 0070's note.** The tests that asserted other entries' drafts in a draft read (query props, menus, links in rich text, fragments) now assert the published version, and `fetch/drafts.test.ts` covers OWN-1's cases.
+- **The demos' workarounds from 0070 stay.** The newspaper's scheduled update and the restaurant's menus reached through a list still work. Simplifying them isn't required, and they still read naturally.

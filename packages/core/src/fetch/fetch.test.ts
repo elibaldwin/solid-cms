@@ -167,11 +167,15 @@ describe("resolving unsaved content", () => {
     const { cms, log } = ctx;
     const cat = await cms.create("category", { name: "Unsaved" });
     const item = await cms.create("product", { name: "Lamp", price: 30, category: cat });
-    const data = { title: "Draft", path: "/unsaved", blocks: [{ id: "u1", type: "Carousel", props: { products: [item] } }] };
+    const draftOnly = await cms.create("product", { name: "Not yet" });
+    await cms.publish(cat);
+    await cms.publish(item);
+    const data = { title: "Draft", path: "/unsaved", blocks: [{ id: "u1", type: "Carousel", props: { products: [item, draftOnly] } }] };
 
     log.reset();
     const resolved = await cms.resolveRefs("landingPage", data);
     expect(log.count).toBe(1);
+    // What it references is read as published (OWN-1): an entry never published isn't there.
     expect(resolved).toEqual({ "blocks/u1/products": [{ id: item, type: "product", name: "Lamp" }] });
     expect(await cms.resolveRefs("landingPage", { title: "Empty", path: "/e", blocks: [] })).toEqual({});
   });

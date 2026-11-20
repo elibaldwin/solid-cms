@@ -119,9 +119,10 @@ describe("PLAT-4: references inside rich text", () => {
     const { cms } = ctx;
     await cms.unpublish(ids.page);
     const solo = await cms.create("story", { title: "Solo", path: "/solo", blocks: [], intro: doc(p(text("to the story", link(ids.page))), image(ids.photo)) });
-    // Published reads don't see an unpublished page, so the link has nowhere to go; a draft read does.
+    // An unpublished page has no address, so the link has nowhere to go: in a draft read too (OWN-1), which shows the
+    // draft of the entry read and nothing else's.
     const draft = await cms.fetchPage("/solo", { stage: "draft" });
-    expect((draft.page!.fields.intro as RichTextDoc).content[0]!.content![0]!.marks![0]!.attrs).toEqual({ ref: ids.page, href: "/story" });
+    expect((draft.page!.fields.intro as RichTextDoc).content[0]!.content![0]!.marks![0]!.attrs).toEqual({ ref: ids.page });
     await expect(cms.publish(solo)).rejects.toThrow(PublishBlockedError);
     await cms.publish(ids.page);
     await cms.publish(solo);
