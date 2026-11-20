@@ -176,24 +176,33 @@ export interface QueryRow {
   items: unknown[];
 }
 
-export const emptyQueryResult = (): QueryList<never> => ({ items: [], total: 0, page: 1, pages: 0, pageSize: 0 });
+export const emptyQueryResult = (): QueryList<never> => ({ items: [], total: 0, page: 1, pages: 0, pageSize: 0, params: {} });
 
-export const toQueryResult = (row: QueryRow): QueryList<unknown> => ({
+export const toQueryResult = (row: QueryRow, params: Record<string, string> = {}): QueryList<unknown> => ({
   items: stripNulls(row.items),
   total: row.total,
   page: row.page,
   pageSize: row.limit,
   pages: row.limit > 0 ? Math.ceil(row.total / row.limit) : 0,
+  params,
 });
 
+/** The URL parameters one query reads: its page parameter and those its conditions take values from. */
+function urlParamsOf(query: QueryShape): string[] {
+  const names = new Set<string>(query.pageParam ? [query.pageParam] : []);
+  for (const condition of Object.values(query.where)) for (const [, value] of conditionsOf(condition)) if (isSource(value) && "url" in value) names.add(value.url);
+  return [...names];
+}
+
 /** Puts each query's result where its component reads it: the block's prop of that name. */
-export function applyQueryRows(config: Pick<CmsConfig, "components">, blocks: Block[], rows: readonly QueryRow[]): void {
+export function applyQueryRows(config: Pick<CmsConfig, "components">, blocks: Block[], rows: readonly QueryRow[], url: Readonly<Record<string, string>> = {}): void {
   const byBlock = new Map(rows.map((row) => [`${row.block}/${row.prop}`, row]));
   for (const block of walkBlocks(blocks)) {
     for (const [prop, field] of Object.entries(config.components.get(block.type)?.props ?? {})) {
       if (!isQuery(field)) continue;
       const row = byBlock.get(`${block.id}/${prop}`);
-      block.props[prop] = row ? toQueryResult(row) : emptyQueryResult();
+      const params = Object.fromEntries(urlParamsOf(field.query).flatMap((name) => (url[name] ? [[name, url[name]]] : [])));
+      block.props[prop] = row ? toQueryResult(row, params) : emptyQueryResult();
     }
   }
 }

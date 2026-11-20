@@ -536,3 +536,18 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 - **Decision:** a workspace package, `@cms/host`, with `auth`, `secret`, `site` (`createSite`: the Cms, the asset library and the page cache, held across dev-server reloads), `editor-api` (`createEditorApi`), `routes` (middleware factories) and `render` (`createRenderer` and `Document`). The reference app now uses it, with no change in behavior: its whole e2e suite passed unchanged.
 - **What stays in each host:** its config, components, layout (`App`), `getPage` (which globals it reads), the "use server" module (one-line wrappers, because the bundler makes server functions from the functions a "use server" module declares), the client entry and the upload `fetch` (QUAL-2 keeps network calls out of the packages).
 - It is host code, not CMS code: a site can ignore it and write its own server, as the reference app did until now.
+
+## 0062 — The newspaper demo (M16)
+
+- **Everything with an address is a page type.** Articles, sections, authors and tags are page types, not content types with a separate page each. A link in text to any of them is an ordinary internal link, a reference to any of them can project its `path`, and each archive is one query block that lists what points at the page itself (`{ page: "id" }`). The editor's page list holds all 205 of them; its type filter and search make that workable.
+- **The article's title is `title`, labelled "Headline"**, because the editor's page list, breadcrumbs and new-page dialog read a page's `title`.
+- **Content was written for the demo**, by eight writing agents working from one brief of the town, its people and its running stories (the brief is `src/seed/world.ts` plus the agents' instructions): 152 stories, each checked for valid authors, tags, related stories and links before it was seeded. Stories link to others in their section with `[[slug|words]]`, which the seed turns into link marks.
+- **Photos are CC0, from Wikimedia Commons and StockSnap, found through Openverse**, resized to at most 1920 pixels, listed in `ASSETS.md`. They show real places standing in for a fictional town, so captions say "File photo" and credit the author. Alt texts were written for the demo, not taken from the sources (which name real places).
+- **Seeding is two passes**: every story as plain text first, then again with its links, related stories and pull quote, because a reference to an unpublished story can't be published.
+- **Query results carry the URL parameters they read** (`QueryList.params`), so a pager keeps `?q=` and search can show what was searched for. Empty in the editor.
+- **Found on the way:** the editor's read of unsaved content never had the page's id, so a query with `{ page: "id" }` listed everything in the preview while the published page was right. `resolveContent` now takes the id; a core test covers it (`fetch/page-id.test.ts`).
+- **Publishing the front page refreshes every page**, because the footer menu links to it. That is the dependency tracking being exact, not a bug: the footer shows the front page's address.
+- **The e2e helpers are shared by import** (`../../reference/e2e/fixtures`, `editor`), and the canonical DOM comparison now treats `checked` as form state like `value`.
+- **The editor story runs last**, in Playwright projects that depend on the others, because it adds a story and changes the front page.
+- **Not built:** scheduled publishing (DEMO-NEWS-5, PLAT-12) and full-text search (PG-7); search matches headlines.
+- **DEMO-5:** `bun run demo [news|store|restaurant…]` starts Postgres, prepares each demo's database with `scripts/db.ts prepare`, starts each site's dev server on its own port, and lists them at :4000.

@@ -71,9 +71,10 @@ export function canonical(root: Element): string {
       flush();
       const control = element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement;
       const attributes = [...element.attributes]
-        .filter((attribute) => !["_hk", "contenteditable"].includes(attribute.name) && !attribute.name.startsWith("data-cms-") && !(control && attribute.name === "value"))
+        .filter((attribute) => !["_hk", "contenteditable"].includes(attribute.name) && !attribute.name.startsWith("data-cms-") && !(control && ["value", "checked"].includes(attribute.name)))
         .map((attribute) => `${attribute.name}=${JSON.stringify(attribute.name === "style" ? styleOf(element) : attribute.value)}`);
       if (control) attributes.push(`[value]=${JSON.stringify(element.value)}`);
+      if (element instanceof HTMLInputElement && ["checkbox", "radio"].includes(element.type)) attributes.push(`[checked]=${element.checked}`);
       out.push(`<${element.localName} ${attributes.sort().join(" ")}>`);
       walk(element);
       flush();

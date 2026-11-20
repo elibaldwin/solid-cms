@@ -11,6 +11,32 @@
         "typescript": "^7.0.2",
       },
     },
+    "apps/demo-news": {
+      "name": "demo-news",
+      "version": "0.0.0",
+      "dependencies": {
+        "@cms/blocks": "workspace:*",
+        "@cms/core": "workspace:*",
+        "@cms/editor": "workspace:*",
+        "@cms/host": "workspace:*",
+        "@cms/solid": "workspace:*",
+        "@cms/ui": "workspace:*",
+        "@electric-sql/pglite": "^0.5.16",
+        "@solidjs/web": "^2.0.2",
+        "sharp": "^0.35.5",
+        "solid-js": "^2.0.2",
+      },
+      "devDependencies": {
+        "@axe-core/playwright": "^4.14.0",
+        "@playwright/test": "^1.65.1",
+        "@solidjs/diagnostics": "^2.0.2",
+        "@solidjs/vite-plugin": "^3.0.1",
+        "@types/bun": "^1.4.4",
+        "@types/node": "^26.6.6",
+        "vite": "^8.3.8",
+        "vitest": "^5.1.1",
+      },
+    },
     "apps/reference": {
       "name": "reference",
       "version": "0.0.0",
@@ -577,6 +603,8 @@
     "data-urls": ["data-urls@8.0.0", "", { "dependencies": { "whatwg-mimetype": "^5.0.0", "whatwg-url": "^17.1.2" } }, "sha512-JQUCCK+/CAGbGGx618PlFZMXH81Jtj7t73CHv9dd/zVWvxgGT2zLFRjnKb+Ng46GIwcy+f7f88qd4duqllK+WQ=="],
 
     "decimal.js": ["decimal.js@10.6.0", "", {}, "sha512-YpgQiITW3JXGntzdUmyUR1V812Hn8T1YVXhCu+wO3OpS4eU9l4YdD3qjyiKdV6mvV29zapkMeD390UVEf2lkUg=="],
+
+    "demo-news": ["demo-news@workspace:apps/demo-news"],
 
     "dequal": ["dequal@2.0.3", "", {}, "sha512-0je+qPKHEMohvfRTCEo3CrPG6cAzAYgmzKyxRiYSSDkS6eGJdyVJm7WaYA5ECaAD9wLB2T4EEeymA5aFVcYXCA=="],
 

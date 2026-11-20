@@ -69,12 +69,12 @@ export interface PageFetcher {
    * Resolves the references in content that may not be saved yet, keyed by content path, and the results of its
    * blocks' query props (at "blocks/<block id>/<prop>", as a one-item list). One round trip.
    */
-  resolveRefs(type: string, data: Record<string, unknown>, options?: { stage?: Stage; url?: Readonly<Record<string, string>> }): Promise<ResolvedRefs>;
+  resolveRefs(type: string, data: Record<string, unknown>, options?: { stage?: Stage; url?: Readonly<Record<string, string>>; id?: string }): Promise<ResolvedRefs>;
   /**
    * The same, with the fragments the content uses: each as saved, with its own references resolved by path. The query
    * props of blocks inside fragments are in `resolved` under the id the block has in the expanded tree. One round trip.
    */
-  resolveContent(type: string, data: Record<string, unknown>, options?: { stage?: Stage; url?: Readonly<Record<string, string>> }): Promise<ResolvedContent>;
+  resolveContent(type: string, data: Record<string, unknown>, options?: { stage?: Stage; url?: Readonly<Record<string, string>>; id?: string }): Promise<ResolvedContent>;
 }
 
 export function createPageFetcher(config: CmsConfig, db: Db): PageFetcher {
@@ -124,7 +124,7 @@ export function createPageFetcher(config: CmsConfig, db: Db): PageFetcher {
       const trees = [data.blocks as Block[], ...Object.values(standalone)];
       for (const tree of trees) {
         for (const tag of queryTags(config, tree, { url, page: raw ? { ...raw.fields, id: raw.id } : {} })) deps.add(tag);
-        applyQueryRows(config, tree, queries);
+        applyQueryRows(config, tree, queries, url);
       }
       collectIds(queries, deps);
       unwrapRich(config, data);
@@ -146,7 +146,7 @@ export function createPageFetcher(config: CmsConfig, db: Db): PageFetcher {
       const queried = sql.includes("$2");
       if (refs.length === 0 && !queried) return { resolved: {}, fragments: {} };
       const { blocks, ...fields } = data;
-      const params = queried ? [JSON.stringify(refs), JSON.stringify(blocks ?? []), JSON.stringify(options.url ?? {}), JSON.stringify(fields)] : [JSON.stringify(refs)];
+      const params = queried ? [JSON.stringify(refs), JSON.stringify(blocks ?? []), JSON.stringify(options.url ?? {}), JSON.stringify({ ...fields, ...(options.id ? { id: options.id } : {}) })] : [JSON.stringify(refs)];
       const { rows } = await db.query<{ refs: ResolvedRow[]; queries: QueryRow[]; fragments: Record<string, RawFragment> }>(sql, params);
       const resolved = unwrapRich(config, groupResolved(rows[0]?.refs ?? []));
       for (const row of rows[0]?.queries ?? []) resolved[`blocks/${row.block}/${row.prop}`] = [toQueryResult(row)];

@@ -87,7 +87,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
       published: entry.published,
       draft: entry.stage === "draft",
       data: entry.data,
-      ...(await store.resolveContent(entry.type, entry.data)),
+      ...(await store.resolveContent(entry.type, entry.data, { id: entry.id })),
     };
   }
 
@@ -220,8 +220,8 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     return (await Promise.all(known.map((type) => store.search(type, query)))).flat();
   }
 
-  async function resolveContent(type: string, data: Record<string, unknown>): Promise<ResolvedContent> {
-    return (await editorCms()).resolveContent(type, data);
+  async function resolveContent(type: string, data: Record<string, unknown>, id?: string): Promise<ResolvedContent> {
+    return (await editorCms()).resolveContent(type, data, id ? { id } : {});
   }
 
   async function listAssets(query: AssetQuery): Promise<{ rows: AssetRow[]; total: number }> {

@@ -130,7 +130,7 @@ export function createSession(
       const signature = refSignature(data);
       if (signature === resolvedFor) return;
       const request = ++resolveRequests;
-      const { resolved, fragments } = await options().api.resolveContent(state.doc.type, data);
+      const { resolved, fragments } = await options().api.resolveContent(state.doc.type, data, options().id);
       // A newer request may have been sent while this one was in flight. Its answer is the one to keep.
       if (request !== resolveRequests) return;
       resolvedFor = signature;

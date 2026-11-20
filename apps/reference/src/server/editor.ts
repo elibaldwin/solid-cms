@@ -83,8 +83,8 @@ export async function searchEntries(types: string[], query: string) {
   return api.searchEntries(types, query);
 }
 
-export async function resolveContent(type: string, data: Record<string, unknown>) {
-  return api.resolveContent(type, data);
+export async function resolveContent(type: string, data: Record<string, unknown>, id?: string) {
+  return id ? api.resolveContent(type, data, id) : api.resolveContent(type, data);
 }
 
 export async function listAssets(query: AssetQuery) {

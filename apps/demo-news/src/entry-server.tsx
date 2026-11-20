@@ -1,0 +1,29 @@
+/// <reference types="@solidjs/vite-plugin/virtual-modules" />
+import blocksCss from "@cms/blocks/styles.css?inline";
+import { createRenderer } from "@cms/host/render";
+import manifest from "virtual:solid-manifest";
+import config from "../cms.config";
+import App, { layoutBlocks } from "./App";
+import { siteCss, fonts } from "./design/css";
+import { islands } from "./islands";
+import { site } from "./server/cms";
+import { getPage } from "./server/pages";
+
+export const render = createRenderer({
+  config,
+  islands,
+  manifest,
+  site,
+  getPage,
+  App,
+  // The header and footer are fragments the layout draws: their styles and islands are the page's too.
+  blocks: (result) => [...layoutBlocks(result, "header"), ...(result.page?.blocks ?? []), ...layoutBlocks(result, "footer")],
+  baseCss: blocksCss + siteCss,
+  schemes: "light dark",
+  preload: fonts,
+  icon: "/brand/mark.svg",
+  meta: (result) => ({
+    title: result.page ? (result.page.type === "homepage" ? "The Harbor Ledger" : `${String(result.page.fields.title)} · The Harbor Ledger`) : "Not found · The Harbor Ledger",
+    description: typeof result.page?.fields.dek === "string" ? result.page.fields.dek : "News from Wrenmouth and the Ossory Sound.",
+  }),
+});

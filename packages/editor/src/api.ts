@@ -142,7 +142,8 @@ export interface EditorApi {
   /** A link to the page's real URL that shows its draft, valid for a limited time. */
   previewLink(id: string): Promise<string>;
   /** What unsaved content's references and queries resolve to, and the fragments it uses. */
-  resolveContent(type: string, data: Record<string, unknown>): Promise<ResolvedContent>;
+  /** `id` is the entry's, for queries that read it ("the stories in this section"). */
+  resolveContent(type: string, data: Record<string, unknown>, id?: string): Promise<ResolvedContent>;
   /** Every fragment that could be placed. Empty for a site without the fragment type. */
   listFragments(): Promise<FragmentSummary[]>;
   /** The pages a fragment shows on, directly or through another fragment. */

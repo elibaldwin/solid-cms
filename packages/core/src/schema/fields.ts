@@ -252,6 +252,11 @@ export interface QueryList<T> {
   page: number;
   pages: number;
   pageSize: number;
+  /**
+   * The parameters of the page's address that the query read, as they were given ("q", "page"). A list's links to
+   * its other pages keep them; a search shows what was searched for. Empty in the editor, which has no address.
+   */
+  params: Record<string, string>;
 }
 
 export interface QueryField<Target extends RefTarget | string, S> extends Field<"query", QueryList<Projected<Target, S>>, { required: true }, never> {
