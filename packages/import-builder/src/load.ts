@@ -1,4 +1,5 @@
 import { fieldsOf, isRef, itemOf, type AnyField, type CmsConfig } from "@cms/core";
+import { tableName } from "@cms/core/server";
 import type { AssetLibrary } from "@cms/core/assets";
 import type { Cms } from "@cms/core/server";
 import type { Analysis, IndexEntry } from "./analyze";
@@ -97,6 +98,34 @@ export function loadOrder(config: CmsConfig, mapping: GeneratedMapping, models: 
   };
   for (const model of [...models].sort()) visit(model);
   return order;
+}
+
+/**
+ * MAP-6 and SAFE-10: each page's path as it will be. A path more than one page has, once normalized and across every
+ * page model, stays with the first by id; a path a page made in the CMS already has goes to that page. The others get
+ * the first numbered suffix that no page has, in the export or in the CMS.
+ */
+async function renumberPaths(cms: Cms, analysis: Analysis, index: readonly IndexEntry[]): Promise<Map<string, string>> {
+  const ids = new Set(index.map((entry) => entry.id));
+  const held = new Set<string>();
+  for (const type of cms.config.pages.keys()) {
+    const { rows } = await cms.db.query<{ path: string; entry_id: string }>(`select distinct path, entry_id from "${tableName(type).replace(/"/g, '""')}"`);
+    for (const row of rows) if (!ids.has(row.entry_id)) held.add(row.path);
+  }
+  const used = new Set([...index.flatMap((entry) => (entry.path === undefined ? [] : [entry.path])), ...held]);
+  const clashes = new Map(Object.entries(analysis.duplicatePaths).map(([path, pages]) => [path, pages.slice(1)]));
+  for (const entry of index) if (entry.path !== undefined && held.has(entry.path) && !clashes.get(entry.path)?.includes(entry.id)) clashes.set(entry.path, [...(clashes.get(entry.path) ?? []), entry.id]);
+  const paths = new Map<string, string>();
+  for (const [path, pages] of [...clashes].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    const base = path === "/" ? "/home" : path;
+    for (const id of pages.toSorted()) {
+      let n = 2;
+      while (used.has(`${base}-${n}`)) n++;
+      used.add(`${base}-${n}`);
+      paths.set(id, `${base}-${n}`);
+    }
+  }
+  return paths;
 }
 
 /** A model's entries, as the export holds them. */
@@ -206,12 +235,8 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   const indexIds = new Set(options.index.map((entry) => entry.id));
   const inLoad = new Set(options.index.filter((entry) => chosen.includes(entry.model)).map((entry) => entry.id));
   const loadedIds = new Set((await cms.db.query<{ id: string }>("select id from cms_entries")).rows.map((row) => row.id));
-  // A page's path as it will be: a path two pages have stays with the first by id, and the others are numbered (MAP-6).
-  const finalPaths = new Map<string, string>();
-  for (const byPathOfModel of Object.values(options.analysis.duplicatePaths)) {
-    for (const [path, ids] of Object.entries(byPathOfModel)) [...ids].sort().slice(1).forEach((id, index) => finalPaths.set(id, `${path.replace(/\/$/, "")}-${index + 2}`));
-  }
-  const byPath = new Map(options.index.filter((entry) => entry.path !== undefined).map((entry) => [(finalPaths.get(entry.id) ?? entry.path!).replace(/\/$/, "") || "/", { id: entry.id, model: entry.model }]));
+  const finalPaths = await renumberPaths(cms, options.analysis, options.index);
+  const byPath = new Map(options.index.filter((entry) => entry.path !== undefined).map((entry) => [finalPaths.get(entry.id) ?? entry.path!, { id: entry.id, model: entry.model }]));
   const modelById = new Map(options.index.map((entry) => [entry.id, entry.model]));
   const context: TransformContext = {
     config,
@@ -291,14 +316,7 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
     };
   };
 
-  // MAP-6: a path more than one page has goes to the first by id; the others get a numbered suffix.
-  const renumbered = new Map<string, string>();
-  for (const [model, byPath] of Object.entries(options.analysis.duplicatePaths)) {
-    if (!chosen.includes(model)) continue;
-    for (const [path, ids] of Object.entries(byPath)) {
-      [...ids].sort().slice(1).forEach((id, index) => renumbered.set(id, `${path.replace(/\/$/, "")}-${index + 2}`));
-    }
-  }
+  const renumbered = finalPaths;
 
   const inline = new Set<string>();
   const addInline = async (found: readonly InlineAsset[]) => {

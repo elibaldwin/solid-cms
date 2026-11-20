@@ -84,13 +84,42 @@ test("LOAD-4 and MAP-1: a subset loads first, its references to models not loade
   expect(all.roundTrip.differences).toBe(0);
 });
 
-test("MAP-6: a dangling reference is dropped and said, a path two pages have gets a numbered suffix, and blocks wait for MAP-2", async () => {
+test("MAP-6 and SAFE-10: a dangling reference is dropped and said; a path pages share, once normalized and across page models, gets the first free suffix", async () => {
   const valley = await cms.get(IDS.answerValley, "published");
   expect(valley?.data.station).toBeUndefined();
-  expect((await cms.get(IDS.answerValleyCopy, "published"))?.data.path).toBe("/answers/rain-in-the-valley-2");
+  const path = async (id: string) => (await cms.get(id, "published"))?.data.path;
+  // "-2" is a how-to page's own path, so the valley's copy gets "-3".
+  expect(await path(IDS.howToNumbered)).toBe("/answers/rain-in-the-valley-2");
+  expect(await path(IDS.answerValleyCopy)).toBe("/answers/rain-in-the-valley-3");
+  // A trailing slash is the same address, and so is the same path in another page model.
+  expect(await path(IDS.answer)).toBe("/answers/rain-on-the-hill");
+  expect(await path(IDS.answerSlash)).toBe("/answers/rain-on-the-hill-2");
+  expect(await path(IDS.howToAtAnswer)).toBe("/answers/rain-on-the-hill-3");
   const again = await load(source, { cms, mapping, analysis, index, state });
   expect(again.issues["reference.dangling"]).toMatchObject({ kind: "dangling", count: 1 });
-  expect(again.issues["path.renumbered"]?.samples).toEqual([`${IDS.answerValleyCopy}: /answers/rain-in-the-valley → /answers/rain-in-the-valley-2`]);
+  expect(again.issues["path.renumbered"]?.samples?.toSorted()).toEqual(
+    [
+      `${IDS.answerValleyCopy}: /answers/rain-in-the-valley → /answers/rain-in-the-valley-3`,
+      `${IDS.answerSlash}: /answers/rain-on-the-hill → /answers/rain-on-the-hill-2`,
+      `${IDS.howToAtAnswer}: /answers/rain-on-the-hill → /answers/rain-on-the-hill-3`,
+    ].toSorted(),
+  );
+  expect(again.models["answer-page"]!.skipped + again.models["how-to-page"]!.skipped).toBe(0);
+});
+
+test("SAFE-10: a page made in the CMS keeps its path, and an imported page that has it takes a free suffix", async () => {
+  const fresh = await createTestDb();
+  try {
+    await syncSchema(fresh, config);
+    const other = createCms({ config, db: fresh });
+    await other.create("how-to-page", { title: "Made here", path: "/how-to/measure-rain" }, { id: "made-here" });
+    const loaded = await load(source, { cms: other, mapping, analysis, index, state: emptyState(), models: ["how-to-page"] });
+    expect(loaded.models["how-to-page"]).toMatchObject({ skipped: 0 });
+    expect((await other.get("made-here"))?.data.path).toBe("/how-to/measure-rain");
+    expect((await other.get(IDS.howTo))?.data.path).toBe("/how-to/measure-rain-2");
+  } finally {
+    await fresh.close();
+  }
 });
 
 test("LOAD-3: downloaded files are library assets with their names, folders and ids; the rest stay addresses", async () => {

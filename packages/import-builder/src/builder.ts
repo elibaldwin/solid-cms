@@ -64,6 +64,9 @@ export const isRecord = (value: unknown): value is Record<string, unknown> => ty
 export const isReference = (value: unknown): value is { id?: unknown; model?: unknown; value?: unknown; data?: unknown } => isRecord(value) && value["@type"] === REFERENCE;
 export const isElement = (value: unknown): value is BuilderElement => isRecord(value) && value["@type"] === ELEMENT;
 
+/** A path as the CMS keeps it: no trailing slash, no empty parts. "/a/" and "/a" are one address (SAFE-10). */
+export const normalizePath = (path: string) => `/${path.split("/").filter(Boolean).join("/")}`;
+
 /** A page entry's address: its `urlPath` targeting rule. */
 export function urlPathOf(entry: BuilderEntry): string | undefined {
   const rule = (entry.query ?? []).find((each) => each.property === "urlPath" && each.operator === "is");

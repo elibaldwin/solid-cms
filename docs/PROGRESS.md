@@ -20,7 +20,9 @@ v4 (`docs/REQUIREMENTS-v4.md`) is one milestone, M30, from `docs/REVIEW-v3.md`, 
 | SAFE-8 | done | `core/src/storage/paths.test.ts` (two creates, and a save and a create, racing for one path: one wins) |
 | SAFE-9 | done | `core/src/schema/sqlnames.test.ts` (each collision refused with both names; a quoted component name's query runs). The generator renaming such names gets its fixture case with SAFE-12 |
 
-**Next step:** SAFE-10 (import paths deduplicated across page models), then ACCESS-1 to ACCESS-4 and TEST-1.
+| SAFE-10 | done | `import-builder/src/load.test.ts` ("MAP-6 and SAFE-10": a trailing slash, the same path in two models, a suffix already taken; "SAFE-10": a CMS page keeps its path), fixture cases in `fixtures/export.ts`. DECISIONS 0100 |
+
+**Next step:** ACCESS-1 (access rules on every read), then ACCESS-2 to ACCESS-4 and TEST-1.
 
 ## v3 — Importer (M21 to M29, finished)
 

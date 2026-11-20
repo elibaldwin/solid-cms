@@ -38,9 +38,7 @@ export function reportFromAnalysis(analysis: Analysis, ms: number): ImportReport
   add("asset.not-in-manifest", "asset", "Builder asset URLs with no download record", analysis.assets.notInManifest);
   add("asset.failed", "asset", "asset downloads that failed (404 or an error)", { count: analysis.assets.failed.errors + analysis.assets.failed.notFound, samples: [] });
   add("symbol.missing", "lossy", "symbol uses whose symbol isn't in the export", analysis.symbols.missing);
-  for (const [model, byPath] of Object.entries(analysis.duplicatePaths)) {
-    add(`path.duplicate.${model}`, "path", `paths used by more than one ${model}`, { count: Object.keys(byPath).length, samples: Object.values(byPath).flat().slice(0, 10) });
-  }
+  add("path.duplicate", "path", "paths more than one page has, of any page model, once a trailing slash is dropped", { count: Object.keys(analysis.duplicatePaths).length, samples: Object.values(analysis.duplicatePaths).flat().slice(0, 10) });
   for (const [name, uses] of Object.entries(analysis.components.unregistered)) add(`component.unregistered.${name}`, "unmapped", `uses of "${name}", which the registry doesn't describe`, { count: uses, samples: [] });
   return {
     version: 1,

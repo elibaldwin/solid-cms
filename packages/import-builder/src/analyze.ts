@@ -1,5 +1,5 @@
 import type { ExportSource } from "./source";
-import { ASSET_URL, BUILT_INS, INLINE_COLOR, REMOTE_IMAGE, isElement, isRecord, isReference, LOCALIZED, urlPathOf, type BuilderComponent, type BuilderEntry, type BuilderModel } from "./builder";
+import { ASSET_URL, BUILT_INS, INLINE_COLOR, REMOTE_IMAGE, isElement, isRecord, isReference, LOCALIZED, normalizePath, urlPathOf, type BuilderComponent, type BuilderEntry, type BuilderModel } from "./builder";
 
 /** One entry, as pass 1 knows it. */
 export interface IndexEntry {
@@ -69,7 +69,8 @@ export interface Analysis {
     remoteHosts: Record<string, number>;
   };
   richText: { inlineColors: { uses: number; usesIncludingSnapshots: number; distinct: number; values: Record<string, number> } };
-  duplicatePaths: Record<string, Record<string, string[]>>;
+  /** Paths more than one page has, once normalized, across every page model: by path, the pages' ids in order. */
+  duplicatePaths: Record<string, string[]>;
 }
 
 /** What a value is, in the terms a field kind is chosen by. */
@@ -182,7 +183,7 @@ export async function analyze(source: ExportSource, options: AnalyzeOptions = {}
   const symbolUses: { from: string; symbol: string }[] = [];
   const assetUrls = new Map<string, { from: string; asset: string }>();
   const perPage: number[] = [];
-  const paths = new Map<string, Map<string, string[]>>();
+  const paths = new Map<string, string[]>();
 
   for (const model of models) {
     const declared = new Set(model.fields.map((field) => field.name));
@@ -194,13 +195,11 @@ export async function analyze(source: ExportSource, options: AnalyzeOptions = {}
       for await (const line of source.lines(file)) {
         const entry = JSON.parse(line) as BuilderEntry;
         entries++;
-        const path = model.kind === "page" ? urlPathOf(entry) : undefined;
+        const given = model.kind === "page" ? urlPathOf(entry) : undefined;
+        const path = given === undefined ? undefined : normalizePath(given);
         index.push({ id: entry.id, model: model.name, ...(path !== undefined ? { path } : {}), ...(entry.lastUpdated !== undefined ? { lastUpdated: entry.lastUpdated } : {}) });
         known.add(entry.id);
-        if (path !== undefined) {
-          const byPath = paths.get(model.name) ?? paths.set(model.name, new Map()).get(model.name)!;
-          (byPath.get(path) ?? byPath.set(path, []).get(path)!).push(entry.id);
-        }
+        if (path !== undefined) (paths.get(path) ?? paths.set(path, []).get(path)!).push(entry.id);
         for (const [key, value] of Object.entries(entry.data ?? {})) {
           if (declared.has(key) || key === "blocks") continue;
           undeclared[key] = (undeclared[key] ?? 0) + 1;
@@ -357,9 +356,6 @@ export async function analyze(source: ExportSource, options: AnalyzeOptions = {}
   }
   if (options.assets) analysis.assets.files = (await options.assets.files()).filter((path) => path.startsWith("assets/files/")).length;
 
-  for (const [model, byPath] of paths) {
-    const duplicates = Object.fromEntries([...byPath].filter(([, ids]) => ids.length > 1));
-    if (Object.keys(duplicates).length > 0) analysis.duplicatePaths[model] = duplicates;
-  }
+  for (const [path, ids] of [...paths].sort(([a], [b]) => (a < b ? -1 : 1))) if (ids.length > 1) analysis.duplicatePaths[path] = ids.toSorted();
   return { analysis, index };
 }

@@ -1047,3 +1047,10 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
   - a field with a `.`;
   - a field named like a query key (`id`, `and`, `or`, `not`, the operators), or starting with `$`.
 - **Every column name goes through `columnName()`.** Component names are escaped in the page statement's jsonpath.
+
+## 0100 — Import paths, deduplicated across page models (M30: SAFE-10)
+
+- **Paths are normalized once, in `analyze`** (`normalizePath`: no trailing slash, no empty parts), the same way the transform writes them. The index holds the normalized path.
+- **Duplicates are found across every page model**, keyed by path (`analysis.duplicatePaths`), since core allows one page per path across all page tables. The report has one issue, `path.duplicate`.
+- **The first page by id keeps the path. Each other one gets the first suffix no page has**, in the export or among pages made in the CMS: `-2`, `-3` and so on, and `/home-2` for the root. An imported page whose path a page made in the CMS already has is renumbered too, rather than refused.
+- **The fixture has the three cases:** a trailing slash (`/answers/rain-on-the-hill/`), the same path in another page model, and a page already at the suffix the valley copy would get. A how-to page under `/answers/` makes that model's inferred route `/*path`, and GEN-1 now checks both branches of the route rule.

@@ -16,6 +16,9 @@ export const IDS = {
   answerValleyCopy: id(8),
   howTo: id(9),
   symbol: id(10),
+  answerSlash: id(13),
+  howToAtAnswer: id(14),
+  howToNumbered: id(15),
   missingStation: id(99),
   missingSymbol: id(98),
 };
@@ -136,6 +139,8 @@ export function entries(): Record<string, unknown[]> {
       page(7, "answer-page", "/answers/rain-in-the-valley", { title: "Rain in the valley", question: ref("question", IDS.question), station: ref("station", IDS.missingStation), blocks: [pixel(), element("Spacer", { height: 4 })] }),
       // The same path again.
       page(8, "answer-page", "/answers/rain-in-the-valley", { title: "Rain in the valley, again", blocks: [pixel(), element("Text", { text: `<p>See <img src="${asset(ASSETS.failed)}"> and <img src="${asset(ASSETS.unrecorded)}"></p>` })] }),
+      // SAFE-10: the first page's path with a trailing slash, which is the same address.
+      page(13, "answer-page", "/answers/rain-on-the-hill/", { title: "Rain on the hill, with a slash", blocks: [] }),
     ],
     "how-to-page": [
       page(9, "how-to-page", "/how-to/measure-rain", {
@@ -154,6 +159,9 @@ export function entries(): Record<string, unknown[]> {
           element("Answer link", { answerPage: { id: IDS.topicRain } }),
         ],
       }),
+      // SAFE-10: an answer page's path in another page model, and a page already at the suffix the valley copy would get.
+      page(14, "how-to-page", "/answers/rain-on-the-hill", { title: "A how-to page at an answer page's address", blocks: [] }),
+      page(15, "how-to-page", "/answers/rain-in-the-valley-2", { title: "A how-to page at a numbered address", blocks: [] }),
     ],
     symbol: [entry(10, "symbol", { title: "Section title", blocks: symbolBlocks() })],
     "empty-model": [],
@@ -168,9 +176,9 @@ export function entries(): Record<string, unknown[]> {
 export const EXPECTED = {
   models: 8,
   emptyModels: 1,
-  entries: 12,
-  pages: 4,
-  layouts: 5,
+  entries: 15,
+  pages: 7,
+  layouts: 8,
   trackingPixels: 4,
   dangling: 1,
   danglingTargets: 1,
@@ -185,7 +193,8 @@ export const EXPECTED = {
   downloads: { downloaded: 1, notFound: 1, errors: 1 },
   remoteImages: 1,
   inlineColors: 4,
-  duplicatePaths: { "answer-page": 1 },
+  // By normalized path, across page models: the valley twice, and the hill three times (a trailing slash, another model).
+  duplicatePaths: { "/answers/rain-in-the-valley": 2, "/answers/rain-on-the-hill": 3 },
   undeclared: { question: { legacyNote: 1 }, "answer-page": { url: 1 } },
   referenceTargets: { "question.defaultAnswer": { "answer-page": 1 }, "question.topic": { topic: 2 }, "answer-page.question": { question: 2 }, "answer-page.station": { station: 2 } },
 };

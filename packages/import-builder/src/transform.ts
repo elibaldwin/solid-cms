@@ -1,7 +1,7 @@
 import { fieldsOf, isFileField, isImageField, isRef, itemOf, type AnyField, type CmsConfig } from "@cms/core";
 import type { ImportEntry } from "@cms/core/server";
 import { isCssColor } from "@cms/core/color";
-import { ASSET_URL, isElement, isRecord, isReference, LOCALIZED, REFERENCE, urlPathOf, type BuilderEntry, type BuilderModel } from "./builder";
+import { ASSET_URL, isElement, isRecord, isReference, LOCALIZED, REFERENCE, normalizePath, urlPathOf, type BuilderEntry, type BuilderModel } from "./builder";
 import type { GeneratedMapping } from "./generate";
 import type { IssueKind } from "./report";
 
@@ -99,7 +99,7 @@ export function makeConverter(ctx: TransformContext, scope: Scope) {
         } else if (typeof raw.url === "string") id = raw.url;
       }
       if (typeof id === "string" && id.startsWith("/") && ctx.pages) {
-        const page = ctx.pages.at(id.replace(/\/$/, "") || "/");
+        const page = ctx.pages.at(normalizePath(id));
         if (!page) return void ctx.notes.add("reference.path-unmatched", "dangling", "paths in reference fields that name no imported page, left out", `${at(path)}: ${id}`);
         id = page.id;
       }
@@ -236,7 +236,7 @@ export function transformEntry(model: BuilderModel, entry: BuilderEntry, ctx: Tr
     if (isPage && name === "path") {
       const given = urlPathOf(entry) ?? (typeof source.url === "string" && source.url.startsWith("/") ? source.url : undefined);
       // An address with a trailing slash or an empty part is the same page without them; a page with none gets one of its own.
-      const path = given === undefined ? undefined : `/${given.split("/").filter(Boolean).join("/")}`;
+      const path = given === undefined ? undefined : normalizePath(given);
       if (given !== undefined && path !== given) ctx.notes.add("path.normalized", "path", "paths with a trailing slash or an empty part, written without them", `${entry.id}: ${given} → ${path}`);
       if (path === undefined) ctx.notes.add("path.missing", "path", "pages with no address in the export, given one by their id", entry.id);
       data.path = path ?? `/${model.name}/${entry.id}`;

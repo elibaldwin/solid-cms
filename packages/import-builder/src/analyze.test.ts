@@ -30,7 +30,7 @@ const expectInventory = (a: Analysis) => {
   expect(a.assets).toMatchObject({ referencedUrls: EXPECTED.assetUrls, downloaded: EXPECTED.downloads.downloaded, failed: { notFound: EXPECTED.downloads.notFound, errors: EXPECTED.downloads.errors }, remoteImages: EXPECTED.remoteImages });
   expect(a.assets.notInManifest.count).toBe(EXPECTED.assetsNotInManifest);
   expect(a.richText.inlineColors.uses).toBe(EXPECTED.inlineColors);
-  expect(Object.fromEntries(Object.entries(a.duplicatePaths).map(([model, paths]) => [model, Object.keys(paths).length]))).toEqual(EXPECTED.duplicatePaths);
+  expect(Object.fromEntries(Object.entries(a.duplicatePaths).map(([path, ids]) => [path, ids.length]))).toEqual(EXPECTED.duplicatePaths);
   expect(a.undeclared).toEqual(EXPECTED.undeclared);
   const targets = Object.fromEntries(Object.entries(a.referenceFields).flatMap(([model, fields]) => Object.entries(fields).map(([path, field]) => [`${model}.${path}`, field.targets])));
   expect(targets).toEqual(EXPECTED.referenceTargets);
@@ -59,13 +59,13 @@ test("IMP-1 and IMP-3: `cms import builder analyze` writes the report and the in
     expect(await run(["builder", "analyze", join(dir, "export.zip"), "--app", app])).toBe(0);
     expect(existsSync(join(app, ".import/index.ndjson.gz"))).toBe(true);
     const report = await readReport(join(app, ".import"));
-    expect(report.models["answer-page"]).toEqual({ kind: "page", read: 3, loaded: 0, skipped: 0 });
-    expect(Object.keys(report.issues).sort()).toEqual(["asset.failed", "asset.not-in-manifest", "component.unregistered.LegacyBanner", "path.duplicate.answer-page", "reference.dangling", "symbol.missing"]);
+    expect(report.models["answer-page"]).toEqual({ kind: "page", read: 4, loaded: 0, skipped: 0 });
+    expect(Object.keys(report.issues).sort()).toEqual(["asset.failed", "asset.not-in-manifest", "component.unregistered.LegacyBanner", "path.duplicate", "reference.dangling", "symbol.missing"]);
     expect(report.issues["reference.dangling"]).toMatchObject({ kind: "dangling", count: 1, samples: [IDS.answerValley] });
     expect(report.phases.analyze!.ms).toBeGreaterThanOrEqual(0);
     log.length = 0;
     expect(await run(["builder", "report", "--app", app])).toBe(0);
-    expect(log.join("\n")).toContain("12 entries in 8 models (1 empty)");
+    expect(log.join("\n")).toContain("15 entries in 8 models (1 empty)");
   } finally {
     console.log = original;
   }
