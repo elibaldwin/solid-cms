@@ -22,7 +22,7 @@ test.use({ colorScheme: null });
 
 for (const { type, path, id } of pages) {
   for (const scheme of schemes) {
-    test(`${type}, ${scheme}: renders with a clean console and no serious accessibility problem`, async ({ browser }) => {
+    test(`DEMO-4 ${type}, ${scheme}: renders with a clean console and no serious accessibility problem`, async ({ browser }) => {
       const context = await browser.newContext({ colorScheme: scheme });
       const page = await context.newPage();
       const problems: string[] = [];

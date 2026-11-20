@@ -38,7 +38,7 @@ const blocks = (): Block[] => [
   { id: "plain", type: "Box", props: {}, styles: { "": {} } },
 ];
 
-test("STYLE-3: tokens become custom properties", () => {
+test("STYLE-1 and STYLE-3: tokens declared once become custom properties", () => {
   expect(tokensCss(make())).toBe(":root{--color-brand:#00f;--color-text:#111;--spacing-2:0.5rem;--spacing-4:1rem;--radius-md:6px}");
 });
 

@@ -11,7 +11,7 @@ import { mediaLibrary } from "@cms/host/site";
 
 // DEMO-STORE-3: the round-trip harness counts the commerce platform's calls too. Every page is one database round trip
 // and at most one call to the platform, however many products it shows, in grids, queries, fragments or text.
-test("DEMO-STORE-3: one database round trip and one commerce call per page", async () => {
+test("DEMO-STORE-1 and DEMO-STORE-3: the catalog, and one database round trip and one commerce call per page", async () => {
   const commerce = startCommerce(0);
   process.env.COMMERCE_URL = `http://localhost:${commerce.port}`;
   const { commerceSource } = await import("../src/server/commerce");

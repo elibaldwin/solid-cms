@@ -2,7 +2,133 @@
 
 Short ADRs, newest last. Don't re-litigate these without new evidence.
 
+<!-- index -->
+
+| Decision | Status |
+|---|---|
+| [0001 — Workspace packages are consumed as source](#0001--workspace-packages-are-consumed-as-source) | active |
+| [0002 — Every tool runs on Bun except Playwright](#0002--every-tool-runs-on-bun-except-playwright) | active |
+| [0003 — PGlite for development and tests](#0003--pglite-for-development-and-tests) | superseded by 0033: Postgres under Docker is the database, and PGlite the second adapter |
+| [0004 — Test runners](#0004--test-runners) | active |
+| [0005 — Published pages are islands in a non-hydrated document](#0005--published-pages-are-islands-in-a-non-hydrated-document) | active |
+| [0006 — The config is a light manifest; anything heavy is a lazy import](#0006--the-config-is-a-light-manifest-anything-heavy-is-a-lazy-import) | active |
+| [0007 — A slot prop is an array with one entry per child block](#0007--a-slot-prop-is-an-array-with-one-entry-per-child-block) | active |
+| [0008 — No router yet](#0008--no-router-yet) | active |
+| [0009 — M1 content is an in-memory seed](#0009--m1-content-is-an-in-memory-seed) | superseded by 0011: content is in the database since M2 |
+| [0010 — Drizzle for schema objects and diffing; hand-written SQL for queries](#0010--drizzle-for-schema-objects-and-diffing-hand-written-sql-for-queries) | narrowed by 0019: drizzle-kit only writes the additive DDL |
+| [0011 — Storage model](#0011--storage-model) | active |
+| [0012 — Fetching is compiled from projections, not traversed](#0012--fetching-is-compiled-from-projections-not-traversed) | narrowed by 0058: one recursive query reads a page's nested fragments |
+| [0013 — How fragments would plug in (FRAG-1)](#0013--how-fragments-would-plug-in-frag-1) | active |
+| [0014 — Schema tooling stays out of the server bundle](#0014--schema-tooling-stays-out-of-the-server-bundle) | narrowed by 0020: no app loads drizzle-kit at run time, so the externals it needed are gone |
+| [0015 — The editor and preview are a separate bundle](#0015--the-editor-and-preview-are-a-separate-bundle) | active |
+| [0016 — The preview is its own app in an iframe, driven by operations](#0016--the-preview-is-its-own-app-in-an-iframe-driven-by-operations) | active |
+| [0017 — The host supplies the page body and the editor API](#0017--the-host-supplies-the-page-body-and-the-editor-api) | active |
+| [0018 — The editor routes with the History API and one signal](#0018--the-editor-routes-with-the-history-api-and-one-signal) | active |
+| [0019 — Migrations: config snapshots, entry-level transforms, and a content pass](#0019--migrations-config-snapshots-entry-level-transforms-and-a-content-pass) | active |
+| [0020 — `@cms/solid` resolves to a JSX-free entry outside Solid builds](#0020--cmssolid-resolves-to-a-jsx-free-entry-outside-solid-builds) | active |
+| [0021 — Block styles: stored by condition, compiled to one static stylesheet](#0021--block-styles-stored-by-condition-compiled-to-one-static-stylesheet) | active |
+| [0022 — Tokens are nested groups; breakpoints are tokens; Tailwind reads the same source](#0022--tokens-are-nested-groups-breakpoints-are-tokens-tailwind-reads-the-same-source) | active |
+| [0023 — Editing is operations on one session; constraints are one module](#0023--editing-is-operations-on-one-session-constraints-are-one-module) | active |
+| [0024 — Drag and drop is pointer events with geometry from the block registry](#0024--drag-and-drop-is-pointer-events-with-geometry-from-the-block-registry) | active |
+| [0025 — Inline editing uses contenteditable, and rebuilds the block when it ends](#0025--inline-editing-uses-contenteditable-and-rebuilds-the-block-when-it-ends) | superseded by 0052: rich text is a TipTap document |
+| [0026 — Drafts save themselves; a signed link shows a draft at its real URL](#0026--drafts-save-themselves-a-signed-link-shows-a-draft-at-its-real-url) | active |
+| [0027 — `cms.find` compiles to one statement and reuses the planner's projections](#0027--cmsfind-compiles-to-one-statement-and-reuses-the-planners-projections) | active |
+| [0028 — The structured-data UI is routes in the same editor](#0028--the-structured-data-ui-is-routes-in-the-same-editor) | active |
+| [0029 — The reference host caches rendered pages by dependency set](#0029--the-reference-host-caches-rendered-pages-by-dependency-set) | active |
+| [0030 — Extensibility is plain objects in the config](#0030--extensibility-is-plain-objects-in-the-config) | active |
+| [0031 — The reference app's auth is a user list and a signed cookie](#0031--the-reference-apps-auth-is-a-user-list-and-a-signed-cookie) | active |
+| [0032 — References to several types are their own builders](#0032--references-to-several-types-are-their-own-builders) | active |
+| [0033 — Postgres in Docker is the primary database; `postgres` (porsager) is the driver](#0033--postgres-in-docker-is-the-primary-database-postgres-porsager-is-the-driver) | active |
+| [0034 — One database per test file, copied from a template; e2e servers get their own](#0034--one-database-per-test-file-copied-from-a-template-e2e-servers-get-their-own) | active |
+| [0035 — Startup never migrates or seeds a persistent database](#0035--startup-never-migrates-or-seeds-a-persistent-database) | active |
+| [0036 — `random_page_cost = 1.1`](#0036--random_page_cost--11) | active |
+| [0037 — `@cms/ui` builds its own primitives on platform features](#0037--cmsui-builds-its-own-primitives-on-platform-features) | active |
+| [0038 — The editor shell: where things live](#0038--the-editor-shell-where-things-live) | active |
+| [0039 — Names shown to editors are labels, never identifiers](#0039--names-shown-to-editors-are-labels-never-identifiers) | narrowed by 0078: where-used and delete dialogs name entries by their labels too |
+| [0040 — Per-user preferences are a system table](#0040--per-user-preferences-are-a-system-table) | active |
+| [0041 — Host branding is config; plugins get the theme by using the tokens](#0041--host-branding-is-config-plugins-get-the-theme-by-using-the-tokens) | active |
+| [0042 — Visual regression and the review gallery](#0042--visual-regression-and-the-review-gallery) | active |
+| [0043 — The preview's color scheme is `color-scheme` on the frame, plus the host's attribute](#0043--the-previews-color-scheme-is-color-scheme-on-the-frame-plus-the-hosts-attribute) | active |
+| [0044 — One viewport, and the breakpoint being edited is derived from it](#0044--one-viewport-and-the-breakpoint-being-edited-is-derived-from-it) | active |
+| [0045 — The style editor: one row per property, three visible states](#0045--the-style-editor-one-row-per-property-three-visible-states) | active |
+| [0046 — Hiding per breakpoint is a range, compiled apart from `display`](#0046--hiding-per-breakpoint-is-a-range-compiled-apart-from-display) | active |
+| [0047 — Who may style what](#0047--who-may-style-what) | active |
+| [0048 — Deferred from M13: style variants and element choices](#0048--deferred-from-m13-style-variants-and-element-choices) | active |
+| [0049 — Query props are declared, not written](#0049--query-props-are-declared-not-written) | active |
+| [0050 — The client entry gets a map of islands, and static components are deferred](#0050--the-client-entry-gets-a-map-of-islands-and-static-components-are-deferred) | active |
+| [0051 — Assets: files behind an adapter, copies on demand from a fixed list](#0051--assets-files-behind-an-adapter-copies-on-demand-from-a-fixed-list) | active |
+| [0052 — Rich text: TipTap, references by position, embeds through the registry](#0052--rich-text-tiptap-references-by-position-embeds-through-the-registry) | active |
+| [0053 — Starter blocks: props choose tokens, a stylesheet with no specificity lays them out](#0053--starter-blocks-props-choose-tokens-a-stylesheet-with-no-specificity-lays-them-out) | active |
+| [0054 — Pages: templates in code, one address each, redirects that follow the page](#0054--pages-templates-in-code-one-address-each-redirects-that-follow-the-page) | active |
+| [0055 — Menus are a type; nested references resolve wherever they are](#0055--menus-are-a-type-nested-references-resolve-wherever-they-are) | active |
+| [0056 — No just-in-time compilation, and one copy of the page statement's body](#0056--no-just-in-time-compilation-and-one-copy-of-the-page-statements-body) | active |
+| [0057 — Deferred from M14: SEO and feeds, accounts in the database, scheduled publishing](#0057--deferred-from-m14-seo-and-feeds-accounts-in-the-database-scheduled-publishing) | narrowed by 0067: PLAT-11 is not built |
+| [0058 — Fragments: the model, the statement and the renderers (M15)](#0058--fragments-the-model-the-statement-and-the-renderers-m15) | active |
+| [0059 — Fragments in the editor (M15)](#0059--fragments-in-the-editor-m15) | active |
+| [0060 — Statement plans are kept](#0060--statement-plans-are-kept) | narrowed by 0108: only the page statement keeps one plan, on connections of its own |
+| [0061 — @cms/host: what every site's server does, in one package (M16)](#0061--cmshost-what-every-sites-server-does-in-one-package-m16) | active |
+| [0062 — The newspaper demo (M16)](#0062--the-newspaper-demo-m16) | active |
+| [0063 — External fields: data another system owns, read once per source per page (M17)](#0063--external-fields-data-another-system-owns-read-once-per-source-per-page-m17) | active |
+| [0064 — Sort orders chosen with a URL parameter (M17)](#0064--sort-orders-chosen-with-a-url-parameter-m17) | active |
+| [0065 — The store demo (M17)](#0065--the-store-demo-m17) | active |
+| [0066 — The restaurant demo (M18)](#0066--the-restaurant-demo-m18) | active |
+| [0067 — Real editor auth and client-side navigation are out of v2 (owner decision)](#0067--real-editor-auth-and-client-side-navigation-are-out-of-v2-owner-decision) | active |
+| [0068 — Optimistic concurrency: a draft's revision is its `updated_at` (PG-8, M19)](#0068--optimistic-concurrency-a-drafts-revision-is-its-updated_at-pg-8-m19) | active |
+| [0069 — verify runs its slow steps side by side (owner request)](#0069--verify-runs-its-slow-steps-side-by-side-owner-request) | active |
+| [0070 — Scheduled publishing (PLAT-12, M19)](#0070--scheduled-publishing-plat-12-m19) | narrowed by REQUIREMENTS-v4 (OWN-1, DECISIONS 0103): a draft read shows only the previewed entry's draft |
+| [0071 — Postgres full-text search and shared invalidation (PG-7, M19)](#0071--postgres-full-text-search-and-shared-invalidation-pg-7-m19) | active |
+| [0072 — Feedback: toasts, problems beside fields, and a summary that leads to them (UI-9, M19)](#0072--feedback-toasts-problems-beside-fields-and-a-summary-that-leads-to-them-ui-9-m19) | active |
+| [0073 — Command palette and keyboard shortcuts (UI-7, M19)](#0073--command-palette-and-keyboard-shortcuts-ui-7-m19) | active |
+| [0074 — Structured-data screens: groups, conditions, columns, saved searches, bulk changes (UI-8, M19)](#0074--structured-data-screens-groups-conditions-columns-saved-searches-bulk-changes-ui-8-m19) | active |
+| [0075 — Style variants, element choices and anchors (STYLEUI-8, STYLEUI-9, M19)](#0075--style-variants-element-choices-and-anchors-styleui-8-styleui-9-m19) | active |
+| [0076 — SEO and feeds as a plugin package (PLAT-10, M19)](#0076--seo-and-feeds-as-a-plugin-package-plat-10-m19) | active |
+| [0077 — Guides that can't drift from the app they build (REVIEW-5, M19)](#0077--guides-that-cant-drift-from-the-app-they-build-review-5-m19) | active |
+| [0078 — Fixes from the M19 gallery review (section 4)](#0078--fixes-from-the-m19-gallery-review-section-4) | active |
+| [0079 — Values for the dark scheme, as a state (VIEW-7's COULD, M20)](#0079--values-for-the-dark-scheme-as-a-state-view-7s-could-m20) | active |
+| [0080 — Style values as fragment parameters (FRAG-4's COULD, M20)](#0080--style-values-as-fragment-parameters-frag-4s-could-m20) | active |
+| [0081 — No `aria-label` override per block (STYLEUI-9's COULD, M20)](#0081--no-aria-label-override-per-block-styleui-9s-could-m20) | active |
+| [0082 — The importer's foundation (IMP-1, IMP-2, IMP-3, IMP-5, M21)](#0082--the-importers-foundation-imp-1-imp-2-imp-3-imp-5-m21) | active |
+| [0083 — Rich text that keeps to the design system (RT-1 to RT-3, M22)](#0083--rich-text-that-keeps-to-the-design-system-rt-1-to-rt-3-m22) | active |
+| [0084 — Images from anywhere, color fields, and names as they are (MEDIA-1, MEDIA-2, FIELD-1, FIELD-2, M22)](#0084--images-from-anywhere-color-fields-and-names-as-they-are-media-1-media-2-field-1-field-2-m22) | active |
+| [0085 — The M22 SHOULDs: tables, highlight themes, remote hosts, files, multi-select and raw HTML](#0085--the-m22-shoulds-tables-highlight-themes-remote-hosts-files-multi-select-and-raw-html) | active |
+| [0086 — The generated schema (M23, GEN-1 to GEN-7)](#0086--the-generated-schema-m23-gen-1-to-gen-7) | active |
+| [0087 — Bulk import in core (LOAD-1)](#0087--bulk-import-in-core-load-1) | active |
+| [0088 — The loader: values, integrity, assets, phasing (M24: MAP-1, MAP-6, LOAD-2 to LOAD-4, IMP-4)](#0088--the-loader-values-integrity-assets-phasing-m24-map-1-map-6-load-2-to-load-4-imp-4) | narrowed by REQUIREMENTS-v4 (SAFE-1, OWN-5, TEST-5; DECISIONS 0097, 0099): provenance, no imported versions, a round trip against the source |
+| [0089 — Symbols as fragments, and the block transform they bring in (M24: MAP-5; MAP-2 to MAP-4 built early)](#0089--symbols-as-fragments-and-the-block-transform-they-bring-in-m24-map-5-map-2-to-map-4-built-early) | active |
+| [0090 — What queries gained for a real site's data needs (NEEDS-2)](#0090--what-queries-gained-for-a-real-sites-data-needs-needs-2) | active |
+| [0091 — The catalogue declared, shown and measured (M25: NEEDS-1, NEEDS-3 to NEEDS-5, MAP-7)](#0091--the-catalogue-declared-shown-and-measured-m25-needs-1-needs-3-to-needs-5-map-7) | active |
+| [0092 — Phase-1 pages (M26: MAP-2 to MAP-4 on pages, IMP-6)](#0092--phase-1-pages-m26-map-2-to-map-4-on-pages-imp-6) | narrowed by REQUIREMENTS-v4 (OWN-3, DECISIONS 0104): `required` is inferred from the data |
+| [0093 — The full import, unattended and measured (M27, SCALE-1)](#0093--the-full-import-unattended-and-measured-m27-scale-1) | active |
+| [0094 — Scale (M28: SCALE-2 to SCALE-6)](#0094--scale-m28-scale-2-to-scale-6) | active |
+| [0095 — Indentation in rich text (M29: RT-6)](#0095--indentation-in-rich-text-m29-rt-6) | active |
+| [0096 — A re-sync removes only what it brought in (LOAD-2)](#0096--a-re-sync-removes-only-what-it-brought-in-load-2) | superseded by 0097 |
+| [0097 — Import provenance, and a re-sync that respects edits (M30: SAFE-1 to SAFE-3, OWN-5)](#0097--import-provenance-and-a-re-sync-that-respects-edits-m30-safe-1-to-safe-3-own-5) | active |
+| [0098 — One draft lifecycle, and guarded ways out of the editor (M30: SAFE-4, SAFE-5)](#0098--one-draft-lifecycle-and-guarded-ways-out-of-the-editor-m30-safe-4-safe-5) | active |
+| [0099 — Migrations, the scheduler, page paths and SQL names (M30: SAFE-6 to SAFE-9)](#0099--migrations-the-scheduler-page-paths-and-sql-names-m30-safe-6-to-safe-9) | active |
+| [0100 — Import paths, deduplicated across page models (M30: SAFE-10)](#0100--import-paths-deduplicated-across-page-models-m30-safe-10) | active |
+| [0101 — Access on every read, and the editor's calls behind one route (M30: ACCESS-1, ACCESS-2, TEST-1)](#0101--access-on-every-read-and-the-editors-calls-behind-one-route-m30-access-1-access-2-test-1) | active |
+| [0102 — A bounded page cache, and picker search in SQL (M30: ACCESS-3, ACCESS-4)](#0102--a-bounded-page-cache-and-picker-search-in-sql-m30-access-3-access-4) | active |
+| [0103 — Draft isolation (M30: OWN-1)](#0103--draft-isolation-m30-own-1) | active |
+| [0104 — Multi-line text, required inferred from data, retired palette aliases (M30: OWN-2, OWN-3, OWN-4)](#0104--multi-line-text-required-inferred-from-data-retired-palette-aliases-m30-own-2-own-3-own-4) | active |
+| [0105 — One query language (M30: ONE-1)](#0105--one-query-language-m30-one-1) | active |
+| [0106 — A small app (M30: ONE-2)](#0106--a-small-app-m30-one-2) | active |
+| [0107 — Shared e2e (M30: ONE-3)](#0107--shared-e2e-m30-one-3) | active |
+| [0108 — Core's layers (M30: ONE-5)](#0108--cores-layers-m30-one-5) | active |
+| [0109 — The editor's structure (M30: ONE-6)](#0109--the-editors-structure-m30-one-6) | active |
+| [0110 — Concurrent runs, and small fixes to verify (M30: TEST-2, TEST-3)](#0110--concurrent-runs-and-small-fixes-to-verify-m30-test-2-test-3) | active |
+| [0111 — Less run twice, and specs that can't share data (M30: TEST-6, TEST-7)](#0111--less-run-twice-and-specs-that-cant-share-data-m30-test-6-test-7) | active |
+| [0112 — Acceptance checks that test their requirement (M30: TEST-4)](#0112--acceptance-checks-that-test-their-requirement-m30-test-4) | active |
+| [0113 — Overrides are fields, and keep their data needs (M30: SAFE-11)](#0113--overrides-are-fields-and-keep-their-data-needs-m30-safe-11) | active |
+| [0114 — The importer's smaller transform bugs (M30: SAFE-12)](#0114--the-importers-smaller-transform-bugs-m30-safe-12) | active |
+| [0115 — The importer's output, ready to own (M30: ONE-4)](#0115--the-importers-output-ready-to-own-m30-one-4) | active |
+| [0116 — The round trip against the source, and component options kept (M30: TEST-5)](#0116--the-round-trip-against-the-source-and-component-options-kept-m30-test-5) | active |
+| [0117 — A resume point, decisions with statuses, an overview (M30: DOCS-1 to DOCS-3)](#0117--a-resume-point-decisions-with-statuses-an-overview-m30-docs-1-to-docs-3) | active |
+
+<!-- /index -->
+
 ## 0001 — Workspace packages are consumed as source
+
+**Status:** active.
 
 - **Context:** Solid compiles JSX differently for DOM, SSR and hydratable output, so a pre-compiled library fixes one target.
 - **Decision:** `@cms/core`, `@cms/solid` and `@cms/editor` export their TypeScript source directly (`exports` → `./src/index.ts`, with a `solid` condition on the two Solid packages). There is no package build step.
@@ -11,12 +137,16 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0002 — Every tool runs on Bun except Playwright
 
+**Status:** active.
+
 - **Context:** Bun is the fixed runtime. The machine's default Node (22.13) is too old for `oxlint.config.ts` and for jsdom 31.
 - **Decision:** scripts call `bun --bun vite`, `bun --bun vitest` (with `pool: "threads"`) and `bun --bun oxlint`. `@cms/core` uses `bun test`. The production server is `bun dist/server/node.js`. Playwright's runner stays on Node, which it supports at 22.13.
 - **Alternatives:** requiring Node 26 through `.nvmrc`; happy-dom instead of jsdom.
 - **Consequences:** `bun run verify` needs no particular Node version. If a tool breaks under Bun later, pin Node for that tool only.
 
 ## 0003 — PGlite for development and tests
+
+**Status:** superseded by 0033: Postgres under Docker is the database, and PGlite the second adapter.
 
 *Superseded by 0033 in v2: Docker Postgres is the primary database and PGlite is the secondary adapter.*
 
@@ -27,10 +157,14 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0004 — Test runners
 
+**Status:** active.
+
 - **Decision:** `bun test` for `@cms/core` (no framework, no DOM). Vitest with jsdom for anything containing JSX, because it needs the Solid compiler. Playwright for the browser, in two projects: `dev` against the Vite dev server and `prod` against the built server. A shared fixture fails any test whose page logs a console warning or error, or throws.
 - **Consequences:** RENDER-6 and EDIT-13 are enforced by importing `test` from `e2e/fixtures.ts` in every spec.
 
 ## 0005 — Published pages are islands in a non-hydrated document
+
+**Status:** active.
 
 - **Context:** RENDER-3 needs static components to ship no code. Solid 2.0 offers `NoHydration`, `Hydration` and `hydrate(..., { renderId })`.
 - **Decision:** the server renders the document under `NoHydration`. Each interactive block is a `Hydration` root keyed by its block id, hydrated on its own by `hydrateIslands`, with the block's parent element as container. The reference app uses authored `entry-server`/`entry-client` files instead of start mode's generated ones.
@@ -39,6 +173,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0006 — The config is a light manifest; anything heavy is a lazy import
 
+**Status:** active.
+
 - **Context:** the client entry needs the name-to-component map, and the editor will need the whole config in the browser.
 - **Decision:** components are registered as `component(lazy(() => import("./X")), {...})`. `cms.config.ts` and everything it imports eagerly must stay small and isomorphic. Component code, and later plugin UI and server-only code, sit behind `lazy`/dynamic imports or `"use server"`.
 - **Alternatives:** generating a client-only registry with a Vite plugin; registering components with direct imports.
@@ -46,18 +182,26 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0007 — A slot prop is an array with one entry per child block
 
+**Status:** active.
+
 - **Decision:** a component receives each slot as `SlotContent` (`JSX.Element[]`). It can render the array whole or index into it, as Tabs does for its panels.
 - **Consequences:** interactive components must always render every slot child (FINDINGS Q1, RENDER-4).
 
 ## 0008 — No router yet
 
+**Status:** active.
+
 - **Decision:** published pages are matched by path in `entry-server` and linked with plain anchors. The router choice is deferred to M3, when the editor routes are mounted.
 
 ## 0009 — M1 content is an in-memory seed
 
+**Status:** superseded by 0011: content is in the database since M2.
+
 - **Decision:** `apps/reference/src/seed/pages.ts` holds the page documents, read through `getPage` in a `"use server"` module. M2 replaces this with the database.
 
 ## 0010 — Drizzle for schema objects and diffing; hand-written SQL for queries
+
+**Status:** narrowed by 0019: drizzle-kit only writes the additive DDL.
 
 - **Context:** tables are generated at runtime from the config, and MIGRATE-1 wants an established schema differ.
 - **Decision:** `buildTables(config)` builds Drizzle `pgTable` objects. `drizzle-kit/api` (`generateDrizzleJson`, `generateMigration`) diffs snapshots into SQL. Queries (store, fetch planner) are hand-written SQL through the `Db` interface.
@@ -65,6 +209,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 - **Consequences:** drizzle-kit's differ doesn't know about renames or data loss; M4 has to add that around it. `syncSchema` applies the diff directly and is for tests and throwaway databases only.
 
 ## 0011 — Storage model
+
+**Status:** active.
 
 - **Decision:**
   - `cms_entries(id, type, created_at, updated_at, published_at)` is the base table every entry has a row in.
@@ -78,11 +224,15 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0012 — Fetching is compiled from projections, not traversed
 
+**Status:** narrowed by 0058: one recursive query reads a page's nested fragments.
+
 - **Decision:** see FINDINGS Q2. One static statement per stage, built from the config's reference sites. No recursive CTE on the read path.
 - **Alternatives:** a recursive CTE over `cms_refs` (reads entries no projection asked for, and needs a depth guard); one query per depth level.
 - **Consequences:** depth is bounded by the config (`maxDepth`, default 8), and data cycles can't loop. The only recursive query is the upward walk for invalidation, which is depth-limited and uses `UNION`.
 
 ## 0013 — How fragments would plug in (FRAG-1)
+
+**Status:** active.
 
 - **Context:** fragments aren't built, but nothing may assume block trees only live at a page's root.
 - **What already holds:**
@@ -97,11 +247,15 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0014 — Schema tooling stays out of the server bundle
 
+**Status:** narrowed by 0020: no app loads drizzle-kit at run time, so the externals it needed are gone.
+
 - **Context:** bundling `drizzle-kit` into the server build fails, and PGlite loads its own WASM files at runtime.
 - **Decision:** `@cms/core` has four entry points: the isomorphic main entry, `/server` (store, fetcher, invalidation), `/sync` (drizzle-kit) and `/pglite`. The reference app marks `@electric-sql/pglite`, `drizzle-orm` and `drizzle-kit` as external and lists them as its own dependencies.
 - **Consequences:** the demo server still calls `syncSchema` at startup because its database is in-memory. A production host would run migrations ahead of time (M4) and wouldn't load drizzle-kit at all.
 
 ## 0015 — The editor and preview are a separate bundle
+
+**Status:** active.
 
 - **Context:** as dynamic imports of the site's client build, the editor and preview shared chunks with published pages, and code only they use ended up in the chunk every interactive page loads (FINDINGS Q1).
 - **Decision:** `cmsEditor()` from `@cms/editor/vite` adds a third Vite environment, `admin`, with the editor and preview as its inputs. It writes to `dist/client/_admin` with its own manifest. The host's server entry reads script URLs from that manifest (`adminEntries()` in `@cms/editor/server`); in development it points at the source files.
@@ -110,16 +264,22 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0016 — The preview is its own app in an iframe, driven by operations
 
+**Status:** active.
+
 - **Decision:** the preview document runs its own Solid app and store. The editor keeps the authoritative document in its own store and sends each edit as an operation through a same-origin bridge object (`window.__cmsPreview` in the iframe). `applyOp` mutates in place, so the same function runs inside both stores' setters, and it returns the inverse operation for undo.
 - **Alternatives:** rendering into the iframe from the editor's realm (one store, but components would see the editor's `window` and `document`); `postMessage` (asynchronous, and nothing needs it while both sides share an origin).
 - **Consequences:** the document exists twice in memory. Data crossing the bridge is copied with a JSON round trip, so documents must stay JSON-serializable.
 
 ## 0017 — The host supplies the page body and the editor API
 
+**Status:** active.
+
 - **Decision:** the host app owns `PageView` (what a page type renders from its own fields, around its blocks) and passes it to both `PublishedBlocks` and `mountPreview`. It also implements `EditorApi` as server functions over its `Cms` instance and passes them to `mountEditor`.
 - **Consequences:** RENDER-8 can compare whole pages, not just block lists. The library contains no server functions of its own, so it never needs to know where the host keeps its database.
 
 ## 0018 — The editor routes with the History API and one signal
+
+**Status:** active.
 
 - **Context:** DECISIONS 0008 deferred the router choice to M3.
 - **Decision:** `createRouter()` in `@cms/editor` is a path signal plus `pushState`. The editor has two routes.
@@ -127,6 +287,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 - **Consequences:** revisit if M7's list views need search-param state or nested routes.
 
 ## 0019 — Migrations: config snapshots, entry-level transforms, and a content pass
+
+**Status:** active.
 
 - **Context:** MIGRATE-1 to 8. Structure changes in three places: table columns, JSONB block trees, and historical versions.
 - **Decision:**
@@ -144,11 +306,15 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0020 — `@cms/solid` resolves to a JSX-free entry outside Solid builds
 
+**Status:** active.
+
 - **Context:** the `cms` CLI runs on plain Bun and must import `cms.config.ts`, which imports `component` from `@cms/solid`. Bun can't compile Solid JSX.
 - **Decision:** `@cms/solid`'s `solid` export condition points at the full package and its `default` condition at `src/config.ts`, which exports `component()` and its types only. Component modules stay behind `lazy`, so they are never loaded by the CLI.
 - **Consequences:** importing anything but `component` from `@cms/solid` outside a Solid build yields `undefined`. The reference app now starts from its committed `migrations/` and no longer loads drizzle-kit at runtime, which removes the externals that DECISIONS 0014 needed for it. `bun run verify` fails if the config has changes no migration covers.
 
 ## 0021 — Block styles: stored by condition, compiled to one static stylesheet
+
+**Status:** active.
 
 - **Decision:**
   - A block's `styles` map a condition to CSS declarations. The condition is `""` (base), a breakpoint name, a state (`:hover`, `:focus`) or both (`md:hover`). Each value is `{ token: "color.brand" }` or `{ raw: "40rem" }`.
@@ -160,21 +326,29 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0022 — Tokens are nested groups; breakpoints are tokens; Tailwind reads the same source
 
+**Status:** active.
+
 - **Decision:** `defineConfig({ tokens })` takes nested groups whose leaves have a `$value`. They flatten to dotted names (`color.brand`), which is what content stores, and are emitted as custom properties (`--color-brand`). The `breakpoint` group defines the responsive conditions. `tailwindTheme(config)` and `tailwindThemeCss(config)` map the groups `color`, `spacing`, `text`, `font`, `radius`, `shadow` and `breakpoint` to a Tailwind theme whose values are the same custom properties.
 - **Consequences:** changing a token's value changes one line of CSS and no content. Renaming one needs `tokenAliases` and `cms migrate`. The reference app has a `tailwind.config.ts` built from the adapter, but Tailwind itself isn't installed there, so the adapter is only unit-tested.
 
 ## 0023 — Editing is operations on one session; constraints are one module
+
+**Status:** active.
 
 - **Decision:** `createSession` in `@cms/editor` owns the document store, the preview bridge, history, autosave and reference re-resolution. Every change is an `Op` (`setProp`, `setField`, `setStyle`, `insert`, `remove`, `move`) applied with `applyOp`, whose return value is the inverse. History stores inverses as plain data. Consecutive edits to one value within 800 ms are one undo step. Placement rules (`allowedComponents`, `canPlace`, `canRemove` in `@cms/core`) are asked by the palette, by drop targets and by the session; the server's validation enforces the same limits on save.
 - **Consequences:** an inverse must be copied out of the store setter before it returns, because the removed block it carries is a draft object. New blocks get empty values for required fields with no default, so they can render; a block still missing a required reference shows a placeholder in the preview instead of its component.
 
 ## 0024 — Drag and drop is pointer events with geometry from the block registry
 
+**Status:** active.
+
 - **Decision:** no drag-and-drop library. The preview computes a drop target from the pointer position: within the outer quarter of a block it means before or after that block (left or right when siblings sit side by side), in the middle it means "into the first slot that accepts this component". The overlay draws the indicator, red when `canPlace` refuses. Drags that start in the editor (palette, outline) capture the pointer, so they keep reporting over the iframe and ask the preview for the target through the bridge. Drags that start in the preview stay in the preview.
 - **Alternatives:** HTML5 drag events (no control over the indicator, awkward across an iframe); a Solid DnD library (none checked against Solid 2.0).
 - **Consequences:** a block can't be dragged from the canvas into the outline. Touch isn't tested.
 
 ## 0025 — Inline editing uses contenteditable, and rebuilds the block when it ends
+
+**Status:** superseded by 0052: rich text is a TipTap document.
 
 *Rich text no longer works this way: see 0052. Plain text props still do.*
 
@@ -185,25 +359,35 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0026 — Drafts save themselves; a signed link shows a draft at its real URL
 
+**Status:** active.
+
 - **Decision:** the session saves 1.5 s after the last edit. `store.discard` removes the draft row so the entry falls back to its published content. `createPreviewToken(secret, path)` signs the path and an expiry with HMAC-SHA256; the host's page loader reads the draft stage only when `verifyPreviewToken` accepts the `?preview=` token for that exact path.
 - **Consequences:** an autosave that fails validation leaves the draft unsaved and shows the issues. The reference app's secret is random per process unless `CMS_PREVIEW_SECRET` is set. The editor's server functions still have no access control (EXT-4).
 
 ## 0027 — `cms.find` compiles to one statement and reuses the planner's projections
+
+**Status:** active.
 
 - **Decision:** `cms.find(type, { where, orderBy, limit, offset, select, stage })` and `cms.count`. `where` takes a value or `{ eq, ne, gt, gte, lt, lte, in, contains }` per field, `and`/`or` groups, and for a reference field a nested filter on the referenced entry, compiled to `EXISTS`. `select` is the same projection object reference fields use, built with the fetch planner's `projectionObject`, so nested references come back in the same statement. Passing the type object infers the result type from the select; passing its name gives a loose result.
 - **Consequences:** JSON-stored fields can't be filtered or sorted on. Sorting is by the type's own columns only. Results, like `fetchPage`'s, have null-valued keys removed, so "unset" is an absent key, as the inferred types say. There is no cursor pagination, only `limit`/`offset`.
 
 ## 0028 — The structured-data UI is routes in the same editor
 
+**Status:** active.
+
 - **Decision:** `/admin/content/:type` lists a type through `listEntries` (`cms.find` + `cms.count` in draft stage, plus `cms.status`), and `/admin/content/:type/:id` (or `/new`) is a form built from the type's fields with the same `FieldInput` the props panel uses. The form runs `validateEntry` as it is filled in, shows where the entry is used, and lists, shows and restores its published versions. Block-tree fields are left to the visual editor.
 - **Consequences:** `EditorApi` grew entry-neutral calls (`publishEntry`, `unpublishEntry`, `deleteEntry`, ...), which the page editor uses too. Deleting has no confirmation step.
 
 ## 0029 — The reference host caches rendered pages by dependency set
 
+**Status:** active.
+
 - **Decision:** `@cms/core/server` offers `cacheTagHeaders(deps)` and `createTaggedCache()`, and nothing in the CMS uses them on its own. The reference app's server entry reads the page before rendering, caches the published HTML under the page's dependency set, sends `Cache-Tag` and `Surrogate-Key`, and purges on `cms.onInvalidate`. It never sends `Cache-Control`. Draft previews and missing pages bypass the cache; a missing page is now a 404.
 - **Consequences:** the cache is per process and unbounded, which is fine for a reference app and not for production. Because the page is read before rendering, no async read happens inside the render any more.
 
 ## 0030 — Extensibility is plain objects in the config
+
+**Status:** active.
 
 - **Decision:**
   - **Plugins.** `defineConfig({ plugins })` takes objects (or functions returning one). A plugin may carry `types`, `components`, `extendType(def, { page })` to add fields to any type, `hooks`, `access` and `editor` extensions. Merging happens once, at config load; a plugin that would replace an existing field or type is an error.
@@ -216,16 +400,22 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0031 — The reference app's auth is a user list and a signed cookie
 
+**Status:** active.
+
 - **Decision:** a start-mode middleware reads a signed session cookie into `event.locals.user`, handles `POST /admin/login` and `/admin/logout`, and redirects unauthenticated requests under `/admin` to a script-free sign-in form. The editor's server functions each act as `cms.as(currentUser())` and refuse a caller with no session. Users come from `CMS_USERS` or a two-account default (admin, editor). The config lets any signed-in user edit and only admins publish.
 - **Consequences:** this is the "one simple local auth provider" EXT-4 asks for, and nothing more: passwords are compared in plain text and the signing secret is per process unless `CMS_PREVIEW_SECRET` is set.
 
 ## 0032 — References to several types are their own builders
+
+**Status:** active.
 
 - **Context:** MODEL-3 asks for references "to one or more target types". `f.ref` and `f.refs` took one.
 - **Decision:** `f.refAny([a, b], { select: { a: {...}, b: {...} } })` and `f.refsAny`, with one projection per target type, by type name. The value is a union told apart by `type`. At run time every reference field carries `targets` and `selects`; a single-type reference is the one-element case. The fetch planner looks up the entry's type in `cms_entries` and picks the projection with a `CASE`, still inside the one statement. Saving checks the target's type against the list.
 - **Consequences:** `cms.find` can't filter through such a field, and a projection can only select one with `true` (its own per-type projections), not with a nested object. A snapshot records the targets as `"a|b"`.
 
 ## 0033 — Postgres in Docker is the primary database; `postgres` (porsager) is the driver
+
+**Status:** active.
 
 - **Context:** v2 fixes PostgreSQL 17 under Docker Compose as the database for development, tests and demos (supersedes 0003, where PGlite was the only adapter).
 - **Decision:**
@@ -238,6 +428,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0034 — One database per test file, copied from a template; e2e servers get their own
 
+**Status:** active.
+
 - **Decision:**
   - `createTestDb()` (`@cms/core/testing`) creates `cms_test_<pid>_<n>` and drops it on `close()`. Given a template (a key and a build function) it builds `cms_tpl_<hash of key>` once, under a server-wide advisory lock, and copies it with `CREATE DATABASE … TEMPLATE`. The core fixture's key is the config snapshot, so every test file with the same config starts from one synced template.
   - `CMS_TEST_DB=pglite` makes the same helper return in-memory PGlite. `verify` runs the whole core suite on Postgres, then `test:pglite`: the adapter, storage, fetch, migration and CLI tests again on PGlite. That smoke run found a real difference on its first day (PGlite reported `rowCount` 0 for selects).
@@ -247,17 +439,23 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0035 — Startup never migrates or seeds a persistent database
 
+**Status:** active.
+
 - **Decision:** each app's `cms.db.ts` exports its `url` (`DATABASE_URL`, defaulting to the Compose server and a database named after the app). The server only calls `assertInSync` and fails fast if migrations are pending. `bun run dev` runs `db prepare` first: start Postgres, create the database if missing, `cms migrate`, and `db:seed` only if it is empty. `db:seed` on a database with content does nothing.
 - `CMS_DB=pglite` is the zero-setup trial: in memory it migrates and seeds on every start (it has to, it starts empty); with `CMS_DATA_DIR` it persists and follows the same rules as Postgres.
 - **Consequences:** a schema change needs `cms migrate` before the next start, by design. `apps/reference/scripts/persistence.test.ts` checks all of this with real processes.
 
 ## 0036 — `random_page_cost = 1.1`
 
+**Status:** active.
+
 - **Context:** the FETCH-2 fixture page (200 references, 6 deep) read in 5 ms on a fresh PGlite and 15 ms on Postgres. The cause wasn't the network: once autovacuum had analyzed the tables, the planner chose to scan each small table whole for every reference lookup rather than use its primary key, because the default `random_page_cost` of 4 prices an index probe above a three-page sequential scan. PGlite showed the same 16 ms after a manual `ANALYZE`.
 - **Decision:** `compose.yaml` starts Postgres with `random_page_cost=1.1`, the usual setting for SSDs, and the PGlite adapter sets the same for its session. With it the same read is 6.8 ms on Postgres and 5.4 ms on PGlite, statistics or not.
 - **Consequences:** a host running its own Postgres with the default will see slower reads of pages that reference many entries from small tables. It is a planner setting, not a code path, so nothing in the SQL changes. Worth restating in the getting-started doc (REVIEW-5).
 
 ## 0037 — `@cms/ui` builds its own primitives on platform features
+
+**Status:** active.
 
 - **Context:** v2 recommends Kobalte or another headless library "if it works with Solid 2.0". None does yet (SOLID-NOTES).
 - **Decision:** `@cms/ui` has no Solid UI dependency. Overlays use the native popover and `<dialog>`; positioning is `@floating-ui/dom`; icons are `lucide`'s data, re-exported from `@cms/ui/icons`. Tokens are `--cms-*` custom properties on `:root` (light) and `:root[data-cms-theme="dark"]`; components are styled by class from plain CSS files that contain no literal color, length or duration (`tokens.test.ts` enforces that, for the editor's own CSS too).
@@ -266,6 +464,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 - **Consequences:** about 25 components to own. When a headless library supports 2.0, single components can move onto it behind the same props. Overlays need a browser with the Popover API (Chromium 114, Safari 17, Firefox 125).
 
 ## 0038 — The editor shell: where things live
+
+**Status:** active.
 
 - **Decision:**
   - The top bar holds the breadcrumb, publication and save state, the viewport switch, undo/redo, plugin actions and publishing. "Save draft" appears only when there is something unsaved; discarding and unpublishing are in a "More actions" menu.
@@ -277,10 +477,14 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0039 — Names shown to editors are labels, never identifiers
 
+**Status:** narrowed by 0078: where-used and delete dialogs name entries by their labels too.
+
 - **Decision:** fields, types, page types and components take an optional `label`; without one the editor shows the name in words (`humanize`: "seoTitle" becomes "Seo title", "ProductCard" becomes "Product card"). Components also take a `group` for the Insert panel and an `icon`. Validation problems are worded with the same labels ("Hero › Title: is required") and select the block they are about. Labels aren't part of a schema snapshot, so changing one needs no migration.
 - **Consequences:** the where-used list still shows entry ids (`product "prod-tote"`); giving it entry labels is part of UI-8.
 
 ## 0040 — Per-user preferences are a system table
+
+**Status:** active.
 
 - **Decision:** `cms_prefs(user_id, key, value jsonb)`, reached through `cms.preferences`. It is system-table version 2: `buildTables` includes it from that version on, so an existing database gets it from a generated migration like any schema change (`apps/reference/migrations/0004_preferences.ts`). The editor's theme is the first key; saved viewports and the preview color scheme (VIEW-3, VIEW-6) will use it too.
 - The browser also remembers the last theme in localStorage, only so the right theme is on screen before the server has answered.
@@ -288,10 +492,14 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0041 — Host branding is config; plugins get the theme by using the tokens
 
+**Status:** active.
+
 - **Decision:** `cms.config.ts` takes `editor: { theme: { productName, logo, accent, accentContrast, tokens } }`. `accent` and `tokens` may be one value or `{ light, dark }`. `applyTheme` writes them as custom properties on the document element, and every derived color (hover, subtle, text-on-surface) is a `color-mix` of the accent, so one value rebrands the editor. A plugin's UI imports `@cms/ui` and writes its own CSS in the same tokens; it then follows dark mode and the host's accent with no code of its own (the reference app's two plugins do this).
 - **Consequences:** `logo` is a URL (a data URL works), not SVG markup: inserting markup would need `innerHTML`. The sign-in page is server-rendered with no script, so it inlines the stylesheet and is always light.
 
 ## 0042 — Visual regression and the review gallery
+
+**Status:** active.
 
 - **Decision:**
   - REVIEW-2: `e2e/ui.spec.ts` photographs each group of the `/admin/_ui` gallery in both themes and compares it with a committed baseline, in the production project only, with reduced motion so nothing is mid-transition. Update a baseline deliberately with `bunx playwright test --project=prod e2e/ui.spec.ts --update-snapshots` in `apps/reference`.
@@ -301,6 +509,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 - **Consequences:** baselines are specific to this machine's platform and fonts (macOS, system UI font). On another platform they have to be recorded again.
 
 ## 0043 — The preview's color scheme is `color-scheme` on the frame, plus the host's attribute
+
+**Status:** active.
 
 - **Context:** VIEW-6 wants the preview rendered in light or dark without touching the editor's theme, with `prefers-color-scheme` inside the preview matching the choice. The spec says `color-scheme` on an `<iframe>` element decides the preferred scheme of the framed document.
 - **What the browsers do** (checked 2026-11-19 with a two-file test page, at load and after changing the property with script):
@@ -318,14 +528,19 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0044 — One viewport, and the breakpoint being edited is derived from it
 
+**Status:** active.
+
 - **Decision:**
   - The session holds one viewport (width, optional height), a zoom and a scheme. The breakpoint being edited is never set directly: it is the widest breakpoint whose threshold the width has reached (VIEW-5). Choosing a breakpoint in the style panel sets the width to that breakpoint's threshold (or, for the base, to the Mobile width).
   - Default presets are placed by the site's breakpoint tokens so each shows a different layout: Mobile under the first breakpoint (390 wide at most), Tablet on the breakpoint nearest 768, Desktop at 1440 or the widest breakpoint. The host adds presets with `editor.viewports`, or replaces the defaults with `defaultViewports: false`; users save their own (stored per user).
   - The frame always has its true CSS size; zoom is a `transform`. "Fit" shrinks to the canvas and never enlarges. Anything the editor draws over the canvas, and drop coordinates sent into it, are converted by the drawn-to-true ratio. The preview's own outlines are given the inverse zoom so their labels stay readable.
   - Dragging the right edge resizes symmetrically (the frame is centered) and snaps within 8px of a breakpoint; Alt turns snapping off.
 - **A consequence worth the owner's attention:** block styles are min-width rules (v1, DECISIONS 0021), so the editor opens on Desktop editing the *widest* breakpoint, and a style set there does not apply on a phone. That is correct for a mobile-first style model, but it is the opposite of how a Builder user expects to work (design at desktop, then adjust down). The style panel says which breakpoint is being edited and shows inherited values; if that isn't enough, the alternative is a desktop-first model (max-width rules), which is a change to stored styles and their compilation, not to the editor.
+- **Closed (the owner's decision 1, REQUIREMENTS-v4 §2):** mobile-first, final. Builder's desktop-first styles are converted on import, as MAP-3 does.
 
 ## 0045 — The style editor: one row per property, three visible states
+
+**Status:** active.
 
 - **Decision:**
   - The panel is ten sections of dedicated controls (`SECTION_PROPERTIES` in core lists which property belongs where). Each property is one row with one control, and is always in one of three states that look different (STYLEUI-3): **set** for exactly this breakpoint and state (full contrast, a reset button, and the section's dot), **inherited** from a narrower breakpoint or the default state (italic and muted, with "from base" or "from md, default state"), or **unset** (empty, with what the preview computes as its placeholder). `resolveStyle` in `packages/editor/src/style/model.ts` is the whole rule and is unit-tested. A property set to 0 is set; that was Builder's ambiguity.
@@ -338,20 +553,28 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0046 — Hiding per breakpoint is a range, compiled apart from `display`
 
+**Status:** active.
+
 - **Context:** block styles are min-width rules, so `display: none` at "md" would also hide the block at "lg", and showing it again there means knowing what its display was.
 - **Decision:** visibility is its own stored property, `-cms-hidden`, set on a breakpoint's condition. It compiles to a bounded query, `@media (min-width:768px) and (width<1024px){.c-x{display:none!important}}`, after every other rule. The Visibility section shows one switch per range, whichever breakpoint is being edited.
 - **Consequences:** a hidden block stays in the outline, which is how it is found again. Range syntax (`width<`) needs Chromium 104, Firefox 63 or Safari 16.4.
 
 ## 0047 — Who may style what
 
+**Status:** active.
+
 - **Decision:** a component may declare `styleSections` (running text has no layout or background to set). The host may give `styleRules({ user, type, component })` in the config, returning `{ raw: false }` and/or a list of sections, which covers v1's STYLE-5 (by role and by page type). The editor shows what the two allow together. The server enforces the same rule when a user saves (`styleRuleIssues`, through `cms.as(user)`): a new or changed style value outside the rule is refused; values already stored are let through, so an editor can still save a page an admin styled.
 - **Consequences:** the rule is about what a user may *add*. Removing someone else's raw value is always allowed.
 
 ## 0048 — Deferred from M13: style variants and element choices
 
+**Status:** active.
+
 - STYLEUI-8 (named variants a component declares) and STYLEUI-9 (element choices and an anchor id per block) are SHOULDs that both need the renderers to pass something new to components: a variant name, an element name, an id. They are left for the polish milestone (M19) so that M14 to M18, which the demos depend on, come first. Nothing in the style model rules them out: a variant would be a named `BlockStyles` the component declares, applied under the block's own.
 
 ## 0049 — Query props are declared, not written
+
+**Status:** active.
 
 - **Context:** PLAT-1 asks for lists a component gets from a query (type, filter, sort, limit, paging, projection), batched into the page's one statement, with their dependencies tracked and pagination through the URL.
 - **Decision:** `f.query(type, { select, where, orderBy, limit, page })` is a prop kind. The whole query is data in the config. A value in it is a literal or names where it comes from at render time: `{ prop }` (another prop of the same block, so the editor fills it in with an ordinary input), `{ url }` (a query-string parameter) or `{ page }` (a field of the page being rendered, or its id). Nothing is stored for the prop.
@@ -371,6 +594,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0050 — The client entry gets a map of islands, and static components are deferred
 
+**Status:** active.
+
 - **Context:** PLAT-8. The client entry of a published page imported `cms.config.ts` to find the components to hydrate, so every page with an island downloaded the content types, tokens, plugins and editor settings too (FINDINGS Q1). Only the name-to-loader map of interactive components is needed there.
 - **Decision:**
   - The host keeps its interactive components in one small module, `src/islands.ts`: `{ Accordion: lazy(() => import("./components/Accordion")), … }`. The config registers those same objects (`component(islands.Accordion, { … })`), and the client entry is `hydrateIslands(islands)`, imported from `@cms/solid/islands`. The config is no longer in the public client build at all.
@@ -384,6 +609,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
   - A component switched from static to interactive must also move into `islands.ts`; the startup check says so.
 
 ## 0051 — Assets: files behind an adapter, copies on demand from a fixed list
+
+**Status:** active.
 
 - **Context:** PLAT-2 (an asset library with upload, folders, descriptive fields, a focal point, where-used and protected deletion) and PLAT-3 (responsive images from a transform adapter, variants made on demand and cached, no layout shift).
 - **Decision:**
@@ -404,6 +631,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
   - sharp is a native dependency: an app lists it itself and keeps it out of its server bundle, as with PGlite.
 
 ## 0052 — Rich text: TipTap, references by position, embeds through the registry
+
+**Status:** active.
 
 - **Context:** PLAT-4 asks for a rich text editor on a real library, in the props panel and in place on the canvas, with a toolbar, links to entries that are foreign-key backed, images from the asset library, embedded blocks from an allowlist, and paste from Google Docs and Word cleaned. It replaces 0025 for rich text.
 - **Decision:**
@@ -429,6 +658,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0053 — Starter blocks: props choose tokens, a stylesheet with no specificity lays them out
 
+**Status:** active.
+
 - **Context:** PLAT-5 asks for generic, token-driven building blocks any host can register, as ordinary components with no special status.
 - **Decision:**
   - `@cms/blocks` exports `starterBlocks(options)`, which returns fourteen component definitions by name: Box, Stack, Columns, Grid, Spacer, Divider, Heading, Text, RichText, Image, Video, Button, Embed, Form. A host puts the ones it wants in its config's `components`. They are made with the same `component()` and `deferred()` a host uses, are all static, and carry a group and an icon for the palette.
@@ -443,6 +674,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
   - A frame is a request to another site from the visitor's browser. A page with one is not among the pages the no-third-party-requests check reads; that check is about what the CMS adds, and this is content.
 
 ## 0054 — Pages: templates in code, one address each, redirects that follow the page
+
+**Status:** active.
 
 - **Context:** PLAT-6: make a page from a type, blank or from a template declared in code; duplicate, move and delete pages; redirect when a published path changes; a tree or a list filtered by type.
 - **Decision:**
@@ -459,6 +692,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0055 — Menus are a type; nested references resolve wherever they are
 
+**Status:** active.
+
 - **Context:** PLAT-7: navigation menus as structured content, with nested items that link to pages, entries or external URLs, FK-backed references, and an editor with drag reordering.
 - **Decision:**
   - **`menuType()`** returns an ordinary type: a `name`, and `items`, a list of `{ label, to, children }` three levels deep, where `to` is the existing link field (a page by id, or a web address). Nothing about menus is special in storage: a link to a page was already a row of the reference index, at "items.1.children.0.to", so a page in a menu can't be deleted, a menu can't be published while it points at an unpublished page, and where-used names the menu.
@@ -473,6 +708,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0056 — No just-in-time compilation, and one copy of the page statement's body
 
+**Status:** active.
+
 - **Context:** after M14's features the page statement's estimated cost on the large dataset passed PostgreSQL's `jit_above_cost`. JIT then compiled the statement on every execution: 4.3 s to compile, 4 ms to run. Nothing in `verify` saw it, because on the small e2e dataset the estimate stays below the threshold.
 - **Decision:**
   - The Postgres adapter connects with `jit = off`. The statement is hundreds of small index lookups, which compilation can't speed up, and no other statement the CMS issues is the kind JIT is for. A test asserts the setting on a connection and inside a transaction.
@@ -482,10 +719,14 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0057 — Deferred from M14: SEO and feeds, accounts in the database, scheduled publishing
 
+**Status:** narrowed by 0067: PLAT-11 is not built.
+
 - PLAT-10, PLAT-11 and PLAT-12 are SHOULDs. They are left for M19 so that fragments (M15) and the three demos (M16 to M18), which are MUSTs, come first. The newspaper and restaurant demos name feeds and scheduling as SHOULDs of their own (DEMO-NEWS-5), so they are picked up there if time allows.
 - Nothing built in M14 stands in their way: the SEO plugin already adds its fields to every page type, per-user preferences already live in `cms_prefs`, and publish and unpublish are single calls a scheduler can make.
 
 ## 0058 — Fragments: the model, the statement and the renderers (M15)
+
+**Status:** active.
 
 - **Context:** FRAG-2 to FRAG-10, on the plan in 0013. What follows is where the build differs from that plan, or had to decide something it left open.
 - **The model**
@@ -510,6 +751,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0059 — Fragments in the editor (M15)
 
+**Status:** active.
+
 - **A fragment is edited by the page editor, opened on the fragment entry.** `/admin/fragments/<id>` is the fragment by itself (FRAG-3, "open in isolation"): the same canvas, viewport controls, outline, inspector and history as a page, because a fragment is a block tree with a few fields. The host's `loadPage` server function answers for fragments too.
 - **"Edit in place" is that editor with a context.** `/admin/pages/<page>/fragments/<instance>/<fragment>` loads the page into the preview as it is saved, then tells the preview its scope (`PreviewBridge.setScope({ instance, fragment })`). From then on every bridge call is about the fragment: `load` replaces its content, `apply` edits it, and block ids are the fragment's own. The page around the instance stays drawn and out of reach, inside a dashed boundary, and a bar above the canvas says how many pages the fragment is used on (counted through other fragments too, `Store.entriesUsing`).
   - The page's own editing session ends when the fragment's begins: the page is saved first, and its undo history does not survive the round trip.
@@ -525,6 +768,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0060 — Statement plans are kept
 
+**Status:** narrowed by 0108: only the page statement keeps one plan, on connections of its own.
+
 - **Context:** FINDINGS M15. PostgreSQL plans a prepared statement afresh for each execution's parameters until a plan made once looks no worse on average. For the page statement it never did, so each read paid about 1 ms of planning for 0.6 ms of execution.
 - **Decision:** the Postgres adapter connects with `plan_cache_mode = force_generic_plan`, beside `jit = off` (0056). Every statement the CMS issues finds rows by key or by an indexed column, where the generic plan is the plan.
 - **Consequences:** a typical page reads in about 1.0 ms with fragments in the statement, as it did without them. A host that points the CMS at a pooler which strips startup parameters, or that prepares nothing (transaction pooling), should set both on the role or database, and will otherwise pay planning on every read.
@@ -532,12 +777,16 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0061 — @cms/host: what every site's server does, in one package (M16)
 
+**Status:** active.
+
 - **Context:** each of the three demos needs what the reference app's server does: the editor's server functions, a local sign-in, the media, upload and form routes, the tagged page cache, the published-page renderer with draft previews and redirects, and the editor's shell. Copied three times, those 800 lines would drift.
 - **Decision:** a workspace package, `@cms/host`, with `auth`, `secret`, `site` (`createSite`: the Cms, the asset library and the page cache, held across dev-server reloads), `editor-api` (`createEditorApi`), `routes` (middleware factories) and `render` (`createRenderer` and `Document`). The reference app now uses it, with no change in behavior: its whole e2e suite passed unchanged.
 - **What stays in each host:** its config, components, layout (`App`), `getPage` (which globals it reads), the "use server" module (one-line wrappers, because the bundler makes server functions from the functions a "use server" module declares), the client entry and the upload `fetch` (QUAL-2 keeps network calls out of the packages).
 - It is host code, not CMS code: a site can ignore it and write its own server, as the reference app did until now.
 
 ## 0062 — The newspaper demo (M16)
+
+**Status:** active.
 
 - **Everything with an address is a page type.** Articles, sections, authors and tags are page types, not content types with a separate page each. A link in text to any of them is an ordinary internal link, a reference to any of them can project its `path`, and each archive is one query block that lists what points at the page itself (`{ page: "id" }`). The editor's page list holds all 205 of them; its type filter and search make that workable.
 - **The article's title is `title`, labelled "Headline"**, because the editor's page list, breadcrumbs and new-page dialog read a page's `title`.
@@ -554,6 +803,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0063 — External fields: data another system owns, read once per source per page (M17)
 
+**Status:** active.
+
 - **`f.external<V>(source, options)` stores the other system's id** (a text column) and nothing else. The value a component sees is the source's record for that id, `V`, or `null` when the source doesn't know the id.
 - **A source is `{ resolve(ids) }`**, given to `createCms({ sources })` by the app. The CMS knows no URL, protocol or cache of the other system.
 - **Every page reads its external ids in one call per source**, after the page's one database round trip: the ids come from the page's fields, its blocks, the results of its queries and references, its fragments and its globals, collected in one walk (`fetch/external.ts`). Calls to different sources run in parallel. The editor's read of unsaved content does the same, so the preview shows the same prices.
@@ -563,10 +814,14 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0064 — Sort orders chosen with a URL parameter (M17)
 
+**Status:** active.
+
 - **`sort: { url, options, default }` on a query** names a URL parameter and the orders it may choose, each an `orderBy` of its own. The query is still one statement: the chosen order is a parameter, compiled to `CASE` expressions in `ORDER BY`, so every order uses the same cached plan.
 - **An unknown value means the default.** The parameter joins the query's `params` and the page's cache key like a `where` parameter.
 
 ## 0065 — The store demo (M17)
+
+**Status:** active.
 
 - **Two systems.** The CMS has what Fernhill writes about a product; the commerce platform (`commerce/server.ts`, a Bun HTTP server on 4390 started by the site when nothing answers there) has its price, variants' stock and orders. The site reaches it only over HTTP.
 - **`brandStory` is the journal (`story`, `/journal/:slug`).** Campaigns are landing pages from a "campaign" template.
@@ -576,6 +831,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 - **Content** (64 products in 8 collections, six stories, two campaigns) was written by agents from a brief and checked before seeding; photos are CC0 from Openverse, listed in `ASSETS.md`.
 
 ## 0066 — The restaurant demo (M18)
+
+**Status:** active.
 
 - **The layout is data.** The home page and "Our story" are starter Columns, Stacks and Boxes with token styles at the base, `md` and `lg`; the restaurant's own components are only the structured parts (menus, locations, events, press, the reservation steps, open now, the gallery).
 - **A restaurant menu is a page type called `foodMenu`**, because `menu` is the built-in navigation menus' type. Sections and dishes are content types, so a dish is edited once and its sold-out mark shows on its menu at once. The clash first surfaced as a TypeError; `defineConfig` now refuses it by name.
@@ -591,10 +848,14 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0067 — Real editor auth and client-side navigation are out of v2 (owner decision)
 
+**Status:** active.
+
 - The project owner removed PLAT-11 (real auth for the editor) and PLAT-13 (client-side navigation between published pages) from v2; see section 9 of `docs/REQUIREMENTS-v2.md`, where both are also listed as non-goals (section 6).
 - This supersedes DECISIONS 0057's deferral of PLAT-11 to M19: it is not built. The demo sign-in with its fixed account list stays as it is.
 
 ## 0068 — Optimistic concurrency: a draft's revision is its `updated_at` (PG-8, M19)
+
+**Status:** active.
 
 - **The revision is `cms_entries.updated_at` as text**, which every save, publish and unpublish already set. No new column, so no change to the built-in tables and no migration in the apps.
 - **A save may name the revision it started from** (`cms.save(id, data, { revision })`). The entry row is locked, the revision compared, and a mismatch is a `ConflictError`; the save returns the new revision. A save that names none (seeds, scripts, plugins) is not checked.
@@ -602,6 +863,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 - **Not merged, not live.** Real multiplayer stays out of scope; the second person reloads and redoes their change.
 
 ## 0069 — verify runs its slow steps side by side (owner request)
+
+**Status:** active.
 
 - **Typecheck, lint and the migration checks still run first**, one after another: they are cheap and fail fast. Then `scripts/check.ts` runs the unit tests on Postgres, the unit tests on PGlite and every app's browser tests at the same time (`scripts/parallel.ts`), each line prefixed with its job's name, a summary of each job's counts at the end, and a non-zero exit if any fails. `bun run e2e` is every app's browser tests at once (`scripts/e2e.ts [app…]`); `bun run e2e` inside one app is still that app alone. Nothing is cached between runs and every project still runs.
 - **Workers:** 4 for the reference app, whose suite is four times the others', and 2 for each demo. Measured on this 8-core machine: 4/2 took 156 s, 5/2 159 s, 3/2 169 s, 3 for all 177 s. The machine is CPU-bound in this phase, so the split matters less than the total.
@@ -616,6 +879,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0070 — Scheduled publishing (PLAT-12, M19)
 
+**Status:** narrowed by REQUIREMENTS-v4 (OWN-1, DECISIONS 0103): a draft read shows only the previewed entry's draft.
+
 - **A table, `cms_schedule`** (built-in tables version 4, so a migration in every app): an entry, "publish" or "unpublish", a time, who scheduled it, and an error once it failed. Done items are deleted; the entry's versions record what was published.
 - **`cms.schedule(id, action, at)`, `unschedule`, `scheduled({ entry })`** need the right to publish the entry, like publishing it now. `cms.runScheduled(now)` does everything due, soonest first, as the system, through the ordinary publish and unpublish, so caches are invalidated as for a manual publish. Each item is claimed by deleting its row before it is done, so two processes on one database don't both do it. One that fails (a reference to something unpublished, say) is kept with the reason and not retried until someone removes it.
 - **The host runs it in-process**: `createSite` starts a timer (`CMS_SCHEDULER_MS`, 30 seconds by default, 0 to turn it off) that never keeps the process alive by itself. The test servers use 1 second.
@@ -625,6 +890,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0071 — Postgres full-text search and shared invalidation (PG-7, M19)
 
+**Status:** active.
+
 - **`cms.find(type, { search })` and `cms.count`** match Postgres full-text search: words are stemmed in English, and a web search box's syntax works ("quoted phrases", `or`, `-word`). A title or name counts most, other text next, the words of rich text least. Without an `orderBy`, the best matches come first. A query prop takes the words from the address or a prop (`f.query(…, { search: { url: "q" } })`); the newspaper's search page uses it, so it finds stories by their text, not only their headlines.
 - **Each content table with text has a stored, generated `cms_search` tsvector column with a GIN index** (built-in tables version 5, a migration in each app). Postgres keeps it right on every write. Without it, building each row's document per query took 27 ms for one search of 152 stories and 44 ms for the search page; with it, 1.1 ms and 2.6 ms.
 - **The migration planner writes the search column itself** instead of leaving it to the schema diff, because a generated column depends on the columns it reads: where its expression changes it is dropped before any rename or dropped field and added after every new one. A rename alone changes nothing, since Postgres follows a renamed column into the expression. Whole-row reads (`to_jsonb(t)`) leave the column out.
@@ -632,11 +899,15 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0072 — Feedback: toasts, problems beside fields, and a summary that leads to them (UI-9, M19)
 
+**Status:** active.
+
 - **Every completed action that changes what visitors see, or keeps work, says so with a toast**: publish, unpublish, discard, schedule, and a form's save and publish, as copy, upload and delete already did. A toast for a failure stays until dismissed; the others fade.
 - **The notifications region is a polite live region, and a toast is not itself a status** (a failure is an alert). A screen reader hears each toast once, and a form's own status line stays the one status on its screen.
 - **Each field's input is marked with its path** (`data-field-path`, in a box that adds no layout), and `focusField(path)` brings it into view and focuses it. A page's problem list links a block's problem to the block, as before, and now a problem with one of the page's own fields to the Page tab and that field; a form's list links each problem to its field. Problems are still shown beside their fields too.
 
 ## 0073 — Command palette and keyboard shortcuts (UI-7, M19)
+
+**Status:** active.
 
 - **⌘K opens a palette on every editor screen**, even from inside a field. On the canvas it offers the page's actions (publish, save, undo, redo, schedule, view draft), its panels, every preview size and scheme, every block that can be inserted where the selection is, and every other page; on the lists it offers every page, list and screen, and the editor's theme. Every word typed must appear in a command's name, kind or keywords; arrows move among the matches and Enter runs one. It is a dialog with a combobox and a listbox (`aria-activedescendant`), from `@cms/ui`'s parts.
 - **`?` shows every keyboard shortcut**, when no field is being typed in. Both are also in the page's menu, so they can be found without knowing the keys.
@@ -644,12 +915,16 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0074 — Structured-data screens: groups, conditions, columns, saved searches, bulk changes (UI-8, M19)
 
+**Status:** active.
+
 - **Fields take `group` and `showIf`** (finishing v1 MODEL-6). A group is a heading the editor shows the field under, placed where the group's first field is. `showIf` is declarative, on a sibling field: `{ field, equals }`, `{ field, in }` or `{ field, set }`, so it is plain data the server can check too. A field that isn't shown isn't required; a value it holds is kept and still checked. Both apply to a page's fields, a block's props, an entry's form and the fields of an object.
 - **A form's actions stay at the top while it scrolls**, and **its version history is a drawer** opened from them ("History"), instead of a card at the bottom of the form.
 - **A list's columns are chosen from a menu** and **a search can be saved**, each kept as the user's own preference by type (`list.columns.<type>`, `list.saved.<type>`). Saved searches keep the order too.
 - **Entries are published or unpublished several at a time**: a checkbox per row and one for the page, then Publish or Unpublish. Each entry is done on its own, so one that is refused (an unpublished reference, say) doesn't stop the others; a toast says how many were done and lists why the rest weren't, and those stay selected.
 
 ## 0075 — Style variants, element choices and anchors (STYLEUI-8, STYLEUI-9, M19)
+
+**Status:** active.
 
 - **A component declares `variants`**: named looks, each a `BlockStyles` in the same model as a block's own (tokens by name, raw values, breakpoints, states). The first is the default, so a block with no `variant` is drawn with it; a block stores `variant` only when another is chosen. Variants are checked like stored styles when the config is defined (known tokens, safe raw values, no hiding), and a block may only name a declared one.
 - **They compile to a class per component and variant** (`v-Button-primary`), once per page, before the blocks' own rules. Specificity is the same, so **a block's own styles win over its variant's at every width and in every state**. A block's class list is the variant's class, then its own (`c-<id>`) once it has styles. The preview derives both the same way, so RENDER-8 still holds.
@@ -663,6 +938,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0076 — SEO and feeds as a plugin package (PLAT-10, M19)
 
+**Status:** active.
+
 - **`@cms/seo` is an ordinary package** with three parts, each usable alone:
   - `seo()`, a config plugin. It adds four fields to every page type, under "Search engines": an SEO title and description (the reference app's plugin, moved here), a canonical address, and "Hide from search engines". It also brings the search-preview panel and the "Use title for SEO" action.
   - `seoMeta()`, for a host's `meta` option. The SEO fields win when filled in; otherwise the site's own title and description apply (a `fallback` function). It also writes a canonical address, `robots: noindex` for a hidden page, and Open Graph properties (`og:type`, `og:title`, `og:description`, `og:url`, `og:site_name`).
@@ -674,12 +951,14 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
   - The reference app adds an Atom feed of its journal posts, a type that isn't a page.
 - **Alternatives:**
   - Building the routes into `@cms/host` would tie SEO to the host. A plugin that also renders the head would have needed a hook for the head that the host doesn't have.
-  - `og:image` from an asset field would need the page's own fields resolved with the page, which `fetchPage` doesn't do for page fields (they come back as stored). A site can still add the property in its `meta` function.
+  - `og:image` was left out. *Corrected (DOCS-2):* the reason given here was wrong when written. `fetchPage` has resolved a page's own asset fields with the page since M2, so an image field could feed `og:image`. A site adds it in its `meta` function today.
 - **Consequences:**
   - Feeds and sitemaps aren't cached: each is a query or two per request. The page cache's invalidation tags cover a type only when a component queries it, so caching them would need a tag per type on every publish.
   - The plugin's CSS is checked by `@cms/ui`'s token test, like the editor's.
 
 ## 0077 — Guides that can't drift from the app they build (REVIEW-5, M19)
+
+**Status:** active.
 
 - **Two guides:**
   - `docs/GETTING-STARTED.md` takes a Solid app to an editable, published page.
@@ -697,6 +976,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 ## 0078 — Fixes from the M19 gallery review (section 4)
 
+**Status:** active.
+
 The new M19 screens were photographed (the gallery's "Polish" group) and read against section 4. These didn't meet it, and are fixed:
 
 - **Ids on screen (4.8).** "Where used" said `product "prod-tote" (published) at category`, in the entry form, the asset library and the delete-page dialog. Refusals said `is used by product "prod-tote"` and `points at "frag-x", which is not published`. Now:
@@ -710,6 +991,8 @@ The new M19 screens were photographed (the gallery's "Polish" group) and read ag
 
 ## 0079 — Values for the dark scheme, as a state (VIEW-7's COULD, M20)
 
+**Status:** active.
+
 - **"Dark" is offered beside Hover, Focus and Active** in the style panel's State control. A value set there applies when the visitor's color scheme is dark, over the block's own, at the breakpoint being edited. It is stored like a state: condition `":dark"` or `"md:dark"`. Tokens and raw values are both allowed; a raw color is what it is for, since a token already has a value per scheme.
 - **It compiles the way the tokens switch.**
   - Without a theme attribute, it is a `(prefers-color-scheme:dark)` media rule, joined to the breakpoint's `min-width` when there is one.
@@ -719,6 +1002,8 @@ The new M19 screens were photographed (the gallery's "Polish" group) and read ag
 - **Alternatives:** a second value inside each raw value (`{ raw, dark }`) would need every control to edit two values at once. A state reuses the panel as it is: set, inherited and unset values, and the dots that mark a set section.
 
 ## 0080 — Style values as fragment parameters (FRAG-4's COULD, M20)
+
+**Status:** active.
 
 - **A fragment can offer one of a block's styles as a parameter**:
   - text and background color, border color, font size, padding, margin, gap and corner radius;
@@ -731,11 +1016,15 @@ The new M19 screens were photographed (the gallery's "Polish" group) and read ag
 
 ## 0081 — No `aria-label` override per block (STYLEUI-9's COULD, M20)
 
+**Status:** active.
+
 - **Not built, on purpose.** An `aria-label` that an editor can put on any block lands on whatever element the component draws as its root. For many that is a `div` or a `span`, where ARIA 1.2 prohibits a label, and axe reports it as a serious problem: the label would usually be ignored, and the site would fail its own quality check. The editor can't tell in advance which element a component draws.
 - **A component that needs a name declares it**, as the menus do (the menu's name labels its `nav`) and the restaurant's sections do (their heading labels them). Choosing a landmark element is already offered where it makes sense (STYLEUI-9's element choices). Together those cover what the override was for, and a component's author knows which element the name belongs to.
 - **Revisit** if components start declaring their root's role. A label field could then be offered only where a name is allowed.
 
 ## 0082 — The importer's foundation (IMP-1, IMP-2, IMP-3, IMP-5, M21)
+
+**Status:** active.
 
 - **`@cms/import-builder` is its own package.** `cms import builder …` is answered by core's CLI. Core resolves the package from the app it runs in, so core doesn't depend on the importer, and an app without it is told to add it.
 - **An export is read where it lies.**
@@ -761,6 +1050,8 @@ The new M19 screens were photographed (the gallery's "Polish" group) and read ag
 
 ## 0083 — Rich text that keeps to the design system (RT-1 to RT-3, M22)
 
+**Status:** active.
+
 - **New marks:** underline, superscript and subscript (they exclude each other). There are also three design marks:
   - `textColor`, `highlight` and `textSize`. Each value is `{ token }`, one of the design tokens of the group the field names: `f.richText({ colors: "palette", highlights: "highlight", sizes: "text" })`.
   - A field that names no group allows none of them.
@@ -776,6 +1067,8 @@ The new M19 screens were photographed (the gallery's "Polish" group) and read ag
 
 ## 0084 — Images from anywhere, color fields, and names as they are (MEDIA-1, MEDIA-2, FIELD-1, FIELD-2, M22)
 
+**Status:** active.
+
 - **`f.image()` is an object field marked as an image**: `{ asset?, url?, alt?, width?, height? }`.
   - Its asset is an ordinary reference to the library, so it is indexed (where-used, foreign key) and resolved with the page, like any nested reference.
   - Validation: an image is one kind or the other, never both, and an address must be http or https.
@@ -786,6 +1079,8 @@ The new M19 screens were photographed (the gallery's "Polish" group) and read ag
 - **FIELD-2: names are taken as they are.** Type, field and component names with dashes, spaces or digits (`"explanser-page"`, `"20"`, `"Chart wrapper"`) work as keys, table and column names, query paths and component names: a core test stores, finds and reads them back on Postgres and PGlite. The generator (M23) keeps Builder's names and gives each a `label` from its `friendlyName`, so the editor shows words and nothing needs a mapping table.
 
 ## 0085 — The M22 SHOULDs: tables, highlight themes, remote hosts, files, multi-select and raw HTML
+
+**Status:** active.
 
 - **RT-4 tables** are opt-in per field (`f.richText({ tables: true })`), as headings and colors are.
   - Shape: a header row, then rows of cells of inline content: text, marks and line breaks, no paragraphs or lists. Validation enforces the shape; the renderer writes the header row as `<thead>` with `<th scope="col">`.
@@ -808,6 +1103,8 @@ The new M19 screens were photographed (the gallery's "Polish" group) and read ag
   - On the server it writes the markup only with `allowRawHtml: true`, and otherwise writes nothing. The reference site leaves it off.
 
 ## 0086 — The generated schema (M23, GEN-1 to GEN-7)
+
+**Status:** active.
 
 - **What is generated, and what isn't.** `cms import builder generate <export> --app apps/usafacts` writes two files:
   - `src/generated/config.ts`: the types, page types, components, tokens, highlight themes and remote hosts;
@@ -843,6 +1140,8 @@ The new M19 screens were photographed (the gallery's "Polish" group) and read ag
 
 ## 0087 — Bulk import in core (LOAD-1)
 
+**Status:** active.
+
 - **`cms.importEntries(entries, { batchSize })`** takes any iterable or async iterable of `{ id, type, data, published, createdAt, updatedAt, publishedAt }` and writes it in transactions of 250.
   - Each entry gets the checks a save gives it: hooks, `validateEntry`, and one page per address (in the database and within the batch).
   - Its row is written in the stage it was in (published, or a draft) with the source's times. A published entry gets one version, marked `origin = "import"`.
@@ -857,6 +1156,8 @@ The new M19 screens were photographed (the gallery's "Polish" group) and read ag
 - The staging tables (`cms_import_*`) are made by the import itself when it first runs, not by migrations: they hold nothing between imports.
 
 ## 0088 — The loader: values, integrity, assets, phasing (M24: MAP-1, MAP-6, LOAD-2 to LOAD-4, IMP-4)
+
+**Status:** narrowed by REQUIREMENTS-v4 (SAFE-1, OWN-5, TEST-5; DECISIONS 0097, 0099): provenance, no imported versions, a round trip against the source.
 
 - **`cms import builder load <export> [--assets <zip>] --app <app> [--models a,b] [--dangling stub]`** opens the app as its server does: its config, database and migrations (applied first), and its media folder. It loads by the generated `mapping.json` and writes its report into `<app>/.import`, with a `load-state.json` beside it.
 - **Values (MAP-1)** are coerced to the field they land on, and what doesn't fit is left out and counted:
@@ -887,6 +1188,8 @@ The new M19 screens were photographed (the gallery's "Polish" group) and read ag
 
 ## 0089 — Symbols as fragments, and the block transform they bring in (M24: MAP-5; MAP-2 to MAP-4 built early)
 
+**Status:** active.
+
 - **Symbols need blocks, so blocks came first.** A symbol's content is Builder elements, so MAP-5 can't be done without MAP-2 (elements to blocks), and with it MAP-3 (styles) and MAP-4 (Quill's HTML). All three are built and tested now, and M26 applies them to pages (with IMP-6).
 - **Builder's real built-ins.** The registry lists the site's own `Button` (title, url, style…) next to Builder's `Core:Button`, so plain `Button` and `Section` aren't built-ins. A built-in becomes a starter block only when no component of the site's own has that block's name: `Core:Button` stays a placeholder here, and the site's `Button` keeps its name.
   - Only the starter blocks that built-ins become are in the generated config.
@@ -913,6 +1216,8 @@ The new M19 screens were photographed (the gallery's "Polish" group) and read ag
 
 ## 0090 — What queries gained for a real site's data needs (NEEDS-2)
 
+**Status:** active.
+
 Each addition compiles into the page's one statement; `packages/core/src/fetch/needs.test.ts` shows each on pages shaped like the import's busiest cases.
 
 - **`in`** takes a list, written out or a list prop. A list of references gives its ids. An unset list prop doesn't filter, as an unset value never does.
@@ -927,6 +1232,8 @@ Each addition compiles into the page's one statement; `packages/core/src/fetch/n
 - **Cache.** A query's tags now also name the types it reads through references and `$references`. A new or changed answer page drops the guide pages whose query counts it, and the reverse.
 
 ## 0091 — The catalogue declared, shown and measured (M25: NEEDS-1, NEEDS-3 to NEEDS-5, MAP-7)
+
+**Status:** active.
 
 - **NEEDS-1.** `import.config.ts` now carries `needs`, per page type and per component:
   - `select` by a reference's path (`"datasets.dataset"`, `"emailList.reference"`);
@@ -958,6 +1265,8 @@ Each addition compiles into the page's one statement; `packages/core/src/fetch/n
 
 ## 0092 — Phase-1 pages (M26: MAP-2 to MAP-4 on pages, IMP-6)
 
+**Status:** narrowed by REQUIREMENTS-v4 (OWN-3, DECISIONS 0104): `required` is inferred from the data.
+
 - **Required, as Builder means it.** The generator keeps `required` on a model's own fields only. Component inputs and fields inside lists and objects are optional: Builder enforces them only in its editor, and published content lacks them often enough to refuse whole pages (FINDINGS M26).
 - **Paths** lose trailing slashes and empty segments, which are counted. A page with no address gets `/<model>/<id>`, which is reported.
 - **Anchors** are one per page: the first block with an id keeps it, and a later one loses it and is counted.
@@ -967,6 +1276,8 @@ Each addition compiles into the page's one statement; `packages/core/src/fetch/n
 
 ## 0093 — The full import, unattended and measured (M27, SCALE-1)
 
+**Status:** active.
+
 - **`bun run import:full [--reset]`** in `apps/usafacts` loads the newest `builder-export-*.zip` and `builder-assets-*.zip` in the repository root (or `BUILDER_EXPORT` and `BUILDER_ASSETS`). It is never part of `verify`, and says so plainly when the archives aren't there.
   - It writes `.import/scale-1.json`: the time per phase and per model, the loader's own timings (assets, stream, final checks, waiting references, removals, round trip), peak memory, rows and bytes per table, and database and media size.
   - `--reset` drops the app's database and the load state first.
@@ -974,6 +1285,8 @@ Each addition compiles into the page's one statement; `packages/core/src/fetch/n
 - **Staging tables are truncated** at the end of an import, not deleted from, so a full import leaves no dead rows behind.
 
 ## 0094 — Scale (M28: SCALE-2 to SCALE-6)
+
+**Status:** active.
 
 - **`bun run measure`** in `apps/usafacts` runs on the database `import:full` left behind, and never in `verify`. It writes `.import/measure.json`.
   - `scripts/measure.ts` covers SCALE-2, SCALE-4, SCALE-5, SCALE-6 and the bulk publish.
@@ -991,6 +1304,8 @@ Each addition compiles into the page's one statement; `packages/core/src/fetch/n
 
 ## 0095 — Indentation in rich text (M29: RT-6)
 
+**Status:** active.
+
 - **An indent is a step count on a paragraph or heading**: `attrs.indent`, 1 to 8 (`MAX_INDENT`, Quill's range), allowed where a rich text field sets `indent: true`. Validation refuses an indent where the field doesn't allow one, or one outside the range.
 - **The step's size is the site's.** The renderer writes `data-indent` and `--cms-indent` on the element. `@cms/blocks`' stylesheet sets `.cms-rich-text [data-indent]` in by `--cms-indent-step` (default `2em`) per step, inside `:where()` like its other rules. The editor's surface uses its own spacing token.
 - **List items aren't indented: they nest.** The commands skip paragraphs inside list items and table cells. The importer turns Quill 2's flat list items with `ql-indent-N` into nested lists, at the depth each says.
@@ -999,6 +1314,8 @@ Each addition compiles into the page's one statement; `packages/core/src/fetch/n
 
 ## 0096 — A re-sync removes only what it brought in (LOAD-2)
 
+**Status:** superseded by 0097.
+
 Status: superseded by 0097, which keeps the rule but takes "brought in" from provenance records instead of the load state.
 
 - **The load state records, per model, the ids the export had when it was loaded.** A later load removes an entry only if an earlier load recorded it and the export no longer has it. Before, a load removed every entry of an imported type that wasn't in the export, which would have deleted anything editors had made in the CMS since the import.
@@ -1006,6 +1323,8 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
 - A state written before this change has no ids, so the load after it removes nothing, and the one after that has ids to go by.
 
 ## 0097 — Import provenance, and a re-sync that respects edits (M30: SAFE-1 to SAFE-3, OWN-5)
+
+**Status:** active.
 
 - **Each imported entry has a provenance row** (`cms_provenance`, system tables v7):
   - the source (`builder`), the source's id and its revision (Builder's `lastUpdated`);
@@ -1024,6 +1343,8 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
 
 ## 0098 — One draft lifecycle, and guarded ways out of the editor (M30: SAFE-4, SAFE-5)
 
+**Status:** active.
+
 - **`createDraft` (`packages/editor/src/draft.ts`) is the one draft lifecycle.** The page editor's session and `EntryForm` both use it; the form has no autosave.
   - Every write (save, publish, unpublish, discard, restore) goes through one queue, and sends the revision the write before it came back with. A refused publish can still have saved the draft first, so its revision is kept too.
   - An edit bumps a generation. A write that comes back after a later edit leaves the status "dirty", never "saved" or "clean", and autosave runs again.
@@ -1036,6 +1357,8 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
 - **`beforeunload` is set while `unsaved()`**, so the browser warns before a close or reload.
 
 ## 0099 — Migrations, the scheduler, page paths and SQL names (M30: SAFE-6 to SAFE-9)
+
+**Status:** active.
 
 - **One rewrite loop for stored content** (`rewriteRows` in `migrate/runner.ts`). It reads a table a batch at a time, writes each row's new data, and rebuilds that batch's reference rows. The content pass and a migration's data transforms both use it, so a transform that moves a reference leaves where-used, publish blocking and projections right. `readRows` is gone; `cms check` reads in batches too.
 - **A transform reads a copy of the rows taken in the database before the migration's SQL** (a temporary table dropped at commit), not one held in memory: the SQL may drop columns the transform reads. `migrate` passes its config, so the references are rebuilt by the final config's fields.
@@ -1050,12 +1373,16 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
 
 ## 0100 — Import paths, deduplicated across page models (M30: SAFE-10)
 
+**Status:** active.
+
 - **Paths are normalized once, in `analyze`** (`normalizePath`: no trailing slash, no empty parts), the same way the transform writes them. The index holds the normalized path.
 - **Duplicates are found across every page model**, keyed by path (`analysis.duplicatePaths`), since core allows one page per path across all page tables. The report has one issue, `path.duplicate`.
 - **The first page by id keeps the path. Each other one gets the first suffix no page has**, in the export or among pages made in the CMS: `-2`, `-3` and so on, and `/home-2` for the root. An imported page whose path a page made in the CMS already has is renumbered too, rather than refused.
 - **The fixture has the three cases:** a trailing slash (`/answers/rain-on-the-hill/`), the same path in another page model, and a page already at the suffix the valley copy would get. A how-to page under `/answers/` makes that model's inferred route `/*path`, and GEN-1 now checks both branches of the route rule.
 
 ## 0101 — Access on every read, and the editor's calls behind one route (M30: ACCESS-1, ACCESS-2, TEST-1)
+
+**Status:** active.
 
 - **Lists are filtered by the rule, row by row** (ACCESS-1's first option). `list`, `search`, `status`, `find` and `count`, on behalf of a user, hold only the entries whose own stored data the type's `read` rule allows.
   - `find` and `count` filter before paging, so a page is full and a total is right. They read every match's id first, then the page asked for.
@@ -1077,6 +1404,8 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
 
 ## 0102 — A bounded page cache, and picker search in SQL (M30: ACCESS-3, ACCESS-4)
 
+**Status:** active.
+
 - **`createTaggedCache({ maxBytes, sizeOf })` is an LRU bounded by bytes.** A read moves an entry to the back of the line, and the least recently used goes first. A value larger than the whole cap isn't kept.
 - **Each site's page cache holds 64 MB by default** (`CMS_PAGE_CACHE_BYTES`). A page counts as its HTML and dependency ids, at two bytes a character. Its keys include the query parameters a page reads, so `?q=` values can no longer grow it without end. 0029's "not for production" applied to the unbounded cache. This one is still per process, and a CDN with the cache-tag headers is still the way to scale out.
 - **Picker search is one statement with a limit.** It matches any text field (an asset's address and type aside) with `ilike`, on each entry's draft if it has one, in id order, with `%` and `_` taken literally. It returns summaries built as before.
@@ -1085,6 +1414,8 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
 
 ## 0103 — Draft isolation (M30: OWN-1)
 
+**Status:** active.
+
 - **A draft read shows the draft of the entry being read, and nothing else's** (the owner's decision 6). `fetchPage(path, { stage: "draft" })`, which serves the editor's preview and draft links, reads the page's own row at its draft. Everything else in the statement is read as published: its references, lists and query props, the fragments it places, and the globals. `resolveRefs` and `resolveContent`, which resolve unsaved content for the editor, read everything they resolve as published too. An entry that was never published isn't there.
 - **The fragment editor previews the fragment's draft**, because the content it sends is that draft. The fragments placed inside it are published ones. A page placing a fragment shows the published fragment, so a parameter added in a fragment's draft is offered on the page once the fragment is published. The FRAG-3/4 and FRAG-4 style specs now publish the fragment first.
 - **A fragment made in the page editor keeps showing there.** The editor session keeps a fragment it made from the page's own blocks in its preview until the server returns that fragment, which it does once the fragment is published. So making a fragment doesn't change what the preview shows (FRAG-2). Before this, the next resolve dropped the fragment, and the FRAG-2 spec passed only when it looked before that resolve landed. After a reload, the page shows the fragment as OWN-1 says, a placeholder until the fragment is published. FETCH-5 already refuses to publish the page with it.
@@ -1092,6 +1423,8 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
 - **The demos' workarounds from 0070 stay.** The newspaper's scheduled update and the restaurant's menus reached through a list still work. Simplifying them isn't required, and they still read naturally.
 
 ## 0104 — Multi-line text, required inferred from data, retired palette aliases (M30: OWN-2, OWN-3, OWN-4)
+
+**Status:** active.
 
 - **`f.multiline()` is the multi-line text field** (OWN-2). It's a text field with `multiline: true`, so it is stored, searched and validated like `f.text()`, and changing a field between the two needs no migration. The editor shows a text area. The generator maps Builder's `longText` to it, keeping defaults as for text: 44 fields on the real export. The reference app's author bio uses it.
 - **`required` on component inputs and nested fields comes from the data** (OWN-3, replacing 0092's blanket rule):
@@ -1112,6 +1445,8 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
 
 ## 0105 — One query language (M30: ONE-1)
 
+**Status:** active.
+
 - **One syntax, the query props' syntax.** `cms.find`, `count` and query props all take a `QueryWhere`:
   - fields by name;
   - a referenced entry's fields by a dotted name ("category.slug"), through a reference or a list of references to one type;
@@ -1130,6 +1465,8 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
 
 ## 0106 — A small app (M30: ONE-2)
 
+**Status:** active.
+
 - **Convention over glue.** `cmsHost()` (`@cms/host/vite`) is an app's whole Vite config. It reads `cms.config.ts`, `cms.db.ts`, `migrations/`, `src/PageView.tsx` and `src/islands.ts` (default `{}`), and generates `virtual:cms-app`. From that it builds the client entry, the editor's entry and the preview's (`cmsEditor()`).
   - The site, sign-in, middleware and server entry are the host's (`@cms/host/app`), unless the app writes `src/server/cms.ts`, `src/middleware.ts` or `src/entry-server.tsx` of its own. The demos and the reference app do, for their forms, sitemaps and mock services. `hello` writes only its server entry, for its page styles.
   - Solid's start mode needs a real file for the client entry inside the Vite root, so it is `node_modules/@cms/editor/src/client-entry.ts`. In dev the admin page loads the entries by their `/@id/` ids.
@@ -1141,6 +1478,8 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
 
 ## 0107 — Shared e2e (M30: ONE-3)
 
+**Status:** active.
+
 - `@cms/e2e` holds the console and HTTP guards with the signed-in fixture, the editor helpers, `defineCmsPlaywrightConfig({ app, ports, env?, stories?, quality?, serverTimeout?, use? })`, `e2eDatabase(app, project)`, and two shared spec files: the access check (ACCESS-2) and the site-quality suite.
 - **The site-quality suite** replaces the three demos' copies (store and restaurant were identical, and news differed by one threshold, now `minDom`). The suite is the package's, but the pages are the app's, so the config passes them to the workers in `CMS_E2E_QUALITY`. The suite's own browser context names failing resources, as the fixture does.
 - **Order:** the quality projects only read, so the app's projects depend on them, and the stories depend on the app's projects in their own mode. Before, the demos' quality spec ran beside specs that changed a product's stock, and compared a preview against a page published before the change (`max="5"` against `max="4"`).
@@ -1148,6 +1487,8 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
 - **Lines** (ONE-2 and ONE-3 together): the apps lost 1,164 lines and gained 228. The packages gained 509 lines in new files.
 
 ## 0108 — Core's layers (M30: ONE-5)
+
+**Status:** active.
 
 - **The order, lowest first:** `db`, `schema`, `style`, `content`, `config`, `cache`, `migrate`, `storage`, `fetch`, `assets`, the root (`index`, `server`, `cli`), `test`. A folder imports only from folders before it. `packages/core/src/layers.test.ts` checks it.
   - **Only runtime imports count.** An import of types alone leaves nothing in the built code, and `schema` and `content` share a vocabulary both ways: a block's type names field types, and field types name blocks. The review's concern was runtime: the editor's import of `@cms/core` pulled in the SQL compiler. A second check follows `index.ts`'s runtime imports and finds nothing in `fetch`, `migrate` or `storage`.
@@ -1166,6 +1507,8 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
 
 ## 0109 — The editor's structure (M30: ONE-6)
 
+**Status:** active.
+
 - **`src/` in three folders.** `page-editor/` holds the page editor, canvas, outline, panels, viewport, session, drag and style. `content/` holds the lists and forms, page dialogs, scheduling, draft, status and assets. `shell/` holds the app shell, palette, keys, router, env, labels and icons. The package's own surface stays at the root (`index`, `Editor`, `api`, `calls`, `server`, `vite`, `extensions`, `client-entry`, the CSS), with `fields/`, which both the page editor and the forms use.
 - **`PageEditor.tsx` went from 806 lines to 509.** Out of it came:
   - `connectPreview()` (`preview.ts`): it waits for the bridge and keeps the preview's theme, scale and scheme;
@@ -1178,6 +1521,8 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
   - The published renderer now applies the guard too. A block that lacks a required value is left out of the published page, and out of the islands' data. Before, its component was handed less than it requires. Since OWN-1 this happens when a block references an entry that was never published. The preview shows its placeholder, as before.
 
 ## 0110 — Concurrent runs, and small fixes to verify (M30: TEST-2, TEST-3)
+
+**Status:** active.
 
 - **Run slots** (`scripts/run.ts`). `verify`'s runner and `bun run e2e` each claim one of ten slots by creating `cms-verify-<slot>.pid` in the temp directory, exclusively. A slot whose process is gone is moved aside and claimed again. The slot is released on exit.
   - It sets `CMS_RUN_ID` (`r0`…`r9`) and `CMS_PORT_OFFSET` (1000 per slot) for everything the runner starts. One run alone takes slot 0, so its ports are those it always had.
@@ -1196,6 +1541,8 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
 
 ## 0111 — Less run twice, and specs that can't share data (M30: TEST-6, TEST-7)
 
+**Status:** active.
+
 - **TEST-6.** `defineCmsPlaywrightConfig` takes `prodGrep`. The reference app sets `/@site|@smoke/`, so its prod project runs only the tests tagged `@site` (its published-site tests) and the editor smoke test, EDIT-10, tagged `@smoke`. The editor's specs run in dev only. The bundle specs (`*.prod.spec.ts`) are tagged too.
   - The reference suite went from 318 tests to 232 (144 dev, 87 prod, 1 shared).
   - A test in a serial file that needs its file's earlier tests isn't tagged: PLAT-6's redirect test is dev-only.
@@ -1210,6 +1557,8 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
   - The demos had no conflicts.
 
 ## 0112 — Acceptance checks that test their requirement (M30: TEST-4)
+
+**Status:** active.
 
 - **STYLE-3.** Tailwind 4 is a dev dependency of the reference app. `scripts/tailwind.test.ts` compiles both of the adapter's outputs with Tailwind's own `compile()`: the CSS `@theme`, and the `theme.extend` object loaded through `@config`, as a Tailwind 3 config gives it. Utilities made from tokens (`bg-brand`, `p-4`, `rounded-md`, `md:`) must read the CMS's custom properties. `tailwindThemeCss` is exported again: an app uses it now.
 - **MODEL-3 and EDIT-5.**
@@ -1232,6 +1581,8 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
 
 ## 0113 — Overrides are fields, and keep their data needs (M30: SAFE-11)
 
+**Status:** active.
+
 - **An override is a real field.** `{ field: f.ref(...) }`, built with `f` in `import.config.ts` and exported as `fields`, is checked by TypeScript like any other field. `{ code: "..." }` is gone.
 - **The generated config imports it.** It loads `fields` from `../../import.config`, and `override("Answer Card.answerPage")` picks the field out.
   - `import.config.ts` now uses `satisfies ImportConfig` with a type-only import, not `defineImport`. That keeps `@cms/import-builder` out of the app's runtime config, which the editor's browser bundle includes. `defineImport` stays for configs nothing imports at run time.
@@ -1240,6 +1591,8 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
 - **Tested:** `generate.test.ts` ("SAFE-11") generates into an app whose `import.config.ts` gives an object holding a reference, loads the generated config, and finds the site's select and the catalogue's need together on the reference. An unmatched need is reported.
 
 ## 0114 — The importer's smaller transform bugs (M30: SAFE-12)
+
+**Status:** active.
 
 Each has a case in the fixture export (`fixtures/export.ts`) and a test that failed before its fix.
 
@@ -1257,6 +1610,8 @@ Each has a case in the fixture export (`fixtures/export.ts`) and a test that fai
 
 ## 0115 — The importer's output, ready to own (M30: ONE-4)
 
+**Status:** active.
+
 - **A printer, not string surgery.** `print.ts` holds a small code tree (a raw expression, a call, an object, an array, and `lit()` for plain values) and prints it.
   - A node prints on one line when it fits in 120 columns, and otherwise one entry per line with trailing commas.
   - The definitions themselves (components, types, pages and their fields) always break, one per line, for diffs a person can read.
@@ -1267,3 +1622,34 @@ Each has a case in the fixture export (`fixtures/export.ts`) and a test that fai
   - `cms import builder load` compares the stamp with the export it is given, the app's `import.config.ts` and the generator, and stops before it opens the database if any differ, saying what and to run `generate` again.
 - **One report per phase.** `analyze-report.json`, `generate-report.json` and `load-report.json`, each with its Markdown, in `<app>/.import`. A later analyze no longer replaces the load's report. `cms import builder report` shows the phase that ran last.
 - **`symbolModel` is honored.** `analyze` counted symbols under a hard-coded `"symbol"`. It now takes the option, and the CLI passes `import.config.ts`'s.
+
+## 0116 — The round trip against the source, and component options kept (M30: TEST-5)
+
+**Status:** active.
+
+- **Undeclared component options are kept.** Analyze counts, per registered component, the options its uses give that its inputs don't declare (`undeclaredOptions`). Each such component gets `legacy: f.json({ group: "Legacy" })`, or `legacyInput` where an input already has that name. The loader puts every option no prop or slot read into it, raw, with a "legacy" note. A future renderer reads them there, with no re-import. 18 components on the real export. `GENERATOR_VERSION` is 5.
+- **The round trip compares with the source** (`roundtrip.ts`, `compareWithSource`). Each sampled Builder entry is walked leaf by leaf: model keys through the mapping's renames, and blocks by id anywhere in the stored tree, with their options, children and slots.
+  - A leaf is **carried** when the stored value at its mapped path equals it, after the converter's lossless changes: a reference to its id, a localized value to its default, a number given as text, a date to ISO, an asset address to the stored value that names it, HTML to a document with the same text, a palette color to its token, and an address to a button's link.
+  - A leaf is **covered** when a note was recorded for that entry and path. For the sampled entries, every noted path is kept, not only the ten samples a note shows.
+  - Anything else is a **difference**, listed by entry and path. `report.roundTrip` is `{ entries, leaves, carried, covered, differences }`.
+- **What the comparison found** were silent losses, now noted: settings on symbol uses, the extra keys of a column, children of a block with no children slot, and pointers stored as a path or a copy with an address.
+- **Not walked:** block styles (MAP-3 has its own tests), tag names, HTML attributes, bindings, and the tracking pixel.
+- **Tested:** the fixture load compares 15 entries, 110 leaves, 100 carried, 10 covered and none lost. A test deletes a reference, a prop and a block inside a slot from a stored page, and the round trip names exactly those paths.
+
+## 0117 — A resume point, decisions with statuses, an overview (M30: DOCS-1 to DOCS-3)
+
+**Status:** active.
+
+- **PROGRESS.md is about 50 lines**: state, next step, how to run, gaps re-checked, what is open, and what is checked another way than by a test. The milestone history moved to `docs/history/PROGRESS-v1-to-v4.md`.
+- **The requirement table is generated.** `scripts/requirements.ts` reads every id from the four requirement docs and every test title, short forms like "CACHE-2 to 4" and "DEMO-STORE-2 and 4" included, and writes `docs/REQUIREMENT-TESTS.md`.
+  - A requirement is done unless PROGRESS.md lists it as open. `verify` (`packages/e2e/src/requirements.test.ts`) fails when a done MUST or SHOULD has no test whose title names it and no check listed in "Checked another way", or when the table is out of date.
+  - Making it pass meant adding the id to 18 test titles that already checked a requirement under another name: MIGRATE-5, EDIT-1, RENDER-6, VIEW-8 and others.
+  - Typecheck-only, measured, infrastructure and docs requirements are listed with their check.
+- **Every decision has a status line**: active, superseded by, or narrowed by. `scripts/decisions.ts` writes the index at the top of DECISIONS.md, and the same test fails when an entry has no status or the index is stale.
+  - 0044's question is closed as mobile-first. 0076's reason for leaving out `og:image` is corrected: page asset fields have been resolved since M2.
+  - 0070, 0088 and 0092 are narrowed by REQUIREMENTS-v4. 0010, 0012, 0014, 0039, 0057 and 0060 are narrowed by later entries, and 0003, 0009, 0025 and 0096 superseded.
+- **DOCS-3:**
+  - `docs/ARCHITECTURE.md` covers the packages, a published page's path, the page statement, the editor and its preview, storage, and the import.
+  - `docs/REFERENCE.md` covers the config's keys, every field kind and the query language.
+  - A root README.
+  - GETTING-STARTED's new sections 8 and 9: a component of your own, with 0050's rules (`deferred()` for static components, `islands.ts` for interactive ones, and what fails loudly), and the Postgres settings of 0036, 0056, 0060 and 0108.

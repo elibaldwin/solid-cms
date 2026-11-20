@@ -289,7 +289,7 @@ test("STYLEUI-2: tokens come first, by name with a preview, and a raw value is o
   await expect(type.getByRole("combobox", { name: "Size" })).toBeVisible();
 });
 
-test("STYLEUI-3 and STYLEUI-4: set, inherited and unset values are told apart, across two breakpoints and the hover state", async ({ page }) => {
+test("STYLEUI-3, STYLEUI-4 and STYLEUI-10: set, inherited and unset values are told apart, across two breakpoints and the hover state", async ({ page }) => {
   const frame = await open(page, "Hero");
   // By position, not by generated class: with nothing set yet the block has no class.
   const hero = frame.locator("main > header");
@@ -451,7 +451,7 @@ test("STYLEUI-7: styles are copied from one block to another, and cleared for on
   for (const rule of copied) expect(await css(frame)).toContain(rule);
 });
 
-test("STYLEUI-5: a component offers only the sections that suit it, and an editor limited to tokens gets no raw values", async ({ page, browser }) => {
+test("STYLEUI-5 and STYLE-5: a component offers only the sections that suit it, and an editor limited to tokens gets no raw values", async ({ page, browser }) => {
   // Running text declares no layout or background sections.
   await open(page, "Rich text");
   const names = async (within: Page) => (await styles(within).locator(".cms-section-trigger > span:not([role])").allTextContents()).map((name) => name.trim());

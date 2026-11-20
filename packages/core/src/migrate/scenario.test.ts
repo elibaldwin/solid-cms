@@ -100,7 +100,7 @@ const blocks = (): Block[] => [
   { id: "cols", type: "Columns", props: {}, slots: { items: [banner("a", "A"), banner("b", "B"), banner("c", "C")] } },
 ];
 
-test("the eight changes of MIGRATE-8, with check clean and content intact after each", async () => {
+test("MIGRATE-5 and MIGRATE-8: the eight changes, with check clean and content intact after each", async () => {
   // Seed under the initial schema. The page has a published row and a differing draft row.
   const first = await advance(0);
   await first.cms.create("person", { name: "Ada Lovelace", age: "36", bio: "Wrote the first program." }, { id: "ada" });

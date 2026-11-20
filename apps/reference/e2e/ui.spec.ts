@@ -29,7 +29,7 @@ async function expectAccessible(page: Page, what: string): Promise<void> {
   ).toEqual([]);
 }
 
-test.describe("@cms/ui components, in the gallery", () => {
+test.describe("REVIEW-3 and REVIEW-4: @cms/ui components, in the gallery", () => {
   test.beforeEach(async ({ page, context }) => {
     await signInAsEditor(context);
     await chooseTheme(page, "Light");
@@ -278,7 +278,7 @@ test.describe("the editor's screens", () => {
   });
 
   for (const theme of ["Light", "Dark"] as const) {
-    test(`UI-3: every editor screen is accessible in the ${theme.toLowerCase()} theme`, async ({ page }) => {
+    test(`UI-3 and EDIT-13: every editor screen is accessible, with a clean console, in the ${theme.toLowerCase()} theme`, async ({ page }) => {
       // A dozen screens, each with a full accessibility scan: more than one ordinary test's worth of work.
       test.setTimeout(90_000);
       await chooseTheme(page, theme);

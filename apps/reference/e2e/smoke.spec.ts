@@ -3,7 +3,7 @@ import { pages } from "./pages";
 
 // The seeded pages. The sandbox is the editor specs' own page to change, so it isn't read here (TEST-7).
 for (const { path, name } of pages) {
-  test(`${name} renders with a clean console`, { tag: "@site" }, async ({ page }) => {
+  test(`RENDER-6 ${name}: renders with a clean console`, { tag: "@site" }, async ({ page }) => {
     await page.goto(path, { waitUntil: "networkidle" });
     await expect(page.locator("main")).not.toBeEmpty();
   });

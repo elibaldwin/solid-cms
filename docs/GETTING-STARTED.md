@@ -233,3 +233,58 @@ From here:
 - **Content types** beyond pages, with references between them: `type()` from `@cms/core`.
 - **Plugins** for the editor: [Write a plugin](PLUGINS.md).
 - **What each choice was, and why:** `docs/DECISIONS.md`.
+
+## 8. A component of your own
+
+The starter blocks are components like any other. A component of your own is a Solid component of its props. It imports nothing from the CMS but the helpers that mark text editable in place (`@cms/solid/edit`), draw images (`@cms/solid/image`) and draw rich text (`@cms/solid/richtext`), so it renders anywhere (RENDER-1). It takes `class` and `id` props, which carry the block's styles and its anchor.
+
+```tsx
+// src/components/Quote.tsx
+export default function Quote(props: { text: string; by?: string; class?: string; id?: string }) {
+  return (
+    <blockquote class={props.class} id={props.id}>
+      <p>{props.text}</p>
+      {props.by && <footer>{props.by}</footer>}
+    </blockquote>
+  );
+}
+```
+
+Register it in `cms.config.ts` with its props. How it is loaded depends on its mode (DECISIONS 0050):
+
+- **A static component** renders on the server only and ships no JavaScript. Register it with `deferred(() => import(…))` from `@cms/solid`. `component()` refuses a static component given Solid's `lazy`, which would look for a client chunk that doesn't exist.
+
+  ```ts
+  import { component, deferred } from "@cms/solid";
+
+  const quote = component(deferred(() => import("./src/components/Quote")), {
+    name: "Quote",
+    mode: "static",
+    props: { text: f.text({ required: true }), by: f.text() },
+  });
+  ```
+
+- **An interactive component** is an island: it hydrates on the client. Put its loader in `src/islands.ts`, the only map the client entry reads, and register that same object.
+
+  ```ts
+  // src/islands.ts
+  import { lazy } from "solid-js";
+  export const islands = { Counter: lazy(() => import("./components/Counter")) };
+
+  // cms.config.ts
+  const counter = component(islands.Counter, { name: "Counter", mode: "interactive", props: { start: f.number({ default: 0 }) } });
+  ```
+
+  The server refuses to start when an interactive component isn't in `islands.ts`, or is there as a different object.
+
+Then add it to `components` and to the page type's `allow` list, and run `bunx cms migrate:generate`. The migration changes no table, since blocks are stored in the page's own row, but it records the component and its version, so a later change to its props can be migrated. The reference app's `src/components` and `src/islands.ts` have more.
+
+## 9. Your own Postgres
+
+`compose.yaml` starts Postgres with the settings the CMS is measured with. A database of your own wants the same:
+
+- **`random_page_cost = 1.1`**, for SSDs. With the default of 4, once tables have statistics, the planner scans small tables whole for every reference lookup, instead of using their keys (DECISIONS 0036). Set it on the server, the database or the role.
+- **`jit = off`.** The page statement is hundreds of small index lookups. Compiling it costs seconds and gains nothing (0056). The adapter sets it on its connections.
+- **A kept plan for the page statement.** The adapter reads pages on connections with `plan_cache_mode = force_generic_plan`, so the statement is planned once, and every other statement is planned as Postgres decides (0060, 0108).
+
+Behind a pooler that strips startup parameters, or one that prepares nothing (transaction pooling), set `jit` on the role or the database. The page statement will then be planned on every read.

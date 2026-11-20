@@ -1,6 +1,6 @@
 import { expect, test } from "@cms/e2e";
 
-test("DEMO-NEWS-2: the front page is composed of picked stories, section promos, the latest list and a sign-up", async ({ page }) => {
+test("DEMO-NEWS-2, DEMO-NEWS-4 and DEMO-6: the front page is composed of picked stories, section promos, the latest list and a sign-up", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Top stories" })).toBeVisible();
   // DEMO-NEWS-4: the "Section promo" fragment, placed six times, each with its own section and link.
@@ -16,7 +16,7 @@ test("DEMO-NEWS-2: the front page is composed of picked stories, section promos,
   await expect(page.locator(".ledger-footer").getByRole("link", { name: "Send us a tip" })).toHaveAttribute("href", "/tips");
 });
 
-test("DEMO-NEWS-2: section fronts, author pages and tag archives are paged lists of their stories", async ({ page }) => {
+test("DEMO-NEWS-1 and DEMO-NEWS-2: section fronts, author pages and tag archives are paged lists of their stories", async ({ page }) => {
   await page.goto("/coast");
   await expect(page.getByRole("heading", { name: "Coast & Climate", level: 1 })).toBeVisible();
   const stories = page.locator("main .ledger-archive .ledger-stories > li");

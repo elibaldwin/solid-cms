@@ -79,7 +79,7 @@ test("ONE-1: a query prop has what find has: $and, a list written out, a path th
 });
 
 describe("PLAT-1: query props", () => {
-  test("every query on a page, nested or not, runs in the page's one round trip", async () => {
+  test("FETCH-6: every query on a page, nested or not, runs in the page's one round trip", async () => {
     const { cms, log } = ctx;
     await listingPage("/q-all", [
       block("Latest"),

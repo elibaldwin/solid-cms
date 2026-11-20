@@ -34,7 +34,7 @@ test("FETCH-2 and ONE-5: just-in-time compilation is off everywhere, and only th
   }
 });
 
-test("values keep their types through both adapters", async () => {
+test("PG-1: values keep their types through both adapters", async () => {
   await db.exec("create table sample (id text primary key, doc jsonb, n float8, at timestamptz, day date, flag boolean); create table other (id int)");
   const doc = { text: 'quote " and \\ slash', list: [1, "two", null], nested: { ok: true } };
   await db.query("insert into sample values ($1, $2::jsonb, $3, $4::timestamptz, $5::date, $6)", ["a", JSON.stringify(doc), 1.5, "2026-01-02T03:04:05.000Z", "2026-01-02", true]);

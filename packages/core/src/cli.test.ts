@@ -36,7 +36,7 @@ afterAll(async () => {
   await rm(host, { recursive: true, force: true });
 });
 
-test("generate writes a migration file, migrate applies it, and status and check report on the database", async () => {
+test("PG-5: generate writes a migration file, migrate applies it, and status and check report on the database", async () => {
   expect((await cms("migrate:generate", "--name", "init")).out).toContain("Wrote 0001_init.ts");
   expect((await readdir(join(host, "migrations"))).sort()).toEqual(["0001_init.ts", "index.ts"]);
   expect((await cms("migrate:generate", "--name", "again")).out).toContain("No changes");

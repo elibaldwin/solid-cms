@@ -10,7 +10,7 @@ const picture = (width: number, height: number, color: string, format: "png" | "
 const library = (page: Page) => page.getByRole("list", { name: "Assets" });
 const saved = (page: Page) => expect(page.locator(".cms-save-state")).toHaveAttribute("data-state", "saved");
 
-test("PLAT-2: files are uploaded by choosing or dropping them, found by search and folder, and described", async ({ page }) => {
+test("PLAT-2 and EDIT-12: files are uploaded by choosing or dropping them, found by search and folder, and described", async ({ page }) => {
   await page.goto("/admin");
   await page.getByRole("navigation", { name: "Content" }).getByRole("link", { name: "Assets" }).click();
   await expect(page).toHaveURL(/\/admin\/assets$/);

@@ -4,6 +4,7 @@ import { defineConfig } from "./config/define";
 import { f } from "./schema/fields";
 import { menuType, type } from "./schema/types";
 import { AccessDeniedError, createCms } from "./server";
+import { snapshotOf } from "./migrate/snapshot";
 import { syncSchema } from "./migrate/sync";
 import { createTestDb } from "./test/db";
 import { comp } from "./test/fixture";
@@ -18,8 +19,8 @@ const base = { types: [note], pages: [landing], components: [comp("Text", { body
 
 async function start(input: CmsConfigInput<null>) {
   const config = defineConfig(input);
-  const db = await createTestDb();
-  await syncSchema(db, config);
+  // A template per schema, copied for each test: building the schema afresh in every test was slow on a busy server.
+  const db = await createTestDb({ template: { key: JSON.stringify(snapshotOf(config)), build: async (raw) => void (await syncSchema(raw, config)) } });
   return { cms: createCms({ config, db }), config, db };
 }
 

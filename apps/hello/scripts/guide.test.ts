@@ -25,7 +25,7 @@ const isSubsequence = (lines: string[], of: string[]) => {
   return at === lines.length;
 };
 
-test("REVIEW-5: the getting-started and plugin guides show every file of apps/hello as it is", async () => {
+test("QUAL-4 and REVIEW-5: the getting-started and plugin guides show every file of apps/hello as it is", async () => {
   const shown = await blocks();
   const files: string[] = [];
   for await (const path of new Glob("**/*.{ts,tsx,css,json}").scan({ cwd: app })) {

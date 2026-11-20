@@ -3,7 +3,7 @@ import { canonical, expect, openEditor, outline, outlineRow, pageAction, showIns
 import { components, pages } from "./pages";
 
 for (const { path, id, name } of pages) {
-  test(`RENDER-8 ${name}: the preview DOM matches the production DOM`, { tag: "@site" }, async ({ page }) => {
+  test(`RENDER-8 and EDIT-1 ${name}: the preview DOM matches the production DOM`, { tag: "@site" }, async ({ page }) => {
     await page.goto(path, { waitUntil: "networkidle" });
     const production = await page.locator("main").evaluate(canonical);
     const productionCss = await page.locator("#cms-styles").textContent();
