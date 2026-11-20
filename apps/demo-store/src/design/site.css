@@ -1,0 +1,730 @@
+/* Fernhill Supply. Every color, size and family comes from the design tokens (cms.config.ts), as custom properties. */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/bricolage-grotesque-latin-opsz-normal.woff2") format("woff2-variations");
+}
+@font-face {
+  font-family: Figtree;
+  font-style: normal;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url("/fonts/figtree-latin-wght-normal.woff2") format("woff2-variations");
+}
+@font-face {
+  font-family: Figtree;
+  font-style: italic;
+  font-weight: 300 900;
+  font-display: swap;
+  src: url("/fonts/figtree-latin-wght-italic.woff2") format("woff2-variations");
+}
+
+:root {
+  color-scheme: light dark;
+  background: var(--color-oat);
+  color: var(--color-ink);
+  font: 400 var(--text-base) / 1.6 var(--font-text);
+}
+body {
+  margin: 0;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+a:hover {
+  color: var(--color-pine);
+}
+:focus-visible {
+  outline: 3px solid var(--color-clay);
+  outline-offset: 2px;
+}
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(var(--text-2xl), 5vw, var(--text-3xl));
+}
+h2 {
+  font-size: var(--text-xl);
+}
+h3 {
+  font-size: var(--text-lg);
+}
+.fern-muted {
+  color: var(--color-muted);
+}
+.fern-skip {
+  position: absolute;
+  inset-inline-start: var(--spacing-4);
+  inset-block-start: -10rem;
+  padding: var(--spacing-2) var(--spacing-4);
+  background: var(--color-pine);
+  color: var(--color-on-pine);
+}
+.fern-skip:focus {
+  inset-block-start: var(--spacing-2);
+  z-index: 3;
+}
+
+/* Layout */
+.fern-header,
+.fern-main,
+.fern-footer {
+  max-width: var(--size-page);
+  margin-inline: auto;
+  padding-inline: var(--spacing-4);
+}
+.fern-header {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-4) var(--spacing-8);
+  padding-block: var(--spacing-4);
+}
+.fern-main {
+  display: grid;
+  gap: var(--spacing-12);
+  padding-block: var(--spacing-6) var(--spacing-16);
+}
+.fern-main :where(.cms-columns) {
+  --cms-gap: var(--spacing-8);
+}
+.fern-footer {
+  padding-block: var(--spacing-12);
+  border-top: 1px solid var(--color-line);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+@media (width < 48rem) {
+  .fern-header {
+    justify-content: space-between;
+    column-gap: var(--spacing-3);
+  }
+  .fern-header > .fern-menu[data-look="bar"] {
+    order: 3;
+    flex-basis: 100%;
+  }
+  .fern-header > .fern-menu[data-look="bar"] ul {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-block-end: var(--spacing-1);
+  }
+  .fern-header > .fern-menu[data-look="bar"] li {
+    white-space: nowrap;
+  }
+  .fern-brand-tagline {
+    display: none;
+  }
+}
+
+/* Brand and menus */
+.fern-brand {
+  display: grid;
+}
+.fern-brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  color: var(--color-pine);
+  font: 800 var(--text-xl) / 1 var(--font-display);
+  text-decoration: none;
+}
+.fern-brand-hill {
+  fill: var(--color-oat);
+}
+.fern-brand-sun {
+  fill: var(--color-clay);
+}
+.fern-brand-tagline {
+  margin: var(--spacing-1) 0 0;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+.fern-menu ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-1) var(--spacing-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fern-menu[data-look="bar"] {
+  flex: 1;
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+.fern-menu[data-look="bar"] a {
+  text-decoration: none;
+}
+.fern-menu[data-look="columns"] > ul {
+  gap: var(--spacing-12);
+}
+.fern-menu[data-look="columns"] > ul > li > :is(a, span) {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+.fern-menu[data-look="columns"] ul ul {
+  display: grid;
+  gap: var(--spacing-1);
+  margin-top: var(--spacing-2);
+}
+
+/* Buttons, chips, badges */
+.fern-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-2);
+  padding: var(--spacing-3) var(--spacing-6);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-pine);
+  color: var(--color-on-pine);
+  font: 700 var(--text-base) var(--font-text);
+  text-decoration: none;
+  cursor: pointer;
+}
+.fern-button:hover {
+  color: var(--color-on-pine);
+  background: color-mix(in oklab, var(--color-pine) 85%, var(--color-ink));
+}
+.fern-button:disabled {
+  background: var(--color-line);
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+.fern-link {
+  border: 0;
+  background: none;
+  color: var(--color-pine);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.fern-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fern-chip {
+  display: inline-block;
+  min-width: 2.5rem;
+  padding: var(--spacing-1) var(--spacing-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-card);
+  color: var(--color-ink);
+  font: 600 var(--text-sm) var(--font-text);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.fern-chip[aria-current="true"],
+.fern-chip[aria-pressed="true"] {
+  border-color: var(--color-pine);
+  background: var(--color-pine);
+  color: var(--color-on-pine);
+}
+.fern-chip[data-sold-out] {
+  text-decoration: line-through;
+  color: var(--color-muted);
+}
+.fern-chip[data-sold-out][aria-pressed="true"] {
+  color: var(--color-on-pine);
+}
+.fern-badge {
+  display: inline-block;
+  padding: 0 var(--spacing-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-moss);
+  color: var(--color-pine);
+  font-size: var(--text-xs);
+  font-weight: 700;
+}
+.fern-badge[data-tone="sold"] {
+  background: color-mix(in oklab, var(--color-sold) 14%, var(--color-card));
+  color: var(--color-sold);
+}
+.fern-eyebrow {
+  margin: 0;
+  color: var(--color-clay);
+  font: 700 var(--text-xs) / 1.4 var(--font-text);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+/* Hero and page heads */
+.fern-hero {
+  position: relative;
+  display: grid;
+  min-height: 26rem;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-pine);
+  color: var(--color-on-pine);
+}
+.fern-hero[data-tone="oat"] {
+  background: var(--color-moss);
+  color: var(--color-ink);
+}
+.fern-hero-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.fern-hero[data-tone="photo"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(16 20 14 / 0.8), rgb(16 20 14 / 0.3));
+}
+.fern-hero[data-tone="photo"] {
+  color: var(--color-oat);
+}
+.fern-hero-text {
+  position: relative;
+  z-index: 1;
+  align-self: end;
+  display: grid;
+  justify-items: start;
+  gap: var(--spacing-4);
+  max-width: var(--size-text);
+  padding: var(--spacing-8);
+}
+.fern-hero-text p {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.fern-hero[data-tone="photo"] h1 {
+  color: var(--color-on-photo);
+}
+.fern-page-head {
+  position: relative;
+  display: grid;
+  min-height: 14rem;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--color-moss);
+}
+.fern-page-head[data-photo] {
+  color: var(--color-on-photo);
+}
+.fern-page-head[data-photo]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(16 20 14 / 0.7), transparent 75%);
+}
+.fern-page-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.fern-page-head-text,
+.fern-page-head > h1,
+.fern-page-head > p {
+  position: relative;
+  z-index: 1;
+  align-self: end;
+  padding: var(--spacing-8);
+  max-width: var(--size-text);
+}
+.fern-page-head-text p {
+  margin: var(--spacing-2) 0 0;
+}
+
+/* Product cards and grids */
+.fern-grid,
+.fern-tiles,
+.fern-stories {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--spacing-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fern-products,
+.fern-collections,
+.fern-journal,
+.fern-collection {
+  display: grid;
+  gap: var(--spacing-6);
+}
+.fern-card {
+  display: grid;
+  align-content: start;
+  gap: var(--spacing-2);
+  height: 100%;
+  padding: var(--spacing-3);
+  border-radius: var(--radius-md);
+  background: var(--color-card);
+  box-shadow: var(--shadow-soft);
+}
+.fern-card-photo {
+  border-radius: var(--radius-sm);
+}
+.fern-card-title a {
+  text-decoration: none;
+}
+.fern-card p {
+  margin: 0;
+}
+.fern-card-price {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+}
+.fern-tile {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  color: var(--color-on-photo);
+  text-decoration: none;
+}
+.fern-tile img {
+  transition: transform 0.4s;
+}
+.fern-tile:hover img {
+  transform: scale(1.04);
+}
+.fern-tile span {
+  position: absolute;
+  inset: auto 0 0;
+  padding: var(--spacing-8) var(--spacing-4) var(--spacing-3);
+  background: linear-gradient(to top, rgb(16 20 14 / 0.75), transparent);
+  font: 700 var(--text-lg) var(--font-display);
+}
+.fern-tile:hover {
+  color: var(--color-on-photo);
+}
+.fern-filters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+}
+.fern-pager {
+  display: flex;
+  justify-content: center;
+  gap: var(--spacing-4);
+}
+.fern-stories article {
+  display: grid;
+  gap: var(--spacing-2);
+}
+.fern-stories img {
+  border-radius: var(--radius-md);
+}
+.fern-stories time {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+.fern-stories p {
+  margin: 0;
+}
+
+/* A product page */
+.fern-product {
+  display: grid;
+  gap: var(--spacing-12);
+}
+.fern-product-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: var(--spacing-8);
+}
+.fern-summary {
+  display: grid;
+  gap: var(--spacing-2);
+}
+.fern-tagline {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-lg);
+}
+.fern-price {
+  margin: 0;
+  font: 700 var(--text-xl) var(--font-display);
+}
+.fern-gallery {
+  display: grid;
+  gap: var(--spacing-3);
+}
+.fern-gallery-main {
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  cursor: zoom-in;
+}
+.fern-gallery-main img {
+  transition: transform 0.3s;
+}
+.fern-gallery[data-zoomed] .fern-gallery-main {
+  cursor: zoom-out;
+}
+.fern-gallery[data-zoomed] .fern-gallery-main img {
+  transform: scale(1.8);
+}
+.fern-gallery-thumbs {
+  display: flex;
+  gap: var(--spacing-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fern-gallery-thumbs button {
+  width: 5rem;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  cursor: pointer;
+}
+.fern-gallery-thumbs button[aria-current="true"] {
+  border-color: var(--color-pine);
+}
+.fern-picker,
+.fern-option {
+  display: grid;
+  gap: var(--spacing-2);
+}
+.fern-option {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.fern-option legend {
+  margin-bottom: var(--spacing-2);
+  font-size: var(--text-sm);
+}
+.fern-option-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2);
+}
+.fern-stock {
+  margin: 0;
+  color: var(--color-pine);
+  font-weight: 700;
+  font-size: var(--text-sm);
+}
+.fern-buy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--spacing-3);
+}
+.fern-quantity {
+  display: grid;
+  gap: var(--spacing-1);
+  font-size: var(--text-sm);
+}
+.fern-quantity input,
+.fern-form :is(input, textarea) {
+  padding: var(--spacing-2) var(--spacing-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-card);
+  color: var(--color-ink);
+  font: inherit;
+}
+.fern-quantity input {
+  width: 5rem;
+}
+.fern-specs {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--spacing-2) var(--spacing-6);
+  margin: var(--spacing-4) 0 0;
+}
+.fern-specs dt {
+  color: var(--color-muted);
+}
+.fern-specs dd {
+  margin: 0;
+}
+.fern-prose {
+  max-width: var(--size-text);
+  font-size: var(--text-lg);
+}
+.fern-prose p {
+  margin: 0 0 var(--spacing-4);
+}
+.fern-quote {
+  margin: var(--spacing-8) 0;
+  padding: var(--spacing-6);
+  border-radius: var(--radius-md);
+  background: var(--color-moss);
+}
+.fern-quote blockquote {
+  margin: 0;
+  font: 600 var(--text-xl) / 1.3 var(--font-display);
+}
+.fern-quote figcaption {
+  margin-top: var(--spacing-2);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+.fern-spotlight {
+  display: grid;
+  gap: var(--spacing-2);
+  margin: var(--spacing-6) 0;
+  padding: var(--spacing-6);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-card);
+  font-size: var(--text-base);
+}
+.fern-spotlight p,
+.fern-spotlight h3 {
+  margin: 0;
+}
+
+/* A journal story */
+.fern-story {
+  display: grid;
+  gap: var(--spacing-8);
+  justify-items: center;
+}
+.fern-story-head {
+  display: grid;
+  gap: var(--spacing-3);
+  max-width: var(--size-text);
+}
+.fern-story-head p {
+  margin: 0;
+}
+.fern-story-photo {
+  border-radius: var(--radius-lg);
+}
+.fern-shop-the-story {
+  max-width: var(--size-text);
+  font-weight: 600;
+}
+
+/* Basket and checkout */
+.fern-cart-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  padding: var(--spacing-2) var(--spacing-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-card);
+  color: var(--color-ink);
+  font: 700 var(--text-sm) var(--font-text);
+  cursor: pointer;
+}
+.fern-cart-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-clay);
+  color: var(--color-oat);
+  font-size: var(--text-xs);
+}
+.fern-cart-panel {
+  position: absolute;
+  inset-inline-end: var(--spacing-4);
+  inset-block-start: 100%;
+  z-index: 2;
+  display: grid;
+  gap: var(--spacing-4);
+  width: min(26rem, calc(100vw - 2rem));
+  padding: var(--spacing-6);
+  border-radius: var(--radius-md);
+  background: var(--color-card);
+  box-shadow: var(--shadow-lift);
+}
+.fern-cart-panel header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.fern-cart-lines {
+  display: grid;
+  gap: var(--spacing-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fern-cart-lines li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--spacing-1) var(--spacing-3);
+  padding-bottom: var(--spacing-3);
+  border-bottom: 1px solid var(--color-line);
+}
+.fern-cart-line-end {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  grid-column: 1 / -1;
+  justify-content: end;
+}
+.fern-cart-total {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.fern-checkout,
+.fern-confirmation {
+  display: grid;
+  gap: var(--spacing-6);
+  max-width: var(--size-text);
+}
+.fern-form {
+  display: grid;
+  gap: var(--spacing-4);
+}
+.fern-form label {
+  display: grid;
+  gap: var(--spacing-1);
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+.fern-problem {
+  margin: 0;
+  padding: var(--spacing-3) var(--spacing-4);
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--color-sold) 14%, var(--color-card));
+  color: var(--color-sold);
+  font-weight: 600;
+}
+.fern-confirmation-number {
+  margin: 0;
+  font: 700 var(--text-xl) var(--font-display);
+}

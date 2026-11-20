@@ -1,0 +1,37 @@
+.commerce-input {
+  display: grid;
+  gap: var(--cms-space-2);
+  justify-items: start;
+}
+.commerce-input-current {
+  margin: 0;
+}
+.commerce-input > .cms-input {
+  justify-self: stretch;
+}
+.commerce-input-results {
+  display: grid;
+  justify-self: stretch;
+  max-block-size: calc(var(--cms-space-12) * 6);
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  border: var(--cms-hairline) solid var(--cms-border);
+  border-radius: var(--cms-radius-md);
+  list-style: none;
+}
+.commerce-input-option {
+  display: grid;
+  inline-size: 100%;
+  padding: var(--cms-space-2) var(--cms-space-3);
+  border: 0;
+  background: none;
+  color: var(--cms-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.commerce-input-option:hover,
+.commerce-input-option[aria-selected="true"] {
+  background: var(--cms-accent-subtle);
+}

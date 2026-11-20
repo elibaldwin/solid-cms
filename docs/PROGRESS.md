@@ -2,7 +2,7 @@
 
 Updated at every verified chunk. A fresh session resumes from "Next step".
 
-## Current milestone: M17 — Demo B: store
+## Current milestone: M18 — Demo C: restaurant
 
 v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) and M13 (viewport and style editor) are done, except two SHOULDs of M13 deferred to M19 (STYLEUI-8 and 9, DECISIONS 0048). Review galleries: `docs/gallery/M12` and `docs/gallery/M13`.
 
@@ -10,7 +10,9 @@ v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) 
 
 **M16 (the newspaper) is done**: `apps/demo-news`, with DEMO-1 to DEMO-6 for it and DEMO-NEWS-1 to 4 and 6; DEMO-NEWS-5 has its feed and sitemap but not scheduled publishing (PLAT-12, deferred to M19). Decisions 0061 (`@cms/host`) and 0062. Findings: FINDINGS "v2 — Demo A, the newspaper (M16)". Gallery: `docs/gallery/M16` (the reference editor, and every newspaper page type at three widths in both schemes).
 
-**Next step:** M17, the store (`apps/demo-store`): all DEMO-STORE in section 5.7. Copy the newspaper's shape (`cms.config.ts`, `src/server/*` on `@cms/host`, `src/seed/`, `e2e/` importing the reference's fixtures and helpers, `scripts/screenshots.ts`, `scripts/measure.ts`), then add the store's own: a mock commerce service as a separate local HTTP API, a plugin with an "external product" field input and a server-side resolver that batches one call per source per page alongside the page's one database round trip (the round-trip harness must count external calls too), and cart state shared across islands through a small store outside them. Add it to the root `e2e` and `migrations:check` scripts and to `scripts/demo.ts` (it is listed there already, port 4300). Content: write it with agents from a brief, as the newspaper did; photos from Openverse (CC0) with `ASSETS.md`.
+**M17 (the store) is done**: `apps/demo-store`, DEMO-STORE-1 to 5, and DEMO-1 to 6 for it. Core gained external fields resolved once per source per page (DECISIONS 0063) and URL-chosen sort orders (0064); the demo is 0065. Findings: FINDINGS "v2 — Demo B, the store (M17)". Gallery: `docs/gallery/M17`.
+
+**Next step:** M18, the restaurant (`apps/demo-restaurant`, port 4400, database `cms_restaurant`): all DEMO-FOOD in section 5.7. Copy the store's shape. Its own: a mock reservation service batched like the commerce source (an `f.external` source, or availability as one), a multi-step reservation flow of editor-composed pages keeping progress across steps, forms stored in `submission`, "open now" from structured hours on the client, a dietary filter, a lightbox, a parameterized seasonal promo fragment. Layout mostly built in the editor with Columns/Box/Stack and tokens at all three breakpoints. DEMO-FOOD-7 needs PLAT-12 (deferred to M19). Add it to the root `e2e` and `migrations:check` scripts.
 
 ## Working with the database
 
@@ -56,8 +58,8 @@ v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) 
 | M14 | Content platform | done (PLAT-10 to 12 deferred) |
 | M15 | Fragments | done |
 | M16 | Demo A: newspaper | done (DEMO-NEWS-5: scheduling deferred) |
-| M17 | Demo B: store | next |
-| M18 | Demo C: restaurant | todo |
+| M17 | Demo B: store | done |
+| M18 | Demo C: restaurant | next |
 | M19 | Polish pass | todo |
 | M20 | Stretch | todo |
 
@@ -81,6 +83,12 @@ Only requirements that have been started are listed. Everything else is todo. Co
 | DEMO-NEWS-1 to 4 | done | `apps/demo-news/e2e/site.spec.ts` (model, front page, archives with paging, search, islands, the section promo fragment) |
 | DEMO-NEWS-5 | partly: RSS and sitemap | `site.spec.ts` ("DEMO-NEWS-5"). Scheduled publishing waits for PLAT-12 |
 | DEMO-NEWS-6 | done | `apps/demo-news/e2e/story.spec.ts` |
+| DEMO-1 to 6 (store) | done | `apps/demo-store`: README, ASSETS.md, tokens with dark values, fonts; `e2e/quality.spec.ts`, `e2e/bundle.prod.spec.ts`; header, footer and feature band fragments |
+| DEMO-STORE-1 | done | `apps/demo-store/scripts/commerce.test.ts` (64 products, 8 collections, each with an offer) |
+| DEMO-STORE-2 | done | `apps/demo-store/e2e/site.spec.ts` (filter and sort in the URL, variant, basket, checkout to confirmation) |
+| DEMO-STORE-3 | done | `scripts/commerce.test.ts` (one round trip and one platform call per page); `site.spec.ts` (external cache tags); core `fetch/external.test.ts` |
+| DEMO-STORE-4 | done | `site.spec.ts` (variant picker, add to basket, basket drawer and count across pages, zoom) |
+| DEMO-STORE-5 | done | `apps/demo-store/e2e/story.spec.ts` |
 | PLAT-7 | done | `fetch/menus.test.ts` (a menu's page links are reference rows that protect their targets and block publication; a menu read with a page has every address filled in at three depths, in the one round trip, and is picked by name; a page that moves reaches every page showing the menu; links and references nested in any field of a referenced entry resolve the same way), `apps/reference/e2e/menus.spec.ts` (the site header rendered from the menu, nested, with page and web addresses; a menu reordered by dragging and from the keyboard, an item added with a page link and one under it, published and shown in its new order; a page in a menu can't be deleted) |
 | PLAT-6 | done | `storage/pages.test.ts` (templates give each page its own block ids, and a template naming an unknown component fails at config load; a path's shape, its fit to the type's route, and uniqueness across page types and stages; the path index; a redirect follows a page through several moves and back, yields to a page published in its place, and goes when its page is unpublished or deleted; a duplicate is a draft with new block ids, its own references and an address beside the original's), `packages/editor/src/pages.test.ts` (suggested addresses, tree order and depth), `apps/reference/e2e/pages.spec.ts` (New page from a type and a template with the address following the title; a refused address; moving a published page and the 301 from its old address; the list as a tree, filtered and searched; duplicate; delete refused with where-used, then allowed, from the list and from the editor) |
 | PLAT-5 | done | `packages/blocks/src/blocks.test.tsx` (all fourteen are ordinary static components, valid as inserted; the server HTML of each; gaps and sizes as custom properties; only listed sites are framed, each provider's address rewriting, and what is refused; the form's markup and its handler, honeypot and redirect included), `apps/reference/e2e/starter.spec.ts` (a page of starter blocks laid out from tokens, three columns to one with no media query and no script; the form posting to the site's handler and showing its thanks; in the editor: frames, the palette, props, and the style editor overriding a block's default), and the `/starter` page in every per-page check (`e2e/pages.ts`) |

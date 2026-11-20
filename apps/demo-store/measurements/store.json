@@ -1,0 +1,157 @@
+{
+  "measuredAt": "2026-11-20T03:32:10.421Z",
+  "islands": [
+    "ProductGallery",
+    "VariantPicker",
+    "AddToCart",
+    "CartDrawer",
+    "Checkout",
+    "OrderConfirmation"
+  ],
+  "postgres": {
+    "home page": {
+      "roundTrips": 1,
+      "p50": 3.35,
+      "p95": 4.61,
+      "runs": 50
+    },
+    "collection": {
+      "roundTrips": 1,
+      "p50": 3.64,
+      "p95": 5.04,
+      "runs": 50
+    },
+    "product": {
+      "roundTrips": 1,
+      "p50": 3.78,
+      "p95": 6.61,
+      "runs": 50
+    },
+    "journal story": {
+      "roundTrips": 1,
+      "p50": 2.29,
+      "p95": 5.83,
+      "runs": 50
+    },
+    "campaign": {
+      "roundTrips": 1,
+      "p50": 3.52,
+      "p95": 4.9,
+      "runs": 50
+    },
+    "checkout": {
+      "roundTrips": 1,
+      "p50": 2.02,
+      "p95": 2.66,
+      "runs": 50
+    },
+    "findCollectionPage": {
+      "p50": 0.36,
+      "p95": 0.68,
+      "runs": 50
+    }
+  },
+  "pglite": {
+    "home page": {
+      "roundTrips": 1,
+      "p50": 5.39,
+      "p95": 7.38,
+      "runs": 50
+    },
+    "collection": {
+      "roundTrips": 1,
+      "p50": 6.43,
+      "p95": 8.9,
+      "runs": 50
+    },
+    "product": {
+      "roundTrips": 1,
+      "p50": 5.4,
+      "p95": 6.92,
+      "runs": 50
+    },
+    "journal story": {
+      "roundTrips": 1,
+      "p50": 4.98,
+      "p95": 9.61,
+      "runs": 50
+    },
+    "campaign": {
+      "roundTrips": 1,
+      "p50": 4.54,
+      "p95": 5.34,
+      "runs": 50
+    },
+    "checkout": {
+      "roundTrips": 1,
+      "p50": 4.23,
+      "p95": 15.61,
+      "runs": 50
+    },
+    "findCollectionPage": {
+      "p50": 0.12,
+      "p95": 0.21,
+      "runs": 50
+    }
+  },
+  "weights": {
+    "home page": {
+      "html": 36427,
+      "htmlGzip": 7771,
+      "js": 60793,
+      "jsGzip": 24387,
+      "islands": [
+        "CartDrawer"
+      ]
+    },
+    "collection": {
+      "html": 30904,
+      "htmlGzip": 6942,
+      "js": 60793,
+      "jsGzip": 24387,
+      "islands": [
+        "CartDrawer"
+      ]
+    },
+    "product": {
+      "html": 33013,
+      "htmlGzip": 7813,
+      "js": 67475,
+      "jsGzip": 27920,
+      "islands": [
+        "CartDrawer",
+        "ProductGallery",
+        "VariantPicker",
+        "AddToCart"
+      ]
+    },
+    "journal story": {
+      "html": 24135,
+      "htmlGzip": 6796,
+      "js": 60793,
+      "jsGzip": 24387,
+      "islands": [
+        "CartDrawer"
+      ]
+    },
+    "campaign": {
+      "html": 32650,
+      "htmlGzip": 7678,
+      "js": 60793,
+      "jsGzip": 24387,
+      "islands": [
+        "CartDrawer"
+      ]
+    },
+    "checkout": {
+      "html": 21006,
+      "htmlGzip": 5488,
+      "js": 63219,
+      "jsGzip": 25498,
+      "islands": [
+        "CartDrawer",
+        "Checkout"
+      ]
+    }
+  }
+}

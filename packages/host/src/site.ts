@@ -1,7 +1,7 @@
 import { queryUrlParams, type CmsConfig, type Db } from "@cms/core";
 import { createAssetLibrary, fileStorage, sharpTransformer, type AssetLibrary } from "@cms/core/assets";
 import { assertInSync, migrate } from "@cms/core/migrate";
-import { createCms, createTaggedCache, type Cms, type TaggedCache } from "@cms/core/server";
+import { createCms, createTaggedCache, type Cms, type ExternalSources, type TaggedCache } from "@cms/core/server";
 
 type Migrations = Parameters<typeof migrate>[2];
 
@@ -36,6 +36,8 @@ export function createSite(options: {
   mediaDir: string;
   throwaway?: boolean;
   seed?(cms: Cms, assets: AssetLibrary): Promise<void>;
+  /** The systems the content's external fields refer into (see `f.external`). */
+  sources?: ExternalSources;
 }): Site {
   // Held on globalThis so a dev-server module reload keeps the one database connection and the one cache.
   const holder = globalThis as { __cmsSite?: Site };
@@ -45,7 +47,7 @@ export function createSite(options: {
     const db = await options.openDb();
     if (options.throwaway) await migrate(db, options.config, options.migrations);
     await assertInSync(db, options.config, options.migrations);
-    const cms = createCms({ config: options.config, db, migrations: options.migrations });
+    const cms = createCms({ config: options.config, db, migrations: options.migrations, ...(options.sources ? { sources: options.sources } : {}) });
     const assets = mediaLibrary(cms, options.mediaDir);
     // Publishing or unpublishing an entry drops every cached page that was built from it, directly or through references.
     cms.onInvalidate((event) => void pageCache.invalidate(event.tags));

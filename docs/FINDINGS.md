@@ -342,3 +342,23 @@ The Harbor Ledger (`apps/demo-news`): 152 stories, 8 sections, 20 authors, 24 ta
 - **The demo found a real bug.** A query that lists what points at the page itself (`{ page: "id" }`) listed everything in the editor's preview, because the editor's read of unsaved content was never given the page's id. Nothing in the reference app used such a query. It is fixed and tested (DECISIONS 0062).
 - **A second app was cheap, once `@cms/host` existed** (DECISIONS 0061): the newspaper's server is eight short files, most of them one call into the kit. The content took more work than the code: it was written by eight agents from a shared brief, and checked mechanically for broken references before seeding.
 - **Cache invalidation was exactly right, which made one test expectation wrong.** Publishing the front page refreshes every page, because every page's footer links to it. The editor story asserts what the requirement asks (a new story refreshes the front page, its section front and the story it follows up, and leaves other sections, articles, authors and tags cached) and says why the front page is different.
+
+## v2 — Demo B, the store (M17)
+
+Fernhill Supply (`apps/demo-store`): 64 products in 8 collections, six journal stories, two campaigns, six islands, and a mock commerce platform holding prices and stock. Measured as for the newspaper (`apps/demo-store/measurements/store.json`); every page time includes its one call to the platform, a local HTTP server.
+
+| Page type | Round trips | Postgres p50 / p95 | PGlite p50 / p95 | HTML (gzip) | JS (gzip) |
+|---|---|---|---|---|---|
+| Home page: hero, collection tiles, a product grid, a fragment | 1 | 3.35 / 4.61 ms | 5.39 / 7.38 ms | 36.4 kB (7.8 kB) | 60.8 kB (24.4 kB) |
+| Collection: filtered and sorted from the URL, paged | 1 | 3.64 / 5.04 ms | 6.43 / 8.9 ms | 30.9 kB (6.9 kB) | 60.8 kB (24.4 kB) |
+| Product: gallery, picker, add to basket, complete the look | 1 | 3.78 / 6.61 ms | 5.4 / 6.92 ms | 33.0 kB (7.8 kB) | 67.5 kB (27.9 kB) |
+| Journal story: text with a product spotlight | 1 | 2.29 / 5.83 ms | 4.98 / 9.61 ms | 24.1 kB (6.8 kB) | 60.8 kB (24.4 kB) |
+| Campaign | 1 | 3.52 / 4.9 ms | 4.54 / 5.34 ms | 32.6 kB (7.7 kB) | 60.8 kB (24.4 kB) |
+| Checkout | 1 | 2.02 / 2.66 ms | 4.23 / 15.61 ms | 21.0 kB (5.5 kB) | 63.2 kB (25.5 kB) |
+
+- **One database round trip and one call to the platform per page**, counted by `scripts/commerce.test.ts`, wherever the products appear: a product's own fields, a grid of references, a query's results, a spotlight block inside rich text, a fragment. The platform call costs well under a millisecond here; against a real platform it would dominate the page, which is the argument for making it once.
+- **External data fit the model without a new kind of query.** An external field is a stored id plus a resolver; the walk that finds ids in a resolved page is the same walk the dependency tags use. The editor needed one change (its read of unsaved content resolves externals too) and a plugin for the picker.
+- **Islands sharing state needed one rule, found by the console check.** Shared signals in a module work across islands (Q1), but islands hydrate in turn, and the first to load the basket from storage changed what the others were still hydrating. Hydration then missed its keys and warned. Each island shows the server's state until it has hydrated, then the shared one.
+- **Filtering and sorting cost no JavaScript.** They are links that change the address, and the query reads the address. A sort is a fixed set of orders compiled into one statement (DECISIONS 0064).
+- **Pages with only the basket send about 24 kB gzip of script**, nearly all of it Solid and the client entry; the product page's three more islands add 3.5 kB.
+- **What a real store needs and this one doesn't have:** prices that change between render and order (the platform re-prices at checkout, but the page cache would show the old price until something drops the `external:` tag), sessions, and payment.

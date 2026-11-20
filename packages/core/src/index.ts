@@ -4,6 +4,7 @@ export {
   f,
   applyDefaults,
   ASSET_TYPE,
+  assetSelect,
   type AnyField,
   type AssetValue,
   type Field,

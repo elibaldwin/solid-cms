@@ -551,3 +551,26 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 - **The editor story runs last**, in Playwright projects that depend on the others, because it adds a story and changes the front page.
 - **Not built:** scheduled publishing (DEMO-NEWS-5, PLAT-12) and full-text search (PG-7); search matches headlines.
 - **DEMO-5:** `bun run demo [news|store|restaurant…]` starts Postgres, prepares each demo's database with `scripts/db.ts prepare`, starts each site's dev server on its own port, and lists them at :4000.
+
+## 0063 — External fields: data another system owns, read once per source per page (M17)
+
+- **`f.external<V>(source, options)` stores the other system's id** (a text column) and nothing else. The value a component sees is the source's record for that id, `V`, or `null` when the source doesn't know the id.
+- **A source is `{ resolve(ids) }`**, given to `createCms({ sources })` by the app. The CMS knows no URL, protocol or cache of the other system.
+- **Every page reads its external ids in one call per source**, after the page's one database round trip: the ids come from the page's fields, its blocks, the results of its queries and references, its fragments and its globals, collected in one walk (`fetch/external.ts`). Calls to different sources run in parallel. The editor's read of unsaved content does the same, so the preview shows the same prices.
+- **A page depends on each external record it shows**, as the cache tag `external:<source>:<id>`. When the platform says a price changed, the site can drop exactly the pages that show it.
+- **A failed call fails the page**, like a failed database read, rather than render a store without prices. A demo can choose otherwise inside its source.
+- **The editor's input for an external field comes from a plugin** (the store's `commercePlugin`), since only the app knows how to search the other system. The CMS ships no input of its own for one.
+
+## 0064 — Sort orders chosen with a URL parameter (M17)
+
+- **`sort: { url, options, default }` on a query** names a URL parameter and the orders it may choose, each an `orderBy` of its own. The query is still one statement: the chosen order is a parameter, compiled to `CASE` expressions in `ORDER BY`, so every order uses the same cached plan.
+- **An unknown value means the default.** The parameter joins the query's `params` and the page's cache key like a `where` parameter.
+
+## 0065 — The store demo (M17)
+
+- **Two systems.** The CMS has what Fernhill writes about a product; the commerce platform (`commerce/server.ts`, a Bun HTTP server on 4390 started by the site when nothing answers there) has its price, variants' stock and orders. The site reaches it only over HTTP.
+- **`brandStory` is the journal (`story`, `/journal/:slug`).** Campaigns are landing pages from a "campaign" template.
+- **Islands share the basket through a module of signals** (`src/cart/store.ts`), kept in `localStorage`. Islands hydrate one at a time, so each shows the server's empty basket until it has hydrated itself (`useHydrated`), and only then the stored one: an island that loaded the basket first would otherwise change what a later one was still claiming from the server's HTML, and its hydration would miss.
+- **Checkout is a plain form post** to `/checkout/place`, which places the order with the platform and redirects to the confirmation, or back to the checkout with the platform's reason.
+- **Filters and sorts are links**, not scripts: `?activity=` and `?sort=` are read by the collection's query, and a page's address is its whole state.
+- **Content** (64 products in 8 collections, six stories, two campaigns) was written by agents from a brief and checked before seeding; photos are CC0 from Openverse, listed in `ASSETS.md`.
