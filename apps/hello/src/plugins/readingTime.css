@@ -1,0 +1,10 @@
+/* Only the editor's tokens: the plugin follows its theme, dark mode and the host's branding. */
+.reading-time {
+  display: grid;
+  justify-items: start;
+  gap: var(--cms-space-2);
+}
+.reading-time-figure {
+  font-size: var(--cms-text-lg);
+  font-weight: var(--cms-weight-semibold);
+}

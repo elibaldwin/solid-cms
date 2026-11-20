@@ -14,7 +14,7 @@ v1 (M0 to M9) is done. v2: M11 (Postgres), M12 (`@cms/ui` and the editor shell) 
 
 **M18 (the restaurants) is done**: `apps/demo-restaurant`, DEMO-FOOD-1 to 6 and 8, and DEMO-1 to 6 for it; DEMO-FOOD-7 (SHOULD) waits for PLAT-12. Decision 0066. Findings: FINDINGS "v2 — Demo C, the restaurants (M18)". Gallery: `docs/gallery/M18`.
 
-**M19 so far:** PG-8 (DECISIONS 0068), PLAT-12 with DEMO-NEWS-5 and DEMO-FOOD-7 (0070), PG-7 (0071), UI-9 (0072), UI-7 (0073), UI-8 (0074), STYLEUI-8 and 9 (0075), PLAT-10 (0076), and a faster verify (0069). PLAT-11 and PLAT-13 are removed (DECISIONS 0067). **Next step:** the rest of M19: REVIEW-5 (getting started and a plugin guide), then the gallery review against section 4 and the v2 FINDINGS.
+**M19 so far:** PG-8 (DECISIONS 0068), PLAT-12 with DEMO-NEWS-5 and DEMO-FOOD-7 (0070), PG-7 (0071), UI-9 (0072), UI-7 (0073), UI-8 (0074), STYLEUI-8 and 9 (0075), PLAT-10 (0076), REVIEW-5 (0077), and a faster verify (0069). PLAT-11 and PLAT-13 are removed (DECISIONS 0067). **Next step:** the rest of M19: the gallery review against section 4 (fix what doesn't meet it), the v2 FINDINGS, and the M19 gallery.
 
 ## Working with the database
 
@@ -142,6 +142,7 @@ Only requirements that have been started are listed. Everything else is todo. Co
 | REVIEW-2 | done | `e2e/ui.spec.ts` ("REVIEW-2"): 16 baselines in `e2e/__snapshots__/ui-*.png`, compared in the production project |
 | REVIEW-3 | done | `ui.spec.ts` imports the same console-guard fixture as every other spec, in dev (Solid diagnostics on) and prod |
 | REVIEW-4 | done | `/admin/_ui` (`packages/ui/src/gallery/Gallery.tsx`), a lazy chunk; also reachable from the account menu ("Design system") |
+| REVIEW-5 | done | `docs/GETTING-STARTED.md` and `docs/PLUGINS.md`, which show `apps/hello` file for file: `apps/hello/scripts/guide.test.ts` (every file shown, and as it is), `apps/hello/e2e/getting-started.spec.ts` (the guide's last step: the page served, edited, the plugin's panel and action, published), in dev and prod. Also v1's QUAL-4. DECISIONS 0077 |
 | PG-1 | done | the whole core suite runs on `createPostgresDb` (`bun test` in `packages/core`); `db/postgres.test.ts` checks the pool, value types through both adapters, concurrent transactions and persistence across connections |
 | PG-2 | done | `compose.yaml` (pinned `postgres:17.12-alpine`, named volume, healthcheck) and `scripts/db.ts`. `verify` itself runs `db up`; `db:reset` runs before every e2e server start. `db:down` and `db:psql` were run by hand |
 | PG-3 | done | the `verify` script: `db up --clean-tests`, then typecheck, lint, the core and app suites and e2e on Postgres, plus `test:pglite` (adapter, storage, fetch, migrations and the CLI on PGlite) |
@@ -228,7 +229,7 @@ Only requirements that have been started are listed. Everything else is todo. Co
 - Assets (DECISIONS 0051): storage is the local filesystem only (S3 is a SHOULD); folders are one level of names, with no tags; a file can't be replaced in place; resized copies are only removed with their asset; an image used as a CSS background isn't in "where used", because a raw style value isn't a reference; and there is no per-request size limit below the library's own 25 MB.
 - A dev database made before a seed change keeps its old content: `bun run dev` migrates it but seeds only an empty one. `bun run db:reset reference` starts it over with the `/journal` page.
 
-- v1 SHOULDs not built, each now owned by a v2 requirement: unknown-component placeholder RENDER-9 (PLAT-9), getting-started doc QUAL-4 (REVIEW-5), `showIf` and grouping MODEL-6 (UI-8, done). (STYLE-5 is done, as STYLEUI-5.)
+- v1 SHOULDs not built, each now owned by a v2 requirement: unknown-component placeholder RENDER-9 (PLAT-9), getting-started doc QUAL-4 (REVIEW-5, done), `showIf` and grouping MODEL-6 (UI-8, done). (STYLE-5 is done, as STYLEUI-5.)
 - A test-database template is reused until the next `verify` or `bun scripts/db.ts clean` (DECISIONS 0034).
 - The e2e editing tests share the `/sandbox` page across parallel workers. On a connection pool their timing is less forgiving than it was on PGlite; one test needed a real wait (FINDINGS v2). If flakes appear, give each editing test its own page.
 

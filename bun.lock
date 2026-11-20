@@ -92,6 +92,29 @@
         "vitest": "^5.1.1",
       },
     },
+    "apps/hello": {
+      "name": "hello",
+      "version": "0.0.0",
+      "dependencies": {
+        "@cms/blocks": "workspace:*",
+        "@cms/core": "workspace:*",
+        "@cms/editor": "workspace:*",
+        "@cms/host": "workspace:*",
+        "@cms/solid": "workspace:*",
+        "@cms/ui": "workspace:*",
+        "@electric-sql/pglite": "^0.5.16",
+        "@solidjs/web": "^2.0.2",
+        "sharp": "^0.35.5",
+        "solid-js": "^2.0.2",
+      },
+      "devDependencies": {
+        "@playwright/test": "^1.65.1",
+        "@solidjs/vite-plugin": "^3.0.1",
+        "@types/bun": "^1.4.4",
+        "@types/node": "^26.6.6",
+        "vite": "^8.3.8",
+      },
+    },
     "apps/reference": {
       "name": "reference",
       "version": "0.0.0",
@@ -719,6 +742,8 @@
     "fsevents": ["fsevents@2.3.3", "", { "os": "darwin", "hasInstallScript": true }, "sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw=="],
 
     "get-tsconfig": ["get-tsconfig@4.14.3", "", { "dependencies": { "resolve-pkg-maps": "^1.0.0" } }, "sha512-++QEw4DIY7WGoukz+/+A/8dGYPT9l9yIadnmSgZ8Rjr3YVSVDipQSO9CdnJo9ePqFqUUqh+wk9uIaoiAwsiPkA=="],
+
+    "hello": ["hello@workspace:apps/hello"],
 
     "html-encoding-sniffer": ["html-encoding-sniffer@7.0.0", "", { "dependencies": { "@exodus/bytes": "^1.15.1" } }, "sha512-UikN5yr7xsCDAq87Or5or0PAlD3HJJOKVzM05az588WnpDJ4Ux7a2A53Qi6gofGg2/EtvF/H4hCi/TXfCW4Y6w=="],
 

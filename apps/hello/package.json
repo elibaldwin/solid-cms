@@ -1,0 +1,37 @@
+{
+  "name": "hello",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun ../../scripts/db.ts prepare && bun --bun vite --port 4500 --strictPort",
+    "build": "bun --bun vite build",
+    "start": "bun dist/server/node.js",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test scripts",
+    "e2e": "playwright test",
+    "migrations:check": "cms migrate:generate --check",
+    "db:migrate": "cms migrate",
+    "db:seed": "bun scripts/seed.ts",
+    "db:reset": "bun ../../scripts/db.ts reset"
+  },
+  "dependencies": {
+    "@cms/blocks": "workspace:*",
+    "@cms/core": "workspace:*",
+    "@cms/editor": "workspace:*",
+    "@cms/host": "workspace:*",
+    "@cms/solid": "workspace:*",
+    "@cms/ui": "workspace:*",
+    "@electric-sql/pglite": "^0.5.16",
+    "@solidjs/web": "^2.0.2",
+    "sharp": "^0.35.5",
+    "solid-js": "^2.0.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@solidjs/vite-plugin": "^3.0.1",
+    "@types/bun": "^1.4.4",
+    "vite": "^8.3.8",
+    "@types/node": "^26.6.6"
+  }
+}

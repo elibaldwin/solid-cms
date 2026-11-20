@@ -678,3 +678,19 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 - **Consequences:**
   - Feeds and sitemaps aren't cached: each is a query or two per request. The page cache's invalidation tags cover a type only when a component queries it, so caching them would need a tag per type on every publish.
   - The plugin's CSS is checked by `@cms/ui`'s token test, like the editor's.
+
+## 0077 — Guides that can't drift from the app they build (REVIEW-5, M19)
+
+- **Two guides:**
+  - `docs/GETTING-STARTED.md` takes a Solid app to an editable, published page.
+  - `docs/PLUGINS.md` writes an editor plugin from `@cms/ui`: a panel and an action.
+- **They build a real app.** `apps/hello` is the app they build, file for file, and a test enforces it. For each file, the last code block the guides show (`title="path"`) is the file as it is. An earlier block for the same file must be a step towards it: its lines appear in the file, in order (the config before the plugin is added). Every source file of the app must be shown, except what a command writes (migrations) and the app's own tests. The app's browser test, in dev and in prod, does what the guide's last step says: it edits the page, uses the plugin's panel and its action from the toolbar and the command palette, and publishes.
+- **Plugin actions are now in the command palette**, as the guide says they are. Before, they were only in the toolbar.
+- **The token test now covers the plugins in the repository** (`@cms/seo`, and the reference and hello apps' own), not just the editor.
+- **What the getting-started app shows about the platform:**
+  - It takes about 20 files.
+  - The largest is the editor's server-function file: 33 one-line wrappers.
+  - A `"use server"` module inside `@cms/host` would remove it, but `@solidjs/vite-plugin` transforms only `src/**` by default, so in a production build the editor's client got the real module instead of server calls. Every app would need a `serverFunctions.filter` setting instead. That was tried and reverted, and is recorded in FINDINGS.
+- **Alternatives:**
+  - A `cms init` scaffolder would make the guide shorter, but it would hide what the files do.
+  - Writing the guide's files into a temporary app at test time needs a package install outside the workspace.

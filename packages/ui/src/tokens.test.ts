@@ -12,17 +12,17 @@ const read = async (pattern: string) => {
 };
 
 test("UI-1 and UI-4: component styles, and the editor's own, are built only from tokens: no literal colors, lengths or durations", async () => {
-  // The editor's own styles, and those of the plugins that ship with it.
+  // The editor's own styles, and those of the plugins in the repository: packaged, and the apps' own.
   const editorFiles: { path: string; css: string }[] = [];
-  for (const name of ["editor", "seo"]) {
-    const dir = join(import.meta.dir, "..", "..", name, "src");
+  for (const name of ["packages/editor/src", "packages/seo/src", "apps/reference/src/plugins", "apps/hello/src/plugins"]) {
+    const dir = join(import.meta.dir, "..", "..", "..", name);
     for await (const path of new Glob("**/*.css").scan(dir)) {
       editorFiles.push({ path: `${name}/${path}`, css: (await Bun.file(join(dir, path)).text()).replace(/\/\*[\s\S]*?\*\//g, "") });
     }
   }
   const files = [...(await read("**/*.css")).filter((file) => !file.path.endsWith("tokens.css")), ...editorFiles];
   expect(files.length).toBeGreaterThanOrEqual(5);
-  expect(editorFiles.length).toBeGreaterThanOrEqual(2);
+  expect(editorFiles.length).toBeGreaterThanOrEqual(4);
   const literal = /#[0-9a-f]{3,8}\b|\b(?:rgb|rgba|hsl|hsla|oklch|lab|lch)\(|(?<![-\w])(?:black|white)(?![-\w])|(?<![-\w.])\d*\.?\d+(?:px|rem|em|pt|ms|s)\b/gi;
   const found = files.flatMap((file) =>
     file.css

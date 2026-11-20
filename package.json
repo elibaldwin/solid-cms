@@ -17,7 +17,7 @@
     "db:reset": "bun scripts/db.ts reset",
     "db:seed": "bun scripts/db.ts seed",
     "db:psql": "bun scripts/db.ts psql",
-    "verify": "bun scripts/db.ts up --clean-tests && bun run typecheck && bun run lint && bun run --filter reference --filter demo-news --filter demo-store --filter demo-restaurant migrations:check && bun scripts/check.ts",
+    "verify": "bun scripts/db.ts up --clean-tests && bun run typecheck && bun run lint && bun run --filter reference --filter demo-news --filter demo-store --filter demo-restaurant --filter hello migrations:check && bun scripts/check.ts",
     "screenshots": "bun scripts/screenshots.ts",
     "demo": "bun scripts/demo.ts"
   },

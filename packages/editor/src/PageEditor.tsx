@@ -469,6 +469,8 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
       { id: "redo", group: "Action", label: "Redo", shortcut: "⇧⌘Z", run: () => session.redo() },
       { id: "schedule", group: "Action", label: "Schedule…", run: () => void session.save().then(() => setScheduling(true)) },
       ...(isFragment() ? [] : [{ id: "view-draft", group: "Action", label: "View draft", run: () => void viewDraft() }]),
+      // Plugins' actions, as in the toolbar.
+      ...(isFragment() ? [] : extensions().actions.map((action): Command => ({ id: `plugin-${action.id}`, group: "Action", label: action.label, run: () => action.run(editorContext) }))),
       { id: "outline", group: "Show", label: "Outline", run: () => setLeftTab("outline") },
       { id: "insert", group: "Show", label: "Insert panel", keywords: "blocks add", run: () => setLeftTab("insert") },
       { id: "page", group: "Show", label: "Page fields", run: () => setRightTab("page") },
