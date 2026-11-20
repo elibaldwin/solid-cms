@@ -1,6 +1,6 @@
 # Code-First Visual CMS — v4 Requirements: The Quality Pass
 
-Status: v4.0 (2026-11-20). Builds on [REQUIREMENTS.md](REQUIREMENTS.md) (v1), [REQUIREMENTS-v2.md](REQUIREMENTS-v2.md) (v2) and [REQUIREMENTS-v3.md](REQUIREMENTS-v3.md) (v3). It turns [REVIEW-v3.md](REVIEW-v3.md), a whole-project review after v3, into one milestone, M30, plus the owner's answers to the review's questions.
+Status: v4.0 (2026-11-20). Builds on [REQUIREMENTS.md](REQUIREMENTS.md) (v1), [REQUIREMENTS-v2.md](REQUIREMENTS-v2.md) (v2) and [REQUIREMENTS-v3.md](REQUIREMENTS-v3.md) (v3). It turns [REVIEW-v3.md](REVIEW-v3.md), a whole-project review after v3, into one milestone, M30, plus the owner's answers to the review's questions. M31 then adds a small, separate tool for the owner's manual QA round (section 3.7).
 
 ---
 
@@ -267,6 +267,77 @@ Status: v4.0 (2026-11-20). Builds on [REQUIREMENTS.md](REQUIREMENTS.md) (v1), [R
 - **DOCS-4 (SHOULD)** `FINDINGS.md` puts the current answers first and marks superseded paragraphs (§7.3).
 - **DOCS-5 (SHOULD)** Profile one answer page with `EXPLAIN ANALYZE`, and record where its 47 ms goes (§3.5). Per-type statements stay FUTURE unless the profile shows a cheap fix.
 
+### 3.7 A QA feedback tool (QA, M31)
+
+After M30, the owner will do a round of manual QA on the demos, the editor and its flows. M31 is the tool for leaving comments along the way: a comment is left on the page where the issue is, and its context is captured automatically.
+
+**The owner's constraint: fully modular.**
+- No existing file changes for the tool to work. Everything is new files:
+  - a new package, `packages/qa`;
+  - `qa/`, where the comments go.
+- The only exceptions are files that are generated or kept as a log: `bun.lock`, `PROGRESS.md`, `DECISIONS.md` and `FINDINGS.md`.
+- The tool reads the apps only from the outside, through their HTML and DOM. It never imports from them or from other packages' internals.
+- Deleting `packages/qa` leaves everything else exactly as it was.
+
+- **QA-1 (MUST)** One command starts a QA round:
+
+  ```
+  bun packages/qa/src/cli.ts [--round 1] [news store restaurant]
+  ```
+
+  - It runs the existing demo launcher, `scripts/demo.ts`, unchanged, with `DEMO_PORT_OFFSET`, so the apps start on other ports.
+  - It puts a proxy on each usual port: 4000 for the list of demos, and 4200, 4300 and 4400 for the demos. So the addresses the owner already knows all have the tool.
+  - **The proxy:**
+    - adds one `<script>` to the start of every HTML response, using Bun's `HTMLRewriter`, editor preview frames included;
+    - passes everything else through untouched: assets, server functions, Vite's HMR websocket, cookies and redirects (with `Location` rewritten to the proxy's port);
+    - relaxes a Content-Security-Policy only as far as its own script needs.
+  - The proxy also serves the tool's own script, and its storage API under `/__qa/`.
+  - `--app <dir> --port <n>` proxies one other app the owner already runs, such as `reference` or `usafacts` (COULD).
+- **QA-2 (MUST)** The overlay.
+  - **Isolated:** it lives in a shadow root with styles of its own, and no third-party dependencies. It never changes the page's own layout, and doesn't take key combinations the editor uses (⌘K, `?`, the session's shortcuts).
+  - **Opening it:** a small floating button, which can be moved aside, and a shortcut.
+  - **Picking an element:** hovering outlines elements; a click picks one without activating it, and Esc cancels. Picking nothing is allowed, for a general note.
+  - **A comment** has:
+    - text;
+    - a kind: bug, UX, idea or question;
+    - an optional severity;
+    - the flow it belongs to (QA-4), defaulting to the last one used;
+    - any number of images, pasted from the clipboard or dropped in.
+  - **Captured automatically:**
+    - the app and the URL;
+    - the page title;
+    - the editor screen, from the URL;
+    - the picked element: a selector, its text and its box, plus any `data-*` and ARIA attributes on it and its ancestors, which is how an editor block or outline row gets identified;
+    - the viewport size and the color scheme;
+    - the user agent;
+    - the time;
+    - the console errors and warnings and the uncaught errors since the page loaded. The script is first in `<head>`, so it sees them.
+  - **The editor's preview frame:** the overlay runs only in the top window. Inside the frame, the script only reports picks and errors to it.
+- **QA-3 (MUST)** Storage you can act on.
+  - Comments are appended to `qa/round-<n>/comments.ndjson`, with images in `qa/round-<n>/images/`. Each comment has an id, its context and its edit history.
+  - A panel in the overlay lists the round's comments for this app. Each can be edited or deleted, and "Go there" opens its URL and outlines its element if it's still found.
+  - The comments are committed like any other doc.
+- **QA-4 (MUST)** A guided route: `qa/flows.json`.
+  - It lists 20 to 40 flows across the demos and the editor, each with its app, its start URL and its steps in one to three lines.
+  - **Written from:**
+    - the demo stories;
+    - GETTING-STARTED;
+    - the editor's main tasks: create a page, build with blocks and fragments, styles at each breakpoint, rich text, assets, references, preview and publish, scheduling, conflicts and leaving with unsaved changes, search and lists, the command palette, light and dark;
+    - the store's cart and the restaurant's reservations.
+  - **In the overlay**, the flows are a checklist: each with a link to start it, a "done" mark and the count of comments on it. The marks are saved in the round.
+- **QA-5 (SHOULD)** `bun packages/qa/src/cli.ts report --round 1` writes `qa/round-1/report.md`.
+  - Comments are grouped by app and flow, then by kind and severity, each with its context and images.
+  - This is the input to triage. Triage itself isn't M31's job.
+- **QA-6 (MUST)** Checks for the tool itself, run from `packages/qa` in `verify` and needing no running app:
+  - the proxy against a small invented upstream server, testing:
+    - the script added to HTML only;
+    - other responses byte-identical;
+    - a websocket passed both ways;
+    - `Location` rewritten;
+  - storage: add, edit, delete, and images;
+  - one Playwright test against that upstream page: pick an element, type, paste an image, save, and find the comment in the file with its selector and a console error the page logged;
+  - a modularity check: no file outside `packages/qa` and `qa/` imports it, and it imports nothing from `apps/` or a package's `src` beyond public exports.
+
 ---
 
 ## 4. Out of scope (FUTURE)
@@ -284,6 +355,7 @@ Status: v4.0 (2026-11-20). Builds on [REQUIREMENTS.md](REQUIREMENTS.md) (v1), [R
 | Milestone | Theme | Contents, in order |
 |---|---|---|
 | **M30** | Quality pass | **A. Safety and access:** SAFE-1 to SAFE-10, ACCESS-1 to ACCESS-4, TEST-1. **B. Owner decisions:** OWN-1, OWN-2, OWN-3, OWN-4, OWN-5. **C. One way:** ONE-1 to ONE-3, then ONE-5 and ONE-6. **D. Evidence:** TEST-2 to TEST-7. **E. The importer, finished:** SAFE-11, SAFE-12, ONE-4, TEST-5; a full re-import in the background (`bun run import:full --reset`) with its numbers recorded; then OWN-6. **F. Docs:** DOCS-1 to DOCS-5 |
+| **M31** | A QA feedback tool | QA-1 to QA-6 (section 3.7). Starts only once M30 is done |
 
 **Exit criteria:**
 - every MUST is done, with its check in `verify`;
@@ -296,3 +368,9 @@ Status: v4.0 (2026-11-20). Builds on [REQUIREMENTS.md](REQUIREMENTS.md) (v1), [R
   - lines removed by consolidation;
   - the findings that turned out wrong;
 - the review gallery regenerated, if a screen changed (the leave guard, for example).
+
+**M31's exit criteria:**
+- QA-1 to QA-4 and QA-6 done, with their checks in `verify`;
+- `git diff` from M30's last commit to M31's touches nothing outside `packages/qa`, `qa/` and the log files that section 3.7 allows;
+- a short "How to run a QA round" section in `packages/qa/README.md`;
+- PROGRESS ends with the command to start round 1, ready for the owner.

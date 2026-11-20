@@ -2,7 +2,9 @@
 
 You are building a code-first visual CMS on Solid 2.0 and Postgres. This file works both for the first session and for resuming later ones.
 
-- **Current goal:** [docs/REQUIREMENTS-v4.md](docs/REQUIREMENTS-v4.md), milestone M30: the quality pass from [docs/REVIEW-v3.md](docs/REVIEW-v3.md), and the owner's decisions on the review's questions.
+- **Current goal:** [docs/REQUIREMENTS-v4.md](docs/REQUIREMENTS-v4.md), milestones M30 and M31:
+  - M30: the quality pass from [docs/REVIEW-v3.md](docs/REVIEW-v3.md), and the owner's decisions on the review's questions;
+  - M31: a QA feedback tool for the owner's manual QA round, built only from new files.
 - **Still binding:** [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) (v1), [docs/REQUIREMENTS-v2.md](docs/REQUIREMENTS-v2.md) (v2) and [docs/REQUIREMENTS-v3.md](docs/REQUIREMENTS-v3.md) (v3).
   - Everything done in them stays done, and their checks are never weakened.
   - The only exceptions are v4's two owner decisions that replace a check (OWN-1, OWN-5).
@@ -42,7 +44,7 @@ If `docs/PROGRESS.md` doesn't exist, this is the first session. Start at M0, and
 
 ## 3. Work loop
 
-Repeat until every milestone through the current document's last required milestone is done. In v4 that's M30.
+Repeat until every milestone through the current document's last required milestone is done. In v4 that's M31, after M30.
 
 1. Pick the next unfinished requirement in the current milestone.
 2. Implement it, plus the automated check behind its acceptance criteria, wired into `bun run verify`.
