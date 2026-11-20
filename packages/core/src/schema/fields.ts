@@ -330,7 +330,7 @@ type RefOptions<Target, S, Stored> = FieldOptions<Stored> & { select: S & Select
 
 /** Where a query takes a value from at render time: a sibling prop of the block, the page's URL, or the page's own fields ("id" for its id). */
 export type QuerySource = { prop: string } | { url: string } | { page: string };
-export type QueryValue = string | number | boolean | QuerySource;
+export type QueryValue = string | number | boolean | null | QuerySource;
 /** A list of values: written out, or a list prop's (NEEDS-2). */
 export type QueryList_ = readonly (string | number | boolean)[] | { prop: string };
 /**
@@ -353,8 +353,10 @@ export type QueryCondition =
       hasAll?: QueryList_;
     };
 /**
- * A query's conditions, all of which must hold: on its own fields, on a field of a referenced entry ("geoLocation.type"),
- * any of several sets (`$or`), and that it references an entry matching conditions (`$references`, which nests).
+ * The one query language (ONE-1), for `cms.find` and query props alike. Every condition must hold: on a field of the
+ * entry, on a field of an entry it references ("geoLocation.type", through a reference or a list of them), every one of
+ * several sets (`$and`) or any one (`$or`), and that it references an entry matching conditions (`$references`, which
+ * nests). A value can come from a prop, the URL or the page only in a query prop.
  */
 export interface QueryWhere {
   readonly [field: string]: QueryCondition | readonly QueryWhere[] | QueryReferences | undefined;

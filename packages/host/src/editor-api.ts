@@ -145,7 +145,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     const def = config.types.get(type);
     if (!def) return { rows: [], total: 0 };
     const textFields = Object.entries(def.fields).filter(([, field]) => field.kind === "text").map(([name]) => name);
-    const where = query.search ? { or: textFields.map((name) => ({ [name]: { contains: query.search! } })) } : {};
+    const where = query.search && textFields.length > 0 ? { $or: textFields.map((name) => ({ [name]: { contains: query.search! } })) } : {};
     const select = Object.fromEntries(Object.entries(def.fields).filter(([, field]) => !isRef(field) && field.kind !== "blocks").map(([name]) => [name, true as const]));
     const [found, total] = await Promise.all([
       store.find(type, {
@@ -249,16 +249,14 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
 
   async function listAssets(query: AssetQuery): Promise<{ rows: AssetRow[]; total: number }> {
     const store = await editorCms();
-    const where = {
-      and: [
-        ...(query.search ? [{ or: ["filename", "alt", "credit", "folder"].map((name) => ({ [name]: { contains: query.search! } })) }] : []),
-        ...(query.folder ? [{ folder: query.folder }] : []),
-        // A list as a file input takes it: exact types, and "image/*" for every type that starts with "image/".
-        ...(query.accept
-          ? [{ or: query.accept.split(",").map((each) => each.trim()).filter(Boolean).map((each) => (each.endsWith("/*") ? { mime: { contains: each.slice(0, -1) } } : { mime: each })) }]
-          : []),
-      ],
-    };
+    const accepted = (query.accept ?? "").split(",").map((each) => each.trim()).filter(Boolean);
+    const all = [
+      ...(query.search ? [{ $or: ["filename", "alt", "credit", "folder"].map((name) => ({ [name]: { contains: query.search! } })) }] : []),
+      ...(query.folder ? [{ folder: query.folder }] : []),
+      // A list as a file input takes it: exact types, and "image/*" for every type that starts with "image/".
+      ...(accepted.length > 0 ? [{ $or: accepted.map((each) => (each.endsWith("/*") ? { mime: { contains: each.slice(0, -1) } } : { mime: each })) }] : []),
+    ];
+    const where = all.length > 0 ? { $and: all } : {};
     const [rows, total] = await Promise.all([
       store.find("asset", { stage: "draft", where, orderBy: { filename: "asc", alt: "asc" }, limit: query.pageSize, offset: (query.page - 1) * query.pageSize }),
       store.count("asset", { stage: "draft", where }),

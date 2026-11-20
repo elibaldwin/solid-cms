@@ -39,7 +39,9 @@ Part A (safety and access) is done.
 
 Part B (owner decisions) is done but for OWN-4's re-measure, which needs part E's full import.
 
-**Next step:** part C: ONE-1 (one query language), then ONE-2 (the rest of a small app: editor mount and upload client are done; `prepare`, `reset` and `seed` into the `cms` CLI), ONE-3 (`packages/e2e` is started), ONE-5, ONE-6.
+| ONE-1 | done | `core/src/fetch/find.test.ts` ("ONE-1": every operator in find; old forms refused), `fetch/queries.test.ts` ("ONE-1": find's operators in a query prop), and every find and query test in the one syntax. DECISIONS 0105 |
+
+**Next step:** ONE-2 (the rest of a small app: editor mount and upload client are done; `prepare`, `reset` and `seed` into the `cms` CLI), ONE-3 (`packages/e2e` is started), ONE-5, ONE-6.
 
 ## v3 — Importer (M21 to M29, finished)
 

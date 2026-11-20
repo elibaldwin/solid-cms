@@ -26,7 +26,7 @@ describe("DATA-4: cms.find", () => {
     const { cms, log } = ctx;
     log.reset();
     const rows = await cms.find(product, {
-      where: { category: { slug: "mugs" } },
+      where: { "category.slug": "mugs" },
       orderBy: { price: "asc" },
       select: { name: true, price: true, category: { name: true } },
     });
@@ -45,7 +45,7 @@ describe("DATA-4: cms.find", () => {
     const description = first.description;
     expect([name, categoryName, description]).toEqual(["Small mug", "Mugs", undefined]);
 
-    const sql = planFind(config, "product", { where: { category: { slug: "mugs" } }, select: { name: true } }).sql;
+    const sql = planFind(config, "product", { where: { "category.slug": "mugs" }, select: { name: true } }).sql;
     expect(sql).not.toContain('"secret"');
     expect(sql).not.toContain('"description"');
   });
@@ -57,12 +57,12 @@ describe("DATA-4: cms.find", () => {
     expect(await names({ where: { price: { gte: 11, lt: 20 } }, orderBy: { price: "desc" } })).toEqual(["Large mug", "Travel mug"]);
     expect(await names({ where: { name: { contains: "MUG" }, description: null } })).toEqual(["Large mug", "Small mug"]);
     expect(await names({ where: { id: { in: ["cap", "mug-x"] } } })).toEqual(["Cap", "Travel mug"]);
-    expect(await names({ where: { or: [{ price: { lt: 9 } }, { category: { name: "Hats" } }] }, orderBy: { name: "asc" } })).toEqual(["Cap", "Small mug"]);
-    expect(await names({ where: { related: { id: "mug-s" } }, orderBy: { name: "asc" } })).toEqual(["Cap", "Large mug"]);
+    expect(await names({ where: { $or: [{ price: { lt: 9 } }, { "category.name": "Hats" }] }, orderBy: { name: "asc" } })).toEqual(["Cap", "Small mug"]);
+    expect(await names({ where: { related: { has: "mug-s" } }, orderBy: { name: "asc" } })).toEqual(["Cap", "Large mug"]);
     expect(await names({ orderBy: { price: "asc" }, limit: 2, offset: 1 })).toEqual(["Travel mug", "Large mug"]);
 
     expect(await cms.count(product)).toBe(4);
-    expect(await cms.count(product, { where: { category: { slug: "hats" } } })).toBe(1);
+    expect(await cms.count(product, { where: { "category.slug": "hats" } })).toBe(1);
     // With no select, every plain field comes back. Unset ones are absent, as their types say.
     expect(await cms.find(category, { orderBy: { name: "asc" } })).toEqual([
       { id: "hats", type: "category", name: "Hats", slug: "hats" },
@@ -79,8 +79,23 @@ describe("DATA-4: cms.find", () => {
   });
 
   test("unknown fields and JSON columns are refused, not ignored", () => {
-    expect(() => planFind(config, "product", { where: { nope: 1 } })).toThrow('"product" has no field "nope"');
+    expect(() => planFind(config, "product", { where: { nope: 1 } })).toThrow('find("product") filters on "nope", which "product" doesn\'t have.');
     expect(() => planFind(config, "product", { orderBy: { nope: "asc" } })).toThrow("to sort by");
     expect(() => planFind(config, "landingPage", { where: { blocks: 1 } })).toThrow("stored as JSON");
+  });
+
+  test("ONE-1: find speaks the query props' language: $and, paths through a list of references, has, hasAny, hasAll and $references", async () => {
+    const { cms } = ctx;
+    const names = async (where: Parameters<typeof cms.find<typeof product>>[1] extends infer O ? (O extends { where?: infer W } ? W : never) : never) => (await cms.find(product, { select: { name: true }, where, orderBy: { name: "asc" } })).map((row) => row.name);
+    expect(await names({ $and: [{ price: { gte: 8 } }, { price: { lte: 11 } }] })).toEqual(["Small mug", "Travel mug"]);
+    expect(await names({ "related.name": "Small mug" })).toEqual(["Cap", "Large mug"]);
+    expect(await names({ related: { hasAny: ["mug-s", "nothing"] } })).toEqual(["Cap", "Large mug"]);
+    expect(await names({ related: { hasAll: ["mug-l", "mug-s"] } })).toEqual(["Cap"]);
+    expect(await names({ related: { hasAll: ["mug-s", "mug-x"] } })).toEqual([]);
+    expect(await names({ $references: { type: "product", where: { name: "Small mug" } } })).toEqual(["Cap", "Large mug"]);
+    expect(await names({ "category.id": { in: ["hats"] } })).toEqual(["Cap"]);
+    // A value from a prop or the URL has a meaning only in a query prop.
+    expect(() => planFind(config, "product", { where: { name: { prop: "title" } } })).toThrow("for query props");
+    expect(() => planFind(config, "product", { where: { category: { slug: "mugs" } } as never })).toThrow('uses unknown operator "slug"');
   });
 });

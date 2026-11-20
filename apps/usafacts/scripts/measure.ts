@@ -74,8 +74,8 @@ const table = (type: string) => quote(`cms_t_${type.replace(/[A-Z]/g, (letter) =
     return stats(samples);
   };
   out.find = {
-    byCategorySorted: await repeat(() => cms.find("answer-page", { where: { category: { id: category!.id } }, select: { title: true, path: true }, orderBy: { title: "asc" }, limit: 20 })),
-    byQuestionCount: await repeat(() => cms.count("answer-page", { where: { question: { id: question!.id } } })),
+    byCategorySorted: await repeat(() => cms.find("answer-page", { where: { category: category!.id }, select: { title: true, path: true }, orderBy: { title: "asc" }, limit: 20 })),
+    byQuestionCount: await repeat(() => cms.count("answer-page", { where: { question: question!.id } })),
     fullText: await repeat(() => cms.find("answer-page", { search: "inflation", select: { title: true, path: true }, limit: 20 })),
     fullTextCount: await repeat(() => cms.count("answer-page", { search: "population" })),
     deepPage: await repeat(() => cms.find("answer-page", { select: { title: true }, orderBy: { title: "asc" }, limit: 20, offset: 30_000 })),

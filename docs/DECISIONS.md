@@ -1108,3 +1108,21 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
   - **One departure:** a 1000 shade goes to 900. The live script maps it to the new 20, because 1000 has no same-named new shade, which would turn the darkest shade into the lightest.
   - Orange is the same in both palettes, so its colors are tokens already.
   - The legacy colors are re-measured with part E's full import.
+
+## 0105 — One query language (M30: ONE-1)
+
+- **One syntax, the query props' syntax.** `cms.find`, `count` and query props all take a `QueryWhere`:
+  - fields by name;
+  - a referenced entry's fields by a dotted name ("category.slug"), through a reference or a list of references to one type;
+  - `$and` and `$or`, and `$references`;
+  - operators `eq ne gt gte lt lte contains in has hasAny hasAll`, or a bare value for equality.
+
+  Logic keys start with `$`, so they can't clash with field names (SAFE-9 refuses `$` in names). Dotted paths, not nested objects, because a nested object for a reference field would read the same as a value from a prop (`{ category: { prop: "category" } }`).
+- **One condition tree and one compiler.**
+  - `parseWhere` (`schema/where.ts`) checks a where against the schema and parses it into a discriminated union: `all`, `any`, `test` (a path of reference steps, a field, an operator and a value) and `references`.
+  - `compileCond` (`fetch/where.ts`) compiles it.
+  - The two differ only in how values are written (`ValueSql`). `find` binds parameters, and refuses a value from a prop, the URL or the page. A query prop reads those, and a value that comes out empty doesn't filter.
+  - The stage condition and the operators are now in one place.
+- **What each gained.** `find` gained `has`, `hasAny`, `hasAll`, `$references` and `$and`. Query props gained `$and`, a list written out for `in`, and paths through a list of references. A literal `null` is `is null` in both.
+- **Moved to the one syntax:** `find`'s tests, the editor API's lists, and the apps' measure scripts. The demo and usafacts configs already used it. 0027's `and`/`or` and nested objects are gone.
+- **Lines:** `find.ts` went from 191 to 134 and `queries.ts` from 455 to 367. The shared `schema/where.ts` and `fetch/where.ts` add 205.

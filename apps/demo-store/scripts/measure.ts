@@ -41,7 +41,7 @@ async function reads(cms: ReturnType<typeof createCms>, log: { count: number; re
     await cms.fetchPage(path, { globals });
     out[type] = { roundTrips: log.count, ...(await time(50, () => cms.fetchPage(path, { globals }))) };
   }
-  out.findCollectionPage = await time(50, () => cms.find("product", { where: { collection: { title: "Outerwear" } }, orderBy: { weight: "asc" }, limit: 12, select: { title: true, path: true, weight: true } }));
+  out.findCollectionPage = await time(50, () => cms.find("product", { where: { "collection.title": "Outerwear" }, orderBy: { weight: "asc" }, limit: 12, select: { title: true, path: true, weight: true } }));
   return out;
 }
 

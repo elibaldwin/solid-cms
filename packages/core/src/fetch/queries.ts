@@ -3,9 +3,11 @@ import { walkBlocks } from "../content/blocks";
 import { stripNulls } from "../content/resolve";
 import { ConfigError, expandProjection, type CmsConfig } from "../schema/config";
 import { fieldsOf, isPageQuery, isQuery, isRef, itemOf, type AnyField, type QueryCondition, type QueryList, type QueryList_, type QueryReferences, type QueryShape, type QuerySource, type QueryValue, type QueryWhere } from "../schema/fields";
-import { REFS, columnType, literal, quote, columnName, tableName, type Stage } from "../storage/names";
+import { comparisons, isSource, parseWhere, type Cond } from "../schema/where";
+import { columnType, literal, quote, columnName, tableName, type Stage } from "../storage/names";
 import { nextAlias, projectionObject } from "./plan";
 import { searchDocument, searchQuery } from "./search";
+import { compileCond, stageSql, type ValueSql } from "./where";
 
 type Config = Pick<CmsConfig, "types" | "components" | "maxDepth"> & Partial<Pick<CmsConfig, "pages">>;
 
@@ -20,16 +22,18 @@ export function everyCondition(where: QueryWhere): QueryCondition[] {
   const out: QueryCondition[] = [];
   for (const [name, given] of Object.entries(where)) {
     if (given === undefined) continue;
-    if (name === "$or") for (const each of given as QueryWhere[]) out.push(...everyCondition(each));
+    if (name === "$or" || name === "$and") for (const each of given as QueryWhere[]) out.push(...everyCondition(each));
     else if (name === "$references") out.push(...everyCondition((given as QueryReferences).where ?? {}));
     else out.push(given as QueryCondition);
   }
   return out;
 }
 
-/** A where's conditions on fields (its own, or through a reference with a dotted name), without `$or` and `$references`. */
+/** A where's conditions on fields that must all hold (its own, `$and`'s, or through a reference with a dotted name). */
 export const fieldConditions = (where: QueryWhere): [string, QueryCondition][] =>
-  Object.entries(where).filter(([name, condition]) => name !== "$or" && name !== "$references" && condition !== undefined) as [string, QueryCondition][];
+  Object.entries(where).flatMap(([name, condition]): [string, QueryCondition][] =>
+    name === "$and" ? (condition as QueryWhere[]).flatMap(fieldConditions) : name === "$or" || name === "$references" || condition === undefined ? [] : [[name, condition as QueryCondition]],
+  );
 
 /** A component prop that is a query. */
 export interface QuerySite {
@@ -50,12 +54,7 @@ export function querySites(config: Pick<CmsConfig, "components"> & Partial<Pick<
   return sites;
 }
 
-const isSource = (value: unknown): value is QuerySource => typeof value === "object" && value !== null && !Array.isArray(value);
-const conditionsOf = (condition: QueryCondition): [operator: string, value: QueryValue | QueryList_][] =>
-  typeof condition === "object" && condition !== null && !("prop" in condition) && !("url" in condition) && !("page" in condition)
-    ? (Object.entries(condition).filter(([, value]) => value !== undefined) as [string, QueryValue | QueryList_][])
-    : [["eq", condition as QueryValue]];
-const LIST_OPERATORS = ["in", "hasAny", "hasAll"];
+const conditionsOf = comparisons;
 
 const holdsQuery = (field: AnyField): boolean => {
   if (isQuery(field)) return true;
@@ -63,42 +62,12 @@ const holdsQuery = (field: AnyField): boolean => {
   return item ? holdsQuery(item) : Object.values(fieldsOf(field) ?? {}).some(holdsQuery);
 };
 
-/** Checks one where against its type: fields, operators, references followed, and the nesting of `$or` and `$references`. */
-function checkWhere(config: Config, typeName: string, given: QueryWhere, where: string, checkValue: (value: unknown) => void, depth: number): void {
-  const target = config.types.get(typeName);
-  if (!target) throw new ConfigError(`${where} reads unknown type "${typeName}".`);
-  if (depth > 2) throw new ConfigError(`${where} nests conditions more than two references deep.`);
-  for (const [name, condition] of Object.entries(given)) {
-    if (condition === undefined) continue;
-    if (name === "$or") {
-      if (!Array.isArray(condition) || condition.length === 0) throw new ConfigError(`${where} has an $or that isn't a list of conditions.`);
-      for (const each of condition as QueryWhere[]) checkWhere(config, typeName, each, where, checkValue, depth);
-      continue;
-    }
-    if (name === "$references") {
-      const references = condition as QueryReferences;
-      for (const component of references.components ?? []) if (!config.components.has(component)) throw new ConfigError(`${where} counts references from "${component}", which is not a component.`);
-      checkWhere(config, references.type, references.where ?? {}, where, checkValue, depth + 1);
-      continue;
-    }
-    const [head, ...rest] = name.split(".");
-    const field = head === "id" ? undefined : target.fields[head!];
-    if (head !== "id" && !field) throw new ConfigError(`${where} filters on "${name}", which "${typeName}" doesn't have.`);
-    if (rest.length > 0) {
-      if (!field || field.kind !== "ref" || !isRef(field) || field.targets.length !== 1) throw new ConfigError(`${where} filters through "${head}", which is not a reference to one type.`);
-      checkWhere(config, field.targets[0]!, { [rest.join(".")]: condition }, where, checkValue, depth + 1);
-      continue;
-    }
-    for (const [operator, value] of conditionsOf(condition as QueryCondition)) {
-      checkValue(value);
-      if (!["eq", "ne", "gt", "gte", "lt", "lte", "contains", "has", ...LIST_OPERATORS].includes(operator)) throw new ConfigError(`${where} uses unknown operator "${operator}".`);
-      if (LIST_OPERATORS.includes(operator) && !(Array.isArray(value) || (isSource(value) && "prop" in value))) throw new ConfigError(`${where} gives "${operator}" on "${name}" something that isn't a list or a list prop.`);
-      const isList = field?.kind === "refs" || (field !== undefined && field.kind === "array");
-      if (field?.kind === "refs" && !["has", "hasAny", "hasAll"].includes(operator)) throw new ConfigError(`${where} filters the list "${name}": use { has: … }, { hasAny: … } or { hasAll: … }.`);
-      if (field && field.kind === "array" && operator !== "hasAny" && operator !== "hasAll") throw new ConfigError(`${where} filters the list "${name}": use { hasAny: … } or { hasAll: … }.`);
-      if (field && !isList && (operator === "has" || operator === "hasAny" || operator === "hasAll" || columnType(field) === "jsonb")) throw new ConfigError(`${where} can't filter on "${name}" with "${operator}".`);
-    }
-  }
+/** Each query's where, parsed once: what the statement compiles. */
+const parsed = new WeakMap<QueryShape, Cond>();
+function whereOf(config: Config, site: QuerySite): Cond {
+  let cond = parsed.get(site.query);
+  if (!cond) parsed.set(site.query, (cond = parseWhere(config, site.query.target, site.query.where, { fail: (message) => { throw new ConfigError(`Query "${site.component}.${site.prop}" ${message}.`); } })));
+  return cond;
 }
 
 /** Checks every query against the schema, when the config loads: a mistake here would otherwise be a SQL error on every page. */
@@ -120,7 +89,7 @@ export function checkQueries(config: Config): void {
     const checkValue = (value: unknown) => {
       if (isSource(value) && "prop" in value && !(value.prop in props)) throw new ConfigError(`${where} filters by prop "${value.prop}", which ${component.startsWith("$page:") ? "a page's query can't read" : "the component doesn't have"}.`);
     };
-    checkWhere(config, query.target, query.where, where, checkValue, 0);
+    parseWhere(config, query.target, query.where, { fail: (message) => { throw new ConfigError(`${where} ${message}.`); }, value: checkValue });
     const sortable = (name: string) => {
       const field = name === "id" ? undefined : target.fields[name];
       if (name !== "id" && (!field || columnType(field) === "jsonb")) throw new ConfigError(`${where} can't sort by "${name}".`);
@@ -148,8 +117,6 @@ export interface QueryInputs {
   page: (name: string) => string;
 }
 
-const operators: Record<string, string> = { eq: "=", ne: "<>", gt: ">", gte: ">=", lt: "<", lte: "<=" };
-
 /** A value as SQL text or null: a literal, or wherever the query says it comes from. */
 function valueSql(value: QueryValue, props: Record<string, AnyField>, inputs: QueryInputs): { sql: string; fixed: boolean } {
   if (!isSource(value)) return { sql: literal(String(value)), fixed: true };
@@ -170,13 +137,6 @@ function typed(sql: string, type: string): string {
   return sql;
 }
 
-/** A row's stage condition, for a type's table under `alias`: published, or the draft with the published row as fallback. */
-function stageSql(typeName: string, alias: string, stage: Stage): string {
-  if (stage === "published") return `${alias}.stage = 'published'`;
-  const other = nextAlias();
-  return `(${alias}.stage = 'draft' or not exists (select 1 from ${quote(tableName(typeName))} ${other} where ${other}.entry_id = ${alias}.entry_id and ${other}.stage = 'draft'))`;
-}
-
 /** A list as a SQL text array, or null when it comes from a prop that isn't set (which then doesn't filter). */
 function listSql(value: QueryList_): { sql: string; fixed: boolean } {
   if (Array.isArray(value)) return { sql: `array[${value.map((each) => literal(String(each))).join(", ") || "null"}]::text[]`, fixed: true };
@@ -188,69 +148,22 @@ function listSql(value: QueryList_): { sql: string; fixed: boolean } {
   };
 }
 
-/** The conditions of a where on one type's rows under `alias`, joined with "and"; "true" when there are none. */
-function whereParts(config: Config, typeName: string, where: QueryWhere, alias: string, stage: Stage, inputs: QueryInputs, props: Record<string, AnyField>): string {
-  const target = config.types.get(typeName)!;
-  const parts: string[] = [];
-  for (const [name, given] of Object.entries(where)) {
-    if (given === undefined) continue;
-    if (name === "$or") {
-      parts.push(`(${(given as QueryWhere[]).map((each) => `(${whereParts(config, typeName, each, alias, stage, inputs, props)})`).join(" or ")})`);
-      continue;
-    }
-    if (name === "$references") {
-      // Entries that reference an entry matching the conditions: a join on the reference index, not a scan.
-      const references = given as QueryReferences;
-      const link = nextAlias();
-      const other = nextAlias();
-      const sites = (references.components ?? []).map((component) => `left(${link}.site, ${component.length + 2}) = ${literal(`@${component}.`)}`);
-      parts.push(
-        `exists (select 1 from ${REFS} ${link} join ${quote(tableName(references.type))} ${other} on ${other}.entry_id = ${link}.target_id where ${link}.source_id = ${alias}.entry_id and ${link}.stage = ${alias}.stage${sites.length > 0 ? ` and (${sites.join(" or ")})` : ""} and ${stageSql(references.type, other, stage)} and ${whereParts(config, references.type, references.where ?? {}, other, stage, inputs, props)})`,
-      );
-      continue;
-    }
-    const [head, ...rest] = name.split(".");
-    const field = head === "id" ? undefined : target.fields[head!];
-    if (rest.length > 0 && field && isRef(field)) {
-      // A condition on a field of the referenced entry.
-      const inner = field.targets[0]!;
-      const other = nextAlias();
-      parts.push(`exists (select 1 from ${quote(tableName(inner))} ${other} where ${other}.entry_id = ${alias}.${quote(columnName(head!))} and ${stageSql(inner, other, stage)} and ${whereParts(config, inner, { [rest.join(".")]: given }, other, stage, inputs, props)})`);
-      continue;
-    }
-    const type = field && !isRef(field) ? columnType(field) : "text";
-    const column = name === "id" ? `${alias}.entry_id` : `${alias}.${quote(columnName(name))}`;
-    for (const [operator, value] of conditionsOf(given as QueryCondition)) {
-      if (LIST_OPERATORS.includes(operator)) {
-        const list = listSql(value as QueryList_);
-        let test: string;
-        if (field?.kind === "refs") {
-          const link = nextAlias();
-          const matching = `(select count(distinct ${link}.target_id) from ${REFS} ${link} where ${link}.source_id = ${alias}.entry_id and ${link}.stage = ${alias}.stage and ${link}.path = ${literal(name)} and ${link}.target_id = any(${list.sql}))`;
-          test = operator === "hasAll" ? `${matching} = cardinality(array(select distinct unnest(${list.sql})))` : `${matching} > 0`;
-        } else if (operator === "in") test = `${column}::text = any(${list.sql})`;
-        else test = `coalesce(${column}, '[]'::jsonb) ${operator === "hasAll" ? "?&" : "?|"} ${list.sql}`;
-        parts.push(list.fixed ? test : `(${list.sql} is null or ${test})`);
-        continue;
-      }
-      const { sql, fixed } = valueSql(value as QueryValue, props, inputs);
-      const typedValue = typed(sql, type);
-      let test: string;
-      if (operator === "has") {
-        const link = nextAlias();
-        test = `exists (select 1 from ${REFS} ${link} where ${link}.source_id = ${alias}.entry_id and ${link}.stage = ${alias}.stage and ${link}.path = ${literal(name)} and ${link}.target_id = ${sql})`;
-      } else if (operator === "contains") test = `${column} ilike '%' || ${sql} || '%'`;
-      else test = `${column} ${operators[operator]} ${typedValue}`;
-      // A filter whose value isn't given (an unset prop, a URL without the parameter) doesn't filter.
-      parts.push(fixed ? test : `(${typedValue} is null or ${test})`);
-    }
-  }
-  return parts.length > 0 ? parts.join(" and ") : "true";
+/** Values as a query reads them: written out, or from the block's props, the URL and the page. */
+function sourceValues(props: Record<string, AnyField>, inputs: QueryInputs): ValueSql {
+  return {
+    value(value, type) {
+      const { sql, fixed } = valueSql(value, props, inputs);
+      return { sql: typed(sql, type), text: sql, fixed };
+    },
+    list(value) {
+      return { ...listSql(value), asText: true };
+    },
+  };
 }
 
 function whereSql(config: Config, site: QuerySite, alias: string, stage: Stage, inputs: QueryInputs): string {
   const props = propsOf(config, site.component);
-  const parts = [stageSql(site.query.target, alias, stage), whereParts(config, site.query.target, site.query.where, alias, stage, inputs, props)];
+  const parts = [stageSql(site.query.target, alias, stage), compileCond(whereOf(config, site), alias, stage, sourceValues(props, inputs))];
   if (site.query.search) {
     // The words a reader typed: empty or missing means no word filter, as for any other filter from the URL.
     const { sql } = valueSql(site.query.search, props, inputs);
@@ -401,7 +314,7 @@ function joinedTypes(config: Pick<CmsConfig, "types">, typeName: string, where: 
   const fields = config.types.get(typeName)?.fields ?? {};
   for (const [name, given] of Object.entries(where)) {
     if (given === undefined) continue;
-    if (name === "$or") for (const each of given as QueryWhere[]) for (const type of joinedTypes(config, typeName, each)) out.add(type);
+    if (name === "$or" || name === "$and") for (const each of given as QueryWhere[]) for (const type of joinedTypes(config, typeName, each)) out.add(type);
     else if (name === "$references") {
       const references = given as QueryReferences;
       out.add(references.type);

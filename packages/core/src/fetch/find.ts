@@ -1,28 +1,27 @@
 import { stripNulls, unwrapRich } from "../content/resolve";
 import type { Db } from "../db/types";
 import { expandProjection, type CmsConfig } from "../schema/config";
-import { isRef, type FieldMap, type LooseSelect, type Projected, type RefTarget, type Select } from "../schema/fields";
-import { REFS, columnType, literal, quote, columnName, tableName, type Stage } from "../storage/names";
-import { nextAlias, projectionObject, resetAliases } from "./plan";
+import { isRef, type FieldMap, type LooseSelect, type Projected, type QueryCondition, type QueryReferences, type QueryWhere, type RefTarget, type Select } from "../schema/fields";
+import { parseWhere } from "../schema/where";
+import { quote, columnName, tableName, type Stage } from "../storage/names";
+import { projectionObject, resetAliases } from "./plan";
 import { searchDocument, searchQuery } from "./search";
+import { compileCond, parameterValues, stageSql } from "./where";
 
-type Scalar = string | number | boolean | null;
+/** A comparison on one field: a bare value means equality. The query language's (ONE-1). */
+export type Condition = QueryCondition;
 
-/** A comparison on one field. A bare value means equality. */
-export type Condition =
-  | Scalar
-  | { eq?: Scalar; ne?: Scalar; gt?: Scalar; gte?: Scalar; lt?: Scalar; lte?: Scalar; in?: readonly Scalar[]; contains?: string };
-
-/** Filters by field. A reference field takes a nested filter on the entry it points at. `id` filters on the entry's id. */
-export interface LooseWhere {
-  [field: string]: Condition | LooseWhere | readonly LooseWhere[] | undefined;
-  and?: readonly LooseWhere[];
-  or?: readonly LooseWhere[];
-}
-
-export type Where<Fields extends FieldMap> = {
-  [K in keyof Fields]?: Fields[K] extends { readonly _target?: infer Target } ? (Target extends RefTarget ? Where<Target["fields"]> : LooseWhere) : Condition;
-} & { id?: Condition; and?: readonly Where<Fields>[]; or?: readonly Where<Fields>[] };
+/**
+ * Filters, in the query language (ONE-1): fields by name, a referenced entry's fields by a dotted name
+ * ("category.slug"), `$and`, `$or` and `$references`. `id` filters on the entry's id.
+ */
+export type LooseWhere = QueryWhere;
+export type Where<Fields extends FieldMap> = { [K in keyof Fields & string]?: QueryCondition } & { [path: `${string}.${string}`]: QueryCondition | undefined } & {
+  id?: QueryCondition;
+  $and?: readonly Where<Fields>[];
+  $or?: readonly Where<Fields>[];
+  $references?: QueryReferences;
+};
 
 export type Direction = "asc" | "desc";
 export type OrderBy<Fields extends FieldMap> = { [K in keyof Fields]?: Direction } & { id?: Direction };
@@ -57,66 +56,6 @@ export interface LooseFindOptions {
 
 type Config = Pick<CmsConfig, "types" | "maxDepth"> & Partial<Pick<CmsConfig, "components" | "pages">>;
 
-const operators: Record<string, string> = { eq: "=", ne: "<>", gt: ">", gte: ">=", lt: "<", lte: "<=" };
-
-/** Picks, per entry, the row a stage reads: the published row, or for drafts the draft row if there is one. */
-function stageCondition(typeName: string, alias: string, stage: Stage): string {
-  if (stage === "published") return `${alias}.stage = 'published'`;
-  const other = nextAlias();
-  return `(${alias}.stage = 'draft' or not exists (select 1 from ${quote(tableName(typeName))} ${other} where ${other}.entry_id = ${alias}.entry_id and ${other}.stage = 'draft'))`;
-}
-
-function compileWhere(config: Config, typeName: string, alias: string, where: LooseWhere, stage: Stage, params: unknown[]): string {
-  const def = config.types.get(typeName);
-  if (!def) throw new Error(`Unknown type "${typeName}".`);
-  const param = (value: unknown, cast = "") => {
-    params.push(value);
-    return `$${params.length}${cast}`;
-  };
-  const parts: string[] = [];
-  for (const [name, condition] of Object.entries(where)) {
-    if (condition === undefined) continue;
-    if (name === "and" || name === "or") {
-      const group = (condition as readonly LooseWhere[]).map((item) => compileWhere(config, typeName, alias, item, stage, params));
-      if (group.length > 0) parts.push(`(${group.join(` ${name} `)})`);
-      continue;
-    }
-    const field = def.fields[name];
-    if (name !== "id" && !field) throw new Error(`"${typeName}" has no field "${name}" to filter on.`);
-
-    if (field && isRef(field)) {
-      if (field.targets.length > 1) throw new Error(`"${typeName}.${name}" can point at several types and can't be filtered through.`);
-      const target = nextAlias();
-      const inner = compileWhere(config, field.target, target, condition as LooseWhere, stage, params);
-      const targetRow = `${quote(tableName(field.target))} ${target}`;
-      if (field.kind === "ref") {
-        parts.push(`exists (select 1 from ${targetRow} where ${target}.entry_id = ${alias}.${quote(columnName(name))} and ${stageCondition(field.target, target, stage)} and ${inner})`);
-      } else {
-        const link = nextAlias();
-        parts.push(
-          `exists (select 1 from ${REFS} ${link} join ${targetRow} on ${target}.entry_id = ${link}.target_id where ${link}.source_id = ${alias}.entry_id and ${link}.stage = ${alias}.stage and ${link}.path = ${literal(name)} and ${stageCondition(field.target, target, stage)} and ${inner})`,
-        );
-      }
-      continue;
-    }
-
-    const type = field ? columnType(field) : "text";
-    if (type === "jsonb") throw new Error(`"${typeName}.${name}" is stored as JSON and can't be filtered on.`);
-    const cast = type === "date" ? "::date" : type === "timestamptz" ? "::timestamptz" : "";
-    const column = name === "id" ? `${alias}.entry_id` : `${alias}.${quote(columnName(name))}`;
-    const tests = typeof condition === "object" && condition !== null ? (condition as Record<string, unknown>) : { eq: condition };
-    for (const [operator, value] of Object.entries(tests)) {
-      if (value === undefined) continue;
-      if (operator === "in") parts.push(`${column} = any(${param(value, type === "float8" ? "::float8[]" : type === "boolean" ? "::boolean[]" : "::text[]")})`);
-      else if (operator === "contains") parts.push(`${column} ilike '%' || ${param(value)} || '%'`);
-      else if (value === null) parts.push(`${column} is ${operator === "ne" ? "not " : ""}null`);
-      else if (operators[operator]) parts.push(`${column} ${operators[operator]} ${param(value, cast)}`);
-      else throw new Error(`Unknown filter operator "${operator}".`);
-    }
-  }
-  return parts.length > 0 ? parts.join(" and ") : "true";
-}
-
 function defaultSelect(fields: FieldMap): LooseSelect {
   return Object.fromEntries(Object.entries(fields).filter(([, field]) => !isRef(field)).map(([name]) => [name, true as const]));
 }
@@ -132,7 +71,12 @@ export function planFind(
   resetAliases();
   const stage = options.stage ?? "published";
   const params: unknown[] = [];
-  const conditions = [stageCondition(typeName, "t", stage), compileWhere(config, typeName, "t", options.where ?? {}, stage, params)];
+  const where = parseWhere({ types: config.types, components: config.components ?? new Map() }, typeName, options.where ?? {}, {
+    fail: (message) => {
+      throw new Error(`find("${typeName}") ${message}.`);
+    },
+  });
+  const conditions = [stageSql(typeName, "t", stage), compileCond(where, "t", stage, parameterValues(params))];
   const words = options.search?.trim();
   const document = words ? searchDocument(def.fields, "t") : null;
   if (words && !document) throw new Error(`"${typeName}" has no text to search.`);

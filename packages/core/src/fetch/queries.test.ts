@@ -17,6 +17,8 @@ const post = type("post", {
 
 const components = [
   comp("Section", {}, { children: {} }),
+  // ONE-1: what find always had, in a query prop: $and, a list written out, and a path through a list of references.
+  comp("Mixed", { posts: f.query(post, { select: { title: true }, where: { $and: [{ title: { in: ["p1", "p2", "p3", "p4"] } }, { "tags.name": "News" }] }, orderBy: { title: "asc" }, limit: 50 }) }),
   comp("Latest", {
     topic: f.ref(topic, { select: { name: true } }),
     count: f.number({ default: 3 }),
@@ -68,6 +70,12 @@ async function listingPage(path: string, blocks: unknown[], fields: Record<strin
   await ctx.cms.publish(id);
   return id;
 }
+
+test("ONE-1: a query prop has what find has: $and, a list written out, a path through a list of references", async () => {
+  await listingPage("/q-mixed", [block("Mixed")]);
+  const { page: fetched } = await ctx.cms.fetchPage("/q-mixed");
+  expect(titles(fetched!.blocks[0]!.props.posts)).toEqual(["p1", "p2"]);
+});
 
 describe("PLAT-1: query props", () => {
   test("every query on a page, nested or not, runs in the page's one round trip", async () => {

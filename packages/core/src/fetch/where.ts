@@ -1,0 +1,102 @@
+import type { QueryList_, QueryValue } from "../schema/fields";
+import { isRef } from "../schema/fields";
+import { isSource, type Cond, type Step } from "../schema/where";
+import { REFS, columnName, columnType, literal, quote, tableName, type ColumnType, type Stage } from "../storage/names";
+import { nextAlias } from "./plan";
+
+/** How the compiler writes values: as parameters (`cms.find`), or read from props, the URL and the page (query props). */
+export interface ValueSql {
+  /** A value: `sql` typed for a column of `type`, `text` as text. One that isn't `fixed` and comes out null doesn't filter. */
+  value(value: QueryValue, type: ColumnType): { sql: string; text: string; fixed: boolean };
+  /** A list: `sql` an array, compared with the column as text when `asText`. */
+  list(value: QueryList_, type: ColumnType): { sql: string; fixed: boolean; asText: boolean };
+}
+
+/** A row's stage condition, for a type's table under `alias`: published, or the draft with the published row as fallback. */
+export function stageSql(typeName: string, alias: string, stage: Stage): string {
+  if (stage === "published") return `${alias}.stage = 'published'`;
+  const other = nextAlias();
+  return `(${alias}.stage = 'draft' or not exists (select 1 from ${quote(tableName(typeName))} ${other} where ${other}.entry_id = ${alias}.entry_id and ${other}.stage = 'draft'))`;
+}
+
+const COMPARE: Record<string, string> = { eq: "=", ne: "<>", gt: ">", gte: ">=", lt: "<", lte: "<=" };
+const column = (alias: string, field: string) => (field === "id" ? `${alias}.entry_id` : `${alias}.${quote(columnName(field))}`);
+
+/** Compiles a parsed where on a type's rows under `alias` (ONE-1): one compiler for `cms.find` and query props. */
+export function compileCond(cond: Cond, alias: string, stage: Stage, values: ValueSql): string {
+  if (cond.kind === "all") return cond.items.length === 0 ? "true" : cond.items.map((item) => compileCond(item, alias, stage, values)).join(" and ");
+  if (cond.kind === "any") return `(${cond.items.map((item) => `(${compileCond(item, alias, stage, values)})`).join(" or ")})`;
+  if (cond.kind === "references") {
+    // Entries that reference an entry matching the conditions: a join on the reference index, not a scan.
+    const link = nextAlias();
+    const other = nextAlias();
+    const sites = cond.components.map((component) => `left(${link}.site, ${component.length + 2}) = ${literal(`@${component}.`)}`);
+    return `exists (select 1 from ${REFS} ${link} join ${quote(tableName(cond.type))} ${other} on ${other}.entry_id = ${link}.target_id where ${link}.source_id = ${alias}.entry_id and ${link}.stage = ${alias}.stage${sites.length > 0 ? ` and (${sites.join(" or ")})` : ""} and ${stageSql(cond.type, other, stage)} and ${compileCond(cond.where, other, stage, values)})`;
+  }
+  return through(cond.path, alias, stage, (at) => test(cond, at, values));
+}
+
+/** A test on the entry at the end of a path of references, each step an `exists` on the next entry. */
+function through(path: readonly Step[], alias: string, stage: Stage, inner: (alias: string) => string): string {
+  const [step, ...rest] = path;
+  if (!step) return inner(alias);
+  const other = nextAlias();
+  const next = through(rest, other, stage, inner);
+  if (step.via === "ref") return `exists (select 1 from ${quote(tableName(step.to))} ${other} where ${other}.entry_id = ${column(alias, step.field)} and ${stageSql(step.to, other, stage)} and ${next})`;
+  const link = nextAlias();
+  return `exists (select 1 from ${REFS} ${link} join ${quote(tableName(step.to))} ${other} on ${other}.entry_id = ${link}.target_id where ${link}.source_id = ${alias}.entry_id and ${link}.stage = ${alias}.stage and ${link}.path = ${literal(step.field)} and ${stageSql(step.to, other, stage)} and ${next})`;
+}
+
+function test(cond: Extract<Cond, { kind: "test" }>, alias: string, values: ValueSql): string {
+  const field = cond.on;
+  const type: ColumnType = field && !isRef(field) ? columnType(field) : "text";
+  const target = column(alias, cond.field);
+  const isRefs = field !== undefined && isRef(field) && field.kind !== "ref";
+  const links = (where: string) => {
+    const link = nextAlias();
+    return { link, from: `${REFS} ${link} where ${link}.source_id = ${alias}.entry_id and ${link}.stage = ${alias}.stage and ${link}.path = ${literal(cond.field)} and ${where.replaceAll("$link", link)}` };
+  };
+  if (cond.op === "in" || cond.op === "hasAny" || cond.op === "hasAll") {
+    const list = values.list(cond.value as QueryList_, type);
+    let sql: string;
+    if (isRefs) {
+      const { link, from } = links(`$link.target_id = any(${list.sql})`);
+      const matching = `(select count(distinct ${link}.target_id) from ${from})`;
+      sql = cond.op === "hasAll" ? `${matching} = cardinality(array(select distinct unnest(${list.sql})))` : `${matching} > 0`;
+    } else if (cond.op === "in") sql = list.asText ? `${target}::text = any(${list.sql})` : `${target} = any(${list.sql})`;
+    else sql = `coalesce(${target}, '[]'::jsonb) ${cond.op === "hasAll" ? "?&" : "?|"} ${list.sql}`;
+    return list.fixed ? sql : `(${list.sql} is null or ${sql})`;
+  }
+  // A literal null is "is null", or "is not null" for ne.
+  if (cond.value === null && (cond.op === "eq" || cond.op === "ne")) return `${target} is ${cond.op === "ne" ? "not " : ""}null`;
+  const value = values.value(cond.value as QueryValue, type);
+  let sql: string;
+  if (cond.op === "has") sql = `exists (select 1 from ${links(`$link.target_id = ${value.text}`).from})`;
+  else if (cond.op === "contains") sql = `${target} ilike '%' || ${value.text} || '%'`;
+  else sql = `${target} ${COMPARE[cond.op]} ${value.sql}`;
+  // A filter whose value isn't given (an unset prop, a URL without the parameter) doesn't filter.
+  return value.fixed ? sql : `(${value.sql} is null or ${sql})`;
+}
+
+/** Values as parameters of the statement: what `cms.find` writes. A value from a prop, the URL or the page has no place here. */
+export function parameterValues(params: unknown[]): ValueSql {
+  const param = (value: unknown, cast = "") => {
+    params.push(value);
+    return `$${params.length}${cast}`;
+  };
+  const refuse = () => {
+    throw new Error("A value from a prop, the URL or the page is for query props: give the value itself.");
+  };
+  return {
+    value(value, type) {
+      if (isSource(value)) refuse();
+      const cast = type === "date" ? "::date" : type === "timestamptz" ? "::timestamptz" : "";
+      const sql = param(value, cast);
+      return { sql, text: `${sql}::text`, fixed: true };
+    },
+    list(value, type) {
+      if (!Array.isArray(value)) refuse();
+      return { sql: param(value, type === "float8" ? "::float8[]" : type === "boolean" ? "::boolean[]" : "::text[]"), fixed: true, asText: false };
+    },
+  };
+}

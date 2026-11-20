@@ -52,7 +52,7 @@ const data = {
     fetchInlinedMs: await time(60, () => cms.fetchPage("/fragments-inlined")),
   },
   findProductsInCategoryByPriceMs: await time(60, (run) =>
-    cms.find("product", { where: { category: { slug: `category-${run % 40}` } }, orderBy: { price: "asc" }, limit: 20, select: { name: true, price: true, category: { name: true } } }),
+    cms.find("product", { where: { "category.slug": `category-${run % 40}` }, orderBy: { price: "asc" }, limit: 20, select: { name: true, price: true, category: { name: true } } }),
   ),
 };
 await raw.close();
