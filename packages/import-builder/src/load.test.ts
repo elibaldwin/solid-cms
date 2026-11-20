@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { defineConfig, type CmsConfig } from "@cms/core";
+import { defineConfig, type Block, type CmsConfig } from "@cms/core";
 import { createAssetLibrary, fileStorage, sharpTransformer } from "@cms/core/assets";
 import { createCms, type Cms } from "@cms/core/server";
 import { syncSchema } from "@cms/core/sync";
@@ -7,10 +7,12 @@ import { createTestDb, type TestDb } from "@cms/core/testing";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { ASSETS, ICON, IDS, writeFixtureExport } from "../fixtures/export";
+import { ASSETS, entries, ICON, IDS, writeFixtureExport } from "../fixtures/export";
 import { analyze, type Analysis, type IndexEntry } from "./analyze";
 import { generate, type GeneratedMapping } from "./generate";
+import type { BuilderEntry } from "./builder";
 import { emptyState, load, loadOrder, type LoadState } from "./load";
+import { compareWithSource, type RoundTripContext } from "./roundtrip";
 import { openExport, type ExportSource } from "./source";
 
 let dir: string;
@@ -67,6 +69,9 @@ test("LOAD-4 and MAP-1: a subset loads first, its references to models not loade
   expect((await cms.get(IDS.question))?.data).toEqual({ title: "How much rain fell on the hill?" });
   expect(Object.keys(state.waiting).sort()).toEqual([IDS.question, IDS.questionWithLegacy].sort());
   expect(first.issues["reference.waiting.question"]).toMatchObject({ kind: "dangling", count: 2 });
+  // The references that wait are said, so the round trip counts them as covered. The symbol comes with every load.
+  expect(first.roundTrip).toMatchObject({ entries: 3, differences: 0 });
+  expect(first.roundTrip.covered).toBeGreaterThan(0);
 
   const all = await load(source, { cms, mapping, analysis, index, state, assets: { source: assets, library: library() } });
   // The cycle: the question names its default answer, which names the question.
@@ -79,9 +84,36 @@ test("LOAD-4 and MAP-1: a subset loads first, its references to models not loade
   expect((await cms.get(IDS.station, "published"))?.data).toMatchObject({ name: "Hilltop", elevation: 412, photo: { asset: ASSETS.ok } });
   const [moss] = (await cms.find("theme-color", { select: { 100: true, 500: true }, limit: 1 })) as Record<string, unknown>[];
   expect(moss).toMatchObject({ 100: { token: "palette.moss.100" } });
-  // IMP-4: the sampled entries read back as their source became.
-  expect(all.roundTrip.checked).toBeGreaterThan(0);
-  expect(all.roundTrip.differences).toBe(0);
+  // TEST-5: every value of every sampled source entry is where the mapping puts it, or covered by a note for its path.
+  expect(all.roundTrip).toMatchObject({ entries: 15, differences: 0 });
+  expect(all.roundTrip.carried).toBeGreaterThan(all.roundTrip.covered);
+  expect(all.roundTrip.covered).toBeGreaterThan(0);
+  expect(all.roundTrip.carried + all.roundTrip.covered).toBe(all.roundTrip.leaves);
+});
+
+test("IMP-4 and TEST-5: a value lost silently between the source and storage is a difference, by entry and path, unless a note covers that path", async () => {
+  const source = entries()["answer-page"]!.find((each) => (each as BuilderEntry).id === IDS.answer) as BuilderEntry;
+  const stored = (await cms.get(IDS.answer, "published"))!.data;
+  const params = (await cms.get(IDS.symbol, "published"))!.data.params as { block: string; prop: string; label: string }[];
+  const byState = new Map(params.map((param) => [param.label, params.filter((each) => each.label === param.label).map((each) => ({ ...each, type: "RichText" }))]));
+  const ctx: RoundTripContext = { config, mapping, palette: new Map(), symbol: (id) => (id === IDS.symbol ? { byState } : undefined), noted: new Set(), waiting: new Set() };
+  const intact = compareWithSource("answer-page", source, stored, ctx);
+  expect(intact.differences).toEqual([]);
+  expect(intact.carried).toBe(intact.leaves);
+
+  // A prop gone from one block, and a block gone from inside another's slot.
+  const blocks = structuredClone(stored.blocks) as Block[];
+  const chart = blocks.find((block) => block.type === "Chart wrapper")!;
+  delete chart.props.title;
+  const box = blocks.find((block) => block.type === "Box")!;
+  const spacer = box.slots!.children![0]!;
+  box.slots!.children = [];
+  const lost = compareWithSource("answer-page", source, { ...stored, blocks, station: undefined }, ctx);
+  expect(lost.differences).toEqual([`station: "${IDS.station}" ≠ nothing`, `${chart.id}.title: "Rain by month" ≠ nothing`, `${spacer.id}: "Spacer" ≠ nothing`, `${spacer.id}.height: 8 ≠ nothing`]);
+  expect(lost.leaves).toBe(intact.leaves);
+  // A note for a path covers it, and everything under it.
+  const noted = compareWithSource("answer-page", source, { ...stored, blocks, station: undefined }, { ...ctx, noted: new Set(["station", `${chart.id}.title`, spacer.id]) });
+  expect(noted).toMatchObject({ differences: [], covered: 4 });
 });
 
 test("MAP-6 and SAFE-10: a dangling reference is dropped and said; a path pages share, once normalized and across page models, gets the first free suffix", async () => {

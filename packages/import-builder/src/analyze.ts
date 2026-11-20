@@ -52,6 +52,8 @@ export interface Analysis {
   undeclaredKinds: Record<string, Record<string, Record<string, number>>>;
   /** The options of components the registry doesn't describe (built-ins and unregistered ones), by kind, keyed by component and option. */
   componentOptions: Record<string, Record<string, Record<string, number>>>;
+  /** TEST-5: the options of registered components that their inputs don't declare, with how many uses give each a value. */
+  undeclaredOptions: Record<string, Record<string, number>>;
   localizedValues: Tally;
   symbols: { entries: number; used: number; uses: number; inlineCopies: number; missing: Tally };
   assets: {
@@ -170,6 +172,7 @@ export async function analyze(source: ExportSource, options: AnalyzeOptions = {}
   const registry = (await source.has("schema/components-registry.json")) ? (JSON.parse(await source.text("schema/components-registry.json")) as BuilderComponent[]) : [];
   const registered = new Set(registry.map((component) => component.name));
   const inputsOf = new Map(registry.map((component) => [component.name, component.inputs ?? []]));
+  const declaredOf = new Map(registry.map((component) => [component.name, new Set((component.inputs ?? []).map((input) => input.name))]));
   /** Counts, for each field, a use and, if it has one, a value; and the same for the fields nested in its items. */
   const countPresence = (fields: readonly BuilderField[], values: Record<string, unknown>, prefix: string) => {
     for (const field of fields) {
@@ -195,6 +198,7 @@ export async function analyze(source: ExportSource, options: AnalyzeOptions = {}
     undeclared: {},
     undeclaredKinds: {},
     componentOptions: {},
+    undeclaredOptions: {},
     presence: {},
     localizedValues: tally(),
     symbols: { entries: 0, used: 0, uses: 0, inlineCopies: 0, missing: tally() },
@@ -293,7 +297,14 @@ export async function analyze(source: ExportSource, options: AnalyzeOptions = {}
                 else if (BUILT_INS.has(name)) analysis.components.builtIns[name] = (analysis.components.builtIns[name] ?? 0) + 1;
                 else analysis.components.unregistered[name] = (analysis.components.unregistered[name] ?? 0) + 1;
               }
-              if (name && registered.has(name)) countPresence(inputsOf.get(name) ?? [], value.component?.options ?? {}, `@${name}`);
+              if (name && registered.has(name)) {
+                countPresence(inputsOf.get(name) ?? [], value.component?.options ?? {}, `@${name}`);
+                for (const [option, inner] of Object.entries(value.component?.options ?? {})) {
+                  if (declaredOf.get(name)!.has(option) || !hasValue(inner)) continue;
+                  const counts = (analysis.undeclaredOptions[name] ??= {});
+                  counts[option] = (counts[option] ?? 0) + 1;
+                }
+              }
               if (name && !registered.has(name)) {
                 const options = (analysis.componentOptions[name] ??= {});
                 for (const [option, inner] of Object.entries(value.component?.options ?? {})) {

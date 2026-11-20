@@ -98,7 +98,7 @@ export function summarize(report: ImportReport): string {
           `- ${report.generate.pageTypes} page types and ${report.generate.types} types.`,
           `- ${report.generate.components.registered} registered components, ${report.generate.components.unregistered} used but not registered, and ${report.generate.components.builtInPlaceholders} built-ins as placeholders; built-ins as blocks: ${report.generate.components.builtInBlocks.join(", ")}.`,
           `- showIf: ${report.generate.showIf.translated} translated, ${report.generate.showIf.dropped.length} left out.`,
-          `- Legacy fields: ${Object.values(report.generate.legacy).flat().length} kept, ${Object.values(report.generate.legacyDropped).flat().length} dropped.`,
+          `- Legacy fields: ${Object.values(report.generate.legacy).flat().length} kept, ${Object.values(report.generate.legacyDropped).flat().length} dropped; ${Object.keys(report.generate.legacyOptions ?? {}).length} components keep the options their inputs don't declare in a Legacy prop.`,
           ...Object.entries(report.generate.rules)
             .sort(([a], [b]) => (a < b ? -1 : 1))
             .map(([rule, count]) => `  - ${rule}: ${count}`),

@@ -98,6 +98,18 @@ test("GEN-2 and GEN-3: every component, as a placeholder with its inputs as prop
   expect(source).toMatch(/ \* {3}enumMultipleSelect → multiSelect +1\n/);
 });
 
+test("TEST-5: a registered component whose uses carry options its inputs don't declare keeps them in a Legacy prop; an input of that name is renamed", () => {
+  const spacer = source.slice(source.indexOf('name: "Spacer"'), source.indexOf("\n  }),", source.indexOf('name: "Spacer"')));
+  expect(spacer).toContain("legacyInput: f.boolean(),");
+  expect(spacer).toContain('legacy: f.json({ group: "Legacy" }),');
+  expect(generated.mapping.renamed.Spacer).toEqual({ legacy: "legacyInput" });
+  expect(generated.mapping.legacyOptions).toEqual({ Spacer: "legacy" });
+  expect(generated.report.legacyOptions).toEqual({ Spacer: ["unit"] });
+  // A component whose uses carry nothing undeclared has no such prop.
+  const card = source.slice(source.indexOf('name: "Station card"'), source.indexOf("\n  }),", source.indexOf('name: "Station card"')));
+  expect(card).not.toContain("legacy");
+});
+
 test("GEN-4: breakpoints at Builder's, the palette's ramps, Quill's sizes and the highlight themes as tokens", () => {
   expect(source).toContain('breakpoint: { md: { $value: "768px" }, lg: { $value: "1025px" } },');
   expect(source).toContain('moss: { "100": { $value: "#e0f2e9" },');

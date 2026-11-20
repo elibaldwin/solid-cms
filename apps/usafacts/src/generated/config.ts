@@ -48,6 +48,7 @@
  *   undeclared array → json (Legacy)       7
  *   undeclared boolean → boolean (Legacy)  10
  *   undeclared object → json (Legacy)      11
+ *   undeclared options → json (Legacy)     18
  *   undeclared reference → json (Legacy)   1
  *   undeclared string → text (Legacy)      18
  *   unregistered array → json              1
@@ -259,6 +260,7 @@ export const imported = [
       openInSameWindow: f.boolean({ default: false }),
       backgroundColor: f.select(["white", "grey"], { default: "grey" }),
       size: f.select(["small", "large", "aside"], { label: "Variant", default: "large" }),
+      legacy: f.json({ group: "Legacy" }),
     },
   }),
   component(placeholder("AnswerCarousel", []), {
@@ -470,6 +472,7 @@ export const imported = [
         default: false,
         group: "Advanced",
       }),
+      legacy: f.json({ group: "Legacy" }),
     },
   }),
   component(placeholder("Asset List", []), {
@@ -592,6 +595,7 @@ export const imported = [
       numberColor: f.text({ help: "Select a color for the number", showIf: { field: "type", equals: "NumberLarge" } }),
       arrowAlignment: f.text({ default: "right", showIf: { field: "type", in: ["Small", "Large"] } }),
       openInNewWindow: f.boolean({ default: false }),
+      legacy: f.json({ group: "Legacy" }),
     },
   }),
   component(placeholder("Basic Header", []), {
@@ -603,6 +607,7 @@ export const imported = [
       title: f.text({ help: "The title should be less than 30 characters", required: true }),
       description: f.multiline({ help: "The description should be ~150-350 characters", required: true }),
       image: f.image({ help: "Optional icon or image to display in the header" }),
+      legacy: f.json({ group: "Legacy" }),
     },
   }),
   component(placeholder("Basic Inline Newsletter", []), {
@@ -723,6 +728,7 @@ export const imported = [
         default: false,
         group: "Advanced",
       }),
+      legacy: f.json({ group: "Legacy" }),
     },
   }),
   component(placeholder("Big Number", []), {
@@ -755,6 +761,7 @@ export const imported = [
           dateOfRetrieval: f.text(),
         }),
       ),
+      legacy: f.json({ group: "Legacy" }),
     },
     slots: { children: {} },
   }),
@@ -1079,6 +1086,7 @@ export const imported = [
         }),
         { help: "Include a PCM entry point on this chart.", group: "Advanced" },
       ),
+      legacy: f.json({ group: "Legacy" }),
     },
     slots: { children: {} },
   }),
@@ -1364,6 +1372,7 @@ export const imported = [
         { label: "Data update status", default: "UPDATING_MONTHLY" },
       ),
       dateUpdated: f.datetime({ label: "Date updated" }),
+      legacy: f.json({ group: "Legacy" }),
     },
   }),
   component(placeholder("Datawrapper", []), {
@@ -1511,6 +1520,7 @@ export const imported = [
         label: "Analytics title",
         help: "Optional. Title reported with the visualization impression event in analytics. Defaults to the accessible description.",
       }),
+      legacy: f.json({ group: "Legacy" }),
     },
   }),
   component(placeholder("Featurette (Deprecated)", []), {
@@ -1618,6 +1628,7 @@ export const imported = [
         help: "When enabled, the chart will not initialize until it scrolls into the viewport. Use on pages with many charts to prioritize above-the-fold content.",
         default: false,
       }),
+      legacy: f.json({ group: "Legacy" }),
     },
   }),
   component(placeholder("Form:Form", ["successMessage", "errorMessage", "sendingMessage", "children"]), {
@@ -1798,6 +1809,7 @@ export const imported = [
     group: "Imported",
     props: {
       siblings: f.pageQuery("siblings"),
+      legacy: f.json({ group: "Legacy" }),
     },
   }),
   component(placeholder("Location Picker Title", []), {
@@ -2253,6 +2265,7 @@ export const imported = [
         default: false,
         group: "Advanced",
       }),
+      legacy: f.json({ group: "Legacy" }),
     },
   }),
   component(placeholder("Inline Newsletter Collapsed (articles)", []), {
@@ -2715,6 +2728,7 @@ export const imported = [
           openInNewWindow: f.boolean({ default: false }),
         }),
       ),
+      legacy: f.json({ group: "Legacy" }),
     },
   }),
   component(placeholder("Quiz", []), {
@@ -2842,6 +2856,7 @@ export const imported = [
         help: "Allow users to enter in their own filters",
         default: false,
       }),
+      legacy: f.json({ group: "Legacy" }),
     },
   }),
   component(placeholder("Related Pages Brand Articles", []), {
@@ -2881,6 +2896,7 @@ export const imported = [
         { isButtonHidden: f.boolean({ label: "Hide button", default: false }), text: f.text({ label: "Text" }) },
         { label: "See all button" },
       ),
+      legacy: f.json({ group: "Legacy" }),
     },
   }),
   component(placeholder("Related Pages by Category", []), {
@@ -3137,6 +3153,7 @@ export const imported = [
         help: "Select a theme value for the spacer. The spacer height will be different on mobile and desktop matching our theme guidelines.",
         default: "XL",
       }),
+      legacy: f.json({ group: "Legacy" }),
     },
   }),
   component(placeholder("Spotlight Article", []), {
@@ -3569,6 +3586,7 @@ export const imported = [
         label: "Start Muted",
         help: "When enabled, the video starts with its audio muted. Viewers can unmute using the player controls.",
       }),
+      legacy: f.json({ group: "Legacy" }),
     },
     slots: { children: {} },
   }),
@@ -3730,7 +3748,9 @@ export const imported = [
     label: "Wavey Container",
     mode: "static",
     group: "Imported",
-    props: {},
+    props: {
+      legacy: f.json({ group: "Legacy" }),
+    },
     slots: { children: {} },
   }),
   component(placeholder("BrandRefreshWrapper", []), {

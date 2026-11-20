@@ -7,7 +7,12 @@ import type { IssueKind } from "./report";
 
 /** What the transform can't carry over, counted by kind, with sample ids (IMP-3). */
 export interface Notes {
-  add(key: string, kind: IssueKind, about: string, sample: string): void;
+  /** `at` is the entry and the path in its source the note is about, which the round trip counts as explained (TEST-5). */
+  add(key: string, kind: IssueKind, about: string, sample: string, at?: NoteAt): void;
+}
+export interface NoteAt {
+  entry: string;
+  path: string;
 }
 
 /** An image that exists only inside the content: a picker's copy of an asset, with its SVG. It becomes a library asset. */
@@ -37,7 +42,7 @@ export interface TransformContext {
   /** MAP-2: elements to blocks. */
   blocks?: (elements: unknown[], scope: Scope) => unknown[];
   /** Rich text, once MAP-4 is in: HTML to a document. */
-  richText?: (html: string, field: AnyField, at: { entry: string; model: string }) => unknown;
+  richText?: (html: string, field: AnyField, at: { entry: string; model: string; path: string }) => unknown;
 }
 
 export interface Transformed {
@@ -84,7 +89,8 @@ export const newScope = (entry: string, model: string): Scope => ({ entry, model
 export function makeConverter(ctx: TransformContext, scope: Scope) {
   const { waiting, stubs, inlineAssets } = scope;
   const at = (path: string) => `${scope.entry} ${scope.model}.${path}`;
-  const lose = (key: string, about: string, path: string) => ctx.notes.add(key, "lossy", about, at(path));
+  const where = (path: string): NoteAt => ({ entry: scope.entry, path });
+  const lose = (key: string, about: string, path: string) => ctx.notes.add(key, "lossy", about, at(path), where(path));
 
   const value = (field: AnyField, given: unknown, path: string): unknown => {
     const raw = unwrap(given);
@@ -92,27 +98,29 @@ export function makeConverter(ctx: TransformContext, scope: Scope) {
     if (isRef(field) && field.kind === "ref") {
       let id = isReference(raw) ? raw.id : typeof raw === "string" ? raw : undefined;
       // MAP-7: a pointer that stands for a reference, a copy of a page's fields, or a page's path, as a reference.
+      const pointer = () => ctx.notes.add("reference.from-pointer", "lossy", "pointers, copies and paths that stood for references, now references", at(path), where(path));
       if (!isReference(raw) && isRecord(raw)) {
         if (typeof raw.id === "string" && raw.id !== "") {
           id = raw.id;
-          ctx.notes.add("reference.from-pointer", "lossy", "pointers and copies that stood for references, now references", at(path));
+          pointer();
         } else if (typeof raw.url === "string") id = raw.url;
       }
       if (typeof id === "string" && id.startsWith("/") && ctx.pages) {
         const page = ctx.pages.at(normalizePath(id));
-        if (!page) return void ctx.notes.add("reference.path-unmatched", "dangling", "paths in reference fields that name no imported page, left out", `${at(path)}: ${id}`);
+        if (!page) return void ctx.notes.add("reference.path-unmatched", "dangling", "paths in reference fields that name no imported page, left out", `${at(path)}: ${id}`, where(path));
         id = page.id;
+        pointer();
       }
       if (typeof id !== "string" || id === "") return undefined;
       const model = ctx.pages?.model(id);
       const targets = (field as unknown as { targets: readonly string[] }).targets;
-      if (model && !targets.includes(ctx.mapping.models[model] ?? model)) return void ctx.notes.add("reference.wrong-type", "lossy", "references to an entry of a type the field doesn't take, left out", at(path));
+      if (model && !targets.includes(ctx.mapping.models[model] ?? model)) return void ctx.notes.add("reference.wrong-type", "lossy", "references to an entry of a type the field doesn't take, left out", at(path), where(path));
       if (ctx.available(id)) return id;
       if (ctx.exists(id)) {
         waiting.add(id);
         return undefined;
       }
-      ctx.notes.add("reference.dangling", "dangling", ctx.dangling === "stub" ? "references to entries the export doesn't have, pointed at stubs" : "references to entries the export doesn't have, set to nothing", at(path));
+      ctx.notes.add("reference.dangling", "dangling", ctx.dangling === "stub" ? "references to entries the export doesn't have, pointed at stubs" : "references to entries the export doesn't have, set to nothing", at(path), where(path));
       if (ctx.dangling !== "stub") return undefined;
       stubs.push({ id, model: isReference(raw) && typeof raw.model === "string" ? raw.model : "" });
       return id;
@@ -120,7 +128,7 @@ export function makeConverter(ctx: TransformContext, scope: Scope) {
     if (isRef(field) && field.kind === "refs") {
       // A list of references: each as a reference is, the same entry once (SAFE-12's lists of references inside JSON).
       const single = { ...field, kind: "ref" } as AnyField;
-      const ids = (Array.isArray(raw) ? raw : [raw]).map((item, index) => value(single, item, `${path}.${index}`)).filter((id): id is string => typeof id === "string");
+      const ids = (Array.isArray(raw) ? raw : [raw]).map((item, index) => value(single, item, `${path}[${index}]`)).filter((id): id is string => typeof id === "string");
       return ids.length > 0 ? [...new Set(ids)] : undefined;
     }
     if (isImageField(field) || isFileField(field)) return media(raw, path);
@@ -165,7 +173,7 @@ export function makeConverter(ctx: TransformContext, scope: Scope) {
       case "richText":
         if (typeof raw !== "string") return isRecord(raw) && raw.type === "doc" ? raw : void lose("value.not-rich-text", "rich text that is neither HTML nor a document, left out", path);
         if (!ctx.richText) return void lose("richtext.waiting", "rich text left out until MAP-4 converts Quill's HTML", path);
-        return ctx.richText(raw, field, { entry: scope.entry, model: scope.model });
+        return ctx.richText(raw, field, { entry: scope.entry, model: scope.model, path });
       case "blocks":
         if (!Array.isArray(raw)) return undefined;
         if (!ctx.blocks) return raw.some(isElement) ? void lose("blocks.waiting", "blocks left out until MAP-2 converts Builder's elements", path) : undefined;
@@ -185,7 +193,7 @@ export function makeConverter(ctx: TransformContext, scope: Scope) {
         const next = value(inner, raw[name], `${path}.${name}`);
         if (next !== undefined) out[name] = next;
       }
-      for (const key of Object.keys(raw)) if (!(key in nested) && raw[key] !== undefined && raw[key] !== null && raw[key] !== "") ctx.notes.add("field.undeclared-inner", "legacy", "keys inside objects that the schema doesn't declare, left out", at(`${path}.${key}`));
+      for (const key of Object.keys(raw)) if (!(key in nested) && raw[key] !== undefined && raw[key] !== null && raw[key] !== "") ctx.notes.add("field.undeclared-inner", "legacy", "keys inside objects that the schema doesn't declare, left out", at(`${path}.${key}`), where(`${path}.${key}`));
       return Object.keys(out).length > 0 ? out : undefined;
     }
     return cleanJson(raw);
@@ -255,8 +263,8 @@ export function transformEntry(model: BuilderModel, entry: BuilderEntry, ctx: Tr
     const next = value(field, inJson ? referencesIn(source[key]) : source[key], key);
     if (next !== undefined) data[name] = next;
   }
-  for (const key of PAGE_CODE) if (source[key] !== undefined && source[key] !== null && source[key] !== "" && !(key in def.fields)) ctx.notes.add("page-code.dropped", "lossy", "page-level code (CSS, scripts, requests, fonts), dropped", at(key));
-  for (const key of Object.keys(source)) if (!used.has(key) && !PAGE_CODE.includes(key) && source[key] !== undefined && source[key] !== null) ctx.notes.add(`field.dropped.${model.name}.${key}`, "legacy", `values of "${model.name}.${key}", which the schema doesn't keep`, entry.id);
+  for (const key of PAGE_CODE) if (source[key] !== undefined && source[key] !== null && source[key] !== "" && !(key in def.fields)) ctx.notes.add("page-code.dropped", "lossy", "page-level code (CSS, scripts, requests, fonts), dropped", at(key), { entry: entry.id, path: key });
+  for (const key of Object.keys(source)) if (!used.has(key) && !PAGE_CODE.includes(key) && source[key] !== undefined && source[key] !== null) ctx.notes.add(`field.dropped.${model.name}.${key}`, "legacy", `values of "${model.name}.${key}", which the schema doesn't keep`, entry.id, { entry: entry.id, path: key });
   if (entry.variations && Object.keys(entry.variations).length > 0) ctx.notes.add("variations.dropped", "lossy", "A/B variations, dropped (the default is imported)", entry.id);
   return {
     entry: {

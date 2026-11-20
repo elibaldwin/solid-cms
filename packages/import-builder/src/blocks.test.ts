@@ -85,6 +85,13 @@ test("MAP-2 and MAP-4: elements become blocks with their ids, props, slots, elem
   expect(box).toMatchObject({ type: "Box", anchor: "more", props: { element: "section" }, slots: { children: [{ type: "Spacer", props: { height: 8 } }] } });
 });
 
+test("TEST-5: a block's options its component's inputs don't declare are kept, raw, in its Legacy prop, empty ones left out, and counted", async () => {
+  const [spacer] = await blocksOfPage(IDS.answerValley);
+  expect(spacer?.type).toBe("Spacer");
+  expect(spacer!.props).toEqual({ height: 4, legacyInput: true, legacy: { unit: "px" } });
+  expect(report.issues["option.legacy.Spacer"]).toMatchObject({ kind: "legacy", count: 1, samples: [expect.stringContaining(": unit")] });
+  expect(report.issues["option.dropped.Spacer"]).toBeUndefined();});
+
 test("MAP-5: a symbol is a fragment, a plain state binding its parameter, and each use an instance giving its value", async () => {
   const fragment = await cms.get(IDS.symbol, "published");
   const inner = fragment!.data.blocks as Block[];
@@ -111,7 +118,10 @@ test("MAP-5: a symbol is a fragment, a plain state binding its parameter, and ea
 test("MAP-7: a pointer, a copy of a page and a page's path are references; a path to no page, and a pointer to the wrong type, are said", async () => {
   const links = (await blocksOfPage(IDS.howTo)).filter((block) => block.type === "Answer link").map((block) => block.props.answerPage);
   expect(links).toEqual([IDS.answer, IDS.answerValley, IDS.answer, undefined, undefined]);
-  expect(report.issues["reference.from-pointer"]?.count).toBe(2);
+  // The pointer, the copy and the path, and the pointer to a topic.
+  expect(report.issues["reference.from-pointer"]?.count).toBe(4);
+  // TEST-5: so the round trip finds each of them explained.
+  expect(report.roundTrip.differences).toBe(0);
   expect(report.issues["reference.path-unmatched"]?.samples[0]).toContain("/answers/nowhere");
   expect(report.issues["reference.wrong-type"]?.count).toBe(1);
   // In the reference index like any other, so where-used sees them.

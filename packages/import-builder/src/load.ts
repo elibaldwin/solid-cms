@@ -5,10 +5,11 @@ import type { Cms } from "@cms/core/server";
 import type { Analysis, IndexEntry } from "./analyze";
 import { ASSET_URL, type BuilderEntry, type BuilderModel } from "./builder";
 import type { GeneratedMapping } from "./generate";
-import type { Issue, IssueKind } from "./report";
+import type { Issue } from "./report";
 import type { ExportSource } from "./source";
 import { blocksOf, type BlockContext, type SymbolParams } from "./blocks";
 import { htmlToDoc } from "./richtext";
+import { compareWithSource } from "./roundtrip";
 import { makeConverter, newScope, transformEntry, type InlineAsset, type Notes, type Scope, type TransformContext, type Transformed } from "./transform";
 
 /**
@@ -43,7 +44,7 @@ export interface LoadOptions {
   /** Inline images found in the content go in the library too, when there is one. */
   library?: AssetLibrary;
   batchSize?: number;
-  /** IMP-4: how many entries per model to compare with their source. */
+  /** IMP-4 and TEST-5: how many entries per model to compare with their source. */
   sample?: number;
   log?: (line: string) => void;
 }
@@ -54,7 +55,8 @@ export interface LoadReport {
   timings?: { assets: number; stream: number; finish: number; waiting: number; removals: number; roundTrip: number; total: number };
   peakRss?: number;
   assets: { uploaded: number; existing: number; refused: number; inline: number };
-  roundTrip: { checked: number; differences: number };
+  /** TEST-5: the sampled entries, and their source's leaves: carried, covered by a note, or neither. */
+  roundTrip: { entries: number; leaves: number; carried: number; covered: number; differences: number };
   issues: Record<string, Issue>;
 }
 
@@ -100,13 +102,17 @@ function stubData(fields: Readonly<Record<string, AnyField>>): Record<string, un
   return data;
 }
 
-/** Counts what the transform and the load can't carry over, with up to ten samples each. */
-function notesInto(issues: Record<string, Issue>): Notes {
+/**
+ * Counts what the transform and the load can't carry over, with up to ten samples each; and for the entries in
+ * `noted`, every path a note was recorded for, which the round trip needs whole (TEST-5).
+ */
+function notesInto(issues: Record<string, Issue>, noted: ReadonlyMap<string, Set<string>> = new Map()): Notes {
   return {
-    add(key: string, kind: IssueKind, about: string, sample: string) {
+    add(key, kind, about, sample, at) {
       const issue = (issues[key] ??= { kind, about, count: 0, samples: [] });
       issue.count++;
       if (issue.samples.length < 10 && !issue.samples.includes(sample)) issue.samples.push(sample);
+      if (at) noted.get(at.entry)?.add(at.path);
     },
   };
 }
@@ -218,27 +224,6 @@ async function loadAssets(options: LoadOptions, source: ExportSource, report: Lo
   return library;
 }
 
-/** Where two values first differ, as a JSON path, and what each holds there. */
-function firstDifference(want: unknown, got: unknown, path = ""): string | undefined {
-  if (JSON.stringify(want) === JSON.stringify(got)) return undefined;
-  if (Array.isArray(want) && Array.isArray(got)) {
-    for (let index = 0; index < Math.max(want.length, got.length); index++) {
-      const found = firstDifference(want[index], got[index], `${path}[${index}]`);
-      if (found) return found;
-    }
-  }
-  if (want && got && typeof want === "object" && typeof got === "object" && !Array.isArray(want) && !Array.isArray(got)) {
-    for (const key of new Set([...Object.keys(want), ...Object.keys(got)])) {
-      const found = firstDifference((want as Record<string, unknown>)[key], (got as Record<string, unknown>)[key], `${path}.${key}`);
-      if (found) return found;
-    }
-  }
-  return `${path || "."}: ${JSON.stringify(want)?.slice(0, 60)} ≠ ${JSON.stringify(got)?.slice(0, 60)}`;
-}
-
-const sorted = (value: unknown): unknown =>
-  Array.isArray(value) ? value.map(sorted) : value && typeof value === "object" ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)).map(([key, inner]) => [key, sorted(inner)])) : value;
-
 /**
  * Loads an export into an app (LOAD-1 to LOAD-4): assets, then the chosen models' entries as one stream in dependency
  * order, then the references that waited for entries loaded since. Running it again changes only what changed.
@@ -247,14 +232,15 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   const { cms, mapping } = options;
   const config = cms.config;
   const log = options.log ?? (() => {});
-  const report: LoadReport = { models: {}, assets: { uploaded: 0, existing: 0, refused: 0, inline: 0 }, roundTrip: { checked: 0, differences: 0 }, issues: {} };
+  const report: LoadReport = { models: {}, assets: { uploaded: 0, existing: 0, refused: 0, inline: 0 }, roundTrip: { entries: 0, leaves: 0, carried: 0, covered: 0, differences: 0 }, issues: {} };
   const began = performance.now();
   let peak = process.memoryUsage().rss;
   const sampler = setInterval(() => void (peak = Math.max(peak, process.memoryUsage().rss)), 250);
   const modelMs: Record<string, number> = {};
   const marks = { assets: 0, stream: 0, finish: 0, waiting: 0, removals: 0, roundTrip: 0 };
   try {
-  const notes = notesInto(report.issues);
+  const noted = new Map<string, Set<string>>();
+  const notes = notesInto(report.issues, noted);
   const models = JSON.parse(await source.text("schema/models.json")) as BuilderModel[];
   const byName = new Map(models.map((model) => [model.name, model]));
   const all = models.map((model) => model.name).filter((name) => mapping.models[name] && mapping.models[name] !== "fragment");
@@ -296,14 +282,14 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   };
   // MAP-4: rich text through the field's own options, so what it allows is what comes over.
   const themes = new Set(Object.keys(config.richText.highlightThemes ?? {}));
-  const richText = (scope: Scope, notesTo: Notes) => (html: string, field: AnyField) =>
+  const richText = (scope: Scope, notesTo: Notes, path?: string) => (html: string, field: AnyField) =>
     htmlToDoc(html, {
       styles: (field as AnyField & { styles?: import("@cms/core").RichTextStyleOptions }).styles ?? {},
       tokens: config.tokens as Record<string, string | number>,
       rules: config.richText,
       themes,
       assets,
-      leftover: (kind) => notesTo.add(`richtext.${kind}`, "lossy", `rich text: ${kind}, left out`, scope.entry),
+      leftover: (kind) => notesTo.add(`richtext.${kind}`, "lossy", `rich text: ${kind}, left out`, scope.entry, path === undefined ? undefined : { entry: scope.entry, path }),
     });
   // MAP-5: each symbol's parameters, read from the plain state bindings inside it, before anything places it.
   const symbols = new Map<string, SymbolParams>();
@@ -314,12 +300,13 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
     notes: notesTo,
     palette,
     symbol: (id) => symbols.get(id),
-    richText: richText(scope, notesTo),
+    richText: (html, field, path) => richText(scope, notesTo, path)(html, field),
     ...(bindings ? { bindings } : {}),
     at: scope.entry,
+    entry: scope.entry,
     anchors: (scope.anchors ??= new Set()),
   });
-  context.richText = (html, field, at) => richText(newScope(at.entry, at.model), notes)(html, field);
+  context.richText = (html, field, at) => richText(newScope(at.entry, at.model), notes, at.path)(html, field);
   context.blocks = (elements, scope) => blocksOf(elements, blockContext(scope, notes));
   const quiet: Notes = { add: () => {} };
   if (symbolModel) {
@@ -345,7 +332,8 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
     const scope = newScope(entry.id, symbolModel!);
     const params: NonNullable<BlockContext["bindings"]> = { params: [] };
     const blocks = Array.isArray(entry.data?.blocks) ? blocksOf(entry.data.blocks, blockContext(scope, notes, params)) : [];
-    for (const key of ["inputs", "cssCode", "jsCode"]) if (entry.data?.[key] !== undefined && entry.data?.[key] !== null && entry.data?.[key] !== "" && !(Array.isArray(entry.data?.[key]) && (entry.data[key] as unknown[]).length === 0)) notes.add(`symbol.${key}`, "lossy", `symbols' ${key}, dropped`, entry.id);
+    // A fragment has a name, blocks and parameters: the rest of a symbol's data goes, and is said.
+    for (const [key, value] of Object.entries(entry.data ?? {})) if (key !== "blocks" && value !== undefined && value !== null && value !== "" && !(Array.isArray(value) && value.length === 0)) notes.add(`symbol.${key}`, "lossy", `symbols' ${key}, dropped`, entry.id, { entry: entry.id, path: key });
     return {
       entry: {
         id: entry.id,
@@ -381,7 +369,7 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   };
 
   const sample = options.sample ?? 20;
-  const samples = new Map<string, Transformed["entry"]>();
+  const samples = new Map<string, { model: string; entry: BuilderEntry; type: string }>();
   const stubs = new Map<string, string>();
   const waiting = options.state.waiting;
   const seen = new Map<string, number>();
@@ -409,9 +397,13 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
       const every = Math.max(1, Math.floor(total / sample));
       let read = 0;
       for await (const entry of entriesOf(source, name)) {
+        // A sampled entry's notes are kept by path, for the round trip.
+        const sampled = read % every === 0 && samples.size < sample * chosen.length;
+        if (sampled) noted.set(entry.id, new Set());
         // One whose references waited is written again once some of them can be had: what it becomes has changed.
         const done = await transform(model, entry);
-        if (read % every === 0 && samples.size < sample * chosen.length && done) samples.set(entry.id, done.entry);
+        if (sampled && done) samples.set(entry.id, { model: name, entry, type: done.entry.type });
+        else if (sampled) noted.delete(entry.id);
         read++;
         if (done) yield done.entry;
       }
@@ -506,19 +498,18 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
 
   marks.removals = performance.now() - removalsStarted;
   const roundTripStarted = performance.now();
-  // IMP-4: the sampled entries, compared field by field with what their source becomes. Refusals are explained already.
-  for (const [id, expected] of samples) {
-    if (skippedById.has(id)) continue;
-    const actual = await cms.get(id, expected.published ? "published" : "draft");
-    report.roundTrip.checked++;
-    const def = config.types.get(expected.type);
-    for (const name of Object.keys(def?.fields ?? {})) {
-      const want = JSON.stringify(sorted(expected.data[name] ?? null));
-      const got = JSON.stringify(sorted(actual?.data[name] ?? null));
-      if (want === got) continue;
-      report.roundTrip.differences++;
-      notes.add(`roundtrip.${expected.type}`, "lossy", `${expected.type} fields that read back differently from their source`, `${id}.${name}${firstDifference(sorted(expected.data[name] ?? null), sorted(actual?.data[name] ?? null)) ?? ""}`);
-    }
+  // IMP-4 and TEST-5: each sampled source entry, leaf by leaf, against what storage holds. Refusals and entries kept
+  // as edited in the CMS are explained already.
+  for (const [id, { model, entry, type }] of samples) {
+    if (skippedById.has(id) || conflicted.has(id)) continue;
+    const stored = await cms.get(id, entry.published === "published" ? "published" : "draft");
+    const compared = compareWithSource(model, entry, stored?.data, { config, mapping, palette, symbol: (each) => symbols.get(each), noted: noted.get(id) ?? new Set(), waiting: new Set(waiting[id]?.targets ?? []) });
+    report.roundTrip.entries++;
+    report.roundTrip.leaves += compared.leaves;
+    report.roundTrip.carried += compared.carried;
+    report.roundTrip.covered += compared.covered;
+    report.roundTrip.differences += compared.differences.length;
+    for (const difference of compared.differences) notes.add(`roundtrip.${type}`, "lossy", `values in ${model} entries that are neither where the mapping puts them nor covered by a note`, `${id} ${difference}`);
   }
   marks.roundTrip = performance.now() - roundTripStarted;
   for (const [name, ms] of Object.entries(modelMs)) if (report.models[name]) report.models[name].ms = Math.round(ms);

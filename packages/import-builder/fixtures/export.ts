@@ -70,7 +70,8 @@ export const models = [
 ];
 export const registry = [
   { name: "Text", friendlyName: "Text", noWrap: true, inputs: [field("text", "richText")] },
-  { name: "Spacer", inputs: [field("height", "number", { defaultValue: 16 })] },
+  // TEST-5: an input with the name of the prop that keeps the options inputs don't declare.
+  { name: "Spacer", inputs: [field("height", "number", { defaultValue: 16 }), field("legacy", "boolean")] },
   // OWN-3: every chart has a title, and one of three has "20".
   { name: "Chart wrapper", friendlyName: "Chart", inputs: [field("title", "text", { required: true }), field("image", "file"), field("20", "number", { required: true })] },
   { name: "Callout", inputs: [field("heading", "text"), field("body", "uiBlocks")] },
@@ -147,7 +148,13 @@ export function entries(): Record<string, unknown[]> {
           element(undefined, {}, { children: [element("Spacer", { height: 8 })], tagName: "section", properties: { id: "more" } }),
         ],
       }),
-      page(7, "answer-page", "/answers/rain-in-the-valley", { title: "Rain in the valley", question: ref("question", IDS.question), station: ref("station", IDS.missingStation), blocks: [pixel(), element("Spacer", { height: 4 })] }),
+      page(7, "answer-page", "/answers/rain-in-the-valley", {
+        title: "Rain in the valley",
+        question: ref("question", IDS.question),
+        station: ref("station", IDS.missingStation),
+        // TEST-5: an option the component's inputs don't declare, and an empty one.
+        blocks: [pixel(), element("Spacer", { height: 4, legacy: true, unit: "px", gap: null })],
+      }),
       // The same path again.
       page(8, "answer-page", "/answers/rain-in-the-valley", { title: "Rain in the valley, again", blocks: [pixel(), element("Text", { text: `<p>See <img src="${asset(ASSETS.failed)}"> and <img src="${asset(ASSETS.unrecorded)}"></p>` })] }),
       // SAFE-10: the first page's path with a trailing slash, which is the same address.
@@ -213,6 +220,7 @@ export const EXPECTED = {
   // By normalized path, across page models: the valley twice, and the hill three times (a trailing slash, another model).
   duplicatePaths: { "/answers/rain-in-the-valley": 2, "/answers/rain-on-the-hill": 3 },
   undeclared: { question: { legacyNote: 1 }, "answer-page": { url: 1 } },
+  undeclaredOptions: { Spacer: { unit: 1 } },
   referenceTargets: { "how-to-page.steps[].see": { question: 1 }, "how-to-page.@Related.page": { "answer-page": 1, "how-to-page": 1 }, "how-to-page.@Related.topic": { topic: 1 }, "question.defaultAnswer": { "answer-page": 1 }, "question.topic": { topic: 2 }, "question.seeAlso": { topic: 1 }, "answer-page.question": { question: 2 }, "answer-page.station": { station: 2 } },
 };
 

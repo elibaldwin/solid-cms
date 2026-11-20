@@ -2,7 +2,7 @@
   "stamp": {
     "exportedAt": "2026-11-20T06:48:35.436276+00:00",
     "configHash": "8fed00a45a4e0853",
-    "generator": 4
+    "generator": 5
   },
   "models": {
     "agency": "agency",
@@ -386,5 +386,25 @@
       "highlightColorRefs": "highlightColor",
       "sectionsRefs": "sections"
     }
+  },
+  "legacyOptions": {
+    "Answer Card": "legacy",
+    "ArticleNewsletterAsk": "legacy",
+    "BasicCard": "legacy",
+    "BasicHeader": "legacy",
+    "BasicPageNewsletterAsk": "legacy",
+    "BigNumberGroup": "legacy",
+    "Chart wrapper": "legacy",
+    "DataUpdateStatus": "legacy",
+    "FeaturedVisualization": "legacy",
+    "FlourishLive": "legacy",
+    "GeoPickerCard": "legacy",
+    "InlineNewsletter": "legacy",
+    "PhotoBanner": "legacy",
+    "RelatedPages": "legacy",
+    "RelatedPagesBrandArticles": "legacy",
+    "Spacer": "legacy",
+    "VideoPlayerModal": "legacy",
+    "WaveyContainer": "legacy"
   }
 }

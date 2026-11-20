@@ -32,6 +32,7 @@ const expectInventory = (a: Analysis) => {
   expect(a.richText.inlineColors.uses).toBe(EXPECTED.inlineColors);
   expect(Object.fromEntries(Object.entries(a.duplicatePaths).map(([path, ids]) => [path, ids.length]))).toEqual(EXPECTED.duplicatePaths);
   expect(a.undeclared).toEqual(EXPECTED.undeclared);
+  expect(a.undeclaredOptions).toEqual(EXPECTED.undeclaredOptions);
   const targets = Object.fromEntries(Object.entries(a.referenceFields).flatMap(([model, fields]) => Object.entries(fields).map(([path, field]) => [`${model}.${path}`, field.targets])));
   expect(targets).toEqual(EXPECTED.referenceTargets);
 };

@@ -24,6 +24,8 @@ export const BOX = "Box";
 
 /** Props the renderer gives every block itself, which an input of the same name would hide. */
 const RESERVED_PROPS = new Set(["id", "class"]);
+/** The prop that keeps the options a component's uses carry and its inputs don't declare (TEST-5). */
+const LEGACY = "legacy";
 /** Fields every page type has already. */
 const PAGE_FIELDS = new Set(["path", "blocks"]);
 const RICH_TEXT = { headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true };
@@ -34,7 +36,7 @@ const HIGHLIGHT_THEMES = ["DEFAULT", "MAGENTA", "BLUE", "GREEN", "PURPLE", "INDI
 
 /** What the loader needs to put Builder's content where the generated schema expects it. */
 /** The generator's own version: raised whenever what it writes changes, so `load` refuses a mapping an older one made (ONE-4). */
-export const GENERATOR_VERSION = 4;
+export const GENERATOR_VERSION = 5;
 
 /** What a mapping was made from: the export's date, `import.config.ts` (a hash of its text) and the generator's version. */
 export interface MappingStamp {
@@ -68,6 +70,8 @@ export interface GeneratedMapping {
   legacy: Record<string, string[]>;
   /** Per model or component, a list of the references inside a JSON field, by its name, to the field's Builder name (SAFE-12). */
   jsonRefs?: Record<string, Record<string, string>>;
+  /** Per registered component, the JSON prop that keeps the options its inputs don't declare (TEST-5). */
+  legacyOptions?: Record<string, string>;
 }
 
 export interface GenerateReport {
@@ -78,6 +82,8 @@ export interface GenerateReport {
   rules: Record<string, number>;
   overrides: string[];
   legacy: Record<string, string[]>;
+  /** Per registered component, the options its inputs don't declare, kept in its Legacy prop. */
+  legacyOptions: Record<string, string[]>;
   /** Keys under the share, left out. */
   legacyDropped: Record<string, string[]>;
   showIf: { translated: number; dropped: { at: string; reason: string }[] };
@@ -401,6 +407,7 @@ export async function generate(
     needsUnmatched: [],
     nestedBlocks: [],
     legacy: {},
+    legacyOptions: {},
     legacyDropped: {},
     showIf: { translated: 0, dropped: [] },
     defaultsDropped: [],
@@ -410,6 +417,7 @@ export async function generate(
     required: { kept: [], dropped: [] },
   };
   const jsonRefs: Record<string, Record<string, string>> = {};
+  const legacyOptions: Record<string, string> = {};
   const mapping: GeneratedMapping = {
     stamp: { exportedAt: analysis.export.generatedAt ?? null, configHash: options.configHash ?? null, generator: GENERATOR_VERSION },
     models: {},
@@ -418,6 +426,7 @@ export async function generate(
     slots: {},
     legacy: {},
     jsonRefs,
+    legacyOptions,
   };
   const ctx: Context = { analysis, config, lookup: modelLookup(models), report, needsUsed: new Set(), overrides: { used: false, withNeeds: false } };
   const symbolModel = config.symbolModel ?? "symbol";
@@ -543,12 +552,14 @@ export async function generate(
     if ((component as { canHaveChildren?: boolean }).canHaveChildren && !slots.includes("children")) slots.push("children");
     const props: [string, Code][] = [];
     const renamed: Record<string, string> = {};
+    const undeclared = Object.keys(analysis.undeclaredOptions?.[component.name] ?? {}).sort();
+    const reserved = undeclared.length > 0 ? new Set([...RESERVED_PROPS, LEGACY]) : RESERVED_PROPS;
     for (const input of inputs) {
       if (FIELD_TYPES[input.type] === "blocks") continue;
       const source = fieldSource(input, `${component.name}.${input.name}`, { owner: `@${component.name}`, path: input.name }, siblings, ctx, 0);
       if (source === undefined) continue;
       let name = input.name;
-      if (RESERVED_PROPS.has(name)) {
+      if (reserved.has(name)) {
         name = rename(name, siblings, "Input");
         renamed[input.name] = name;
       }
@@ -559,6 +570,13 @@ export async function generate(
     const needs = config.needs?.components?.[component.name];
     for (const [name, need] of Object.entries(needs?.queries ?? {})) props.push([name, querySource(need)]);
     for (const [name, query] of Object.entries(needs?.pageQueries ?? {})) props.push([name, call("f.pageQuery", lit(query))]);
+    // What its uses carry beyond its inputs is kept as it was, so a renderer to come can read it without a re-import.
+    if (undeclared.length > 0) {
+      props.push([LEGACY, call("f.json", object([["group", lit("Legacy")]]))]);
+      legacyOptions[component.name] = LEGACY;
+      report.legacyOptions[component.name] = undeclared;
+      count(report.rules, "undeclared options → json (Legacy)");
+    }
     if (Object.keys(renamed).length > 0) mapping.renamed[component.name] = renamed;
     if (builtIn) report.components.builtInPlaceholders++;
     else report.components.registered++;

@@ -1,7 +1,7 @@
 import type { AnyField, Block, CmsConfig } from "@cms/core";
 import { isElement, isRecord, type BuilderElement, referencesIn } from "./builder";
 import { BOX, MISSING_SYMBOL, type GeneratedMapping } from "./generate";
-import type { Converter, Notes } from "./transform";
+import type { Converter, NoteAt, Notes } from "./transform";
 
 /** What a symbol offers its uses: a parameter for each plain `state.x` binding inside it (MAP-5). */
 export interface SymbolParams {
@@ -18,12 +18,14 @@ export interface BlockContext {
   palette: ReadonlyMap<string, string>;
   /** A symbol's parameters, by its entry id; undefined when the export doesn't have it. */
   symbol(id: string): SymbolParams | undefined;
-  /** Rich text from HTML, for the field it goes in. */
-  richText(html: string, field: AnyField): unknown;
+  /** Rich text from HTML, for the field it goes in; `path` is where the HTML is in the entry's source. */
+  richText(html: string, field: AnyField, path: string): unknown;
   /** Inside a symbol: where its `state.x` bindings are collected as parameters. */
   bindings?: { params: { block: string; prop: string; label: string }[] };
   /** Where a note's sample says it was. */
   at: string;
+  /** The entry the blocks are in. */
+  entry: string;
   /** The anchors given so far in this entry. */
   anchors?: Set<string>;
 }
@@ -34,13 +36,16 @@ const UNSAFE = /[;{}<>]/;
 /** Builder's breakpoints, desktop first: large is the base, medium below 1025px, small below 768px. */
 const SIZES = ["small", "medium", "large"] as const;
 /** The props of Builder's built-ins as the blocks they become name them. */
-const BUILT_IN_PROPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+export const BUILT_IN_PROPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   Text: { text: "body" },
   Image: { image: "image" },
   "Core:Button": { text: "label", link: "to", openLinkInNewTab: "newTab" },
   "Custom Code": { code: "html" },
   Embed: { content: "html" },
 };
+const filled = (value: unknown) => value !== undefined && value !== null && value !== "";
+/** An element's id, or one made from what it holds where it has none. */
+export const blockId = (element: BuilderElement) => (typeof element.id === "string" && element.id !== "" ? element.id : `b${Bun.hash(JSON.stringify(element)).toString(16)}`);
 const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`).replace(/^(webkit|moz|ms)-/, "-$1-");
 
 /**
@@ -90,12 +95,14 @@ export function blocksOf(elements: readonly unknown[], ctx: BlockContext): Block
 function blockOf(given: unknown, ctx: BlockContext): Block | undefined {
   if (!isElement(given)) return undefined;
   const element = given as BuilderElement & { animations?: unknown; code?: unknown; repeat?: unknown; class?: unknown };
-  const id = typeof element.id === "string" && element.id !== "" ? element.id : `b${Bun.hash(JSON.stringify(element)).toString(16)}`;
+  const id = blockId(element);
   if (id.startsWith("builder-pixel")) return undefined;
   const at = `${ctx.at} ${id}`;
   const name = element.component?.name ?? "";
   const options = element.component?.options ?? {};
-  const lose = (key: string, about: string) => ctx.notes.add(key, "lossy", about, at);
+  const where = (path: string): NoteAt => ({ entry: ctx.entry, path });
+  // A note about the block itself, as against one of its options, says that all of it is gone.
+  const lose = (key: string, about: string, all = false) => ctx.notes.add(key, "lossy", about, at, all ? where(id) : undefined);
 
   // MAP-6: what a block does rather than holds.
   if (element.animations) lose("block.animations", "block animations, dropped");
@@ -103,11 +110,11 @@ function blockOf(given: unknown, ctx: BlockContext): Block | undefined {
   if (element.class) lose("block.class", "block classes, dropped");
   if (element.code) lose("block.code", "block code (bindings compiled by Builder), dropped");
 
-  if (name === "Symbol") return instanceOf(id, options, ctx, at);
+  if (name === "Symbol") return instanceOf(id, options, ctx, at, where);
   const type = ctx.mapping.components[name];
   const def = type ? ctx.config.components.get(type) : undefined;
   if (!type || !def) {
-    lose("block.unmapped", "blocks of components the schema doesn't have, dropped");
+    lose("block.unmapped", "blocks of components the schema doesn't have, dropped", true);
     return undefined;
   }
   const props: Record<string, unknown> = {};
@@ -117,18 +124,21 @@ function blockOf(given: unknown, ctx: BlockContext): Block | undefined {
   const sourceOf = (prop: string) => (builtIn ? Object.entries(builtIn).find(([, to]) => to === prop)?.[0] : (renamed[prop] ?? prop));
 
   const inJson = ctx.mapping.jsonRefs?.[name] ?? {};
+  const legacy = builtIn ? undefined : ctx.mapping.legacyOptions?.[name];
+  const consumed = new Set<string>();
   for (const [prop, field] of Object.entries(def.props)) {
     // A list of the references inside a JSON input is read from that input (SAFE-12).
-    const key = inJson[prop] ?? sourceOf(prop);
+    const key = prop === legacy ? undefined : (inJson[prop] ?? sourceOf(prop));
     if (key === undefined) continue;
+    consumed.add(key);
     let raw = inJson[prop] ? referencesIn(options[key]) : options[key];
     if (name === "Core:Button" && prop === "to") raw = typeof raw === "string" && raw !== "" ? { type: "external", url: raw } : undefined;
     if (field.kind === "link" && isRecord(raw)) props[prop] = raw;
     else if (field.kind === "richText" && typeof raw === "string") {
-      const doc = ctx.richText(raw, field);
+      const doc = ctx.richText(raw, field, `${id}.${key}`);
       if (doc !== undefined) props[prop] = doc;
     } else {
-      const value = ctx.convert.value(field, raw, `${name}.${key}`);
+      const value = ctx.convert.value(field, raw, `${id}.${key}`);
       if (value !== undefined) props[prop] = value;
     }
   }
@@ -152,7 +162,7 @@ function blockOf(given: unknown, ctx: BlockContext): Block | undefined {
   // A block whose component needs a prop it doesn't have would make the whole page invalid: it goes, and is said.
   const missing = Object.entries(def.props).filter(([prop, field]) => field.options.required && props[prop] === undefined && field.options.default === undefined);
   if (missing.length > 0 && type !== name) {
-    lose(`block.empty.${name}`, `${name} blocks with nothing to show (no ${missing.map(([prop]) => prop).join(", ")}), dropped`);
+    lose(`block.empty.${name}`, `${name} blocks with nothing to show (no ${missing.map(([prop]) => prop).join(", ")}), dropped`, true);
     return undefined;
   }
 
@@ -160,16 +170,23 @@ function blockOf(given: unknown, ctx: BlockContext): Block | undefined {
     const columns = options.columns as { blocks?: unknown[] }[];
     props.columns = columns.length;
     slots.children = columns.map((column, index) => ({ id: `${id}-${index}`, type: BOX, props: {}, slots: { children: blocksOf(column.blocks ?? [], ctx) } }));
+    for (const [index, column] of columns.entries()) for (const [key, value] of Object.entries(column)) if (key !== "blocks" && filled(value)) ctx.notes.add("option.dropped.Columns", "legacy", "options of Columns the schema has no prop for, dropped", `${at}: columns[${index}].${key}`, where(`${id}.columns[${index}].${key}`));
   } else {
     for (const slot of Object.keys(def.slots)) {
       const children = slot === "children" ? element.children : options[slot];
       if (Array.isArray(children)) slots[slot] = blocksOf(children, ctx);
     }
+    if (!("children" in def.slots) && element.children?.length) ctx.notes.add("block.children", "lossy", "children of blocks whose component takes none, dropped", at, where(`${id}.children`));
   }
-  for (const key of Object.keys(options)) {
-    const used = builtIn ? key in builtIn || (name === "Columns" && key === "columns") : (ctx.mapping.renamed[name]?.[key] ?? key) in def.props || key in def.slots;
-    if (!used && options[key] !== undefined && options[key] !== null && options[key] !== "") ctx.notes.add(`option.dropped.${name}`, "legacy", `options of ${name} the schema has no prop for, dropped`, `${at}: ${key}`);
+  // TEST-5: what no prop or slot took goes, as it was, in the Legacy prop where the component has one.
+  const kept: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(options)) {
+    const used = builtIn ? key in builtIn || (name === "Columns" && key === "columns") : consumed.has(key) || key in def.slots;
+    if (used || !filled(value)) continue;
+    if (legacy) kept[key] = value;
+    ctx.notes.add(`option.${legacy ? "legacy" : "dropped"}.${name}`, "legacy", legacy ? `options of ${name} its inputs don't declare, kept in its Legacy prop` : `options of ${name} the schema has no prop for, dropped`, `${at}: ${key}`, legacy ? undefined : where(`${id}.${key}`));
   }
+  if (legacy && Object.keys(kept).length > 0) props[legacy] = kept;
 
   const block: Block = { id, type, props };
   if (Object.keys(slots).length > 0) block.slots = slots;
@@ -199,25 +216,27 @@ function blockOf(given: unknown, ctx: BlockContext): Block | undefined {
 }
 
 /** MAP-5: a use of a symbol, as an instance of its fragment, with the values it gives the symbol's state as overrides. */
-function instanceOf(id: string, options: Record<string, unknown>, ctx: BlockContext, at: string): Block {
+function instanceOf(id: string, options: Record<string, unknown>, ctx: BlockContext, at: string, where: (path: string) => NoteAt): Block {
   const symbol = isRecord(options.symbol) ? options.symbol : {};
   const entry = typeof symbol.entry === "string" ? symbol.entry : undefined;
   const params = entry ? ctx.symbol(entry) : undefined;
   if (!entry || !params) {
-    ctx.notes.add("symbol.missing", "lossy", "uses of symbols the export doesn't have, kept as a block that says so", at);
+    ctx.notes.add("symbol.missing", "lossy", "uses of symbols the export doesn't have, kept as a block that says so", at, where(id));
     return { id, type: MISSING_SYMBOL, props: entry ? { symbol: entry } : {} };
   }
-  if (symbol.content !== undefined && symbol.content !== null) ctx.notes.add("symbol.inline-copy", "lossy", "symbol uses carrying a copy of the symbol: the symbol itself is used", at);
+  if (symbol.content !== undefined && symbol.content !== null) ctx.notes.add("symbol.inline-copy", "lossy", "symbol uses carrying a copy of the symbol: the symbol itself is used", at, where(`${id}.symbol.content`));
+  for (const [key, value] of Object.entries(options)) if (key !== "symbol" && filled(value)) ctx.notes.add("option.dropped.Symbol", "legacy", "options of Symbol the schema has no prop for, dropped", `${at}: ${key}`, where(`${id}.${key}`));
+  for (const [key, value] of Object.entries(symbol)) if (!["entry", "data", "content"].includes(key) && filled(value)) ctx.notes.add("symbol.settings", "lossy", "settings of symbol uses (its model, inline or dynamic), dropped: the fragment is placed as it is", `${at}: ${key}`, where(`${id}.symbol.${key}`));
   const overrides: Record<string, { type: string; props: Record<string, unknown> }> = {};
   for (const [key, raw] of Object.entries(isRecord(symbol.data) ? symbol.data : {})) {
     // A state key may be bound in several places: the value goes to each (SAFE-12).
     const bound = (params.byState.get(key) ?? []).map((param) => ({ param, field: ctx.config.components.get(param.type)?.props[param.prop] })).filter((each) => each.field !== undefined);
     if (bound.length === 0) {
-      ctx.notes.add("symbol.state-unused", "lossy", "values symbol uses give that no binding inside reads, dropped", `${at}: ${key}`);
+      ctx.notes.add("symbol.state-unused", "lossy", "values symbol uses give that no binding inside reads, dropped", `${at}: ${key}`, where(`${id}.symbol.data.${key}`));
       continue;
     }
     for (const { param, field } of bound) {
-      const value = field!.kind === "richText" && typeof raw === "string" ? ctx.richText(raw, field!) : ctx.convert.value(field!, raw, `symbol.${key}`);
+      const value = field!.kind === "richText" && typeof raw === "string" ? ctx.richText(raw, field!, `${id}.symbol.data.${key}`) : ctx.convert.value(field!, raw, `${id}.symbol.data.${key}`);
       if (value === undefined) continue;
       (overrides[param.block] ??= { type: param.type, props: {} }).props[param.prop] = value;
     }
