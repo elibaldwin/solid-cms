@@ -26,7 +26,12 @@ v4 (`docs/REQUIREMENTS-v4.md`) is one milestone, M30, from `docs/REVIEW-v3.md`, 
 | ACCESS-2 | done | `packages/e2e/specs/access.spec.ts` (every editor call with no session, in every app's "shared" project), `host/src/editor-api.test.ts` (every call refuses; the route's refusals; the call list is complete) |
 | TEST-1 | done | `editor/src/session.test.ts` (SAFE-4), `host/src/editor-api.test.ts` (a stale save, a blocked publish, pages and assets), `passWithNoTests` removed everywhere |
 
-**Next step:** ACCESS-3 (page cache bounded by bytes, LRU), then ACCESS-4 (picker search in SQL).
+| ACCESS-3 | done | `core/src/cache/cache.test.ts` ("ACCESS-3": under the cap whatever the keys, least recently used out), `host/src/site.test.ts` (5,000 distinct `?q=` pages). DECISIONS 0102 |
+| ACCESS-4 | done | `core/src/storage/picker.test.ts` (one statement, a limit, any text field, `%` and `_` literal, drafts) |
+
+Part A (safety and access) is done.
+
+**Next step:** part B: OWN-1 (draft isolation), then OWN-2 (a multi-line text field), OWN-3 and OWN-4 (generator required inference, retired palette aliases). OWN-5 is done.
 
 ## v3 — Importer (M21 to M29, finished)
 

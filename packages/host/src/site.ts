@@ -20,6 +20,11 @@ export interface Site {
   queryParams(url: URL): Record<string, string>;
 }
 
+/** How much rendered HTML a process keeps by default: CMS_PAGE_CACHE_BYTES, or 64 MB. */
+export const PAGE_CACHE_BYTES = Number(process.env.CMS_PAGE_CACHE_BYTES ?? 64 * 1024 * 1024);
+/** A cached page's size, about: its HTML and its dependency ids, at two bytes a character. */
+export const cachedPageBytes = (page: CachedPage) => 2 * (page.html.length + page.deps.reduce((sum, dep) => sum + dep.length + 1, 0));
+
 /** Uploaded files kept in a folder on this machine, served from /media, with resized copies made on request. */
 export const mediaLibrary = (cms: Cms, dir: string): AssetLibrary =>
   createAssetLibrary({ cms, storage: fileStorage({ dir, baseUrl: "/media" }), transformer: sharpTransformer() });
@@ -69,7 +74,8 @@ export function createSite(options: {
   // Held on globalThis so a dev-server module reload keeps the one database connection and the one cache.
   const holder = globalThis as { __cmsSite?: Site };
   if (holder.__cmsSite) return holder.__cmsSite;
-  const pageCache = createTaggedCache<CachedPage>();
+  // Bounded, least recently used first out (ACCESS-3): its keys include the query parameters a page reads.
+  const pageCache = createTaggedCache<CachedPage>({ maxBytes: PAGE_CACHE_BYTES, sizeOf: cachedPageBytes });
   const started = (async () => {
     const db = await options.openDb();
     if (options.throwaway) await migrate(db, options.config, options.migrations);

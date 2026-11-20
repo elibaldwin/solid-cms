@@ -71,3 +71,24 @@ test("CACHE-3: the webhook listener posts the event and never throws", async () 
   }
   expect(errors).toEqual(["Invalidation webhook https://cdn.example/purge answered 500.", "Invalidation webhook https://cdn.example/purge failed."]);
 });
+
+test("ACCESS-3: a cache with a byte cap stays under it, whatever keys come in, and drops what was used least recently", () => {
+  const cache = createTaggedCache<string>({ maxBytes: 10_000, sizeOf: (html) => html.length });
+  const page = "x".repeat(900);
+  cache.set("/search", page, ["home"]);
+  for (let index = 0; index < 5_000; index++) {
+    cache.set(`/search?q=${index}`, page, ["search"]);
+    // The page itself is read all the while, so it stays.
+    expect(cache.get("/search")).toBe(page);
+    expect(cache.bytes).toBeLessThanOrEqual(10_000);
+  }
+  expect(cache.size).toBe(11);
+  expect(cache.get("/search?q=0")).toBeUndefined();
+  expect(cache.get("/search?q=4999")).toBe(page);
+  // Purging still finds what is left, and the count of bytes follows.
+  expect(cache.invalidate(["search"])).toBe(10);
+  expect(cache.bytes).toBe(900);
+  // A value larger than the cap isn't kept.
+  cache.set("/huge", "x".repeat(20_000), []);
+  expect(cache.get("/huge")).toBeUndefined();
+});

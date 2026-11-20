@@ -754,11 +754,26 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     },
 
     async search(type, query, limit = 50) {
-      const needle = query.trim().toLowerCase();
-      // A summary is made of text fields (and an asset's address): only those are read.
-      const texts = Object.entries(typeOf(type).fields).filter(([, field]) => field.kind === "text").map(([name]) => name);
-      const all = (await this.list(type, texts)).map(summarize);
-      return all.filter((entry) => !needle || `${entry.label} ${entry.detail ?? ""}`.toLowerCase().includes(needle)).slice(0, limit);
+      const def = typeOf(type);
+      // A summary is made of text fields (and an asset's address): only those are read, and only those searched.
+      const model = modelOf(def);
+      const texts = model.columns.filter((column) => def.fields[column.field]?.kind === "text");
+      const searched = texts.filter((column) => column.field !== "url" && column.field !== "mime");
+      const needle = query.trim();
+      // ACCESS-4: in one statement, with a limit, on each entry's draft if it has one: never the whole table in memory.
+      // The pattern is always a parameter Postgres can type, whether a text field uses it or not.
+      const hit = needle === "" ? "$1::text = '%%'" : searched.length === 0 ? "$1::text is null" : `(${searched.map((column) => `t.${quote(column.name)} ilike $1::text`).join(" or ")})`;
+      const row = texts.length > 0 ? `jsonb_build_object(${texts.map((column) => `${literal(column.name)}, t.${quote(column.name)}`).join(", ")})` : "'{}'::jsonb";
+      const { rows } = await db.query<{ id: string; stage: Stage; published: boolean; revision: string; row: Record<string, unknown> }>(
+        `select id, stage, published, revision, row from (
+           select distinct on (t.entry_id) t.entry_id as id, t.stage, e.published_at is not null as published, e.updated_at::text as revision, ${row} as row, ${hit} as hit
+           from ${quote(tableName(type))} t join ${ENTRIES} e on e.id = t.entry_id
+           order by t.entry_id, (t.stage = 'draft') desc
+         ) r where r.hit order by r.id limit $2`,
+        [`%${needle.replace(/[\\%_]/g, (char) => `\\${char}`)}%`, Math.max(0, Math.min(limit, Number.MAX_SAFE_INTEGER))],
+      );
+      const textModel = { ...model, columns: texts };
+      return rows.map((each) => summarize({ id: each.id, type, stage: each.stage, published: each.published, revision: each.revision, data: decodeRow(textModel, each.row) }));
     },
 
     whereUsed: (id) => usages(db, id),

@@ -1074,3 +1074,11 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
 - **Why a route instead of server functions:** a server function's wire id is a hash of its module and position, so no shared check could call "every one". A route with named calls can be checked, and every app loses its 135-line copy of the module. That's part of ONE-2, done here. `apps/hello` (`src` and `scripts`) went from 379 lines to 233.
 - **QUAL-2's list of network calls gains the editor's own**: `editor/src/calls.ts`, whose two `fetch`es go only to the site's editor routes (the test checks they use `editorCallPath` and `uploadPath`). The upload call used to be in each app, out of the test's sight.
 - **TEST-1:** `packages/host` has tests against a test database (`editor-api.test.ts`), and no package or app passes with no tests any more.
+
+## 0102 — A bounded page cache, and picker search in SQL (M30: ACCESS-3, ACCESS-4)
+
+- **`createTaggedCache({ maxBytes, sizeOf })` is an LRU bounded by bytes.** A read moves an entry to the back of the line, and the least recently used goes first. A value larger than the whole cap isn't kept.
+- **Each site's page cache holds 64 MB by default** (`CMS_PAGE_CACHE_BYTES`). A page counts as its HTML and dependency ids, at two bytes a character. Its keys include the query parameters a page reads, so `?q=` values can no longer grow it without end. 0029's "not for production" applied to the unbounded cache. This one is still per process, and a CDN with the cache-tag headers is still the way to scale out.
+- **Picker search is one statement with a limit.** It matches any text field (an asset's address and type aside) with `ilike`, on each entry's draft if it has one, in id order, with `%` and `_` taken literally. It returns summaries built as before.
+  - It can find a word in a third text field, which the old filter, over the label and detail only, didn't.
+  - A type with a read rule still has its matches filtered before the limit (ACCESS-1).
