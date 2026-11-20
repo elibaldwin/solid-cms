@@ -62,7 +62,9 @@ Part D is done but for TEST-5, which is in part E.
 
 | SAFE-11 | done | `import-builder/src/generate.test.ts` ("SAFE-11"), `apps/usafacts/import.config.ts` (real fields), regenerated config. DECISIONS 0113 |
 
-**Next step:** SAFE-12, ONE-4, TEST-5, the full re-import, then OWN-6.
+| SAFE-12 | done | the fixture export's new cases; `blocks.test.ts` ("SAFE-12", MAP-2's image, MAP-5's two bindings), `generate.test.ts` (references, `refAny`, lists of references in JSON, nested blocks), `load.test.ts` (MAP-6's stub with a required number). DECISIONS 0114 |
+
+**Next step:** ONE-4, TEST-5, the full re-import, then OWN-6.
 
 ## v3 — Importer (M21 to M29, finished)
 

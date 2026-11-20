@@ -83,7 +83,15 @@ test("GEN-2 and GEN-3: every component, as a placeholder with its inputs as prop
   expect(source).toContain("export const builtInBlocks = [starter.Box, starter.RichText];");
   expect(source).toContain('component(placeholder("Missing symbol", []), {');
   // The mapping applied, listed at the top.
-  expect(source).toMatch(/ \* {3}reference → ref +5\n/);
+  expect(source).toMatch(/ \* {3}reference → ref +7\n/);
+  // SAFE-12: an input that names no model takes the model its uses point at, or several; a JSON field holding references is one.
+  expect(source).toContain('topic: f.ref("topic", { select: { name: true } }),');
+  expect(source).toContain('page: f.refAny(["answer-page","how-to-page"], { select: { "answer-page": { title: true, path: true }, "how-to-page": { title: true, path: true } } }),');
+  expect(source).toContain('seeAlso: f.ref("topic", { select: { name: true } }),');
+  // A JSON field with references inside it gets a list of them beside it, filled by the load.
+  expect(source).toContain('stepsRefs: f.refs("question", { select: {}, label: "References in steps", group: "Imported references" }),');
+  // And blocks inside a list's items, which have no place, are said.
+  expect(generated.report.nestedBlocks).toEqual(["Tabs.tabs.content"]);
   expect(source).toMatch(/ \* {3}enumMultipleSelect → multiSelect +1\n/);
 });
 
@@ -109,7 +117,7 @@ test("GEN-5: the generated config is one the CMS accepts", async () => {
     await writeFile(join(app, "src/placeholder.ts"), "export const placeholder = (_label: string, _slots: readonly string[]) => () => null;\n");
     const module = (await import(join(app, "src/generated/config.ts"))) as Record<string, never>;
     const config = defineConfig({ components: module.components, types: module.types, pages: module.pages, tokens: module.tokens, richText: { highlightThemes: module.highlightThemes } });
-    expect([...config.components.keys()].sort()).toEqual(["Answer link", "Box", "Callout", "Chart wrapper", "Fragment", "LegacyBanner", "Missing symbol", "RichText", "Spacer", "Station card"]);
+    expect([...config.components.keys()].sort()).toEqual(["Answer link", "Box", "Callout", "Chart wrapper", "Fragment", "LegacyBanner", "Missing symbol", "Related", "RichText", "Spacer", "Station card", "Tabs"]);
     expect([...config.pages.keys()].sort()).toEqual(["answer-page", "how-to-page"]);
     expect([...config.types.keys()]).toContain("fragment");
   } finally {
@@ -149,7 +157,7 @@ test("GEN-7 and GEN-3: the same export gives the same bytes, and import.config.t
       routes: { "how-to-page": "/guides/*path" },
     })
   ).files["src/generated/config.ts"]!;
-  expect(overridden).toContain("elevation: f.text(),");
+  expect(overridden).toContain("elevation: f.text({ required: true }),");
   expect(overridden).not.toContain("slug: f.text()");
   expect(overridden).toContain('title: override("Chart wrapper.title"),');
   expect(overridden).toContain('import { fields as overrides } from "../../import.config";');
@@ -172,7 +180,8 @@ test("IMP-1: `cms import builder generate` writes the files into the app, by its
   expect(await Bun.file(join(app, "src/generated/config.ts")).text()).toContain('route: "/a/*path",');
   expect(await Bun.file(join(app, "src/generated/mapping.json")).json()).toMatchObject({ components: { Text: "RichText" } });
   const report = await readReport(join(app, ".import"));
-  expect(report.generate).toMatchObject({ pageTypes: 2, types: 5, components: { registered: 5, unregistered: 1 } });
+  expect(report.generate).toMatchObject({ pageTypes: 2, types: 5, components: { registered: 7, unregistered: 1 } });
+  expect(report.issues["schema.nested-blocks"]).toMatchObject({ kind: "lossy", count: 1, samples: ["Tabs.tabs.content"] });
   expect(report.issues["schema.showIf-dropped"]).toMatchObject({ kind: "lossy", count: 1, samples: ["Station card.note (more than one statement)"] });
   expect(report.issues["schema.merged"]).toMatchObject({ count: 1 });
 });

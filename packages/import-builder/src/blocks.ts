@@ -1,12 +1,12 @@
 import type { AnyField, Block, CmsConfig } from "@cms/core";
-import { isElement, isRecord, type BuilderElement } from "./builder";
+import { isElement, isRecord, type BuilderElement, referencesIn } from "./builder";
 import { BOX, MISSING_SYMBOL, type GeneratedMapping } from "./generate";
 import type { Converter, Notes } from "./transform";
 
 /** What a symbol offers its uses: a parameter for each plain `state.x` binding inside it (MAP-5). */
 export interface SymbolParams {
   /** By state key: the block and prop it binds, and that block's component. */
-  byState: Map<string, { block: string; prop: string; type: string }>;
+  byState: Map<string, { block: string; prop: string; type: string }[]>;
 }
 
 export interface BlockContext {
@@ -116,10 +116,12 @@ function blockOf(given: unknown, ctx: BlockContext): Block | undefined {
   const builtIn = BUILT_IN_PROPS[name];
   const sourceOf = (prop: string) => (builtIn ? Object.entries(builtIn).find(([, to]) => to === prop)?.[0] : (renamed[prop] ?? prop));
 
+  const inJson = ctx.mapping.jsonRefs?.[name] ?? {};
   for (const [prop, field] of Object.entries(def.props)) {
-    const key = sourceOf(prop);
+    // A list of the references inside a JSON input is read from that input (SAFE-12).
+    const key = inJson[prop] ?? sourceOf(prop);
     if (key === undefined) continue;
-    let raw = options[key];
+    let raw = inJson[prop] ? referencesIn(options[key]) : options[key];
     if (name === "Core:Button" && prop === "to") raw = typeof raw === "string" && raw !== "" ? { type: "external", url: raw } : undefined;
     if (field.kind === "link" && isRecord(raw)) props[prop] = raw;
     else if (field.kind === "richText" && typeof raw === "string") {
@@ -208,15 +210,17 @@ function instanceOf(id: string, options: Record<string, unknown>, ctx: BlockCont
   if (symbol.content !== undefined && symbol.content !== null) ctx.notes.add("symbol.inline-copy", "lossy", "symbol uses carrying a copy of the symbol: the symbol itself is used", at);
   const overrides: Record<string, { type: string; props: Record<string, unknown> }> = {};
   for (const [key, raw] of Object.entries(isRecord(symbol.data) ? symbol.data : {})) {
-    const param = params.byState.get(key);
-    const field = param ? ctx.config.components.get(param.type)?.props[param.prop] : undefined;
-    if (!param || !field) {
+    // A state key may be bound in several places: the value goes to each (SAFE-12).
+    const bound = (params.byState.get(key) ?? []).map((param) => ({ param, field: ctx.config.components.get(param.type)?.props[param.prop] })).filter((each) => each.field !== undefined);
+    if (bound.length === 0) {
       ctx.notes.add("symbol.state-unused", "lossy", "values symbol uses give that no binding inside reads, dropped", `${at}: ${key}`);
       continue;
     }
-    const value = field.kind === "richText" && typeof raw === "string" ? ctx.richText(raw, field) : ctx.convert.value(field, raw, `symbol.${key}`);
-    if (value === undefined) continue;
-    (overrides[param.block] ??= { type: param.type, props: {} }).props[param.prop] = value;
+    for (const { param, field } of bound) {
+      const value = field!.kind === "richText" && typeof raw === "string" ? ctx.richText(raw, field!) : ctx.convert.value(field!, raw, `symbol.${key}`);
+      if (value === undefined) continue;
+      (overrides[param.block] ??= { type: param.type, props: {} }).props[param.prop] = value;
+    }
   }
   return { id, type: "Fragment", props: { fragment: entry, ...(Object.keys(overrides).length > 0 ? { overrides } : {}) } };
 }

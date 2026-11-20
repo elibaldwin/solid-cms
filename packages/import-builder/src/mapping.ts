@@ -150,10 +150,35 @@ export function modelLookup(models: readonly BuilderModel[]): (key: string | und
 export function referenceTarget(field: BuilderField & { modelId?: string }, at: { owner: string; path: string }, analysis: Analysis, lookup: ReturnType<typeof modelLookup>): { target?: string; others: string[] } {
   const declared = lookup(field.model) ?? lookup(field.modelId);
   if (declared) return { target: declared.name, others: [] };
-  const seen = Object.entries(analysis.referenceFields[at.owner]?.[at.path]?.targets ?? {})
+  // A component's references are counted under each model that places it, as "@Component.input" (SAFE-12).
+  const targets: Record<string, number> = {};
+  const counted = at.owner.startsWith("@") ? Object.values(analysis.referenceFields).map((fields) => fields[`${at.owner}.${at.path}`]) : [analysis.referenceFields[at.owner]?.[at.path]];
+  for (const field of counted) for (const [target, n] of Object.entries(field?.targets ?? {})) targets[target] = (targets[target] ?? 0) + n;
+  const seen = Object.entries(targets)
     .filter(([target]) => lookup(target))
     .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
   return { ...(seen[0] ? { target: seen[0][0] } : {}), others: seen.slice(1).map(([target]) => target) };
+}
+
+/** How many references analyze saw at a field: under its model, or for a component's input, under every model that places it. */
+export function referencesAt(at: { owner: string; path: string }, analysis: Analysis): number {
+  const counted = at.owner.startsWith("@") ? Object.values(analysis.referenceFields).map((fields) => fields[`${at.owner}.${at.path}`]) : [analysis.referenceFields[at.owner]?.[at.path]];
+  return counted.reduce((sum, field) => sum + (field?.references ?? 0), 0);
+}
+
+/** The models the references inside a JSON field point at, at its path or under it, most used first (SAFE-12). */
+export function nestedReferenceTargets(at: { owner: string; path: string }, analysis: Analysis): string[] {
+  const maps = at.owner.startsWith("@") ? Object.values(analysis.referenceFields).map((fields) => ({ fields, prefix: `${at.owner}.${at.path}` })) : [{ fields: analysis.referenceFields[at.owner] ?? {}, prefix: at.path }];
+  const counts: Record<string, number> = {};
+  for (const { fields, prefix } of maps) {
+    for (const [path, field] of Object.entries(fields)) {
+      if (path !== prefix && !path.startsWith(`${prefix}.`) && !path.startsWith(`${prefix}[]`)) continue;
+      for (const [target, n] of Object.entries(field.targets)) counts[target] = (counts[target] ?? 0) + n;
+    }
+  }
+  return Object.entries(counts)
+    .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
+    .map(([target]) => target);
 }
 
 export type { ImportConfig };

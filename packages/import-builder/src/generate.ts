@@ -3,7 +3,7 @@ import { analyze, type Analysis, type IndexEntry } from "./analyze";
 import { BUILT_INS, type BuilderComponent, type BuilderEntry, type BuilderField, type BuilderModel } from "./builder";
 import type { FieldOverride, ImportConfig, QueryNeed } from "./config";
 import { refPaths, type LooseSelect } from "@cms/core";
-import { choicesOf, fileKind, FIELD_TYPES, modelLookup, referenceTarget, ruleFor, translateShowIf } from "./mapping";
+import { choicesOf, fileKind, FIELD_TYPES, modelLookup, nestedReferenceTargets, referencesAt, referenceTarget, ruleFor, translateShowIf } from "./mapping";
 import type { ExportSource } from "./source";
 
 /** Builder's built-ins that correspond cleanly to a block of `@cms/blocks` (GEN-2). Symbols become fragments instead. */
@@ -43,6 +43,8 @@ export interface GeneratedMapping {
   slots: Record<string, string[]>;
   /** Per model, its Legacy fields: undeclared keys kept. */
   legacy: Record<string, string[]>;
+  /** Per model or component, a list of the references inside a JSON field, by its name, to the field's Builder name (SAFE-12). */
+  jsonRefs?: Record<string, Record<string, string>>;
 }
 
 export interface GenerateReport {
@@ -58,7 +60,8 @@ export interface GenerateReport {
   showIf: { translated: number; dropped: { at: string; reason: string }[] };
   /** Defaults that don't fit the field they ended up on. */
   defaultsDropped: string[];
-  references: { untargeted: string[]; ambiguous: string[] };
+  /** Reference fields with no target (kept as JSON), and those whose entries point at several models (a refAny). */
+  references: { untargeted: string[]; several: string[]; fromJson: string[]; inJson: string[] };
   renamed: string[];
   /** Fields declared more than once in one place, made one. */
   merged: string[];
@@ -66,6 +69,8 @@ export interface GenerateReport {
   required: { kept: string[]; dropped: string[] };
   /** SAFE-11: data needs in `import.config.ts` that no reference matched, as "owner: path". */
   needsUnmatched: string[];
+  /** SAFE-12: blocks inside a list's items or an object, which are left out. */
+  nestedBlocks: string[];
 }
 
 interface Context {
@@ -77,6 +82,8 @@ interface Context {
   needsUsed: Set<string>;
   /** Whether a field `import.config.ts` gives is in the config, and whether one has needs. */
   overrides: { used: boolean; withNeeds: boolean };
+  /** The models the references inside the JSON field just made point at: its caller adds a list of them beside it. */
+  companion?: string[];
 }
 
 const lit = (value: unknown) => JSON.stringify(value);
@@ -132,6 +139,14 @@ function fieldSource(field: BuilderField & { advanced?: boolean; modelId?: strin
     kind = file.kind;
   }
   if ((kind === "select" || kind === "multiSelect") && choices.length === 0) kind = kind === "select" ? "text" : "texts";
+  // A JSON field whose every value is a reference is one, so its references are indexed like any other (SAFE-12).
+  if (!override && kind === "json" && depth === 0) {
+    const set = ctx.analysis.presence?.[`${ref.owner}.${ref.path}`]?.set ?? 0;
+    if (set > 0 && referencesAt(ref, ctx.analysis) === set) {
+      kind = "ref";
+      ctx.report.references.fromJson.push(at);
+    }
+  }
 
   let showIf: ShowIf | undefined = ctx.config.showIf?.[at];
   if (!showIf && typeof field.showIf === "string" && field.showIf.trim() !== "") {
@@ -168,6 +183,11 @@ function fieldSource(field: BuilderField & { advanced?: boolean; modelId?: strin
     return `withNeeds(override(${lit(at)}), ${lit(needs)})`;
   }
 
+  // References inside a JSON field: a list of them beside the top-level field it is in, so they are in the index too (SAFE-12).
+  if (kind === "json") {
+    const targets = nestedReferenceTargets(ref, ctx.analysis).filter((target) => ctx.lookup(target));
+    if (targets.length > 0) ctx.companion = [...new Set([...(ctx.companion ?? []), ...targets])];
+  }
   switch (kind) {
     case "multiline":
     case "text":
@@ -197,8 +217,14 @@ function fieldSource(field: BuilderField & { advanced?: boolean; modelId?: strin
         ctx.report.references.untargeted.push(at);
         return `f.json(${plain})`;
       }
-      if (others.length > 0) ctx.report.references.ambiguous.push(`${at}: ${[target, ...others].join(", ")}`);
       const needed = needsSelect(ctx, ref);
+      if (others.length > 0) {
+        // Entries of several models: a reference to any of them (SAFE-12), each with its own projection.
+        ctx.report.references.several.push(`${at}: ${[target, ...others].join(", ")}`);
+        const targets = [target, ...others];
+        const selects = `{ ${targets.map((name) => `${key(name)}: ${needed ? lit(needed) : selectFor(ctx.lookup(name))}`).join(", ")} }`;
+        return `f.refAny(${lit(targets)}, ${options([["select", selects], ...common(false)])})`;
+      }
       return `f.ref(${lit(target)}, ${options([["select", needed ? lit(needed) : selectFor(ctx.lookup(target))], ...common(false)])})`;
     }
     case "model": {
@@ -268,6 +294,20 @@ function unmatchedNeeds(ctx: Context): string[] {
   return named.filter(([owner, path]) => !ctx.needsUsed.has(`${owner}|${path}`)).map(([owner, path]) => `${owner.replace(/^@/, "")}: ${path}`).sort();
 }
 
+/** The list beside a JSON field of the references inside it, and where the mapping says it comes from. */
+function companionSource(ctx: Context, owner: string, name: string, builderName: string, label: string, jsonRefs: Record<string, Record<string, string>>): string {
+  const targets = ctx.companion!;
+  ctx.companion = undefined;
+  (jsonRefs[owner] ??= {})[`${name}Refs`] = builderName;
+  ctx.report.references.inJson.push(`${owner}.${builderName}`);
+  const common = `label: ${lit(`References in ${label}`)}, group: "Imported references"`;
+  const source =
+    targets.length === 1
+      ? `f.refs(${lit(targets[0])}, { select: {}, ${common} })`
+      : `f.refsAny(${lit(targets)}, { select: { ${targets.map((target) => `${key(target)}: {}`).join(", ")} }, ${common} })`;
+  return `${key(`${name}Refs`)}: ${source}`;
+}
+
 /** A catalogued query as source. */
 const querySource = (need: QueryNeed) =>
   `f.query(${lit(need.target)}, { select: ${lit(need.select)}${need.where ? `, where: ${lit(need.where)}` : ""}${need.orderBy ? `, orderBy: ${lit(need.orderBy)}` : ""}, limit: ${need.limit} })`;
@@ -275,6 +315,8 @@ const querySource = (need: QueryNeed) =>
 function objectSource(given: readonly BuilderField[], at: string, ref: { owner: string; path: string }, ctx: Context, depth: number): string {
   const fields = merged(given, at, ctx.report);
   const siblings = new Set(fields.map((field) => field.name));
+  // Blocks inside a list's items or an object have no place: a block's slots are its own. Said, not silently left out (SAFE-12).
+  for (const field of fields) if (FIELD_TYPES[field.type] === "blocks") ctx.report.nestedBlocks.push(`${at}.${field.name}`);
   const lines = fields
     .filter((field) => FIELD_TYPES[field.type] !== "blocks")
     .map((field) => [field.name, fieldSource(field, `${at}.${field.name}`, { owner: ref.owner, path: `${ref.path}.${field.name}` }, siblings, ctx, depth)] as const)
@@ -329,16 +371,18 @@ export async function generate(source: ExportSource, config: ImportConfig = {}, 
     rules: {},
     overrides: [],
     needsUnmatched: [],
+    nestedBlocks: [],
     legacy: {},
     legacyDropped: {},
     showIf: { translated: 0, dropped: [] },
     defaultsDropped: [],
-    references: { untargeted: [], ambiguous: [] },
+    references: { untargeted: [], several: [], fromJson: [], inJson: [] },
     renamed: [],
     merged: [],
     required: { kept: [], dropped: [] },
   };
-  const mapping: GeneratedMapping = { models: {}, components: { "": BOX }, renamed: {}, slots: {}, legacy: {} };
+  const jsonRefs: Record<string, Record<string, string>> = {};
+  const mapping: GeneratedMapping = { models: {}, components: { "": BOX }, renamed: {}, slots: {}, legacy: {}, jsonRefs };
   const ctx: Context = { analysis, config, lookup: modelLookup(models), report, needsUsed: new Set(), overrides: { used: false, withNeeds: false } };
   const symbolModel = config.symbolModel ?? "symbol";
   const share = config.legacyShare ?? 0.05;
@@ -368,6 +412,7 @@ export async function generate(source: ExportSource, config: ImportConfig = {}, 
         renamed[field.name] = name;
       }
       lines.push(`${key(name)}: ${source}`);
+      if (ctx.companion) lines.push(companionSource(ctx, model.name, name, field.name, field.friendlyName ?? field.name, jsonRefs));
     }
     // Undeclared keys most entries carry are kept as Legacy fields; the rest are dropped, and said (GEN-1).
     const undeclared = Object.entries(analysis.undeclared[model.name] ?? {}).sort(([a], [b]) => (a < b ? -1 : 1));
@@ -380,6 +425,14 @@ export async function generate(source: ExportSource, config: ImportConfig = {}, 
       const kind = kinds.length === 1 ? kinds[0]![0] : "mixed";
       const source = { string: "f.text", number: "f.number", boolean: "f.boolean", blocks: "f.blocks" }[kind] ?? "f.json";
       lines.push(`${key(name)}: ${source}({ group: "Legacy" })`);
+      // References inside a kept JSON value are listed beside it, as a declared JSON field's are (SAFE-12).
+      if (source === "f.json") {
+        const targets = nestedReferenceTargets({ owner: model.name, path: name }, analysis).filter((target) => ctx.lookup(target));
+        if (targets.length > 0) {
+          ctx.companion = targets;
+          lines.push(companionSource(ctx, model.name, name, name, name, jsonRefs));
+        }
+      }
       count(report.rules, `undeclared ${kind} → ${source.slice(2)} (Legacy)`);
       (report.legacy[model.name] ??= []).push(name);
       (mapping.legacy[model.name] ??= []).push(name);
@@ -452,6 +505,7 @@ export async function generate(source: ExportSource, config: ImportConfig = {}, 
         renamed[input.name] = name;
       }
       props.push(`${key(name)}: ${source}`);
+      if (ctx.companion) props.push(companionSource(ctx, component.name, name, input.name, input.friendlyName ?? input.name, jsonRefs));
     }
     // What the catalogue says the component reads beyond its own props: queries, and the page's queries (NEEDS-1).
     const needs = config.needs?.components?.[component.name];

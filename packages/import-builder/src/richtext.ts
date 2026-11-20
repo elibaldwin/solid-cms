@@ -142,6 +142,12 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
       run = [];
       if (content.some((each) => each.type !== "text" || each.text.trim() !== "")) out.push(paragraph(content));
     };
+    /** An image of the export's own assets is an image block; one on another host can't be kept. */
+    const image = (node: HtmlNode) => {
+      const asset = new RegExp(ASSET_URL.source).exec(attr(node, "src") ?? "")?.[1];
+      if (asset && options.assets.has(asset)) out.push({ type: "image", attrs: { asset } });
+      else options.leftover("image on another host");
+    };
     for (let index = 0; index < nodes.length; index++) {
       const node = nodes[index]!;
       const tag = node.tagName ?? "";
@@ -151,7 +157,24 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
       }
       flush();
       blockNotes(node);
-      if (tag === "p") {
+      if (tag === "p" && (node.childNodes ?? []).some((child) => child.tagName === "img")) {
+        // Quill puts an image inside a paragraph: the text on either side stays a paragraph around it (SAFE-12).
+        let part: HtmlNode[] = [];
+        const text = () => {
+          const content: Inline[] = [];
+          inline(part, [], content);
+          part = [];
+          if (content.some((each) => each.type !== "text" || each.text.trim() !== "")) out.push(indented(node, paragraph(content)));
+        };
+        for (const child of node.childNodes ?? []) {
+          if (child.tagName !== "img") part.push(child);
+          else {
+            text();
+            image(child);
+          }
+        }
+        text();
+      } else if (tag === "p") {
         const content: Inline[] = [];
         inline(node.childNodes ?? [], [], content);
         out.push(indented(node, paragraph(content.length === 1 && content[0]!.type === "hardBreak" ? [] : content)));
@@ -203,12 +226,8 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
       else if (tag === "table") {
         const table = tableOf(node);
         if (table) out.push(table);
-      } else if (tag === "img") {
-        const src = attr(node, "src") ?? "";
-        const asset = new RegExp(ASSET_URL.source).exec(src)?.[1];
-        if (asset && options.assets.has(asset)) out.push({ type: "image", attrs: { asset } });
-        else options.leftover("image on another host");
-      } else if (DROPPED.has(tag)) options.leftover(tag);
+      } else if (tag === "img") image(node);
+      else if (DROPPED.has(tag)) options.leftover(tag);
       else out.push(...blocks(node.childNodes ?? []));
     }
     flush();

@@ -1,7 +1,7 @@
 import { fieldsOf, isFileField, isImageField, isRef, itemOf, type AnyField, type CmsConfig } from "@cms/core";
 import type { ImportEntry } from "@cms/core/server";
 import { isCssColor } from "@cms/core/color";
-import { ASSET_URL, isElement, isRecord, isReference, LOCALIZED, REFERENCE, normalizePath, urlPathOf, type BuilderEntry, type BuilderModel } from "./builder";
+import { ASSET_URL, isElement, isRecord, isReference, LOCALIZED, REFERENCE, normalizePath, urlPathOf, type BuilderEntry, type BuilderModel, referencesIn } from "./builder";
 import type { GeneratedMapping } from "./generate";
 import type { IssueKind } from "./report";
 
@@ -116,6 +116,12 @@ export function makeConverter(ctx: TransformContext, scope: Scope) {
       if (ctx.dangling !== "stub") return undefined;
       stubs.push({ id, model: isReference(raw) && typeof raw.model === "string" ? raw.model : "" });
       return id;
+    }
+    if (isRef(field) && field.kind === "refs") {
+      // A list of references: each as a reference is, the same entry once (SAFE-12's lists of references inside JSON).
+      const single = { ...field, kind: "ref" } as AnyField;
+      const ids = (Array.isArray(raw) ? raw : [raw]).map((item, index) => value(single, item, `${path}.${index}`)).filter((id): id is string => typeof id === "string");
+      return ids.length > 0 ? [...new Set(ids)] : undefined;
     }
     if (isImageField(field) || isFileField(field)) return media(raw, path);
     switch (field.kind) {
@@ -242,9 +248,11 @@ export function transformEntry(model: BuilderModel, entry: BuilderEntry, ctx: Tr
       data.path = path ?? `/${model.name}/${entry.id}`;
       continue;
     }
-    const key = renamed[name] ?? name;
+    // A list of the references inside a JSON field is read from that field (SAFE-12).
+    const inJson = ctx.mapping.jsonRefs?.[model.name]?.[name];
+    const key = inJson ?? renamed[name] ?? name;
     used.add(key);
-    const next = value(field, source[key], key);
+    const next = value(field, inJson ? referencesIn(source[key]) : source[key], key);
     if (next !== undefined) data[name] = next;
   }
   for (const key of PAGE_CODE) if (source[key] !== undefined && source[key] !== null && source[key] !== "" && !(key in def.fields)) ctx.notes.add("page-code.dropped", "lossy", "page-level code (CSS, scripts, requests, fonts), dropped", at(key));

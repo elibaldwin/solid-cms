@@ -62,9 +62,14 @@ test("MAP-3: desktop-first styles become mobile-first, a value only small screen
 
 test("MAP-2 and MAP-4: elements become blocks with their ids, props, slots, element and anchor; Quill text becomes a document; the pixel goes", async () => {
   const blocks = await blocksOfPage(IDS.answer);
-  expect(blocks.map((block) => block.type)).toEqual(["RichText", "Chart wrapper", "Chart wrapper", "Chart wrapper", "LegacyBanner", "Fragment", "Box"]);
+  expect(blocks.map((block) => block.type)).toEqual(["RichText", "RichText", "Chart wrapper", "Chart wrapper", "Chart wrapper", "LegacyBanner", "Fragment", "Box"]);
   expect(blocks.every((block) => block.id.startsWith("builder-") && !block.id.startsWith("builder-pixel"))).toBe(true);
-  const [text, remote, library, gone, , , box] = blocks;
+  const [gauge, text, remote, library, gone, , , box] = blocks;
+  // SAFE-12: Quill's image inside a paragraph is an image, with the paragraph's text on either side of it.
+  const gaugeDoc = gauge!.props.body as { content: { type: string; attrs?: unknown; content?: { text: string }[] }[] };
+  expect(gaugeDoc.content.map((node) => node.type)).toEqual(["paragraph", "image", "paragraph"]);
+  expect(gaugeDoc.content[1]!.attrs).toEqual({ asset: ASSETS.ok });
+  expect(gaugeDoc.content.map((node) => node.content?.map((run) => run.text).join("") ?? "")).toEqual(["The gauge: ", "", " on the hill."]);
   expect(text!.styles).toEqual({ "": { "margin-top": { raw: "12px" }, color: { raw: "rgb(20, 20, 20)" } }, md: { "margin-top": { raw: "24px" } }, lg: { "margin-top": { raw: "40px" } } });
   const marks = ((text!.props.body as { content: { content: { text: string; marks?: unknown[] }[] }[] }).content[0]!.content).filter((run) => run.marks).map((run) => [run.text, run.marks]);
   // With no body color configured, a grey lighter than black isn't residue: it is kept, flagged (RT-3).
@@ -84,11 +89,13 @@ test("MAP-5: a symbol is a fragment, a plain state binding its parameter, and ea
   const fragment = await cms.get(IDS.symbol, "published");
   const inner = fragment!.data.blocks as Block[];
   // The second text's binding is an expression and its text empty: the binding is said, and the empty block goes.
-  expect(inner.map((block) => block.type)).toEqual(["RichText"]);
-  expect(fragment!.data).toMatchObject({ name: "Section title", params: [{ block: inner[0]!.id, prop: "body", label: "title" }] });
-  const instance = (await blocksOfPage(IDS.answer))[5]!;
-  expect(instance.props).toEqual({ fragment: IDS.symbol, overrides: { [inner[0]!.id]: { type: "RichText", props: { body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Hill rain" }] }] } } } } });
-  const howTo = (await blocksOfPage(IDS.howTo)).filter((block) => block.type !== "Answer link" && block.type !== "Station card");
+  expect(inner.map((block) => block.type)).toEqual(["RichText", "RichText"]);
+  // SAFE-12: the state is bound in two places, and both are parameters the instance sets.
+  expect(fragment!.data).toMatchObject({ name: "Section title", params: [{ block: inner[0]!.id, prop: "body", label: "title" }, { block: inner[1]!.id, prop: "body", label: "title" }] });
+  const instance = (await blocksOfPage(IDS.answer))[6]!;
+  const hillRain = { type: "RichText", props: { body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Hill rain" }] }] } } };
+  expect(instance.props).toEqual({ fragment: IDS.symbol, overrides: { [inner[0]!.id]: hillRain, [inner[1]!.id]: hillRain } });
+  const howTo = (await blocksOfPage(IDS.howTo)).filter((block) => !["Answer link", "Station card", "Related", "Tabs"].includes(block.type));
   expect(howTo.map((block) => block.type)).toEqual(["Callout", "Fragment", "Missing symbol"]);
   expect(howTo[0]!.slots?.body?.map((block) => block.type)).toEqual(["RichText"]);
   expect(howTo[2]!.props).toEqual({ symbol: IDS.missingSymbol });
@@ -97,7 +104,8 @@ test("MAP-5: a symbol is a fragment, a plain state binding its parameter, and ea
   expect(report.issues["binding.expression"]?.count).toBeGreaterThan(0);
   // A page reads with its fragment's blocks in place, the instance's value in them.
   const page = await cms.fetchPage("/answers/rain-on-the-hill");
-  expect(page.page?.blocks[5]?.slots?.content?.[0]?.props.body).toEqual({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Hill rain" }] }] });
+  expect(page.page?.blocks[6]?.slots?.content?.[1]?.props.body).toEqual({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Hill rain" }] }] });
+  expect(page.page?.blocks[6]?.slots?.content?.[0]?.props.body).toEqual({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Hill rain" }] }] });
 });
 
 test("MAP-7: a pointer, a copy of a page and a page's path are references; a path to no page, and a pointer to the wrong type, are said", async () => {
@@ -108,4 +116,18 @@ test("MAP-7: a pointer, a copy of a page and a page's path are references; a pat
   expect(report.issues["reference.wrong-type"]?.count).toBe(1);
   // In the reference index like any other, so where-used sees them.
   expect((await cms.whereUsed(IDS.answer)).map((usage) => usage.id)).toContain(IDS.howTo);
+});
+
+test("SAFE-12: references that name no model, to one model or several, and a JSON field that holds one, are references in the index", async () => {
+  const related = (await blocksOfPage(IDS.howTo)).filter((block) => block.type === "Related").map((block) => block.props);
+  expect(related).toEqual([{ topic: IDS.topicRain, page: IDS.answer }, { page: IDS.howToNumbered }]);
+  // Both, and the question's JSON field that held a reference, are where-used of what they point at.
+  expect((await cms.whereUsed(IDS.howToNumbered)).map((usage) => usage.id)).toContain(IDS.howTo);
+  expect((await cms.get(IDS.questionWithLegacy, "published"))?.data.seeAlso).toBe(IDS.topicRain);
+  expect((await cms.whereUsed(IDS.topicRain)).map((usage) => usage.id)).toEqual(expect.arrayContaining([IDS.howTo, IDS.questionWithLegacy]));
+  // A reference inside a JSON field's items: the JSON is kept as it was, with a list of its references beside it.
+  const howTo = (await cms.get(IDS.howTo, "published"))!.data;
+  expect((howTo.steps as { title: string }[]).map((step) => step.title)).toEqual(["Read the gauge", "Write it down"]);
+  expect(howTo.stepsRefs).toEqual([IDS.questionWithLegacy]);
+  expect((await cms.whereUsed(IDS.questionWithLegacy)).map((usage) => usage.id)).toEqual([IDS.howTo]);
 });

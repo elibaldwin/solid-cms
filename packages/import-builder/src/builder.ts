@@ -62,6 +62,14 @@ export interface BuilderElement {
 
 export const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 export const isReference = (value: unknown): value is { id?: unknown; model?: unknown; value?: unknown; data?: unknown } => isRecord(value) && value["@type"] === REFERENCE;
+/** Every Builder reference inside a value, at any depth, but not those in what a reference copied of its entry. */
+export function referencesIn(value: unknown, into: { id?: unknown; model?: unknown }[] = []): { id?: unknown; model?: unknown }[] {
+  if (Array.isArray(value)) for (const item of value) referencesIn(item, into);
+  else if (isReference(value)) into.push({ "@type": REFERENCE, id: value.id, model: value.model } as { id?: unknown; model?: unknown });
+  else if (isRecord(value)) for (const inner of Object.values(value)) referencesIn(inner, into);
+  return into;
+}
+
 export const isElement = (value: unknown): value is BuilderElement => isRecord(value) && value["@type"] === ELEMENT;
 
 /** A path as the CMS keeps it: no trailing slash, no empty parts. "/a/" and "/a" are one address (SAFE-10). */

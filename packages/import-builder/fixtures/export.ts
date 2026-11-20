@@ -53,8 +53,8 @@ const field = (name: string, type: string, more: Record<string, unknown> = {}) =
 const MODEL_IDS: Record<string, string> = { topic: "m1", question: "m2", station: "m3", "answer-page": "m4", "how-to-page": "m5", symbol: "m6", "empty-model": "m7", "theme-color": "m8" };
 export const models = [
   { id: "m1", name: "topic", kind: "data", fields: [field("name", "text", { required: true }), field("slug", "text"), field("icon", "PageBannerIconPicker")] },
-  { id: "m2", name: "question", kind: "data", fields: [field("title", "text", { required: true }), field("defaultAnswer", "reference", { model: "" }), field("topic", "reference", { model: "" })] },
-  { id: "m3", name: "station", kind: "data", fields: [field("name", "text"), field("elevation", "number"), field("photo", "file", { allowedFileTypes: ["jpeg", "png"] }), field("directions", "longText")] },
+  { id: "m2", name: "question", kind: "data", fields: [field("title", "text", { required: true }), field("defaultAnswer", "reference", { model: "" }), field("topic", "reference", { model: "" }), field("seeAlso", "json")] },
+  { id: "m3", name: "station", kind: "data", fields: [field("name", "text"), field("elevation", "number", { required: true }), field("photo", "file", { allowedFileTypes: ["jpeg", "png"] }), field("directions", "longText")] },
   {
     id: "m4",
     name: "answer-page",
@@ -62,7 +62,7 @@ export const models = [
     fields: [field("title", "text"), field("question", "reference", { model: "" }), field("station", "reference", { model: "" }), field("seoMetadata", "model", { model: "seo" })],
   },
   // Not an identifier, as a model name and as a field name.
-  { id: "m5", name: "how-to-page", kind: "page", fields: [field("title", "text"), field("20", "number", { friendlyName: "Twenty" })] },
+  { id: "m5", name: "how-to-page", kind: "page", fields: [field("title", "text"), field("20", "number", { friendlyName: "Twenty" }), field("steps", "json")] },
   { id: "m6", name: "symbol", kind: "component", fields: [field("title", "text")] },
   { id: "m7", name: "empty-model", kind: "data", fields: [field("label", "text")] },
   // The palette: each entry a ramp of colors by step, named by the entry.
@@ -76,6 +76,10 @@ export const registry = [
   { name: "Callout", inputs: [field("heading", "text"), field("body", "uiBlocks")] },
   // An editor plugin's picker that stores a pointer, a copy or a path where a reference belongs (MAP-7).
   { name: "Answer link", inputs: [field("answerPage", "AnswerPickerSelector")] },
+  // SAFE-12: references that name no model: one points at one model, the other at two.
+  { name: "Related", inputs: [field("topic", "reference", { model: "" }), field("page", "reference", { model: "" })] },
+  // SAFE-12: blocks inside a list's items.
+  { name: "Tabs", inputs: [field("tabs", "list", { subFields: [field("label", "text"), field("content", "uiBlocks")] })] },
   {
     name: "Station card",
     friendlyName: "Station",
@@ -105,6 +109,8 @@ const QUILL =
 const symbolBlocks = () => [
   element("Text", { text: "<h4>Title goes here</h4>" }, { bindings: { "component.options.text": "state.title" } }),
   element("Text", { text: "" }, { bindings: { "component.options.text": '"<h4>" + state.title + "</h4>"' } }),
+  // SAFE-12: the same state bound again, in another place.
+  element("Text", { text: "<p>Title again</p>" }, { bindings: { "component.options.text": "state.title" } }),
 ];
 
 export const ICON = { id: "a0000000000000000000000000000005", name: "Drop", type: "image/svg+xml", url: "", svgContent: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4"/></svg>' };
@@ -117,7 +123,8 @@ export function entries(): Record<string, unknown[]> {
     question: [
       // A cycle: the question names its default answer, which names the question.
       entry(3, "question", { title: "How much rain fell on the hill?", defaultAnswer: ref("answer-page", IDS.answer), topic: ref("topic", IDS.topicRain) }),
-      entry(4, "question", { title: "Do rivers rise in spring?", topic: ref("topic", IDS.topicRivers), legacyNote: "kept from an old schema" }),
+      // SAFE-12: a JSON field that holds a reference.
+      entry(4, "question", { title: "Do rivers rise in spring?", topic: ref("topic", IDS.topicRivers), seeAlso: ref("topic", IDS.topicRain), legacyNote: "kept from an old schema" }),
     ],
     station: [entry(5, "station", { name: { "@type": "@builder.io/core:LocalizedValue", Default: "Hilltop" }, elevation: 412, photo: asset(ASSETS.ok) })],
     "answer-page": [
@@ -129,6 +136,8 @@ export function entries(): Record<string, unknown[]> {
         url: "/answers/rain-on-the-hill",
         blocks: [
           pixel(),
+          // SAFE-12: Quill puts an image inside a paragraph.
+          element("Text", { text: `<p>The gauge: <img src="${asset(ASSETS.ok)}"> on the hill.</p>` }),
           element("Text", { text: QUILL }, { responsiveStyles: { large: { marginTop: "40px", color: "rgb(20, 20, 20)" }, medium: { marginTop: "24px" }, small: { marginTop: "12px" } } }),
           element("Chart wrapper", { title: "Rain by month", image: "https://charts.example.org/rain/hill.png", 20: 3 }),
           element("Chart wrapper", { title: "Old chart", image: asset(ASSETS.ok) }),
@@ -148,6 +157,8 @@ export function entries(): Record<string, unknown[]> {
       page(9, "how-to-page", "/how-to/measure-rain", {
         title: "How to measure rain",
         20: 20,
+        // SAFE-12: a reference inside a JSON field's items.
+        steps: [{ title: "Read the gauge", see: ref("question", IDS.questionWithLegacy) }, { title: "Write it down" }],
         blocks: [
           pixel(),
           element("Callout", { heading: "You need a gauge", body: [element("Text", { text: "<p>Any straight-sided jar.</p>" })] }),
@@ -160,6 +171,9 @@ export function entries(): Record<string, unknown[]> {
           element("Answer link", { answerPage: "/answers/nowhere" }),
           element("Answer link", { answerPage: { id: IDS.topicRain } }),
           element("Station card", { layout: "wide", months: [{ month: "Jan", mm: 31 }, { month: "Feb" }] }),
+          element("Related", { topic: ref("topic", IDS.topicRain), page: ref("answer-page", IDS.answer) }),
+          element("Related", { page: ref("how-to-page", IDS.howToNumbered) }),
+          element("Tabs", { tabs: [{ label: "Gauges", content: [element("Text", { text: "<p>Inside a tab</p>" })] }] }),
         ],
       }),
       // SAFE-10: an answer page's path in another page model, and a page already at the suffix the valley copy would get.
@@ -186,8 +200,8 @@ export const EXPECTED = {
   dangling: 1,
   danglingTargets: 1,
   cycles: 1,
-  storedReferences: 7,
-  referencesIncludingSnapshots: 8,
+  storedReferences: 12,
+  referencesIncludingSnapshots: 13,
   localizedValues: 1,
   symbols: { entries: 1, used: 1, uses: 3, inlineCopies: 1, missing: 1 },
   unregistered: { LegacyBanner: 1 },
@@ -199,7 +213,7 @@ export const EXPECTED = {
   // By normalized path, across page models: the valley twice, and the hill three times (a trailing slash, another model).
   duplicatePaths: { "/answers/rain-in-the-valley": 2, "/answers/rain-on-the-hill": 3 },
   undeclared: { question: { legacyNote: 1 }, "answer-page": { url: 1 } },
-  referenceTargets: { "question.defaultAnswer": { "answer-page": 1 }, "question.topic": { topic: 2 }, "answer-page.question": { question: 2 }, "answer-page.station": { station: 2 } },
+  referenceTargets: { "how-to-page.steps[].see": { question: 1 }, "how-to-page.@Related.page": { "answer-page": 1, "how-to-page": 1 }, "how-to-page.@Related.topic": { topic: 1 }, "question.defaultAnswer": { "answer-page": 1 }, "question.topic": { topic: 2 }, "question.seeAlso": { topic: 1 }, "answer-page.question": { question: 2 }, "answer-page.station": { station: 2 } },
 };
 
 /** Writes the export into a folder, laid out as Builder's archives are. With `assets`, the optional asset files too. */

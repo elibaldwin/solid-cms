@@ -58,6 +58,48 @@ export interface LoadReport {
   issues: Record<string, Issue>;
 }
 
+/** What a stub holds for a required field: a stand-in of the field's kind, or nothing where none can stand in (a reference, a file). */
+function stubValue(field: AnyField): unknown {
+  const choices = (field as AnyField & { choices?: readonly string[] }).choices ?? [];
+  switch (field.kind) {
+    case "text":
+      return "(missing from the export)";
+    case "number":
+      return 0;
+    case "boolean":
+      return false;
+    case "date":
+      return "1970-01-01";
+    case "datetime":
+      return "1970-01-01T00:00:00.000Z";
+    case "select":
+      return choices[0];
+    case "multiSelect":
+      return choices.slice(0, 1);
+    case "json":
+      return {};
+    case "richText":
+      return { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "(missing from the export)" }] }] };
+    case "array":
+      return [];
+    case "object":
+      return stubData((field as AnyField & { fields: Record<string, AnyField> }).fields);
+    default:
+      return undefined;
+  }
+}
+
+/** A stub's values: every required field's stand-in. */
+function stubData(fields: Readonly<Record<string, AnyField>>): Record<string, unknown> {
+  const data: Record<string, unknown> = {};
+  for (const [name, field] of Object.entries(fields)) {
+    if (!field.options.required || field.options.default !== undefined) continue;
+    const value = stubValue(field);
+    if (value !== undefined) data[name] = value;
+  }
+  return data;
+}
+
 /** Counts what the transform and the load can't carry over, with up to ten samples each. */
 function notesInto(issues: Record<string, Issue>): Notes {
   return {
@@ -293,7 +335,9 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
         }
       };
       if (Array.isArray(blocks)) walk(blocksOf(blocks, blockContext(newScope(entry.id, symbolModel), quiet)));
-      symbols.set(entry.id, { byState: new Map(params.params.map((param) => [param.label, { block: param.block, prop: param.prop, type: types.get(param.block) ?? "" }])) });
+      const byState = new Map<string, { block: string; prop: string; type: string }[]>();
+      for (const param of params.params) byState.set(param.label, [...(byState.get(param.label) ?? []), { block: param.block, prop: param.prop, type: types.get(param.block) ?? "" }]);
+      symbols.set(entry.id, { byState });
     }
   }
   /** A symbol as a fragment: its name, its blocks, and a parameter for each plain state binding. */
@@ -375,13 +419,12 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
       modelMs[name] = performance.now() - modelStarted;
       log(`  ${name}: ${read} in ${(modelMs[name] / 1000).toFixed(1)} s`);
     }
-    // Entries the export doesn't have, made as stubs: their required text says so.
+    // Entries the export doesn't have, made as stubs: each required field holds a stand-in of its kind (SAFE-12).
     for (const [id, model] of stubs) {
       const type = mapping.models[model];
       const def = type ? config.types.get(type) : undefined;
       if (!type || !def) continue;
-      const data: Record<string, unknown> = {};
-      for (const [name, field] of Object.entries(def.fields)) if (field.options.required && field.kind === "text") data[name] = "(missing from the export)";
+      const data = stubData(def.fields);
       if (config.pages.has(type)) data.path = `/missing/${id}`;
       notes.add("reference.stub", "dangling", "stub entries made for references to entries the export doesn't have", id);
       yield { id, type, data, published: false };

@@ -1238,3 +1238,19 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
 - **Its data needs still apply.** For each reference inside an override (`refPaths` finds them), the catalogue's select for that place is added by `withNeeds(field, { path: select })`, a core helper that joins selects. So `emailList.reference` gets its newsletter fields again, as the review found it didn't.
 - **A need that matches no reference is reported**, in the generated config's header and as the import report's `config.needs-unmatched` issue (a new `config` kind). There are none on the real export.
 - **Tested:** `generate.test.ts` ("SAFE-11") generates into an app whose `import.config.ts` gives an object holding a reference, loads the generated config, and finds the site's select and the catalogue's need together on the reference. An unmatched need is reported.
+
+## 0114 — The importer's smaller transform bugs (M30: SAFE-12)
+
+Each has a case in the fixture export (`fixtures/export.ts`) and a test that failed before its fix.
+
+- **Component references that name no model.** Analyze counts them under each model that places the component, as `"@Component.input"`, and the generator looked under `"@Component"`. So they became `f.json`. `referenceTarget` now sums the key across models. The fixture's `Related.topic` is a reference to `topic`. The bug is latent on the real export, as the review said.
+- **`refAny` for several targets.** A reference whose entries point at several models is `f.refAny([...], { select: { each: … } })`, no longer the most common target. `refAny` and `refsAny` take type names as well as definitions, as `ref` does, so a generated config can write them. None on the real export.
+- **References inside JSON fields.**
+  - A JSON field whose every value is a reference is a reference (the fixture's `question.seeAlso`).
+  - A JSON field, declared or Legacy, that holds references deeper inside gets a list of them beside it: `<name>Refs`, `f.refs` or `f.refsAny`, in an "Imported references" group. The JSON is kept as it was. The loader fills the list from the references inside it, through the reference conversion, so dangling references are handled as anywhere else. `mapping.json`'s `jsonRefs` records which field each list reads.
+  - The converter learned lists of references, which nothing had produced before.
+  - The review's "42" counted every JSON field in the config. On the real export, references are inside two of them: `guide-page.sections` (30, to questions) and its `highlightColor`. They are now `sectionsRefs` and `highlightColorRefs` (usafacts migration 0006). The other fields hold chart, table and source data, with no references.
+- **Doubled symbol bindings.** A symbol's state bound in two places is a parameter in both, and an instance sets both. `byState` holds a list.
+- **Quill's `<p><img>`.** A paragraph with an image in it is split around it: the text on either side stays a paragraph, and the image is an image block, as a top-level one is.
+- **Nested `uiBlocks`.** Blocks inside a list's items or an object have no place, since a block's slots are its own. They are now said: `report.nestedBlocks`, and the `schema.nested-blocks` issue. Two on the real export: `ABTestWrapper.otherVariants.blocks` and `PersonalizationContainer.variants.blocks`.
+- **Stubs for every required kind.** A stub fills each required field with a stand-in of its kind: text, number, boolean, date, datetime, the first choice, JSON, rich text, an empty list, a nested object's own. Only references and files, which nothing can stand in for, are left out. The fixture's station now requires its elevation, a number.

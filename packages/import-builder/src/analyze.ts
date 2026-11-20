@@ -322,9 +322,15 @@ export async function analyze(source: ExportSource, options: AnalyzeOptions = {}
           for (const [key, inner] of Object.entries(value)) visit(inner, at === "" ? key : at.startsWith("@") || at.includes(".") || at.endsWith("[]") ? `${at}.${key}` : `${at}.${key}`, depth, snapshot);
         };
         for (const [key, value] of Object.entries(entry.data ?? {})) visit(value, key === "blocks" ? "" : key, 1, false);
-        // A model's own fields keep Builder's "required"; those nested in its lists and objects are counted (OWN-3).
+        // A model's own fields keep Builder's "required"; those nested in its lists and objects are counted (OWN-3). Its
+        // own are counted too, so a JSON field whose every value is a reference can be one (SAFE-12).
         for (const field of model.fields) {
-          if (!field.subFields?.length) continue;
+          if (!field.subFields?.length) {
+            const seen = (analysis.presence[`${model.name}.${field.name}`] ??= { uses: 0, set: 0 });
+            seen.uses++;
+            if (hasValue(entry.data?.[field.name])) seen.set++;
+            continue;
+          }
           const value = entry.data?.[field.name];
           for (const item of Array.isArray(value) ? value : [value]) if (isRecord(item)) countPresence(field.subFields, item, `${model.name}.${field.name}`);
         }

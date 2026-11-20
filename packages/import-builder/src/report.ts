@@ -61,10 +61,10 @@ export function addGenerateIssues(report: ImportReport): void {
   add("schema.showIf-dropped", "lossy", "fields whose showIf is code the generator can't read, shown always (overrides can supply one)", generated.showIf.dropped.map((each) => `${each.at} (${each.reason})`));
   add("schema.default-dropped", "lossy", "defaults that don't fit the field they ended up on", generated.defaultsDropped);
   add("schema.reference-untargeted", "unmapped", "reference fields with no target model, kept as JSON", generated.references.untargeted);
-  add("schema.reference-ambiguous", "lossy", "reference fields whose entries point at more than one model; the most common is the target", generated.references.ambiguous);
   add("schema.legacy-dropped", "legacy", "undeclared keys too rare to keep as Legacy fields", Object.entries(generated.legacyDropped).flatMap(([model, keys]) => keys.map((name) => `${model}.${name}`)));
   add("schema.merged", "lossy", "fields declared more than once in one place, made one with every one's choices and no condition", generated.merged);
   add("schema.renamed", "lossy", "names that clashed with the CMS's own and were renamed (the mapping records each)", generated.renamed);
+  add("schema.nested-blocks", "lossy", "blocks inside a list's items or an object, which have no place here and are left out", generated.nestedBlocks ?? []);
   add("config.needs-unmatched", "config", "data needs in import.config.ts that match no reference: a typo, or a field that is gone (SAFE-11)", generated.needsUnmatched ?? []);
   add("schema.required-dropped", "lossy", "component inputs and nested fields Builder marks required that some uses leave empty: not required here (OWN-3)", generated.required?.dropped ?? []);
 }

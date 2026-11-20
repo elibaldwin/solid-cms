@@ -265,16 +265,19 @@ export interface RefField<
 }
 
 /** What a reference to one of several types yields: the projection of whichever type the entry is, told apart by `type`. */
-export type PolyProjected<Targets extends readonly RefTarget[], S> = {
-  [T in Targets[number] as T["name"]]: Projected<T, S[T["name"] & keyof S]>;
-}[Targets[number]["name"]];
+export type PolyProjected<Targets extends readonly (RefTarget | string)[], S> =
+  | {
+      [T in Extract<Targets[number], RefTarget> as T["name"]]: Projected<T, S[T["name"] & keyof S]>;
+    }[Extract<Targets[number], RefTarget>["name"]]
+  // A type named by string, as a generated config writes it: its projection isn't known to TypeScript.
+  | (Extract<Targets[number], string> extends never ? never : Record<string, unknown>);
 
 /** A projection for each target type, by type name. */
-type PolySelect<Targets extends readonly RefTarget[], S> = {
-  [T in Targets[number] as T["name"]]: Select<T["fields"]> & ExactSelect<T["fields"], S[T["name"] & keyof S]>;
+type PolySelect<Targets extends readonly (RefTarget | string)[], S> = { [T in Extract<Targets[number], string>]: LooseSelect } & {
+  [T in Extract<Targets[number], RefTarget> as T["name"]]: Select<T["fields"]> & ExactSelect<T["fields"], S[T["name"] & keyof S]>;
 };
 
-export interface PolyRefField<Targets extends readonly RefTarget[], S, Many extends boolean, Options extends FieldOptions<unknown>>
+export interface PolyRefField<Targets extends readonly (RefTarget | string)[], S, Many extends boolean, Options extends FieldOptions<unknown>>
   extends Field<
     Many extends true ? "refs" : "ref",
     Many extends true ? PolyProjected<Targets, S>[] : PolyProjected<Targets, S>,
@@ -308,8 +311,9 @@ export interface RefShape {
   max?: number;
 }
 const single = (target: string, select: LooseSelect): RefShape => ({ target, select, targets: [target], selects: { [target]: select } });
-function several(targets: readonly RefTarget[], selects: Record<string, LooseSelect>): RefShape {
-  const names = targets.map((target) => target.name);
+function several(targets: readonly (RefTarget | string)[], selects: Record<string, LooseSelect>): RefShape {
+  // By definition, or by name, as a generated config writes them.
+  const names = targets.map((target) => (typeof target === "string" ? target : target.name));
   return { target: names[0] ?? "", select: selects[names[0] ?? ""] ?? {}, targets: names, selects };
 }
 
@@ -531,7 +535,7 @@ export const f = {
     return { kind: "refs", ...single(targetName(target), options.select as LooseSelect), min: options.min, max: options.max, options };
   },
   /** A reference to one entry of any of several types. `select` holds one projection per type, by type name. */
-  refAny<const Targets extends readonly RefTarget[], const S, const Options extends FieldOptions<string> & { select: S & PolySelect<Targets, S> }>(
+  refAny<const Targets extends readonly (RefTarget | string)[], const S, const Options extends FieldOptions<string> & { select: S & PolySelect<Targets, S> }>(
     targets: Targets,
     options: Options & { select: S },
   ): PolyRefField<Targets, S, false, Options> {
@@ -539,7 +543,7 @@ export const f = {
   },
   /** An ordered list of references, each to an entry of any of several types. */
   refsAny<
-    const Targets extends readonly RefTarget[],
+    const Targets extends readonly (RefTarget | string)[],
     const S,
     const Options extends FieldOptions<readonly string[]> & { select: S & PolySelect<Targets, S>; min?: number; max?: number },
   >(targets: Targets, options: Options & { select: S }): PolyRefField<Targets, S, true, Options> {
