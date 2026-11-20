@@ -219,3 +219,19 @@ describe("SAFE-4: the editor session's save state", () => {
     expect(session.state.doc?.blocks[0]?.props.body).toBe("");
   });
 });
+
+test("FRAG-2 and OWN-1: a fragment made here keeps drawing its blocks after a resolve that, reading published fragments, doesn't have it", async () => {
+  const shown: Record<string, unknown>[] = [];
+  (fake.api as unknown as Record<string, unknown>).createEntry = async () => ({ ok: true, id: "f1" });
+  (bridge as unknown as Record<string, unknown>).setResolved = (_resolved: unknown, fragments: Record<string, unknown>) => shown.push(fragments);
+  session.select("b1");
+  await settle();
+  expect(await session.createFragment("Lines")).toEqual({ ok: true, id: "f1" });
+  await settle();
+  // The page now holds an instance, so it is resolved again; the server's answer has no unpublished fragment.
+  await vi.advanceTimersByTimeAsync(200);
+  await settle();
+  expect(Object.keys(session.state.fragments)).toEqual(["f1"]);
+  expect(session.state.fragments.f1?.blocks).toEqual([{ id: "b1", type: "Text", props: { body: "" } }]);
+  expect(shown.at(-1)).toHaveProperty("f1");
+});

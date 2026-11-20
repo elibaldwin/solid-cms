@@ -210,4 +210,5 @@ test("MAP-6: with --dangling=stub, a reference to an entry the export doesn't ha
   } finally {
     await fresh.close();
   }
-});
+  // A database of its own and the whole schema: slow when verify runs every suite on the server at once.
+}, 30_000);

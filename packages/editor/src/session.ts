@@ -139,6 +139,11 @@ export function createSession(
   const refSignature = (data: Record<string, unknown>, type = state.doc!.type) =>
     JSON.stringify([extractRefs(options().config, type, data), extractExternal(options().config, type, data), queryInputsOf(options().config, (data.blocks ?? []) as Block[]), instancesOf((data.blocks ?? []) as Block[])]);
 
+  // Fragments made here from the page's own blocks. The server reads placed fragments as published (OWN-1), so until
+  // one is, the preview keeps drawing the blocks it was made of: making a fragment doesn't change the page (FRAG-2).
+  const made: Record<string, ResolvedFragment> = {};
+  const withMade = (fragments: Record<string, ResolvedFragment>) => ({ ...made, ...fragments });
+
   /** After an edit, fetches projected data for the document's references and queries, but only if what they depend on changed. */
   function resolveSoon(): void {
     clearTimeout(resolveTimer);
@@ -155,7 +160,8 @@ export function createSession(
         // The preview keeps what it last had; the next edit asks again.
         return;
       }
-      const { resolved, fragments } = answer;
+      const { resolved } = answer;
+      const fragments = withMade(answer.fragments);
       // A newer request may have been sent while this one was in flight. Its answer is the one to keep.
       if (request !== resolveRequests) return;
       resolvedFor = signature;
@@ -404,19 +410,20 @@ export function createSession(
       const first = ids[0] ? locate(blocks(), ids[0]) : undefined;
       if (!first) return { ok: false, message: "Select the blocks to make a fragment of." };
       const taken = ids.map((id) => plain(findBlock(blocks(), id)!));
-      const made = await options().api.createEntry(FRAGMENT_TYPE, { name, blocks: taken, params: [] });
-      if (!made.ok) return { ok: false, message: made.issues.map((issue) => issue.message).join("; ") };
+      const created = await options().api.createEntry(FRAGMENT_TYPE, { name, blocks: taken, params: [] });
+      if (!created.ok) return { ok: false, message: created.issues.map((issue) => issue.message).join("; ") };
       await refreshLibrary();
-      const instance: Block = { id: newId(), type: FRAGMENT, props: { fragment: made.id } };
+      const instance: Block = { id: newId(), type: FRAGMENT, props: { fragment: created.id } };
       // The preview is told at once what the new fragment holds, with the page's own resolved data: the blocks are the same ones.
-      const fragments = { ...plain(state.fragments), [made.id]: { id: made.id, name, stage: "draft" as const, blocks: taken, params: [], resolved: plain(state.resolved) } };
+      made[created.id] = { id: created.id, name, stage: "draft", blocks: taken, params: [], resolved: plain(state.resolved) };
+      const fragments = { ...plain(state.fragments), [created.id]: made[created.id]! };
       setState((draft) => {
         draft.fragments = fragments;
       });
       bridge?.setResolved(plain(state.resolved), fragments);
       dispatch({ type: "batch", ops: [...ids.map((id): Op => ({ type: "remove", block: id })), { type: "insert", block: instance, parent: first.parent, slot: first.slot, index: first.index }] });
       select(instance.id);
-      return { ok: true, id: made.id };
+      return { ok: true, id: created.id };
     },
 
     /** Turns the selected fragment instance into ordinary blocks, with its parameter values in place, as one step. */
