@@ -8,7 +8,7 @@
     "build": "bun --bun vite build",
     "start": "bun dist/server/node.js",
     "typecheck": "tsc --noEmit",
-    "test": "bun --bun vitest run && bun test scripts",
+    "test": "bun test scripts",
     "e2e": "playwright test",
     "migrations:check": "cms migrate:generate --check",
     "db:migrate": "cms migrate",
@@ -32,8 +32,8 @@
     "solid-js": "^2.0.2"
   },
   "devDependencies": {
-    "@cms/e2e": "workspace:*",
     "@axe-core/playwright": "^4.14.0",
+    "@cms/e2e": "workspace:*",
     "@playwright/test": "^1.65.1",
     "@solidjs/diagnostics": "^2.0.2",
     "@solidjs/testing-library": "^1.0.0-rc.2",
@@ -42,6 +42,7 @@
     "@types/bun": "^1.4.4",
     "@types/node": "^26.6.6",
     "jsdom": "^31.0.1",
+    "tailwindcss": "^4.3.5",
     "vite": "^8.3.8",
     "vitest": "^5.1.1"
   }

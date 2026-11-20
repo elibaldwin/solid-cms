@@ -4,7 +4,6 @@ import { For, createEffect, createMemo, createSignal, onSettled } from "solid-js
 import type { Session } from "./session";
 import { MIN_HEIGHT, ZOOMS, scaleFor, snapWidth, type Breakpoint, type Zoom } from "./viewport";
 
-const STAGE_PADDING = 24;
 const RULER_STEP = 100;
 
 /**
@@ -30,7 +29,12 @@ export function Canvas(props: {
   let stage: HTMLDivElement | undefined;
   onSettled(() => {
     if (!stage) return;
-    const measure = () => stage && setRoom({ width: stage.clientWidth - STAGE_PADDING * 2, height: stage.clientHeight - STAGE_PADDING * 2 });
+    // The room inside the stage's padding, which the stylesheet sets from a token.
+    const measure = () => {
+      if (!stage) return;
+      const box = getComputedStyle(stage);
+      setRoom({ width: stage.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight), height: stage.clientHeight - parseFloat(box.paddingTop) - parseFloat(box.paddingBottom) });
+    };
     const observer = new ResizeObserver(measure);
     observer.observe(stage);
     measure();

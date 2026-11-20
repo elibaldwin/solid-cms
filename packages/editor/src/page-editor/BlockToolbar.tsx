@@ -5,8 +5,9 @@ import { Show, createEffect, createSignal, type Accessor, untrack } from "solid-
 import { keysOf } from "../shell/keys";
 import type { Session } from "./session";
 
-type Box = { left: number; top: number; width: number; height: number; bar: number };
-const sameBox = (a: Box | null, b: Box | null) => a === b || (!!a && !!b && a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height && a.bar === b.bar);
+type Box = { left: number; top: number; width: number; height: number; bar: number; barHeight: number };
+const sameBox = (a: Box | null, b: Box | null) =>
+  a === b || (!!a && !!b && a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height && a.bar === b.bar && a.barHeight === b.barHeight);
 
 /** The selected block's actions, drawn over it on the canvas and following it as the preview scrolls, resizes and changes. */
 export function BlockToolbar(props: { session: Session; bridge: Accessor<PreviewBridge | undefined>; frame: () => HTMLIFrameElement | undefined; stage: () => HTMLDivElement | undefined; menu: () => MenuItem[] }) {
@@ -39,8 +40,9 @@ export function BlockToolbar(props: { session: Session; bridge: Accessor<Preview
                 top: inPreview.top * zoom + frameBox.top - stageBox.top + (stage?.scrollTop ?? 0),
                 width: inPreview.width * zoom,
                 height: inPreview.height * zoom,
-                // The toolbar's own width, so it can be kept whole beside a block that is narrower than it.
+                // The toolbar's own size, so it can be kept whole beside a block narrower than it, and above one with room.
                 bar: toolbar?.offsetWidth ?? 0,
+                barHeight: toolbar?.offsetHeight ?? 0,
               }
             : null;
         if (!sameBox(next, box())) setBox(next);
@@ -49,17 +51,22 @@ export function BlockToolbar(props: { session: Session; bridge: Accessor<Preview
       return () => cancelAnimationFrame(handle);
     },
   );
-  // Above the block when there is room, otherwise tucked inside its top edge. Always within the stage.
+  // Only what is measured is set here; the stylesheet places the toolbar from it, with the gaps from tokens (TEST-4).
   const style = () => {
     const at = box();
     if (!at) return undefined;
-    const room = 36;
-    const scrolled = props.stage()?.scrollTop ?? 0;
     return {
-      top: `${Math.max(scrolled + 4, at.top - scrolled >= room ? at.top - room + 4 : at.top + 4)}px`,
-      // It is placed by its right edge. Against the left of the stage it would be cut off, so it stops there.
-      left: `${Math.max(at.bar + 4, at.left + at.width)}px`,
+      "--block-top": `${at.top}px`,
+      "--block-right": `${at.left + at.width}px`,
+      "--bar-width": `${at.bar}px`,
+      "--bar-height": `${at.barHeight}px`,
+      "--scrolled": `${props.stage()?.scrollTop ?? 0}px`,
     };
+  };
+  // Above the block when the toolbar fits between it and the top of what is in view, otherwise inside its top edge.
+  const place = () => {
+    const at = box();
+    return at && at.top - (props.stage()?.scrollTop ?? 0) >= at.barHeight ? "above" : "inside";
   };
   const visible = () => {
     const at = box();
@@ -68,7 +75,7 @@ export function BlockToolbar(props: { session: Session; bridge: Accessor<Preview
   };
   return (
     <Show when={state.selected && visible()}>
-      <div class="cms-block-toolbar" role="toolbar" aria-label="Block actions" style={style()} ref={toolbar}>
+      <div class="cms-block-toolbar" role="toolbar" aria-label="Block actions" data-place={place()} style={style()} ref={toolbar}>
         <IconButton size="sm" icon={CornerLeftUp} label="Select parent" disabled={!session.locate(state.selected!)?.parent} onClick={() => session.selectParent()} />
         <IconButton size="sm" icon={ArrowUp} label="Move up" disabled={!session.canMove(-1)} onClick={() => session.moveBy(-1)} />
         <IconButton size="sm" icon={ArrowDown} label="Move down" disabled={!session.canMove(1)} onClick={() => session.moveBy(1)} />

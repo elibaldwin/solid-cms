@@ -788,7 +788,8 @@
 .cms-block-toolbar {
   position: absolute;
   z-index: var(--cms-z-overlay);
-  /* Placed by its right edge, at the block's right edge. */
+  /* Placed by its right edge, at the block's right edge, but never cut off by the left of the stage. */
+  left: max(calc(var(--bar-width) + var(--cms-space-1)), var(--block-right));
   transform: translateX(-100%);
   display: flex;
   gap: var(--cms-space-0-5);
@@ -796,6 +797,12 @@
   border-radius: var(--cms-radius-md);
   background: var(--cms-surface-raised);
   box-shadow: var(--cms-shadow-md);
+}
+.cms-block-toolbar[data-place="above"] {
+  top: calc(var(--block-top) - var(--bar-height) - var(--cms-space-1));
+}
+.cms-block-toolbar[data-place="inside"] {
+  top: calc(max(var(--block-top), var(--scrolled)) + var(--cms-space-1));
 }
 .cms-selection-path {
   display: flex;

@@ -4,7 +4,7 @@ import { ImageInput } from "./ImageInput";
 import { Button, Checkbox, Field, Icon, IconButton, Input, NumberInput, Select, Textarea } from "@cms/ui";
 import { dynamic } from "@solidjs/web";
 import { GripVertical, Plus, X } from "@cms/ui/icons";
-import { For, Loading, Match, Repeat, Show, Switch, createSignal, flush, lazy } from "solid-js";
+import { For, Loading, Match, Repeat, Show, Switch, createSignal, flush, lazy, createEffect, untrack } from "solid-js";
 import type { RichEditor } from "@cms/richtext";
 import type { EditorApi } from "../api";
 import { AssetPicker } from "../content/assets/AssetPicker";
@@ -38,7 +38,28 @@ interface Props {
 const toLocal = (iso: unknown) => (typeof iso === "string" && !Number.isNaN(Date.parse(iso)) ? new Date(iso).toISOString().slice(0, 16) : "");
 
 function JsonInput(props: { value: unknown; onChange: (value: unknown) => void }) {
+  const shown = (value: unknown) => (value === undefined ? "" : JSON.stringify(value, null, 2));
+  // What is typed is kept as typed, valid or not: an edit that doesn't parse is said, never written over.
+  const [text, setText] = createSignal(untrack(() => shown(props.value)));
   const [invalid, setInvalid] = createSignal(false);
+  const says = (typed: string, json: string | undefined) => {
+    try {
+      return JSON.stringify(typed.trim() === "" ? undefined : JSON.parse(typed)) === json;
+    } catch {
+      return false;
+    }
+  };
+  // A value set from elsewhere (an undo, a reload) replaces the text, unless the text already says it. The value is
+  // read whole here, where reads are tracked.
+  createEffect(
+    () => (props.value === undefined ? undefined : JSON.stringify(props.value)),
+    (json) => {
+      if (!says(untrack(text), json)) {
+        setText(json === undefined ? "" : JSON.stringify(JSON.parse(json), null, 2));
+        setInvalid(false);
+      }
+    },
+  );
   return (
     <>
       <Textarea
@@ -46,10 +67,12 @@ function JsonInput(props: { value: unknown; onChange: (value: unknown) => void }
         rows="4"
         spellcheck="false"
         invalid={invalid()}
-        value={props.value === undefined ? "" : JSON.stringify(props.value, null, 2)}
+        value={text()}
+        onInput={(event) => setText(event.currentTarget.value)}
         onChange={(event) => {
           try {
-            props.onChange(event.currentTarget.value.trim() === "" ? undefined : JSON.parse(event.currentTarget.value));
+            const typed = event.currentTarget.value;
+            props.onChange(typed.trim() === "" ? undefined : JSON.parse(typed));
             setInvalid(false);
           } catch {
             setInvalid(true);

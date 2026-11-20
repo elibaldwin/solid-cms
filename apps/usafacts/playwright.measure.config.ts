@@ -11,9 +11,9 @@ export default defineConfig({
   timeout: 600_000,
   use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${PORT}`, viewport: { width: 1600, height: 1000 } },
   webServer: {
-    // The imported database as it is: built and started, never reset.
-    command: "bun run build && bun run start",
-    env: { PORT: String(PORT), DATABASE_URL: "postgres://cms:cms@localhost:54329/cms_usafacts" },
+    // A fresh copy of the imported database, so what the measurements change stays out of the import.
+    command: "bun scripts/measure-copy.ts && bun run build && bun run start",
+    env: { PORT: String(PORT), DATABASE_URL: "postgres://cms:cms@localhost:54329/cms_usafacts_measure" },
     port: PORT,
     reuseExistingServer: false,
     timeout: 300_000,

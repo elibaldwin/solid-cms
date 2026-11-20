@@ -1,5 +1,9 @@
-import { HONEYPOT, sentId } from "@cms/blocks/forms";
 import { For, createSignal } from "solid-js";
+
+// The form handler's side of a post, as @cms/blocks documents it: a field people never see, and the thank-you the
+// browser is sent back to. Written here, so the component imports nothing from the CMS (RENDER-1).
+const HONEYPOT = "website_url";
+const SENT = "form-newsletter-sent";
 
 const EDITIONS = [
   { value: "weekly", label: "Thursday edition", detail: "The week's stories, every Thursday at 7am." },
@@ -17,7 +21,7 @@ export default function Newsletter(props: { heading: string; blurb: string; clas
     <form id={props.id} class={["ledger-newsletter", props.class]} method="post" action="/forms/newsletter">
       <h2>{props.heading}</h2>
       <p>{props.blurb}</p>
-      <p class="ledger-sent" id={sentId("newsletter")} role="status">
+      <p class="ledger-sent" id={SENT} role="status">
         You're on the list. Check your inbox for a note from us.
       </p>
       <fieldset>

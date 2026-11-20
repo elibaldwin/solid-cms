@@ -51,6 +51,61 @@ test("the editor on the full import", async ({ page, context }) => {
   await expect(page.locator("tbody tr").first()).toContainText("2020", { timeout: 60_000 });
   result.savedSearchMs = since(started);
 
+  // The 36k answer pages as a content list (TEST-4): open, search, save the search, apply it again.
+  const answers: Record<string, unknown> = {};
+  started = performance.now();
+  await page.goto("/admin/content/answer-page");
+  await expect(page.locator("tbody tr").first()).toBeVisible({ timeout: 120_000 });
+  answers.listMs = since(started);
+  answers.says = await page.locator(".cms-pager").textContent();
+  started = performance.now();
+  await page.getByRole("searchbox").first().fill("inflation");
+  await expect(page.locator("tbody tr").first()).toContainText(/inflation/i, { timeout: 60_000 });
+  answers.searchMs = since(started);
+  await page.getByRole("button", { name: "Save search" }).click();
+  const answersNaming = page.getByRole("dialog");
+  if (await answersNaming.isVisible().catch(() => false)) {
+    await answersNaming.getByRole("textbox").first().fill("Inflation answers");
+    await answersNaming.getByRole("button", { name: /Save/ }).click();
+  }
+  await page.getByRole("searchbox").first().fill("");
+  started = performance.now();
+  await page.getByRole("navigation", { name: "Saved searches" }).getByRole("button").first().click();
+  await expect(page.locator("tbody tr").first()).toContainText(/inflation/i, { timeout: 60_000 });
+  answers.savedSearchMs = since(started);
+  result.answerPages = answers;
+
+  // Bulk publish of 1,000 entries through the editor's own action: drafts of 1,000 answer pages, chosen on the list,
+  // published with its Publish button. Only the publish is timed.
+  const call = async (name: string, args: unknown[]) =>
+    ((await (await page.request.post(`/admin/api/${name}`, { headers: { "x-cms-editor": "1" }, data: { args } })).json()) as { value: unknown }).value;
+  const ids: string[] = [];
+  for (let at = 1; ids.length < 1000; at++) {
+    const { rows } = (await call("listEntries", ["answer-page", { page: at, pageSize: 100 }])) as { rows: { id: string }[] };
+    if (rows.length === 0) break;
+    ids.push(...rows.map((row) => row.id).slice(0, 1000 - ids.length));
+  }
+  started = performance.now();
+  for (const id of ids) {
+    const entry = (await call("loadEntry", [id])) as { data: Record<string, unknown>; revision?: string };
+    await call("saveDraft", [id, { ...entry.data, title: `${String(entry.data.title)} (edited)` }, entry.revision]);
+  }
+  const draftsMs = since(started);
+  await page.goto("/admin/content/answer-page");
+  await page.getByRole("searchbox").first().fill("(edited)");
+  const pager = page.locator(".cms-pager");
+  await expect(pager).toContainText(/of 1,?000/, { timeout: 120_000 });
+  const bar = page.getByRole("toolbar", { name: "Selected entries" });
+  for (let turn = 0; turn < 100; turn++) {
+    await page.locator("thead").getByRole("checkbox").check();
+    if (turn < 99) await page.getByRole("button", { name: /Next/ }).click();
+  }
+  await expect(bar).toContainText("1000 selected");
+  started = performance.now();
+  await bar.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(page.getByText(/Published 1,?000 entries/)).toBeVisible({ timeout: 600_000 });
+  result.bulkPublish = { entries: ids.length, draftsMs, publishMs: since(started), perEntryMs: Number((since(started) / ids.length).toFixed(1)) };
+
   // The largest page in the editor: from opening it to its outline and preview, then the palette.
   for (const [type, largest] of Object.entries(measured.largestPages ?? {})) {
     await page.goto("/admin");

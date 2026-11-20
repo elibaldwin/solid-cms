@@ -18,6 +18,8 @@ const product = type("product", {
   related: f.refs("product", { select: { name: true, slug: true }, group: "Selling", showIf: { field: "category", set: true } }),
 });
 const author = type("author", { name: f.text({ required: true }), bio: f.multiline() });
+// When something starts, the day it is for, a spacing from the tokens, and data of any shape: an input of each kind (MODEL-3, EDIT-5).
+const notice = type("notice", { title: f.text({ required: true }), startsAt: f.datetime(), on: f.date(), gap: f.token("spacing"), data: f.json() });
 const blogPost = type("blogPost", {
   title: f.text({ required: true }),
   slug: f.text({ required: true }),
@@ -228,7 +230,7 @@ export default defineConfig({
   remoteHosts: ["localhost", "127.0.0.1", "*.example.org"],
   // Editors style with the design tokens only. Raw values, and so custom CSS, are for admins.
   styleRules: ({ user }) => (user?.role === "admin" ? undefined : { raw: false }),
-  types: [category, product, author, blogPost, menu, fragment, siteSettings],
+  types: [category, product, author, notice, blogPost, menu, fragment, siteSettings],
   components: [...all, ...generic],
   pages: [
     page("landingPage", {

@@ -1208,3 +1208,24 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
   - `smoke.spec` read `/sandbox`, which the editor specs change. It now reads the seeded pages only.
   - `content.spec`'s refused delete of a category in use, which no longer counts.
   - The demos had no conflicts.
+
+## 0112 — Acceptance checks that test their requirement (M30: TEST-4)
+
+- **STYLE-3.** Tailwind 4 is a dev dependency of the reference app. `scripts/tailwind.test.ts` compiles both of the adapter's outputs with Tailwind's own `compile()`: the CSS `@theme`, and the `theme.extend` object loaded through `@config`, as a Tailwind 3 config gives it. Utilities made from tokens (`bg-brand`, `p-4`, `rounded-md`, `md:`) must read the CMS's custom properties. `tailwindThemeCss` is exported again: an app uses it now.
+- **MODEL-3 and EDIT-5.**
+  - The reference app has a `notice` type with a datetime, a date, a spacing token and a JSON field (migration 0022). `inputs.spec.ts` types into each, checks that JSON which doesn't parse is said and not applied, saves, and reads the values back from the server and from the inputs after a reload.
+  - The token is a spacing token because the site's swatch plugin (EXT-1) takes color tokens.
+  - The spec found a bug: after JSON that didn't parse, the textarea wrote the last good value back over what the editor had typed. The JSON input now keeps the typed text in a signal of its own, and replaces it only when the value changes from elsewhere.
+- **RT-2.** The rich-style spec asserts what the published page holds: the pasted site color as `var(--color-brand)`, and the snapped one, rose `#e11d48`, as `var(--color-muted)`. That is its nearest of the four color tokens, worked out once and written into the test, so the test doesn't repeat the implementation.
+- **SCALE-3.** The editor measurements run on `cms_usafacts_measure`, a fresh copy of the import made as a template, so the import is never changed by measuring.
+  - They now include the 36k answer pages as a content list (open, search, save the search, apply it again).
+  - Bulk publish now goes through the list's own action: 1,000 answer pages are given drafts through the editor's calls, selected on the list page by page, and published with its Publish button. Only the publish is timed.
+  - The numbers come with part E's full import.
+- **RENDER-1.** The purity check moved to `packages/e2e/src/apps.test.ts` and covers every app's `src/components`: the reference app and the three demos.
+  - It found demo-news's `Newsletter` importing `@cms/blocks/forms` for two strings. The component now writes them itself (the honeypot's name and the thank-you's id), with a comment pointing at the handler's contract. Its site spec checks the redirect.
+  - `hello` uses `@cms/blocks`, and the usafacts components are generated placeholders.
+- **The token rule.**
+  - It scans `apps/*/src/plugins` (three apps today) besides the editor and seo packages.
+  - A new test reads the editor's, the plugins' and `@cms/ui`'s TSX for literal lengths in strings, and for spacing kept as a numeric constant.
+  - It found two. The block toolbar's 36 px room and 4 px offsets are now measured geometry in custom properties, with the gaps from tokens in the stylesheet. The canvas's 24 px stage padding is now read from the stage's computed style.
+  - `RULER_STEP` (a tick every 100 of the site's pixels) and the viewport's 240–3840 bounds are measures of the site, not editor sizes, and stay.

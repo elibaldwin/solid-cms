@@ -56,7 +56,11 @@ Part C (consolidation) is done.
 | TEST-6 | done (reference suite 318 → 232 tests) | `apps/reference/playwright.config.ts` (`prodGrep: /@site|@smoke/`), the tags in its specs. DECISIONS 0111 |
 | TEST-7 | done | `packages/e2e/src/audit.ts` (the fixture's record and the teardown's check, in every app's run), `audit.test.ts`. DECISIONS 0111 |
 
-**Next step:** TEST-4 (TEST-5 is in part E).
+| TEST-4 | done; SCALE-3's numbers come with part E's import | `apps/reference/scripts/tailwind.test.ts` (STYLE-3), `e2e/inputs.spec.ts` (MODEL-3, EDIT-5), `e2e/richstyle.spec.ts` (RT-2's nearest token), `packages/e2e/src/apps.test.ts` (RENDER-1 in every app), `ui/src/tokens.test.ts` (every app's plugins, TSX literals), `apps/usafacts/scripts/measure-editor.ts` (SCALE-3). DECISIONS 0112 |
+
+Part D is done but for TEST-5, which is in part E.
+
+**Next step:** part E: SAFE-11, SAFE-12, ONE-4, TEST-5, the full re-import, then OWN-6.
 
 ## v3 — Importer (M21 to M29, finished)
 

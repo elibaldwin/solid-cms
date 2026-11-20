@@ -82,6 +82,10 @@ test("RT-1 to RT-3: marks and headings the field allows, colors from its tokens 
   expect(main).toContain("<u>under</u>");
   expect(main).toContain("<sup>2</sup>");
   expect(main).toContain('style="color:var(--color-brand)"');
+  // RT-2 (TEST-4): the pasted site color is its token, and the snapped one is the nearest token: rose (#e11d48) is
+  // nearest the gray of `color.muted` (#6b7280), of brand, text, muted and surface.
+  expect(main).toMatch(/<span style="color:var\(--color-brand\)">teal<\/span>/);
+  expect(main).toMatch(/<span style="color:var\(--color-muted\)">rose<\/span>/);
   // Tokens only: no literal color or size anywhere in the published text.
   expect(main).not.toMatch(/style="[^"]*(#[0-9a-f]{3,8}|rgb|\d+px)/i);
 });
