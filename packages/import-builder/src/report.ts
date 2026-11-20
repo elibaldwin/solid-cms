@@ -4,7 +4,7 @@ import type { Analysis, Tally } from "./analyze";
 import type { GenerateReport } from "./generate";
 
 /** The kinds of things an import can't carry over exactly. Every one is counted, with sample entry ids (IMP-3). */
-export type IssueKind = "lossy" | "dangling" | "asset" | "path" | "unmapped" | "legacy" | "conflict";
+export type IssueKind = "lossy" | "dangling" | "asset" | "path" | "unmapped" | "legacy" | "conflict" | "config";
 
 export interface Issue extends Tally {
   kind: IssueKind;
@@ -65,6 +65,7 @@ export function addGenerateIssues(report: ImportReport): void {
   add("schema.legacy-dropped", "legacy", "undeclared keys too rare to keep as Legacy fields", Object.entries(generated.legacyDropped).flatMap(([model, keys]) => keys.map((name) => `${model}.${name}`)));
   add("schema.merged", "lossy", "fields declared more than once in one place, made one with every one's choices and no condition", generated.merged);
   add("schema.renamed", "lossy", "names that clashed with the CMS's own and were renamed (the mapping records each)", generated.renamed);
+  add("config.needs-unmatched", "config", "data needs in import.config.ts that match no reference: a typo, or a field that is gone (SAFE-11)", generated.needsUnmatched ?? []);
   add("schema.required-dropped", "lossy", "component inputs and nested fields Builder marks required that some uses leave empty: not required here (OWN-3)", generated.required?.dropped ?? []);
 }
 

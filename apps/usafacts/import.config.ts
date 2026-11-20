@@ -1,4 +1,5 @@
-import { defineImport, type QueryNeed } from "@cms/import-builder";
+import { f } from "@cms/core";
+import type { ImportConfig, QueryNeed } from "@cms/import-builder";
 
 /**
  * This site's choices for the Builder import, kept by hand: the generated files under src/generated are rewritten by
@@ -26,22 +27,28 @@ const parents: QueryNeed = {
   limit: 20,
 };
 
-export default defineImport({
+/**
+ * MAP-7: values that stood for references are references, each converted from the pointer, the copy of a page's fields,
+ * or the path Builder stored. Real fields (SAFE-11), which the generated config imports: the data needs below are added
+ * to the references in them.
+ */
+const newsletterList = f.object({
+  listKey: f.text(),
+  reference: f.ref("newsletter-configuration", { select: { title: true, description: true, confirmationMessage: true, klaviyoIdForThatEmailList: true } }),
+});
+export const fields = {
+  "Answer Card.answerPage": { field: f.ref("answer-page", { select: { title: true, path: true, answerCard: true, question: {} } }) },
+  "Callout.articlePage": { field: f.ref("article-page", { select: { title: true, path: true } }) },
+  "SpotlightArticle.page": { field: f.ref("article-page", { select: { title: true, path: true, description: true } }) },
+  ...Object.fromEntries(
+    ["InlineNewsletter", "InlineNewsletterCollapsed", "InlineNewsletterHighlight", "BasicInlineNewsletter", "ArticleNewsletterAsk"].map((name) => [`${name}.emailList`, { field: newsletterList }]),
+  ),
+} satisfies ImportConfig["fields"];
+
+export default {
   // Keys most entries carry that the schema doesn't declare become fields in a "Legacy" group.
   legacyShare: 0.05,
-  // MAP-7: values that stood for references are references. Each is converted from the pointer, the copy of a page's
-  // fields, or the path Builder stored.
-  fields: {
-    "Answer Card.answerPage": { code: 'f.ref("answer-page", { select: { title: true, path: true, answerCard: true, question: {} } })' },
-    "Callout.articlePage": { code: 'f.ref("article-page", { select: { title: true, path: true } })' },
-    "SpotlightArticle.page": { code: 'f.ref("article-page", { select: { title: true, path: true, description: true } })' },
-    ...Object.fromEntries(
-      ["InlineNewsletter", "InlineNewsletterCollapsed", "InlineNewsletterHighlight", "BasicInlineNewsletter", "ArticleNewsletterAsk"].map((name) => [
-        `${name}.emailList`,
-        { code: 'f.object({ listKey: f.text(), reference: f.ref("newsletter-configuration", { select: { title: true, description: true, confirmationMessage: true, klaviyoIdForThatEmailList: true } }) })' },
-      ]),
-    ),
-  },
+  fields,
   needs: {
     pages: {
       "answer-page": {
@@ -231,4 +238,4 @@ export default defineImport({
     "#fff5a8": "palette.yellow.300", // yellow 500
     "#fff392": "palette.yellow.300", // yellow 600
   },
-});
+} satisfies ImportConfig;

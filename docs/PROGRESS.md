@@ -60,7 +60,9 @@ Part C (consolidation) is done.
 
 Part D is done but for TEST-5, which is in part E.
 
-**Next step:** part E: SAFE-11, SAFE-12, ONE-4, TEST-5, the full re-import, then OWN-6.
+| SAFE-11 | done | `import-builder/src/generate.test.ts` ("SAFE-11"), `apps/usafacts/import.config.ts` (real fields), regenerated config. DECISIONS 0113 |
+
+**Next step:** SAFE-12, ONE-4, TEST-5, the full re-import, then OWN-6.
 
 ## v3 — Importer (M21 to M29, finished)
 

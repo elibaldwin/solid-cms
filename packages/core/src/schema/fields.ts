@@ -624,3 +624,47 @@ function fillField(field: AnyField, value: unknown): unknown {
   if (item && Array.isArray(current)) return current.map((entry) => fillField(item, entry));
   return current;
 }
+
+/** What two selects ask for together. A nested select wins over `true`, and nested ones are joined. */
+function unionSelect(a: LooseSelect, b: LooseSelect): LooseSelect {
+  const out: Record<string, unknown> = { ...a };
+  for (const [name, value] of Object.entries(b)) {
+    const had = out[name];
+    const nested = (given: unknown): given is LooseSelect => typeof given === "object" && given !== null;
+    out[name] = nested(had) && nested(value) ? unionSelect(had, value) : nested(had) ? had : value;
+  }
+  return out as LooseSelect;
+}
+
+function needAt(field: AnyField, path: readonly string[], select: LooseSelect): AnyField {
+  const item = itemOf(field);
+  if (item) return { ...field, of: needAt(item, path, select) } as AnyField;
+  if (path.length === 0) {
+    if (!isRef(field) || field.targets.length !== 1) return field;
+    const merged = unionSelect(field.select, select);
+    return { ...field, select: merged, selects: { [field.target]: merged }, options: { ...field.options, select: merged } } as AnyField;
+  }
+  const nested = fieldsOf(field);
+  const [head, ...rest] = path;
+  if (!nested || head === undefined || !nested[head]) return field;
+  return { ...field, fields: { ...nested, [head]: needAt(nested[head], rest, select) } } as AnyField;
+}
+
+/**
+ * A field with data needs added to the references inside it (SAFE-11): each a select, by the path from the field to
+ * its reference ("" for the field itself, "reference" for an object's field; a list is passed through). The importer
+ * wraps a field `import.config.ts` gives with the needs its catalogue has for that place.
+ */
+export function withNeeds<F extends AnyField>(field: F, needs: Readonly<Record<string, LooseSelect>>): F {
+  let out: AnyField = field;
+  for (const [path, select] of Object.entries(needs)) out = needAt(out, path === "" ? [] : path.split("."), select);
+  return out as F;
+}
+
+/** The paths from a field to the references inside it, as `withNeeds` takes them. */
+export function refPaths(field: AnyField, prefix = ""): string[] {
+  const item = itemOf(field);
+  if (item) return refPaths(item, prefix);
+  if (isRef(field)) return [prefix];
+  return Object.entries(fieldsOf(field) ?? {}).flatMap(([name, inner]) => refPaths(inner, prefix ? `${prefix}.${name}` : name));
+}

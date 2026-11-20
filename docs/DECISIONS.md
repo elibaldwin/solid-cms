@@ -1229,3 +1229,12 @@ Status: superseded by 0097, which keeps the rule but takes "brought in" from pro
   - A new test reads the editor's, the plugins' and `@cms/ui`'s TSX for literal lengths in strings, and for spacing kept as a numeric constant.
   - It found two. The block toolbar's 36 px room and 4 px offsets are now measured geometry in custom properties, with the gaps from tokens in the stylesheet. The canvas's 24 px stage padding is now read from the stage's computed style.
   - `RULER_STEP` (a tick every 100 of the site's pixels) and the viewport's 240–3840 bounds are measures of the site, not editor sizes, and stay.
+
+## 0113 — Overrides are fields, and keep their data needs (M30: SAFE-11)
+
+- **An override is a real field.** `{ field: f.ref(...) }`, built with `f` in `import.config.ts` and exported as `fields`, is checked by TypeScript like any other field. `{ code: "..." }` is gone.
+- **The generated config imports it.** It loads `fields` from `../../import.config`, and `override("Answer Card.answerPage")` picks the field out.
+  - `import.config.ts` now uses `satisfies ImportConfig` with a type-only import, not `defineImport`. That keeps `@cms/import-builder` out of the app's runtime config, which the editor's browser bundle includes. `defineImport` stays for configs nothing imports at run time.
+- **Its data needs still apply.** For each reference inside an override (`refPaths` finds them), the catalogue's select for that place is added by `withNeeds(field, { path: select })`, a core helper that joins selects. So `emailList.reference` gets its newsletter fields again, as the review found it didn't.
+- **A need that matches no reference is reported**, in the generated config's header and as the import report's `config.needs-unmatched` issue (a new `config` kind). There are none on the real export.
+- **Tested:** `generate.test.ts` ("SAFE-11") generates into an app whose `import.config.ts` gives an object holding a reference, loads the generated config, and finds the site's select and the catalogue's need together on the reference. An unmatched need is reported.

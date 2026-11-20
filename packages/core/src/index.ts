@@ -1,6 +1,6 @@
 export type { Db } from "./db/types";
 export { instrument } from "./db/instrument";
-export { f, applyDefaults, ASSET_TYPE, assetSelect, type AnyField, type FieldMap, type InferFields, type LinkValue, type LooseSelect, type RichTextDoc, type HeadingLevel, type RichTextStyleOptions, type RichTextNode } from "./schema/fields";
+export { f, applyDefaults, ASSET_TYPE, assetSelect, type AnyField, type FieldMap, type InferFields, type LinkValue, type LooseSelect, type RichTextDoc, type HeadingLevel, type RichTextStyleOptions, type RichTextNode, refPaths, withNeeds } from "./schema/fields";
 export type { BlockMigration, ComponentDef, ComponentMode, IconData, SlotMap, StyleVariant } from "./schema/component";
 export { humanize, labelOf } from "./schema/labels";
 export { type, assetType, fragmentType, menuType, type MenuItem } from "./schema/types";

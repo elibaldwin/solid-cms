@@ -57,22 +57,26 @@
  *   url → text                             14
  *
  * Overrides from import.config.ts:
- *   Answer Card.answerPage: code of its own
- *   ArticleNewsletterAsk.emailList: code of its own
- *   BasicInlineNewsletter.emailList: code of its own
- *   Callout.articlePage: code of its own
- *   InlineNewsletter.emailList: code of its own
- *   InlineNewsletterCollapsed.emailList: code of its own
- *   InlineNewsletterHighlight.emailList: code of its own
- *   SpotlightArticle.page: code of its own
+ *   Answer Card.answerPage: a field of its own
+ *   ArticleNewsletterAsk.emailList: a field of its own
+ *   BasicInlineNewsletter.emailList: a field of its own
+ *   Callout.articlePage: a field of its own
+ *   InlineNewsletter.emailList: a field of its own
+ *   InlineNewsletterCollapsed.emailList: a field of its own
+ *   InlineNewsletterHighlight.emailList: a field of its own
+ *   SpotlightArticle.page: a field of its own
  *
  * Built-ins as blocks: Text → RichText, Image → Image, Columns → Columns, Core:Section → Box, Custom Code → RawHtml, Embed → RawHtml; a box with no component → Box; Symbol → a fragment.
  * Every other component renders as a placeholder that shows its props.
  */
 import { rawHtmlBlock, starterBlocks } from "@cms/blocks";
-import { f, fragmentType, page, type } from "@cms/core";
+import { f, fragmentType, page, type, withNeeds, type AnyField } from "@cms/core";
 import { component } from "@cms/solid";
 import { placeholder } from "../placeholder";
+import { fields as overrides } from "../../import.config";
+
+/** A field import.config.ts gives in place of the generated one (SAFE-11). */
+const override = (at: string) => (overrides as Readonly<Record<string, { field?: AnyField }>>)[at]!.field!;
 
 const starter = starterBlocks({ richText: { headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true }, remoteImages: true });
 
@@ -160,7 +164,7 @@ export const imported = [
     mode: "static",
     group: "Imported",
     props: {
-      answerPage: f.ref("answer-page", { select: { title: true, path: true, answerCard: true, question: {} } }),
+      answerPage: override("Answer Card.answerPage"),
       openInSameWindow: f.boolean({ default: false }),
       backgroundColor: f.select(["white","grey"], { default: "grey" }),
       size: f.select(["small","large","aside"], { label: "Variant", default: "large" }),
@@ -236,7 +240,7 @@ export const imported = [
     mode: "static",
     group: "Imported",
     props: {
-      emailList: f.object({ listKey: f.text(), reference: f.ref("newsletter-configuration", { select: { title: true, description: true, confirmationMessage: true, klaviyoIdForThatEmailList: true } }) }),
+      emailList: withNeeds(override("ArticleNewsletterAsk.emailList"), {"reference":{"title":true,"description":true,"confirmationMessage":true,"klaviyoIdForThatEmailList":true}}),
       variant: f.select(["Inline","Aside"], { help: "Inline interrupts the body text; Aside sits in the right-hand column.", required: true, default: "Inline" }),
       title: f.text({ help: "Recommended: 40 characters or fewer.", default: "Get weekly insights" }),
       description: f.text({ help: "Recommended: 50 characters or fewer.", default: "Subscribe for data-driven insights. No spin, just the facts." }),
@@ -319,7 +323,7 @@ export const imported = [
     mode: "static",
     group: "Imported",
     props: {
-      emailList: f.object({ listKey: f.text(), reference: f.ref("newsletter-configuration", { select: { title: true, description: true, confirmationMessage: true, klaviyoIdForThatEmailList: true } }) }),
+      emailList: withNeeds(override("BasicInlineNewsletter.emailList"), {"reference":{"title":true,"description":true,"confirmationMessage":true,"klaviyoIdForThatEmailList":true}}),
       title: f.text({ label: "Title", help: "Recommended: 40 characters or fewer.", default: "Our government is complex. Our data doesn’t have to be." }),
       description: f.text({ label: "Description", help: "Recommended: 50 characters or fewer.", default: "Lorem ipsum dolor sit amet" }),
       topHairline: f.boolean({ label: "Top hairline", default: false }),
@@ -489,7 +493,7 @@ export const imported = [
       title: f.text(),
       preheading: f.text(),
       description: f.multiline(),
-      articlePage: f.ref("article-page", { select: { title: true, path: true } }),
+      articlePage: override("Callout.articlePage"),
       url: f.text({ label: "Path for linked page (manual override)" }),
       openInNewWindow: f.boolean({ default: false }),
       button: f.boolean({ default: true }),
@@ -1097,7 +1101,7 @@ export const imported = [
     mode: "static",
     group: "Imported",
     props: {
-      emailList: f.object({ listKey: f.text(), reference: f.ref("newsletter-configuration", { select: { title: true, description: true, confirmationMessage: true, klaviyoIdForThatEmailList: true } }) }),
+      emailList: withNeeds(override("InlineNewsletter.emailList"), {"reference":{"title":true,"description":true,"confirmationMessage":true,"klaviyoIdForThatEmailList":true}}),
       title: f.text({ help: "Title to display in the newsletter. Recommended: 40 characters or fewer." }),
       description: f.text({ help: "Description to display in the newsletter. Recommended: 50 characters or fewer." }),
       successMessage: f.text({ help: "Success message to display after subscribing", default: "Thanks! You're signed up for our weekly newsletter." }),
@@ -1113,7 +1117,7 @@ export const imported = [
     mode: "static",
     group: "Imported",
     props: {
-      emailList: f.object({ listKey: f.text(), reference: f.ref("newsletter-configuration", { select: { title: true, description: true, confirmationMessage: true, klaviyoIdForThatEmailList: true } }) }),
+      emailList: withNeeds(override("InlineNewsletterCollapsed.emailList"), {"reference":{"title":true,"description":true,"confirmationMessage":true,"klaviyoIdForThatEmailList":true}}),
       variant: f.select(["Clear","Fill","Aside"], { help: "Variant to use for the newsletter", required: true, default: "Clear" }),
       title: f.text(),
       description: f.text(),
@@ -1135,7 +1139,7 @@ export const imported = [
     mode: "static",
     group: "Imported",
     props: {
-      emailList: f.object({ listKey: f.text(), reference: f.ref("newsletter-configuration", { select: { title: true, description: true, confirmationMessage: true, klaviyoIdForThatEmailList: true } }) }),
+      emailList: withNeeds(override("InlineNewsletterHighlight.emailList"), {"reference":{"title":true,"description":true,"confirmationMessage":true,"klaviyoIdForThatEmailList":true}}),
       title: f.text({ default: "Sign up for our public policy newsletter" }),
       subscribeText: f.text({ label: "Description", help: "Description to display below the title", default: "Subscribe for weekly, data-driven insights. No spin, just the facts." }),
       topSpacing: f.boolean({ default: true }),
@@ -1558,7 +1562,7 @@ export const imported = [
     mode: "static",
     group: "Imported",
     props: {
-      page: f.ref("article-page", { select: { title: true, path: true, description: true } }),
+      page: override("SpotlightArticle.page"),
       chart: f.json({ label: "Chart from page", help: "Pick a chart from the selected page. Rendered non-interactively." }),
       title: f.text({ label: "Title override", help: "Optional. Defaults to the selected page’s title." }),
       description: f.multiline({ label: "Description", help: "Auto-fills from the page — the article excerpt, or an answer page’s first paragraph. Enter text here to override it." }),

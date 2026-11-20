@@ -2,7 +2,7 @@ import type { ShowIf } from "@cms/core";
 import { analyze, type Analysis, type IndexEntry } from "./analyze";
 import { BUILT_INS, type BuilderComponent, type BuilderEntry, type BuilderField, type BuilderModel } from "./builder";
 import type { FieldOverride, ImportConfig, QueryNeed } from "./config";
-import type { LooseSelect } from "@cms/core";
+import { refPaths, type LooseSelect } from "@cms/core";
 import { choicesOf, fileKind, FIELD_TYPES, modelLookup, referenceTarget, ruleFor, translateShowIf } from "./mapping";
 import type { ExportSource } from "./source";
 
@@ -64,6 +64,8 @@ export interface GenerateReport {
   merged: string[];
   /** OWN-3: component inputs and nested fields Builder marks required, kept where every use has a value, dropped otherwise. */
   required: { kept: string[]; dropped: string[] };
+  /** SAFE-11: data needs in `import.config.ts` that no reference matched, as "owner: path". */
+  needsUnmatched: string[];
 }
 
 interface Context {
@@ -71,6 +73,10 @@ interface Context {
   config: ImportConfig;
   lookup: ReturnType<typeof modelLookup>;
   report: GenerateReport;
+  /** The data needs a reference used, as "owner|path" (SAFE-11). */
+  needsUsed: Set<string>;
+  /** Whether a field `import.config.ts` gives is in the config, and whether one has needs. */
+  overrides: { used: boolean; withNeeds: boolean };
 }
 
 const lit = (value: unknown) => JSON.stringify(value);
@@ -118,7 +124,7 @@ function fieldSource(field: BuilderField & { advanced?: boolean; modelId?: strin
   }
   const rule = ruleFor(field.type);
   let kind: string = override && "as" in override ? override.as : rule.kind;
-  if (override) ctx.report.overrides.push(`${at}: ${"as" in override ? `as ${override.as}` : "code of its own"}`);
+  if (override) ctx.report.overrides.push(`${at}: ${"as" in override ? `as ${override.as}` : "a field of its own"}`);
   const choices = choicesOf(field);
   let file: ReturnType<typeof fileKind> | undefined;
   if (!override && kind === "image") {
@@ -149,7 +155,18 @@ function fieldSource(field: BuilderField & { advanced?: boolean; modelId?: strin
   const plain = options(common());
   const label = `${field.type} → ${kind}${rule.known || override ? "" : " (an unknown type)"}`;
   if (!override || "as" in override) count(ctx.report.rules, label);
-  if (override && "code" in override) return override.code;
+  if (override && "field" in override) {
+    // A field of the site's own, from import.config.ts, with the data needs the catalogue has for the references in it.
+    const needs: Record<string, LooseSelect> = {};
+    for (const inner of refPaths(override.field)) {
+      const needed = needsSelect(ctx, { owner: ref.owner, path: inner ? `${ref.path}.${inner}` : ref.path });
+      if (needed) needs[inner] = needed;
+    }
+    ctx.overrides.used = true;
+    if (Object.keys(needs).length === 0) return `override(${lit(at)})`;
+    ctx.overrides.withNeeds = true;
+    return `withNeeds(override(${lit(at)}), ${lit(needs)})`;
+  }
 
   switch (kind) {
     case "multiline":
@@ -237,8 +254,18 @@ function selectFor(model: BuilderModel | undefined): string {
 /** The projection the catalogue asks for at a reference, if it asks (NEEDS-1): by the owner and the reference's path. */
 function needsSelect(ctx: Context, ref: { owner: string; path: string }): LooseSelect | undefined {
   const path = ref.path.replace(/\[\]/g, "");
-  if (ref.owner.startsWith("@")) return ctx.config.needs?.components?.[ref.owner.slice(1)]?.select?.[path];
-  return ctx.config.needs?.pages?.[ref.owner]?.select?.[path];
+  const select = ref.owner.startsWith("@") ? ctx.config.needs?.components?.[ref.owner.slice(1)]?.select?.[path] : ctx.config.needs?.pages?.[ref.owner]?.select?.[path];
+  if (select) ctx.needsUsed.add(`${ref.owner}|${path}`);
+  return select;
+}
+
+/** The data needs `import.config.ts` names that no reference matched: a typo, or a field that is gone (SAFE-11). */
+function unmatchedNeeds(ctx: Context): string[] {
+  const named = [
+    ...Object.entries(ctx.config.needs?.pages ?? {}).flatMap(([owner, needs]) => Object.keys(needs.select ?? {}).map((path) => [owner, path] as const)),
+    ...Object.entries(ctx.config.needs?.components ?? {}).flatMap(([owner, needs]) => Object.keys(needs.select ?? {}).map((path) => [`@${owner}`, path] as const)),
+  ];
+  return named.filter(([owner, path]) => !ctx.needsUsed.has(`${owner}|${path}`)).map(([owner, path]) => `${owner.replace(/^@/, "")}: ${path}`).sort();
 }
 
 /** A catalogued query as source. */
@@ -301,6 +328,7 @@ export async function generate(source: ExportSource, config: ImportConfig = {}, 
     components: { registered: 0, unregistered: 0, builtInPlaceholders: 0, builtInBlocks: [] },
     rules: {},
     overrides: [],
+    needsUnmatched: [],
     legacy: {},
     legacyDropped: {},
     showIf: { translated: 0, dropped: [] },
@@ -311,7 +339,7 @@ export async function generate(source: ExportSource, config: ImportConfig = {}, 
     required: { kept: [], dropped: [] },
   };
   const mapping: GeneratedMapping = { models: {}, components: { "": BOX }, renamed: {}, slots: {}, legacy: {} };
-  const ctx: Context = { analysis, config, lookup: modelLookup(models), report };
+  const ctx: Context = { analysis, config, lookup: modelLookup(models), report, needsUsed: new Set(), overrides: { used: false, withNeeds: false } };
   const symbolModel = config.symbolModel ?? "symbol";
   const share = config.legacyShare ?? 0.05;
 
@@ -486,6 +514,7 @@ export async function generate(source: ExportSource, config: ImportConfig = {}, 
   // Builder's own files that didn't download stay as their addresses (MAP-1), so its CDN is one of the hosts.
   const remoteHosts = [...new Set([...Object.keys(analysis.assets.remoteHosts ?? {}), ...(analysis.assets.referencedUrls > 0 ? ["cdn.builder.io"] : [])])].sort();
 
+  report.needsUnmatched = unmatchedNeeds(ctx);
   const table = Object.entries(report.rules).sort(([a], [b]) => (a < b ? -1 : 1));
   const width = Math.max(0, ...table.map(([rule]) => rule.length));
   const comment = [
@@ -494,6 +523,7 @@ export async function generate(source: ExportSource, config: ImportConfig = {}, 
     " *",
     ...table.map(([rule, n]) => ` *   ${rule.padEnd(width)}  ${n}`),
     ...(report.overrides.length > 0 ? [" *", " * Overrides from import.config.ts:", ...report.overrides.slice().sort().map((line) => ` *   ${line}`)] : []),
+    ...(report.needsUnmatched.length > 0 ? [" *", " * Data needs in import.config.ts that match no reference:", ...report.needsUnmatched.map((line) => ` *   ${line}`)] : []),
     " *",
     ` * Built-ins as blocks: ${Object.entries(asBlocks).map(([from, to]) => `${from} → ${to}`).join(", ")}; a box with no component → Box; Symbol → a fragment.`,
     ` * Every other component renders as a placeholder that shows its props.`,
@@ -503,10 +533,18 @@ export async function generate(source: ExportSource, config: ImportConfig = {}, 
   const configSource = `${HEADER(analysis.export.generatedAt)}
 ${comment}
 import { rawHtmlBlock, starterBlocks } from "@cms/blocks";
-import { f, fragmentType, page, type } from "@cms/core";
+import { f, fragmentType, page, type${ctx.overrides.withNeeds ? ", withNeeds" : ""}${ctx.overrides.used ? ", type AnyField" : ""} } from "@cms/core";
 import { component } from "@cms/solid";
 import { placeholder } from "../placeholder";
+${
+  ctx.overrides.used
+    ? `import { fields as overrides } from "../../import.config";
 
+/** A field import.config.ts gives in place of the generated one (SAFE-11). */
+const override = (at: string) => (overrides as Readonly<Record<string, { field?: AnyField }>>)[at]!.field!;
+`
+    : ""
+}
 const starter = starterBlocks({ richText: ${RICH_TEXT}, remoteImages: true });
 
 /** Builder's built-ins that are blocks here (GEN-2), and the raw HTML block for its custom code and embeds. */

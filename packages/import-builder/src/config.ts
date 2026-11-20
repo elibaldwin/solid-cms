@@ -1,10 +1,14 @@
+import type { AnyField } from "@cms/core";
 import type { LooseSelect, QueryWhere, ShowIf } from "@cms/core";
 
 /** The kinds of field the generator makes, by name: what an override may ask for instead of the mapping's choice. */
 export type FieldKindName = "text" | "multiline" | "richText" | "number" | "boolean" | "date" | "datetime" | "color" | "image" | "file" | "json" | "texts" | "blocks";
 
-/** A field the generator would make, replaced: by another kind, by TypeScript of your own (with `f` in scope), or left out. */
-export type FieldOverride = { as: FieldKindName } | { code: string } | { drop: true };
+/**
+ * A field the generator would make, replaced: by another kind, by a field of the site's own (built with `f` and
+ * exported from `import.config.ts` as `fields`, which the generated config imports), or left out (SAFE-11).
+ */
+export type FieldOverride = { as: FieldKindName } | { field: AnyField } | { drop: true };
 
 /**
  * The site's own choices for an import (fixed decisions: `import.config.ts`). Fields are keyed "model.field" or

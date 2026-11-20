@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { defineConfig, type Block, type CmsConfig } from "@cms/core";
+import { defineConfig, type Block, type CmsConfig, f } from "@cms/core";
 import { createAssetLibrary, fileStorage, sharpTransformer } from "@cms/core/assets";
 import { createCms, type Cms } from "@cms/core/server";
 import { syncSchema } from "@cms/core/sync";
@@ -24,8 +24,11 @@ beforeAll(async () => {
   await writeFixtureExport(join(dir, "export"), { assets: join(dir, "assets") });
   const source = openExport(join(dir, "export"));
   // The picker's values are references here (MAP-7).
-  const generated = await generate(source, { fields: { "Answer link.answerPage": { code: 'f.ref("answer-page", { select: { title: true } })' } } });
+  const generated = await generate(source, { fields: { "Answer link.answerPage": { field: f.ref("answer-page", { select: { title: true } }) } } });
   app = join(import.meta.dir, "..", `.tmp-blocks-${process.pid}`);
+  // The generated config imports the override from the app's import.config.ts.
+  await mkdir(app, { recursive: true });
+  await writeFile(join(app, "import.config.ts"), 'import { f } from "@cms/core";\nexport const fields = { "Answer link.answerPage": { field: f.ref("answer-page", { select: { title: true } }) } };\n');
   for (const [path, text] of Object.entries(generated.files)) {
     await mkdir(dirname(join(app, path)), { recursive: true });
     await writeFile(join(app, path), text);

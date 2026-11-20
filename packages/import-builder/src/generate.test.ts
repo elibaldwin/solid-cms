@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { defineConfig } from "@cms/core";
+import { defineConfig, fieldsOf, f, type AnyField } from "@cms/core";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -7,6 +7,7 @@ import { writeFixtureExport } from "../fixtures/export";
 import { run } from "./cli";
 import { generate } from "./generate";
 import { translateShowIf } from "./mapping";
+import type { ImportConfig } from "./config";
 import { readReport } from "./report";
 import { openExport } from "./source";
 
@@ -143,17 +144,18 @@ test("GEN-7 and GEN-3: the same export gives the same bytes, and import.config.t
   expect(again.files).toEqual(generated.files);
   const overridden = (
     await generate(openExport(join(dir, "export")), {
-      fields: { "station.elevation": { as: "text" }, "topic.slug": { drop: true }, "Chart wrapper.title": { code: "f.text({ required: true })" } },
+      fields: { "station.elevation": { as: "text" }, "topic.slug": { drop: true }, "Chart wrapper.title": { field: f.text({ required: true }) } },
       showIf: { "Station card.note": { field: "layout", set: true } },
       routes: { "how-to-page": "/guides/*path" },
     })
   ).files["src/generated/config.ts"]!;
   expect(overridden).toContain("elevation: f.text(),");
   expect(overridden).not.toContain("slug: f.text()");
-  expect(overridden).toContain("title: f.text({ required: true }),");
+  expect(overridden).toContain('title: override("Chart wrapper.title"),');
+  expect(overridden).toContain('import { fields as overrides } from "../../import.config";');
   expect(overridden).toContain('note: f.text({ showIf: {"field":"layout","set":true} }),');
   expect(overridden).toContain('route: "/guides/*path",');
-  expect(overridden).toContain(" * Overrides from import.config.ts:\n *   Chart wrapper.title: code of its own\n *   station.elevation: as text\n *   topic.slug: left out\n");
+  expect(overridden).toContain(" * Overrides from import.config.ts:\n *   Chart wrapper.title: a field of its own\n *   station.elevation: as text\n *   topic.slug: left out\n");
 });
 
 test("IMP-1: `cms import builder generate` writes the files into the app, by its import.config.ts, and the report says what it did", async () => {
@@ -173,4 +175,39 @@ test("IMP-1: `cms import builder generate` writes the files into the app, by its
   expect(report.generate).toMatchObject({ pageTypes: 2, types: 5, components: { registered: 5, unregistered: 1 } });
   expect(report.issues["schema.showIf-dropped"]).toMatchObject({ kind: "lossy", count: 1, samples: ["Station card.note (more than one statement)"] });
   expect(report.issues["schema.merged"]).toMatchObject({ count: 1 });
+});
+
+test("SAFE-11: a field import.config.ts gives is a real value, and keeps the data needs of the references in it; a need that matches nothing is reported", async () => {
+  // Inside the package, so the config's imports resolve.
+  const app = join(import.meta.dir, "..", `.tmp-safe11-${process.pid}`);
+  const config = `import { f } from "@cms/core";
+import type { ImportConfig } from "../src/config";
+
+export const fields = {
+  // The link, as an object around the reference: the catalogue's need is for the reference inside it.
+  "Answer link.answerPage": { field: f.object({ label: f.text(), page: f.ref("answer-page", { select: { title: true } }) }) },
+} satisfies ImportConfig["fields"];
+
+export default {
+  fields,
+  needs: { components: { "Answer link": { select: { "answerPage.page": { path: true }, "answerPage.gone": { title: true } } } } },
+} satisfies ImportConfig;
+`;
+  await mkdir(join(app, "src"), { recursive: true });
+  await writeFile(join(app, "import.config.ts"), config);
+  await writeFile(join(app, "src/placeholder.ts"), "export const placeholder = (_label: string, _slots: readonly string[]) => () => null;\n");
+  const given = ((await import(join(app, "import.config.ts"))) as { default: ImportConfig }).default;
+  const { files, report } = await generate(openExport(join(dir, "export")), given);
+  const source = files["src/generated/config.ts"]!;
+  expect(source).toContain('answerPage: withNeeds(override("Answer link.answerPage"), {"page":{"path":true}})');
+  expect(report.needsUnmatched).toEqual(["Answer link: answerPage.gone"]);
+  for (const [path, text] of Object.entries(files)) {
+    await mkdir(dirname(join(app, path)), { recursive: true });
+    await writeFile(join(app, path), text);
+  }
+  const module = (await import(join(app, "src/generated/config.ts"))) as { components: { name: string; props: Record<string, AnyField> }[] };
+  const link = module.components.find((each) => each.name === "Answer link")!.props.answerPage!;
+  // The site's own select and the catalogue's need, together.
+  expect((fieldsOf(link)!.page as AnyField & { select: unknown }).select).toEqual({ title: true, path: true });
+  await rm(app, { recursive: true, force: true });
 });
