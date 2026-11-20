@@ -999,6 +999,25 @@ Each addition compiles into the page's one statement; `packages/core/src/fetch/n
 
 ## 0096 — A re-sync removes only what it brought in (LOAD-2)
 
+Status: superseded by 0097, which keeps the rule but takes "brought in" from provenance records instead of the load state.
+
 - **The load state records, per model, the ids the export had when it was loaded.** A later load removes an entry only if an earlier load recorded it and the export no longer has it. Before, a load removed every entry of an imported type that wasn't in the export, which would have deleted anything editors had made in the CMS since the import.
 - **A load with a fresh state removes nothing.** That covers the usafacts e2e fixtures, which share a database: the import fixture's load removed the question that NEEDS-3's fixture had just made, and the test failed whenever the two overlapped.
 - A state written before this change has no ids, so the load after it removes nothing, and the one after that has ids to go by.
+
+## 0097 — Import provenance, and a re-sync that respects edits (M30: SAFE-1 to SAFE-3, OWN-5)
+
+- **Each imported entry has a provenance row** (`cms_provenance`, system tables v7):
+  - the source (`builder`), the source's id and its revision (Builder's `lastUpdated`);
+  - a SHA-256 of what the import made of the entry (type, data, published, times);
+  - the entry's own revision just after the import wrote it.
+- **A re-sync compares provenance, not `updated_at`.** An entry is:
+  - rewritten when its source revision or its hash changed;
+  - kept, and reported as a conflict, when its revision moved on since the import (any save, publish or unpublish in the CMS), unless `overwriteEdits` (`--overwrite-edits`);
+  - also a conflict when it exists without provenance: it was made in the CMS, or by an import before v7.
+- **`updated_at` is the entry's revision again.** An import still writes the source's time there (LOAD-1). When it rewrites an entry whose source time didn't advance (only the hash changed), the revision becomes now, so an editor holding the old one gets a conflict. `ImportEntry.force` is gone: an entry whose waiting references can now be filled transforms differently, so its hash changes.
+- **One import at a time.** `importEntries` holds an advisory lock (`Db.lock`), so a second import waits. On Postgres it's a session lock on a reserved connection; PGlite queues in-process.
+- **The finish step always ends.** A refused entry that something already references stays, with a warning, and its parked references to the broken targets are dropped. Before, the loop found the same bad rows forever.
+- **Removals come from provenance, one entry at a time** (`removeEntries` returns `{ removed, refused }`). Entries that only point at each other go together. A refused one keeps its provenance, so the next sync tries again. An entry edited in the CMS whose source is gone is kept and reported as a conflict, unless `--overwrite-edits`. The load state no longer records ids.
+- **The import writes no versions (OWN-5).** An imported entry's history starts at its first publish in the CMS. The `origin` column on `cms_versions` is dropped. The editor's history list is empty for an entry imported and not published since, and has nothing to restore; that is the intended reading of OWN-5.
+- **The usafacts e2e fixture removes its own entries before loading**, so it no longer relies on a re-sync overwriting the test's edits.

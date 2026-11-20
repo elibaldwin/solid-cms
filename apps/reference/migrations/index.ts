@@ -17,5 +17,6 @@ import m15 from "./0016_figure";
 import m16 from "./0017_raw_html";
 import m17 from "./0018_download";
 import m18 from "./0019_imported_versions";
+import m19 from "./0020_import_provenance";
 
-export default [m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15, m16, m17, m18];
+export default [m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15, m16, m17, m18, m19];

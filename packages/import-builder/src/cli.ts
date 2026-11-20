@@ -9,7 +9,7 @@ import type { Analysis, IndexEntry } from "./analyze";
 import type { ExportSource } from "./source";
 
 /** Opens the app the way its server does (its config, database, migrations and media folder), and loads into it. */
-async function loadIntoApp(app: string, source: ExportSource, assets: ExportSource | undefined, analysis: Analysis, index: IndexEntry[], options: { models?: string[]; dangling: "null" | "stub" }, out: string): Promise<LoadReport> {
+async function loadIntoApp(app: string, source: ExportSource, assets: ExportSource | undefined, analysis: Analysis, index: IndexEntry[], options: { models?: string[]; dangling: "null" | "stub"; overwriteEdits?: boolean }, out: string): Promise<LoadReport> {
   const { createCms } = await import("@cms/core/server");
   const { migrate } = await import("@cms/core/migrate");
   const { createAssetLibrary, fileStorage, sharpTransformer } = await import("@cms/core/assets");
@@ -50,6 +50,7 @@ Options
   --app <dir>          The app the import is for (default .). The report goes in <app>/.import, which is never committed
   --models <a,b,…>     load: these models only, in dependency order
   --dangling stub      load: make stub entries for references to entries the export doesn't have, instead of dropping them
+  --overwrite-edits    load: replace (or remove) entries edited in the CMS since their import, which are otherwise kept and reported
 `;
 
 /** `cms import builder …`. Returns the exit code. */
@@ -119,7 +120,7 @@ export async function run(args: readonly string[]): Promise<number> {
       const started = performance.now();
       const { analysis, index } = await analyze(source);
       const analyzed = performance.now();
-      const loaded = await loadIntoApp(app, source, assets, analysis, index, { ...(flag("models") ? { models: flag("models")!.split(",").map((name) => name.trim()).filter(Boolean) } : {}), dangling: flag("dangling") === "stub" ? "stub" : "null" }, out);
+      const loaded = await loadIntoApp(app, source, assets, analysis, index, { ...(flag("models") ? { models: flag("models")!.split(",").map((name) => name.trim()).filter(Boolean) } : {}), dangling: flag("dangling") === "stub" ? "stub" : "null", ...(args.includes("--overwrite-edits") ? { overwriteEdits: true } : {}) }, out);
       const report = { ...reportFromAnalysis(analysis, analyzed - started), ...(existsSync(join(out, REPORT_FILE)) ? { generate: (await readReport(out)).generate } : {}), load: loaded };
       report.phases.load = { ms: Math.round(performance.now() - analyzed) };
       for (const [name, counts] of Object.entries(loaded.models)) report.models[name] = { kind: report.models[name]?.kind ?? "", read: counts.read, loaded: counts.loaded + counts.unchanged, skipped: counts.skipped };

@@ -34,6 +34,7 @@ export function instrument(db: Db): { db: Db; log: RoundTripLog } {
       },
       transaction: (fn) => db.transaction((tx) => fn(record(tx))),
       close: () => db.close(),
+      lock: (key, work) => db.lock(key, work),
     },
   };
 }

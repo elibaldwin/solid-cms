@@ -113,14 +113,60 @@ test("LOAD-2: a second run changes nothing, and an entry the export no longer ha
   expect(await cms.get(moss.id)).toBeNull();
 });
 
-test("LOAD-2: an entry made in the CMS, never in the export, stays through a re-sync, and so does everything with a fresh state", async () => {
+test("LOAD-2: an entry made in the CMS, never in the export, stays through a re-sync, whatever the load state says", async () => {
   const type = mapping.models["theme-color"]!;
   const made = await cms.create(type, {});
   const resync = await load(source, { cms, mapping, analysis, index, state, models: ["theme-color"] });
   expect(resync.models["theme-color"]).toMatchObject({ removed: 0 });
   expect(await cms.get(made)).not.toBeNull();
-  const unknown = await load(source, { cms, mapping, analysis, index: index.filter((entry) => entry.model !== "theme-color"), state: emptyState(), models: ["theme-color"] });
-  expect(unknown.models["theme-color"]).toMatchObject({ removed: 0 });
+  const fresh = await load(source, { cms, mapping, analysis, index, state: emptyState(), models: ["theme-color"] });
+  expect(fresh.models["theme-color"]).toMatchObject({ removed: 0 });
+  expect(await cms.get(made)).not.toBeNull();
+});
+
+test("SAFE-1: an entry edited in the CMS since its import is kept on a re-sync and reported; --overwrite-edits replaces it", async () => {
+  const station = (await cms.get(IDS.station))!;
+  await cms.save(IDS.station, { ...station.data, name: "Hilltop, as an editor named it" });
+  const resync = await load(source, { cms, mapping, analysis, index, state, models: ["station"] });
+  expect(resync.models.station).toMatchObject({ conflicts: 1, loaded: 0 });
+  expect(resync.issues["entry.conflict.station"]).toMatchObject({ kind: "conflict", count: 1, samples: [expect.stringContaining(IDS.station)] });
+  expect((await cms.get(IDS.station))?.data.name).toBe("Hilltop, as an editor named it");
+  const overwritten = await load(source, { cms, mapping, analysis, index, state, models: ["station"], overwriteEdits: true });
+  expect(overwritten.models.station).toMatchObject({ conflicts: 0, loaded: 1 });
+  expect((await cms.get(IDS.station))?.data.name).toBe("Hilltop");
+});
+
+test("SAFE-1: an entry whose source time is the same, but which the import now makes differently (its asset loaded later), is rewritten", async () => {
+  const fresh = await createTestDb();
+  try {
+    await syncSchema(fresh, config);
+    const other = createCms({ config, db: fresh });
+    const without = await load(source, { cms: other, mapping, analysis, index, state: emptyState(), models: ["station"] });
+    expect(without.models.station).toMatchObject({ loaded: 1 });
+    expect((await other.get(IDS.station))?.data.photo).not.toEqual({ asset: ASSETS.ok });
+    const otherLibrary = createAssetLibrary({ cms: other, storage: fileStorage({ dir: join(dir, "media-later"), baseUrl: "/media" }), transformer: sharpTransformer() });
+    const later = await load(source, { cms: other, mapping, analysis, index, state: emptyState(), models: ["station"], assets: { source: assets, library: otherLibrary } });
+    expect(later.models.station).toMatchObject({ loaded: 1, unchanged: 0 });
+    expect((await other.get(IDS.station))?.data.photo).toEqual({ asset: ASSETS.ok });
+  } finally {
+    await fresh.close();
+  }
+});
+
+test("SAFE-3: an entry the export no longer has but something references stays, and goes on the next sync once nothing does", async () => {
+  const withoutStation = index.filter((entry) => entry.model !== "station");
+  const refused = await load(source, { cms, mapping, analysis, index: withoutStation, state, models: ["station"] });
+  expect(refused.models.station).toMatchObject({ removed: 0 });
+  expect(refused.issues["removal.refused"]).toMatchObject({ kind: "dangling", count: 1, samples: [expect.stringContaining(IDS.answer)] });
+  expect(await cms.get(IDS.station)).not.toBeNull();
+  // The answer page stops pointing at it, here in the CMS.
+  const answer = (await cms.get(IDS.answer))!;
+  const { station: _dropped, ...rest } = answer.data;
+  await cms.save(IDS.answer, rest);
+  await cms.publish(IDS.answer);
+  const retried = await load(source, { cms, mapping, analysis, index: withoutStation, state, models: ["station"] });
+  expect(retried.models.station).toMatchObject({ removed: 1 });
+  expect(await cms.get(IDS.station)).toBeNull();
 });
 
 test("MAP-6: with --dangling=stub, a reference to an entry the export doesn't have points at a stub instead", async () => {

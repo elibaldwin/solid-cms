@@ -9,6 +9,7 @@ import { REFS, modelOf, type Stage } from "../storage/names";
 import { extractRefs } from "../storage/refs";
 import { CONTENT_KEY, ensureMeta, readMeta, readRowsAfter, writeMeta, writeRow } from "./runner";
 import { snapshotOf } from "./snapshot";
+import { canonical } from "../canonical";
 
 type Config = Pick<CmsConfig, "types" | "components" | "removedComponents" | "tokenAliases" | "tokens">;
 
@@ -169,10 +170,6 @@ export function migrateEntryData(config: Config, typeName: string, data: Record<
 }
 
 /** JSON with every object's keys in order: two values that differ only in how the database ordered them compare equal. */
-const canonical = (value: unknown): string =>
-  JSON.stringify(value, (_key, inner: unknown) =>
-    inner && typeof inner === "object" && !Array.isArray(inner) ? Object.fromEntries(Object.entries(inner as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) : inner,
-  );
 
 /** How many rows the content pass reads at a time: what it holds in memory, whatever the size of the table. */
 export const CONTENT_BATCH = 250;

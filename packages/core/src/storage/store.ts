@@ -4,7 +4,7 @@ import type { TypeDef } from "../schema/types";
 import { ValidationError, isValidationError, validateEntry, type Issue } from "../schema/validate";
 import { upgradeData } from "../migrate/versions";
 import type { Migration } from "../migrate/runner";
-import { ENTRIES, IMPORT_CHECKS, IMPORT_COLUMNS, IMPORT_REFS, MIGRATIONS, REDIRECTS, REFS, VERSIONS, decodeRow, encodeValue, literal, modelOf, placeholder, quote, tableName, type Stage } from "./names";
+import { ENTRIES, IMPORT_CHECKS, IMPORT_COLUMNS, IMPORT_REFS, MIGRATIONS, PROVENANCE, REDIRECTS, REFS, VERSIONS, decodeRow, encodeValue, literal, modelOf, placeholder, quote, tableName, type Stage } from "./names";
 import { entryTags } from "../fetch/queries";
 import { cloneBlock } from "../content/ops";
 import { newBlockId } from "../content/templates";
@@ -12,6 +12,10 @@ import { FRAGMENT_TYPE, walkBlocks, type Block } from "../content/blocks";
 import { fragmentPlacementProblem, fragmentPlacements, fragmentRoots, fragmentsWithin, type FragmentParam } from "../content/fragments";
 import { ASSET_SITE, extractRefs, type RefRow } from "./refs";
 import { ASSET_TYPE } from "../schema/fields";
+import { canonical } from "../canonical";
+
+/** The advisory lock an import holds, so that two never share the staging tables at once (SAFE-2). */
+const IMPORT_LOCK = 7_240_101;
 
 export interface StoredEntry {
   id: string;
@@ -107,20 +111,40 @@ export interface ImportEntry {
   type: string;
   data: Record<string, unknown>;
   createdAt?: string | number | Date;
+  /** The source's revision of the entry, kept as its updated time. */
   updatedAt?: string | number | Date;
   /** When it was first published. */
   publishedAt?: string | number | Date | null;
   /** Loaded published, as it was there, or else as a draft. */
   published?: boolean;
-  /** Written even when its `updatedAt` is the one already loaded: a reference that had to wait for its target, say. */
-  force?: boolean;
+  /** Its id in the source system, when that isn't its id here. */
+  sourceId?: string;
+}
+
+export interface ImportOptions {
+  batchSize?: number;
+  onBatch?: (progress: { loaded: number; unchanged: number; skipped: number }) => void;
+  /** The system the entries come from, recorded as their provenance. "import" if not given. */
+  source?: string;
+  /** Rewrites entries edited in the CMS since their import, which are otherwise left as they are and reported. */
+  overwriteEdits?: boolean;
+}
+
+/** An entry an import brought in, as its provenance records it. */
+export interface ImportedEntry {
+  id: string;
+  type: string;
+  /** Saved, published or unpublished in the CMS since the import wrote it. */
+  edited: boolean;
 }
 
 export interface ImportResult {
   /** Entries written: new, or changed since they were last loaded. */
   loaded: number;
-  /** Entries already loaded with the same `updatedAt`, left as they were. */
+  /** Entries already loaded with the same source revision and the same transformed data, left as they were. */
   unchanged: number;
+  /** Entries edited in the CMS since their import (or made there), left as they are. */
+  conflicts: { id: string; type: string; message: string }[];
   /** Entries refused, with the reasons a save would have given. None is left half-loaded. */
   skipped: { id: string; type: string; issues: Issue[] }[];
   /** Loaded, with something said about them: published content pointing at entries that aren't published, say. */
@@ -162,12 +186,15 @@ export interface Store {
   restore(id: string, version: number): Promise<void>;
   /**
    * Loads many entries at once (LOAD-1), in batched transactions, with every rule a save applies; references are
-   * checked and indexed once every entry is in. An entry whose `updatedAt` matches the one loaded before is left alone.
+   * checked and indexed once every entry is in. An entry whose source revision and transformed data are the ones
+   * loaded before is left alone, and so is one edited in the CMS since (SAFE-1). One import runs at a time.
    * An interrupted load picks up its references on the next call.
    */
-  importEntries(entries: Iterable<ImportEntry> | AsyncIterable<ImportEntry>, options?: { batchSize?: number; onBatch?: (progress: { loaded: number; unchanged: number; skipped: number }) => void }): Promise<ImportResult>;
-  /** Removes entries an import no longer has. Refused for any that something else still references. */
-  removeEntries(ids: readonly string[]): Promise<number>;
+  importEntries(entries: Iterable<ImportEntry> | AsyncIterable<ImportEntry>, options?: ImportOptions): Promise<ImportResult>;
+  /** The entries a source's imports brought in, by their provenance. */
+  importedEntries(source: string): Promise<ImportedEntry[]>;
+  /** Removes entries one by one (SAFE-3). One that something else still references stays, and is said. */
+  removeEntries(ids: readonly string[]): Promise<{ removed: string[]; refused: { id: string; message: string }[] }>;
 }
 
 export function createStore(config: CmsConfig, db: Db, migrations: readonly Migration[] = []): Store {
@@ -299,8 +326,11 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     await db.query(`create table if not exists ${IMPORT_COLUMNS} (entry_id text not null, stage text not null, table_name text not null, column_name text not null, target_id text not null)`);
   }
 
-  /** Writes one valid entry as it was: its row in the stage it was in, its times, a version if published, and its references parked. */
-  async function writeImported(tx: Queryable, def: TypeDef, entry: ImportEntry, data: Record<string, unknown>, existing: boolean): Promise<void> {
+  /**
+   * Writes one valid entry as it was: its row in the stage it was in, its times, its provenance, and its references
+   * parked. No version: an entry's history starts at its first publish here (OWN-5).
+   */
+  async function writeImported(tx: Queryable, def: TypeDef, entry: ImportEntry, data: Record<string, unknown>, existing: boolean, provenance: { source: string; hash: string }): Promise<void> {
     const stage: Stage = entry.published ? "published" : "draft";
     const table = quote(tableName(def.name));
     const created = when(entry.createdAt);
@@ -311,7 +341,11 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
       await tx.query(`delete from ${REFS} where source_id = $1`, [entry.id]);
       await tx.query(`delete from ${IMPORT_REFS} where source_id = $1`, [entry.id]);
       await tx.query(`delete from ${IMPORT_COLUMNS} where entry_id = $1`, [entry.id]);
-      await tx.query(`update ${ENTRIES} set created_at = coalesce($2::timestamptz, created_at), updated_at = coalesce($3::timestamptz, now()), published_at = $4::timestamptz where id = $1`, [entry.id, created, updated, published ?? (entry.published ? new Date().toISOString() : null)]);
+      // The entry's revision always moves on: to the source's newer time, or to now when the source's time is the same.
+      await tx.query(
+        `update ${ENTRIES} set created_at = coalesce($2::timestamptz, created_at), updated_at = case when $3::timestamptz > updated_at then $3::timestamptz else now() end, published_at = $4::timestamptz where id = $1`,
+        [entry.id, created, updated, published ?? (entry.published ? new Date().toISOString() : null)],
+      );
     } else {
       await tx.query(
         `insert into ${ENTRIES} (id, type, created_at, updated_at, published_at) values ($1, $2, coalesce($3::timestamptz, now()), coalesce($4::timestamptz, now()), $5::timestamptz)`,
@@ -336,17 +370,27 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
       );
     }
     if (fragmentSites.length > 0 && fragmentPlacements(config, def.name, data).length > 0) await tx.query(`insert into ${IMPORT_CHECKS} (entry_id) values ($1) on conflict do nothing`, [entry.id]);
-    if (entry.published) {
-      await tx.query(
-        `insert into ${VERSIONS} (entry_id, version, migration, data, created_at, origin)
-         select $1, coalesce((select max(version) from ${VERSIONS} where entry_id = $1), 0) + 1, (select max(id) from ${MIGRATIONS}), $2::jsonb, coalesce($3::timestamptz, now()), 'import'`,
-        [entry.id, JSON.stringify(data), updated],
-      );
-    }
+    await tx.query(
+      `insert into ${PROVENANCE} (entry_id, source, source_id, source_revision, hash, revision)
+       select $1, $2, $3, $4, $5, updated_at::text from ${ENTRIES} where id = $1
+       on conflict (entry_id) do update set source = excluded.source, source_id = excluded.source_id, source_revision = excluded.source_revision,
+         hash = excluded.hash, revision = excluded.revision, imported_at = now()`,
+      [entry.id, provenance.source, entry.sourceId ?? entry.id, updated, provenance.hash],
+    );
   }
 
-  /** Removes entries an import refused after they were written. One that something else already references stays, and is said. */
-  async function unload(ids: readonly string[], result: ImportResult): Promise<string[]> {
+  /** What an import makes of an entry, as a hash: when it changes, the entry is written again even if its source time didn't. */
+  async function hashOf(entry: ImportEntry): Promise<string> {
+    const text = canonical({ type: entry.type, data: entry.data, published: entry.published ?? false, createdAt: when(entry.createdAt), publishedAt: when(entry.publishedAt) });
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  /**
+   * Removes entries an import refused after they were written. One that something else already references stays, and
+   * is said; what was wrong with it (its parked references to `broken` targets) is dropped, so the import can finish.
+   */
+  async function unload(ids: readonly string[], result: ImportResult, broken: ReadonlyMap<string, readonly string[]> = new Map()): Promise<string[]> {
     const removed: string[] = [];
     for (const id of ids) {
       try {
@@ -361,7 +405,10 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
         });
         removed.push(id);
       } catch {
-        result.warnings.push({ id, message: "was refused, but other entries already reference it, so it stays" });
+        const targets = broken.get(id) ?? [];
+        await db.query(`delete from ${IMPORT_REFS} where source_id = $1 and target_id = any($2::text[])`, [id, [...targets]]);
+        await db.query(`delete from ${IMPORT_COLUMNS} where entry_id = $1 and target_id = any($2::text[])`, [id, [...targets]]);
+        result.warnings.push({ id, message: targets.length > 0 ? `was refused, but other entries already reference it, so it stays, without its references to ${targets.map((target) => `"${target}"`).join(", ")}` : "was refused, but other entries already reference it, so it stays" });
       }
     }
     return removed;
@@ -374,16 +421,17 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
         `select s.source_id, e.type as source_type, s.path, s.site, s.target_id, t.type as target_type
          from ${IMPORT_REFS} s join ${ENTRIES} e on e.id = s.source_id left join ${ENTRIES} t on t.id = s.target_id`,
       );
-      const bad = new Map<string, { type: string; issues: Issue[] }>();
+      const bad = new Map<string, { type: string; issues: Issue[]; targets: string[] }>();
       for (const row of rows) {
         const wanted = expectedTargets.get(row.site);
         const message = !row.target_type ? `references missing entry "${row.target_id}"` : wanted && !wanted.includes(row.target_type) ? `must reference a ${wanted.join(" or ")}, not a ${row.target_type}` : undefined;
         if (!message) continue;
-        const found = bad.get(row.source_id) ?? bad.set(row.source_id, { type: row.source_type, issues: [] }).get(row.source_id)!;
+        const found = bad.get(row.source_id) ?? bad.set(row.source_id, { type: row.source_type, issues: [], targets: [] }).get(row.source_id)!;
         found.issues.push({ path: row.path, message });
+        found.targets.push(row.target_id);
       }
       if (bad.size === 0) break;
-      for (const id of await unload([...bad.keys()], result)) {
+      for (const id of await unload([...bad.keys()], result, new Map([...bad].map(([source, found]) => [source, found.targets])))) {
         result.skipped.push({ id, type: bad.get(id)!.type, issues: bad.get(id)!.issues });
         result.loaded--;
       }
@@ -420,6 +468,86 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
       [result.tags],
     );
     for (const row of unpublished) result.warnings.push({ id: row.source_id, message: `is published, and points at "${row.target_id}", which isn't` });
+  }
+
+  async function importLocked(entries: Iterable<ImportEntry> | AsyncIterable<ImportEntry>, options: ImportOptions): Promise<ImportResult> {
+    await stagingTables();
+    const size = options.batchSize ?? 250;
+    const source = options.source ?? "import";
+    const result: ImportResult = { loaded: 0, unchanged: 0, conflicts: [], skipped: [], warnings: [], tags: [] };
+    const tags = new Set<string>();
+    const flush = async (batch: ImportEntry[]) => {
+      if (batch.length === 0) return;
+      const hashes = new Map(await Promise.all(batch.map(async (entry) => [entry, await hashOf(entry)] as const)));
+      await db.transaction(async (tx) => {
+        const { rows } = await tx.query<{ id: string; type: string; revision: string; imported: string | null; source_revision: string | null; hash: string | null }>(
+          `select e.id, e.type, e.updated_at::text as revision, p.revision as imported, p.source_revision, p.hash
+           from ${ENTRIES} e left join ${PROVENANCE} p on p.entry_id = e.id where e.id = any($1::text[])`,
+          [batch.map((entry) => entry.id)],
+        );
+        const existing = new Map(rows.map((row) => [row.id, row]));
+        // Paths taken by other pages, already in or earlier in this batch.
+        const paths = batch.filter((entry) => config.pages.has(entry.type) && typeof entry.data.path === "string").map((entry) => entry.data.path as string);
+        const lookups = [...config.pages.keys()].map((name) => `select path, entry_id from ${quote(tableName(name))} where path = any($1::text[])`);
+        const taken = new Map<string, string>();
+        if (paths.length > 0 && lookups.length > 0) for (const row of (await tx.query<{ path: string; entry_id: string }>(lookups.join(" union all "), [paths])).rows) if (!taken.has(row.path)) taken.set(row.path, row.entry_id);
+        for (const entry of batch) {
+          const def = config.types.get(entry.type);
+          const was = existing.get(entry.id);
+          const refuse = (issues: Issue[]) => void result.skipped.push({ id: entry.id, type: entry.type, issues });
+          if (!def) refuse([{ path: "", message: `is of unknown type "${entry.type}"` }]);
+          else if (was && was.type !== entry.type) refuse([{ path: "", message: `is already a ${was.type}` }]);
+          else if (was && was.imported !== was.revision && !options.overwriteEdits) {
+            // SAFE-1: saved, published or unpublished here since the import wrote it, or never imported at all.
+            result.conflicts.push({ id: entry.id, type: entry.type, message: was.imported === null ? "was made in the CMS, not by an import" : "was edited in the CMS since it was imported" });
+          } else if (was && was.imported === was.revision && was.source_revision === when(entry.updatedAt) && was.hash === hashes.get(entry)) result.unchanged++;
+          else {
+            const context = { type: def.name, user: null, id: entry.id };
+            let data = entry.data;
+            for (const hooks of config.hooksFor(def.name)) data = (await hooks.beforeValidate?.({ ...context, data })) ?? data;
+            const issues = validateEntry(config, def.name, data);
+            const path = config.pages.has(def.name) && typeof data.path === "string" ? data.path : undefined;
+            if (path !== undefined && taken.has(path) && taken.get(path) !== entry.id) issues.push({ path: "path", message: "is the address of another page" });
+            if (issues.length > 0) {
+              refuse(issues);
+              continue;
+            }
+            for (const hooks of config.hooksFor(def.name)) data = (await hooks.beforeSave?.({ ...context, data })) ?? data;
+            if (path !== undefined) taken.set(path, entry.id);
+            await writeImported(tx, def, entry, data, Boolean(was), { source, hash: hashes.get(entry)! });
+            result.loaded++;
+            tags.add(entry.id);
+            if (entry.published) for (const tag of entryTags(config, def.name, data)) tags.add(tag);
+          }
+        }
+      });
+      options.onBatch?.({ loaded: result.loaded, unchanged: result.unchanged, skipped: result.skipped.length });
+    };
+    let batch: ImportEntry[] = [];
+    for await (const entry of entries) {
+      batch.push(entry);
+      if (batch.length >= size) {
+        await flush(batch);
+        batch = [];
+      }
+    }
+    await flush(batch);
+    result.tags = [...tags].sort();
+    await finishImport(result);
+    return result;
+  }
+
+  /** Removes entries and everything indexed from them, in one transaction. Refused if anything outside them points at one. */
+  function removeTogether(ids: readonly string[]): Promise<void> {
+    return db.transaction(async (tx) => {
+      const { rows } = await tx.query<{ id: string }>(`select distinct r.target_id as id from ${REFS} r where r.target_id = any($1::text[]) and not (r.source_id = any($1::text[]))`, [[...ids]]);
+      if (rows[0]) throw new ReferencedError("delete", rows[0].id, await usages(tx, rows[0].id));
+      await tx.query(`delete from ${REFS} where source_id = any($1::text[])`, [[...ids]]);
+      // Their rows first: a reference column refuses the delete of an entry it points at, even one going too.
+      const { rows: types } = await tx.query<{ type: string }>(`select distinct type from ${ENTRIES} where id = any($1::text[])`, [[...ids]]);
+      for (const { type } of types) if (config.types.has(type)) await tx.query(`delete from ${quote(tableName(type))} where entry_id = any($1::text[])`, [[...ids]]);
+      await tx.query(`delete from ${ENTRIES} where id = any($1::text[])`, [[...ids]]);
+    });
   }
 
   async function usages(tx: Queryable, id: string, stage?: Stage): Promise<Usage[]> {
@@ -650,78 +778,51 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
       return rows;
     },
 
-    async importEntries(entries, options = {}) {
-      await stagingTables();
-      const size = options.batchSize ?? 250;
-      const result: ImportResult = { loaded: 0, unchanged: 0, skipped: [], warnings: [], tags: [] };
-      const tags = new Set<string>();
-      const flush = async (batch: ImportEntry[]) => {
-        if (batch.length === 0) return;
-        await db.transaction(async (tx) => {
-          const { rows } = await tx.query<{ id: string; type: string; updated: string }>(`select id, type, (extract(epoch from updated_at) * 1000)::bigint::text as updated from ${ENTRIES} where id = any($1::text[])`, [batch.map((entry) => entry.id)]);
-          const existing = new Map(rows.map((row) => [row.id, row]));
-          // Paths taken by other pages, already in or earlier in this batch.
-          const paths = batch.filter((entry) => config.pages.has(entry.type) && typeof entry.data.path === "string").map((entry) => entry.data.path as string);
-          const lookups = [...config.pages.keys()].map((name) => `select path, entry_id from ${quote(tableName(name))} where path = any($1::text[])`);
-          const taken = new Map<string, string>();
-          if (paths.length > 0 && lookups.length > 0) for (const row of (await tx.query<{ path: string; entry_id: string }>(lookups.join(" union all "), [paths])).rows) if (!taken.has(row.path)) taken.set(row.path, row.entry_id);
-          for (const entry of batch) {
-            const def = config.types.get(entry.type);
-            const was = existing.get(entry.id);
-            const refuse = (issues: Issue[]) => void result.skipped.push({ id: entry.id, type: entry.type, issues });
-            if (!def) refuse([{ path: "", message: `is of unknown type "${entry.type}"` }]);
-            else if (was && was.type !== entry.type) refuse([{ path: "", message: `is already a ${was.type}` }]);
-            else if (was && !entry.force && entry.updatedAt !== undefined && was.updated === String(new Date(when(entry.updatedAt)!).getTime())) result.unchanged++;
-            else {
-              const context = { type: def.name, user: null, id: entry.id };
-              let data = entry.data;
-              for (const hooks of config.hooksFor(def.name)) data = (await hooks.beforeValidate?.({ ...context, data })) ?? data;
-              const issues = validateEntry(config, def.name, data);
-              const path = config.pages.has(def.name) && typeof data.path === "string" ? data.path : undefined;
-              if (path !== undefined && taken.has(path) && taken.get(path) !== entry.id) issues.push({ path: "path", message: "is the address of another page" });
-              if (issues.length > 0) {
-                refuse(issues);
-                continue;
-              }
-              for (const hooks of config.hooksFor(def.name)) data = (await hooks.beforeSave?.({ ...context, data })) ?? data;
-              if (path !== undefined) taken.set(path, entry.id);
-              await writeImported(tx, def, entry, data, Boolean(was));
-              result.loaded++;
-              tags.add(entry.id);
-              if (entry.published) for (const tag of entryTags(config, def.name, data)) tags.add(tag);
-            }
-          }
-        });
-        options.onBatch?.({ loaded: result.loaded, unchanged: result.unchanged, skipped: result.skipped.length });
-      };
-      let batch: ImportEntry[] = [];
-      for await (const entry of entries) {
-        batch.push(entry);
-        if (batch.length >= size) {
-          await flush(batch);
-          batch = [];
-        }
-      }
-      await flush(batch);
-      result.tags = [...tags].sort();
-      await finishImport(result);
-      return result;
+    importEntries(entries, options = {}) {
+      return db.lock(IMPORT_LOCK, () => importLocked(entries, options));
+    },
+
+    async importedEntries(source) {
+      const { rows } = await db.query<ImportedEntry>(
+        `select p.entry_id as id, e.type, e.updated_at::text <> p.revision as edited from ${PROVENANCE} p join ${ENTRIES} e on e.id = p.entry_id where p.source = $1 order by p.entry_id`,
+        [source],
+      );
+      return rows;
     },
 
     async removeEntries(ids) {
-      if (ids.length === 0) return 0;
-      return db.transaction(async (tx) => {
-        const { rows } = await tx.query<{ id: string }>(`select distinct r.target_id as id from ${REFS} r where r.target_id = any($1::text[]) and not (r.source_id = any($1::text[]))`, [[...ids]]);
-        if (rows[0]) throw new ReferencedError("delete", rows[0].id, await usages(tx, rows[0].id));
-        await tx.query(`delete from ${REFS} where source_id = any($1::text[])`, [[...ids]]);
-        // Their rows first: a reference column refuses the delete of an entry it points at, even one going too.
-        const { rows: types } = await tx.query<{ type: string }>(`select distinct type from ${ENTRIES} where id = any($1::text[])`, [[...ids]]);
-        for (const { type } of types) if (config.types.has(type)) await tx.query(`delete from ${quote(tableName(type))} where entry_id = any($1::text[])`, [[...ids]]);
-        const removed = await tx.query(`delete from ${ENTRIES} where id = any($1::text[])`, [[...ids]]);
-        return removed.rowCount;
-      });
+      const { rows: present } = await db.query<{ id: string }>(`select id from ${ENTRIES} where id = any($1::text[]) order by id`, [[...ids]]);
+      let left = present.map((row) => row.id);
+      const removed: string[] = [];
+      const refusals = new Map<string, string>();
+      // One by one, again and again: an entry only another one going pointed at can go once that one has.
+      for (let progress = true; progress && left.length > 0; ) {
+        progress = false;
+        for (const id of left) {
+          try {
+            await removeTogether([id]);
+            removed.push(id);
+            refusals.delete(id);
+            progress = true;
+          } catch (error) {
+            refusals.set(id, error instanceof Error ? error.message : String(error));
+          }
+        }
+        left = left.filter((id) => !removed.includes(id));
+      }
+      // Entries pointing only at each other, a cycle, go together.
+      let cycle = [...left];
+      for (let shrunk = true; shrunk && cycle.length > 0; ) {
+        const { rows } = await db.query<{ id: string }>(`select distinct target_id as id from ${REFS} where target_id = any($1::text[]) and not (source_id = any($1::text[]))`, [cycle]);
+        shrunk = rows.length > 0;
+        cycle = cycle.filter((id) => !rows.some((row) => row.id === id));
+      }
+      if (cycle.length > 0) {
+        await removeTogether(cycle);
+        removed.push(...cycle);
+      }
+      return { removed, refused: left.filter((id) => !cycle.includes(id)).map((id) => ({ id, message: refusals.get(id)! })) };
     },
-
     restore(id, version) {
       return db.transaction(async (tx) => {
         const def = await entryType(tx, id);

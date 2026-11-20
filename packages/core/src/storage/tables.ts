@@ -1,5 +1,5 @@
 import { boolean, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, type PgColumnBuilderBase } from "drizzle-orm/pg-core";
-import { ENTRIES, PREFS, REDIRECTS, REFS, SCHEDULE, VERSIONS, type ColumnType, type TableModel } from "./names";
+import { ENTRIES, PREFS, PROVENANCE, REDIRECTS, REFS, SCHEDULE, VERSIONS, type ColumnType, type TableModel } from "./names";
 
 /** Constraint and index names, as drizzle-kit derives them. Renames have to move these by hand. */
 export const pkName = (table: string) => `${table}_entry_id_stage_pk`;
@@ -10,8 +10,8 @@ export const indexName = (table: string, column: string) => `${table}_${column}_
  * Builds the Drizzle tables for a set of content types. Used for schema diffing only; queries are written by hand.
  * `system` is the version of the built-in tables to include: 0 for none, 2 adds per-user preferences,
  * 3 adds redirects and an index on every page type's path, 4 adds scheduled publishing. 5 adds a full-text search
- * column to content tables, which the migration planner writes itself (see `searchStatements`). 6 marks a version
- * that an import wrote (`origin`).
+ * column to content tables, which the migration planner writes itself (see `searchStatements`). 6 marked a version
+ * that an import wrote (`origin`). 7 drops that, since an import writes no versions, and adds import provenance.
  */
 export function buildTables(models: readonly TableModel[], system: number): Record<string, unknown> {
   if (system < 1) return {};
@@ -47,7 +47,7 @@ export function buildTables(models: readonly TableModel[], system: number): Reco
       migration: text("migration"),
       data: jsonb("data").notNull(),
       // "import" for a version an import wrote; empty for one published here.
-      ...(system >= 6 ? { origin: text("origin") } : {}),
+      ...(system === 6 ? { origin: text("origin") } : {}),
     },
     (table) => [primaryKey({ columns: [table.entryId, table.version] })],
   );
@@ -93,6 +93,23 @@ export function buildTables(models: readonly TableModel[], system: number): Reco
         error: text("error"),
       },
       (table) => [index(`${SCHEDULE}_at_idx`).on(table.at)],
+    );
+  }
+  if (system >= 7) {
+    // One row per imported entry: its source, that source's revision, a hash of what the import made of it, and the
+    // entry's own revision just after the import wrote it. A revision that moved on since means it was edited here.
+    tables.provenance = pgTable(
+      PROVENANCE,
+      {
+        entryId: text("entry_id").primaryKey().references(() => entries.id, { onDelete: "cascade" }),
+        source: text("source").notNull(),
+        sourceId: text("source_id").notNull(),
+        sourceRevision: text("source_revision"),
+        hash: text("hash").notNull(),
+        revision: text("revision").notNull(),
+        importedAt: timestamp("imported_at", { withTimezone: true }).notNull().defaultNow(),
+      },
+      (table) => [index(`${PROVENANCE}_source_idx`).on(table.source)],
     );
   }
   for (const model of models) {

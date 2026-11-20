@@ -59,6 +59,8 @@ try {
   await cms.listening;
   const source = openExport(dir);
   const { analysis, index } = await analyze(source);
+  // A fresh start each run: a re-sync keeps the edits the test made last time (SAFE-1), so they go first.
+  await cms.removeEntries(Object.values(content).flatMap((list) => list.map((each) => (each as { id: string }).id)));
   await load(source, { cms, mapping: mapping as GeneratedMapping, analysis, index, state: emptyState() });
   await Bun.sleep(200);
   await db.close();

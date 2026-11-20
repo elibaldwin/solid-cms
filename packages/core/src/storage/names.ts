@@ -14,6 +14,8 @@ export const SCHEDULE = "cms_schedule";
 export const IMPORT_REFS = "cms_import_refs";
 export const IMPORT_CHECKS = "cms_import_checks";
 export const IMPORT_COLUMNS = "cms_import_columns";
+/** Where each imported entry came from, and what it was when imported: what a re-sync compares (SAFE-1). */
+export const PROVENANCE = "cms_provenance";
 
 export const snake = (name: string) => name.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 export const tableName = (typeName: string) => `cms_t_${snake(typeName)}`;

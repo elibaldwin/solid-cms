@@ -199,9 +199,13 @@ export function createCms(options: {
       },
       async removeEntries(ids) {
         if (enforce) throw new AccessDeniedError("update", "import");
-        const removed = await store.removeEntries(ids);
-        if (removed > 0) await emit({ reason: "import", entry: "", tags: [...ids] });
-        return removed;
+        const result = await store.removeEntries(ids);
+        if (result.removed.length > 0) await emit({ reason: "import", entry: "", tags: result.removed });
+        return result;
+      },
+      async importedEntries(source) {
+        if (enforce) throw new AccessDeniedError("read", "import");
+        return store.importedEntries(source);
       },
       async restore(id, version) {
         await allowEntry("update", id);
@@ -314,6 +318,8 @@ export {
   summarize,
   type EntrySummary,
   type ImportEntry,
+  type ImportedEntry,
+  type ImportOptions,
   type ImportResult,
   type Store,
   type StoredEntry,

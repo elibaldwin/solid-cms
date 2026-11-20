@@ -3,5 +3,6 @@ import m1 from "./0002_schedule";
 import m2 from "./0003_search";
 import m3 from "./0004_seo";
 import m4 from "./0005_imported_versions";
+import m5 from "./0006_import_provenance";
 
-export default [m0, m1, m2, m3, m4];
+export default [m0, m1, m2, m3, m4, m5];

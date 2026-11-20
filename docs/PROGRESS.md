@@ -2,7 +2,20 @@
 
 Updated at every verified chunk. A fresh session resumes from "Next step".
 
-## Current milestone: M21 — Importer foundation (v3)
+## Current milestone: M30 — Quality pass (v4)
+
+v4 (`docs/REQUIREMENTS-v4.md`) is one milestone, M30, from `docs/REVIEW-v3.md`, worked in the order of its section 5 (parts A to F). Baseline before M30: `verify` green in 169 s.
+
+| Requirement | Status | Check |
+|---|---|---|
+| SAFE-1 | done | `core/src/storage/provenance.test.ts` (an edit kept and reported, `overwriteEdits`, same source time with new data rewritten, a CMS-made id), `import-builder/src/load.test.ts` ("SAFE-1": kept and reported, `--overwrite-edits`, an asset loaded later). DECISIONS 0097 |
+| SAFE-2 | done | `provenance.test.ts` ("SAFE-2": the reviewer's probe finishes; two imports at once) |
+| SAFE-3 | done | `provenance.test.ts` ("SAFE-3": one referenced entry doesn't block the others), `load.test.ts` ("SAFE-3": refused, then removed on the next sync) |
+| OWN-5 | done (time and size re-measured with part E's full import) | `core/src/storage/import.test.ts` ("LOAD-1 and OWN-5": no versions written) |
+
+**Next step:** SAFE-4 (the editor session's state machine), then SAFE-5 to SAFE-10, ACCESS-1 to ACCESS-4 and TEST-1.
+
+## v3 — Importer (M21 to M29, finished)
 
 v2 is finished (its final report is below, under M20). v3 (`docs/REQUIREMENTS-v3.md`) imports the USAFacts Builder.io export. The archives stay out of git; `verify` runs on the synthetic fixtures in `packages/import-builder/fixtures`.
 

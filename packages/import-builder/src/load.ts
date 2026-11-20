@@ -10,14 +10,20 @@ import { blocksOf, type BlockContext, type SymbolParams } from "./blocks";
 import { htmlToDoc } from "./richtext";
 import { makeConverter, newScope, transformEntry, type InlineAsset, type Notes, type Scope, type TransformContext, type Transformed } from "./transform";
 
-/** What a load leaves for the next: the references still waiting for their targets, and what was loaded when. */
+/**
+ * What a load leaves for the next: the references still waiting for their targets, and what was loaded when. What
+ * an import brought in, and so may remove, is the database's provenance records, not this (SAFE-3).
+ */
 export interface LoadState {
   version: 1;
   /** By entry: its model, and the entries it points at that weren't loaded yet. */
   waiting: Record<string, { model: string; targets: string[] }>;
-  /** By model: when it was last loaded, and the ids the export had then, which are the only ones a later load may remove. */
-  loaded: Record<string, { at: string; entries: number; ids?: string[] }>;
+  /** By model: when it was last loaded. */
+  loaded: Record<string, { at: string; entries: number }>;
 }
+
+/** The source name an import from Builder records as its entries' provenance. */
+export const SOURCE = "builder";
 export const emptyState = (): LoadState => ({ version: 1, waiting: {}, loaded: {} });
 
 export interface LoadOptions {
@@ -29,6 +35,8 @@ export interface LoadOptions {
   /** LOAD-4: these models only, in dependency order. All of them otherwise. */
   models?: readonly string[];
   dangling?: "null" | "stub";
+  /** SAFE-1: rewrite (or remove) entries edited in the CMS since their import, instead of keeping them and saying so. */
+  overwriteEdits?: boolean;
   /** LOAD-3: the asset files, and the library to put them in. */
   assets?: { source: ExportSource; library: AssetLibrary };
   /** Inline images found in the content go in the library too, when there is one. */
@@ -40,7 +48,7 @@ export interface LoadOptions {
 }
 
 export interface LoadReport {
-  models: Record<string, { read: number; loaded: number; unchanged: number; skipped: number; removed: number; ms?: number }>;
+  models: Record<string, { read: number; loaded: number; unchanged: number; skipped: number; removed: number; conflicts: number; ms?: number }>;
   /** SCALE-1: how long each part took, in ms, and the most memory the process held, in bytes. */
   timings?: { assets: number; stream: number; finish: number; waiting: number; removals: number; roundTrip: number; total: number };
   peakRss?: number;
@@ -337,12 +345,11 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
       const every = Math.max(1, Math.floor(total / sample));
       let read = 0;
       for await (const entry of entriesOf(source, name)) {
-        // One whose references waited is written again, unchanged or not, once some of them can be had.
-        const before = waiting[entry.id]?.targets.length;
+        // One whose references waited is written again once some of them can be had: what it becomes has changed.
         const done = await transform(model, entry);
         if (read % every === 0 && samples.size < sample * chosen.length && done) samples.set(entry.id, done.entry);
         read++;
-        if (done) yield before !== undefined && done.waiting.length < before ? { ...done.entry, force: true } : done.entry;
+        if (done) yield done.entry;
       }
       seen.set(name, read);
       modelMs[name] = performance.now() - modelStarted;
@@ -363,10 +370,13 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   }
 
   const streamStarted = performance.now();
-  const result = await cms.importEntries(stream(), { batchSize: options.batchSize ?? 250, onBatch: (progress) => log(`    ${progress.loaded} loaded, ${progress.unchanged} unchanged, ${progress.skipped} skipped`) });
+  const imports = { source: SOURCE, ...(options.overwriteEdits ? { overwriteEdits: true } : {}) };
+  const result = await cms.importEntries(stream(), { ...imports, batchSize: options.batchSize ?? 250, onBatch: (progress) => log(`    ${progress.loaded} loaded, ${progress.unchanged} unchanged, ${progress.skipped} skipped`) });
   const skippedById = new Map(result.skipped.map((skip) => [skip.id, skip]));
   for (const skip of result.skipped) notes.add(`entry.refused.${skip.type}`, "lossy", `${skip.type} entries a save would refuse, not loaded: ${skip.issues[0] ? `${skip.issues[0].path} ${skip.issues[0].message}` : ""}`, `${skip.id}: ${skip.issues.map((issue) => `${issue.path} ${issue.message}`).join("; ")}`);
   for (const warning of result.warnings) notes.add("entry.warning", "lossy", "entries loaded with something to say", `${warning.id} ${warning.message}`);
+  const conflicts = [...result.conflicts];
+  for (const conflict of result.conflicts) notes.add(`entry.conflict.${conflict.type}`, "conflict", `${conflict.type} entries changed in the CMS, kept as they are (--overwrite-edits replaces them)`, `${conflict.id} ${conflict.message}`);
 
   marks.stream = (streamEnded || performance.now()) - streamStarted;
   marks.finish = performance.now() - (streamEnded || performance.now());
@@ -385,35 +395,39 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
         for await (const entry of entriesOf(source, name)) {
           if (!ids.has(entry.id)) continue;
           const done = await transform(model, entry);
-          if (done) yield { ...done.entry, force: true };
+          if (done) yield done.entry;
         }
       }
     }
-    const filled = await cms.importEntries(again(), { batchSize: options.batchSize ?? 250 });
+    const filled = await cms.importEntries(again(), { ...imports, batchSize: options.batchSize ?? 250 });
     log(`  references filled in on ${filled.loaded} entries`);
   }
   for (const [id, wait] of Object.entries(waiting)) notes.add(`reference.waiting.${wait.model}`, "dangling", `${wait.model} entries with references to entries not loaded yet; filled in when those are`, `${id} → ${wait.targets.slice(0, 3).join(", ")}`);
 
   marks.waiting = performance.now() - waitingStarted;
   const removalsStarted = performance.now();
-  // LOAD-2: what the export no longer has goes: entries an earlier load brought in, never ones made in the CMS.
+  // LOAD-2 and SAFE-3: what the export no longer has goes, one entry at a time: only entries an import brought in,
+  // never ones made in the CMS. One edited here since is kept and said; one still referenced stays, and is tried again
+  // on the next sync, since its provenance stays too.
+  const imported = await cms.importedEntries(SOURCE);
   for (const name of chosen) {
     const type = mapping.models[name]!;
     const present = new Set(options.index.filter((entry) => entry.model === name).map((entry) => entry.id));
-    const before = new Set(options.state.loaded[name]?.ids ?? []);
-    const { rows } = await cms.db.query<{ id: string }>("select id from cms_entries where type = $1", [type]);
-    const gone = rows.map((row) => row.id).filter((id) => before.has(id) && !present.has(id) && !stubs.has(id));
-    let removed = 0;
-    if (gone.length > 0) {
-      try {
-        removed = await cms.removeEntries(gone);
-      } catch (error) {
-        notes.add("removal.refused", "dangling", "entries the export no longer has, kept because something references them", `${name}: ${error instanceof Error ? error.message : String(error)}`);
-      }
+    const gone = imported.filter((entry) => entry.type === type && !present.has(entry.id) && !stubs.has(entry.id));
+    for (const entry of gone.filter((each) => each.edited && !options.overwriteEdits)) {
+      conflicts.push({ id: entry.id, type, message: "was edited in the CMS, and the export no longer has it" });
+      notes.add(`entry.conflict.${type}`, "conflict", `${type} entries changed in the CMS, kept as they are (--overwrite-edits replaces them)`, `${entry.id} was edited in the CMS, and the export no longer has it`);
     }
+    const { removed, refused } = await cms.removeEntries(gone.filter((each) => !each.edited || options.overwriteEdits).map((each) => each.id));
+    for (const refusal of refused) notes.add("removal.refused", "dangling", "entries the export no longer has, kept because something references them; tried again on the next sync", refusal.message);
     const types = options.index.filter((entry) => entry.model === name).length;
-    report.models[name] = { read: seen.get(name) ?? 0, loaded: 0, unchanged: 0, skipped: 0, removed };
-    options.state.loaded[name] = { at: new Date().toISOString(), entries: types, ids: [...present] };
+    report.models[name] = { read: seen.get(name) ?? 0, loaded: 0, unchanged: 0, skipped: 0, removed: removed.length, conflicts: 0 };
+    options.state.loaded[name] = { at: new Date().toISOString(), entries: types };
+  }
+  const conflicted = new Set(conflicts.map((conflict) => conflict.id));
+  for (const conflict of conflicts) {
+    const model = Object.entries(mapping.models).find(([, type]) => type === conflict.type)?.[0];
+    if (model && report.models[model]) report.models[model].conflicts++;
   }
   for (const skip of result.skipped) {
     const model = Object.entries(mapping.models).find(([, type]) => type === skip.type)?.[0];
@@ -422,7 +436,7 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   const loadedNow = new Set(result.tags);
   for (const entry of options.index) {
     const counts = report.models[entry.model];
-    if (!counts || skippedById.has(entry.id)) continue;
+    if (!counts || skippedById.has(entry.id) || conflicted.has(entry.id)) continue;
     if (loadedNow.has(entry.id)) counts.loaded++;
     else counts.unchanged++;
   }

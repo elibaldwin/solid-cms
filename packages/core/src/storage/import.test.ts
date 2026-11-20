@@ -32,7 +32,7 @@ const input: ImportEntry[] = [
 /** The same input each time: block ids included. */
 const entries = () => JSON.parse(JSON.stringify(input)) as ImportEntry[];
 
-/** Every content row the store writes, as data: entries, the type tables, references and versions. */
+/** Every content row the store writes, as data: entries, the type tables and references. Versions differ on purpose (OWN-5). */
 async function rows(db: (typeof a)["raw"]) {
   const query = async (sql: string) => (await db.query<Record<string, unknown>>(sql)).rows;
   return {
@@ -41,7 +41,6 @@ async function rows(db: (typeof a)["raw"]) {
     products: await query("select * from cms_t_product order by entry_id, stage"),
     pages: await query("select * from cms_t_landing_page order by entry_id, stage"),
     refs: await query("select source_id, stage, site, path, position, target_id from cms_refs order by source_id, stage, path, position"),
-    versions: await query("select entry_id, version, migration, data from cms_versions order by entry_id, version"),
   };
 }
 
@@ -57,7 +56,7 @@ test("LOAD-1: a bulk import and saves one by one write identical rows for the sa
   expect((await a.cms.fetchPage("/shop")).page?.blocks.map((each) => each.type)).toEqual(["Text", "Features", "Carousel"]);
 });
 
-test("LOAD-1: the source's created, updated and first-published times are kept, and each published entry has one version, marked as imported", async () => {
+test("LOAD-1 and OWN-5: the source's created, updated and first-published times are kept, and the import writes no versions", async () => {
   const { rows: times } = await a.raw.query<{ id: string; created: string; updated: string; published: string | null }>(
     "select id, (extract(epoch from created_at) * 1000)::bigint::text as created, (extract(epoch from updated_at) * 1000)::bigint::text as updated, (extract(epoch from published_at) * 1000)::bigint::text as published from cms_entries where id in ('cat-mugs', 'cat-pots', 'prod-red') order by id",
   );
@@ -67,10 +66,9 @@ test("LOAD-1: the source's created, updated and first-published times are kept, 
     // Published with no first-published time: when it was last updated.
     { id: "prod-red", created: String(day(4)), updated: String(day(6)), published: String(day(6)) },
   ]);
-  const { rows: versions } = await a.raw.query<{ entry_id: string; origin: string | null }>("select entry_id, origin from cms_versions order by entry_id");
-  expect(versions).toEqual(["cat-mugs", "page-shop", "prod-blue", "prod-red"].map((id) => ({ entry_id: id, origin: "import" })));
-  const { rows: here } = await b.raw.query<{ origin: string | null }>("select distinct origin from cms_versions");
-  expect(here).toEqual([{ origin: null }]);
+  expect((await a.raw.query("select entry_id from cms_versions")).rows).toEqual([]);
+  // An entry's history starts at its first publish here.
+  expect((await b.raw.query("select distinct entry_id from cms_versions")).rows).toHaveLength(4);
 });
 
 test("LOAD-1: an entry a save would refuse is skipped and said, never loaded half-valid", async () => {
@@ -105,11 +103,11 @@ test("LOAD-2: a second run changes only what changed, removes what is gone, and 
     const result = await a.cms.importEntries(again);
     expect(result).toMatchObject({ loaded: 1, unchanged: 5, skipped: [] });
     expect((await a.cms.get("prod-blue", "published"))?.data.price).toBe(14);
-    expect((await a.cms.versions("prod-blue")).map((version) => version.version)).toEqual([1, 2]);
+    expect(await a.cms.versions("prod-blue")).toEqual([]);
     expect(events).toEqual([{ reason: "import", entry: "", tags: ["prod-blue"] }]);
     // Something still referenced can't go; once nothing does, it can.
-    expect(a.cms.removeEntries(["cat-pots"])).rejects.toThrow('Cannot delete "cat-pots"');
-    expect(await a.cms.removeEntries(["prod-draft", "cat-pots", "good"])).toBe(3);
+    expect((await a.cms.removeEntries(["cat-pots"])).refused).toEqual([{ id: "cat-pots", message: expect.stringContaining('Cannot delete "cat-pots"') }]);
+    expect((await a.cms.removeEntries(["prod-draft", "cat-pots", "good"])).removed.toSorted()).toEqual(["cat-pots", "good", "prod-draft"]);
     expect(await a.cms.get("cat-pots")).toBeNull();
   } finally {
     stop();

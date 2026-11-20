@@ -60,6 +60,20 @@ export function createPostgresDb(url: string, options: PostgresOptions = {}): Db
       const { unlisten } = await sql.listen(channel, onMessage);
       return unlisten;
     },
+    async lock(key, work) {
+      // A session lock lives on one connection, so it gets one of its own for as long as the work takes.
+      const held = await sql.reserve();
+      try {
+        await held.unsafe("select pg_advisory_lock($1::int8)", [key]);
+        try {
+          return await work();
+        } finally {
+          await held.unsafe("select pg_advisory_unlock($1::int8)", [key]);
+        }
+      } finally {
+        held.release();
+      }
+    },
     close: () => sql.end({ timeout: 5 }),
   };
 }

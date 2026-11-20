@@ -21,7 +21,14 @@ export async function createPgliteDb(dataDir?: string): Promise<Db> {
   const pg = await PGlite.create(dataDir);
   // The same planner setting compose.yaml gives the server: reference lookups go through the primary key.
   await pg.exec("set random_page_cost = 1.1");
+  // One process holds the whole database, so a lock is a queue in it.
+  const queues = new Map<number, Promise<unknown>>();
   return {
+    lock(key, work) {
+      const run = (queues.get(key) ?? Promise.resolve()).then(work, work);
+      queues.set(key, run.catch(() => {}));
+      return run;
+    },
     ...queryable(pg),
     async exec(sql) {
       await pg.exec(sql);
