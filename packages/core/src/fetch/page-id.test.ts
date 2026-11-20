@@ -7,7 +7,16 @@ import { comp, setup } from "../test/fixture";
 // A page whose blocks list what points at the page itself: a section front, an author's stories.
 const section = page("section", { route: "/:slug", fields: { title: f.text({ required: true }) }, allow: ["Front"] });
 const story = type("story", { title: f.text({ required: true }), section: f.ref(section, { select: { title: true } }) });
-const front = comp("Front", { stories: f.query(story, { select: { title: true }, where: { section: { page: "id" }, title: { contains: { url: "q" } } }, orderBy: { title: "asc" }, limit: 2, page: { url: "page" } }) });
+const front = comp("Front", {
+  stories: f.query(story, {
+    select: { title: true },
+    where: { section: { page: "id" }, title: { contains: { url: "q" } } },
+    orderBy: { title: "asc" },
+    limit: 2,
+    page: { url: "page" },
+    sort: { url: "sort", options: { az: { title: "asc" }, za: { title: "desc" } }, default: "az" },
+  }),
+});
 const config = defineConfig({ types: [story], pages: [section], components: [front] });
 
 let ctx: Awaited<ReturnType<typeof setup>>;
@@ -41,4 +50,13 @@ test("a query's result says which of the address's parameters it read, so its li
   expect(second).toMatchObject({ page: 2, pages: 2, total: 3, params: { page: "2", q: "a" } });
   expect(titles(second)).toEqual(["Gamma"]);
   expect(((await cms.fetchPage("/a")).page!.blocks[0]!.props.stories as QueryList<unknown>).params).toEqual({});
+});
+
+test("a reader chooses the order with a URL parameter; an order that isn't one of the list's is the default", async () => {
+  const { cms } = ctx;
+  const read = async (url: Record<string, string>) => titles((await cms.fetchPage("/a", { url })).page!.blocks[0]!.props.stories);
+  expect(await read({ sort: "za" })).toEqual(["Gamma", "Beta"]);
+  expect(await read({ sort: "za", page: "2" })).toEqual(["Alpha"]);
+  expect(await read({ sort: "nonsense" })).toEqual(["Alpha", "Beta"]);
+  expect(((await cms.fetchPage("/a", { url: { sort: "za" } })).page!.blocks[0]!.props.stories as QueryList<unknown>).params).toEqual({ sort: "za" });
 });

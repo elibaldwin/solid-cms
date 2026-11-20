@@ -64,9 +64,14 @@ export function checkQueries(config: Config): void {
         if (field && field.kind !== "refs" && (operator === "has" || columnType(field) === "jsonb")) throw new ConfigError(`${where} can't filter on "${name}" with "${operator}".`);
       }
     }
-    for (const name of Object.keys(query.orderBy)) {
+    const sortable = (name: string) => {
       const field = name === "id" ? undefined : target.fields[name];
       if (name !== "id" && (!field || columnType(field) === "jsonb")) throw new ConfigError(`${where} can't sort by "${name}".`);
+    };
+    for (const name of Object.keys(query.orderBy)) sortable(name);
+    if (query.sort) {
+      if (!(query.sort.default in query.sort.options)) throw new ConfigError(`${where} sorts by "${query.sort.default}" by default, which is not one of its orders.`);
+      for (const order of Object.values(query.sort.options)) for (const name of Object.keys(order)) sortable(name);
     }
     if (typeof query.limit === "object" && props[query.limit.prop]?.kind !== "number") throw new ConfigError(`${where} takes its limit from "${query.limit.prop}", which is not a number prop.`);
   }
@@ -133,10 +138,23 @@ function whereSql(config: Config, site: QuerySite, alias: string, stage: Stage, 
   return parts.join(" and ");
 }
 
-function orderSql(site: QuerySite, alias: string): string {
-  const order = Object.entries(site.query.orderBy).map(([name, direction]) => `${name === "id" ? `${alias}.entry_id` : `${alias}.${quote(snake(name))}`} ${direction === "desc" ? "desc" : "asc"} nulls last`);
+function orderSql(site: QuerySite, alias: string, inputs: QueryInputs): string {
+  const column = (name: string) => (name === "id" ? `${alias}.entry_id` : `${alias}.${quote(snake(name))}`);
+  const order = Object.entries(site.query.orderBy).map(([name, direction]) => `${column(name)} ${direction === "desc" ? "desc" : "asc"} nulls last`);
+  // An order the reader chose: each of its fields sorts only when that order is the one asked for.
+  const sort = site.query.sort;
+  const chosen = sort
+    ? (() => {
+        const names = Object.keys(sort.options).map(literal).join(", ");
+        const asked = `(${inputs.url}->>${literal(sort.param)})`;
+        const key = `(case when ${asked} in (${names}) then ${asked} else ${literal(sort.default)} end)`;
+        return Object.entries(sort.options).flatMap(([name, fields]) =>
+          Object.entries(fields).map(([field, direction]) => `(case when ${key} = ${literal(name)} then ${column(field)} end) ${direction === "desc" ? "desc" : "asc"} nulls last`),
+        );
+      })()
+    : [];
   // The id breaks ties, so paging through equal sort values is stable.
-  return [...order, `${alias}.entry_id asc`].join(", ");
+  return [...chosen, ...order, `${alias}.entry_id asc`].join(", ");
 }
 
 /**
@@ -159,7 +177,7 @@ export function queriesSql(config: Config, stage: Stage, inputs: QueryInputs): s
     const counted = nextAlias();
     const listed = nextAlias();
     const projection = expandProjection(config, query.target, query.select, `Query "${site.component}.${site.prop}"`);
-    const items = `(select coalesce(jsonb_agg(x.data order by x.rn), '[]'::jsonb) from (select ${projectionObject(projection, listed, stage)} as data, row_number() over (order by ${orderSql(site, listed)}) as rn from ${table} ${listed} where ${whereSql(config, site, listed, stage, inputs)} order by ${orderSql(site, listed)} limit lim.n offset (pg.n - 1) * lim.n) x)`;
+    const items = `(select coalesce(jsonb_agg(x.data order by x.rn), '[]'::jsonb) from (select ${projectionObject(projection, listed, stage)} as data, row_number() over (order by ${orderSql(site, listed, inputs)}) as rn from ${table} ${listed} where ${whereSql(config, site, listed, stage, inputs)} order by ${orderSql(site, listed, inputs)} limit lim.n offset (pg.n - 1) * lim.n) x)`;
     const total = `(select count(*)::int from ${table} ${counted} where ${whereSql(config, site, counted, stage, inputs)})`;
     const blocks = inputs.rows(site.component);
     return `select jsonb_build_object('block', b.value->>'id', 'prop', ${literal(site.prop)}, 'limit', lim.n, 'page', pg.n, 'total', ${total}, 'items', ${items}) as result from ${blocks} cross join lateral (select ${limit} as n) lim cross join lateral (select ${page} as n) pg`;
@@ -189,7 +207,7 @@ export const toQueryResult = (row: QueryRow, params: Record<string, string> = {}
 
 /** The URL parameters one query reads: its page parameter and those its conditions take values from. */
 function urlParamsOf(query: QueryShape): string[] {
-  const names = new Set<string>(query.pageParam ? [query.pageParam] : []);
+  const names = new Set<string>([...(query.pageParam ? [query.pageParam] : []), ...(query.sort ? [query.sort.param] : [])]);
   for (const condition of Object.values(query.where)) for (const [, value] of conditionsOf(condition)) if (isSource(value) && "url" in value) names.add(value.url);
   return [...names];
 }
@@ -263,6 +281,7 @@ export function queryUrlParams(config: Pick<CmsConfig, "components">): string[] 
   const names = new Set<string>();
   for (const { query } of querySites(config)) {
     if (query.pageParam) names.add(query.pageParam);
+    if (query.sort) names.add(query.sort.param);
     for (const condition of Object.values(query.where)) for (const [, value] of conditionsOf(condition)) if (isSource(value) && "url" in value) names.add(value.url);
   }
   return [...names].sort();

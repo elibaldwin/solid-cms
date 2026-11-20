@@ -241,6 +241,8 @@ export interface QueryShape {
   limit: number | { prop: string; default: number; max: number };
   /** The URL parameter that carries the page number. Without one the query always yields its first page. */
   pageParam: string | undefined;
+  /** Orders a reader can choose by a URL parameter, by name, before `orderBy`. */
+  sort: { param: string; options: Readonly<Record<string, Readonly<Record<string, "asc" | "desc">>>>; default: string } | undefined;
 }
 
 /** What a query prop yields to its component. */
@@ -373,6 +375,8 @@ export const f = {
       limit: number | { prop: string; default: number; max: number };
       /** The URL parameter that carries the page number, for paginated lists. */
       page?: { url: string };
+      /** Orders a reader chooses with a URL parameter (`?sort=newest`), by name. An unknown or missing value means `default`. */
+      sort?: { url: string; options: Record<string, Target extends RefTarget ? { [K in keyof Target["fields"] | "id"]?: "asc" | "desc" } : Record<string, "asc" | "desc">>; default: string };
     },
   ): QueryField<Target, S> {
     return {
@@ -385,6 +389,7 @@ export const f = {
         orderBy: (options.orderBy ?? {}) as Record<string, "asc" | "desc">,
         limit: options.limit,
         pageParam: options.page?.url,
+        sort: options.sort ? { param: options.sort.url, options: options.sort.options as Record<string, Record<string, "asc" | "desc">>, default: options.sort.default } : undefined,
       },
     };
   },
