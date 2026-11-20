@@ -56,7 +56,10 @@ test("GEN-2 and GEN-3: every component, as a placeholder with its inputs as prop
   // Builder's Text is the RichText block, with everything imported text uses.
   expect(source).not.toContain('name: "Text"');
   expect(generated.mapping.components).toMatchObject({ Text: "RichText", "": "Box", Symbol: "fragment", "Chart wrapper": "Chart wrapper" });
-  expect(source).toContain('const starter = starterBlocks({ richText: { headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true } });');
+  expect(source).toContain('const starter = starterBlocks({ richText: { headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true }, remoteImages: true });');
+  // Only the starter blocks the content's built-ins become, and a block for a symbol the export doesn't have.
+  expect(source).toContain("export const builtInBlocks = [starter.Box, starter.RichText];");
+  expect(source).toContain('component(placeholder("Missing symbol", []), {');
   // The mapping applied, listed at the top.
   expect(source).toMatch(/ \* {3}reference → ref +5\n/);
   expect(source).toMatch(/ \* {3}enumMultipleSelect → multiSelect +1\n/);
@@ -84,7 +87,7 @@ test("GEN-5: the generated config is one the CMS accepts", async () => {
     await writeFile(join(app, "src/placeholder.ts"), "export const placeholder = (_label: string, _slots: readonly string[]) => () => null;\n");
     const module = (await import(join(app, "src/generated/config.ts"))) as Record<string, never>;
     const config = defineConfig({ components: module.components, types: module.types, pages: module.pages, tokens: module.tokens, richText: { highlightThemes: module.highlightThemes } });
-    expect([...config.components.keys()].sort()).toEqual(["Box", "Button", "Callout", "Chart wrapper", "Columns", "Fragment", "Image", "LegacyBanner", "RawHtml", "RichText", "Spacer", "Station card"]);
+    expect([...config.components.keys()].sort()).toEqual(["Box", "Callout", "Chart wrapper", "Fragment", "LegacyBanner", "Missing symbol", "RichText", "Spacer", "Station card"]);
     expect([...config.pages.keys()].sort()).toEqual(["answer-page", "how-to-page"]);
     expect([...config.types.keys()]).toContain("fragment");
   } finally {

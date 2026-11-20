@@ -19,6 +19,8 @@ export function starterBlocks(
     richTextEmbeds?: readonly string[];
     /** What the RichText block's text may use besides the basics: heading levels, token groups, tables (RT-1, RT-4). */
     richText?: RichTextStyleOptions;
+    /** The Image block takes an address on another host as well as a library asset (MEDIA-1), as imported content needs. */
+    remoteImages?: boolean;
   } = {},
 ) {
   return {
@@ -97,7 +99,7 @@ export function starterBlocks(
         group: "Content",
         icon: ImageIcon,
         props: {
-          image: f.asset({ required: true, accept: "image/*" }),
+          image: options.remoteImages ? f.image({ required: true }) : f.asset({ required: true, accept: "image/*" }),
           shape: f.select(SHAPES, { default: "original" }),
           caption: f.text(),
           sizes: f.text({ label: "Shown width", help: 'How wide the picture is on the page, as an image\'s "sizes" says it: "(min-width: 60rem) 50vw, 100vw". The whole width unless said.' }),

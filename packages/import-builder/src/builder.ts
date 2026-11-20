@@ -5,7 +5,7 @@ export const LOCALIZED = "@builder.io/core:LocalizedValue";
 export const ELEMENT = "@builder.io/sdk:Element";
 
 /** Components Builder provides itself. Anything else a block names is the site's own, registered or not. */
-export const BUILT_INS = new Set(["Text", "Image", "Columns", "Section", "Symbol", "Button", "Embed", "Custom Code", "Video", "Core:Section", "Core:Button", "Form:Form", "Form:Input", "Form:Submit", "Fragment", "Slot"]);
+export const BUILT_INS = new Set(["Text", "Image", "Columns", "Symbol", "Embed", "Custom Code", "Video", "Core:Section", "Core:Button", "Form:Form", "Form:Input", "Form:Submit", "Fragment", "Slot"]);
 
 export interface BuilderField {
   name: string;

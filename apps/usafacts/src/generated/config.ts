@@ -21,13 +21,13 @@
  *   SpotlightChartPicker → json            1
  *   Tags → texts                           9
  *   array → list                           6
- *   boolean → boolean                      159
+ *   boolean → boolean                      163
  *   builder:domSelector → text             1
  *   code → text                            2
  *   color → color                          13
  *   date → datetime                        7
  *   dateOnly → date                        5
- *   enum → select                          60
+ *   enum → select                          65
  *   enumMultipleSelect → multiSelect       8
  *   file → file                            5
  *   file → image                           75
@@ -40,14 +40,14 @@
  *   map → json                             1
  *   model → model                          6
  *   newsletterListSelect → json            5
- *   normalizedUrl → text                   62
+ *   normalizedUrl → text                   63
  *   number → number                        24
  *   object → object                        44
  *   reference → ref                        51
  *   richText → richText                    31
  *   select → select                        7
- *   string → text                          339
- *   text → text                            220
+ *   string → text                          342
+ *   text → text                            221
  *   uiBlocks → blocks                      2
  *   undeclared array → json (Legacy)       7
  *   undeclared boolean → boolean (Legacy)  10
@@ -58,9 +58,9 @@
  *   unregistered boolean → boolean         6
  *   unregistered number → number           2
  *   unregistered string → text             9
- *   url → text                             13
+ *   url → text                             14
  *
- * Built-ins as blocks: Text → RichText, Image → Image, Columns → Columns, Section → Box, Core:Section → Box, Button → Button, Core:Button → Button, Custom Code → RawHtml, Embed → RawHtml; a box with no component → Box; Symbol → a fragment.
+ * Built-ins as blocks: Text → RichText, Image → Image, Columns → Columns, Core:Section → Box, Custom Code → RawHtml, Embed → RawHtml; a box with no component → Box; Symbol → a fragment.
  * Every other component renders as a placeholder that shows its props.
  */
 import { rawHtmlBlock, starterBlocks } from "@cms/blocks";
@@ -68,10 +68,10 @@ import { f, fragmentType, page, type } from "@cms/core";
 import { component } from "@cms/solid";
 import { placeholder } from "../placeholder";
 
-const starter = starterBlocks({ richText: { headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true } });
+const starter = starterBlocks({ richText: { headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true }, remoteImages: true });
 
 /** Builder's built-ins that are blocks here (GEN-2), and the raw HTML block for its custom code and embeds. */
-export const builtInBlocks = [starter.Box, starter.Button, starter.Columns, starter.Image, starter.RichText, rawHtmlBlock()];
+export const builtInBlocks = [starter.Box, starter.Columns, starter.Image, starter.RichText, rawHtmlBlock()];
 
 /** Every other component Builder knew, or the content used: placeholders that show their props. */
 export const imported = [
@@ -409,6 +409,25 @@ export const imported = [
     props: {},
     slots: { children: {} },
   }),
+  component(placeholder("Button", []), {
+    name: "Button",
+    mode: "static",
+    group: "Imported",
+    props: {
+      title: f.text({ required: true }),
+      url: f.text({ required: true }),
+      size: f.select(["Small","Large"], { default: "Large" }),
+      color: f.select(["Default","Light grey","Dark grey","Black","White on dark","White on brand","Light grey on grey"], { default: "Default" }),
+      fill: f.boolean({ help: "Filled vs. outlined. Not shown for \"Light grey\" or \"Light grey on grey\" -- those colors have no outline treatment in the design.", default: true }),
+      iconPosition: f.select(["None","Left","Right","Alone"], { label: "Icon", default: "None" }),
+      iconName: f.text({ label: "Icon choice", help: "Choose an icon from the design system library" }),
+      linkType: f.select(["Standard","Download"], { help: "Download only forces a file download (with the filename below) for URLs on this site. For a URL on another domain, browsers ignore that and just open the link instead.", default: "Standard" }),
+      downloadFileName: f.text({ label: "Download filename", help: "Suggested filename for the downloaded file (optional)", showIf: {"field":"linkType","equals":"Download"} }),
+      fullWidth: f.boolean({ default: false }),
+      openInNewWindow: f.boolean({ default: false }),
+      style: f.select(["Primary","Secondary on white","Secondary on grey","Secondary on dark","Secondary on color"], { help: "Deprecated -- use Fill and Color above for new buttons. Kept only so existing content keeps rendering.", group: "Advanced" }),
+    },
+  }),
   component(placeholder("Button Card", []), {
     name: "ButtonCard",
     label: "Button Card",
@@ -589,6 +608,16 @@ export const imported = [
       position: f.select(["left","right"], { help: "Which side the modal slides in from" }),
     },
     slots: { blocks: {} },
+  }),
+  component(placeholder("Core:Button", []), {
+    name: "Core:Button",
+    mode: "static",
+    group: "Builder",
+    props: {
+      text: f.text({ default: "Click me!" }),
+      link: f.text(),
+      openLinkInNewTab: f.boolean({ label: "Open link in new tab", default: false }),
+    },
   }),
   component(placeholder("Core:Fragment", ["children"]), {
     name: "Core:Fragment",
@@ -1813,6 +1842,14 @@ export const imported = [
       buttonUrl: f.text(),
       openInNewWindow: f.boolean(),
       text: f.text(),
+    },
+  }),
+  component(placeholder("Missing symbol", []), {
+    name: "Missing symbol",
+    mode: "static",
+    group: "Builder",
+    props: {
+      symbol: f.text(),
     },
   }),
 ];

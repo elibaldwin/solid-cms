@@ -6,7 +6,9 @@ import { ASSET_URL, type BuilderEntry, type BuilderModel } from "./builder";
 import type { GeneratedMapping } from "./generate";
 import type { Issue, IssueKind } from "./report";
 import type { ExportSource } from "./source";
-import { transformEntry, type InlineAsset, type Notes, type TransformContext, type Transformed } from "./transform";
+import { blocksOf, type BlockContext, type SymbolParams } from "./blocks";
+import { htmlToDoc } from "./richtext";
+import { makeConverter, newScope, transformEntry, type InlineAsset, type Notes, type Scope, type TransformContext, type Transformed } from "./transform";
 
 /** What a load leaves for the next: the references still waiting for their targets, and what was loaded when. */
 export interface LoadState {
@@ -151,7 +153,9 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   const all = models.map((model) => model.name).filter((name) => mapping.models[name] && mapping.models[name] !== "fragment");
   const unknown = (options.models ?? []).filter((name) => !byName.has(name));
   if (unknown.length > 0) throw new Error(`The export has no model named ${unknown.join(", ")}.`);
-  const chosen = loadOrder(config, mapping, options.models ? all.filter((name) => options.models!.includes(name)) : all);
+  // Symbols are fragments, which pages place: they come first in every load (and are left alone when unchanged).
+  const symbolModel = models.find((model) => mapping.models[model.name] === "fragment")?.name;
+  const chosen = [...(symbolModel ? [symbolModel] : []), ...loadOrder(config, mapping, options.models ? all.filter((name) => options.models!.includes(name)) : all)];
 
   const assets = await loadAssets(options, source, report, notes);
   if (options.assets) log(`Assets: ${report.assets.uploaded} added, ${report.assets.existing} already there, ${report.assets.refused} refused.`);
@@ -174,6 +178,70 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
     dangling: options.dangling ?? "null",
     inlineAssets: (options.assets?.library ?? options.library) !== undefined,
     notes,
+  };
+  // MAP-4: rich text through the field's own options, so what it allows is what comes over.
+  const themes = new Set(Object.keys(config.richText.highlightThemes ?? {}));
+  const richText = (scope: Scope, notesTo: Notes) => (html: string, field: AnyField) =>
+    htmlToDoc(html, {
+      styles: (field as AnyField & { styles?: import("@cms/core").RichTextStyleOptions }).styles ?? {},
+      tokens: config.tokens as Record<string, string | number>,
+      rules: config.richText,
+      themes,
+      assets,
+      leftover: (kind) => notesTo.add(`richtext.${kind}`, "lossy", `rich text: ${kind}, left out`, scope.entry),
+    });
+  // MAP-5: each symbol's parameters, read from the plain state bindings inside it, before anything places it.
+  const symbols = new Map<string, SymbolParams>();
+  const blockContext = (scope: Scope, notesTo: Notes, bindings?: BlockContext["bindings"]): BlockContext => ({
+    config,
+    mapping,
+    convert: makeConverter(context, scope),
+    notes: notesTo,
+    palette,
+    symbol: (id) => symbols.get(id),
+    richText: richText(scope, notesTo),
+    ...(bindings ? { bindings } : {}),
+    at: scope.entry,
+  });
+  context.richText = (html, field, at) => richText(newScope(at.entry, at.model), notes)(html, field);
+  context.blocks = (elements, scope) => blocksOf(elements, blockContext(scope, notes));
+  const quiet: Notes = { add: () => {} };
+  if (symbolModel) {
+    for await (const entry of entriesOf(source, symbolModel)) {
+      const params: NonNullable<BlockContext["bindings"]> = { params: [] };
+      const blocks = entry.data?.blocks;
+      if (Array.isArray(blocks)) blocksOf(blocks, blockContext(newScope(entry.id, symbolModel), quiet, params));
+      const types = new Map<string, string>();
+      const walk = (list: readonly import("@cms/core").Block[]) => {
+        for (const block of list) {
+          types.set(block.id, block.type);
+          for (const children of Object.values(block.slots ?? {})) walk(children);
+        }
+      };
+      if (Array.isArray(blocks)) walk(blocksOf(blocks, blockContext(newScope(entry.id, symbolModel), quiet)));
+      symbols.set(entry.id, { byState: new Map(params.params.map((param) => [param.label, { block: param.block, prop: param.prop, type: types.get(param.block) ?? "" }])) });
+    }
+  }
+  /** A symbol as a fragment: its name, its blocks, and a parameter for each plain state binding. */
+  const fragmentOf = (entry: BuilderEntry): Transformed => {
+    const scope = newScope(entry.id, symbolModel!);
+    const params: NonNullable<BlockContext["bindings"]> = { params: [] };
+    const blocks = Array.isArray(entry.data?.blocks) ? blocksOf(entry.data.blocks, blockContext(scope, notes, params)) : [];
+    for (const key of ["inputs", "cssCode", "jsCode"]) if (entry.data?.[key] !== undefined && entry.data?.[key] !== null && entry.data?.[key] !== "" && !(Array.isArray(entry.data?.[key]) && (entry.data[key] as unknown[]).length === 0)) notes.add(`symbol.${key}`, "lossy", `symbols' ${key}, dropped`, entry.id);
+    return {
+      entry: {
+        id: entry.id,
+        type: "fragment",
+        data: { name: entry.name?.trim() || `Symbol ${entry.id.slice(0, 8)}`, blocks, params: params.params },
+        published: entry.published === "published",
+        ...(entry.createdDate !== undefined ? { createdAt: entry.createdDate } : {}),
+        ...((entry.lastUpdated ?? entry.createdDate) !== undefined ? { updatedAt: (entry.lastUpdated ?? entry.createdDate)! } : {}),
+        ...(entry.firstPublished !== undefined ? { publishedAt: entry.firstPublished } : {}),
+      },
+      waiting: [...scope.waiting].sort(),
+      stubs: scope.stubs,
+      inlineAssets: scope.inlineAssets,
+    };
   };
 
   // MAP-6: a path more than one page has goes to the first by id; the others get a numbered suffix.
@@ -207,7 +275,7 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   const waiting = options.state.waiting;
   const seen = new Map<string, number>();
   const transform = async (model: BuilderModel, entry: BuilderEntry): Promise<Transformed | undefined> => {
-    const done = transformEntry(model, entry, context);
+    const done = model.name === symbolModel ? fragmentOf(entry) : transformEntry(model, entry, context);
     if (!done) return undefined;
     await addInline(done.inlineAssets);
     const path = renumbered.get(entry.id);

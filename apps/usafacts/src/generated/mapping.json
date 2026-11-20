@@ -40,10 +40,7 @@
     "Text": "RichText",
     "Image": "Image",
     "Columns": "Columns",
-    "Section": "Box",
     "Core:Section": "Box",
-    "Button": "Button",
-    "Core:Button": "Button",
     "Custom Code": "RawHtml",
     "Embed": "RawHtml",
     "Symbol": "fragment",
@@ -73,6 +70,7 @@
     "Builder:Mutation": "Builder:Mutation",
     "Builder:RawText": "Builder:RawText",
     "Builder:StateProvider": "Builder:StateProvider",
+    "Button": "Button",
     "ButtonCard": "ButtonCard",
     "CTACarousel": "CTACarousel",
     "CTACarouselTile": "CTACarouselTile",
@@ -85,6 +83,7 @@
     "ContactForm": "ContactForm",
     "ContactFormArticle": "ContactFormArticle",
     "ContentModal": "ContentModal",
+    "Core:Button": "Core:Button",
     "Core:Fragment": "Core:Fragment",
     "Core:Router": "Core:Router",
     "CustomGuideTile": "CustomGuideTile",
@@ -184,7 +183,8 @@
     "DividerBlock": "DividerBlock",
     "LinkedTilesSection": "LinkedTilesSection",
     "ScaleContentAiIndicatorButton": "ScaleContentAiIndicatorButton",
-    "Wide Callout Card": "Wide Callout Card"
+    "Wide Callout Card": "Wide Callout Card",
+    "Missing symbol": "Missing symbol"
   },
   "renamed": {
     "Flourish": {

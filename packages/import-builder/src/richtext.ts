@@ -1,0 +1,230 @@
+import type { RichTextStyleOptions } from "@cms/core";
+import { classifyColor, type ColorRules } from "@cms/core/color";
+import { safeHref } from "@cms/core/richtext";
+import { parseFragment } from "parse5";
+import { ASSET_URL } from "./builder";
+
+/** A node of parse5's tree, as far as the conversion reads it. */
+interface HtmlNode {
+  nodeName: string;
+  tagName?: string;
+  value?: string;
+  attrs?: { name: string; value: string }[];
+  childNodes?: HtmlNode[];
+}
+type Mark = { type: string; attrs?: Record<string, unknown> };
+type Inline = { type: "text"; text: string; marks?: Mark[] } | { type: "hardBreak" };
+type Block = { type: string; attrs?: Record<string, unknown>; content?: (Block | Inline)[] };
+
+export interface RichTextOptions {
+  styles: RichTextStyleOptions;
+  /** The site's tokens, flattened: "palette.blue.100" to its value. */
+  tokens: Readonly<Record<string, string | number>>;
+  rules?: ColorRules;
+  /** The highlight themes the site defines. */
+  themes: ReadonlySet<string>;
+  /** Builder asset ids in the library: an image of one is a library image, anything else is said. */
+  assets: ReadonlySet<string>;
+  /** Called once per thing that couldn't come over, by kind ("iframe", "indent", "image on another host"…). */
+  leftover(kind: string): void;
+}
+
+const attr = (node: HtmlNode, name: string) => node.attrs?.find((each) => each.name === name)?.value;
+const classes = (node: HtmlNode) => (attr(node, "class") ?? "").split(/\s+/).filter(Boolean);
+const styleOf = (node: HtmlNode) =>
+  Object.fromEntries(
+    (attr(node, "style") ?? "")
+      .split(";")
+      .map((part) => part.split(":"))
+      .filter((pair) => pair.length >= 2)
+      .map(([name, ...value]) => [name!.trim().toLowerCase(), value.join(":").trim()]),
+  );
+const inGroup = (tokens: RichTextOptions["tokens"], group: string | undefined) => Object.fromEntries(Object.entries(tokens).filter(([name]) => group && name.startsWith(`${group}.`)));
+const QUILL_SIZES: Readonly<Record<string, string>> = { "ql-size-small": "small", "ql-size-large": "large", "ql-size-huge": "huge" };
+const BLOCK_TAGS = new Set(["p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "blockquote", "pre", "hr", "table", "figure", "section", "article", "header", "footer"]);
+const DROPPED = new Set(["script", "style", "iframe", "video", "audio", "object", "embed", "svg", "noscript", "form", "input", "button", "select", "textarea", "canvas"]);
+
+/**
+ * MAP-4: Quill's HTML as a rich text document, through the same rules as a paste (RT-3): colors are tokens, legacy
+ * values or residue; Quill's size classes are size tokens; `data-highlight-theme` is a highlight theme. Whatever has no
+ * place in the document (indents, alignment, iframes, images that aren't in the library) is left out and said.
+ */
+export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"; content: Block[] } | undefined {
+  const root = parseFragment(html) as unknown as HtmlNode;
+  const { styles } = options;
+  const colors = inGroup(options.tokens, styles.colors);
+  const highlights = inGroup(options.tokens, styles.highlights);
+
+  /** The marks an element adds to the text inside it. */
+  const marksOf = (node: HtmlNode, marks: Mark[]): Mark[] => {
+    const add = (mark: Mark) => [...marks.filter((each) => each.type !== mark.type), mark];
+    let next = marks;
+    const tag = node.tagName ?? "";
+    const css = styleOf(node);
+    if (tag === "strong" || tag === "b" || /^(bold|[6-9]00)$/.test(css["font-weight"] ?? "")) next = add({ type: "bold" });
+    if (tag === "em" || tag === "i" || css["font-style"] === "italic") next = add({ type: "italic" });
+    if (tag === "u" || /underline/.test(css["text-decoration"] ?? "")) next = add({ type: "underline" });
+    if (tag === "s" || tag === "strike" || tag === "del" || /line-through/.test(css["text-decoration"] ?? "")) next = add({ type: "strike" });
+    if (tag === "code") next = add({ type: "code" });
+    if (tag === "sup") next = add({ type: "superscript" });
+    if (tag === "sub") next = add({ type: "subscript" });
+    if (tag === "a") {
+      const href = attr(node, "href");
+      if (href && safeHref(href)) next = add({ type: "link", attrs: { href } });
+      else if (href) options.leftover("unsafe or empty link");
+    }
+    const color = css.color ?? (tag === "font" ? attr(node, "color") : undefined);
+    if (color && styles.colors) {
+      const outcome = classifyColor(color, "text", colors, options.rules);
+      if ("token" in outcome) next = add({ type: "textColor", attrs: { token: outcome.token } });
+      else if ("legacy" in outcome) next = add({ type: "textColor", attrs: { legacy: outcome.legacy } });
+    }
+    const background = css["background-color"] ?? css.background;
+    if (background && styles.highlights) {
+      const outcome = classifyColor(background, "background", highlights, options.rules);
+      if ("token" in outcome) next = add({ type: "highlight", attrs: { token: outcome.token } });
+      else if ("legacy" in outcome) next = add({ type: "highlight", attrs: { legacy: outcome.legacy } });
+    }
+    const theme = attr(node, "data-highlight-theme");
+    if (theme) {
+      if (options.themes.has(theme) && styles.highlights) next = add({ type: "highlightTheme", attrs: { theme } });
+      else options.leftover("highlight theme the site doesn't define");
+    }
+    for (const name of classes(node)) {
+      if (QUILL_SIZES[name] && styles.sizes) next = add({ type: "textSize", attrs: { token: `${styles.sizes}.${QUILL_SIZES[name]}` } });
+      else if (name.startsWith("ql-font-")) options.leftover("font family");
+    }
+    return next;
+  };
+
+  const inline = (nodes: readonly HtmlNode[], marks: Mark[], out: Inline[]): void => {
+    for (const node of nodes) {
+      if (node.nodeName === "#text") {
+        const text = (node.value ?? "").replace(/[\r\n]+/g, " ");
+        if (text !== "") out.push(marks.length > 0 ? { type: "text", text, marks } : { type: "text", text });
+      } else if (node.nodeName === "#comment") continue;
+      else if (node.tagName === "br") out.push({ type: "hardBreak" });
+      else if (node.tagName === "img") options.leftover("image inside a paragraph");
+      else if (DROPPED.has(node.tagName ?? "")) options.leftover(node.tagName!);
+      else inline(node.childNodes ?? [], marksOf(node, marks), out);
+    }
+  };
+  const paragraph = (content: Inline[]): Block => (content.length > 0 ? { type: "paragraph", content } : { type: "paragraph" });
+  const blockNotes = (node: HtmlNode) => {
+    for (const name of classes(node)) {
+      if (name.startsWith("ql-indent-")) options.leftover("indent");
+      else if (name.startsWith("ql-align-")) options.leftover("alignment");
+    }
+  };
+
+  const blocks = (nodes: readonly HtmlNode[]): Block[] => {
+    const out: Block[] = [];
+    let run: HtmlNode[] = [];
+    const flush = () => {
+      if (run.length === 0) return;
+      const content: Inline[] = [];
+      inline(run, [], content);
+      run = [];
+      if (content.some((each) => each.type !== "text" || each.text.trim() !== "")) out.push(paragraph(content));
+    };
+    for (let index = 0; index < nodes.length; index++) {
+      const node = nodes[index]!;
+      const tag = node.tagName ?? "";
+      if (!BLOCK_TAGS.has(tag) && tag !== "img" && !DROPPED.has(tag)) {
+        run.push(node);
+        continue;
+      }
+      flush();
+      blockNotes(node);
+      if (tag === "p") {
+        const content: Inline[] = [];
+        inline(node.childNodes ?? [], [], content);
+        out.push(paragraph(content.length === 1 && content[0]!.type === "hardBreak" ? [] : content));
+      } else if (/^h[1-6]$/.test(tag)) {
+        const level = Number(tag[1]);
+        const allowed = styles.headings ?? [2, 3, 4];
+        const content: Inline[] = [];
+        inline(node.childNodes ?? [], [], content);
+        if (allowed.includes(level as never)) out.push({ type: "heading", attrs: { level }, content });
+        else {
+          options.leftover(`heading ${level}`);
+          out.push(paragraph(content));
+        }
+      } else if (tag === "ul" || tag === "ol") {
+        // Quill writes every list as an <ol>, and says what each item is: a bullet or a number.
+        const items = (node.childNodes ?? []).filter((child) => child.tagName === "li");
+        let current: Block | undefined;
+        for (const item of items) {
+          const kind = attr(item, "data-list") ?? (tag === "ul" ? "bullet" : "ordered");
+          const type = kind === "bullet" || kind === "unchecked" || kind === "checked" ? "bulletList" : "orderedList";
+          if (!current || current.type !== type) {
+            current = { type, content: [] };
+            out.push(current);
+          }
+          const nested = (item.childNodes ?? []).filter((child) => child.tagName === "ul" || child.tagName === "ol");
+          const own = (item.childNodes ?? []).filter((child) => !nested.includes(child) && !(child.nodeName === "span" && classes(child).includes("ql-ui")));
+          const content: Inline[] = [];
+          inline(own, [], content);
+          blockNotes(item);
+          current.content!.push({ type: "listItem", content: [paragraph(content), ...blocks(nested)] });
+        }
+      } else if (tag === "blockquote") {
+        const inner = blocks(node.childNodes ?? []);
+        out.push({ type: "blockquote", content: inner.length > 0 ? inner : [paragraph([])] });
+      } else if (tag === "pre") {
+        const text = textOf(node);
+        out.push(text ? { type: "codeBlock", content: [{ type: "text", text }] } : { type: "codeBlock" });
+      } else if (tag === "hr") out.push({ type: "horizontalRule" });
+      else if (tag === "table") {
+        const table = tableOf(node);
+        if (table) out.push(table);
+      } else if (tag === "img") {
+        const src = attr(node, "src") ?? "";
+        const asset = new RegExp(ASSET_URL.source).exec(src)?.[1];
+        if (asset && options.assets.has(asset)) out.push({ type: "image", attrs: { asset } });
+        else options.leftover("image on another host");
+      } else if (DROPPED.has(tag)) options.leftover(tag);
+      else out.push(...blocks(node.childNodes ?? []));
+    }
+    flush();
+    return out;
+  };
+
+  const textOf = (node: HtmlNode): string => (node.nodeName === "#text" ? (node.value ?? "") : node.tagName === "br" ? "\n" : (node.childNodes ?? []).map(textOf).join(""));
+
+  /** A table: a header row (its first, made so if it wasn't), then rows of cells of inline content (RT-4). */
+  const tableOf = (node: HtmlNode): Block | undefined => {
+    if (!styles.tables) {
+      options.leftover("table");
+      return undefined;
+    }
+    const rows: HtmlNode[] = [];
+    const collect = (parent: HtmlNode) => {
+      for (const child of parent.childNodes ?? []) {
+        if (child.tagName === "tr") rows.push(child);
+        else if (child.tagName === "thead" || child.tagName === "tbody" || child.tagName === "tfoot") collect(child);
+      }
+    };
+    collect(node);
+    if (rows.length === 0) return undefined;
+    const width = Math.max(...rows.map((row) => (row.childNodes ?? []).filter((cell) => cell.tagName === "td" || cell.tagName === "th").length));
+    if (width === 0) return undefined;
+    return {
+      type: "table",
+      content: rows.map((row, index) => {
+        const cells = (row.childNodes ?? []).filter((cell) => cell.tagName === "td" || cell.tagName === "th");
+        return {
+          type: "tableRow",
+          content: Array.from({ length: width }, (_unused, at) => {
+            const content: Inline[] = [];
+            if (cells[at]) inline(cells[at]!.childNodes ?? [], [], content);
+            return { type: index === 0 ? "tableHeader" : "tableCell", ...(content.length > 0 ? { content } : {}) };
+          }),
+        };
+      }),
+    };
+  };
+
+  const content = blocks(root.childNodes ?? []);
+  return content.length > 0 ? { type: "doc", content } : undefined;
+}

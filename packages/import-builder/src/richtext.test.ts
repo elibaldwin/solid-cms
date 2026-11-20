@@ -1,0 +1,46 @@
+import { expect, test } from "bun:test";
+import { htmlToDoc } from "./richtext";
+
+const tokens = { "palette.purple.600": "#6d28d9", "highlight.yellow": "#fef08a", "text.small": "0.75em", "text.large": "1.5em", "text.huge": "2.5em" };
+const convert = (html: string) => {
+  const left: string[] = [];
+  const doc = htmlToDoc(html, { styles: { headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true }, tokens, rules: { bodyColor: "#111827" }, themes: new Set(["MAGENTA"]), assets: new Set(["a".repeat(32)]), leftover: (kind) => left.push(kind) });
+  return { doc, left };
+};
+
+test("MAP-4: Quill's HTML becomes a document: marks, headings, lists, tables, a palette color as its token, sizes and highlight themes", () => {
+  const { doc, left } = convert(
+    '<h2>Rain</h2><p><strong>Bold</strong> and <a href="/answers/x">a link</a><br>next line</p>' +
+      '<p><span style="color: rgb(0, 0, 0);">residue</span> <span style="color: #6d28d9;">purple</span> <span style="color: #e11d48;">rose</span> ' +
+      '<span class="ql-size-large">large</span> <mark data-highlight-theme="MAGENTA">themed</mark></p>' +
+      '<ol><li data-list="bullet">one</li><li data-list="bullet">two</li><li data-list="ordered">first</li></ol>' +
+      '<table><tr><td>Month</td><td>Rain</td></tr><tr><td>Jan</td><td>81</td></tr></table>',
+  );
+  expect(left).toEqual([]);
+  expect(doc!.content.map((block) => block.type)).toEqual(["heading", "paragraph", "paragraph", "bulletList", "orderedList", "table"]);
+  expect(doc!.content[1]).toEqual({
+    type: "paragraph",
+    content: [{ type: "text", text: "Bold", marks: [{ type: "bold" }] }, { type: "text", text: " and " }, { type: "text", text: "a link", marks: [{ type: "link", attrs: { href: "/answers/x" } }] }, { type: "hardBreak" }, { type: "text", text: "next line" }],
+  });
+  const marks = (doc!.content[2]!.content as { text: string; marks?: unknown[] }[]).filter((each) => each.marks).map((each) => [each.text, each.marks]);
+  expect(marks).toEqual([
+    ["purple", [{ type: "textColor", attrs: { token: "palette.purple.600" } }]],
+    ["rose", [{ type: "textColor", attrs: { legacy: "#e11d48" } }]],
+    ["large", [{ type: "textSize", attrs: { token: "text.large" } }]],
+    ["themed", [{ type: "highlightTheme", attrs: { theme: "MAGENTA" } }]],
+  ]);
+  expect((doc!.content[3]!.content as unknown[]).length).toBe(2);
+  expect(doc!.content[5]).toMatchObject({ type: "table", content: [{ type: "tableRow", content: [{ type: "tableHeader" }, { type: "tableHeader" }] }, { type: "tableRow", content: [{ type: "tableCell" }, { type: "tableCell" }] }] });
+});
+
+test("MAP-4: what has no place in a document is left out and said by kind; a library image stays", () => {
+  const { doc, left } = convert(`<p class="ql-indent-1">indented</p><iframe src="https://example.org"></iframe><script>x()</script><img src="https://cdn.builder.io/api/v1/image/assets%2F0123abcd%2F${"a".repeat(32)}"><img src="https://elsewhere.example.org/x.png"><p><a href="javascript:alert(1)">bad</a></p>`);
+  expect(left).toEqual(["indent", "iframe", "script", "image on another host", "unsafe or empty link"]);
+  expect(doc!.content).toEqual([
+    { type: "paragraph", content: [{ type: "text", text: "indented" }] },
+    { type: "image", attrs: { asset: "a".repeat(32) } },
+    { type: "paragraph", content: [{ type: "text", text: "bad" }] },
+  ]);
+  expect(convert("<p><br></p>").doc).toEqual({ type: "doc", content: [{ type: "paragraph" }] });
+  expect(convert("").doc).toBeUndefined();
+});

@@ -884,3 +884,29 @@ The new M19 screens were photographed (the gallery's "Polish" group) and read ag
   - 18,628 entries are read; all but 6 load.
   - The 6 are 2 sources whose required agency the export doesn't have, and 4 datasets that point at those sources. Both are reported.
   - 97 questions and 6 video configurations wait for the answer pages and videos of later milestones.
+
+## 0089 — Symbols as fragments, and the block transform they bring in (M24: MAP-5; MAP-2 to MAP-4 built early)
+
+- **Symbols need blocks, so blocks came first.** A symbol's content is Builder elements, so MAP-5 can't be done without MAP-2 (elements to blocks), and with it MAP-3 (styles) and MAP-4 (Quill's HTML). All three are built and tested now, and M26 applies them to pages (with IMP-6).
+- **Builder's real built-ins.** The registry lists the site's own `Button` (title, url, style…) next to Builder's `Core:Button`, so plain `Button` and `Section` aren't built-ins. A built-in becomes a starter block only when no component of the site's own has that block's name: `Core:Button` stays a placeholder here, and the site's `Button` keeps its name.
+  - Only the starter blocks that built-ins become are in the generated config.
+  - Their Image takes an address as well as a library asset (`starterBlocks({ remoteImages: true })`), as the owner's decision on remote images asks. Without it, every page with an image that didn't download would be invalid. Other apps' Image block is unchanged.
+- **Blocks (MAP-2).** Elements keep their ids. Options become props by the same rules as entry fields (MAP-1); Builder's built-ins have small adapters (Text's `text` is RichText's `body`, Core:Button's `link` is Button's `to`).
+  - Builder's Columns become the starter Columns, one Box per column.
+  - `children` and block-list options are slots. `tagName` is the element where the component offers it, and an `id` property is the anchor.
+  - `linkUrl` fills a link prop when there is one.
+  - A block left without a required prop (an empty Text, an Image with no image) is dropped and said, rather than make its whole page invalid.
+  - Animations, block code, repeats, classes and other HTML attributes are dropped and counted (MAP-6).
+- **Styles (MAP-3).** Builder is desktop first, so the base takes the small value, `md` the medium one where it differs, and `lg` the large one where it differs.
+  - A value only the smaller sizes set is `unset` above them.
+  - A palette color is its token; other values stay raw.
+  - Property names go from camelCase to CSS, vendor prefixes included. A property or value style validation wouldn't take is dropped and said: on the symbols, 3 properties and 1 value.
+- **Rich text (MAP-4)** is parsed with parse5 (already in the workspace) into the CMS's document. It uses RT-3's color rules and the field's own options, so what the field allows is what comes over.
+  - Quill's lists (all `<ol>`, with `data-list`) become bullet and numbered lists. `ql-size-*` classes are size tokens and `data-highlight-theme` a highlight theme.
+  - Tables come over with a header row. An image is a library image when its file is in the library.
+  - Indents, alignment, fonts, iframes, scripts and images on other hosts are counted by kind.
+- **Symbols (MAP-5).** The symbol model is the fragment type, and every load includes it first, since pages place its entries.
+  - A symbol's name is its entry's. Each plain `state.x` binding inside it is a parameter (that block, that prop, labelled `x`).
+  - A use is a fragment instance, and the values it gives the symbol's state are its overrides, converted to the bound prop's kind.
+  - A use of a symbol the export lacks is a "Missing symbol" block holding the id. Inline copies, expression bindings and state values nothing reads are reported.
+- **Real export:** the 66 symbols load as fragments. The round trip is clean over 257 sampled entries.

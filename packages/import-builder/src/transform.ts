@@ -32,8 +32,8 @@ export interface TransformContext {
   /** Whether images found inside the content can become assets: there is a library to put them in. */
   inlineAssets: boolean;
   notes: Notes;
-  /** Blocks, once MAP-2 is in: elements to blocks. Until then, none. */
-  blocks?: (elements: unknown[], at: { entry: string; model: string }) => unknown[];
+  /** MAP-2: elements to blocks. */
+  blocks?: (elements: unknown[], scope: Scope) => unknown[];
   /** Rich text, once MAP-4 is in: HTML to a document. */
   richText?: (html: string, field: AnyField, at: { entry: string; model: string }) => unknown;
 }
@@ -66,22 +66,20 @@ function cleanJson(value: unknown): unknown {
   return plain;
 }
 
-/**
- * MAP-1: one Builder entry as a CMS entry of its generated type. Values are coerced to their fields; references become
- * ids, with nothing Builder copied into them; asset URLs become library assets when the file came, and addresses when
- * it didn't; dates become dates. What doesn't fit is left out, and said.
- */
-export function transformEntry(model: BuilderModel, entry: BuilderEntry, ctx: TransformContext): Transformed | undefined {
-  const type = ctx.mapping.models[model.name];
-  const def = type ? ctx.config.types.get(type) : undefined;
-  if (!type || !def) {
-    ctx.notes.add(`model.unmapped.${model.name}`, "unmapped", `entries of "${model.name}", which the schema has no type for`, entry.id);
-    return undefined;
-  }
-  const waiting = new Set<string>();
-  const stubs: Transformed["stubs"] = [];
-  const inlineAssets: InlineAsset[] = [];
-  const at = (path: string) => `${entry.id} ${model.name}.${path}`;
+/** What converting one entry gathers besides its values. */
+export interface Scope {
+  entry: string;
+  model: string;
+  waiting: Set<string>;
+  stubs: Transformed["stubs"];
+  inlineAssets: InlineAsset[];
+}
+export const newScope = (entry: string, model: string): Scope => ({ entry, model, waiting: new Set(), stubs: [], inlineAssets: [] });
+
+/** MAP-1's rules for one value, for an entry's fields and a block's props alike. */
+export function makeConverter(ctx: TransformContext, scope: Scope) {
+  const { waiting, stubs, inlineAssets } = scope;
+  const at = (path: string) => `${scope.entry} ${scope.model}.${path}`;
   const lose = (key: string, about: string, path: string) => ctx.notes.add(key, "lossy", about, at(path));
 
   const value = (field: AnyField, given: unknown, path: string): unknown => {
@@ -142,11 +140,11 @@ export function transformEntry(model: BuilderModel, entry: BuilderEntry, ctx: Tr
       case "richText":
         if (typeof raw !== "string") return isRecord(raw) && raw.type === "doc" ? raw : void lose("value.not-rich-text", "rich text that is neither HTML nor a document, left out", path);
         if (!ctx.richText) return void lose("richtext.waiting", "rich text left out until MAP-4 converts Quill's HTML", path);
-        return ctx.richText(raw, field, { entry: entry.id, model: model.name });
+        return ctx.richText(raw, field, { entry: scope.entry, model: scope.model });
       case "blocks":
         if (!Array.isArray(raw)) return undefined;
         if (!ctx.blocks) return raw.some(isElement) ? void lose("blocks.waiting", "blocks left out until MAP-2 converts Builder's elements", path) : undefined;
-        return ctx.blocks(raw, { entry: entry.id, model: model.name });
+        return ctx.blocks(raw, scope);
     }
     const item = itemOf(field);
     if (item && field.kind === "array") {
@@ -190,6 +188,26 @@ export function transformEntry(model: BuilderModel, entry: BuilderEntry, ctx: Tr
     return void lose("value.not-a-file", "values that aren't files in file fields, left out", path);
   };
 
+  return { value, media, lose };
+}
+export type Converter = ReturnType<typeof makeConverter>;
+
+/**
+ * MAP-1: one Builder entry as a CMS entry of its generated type. Values are coerced to their fields; references become
+ * ids, with nothing Builder copied into them; asset URLs become library assets when the file came, and addresses when
+ * it didn't; dates become dates. What doesn't fit is left out, and said.
+ */
+export function transformEntry(model: BuilderModel, entry: BuilderEntry, ctx: TransformContext): Transformed | undefined {
+  const type = ctx.mapping.models[model.name];
+  const def = type ? ctx.config.types.get(type) : undefined;
+  if (!type || !def) {
+    ctx.notes.add(`model.unmapped.${model.name}`, "unmapped", `entries of "${model.name}", which the schema has no type for`, entry.id);
+    return undefined;
+  }
+  const scope = newScope(entry.id, model.name);
+  const { value } = makeConverter(ctx, scope);
+  const { waiting, stubs, inlineAssets } = scope;
+  const at = (path: string) => `${entry.id} ${model.name}.${path}`;
   const renamed = Object.fromEntries(Object.entries(ctx.mapping.renamed[model.name] ?? {}).map(([builder, cms]) => [cms, builder]));
   const isPage = ctx.config.pages.has(type);
   const data: Record<string, unknown> = {};

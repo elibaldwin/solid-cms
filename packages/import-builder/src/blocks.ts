@@ -1,0 +1,216 @@
+import type { AnyField, Block, CmsConfig } from "@cms/core";
+import { isElement, isRecord, type BuilderElement } from "./builder";
+import { BOX, MISSING_SYMBOL, type GeneratedMapping } from "./generate";
+import type { Converter, Notes } from "./transform";
+
+/** What a symbol offers its uses: a parameter for each plain `state.x` binding inside it (MAP-5). */
+export interface SymbolParams {
+  /** By state key: the block and prop it binds, and that block's component. */
+  byState: Map<string, { block: string; prop: string; type: string }>;
+}
+
+export interface BlockContext {
+  config: CmsConfig;
+  mapping: GeneratedMapping;
+  convert: Converter;
+  notes: Notes;
+  /** Palette tokens by their colors (lowercased). */
+  palette: ReadonlyMap<string, string>;
+  /** A symbol's parameters, by its entry id; undefined when the export doesn't have it. */
+  symbol(id: string): SymbolParams | undefined;
+  /** Rich text from HTML, for the field it goes in. */
+  richText(html: string, field: AnyField): unknown;
+  /** Inside a symbol: where its `state.x` bindings are collected as parameters. */
+  bindings?: { params: { block: string; prop: string; label: string }[] };
+  /** Where a note's sample says it was. */
+  at: string;
+}
+
+const ANCHOR = /^[A-Za-z][\w-]*$/;
+const PROPERTY = /^-?[a-z][a-z-]*$/;
+const UNSAFE = /[;{}<>]/;
+/** Builder's breakpoints, desktop first: large is the base, medium below 1025px, small below 768px. */
+const SIZES = ["small", "medium", "large"] as const;
+/** The props of Builder's built-ins as the blocks they become name them. */
+const BUILT_IN_PROPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  Text: { text: "body" },
+  Image: { image: "image" },
+  "Core:Button": { text: "label", link: "to", openLinkInNewTab: "newTab" },
+  "Custom Code": { code: "html" },
+  Embed: { content: "html" },
+};
+const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`).replace(/^(webkit|moz|ms)-/, "-$1-");
+
+/**
+ * MAP-3: Builder's desktop-first styles as mobile-first ones. The base takes the smallest size's value, then each wider
+ * breakpoint sets a value where it changes. Palette colors become their tokens; other values stay raw, unless a raw
+ * value couldn't be one safely, which is said.
+ */
+export function stylesOf(responsive: Record<string, Record<string, unknown>> | undefined, ctx: Pick<BlockContext, "palette" | "notes" | "at">): Block["styles"] | undefined {
+  if (!responsive) return undefined;
+  const properties = new Set(SIZES.flatMap((size) => Object.keys(responsive[size] ?? {})));
+  const out: Record<string, Record<string, { token: string } | { raw: string }>> = {};
+  const set = (condition: string, property: string, value: string) => {
+    const color = ctx.palette.get(value.trim().toLowerCase());
+    (out[condition] ??= {})[property] = color ? { token: color } : { raw: value.trim() };
+  };
+  for (const name of properties) {
+    const property = kebab(name);
+    if (!PROPERTY.test(property)) {
+      ctx.notes.add("style.property", "lossy", "style properties that aren't CSS property names, dropped", `${ctx.at}: ${name}`);
+      continue;
+    }
+    const at = (size: (typeof SIZES)[number]) => {
+      const raw = responsive[size]?.[name];
+      return raw === undefined || raw === null || raw === "" ? undefined : String(raw);
+    };
+    const large = at("large");
+    const medium = at("medium") ?? large;
+    const small = at("small") ?? medium;
+    const values = [small, medium, large];
+    if (values.some((value) => value !== undefined && UNSAFE.test(value))) {
+      ctx.notes.add("style.value", "lossy", "style values that couldn't be written safely, dropped", `${ctx.at}: ${property}`);
+      continue;
+    }
+    // A value only the smaller sizes have is undone where the larger ones begin.
+    if (small !== undefined) set("", property, small);
+    if (medium !== small) set("md", property, medium ?? "unset");
+    if (large !== medium) set("lg", property, large ?? "unset");
+  }
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+/** MAP-2: Builder's elements as blocks, ids kept. The tracking pixel goes. */
+export function blocksOf(elements: readonly unknown[], ctx: BlockContext): Block[] {
+  return elements.map((element) => blockOf(element, ctx)).filter((block): block is Block => block !== undefined);
+}
+
+function blockOf(given: unknown, ctx: BlockContext): Block | undefined {
+  if (!isElement(given)) return undefined;
+  const element = given as BuilderElement & { animations?: unknown; code?: unknown; repeat?: unknown; class?: unknown };
+  const id = typeof element.id === "string" && element.id !== "" ? element.id : `b${Bun.hash(JSON.stringify(element)).toString(16)}`;
+  if (id.startsWith("builder-pixel")) return undefined;
+  const at = `${ctx.at} ${id}`;
+  const name = element.component?.name ?? "";
+  const options = element.component?.options ?? {};
+  const lose = (key: string, about: string) => ctx.notes.add(key, "lossy", about, at);
+
+  // MAP-6: what a block does rather than holds.
+  if (element.animations) lose("block.animations", "block animations, dropped");
+  if (element.repeat) lose("block.repeat", "blocks repeated over data, kept once");
+  if (element.class) lose("block.class", "block classes, dropped");
+  if (element.code) lose("block.code", "block code (bindings compiled by Builder), dropped");
+
+  if (name === "Symbol") return instanceOf(id, options, ctx, at);
+  const type = ctx.mapping.components[name];
+  const def = type ? ctx.config.components.get(type) : undefined;
+  if (!type || !def) {
+    lose("block.unmapped", "blocks of components the schema doesn't have, dropped");
+    return undefined;
+  }
+  const props: Record<string, unknown> = {};
+  const slots: Record<string, Block[]> = {};
+  const renamed = Object.fromEntries(Object.entries(ctx.mapping.renamed[name] ?? {}).map(([builder, cms]) => [cms, builder]));
+  const builtIn = BUILT_IN_PROPS[name];
+  const sourceOf = (prop: string) => (builtIn ? Object.entries(builtIn).find(([, to]) => to === prop)?.[0] : (renamed[prop] ?? prop));
+
+  for (const [prop, field] of Object.entries(def.props)) {
+    const key = sourceOf(prop);
+    if (key === undefined) continue;
+    let raw = options[key];
+    if (name === "Core:Button" && prop === "to") raw = typeof raw === "string" && raw !== "" ? { type: "external", url: raw } : undefined;
+    if (field.kind === "link" && isRecord(raw)) props[prop] = raw;
+    else if (field.kind === "richText" && typeof raw === "string") {
+      const doc = ctx.richText(raw, field);
+      if (doc !== undefined) props[prop] = doc;
+    } else {
+      const value = ctx.convert.value(field, raw, `${name}.${key}`);
+      if (value !== undefined) props[prop] = value;
+    }
+  }
+  // Builder's image keeps its alt text and size beside the address.
+  if (name === "Image" && isRecord(props.image)) {
+    const image = props.image as Record<string, unknown>;
+    if (typeof options.altText === "string" && options.altText) image.alt = options.altText;
+    if (!("asset" in image)) {
+      if (typeof options.width === "number") image.width = options.width;
+      if (typeof options.height === "number") image.height = options.height;
+    }
+  }
+  // MAP-5: inside a symbol, a prop bound to plain state is one of its parameters; any other binding is said.
+  for (const [path, expression] of Object.entries(isRecord(element.bindings) ? element.bindings : {})) {
+    const state = typeof expression === "string" ? /^\s*state\.([\w$]+)\s*;?\s*$/.exec(expression)?.[1] : undefined;
+    const option = path.startsWith("component.options.") ? path.slice("component.options.".length) : undefined;
+    const prop = option ? (builtIn?.[option] ?? Object.entries(ctx.mapping.renamed[name] ?? {}).find(([builder]) => builder === option)?.[1] ?? option) : undefined;
+    if (ctx.bindings && state && prop && prop in def.props) ctx.bindings.params.push({ block: id, prop, label: state });
+    else lose("binding.expression", "bindings to anything but a symbol's plain state, dropped");
+  }
+  // A block whose component needs a prop it doesn't have would make the whole page invalid: it goes, and is said.
+  const missing = Object.entries(def.props).filter(([prop, field]) => field.options.required && props[prop] === undefined && field.options.default === undefined);
+  if (missing.length > 0 && type !== name) {
+    lose(`block.empty.${name}`, `${name} blocks with nothing to show (no ${missing.map(([prop]) => prop).join(", ")}), dropped`);
+    return undefined;
+  }
+
+  if (name === "Columns" && Array.isArray(options.columns)) {
+    const columns = options.columns as { blocks?: unknown[] }[];
+    props.columns = columns.length;
+    slots.children = columns.map((column, index) => ({ id: `${id}-${index}`, type: BOX, props: {}, slots: { children: blocksOf(column.blocks ?? [], ctx) } }));
+  } else {
+    for (const slot of Object.keys(def.slots)) {
+      const children = slot === "children" ? element.children : options[slot];
+      if (Array.isArray(children)) slots[slot] = blocksOf(children, ctx);
+    }
+  }
+  for (const key of Object.keys(options)) {
+    const used = builtIn ? key in builtIn || (name === "Columns" && key === "columns") : (ctx.mapping.renamed[name]?.[key] ?? key) in def.props || key in def.slots;
+    if (!used && options[key] !== undefined && options[key] !== null && options[key] !== "") ctx.notes.add(`option.dropped.${name}`, "legacy", `options of ${name} the schema has no prop for, dropped`, `${at}: ${key}`);
+  }
+
+  const block: Block = { id, type, props };
+  if (Object.keys(slots).length > 0) block.slots = slots;
+  // The element it is drawn as, where the component offers a choice; and its anchor.
+  if (element.tagName && element.tagName !== "div") {
+    if (def.elements?.includes(element.tagName)) props.element = element.tagName;
+    else lose("block.tag", "elements drawn as a tag their component doesn't offer, drawn as its own");
+  }
+  const properties = isRecord(element.properties) ? element.properties : {};
+  if (typeof properties.id === "string" && properties.id) {
+    if (ANCHOR.test(properties.id)) block.anchor = properties.id;
+    else lose("block.anchor", "ids that can't be anchors, dropped");
+  }
+  if (Object.keys(properties).some((key) => key !== "id")) lose("block.properties", "HTML attributes on blocks (other than an id), dropped");
+  if (element.linkUrl) {
+    const link = Object.entries(def.props).find(([, field]) => field.kind === "link");
+    if (link && props[link[0]] === undefined) props[link[0]] = { type: "external", url: element.linkUrl };
+    else lose("block.link", "links on blocks whose component has no link, dropped");
+  }
+  const styles = stylesOf(element.responsiveStyles, { ...ctx, at });
+  if (styles) block.styles = styles;
+  return block;
+}
+
+/** MAP-5: a use of a symbol, as an instance of its fragment, with the values it gives the symbol's state as overrides. */
+function instanceOf(id: string, options: Record<string, unknown>, ctx: BlockContext, at: string): Block {
+  const symbol = isRecord(options.symbol) ? options.symbol : {};
+  const entry = typeof symbol.entry === "string" ? symbol.entry : undefined;
+  const params = entry ? ctx.symbol(entry) : undefined;
+  if (!entry || !params) {
+    ctx.notes.add("symbol.missing", "lossy", "uses of symbols the export doesn't have, kept as a block that says so", at);
+    return { id, type: MISSING_SYMBOL, props: entry ? { symbol: entry } : {} };
+  }
+  if (symbol.content !== undefined && symbol.content !== null) ctx.notes.add("symbol.inline-copy", "lossy", "symbol uses carrying a copy of the symbol: the symbol itself is used", at);
+  const overrides: Record<string, { type: string; props: Record<string, unknown> }> = {};
+  for (const [key, raw] of Object.entries(isRecord(symbol.data) ? symbol.data : {})) {
+    const param = params.byState.get(key);
+    const field = param ? ctx.config.components.get(param.type)?.props[param.prop] : undefined;
+    if (!param || !field) {
+      ctx.notes.add("symbol.state-unused", "lossy", "values symbol uses give that no binding inside reads, dropped", `${at}: ${key}`);
+      continue;
+    }
+    const value = field.kind === "richText" && typeof raw === "string" ? ctx.richText(raw, field) : ctx.convert.value(field, raw, `symbol.${key}`);
+    if (value === undefined) continue;
+    (overrides[param.block] ??= { type: param.type, props: {} }).props[param.prop] = value;
+  }
+  return { id, type: "Fragment", props: { fragment: entry, ...(Object.keys(overrides).length > 0 ? { overrides } : {}) } };
+}

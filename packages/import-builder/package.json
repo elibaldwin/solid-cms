@@ -12,7 +12,8 @@
     "test": "bun test src"
   },
   "dependencies": {
-    "@cms/core": "workspace:*"
+    "@cms/core": "workspace:*",
+    "parse5": "^8.1.1"
   },
   "devDependencies": {
     "@cms/blocks": "workspace:*",

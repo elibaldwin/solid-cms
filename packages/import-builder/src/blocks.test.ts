@@ -1,0 +1,97 @@
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { defineConfig, type Block, type CmsConfig } from "@cms/core";
+import { createAssetLibrary, fileStorage, sharpTransformer } from "@cms/core/assets";
+import { createCms, type Cms } from "@cms/core/server";
+import { syncSchema } from "@cms/core/sync";
+import { createTestDb, type TestDb } from "@cms/core/testing";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { ASSETS, IDS, writeFixtureExport } from "../fixtures/export";
+import { analyze } from "./analyze";
+import { stylesOf } from "./blocks";
+import { generate } from "./generate";
+import { emptyState, load, type LoadReport } from "./load";
+import { openExport } from "./source";
+
+let dir: string;
+let app: string;
+let db: TestDb;
+let cms: Cms;
+let report: LoadReport;
+beforeAll(async () => {
+  dir = await mkdtemp(join(tmpdir(), "import-builder-blocks-"));
+  await writeFixtureExport(join(dir, "export"), { assets: join(dir, "assets") });
+  const source = openExport(join(dir, "export"));
+  const generated = await generate(source);
+  app = join(import.meta.dir, "..", `.tmp-blocks-${process.pid}`);
+  for (const [path, text] of Object.entries(generated.files)) {
+    await mkdir(dirname(join(app, path)), { recursive: true });
+    await writeFile(join(app, path), text);
+  }
+  await writeFile(join(app, "src/placeholder.ts"), "export const placeholder = (_label: string, _slots: readonly string[]) => () => null;\n");
+  const module = (await import(join(app, "src/generated/config.ts"))) as Record<string, never>;
+  const config: CmsConfig = defineConfig({ components: module.components, types: module.types, pages: module.pages, tokens: module.tokens, richText: { highlightThemes: module.highlightThemes }, remoteHosts: module.remoteHosts });
+  db = await createTestDb();
+  await syncSchema(db, config);
+  cms = createCms({ config, db });
+  const { analysis, index } = await analyze(source, { assets: openExport(join(dir, "assets")) });
+  const library = createAssetLibrary({ cms, storage: fileStorage({ dir: join(dir, "media"), baseUrl: "/media" }), transformer: sharpTransformer() });
+  report = await load(source, { cms, mapping: generated.mapping, analysis, index, state: emptyState(), assets: { source: openExport(join(dir, "assets")), library } });
+});
+afterAll(async () => {
+  await db.close();
+  await rm(app, { recursive: true, force: true });
+  await rm(dir, { recursive: true, force: true });
+});
+
+const blocksOfPage = async (id: string) => ((await cms.get(id, "published"))?.data.blocks ?? []) as Block[];
+
+test("MAP-3: desktop-first styles become mobile-first, a value only small screens have is undone above them, and a palette color is its token", () => {
+  const notes = { add: () => {} };
+  expect(stylesOf({ large: { marginTop: "40px", color: "#2f855a" }, medium: { marginTop: "24px" }, small: { marginTop: "12px", WebkitLineClamp: "2" } }, { palette: new Map([["#2f855a", "palette.moss.500"]]), notes, at: "" })).toEqual({
+    "": { "margin-top": { raw: "12px" }, color: { token: "palette.moss.500" }, "-webkit-line-clamp": { raw: "2" } },
+    md: { "margin-top": { raw: "24px" }, "-webkit-line-clamp": { raw: "unset" } },
+    lg: { "margin-top": { raw: "40px" } },
+  });
+});
+
+test("MAP-2 and MAP-4: elements become blocks with their ids, props, slots, element and anchor; Quill text becomes a document; the pixel goes", async () => {
+  const blocks = await blocksOfPage(IDS.answer);
+  expect(blocks.map((block) => block.type)).toEqual(["RichText", "Chart wrapper", "Chart wrapper", "Chart wrapper", "LegacyBanner", "Fragment", "Box"]);
+  expect(blocks.every((block) => block.id.startsWith("builder-") && !block.id.startsWith("builder-pixel"))).toBe(true);
+  const [text, remote, library, gone, , , box] = blocks;
+  expect(text!.styles).toEqual({ "": { "margin-top": { raw: "12px" }, color: { raw: "rgb(20, 20, 20)" } }, md: { "margin-top": { raw: "24px" } }, lg: { "margin-top": { raw: "40px" } } });
+  const marks = ((text!.props.body as { content: { content: { text: string; marks?: unknown[] }[] }[] }).content[0]!.content).filter((run) => run.marks).map((run) => [run.text, run.marks]);
+  // With no body color configured, a grey lighter than black isn't residue: it is kept, flagged (RT-3).
+  expect(marks).toEqual([
+    ["near-black,", [{ type: "textColor", attrs: { legacy: "rgb(77, 77, 77)" } }]],
+    ["a palette purple,", [{ type: "textColor", attrs: { legacy: "#6d28d9" } }]],
+    ["large", [{ type: "textSize", attrs: { token: "text.large" } }]],
+    ["a highlight", [{ type: "highlightTheme", attrs: { theme: "MAGENTA" } }]],
+  ]);
+  expect(remote!.props).toEqual({ title: "Rain by month", image: { url: "https://charts.example.org/rain/hill.png" }, 20: 3 });
+  expect(library!.props.image).toEqual({ asset: ASSETS.ok });
+  expect((gone!.props.image as { url: string }).url).toContain(ASSETS.gone);
+  expect(box).toMatchObject({ type: "Box", anchor: "more", props: { element: "section" }, slots: { children: [{ type: "Spacer", props: { height: 8 } }] } });
+});
+
+test("MAP-5: a symbol is a fragment, a plain state binding its parameter, and each use an instance giving its value", async () => {
+  const fragment = await cms.get(IDS.symbol, "published");
+  const inner = fragment!.data.blocks as Block[];
+  // The second text's binding is an expression and its text empty: the binding is said, and the empty block goes.
+  expect(inner.map((block) => block.type)).toEqual(["RichText"]);
+  expect(fragment!.data).toMatchObject({ name: "Section title", params: [{ block: inner[0]!.id, prop: "body", label: "title" }] });
+  const instance = (await blocksOfPage(IDS.answer))[5]!;
+  expect(instance.props).toEqual({ fragment: IDS.symbol, overrides: { [inner[0]!.id]: { type: "RichText", props: { body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Hill rain" }] }] } } } } });
+  const howTo = await blocksOfPage(IDS.howTo);
+  expect(howTo.map((block) => block.type)).toEqual(["Callout", "Fragment", "Missing symbol"]);
+  expect(howTo[0]!.slots?.body?.map((block) => block.type)).toEqual(["RichText"]);
+  expect(howTo[2]!.props).toEqual({ symbol: IDS.missingSymbol });
+  expect(report.issues["symbol.inline-copy"]?.count).toBe(1);
+  expect(report.issues["symbol.missing"]?.count).toBe(1);
+  expect(report.issues["binding.expression"]?.count).toBeGreaterThan(0);
+  // A page reads with its fragment's blocks in place, the instance's value in them.
+  const page = await cms.fetchPage("/answers/rain-on-the-hill");
+  expect(page.page?.blocks[5]?.slots?.content?.[0]?.props.body).toEqual({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Hill rain" }] }] });
+});

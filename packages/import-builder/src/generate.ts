@@ -10,16 +10,16 @@ export const BUILT_IN_BLOCKS: Readonly<Record<string, string>> = {
   Text: "RichText",
   Image: "Image",
   Columns: "Columns",
-  Section: "Box",
   "Core:Section": "Box",
-  Button: "Button",
   "Core:Button": "Button",
   "Custom Code": "RawHtml",
   Embed: "RawHtml",
 };
+/** The block a use of a symbol the export doesn't have becomes (MAP-5). */
+export const MISSING_SYMBOL = "Missing symbol";
 /** The name a block with no component (a plain box) gets. */
 export const BOX = "Box";
-const STARTER = ["Box", "Button", "Columns", "Image", "RichText"] as const;
+
 /** Props the renderer gives every block itself, which an input of the same name would hide. */
 const RESERVED_PROPS = new Set(["id", "class"]);
 /** Fields every page type has already. */
@@ -339,14 +339,20 @@ export async function generate(source: ExportSource, config: ImportConfig = {}, 
   }
 
   // Components (GEN-2): every registered one, every unregistered one that is used, and the built-ins used.
-  const blocksUsed = new Set<string>();
+  // A built-in is a starter block only where no component of the site's own already has that block's name.
+  const siteNames = new Set([...registry.map((component) => component.name), ...Object.keys(analysis.components.unregistered)].filter((name) => !BUILT_INS.has(name)));
+  const asBlocks: Record<string, string> = {};
   for (const [builtIn, block] of Object.entries(BUILT_IN_BLOCKS)) {
+    if (siteNames.has(block)) report.renamed.push(`built-in ${builtIn} stays a placeholder: the site has a component named ${block}`);
+    else asBlocks[builtIn] = block;
+  }
+  const blocksUsed = new Set<string>([BOX]);
+  for (const [builtIn, block] of Object.entries(asBlocks)) {
     mapping.components[builtIn] = block;
     if (registry.some((component) => component.name === builtIn) || analysis.components.builtIns[builtIn]) blocksUsed.add(block);
   }
-  blocksUsed.add(BOX);
   mapping.components.Symbol = "fragment";
-  const componentNames = new Set<string>([...STARTER, "RawHtml"]);
+  const componentNames = new Set<string>(blocksUsed);
   const componentLines: string[] = [];
   const placeholder = (name: string, def: { label?: string; group: string; props: string[]; slots: string[] }) => {
     let cmsName = name;
@@ -369,7 +375,7 @@ export async function generate(source: ExportSource, config: ImportConfig = {}, 
     componentLines.push(`  component(placeholder(${lit(label)}, ${lit(def.slots)}), ${block(lines, 2)}),`);
   };
   for (const component of registry) {
-    if (BUILT_IN_BLOCKS[component.name] || component.name === "Symbol") continue;
+    if (asBlocks[component.name] || component.name === "Symbol") continue;
     const builtIn = BUILT_INS.has(component.name);
     const inputs = merged(component.inputs ?? [], component.name, report);
     const siblings = new Set(inputs.map((input) => input.name));
@@ -395,7 +401,7 @@ export async function generate(source: ExportSource, config: ImportConfig = {}, 
   }
   // Used but described nowhere: props from what the blocks hold.
   const described = new Set(registry.map((component) => component.name));
-  const undescribed = [...Object.keys(analysis.components.unregistered), ...Object.keys(analysis.components.builtIns).filter((name) => !BUILT_IN_BLOCKS[name] && name !== "Symbol")]
+  const undescribed = [...Object.keys(analysis.components.unregistered), ...Object.keys(analysis.components.builtIns).filter((name) => !asBlocks[name] && name !== "Symbol")]
     .filter((name) => !described.has(name))
     .sort();
   for (const name of undescribed) {
@@ -422,6 +428,12 @@ export async function generate(source: ExportSource, config: ImportConfig = {}, 
     else report.components.unregistered++;
     placeholder(name, { group: BUILT_INS.has(name) ? "Builder" : "Not registered", props, slots });
   }
+  // A use of a symbol the export doesn't have is kept as a block that says so (MAP-5).
+  if (analysis.symbols.missing.count > 0) {
+    componentNames.add(MISSING_SYMBOL);
+    mapping.components[`${MISSING_SYMBOL}`] = MISSING_SYMBOL;
+    componentLines.push(`  component(placeholder(${lit(MISSING_SYMBOL)}, []), ${block([`name: ${lit(MISSING_SYMBOL)}`, `mode: "static"`, `group: "Builder"`, `props: ${block(["symbol: f.text()"], 4)}`], 2)}),`);
+  }
   report.components.builtInBlocks = [...blocksUsed].sort();
 
   // Tokens (GEN-4).
@@ -447,7 +459,7 @@ export async function generate(source: ExportSource, config: ImportConfig = {}, 
     ...table.map(([rule, n]) => ` *   ${rule.padEnd(width)}  ${n}`),
     ...(report.overrides.length > 0 ? [" *", " * Overrides from import.config.ts:", ...report.overrides.slice().sort().map((line) => ` *   ${line}`)] : []),
     " *",
-    ` * Built-ins as blocks: ${Object.entries(BUILT_IN_BLOCKS).map(([from, to]) => `${from} → ${to}`).join(", ")}; a box with no component → Box; Symbol → a fragment.`,
+    ` * Built-ins as blocks: ${Object.entries(asBlocks).map(([from, to]) => `${from} → ${to}`).join(", ")}; a box with no component → Box; Symbol → a fragment.`,
     ` * Every other component renders as a placeholder that shows its props.`,
     " */",
   ].join("\n");
@@ -459,10 +471,10 @@ import { f, fragmentType, page, type } from "@cms/core";
 import { component } from "@cms/solid";
 import { placeholder } from "../placeholder";
 
-const starter = starterBlocks({ richText: ${RICH_TEXT} });
+const starter = starterBlocks({ richText: ${RICH_TEXT}, remoteImages: true });
 
 /** Builder's built-ins that are blocks here (GEN-2), and the raw HTML block for its custom code and embeds. */
-export const builtInBlocks = [${STARTER.map((name) => `starter.${name}`).join(", ")}, rawHtmlBlock()];
+export const builtInBlocks = [${[...blocksUsed].filter((name) => name !== "RawHtml").sort().map((name) => `starter.${name}`).join(", ")}${blocksUsed.has("RawHtml") ? ", rawHtmlBlock()" : ""}];
 
 /** Every other component Builder knew, or the content used: placeholders that show their props. */
 export const imported = [
