@@ -10,6 +10,10 @@ export const MIGRATIONS = "cms_migrations";
 export const PREFS = "cms_prefs";
 export const REDIRECTS = "cms_redirects";
 export const SCHEDULE = "cms_schedule";
+/** Where an import parks references and fragment placements until every entry is in (LOAD-1). Not part of the schema. */
+export const IMPORT_REFS = "cms_import_refs";
+export const IMPORT_CHECKS = "cms_import_checks";
+export const IMPORT_COLUMNS = "cms_import_columns";
 
 export const snake = (name: string) => name.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 export const tableName = (typeName: string) => `cms_t_${snake(typeName)}`;

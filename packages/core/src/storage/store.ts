@@ -4,7 +4,8 @@ import type { TypeDef } from "../schema/types";
 import { ValidationError, isValidationError, validateEntry, type Issue } from "../schema/validate";
 import { upgradeData } from "../migrate/versions";
 import type { Migration } from "../migrate/runner";
-import { ENTRIES, MIGRATIONS, REDIRECTS, REFS, VERSIONS, decodeRow, encodeValue, modelOf, placeholder, quote, tableName, type Stage } from "./names";
+import { ENTRIES, IMPORT_CHECKS, IMPORT_COLUMNS, IMPORT_REFS, MIGRATIONS, REDIRECTS, REFS, VERSIONS, decodeRow, encodeValue, modelOf, placeholder, quote, tableName, type Stage } from "./names";
+import { entryTags } from "../fetch/queries";
 import { cloneBlock } from "../content/ops";
 import { newBlockId } from "../content/templates";
 import { FRAGMENT_TYPE, walkBlocks, type Block } from "../content/blocks";
@@ -100,6 +101,32 @@ export class PublishBlockedError extends Error {
   }
 }
 
+/** An entry to load as it is, from another system (LOAD-1). Times are that system's; without them, now. */
+export interface ImportEntry {
+  id: string;
+  type: string;
+  data: Record<string, unknown>;
+  createdAt?: string | number | Date;
+  updatedAt?: string | number | Date;
+  /** When it was first published. */
+  publishedAt?: string | number | Date | null;
+  /** Loaded published, as it was there, or else as a draft. */
+  published?: boolean;
+}
+
+export interface ImportResult {
+  /** Entries written: new, or changed since they were last loaded. */
+  loaded: number;
+  /** Entries already loaded with the same `updatedAt`, left as they were. */
+  unchanged: number;
+  /** Entries refused, with the reasons a save would have given. None is left half-loaded. */
+  skipped: { id: string; type: string; issues: Issue[] }[];
+  /** Loaded, with something said about them: published content pointing at entries that aren't published, say. */
+  warnings: { id: string; message: string }[];
+  /** What changed, for the cache: the ids written and removed, and the query tags they answer to. */
+  tags: string[];
+}
+
 export interface Store {
   create(type: string, data: Record<string, unknown>, options?: { id?: string; user?: CmsUser | null }): Promise<string>;
   /** Saves the draft and returns its new revision. With `revision`, refuses (ConflictError) if the entry has changed since it. */
@@ -131,6 +158,14 @@ export interface Store {
   version(id: string, version: number): Promise<Record<string, unknown> | null>;
   /** Upgrades an old version to the current schema and makes it the draft. Refused if it can't be made valid. */
   restore(id: string, version: number): Promise<void>;
+  /**
+   * Loads many entries at once (LOAD-1), in batched transactions, with every rule a save applies; references are
+   * checked and indexed once every entry is in. An entry whose `updatedAt` matches the one loaded before is left alone.
+   * An interrupted load picks up its references on the next call.
+   */
+  importEntries(entries: Iterable<ImportEntry> | AsyncIterable<ImportEntry>, options?: { batchSize?: number; onBatch?: (progress: { loaded: number; unchanged: number; skipped: number }) => void }): Promise<ImportResult>;
+  /** Removes entries an import no longer has. Refused for any that something else still references. */
+  removeEntries(ids: readonly string[]): Promise<number>;
 }
 
 export function createStore(config: CmsConfig, db: Db, migrations: readonly Migration[] = []): Store {
@@ -250,6 +285,139 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
       [id],
     );
     return rows[0];
+  }
+
+  const when = (value: string | number | Date | null | undefined): string | null =>
+    value === undefined || value === null ? null : new Date(typeof value === "string" && /^\d+$/.test(value) ? Number(value) : value).toISOString();
+
+  /** The tables an import parks what it can only check at the end in: references, and entries placing fragments. */
+  async function stagingTables(): Promise<void> {
+    await db.query(`create table if not exists ${IMPORT_REFS} (source_id text not null, stage text not null, site text not null, path text not null, position int not null, target_id text not null)`);
+    await db.query(`create table if not exists ${IMPORT_CHECKS} (entry_id text primary key)`);
+    await db.query(`create table if not exists ${IMPORT_COLUMNS} (entry_id text not null, stage text not null, table_name text not null, column_name text not null, target_id text not null)`);
+  }
+
+  /** Writes one valid entry as it was: its row in the stage it was in, its times, a version if published, and its references parked. */
+  async function writeImported(tx: Queryable, def: TypeDef, entry: ImportEntry, data: Record<string, unknown>, existing: boolean): Promise<void> {
+    const stage: Stage = entry.published ? "published" : "draft";
+    const table = quote(tableName(def.name));
+    const created = when(entry.createdAt);
+    const updated = when(entry.updatedAt);
+    const published = entry.published ? (when(entry.publishedAt) ?? updated) : null;
+    if (existing) {
+      await tx.query(`delete from ${table} where entry_id = $1`, [entry.id]);
+      await tx.query(`delete from ${REFS} where source_id = $1`, [entry.id]);
+      await tx.query(`delete from ${IMPORT_REFS} where source_id = $1`, [entry.id]);
+      await tx.query(`delete from ${IMPORT_COLUMNS} where entry_id = $1`, [entry.id]);
+      await tx.query(`update ${ENTRIES} set created_at = coalesce($2::timestamptz, created_at), updated_at = coalesce($3::timestamptz, now()), published_at = $4::timestamptz where id = $1`, [entry.id, created, updated, published ?? (entry.published ? new Date().toISOString() : null)]);
+    } else {
+      await tx.query(
+        `insert into ${ENTRIES} (id, type, created_at, updated_at, published_at) values ($1, $2, coalesce($3::timestamptz, now()), coalesce($4::timestamptz, now()), $5::timestamptz)`,
+        [entry.id, def.name, created, updated, published ?? (entry.published ? new Date().toISOString() : null)],
+      );
+    }
+    const { columns } = modelOf(def);
+    const names = ["entry_id", "stage", ...columns.map((column) => quote(column.name))];
+    const values = ["$1", "$2", ...columns.map((column, index) => placeholder(column, index + 3))];
+    // A reference column is a foreign key, and its target may come later in the import: it is filled in at the end.
+    const later = columns.filter((column) => column.type === "ref" && typeof data[column.field] === "string");
+    await tx.query(`insert into ${table} (${names.join(", ")}) values (${values.join(", ")})`, [entry.id, stage, ...columns.map((column) => (later.includes(column) ? null : encodeValue(column, data[column.field])))]);
+    for (const column of later) {
+      await tx.query(`insert into ${IMPORT_COLUMNS} (entry_id, stage, table_name, column_name, target_id) values ($1, $2, $3, $4, $5)`, [entry.id, stage, tableName(def.name), column.name, data[column.field]]);
+    }
+    const refs = extractRefs(config, def.name, data);
+    if (refs.length > 0) {
+      await tx.query(
+        `insert into ${IMPORT_REFS} (source_id, stage, site, path, position, target_id)
+         select $1, $2, site, path, position, target from jsonb_to_recordset($3::jsonb) as r(site text, path text, position int, target text)`,
+        [entry.id, stage, JSON.stringify(refs)],
+      );
+    }
+    if (fragmentSites.length > 0 && fragmentPlacements(config, def.name, data).length > 0) await tx.query(`insert into ${IMPORT_CHECKS} (entry_id) values ($1) on conflict do nothing`, [entry.id]);
+    if (entry.published) {
+      await tx.query(
+        `insert into ${VERSIONS} (entry_id, version, migration, data, created_at, origin)
+         select $1, coalesce((select max(version) from ${VERSIONS} where entry_id = $1), 0) + 1, (select max(id) from ${MIGRATIONS}), $2::jsonb, coalesce($3::timestamptz, now()), 'import'`,
+        [entry.id, JSON.stringify(data), updated],
+      );
+    }
+  }
+
+  /** Removes entries an import refused after they were written. One that something else already references stays, and is said. */
+  async function unload(ids: readonly string[], result: ImportResult): Promise<string[]> {
+    const removed: string[] = [];
+    for (const id of ids) {
+      try {
+        await db.transaction(async (tx) => {
+          await tx.query(`delete from ${IMPORT_REFS} where source_id = $1`, [id]);
+          await tx.query(`delete from ${IMPORT_CHECKS} where entry_id = $1`, [id]);
+          await tx.query(`delete from ${IMPORT_COLUMNS} where entry_id = $1`, [id]);
+          await tx.query(`delete from ${REFS} where source_id = $1`, [id]);
+          const { rows } = await tx.query<{ type: string }>(`select type from ${ENTRIES} where id = $1`, [id]);
+          if (rows[0] && config.types.has(rows[0].type)) await tx.query(`delete from ${quote(tableName(rows[0].type))} where entry_id = $1`, [id]);
+          await tx.query(`delete from ${ENTRIES} where id = $1`, [id]);
+        });
+        removed.push(id);
+      } catch {
+        result.warnings.push({ id, message: "was refused, but other entries already reference it, so it stays" });
+      }
+    }
+    return removed;
+  }
+
+  /** The end of an import: every parked reference checked against what is now there, then indexed; then fragment placements. */
+  async function finishImport(result: ImportResult): Promise<void> {
+    for (;;) {
+      const { rows } = await db.query<{ source_id: string; source_type: string; path: string; site: string; target_id: string; target_type: string | null }>(
+        `select s.source_id, e.type as source_type, s.path, s.site, s.target_id, t.type as target_type
+         from ${IMPORT_REFS} s join ${ENTRIES} e on e.id = s.source_id left join ${ENTRIES} t on t.id = s.target_id`,
+      );
+      const bad = new Map<string, { type: string; issues: Issue[] }>();
+      for (const row of rows) {
+        const wanted = expectedTargets.get(row.site);
+        const message = !row.target_type ? `references missing entry "${row.target_id}"` : wanted && !wanted.includes(row.target_type) ? `must reference a ${wanted.join(" or ")}, not a ${row.target_type}` : undefined;
+        if (!message) continue;
+        const found = bad.get(row.source_id) ?? bad.set(row.source_id, { type: row.source_type, issues: [] }).get(row.source_id)!;
+        found.issues.push({ path: row.path, message });
+      }
+      if (bad.size === 0) break;
+      for (const id of await unload([...bad.keys()], result)) {
+        result.skipped.push({ id, type: bad.get(id)!.type, issues: bad.get(id)!.issues });
+        result.loaded--;
+      }
+      // Something else may have pointed at what just went, so look again.
+    }
+    await db.transaction(async (tx) => {
+      const { rows: pairs } = await tx.query<{ table_name: string; column_name: string }>(`select distinct table_name, column_name from ${IMPORT_COLUMNS} order by 1, 2`);
+      for (const pair of pairs) {
+        await tx.query(
+          `update ${quote(pair.table_name)} t set ${quote(pair.column_name)} = c.target_id from ${IMPORT_COLUMNS} c
+           where c.entry_id = t.entry_id and c.stage = t.stage and c.table_name = $1 and c.column_name = $2`,
+          [pair.table_name, pair.column_name],
+        );
+      }
+      await tx.query(`delete from ${IMPORT_COLUMNS}`);
+      await tx.query(`insert into ${REFS} (source_id, stage, site, path, position, target_id) select source_id, stage, site, path, position, target_id from ${IMPORT_REFS}`);
+      await tx.query(`delete from ${IMPORT_REFS}`);
+    });
+    const { rows: checks } = await db.query<{ entry_id: string; type: string }>(`select c.entry_id, e.type from ${IMPORT_CHECKS} c join ${ENTRIES} e on e.id = c.entry_id order by c.entry_id`);
+    for (const check of checks) {
+      const def = typeOf(check.type);
+      const found = await readRow(db, def, check.entry_id, "draft");
+      const issues = found ? await fragmentIssues(db, def, check.entry_id, decodeRow(modelOf(def), found.row)) : [];
+      if (issues.length > 0 && (await unload([check.entry_id], result)).length > 0) {
+        result.skipped.push({ id: check.entry_id, type: check.type, issues });
+        result.loaded--;
+      }
+    }
+    await db.query(`delete from ${IMPORT_CHECKS}`);
+    // Published content pointing at what isn't published: a publish here would refuse it, but it was so there.
+    const { rows: unpublished } = await db.query<{ source_id: string; target_id: string }>(
+      `select distinct r.source_id, r.target_id from ${REFS} r join ${ENTRIES} t on t.id = r.target_id
+       where r.stage = 'published' and t.published_at is null and r.source_id = any($1::text[]) order by r.source_id, r.target_id`,
+      [result.tags],
+    );
+    for (const row of unpublished) result.warnings.push({ id: row.source_id, message: `is published, and points at "${row.target_id}", which isn't` });
   }
 
   async function usages(tx: Queryable, id: string, stage?: Stage): Promise<Usage[]> {
@@ -472,6 +640,78 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
         [id],
       );
       return rows;
+    },
+
+    async importEntries(entries, options = {}) {
+      await stagingTables();
+      const size = options.batchSize ?? 250;
+      const result: ImportResult = { loaded: 0, unchanged: 0, skipped: [], warnings: [], tags: [] };
+      const tags = new Set<string>();
+      const flush = async (batch: ImportEntry[]) => {
+        if (batch.length === 0) return;
+        await db.transaction(async (tx) => {
+          const { rows } = await tx.query<{ id: string; type: string; updated: string }>(`select id, type, (extract(epoch from updated_at) * 1000)::bigint::text as updated from ${ENTRIES} where id = any($1::text[])`, [batch.map((entry) => entry.id)]);
+          const existing = new Map(rows.map((row) => [row.id, row]));
+          // Paths taken by other pages, already in or earlier in this batch.
+          const paths = batch.filter((entry) => config.pages.has(entry.type) && typeof entry.data.path === "string").map((entry) => entry.data.path as string);
+          const lookups = [...config.pages.keys()].map((name) => `select path, entry_id from ${quote(tableName(name))} where path = any($1::text[])`);
+          const taken = new Map<string, string>();
+          if (paths.length > 0 && lookups.length > 0) for (const row of (await tx.query<{ path: string; entry_id: string }>(lookups.join(" union all "), [paths])).rows) if (!taken.has(row.path)) taken.set(row.path, row.entry_id);
+          for (const entry of batch) {
+            const def = config.types.get(entry.type);
+            const was = existing.get(entry.id);
+            const refuse = (issues: Issue[]) => void result.skipped.push({ id: entry.id, type: entry.type, issues });
+            if (!def) refuse([{ path: "", message: `is of unknown type "${entry.type}"` }]);
+            else if (was && was.type !== entry.type) refuse([{ path: "", message: `is already a ${was.type}` }]);
+            else if (was && entry.updatedAt !== undefined && was.updated === String(new Date(when(entry.updatedAt)!).getTime())) result.unchanged++;
+            else {
+              const context = { type: def.name, user: null, id: entry.id };
+              let data = entry.data;
+              for (const hooks of config.hooksFor(def.name)) data = (await hooks.beforeValidate?.({ ...context, data })) ?? data;
+              const issues = validateEntry(config, def.name, data);
+              const path = config.pages.has(def.name) && typeof data.path === "string" ? data.path : undefined;
+              if (path !== undefined && taken.has(path) && taken.get(path) !== entry.id) issues.push({ path: "path", message: "is the address of another page" });
+              if (issues.length > 0) {
+                refuse(issues);
+                continue;
+              }
+              for (const hooks of config.hooksFor(def.name)) data = (await hooks.beforeSave?.({ ...context, data })) ?? data;
+              if (path !== undefined) taken.set(path, entry.id);
+              await writeImported(tx, def, entry, data, Boolean(was));
+              result.loaded++;
+              tags.add(entry.id);
+              if (entry.published) for (const tag of entryTags(config, def.name, data)) tags.add(tag);
+            }
+          }
+        });
+        options.onBatch?.({ loaded: result.loaded, unchanged: result.unchanged, skipped: result.skipped.length });
+      };
+      let batch: ImportEntry[] = [];
+      for await (const entry of entries) {
+        batch.push(entry);
+        if (batch.length >= size) {
+          await flush(batch);
+          batch = [];
+        }
+      }
+      await flush(batch);
+      result.tags = [...tags].sort();
+      await finishImport(result);
+      return result;
+    },
+
+    async removeEntries(ids) {
+      if (ids.length === 0) return 0;
+      return db.transaction(async (tx) => {
+        const { rows } = await tx.query<{ id: string }>(`select distinct r.target_id as id from ${REFS} r where r.target_id = any($1::text[]) and not (r.source_id = any($1::text[]))`, [[...ids]]);
+        if (rows[0]) throw new ReferencedError("delete", rows[0].id, await usages(tx, rows[0].id));
+        await tx.query(`delete from ${REFS} where source_id = any($1::text[])`, [[...ids]]);
+        // Their rows first: a reference column refuses the delete of an entry it points at, even one going too.
+        const { rows: types } = await tx.query<{ type: string }>(`select distinct type from ${ENTRIES} where id = any($1::text[])`, [[...ids]]);
+        for (const { type } of types) if (config.types.has(type)) await tx.query(`delete from ${quote(tableName(type))} where entry_id = any($1::text[])`, [[...ids]]);
+        const removed = await tx.query(`delete from ${ENTRIES} where id = any($1::text[])`, [[...ids]]);
+        return removed.rowCount;
+      });
     },
 
     restore(id, version) {

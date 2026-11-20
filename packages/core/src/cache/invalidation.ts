@@ -2,9 +2,9 @@ import type { Db } from "../db/types";
 import { REFS } from "../storage/names";
 
 export interface InvalidationEvent {
-  /** "delete" is the deletion of an entry that was published. */
-  reason: "publish" | "unpublish" | "delete";
-  /** The entry that changed. */
+  /** "delete" is the deletion of an entry that was published; "import" is a bulk load, which changes many. */
+  reason: "publish" | "unpublish" | "delete" | "import";
+  /** The entry that changed. Empty for an import: `tags` lists every entry it wrote or removed. */
   entry: string;
   /**
    * What may have changed: the id of the entry and of everything that reaches it through references, and the query

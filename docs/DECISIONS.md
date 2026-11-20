@@ -840,3 +840,18 @@ The new M19 screens were photographed (the gallery's "Polish" group) and read ag
 - **GEN-6**: `showIf` code becomes a declarative condition when it is "a sibling equals a value", "is one of several" (an `includes` or an `||` chain on one field) or "is set or not", whatever the function's form. On the real export that is 107 of 191; the rest (`!==`, `&&`, statements) are dropped and reported, and `import.config.ts` can supply them.
 - **GEN-7**: the output is sorted and doesn't depend on the time, so the same export gives the same bytes (checked on the fixture and the real export).
 - **M23 has no gallery.** Its one new screen is the usafacts editor, and the gallery never shows the export's material. The other apps' screens didn't change.
+
+## 0087 — Bulk import in core (LOAD-1)
+
+- **`cms.importEntries(entries, { batchSize })`** takes any iterable or async iterable of `{ id, type, data, published, createdAt, updatedAt, publishedAt }` and writes it in transactions of 250.
+  - Each entry gets the checks a save gives it: hooks, `validateEntry`, and one page per address (in the database and within the batch).
+  - Its row is written in the stage it was in (published, or a draft) with the source's times. A published entry gets one version, marked `origin = "import"`.
+  - That marker needed the system tables' version 6 and a one-statement migration in every app.
+- **References come last.** They wait in a staging table until every entry is in. Then each target is checked: it must exist and be the right type. An entry with a bad one is removed whole and reported, then the check runs again (a removal can break what pointed at it), and the rest go into the reference index.
+  - Single-reference columns are foreign keys, so they are written empty and filled in from a second staging table. Builder's references have cycles, so no load order could avoid this.
+  - Fragment placements are checked at the end the same way.
+  - Published content that points at unpublished entries is loaded as it was, and said: a publish here would refuse it.
+- **Idempotent and resumable (LOAD-2's core).** An entry already loaded with the same `updatedAt` is left alone; a changed one is rewritten, and gets a new version if published. `cms.removeEntries(ids)` removes what an export no longer has; it refuses while anything else references them. An interrupted import leaves its references staged, and the next one indexes them.
+- **Cache.** One invalidation event (`reason: "import"`) names every entry written or removed, plus the query tags of the published ones. Pages are cached under the ids they depend on, so that is enough.
+- **Only the system imports.** `cms.as(user).importEntries` is refused: an import writes past access rules. After-hooks don't run, since they are for edits.
+- The staging tables (`cms_import_*`) are made by the import itself when it first runs, not by migrations: they hold nothing between imports.

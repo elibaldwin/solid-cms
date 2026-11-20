@@ -10,7 +10,8 @@ export const indexName = (table: string, column: string) => `${table}_${column}_
  * Builds the Drizzle tables for a set of content types. Used for schema diffing only; queries are written by hand.
  * `system` is the version of the built-in tables to include: 0 for none, 2 adds per-user preferences,
  * 3 adds redirects and an index on every page type's path, 4 adds scheduled publishing. 5 adds a full-text search
- * column to content tables, which the migration planner writes itself (see `searchStatements`).
+ * column to content tables, which the migration planner writes itself (see `searchStatements`). 6 marks a version
+ * that an import wrote (`origin`).
  */
 export function buildTables(models: readonly TableModel[], system: number): Record<string, unknown> {
   if (system < 1) return {};
@@ -45,6 +46,8 @@ export function buildTables(models: readonly TableModel[], system: number): Reco
       createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
       migration: text("migration"),
       data: jsonb("data").notNull(),
+      // "import" for a version an import wrote; empty for one published here.
+      ...(system >= 6 ? { origin: text("origin") } : {}),
     },
     (table) => [primaryKey({ columns: [table.entryId, table.version] })],
   );

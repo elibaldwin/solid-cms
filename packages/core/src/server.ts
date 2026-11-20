@@ -190,6 +190,19 @@ export function createCms(options: {
         await allowEntry("update", id);
         return store.discard(id);
       },
+      // An import is the system's: it writes past every access rule, so no user may run one.
+      async importEntries(entries, importOptions) {
+        if (enforce) throw new AccessDeniedError("create", "import");
+        const result = await store.importEntries(entries, importOptions);
+        if (result.tags.length > 0) await emit({ reason: "import", entry: "", tags: result.tags });
+        return result;
+      },
+      async removeEntries(ids) {
+        if (enforce) throw new AccessDeniedError("update", "import");
+        const removed = await store.removeEntries(ids);
+        if (removed > 0) await emit({ reason: "import", entry: "", tags: [...ids] });
+        return removed;
+      },
       async restore(id, version) {
         await allowEntry("update", id);
         return store.restore(id, version);
@@ -300,6 +313,8 @@ export {
   RestoreError,
   summarize,
   type EntrySummary,
+  type ImportEntry,
+  type ImportResult,
   type Store,
   type StoredEntry,
   type Usage,
