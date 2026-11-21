@@ -5,6 +5,7 @@ import { For, Loading, Show, createMemo, createSignal, createStore } from "solid
 import { PageHeader } from "../shell/AppShell";
 import { useEnv } from "../shell/env";
 import { fieldLabel, typeLabel } from "../shell/labels";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { PublicationBadge } from "./Status";
 
 const COLUMN_KINDS = ["text", "number", "boolean", "select", "date", "datetime"];
@@ -74,7 +75,10 @@ export function ContentList(props: { type: string }) {
   // Rows chosen for a change to several at once.
   const [selected, setSelected] = createSignal<string[]>([]);
   const toggleRow = (id: string) => setSelected(selected().includes(id) ? selected().filter((each) => each !== id) : [...selected(), id]);
+  // A change to several entries at once is asked about first, saying what it does (UNDO-4).
+  const [confirming, setConfirming] = createSignal<"publish" | "unpublish" | null>(null);
   const bulk = async (action: "publish" | "unpublish") => {
+    setConfirming(null);
     const ids = selected();
     const result = action === "publish" ? await env.api.publishEntries(ids) : await env.api.unpublishEntries(ids);
     if (result.done.length > 0) toast?.show({ title: `${action === "publish" ? "Published" : "Unpublished"} ${result.done.length} ${result.done.length === 1 ? "entry" : "entries"}`, tone: "success" });
@@ -161,11 +165,11 @@ export function ContentList(props: { type: string }) {
       <Show when={selected().length > 0}>
         <div class="cms-bulk" role="toolbar" aria-label="Selected entries">
           <span>{selected().length} selected</span>
-          <Button size="sm" variant="primary" onClick={() => void bulk("publish")}>
-            Publish
+          <Button size="sm" variant="primary" onClick={() => setConfirming("publish")}>
+            Publish…
           </Button>
-          <Button size="sm" variant="secondary" onClick={() => void bulk("unpublish")}>
-            Unpublish
+          <Button size="sm" variant="secondary" onClick={() => setConfirming("unpublish")}>
+            Unpublish…
           </Button>
           <Button size="sm" variant="ghost" onClick={() => setSelected([])}>
             Clear selection
@@ -261,7 +265,7 @@ export function ContentList(props: { type: string }) {
                       )}
                     </For>
                     <td>
-                      <PublicationBadge published={row.published} draft={row.draft} />
+                      <PublicationBadge published={row.published} draft={row.draft} scheduled={row.scheduled} />
                     </td>
                   </tr>
                 )}
@@ -281,6 +285,20 @@ export function ContentList(props: { type: string }) {
           </div>
         </Loading>
       </div>
+      <ConfirmDialog
+        open={confirming() !== null}
+        title={`${confirming() === "publish" ? "Publish" : "Unpublish"} ${selected().length} ${selected().length === 1 ? "entry" : "entries"}?`}
+        confirm={confirming() === "publish" ? "Publish" : "Unpublish"}
+        danger={confirming() === "unpublish"}
+        onConfirm={() => void bulk(confirming()!)}
+        onClose={() => setConfirming(null)}
+      >
+        <p>
+          {confirming() === "publish"
+            ? "Visitors see each one's saved draft at once. What each had published before stays in its history."
+            : "Visitors stop seeing them at once. Their content stays here, as drafts, and every published version stays in their history."}
+        </p>
+      </ConfirmDialog>
     </div>
   );
 }

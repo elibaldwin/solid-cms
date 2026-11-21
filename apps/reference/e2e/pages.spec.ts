@@ -38,7 +38,7 @@ test("PLAT-6: a page is made from a type and a template, at an address that foll
   await expect(outline(page).getByRole("treeitem")).toHaveText([/Hero/, /Section/, /Children/, /Rich text/, /Newsletter/]);
   const frame = page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
   await expect(frame.getByRole("heading", { level: 1 })).toHaveText("A new campaign");
-  await expect(page.locator(".cms-publication")).toHaveText("Not published");
+  await expect(page.locator(".cms-publication")).toHaveText("Draft");
   expect((await request.get("/spring-sale")).status()).toBe(404);
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(page.locator(".cms-publication")).toHaveText("Published");
@@ -108,7 +108,7 @@ test("PLAT-6: pages are listed as the site's tree, filtered by type and searched
   await dialog.getByRole("button", { name: "Create page" }).click();
   await expect(page).toHaveURL(/\/admin\/pages\//);
   // A blank page has nothing in its outline yet.
-  await expect(page.locator(".cms-publication")).toHaveText("Not published");
+  await expect(page.locator(".cms-publication")).toHaveText("Draft");
   await page.goto("/admin");
   await expect(row(page, "Sale terms")).toHaveAttribute("data-depth", "1");
   await expect(row(page, "Spring Sale 2026!")).toHaveAttribute("data-depth", "0");

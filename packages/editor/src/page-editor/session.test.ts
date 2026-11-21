@@ -2,7 +2,7 @@ import { defineConfig, f, page, type ComponentDef, type Op } from "@cms/core";
 import type { PreviewBridge } from "@cms/solid";
 import { flush } from "solid-js";
 import { beforeEach, describe, expect, test, vi } from "vitest";
-import type { EditorApi, LoadedPage, SaveResult } from "../api";
+import type { DiscardedDraft, EditorApi, LoadedPage, SaveResult, ScheduledChange } from "../api";
 import { KEYS, SHORTCUTS, actionOf, type BlockAction, type KeyPress } from "../shell/keys";
 import { createSession } from "./session";
 
@@ -20,11 +20,18 @@ interface Pending<T> {
 }
 
 function fakeApi() {
-  const calls = { saveDraft: [] as Pending<SaveResult>[], publishEntry: [] as Pending<SaveResult>[], unpublishEntry: [] as Pending<SaveResult>[], discardDraft: [] as Pending<void>[] };
+  const calls = {
+    saveDraft: [] as Pending<SaveResult>[],
+    publishEntry: [] as Pending<SaveResult>[],
+    unpublishEntry: [] as Pending<SaveResult>[],
+    discardDraft: [] as Pending<DiscardedDraft | null>[],
+    undoDiscard: [] as Pending<SaveResult>[],
+  };
   const pending =
     <K extends keyof typeof calls>(name: K) =>
     (...args: unknown[]) =>
       new Promise((resolve, reject) => (calls[name] as Pending<unknown>[]).push({ args, resolve, reject }));
+  let schedules: ScheduledChange[] = [];
   let stored: LoadedPage = { id: "p1", type: "page", published: true, draft: false, data: { title: "Home", path: "/", blocks: [{ id: "b1", type: "Text", props: { body: "" } }] }, revision: "r1", resolved: {}, fragments: {} };
   const api = {
     loadPage: async () => structuredClone(stored),
@@ -34,8 +41,10 @@ function fakeApi() {
     publishEntry: pending("publishEntry"),
     unpublishEntry: pending("unpublishEntry"),
     discardDraft: pending("discardDraft"),
+    undoDiscard: pending("undoDiscard"),
+    listScheduled: async () => structuredClone(schedules),
   } as unknown as EditorApi;
-  return { api, calls, setStored: (next: Partial<LoadedPage>) => (stored = { ...stored, ...next }) };
+  return { api, calls, setStored: (next: Partial<LoadedPage>) => (stored = { ...stored, ...next }), setSchedules: (next: ScheduledChange[]) => (schedules = next) };
 }
 
 const bridge = { load: async () => {}, apply: () => {}, setResolved: () => {}, select: () => {} } as unknown as PreviewBridge;
@@ -112,7 +121,7 @@ describe("SAFE-4: the editor session's save state", () => {
     fake.calls.saveDraft[0]!.resolve({ ok: true, revision: "r2" });
     await settle();
     expect(fake.calls.discardDraft).toHaveLength(1);
-    fake.calls.discardDraft[0]!.resolve();
+    fake.calls.discardDraft[0]!.resolve(null);
     await discarding;
     flush();
     expect(session.state.doc?.fields.title).toBe("Home");
@@ -219,6 +228,74 @@ describe("SAFE-4: the editor session's save state", () => {
     flush();
     expect(session.state.doc?.blocks[0]?.props.body).toBe("");
   });
+});
+
+test("UNDO-2: the Undo in a discard's toast brings the draft back, and the scheduled publish that went with it", async () => {
+  const published = structuredClone((await fake.api.loadPage("p1"))!.data);
+  const draft = { ...published, title: "Home, rewritten" };
+  const publish: ScheduledChange = { id: "s1", entry: "p1", type: "page", label: "Home", page: true, action: "publish", at: "2030-03-20T10:00:00.000Z", error: null };
+  fake.setStored({ draft: true, data: draft, publishedAt: "2026-11-01T09:00:00.000Z" });
+  fake.setSchedules([publish]);
+  await session.load();
+  flush();
+  expect(session.state.schedules.map((item) => item.action)).toEqual(["publish"]);
+  expect(session.state.publishedAt).toBe("2026-11-01T09:00:00.000Z");
+
+  const discarding = session.discard();
+  await settle();
+  const discarded: DiscardedDraft = { version: 4, schedules: [{ action: "publish", at: publish.at }] };
+  fake.setStored({ draft: false, data: published });
+  fake.setSchedules([]);
+  fake.calls.discardDraft[0]!.resolve(discarded);
+  expect(await discarding).toEqual(discarded);
+  await settle();
+  expect(session.state.doc?.fields.title).toBe("Home");
+  expect(session.state.schedules).toEqual([]);
+
+  // The toast's Undo: the session asks for exactly what was discarded back, then shows it.
+  const undoing = session.undoDiscard(discarded);
+  await settle();
+  expect(fake.calls.undoDiscard[0]!.args).toEqual(["p1", discarded]);
+  fake.setStored({ draft: true, data: draft, revision: "r5" });
+  fake.setSchedules([{ ...publish, id: "s2" }]);
+  fake.calls.undoDiscard[0]!.resolve({ ok: true, revision: "r5" });
+  expect(await undoing).toBe(true);
+  await settle();
+  expect(session.state.doc?.fields.title).toBe("Home, rewritten");
+  expect(session.state.draft).toBe(true);
+  expect(session.state.schedules.map((item) => [item.action, item.at])).toEqual([["publish", publish.at]]);
+  // The next save goes from the restored draft's revision.
+  session.dispatch(title("Then"));
+  const saving = session.save();
+  await settle();
+  expect(fake.calls.saveDraft[0]!.args[2]).toBe("r5");
+  fake.calls.saveDraft[0]!.resolve({ ok: true, revision: "r6" });
+  await saving;
+});
+
+test("UNDO-4: a deleted block's toast undoes that deletion, and nothing else once something was done since", async () => {
+  let undo: (() => boolean) | undefined;
+  const watched = createSession(() => ({ id: "p1", config, api: fake.api }), { viewport: { width: 1280, height: 800 }, zoom: "fit", scheme: "light", breakpoints: [], onRemove: (given) => (undo = given) });
+  await watched.load(bridge);
+  flush();
+  watched.select("b1");
+  flush();
+  watched.remove();
+  flush();
+  expect(watched.state.doc?.blocks).toEqual([]);
+  expect(undo!()).toBe(true);
+  flush();
+  expect(watched.state.doc?.blocks.map((block) => block.id)).toEqual(["b1"]);
+
+  watched.select("b1");
+  flush();
+  watched.remove();
+  watched.dispatch(title("Edited after"));
+  flush();
+  expect(undo!()).toBe(false);
+  flush();
+  expect(watched.state.doc?.blocks).toEqual([]);
+  expect(watched.state.doc?.fields.title).toBe("Edited after");
 });
 
 test("FRAG-2 and OWN-1: a fragment made here keeps drawing its blocks after a resolve that, reading published fragments, doesn't have it", async () => {

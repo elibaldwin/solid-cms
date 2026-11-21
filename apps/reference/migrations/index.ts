@@ -20,5 +20,6 @@ import m18 from "./0019_imported_versions";
 import m19 from "./0020_import_provenance";
 import m20 from "./0021_schedule_claims";
 import m21 from "./0022_notice";
+import m22 from "./0023_version_kinds";
 
-export default [m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15, m16, m17, m18, m19, m20, m21];
+export default [m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15, m16, m17, m18, m19, m20, m21, m22];

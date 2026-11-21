@@ -5,9 +5,10 @@ import { Button, Callout, EmptyState, IconButton, Menu, MenuAt, Panel, Skeleton,
 import { Ellipsis, ExternalLink, PanelLeft, PanelRight, Redo2, Undo2 } from "@cms/ui/icons";
 import { For, Match, Show, Switch, createEffect, createMemo, createSignal, createStore, onSettled, snapshot, untrack } from "solid-js";
 import type { PageSummary } from "../api";
+import { ConfirmDialog, DiscardDialog } from "../content/ConfirmDialog";
 import { DeletePageDialog } from "../content/PageDialogs";
 import { ScheduleDialog } from "../content/ScheduleDialog";
-import { PublicationBadge } from "../content/Status";
+import { EntryStatus, saveLabel } from "../content/Status";
 import { extensionsOf, type EditorContext } from "../extensions";
 import { focusField } from "../fields/focus";
 import { Brand } from "../shell/AppShell";
@@ -25,17 +26,9 @@ import { Inspector, type InspectorTab } from "./Inspector";
 import { Outline, RegionRow } from "./Outline";
 import { connectPreview } from "./preview";
 import { RegionInspector } from "./RegionInspector";
-import { createSession, type SessionState } from "./session";
+import { createSession } from "./session";
 import { breakpointsPx, presetsOf, readView, writeView, type Preset, type Scheme } from "./viewport";
 import { ViewportControls } from "./ViewportControls";
-
-const saveLabels: Record<SessionState["save"], string> = {
-  clean: "No changes",
-  dirty: "Unsaved changes",
-  saving: "Saving…",
-  saved: "Draft saved",
-  failed: "Not saved",
-};
 
 const LAYOUT_KEY = "cms-layout";
 interface Layout {
@@ -76,13 +69,22 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
   const saved = () => (Array.isArray(env.preference("viewports")) ? (env.preference("viewports") as ViewportPreset[]) : []);
   const presets = createMemo(() => presetsOf(env.config, saved()));
   const first = presetsOf(env.config)[0];
+  const toast = useToast();
   const view = {
     viewport: linked.viewport ?? { width: first?.width ?? 1440, height: first?.height ?? null },
     zoom: linked.zoom ?? "fit",
     scheme: linked.scheme ?? "system",
     breakpoints: breakpointsPx(env.config),
   } as const;
-  const session = createSession(() => ({ id: props.id, config: env.config, api: env.api }), view);
+  const session = createSession(() => ({ id: props.id, config: env.config, api: env.api }), {
+    ...view,
+    // A deleted block is one Undo away: the toast offers it (UNDO-4).
+    onRemove: (undo) =>
+      toast?.show({
+        title: "Block deleted",
+        action: { label: "Undo", name: "Undo the deletion", onSelect: () => void (undo() || toast.show({ title: "Not undone", description: "Other changes came after it. Undo those first, in the top bar.", tone: "warning" })) },
+      }),
+  });
   const state = session.state;
   // Each component region, an editing session of its own beside the page's: its draft, history and Publish (REGION-3).
   const regionSessions = new Map([...env.config.regions.values()].filter((each) => each.component !== undefined).map((each) => [each.name, createSession(() => ({ id: each.fragment, config: env.config, api: env.api }), view)] as const));
@@ -425,13 +427,36 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
     if (state.target) return `into ${blockLabel(state.target.parent)} ${slotLabel(state.target.slot).toLowerCase()}`;
     return state.selected ? `after ${blockLabel(state.selected)}` : "at the end of the page";
   };
-  const toast = useToast();
   /** From a problem with one of the page's own fields: to the Page tab, at that field. */
   const goToField = (path: string) => {
     setRightTab("page");
     requestAnimationFrame(() => focusField(path));
   };
   const [deleting, setDeleting] = createSignal(false);
+  const [discarding, setDiscarding] = createSignal(false);
+  const [unpublishing, setUnpublishing] = createSignal(false);
+  const noun = () => (region ? "region" : isFragment() ? "fragment" : "page");
+  /** UNDO-1, UNDO-2: asked first; then a toast whose Undo brings the draft back, and the schedule that went with it. */
+  const discard = async () => {
+    setDiscarding(false);
+    const discarded = await session.discard();
+    if (!discarded) return;
+    toast?.show({
+      title: "Draft discarded",
+      description: `The ${noun()} is as it was last published${discarded.schedules.length > 0 ? ", and its scheduled publish is removed" : ""}.`,
+      duration: 10_000,
+      action: {
+        label: "Undo",
+        name: "Undo the discard",
+        onSelect: () =>
+          void session.undoDiscard(discarded).then((ok) => toast?.show(ok ? { title: "Draft restored", tone: "success" } : { title: "The draft couldn't be restored", description: "It is still in the history, as “Discarded draft”.", tone: "danger" })),
+      },
+    });
+  };
+  const unpublish = async () => {
+    setUnpublishing(false);
+    if (await session.unpublish()) toast?.show({ title: "Unpublished", description: `Visitors no longer see this ${noun()}.`, tone: "success" });
+  };
   const duplicate = async () => {
     const made = await env.api.duplicateEntry(props.id);
     if (made.ok) env.router.navigate(isFragment() ? fragmentUrl(made.id) : `${env.basePath}/pages/${encodeURIComponent(made.id)}`);
@@ -464,8 +489,8 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
       naming: () => setNaming(true),
       scheduling: () => setScheduling(true),
       deleting: () => setDeleting(true),
-      discarded: () => toast?.show({ title: "Draft discarded", description: "The page is as it was last published." }),
-      unpublished: () => toast?.show({ title: "Unpublished", description: "Visitors no longer see this page.", tone: "success" }),
+      discarding: () => setDiscarding(true),
+      unpublishing: () => setUnpublishing(true),
       leftTab: setLeftTab,
       rightTab: setRightTab,
     },
@@ -487,9 +512,9 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
               </span>
               <h1 class="cms-crumb-current">{title() || "Untitled"}</h1>
             </nav>
-            <PublicationBadge class="cms-publication" published={state.published} draft={state.draft} unpublishedLabel="Not published" />
+            <EntryStatus published={state.published} draft={state.draft} scheduled={state.schedules[0]} onSchedule={() => setScheduling(true)} />
             <span class="cms-save-state" role="status" data-state={state.conflict ? "conflict" : state.save}>
-              {state.conflict ? "Changed elsewhere" : saveLabels[state.save]}
+              {saveLabel(state.save, state.conflict)}
             </span>
           </div>
           <div class="cms-topbar-center">
@@ -524,7 +549,11 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
               onClose={() => setDeleting(false)}
               onDeleted={() => env.router.navigate(isFragment() ? `${env.basePath}/content/${FRAGMENT_TYPE}` : env.basePath, { force: true })}
             />
-            <ScheduleDialog open={scheduling()} entry={props.id} title={title() || "Untitled"} onClose={() => setScheduling(false)} />
+            <ScheduleDialog open={scheduling()} entry={props.id} title={title() || "Untitled"} onClose={() => setScheduling(false)} onChanged={() => void session.refreshSchedules()} />
+            <DiscardDialog open={discarding()} entry={props.id} noun={noun()} publishedAt={state.publishedAt} onConfirm={() => void discard()} onClose={() => setDiscarding(false)} />
+            <ConfirmDialog open={unpublishing()} title={`Unpublish “${title() || "Untitled"}”?`} confirm="Unpublish" onConfirm={() => void unpublish()} onClose={() => setUnpublishing(false)}>
+              <p>Visitors stop seeing this {noun()} at once. Its content stays here, as a draft, and every published version stays in its history.</p>
+            </ConfirmDialog>
             <CommandPalette open={palette()} commands={() => pageCommands(actions)} onClose={() => setPalette(false)} />
             <ShortcutsDialog open={shortcuts()} onClose={() => setShortcuts(false)} />
             <CreateFragmentDialog

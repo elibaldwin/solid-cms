@@ -1,7 +1,7 @@
 import { FRAGMENT_TYPE, fragmentRoots, instantiateTemplate, isRef, isValidationError, regionInstance, regionsOf, type Block, type CmsConfig, type CmsUser, type Issue, type ResolvedContent, type ResolvedFragment } from "@cms/core";
 import type { AssetLibrary } from "@cms/core/assets";
 import { createPreviewToken, summarize, type Cms, type StoredEntry, type Usage, type PublishBlockedError, type ReferencedError, type RestoreError } from "@cms/core/server";
-import type { AssetQuery, AssetRow, CreateResult, EditorApi, EditorSession, EntryQuery, EntryRow, EntrySummary, FragmentSummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult, ScheduledChange, BulkResult } from "@cms/editor";
+import type { AssetQuery, AssetRow, CreateResult, DiscardedDraft, EditorApi, EditorSession, EntryQuery, EntryRow, EntrySummary, FragmentSummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult, ScheduledChange, ScheduleMark, BulkResult } from "@cms/editor";
 
 export interface EditorApiOptions {
   config: CmsConfig;
@@ -49,6 +49,13 @@ function entryLabel(entry: StoredEntry): string {
   return summary.label === entry.id ? "Untitled" : summary.label;
 }
 
+/** The soonest change scheduled for each entry, for the lists' statuses (SCHED-2). */
+async function scheduleMarks(store: Pick<Cms, "scheduled">): Promise<Map<string, ScheduleMark>> {
+  const marks = new Map<string, ScheduleMark>();
+  for (const item of await store.scheduled()) if (!marks.has(item.entry)) marks.set(item.entry, { action: item.action, at: item.at, error: item.error });
+  return marks;
+}
+
 /** Usages as the editor lists them: each with what its entry is called. */
 async function labelled(store: { get(id: string, stage?: "draft" | "published"): Promise<StoredEntry | null> }, usages: Usage[]) {
   return Promise.all(usages.map(async (usage) => ({ ...usage, label: await store.get(usage.id, "draft").then((entry) => (entry ? entryLabel(entry) : "Untitled")) })));
@@ -80,7 +87,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
   async function listPages(): Promise<PageSummary[]> {
     const store = await editorCms();
     // Titles and paths only: the pages' block trees are most of the database.
-    const lists = await Promise.all([...config.pages.keys()].map((type) => store.list(type, ["title", "path"])));
+    const [lists, marks] = await Promise.all([Promise.all([...config.pages.keys()].map((type) => store.list(type, ["title", "path"]))), scheduleMarks(store)]);
     return lists
       .flat()
       .map((entry) => ({
@@ -90,6 +97,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
         path: String(entry.data.path ?? ""),
         published: entry.published,
         draft: entry.stage === "draft",
+        ...(marks.has(entry.id) ? { scheduled: marks.get(entry.id)! } : {}),
       }))
       .sort((a, b) => a.path.localeCompare(b.path));
   }
@@ -140,6 +148,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
       type: entry.type,
       published: entry.published,
       draft: entry.stage === "draft",
+      ...(entry.publishedAt ? { publishedAt: entry.publishedAt } : {}),
       data: entry.data,
       revision: entry.revision,
       ...(await resolveForEditor(entry.type, entry.data, entry.id)),
@@ -198,10 +207,10 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
       }),
       store.count(type, { stage: "draft", where }),
     ]);
-    const status = await store.status(type, found.map((row) => row.id));
+    const [status, marks] = await Promise.all([store.status(type, found.map((row) => row.id)), scheduleMarks(store)]);
     return {
       total,
-      rows: found.map(({ id, type: _type, ...values }) => ({ id, values, published: status[id]?.published ?? false, draft: status[id]?.draft ?? false })),
+      rows: found.map(({ id, type: _type, ...values }) => ({ id, values, published: status[id]?.published ?? false, draft: status[id]?.draft ?? false, ...(marks.has(id) ? { scheduled: marks.get(id)! } : {}) })),
     };
   }
 
@@ -210,7 +219,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     const entry = await store.get(id, "draft");
     if (!entry) return null;
     const [usages, versions] = await Promise.all([store.whereUsed(id).then((found) => labelled(store, found)), store.versions(id)]);
-    return { id, type: entry.type, published: entry.published, draft: entry.stage === "draft", data: entry.data, revision: entry.revision, usages, versions };
+    return { id, type: entry.type, published: entry.published, draft: entry.stage === "draft", ...(entry.publishedAt ? { publishedAt: entry.publishedAt } : {}), data: entry.data, revision: entry.revision, usages, versions };
   }
 
   async function createEntry(type: string, data: Record<string, unknown>): Promise<CreateResult> {
@@ -234,11 +243,11 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     return (await editorCms()).version(id, version);
   }
 
-  async function restoreVersion(id: string, version: number): Promise<SaveResult> {
+  async function restoreVersion(id: string, version: number): Promise<SaveResult & { replaced?: number }> {
     try {
       const store = await editorCms();
-      await store.restore(id, version);
-      return { ok: true, revision: (await store.get(id))?.revision };
+      const replaced = await store.restore(id, version);
+      return { ok: true, revision: (await store.get(id))?.revision, ...(replaced === null ? {} : { replaced }) };
     } catch (error) {
       return refusal(error);
     }
@@ -267,8 +276,24 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     }
   }
 
-  async function discardDraft(id: string): Promise<void> {
-    await (await editorCms()).discard(id);
+  async function discardDraft(id: string): Promise<DiscardedDraft | null> {
+    const discarded = await (await editorCms()).discard(id);
+    return discarded ? { version: discarded.version, schedules: discarded.schedules.map((item) => ({ action: item.action, at: item.at })) } : null;
+  }
+
+  /** The discarded draft back as the draft, and its scheduled publishes back on the list. */
+  async function undoDiscard(id: string, discarded: DiscardedDraft): Promise<SaveResult> {
+    try {
+      const store = await editorCms();
+      await store.restore(id, discarded.version);
+      // Someone who may not publish the entry gets the draft back, but not a scheduled publish: they couldn't have made one.
+      for (const item of discarded.schedules) await store.schedule(id, item.action, item.at).catch((error: unknown) => {
+        if (!(error instanceof Error && error.name === "AccessDeniedError")) throw error;
+      });
+      return { ok: true, revision: (await store.get(id))?.revision };
+    } catch (error) {
+      return refusal(error);
+    }
   }
 
   async function previewLink(id: string): Promise<string> {
@@ -389,6 +414,25 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     }
   }
 
+  async function rescheduleChange(scheduleId: string, action: "publish" | "unpublish", at: string): Promise<SaveResult> {
+    try {
+      if (Number.isNaN(Date.parse(at))) return { ok: false, issues: [{ path: "at", message: "is not a date and time" }] };
+      await (await editorCms()).reschedule(scheduleId, at, action);
+      return { ok: true };
+    } catch (error) {
+      return refusal(error);
+    }
+  }
+
+  async function runScheduledNow(scheduleId: string): Promise<SaveResult> {
+    try {
+      const done = await (await editorCms()).runNow(scheduleId);
+      return done.ok ? { ok: true } : { ok: false, issues: [{ path: "", message: done.error ?? "It couldn't be done." }] };
+    } catch (error) {
+      return refusal(error);
+    }
+  }
+
   async function listScheduled(entry?: string): Promise<ScheduledChange[]> {
     const store = await editorCms();
     const items = await store.scheduled(entry ? { entry } : {});
@@ -418,7 +462,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
   const publishEntries = (ids: string[]) => eachEntry(ids, (store, id) => store.publish(id));
   const unpublishEntries = (ids: string[]) => eachEntry(ids, (store, id) => store.unpublish(id));
 
-  const calls: ServerEditorApi = { publishEntries, unpublishEntries, scheduleChange, unscheduleChange, listScheduled, loadSession, savePreference, listPages, loadPage, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, summarizeEntries, resolveContent, listAssets, assetFolders, loadAsset, updateAsset, deleteAsset, createPage, duplicateEntry };
+  const calls: ServerEditorApi = { publishEntries, unpublishEntries, scheduleChange, unscheduleChange, rescheduleChange, runScheduledNow, undoDiscard, listScheduled, loadSession, savePreference, listPages, loadPage, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, summarizeEntries, resolveContent, listAssets, assetFolders, loadAsset, updateAsset, deleteAsset, createPage, duplicateEntry };
   // ACCESS-2: before anything else a call does, there must be a session. Each call also acts as its user.
   return Object.fromEntries(
     Object.entries(calls).map(([name, call]) => [

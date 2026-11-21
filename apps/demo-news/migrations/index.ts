@@ -8,5 +8,6 @@ import m6 from "./0007_schedule_claims";
 import m7 from "./0008_layout_regions";
 import m8 from "./0009_scheme_toggle";
 import m9 from "./0010_regions_as_components";
+import m10 from "./0011_version_kinds";
 
-export default [m0, m1, m2, m3, m4, m5, m6, m7, m8, m9];
+export default [m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10];

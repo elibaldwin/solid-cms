@@ -1527,6 +1527,34 @@ button.cms-outline-region[aria-pressed="true"] {
 .cms-schedule-error {
   color: var(--cms-danger);
 }
+.cms-schedule-list > li[data-changing] {
+  border-block-end-color: var(--cms-accent-border);
+}
+.cms-row-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--cms-space-1);
+}
+.cms-table-schedule-actions {
+  inline-size: calc(var(--cms-space-16) * 5);
+}
+/* A scheduled entry's status opens its schedule (SCHED-2) */
+.cms-status-button {
+  display: inline-flex;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--cms-radius-full);
+  background: none;
+  cursor: pointer;
+}
+.cms-status-button:hover .cms-badge {
+  text-decoration: underline;
+}
+.cms-status-note {
+  font-size: var(--cms-text-sm);
+}
 
 /* A field's place, for the problem list to find it; it adds no box of its own. */
 .cms-field-at {

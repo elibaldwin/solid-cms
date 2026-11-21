@@ -25,7 +25,7 @@ test("SAFE-5: the page editor, with a save that failed, stays put on the breadcr
   await dialog.getByLabel("Title", { exact: true }).fill(`Leaving ${Date.now().toString(36)}`);
   await dialog.getByRole("button", { name: "Create page" }).click();
   await expect(page).toHaveURL(/\/admin\/pages\/[\w-]{8,}(\?|$)/);
-  await expect(page.locator(".cms-save-state")).toHaveText("No changes");
+  await expect(page.locator(".cms-save-state")).toHaveText("Saved");
   const url = page.url();
   expect(await warnsOnUnload(page)).toBe(false);
 
@@ -45,7 +45,7 @@ test("SAFE-5: the page editor, with a save that failed, stays put on the breadcr
   await expect(page.getByLabel("Title", { exact: true })).toHaveValue("");
 
   // Undone, there is nothing to lose: the way out is open, and nothing is saved over the page.
-  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(page.getByLabel("Title", { exact: true })).not.toHaveValue("");
   await page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link").click();
   await expect(page).toHaveURL(/\/admin$/);
@@ -63,7 +63,7 @@ test("SAFE-5: a form with a save that failed stays put on the shell's nav, its b
   await page.getByLabel("Name", { exact: true }).fill("");
   expect(await warnsOnUnload(page)).toBe(true);
   await staysAt(page, url, () => page.getByRole("navigation", { name: "Content" }).getByRole("link", { name: "Pages" }).click());
-  await expect(page.getByRole("status")).toHaveText("Not done");
+  await expect(page.getByRole("status")).toHaveText("Not saved");
   await staysAt(page, url, () => page.getByRole("link", { name: /← / }).click());
   await staysAt(page, url, () => page.goBack());
 

@@ -141,6 +141,7 @@ test("PLAT-2 and PLAT-3: an asset field picks from the library, the page shows r
   const file = await page.getByRole("link", { name: "Open file" }).getAttribute("href");
   expect((await request.get(file!)).status()).toBe(200);
   await page.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete asset" }).click();
   await expect(page.locator(".cms-form-status")).toHaveText("Not deleted");
   await expect(page.getByRole("list", { name: "Problems" })).toContainText('It is used by another entry, listed under "Where used".');
   expect((await request.get(file!)).status()).toBe(200);
@@ -153,6 +154,7 @@ test("PLAT-2 and PLAT-3: an asset field picks from the library, the page shows r
   await library(page).getByRole("button", { name: "Open Lighthouse.jpeg" }).click();
   await expect(page.getByRole("region", { name: "Where used" })).toContainText("Nothing uses this asset.");
   await page.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete asset" }).click();
   await expect(page).toHaveURL(/\/admin\/assets$/);
   await page.getByRole("searchbox", { name: "Search assets" }).fill("light");
   await expect(library(page)).toContainText("Nothing matches.");

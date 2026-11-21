@@ -11,7 +11,7 @@ import { ValidationError } from "./content/validate";
 import { createPreferences, type Preferences } from "./storage/prefs";
 import { createRedirects, type Redirects } from "./storage/redirects";
 import { createScheduleStore, type ScheduleApi, type Scheduled } from "./storage/schedule";
-import { createStore, type Store } from "./storage/store";
+import { NotFoundError, createStore, type Store } from "./storage/store";
 import type { Stage } from "./schema/names";
 import { styleRuleIssues } from "./style/sections";
 
@@ -330,6 +330,32 @@ export function createCms(options: {
         if (!item) return;
         await allowEntry("publish", item.entry);
         await schedule.remove(scheduleId);
+      },
+      async reschedule(scheduleId, at, action) {
+        const item = await schedule.get(scheduleId);
+        if (!item) throw new NotFoundError(`No scheduled change "${scheduleId}".`);
+        await allowEntry("publish", item.entry);
+        await schedule.move(scheduleId, action ?? item.action, at instanceof Date ? at : new Date(at));
+      },
+      async runNow(scheduleId) {
+        const item = await schedule.get(scheduleId);
+        if (!item) throw new NotFoundError(`No scheduled change "${scheduleId}".`);
+        await allowEntry("publish", item.entry);
+        const now = new Date();
+        if (item.error) await schedule.retry(scheduleId);
+        // Claimed as the scheduler claims it, so the two never both do it.
+        if (!(await schedule.claim(scheduleId, now))) return { ok: false, error: "It is being done already." };
+        try {
+          const acting = api(user, enforce);
+          if (item.action === "publish") await acting.publish(item.entry);
+          else await acting.unpublish(item.entry);
+          await schedule.remove(scheduleId);
+          return { ok: true, error: null };
+        } catch (error) {
+          const reason = error instanceof Error ? error.message : String(error);
+          await schedule.fail(scheduleId, reason);
+          return { ok: false, error: reason };
+        }
       },
       async scheduled(scheduledOptions = {}) {
         const items = await schedule.list(scheduledOptions.entry);

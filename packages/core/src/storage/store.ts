@@ -4,7 +4,7 @@ import type { TypeDef } from "../schema/types";
 import { ValidationError, isValidationError, validateEntry, type Issue } from "../content/validate";
 import { upgradeData } from "../migrate/versions";
 import type { Migration } from "../migrate/runner";
-import { ENTRIES, IMPORT_CHECKS, IMPORT_COLUMNS, IMPORT_REFS, MIGRATIONS, PROVENANCE, REDIRECTS, REFS, VERSIONS, decodeRow, encodeValue, literal, modelOf, placeholder, quote, tableName, type Stage } from "../schema/names";
+import { ENTRIES, IMPORT_CHECKS, IMPORT_COLUMNS, IMPORT_REFS, MIGRATIONS, PROVENANCE, REDIRECTS, REFS, SCHEDULE, VERSIONS, decodeRow, encodeValue, literal, modelOf, placeholder, quote, tableName, type Stage } from "../schema/names";
 import { entryTags } from "../cache/tags";
 import { cloneBlock } from "../content/ops";
 import { newBlockId } from "../content/templates";
@@ -28,6 +28,8 @@ export interface StoredEntry {
   data: Record<string, unknown>;
   /** Changes whenever the entry is saved, published or unpublished. A save can require the one it started from. */
   revision: string;
+  /** When it was last published, if it is published. */
+  publishedAt?: string;
 }
 
 /** An entry as pickers and lists show it. */
@@ -68,9 +70,19 @@ export class ConflictError extends Error {
   }
 }
 
+/** What a version is: one that was published, a draft thrown away by a discard, or a draft a restore replaced. */
+export type VersionKind = "published" | "discarded" | "replaced";
+
 export interface VersionInfo {
   version: number;
   createdAt: string;
+  kind: VersionKind;
+}
+
+/** What a discard took away: the draft, kept as a version, and the scheduled publishes removed with it. */
+export interface Discarded {
+  version: number;
+  schedules: { id: string; action: "publish"; at: string }[];
 }
 
 /** Thrown when an old version can't be made valid against the current schema. */
@@ -162,8 +174,12 @@ export interface Store {
   /** Returns false when there was nothing new to publish. */
   publish(id: string): Promise<boolean>;
   unpublish(id: string): Promise<void>;
-  /** Throws away unpublished changes, so the draft is the published content again. Returns false if there was nothing to discard. */
-  discard(id: string): Promise<boolean>;
+  /**
+   * Throws away unpublished changes, so the draft is the published content again. The draft is kept first, as a
+   * version marked "discarded", and the entry's scheduled publishes, which had nothing left to publish, go with it, in
+   * the same transaction (UNDO-2, SCHED-5). Null if there was nothing to discard.
+   */
+  discard(id: string): Promise<Discarded | null>;
   delete(id: string): Promise<void>;
   /**
    * A new draft entry with the same content. A page's copy gets a path of its own next to the original's, a title
@@ -182,12 +198,15 @@ export interface Store {
   entriesUsing(id: string): Promise<{ id: string; type: string }[]>;
   /** For entries of one type: whether each is published, and whether it has unpublished changes. */
   status(type: string, ids: readonly string[]): Promise<Record<string, { published: boolean; draft: boolean }>>;
-  /** The published versions of an entry, oldest first. One is recorded on every publish. */
+  /** The versions of an entry, oldest first: one on every publish, and one for each draft a discard or a restore replaced. */
   versions(id: string): Promise<VersionInfo[]>;
   /** One version's data, upgraded to the current schema. Null if there is no such version. */
   version(id: string, version: number): Promise<Record<string, unknown> | null>;
-  /** Upgrades an old version to the current schema and makes it the draft. Refused if it can't be made valid. */
-  restore(id: string, version: number): Promise<void>;
+  /**
+   * Upgrades an old version to the current schema and makes it the draft. Refused if it can't be made valid. A draft
+   * it replaces is kept first, as a version marked "replaced", whose number it returns (UNDO-3).
+   */
+  restore(id: string, version: number): Promise<number | null>;
   /**
    * Loads many entries at once (LOAD-1), in batched transactions, with every rule a save applies; references are
    * checked and indexed once every entry is in. An entry whose source revision and transformed data are the ones
@@ -565,6 +584,22 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     });
   }
 
+  /**
+   * Keeps an entry's data as its next version, under the latest migration. Returns the version's number. A published
+   * version leaves `kind` empty, so publishing still works on a database a migration hasn't brought up to date yet.
+   */
+  async function recordVersion(tx: Queryable, id: string, data: Record<string, unknown>, kind: VersionKind): Promise<number> {
+    const marked = kind !== "published";
+    const { rows } = await tx.query<{ version: number }>(
+      `insert into ${VERSIONS} (entry_id, version, migration, data${marked ? ", kind" : ""})
+       select $1, coalesce((select max(version) from ${VERSIONS} where entry_id = $1), 0) + 1,
+              (select max(id) from ${MIGRATIONS}), $2::jsonb${marked ? ", $3" : ""}
+       returning version`,
+      marked ? [id, JSON.stringify(data), kind] : [id, JSON.stringify(data)],
+    );
+    return rows[0]!.version;
+  }
+
   async function usages(tx: Queryable, id: string, stage?: Stage): Promise<Usage[]> {
     const { rows } = await tx.query<Usage>(
       `select r.source_id as id, e.type, r.stage, r.path from ${REFS} r join ${ENTRIES} e on e.id = r.source_id
@@ -632,12 +667,7 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
         await tx.query(`delete from ${REFS} where source_id = $1 and stage = 'published'`, [id]);
         await tx.query(`update ${REFS} set stage = 'published' where source_id = $1 and stage = 'draft'`, [id]);
         await tx.query(`update ${ENTRIES} set published_at = now(), updated_at = now() where id = $1`, [id]);
-        await tx.query(
-          `insert into ${VERSIONS} (entry_id, version, migration, data)
-           select $1, coalesce((select max(version) from ${VERSIONS} where entry_id = $1), 0) + 1,
-                  (select max(id) from ${MIGRATIONS}), $2::jsonb`,
-          [id, JSON.stringify(data)],
-        );
+        await recordVersion(tx, id, data, "published");
         return true;
       });
     },
@@ -664,12 +694,24 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
       return db.transaction(async (tx) => {
         const def = await entryType(tx, id);
         const table = quote(tableName(def.name));
-        const { rows } = await tx.query(`select 1 from ${table} where entry_id = $1 and stage = 'published'`, [id]);
+        const { rows } = await tx.query(`select 1 from ${table} where entry_id = $1 and stage = 'published' for update`, [id]);
         // An entry that was never published has only its draft; discarding that would delete the entry.
-        if (rows.length === 0) return false;
-        const removed = await tx.query(`delete from ${table} where entry_id = $1 and stage = 'draft'`, [id]);
+        if (rows.length === 0) return null;
+        const draft = await readRow(tx, def, id, "draft");
+        if (!draft || draft.stage !== "draft") return null;
+        const version = await recordVersion(tx, id, decodeRow(modelOf(def), draft.row), "discarded");
+        await tx.query(`delete from ${table} where entry_id = $1 and stage = 'draft'`, [id]);
         await tx.query(`delete from ${REFS} where source_id = $1 and stage = 'draft'`, [id]);
-        return removed.rowCount > 0;
+        // A scheduled publish would have published this draft. A scheduled unpublish still has the published entry to act on.
+        const { rows: schedules } = await tx.query<{ id: string; at: Date | string }>(
+          `delete from ${SCHEDULE} where entry_id = $1 and action = 'publish' returning id, at`,
+          [id],
+        );
+        await tx.query(`update ${ENTRIES} set updated_at = now() where id = $1`, [id]);
+        return {
+          version,
+          schedules: schedules.map((row) => ({ id: row.id, action: "publish" as const, at: new Date(row.at).toISOString() })).sort((a, b) => a.at.localeCompare(b.at)),
+        };
       });
     },
 
@@ -718,15 +760,16 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     },
 
     async get(id, stage = "draft") {
-      const { rows } = await db.query<{ type: string; published: boolean; revision: string }>(
-        `select type, published_at is not null as published, updated_at::text as revision from ${ENTRIES} where id = $1`,
+      const { rows } = await db.query<{ type: string; published_at: Date | string | null; revision: string }>(
+        `select type, published_at, updated_at::text as revision from ${ENTRIES} where id = $1`,
         [id],
       );
       if (!rows[0]) return null;
       const def = typeOf(rows[0].type);
       const found = await readRow(db, def, id, stage);
       if (!found) return null;
-      return { id, type: def.name, stage: found.stage, published: rows[0].published, data: decodeRow(modelOf(def), found.row), revision: rows[0].revision };
+      const publishedAt = rows[0].published_at === null ? undefined : new Date(rows[0].published_at).toISOString();
+      return { id, type: def.name, stage: found.stage, published: publishedAt !== undefined, data: decodeRow(modelOf(def), found.row), revision: rows[0].revision, ...(publishedAt ? { publishedAt } : {}) };
     },
 
     async list(type, fields) {
@@ -811,11 +854,11 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     },
 
     async versions(id) {
-      const { rows } = await db.query<VersionInfo>(
-        `select version, created_at as "createdAt" from ${VERSIONS} where entry_id = $1 order by version`,
+      const { rows } = await db.query<{ version: number; createdAt: Date | string; kind: string | null }>(
+        `select version, created_at as "createdAt", kind from ${VERSIONS} where entry_id = $1 order by version`,
         [id],
       );
-      return rows;
+      return rows.map((row) => ({ version: row.version, createdAt: row.createdAt as string, kind: row.kind === "discarded" || row.kind === "replaced" ? row.kind : "published" }));
     },
 
     importEntries(entries, options = {}) {
@@ -872,12 +915,16 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
         );
         if (!rows[0]) throw new NotFoundError(`Entry "${id}" has no version ${version}.`);
         const data = upgradeData(config, migrations, def.name, rows[0].data, rows[0].migration);
+        // The draft this replaces is kept first, so a restore never loses one (UNDO-3).
+        const current = await readRow(tx, def, id, "draft");
+        const replaced = current?.stage === "draft" ? await recordVersion(tx, id, decodeRow(modelOf(def), current.row), "replaced") : null;
         try {
           await writeDraft(tx, def, id, data);
         } catch (error) {
           if (isValidationError(error)) throw new RestoreError(id, version, error.issues);
           throw error;
         }
+        return replaced;
       });
     },
   };

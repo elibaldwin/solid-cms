@@ -439,7 +439,7 @@ test("STYLEUI-7: styles are copied from one block to another, and cleared for on
   await action("Paste styles");
   const copied = [".c-labbutton{text-align:center}", "@media (min-width:768px){.c-labbutton{text-transform:uppercase}}", "@media (min-width:768px){.c-labbutton:hover{text-decoration-line:underline}}"];
   for (const rule of copied) expect(await css(frame)).toContain(rule);
-  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
   expect(await css(frame)).not.toContain("c-labbutton");
   await page.getByRole("button", { name: "Redo" }).click();
 
@@ -447,7 +447,7 @@ test("STYLEUI-7: styles are copied from one block to another, and cleared for on
   await action("Clear styles at md");
   expect(await css(frame)).toContain(".c-labbutton{text-align:center}");
   expect(await css(frame)).not.toMatch(/\.c-labbutton[^}]*\{text-(transform|decoration)/);
-  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
   for (const rule of copied) expect(await css(frame)).toContain(rule);
 });
 
@@ -477,10 +477,11 @@ test("STYLEUI-5 and STYLE-5: a component offers only the sections that suit it, 
   await other.getByRole("listbox", { name: "Color" }).getByRole("option", { name: /^muted/ }).click();
   await expect(frame.locator("header.c-labhero")).toHaveCSS("color", "rgb(107, 114, 128)");
   await other.getByRole("button", { name: "Save draft" }).click();
-  await expect(other.getByRole("status")).toHaveText("Draft saved");
+  await expect(other.getByRole("status")).toHaveText("Saved");
   await other.getByRole("button", { name: "More actions" }).click();
   await other.getByRole("menuitem", { name: "Discard draft" }).click();
-  await expect(other.getByRole("status")).toHaveText("No changes");
+  await other.getByRole("dialog").getByRole("button", { name: "Discard draft", exact: true }).click();
+  await expect(other.getByRole("status")).toHaveText("Saved");
   await context.close();
 });
 
@@ -533,7 +534,7 @@ test("VIEW-7: a raw color for the dark scheme only, set like a state, shows in t
   await page.keyboard.press("Escape");
   // The site has a theme switch of its own, which decides either way, as it does for the tokens.
   await expect.poll(() => css(frame)).toContain('@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .c-labhero{color:#ffcc00}}[data-theme="dark"] .c-labhero{color:#ffcc00}');
-  await expect(page.locator(".cms-save-state")).toHaveText("Draft saved");
+  await expect(page.locator(".cms-save-state")).toHaveText("Saved");
 
   // The preview in each scheme, chosen by the link so the user's own preference is left alone.
   await page.goto("/admin/pages/page-style-lab?scheme=dark");

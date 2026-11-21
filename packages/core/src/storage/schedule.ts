@@ -21,6 +21,13 @@ export interface ScheduleApi {
   schedule(id: string, action: ScheduledAction, at: string | Date): Promise<string>;
   /** Takes a scheduled change off the list before it happens. */
   unschedule(scheduleId: string): Promise<void>;
+  /** Moves a scheduled change to another time, or makes it the other action. A failed one is tried again then. */
+  reschedule(scheduleId: string, at: string | Date, action?: ScheduledAction): Promise<void>;
+  /**
+   * Does a scheduled change now, as its time coming would: done, it leaves the list; refused, it stays, with why.
+   * A failed one is tried again. Needs the right to publish the entry.
+   */
+  runNow(scheduleId: string): Promise<{ ok: boolean; error: string | null }>;
   /** What is scheduled, soonest first: for one entry, or for all. */
   scheduled(options?: { entry?: string }): Promise<Scheduled[]>;
 }
@@ -53,6 +60,15 @@ export function createScheduleStore(db: Db) {
     async get(id: string): Promise<Scheduled | null> {
       const { rows } = await db.query<Row>(`${SELECT} where s.id = $1`, [id]);
       return rows[0] ? toScheduled(rows[0]) : null;
+    },
+    async move(id: string, action: ScheduledAction, at: Date): Promise<void> {
+      if (action !== "publish" && action !== "unpublish") throw new Error(`Can't schedule "${String(action)}".`);
+      if (Number.isNaN(at.getTime())) throw new Error("A scheduled change needs a valid time.");
+      await db.query(`update ${SCHEDULE} set action = $2, at = $3, error = null, claimed_at = null where id = $1`, [id, action, at.toISOString()]);
+    },
+    /** Clears a failure, so the change can be claimed again. */
+    async retry(id: string): Promise<void> {
+      await db.query(`update ${SCHEDULE} set error = null, claimed_at = null where id = $1 and error is not null`, [id]);
     },
     async remove(id: string): Promise<void> {
       await db.query(`delete from ${SCHEDULE} where id = $1`, [id]);

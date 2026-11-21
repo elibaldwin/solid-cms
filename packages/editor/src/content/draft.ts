@@ -1,5 +1,5 @@
 import type { Issue } from "@cms/core";
-import type { EditorApi, SaveResult } from "../api";
+import type { DiscardedDraft, EditorApi, SaveResult } from "../api";
 
 /**
  * Where an entry's unsaved changes stand. "saved" means nothing changed after the last save began; an edit made while a
@@ -17,6 +17,8 @@ export interface DraftFields {
   published: boolean;
   /** Saved changes that aren't published. */
   draft: boolean;
+  /** When it was last published, if it is. */
+  publishedAt: string | null;
 }
 
 export interface DraftOptions {
@@ -81,7 +83,7 @@ export function createDraft(options: DraftOptions) {
       // A refused publish may still have saved the draft first: its revision is the one to send next.
       revision = result.revision ?? revision;
       const later = generation !== began;
-      if (result.ok) set({ save: later ? "dirty" : kind === "publish" ? "clean" : "saved", issues: [], ...(kind === "publish" ? { published: true, draft: false } : { draft: true }) });
+      if (result.ok) set({ save: later ? "dirty" : kind === "publish" ? "clean" : "saved", issues: [], ...(kind === "publish" ? { published: true, draft: false, publishedAt: new Date().toISOString() } : { draft: true }) });
       else set({ save: later ? "dirty" : "failed", issues: result.conflict ? [] : result.issues, ...(result.conflict ? { conflict: true } : {}) });
       if (later) schedule();
       return result.ok;
@@ -94,10 +96,10 @@ export function createDraft(options: DraftOptions) {
 
   return {
     /** A fresh copy from the server: nothing unsaved, no conflict. */
-    loaded(at: string | undefined, fields: { published: boolean; draft: boolean }): void {
+    loaded(at: string | undefined, fields: { published: boolean; draft: boolean; publishedAt?: string | undefined }): void {
       clearTimeout(timer);
       revision = at;
-      set({ save: "clean", conflict: false, issues: [], ...fields });
+      set({ save: "clean", conflict: false, issues: [], published: fields.published, draft: fields.draft, publishedAt: fields.publishedAt ?? null });
     },
     /** The entry was changed here. */
     edited(): void {
@@ -111,7 +113,7 @@ export function createDraft(options: DraftOptions) {
       return inTurn(async () => {
         const result = await call(() => options.api().unpublishEntry(options.id()));
         revision = result.revision ?? revision;
-        set({ issues: result.ok ? [] : result.issues, ...(result.ok ? { published: false, draft: true } : { save: "failed" }) });
+        set({ issues: result.ok ? [] : result.issues, ...(result.ok ? { published: false, draft: true, publishedAt: null } : { save: "failed" }) });
         return result.ok;
       });
     },
@@ -125,13 +127,17 @@ export function createDraft(options: DraftOptions) {
         return result.ok;
       });
     },
-    /** Throws the saved draft away, after any write already on its way. The owner then reloads. */
-    discard(): Promise<boolean> {
+    /**
+     * Throws the saved draft away, after any write already on its way, and says what was taken: the draft's version
+     * and the scheduled publishes that went with it (UNDO-2). The owner then reloads.
+     */
+    discard(): Promise<{ ok: boolean; discarded: DiscardedDraft | null }> {
       clearTimeout(timer);
       return inTurn(async () => {
-        const result = await call(async () => (await options.api().discardDraft(options.id()), { ok: true }));
+        let discarded: DiscardedDraft | null = null;
+        const result = await call(async () => ((discarded = await options.api().discardDraft(options.id())), { ok: true }));
         if (!result.ok) set({ save: "failed", issues: result.issues });
-        return result.ok;
+        return { ok: result.ok, discarded };
       });
     },
     /** Resolves once nothing more can be saved: what is pending is saved, and a write on its way has come back. */

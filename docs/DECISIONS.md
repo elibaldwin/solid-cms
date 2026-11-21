@@ -134,6 +134,14 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0126 — Two gates: `check` for a commit, a bounded `verify` for a milestone (M35: GATE-1 to GATE-4)](#0126--two-gates-check-for-a-commit-a-bounded-verify-for-a-milestone-m35-gate-1-to-gate-4) | active. Replaces "run the full `verify` before every commit" (owner decision 6, v6 section 2) |
 | [0127 — The test policy: evidence by kind (M35: GATE-5, GATE-6)](#0127--the-test-policy-evidence-by-kind-m35-gate-5-gate-6) | active. Replaces v1's "a requirement is done only when its check is in `verify`" (owner decision 6) |
 | [0128 — A layout region is one component with fields (M36: REGION-1 to REGION-6)](#0128--a-layout-region-is-one-component-with-fields-m36-region-1-to-region-6) | active. Replaces v5 section 2, row 2 (one fragment of blocks per region) and the editing flow of PREVIEW-2 and PREVIEW-3 (owner decisions 1 and 2, v6 section 2) |
+| [0129 — What a scheduled publish publishes (M37: SCHED-4)](#0129--what-a-scheduled-publish-publishes-m37-sched-4) | active |
+| [0130 — A version's kind (M37: UNDO-2, UNDO-3)](#0130--a-versions-kind-m37-undo-2-undo-3) | active |
+| [0131 — Discard removes scheduled publishes only, in its own transaction (M37: SCHED-5)](#0131--discard-removes-scheduled-publishes-only-in-its-own-transaction-m37-sched-5) | active |
+| [0132 — Undoing a discard (M37: UNDO-2)](#0132--undoing-a-discard-m37-undo-2) | active |
+| [0133 — The Scheduled screen's actions (M37: SCHED-1)](#0133--the-scheduled-screens-actions-m37-sched-1) | active |
+| [0134 — Saved is not published (M37: SCHED-2, SCHED-3)](#0134--saved-is-not-published-m37-sched-2-sched-3) | active |
+| [0135 — Confirm or undo (M37: UNDO-4)](#0135--confirm-or-undo-m37-undo-4) | active |
+| [0136 — A page's history (M37: UNDO-2)](#0136--a-pages-history-m37-undo-2) | active |
 
 <!-- /index -->
 
@@ -1853,3 +1861,72 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
   - A removed type's generated migration deletes the references to its entries first. They kept the entries from being deleted.
   - A migration can name types to `reindex`: after its SQL, their rows' reference index is rebuilt from what they hold. Without that, the regions' new links would not have been references until saved again: a page they link to could be deleted, and a changed address would not reach cached pages.
 - **REGION-6:** a restaurant menu's sections have one consumer and no identity of their own, so they belong on the menu. They stay references for now: the menu board reads their dishes through them, and a projection can't yet reach references inside a list of objects (FINDINGS).
+
+## 0129 — What a scheduled publish publishes (M37: SCHED-4)
+
+**Status:** active.
+
+- It publishes the draft as it stands when its time comes. `runScheduled` calls `publish(entry)` at that moment, and `publish` reads the draft row then, so edits made after scheduling go out with it.
+- The schedule dialog says so under "Change": "It publishes the draft as it is at that time. Edits you make before then go out with it." The publish option is "Publish the draft", not "Publish the current draft".
+- The entry form shows the sentence beside a scheduled publish's status. The page editor's top bar has no room for it, so it is in the status button's tooltip there.
+- Before this, a discarded draft left its scheduled publish behind, which later "succeeded" by publishing nothing (`publish` returned false). A discard now removes it (0131).
+
+## 0130 — A version's kind (M37: UNDO-2, UNDO-3)
+
+**Status:** active.
+
+- `cms_versions.kind` is a new column (system tables 9, a `version_kinds` migration in each app). It is empty for a published version, `"discarded"` for a draft a discard threw away, and `"replaced"` for a draft a restore replaced. All kinds share one numbering and restore the same way.
+- A published version leaves the column out of its insert, so publishing still works on a database a migration hasn't brought up to date. LAYOUT-2's migration test needs this.
+- Alternatives: a marker inside the version's data, which restores and validation would see; or a separate table.
+
+## 0131 — Discard removes scheduled publishes only, in its own transaction (M37: SCHED-5)
+
+**Status:** active.
+
+- `store.discard` keeps the draft as a version, deletes the draft row and its references, and deletes the entry's scheduled publishes, all in one transaction. It returns `{ version, schedules }`, or null when there was nothing to discard.
+- A scheduled unpublish stays: the published entry is still there for it to act on.
+- The discard also moves the entry's revision on, so a copy of the old draft open elsewhere gets a conflict instead of saving it back.
+- Deleting an entry already removed its schedules through `on delete cascade`, in the same statement.
+- Discarding needs the update right only. The scheduled publish it removes would have published nothing.
+
+## 0132 — Undoing a discard (M37: UNDO-2)
+
+**Status:** active.
+
+- The editor call `undoDiscard(id, discarded)` restores the discarded version, then schedules each removed publish again at its time, under the user's own rights.
+- A user who may not publish gets the draft back without the schedule. Failing the whole undo would leave the editor showing the discarded state over a restored draft.
+- It is two calls, not one transaction.
+
+## 0133 — The Scheduled screen's actions (M37: SCHED-1)
+
+**Status:** active.
+
+- Reschedule opens `ScheduleDialog` on that change, filled in. `reschedule` updates the row in place and clears any failure and claim. The dialog closes once the change has moved.
+- Publish now, Unpublish now and Retry are one operation, `runNow`. It claims the row as the scheduler does, makes the change as the user, and removes the row when done or records the failure.
+- A failed row shows Retry in place of Publish now, since both would do the same thing.
+- Remove schedule's Undo schedules the same change again at the same time, under a new id, with whoever undid it as its creator.
+
+## 0134 — Saved is not published (M37: SCHED-2, SCHED-3)
+
+**Status:** active.
+
+- Save state: "Saved" (clean or saved), "Saving…", "Not saved" (pending or failed), "Not saved · changed elsewhere" (conflict).
+- Standing: "Draft" (the page editor's "Not published" before), "Published", "Published · unpublished changes", "Scheduled · publishes|unpublishes <when>", or "Scheduled publish failed". The status shows the soonest scheduled change.
+- The entry form's status no longer reports the last action ("Published", "Version 1 restored as a draft", "Not done"): toasts say that.
+- A list gets each entry's soonest change from one `scheduled()` call.
+- A component region's inspector (0128) shows the same two, and opens its own schedule dialog.
+
+## 0135 — Confirm or undo (M37: UNDO-4)
+
+**Status:** active.
+
+- Cheap actions are undone from a toast: deleting a block (while it is still the last step), removing a list item, removing a schedule, restoring a version.
+- Actions that can't be undone cheaply, or that change what visitors see, are confirmed, saying what goes: deleting an entry, page or asset; unpublishing; bulk publish and unpublish. Discard has both.
+- A toast's action can carry its own accessible name (`ToastInput.action.name` in `@cms/ui`, "Undo the deletion"), so it isn't one more button named "Undo" beside the top bar's.
+- `DeletePageDialog` takes any noun, so the entry form uses it too.
+
+## 0136 — A page's history (M37: UNDO-2)
+
+**Status:** active.
+
+- "Details and history" in the page menu, which fragments already had, opens `/content/<pageType>/<id>` for pages too. A discarded page draft is restored from there.

@@ -47,7 +47,7 @@ test("FRAG-4: a style offered as a parameter is set per place from the site's to
   await parameters.getByRole("radiogroup", { name: "Background color" }).getByRole("radio", { name: "color.surface" }).click();
   await expect(frame().locator("main section").first()).toHaveCSS("background-color", "rgb(243, 240, 232)");
 
-  await expect(page.getByRole("status")).toHaveText("Draft saved", { timeout: 10_000 });
+  await expect(page.getByRole("status")).toHaveText("Saved", { timeout: 10_000 });
   const editorUrl = page.url();
 
   // Published, the page carries the value in its own CSS, under this place's class.

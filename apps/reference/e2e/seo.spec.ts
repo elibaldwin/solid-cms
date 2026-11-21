@@ -34,7 +34,7 @@ test("PLAT-10: canonical and Open Graph meta from the SEO fields; a page hidden 
   await fields.getByLabel("Hide from search engines").check();
   await expect(page.getByRole("region", { name: "Search preview" })).toContainText("Hidden from search engines");
   await page.getByRole("button", { name: "Publish", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("No changes");
+  await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(page.locator(".cms-publication")).toHaveText("Published");
   await expect.poll(listed).toBe(false);
   await page.goto(path);

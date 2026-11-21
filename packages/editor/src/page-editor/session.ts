@@ -28,7 +28,7 @@ import {
 } from "@cms/core";
 import type { Dragged, PreviewBridge, PreviewDoc } from "@cms/solid";
 import { createStore, snapshot } from "solid-js";
-import type { EditorApi, FragmentSummary } from "../api";
+import type { DiscardedDraft, EditorApi, FragmentSummary, ScheduledChange } from "../api";
 import { createDraft, type DraftFields } from "../content/draft";
 import { activeBreakpoint, clampHeight, clampWidth, widthFor, type Breakpoint, type Scheme, type Viewport, type Zoom } from "./viewport";
 import { actionOf, type BlockAction, type KeyPress } from "../shell/keys";
@@ -63,6 +63,8 @@ export interface SessionState extends DraftFields {
   /** Whether a copied block is waiting to be pasted, and whether copied styles are. */
   clipboard: boolean;
   styleClipboard: boolean;
+  /** What is scheduled for this entry, soonest first (SCHED-2). */
+  schedules: ScheduledChange[];
 }
 
 const CLIPBOARD_KEY = "cms-clipboard";
@@ -81,7 +83,14 @@ const sameTarget = (a: Op, b: Op) =>
  */
 export function createSession(
   options: () => { id: string; config: CmsConfig; api: EditorApi },
-  initial: { viewport: Viewport; zoom: Zoom; scheme: Scheme; breakpoints: readonly Breakpoint[] },
+  initial: {
+    viewport: Viewport;
+    zoom: Zoom;
+    scheme: Scheme;
+    breakpoints: readonly Breakpoint[];
+    /** Told when a block is deleted, with a way to undo just that, while nothing has been done since (UNDO-4). */
+    onRemove?: (undo: () => boolean) => void;
+  },
 ) {
   const breakpoints = () => initial.breakpoints;
   const [state, setState] = createStore<SessionState>({
@@ -102,6 +111,7 @@ export function createSession(
     conflict: false,
     published: false,
     draft: false,
+    publishedAt: null,
     issues: [],
     message: "",
     outlineDrop: null,
@@ -109,6 +119,7 @@ export function createSession(
     redoable: 0,
     clipboard: localStorage.getItem(CLIPBOARD_KEY) !== null,
     styleClipboard: localStorage.getItem(STYLE_CLIPBOARD_KEY) !== null,
+    schedules: [],
   });
   let bridge: PreviewBridge | undefined;
   const undoStack: { inverse: Op; forward: Op; at: number }[] = [];
@@ -303,7 +314,8 @@ export function createSession(
     const { blocks: stored, ...fields } = page.data;
     const doc: PreviewDoc = { type: page.type, fields, blocks: (stored as Block[] | undefined) ?? [] };
     bridge = preview;
-    drafts.loaded(page.revision, { published: page.published, draft: page.draft });
+    drafts.loaded(page.revision, { published: page.published, draft: page.draft, publishedAt: page.publishedAt });
+    void refreshSchedules();
     undoStack.length = 0;
     redoStack.length = 0;
     await preview.load(doc, page.resolved, page.fragments);
@@ -323,9 +335,22 @@ export function createSession(
     resolvedFor = refSignature({ ...doc.fields, blocks: doc.blocks }, doc.type);
   }
 
+  /** What is scheduled for the entry. Kept as it was if the server can't be asked. */
+  async function refreshSchedules(): Promise<void> {
+    try {
+      const schedules = await options().api.listScheduled(options().id);
+      setState((draft) => {
+        draft.schedules = schedules;
+      });
+    } catch {
+      // The status keeps what it last knew.
+    }
+  }
+
   return {
     state,
     load,
+    refreshSchedules,
 
     /** Saves and publishes. Resolves whether it went through. */
     publish(): Promise<boolean> {
@@ -333,9 +358,20 @@ export function createSession(
     },
     /** Resolves whether it went through. */
     unpublish: () => drafts.unpublish(),
-    /** Throws the saved draft away, once any save on its way is done, and reloads what is published. */
-    async discard(): Promise<void> {
-      if (await drafts.discard()) await load();
+    /**
+     * Throws the saved draft away, once any save on its way is done, and reloads what is published. Resolves with what
+     * was discarded, for `undoDiscard`; null if nothing was.
+     */
+    async discard(): Promise<DiscardedDraft | null> {
+      const { ok, discarded } = await drafts.discard();
+      if (ok) await load();
+      return discarded;
+    },
+    /** Brings a discarded draft back, with the scheduled publishes that went with it (UNDO-2). Resolves whether it did. */
+    async undoDiscard(discarded: DiscardedDraft): Promise<boolean> {
+      const ok = await drafts.perform(() => options().api.undoDiscard(options().id, discarded));
+      if (ok) await load();
+      return ok;
     },
     /** Resolves once nothing is left unsaved that can be saved: saves what is pending, and waits for a save already on its way. */
     settle: () => drafts.settle(),
@@ -557,6 +593,12 @@ export function createSession(
       if (!allowed.ok) return refuse(allowed.reason);
       dispatch({ type: "remove", block: id });
       select(null);
+      const step = undoStack.at(-1);
+      initial.onRemove?.(() => {
+        if (!step || undoStack.at(-1) !== step) return false;
+        this.undo();
+        return true;
+      });
     },
 
     duplicate(): void {

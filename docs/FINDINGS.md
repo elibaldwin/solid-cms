@@ -878,3 +878,37 @@ A reference stays where its target has an identity of its own, or a second consu
 ### Also found
 
 - An object field's group in the inspector had no accessible name: a screen reader heard "group" for each of a list's items. Each is named for its field now ("Menu 1", "Booking button").
+
+## v6 — Scheduling and discard (M37: SCHED, UNDO)
+
+### What the evidence said, and what else was there
+
+- **SCHED, confirmed:** the Scheduled screen's rows had only a link and "Cancel". `Status.tsx` said "Published, with draft changes" for a scheduled entry. The schedule was reachable only from the page menu and the form's "Schedule…" button.
+- **SCHED, more than the evidence said:**
+  - The page editor said "No changes" for a page just loaded, which reads as either state. It said "Not published" where the lists say "Draft".
+  - The entry form's one status line mixed three things: save state, standing, and the last action's outcome ("Published", "Not done", "Not deleted", "Version 1 restored as a draft").
+- **SCHED, different:** deleting an entry already removed its schedules (`on delete cascade` since system tables 4). Only a discard left a schedule pointing at nothing, and the scheduler then reported it as done.
+- **UNDO, confirmed:** Discard draft ran with no confirmation (`commands.ts:92`). The store deleted the draft row. Versions were recorded only on publish. The session's reload after a discard cleared its undo stack.
+- **UNDO, also found:** the entry form's Discard draft had no confirmation either. Restoring a version overwrote the draft without keeping it. The entry form's Delete and the asset's Delete ran at once.
+
+### UNDO-4: every action that removes or overwrites content
+
+| Action | Before | Now |
+|---|---|---|
+| Delete page, delete fragment | Confirm dialog listing what links to it; refused while linked | Unchanged |
+| Delete entry (form) | Immediate | Confirm: what uses it, Delete disabled while used, says it can't be undone |
+| Delete asset | Immediate | Confirm, saying the file goes and can't be undone |
+| Delete block | Immediate; editor Undo | Toast with Undo (while it is the last step), and editor Undo |
+| Remove list item | Immediate; editor Undo on a page, nothing on a form | Toast with Undo that puts it back where it was |
+| Unpublish (page menu, form) | Immediate, then a toast | Confirm: visitors stop seeing it, content stays as a draft |
+| Bulk publish, bulk unpublish | Immediate | Confirm, naming the count and the effect |
+| Discard draft (page, form) | Immediate; draft and scheduled publish lost | Confirm with the last publish's date and the schedule; draft kept as a version; toast Undo; restorable from the history |
+| Remove schedule (screen, dialog) | "Cancel", immediate | "Remove schedule", toast with Undo |
+| Restore version | Draft overwritten, lost | Draft kept as a "replaced" version; toast Undo |
+| Detach fragment, paste styles, clear styles at a breakpoint | Editor Undo | Unchanged |
+| Reload after a conflict | Callout says unsaved changes are lost | Unchanged |
+| Remove a reference or asset from a field | A field edit: editor Undo on a page; on a form nothing is saved until Save draft | Unchanged |
+| Remove a saved search or viewport preset | Immediate | Unchanged: preferences, not content |
+
+- Retry on the Scheduled screen has no browser test. Core's SCHED-1 test covers what it does.
+- These were built in a worktree of their own, beside M36, and merged. Each demo's `version_kinds` migration became 0011, after M36's 0010.

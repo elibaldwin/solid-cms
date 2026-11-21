@@ -1,8 +1,11 @@
 import { FRAGMENT_TYPE, applyOp, initialValues, regionOfFragment, validateEntry, type Issue, type PropPath } from "@cms/core";
-import { Button, Callout, Dialog, EmptyState, Icon, Skeleton, useToast } from "@cms/ui";
+import { Button, Callout, Dialog, EmptyState, Icon, Skeleton, useToast, type ToastInput } from "@cms/ui";
 import { History, SquarePen, Trash2 } from "@cms/ui/icons";
 import { For, Show, createMemo, createSignal, createStore, deep, onSettled, snapshot } from "solid-js";
-import type { LoadedEntry } from "../api";
+import type { LoadedEntry, ScheduledChange } from "../api";
+import { ConfirmDialog, DiscardDialog } from "./ConfirmDialog";
+import { DeletePageDialog } from "./PageDialogs";
+import { EntryStatus, saveLabel } from "./Status";
 import { createDraft, type DraftFields } from "./draft";
 import { PageHeader } from "../shell/AppShell";
 import { useEnv } from "../shell/env";
@@ -18,10 +21,13 @@ interface State extends DraftFields {
   data: Record<string, unknown>;
   usages: LoadedEntry["usages"];
   versions: LoadedEntry["versions"];
-  /** What the last action that went through did, or why one that isn't a save was refused. */
-  note: string;
+  /** What is scheduled for it, soonest first (SCHED-2). */
+  schedules: ScheduledChange[];
   viewing: { version: number; data: Record<string, unknown> } | null;
 }
+
+/** What each kind of version is called in the history (UNDO-2, UNDO-3). */
+const versionKinds: Record<LoadedEntry["versions"][number]["kind"], string> = { published: "Published", discarded: "Discarded draft", replaced: "Draft replaced by a restore" };
 
 /** A form for one entry of a structured type, generated from the type's fields. With no id, it creates a new entry. */
 export function EntryForm(props: { type: string; id: string | null }) {
@@ -33,11 +39,12 @@ export function EntryForm(props: { type: string; id: string | null }) {
     draft: false,
     usages: [],
     versions: [],
+    schedules: [],
     issues: [],
-    note: "",
     viewing: null,
     save: "clean",
     conflict: false,
+    publishedAt: null,
   });
   /** The form as it is now, read through a draft: a plain read can miss a write still staged (SOLID-NOTES, M22). */
   const current = (): Record<string, unknown> => {
@@ -59,8 +66,12 @@ export function EntryForm(props: { type: string; id: string | null }) {
   });
   const [scheduling, setScheduling] = createSignal(false);
   const [history, setHistory] = createSignal(false);
+  const [deleting, setDeleting] = createSignal(false);
+  const [discarding, setDiscarding] = createSignal(false);
+  const [unpublishing, setUnpublishing] = createSignal(false);
   const toast = useToast();
   const listUrl = () => `${env.basePath}/content/${props.type}`;
+  const entryTitle = () => String(state.data.title ?? state.data.name ?? state.data.headline ?? "Untitled");
   const label = () => typeLabel(env.config, props.type);
   // Block trees are edited in the visual editor, not in a form.
   // So are a fragment's parameters, which are chosen on its blocks.
@@ -77,7 +88,8 @@ export function EntryForm(props: { type: string; id: string | null }) {
       return;
     }
     const entry = await env.api.loadEntry(props.id);
-    if (entry) drafts.loaded(entry.revision, { published: entry.published, draft: entry.draft });
+    if (entry) drafts.loaded(entry.revision, { published: entry.published, draft: entry.draft, publishedAt: entry.publishedAt });
+    if (entry) void refreshSchedules();
     setState((draft) => {
       if (!entry) return void (draft.status = "missing");
       draft.data = entry.data;
@@ -85,6 +97,13 @@ export function EntryForm(props: { type: string; id: string | null }) {
       draft.versions = entry.versions;
       draft.viewing = null;
       draft.status = "ready";
+    });
+  }
+  async function refreshSchedules(): Promise<void> {
+    if (!props.id) return;
+    const schedules = await env.api.listScheduled(props.id);
+    setState((draft) => {
+      draft.schedules = schedules;
     });
   }
   onSettled(() => void load());
@@ -118,7 +137,6 @@ export function EntryForm(props: { type: string; id: string | null }) {
     if (!touched().has(String(path[0]))) setTouched(new Set([...touched(), String(path[0])]));
     setState((draft) => {
       applyOp({ fields: draft.data, blocks: [] }, { type: "setField", path, value });
-      draft.note = "";
     });
     if (props.id) drafts.edited();
   };
@@ -139,19 +157,11 @@ export function EntryForm(props: { type: string; id: string | null }) {
   };
 
   /** Waits for a write, shows its outcome, and on success reloads what the server now has, unless there are newer edits. */
-  async function run(action: Promise<boolean>, done: string, reload: "always" | "unless-edited" = "unless-edited"): Promise<boolean> {
+  async function run(action: Promise<boolean>, done: string | ToastInput, reload: "always" | "unless-edited" = "unless-edited"): Promise<boolean> {
     const ok = await action;
-    setState((draft) => {
-      draft.note = ok ? done : "";
-    });
     if (ok) {
-      toast?.show({ title: done, tone: "success" });
-      if (reload === "always" || !drafts.unsaved()) {
-        await load();
-        setState((draft) => {
-          draft.note = done;
-        });
-      }
+      toast?.show(typeof done === "string" ? { title: done, tone: "success" } : done);
+      if (reload === "always" || !drafts.unsaved()) await load();
     }
     return ok;
   }
@@ -161,17 +171,46 @@ export function EntryForm(props: { type: string; id: string | null }) {
     setAttempted(true);
     const created = await env.api.createEntry(props.type, current());
     if (created.ok) env.router.navigate(`${listUrl()}/${encodeURIComponent(created.id)}`);
-    else setState((draft) => void ((draft.issues = created.issues), (draft.note = "Not done")));
+    else setState((draft) => void (draft.issues = created.issues));
     return created.ok;
   };
+  /** UNDO-3: the draft it replaces is kept as a version, and the toast's Undo restores that one. */
   const restore = async (version: number) => {
     const id = props.id!;
-    if (await run(drafts.perform(() => env.api.restoreVersion(id, version)), `Version ${version} restored as a draft`, "always")) setHistory(false);
+    const kept: { replaced?: number } = {};
+    const ok = await drafts.perform(async () => {
+      const result = await env.api.restoreVersion(id, version);
+      if (result.replaced !== undefined) kept.replaced = result.replaced;
+      return result;
+    });
+    if (!ok) return;
+    setHistory(false);
+    await load();
+    const replaced = kept.replaced;
+    toast?.show({
+      title: `Version ${version} restored as a draft`,
+      tone: "success",
+      ...(replaced === undefined ? {} : { description: `The draft it replaced is kept as version ${replaced}.`, action: { label: "Undo", name: "Undo the restore", onSelect: () => void run(drafts.perform(() => env.api.restoreVersion(id, replaced)), "Draft restored", "always") } }),
+    });
   };
-  const remove = async () => {
-    const result = await env.api.deleteEntry(props.id!);
-    if (result.ok) env.router.navigate(listUrl(), { force: true });
-    else setState((draft) => void ((draft.issues = result.issues), (draft.note = "Not deleted")));
+  /** UNDO-1, UNDO-2: asked first; then a toast whose Undo brings the draft back, and the schedule that went with it. */
+  const discard = async () => {
+    setDiscarding(false);
+    const id = props.id!;
+    const { ok, discarded } = await drafts.discard();
+    if (!ok) return;
+    await load();
+    if (!discarded) return;
+    toast?.show({
+      title: "Draft discarded",
+      description: `It is as it was last published${discarded.schedules.length > 0 ? ", and its scheduled publish is removed" : ""}.`,
+      duration: 10_000,
+      action: { label: "Undo", name: "Undo the discard", onSelect: () => void run(drafts.perform(() => env.api.undoDiscard(id, discarded)), "Draft restored", "always") },
+    });
+  };
+  const unpublish = async () => {
+    setUnpublishing(false);
+    await run(drafts.unpublish(), "Unpublished");
   };
   const view = async (version: number) => {
     const data = await env.api.loadVersion(props.id!, version);
@@ -179,9 +218,6 @@ export function EntryForm(props: { type: string; id: string | null }) {
       draft.viewing = data ? { version, data } : null;
     });
   };
-  const saveNote: Partial<Record<DraftFields["save"], string>> = { dirty: "Unsaved changes", saving: "Saving…", failed: "Not done" };
-  const status = () =>
-    state.conflict ? "Changed elsewhere" : (saveNote[state.save] ?? (state.note || (props.id ? (state.published ? (state.draft ? "Published, with draft changes" : "Published") : "Draft") : "")));
   const said = (issue: Issue) => {
     const where = describeIssue(env.config, props.type, issue, () => "").where;
     return `${where ? `${where}: ` : ""}${issue.message}`;
@@ -203,8 +239,11 @@ export function EntryForm(props: { type: string; id: string | null }) {
       >
         <PageHeader title={props.id ? `Edit ${label().toLowerCase()}` : `New ${label().toLowerCase()}`} back={{ label: label(), to: listUrl() }} />
         <div class="cms-form-actions">
-          <span role="status" class="cms-form-status">
-            {status()}
+          <Show when={props.id}>
+            <EntryStatus published={state.published} draft={state.draft} scheduled={state.schedules[0]} onSchedule={() => setScheduling(true)} note />
+          </Show>
+          <span role="status" class="cms-form-status" data-state={state.conflict ? "conflict" : state.save}>
+            {props.id ? saveLabel(state.save, state.conflict) : ""}
           </span>
           <Show when={props.id && props.type === FRAGMENT_TYPE}>
             <a class="cms-button" data-variant="secondary" {...env.router.link(`${env.basePath}/fragments/${encodeURIComponent(props.id ?? "")}`)}>
@@ -218,14 +257,14 @@ export function EntryForm(props: { type: string; id: string | null }) {
             </Button>
             {/* A layout region's fragment is the layout's: it can be emptied, never deleted (LAYOUT-1). */}
             <Show when={!regionOfFragment(env.config, props.id ?? "")}>
-              <Button variant="ghost" icon={Trash2} onClick={() => void remove()}>
+              <Button variant="ghost" icon={Trash2} onClick={() => setDeleting(true)}>
                 Delete
               </Button>
             </Show>
-            <Button variant="ghost" disabled={!state.published || !state.draft} onClick={() => void run(drafts.discard(), "Draft discarded", "always")}>
+            <Button variant="ghost" disabled={!state.published || !state.draft} onClick={() => void drafts.settle().then(() => setDiscarding(true))}>
               Discard draft
             </Button>
-            <Button variant="ghost" disabled={!state.published} onClick={() => void run(drafts.unpublish(), "Unpublished")}>
+            <Button variant="ghost" disabled={!state.published} onClick={() => setUnpublishing(true)}>
               Unpublish
             </Button>
           </Show>
@@ -236,7 +275,12 @@ export function EntryForm(props: { type: string; id: string | null }) {
             <Button variant="ghost" onClick={() => void run(drafts.save(), "Draft saved").then((ok) => ok && setScheduling(true))}>
               Schedule…
             </Button>
-            <ScheduleDialog open={scheduling()} entry={props.id!} title={String(state.data.title ?? state.data.name ?? props.id)} onClose={() => setScheduling(false)} />
+            <ScheduleDialog open={scheduling()} entry={props.id!} title={entryTitle()} onClose={() => setScheduling(false)} onChanged={() => void refreshSchedules()} />
+            <DiscardDialog open={discarding()} entry={props.id!} noun={label().toLowerCase()} publishedAt={state.publishedAt} onConfirm={() => void discard()} onClose={() => setDiscarding(false)} />
+            <ConfirmDialog open={unpublishing()} title={`Unpublish “${entryTitle()}”?`} confirm="Unpublish" onConfirm={() => void unpublish()} onClose={() => setUnpublishing(false)}>
+              <p>Visitors stop seeing it at once. Its content stays here, as a draft, and every published version stays in its history.</p>
+            </ConfirmDialog>
+            <DeletePageDialog page={deleting() ? { id: props.id!, title: entryTitle() } : null} noun={label().toLowerCase()} onClose={() => setDeleting(false)} onDeleted={() => env.router.navigate(listUrl(), { force: true })} />
             <Button variant="primary" onClick={() => void run(drafts.publish(), "Published")}>
               Publish
             </Button>
@@ -277,7 +321,13 @@ export function EntryForm(props: { type: string; id: string | null }) {
             </h2>
             <UsageList usages={state.usages} empty="Nothing references this entry." />
           </section>
-          <Dialog open={history()} onClose={() => setHistory(false)} title="Version history" description="Every published version, newest last. Restoring one makes it the draft, to check before publishing." class="cms-drawer">
+          <Dialog
+            open={history()}
+            onClose={() => setHistory(false)}
+            title="Version history"
+            description="Every published version, and each draft a discard or a restore replaced, newest last. Restoring one makes it the draft, to check before publishing."
+            class="cms-drawer"
+          >
             <ul class="cms-rows">
               <For each={state.versions} fallback={<li class="cms-muted">Not published yet.</li>}>
                 {(version) => (
@@ -285,7 +335,10 @@ export function EntryForm(props: { type: string; id: string | null }) {
                     <Icon icon={History} class="cms-muted" />
                     <span class="cms-rows-grow">
                       Version {version.version}
-                      <span class="cms-muted"> · {new Date(version.createdAt).toLocaleString()}</span>
+                      <span class="cms-muted">
+                        {" "}
+                        · {versionKinds[version.kind]} · {new Date(version.createdAt).toLocaleString()}
+                      </span>
                     </span>
                     <Button size="sm" variant="ghost" aria-label={`View version ${version.version}`} onClick={() => void view(version.version)}>
                       View

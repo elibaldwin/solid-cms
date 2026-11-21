@@ -4,5 +4,6 @@ import m2 from "./0003_builder_built_ins";
 import m3 from "./0004_import_provenance";
 import m4 from "./0005_schedule_claims";
 import m5 from "./0006_json_references";
+import m6 from "./0007_version_kinds";
 
-export default [m0, m1, m2, m3, m4, m5];
+export default [m0, m1, m2, m3, m4, m5, m6];

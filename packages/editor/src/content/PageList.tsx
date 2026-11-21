@@ -157,7 +157,7 @@ export function PageList() {
                       </span>
                     </td>
                     <td>
-                      <PublicationBadge published={page.published} draft={page.draft} />
+                      <PublicationBadge published={page.published} draft={page.draft} scheduled={page.scheduled} />
                     </td>
                     <td class="cms-table-actions">
                       <Menu

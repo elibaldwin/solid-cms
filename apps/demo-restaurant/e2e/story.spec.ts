@@ -32,7 +32,8 @@ test("DEMO-FOOD-8: a dish and a sold-out mark on a menu, and a Valentine's page 
   await page.getByRole("button", { name: "Create" }).click();
   await expect(page.getByRole("heading", { name: "Edit dish" })).toBeVisible();
   await page.getByRole("button", { name: "Publish", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("Published");
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await expect(page.locator(".cms-publication")).toHaveText("Published");
 
   await page.goto("/admin/content/menuSection/section-wharf-dinner-small-plates");
   const dishes = page.getByRole("group", { name: "Dishes" });
@@ -40,14 +41,16 @@ test("DEMO-FOOD-8: a dish and a sold-out mark on a menu, and a Valentine's page 
   await dishes.getByRole("searchbox").fill("Beet tartare");
   await dishes.getByRole("option", { name: /Beet tartare/ }).click();
   await page.getByRole("button", { name: "Publish", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("Published");
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await expect(page.locator(".cms-publication")).toHaveText("Published");
 
   await page.goto("/admin/content/dish");
   await page.getByRole("searchbox").fill("Charred carrots");
   await page.getByRole("link", { name: "Charred carrots" }).click();
   await page.getByRole("checkbox", { name: "Sold out" }).check();
   await page.getByRole("button", { name: "Publish", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("Published");
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await expect(page.locator(".cms-publication")).toHaveText("Published");
 
   // The published menu has both, and the vegan filter finds the new dish.
   await page.goto("/menus/wharf-dinner?diet=vegan", { waitUntil: "networkidle" });
@@ -107,6 +110,7 @@ test("DEMO-FOOD-8: a dish and a sold-out mark on a menu, and a Valentine's page 
 
   // 7. Published.
   await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(page.locator(".cms-publication")).toHaveText("Published");
   const editorCss = await frame().locator("#cms-styles").textContent();
 
@@ -162,7 +166,7 @@ test("REGION-3: one click on the site header in a page's preview selects it, wit
   await expect(page.getByRole("button", { name: "Site header, on every page, unpublished changes" })).toBeVisible();
   await expect(frame.locator('[data-cms-overlay-label="fragment"]')).toContainText("Site header · every page · unpublished");
   // Undo is the region's while it is selected: the page's duplicate stays.
-  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(book).toHaveText("Book a table");
   await page.getByRole("button", { name: "Redo" }).click();
   await expect(book).toHaveText("Book with us");
@@ -180,10 +184,11 @@ test("REGION-3: one click on the site header in a page's preview selects it, wit
   await expect(region).toHaveCount(0);
   await expect(header).toHaveAttribute("aria-pressed", "false");
   await expect(tree.getByRole("treeitem", { selected: true })).toHaveCount(1);
-  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(tree.getByRole("treeitem")).toHaveCount(blocks);
   await expect(book).toHaveText("Book with us tonight");
   await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(page.locator(".cms-publication")).toHaveText("Published");
   const home = await (await request.get("/")).text();
   expect(home).toContain("Book with us<");

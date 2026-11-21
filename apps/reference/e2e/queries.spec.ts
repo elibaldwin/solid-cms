@@ -57,7 +57,7 @@ test("PLAT-1: in the editor a query prop has no input, and the preview re-runs i
   await expect(items).toHaveText([/Drafts and previews by Lin/, /Lists that fill themselves by Lin/]);
 
   // Undoing both edits re-runs the query as it was.
-  await page.getByRole("button", { name: "Undo" }).click();
-  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(items).toHaveCount(2);
 });

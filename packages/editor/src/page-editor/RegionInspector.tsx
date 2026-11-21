@@ -1,15 +1,13 @@
 import { validateBlocks, type Block, type RegionDef } from "@cms/core";
 import type { RichEditor } from "@cms/richtext";
-import { Badge, Button, Skeleton } from "@cms/ui";
-import { Show, createMemo, deep, snapshot, type Accessor } from "solid-js";
-import { PublicationBadge } from "../content/Status";
+import { Button, Skeleton } from "@cms/ui";
+import { Show, createMemo, createSignal, deep, snapshot, type Accessor } from "solid-js";
+import { ScheduleDialog } from "../content/ScheduleDialog";
+import { EntryStatus, saveLabel } from "../content/Status";
 import type { FieldContext } from "../fields/FieldInput";
 import { useEnv } from "../shell/env";
 import { PropsPanel } from "./PropsPanel";
 import type { Session } from "./session";
-
-/** A region's save state, said apart from where it stands (published or not). */
-const saveLabels = { clean: "Saved", dirty: "Not saved yet", saving: "Saving…", saved: "Saved", failed: "Not saved" } as const;
 
 /**
  * A component region, selected from the page (REGION-3): its label, where it stands, its own Publish, and its fields.
@@ -24,6 +22,7 @@ export function RegionInspector(props: {
 }) {
   const env = useEnv();
   const state = () => props.session.state;
+  const [scheduling, setScheduling] = createSignal(false);
   const block = (): Block | undefined => state().doc?.blocks[0];
   const def = () => env.config.components.get(props.region.component ?? "");
   const issues = createMemo(() => {
@@ -46,12 +45,9 @@ export function RegionInspector(props: {
       <header class="cms-region-head">
         <h2 class="cms-inspector-title">{props.region.label} · every page</h2>
         <div class="cms-region-status">
-          <PublicationBadge published={state().published} draft={state().draft} unpublishedLabel="Not published" />
-          <Show when={state().published && state().draft}>
-            <Badge tone="warning">Unpublished</Badge>
-          </Show>
+          <EntryStatus published={state().published} draft={state().draft} scheduled={state().schedules[0]} onSchedule={() => setScheduling(true)} />
           <span class="cms-muted" role="status">
-            {state().conflict ? "Changed elsewhere" : saveLabels[state().save]}
+            {saveLabel(state().save, state().conflict)}
           </span>
         </div>
         <p class="cms-muted">What you change here shows on every page. The page's Publish leaves it as it is.</p>
@@ -59,6 +55,7 @@ export function RegionInspector(props: {
           Publish {props.region.label.charAt(0).toLowerCase() + props.region.label.slice(1)}
         </Button>
       </header>
+      <ScheduleDialog open={scheduling()} entry={props.region.fragment} title={props.region.label} onClose={() => setScheduling(false)} onChanged={() => void props.session.refreshSchedules()} />
       <Show when={state().status === "ready" && block() && def()} fallback={<div class="cms-pad"><Skeleton lines={4} /></div>}>
         <div class="cms-inspector-fields">
           <PropsPanel context={context} fields={def()!.props} values={block()!.props} onChange={(path, value) => props.session.dispatch({ type: "setProp", block: block()!.id, path, value })} />

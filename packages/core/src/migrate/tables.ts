@@ -12,7 +12,8 @@ export const indexName = (table: string, column: string) => `${table}_${column}_
  * 3 adds redirects and an index on every page type's path, 4 adds scheduled publishing. 5 adds a full-text search
  * column to content tables, which the migration planner writes itself (see `searchStatements`). 6 marked a version
  * that an import wrote (`origin`). 7 drops that, since an import writes no versions, and adds import provenance. 8 adds
- * the time a scheduled change was claimed, so that one whose publish never finished is tried again.
+ * the time a scheduled change was claimed, so that one whose publish never finished is tried again. 9 adds a version's
+ * kind: a discarded draft, or a draft a restore replaced, is kept as a version too (UNDO-2, UNDO-3).
  */
 export function buildTables(models: readonly TableModel[], system: number): Record<string, unknown> {
   if (system < 1) return {};
@@ -49,6 +50,8 @@ export function buildTables(models: readonly TableModel[], system: number): Reco
       data: jsonb("data").notNull(),
       // "import" for a version an import wrote; empty for one published here.
       ...(system === 6 ? { origin: text("origin") } : {}),
+      // Empty for a published version; "discarded" or "replaced" for a draft kept as one.
+      ...(system >= 9 ? { kind: text("kind") } : {}),
     },
     (table) => [primaryKey({ columns: [table.entryId, table.version] })],
   );

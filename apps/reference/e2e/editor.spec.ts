@@ -58,9 +58,9 @@ test.describe("editing the sandbox page", () => {
     });
     expect(same).toBe(true);
 
-    await expect(page.getByRole("status")).toHaveText("Unsaved changes");
+    await expect(page.getByRole("status")).toHaveText("Not saved");
     await page.getByRole("button", { name: "Save draft" }).click();
-    await expect(page.getByRole("status")).toHaveText("Draft saved");
+    await expect(page.getByRole("status")).toHaveText("Saved");
 
     await page.goto("/sandbox");
     await expect(page.getByText("Editor tests change this page.")).toBeVisible();
@@ -127,7 +127,7 @@ test.describe("editing the sandbox page", () => {
     expect(await hero.evaluate((node, kept) => node === kept, original)).toBe(true);
 
     await page.getByRole("button", { name: "Save draft" }).click();
-    await expect(page.getByRole("status")).toHaveText("Draft saved");
+    await expect(page.getByRole("status")).toHaveText("Saved");
     const reopened = await openEditor(page, "page-sandbox");
     await expect(reopened.locator("main > header")).toHaveCSS("color", "rgb(255, 0, 0)");
     await page.goto("/sandbox");
@@ -154,7 +154,7 @@ test.describe("editing the sandbox page", () => {
     await page.getByRole("button", { name: "Delete" }).click();
     await expect(heroes).toHaveCount(2);
 
-    const undo = page.getByRole("button", { name: "Undo" });
+    const undo = page.getByRole("button", { name: "Undo", exact: true });
     await undo.click();
     await expect(heroes).toHaveCount(3);
     await undo.click();
@@ -237,9 +237,9 @@ test.describe("editing the sandbox page", () => {
     expect(await tags("main")).toEqual(["DL", "HEADER", "HEADER", "SECTION"]);
 
     // Each drop was one operation.
-    await page.getByRole("button", { name: "Undo" }).click();
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
     expect(await tags("main")).toEqual(["HEADER", "HEADER", "SECTION", "DL"]);
-    await page.getByRole("button", { name: "Undo" }).click();
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
     expect(await tags("section")).toEqual(["H2", "ARTICLE", "DIV"]);
   });
 
@@ -307,7 +307,7 @@ test.describe("editing the sandbox page", () => {
     const blog = await openEditor(page, "page-blog-hello");
     await page.getByRole("group", { name: "Post" }).getByRole("button", { name: "Remove Hello, structured content" }).click();
     await expect(blog.locator("main article")).toHaveCount(0);
-    await page.getByRole("button", { name: "Undo" }).click();
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
     await expect(blog.locator("main article h1")).toHaveText("Hello, structured content");
   });
 
@@ -323,7 +323,7 @@ test.describe("editing the sandbox page", () => {
     await page.keyboard.press("End");
     await page.keyboard.type(" edited");
     await expect(panel.getByLabel("Title", { exact: true })).toHaveValue(`${original} edited`);
-    await expect(page.getByRole("status")).toHaveText("Unsaved changes");
+    await expect(page.getByRole("status")).toHaveText("Not saved");
 
     // Leaving the element ends editing; the text stays and the annotation goes.
     await page.keyboard.press("Escape");
@@ -340,7 +340,7 @@ test.describe("editing the sandbox page", () => {
     await expect(panel.getByLabel("Title", { exact: true })).toHaveValue("Rewritten");
 
     // The whole inline edit undoes as one step, and the preview follows.
-    await page.getByRole("button", { name: "Undo" }).click();
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
     await expect(frame.getByRole("heading", { level: 1 })).toHaveText(`${original} edited`);
 
     // Rich text: formatting typed on the canvas is stored as structure.
@@ -441,7 +441,7 @@ test.describe("editing the sandbox page", () => {
     // The plugin's toolbar action edits the document like any other edit: it can be undone.
     await page.getByRole("button", { name: "Use title for SEO" }).click();
     await expect(panel.getByLabel("SEO title")).toHaveValue("Sandbox");
-    await page.getByRole("button", { name: "Undo" }).click();
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
     await expect(panel.getByLabel("SEO title")).toHaveValue("");
 
     const description = `Described ${Date.now()}`;
@@ -452,7 +452,7 @@ test.describe("editing the sandbox page", () => {
 
     // Published, the fields reach the page's head. The page was published before too, so wait for this publish to finish.
     await page.getByRole("button", { name: "Publish", exact: true }).click();
-    await expect(page.getByRole("status")).toHaveText("No changes");
+    await expect(page.getByRole("status")).toHaveText("Saved");
     await expect(page.locator(".cms-publication")).toHaveText("Published");
     const html = await (await request.get("/sandbox")).text();
     expect(html).toContain("<title>Sandbox for search</title>");
@@ -476,14 +476,14 @@ test.describe("editing the sandbox page", () => {
     await page.getByRole("menu", { name: "Block actions" }).getByRole("menuitem", { name: /^Paste/ }).click();
     await expect(blog.getByText("Untouched.")).toBeVisible();
     // The pasted block is a copy with an id of its own: undo removes it and leaves the page as it was.
-    await page.getByRole("button", { name: "Undo" }).click();
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
     await expect(blog.getByText("Untouched.")).toHaveCount(0);
   });
 
   test("UI-5: the shell has a breadcrumb and state in its top bar, and tabbed side panels that resize and collapse", async ({ page }) => {
     await openEditor(page, "page-sandbox", { fresh: true });
     await expect(page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("heading", { level: 1 })).toHaveText("Sandbox");
-    await expect(page.getByRole("status")).toHaveText("No changes");
+    await expect(page.getByRole("status")).toHaveText("Saved");
     await expect(page.locator(".cms-publication")).toHaveText("Published");
     await expect(page.getByRole("radiogroup", { name: "Device" }).getByRole("radio")).toHaveCount(3);
     await expect(page.getByRole("radiogroup", { name: "Preview color scheme" }).getByRole("radio")).toHaveCount(3);
@@ -568,9 +568,9 @@ test.describe("editing the sandbox page", () => {
     await toolbar.getByRole("button", { name: "Move up" }).click();
     await toolbar.getByRole("button", { name: "Move up" }).click();
     expect(await tags()).toEqual(["SECTION", "HEADER", "DL"]);
-    await page.getByRole("button", { name: "Undo" }).click();
-    await page.getByRole("button", { name: "Undo" }).click();
-    await page.getByRole("button", { name: "Undo" }).click();
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
     expect(await tags()).toEqual(["HEADER", "SECTION", "DL"]);
 
     // The path selects an ancestor, or nothing.
@@ -614,9 +614,9 @@ test.describe("editing the sandbox page", () => {
     // Autosave: no button is pressed.
     await selectHero();
     await panel.getByLabel("subtitle").fill(subtitle);
-    await expect(status).toHaveText("Unsaved changes");
-    await expect(status).toHaveText("Draft saved", { timeout: 10_000 });
-    await expect(publication).toHaveText("Published, with draft changes");
+    await expect(status).toHaveText("Not saved");
+    await expect(status).toHaveText("Saved", { timeout: 10_000 });
+    await expect(publication).toHaveText("Published · unpublished changes");
     expect(await live("/sandbox")).not.toContain(subtitle);
 
     // The draft at its real URL, through a signed link. The token works for this path only, and not if altered.
@@ -635,13 +635,13 @@ test.describe("editing the sandbox page", () => {
 
     // A saved draft can be thrown away.
     await panel.getByLabel("subtitle").fill("Thrown away");
-    await expect(status).toHaveText("Draft saved", { timeout: 10_000 });
+    await expect(status).toHaveText("Saved", { timeout: 10_000 });
     await pageAction(page, "Discard draft");
     await expect(frame.getByText(subtitle)).toBeVisible();
     await expect(publication).toHaveText("Published");
 
     await pageAction(page, "Unpublish");
-    await expect(publication).toHaveText("Not published");
+    await expect(publication).toHaveText("Draft");
     expect(await live("/sandbox")).toContain("Page not found.");
 
     // Leave the page as the other tests expect it.
