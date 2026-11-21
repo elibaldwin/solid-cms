@@ -75,16 +75,6 @@
       ]
     },
     {
-      "id": "news-schedule",
-      "app": "news",
-      "title": "Schedule a publish",
-      "start": "/admin",
-      "steps": [
-        "In the page editor, schedule a story to publish later.",
-        "Find it in Scheduled (/admin/scheduled), change the time, then cancel it."
-      ]
-    },
-    {
       "id": "news-palette",
       "app": "news",
       "title": "The command palette and shortcuts",
@@ -228,21 +218,12 @@
     {
       "id": "restaurant-dish",
       "app": "restaurant",
-      "title": "Add a dish to a menu",
+      "title": "Add a dish to a menu, and mark one sold out",
       "start": "/admin/content/dish",
       "steps": [
         "New dish: a name, dietary tags and a photo; create and publish it.",
-        "Add it to a menu section (Wharf dinner, small plates), publish, and find it on the live menu."
-      ]
-    },
-    {
-      "id": "restaurant-sold-out",
-      "app": "restaurant",
-      "title": "Mark a dish sold out",
-      "start": "/admin/content/dish",
-      "steps": [
-        "Open a dish (Charred carrots), mark it sold out, publish.",
-        "Check the live menu shows it as sold out."
+        "Add it to a menu section (Wharf dinner, small plates) and publish; mark Charred carrots sold out and publish.",
+        "Check the live menu has the new dish, and Charred carrots as sold out."
       ]
     },
     {
@@ -269,10 +250,11 @@
     {
       "id": "editor-sign-in",
       "app": "news",
-      "title": "Sign in and out",
+      "title": "Round 2: sign in, and move around the editor (NAV-3)",
       "start": "/admin",
       "steps": [
-        "Sign in as admin / admin; try a wrong password first.",
+        "Sign in as admin / admin, after a wrong password: no blank or white frame on the way in, in a dark editor theme too.",
+        "Go from the pages list to a page's editor and back, and from a content list to an entry: the screen you leave stays until the next one is ready, with no skeleton flicker. Reload each.",
         "Sign out, and check an editor address asks to sign in again."
       ]
     },
@@ -297,20 +279,12 @@
       ]
     },
     {
-      "id": "v5-news-tip",
-      "app": "news",
-      "title": "Round 2: the tip button (FIX-1)",
-      "start": "/about",
-      "steps": [
-        "news 5: \"Send us a tip\" is readable in light and dark, as wide as its label, and the page is set like an article."
-      ]
-    },
-    {
       "id": "v5-news-hover",
       "app": "news",
-      "title": "Round 2: links on colour, hovered (A11Y-2)",
+      "title": "Round 2: the tip button, and links on colour hovered (FIX-1, A11Y-2)",
       "start": "/",
       "steps": [
+        "news 5: \"Send us a tip\" is readable in light and dark, as wide as its label, and the page is set like an article. (/about)",
         "news 2: in dark, hover the breaking banner's link on red: it stays readable.",
         "Hover and tab through other links and buttons on the front page and a story, in both schemes."
       ]
@@ -338,12 +312,12 @@
     {
       "id": "v5-restaurant-regions",
       "app": "restaurant",
-      "title": "Round 2: the header and footer in place (LAYOUT-1, PREVIEW-1 to PREVIEW-4)",
+      "title": "Round 2: the header and footer, selected from the page (LAYOUT-1, PREVIEW-1 to PREVIEW-4, REGION-3, REGION-4)",
       "start": "/admin/pages/page-home",
       "steps": [
         "restaurant 6: the preview shows the header and footer, like the live page.",
-        "restaurant 9: hover the header, Edit, change it, Done: the page keeps its selection and undo. Publish the header.",
-        "Fragments list: the header and footer come first and open inside a page; the palette has \"Edit site header\"."
+        "restaurant 9: click the header once: its fields, its own Publish and undo are in the panel. Change \"Book a table\" and a menu link, by typing on the canvas too; click the page and it is as it was. Publish the header.",
+        "The Layout item, and \"Edit site footer\" in the palette (⌘K), open a page with the footer selected. Neither region is in the fragments list."
       ]
     },
     {
@@ -395,6 +369,50 @@
       "steps": [
         "store 2: product cards have space between their rows.",
         "store 3: click the filter pills: the page cross-fades without flashing."
+      ]
+    },
+    {
+      "id": "v6-news-region-fields",
+      "app": "news",
+      "title": "Round 2: the masthead's own fields (REGION-1, REGION-5, INLINE-2)",
+      "start": "/admin/pages/page-home",
+      "steps": [
+        "Click the masthead: its tagline, its links (a label and a link each) and the light and dark switch are its own fields. There are no blocks, parameters or styles to offer.",
+        "Change a link's label by typing on it in the preview; on a phone width, the same links are in the menu.",
+        "Leave the change unpublished: the header says so on the canvas and in the outline, and the live site still has the old one."
+      ]
+    },
+    {
+      "id": "v6-news-inline",
+      "app": "news",
+      "title": "Round 2: a story's own text, edited where it shows (INLINE-1, INLINE-3, INLINE-4)",
+      "start": "/admin/pages/article-town-hall-dredging-deal-council-harbor-cooperative-split",
+      "steps": [
+        "Type into the headline, the dek and the photo's caption on the canvas. Enter ends the headline; the Page tab follows; Undo takes each back.",
+        "Click into the body: the rich text editor, with its toolbar in the Page tab.",
+        "Click the byline, the date or the section: the panel shows that field."
+      ]
+    },
+    {
+      "id": "v6-news-schedule-discard",
+      "app": "news",
+      "title": "Round 2: scheduled changes, and a discard you can take back (SCHED-1 to SCHED-5, UNDO-1 to UNDO-4)",
+      "start": "/admin/scheduled",
+      "steps": [
+        "On Scheduled, reschedule the scheduled update, then remove its schedule and Undo from the toast. Publish now is there too.",
+        "Open the scheduled story: it says \"Scheduled · publishes …\", saved and published are said apart, and clicking the status opens its schedule.",
+        "Discard its draft: the dialog names the last publish and the scheduled time. Undo brings both back; so does its history."
+      ]
+    },
+    {
+      "id": "v6-site-navigation",
+      "app": "store",
+      "title": "Round 2: moving between pages (NAV-2, NAV-2b, NAV-5)",
+      "start": "/",
+      "steps": [
+        "In light and in dark, go from the home page to a collection, filter it, open a product and come back: no blank, unstyled or wrong-scheme frame, and no flash in the cross-fade.",
+        "With Reduce motion on in the system's settings, the same moves fade, with nothing sliding.",
+        "Do the same on the news and restaurant sites."
       ]
     }
   ]

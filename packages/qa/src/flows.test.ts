@@ -34,8 +34,18 @@ test("QAT-4: every visible v5 requirement has a round 2 flow, naming the comment
   }
 });
 
+// The v6 requirements an owner can see on screen, each checked in round 2 (FLOW-1).
+const VISIBLE_V6 = ["REGION-1", "REGION-3", "REGION-4", "REGION-5", "INLINE-1", "INLINE-2", "INLINE-3", "INLINE-4", "SCHED-1", "SCHED-2", "SCHED-3", "SCHED-4", "SCHED-5", "UNDO-1", "UNDO-2", "NAV-2", "NAV-2b", "NAV-3"];
+
+test("FLOW-1: every visible v6 requirement has a round 2 flow", async () => {
+  const { flows } = (await Bun.file(join(import.meta.dir, "..", "..", "..", "qa", "flows.json")).json()) as { flows: Flow[] };
+  for (const id of VISIBLE_V6) expect(flows.some((flow) => covers(flow.title, id)), id).toBe(true);
+});
+
 /** Whether a title's ids, written as "ED-2 to ED-6" or "SITE-1, SITE-3", include one. */
 function covers(title: string, id: string): boolean {
+  // An id with a letter after its number ("NAV-2b") is named as it is.
+  if (/\d[a-z]$/.test(id)) return new RegExp(`\\b${id}\\b`).test(title);
   const [prefix, number] = [id.replace(/-\d+$/, ""), Number(id.slice(id.lastIndexOf("-") + 1))];
   for (const match of title.matchAll(new RegExp(`${prefix}-(\\d+)(?: to ${prefix}-(\\d+))?`, "g"))) {
     const from = Number(match[1]);
