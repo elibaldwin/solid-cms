@@ -8,6 +8,9 @@
  * A host changes the look by overriding --cms-accent (and friends) through cms.config.ts.
  */
 :root {
+  /* How far an overlay grows and rises as it appears; none under reduced motion (NAV-2b). */
+  --cms-motion-scale: 0.98;
+  --cms-motion-shift: var(--cms-space-2);
   /* Neutral ramp: one cool gray. */
   --cms-gray-0: #ffffff;
   --cms-gray-25: #fbfbfc;
@@ -249,11 +252,20 @@
   color-scheme: dark;
 }
 
+/*
+ * Reduced motion keeps fades and drops movement (NAV-2b): a popover or toast fades in without growing or rising, a
+ * transition only fades or recolours, and the loading shimmer stands still. The spinner still turns: it says
+ * something is happening, which a still one wouldn't.
+ */
 @media (prefers-reduced-motion: reduce) {
   :root {
-    --cms-duration-fast: 0ms;
-    --cms-duration: 0ms;
-    --cms-duration-slow: 0ms;
+    --cms-motion-scale: 1;
+    --cms-motion-shift: 0px;
     --cms-duration-shimmer: 0ms;
+  }
+  .cms-ui *,
+  .cms-ui *::before,
+  .cms-ui *::after {
+    transition-property: opacity, color, background-color, border-color, outline-color, box-shadow !important;
   }
 }

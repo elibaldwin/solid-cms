@@ -29,7 +29,7 @@
 @keyframes cms-pop {
   from {
     opacity: 0;
-    transform: scale(0.98);
+    transform: scale(var(--cms-motion-scale));
   }
 }
 .cms-popover {
@@ -247,7 +247,7 @@
 @keyframes cms-toast-in {
   from {
     opacity: 0;
-    transform: translateY(var(--cms-space-2));
+    transform: translateY(var(--cms-motion-shift));
   }
 }
 .cms-toast-icon {

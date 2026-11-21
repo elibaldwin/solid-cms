@@ -63,7 +63,7 @@ test("SITE-4: in the editor's preview the editor's scheme wins over the one a re
   await expect(frame.locator("#cms-root > header").getByRole("group", { name: "Color scheme" })).toBeVisible();
 });
 
-test("SITE-5: a link to another page cross-fades to it with the header held in place, and doesn't when the reader asks for less motion", async ({ browser }) => {
+test("SITE-5 and NAV-2b: a link to another page cross-fades to it with the header held in place, and still cross-fades when the reader asks for less motion", async ({ browser }) => {
   const results: Record<string, { transition: boolean; header: string }> = {};
   for (const reducedMotion of ["no-preference", "reduce"] as const) {
     const context = await browser.newContext({ reducedMotion });
@@ -84,5 +84,6 @@ test("SITE-5: a link to another page cross-fades to it with the header held in p
     };
     await context.close();
   }
-  expect(results).toEqual({ "no-preference": { transition: true, header: "site-header" }, reduce: { transition: false, header: "none" } });
+  // Under reduced motion the parts don't move (NAV-2b's CSS test checks how); the fade is kept.
+  expect(results).toEqual({ "no-preference": { transition: true, header: "site-header" }, reduce: { transition: true, header: "site-header" } });
 });

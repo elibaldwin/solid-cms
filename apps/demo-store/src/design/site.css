@@ -95,17 +95,32 @@ h3 {
 
 /*
  * Moving between pages, a filtered list say, cross-fades instead of cutting, with the header and the filter bar held
- * in place (SITE-5). None of it for a reader who asks for less motion.
+ * in place (SITE-5). A reader who asks for less motion gets the fade without the movement.
  */
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
+@view-transition {
+  navigation: auto;
+}
+.fern-header {
+  view-transition-name: site-header;
+}
+.fern-filters {
+  view-transition-name: filters;
+}
+
+/*
+ * Reduced motion keeps the cross-fade and drops the movement (NAV-2b): every part fades in place, a named part whose
+ * box differs between the two pages included, and nothing on the page slides or zooms.
+ */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*) {
+    animation: none;
   }
-  .fern-header {
-    view-transition-name: site-header;
+  .fern-tile img,
+  .fern-gallery-main img {
+    transition: none;
   }
-  .fern-filters {
-    view-transition-name: filters;
+  .fern-tile:hover img {
+    transform: none;
   }
 }
 

@@ -122,15 +122,29 @@ p {
 }
 
 /*
- * Moving between pages cross-fades instead of cutting, with the header held in place (SITE-5). None of it for a reader
- * who asks for less motion.
+ * Moving between pages cross-fades instead of cutting, with the header held in place (SITE-5). A reader who asks
+ * for less motion gets the fade without the movement.
  */
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition {
-    navigation: auto;
+@view-transition {
+  navigation: auto;
+}
+.salt-header {
+  view-transition-name: site-header;
+}
+
+/*
+ * Reduced motion keeps the cross-fade and drops the movement (NAV-2b): every part fades in place, a named part whose
+ * box differs between the two pages included, and nothing on the page slides or zooms.
+ */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*) {
+    animation: none;
   }
-  .salt-header {
-    view-transition-name: site-header;
+  .salt-gallery-thumb img {
+    transition: none;
+  }
+  .salt-gallery-thumb:hover img {
+    transform: none;
   }
 }
 

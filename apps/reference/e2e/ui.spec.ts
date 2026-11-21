@@ -7,8 +7,6 @@ import { expectTidy } from "./tidy";
 // after another, so the admin account the other suites use always sees the default (light) theme.
 test.describe.configure({ mode: "serial" });
 
-// With reduced motion the design system's transitions take no time, so colors are final when they are measured.
-test.use({ contextOptions: { reducedMotion: "reduce" } });
 
 const signInAsEditor = (context: BrowserContext) => context.request.post("/admin/login", { form: { username: "editor", password: "editor" } });
 
@@ -16,6 +14,14 @@ const signInAsEditor = (context: BrowserContext) => context.request.post("/admin
  * A11Y-2: runs `check` with every element in the gallery in a forced state: all hovered at once, or every focusable
  * one focused as from the keyboard. Chrome's DevTools protocol forces the pseudo-class, so the page's own CSS draws it.
  */
+/** Once the page's transitions and finite animations are over: colors and rings are measured as they end up. */
+const settled = (page: Page) =>
+  page.evaluate(async () => {
+    await new Promise((frame) => requestAnimationFrame(frame));
+    const finite = document.getAnimations().filter((animation) => animation.effect?.getTiming().iterations !== Infinity);
+    await Promise.all(finite.map((animation) => animation.finished.catch(() => undefined)));
+  });
+
 async function forcing<T>(page: Page, state: "hover" | "focus-visible", check: () => Promise<T>): Promise<T> {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("DOM.enable");
@@ -26,6 +32,7 @@ async function forcing<T>(page: Page, state: "hover" | "focus-visible", check: (
   const force = (forcedPseudoClasses: string[]) => Promise.all(nodeIds.map((nodeId) => cdp.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses })));
   await force([state]);
   try {
+    await settled(page);
     return await check();
   } finally {
     await force([]);
@@ -88,6 +95,7 @@ async function chooseTheme(page: Page, theme: "Light" | "Dark" | "Match system")
  * Each screen checked is also checked for the layout fault ED-1 looks for.
  */
 async function expectAccessible(page: Page, what: string): Promise<void> {
+  await settled(page);
   await expectTidy(page, what);
   const { violations } = await new AxeBuilder({ page }).exclude("iframe").analyze();
   const bad = violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical");
@@ -439,6 +447,7 @@ test.describe("the editor's screens", () => {
     ] as const) {
       await chooseTheme(page, theme);
       const frame = await openEditor(page, "page-about");
+      await settled(page);
       // The editor's own primary button takes the host's accent, with a readable color on it.
       expect(await color('.cms-button[data-variant="primary"]', "background-color")).toBe(accent);
       expect(await color('.cms-button[data-variant="primary"]', "color")).toBe(text);
