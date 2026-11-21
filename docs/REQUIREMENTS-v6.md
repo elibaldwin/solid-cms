@@ -188,7 +188,7 @@ The run had 661 browser tests: 177 in `dev`, 135 in `prod`, 114 each in `quality
 - the editor has 12 `<Loading>` fallbacks that show a skeleton while a screen's data loads;
 - v5's FINDINGS noted that the view transition's frames varied in brightness by about 10% in headless Chromium, and that real Chrome was unchecked.
 
-None of these is confirmed as the cause.
+None of these is confirmed as the cause. The owner's browser is Arc (Chromium, so cross-document view transitions are supported), with "Reduce motion" off.
 
 - **NAV-1 (MUST)** Measure first.
   - Record navigations frame by frame in real Chrome, not headless: a screencast or a trace with screenshots. Do it on the dev servers and on production builds, in both schemes.
@@ -200,6 +200,11 @@ None of these is confirmed as the cause.
   - An island that draws something visible (the scheme switch) is server-rendered, so hydration changes no pixels.
   - The transition itself adds no pulse. If the root's cross-fade does, the root swaps without animation, and only named parts animate.
   - It holds on the dev server too, as far as Vite allows. Record what can't be fixed there.
+- **NAV-2b (MUST)** Reduced motion keeps the transitions and drops the movement.
+  - v5 turned view transitions off entirely under `prefers-reduced-motion: reduce`. The owner's rule: a fade is fine, and only animations that move things are removed.
+  - Under `reduce`, `@view-transition` stays on. Every part cross-fades in place: no slide, scale or position change, including the default movement of a named part whose box differs between the two pages.
+  - The same rule applies to the editor's own animations: sweep `@cms/ui` and the editor for motion that `reduce` should turn into a fade or remove.
+  - **Check:** a unit or CSS-level test that the `reduce` rules leave `@view-transition` on and set no transform animation.
 - **NAV-3 (MUST)** The editor.
   - **Signing in** doesn't pass through a blank page. Either sign in without a full reload, or have the server render the editor's frame (navigation and header, in the right theme, with its styles in the head) for the script to take over.
   - **Any full load** of the editor paints the theme's background and `color-scheme` first: never the browser's default canvas.
@@ -234,7 +239,7 @@ None of these is confirmed as the cause.
 | **M35** | Gates | GATE-1, GATE-2 (the full gate is reliable first); GATE-3; GATE-4, GATE-5; GATE-6 |
 | **M36** | Regions as components | REGION-1 to REGION-5; then REGION-6 |
 | **M37** | Editing where you look | INLINE-1 to INLINE-3; SCHED-1 to SCHED-5; UNDO-1 to UNDO-4; INLINE-4, INLINE-5 |
-| **M38** | No flash | NAV-1 first; NAV-2 to NAV-4; NAV-5 if NAV-1 calls for it; then FLOW-1, FLOW-2 |
+| **M38** | No flash | NAV-1 first; NAV-3's blank shell next, since a client-rendered blank page comes before anything else; NAV-2, NAV-2b, NAV-4; NAV-5 if NAV-1 calls for it; then FLOW-1, FLOW-2 |
 
 From GATE-6 on, each commit passes `check`, and each milestone ends with a passing `verify`.
 
