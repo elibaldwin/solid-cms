@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Columns3, Inbox, Plus, S
 import { For, Loading, Show, createMemo, createSignal, createStore } from "solid-js";
 import { PageHeader } from "../shell/AppShell";
 import { useEnv } from "../shell/env";
-import { fieldLabel, typeLabel } from "../shell/labels";
+import { fieldLabel, typeLabel, typeListLabel } from "../shell/labels";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { PublicationBadge } from "./Status";
 
@@ -122,7 +122,7 @@ export function ContentList(props: { type: string }) {
 
   return (
     <div class="cms-page">
-      <PageHeader title={label()}>
+      <PageHeader title={typeListLabel(env.config, props.type)}>
         <a class="cms-button" data-variant="primary" {...env.router.link(entryUrl("new"))}>
           <Icon icon={Plus} />
           New {label().toLowerCase()}
@@ -131,7 +131,7 @@ export function ContentList(props: { type: string }) {
       <div class="cms-list-tools">
         <Input
           type="search"
-          aria-label={`Search ${label().toLowerCase()}`}
+          aria-label={`Search ${typeListLabel(env.config, props.type).toLowerCase()}`}
           placeholder="Search"
           leading={<Icon icon={Search} size="sm" />}
           value={query.search}

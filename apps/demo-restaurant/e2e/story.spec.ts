@@ -157,7 +157,7 @@ test("REGION-3: one click on the site header in a page's preview selects it, wit
   await expect(header).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("tab", { name: "Style" })).toHaveCount(0);
   await expect(page.getByText("A parameter: each place can set its own")).toHaveCount(0);
-  await expect(region.getByRole("group", { name: "Menu 1" }).getByRole("textbox", { name: /^Label/ })).toHaveValue("Menus");
+  await expect(region.getByRole("group", { name: "Menus", exact: true }).getByRole("textbox", { name: /^Label/ })).toHaveValue("Menus");
   const label = region.getByRole("group", { name: "Booking button" }).getByLabel("Label", { exact: true });
   await expect(label).toHaveValue("Book a table");
   await label.fill("Book with us");

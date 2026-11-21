@@ -402,10 +402,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* One line, cut short: a picked page's description doesn't run on under every link of a list. */
 .cms-ref-detail {
+  overflow: hidden;
   color: var(--cms-text-muted);
   font-size: var(--cms-text-sm);
   line-height: var(--cms-leading-tight);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .cms-ref-actions {
   display: inline-flex;
@@ -1540,8 +1544,24 @@ button.cms-outline-region[aria-pressed="true"] {
   justify-content: flex-end;
   gap: var(--cms-space-1);
 }
-.cms-table-schedule-actions {
-  inline-size: calc(var(--cms-space-16) * 5);
+/*
+ * A table whose columns fit what they hold: each [data-fit] column is as wide as its widest value, on one line, and the
+ * [data-fill] column takes what is left, its value cut short with an ellipsis. The Scheduled screen's When, Change and
+ * actions fit; the entry fills.
+ */
+.cms-table[data-fit] {
+  table-layout: auto;
+}
+.cms-table[data-fit] [data-fit] {
+  inline-size: 1%;
+  white-space: nowrap;
+}
+.cms-table[data-fit] [data-fill] {
+  inline-size: 100%;
+  max-inline-size: 0;
+}
+.cms-table[data-fit] .cms-row-actions {
+  flex-wrap: nowrap;
 }
 /* A scheduled entry's status opens its schedule (SCHED-2) */
 .cms-status-button {

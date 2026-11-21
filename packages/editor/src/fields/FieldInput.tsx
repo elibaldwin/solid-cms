@@ -127,6 +127,23 @@ function LinkInput(props: { context: FieldContext; label: string; value: LinkVal
   );
 }
 
+/**
+ * A list item's own words, to title it by: an object's label, heading, title or name, else its first text field with
+ * a value. A link in a header's links is "Local News", not "Links 4"; a scalar item, or an empty one, has none.
+ */
+function ownText(field: AnyField, value: unknown): string | undefined {
+  const nested = fieldsOf(field);
+  if (!nested || !value || typeof value !== "object") return undefined;
+  const values = value as Record<string, unknown>;
+  const texts = Object.keys(nested).filter((name) => nested[name]?.kind === "text");
+  const first = ["label", "heading", "title", "name"].find((name) => texts.includes(name));
+  for (const name of first ? [first, ...texts] : texts) {
+    const text = values[name];
+    if (typeof text === "string" && text.trim()) return text.trim();
+  }
+  return undefined;
+}
+
 /** A label with what belongs under it, for inputs that are groups of controls and so can't be the target of a <label>. */
 function Group(props: { label: string; required: boolean | undefined; help: string | undefined; issue: string | undefined; kind: string; children: import("@solidjs/web").JSX.Element }) {
   return (
@@ -450,7 +467,7 @@ export function FieldInput(props: Props) {
                   <FieldInput
                     context={props.context}
                     field={item()}
-                    label={`${props.label} ${index + 1}`}
+                    label={ownText(item(), items()[index]) ?? `${props.label} ${index + 1}`}
                     path={`${props.path}.${index}`}
                     value={items()[index]}
                     onChange={(path, value) => props.onChange([index, ...path], value)}

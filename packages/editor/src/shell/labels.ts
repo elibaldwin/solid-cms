@@ -2,6 +2,17 @@ import { fieldsOf, humanize, labelOf, type AnyField, type CmsConfig, type Issue 
 
 export const fieldLabel = (name: string, field: AnyField | undefined) => labelOf(field, name);
 export const typeLabel = (config: CmsConfig, name: string) => labelOf(config.types.get(name), name);
+/** A word in the plural, in English: what a list of something is called. A word that already ends in "s" is kept. */
+export function plural(words: string): string {
+  return words.replace(/(\w+)$/, (word) => {
+    if (/(ss|x|z|ch|sh)$/i.test(word)) return `${word}es`;
+    if (/s$|data$/i.test(word)) return word;
+    if (/[^aeiou]y$/i.test(word)) return `${word.slice(0, -1)}ies`;
+    return `${word}s`;
+  });
+}
+/** What a list of a type's entries is called: "Fragments", "Dishes". A singleton's one entry is named as it is. */
+export const typeListLabel = (config: CmsConfig, name: string) => (config.types.get(name)?.singleton ? typeLabel(config, name) : plural(typeLabel(config, name)));
 export const componentLabel = (config: CmsConfig, name: string) => labelOf(config.components.get(name), name);
 export const slotLabel = humanize;
 

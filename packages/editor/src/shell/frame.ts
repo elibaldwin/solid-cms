@@ -1,7 +1,8 @@
-import { ASSET_TYPE, labelOf, type CmsConfig } from "@cms/core";
+import { ASSET_TYPE, type CmsConfig } from "@cms/core";
 import type { IconNode } from "@cms/ui";
 import { CalendarClock, Database, FileText, Images, LayoutTemplate, PanelsTopLeft, Settings2 } from "@cms/ui/icons";
 import { typeIcon } from "./icons";
+import { typeListLabel } from "./labels";
 
 /** The `current` of the Scheduled screen, which lists no one type. */
 export const SCHEDULED = "#scheduled";
@@ -25,7 +26,7 @@ export function navItems(config: CmsConfig, basePath: string): NavItem[] {
     ...(config.regions.size > 0 ? [{ href: `${basePath}/layout`, label: "Layout", icon: PanelsTopLeft, current: LAYOUT }] : []),
     { href: `${basePath}/assets`, label: "Assets", icon: Images, current: ASSET_TYPE },
     { href: `${basePath}/scheduled`, label: "Scheduled", icon: CalendarClock, current: SCHEDULED },
-    ...structured.map((def) => ({ href: `${basePath}/content/${def.name}`, label: labelOf(def, def.name), icon: typeIcon(config, def.name) ?? (def.singleton ? Settings2 : Database), current: def.name })),
+    ...structured.map((def) => ({ href: `${basePath}/content/${def.name}`, label: typeListLabel(config, def.name), icon: typeIcon(config, def.name) ?? (def.singleton ? Settings2 : Database), current: def.name })),
   ];
 }
 

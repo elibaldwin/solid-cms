@@ -35,13 +35,19 @@ export function ScheduledList() {
       <p class="cms-muted">Changes set to happen at a time of their own. The server makes them, whether or not anyone is signed in. A scheduled publish publishes the draft as it is then.</p>
       <div class="cms-table-wrap">
         <Loading fallback={<Skeleton lines={4} />}>
-          <table class="cms-table">
+          <table class="cms-table" data-fit="">
             <thead>
               <tr>
-                <th scope="col">When</th>
-                <th scope="col">Change</th>
-                <th scope="col">Entry</th>
-                <th scope="col" class="cms-table-schedule-actions">
+                <th scope="col" data-fit="">
+                  When
+                </th>
+                <th scope="col" data-fit="">
+                  Change
+                </th>
+                <th scope="col" data-fill="">
+                  Entry
+                </th>
+                <th scope="col" data-fit="">
                   <span class="cms-sr-only">Actions</span>
                 </th>
               </tr>
@@ -59,16 +65,16 @@ export function ScheduledList() {
               >
                 {(item) => (
                   <tr>
-                    <td>
+                    <td data-fit="">
                       <time datetime={item.at}>{showWhen(item.at)}</time>
                     </td>
-                    <td>
+                    <td data-fit="">
                       <span class="cms-truncate" ref={fullText()}>
                         {item.action === "publish" ? "Publish" : "Unpublish"}
                         <Show when={item.error}>{(error) => <span class="cms-schedule-error"> (failed: {error()})</span>}</Show>
                       </span>
                     </td>
-                    <td>
+                    <td data-fill="">
                       <span class="cms-truncate" ref={fullText()}>
                         <a class="cms-table-primary" {...env.router.link(editUrl(item.entry, item.type, item.page))}>
                           {item.label}
@@ -76,7 +82,7 @@ export function ScheduledList() {
                         <span class="cms-muted">{typeLabel(env.config, item.type)}</span>
                       </span>
                     </td>
-                    <td>
+                    <td data-fit="">
                       <span class="cms-row-actions">
                         <Button size="sm" variant="ghost" onClick={() => setEditing(item)}>
                           Reschedule

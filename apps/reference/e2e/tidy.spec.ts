@@ -51,5 +51,5 @@ test("ED-2: a reference to an entry with no image shows its type's icon, or noth
   await expect(category.locator(".cms-ref-icon")).toHaveCount(0);
   await expect(page.locator(".cms-ref-thumb")).toHaveCount(0);
   // The type's icon marks it in the navigation too.
-  await expect(page.getByRole("navigation", { name: "Content" }).getByRole("link", { name: "Product" }).locator("svg")).toHaveCount(1);
+  await expect(page.getByRole("navigation", { name: "Content" }).getByRole("link", { name: "Products" }).locator("svg")).toHaveCount(1);
 });

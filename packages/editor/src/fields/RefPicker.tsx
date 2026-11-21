@@ -1,5 +1,5 @@
 import { regionOfFragment, type CmsConfig } from "@cms/core";
-import { Badge, Button, IconButton, Input, Icon } from "@cms/ui";
+import { Badge, Button, IconButton, Input, Icon, fullText } from "@cms/ui";
 import { ArrowDown, ArrowUp, Search, X } from "@cms/ui/icons";
 import { For, Loading, Show, createEffect, createMemo, createSignal, createStore } from "solid-js";
 import type { EditorApi, EntrySummary } from "../api";
@@ -15,7 +15,7 @@ function Result(props: { config: CmsConfig; entry: EntrySummary }) {
       </Show>
       <span class="cms-ref-text">
         <span class="cms-ref-label">{props.entry.label}</span>
-        <span class="cms-ref-detail">
+        <span class="cms-ref-detail" ref={fullText()}>
           {typeLabel(props.config, props.entry.type).toLowerCase()}
           {props.entry.detail ? ` · ${props.entry.detail}` : ""}
         </span>

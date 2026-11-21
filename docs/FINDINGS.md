@@ -971,3 +971,11 @@ SEO fields (`seoTitle`, `seoDescription`, `seoCanonical`) and `path` are on ever
 - **NAV-2b:** under reduced motion the cross-fade stays and nothing moves. A CSS-level test checks the three demos and `@cms/ui`.
 - **NAV-5** isn't needed: development made the editor's flashes longer, and caused none of its own.
 - **The gallery:** M38's strips are JPEG, 1400 px wide (19 MB, against 88 MB as filmed). v6's screens are in `docs/gallery/v6/`: the header selected in the page editor, a headline being edited on the canvas, the Scheduled screen and the discard dialog among them.
+
+### Before round 2: three editor details, and their sweeps
+
+- **The Scheduled screen's table** gave its four columns equal widths: the time was cut ("Mon, Nov 23, 2026, 2:32 PM" needs 205 px) and "Remove schedule" wrapped. It now fits When, Change and the actions to their content on one line, and gives the entry the rest (280 px in the page's 894).
+  - Sweep: the pages and content lists size their columns already. Their Status column (224 px) cuts "Scheduled · publishes …" short, with the whole status in a tooltip. That is left for round 2 to judge.
+- **A list's items** were titled by the field and a number ("Sections 1" to "Sections 9"). An object item is now titled by its own label, heading, title or name, or its first text, falling back to the number. That covers the header's links, the footer's groups and links, a product's specs, and any list of objects in a block or a page.
+  - A picked page's description ran on under every link. It is one line now, cut with an ellipsis, the whole of it in a tooltip.
+- **The navigation said "Fragment"**, from the type's singular label. Every content type's list is now named in the plural: "Fragments", "Dishes", "Menu sections", "Categories". A singleton, such as "Site settings", keeps its name.

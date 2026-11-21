@@ -29,7 +29,8 @@ test("EDIT-11: a list view searches, sorts and pages through the server query", 
   await expect(count).toHaveText("1–1 of 1");
 
   // The navigation lists every structured type, and none of the page types.
-  await expect(page.getByRole("navigation", { name: "Content" }).getByRole("link")).toHaveText(["Pages", "Assets", "Scheduled", "Category", "Product", "Author", "Notice", "Blog post", "Menu", "Fragment", "Site settings"]);
+  // Each list is named in the plural; the site's settings, one entry, as they are.
+  await expect(page.getByRole("navigation", { name: "Content" }).getByRole("link")).toHaveText(["Pages", "Assets", "Scheduled", "Categories", "Products", "Authors", "Notices", "Blog posts", "Menus", "Fragments", "Site settings"]);
 });
 
 test("EDIT-11 and DATA-3: a form made from the schema creates, validates, publishes and deletes; usage blocks deletion", async ({ page }) => {
