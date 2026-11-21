@@ -1,7 +1,7 @@
 /// <reference types="@solidjs/vite-plugin/virtual-modules" />
 import { blocksCss, pageCss, schemeAttribute, type Block, type CmsConfig } from "@cms/core";
 import { cacheTagHeaders, verifyPreviewToken, type GlobalSelect, type PageResult } from "@cms/core/server";
-import { adminEntries } from "@cms/editor/server";
+import { adminEntries, frameHtml } from "@cms/editor/server";
 import { EDITOR_ENTRY, PREVIEW_ENTRY } from "@cms/editor/vite";
 import editorCss from "@cms/editor/styles.css?inline";
 import { Embeds, LayoutContext, PublishedBlocks, hasInteractiveBlocks, missingIslands, withoutUnusedPreloads, type AnyComponent, type IslandMap, type LayoutParts, type PageView } from "@cms/solid";
@@ -123,6 +123,10 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
   const admin = () => (import.meta.env.DEV ? { editor: `/@id/${EDITOR_ENTRY}`, preview: `/@id/${PREVIEW_ENTRY}`, editorCss: [] } : adminEntries());
   const branding = config.editor.theme;
   const productName = branding?.productName ?? "CMS";
+  // The editor's theme, on the document before anything paints (NAV-3): the one this browser last used, and for
+  // "system" the system's, with the host's accent for it. The editor then reads the user's own, as it always has.
+  const themes = JSON.stringify({ light: themeProperties(branding, "light"), dark: themeProperties(branding, "dark") });
+  const editorTheme = `(function(){var p;try{p=localStorage.getItem("cms-theme")}catch(e){}var s=p==="dark"||(p==="system"&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";var r=document.documentElement;r.setAttribute("data-cms-theme",s);var v=${themes}[s];for(var k in v)r.style.setProperty(k,v[k]);})();`;
   const blocksOf = options.blocks ?? ((result: PageResult<Globals>) => result.page?.blocks ?? []);
   const metaOf = options.meta ?? defaultMeta;
   // The page's own styles are what its preview has too; the rest are kept apart, in a stylesheet of their own.
@@ -177,19 +181,30 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
     );
   }
 
-  /** The editor and its preview are client-rendered: the server sends only a shell for their script to fill. */
-  function Shell(props: { preview: boolean }) {
+  /**
+   * The editor and its preview are client-rendered. The editor's shell comes with its theme, its styles in the head
+   * (inline in development, where the dev server would only bring them with the script) and its frame drawn, so its
+   * first frame isn't blank (NAV-3). The preview's is the site's, with nothing in it until the editor loads a page.
+   */
+  function PreviewShell() {
+    return (
+      <Document title="Preview" clientEntry={admin().preview} baseCss={options.baseCss} colorSchemes={options.schemes} preload={options.preload}>
+        <main id="cms-root" />
+      </Document>
+    );
+  }
+  function Shell(props: { path: string }) {
     return (
       <Document
-        title={props.preview ? "Preview" : productName}
-        clientEntry={props.preview ? admin().preview : admin().editor}
-        stylesheets={props.preview ? [] : admin().editorCss}
-        // The preview is the site: it gets the site's stylesheet, and none of the editor's.
-        baseCss={props.preview ? options.baseCss : undefined}
-        colorSchemes={props.preview ? options.schemes : undefined}
-        preload={props.preview ? options.preload : undefined}
+        title={productName}
+        clientEntry={admin().editor}
+        stylesheets={admin().editorCss}
+        baseCss={import.meta.env.DEV ? uiCss + editorCss : undefined}
+        rootClass="cms-document"
+        headScript={editorTheme}
       >
-        {props.preview ? <main id="cms-root" /> : <div id="cms-root" />}
+        {/* oxlint-disable-next-line solid/no-innerhtml -- frameHtml escapes every value it writes. */}
+        <div id="cms-root" class="cms-root" innerHTML={frameHtml(config, "/admin", props.path)} />
       </Document>
     );
   }
@@ -197,7 +212,7 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
   /** The sign-in form. Plain HTML in the editor's design system, posting to the auth middleware; it needs no script. */
   function Login(props: { failed: boolean }) {
     return (
-      <Document title={`Sign in · ${productName}`} css={uiCss + editorCss} rootClass="cms-document" rootStyle={themeProperties(branding, "light")}>
+      <Document title={`Sign in · ${productName}`} css={uiCss + editorCss} rootClass="cms-document" headScript={editorTheme}>
         <main class="cms-ui cms-signin">
           <div class="cms-signin-card">
             <span class="cms-brand">
@@ -248,7 +263,7 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
       return renderToStream(() => <NoHydration><Login failed={url.searchParams.has("failed")} /></NoHydration>, renderOptions);
     }
     if (path === "/admin" || path.startsWith("/admin/")) {
-      return renderToStream(() => <NoHydration><Shell preview={path === "/admin/preview"} /></NoHydration>, renderOptions);
+      return renderToStream(() => <NoHydration>{path === "/admin/preview" ? <PreviewShell /> : <Shell path={path} />}</NoHydration>, renderOptions);
     }
 
     // Draft previews are never cached. Published pages are, until something they were built from is published again.

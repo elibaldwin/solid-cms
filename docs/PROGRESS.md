@@ -43,7 +43,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
-- NAV-1, NAV-2, NAV-3, NAV-4, NAV-5, FLOW-1, FLOW-2: M38.
+- NAV-1, NAV-2, NAV-3, NAV-4, NAV-5, FLOW-2: M38. FLOW-1 (round 2's flows) and NAV-2b (reduced motion keeps fades) are done.
 
 ## Gallery and QA
 

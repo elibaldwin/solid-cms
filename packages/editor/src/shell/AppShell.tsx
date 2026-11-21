@@ -1,14 +1,16 @@
 import { ASSET_TYPE, labelOf } from "@cms/core";
 import { Button, Icon, Menu, type IconNode, type MenuItem } from "@cms/ui";
 import type { JSX } from "@solidjs/web";
-import { CalendarClock, ChevronsUpDown, Database, FileText, Images, LayoutTemplate, LogOut, Monitor, Moon, Palette, PanelsTopLeft, Settings2, Sun } from "@cms/ui/icons";
+import { ChevronsUpDown, LayoutTemplate, LogOut, Monitor, Moon, Palette, Sun } from "@cms/ui/icons";
 import { For, Show, createEffect, createSignal } from "solid-js";
 import type { PageSummary } from "../api";
 import { CommandPalette, ShortcutsDialog, type Command } from "./CommandPalette";
 import { useEnv } from "./env";
 import { editorKeys, keysOf } from "./keys";
-import { typeIcon } from "./icons";
+import { navItems, SCHEDULED } from "./frame";
 import { editRegionLabel, regionUrl } from "./regions";
+
+export { SCHEDULED };
 
 /** The host's mark and name, or the default ones. */
 export function Brand() {
@@ -25,8 +27,6 @@ export function Brand() {
 }
 
 /** The frame around the list and form screens: the content navigation on the left, the screen on the right. */
-/** The `current` of the Scheduled screen, which lists no one type. */
-export const SCHEDULED = "#scheduled";
 
 export function AppShell(props: { current: string | null; children: JSX.Element }) {
   const env = useEnv();
@@ -96,13 +96,7 @@ export function AppShell(props: { current: string | null; children: JSX.Element 
           <Brand />
         </a>
         <nav class="cms-nav" aria-label="Content">
-          {link(env.basePath, "Pages", FileText, () => props.current === null)}
-          <Show when={env.config.regions.size > 0}>{link(`${env.basePath}/layout`, "Layout", PanelsTopLeft, () => false)}</Show>
-          {link(`${env.basePath}/assets`, "Assets", Images, () => props.current === ASSET_TYPE)}
-          {link(`${env.basePath}/scheduled`, "Scheduled", CalendarClock, () => props.current === SCHEDULED)}
-          <For each={structured()}>
-            {(def) => link(`${env.basePath}/content/${def.name}`, labelOf(def, def.name), typeIcon(env.config, def.name) ?? (def.singleton ? Settings2 : Database), () => props.current === def.name)}
-          </For>
+          <For each={navItems(env.config, env.basePath)}>{(item) => link(item.href, item.label, item.icon, () => props.current === item.current)}</For>
         </nav>
         <Menu
           label="Account"

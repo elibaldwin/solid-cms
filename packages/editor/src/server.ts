@@ -42,3 +42,6 @@ export function adminEntries(manifestPath = resolve(dirname(process.argv[1] ?? "
   const [editorKey, editor] = entry("editor");
   return (cached = { editor: `/${editor.file}`, preview: `/${entry("preview")[1].file}`, editorCss: [...new Set(cssOf(editorKey))].map((file) => `/${file}`) });
 }
+
+// The editor's frame, drawn by the server before the editor's script takes over (NAV-3).
+export { frameHtml } from "./shell/frame";

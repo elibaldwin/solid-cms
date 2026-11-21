@@ -888,7 +888,10 @@ main#cms-root {
 .salt-scheme-choice:hover {
   color: var(--color-ink);
 }
-.salt-scheme-choice[aria-pressed="true"] {
+/* The choice on screen looks pressed from the first frame: the head has put it on the root before the switch's script runs, so hydrating it changes no pixel (NAV-2). */
+:root:not([data-scheme]) .salt-scheme-choice[data-choice="system"],
+:root[data-scheme="light"] .salt-scheme-choice[data-choice="light"],
+:root[data-scheme="dark"] .salt-scheme-choice[data-choice="dark"] {
   background: var(--color-sand);
   color: var(--color-brine);
 }

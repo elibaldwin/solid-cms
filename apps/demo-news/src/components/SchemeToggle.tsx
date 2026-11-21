@@ -40,7 +40,7 @@ export default function SchemeToggle(props: { label: string; class?: string; id?
     <div id={props.id} class={["ledger-scheme", props.class]} role="group" aria-label={props.label}>
       <For each={CHOICES}>
         {(choice) => (
-          <button type="button" class="ledger-scheme-choice" aria-pressed={current() === choice.value ? "true" : "false"} aria-label={choice.label} title={choice.label} onClick={() => choose(choice.value)}>
+          <button type="button" class="ledger-scheme-choice" data-choice={choice.value} aria-pressed={current() === choice.value ? "true" : "false"} aria-label={choice.label} title={choice.label} onClick={() => choose(choice.value)}>
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
               <Switch>
                 <Match when={choice.value === "system"}>

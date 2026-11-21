@@ -11,6 +11,8 @@
   /* How far an overlay grows and rises as it appears; none under reduced motion (NAV-2b). */
   --cms-motion-scale: 0.98;
   --cms-motion-shift: var(--cms-space-2);
+  /* How long loading takes before a skeleton shows (NAV-3). */
+  --cms-skeleton-delay: 150ms;
   /* Neutral ramp: one cool gray. */
   --cms-gray-0: #ffffff;
   --cms-gray-25: #fbfbfc;

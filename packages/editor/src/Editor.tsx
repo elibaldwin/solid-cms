@@ -199,5 +199,7 @@ export function mountEditor(root: HTMLElement, options: EditorOptions): () => vo
   // The editor owns its document: it fills the viewport and scrolls inside its own panels.
   document.documentElement.classList.add("cms-document");
   root.classList.add("cms-root");
+  // The server's frame (NAV-3) goes in the same task as the editor arrives: no frame is painted in between.
+  root.replaceChildren();
   return render(() => <Editor {...options} api={options.api ?? httpEditorApi(options.basePath)} />, root);
 }

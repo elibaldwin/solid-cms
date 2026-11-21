@@ -726,11 +726,14 @@ main#cms-root :where(.cms-columns) {
   color: var(--color-muted);
   cursor: pointer;
 }
-.ledger-scheme-choice:hover,
-.ledger-scheme-choice[aria-pressed="true"] {
+.ledger-scheme-choice:hover {
   color: var(--color-ink);
 }
-.ledger-scheme-choice[aria-pressed="true"] {
+/* The choice on screen looks pressed from the first frame: the head has put it on the root before the switch's script runs, so hydrating it changes no pixel (NAV-2). */
+:root:not([data-scheme]) .ledger-scheme-choice[data-choice="system"],
+:root[data-scheme="light"] .ledger-scheme-choice[data-choice="light"],
+:root[data-scheme="dark"] .ledger-scheme-choice[data-choice="dark"] {
+  color: var(--color-ink);
   background: var(--color-surface);
 }
 .ledger-scheme svg {

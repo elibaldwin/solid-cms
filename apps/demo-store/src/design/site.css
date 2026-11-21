@@ -849,7 +849,10 @@ main#cms-root :where(.cms-columns) {
 .fern-scheme-choice:hover {
   color: var(--color-ink);
 }
-.fern-scheme-choice[aria-pressed="true"] {
+/* The choice on screen looks pressed from the first frame: the head has put it on the root before the switch's script runs, so hydrating it changes no pixel (NAV-2). */
+:root:not([data-scheme]) .fern-scheme-choice[data-choice="system"],
+:root[data-scheme="light"] .fern-scheme-choice[data-choice="light"],
+:root[data-scheme="dark"] .fern-scheme-choice[data-choice="dark"] {
   background: var(--color-pine);
   color: var(--color-on-pine);
 }

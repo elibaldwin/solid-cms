@@ -731,7 +731,15 @@
   block-size: var(--cms-space-3);
   border-radius: var(--cms-radius-sm);
   background: linear-gradient(90deg, var(--cms-control-muted) 25%, var(--cms-border) 50%, var(--cms-control-muted) 75%) 0 0 / 200% 100%;
-  animation: cms-shimmer var(--cms-duration-shimmer) linear infinite;
+  /* Shown only once loading has taken a moment: a fast load never flickers a skeleton (NAV-3). It keeps its space. */
+  animation:
+    cms-shimmer var(--cms-duration-shimmer) linear infinite,
+    cms-late var(--cms-skeleton-delay) step-end both;
+}
+@keyframes cms-late {
+  from {
+    visibility: hidden;
+  }
 }
 .cms-skeleton:last-child:not(:first-child) {
   inline-size: 60%;
