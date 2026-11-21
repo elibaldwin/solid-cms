@@ -10,12 +10,15 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
   - Part E is done: SAFE-11, SAFE-12, ONE-4, TEST-5, the full re-import and OWN-6 (0113 to 0116, 0118, 0119). Part F is done: DOCS-1 to DOCS-5 (0117, FINDINGS).
   - FINDINGS' "v4 — Quality pass (M30)" has the before and after numbers. No screen changed in M30's last parts, so the gallery stands.
 - M31: QA-1 to QA-6 are done (DECISIONS 0120): `packages/qa`, `qa/flows.json`, and the tool's checks in `verify`. How to run it is in `packages/qa/README.md`.
-- v5 (`docs/REQUIREMENTS-v5.md`), from QA round 1, is under way. M32 is done: the header and footer are layout regions read with the page (DECISIONS 0121), and the page editor's preview draws the whole page, with each region edited in place from any page (0122). M33 (polish) and M34 (QA tool fixes) follow.
+- v5 (`docs/REQUIREMENTS-v5.md`), from QA round 1, is under way.
+  - M32 is done: the header and footer are layout regions read with the page (DECISIONS 0121), and the page editor's preview draws the whole page, with each region edited in place (0122).
+  - M33 is done: the demos' fixes and checks (0123) and the editor's (0124). FINDINGS' "v5 — After QA round 1" has each comment's outcome and sweep. `docs/gallery/M33/comments/` has each comment's screen before and after; `bun run screenshots M33` would delete it, so copy it out first.
+  - M34 (QA tool fixes) is next.
 - `bun run verify` passes: typecheck, type-aware lint, migrations, every package's and app's tests on Postgres and on PGlite, and every app's browser tests in dev and production builds.
 
 ## Next step
 
-1. M33, then M34, in the order of REQUIREMENTS-v5 section 5. Each QA comment is reproduced first, and every fix comes with a sweep recorded in FINDINGS.
+1. M34: QAT-1 to QAT-4, in `packages/qa` and `qa/` only.
 
 ## How to run
 
@@ -35,7 +38,6 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
-- FIX-1, A11Y-1, A11Y-2, SITE-1, SITE-2, SITE-3, SITE-4, SITE-5, ED-1, ED-2, ED-3, ED-4, ED-5, ED-6: M33.
 - QAT-1, QAT-2, QAT-3, QAT-4: M34.
 
 ## Checked another way
@@ -50,6 +52,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 - DOCS-4: FINDINGS' "Current answers" first, and its *Superseded:* markers.
 - DOCS-5: FINDINGS' "DOCS-5: where an answer page's 47 ms goes".
 - QA-2: `packages/qa/e2e/overlay.spec.ts`, a Playwright test the package's `test` script runs in `verify`.
+- ED-6: a review against v2 section 4, recorded in FINDINGS' "v5 — After QA round 1" (the audits); its fixes are covered by ED-1 to ED-5's checks.
 - REVIEW-1: `docs/gallery/`, written by `bun run screenshots`.
 - TEST-6: `apps/reference/playwright.config.ts` (`prodGrep`) and the `@site` and `@smoke` tags; `verify`'s output counts the tests in each project.
 

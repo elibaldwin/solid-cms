@@ -128,6 +128,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0120 — The QA feedback tool (M31: QA-1 to QA-6)](#0120--the-qa-feedback-tool-m31-qa-1-to-qa-6) | active |
 | [0121 — Layout regions (M32: LAYOUT-1 to LAYOUT-4)](#0121--layout-regions-m32-layout-1-to-layout-4) | active. Replaces v2's FRAG-5 and DEMO-6 for the three demos, as the owner decided (REQUIREMENTS-v5 §2) |
 | [0122 — The whole page in the preview, and regions edited in place (M32: PREVIEW-1 to PREVIEW-4, LAYOUT-1)](#0122--the-whole-page-in-the-preview-and-regions-edited-in-place-m32-preview-1-to-preview-4-layout-1) | active |
+| [0123 — The demos after QA round 1 (M33: FIX-1, A11Y-1, A11Y-2, SITE-1 to SITE-5)](#0123--the-demos-after-qa-round-1-m33-fix-1-a11y-1-a11y-2-site-1-to-site-5) | active |
+| [0124 — The editor after QA round 1 (M33: ED-1 to ED-6, A11Y-2 for @cms/ui)](#0124--the-editor-after-qa-round-1-m33-ed-1-to-ed-6-a11y-2-for-cmsui) | active |
 
 <!-- /index -->
 
@@ -1744,3 +1746,43 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
   - The palette has "Edit site header" and "Edit site footer".
   - Pickers never offer a region's fragment, and its form has no Delete. The editor API answers a delete with 409 and `RegionFragmentError`'s message.
   - `loadPage` and `resolveContent` include the drawn regions' published fragments, so a re-resolve doesn't drop them from the preview.
+
+## 0123 — The demos after QA round 1 (M33: FIX-1, A11Y-1, A11Y-2, SITE-1 to SITE-5)
+
+**Status:** active.
+
+- **Causes that differ from REQUIREMENTS-v5's guesses:**
+  - Store 1's hero text used `--color-oat`, the page background, which is near black in dark (1.27:1). The weak scrim was only a second fault.
+  - SITE-5's flash was neither a white frame, a font swap nor a cache miss. `@cms/solid`'s `Image` always wrote `decoding="async"`, so a new page painted a frame without its head photo.
+  - Restaurant 1's guess was right, and news's six "More from …" buttons and the store's feature band had the same fault.
+- **Contrast is checked from pixels where axe can't decide.** axe files a 1:1 ratio (the invisible tip button) and text over images as "incomplete". `@cms/e2e`'s `contrastFailures` takes those nodes too and measures them: the text's color against the pixels under its own line boxes, with the glyphs hidden. A node passes when 95% of those pixels reach the ratio. The worst pixel would fail on a single bright speck, and the mean would pass a bright patch behind a word.
+- **The site checks are a project of their own,** `site-checks`, against each demo's production build: A11Y-1, A11Y-2 (hover and focus forced through CDP), touching grid rows, cramped buttons, misaligned mixed lists, sideways scroll, SITE-4 and SITE-5. They run over the quality pages plus each app's `visits` (every page a QA comment was on, and the others the specs visit), in light and dark, at 1440 and 390px. Running them in dev as well would double the time for the same stylesheets.
+- **Link rules weigh as a bare element:** `a:where(:not(.cms-button))`, and `:where(a:not(.cms-button)):hover`. A component's own link color wins at rest and on hover, which fixes news 2 (the banner's link, harbor blue on red: 1.1:1). My first FIX-1 commit used `a:not(.cms-button)`, which outweighed component link classes and broke the store's category tiles; the new check caught it.
+- **The Box block stacks its children with a gap,** `var(--cms-box-gap, var(--spacing-4, 1rem))`, at zero weight, through a new `cms-box` class. `* + * { margin-top }` loses to sites' `h2 { margin: 0 }`, and per-site fixes would leave the next Box broken. Each demo sets the gap from its tokens.
+- **A `box-sizing: border-box` reset in every demo** (store 2: `height: 100%` plus padding filled the row gap).
+- **SITE-1, per list:**
+  - News story cards: a designed placeholder, the Ledger's mark on a surface panel of the photo's shape.
+  - Restaurant dishes: a layout whose alignment doesn't depend on the photo. The text, then the price, with the photo under the price. A placeholder would have meant dozens of empty squares on a menu.
+- **SITE-4:**
+  - A `SchemeToggle` island in each demo's header region, put there by the seed and by migration `0009_scheme_toggle` for existing databases.
+  - The host's `rememberScheme` adds a head script that applies the stored choice before first paint and exposes `window.cmsColorScheme`. RENDER-1 keeps components from importing host logic, so the logic lives once in the host and is absent from the editor's preview, where the editor's switch wins.
+  - The choice is kept in a cookie and in localStorage. The server never reads the cookie, so a page is cached once for everyone.
+- **SITE-5:**
+  - An eager image decodes `sync`.
+  - Cross-document view transitions run in every demo under `prefers-reduced-motion: no-preference`, with the header named in all three and the store's filter bar too. The restaurant's diet filter and the news search form aren't named: either can appear twice on a page, which would fail the transition.
+- **Phones:** the store's and the restaurant's pages scrolled sideways at 390px (the header's menu kept its content width). It has `min-width: 0` now, and the site checks fail on sideways scroll.
+
+## 0124 — The editor after QA round 1 (M33: ED-1 to ED-6, A11Y-2 for @cms/ui)
+
+**Status:** active.
+
+- **ED-5's control was the list field's drag handle**, not the toggle in `Choice.tsx`. It was a plain `<button>` with no styles, so Chromium drew its own bevelled button.
+  - Every button inside `.cms-ui` now starts flat, at zero weight, and the handle is an `IconButton`.
+  - The audit also flattened the slider and color thumbs, the toggle's thumb and the selected segment. Elevation shadows on popovers, menus and dialogs stay.
+- **A type declares its icon:** `type(name, fields, { icon })`, with icon data from `@cms/ui/icons` as components do. Fragments default to the editor's fragment icon. A reference shows its image, else its type's icon, else nothing.
+  - Alternatives: an editor-only map in the config, which splits a type's description in two places; or an icon name string, which would need the whole icon set in the editor bundle.
+- **`summarizeEntries(ids)`**, a new editor call. RefPicker showed "Unknown entry" for a chosen entry past the 50 a search returns per type (a menu section's dishes). Raising the limit would still break past it, and passing ids through `searchEntries` would give one call two meanings.
+- **Tables:** every `.cms-table` has a fixed layout. Cells stay on one line, and the full text is in a tooltip that shows only while it's cut (`fullText()` in `@cms/ui`) and in the accessible name.
+- **Inline fields:** a checkbox or switch field uses Field's `layout="check"`: the box on the label's first line, and the description under the label. Inline fields align on the text baseline.
+- **The top bar** is one centered flex row. The viewport controls sat on a text baseline, up to 2px off, and the brand 2.5px high.
+- **A11Y-2 on /admin/_ui:** hover and focus are forced on every component in both themes and checked for AA text contrast, and focus rings for 3:1 against what is behind them. None failed with any demo's accent.

@@ -713,3 +713,69 @@ M30 worked through `docs/REVIEW-v3.md` in six parts: safety and access, the owne
   - a custom plan gives 45 ms, because the values come from the page's own row inside the statement, not from parameters the planner sees.
 - **Per-type statements wouldn't help either.** The filter's shape, not the statement's size, is the cost, so they stay FUTURE.
 - **What would work:** compiling an optional filter as two branches, each gated by a one-time filter (`value is null`, `value is not null and question = value`), plus an index on the reference column. On the same data, one such query takes 0.5 ms instead of a full scan. It changes how every optional filter is compiled, so it is FUTURE too, with this measurement as its case.
+
+## v5 — After QA round 1 (M32, M33)
+
+The owner's first QA round left 17 comments (`qa/round-1/report.md`). Each was reproduced at its URL, element and viewport, and fixed where it came from. Each fix came with a sweep for the same kind of fault across the three demos (both schemes, 1440 and 390px) or every editor screen. Before and after screenshots of each comment's screen are in `docs/gallery/M33/comments/`. DECISIONS 0121 to 0124 have the choices.
+
+### What the round found, comment by comment
+
+| Comment | Cause | Fix | The sweep found |
+|---|---|---|---|
+| news 1: long titles in the pages list | `.cms-table` wrapped every cell, and its columns sized to the rows on screen | Fixed layout, one line per cell, the full text in a tooltip and the accessible name (ED-1) | The same in every content list and the scheduled list |
+| news 2: link hover on red, dark | The site's `a:hover` outweighed the banner's own link color: 1.1:1 | Link rules weigh as a bare element (A11Y-2) | Nothing else failed on hover or focus |
+| news 3: a busy numbered entry | Five type styles | Headline, then one meta line, no summary; at most three styles (SITE-3) | No other list |
+| news 4: archives with and without photos | Headlines started at different heights | A placeholder panel with the paper's mark (SITE-1) | Section promos, author and tag pages, related stories |
+| news 5: an invisible, full-width button | The site's `a { color: inherit }` beat the Button block's zero-weight colors. With no brand color, its fill fell back to the same color (1:1). The main grid stretched it | Button colors weigh as a class, with system fallbacks; it's as wide as its label; the about page is one column at an article's measure (FIX-1) | The store's links had the same rule |
+| restaurant 1: text and button touching | The starter Box had no gap, and sites reset heading margins | Box stacks its children with a gap from tokens (SITE-2) | News's six "More from …" buttons and the store's feature band |
+| restaurant 2: a scheme toggle | — | A system, light and dark switch in every demo's header region, with no flash on load and pages still cached once (SITE-4) | — |
+| restaurant 3: menus with and without photos | The photo came first, so names started at two places | Text, then price, with the photo under the price (SITE-1) | Only the two menus mix; the store's cards always have photos |
+| restaurant 4: a grey square in a reference | An empty image placeholder, and types had no icon | A type's icon, or nothing (ED-2) | Chosen entries past a search's first 50 showed "Unknown entry", fixed too |
+| restaurant 5: the top bar's baselines | The viewport controls sat on a text baseline (2px), and the brand was 2.5px high | One centered flex row (ED-3) | Other header bars were already aligned |
+| restaurant 6: no header or footer in the preview | The preview mounted only `PageView`; the layout was server-only | One layout drawn by both, with regions edited in place (PREVIEW-1, PREVIEW-2) | Published pages had no doctype, so they rendered in quirks mode; the restaurant's footer sat 16px lower on the site than in the preview |
+| restaurant 7: checkbox and description | The inline layout put the label in a narrow column | A check layout: box on the label's first line, description under the label (ED-4) | Every boolean field and inline field |
+| restaurant 8: a skeuomorphic "thumb" | The list's drag handle, a plain button the browser styled. It isn't the toggle the requirements guessed | Every editor button starts flat (ED-5) | Shadows taken off slider, color and toggle thumbs and the selected segment |
+| restaurant 9: header and footer through site settings | v2's FRAG-5 and DEMO-6 put them behind a reference | Layout regions: one fragment each, made for you, edited in place (LAYOUT-1 to LAYOUT-4) | — |
+| store 1: hero text contrast | The hero's text used the page background's color, near black in dark (1.27:1) | The on-photo color and a stronger scrim (A11Y-1) | Collection heads and the campaign hero (below) |
+| store 2: no gap between card rows | `height: 100%` plus padding without `border-box`: each card was 24px taller than its cell | A `box-sizing` reset in each demo (SITE-2) | The restaurant had the same pattern |
+| store 3: the filters flash the page | Images decoded asynchronously, so the new page painted a frame without its head photo. It wasn't a white frame, a font swap or a cache miss | Eager images decode `sync`; cross-document view transitions with the header and filters held (SITE-5) | — |
+
+### Contrast, per demo and scheme (A11Y-1, A11Y-2)
+
+axe-core's color-contrast rule alone found nothing: it files a 1:1 ratio and text over images as "incomplete". The check now measures those from pixels. With that, and before the fixes:
+
+- **News:** the tip button at 1:1 in both schemes (news 5). The breaking banner's link on hover was 1.08:1 in light and 1.13:1 in dark (news 2).
+- **Store:**
+  - The photo hero's text in dark was 1.27:1 on `/` and 1.03:1 on the autumn campaign.
+  - In both schemes, the collection heads' h1 was 2.2:1 and their text 3.8:1 on `/collections/shelter` (1.15:1 at 390px). The hero h1 at 390px was 2.9:1, and the campaign hero text 3.7:1 at 390px.
+  - The category tiles were 1.0 to 1.8:1, a regression from the first FIX-1 commit.
+- **Restaurant:** the location page head's eyebrow was 3.55:1 in both schemes, and the brand link lost its color (the same regression).
+- **The editor (`/admin/_ui`):** no failures at rest, hovered or focused, in both themes, with any of the four apps' accents.
+
+All of these are fixed through tokens and site CSS (scrims as one custom property per site), with no exception per element. The checks run in `verify` on every page the e2e suites visit.
+
+### The audits
+
+- **SITE-2:** rows that touch, buttons under 8px from what's above them, and sideways scroll, on every checked page at both widths. Found:
+  - store collections (0px rows);
+  - restaurant "Book a table" (0px);
+  - news "More from …" ×6 (2px);
+  - the store's feature band (0px);
+  - the store's and the restaurant's pages, 716px and 479px wide at 390px. The header's menu kept its content width.
+- **ED-3:** the page and fragment top bars, the canvas bar, the list and form headers and the selection path. Only the top bar was off.
+- **ED-5:** `@cms/ui` has no bevels, gloss or inset 3D shadows left. Elevation shadows on things that float (popovers, menus, dialogs, toasts) stay. Found on the way: a chosen asset card's ring was an invalid `box-shadow` and never showed.
+- **ED-6:** the gallery and the main screens in both themes against v2 §4. The cheap fixes are in: the asset card's ring, and the content list's first column.
+
+### Left for round 2
+
+- The entry form's action bar wraps onto two rows at 1280px. A fix moves secondary actions into a menu.
+- The fragments list counts "1–1 of 1" while also listing the two region rows.
+- Site settings, a single entry, offers Delete and Unpublish.
+- A focus ring's own contrast on the sites isn't checked. The news ring is harbor blue, also on the red banner.
+- In headless Chromium the view transition's frames vary in brightness by about 10%. Real Chrome's GPU path is unchecked.
+- The demos' content types could declare icons (ED-2).
+- Every demo page now loads the Solid runtime, for the scheme switch.
+
+### On how QA comments relate to faults
+
+Of 17 comments, five had a cause other than the one the requirements guessed: news 5, restaurant 8, store 1 and store 3, plus a second fault behind restaurant 4. Seven sweeps found the same fault elsewhere, and the new contrast check caught a regression from one of this round's own fixes. A comment was a reliable pointer to a kind of fault, and a poor guide to its cause.

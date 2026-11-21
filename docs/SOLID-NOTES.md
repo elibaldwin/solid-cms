@@ -162,3 +162,5 @@ Facts confirmed against the official docs or the installed packages (solid-js 2.
 ## Found while building M22
 
 - A write that an async read depends on is held back from plain reads until that read settles, even from code outside any reactive scope, such as a timer. The editor's session read its document with `snapshot(state.doc)` 100 ms after an edit. When the edit was a picked asset that the field then looked up, a slow lookup meant the session saw the old document, decided no references had changed, and never asked the server to resolve the new one. A setter's draft holds every staged write: code that must see the latest value reads it there (`setState((draft) => { copy = JSON.parse(JSON.stringify(draft.doc)) })`). `apps/reference/e2e/assets.spec.ts` slows the lookup to keep this covered.
+
+- **An async memo that reads a form value holds back every write to that value** until it resolves (M33). A RefPicker that looked up labels in a memo keyed on the field's value made a reordered menu publish in its old order. Keep lookups for display off the value's path: an effect that fills a store.
