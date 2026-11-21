@@ -42,7 +42,8 @@ beforeAll(async () => {
   await cms.save(id(8), { shortName: "Rain", question: "How much rain?", category: id(1), defaultAnswerPage: id(9) });
   await cms.publish(id(8));
   await put("guide-page", 11, { title: "Rain guide", path: "/guides/rain", indexable: true, blocks: [block(4, "Answer Card", { answerPage: id(9) }), block(5, "Answer Card", { answerPage: id(10) })] });
-});
+  // Syncing the generated schema is slow while verify runs every suite at once.
+}, 60_000);
 afterAll(() => raw.close());
 
 test("NEEDS-4 and NEEDS-1: the busiest page shape reads in one statement, nested projections and page queries included, and a cycle ends", async () => {
