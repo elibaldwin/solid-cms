@@ -2,16 +2,17 @@
 
 You are building a code-first visual CMS on Solid 2.0 and Postgres. This file works both for the first session and for resuming later ones.
 
-- **Current goal:** [docs/REQUIREMENTS-v4.md](docs/REQUIREMENTS-v4.md), milestones M30 and M31:
-  - M30: the quality pass from [docs/REVIEW-v3.md](docs/REVIEW-v3.md), and the owner's decisions on the review's questions;
-  - M31: a QA feedback tool for the owner's manual QA round, built only from new files.
-- **Still binding:** [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) (v1), [docs/REQUIREMENTS-v2.md](docs/REQUIREMENTS-v2.md) (v2) and [docs/REQUIREMENTS-v3.md](docs/REQUIREMENTS-v3.md) (v3).
+- **Current goal:** [docs/REQUIREMENTS-v5.md](docs/REQUIREMENTS-v5.md), milestones M32 to M34, from the owner's QA round 1 ([qa/round-1/report.md](qa/round-1/report.md)):
+  - M32: the header and footer become layout regions, and the page editor's preview shows the whole page;
+  - M33: a polish pass on the demos and the editor;
+  - M34: fixes to the QA tool, in `packages/qa` only.
+- **Still binding:** [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) (v1), [docs/REQUIREMENTS-v2.md](docs/REQUIREMENTS-v2.md) (v2), [docs/REQUIREMENTS-v3.md](docs/REQUIREMENTS-v3.md) (v3) and [docs/REQUIREMENTS-v4.md](docs/REQUIREMENTS-v4.md) (v4).
   - Everything done in them stays done, and their checks are never weakened.
-  - The only exceptions are v4's two owner decisions that replace a check (OWN-1, OWN-5).
+  - The only exceptions are owner decisions that replace a check: v4's OWN-1 and OWN-5, and v5's layout regions, which replace v2's FRAG-5 and DEMO-6.
 
 ## 1. Orient
 
-1. Read the current requirements document in full. For v4 that also means [docs/REVIEW-v3.md](docs/REVIEW-v3.md), the evidence behind each requirement. Confirm a finding in the code before fixing it.
+1. Read the current requirements document in full. For v5 that also means [qa/round-1/report.md](qa/round-1/report.md) and [qa/tool-feedback.md](qa/tool-feedback.md), the evidence behind each requirement. Reproduce a comment before fixing it.
 
    For the importer work in part E, also read:
    - [docs/v3-import-scoping.md](docs/v3-import-scoping.md);
@@ -44,7 +45,7 @@ If `docs/PROGRESS.md` doesn't exist, this is the first session. Start at M0, and
 
 ## 3. Work loop
 
-Repeat until every milestone through the current document's last required milestone is done. In v4 that's M31, after M30.
+Repeat until every milestone through the current document's last required milestone is done. In v5 that's M34, after M32 and M33.
 
 1. Pick the next unfinished requirement in the current milestone.
 2. Implement it, plus the automated check behind its acceptance criteria, wired into `bun run verify`.
@@ -52,7 +53,7 @@ Repeat until every milestone through the current document's last required milest
 4. Commit with a conventional commit message.
 5. Update `docs/PROGRESS.md`: the requirement's status and the next step.
 6. When a milestone's exit criteria are all green:
-   - record its results in `docs/FINDINGS.md` (required for M11, M15, M19, M26, M27, M28 and M30);
+   - record its results in `docs/FINDINGS.md` (required for M11, M15, M19, M26, M27, M28, M30 and M33);
    - regenerate the review gallery;
    - then move on.
 
