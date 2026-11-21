@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { BrowserContext, Page } from "@playwright/test";
 import { expect, openEditor, outline, outlineRow, showInsert, test } from "@cms/e2e";
+import { expectTidy } from "./tidy";
 
 // These tests switch the signed-in user's theme, which is stored per user. They use the editor account and run one
 // after another, so the admin account the other suites use always sees the default (light) theme.
@@ -11,6 +12,70 @@ test.use({ contextOptions: { reducedMotion: "reduce" } });
 
 const signInAsEditor = (context: BrowserContext) => context.request.post("/admin/login", { form: { username: "editor", password: "editor" } });
 
+/**
+ * A11Y-2: runs `check` with every element in the gallery in a forced state: all hovered at once, or every focusable
+ * one focused as from the keyboard. Chrome's DevTools protocol forces the pseudo-class, so the page's own CSS draws it.
+ */
+async function forcing<T>(page: Page, state: "hover" | "focus-visible", check: () => Promise<T>): Promise<T> {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("DOM.enable");
+  await cdp.send("CSS.enable");
+  const { root } = await cdp.send("DOM.getDocument", { depth: -1 });
+  const selector = state === "hover" ? ".cms-gallery *" : ".cms-gallery :is(a[href], button, input, select, textarea, [tabindex])";
+  const { nodeIds } = await cdp.send("DOM.querySelectorAll", { nodeId: root.nodeId, selector });
+  const force = (forcedPseudoClasses: string[]) => Promise.all(nodeIds.map((nodeId) => cdp.send("CSS.forcePseudoState", { nodeId, forcedPseudoClasses })));
+  await force([state]);
+  try {
+    return await check();
+  } finally {
+    await force([]);
+    await cdp.detach();
+  }
+}
+
+/** Text below WCAG AA against what is behind it: 4.5:1, or 3:1 for large text (axe's color-contrast rule). */
+async function lowContrast(page: Page): Promise<string[]> {
+  const { violations } = await new AxeBuilder({ page }).include(".cms-gallery").withRules(["color-contrast"]).analyze();
+  return violations.flatMap((violation) => violation.nodes.map((node) => `${node.target.join(" ")}: ${node.any[0]?.message ?? violation.id}`));
+}
+
+/** Focus rings fainter than 3:1 against what they are drawn on (WCAG's non-text contrast). */
+function faintRings(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const paint = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+    const rgba = (color: string) => {
+      paint.clearRect(0, 0, 1, 1);
+      paint.fillStyle = color;
+      paint.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = paint.getImageData(0, 0, 1, 1).data;
+      return [r!, g!, b!, a! / 255] as const;
+    };
+    const luminance = ([r, g, b]: readonly number[]) => {
+      const [lr, lg, lb] = [r!, g!, b!].map((value) => (value / 255 <= 0.03928 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * lr! + 0.7152 * lg! + 0.0722 * lb!;
+    };
+    // The color behind an element: its ancestors' backgrounds, laid over each other down to the first solid one.
+    const behind = (element: Element) => {
+      const layers: (readonly [number, number, number, number])[] = [];
+      for (let at: Element | null = element.parentElement; at; at = at.parentElement) {
+        const layer = rgba(getComputedStyle(at).backgroundColor);
+        if (layer[3] > 0) layers.push(layer);
+        if (layer[3] >= 1) break;
+      }
+      return layers.reverse().reduce<number[]>((under, [r, g, b, a]) => [r * a + under[0]! * (1 - a), g * a + under[1]! * (1 - a), b * a + under[2]! * (1 - a)], [255, 255, 255]);
+    };
+    const found: string[] = [];
+    for (const element of document.querySelectorAll(".cms-gallery :is(a[href], button, input, select, textarea, [tabindex]), .cms-gallery .cms-checkbox-box")) {
+      const style = getComputedStyle(element);
+      if (style.outlineStyle === "none" || parseFloat(style.outlineWidth) === 0 || parseFloat(style.opacity) === 0 || element.getClientRects().length === 0) continue;
+      const [ring, back] = [luminance(rgba(style.outlineColor)), luminance(behind(element))];
+      const ratio = (Math.max(ring, back) + 0.05) / (Math.min(ring, back) + 0.05);
+      if (ratio < 3) found.push(`${element.localName}.${[...element.classList].join(".")} "${(element.getAttribute("aria-label") ?? element.textContent ?? "").trim().slice(0, 30)}": ring ${ratio.toFixed(2)}:1`);
+    }
+    return found;
+  });
+}
+
 async function chooseTheme(page: Page, theme: "Light" | "Dark" | "Match system"): Promise<void> {
   await page.goto("/admin");
   await page.getByRole("button", { name: /editor/ }).click();
@@ -18,8 +83,12 @@ async function chooseTheme(page: Page, theme: "Light" | "Dark" | "Match system")
   await expect(page.locator("html")).toHaveAttribute("data-cms-theme", theme === "Dark" ? "dark" : "light");
 }
 
-/** UI-3: no serious or critical accessibility violation. The site inside the preview frame is not the editor's to answer for. */
+/**
+ * UI-3: no serious or critical accessibility violation. The site inside the preview frame is not the editor's to answer for.
+ * Each screen checked is also checked for the layout faults ED-1, ED-3, ED-4 and ED-5 look for.
+ */
 async function expectAccessible(page: Page, what: string): Promise<void> {
+  await expectTidy(page, what);
   const { violations } = await new AxeBuilder({ page }).exclude("iframe").analyze();
   const bad = violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical");
   // Soft, so one run reports every screen that has a problem.
@@ -258,7 +327,16 @@ test.describe("REVIEW-3 and REVIEW-4: @cms/ui components, in the gallery", () =>
   });
 
   for (const theme of ["Light", "Dark"] as const) {
-    test(`UI-3 and REVIEW-2: the gallery is accessible and looks as recorded, in the ${theme.toLowerCase()} theme`, async ({ page }, testInfo) => {
+    test(`A11Y-2: hovered and focused, every component's text keeps AA contrast and its focus ring shows, in the ${theme.toLowerCase()} theme`, async ({ page }) => {
+      await page.getByRole("radiogroup", { name: "Theme" }).getByRole("radio", { name: theme }).click();
+      await expect(page.locator("html")).toHaveAttribute("data-cms-theme", theme.toLowerCase());
+      await page.mouse.move(0, 0);
+      expect.soft(await forcing(page, "hover", () => lowContrast(page)), "hovered").toEqual([]);
+      expect.soft(await forcing(page, "focus-visible", () => lowContrast(page)), "focused").toEqual([]);
+      expect.soft(await forcing(page, "focus-visible", () => faintRings(page)), "focus rings").toEqual([]);
+    });
+
+    test(`UI-3, REVIEW-2, ED-4 and ED-5: the gallery is accessible, tidy and looks as recorded, in the ${theme.toLowerCase()} theme`, async ({ page }, testInfo) => {
       await page.getByRole("radiogroup", { name: "Theme" }).getByRole("radio", { name: theme }).click();
       await expect(page.locator("html")).toHaveAttribute("data-cms-theme", theme.toLowerCase());
       await expectAccessible(page, `The ${theme} gallery`);
@@ -278,7 +356,7 @@ test.describe("the editor's screens", () => {
   });
 
   for (const theme of ["Light", "Dark"] as const) {
-    test(`UI-3 and EDIT-13: every editor screen is accessible, with a clean console, in the ${theme.toLowerCase()} theme`, async ({ page }) => {
+    test(`UI-3, EDIT-13, ED-1, ED-3, ED-4 and ED-5: every editor screen is accessible and tidy, with a clean console, in the ${theme.toLowerCase()} theme`, async ({ page }) => {
       // A dozen screens, each with a full accessibility scan: more than one ordinary test's worth of work.
       test.setTimeout(90_000);
       await chooseTheme(page, theme);
@@ -305,6 +383,10 @@ test.describe("the editor's screens", () => {
       await expect(page.getByRole("dialog", { name: "Link" })).toBeVisible();
       await expectAccessible(page, "The link dialog");
       await page.keyboard.press("Escape");
+
+      await page.goto("/admin/scheduled");
+      await expect(page.getByRole("heading", { name: "Scheduled", level: 1 })).toBeVisible();
+      await expectAccessible(page, "The scheduled list");
 
       await page.goto("/admin/assets");
       await expect(page.getByRole("list", { name: "Assets" }).getByRole("button", { name: "Open harbor.jpg" })).toBeVisible();

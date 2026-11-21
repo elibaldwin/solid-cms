@@ -1,4 +1,5 @@
 import { FRAGMENT_TYPE } from "./blocks";
+import type { IconData } from "./component";
 import { f, type FieldMap, type ResolvedLink } from "./fields";
 
 export interface TypeDef<Name extends string = string, Fields extends FieldMap = FieldMap> {
@@ -10,14 +11,16 @@ export interface TypeDef<Name extends string = string, Fields extends FieldMap =
   readonly renamedFrom?: string;
   /** What the editor calls one entry of this type. Defaults to the name in words. */
   readonly label?: string;
+  /** What the editor shows beside an entry of this type, as `lucide` exports an icon (`@cms/ui/icons`). */
+  readonly icon?: IconData;
 }
 
 export function type<const Name extends string, Fields extends FieldMap>(
   name: Name,
   fields: Fields,
-  options: { singleton?: boolean; renamedFrom?: string; label?: string } = {},
+  options: { singleton?: boolean; renamedFrom?: string; label?: string; icon?: IconData } = {},
 ): TypeDef<Name, Fields> {
-  return { name, fields, singleton: options.singleton ?? false, renamedFrom: options.renamedFrom, ...(options.label ? { label: options.label } : {}) };
+  return { name, fields, singleton: options.singleton ?? false, renamedFrom: options.renamedFrom, ...(options.label ? { label: options.label } : {}), ...(options.icon ? { icon: options.icon } : {}) };
 }
 
 const menuItem = { label: f.text({ required: true }), to: f.link({ required: true }) };

@@ -40,6 +40,15 @@
   color: inherit;
   letter-spacing: inherit;
 }
+/* A button starts flat: the browser's bevel, fill and padding never show, and each component draws its own look (ED-5). */
+:where(.cms-ui) :where(button) {
+  appearance: none;
+  margin: var(--cms-space-0);
+  padding: var(--cms-space-0);
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
 .cms-ui :where(a) {
   color: var(--cms-accent-text);
   text-decoration: none;
@@ -69,6 +78,14 @@
   block-size: var(--cms-space-px);
   overflow: hidden;
   clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* One line, cut with an ellipsis. Pair it with fullText() so the whole text is a tooltip away. */
+.cms-truncate {
+  display: block;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .cms-h1 {

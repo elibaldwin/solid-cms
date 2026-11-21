@@ -188,6 +188,8 @@ export interface EditorApi {
   fragmentPages(id: string): Promise<PageSummary[]>;
   /** Entries of one or more types whose label matches the query, for the reference picker. */
   searchEntries(types: string[], query: string): Promise<EntrySummary[]>;
+  /** The entries with these ids, as a search lists them. */
+  summarizeEntries(ids: string[]): Promise<EntrySummary[]>;
   listAssets(query: AssetQuery): Promise<{ rows: AssetRow[]; total: number }>;
   /** The folders assets have been filed under. */
   assetFolders(): Promise<string[]>;

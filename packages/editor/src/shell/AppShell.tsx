@@ -7,6 +7,7 @@ import type { PageSummary } from "../api";
 import { CommandPalette, ShortcutsDialog, type Command } from "./CommandPalette";
 import { useEnv } from "./env";
 import { editorKeys, keysOf } from "./keys";
+import { typeIcon } from "./icons";
 import { editRegionLabel, regionUrl } from "./regions";
 
 /** The host's mark and name, or the default ones. */
@@ -99,7 +100,7 @@ export function AppShell(props: { current: string | null; children: JSX.Element 
           {link(`${env.basePath}/assets`, "Assets", Images, () => props.current === ASSET_TYPE)}
           {link(`${env.basePath}/scheduled`, "Scheduled", CalendarClock, () => props.current === SCHEDULED)}
           <For each={structured()}>
-            {(def) => link(`${env.basePath}/content/${def.name}`, labelOf(def, def.name), def.singleton ? Settings2 : Database, () => props.current === def.name)}
+            {(def) => link(`${env.basePath}/content/${def.name}`, labelOf(def, def.name), typeIcon(env.config, def.name) ?? (def.singleton ? Settings2 : Database), () => props.current === def.name)}
           </For>
         </nav>
         <Menu

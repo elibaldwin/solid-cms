@@ -1,7 +1,7 @@
 import { ASSET_TYPE, emptyValue, fieldsOf, isFileField, isImageField, isRef, isShown, itemOf, type AnyField, type CmsConfig, type ColorValue, type Issue, type LinkValue, type PropPath, type RichTextDoc, type RichTextStyleOptions } from "@cms/core";
 import { ColorInput } from "./ColorInput";
 import { ImageInput } from "./ImageInput";
-import { Button, Checkbox, Field, Icon, IconButton, Input, NumberInput, Select, Textarea } from "@cms/ui";
+import { Button, Checkbox, Field, IconButton, Input, NumberInput, Select, Textarea } from "@cms/ui";
 import { dynamic } from "@solidjs/web";
 import { GripVertical, Plus, X } from "@cms/ui/icons";
 import { For, Loading, Match, Repeat, Show, Switch, createSignal, flush, lazy, createEffect, untrack } from "solid-js";
@@ -193,11 +193,12 @@ function ListInput(props: { label: string; count: number; onMove: (from: number,
             data-dragging={drag()?.from === index ? "" : undefined}
             data-drop={drag() && drag()!.gap === index ? "before" : drag() && drag()!.gap === props.count && index === props.count - 1 ? "after" : undefined}
           >
-            <button
-              type="button"
+            <IconButton
+              icon={GripVertical}
+              size="sm"
               class="cms-list-handle"
-              aria-label={`Move ${props.label.toLowerCase()} ${index + 1}`}
-              title="Drag to reorder, or use the arrow keys"
+              label={`Move ${props.label.toLowerCase()} ${index + 1}`}
+              shortcut="↑ ↓"
               onPointerDown={(event) => {
                 if (event.button !== 0) return;
                 event.currentTarget.setPointerCapture(event.pointerId);
@@ -209,9 +210,7 @@ function ListInput(props: { label: string; count: number; onMove: (from: number,
               onPointerUp={() => finish(true)}
               onPointerCancel={() => finish(false)}
               onKeyDown={(event) => step(event, index)}
-            >
-              <Icon icon={GripVertical} size="sm" />
-            </button>
+            />
             {props.children(index)}
             <IconButton icon={X} size="sm" label={`Remove ${props.label.toLowerCase()} ${index + 1}`} onClick={() => props.onRemove(index)} />
           </div>
@@ -264,8 +263,8 @@ export function FieldInput(props: Props) {
             help={props.field.options.help}
             error={issue()}
             required={props.field.options.required}
-            // A yes-or-no reads as one line: its label, then the box.
-            layout={props.field.kind === "boolean" ? "inline" : undefined}
+            // A yes-or-no is its box, then its label, with the help under the label.
+            layout={props.field.kind === "boolean" ? "check" : undefined}
             class={`cms-field-${props.field.kind}`}
           >
             <Switch>

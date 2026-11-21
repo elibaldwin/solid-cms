@@ -1,4 +1,4 @@
-import { Button, EmptyState, Skeleton } from "@cms/ui";
+import { Button, EmptyState, Skeleton, fullText } from "@cms/ui";
 import { CalendarClock } from "@cms/ui/icons";
 import { For, Loading, Show, createMemo, createSignal } from "solid-js";
 import { FRAGMENT_TYPE } from "@cms/core";
@@ -30,7 +30,7 @@ export function ScheduledList() {
                 <th scope="col">When</th>
                 <th scope="col">Change</th>
                 <th scope="col">Entry</th>
-                <th scope="col">
+                <th scope="col" class="cms-table-narrow">
                   <span class="cms-sr-only">Actions</span>
                 </th>
               </tr>
@@ -52,14 +52,18 @@ export function ScheduledList() {
                       <time datetime={item.at}>{showWhen(item.at)}</time>
                     </td>
                     <td>
-                      {item.action === "publish" ? "Publish" : "Unpublish"}
-                      <Show when={item.error}>{(error) => <span class="cms-schedule-error"> (failed: {error()})</span>}</Show>
+                      <span class="cms-truncate" ref={fullText()}>
+                        {item.action === "publish" ? "Publish" : "Unpublish"}
+                        <Show when={item.error}>{(error) => <span class="cms-schedule-error"> (failed: {error()})</span>}</Show>
+                      </span>
                     </td>
                     <td>
-                      <a class="cms-table-primary" {...env.router.link(editUrl(item.entry, item.type, item.page))}>
-                        {item.label}
-                      </a>{" "}
-                      <span class="cms-muted">{typeLabel(env.config, item.type)}</span>
+                      <span class="cms-truncate" ref={fullText()}>
+                        <a class="cms-table-primary" {...env.router.link(editUrl(item.entry, item.type, item.page))}>
+                          {item.label}
+                        </a>{" "}
+                        <span class="cms-muted">{typeLabel(env.config, item.type)}</span>
+                      </span>
                     </td>
                     <td>
                       <Button size="sm" variant="ghost" onClick={() => void cancel(item.id)}>

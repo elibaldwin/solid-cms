@@ -33,6 +33,7 @@ import {
   Toggle,
   Tree,
   applyTheme,
+  fullText,
   tooltip,
   useToast,
   type MenuItem,
@@ -146,6 +147,7 @@ export default function Gallery(props: { theme?: ThemePreference; onTheme?: (the
   const [family, setFamily] = createSignal<string | undefined>("Inter");
   const [checked, setChecked] = createSignal(true);
   const [on, setOn] = createSignal(true);
+  const [tablets, setTablets] = createSignal(true);
   const [level, setLevel] = createSignal(40);
   const [align, setAlign] = createSignal("left");
   const [device, setDevice] = createSignal("desktop");
@@ -275,6 +277,9 @@ export default function Gallery(props: { theme?: ThemePreference; onTheme?: (the
               <Field label="Gap" layout="inline">
                 <Select options={[{ value: "4", label: "space/4" }]} size="sm" />
               </Field>
+              <Field label="Maximum width of the content" layout="inline" help="Leave it empty to fill the column.">
+                <Input value="" placeholder="none" />
+              </Field>
             </div>
           </Row>
         </Group>
@@ -290,6 +295,16 @@ export default function Gallery(props: { theme?: ThemePreference; onTheme?: (the
               Locked on
             </Checkbox>
             <Checkbox disabled>Locked off</Checkbox>
+          </Row>
+          <Row label="In a field">
+            <div class="cms-gallery-narrow">
+              <Field label="Hide from search engines" layout="check" help="Left out of the sitemap, and search engines are asked not to list it.">
+                <Checkbox />
+              </Field>
+              <Field label="Show on tablets and every screen narrower than a tablet" layout="check" help="Off hides it below the tablet breakpoint.">
+                <Toggle checked={tablets()} onChange={setTablets} />
+              </Field>
+            </div>
           </Row>
           <Row label="Toggle">
             <Toggle checked={on()} onChange={setOn} aria-label="Visible on mobile" />
@@ -390,6 +405,11 @@ export default function Gallery(props: { theme?: ThemePreference; onTheme?: (the
             <button type="button" class="cms-button" data-variant="secondary" ref={tooltip(() => "A tooltip names what an icon does", { shortcut: () => "⌘K" })}>
               Hover or focus me
             </button>
+          </Row>
+          <Row label="Cut text">
+            <span class="cms-truncate cms-gallery-cut" tabindex={0} ref={fullText()}>
+              Adult College jobs fair to bring 38 employers under one roof
+            </span>
           </Row>
           <Row label="Menu">
             <Menu label="Block actions" items={menuItems(setLast)} trigger={(trigger) => <Button {...trigger}>Open menu</Button>} />

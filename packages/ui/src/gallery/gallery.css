@@ -81,6 +81,9 @@
   gap: var(--cms-space-2);
   inline-size: var(--cms-panel-min);
 }
+.cms-gallery-cut {
+  inline-size: var(--cms-panel-min);
+}
 .cms-gallery-target {
   display: grid;
   place-items: center;

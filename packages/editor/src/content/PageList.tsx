@@ -1,4 +1,4 @@
-import { Button, EmptyState, Icon, IconButton, Input, Menu, Select, Skeleton, useToast } from "@cms/ui";
+import { Button, EmptyState, Icon, IconButton, Input, Menu, Select, Skeleton, fullText, useToast } from "@cms/ui";
 import { ChevronLeft, ChevronRight, Copy, Ellipsis, FileText, Plus, Search, Trash2 } from "@cms/ui/icons";
 import { For, Loading, Show, createMemo, createSignal, createStore } from "solid-js";
 import type { PageSummary } from "../api";
@@ -116,9 +116,13 @@ export function PageList() {
               <tr>
                 <th scope="col">Title</th>
                 <th scope="col">Address</th>
-                <th scope="col">Type</th>
-                <th scope="col">Status</th>
-                <th scope="col">
+                <th scope="col" class="cms-table-narrow">
+                  Type
+                </th>
+                <th scope="col" class="cms-table-status">
+                  Status
+                </th>
+                <th scope="col" class="cms-table-actions">
                   <span class="cms-sr-only">Actions</span>
                 </th>
               </tr>
@@ -138,12 +142,20 @@ export function PageList() {
                   <tr data-depth={depth}>
                     <td>
                       {/* A page under another page is set in from it, so the list reads as the site's tree. */}
-                      <a class="cms-table-primary cms-page-title" style={{ "--cms-depth": String(depth) }} {...env.router.link(`${env.basePath}/pages/${encodeURIComponent(page.id)}`)}>
+                      <a class="cms-table-primary cms-page-title cms-truncate" ref={fullText()} style={{ "--cms-depth": String(depth) }} {...env.router.link(`${env.basePath}/pages/${encodeURIComponent(page.id)}`)}>
                         {page.title || "Untitled"}
                       </a>
                     </td>
-                    <td class="cms-mono cms-muted">{page.path}</td>
-                    <td class="cms-muted">{typeLabel(env.config, page.type)}</td>
+                    <td class="cms-mono cms-muted">
+                      <span class="cms-truncate" ref={fullText()}>
+                        {page.path}
+                      </span>
+                    </td>
+                    <td class="cms-muted">
+                      <span class="cms-truncate" ref={fullText()}>
+                        {typeLabel(env.config, page.type)}
+                      </span>
+                    </td>
                     <td>
                       <PublicationBadge published={page.published} draft={page.draft} />
                     </td>

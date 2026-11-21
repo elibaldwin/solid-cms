@@ -1,14 +1,16 @@
 import { regionOfFragment, type CmsConfig } from "@cms/core";
 import { Badge, Button, IconButton, Input, Icon } from "@cms/ui";
 import { ArrowDown, ArrowUp, Search, X } from "@cms/ui/icons";
-import { For, Loading, Show, createMemo, createSignal } from "solid-js";
+import { For, Loading, Show, createEffect, createMemo, createSignal, createStore } from "solid-js";
 import type { EditorApi, EntrySummary } from "../api";
+import { typeIcon } from "../shell/icons";
 import { typeLabel } from "../shell/labels";
 
+/** An entry as a picker lists it: its image, or else its type's icon, or nothing at all; never an empty box (ED-2). */
 function Result(props: { config: CmsConfig; entry: EntrySummary }) {
   return (
     <>
-      <Show when={props.entry.image} fallback={<span class="cms-ref-thumb" aria-hidden="true" />}>
+      <Show when={props.entry.image} fallback={<Show when={typeIcon(props.config, props.entry.type)}>{(icon) => <Icon icon={icon()} class="cms-ref-icon" />}</Show>}>
         <img class="cms-ref-thumb" src={props.entry.image} alt="" />
       </Show>
       <span class="cms-ref-text">
@@ -41,8 +43,22 @@ export function RefPicker(props: {
   const [query, setQuery] = createSignal("");
   const [open, setOpen] = createSignal(false);
   const results = createMemo(() => props.api.searchEntries(props.types, query()));
-  // Labels for the current selection come from an unfiltered search of the same types.
-  const everything = createMemo(() => props.api.searchEntries(props.types, ""));
+  // The chosen entries, looked up by id as they arrive: a search stops at its first page of results. The lookup is kept
+  // off the value's reactive path, so a change to the value is never held back until it answers.
+  const [known, setKnown] = createStore<Record<string, EntrySummary | null>>({});
+  const asked = new Set<string>();
+  createEffect(
+    () => props.value.filter((id) => !asked.has(id)),
+    (missing) => {
+      if (missing.length === 0) return;
+      for (const id of missing) asked.add(id);
+      void props.api.summarizeEntries(missing).then((found) =>
+        setKnown((draft) => {
+          for (const id of missing) draft[id] = found.find((entry) => entry.id === id) ?? null;
+        }),
+      );
+    },
+  );
   const pick = (id: string) => {
     props.onChange(props.many ? [...props.value, id] : [id]);
     if (!props.many) setOpen(false);
@@ -57,31 +73,29 @@ export function RefPicker(props: {
 
   return (
     <div class="cms-ref" role="group" aria-label={props.label}>
-      <Loading fallback={<p class="cms-muted">Loading…</p>}>
-        <ul class="cms-ref-chosen">
-          <For each={props.value} fallback={<li class="cms-ref-none cms-muted">Nothing chosen</li>}>
-            {(id, index) => (
-              <li class="cms-ref-item">
-                <Show when={everything().find((entry) => entry.id === id)} fallback={<span class="cms-ref-label">Unknown entry</span>}>
-                  {(entry) => <Result config={props.config} entry={entry()} />}
+      <ul class="cms-ref-chosen">
+        <For each={props.value} fallback={<li class="cms-ref-none cms-muted">Nothing chosen</li>}>
+          {(id, index) => (
+            <li class="cms-ref-item">
+              <Show when={known[id]} fallback={<span class="cms-ref-label">{known[id] === null ? "Unknown entry" : "Loading…"}</span>}>
+                {(entry) => <Result config={props.config} entry={entry()} />}
+              </Show>
+              <span class="cms-ref-actions">
+                <Show when={props.many}>
+                  <IconButton icon={ArrowUp} size="sm" label="Move up" disabled={index() === 0} onClick={() => props.onChange(moved(index(), -1))} />
+                  <IconButton icon={ArrowDown} size="sm" label="Move down" disabled={index() === props.value.length - 1} onClick={() => props.onChange(moved(index(), 1))} />
                 </Show>
-                <span class="cms-ref-actions">
-                  <Show when={props.many}>
-                    <IconButton icon={ArrowUp} size="sm" label="Move up" disabled={index() === 0} onClick={() => props.onChange(moved(index(), -1))} />
-                    <IconButton icon={ArrowDown} size="sm" label="Move down" disabled={index() === props.value.length - 1} onClick={() => props.onChange(moved(index(), 1))} />
-                  </Show>
-                  <IconButton
-                    icon={X}
-                    size="sm"
-                    label={`Remove ${everything().find((entry) => entry.id === id)?.label ?? "entry"}`}
-                    onClick={() => props.onChange(props.value.filter((_other, at) => at !== index()))}
-                  />
-                </span>
-              </li>
-            )}
-          </For>
-        </ul>
-      </Loading>
+                <IconButton
+                  icon={X}
+                  size="sm"
+                  label={`Remove ${known[id]?.label ?? "entry"}`}
+                  onClick={() => props.onChange(props.value.filter((_other, at) => at !== index()))}
+                />
+              </span>
+            </li>
+          )}
+        </For>
+      </ul>
       <Button size="sm" aria-expanded={open() ? "true" : "false"} onClick={() => setOpen(!open())}>
         {props.many ? "Add…" : props.value.length > 0 ? "Change…" : "Choose…"}
       </Button>

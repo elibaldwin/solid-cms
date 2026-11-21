@@ -256,6 +256,19 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     return (await Promise.all(known.map((type) => store.search(type, query)))).flat();
   }
 
+  /** The entries a reference field holds, summed up as a search lists them, however many there are of their type. */
+  async function summarizeEntries(ids: string[]): Promise<EntrySummary[]> {
+    const store = await editorCms();
+    const entries = await Promise.all(ids.map((id) => store.get(id, "draft")));
+    return entries
+      .filter((entry) => entry !== null)
+      .map((entry) => {
+        const fields = config.types.get(entry.type)?.fields ?? {};
+        const texts = Object.keys(fields).filter((name) => fields[name]?.kind === "text" && entry.data[name] !== undefined);
+        return summarize({ ...entry, data: Object.fromEntries(texts.map((name) => [name, entry.data[name]])) });
+      });
+  }
+
   async function resolveContent(type: string, data: Record<string, unknown>, id?: string): Promise<ResolvedContent> {
     return (await editorCms()).resolveContent(type, withRegions(type, data), id ? { id } : {});
   }
@@ -378,7 +391,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
   const publishEntries = (ids: string[]) => eachEntry(ids, (store, id) => store.publish(id));
   const unpublishEntries = (ids: string[]) => eachEntry(ids, (store, id) => store.unpublish(id));
 
-  const calls: ServerEditorApi = { publishEntries, unpublishEntries, scheduleChange, unscheduleChange, listScheduled, loadSession, savePreference, listPages, loadPage, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, resolveContent, listAssets, assetFolders, loadAsset, updateAsset, deleteAsset, createPage, duplicateEntry };
+  const calls: ServerEditorApi = { publishEntries, unpublishEntries, scheduleChange, unscheduleChange, listScheduled, loadSession, savePreference, listPages, loadPage, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, summarizeEntries, resolveContent, listAssets, assetFolders, loadAsset, updateAsset, deleteAsset, createPage, duplicateEntry };
   // ACCESS-2: before anything else a call does, there must be a session. Each call also acts as its user.
   return Object.fromEntries(
     Object.entries(calls).map(([name, call]) => [

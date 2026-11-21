@@ -45,6 +45,19 @@ function show(element: HTMLElement, text: string, shortcut: string | undefined, 
 }
 
 /**
+ * A directive for text cut short with `cms-truncate`: `<a class="cms-truncate" ref={fullText()}>…</a>`. While the text
+ * doesn't fit, hovering or focusing it shows the whole of it. The element's own text stays its accessible name.
+ */
+export function fullText() {
+  let target: HTMLElement | undefined;
+  const attach = tooltip(() => (target && target.scrollWidth > target.clientWidth ? target.textContent?.trim() || undefined : undefined));
+  return (element: HTMLElement) => {
+    target = element;
+    attach(element);
+  };
+}
+
+/**
  * A directive: `<button ref={tooltip(() => "Save")} />`. The tooltip appears after a short hover, or at once on
  * keyboard focus. It is a visual hint only; the element still needs its own accessible name.
  */

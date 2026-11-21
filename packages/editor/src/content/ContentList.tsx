@@ -1,5 +1,5 @@
 import { FRAGMENT_TYPE } from "@cms/core";
-import { Button, Checkbox, EmptyState, Icon, IconButton, Input, Menu, Skeleton, useToast, type MenuItem } from "@cms/ui";
+import { Button, Checkbox, EmptyState, Icon, IconButton, Input, Menu, Skeleton, fullText, useToast, type MenuItem } from "@cms/ui";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Columns3, Inbox, Plus, Search, X } from "@cms/ui/icons";
 import { For, Loading, Show, createMemo, createSignal, createStore } from "solid-js";
 import { PageHeader } from "../shell/AppShell";
@@ -11,6 +11,15 @@ const COLUMN_KINDS = ["text", "number", "boolean", "select", "date", "datetime"]
 const PAGE_SIZE = 10;
 
 const cell = (value: unknown) => (value === true ? "Yes" : value === false ? "No" : String(value ?? ""));
+
+/** A cell's value on one line; the whole of it in a tooltip when it doesn't fit. */
+function CellText(props: { children: string }) {
+  return (
+    <span class="cms-truncate" ref={fullText()}>
+      {props.children}
+    </span>
+  );
+}
 
 /** A table of one content type's entries, with search, sorting by column and pagination, all done by the server query. */
 export function ContentList(props: { type: string }) {
@@ -180,10 +189,12 @@ export function ContentList(props: { type: string }) {
                   />
                 </th>
                 <For each={columns()}>
-                  {(name) => (
-                    <th scope="col" aria-sort={query.field === name ? (query.direction === "asc" ? "ascending" : "descending") : "none"}>
+                  {(name, index) => (
+                    <th scope="col" class={index() === 0 && columns().length > 2 ? "cms-table-wide" : undefined} aria-sort={query.field === name ? (query.direction === "asc" ? "ascending" : "descending") : "none"}>
                       <button type="button" class="cms-table-sort" onClick={() => sortBy(name)}>
-                        {fieldLabel(name, fields()[name])}
+                        <span class="cms-truncate" ref={fullText()}>
+                          {fieldLabel(name, fields()[name])}
+                        </span>
                         <Show when={query.field === name}>
                           <Icon icon={query.direction === "asc" ? ArrowUp : ArrowDown} size="sm" />
                         </Show>
@@ -191,7 +202,9 @@ export function ContentList(props: { type: string }) {
                     </th>
                   )}
                 </For>
-                <th scope="col">Status</th>
+                <th scope="col" class="cms-table-status">
+                  Status
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -202,9 +215,9 @@ export function ContentList(props: { type: string }) {
                     <For each={columns()}>
                       {(name, index) => (
                         <td>
-                          <Show when={index() === 0} fallback={cell(row.entry?.data[name])}>
+                          <Show when={index() === 0} fallback={<CellText>{cell(row.entry?.data[name])}</CellText>}>
                             {/* Its own address leads to it in place, inside a page. */}
-                            <a class="cms-table-primary" {...env.router.link(`${env.basePath}/fragments/${encodeURIComponent(row.region.fragment)}`)}>
+                            <a class="cms-table-primary cms-truncate" ref={fullText()} {...env.router.link(`${env.basePath}/fragments/${encodeURIComponent(row.region.fragment)}`)}>
                               {`${row.region.label} · every page`}
                             </a>
                           </Show>
@@ -237,8 +250,8 @@ export function ContentList(props: { type: string }) {
                     <For each={columns()}>
                       {(name, index) => (
                         <td>
-                          <Show when={index() === 0} fallback={cell(row.values[name])}>
-                            <a class="cms-table-primary" {...env.router.link(entryUrl(row.id))}>
+                          <Show when={index() === 0} fallback={<CellText>{cell(row.values[name])}</CellText>}>
+                            <a class="cms-table-primary cms-truncate" ref={fullText()} {...env.router.link(entryUrl(row.id))}>
                               {String(row.values[name] ?? "Untitled")}
                             </a>
                           </Show>

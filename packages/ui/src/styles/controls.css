@@ -141,13 +141,38 @@
   gap: var(--cms-space-1);
   min-inline-size: 0;
 }
+/*
+ * Inline fields (ED-4). The label sits on the control's line, whatever either's height: beside a box, on its text's
+ * baseline; after a checkbox or switch, level with the label's first line. What is said about the field starts at
+ * the label's left edge, under it.
+ */
 .cms-field[data-layout="inline"] {
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  align-items: center;
+  align-items: baseline;
   column-gap: var(--cms-space-2);
 }
 .cms-field[data-layout="inline"] > :is(.cms-field-error, .cms-field-help) {
+  grid-column: 1 / -1;
+}
+.cms-field[data-layout="check"] {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--cms-space-2);
+}
+.cms-field[data-layout="check"] > .cms-field-control {
+  grid-area: 1 / 1;
+  align-items: center;
+  block-size: var(--cms-leading-tight);
+}
+.cms-field[data-layout="check"] > .cms-field-label {
+  grid-area: 1 / 2;
+  cursor: pointer;
+}
+.cms-field[data-layout="check"] > :is(.cms-field-error, .cms-field-help) {
   grid-column: 2;
+}
+.cms-field[data-layout="check"] .cms-checkbox {
+  min-block-size: var(--cms-space-0);
 }
 .cms-field-label {
   font-size: var(--cms-text-sm);
@@ -324,10 +349,12 @@
 }
 
 /* Checkbox */
+/* The box sits level with the first line of its label, which may wrap. */
 .cms-checkbox {
   position: relative;
   display: inline-flex;
-  align-items: center;
+  align-items: flex-start;
+  padding-block: calc((var(--cms-control-h-sm) - var(--cms-leading)) / 2);
   gap: var(--cms-space-2);
   min-block-size: var(--cms-control-h-sm);
   cursor: pointer;
@@ -344,6 +371,7 @@
   display: inline-grid;
   place-items: center;
   flex: none;
+  margin-block: calc((var(--cms-leading) - var(--cms-icon)) / 2);
   inline-size: var(--cms-icon);
   block-size: var(--cms-icon);
   border: var(--cms-hairline) solid var(--cms-border-strong);
@@ -412,7 +440,6 @@
   block-size: calc(var(--cms-switch-h) - var(--cms-space-1));
   border-radius: var(--cms-radius-full);
   background: var(--cms-thumb-fill);
-  box-shadow: var(--cms-shadow-sm);
   transition: transform var(--cms-duration) var(--cms-ease);
 }
 .cms-toggle[aria-checked="true"] .cms-toggle-thumb {
@@ -425,7 +452,6 @@
 }
 .cms-toggle:disabled .cms-toggle-thumb {
   background: var(--cms-text-disabled);
-  box-shadow: none;
 }
 
 /* Slider */
@@ -525,10 +551,11 @@
 .cms-segment:active {
   background: var(--cms-pressed);
 }
+/* The chosen segment is a flat tile, outlined, never raised by a shadow (ED-5). */
 .cms-segment[aria-checked="true"] {
   background: var(--cms-segment-selected);
   color: var(--cms-text);
-  box-shadow: var(--cms-shadow-sm);
+  box-shadow: inset 0 0 0 var(--cms-hairline) var(--cms-border);
 }
 .cms-segment[data-hint] {
   color: var(--cms-text);

@@ -9,7 +9,7 @@ export { Checkbox, SegmentedControl, Slider, Toggle, type CheckboxProps, type Se
 export { Combobox, type ComboboxOption } from "./Combobox";
 export { ColorPicker, ColorSwatch, parseHex, toHex } from "./Color";
 export { Popover, type TriggerProps } from "./Popover";
-export { tooltip } from "./Tooltip";
+export { fullText, tooltip } from "./Tooltip";
 export { ContextMenu, Menu, MenuAt, type MenuItem } from "./Menu";
 export { Dialog } from "./Dialog";
 export { Tabs, type TabItem } from "./Tabs";

@@ -165,9 +165,25 @@
 .cms-table-loading {
   padding: var(--cms-space-5);
 }
+/* Columns keep their widths whatever the rows hold, and a long value stays on one line, ending in an ellipsis (ED-1). */
 .cms-table {
   inline-size: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
+}
+.cms-table td:not([colspan]) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cms-table-narrow {
+  inline-size: calc(var(--cms-space-16) * 2);
+}
+.cms-table-wide {
+  inline-size: 30%;
+}
+.cms-table-status {
+  inline-size: calc(var(--cms-space-16) * 3 + var(--cms-space-8));
 }
 .cms-table th {
   block-size: var(--cms-control-h-lg);
@@ -198,6 +214,7 @@
 .cms-table-sort {
   display: inline-flex;
   align-items: center;
+  max-inline-size: 100%;
   gap: var(--cms-space-1);
   padding: var(--cms-space-0);
   border: 0;
@@ -321,18 +338,9 @@
   border-block-end-color: var(--cms-accent);
 }
 .cms-list-handle {
-  display: grid;
-  place-items: center;
-  inline-size: var(--cms-control-h-sm);
-  block-size: var(--cms-control-h-sm);
-  border-radius: var(--cms-radius-sm);
-  color: var(--cms-text-subtle);
+  color: var(--cms-text-muted);
   cursor: grab;
   touch-action: none;
-}
-.cms-list-handle:hover {
-  background: var(--cms-hover);
-  color: var(--cms-text);
 }
 .cms-list-handle:active {
   cursor: grabbing;
@@ -371,6 +379,9 @@
 .cms-ref-option:hover {
   border-color: var(--cms-border-strong);
   background: var(--cms-control-hover);
+}
+.cms-ref-icon {
+  color: var(--cms-text-muted);
 }
 .cms-ref-thumb {
   flex: none;
@@ -596,7 +607,9 @@
   border-block-end: var(--cms-hairline) solid var(--cms-border);
   background: var(--cms-surface);
 }
+/* Everything in the top bar sits on one center line (ED-3). */
 .cms-topbar-start,
+.cms-topbar-center,
 .cms-topbar-end {
   display: flex;
   align-items: center;
@@ -622,6 +635,7 @@
   min-inline-size: 0;
 }
 .cms-crumb-home {
+  display: flex;
   flex: none;
 }
 .cms-ui .cms-crumb-home:hover {
@@ -1239,7 +1253,7 @@
 }
 .cms-asset-card[aria-pressed="true"] {
   border-color: var(--cms-accent);
-  box-shadow: var(--cms-ring);
+  box-shadow: 0 0 0 var(--cms-hairline) var(--cms-accent);
 }
 .cms-asset-thumb {
   display: grid;
@@ -1358,7 +1372,7 @@
   padding-inline-start: calc(var(--cms-tree-indent) * var(--cms-depth, 0));
 }
 .cms-table-actions {
-  inline-size: var(--cms-space-10);
+  inline-size: calc(var(--cms-control-h-sm) + var(--cms-space-4) * 2);
   text-align: end;
 }
 .cms-choices {
@@ -1587,11 +1601,7 @@ dialog.cms-drawer {
   font-size: var(--cms-text-sm);
 }
 .cms-table-select {
-  inline-size: var(--cms-control-h);
-}
-/* A yes-or-no field is one line, its label then the box; what it explains takes the whole width below. */
-.cms-field-boolean[data-layout="inline"] > :is(.cms-field-help, .cms-field-error) {
-  grid-column: 1 / -1;
+  inline-size: calc(var(--cms-icon) + var(--cms-space-4) * 2);
 }
 /* Rich text: a value an import kept that is in no design token, and what the toolbar says about it (RT-2). */
 .cms-rich-legacy {

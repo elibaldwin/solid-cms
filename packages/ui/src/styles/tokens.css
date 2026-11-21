@@ -176,7 +176,8 @@
   --cms-shadow-sm: 0 1px 2px hsl(var(--cms-shadow-color) / 0.08);
   --cms-shadow-md: 0 0 0 1px hsl(var(--cms-shadow-color) / 0.06), 0 4px 12px hsl(var(--cms-shadow-color) / 0.12), 0 1px 3px hsl(var(--cms-shadow-color) / 0.08);
   --cms-shadow-lg: 0 0 0 1px hsl(var(--cms-shadow-color) / 0.06), 0 16px 40px hsl(var(--cms-shadow-color) / 0.2), 0 4px 12px hsl(var(--cms-shadow-color) / 0.1);
-  --cms-shadow-thumb: 0 0 0 1px hsl(var(--cms-shadow-color) / 0.14), 0 1px 3px hsl(var(--cms-shadow-color) / 0.24);
+  /* A thumb is flat: an outline that keeps it apart from what it sits on, and no drop shadow (ED-5). */
+  --cms-shadow-thumb: 0 0 0 1px hsl(var(--cms-shadow-color) / 0.24);
 
   /* Motion. */
   --cms-duration-fast: 100ms;
@@ -243,7 +244,7 @@
   --cms-shadow-sm: 0 1px 2px hsl(var(--cms-shadow-color) / 0.4);
   --cms-shadow-md: 0 0 0 1px hsl(0 0% 100% / 0.06), 0 6px 16px hsl(var(--cms-shadow-color) / 0.5), 0 1px 3px hsl(var(--cms-shadow-color) / 0.4);
   --cms-shadow-lg: 0 0 0 1px hsl(0 0% 100% / 0.06), 0 20px 48px hsl(var(--cms-shadow-color) / 0.6), 0 4px 12px hsl(var(--cms-shadow-color) / 0.4);
-  --cms-shadow-thumb: 0 0 0 1px hsl(var(--cms-shadow-color) / 0.5), 0 1px 3px hsl(var(--cms-shadow-color) / 0.6);
+  --cms-shadow-thumb: 0 0 0 1px hsl(var(--cms-shadow-color) / 0.5);
 
   color-scheme: dark;
 }

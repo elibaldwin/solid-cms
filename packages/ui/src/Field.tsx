@@ -32,8 +32,11 @@ export function Field(props: {
   help?: string | undefined;
   error?: string | undefined;
   required?: boolean | undefined;
-  /** "inline" puts the label beside the control, for dense property panels. */
-  layout?: "stack" | "inline";
+  /**
+   * "inline" puts the label beside the control, for dense property panels. "check" is for a checkbox or switch: the
+   * control, then its label, with what is said about it under the label.
+   */
+  layout?: "stack" | "inline" | "check";
   class?: string;
   children: JSX.Element;
 }) {

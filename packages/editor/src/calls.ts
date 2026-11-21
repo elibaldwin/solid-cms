@@ -31,6 +31,7 @@ export const EDITOR_CALLS = {
   unscheduleChange: true,
   listScheduled: true,
   searchEntries: true,
+  summarizeEntries: true,
   resolveContent: true,
   listFragments: true,
   fragmentPages: true,
