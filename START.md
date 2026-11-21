@@ -2,10 +2,11 @@
 
 You are building a code-first visual CMS on Solid 2.0 and Postgres. This file works both for the first session and for resuming later ones.
 
-- **Current goal:** [docs/REQUIREMENTS-v6.md](docs/REQUIREMENTS-v6.md), milestones M35 to M37:
+- **Current goal:** [docs/REQUIREMENTS-v6.md](docs/REQUIREMENTS-v6.md), milestones M35 to M38:
   - M35: a fast `bun run check` for each commit, and a full `verify` that is smaller and passes reliably;
   - M36: a layout region is one component with fields, edited from the page;
-  - M37: inline editing of page fields, a Scheduled screen you can act from, and a discard that can't lose work.
+  - M37: inline editing of page fields, a Scheduled screen you can act from, and a discard that can't lose work;
+  - M38: no flash when moving between pages, on the sites or in the editor.
 - **Still binding:** v1 to v5 ([docs/REQUIREMENTS.md](docs/REQUIREMENTS.md), [-v2](docs/REQUIREMENTS-v2.md), [-v3](docs/REQUIREMENTS-v3.md), [-v4](docs/REQUIREMENTS-v4.md), [-v5](docs/REQUIREMENTS-v5.md)).
   - Everything done in them stays done.
   - The exceptions are owner decisions that replace a check: v4's OWN-1 and OWN-5, v5's layout regions, and v6's section 2 (regions as components, the test policy, the two gates).
@@ -45,7 +46,7 @@ If `docs/PROGRESS.md` doesn't exist, this is the first session. Start at M0, and
 
 ## 3. Work loop
 
-Repeat until every milestone through the current document's last required milestone is done. In v6 that's M37, after M35 and M36.
+Repeat until every milestone through the current document's last required milestone is done. In v6 that's M38, after M35 to M37.
 
 1. Pick the next unfinished requirement in the current milestone.
 2. Implement it, plus the automated check behind its acceptance criteria, wired into `bun run verify`.
@@ -54,7 +55,7 @@ Repeat until every milestone through the current document's last required milest
 4. Commit with a conventional commit message.
 5. Update `docs/PROGRESS.md`: the requirement's status and the next step.
 6. When a milestone's exit criteria are all green:
-   - record its results in `docs/FINDINGS.md` (required for M11, M15, M19, M26, M27, M28, M30, M33 and M35 to M37);
+   - record its results in `docs/FINDINGS.md` (required for M11, M15, M19, M26, M27, M28, M30, M33 and M35 to M38);
    - regenerate the review gallery;
    - then move on.
 

@@ -1,10 +1,11 @@
-# Code-First Visual CMS — v6 Requirements: Faster Gates, Simpler Regions, Editing Where You Look
+# Code-First Visual CMS — v6 Requirements: Faster Gates, Simpler Regions, Editing Where You Look, No Flash
 
-Status: v6.0 (2026-11-21). Builds on v1 to v5 ([REQUIREMENTS.md](REQUIREMENTS.md), [REQUIREMENTS-v2.md](REQUIREMENTS-v2.md), [REQUIREMENTS-v3.md](REQUIREMENTS-v3.md), [REQUIREMENTS-v4.md](REQUIREMENTS-v4.md), [REQUIREMENTS-v5.md](REQUIREMENTS-v5.md)). It comes from the owner's look at v5 before QA round 2, and from two failed runs of `bun run verify` after v5. Three milestones:
+Status: v6.0 (2026-11-21). Builds on v1 to v5 ([REQUIREMENTS.md](REQUIREMENTS.md), [REQUIREMENTS-v2.md](REQUIREMENTS-v2.md), [REQUIREMENTS-v3.md](REQUIREMENTS-v3.md), [REQUIREMENTS-v4.md](REQUIREMENTS-v4.md), [REQUIREMENTS-v5.md](REQUIREMENTS-v5.md)). It comes from the owner's look at v5 before QA round 2, and from two failed runs of `bun run verify` after v5. Four milestones:
 
 - **M35:** a fast check for each commit, and a full `verify` that is smaller and passes reliably;
 - **M36:** a layout region is one component with fields, edited from the page;
-- **M37:** inline editing of page fields, a Scheduled screen you can act from, and a discard that can't lose work.
+- **M37:** inline editing of page fields, a Scheduled screen you can act from, and a discard that can't lose work;
+- **M38:** no flash when moving between pages, on the sites or in the editor.
 
 ---
 
@@ -27,6 +28,7 @@ Status: v6.0 (2026-11-21). Builds on v1 to v5 ([REQUIREMENTS.md](REQUIREMENTS.md
 4. **Data lives on the thing that shows it.** A header's links belong to the header.
 5. **What you see on the canvas, you edit on the canvas,** for every text a page shows.
 6. **No action in the editor loses work without saying so, and without a way back.**
+7. **Moving between pages never flashes,** on the sites or in the editor, without a client-side router.
 
 ---
 
@@ -40,7 +42,8 @@ Status: v6.0 (2026-11-21). Builds on v1 to v5 ([REQUIREMENTS.md](REQUIREMENTS.md
 | 4 | **The Scheduled screen edits schedules.** The editor says when an entry is scheduled, and "saved" is never confused with "published". | — |
 | 5 | **Discard draft confirms, and can be undone.** | — |
 | 6 | **Two gates.** A fast check per commit, and the full `verify` per milestone and before a QA round. The bar is lowered for visual polish, and kept for behavior and data safety, since nobody reviews each change the build session makes. | v1's "a requirement is done only when its check is in `verify`"; CLAUDE.md's "run the full `verify` before every commit" |
-| 7 | **Proposed, for the owner to confirm in round 2:** in the page editor, a region shows its draft when it has one, with an "unpublished" mark on it. Otherwise the header would snap back to its published state the moment you click off it. Published pages and draft preview links still show only the published region (OWN-1). | Narrows OWN-1 inside the page editor only |
+| 7 | **No flash between pages.** Every page's first frame is complete, and view transitions sit on top of that. Client-side navigation stays out of scope. | — |
+| 8 | **Proposed, for the owner to confirm in round 2:** in the page editor, a region shows its draft when it has one, with an "unpublished" mark on it. Otherwise the header would snap back to its published state the moment you click off it. Published pages and draft preview links still show only the published region (OWN-1). | Narrows OWN-1 inside the page editor only |
 
 ---
 
@@ -113,7 +116,7 @@ The run had 661 browser tests: 177 in `dev`, 135 in `prod`, 114 each in `quality
   - Clicking the page returns to the page. There is no separate mode to enter or leave, and the page's selection, scroll and history are kept.
   - Undo for the region and for the page stay separate, and each follows the selection.
   - The page's Publish never publishes a region.
-  - A region with unpublished changes shows its draft in the page editor, with an "unpublished" mark on its outline label and in the page's outline (section 2, row 7).
+  - A region with unpublished changes shows its draft in the page editor, with an "unpublished" mark on its outline label and in the page's outline (section 2, row 8).
   - For a component region there is no outline of blocks, insert panel, Fragment tab, parameters or "Offer a style".
 - **REGION-4 (MUST)** Ways in. The command palette's "Edit site header" and "Edit site footer", and a "Layout" item in the editor's navigation, each open the home page (or the last page opened) with that region selected. Component regions leave the fragments list.
 - **REGION-5 (MUST)** The demos.
@@ -176,15 +179,47 @@ The run had 661 browser tests: 177 in `dev`, 135 in `prod`, 114 each in `quality
   - Each either confirms, saying what will be lost, or can be undone. Actions that are cheap to undo are undone from a toast, not confirmed.
   - Record the table in FINDINGS: the action, what it did before, and what it does now.
 
-### 3.6 For round 2 (FLOW, M37)
+### 3.6 No flash between pages (NAV, M38)
 
-- **FLOW-1 (MUST)** `qa/flows.json` matches v6: the region flows describe the new editing, and there are flows for inline page fields, the Scheduled screen and discard.
+**The evidence.** After v5, the owner still sees a very noticeable flash on most navigations, on the demo sites and in the editor. Signing in to the editor is the clearest case. v5 already added cross-document view transitions to the demos (SITE-5), so a view transition alone doesn't fix it: it can only blend between two frames, and it shows an incomplete first frame as faithfully as a complete one. What is known from the code:
+- the demos, and QA rounds, run on Vite's dev servers (`scripts/demo.ts`), not on production builds;
+- the editor is client-rendered. The server sends an empty shell, and in development the shell has no stylesheet until its script runs (`packages/host/src/render.tsx`, `editorCss: []`);
+- signing in is a form post, then a full load of that empty shell;
+- the editor has 12 `<Loading>` fallbacks that show a skeleton while a screen's data loads;
+- v5's FINDINGS noted that the view transition's frames varied in brightness by about 10% in headless Chromium, and that real Chrome was unchecked.
+
+None of these is confirmed as the cause.
+
+- **NAV-1 (MUST)** Measure first.
+  - Record navigations frame by frame in real Chrome, not headless: a screencast or a trace with screenshots. Do it on the dev servers and on production builds, in both schemes.
+  - **Sites:** five navigations per demo, including a plain link, a filter, and home to a detail page.
+  - **Editor:** sign in; the pages list to a page's editor and back; a content list to an entry; a hard reload of each.
+  - Classify every flash: a blank frame, an unstyled frame, a wrong-scheme frame, a skeleton, late content (an image, a font, an island), or a brightness pulse inside the transition. Note which happen only on the dev server.
+  - Record the table, and a filmstrip of each, in FINDINGS and the gallery.
+- **NAV-2 (MUST)** A site page's first frame is complete: its styles, its scheme, and its text and head image above the fold.
+  - An island that draws something visible (the scheme switch) is server-rendered, so hydration changes no pixels.
+  - The transition itself adds no pulse. If the root's cross-fade does, the root swaps without animation, and only named parts animate.
+  - It holds on the dev server too, as far as Vite allows. Record what can't be fixed there.
+- **NAV-3 (MUST)** The editor.
+  - **Signing in** doesn't pass through a blank page. Either sign in without a full reload, or have the server render the editor's frame (navigation and header, in the right theme, with its styles in the head) for the script to take over.
+  - **Any full load** of the editor paints the theme's background and `color-scheme` first: never the browser's default canvas.
+  - **Moving between screens** keeps the screen you're leaving until the next one has its data, or shows a skeleton only after a short delay (about 150 ms). A fast load never flickers a skeleton.
+- **NAV-4 (MUST)** Evidence, by GATE-5's kinds.
+  - A test in `verify` for what is mechanical: the editor's shell, as served, has its frame and theme styles before any script runs; and a site page's HTML has its styles and scheme script ahead of its body.
+  - The gallery has before and after filmstrips of NAV-1's navigations. Smoothness itself is judged in QA round 2.
+- **NAV-5 (SHOULD)** If NAV-1 shows that part of the flash exists only on the dev server, `scripts/demo.ts` and the QA tool get a `--prod` option that builds and serves the demos, and round 2's command uses it.
+- **The sweep:** every kind of navigation, not only the ones listed: form posts, redirects after publish or delete, preview links, the 404 page.
+
+### 3.7 For round 2 (FLOW, M38)
+
+- **FLOW-1 (MUST)** `qa/flows.json` matches v6: the region flows describe the new editing, and there are flows for inline page fields, the Scheduled screen, discard and moving between pages.
 - **FLOW-2 (MUST)** The news demo's database is reset before the handover, so the seeded scheduled post has its draft again. The owner discarded it while testing.
 
 ---
 
 ## 4. Out of scope (FUTURE)
 
+- **Client-side navigation** (PLAT-13). NAV does without it.
 - **Editing a referenced entry in place** (an author or a product, from the block that shows it), and a preview in the content form.
 - **Tests of editor components without a browser,** beyond what GATE-4 moves.
 - **Running `check` in a hook** on commit.
@@ -198,21 +233,23 @@ The run had 661 browser tests: 177 in `dev`, 135 in `prod`, 114 each in `quality
 |---|---|---|
 | **M35** | Gates | GATE-1, GATE-2 (the full gate is reliable first); GATE-3; GATE-4, GATE-5; GATE-6 |
 | **M36** | Regions as components | REGION-1 to REGION-5; then REGION-6 |
-| **M37** | Editing where you look | INLINE-1 to INLINE-3; SCHED-1 to SCHED-5; UNDO-1 to UNDO-4; INLINE-4, INLINE-5; FLOW-1, FLOW-2 |
+| **M37** | Editing where you look | INLINE-1 to INLINE-3; SCHED-1 to SCHED-5; UNDO-1 to UNDO-4; INLINE-4, INLINE-5 |
+| **M38** | No flash | NAV-1 first; NAV-2 to NAV-4; NAV-5 if NAV-1 calls for it; then FLOW-1, FLOW-2 |
 
 From GATE-6 on, each commit passes `check`, and each milestone ends with a passing `verify`.
 
 **Exit criteria:**
 - every MUST is done, with GATE-5's evidence for its kind;
-- `verify` has passed five times in a row at the end of M35, and passes at the end of M36 and M37;
+- `verify` has passed five times in a row at the end of M35, and passes at the end of M36, M37 and M38;
 - `DECISIONS.md` records:
   - how a component region is stored;
   - what `check` selects for each kind of change;
   - what a scheduled publish publishes;
   - INLINE-5's outcome;
+  - what each flash was (NAV-1), and what couldn't be fixed on the dev server;
 - `FINDINGS.md` "v6":
   - `verify`'s and `check`'s times, and the browser test counts before and after, per app and project;
   - the tests retired under GATE-5, and the ones moved to unit tests;
   - the sweeps: reference fields (REGION-6), text fields (INLINE-3), destructive actions (UNDO-4);
-- the review gallery regenerated for the screens that changed: a region selected in the page editor, a headline being edited inline, the Scheduled screen, the discard dialog;
+- the review gallery regenerated for the screens that changed: a region selected in the page editor, a headline being edited inline, the Scheduled screen, the discard dialog, and NAV-1's filmstrips before and after;
 - PROGRESS ends with the command for QA round 2.
