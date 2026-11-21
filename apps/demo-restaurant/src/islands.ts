@@ -6,4 +6,5 @@ export const islands = {
   MenuBoard: lazy(() => import("./components/MenuBoard")),
   Gallery: lazy(() => import("./components/Gallery")),
   Reservation: lazy(() => import("./components/Reservation")),
+  SchemeToggle: lazy(() => import("./components/SchemeToggle")),
 };

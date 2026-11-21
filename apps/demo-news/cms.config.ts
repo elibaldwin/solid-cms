@@ -168,6 +168,13 @@ const newsletter = component(islands.Newsletter, {
   group: "Site",
   props: { heading: f.text({ default: "The Ledger in your inbox" }), blurb: f.text({ default: "The week's stories from Wrenmouth, every Thursday morning." }) },
 });
+const schemeToggle = component(islands.SchemeToggle, {
+  name: "SchemeToggle",
+  label: "Color scheme switch",
+  mode: "interactive",
+  group: "Site",
+  props: { label: f.text({ default: "Color scheme" }) },
+});
 const share = component(islands.ShareMenu, {
   name: "ShareMenu",
   label: "Share menu",
@@ -178,7 +185,7 @@ const share = component(islands.ShareMenu, {
 
 const starter = starterBlocks();
 const generic = [starter.Box, starter.Stack, starter.Columns, starter.Spacer, starter.Divider, starter.Heading, starter.Text, starter.Image, starter.Button, starter.Embed, starter.Form];
-const own = [lead, storyList, latest, sectionStories, sectionFront, authorArchive, tagArchive, search, linkedFrom, masthead, siteMenu, pullQuote, factbox, breaking, newsletter, share];
+const own = [lead, storyList, latest, sectionStories, sectionFront, authorArchive, tagArchive, search, linkedFrom, masthead, siteMenu, pullQuote, factbox, breaking, newsletter, share, schemeToggle];
 
 const signedIn: AccessRule = ({ user }) => user !== null;
 const admin: AccessRule = ({ user }) => user?.role === "admin";
@@ -191,6 +198,8 @@ export default defineConfig({
   layout: { regions: { header: region({ label: "Site header" }), footer: region({ label: "Site footer" }) } },
   editor: {
     theme: { productName: "Harbor Ledger", logo: "/brand/mark.svg", accent: { light: "#0d5878", dark: "#7cc4e2" } },
+    // A reader can pick a scheme (SITE-4): the tokens follow this attribute, and the editor's preview sets it.
+    colorScheme: { attribute: "data-scheme" },
   },
   access: { "*": { create: signedIn, update: signedIn, publish: admin } },
   types: [menu, fragment, type("siteSettings", { siteName: f.text({ required: true }) }, { singleton: true })],

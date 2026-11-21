@@ -36,17 +36,24 @@
   -webkit-text-size-adjust: 100%;
   --cms-button-color: var(--color-harbor);
   --cms-button-text: var(--color-on-harbor);
+  --cms-box-gap: var(--spacing-4);
+}
+/* Sizes include padding and borders, so a card that fills its cell doesn't spill into the gap after it (SITE-2). */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 body {
   margin: 0;
 }
 /* Links that aren't the starter blocks' buttons, which bring their own colors. */
-a:not(.cms-button) {
+a:where(:not(.cms-button)) {
   color: inherit;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.15em;
 }
-a:not(.cms-button):hover {
+:where(a:not(.cms-button)):hover {
   color: var(--color-harbor);
 }
 :focus-visible {
@@ -91,6 +98,19 @@ h3 {
 }
 .ledger-muted {
   color: var(--color-muted);
+}
+
+/*
+ * Moving between pages cross-fades instead of cutting, with the header held in place (SITE-5). None of it for a reader
+ * who asks for less motion.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  .ledger-header {
+    view-transition-name: site-header;
+  }
 }
 
 /* Layout */
@@ -200,6 +220,9 @@ main#cms-root :where(.cms-columns) {
   flex: 1;
   color: inherit;
 }
+.ledger-breaking-message:hover {
+  text-decoration-thickness: 2px;
+}
 .ledger-breaking-close {
   border: 0;
   background: none;
@@ -281,10 +304,11 @@ main#cms-root :where(.cms-columns) {
   grid-template-columns: var(--spacing-8) 1fr;
   counter-increment: story;
 }
+/* The number is set as the headline beside it is: an entry has three type styles, kicker, headline and meta (SITE-3). */
 .ledger-list[data-look="numbered"] .ledger-stories > li::before {
   content: counter(story);
   color: var(--color-harbor);
-  font: 700 var(--text-2xl) / 1 var(--font-serif);
+  font: 650 var(--text-lg) / 1.15 var(--font-serif);
 }
 .ledger-teaser {
   display: grid;
@@ -293,6 +317,25 @@ main#cms-root :where(.cms-columns) {
 .ledger-teaser-photo {
   margin-bottom: var(--spacing-2);
   border-radius: var(--radius-sm);
+}
+.ledger-teaser-placeholder {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 2;
+  background: var(--color-surface);
+  color: var(--color-rule);
+}
+.ledger-teaser-placeholder .ledger-logo {
+  width: 3rem;
+  height: 3rem;
+  color: var(--color-rule);
+}
+.ledger-teaser-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--spacing-1) var(--spacing-3);
+  margin: var(--spacing-1) 0 0;
 }
 .ledger-teaser-title {
   font-size: var(--text-lg);
@@ -379,6 +422,23 @@ main#cms-root :where(.cms-columns) {
 }
 .ledger-bio .ledger-portrait {
   width: 4rem;
+}
+
+/* A page of its own (about, tips, search): one column at an article's measure, its blocks spaced like its paragraphs. */
+.ledger-page {
+  display: grid;
+  align-content: start;
+  gap: var(--spacing-4);
+  width: 100%;
+  max-width: var(--size-measure);
+  margin-inline: auto;
+}
+.ledger-page > .ledger-page-head {
+  margin-bottom: var(--spacing-2);
+}
+.ledger-page > p {
+  margin: 0;
+  font: var(--text-lg) / 1.65 var(--font-serif);
 }
 
 /* An article */
@@ -574,4 +634,60 @@ main#cms-root :where(.cms-columns) {
 .ledger-search-form input {
   flex: 1;
   min-width: 12rem;
+}
+
+/* The color scheme switch (SITE-4), at the masthead's top right, or above it on a narrow screen. */
+:root[data-scheme="light"] {
+  color-scheme: light;
+}
+:root[data-scheme="dark"] {
+  color-scheme: dark;
+}
+.ledger-header {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.ledger-scheme {
+  order: -1;
+  align-self: flex-end;
+  display: flex;
+  gap: 2px;
+  margin-block-start: var(--spacing-2);
+  padding: 2px;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-md);
+}
+@media (min-width: 768px) {
+  .ledger-header > .ledger-scheme {
+    position: absolute;
+    inset-block-start: var(--spacing-3);
+    inset-inline-end: var(--spacing-4);
+    margin: 0;
+  }
+}
+.ledger-scheme-choice {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+.ledger-scheme-choice:hover,
+.ledger-scheme-choice[aria-pressed="true"] {
+  color: var(--color-ink);
+}
+.ledger-scheme-choice[aria-pressed="true"] {
+  background: var(--color-surface);
+}
+.ledger-scheme svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
 }

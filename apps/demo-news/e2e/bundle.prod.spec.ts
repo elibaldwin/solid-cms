@@ -26,7 +26,7 @@ for (const { type, path, interactive } of pages) {
     await page.goto(path, { waitUntil: "networkidle" });
     const scripts = requests.filter((request) => request.type === "script").map((request) => request.path);
     expect(islands.filter((name) => scripts.includes(chunkOf(name) ?? "")).sort()).toEqual([...interactive].sort());
-    if (interactive.length === 0) expect(scripts).toEqual([]);
+    if ((interactive as readonly string[]).length === 0) expect(scripts).toEqual([]);
     const allowed = withImports(clientEntry);
     for (const name of interactive) withImports(`src/components/${name}.tsx`, allowed);
     expect(scripts.filter((script) => !allowed.has(script))).toEqual([]);

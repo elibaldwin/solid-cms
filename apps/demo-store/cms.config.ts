@@ -152,6 +152,7 @@ const addToCart = component(islands.AddToCart, {
   group: "Product page",
   props: { product: self({ title: true, path: true, offer: true, gallery: assetSelect }) },
 });
+const schemeToggle = component(islands.SchemeToggle, { name: "SchemeToggle", label: "Color scheme switch", mode: "interactive", group: "Site", props: { label: f.text({ default: "Color scheme" }) } });
 const cart = component(islands.CartDrawer, { name: "CartDrawer", label: "Basket", mode: "interactive", group: "Site", props: {} });
 const checkout = component(islands.Checkout, { name: "Checkout", mode: "interactive", group: "Site", props: { note: f.text({ default: "This is a demo: nothing is charged and nothing is sent." }) } });
 const confirmation = component(islands.OrderConfirmation, { name: "OrderConfirmation", label: "Order confirmation", mode: "interactive", group: "Site", props: {} });
@@ -173,7 +174,7 @@ const pullQuote = component(deferred(() => import("./src/components/PullQuote"))
 
 const starter = starterBlocks();
 const generic = [starter.Box, starter.Stack, starter.Columns, starter.Grid, starter.Spacer, starter.Divider, starter.Heading, starter.Text, starter.Image, starter.Button, starter.Video];
-const own = [hero, productCard, productGrid, spotlight, collectionGrid, collectionLinks, journal, summary, gallery, picker, addToCart, cart, checkout, confirmation, brand, siteMenu, pullQuote];
+const own = [hero, productCard, productGrid, spotlight, collectionGrid, collectionLinks, journal, summary, gallery, picker, addToCart, cart, checkout, confirmation, brand, siteMenu, pullQuote, schemeToggle];
 
 const signedIn: AccessRule = ({ user }) => user !== null;
 const admin: AccessRule = ({ user }) => user?.role === "admin";
@@ -183,7 +184,8 @@ export default defineConfig({
   // The header and footer are layout regions: one fragment each, edited in place from any page (LAYOUT-1).
   layout: { regions: { header: region({ label: "Site header" }), footer: region({ label: "Site footer" }) } },
   plugins: [commercePlugin(), seo()],
-  editor: { theme: { productName: "Fernhill Supply", logo: "/brand/mark.svg", accent: { light: "#24503c", dark: "#8fcfa9" } } },
+  // A reader can pick a scheme (SITE-4): the tokens follow this attribute, and the editor's preview sets it.
+  editor: { theme: { productName: "Fernhill Supply", logo: "/brand/mark.svg", accent: { light: "#24503c", dark: "#8fcfa9" } }, colorScheme: { attribute: "data-scheme" } },
   access: { "*": { create: signedIn, update: signedIn, publish: admin } },
   types: [
     menu,

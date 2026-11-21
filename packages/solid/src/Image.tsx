@@ -56,7 +56,8 @@ export function Image(props: {
           height={image().height}
           alt={props.alt ?? props.asset?.alt ?? ""}
           loading={props.loading ?? "lazy"}
-          decoding="async"
+          // An image the first screen shows is painted with it, so a page loaded again doesn't blink without it (SITE-5).
+          decoding={props.loading === "eager" ? "sync" : "async"}
           style={fitted()}
         />
       )}

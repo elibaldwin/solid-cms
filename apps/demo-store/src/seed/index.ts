@@ -199,7 +199,8 @@ export async function seedStore(cms: Cms, assets: AssetLibrary): Promise<void> {
   });
   await put("fragment", regionFragmentId("header"), {
     name: "Site header",
-    blocks: [block("Brand"), block("SiteMenu", { menu: "menu-main", look: "bar" }), block("CartDrawer")],
+    // The scheme switch has the id migration 0009 gives it in a database seeded before it.
+    blocks: [block("Brand"), block("SiteMenu", { menu: "menu-main", look: "bar" }), block("CartDrawer"), { id: "scheme-toggle", type: "SchemeToggle", props: {} }],
     params: [],
   });
   await put("fragment", regionFragmentId("footer"), {

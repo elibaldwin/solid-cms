@@ -25,6 +25,8 @@ export default function Document(
     rootAttributes?: Record<string, string>;
     /** The color schemes the page supports. The browser's own surfaces (canvas, form controls) follow. */
     colorSchemes?: string;
+    /** A script the head runs before the page first paints: the reader's own color scheme, for one. */
+    headScript?: string;
     /** Font files the page needs at once, fetched before the stylesheet asks for them. */
     preload?: readonly string[];
     /** The page's icon. None by default, so the browser doesn't ask for one. */
@@ -41,6 +43,9 @@ export default function Document(
         <For each={props.preload}>{(href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin="anonymous" />}</For>
         <Show when={props.colorSchemes}>
           <meta name="color-scheme" content={props.colorSchemes} />
+        </Show>
+        <Show when={props.headScript}>
+          <script>{props.headScript}</script>
         </Show>
         <title>{props.title}</title>
         <Show when={props.description}>

@@ -1,4 +1,4 @@
-import { expect, test } from "@cms/e2e";
+import { colorContrast, expect, misalignedLists, test } from "@cms/e2e";
 
 test("DEMO-NEWS-2, DEMO-NEWS-4 and LAYOUT-3 (replacing DEMO-6): the front page is composed of picked stories, section promos, the latest list and a sign-up, inside the header and footer regions", async ({ page }) => {
   await page.goto("/");
@@ -114,4 +114,45 @@ test("DEMO-NEWS-5: an RSS feed of the newest stories and a sitemap of every page
   expect(head).toContain(`<link rel="canonical" href="${story.href}">`);
   expect(head).toContain('<meta property="og:type" content="article">');
   expect(head).toContain('<meta property="og:site_name" content="The Harbor Ledger">');
+});
+
+test("FIX-1: the about page's tip button has a readable label in both schemes, is as wide as its label, and sits in the page's column, spaced as its paragraphs are", async ({ browser }) => {
+  for (const colorScheme of ["light", "dark"] as const) {
+    const context = await browser.newContext({ colorScheme });
+    const page = await context.newPage();
+    await page.goto("/about", { waitUntil: "networkidle" });
+    const button = page.locator("main a.cms-button");
+    await expect(button).toHaveText("Send us a tip");
+    const colors = await button.evaluate((element) => [getComputedStyle(element).color, getComputedStyle(element).backgroundColor] as const);
+    expect(await page.evaluate(colorContrast, colors), colorScheme).toBeGreaterThanOrEqual(4.5);
+    const [first, second] = await page.locator("main .ledger-page > p").evaluateAll((paragraphs) => paragraphs.map((paragraph) => paragraph.getBoundingClientRect().toJSON() as DOMRect));
+    const box = (await button.boundingBox())!;
+    expect(box.width).toBeLessThan(first!.width / 2);
+    expect(Math.abs(box.x - first!.x)).toBeLessThan(1);
+    expect(Math.abs(box.y - second!.bottom - (second!.y - first!.bottom))).toBeLessThan(1);
+    await context.close();
+  }
+});
+
+test("SITE-1: in a list of stories with and without photos, every headline in a row starts on one line, a story without a photo showing the paper's mark in its place", async ({ page }) => {
+  await page.goto("/town-hall", { waitUntil: "networkidle" });
+  const list = page.locator("main .ledger-archive .ledger-stories");
+  await expect(list.locator("li img").first()).toBeVisible();
+  const placeholder = list.locator("li .ledger-teaser-placeholder").first();
+  await expect(placeholder).toBeVisible();
+  const photo = (await list.locator("li img").first().boundingBox())!;
+  expect(Math.abs((await placeholder.boundingBox())!.height - photo.height)).toBeLessThan(1);
+  expect(await list.evaluate(misalignedLists)).toEqual({ mixed: 1, found: [] });
+});
+
+test("SITE-3: an entry in the numbered list is set in three type styles, its section, its headline and its date, with no summary", async ({ page }) => {
+  await page.goto("/", { waitUntil: "networkidle" });
+  const entry = page.locator('section[data-look="numbered"] li').first();
+  await expect(entry.locator(".ledger-dek")).toHaveCount(0);
+  const styles = await entry.evaluate((item) => {
+    const type = (style: CSSStyleDeclaration) => [style.fontFamily, style.fontSize, style.fontWeight, style.fontStyle, style.textTransform, style.letterSpacing].join(" ");
+    const texts = [...item.querySelectorAll("*")].filter((element) => [...element.childNodes].some((node) => node.nodeType === 3 && node.nodeValue?.trim()));
+    return [...new Set([type(getComputedStyle(item, "::before")), ...texts.map((element) => type(getComputedStyle(element)))])];
+  });
+  expect(styles.length, styles.join("\n")).toBeLessThanOrEqual(3);
 });

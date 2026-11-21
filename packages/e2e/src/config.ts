@@ -24,8 +24,11 @@ export interface CmsPlaywrightOptions {
    * The editor's own specs run in dev only. Without it, every spec runs in both.
    */
   prodGrep?: RegExp;
-  /** The site-quality suite: these pages, in these color schemes, rendered clean and the same in the editor. */
-  quality?: { pages: readonly QualityPage[]; schemes: readonly ("light" | "dark")[]; minDom?: number };
+  /**
+   * The site-quality suite: these pages, in these color schemes, rendered clean and the same in the editor. The site
+   * checks (contrast, spacing, alignment, the scheme switch) read them and the published paths in `visits` too.
+   */
+  quality?: { pages: readonly QualityPage[]; schemes: readonly ("light" | "dark")[]; minDom?: number; visits?: readonly string[] };
   /** Starting a server takes longer than Playwright's default. */
   serverTimeout?: number;
   use?: PlaywrightTestConfig["use"];
@@ -54,12 +57,14 @@ export function defineCmsPlaywrightConfig(options: CmsPlaywrightOptions): Playwr
   const projects: Project[] = [
     // The quality suite only reads, so it goes first: the app's specs change what it compares.
     { name: "dev", testIgnore: [/\.prod\.spec\.ts$/, ...stories], dependencies: options.quality ? ["quality-dev"] : [], use: { ...chrome, baseURL: url.dev } },
-    { name: "prod", testIgnore: stories, ...(options.prodGrep ? { grep: options.prodGrep } : {}), dependencies: options.quality ? ["quality-prod"] : [], use: { ...chrome, baseURL: url.prod } },
+    { name: "prod", testIgnore: stories, ...(options.prodGrep ? { grep: options.prodGrep } : {}), dependencies: options.quality ? ["quality-prod", "site-checks"] : [], use: { ...chrome, baseURL: url.prod } },
     { name: "shared", testDir: sharedSpecs, testMatch: /access\.spec\.ts$/, use: { baseURL: url.prod } },
     ...(options.quality
       ? [
           { name: "quality-dev", testDir: sharedSpecs, testMatch: /quality\.spec\.ts$/, use: { ...chrome, baseURL: url.dev } },
           { name: "quality-prod", testDir: sharedSpecs, testMatch: /quality\.spec\.ts$/, use: { ...chrome, baseURL: url.prod } },
+          // What visitors get, in the production build only: the stylesheets are the same in development.
+          { name: "site-checks", testDir: sharedSpecs, testMatch: /site-checks\.spec\.ts$/, use: { ...chrome, baseURL: url.prod } },
         ]
       : []),
     // A story changes what other specs read, so it waits for them, in its own mode only.

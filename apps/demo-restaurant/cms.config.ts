@@ -143,6 +143,13 @@ const gallery = component(islands.Gallery, {
   group: "Restaurant",
   props: { heading: f.text(), photos: f.refs(assetType, { required: true, min: 1, select: assetSelect }) },
 });
+const schemeToggle = component(islands.SchemeToggle, {
+  name: "SchemeToggle",
+  label: "Color scheme switch",
+  mode: "interactive",
+  group: "Site",
+  props: { label: f.text({ default: "Color scheme" }) },
+});
 const reservation = component(islands.Reservation, {
   name: "Reservation",
   label: "Reservation step",
@@ -194,7 +201,7 @@ const siteMenu = component(deferred(() => import("./src/components/SiteMenu")), 
 
 const starter = starterBlocks();
 const generic = [starter.Box, starter.Stack, starter.Columns, starter.Grid, starter.Spacer, starter.Divider, starter.Heading, starter.Text, starter.RichText, starter.Image, starter.Button, starter.Video, starter.Form];
-const own = [openNow, menuBoard, gallery, reservation, locationCards, menuLinks, eventList, pressList, brand, siteMenu];
+const own = [openNow, menuBoard, gallery, reservation, locationCards, menuLinks, eventList, pressList, brand, siteMenu, schemeToggle];
 
 const signedIn: AccessRule = ({ user }) => user !== null;
 const admin: AccessRule = ({ user }) => user?.role === "admin";
@@ -206,7 +213,8 @@ export default defineConfig({
   tokens,
   // The header and footer are layout regions: one fragment each, edited in place from any page (LAYOUT-1).
   layout: { regions: { header: region({ label: "Site header" }), footer: region({ label: "Site footer" }) } },
-  editor: { theme: { productName: "Saltgrass Kitchen", logo: "/brand/mark.svg", accent: { light: "#1d4b4f", dark: "#8cc5c9" } } },
+  // A reader can pick a scheme (SITE-4): the tokens follow this attribute, and the editor's preview sets it.
+  editor: { theme: { productName: "Saltgrass Kitchen", logo: "/brand/mark.svg", accent: { light: "#1d4b4f", dark: "#8cc5c9" } }, colorScheme: { attribute: "data-scheme" } },
   access: { "*": { create: signedIn, update: signedIn, publish: admin }, submission: { create: admin, update: admin, publish: admin } },
   types: [
     menu,

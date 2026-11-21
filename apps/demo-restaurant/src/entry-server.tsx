@@ -22,6 +22,8 @@ export const render = createRenderer({
   blocks: (result) => [...layoutBlocks(result, "header"), ...(result.page?.blocks ?? []), ...layoutBlocks(result, "footer")],
   baseCss: blocksCss + siteCss,
   schemes: "light dark",
+  // The header's scheme switch (SITE-4).
+  rememberScheme: true,
   preload: fonts,
   icon: "/brand/mark.svg",
   meta: seoMeta({

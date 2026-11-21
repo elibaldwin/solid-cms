@@ -11,7 +11,7 @@ export default function StoryList(props: { heading?: string; stories?: Story[]; 
         <h2 class="ledger-list-heading" data-cms-edit={editable("heading")}>{props.heading}</h2>
       </Show>
       <ol class="ledger-stories">
-        <For each={props.stories ?? []}>{(story) => <li><Teaser story={story} photo={props.look === "cards"} /></li>}</For>
+        <For each={props.stories ?? []}>{(story) => <li><Teaser story={story} photo={props.look === "cards"} compact={props.look === "numbered"} /></li>}</For>
       </ol>
     </section>
   );

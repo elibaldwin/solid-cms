@@ -68,10 +68,12 @@ export default function PageView(props: { type: string; fields: Record<string, u
         {props.children}
       </Match>
       <Match when={props.type === "landing"}>
-        <header class="ledger-page-head">
-          <h1>{field<string>("title")}</h1>
-        </header>
-        {props.children}
+        <div class="ledger-page">
+          <header class="ledger-page-head">
+            <h1>{field<string>("title")}</h1>
+          </header>
+          {props.children}
+        </div>
       </Match>
     </Switch>
   );

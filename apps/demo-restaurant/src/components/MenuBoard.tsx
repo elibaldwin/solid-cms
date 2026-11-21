@@ -54,7 +54,6 @@ export default function MenuBoard(props: { menu: { items: { title: string; secti
                   <For each={(section.dishes ?? []).filter(fits)}>
                     {(dish) => (
                       <li class="salt-dish" data-sold-out={dish.soldOut ? "" : undefined}>
-                        <Show when={dish.photo}>{(photo) => <Image class="salt-dish-photo" asset={photo()} ratio="1:1" sizes="5rem" />}</Show>
                         <div class="salt-dish-text">
                           <h3>
                             {dish.title}
@@ -76,6 +75,7 @@ export default function MenuBoard(props: { menu: { items: { title: string; secti
                           </Show>
                         </div>
                         <Show when={price(dish.price)}>{(text) => <p class="salt-dish-price">{text()}</p>}</Show>
+                        <Show when={dish.photo}>{(photo) => <Image class="salt-dish-photo" asset={photo()} ratio="1:1" sizes="5rem" />}</Show>
                       </li>
                     )}
                   </For>

@@ -31,8 +31,8 @@ test("PLAT-5: every starter block is an ordinary registered component", () => {
 });
 
 test("PLAT-5: layout blocks take their gaps and sizes from tokens, as custom properties the style editor can override", () => {
-  expect(render(block("Box", { element: "section" }, [block("Text", { text: "In a section." })]))).toBe("<section><p>In a section.</p></section>");
-  expect(render(block("Box", {}, []))).toBe("<div></div>");
+  expect(render(block("Box", { element: "section" }, [block("Text", { text: "In a section." })]))).toBe('<section class="cms-box"><p>In a section.</p></section>');
+  expect(render(block("Box", {}, []))).toBe('<div class="cms-box"></div>');
   expect(render(block("Stack", { direction: "row", gap: "var(--spacing-4)", align: "center", wrap: true }, [block("Text", { text: "a" }), block("Text", { text: "b" })]))).toBe(
     '<div class="cms-stack" data-direction="row" data-align="center" data-wrap="" style="--cms-gap:var(--spacing-4)"><p>a</p><p>b</p></div>',
   );

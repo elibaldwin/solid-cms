@@ -8,4 +8,5 @@ export const islands = {
   CartDrawer: lazy(() => import("./components/CartDrawer")),
   Checkout: lazy(() => import("./components/Checkout")),
   OrderConfirmation: lazy(() => import("./components/OrderConfirmation")),
+  SchemeToggle: lazy(() => import("./components/SchemeToggle")),
 };

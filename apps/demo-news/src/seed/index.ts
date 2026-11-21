@@ -229,7 +229,8 @@ export async function seedNews(cms: Cms, assets: AssetLibrary): Promise<void> {
 
   await put("fragment", regionFragmentId("header"), {
     name: "Site header",
-    blocks: [block("Masthead", { tagline: "Wrenmouth's newspaper since 1871" }), block("SiteMenu", { menu: "menu-sections", look: "bar" })],
+    // The scheme switch has the id migration 0009 gives it in a database seeded before it.
+    blocks: [block("Masthead", { tagline: "Wrenmouth's newspaper since 1871" }), block("SiteMenu", { menu: "menu-sections", look: "bar" }), { id: "scheme-toggle", type: "SchemeToggle", props: {} }],
     params: [],
   });
   await put("fragment", regionFragmentId("footer"), {

@@ -28,16 +28,25 @@
   font: 400 var(--text-base) / 1.6 var(--font-text);
   --cms-button-color: var(--color-pine);
   --cms-button-text: var(--color-on-pine);
+  /* Behind text on a photo: dark enough at its lightest for body text in on-photo over a white sky (A11Y-1). */
+  --fern-scrim: linear-gradient(to top, rgb(16 20 14 / 0.85), rgb(16 20 14 / 0.6));
+  --cms-box-gap: var(--spacing-4);
+}
+/* Sizes include padding and borders, so a card that fills its cell doesn't spill into the gap after it (SITE-2). */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 body {
   margin: 0;
 }
 /* Links that aren't the starter blocks' buttons, which bring their own colors. */
-a:not(.cms-button) {
+a:where(:not(.cms-button)) {
   color: inherit;
   text-underline-offset: 0.2em;
 }
-a:not(.cms-button):hover {
+:where(a:not(.cms-button)):hover {
   color: var(--color-pine);
 }
 :focus-visible {
@@ -84,6 +93,22 @@ h3 {
   z-index: 3;
 }
 
+/*
+ * Moving between pages, a filtered list say, cross-fades instead of cutting, with the header and the filter bar held
+ * in place (SITE-5). None of it for a reader who asks for less motion.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  .fern-header {
+    view-transition-name: site-header;
+  }
+  .fern-filters {
+    view-transition-name: filters;
+  }
+}
+
 /* Layout */
 .fern-header,
 .fern-main,
@@ -118,14 +143,19 @@ main#cms-root :where(.cms-columns) {
   font-size: var(--text-sm);
 }
 
-@media (width < 48rem) {
+/* Below a laptop's width the menu bar has a row of its own, under the brand, the basket and the scheme switch. */
+@media (width < 64rem) {
   .fern-header {
     justify-content: space-between;
     column-gap: var(--spacing-3);
   }
+  .fern-header > .fern-scheme {
+    margin-inline-start: auto;
+  }
   .fern-header > .fern-menu[data-look="bar"] {
     order: 3;
     flex-basis: 100%;
+    min-width: 0;
   }
   .fern-header > .fern-menu[data-look="bar"] ul {
     flex-wrap: nowrap;
@@ -135,6 +165,8 @@ main#cms-root :where(.cms-columns) {
   .fern-header > .fern-menu[data-look="bar"] li {
     white-space: nowrap;
   }
+}
+@media (width < 48rem) {
   .fern-brand-tagline {
     display: none;
   }
@@ -305,10 +337,10 @@ main#cms-root :where(.cms-columns) {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgb(16 20 14 / 0.8), rgb(16 20 14 / 0.3));
+  background: var(--fern-scrim);
 }
 .fern-hero[data-tone="photo"] {
-  color: var(--color-oat);
+  color: var(--color-on-photo);
 }
 .fern-hero-text {
   position: relative;
@@ -342,7 +374,7 @@ main#cms-root :where(.cms-columns) {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(to top, rgb(16 20 14 / 0.7), transparent 75%);
+  background: var(--fern-scrim);
 }
 .fern-page-photo {
   position: absolute;
@@ -733,4 +765,45 @@ main#cms-root :where(.cms-columns) {
 .fern-confirmation-number {
   margin: 0;
   font: 700 var(--text-xl) var(--font-display);
+}
+
+/* The color scheme switch (SITE-4), beside the basket. */
+:root[data-scheme="light"] {
+  color-scheme: light;
+}
+:root[data-scheme="dark"] {
+  color-scheme: dark;
+}
+.fern-scheme {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-card);
+}
+.fern-scheme-choice {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+.fern-scheme-choice:hover {
+  color: var(--color-ink);
+}
+.fern-scheme-choice[aria-pressed="true"] {
+  background: var(--color-pine);
+  color: var(--color-on-pine);
+}
+.fern-scheme svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
 }

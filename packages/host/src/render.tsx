@@ -40,6 +40,13 @@ export interface SiteRendererOptions<Globals> {
   baseCss: string;
   /** The color schemes the site supports, as the color-scheme meta tag says them. */
   schemes?: string;
+  /**
+   * Keeps a reader's own choice of scheme (SITE-4): a switch on the page calls `window.cmsColorScheme("light" | "dark" |
+   * "system")`, which keeps it in a cookie and in localStorage, and the head applies it before the first paint as the
+   * config's `editor.colorScheme.attribute`. The page, and its cache key, stay the same for every reader. The editor's
+   * preview has no such script, so there the editor's own switch is the one that counts.
+   */
+  rememberScheme?: boolean;
   /** Font files to preload. */
   preload?: readonly string[];
   icon?: string;
@@ -55,6 +62,30 @@ export interface PageHead {
   robots?: string | undefined;
   openGraph?: Readonly<Record<string, string>> | undefined;
 }
+
+/** The cookie and the localStorage key a reader's choice of scheme is kept under. */
+export const SCHEME_KEY = "cms-scheme";
+
+/**
+ * The head's script for a reader's scheme. A draft link that asked for a scheme (VIEW-9) has the attribute already,
+ * and keeps it. Written without "<" or "&", which the page's markup would escape.
+ */
+export const schemeScript = (attribute: string) =>
+  `(function () {
+  var root = document.documentElement, attribute = ${JSON.stringify(attribute)}, key = ${JSON.stringify(SCHEME_KEY)};
+  var known = function (choice) { return choice === "light" || choice === "dark"; };
+  var apply = function (choice) { if (known(choice)) root.setAttribute(attribute, choice); else root.removeAttribute(attribute); };
+  window.cmsColorScheme = function (choice) {
+    try { if (known(choice)) localStorage.setItem(key, choice); else localStorage.removeItem(key); } catch (error) {}
+    document.cookie = key + "=" + (known(choice) ? choice + "; Max-Age=31536000" : "; Max-Age=0") + "; Path=/; SameSite=Lax";
+    apply(choice);
+  };
+  if (root.hasAttribute(attribute)) return;
+  var stored = null;
+  try { stored = localStorage.getItem(key); } catch (error) {}
+  if (stored === null) { var match = /(?:^|; )cms-scheme=(light|dark)/.exec(document.cookie); stored = match ? match[1] : null; }
+  apply(stored);
+})();`;
 
 const defaultMeta = (result: PageResult<unknown>): PageHead => {
   const fields = (result.page?.fields ?? {}) as { title?: string; seoTitle?: string; seoDescription?: string };
@@ -82,6 +113,9 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
   // The client entry hydrates from `islands` alone, so an interactive component missing from it would silently stay static.
   const unlisted = missingIslands(config, options.islands);
   if (unlisted.length > 0) throw new Error(`Interactive components missing from the islands map: ${unlisted.join(", ")}.`);
+  const schemeSwitch = schemeAttribute(config);
+  if (options.rememberScheme && !schemeSwitch) throw new Error("rememberScheme needs the config's editor.colorScheme.attribute, which the page's scheme is set by.");
+  const headScript = options.rememberScheme && schemeSwitch ? schemeScript(schemeSwitch) : undefined;
 
   // The editor and its preview are a separate bundle. In development Vite serves their sources directly,
   // and their styles arrive with the script.
@@ -130,6 +164,7 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
         layoutCss={blocksCss(config, layoutBlocks(props.result))}
         baseCss={options.baseCss}
         colorSchemes={options.schemes}
+        headScript={headScript}
         preload={options.preload}
         icon={options.icon}
         rootAttributes={props.scheme ? { [schemeAttribute(config) ?? "data-theme"]: props.scheme } : undefined}
