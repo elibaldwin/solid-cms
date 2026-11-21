@@ -18,7 +18,7 @@ export function RegionInspector(props: {
   region: RegionDef;
   onPublish: () => void;
   /** Rich text of the region being edited in place on the canvas: its toolbar is the one in its field. */
-  canvasRich: Accessor<{ block: string; prop: string; editor: RichEditor } | null>;
+  canvasRich: Accessor<{ block: string | null; prop: string; editor: RichEditor } | null>;
 }) {
   const env = useEnv();
   const state = () => props.session.state;

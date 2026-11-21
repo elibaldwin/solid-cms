@@ -912,3 +912,33 @@ A reference stays where its target has an identity of its own, or a second consu
 
 - Retry on the Scheduled screen has no browser test. Core's SCHED-1 test covers what it does.
 - These were built in a worktree of their own, beside M36, and merged. Each demo's `version_kinds` migration became 0011, after M36's 0010.
+
+## v6 — Editing where you look (M37: INLINE)
+
+- **The evidence, confirmed:** the preview looked a marked element up by the block it sat in, and did nothing when there was none (`mountPreview.tsx`, then line 322). So a page's own headline could only be edited in the panel.
+- **Also found:**
+  - Keystrokes into a page field were each a step of undo: the session merged consecutive edits to one block prop, but not to one page field.
+  - In jsdom, `isContentEditable` is never true, so the preview now keeps its own list of the elements it made editable.
+
+### INLINE-3: every text and rich text field of the demos' page types
+
+SEO fields (`seoTitle`, `seoDescription`, `seoCanonical`) and `path` are on every page type and never shown on the page: not marked.
+
+| Demo | Page type | Marked | Not marked, and why |
+|---|---|---|---|
+| news | article | title, dek, updateNote, heroCaption, body (rich) | — |
+| news | section, tag | title, description | — |
+| news | author | title, role, bio | — |
+| news | landing | title | — |
+| news | homepage | — | title: drawn visually hidden, for the page's outline |
+| store | collection | title, description | — |
+| store | story | title, dek, byline, body (rich) | — |
+| store | product | description (rich); specs' labels and values, by path | title and tagline: shown by the product block, from the page, so they are its rendering, not its own text |
+| store | landing | — | title: not shown |
+| restaurant | location | title, tagline, town, street, postcode, about (rich) | phone and email: shown inside links whose address is made from them; edited in the panel |
+| restaurant | foodMenu | title, intro | — |
+| restaurant | event | title, summary, body (rich) | time: shown formatted ("6:30 pm") |
+| restaurant | landing | — | title: not shown |
+
+- **Regions:** the header's tagline, each link's label and the restaurant's booking label; the footer's headings, link labels and note. All are marked by path.
+- **Shown in the panel when clicked (INLINE-4):** a news article's section, byline, date, photo, tags and related stories, and a store story's date and collections.

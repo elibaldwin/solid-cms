@@ -7,9 +7,10 @@ import { KEYS, SHORTCUTS, actionOf, type BlockAction, type KeyPress } from "../s
 import { createSession } from "./session";
 
 const text: ComponentDef<"Text", { body: ReturnType<typeof f.text> }, Record<string, never>, null> = { name: "Text", mode: "static", props: { body: f.text() }, slots: {}, impl: null };
+const bar: ComponentDef<"Bar", { links: ReturnType<typeof f.array> }, Record<string, never>, null> = { name: "Bar", mode: "static", props: { links: f.array(f.object({ label: f.text({ required: true }) }), { default: [] }) }, slots: {}, impl: null };
 const config = defineConfig({
-  pages: [page("page", { route: "/*path", fields: { title: f.text({ required: true }), path: f.text({ required: true }) }, allow: [text] })],
-  components: [text],
+  pages: [page("page", { route: "/*path", fields: { title: f.text({ required: true }), path: f.text({ required: true }) }, allow: [text, bar] })],
+  components: [text, bar],
 });
 
 /** A call the test answers when it chooses. */
@@ -341,4 +342,33 @@ test("ONE-6: one registry: every key the shortcuts overlay lists does that in th
   expect(session.key({ key: "k", meta: true, shift: false })).toBe(false);
   expect(session.key({ key: "?", meta: false, shift: true })).toBe(false);
   expect(SHORTCUTS.map((shortcut) => shortcut.keys)).toEqual(expect.arrayContaining(["⌘K", "?"]));
+});
+
+test("INLINE-1 and INLINE-2: text typed on the canvas, into a page field or a label in a block's list, is a step of the session's history each, and is saved", async () => {
+  fake.setStored({ data: { title: "Home", path: "/", blocks: [{ id: "b2", type: "Bar", props: { links: [{ label: "About" }] } }] } });
+  await session.load(bridge);
+  flush();
+  // As the preview sends it: from the canvas, so it isn't sent back there.
+  session.dispatch({ type: "setField", path: ["title"], value: "Home pag" }, true);
+  session.dispatch({ type: "setField", path: ["title"], value: "Home page" }, true);
+  session.breakHistory();
+  session.dispatch({ type: "setProp", block: "b2", path: ["links", 0, "label"], value: "About us" }, true);
+  flush();
+  const label = () => (session.state.doc!.blocks[0]!.props.links as { label: string }[])[0]!.label;
+  expect(session.state.doc!.fields.title).toBe("Home page");
+  expect(label()).toBe("About us");
+  expect(session.state.undoable).toBe(2);
+  session.undo();
+  flush();
+  expect(label()).toBe("About");
+  session.undo();
+  flush();
+  expect(session.state.doc!.fields.title).toBe("Home");
+  session.redo();
+  session.redo();
+  flush();
+  await vi.advanceTimersByTimeAsync(2_000);
+  expect(fake.calls.saveDraft).toHaveLength(1);
+  expect(JSON.stringify(fake.calls.saveDraft[0]!.args)).toContain('"title":"Home page"');
+  expect(JSON.stringify(fake.calls.saveDraft[0]!.args)).toContain('"label":"About us"');
 });

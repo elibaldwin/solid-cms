@@ -6,6 +6,8 @@ import {
   applyOp,
   applyResolved,
   blocksCss,
+  fieldAtPath,
+  parseFieldPath,
   findBlock,
   fragmentIdOf,
   fragmentRoots,
@@ -17,8 +19,10 @@ import {
   regionOfFragment,
   regionsOf,
   resolveRichText,
+  type AnyField,
   type Block,
   type CmsConfig,
+  type PropPath,
   type EditableDoc,
   type Op,
   type RegionDef,
@@ -41,6 +45,22 @@ import { Overlay } from "./Overlay";
 import { PreviewBlocks, renderEmbed } from "./PreviewBlocks";
 import { createBlockRegistry, type BlockRegistry } from "./registry";
 
+/** The remount key of the page around the blocks: what its own fields draw. */
+const PAGE_KEY = "$page";
+
+/** The value at a path in an object of values. */
+const getAt = (values: Record<string, unknown>, path: readonly (string | number)[]): unknown =>
+  path.reduce<unknown>((at, step) => (at && typeof at === "object" ? (at as Record<string | number, unknown>)[step] : undefined), values);
+/** Sets the value at a path, making the objects and lists on the way. */
+function setAt(values: Record<string, unknown>, path: readonly (string | number)[], value: unknown): void {
+  let at = values as Record<string | number, unknown>;
+  for (const [index, step] of path.slice(0, -1).entries()) {
+    if (!at[step] || typeof at[step] !== "object") at[step] = typeof path[index + 1] === "number" ? [] : {};
+    at = at[step] as Record<string | number, unknown>;
+  }
+  at[path.at(-1)!] = value;
+}
+
 export interface PreviewDoc extends EditableDoc {
   type: string;
 }
@@ -48,12 +68,17 @@ export interface PreviewDoc extends EditableDoc {
 export type PreviewEvent =
   | { type: "select"; block: string | null }
   | { type: "hover"; block: string | null }
-  /** Text was typed into an element a component marked with `editable()`. The preview's own store catches up when editing ends. */
-  | { type: "inline"; block: string; prop: string; value: unknown }
+  /**
+   * Text was typed into an element marked with `editable()`: a prop of the block it is in, at a path, or, outside any
+   * block, a field of the page (INLINE-1, INLINE-2). The preview's own store catches up when editing ends.
+   */
+  | { type: "inline"; block: string | null; path: PropPath; value: unknown }
+  /** A marked element whose field can't be typed into (a byline, a date, a photo) was clicked: the editor shows that field (INLINE-4). */
+  | { type: "field"; block: string | null; path: PropPath }
   /** The edited element lost focus. The edits made in it form one undo step. */
   | { type: "inlineEnd" }
   /** Rich text is being edited in place. The editor's own toolbar drives `editor`; null when editing has ended. */
-  | { type: "rich"; block: string; prop: string; editor: RichEditor | null }
+  | { type: "rich"; block: string | null; prop: string; editor: RichEditor | null }
   /** A block was dragged within the preview and released on a valid target. */
   | { type: "drop"; block: string; target: DropTarget }
   /** A key pressed while focus is in the preview and not in an editable element. The editor owns the shortcuts. */
@@ -232,10 +257,15 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
                 layoutStyles.textContent = css;
               },
             );
+            // Drawn again when a page field typed into on the canvas is done: the browser replaced its text nodes.
             const pageView = () => (
-              <options.PageView type={doc().type} fields={fields()}>
-                <PreviewBlocks config={config} blocks={doc().blocks} resolved={state.resolved} registry={registry} remount={state.remount} fragments={state.fragments} />
-              </options.PageView>
+              <Show when={String(state.remount[PAGE_KEY] ?? 0)} keyed>
+                {(_drawn) => (
+                  <options.PageView type={doc().type} fields={fields()}>
+                    <PreviewBlocks config={config} blocks={doc().blocks} resolved={state.resolved} registry={registry} remount={state.remount} fragments={state.fragments} />
+                  </options.PageView>
+                )}
+              </Show>
             );
             // A region is one instance of its fragment, which nothing on the page can select or drop into (PREVIEW-2).
             const parts: LayoutParts = {
@@ -265,6 +295,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
   );
 
   const [hoveredRegion, setHoveredRegion] = createSignal<RegionDef | null>(null);
+  const [hoveredField, setHoveredField] = createSignal<{ element: HTMLElement; label: string } | null>(null);
   /** The layout region a node is inside, other than one in scope. Its blocks aren't what is being edited (PREVIEW-2). */
   const regionAt = (node: Node | null): RegionDef | undefined => {
     if (!LayoutView || !node) return undefined;
@@ -296,6 +327,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
         drop={drop()}
         label={(id) => fragmentName(id) ?? displayName(config.components.get(labelOf(id)), labelOf(id))}
         fragment={(id) => fragmentName(id) !== undefined}
+        field={hoveredField() ? { rect: () => hoveredField()?.element.getBoundingClientRect(), label: hoveredField()!.label } : null}
         boundary={scope() ? { rect: () => registry.rectOf(scope()!.instance), label: boundaryLabel(scope()!.fragment) } : null}
         region={
           hoveredRegion()
@@ -331,18 +363,42 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
   // (A press that moves is a drag of the block instead.) While it has focus its DOM is the source of truth; on blur the store catches up and the block is rebuilt from it,
   // because the browser may have replaced the text nodes the renderer was bound to.
   const marked = (target: EventTarget | null) => (target instanceof Element ? target.closest<HTMLElement>("[data-cms-edit]") : null);
+  /**
+   * What a marked element edits: a prop of the block it is in, at its path, or, outside every block while the page is
+   * what is edited, a field of the page's own (INLINE-1). Undefined when the path names no field.
+   */
+  const inlineTarget = (element: HTMLElement): { block: string | null; path: (string | number)[]; mark: string; field: AnyField } | undefined => {
+    const mark = element.dataset.cmsEdit!;
+    const path = parseFieldPath(mark);
+    const block = view.blockAt(element) ?? null;
+    if (block) {
+      const def = config.components.get(labelOf(block));
+      const field = def ? fieldAtPath(def.props, path) : undefined;
+      return field ? { block, path, mark, field } : undefined;
+    }
+    if (scoped || registry.blockAt(element) !== undefined || !state.doc) return undefined;
+    const field = fieldAtPath(config.types.get(state.doc.type)?.fields ?? {}, path);
+    return field ? { block: null, path, mark, field } : undefined;
+  };
+  const typeable = (field: AnyField) => field.kind === "text" || field.kind === "richText";
   const inlineValue = (element: HTMLElement) => {
-    const block = view.blockAt(element);
-    const prop = element.dataset.cmsEdit!;
-    const kind = block ? config.components.get(labelOf(block))?.props[prop]?.kind : undefined;
-    if (!block || !kind || kind === "richText") return undefined;
-    return { block, prop, value: element.textContent ?? "" };
+    const target = inlineTarget(element);
+    if (!target || target.field.kind !== "text") return undefined;
+    return { block: target.block, path: target.path, value: element.textContent ?? "" };
+  };
+  /** Where a target's value is kept in a draft of the preview's store: a block's props, or the page's fields. */
+  const holderOf = (draft: Draft, target: { block: string | null }): Record<string, unknown> | undefined =>
+    target.block === null ? (draft.doc?.fields as Record<string, unknown> | undefined) : findBlock(editing(draft)?.blocks ?? [], target.block)?.props;
+  /** Marks a target's rendering to be drawn again: its block, or, for a page field, the page around the blocks. */
+  const redraw = (draft: Draft & { remount: Record<string, number> }, target: { block: string | null }) => {
+    const key = target.block === null ? PAGE_KEY : prefix() + target.block;
+    draft.remount[key] = (draft.remount[key] ?? 0) + 1;
   };
 
   // Rich text is edited in place by the same editor the props panel uses, mounted on the marked element.
   // Its toolbar lives in the editor's window, so losing focus doesn't end it: Escape, a press elsewhere on the page,
   // or the editor saying so does. Then the store takes the document and the block is rebuilt from it.
-  let rich: { element: HTMLElement; block: string; prop: string; editor: RichEditor; changed: boolean } | undefined;
+  let rich: { element: HTMLElement; block: string | null; path: (string | number)[]; prop: string; editor: RichEditor; changed: boolean } | undefined;
   // The element that was clicked, for the moment it takes the editor to arrive. Keys pressed then are the text's, not the block's.
   let awaited: HTMLElement | undefined;
   // The editor library, once it has been fetched. Held here because even a repeated import() answers later, not at once,
@@ -378,59 +434,64 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
   });
   const endRich = () => {
     if (!rich) return;
-    const { block, prop, editor, changed } = rich;
+    const { block, path, prop, editor, changed } = rich;
     rich = undefined;
     const value = editor.getDoc();
     editor.destroy();
     setState((draft) => {
-      const found = findBlock(editing(draft)?.blocks ?? [], block);
-      if (found && changed) found.props[prop] = own(value);
-      // The editor replaced what the renderer had put in the element, so the block is drawn again either way.
-      draft.remount[prefix() + block] = (draft.remount[prefix() + block] ?? 0) + 1;
+      const holder = holderOf(draft, { block });
+      if (holder && changed) setAt(holder, path, own(value));
+      // The editor replaced what the renderer had put in the element, so it is drawn again either way.
+      redraw(draft, { block });
     });
     emit({ type: "rich", block, prop, editor: null });
     if (changed) emit({ type: "inlineEnd" });
   };
-  const startRich = (element: HTMLElement, block: string, prop: string, x: number, y: number) => {
+  type Target = NonNullable<ReturnType<typeof inlineTarget>>;
+  const startRich = (element: HTMLElement, target: Target, x: number, y: number) => {
     endRich();
     // The editor is a large library, loaded apart from the page. `load` fetched it if the page had rich text then.
     // Only when the page's first rich text block was added since is there anything to wait for.
-    if (library) return mountRich(library, element, block, prop, x, y);
+    if (library) return mountRich(library, element, target, x, y);
     awaited = element;
     element.setAttribute("contenteditable", "true");
     element.focus();
     void loadLibrary().then((loaded) => {
       if (awaited !== element) return;
       awaited = undefined;
-      if (!rich && element.isConnected) mountRich(loaded, element, block, prop, x, y);
+      if (!rich && element.isConnected) mountRich(loaded, element, target, x, y);
     });
   };
-  const mountRich = ({ createRichEditor }: typeof import("@cms/richtext"), element: HTMLElement, block: string, prop: string, x: number, y: number) => {
-    const field = config.components.get(labelOf(block))?.props[prop] as { embeds?: readonly string[]; styles?: RichTextStyleOptions } | undefined;
-    const stored = findBlock(blocksNow(), block)?.props[prop];
+  const mountRich = ({ createRichEditor }: typeof import("@cms/richtext"), element: HTMLElement, target: Target, x: number, y: number) => {
+    const { block, path, mark } = target;
+    const field = target.field as AnyField & { embeds?: readonly string[]; styles?: RichTextStyleOptions };
+    const holder = block === null ? state.doc?.fields : findBlock(blocksNow(), block)?.props;
+    const stored = holder ? getAt(holder as Record<string, unknown>, path) : undefined;
     const editor = createRichEditor({
       element,
       doc: stored ? own(snapshot(stored) as RichTextDoc) : undefined,
-      host: richHost(`blocks/${block}/${prop}`, field),
-      label: displayName(config.components.get(labelOf(block))?.props[prop], prop),
+      host: richHost(block === null ? mark.replaceAll(".", "/") : `blocks/${block}/${mark.replaceAll(".", "/")}`, field),
+      label: displayName(field, String(path.at(-1))),
       onChange(doc) {
         if (rich) rich.changed = true;
-        emit({ type: "inline", block, prop, value: doc });
+        emit({ type: "inline", block, path, value: doc });
       },
     });
-    rich = { element, block, prop, editor, changed: false };
+    rich = { element, block, path, prop: mark, editor, changed: false };
     // The editor takes the focus a frame later. Taking it now means the very next key is the text's.
     element.focus({ preventScroll: true });
     editor.focus({ x, y });
-    emit({ type: "rich", block, prop, editor });
+    emit({ type: "rich", block, prop: mark, editor });
   };
 
   const startEditing = (element: HTMLElement, x: number, y: number) => {
-    const block = view.blockAt(element);
-    const kind = block ? config.components.get(labelOf(block))?.props[element.dataset.cmsEdit!]?.kind : undefined;
-    if (!block || !kind) return;
-    if (kind === "richText") return void startRich(element, block, element.dataset.cmsEdit!, x, y);
+    const target = inlineTarget(element);
+    if (!target) return;
+    // A field that can't be typed into is shown in the editor's panel instead (INLINE-4).
+    if (!typeable(target.field)) return emit({ type: "field", block: target.block, path: target.path });
+    if (target.field.kind === "richText") return void startRich(element, target, x, y);
     element.setAttribute("contenteditable", "plaintext-only");
+    typing.add(element);
     element.focus();
     const caret = document.caretRangeFromPoint?.(x, y);
     if (caret && element.contains(caret.startContainer)) {
@@ -440,6 +501,8 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     }
   };
   const typedIn = new WeakSet<HTMLElement>();
+  // The plain text elements this preview made editable, until they lose focus. Rich text is the rich editor's.
+  const typing = new WeakSet<HTMLElement>();
   document.addEventListener("input", (event) => {
     const element = marked(event.target);
     const edit = element ? inlineValue(element) : undefined;
@@ -449,17 +512,26 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
   });
   document.addEventListener("focusout", (event) => {
     const element = marked(event.target);
-    if (!element?.isContentEditable || element === rich?.element || element === awaited) return;
+    if (!element || !typing.delete(element)) return;
     element.removeAttribute("contenteditable");
     // A click that typed nothing leaves the block exactly as it was.
     const edit = typedIn.delete(element) ? inlineValue(element) : undefined;
     if (!edit) return;
     setState((draft) => {
-      const block = findBlock(editing(draft)?.blocks ?? [], edit.block);
-      if (block) block.props[edit.prop] = own(edit.value);
-      draft.remount[prefix() + edit.block] = (draft.remount[prefix() + edit.block] ?? 0) + 1;
+      const holder = holderOf(draft, edit);
+      if (holder) setAt(holder, edit.path, own(edit.value));
+      redraw(draft, edit);
     });
     emit({ type: "inlineEnd" });
+  });
+  // A single-line field ends on Enter. A multi-line one (OWN-2) takes the line break.
+  document.addEventListener("keydown", (event) => {
+    const element = marked(event.target);
+    if (event.key !== "Enter" || event.shiftKey || !element || !typing.has(element)) return;
+    const target = inlineTarget(element);
+    if (target?.field.kind !== "text" || target.field.options.multiline) return;
+    event.preventDefault();
+    element.blur();
   });
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
@@ -513,6 +585,10 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
       if (overlayHost.contains(target)) return;
       const region = regionAt(target) ?? null;
       setHoveredRegion(region);
+      // A page's own field, marked outside every block, is outlined with its name, as a block is.
+      const text = region ? null : marked(target);
+      const field = text ? inlineTarget(text) : undefined;
+      setHoveredField(field && field.block === null ? { element: text!, label: displayName(field.field, String(field.path.at(-1))) } : null);
       const block = region ? null : (view.blockAt(target) ?? null);
       if (block === hovered()) return;
       setHovered(block);
@@ -523,6 +599,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
   document.addEventListener("pointerleave", () => {
     setHovered(null);
     setHoveredRegion(null);
+    setHoveredField(null);
   });
   document.addEventListener("dblclick", (event) => {
     const region = regionAt(event.target as Node);

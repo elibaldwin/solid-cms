@@ -672,3 +672,20 @@ export function refPaths(field: AnyField, prefix = ""): string[] {
   if (isRef(field)) return [prefix];
   return Object.entries(fieldsOf(field) ?? {}).flatMap(([name, inner]) => refPaths(inner, prefix ? `${prefix}.${name}` : name));
 }
+
+/**
+ * A marked element's field path, as `editable()` writes it: "title", or into a list and an object, "links.0.label"
+ * (INLINE-2). A segment of digits is an index.
+ */
+export const parseFieldPath = (path: string): (string | number)[] => path.split(".").map((part) => (/^\d+$/.test(part) ? Number(part) : part));
+
+/** The field at a path through a set of fields: an index steps into a list, a name into an object. */
+export function fieldAtPath(fields: Readonly<Record<string, AnyField>>, path: readonly (string | number)[]): AnyField | undefined {
+  let field: AnyField | undefined = typeof path[0] === "string" ? fields[path[0]] : undefined;
+  for (const step of path.slice(1)) {
+    if (field?.kind === "array" && typeof step === "number") field = (field as unknown as { of: AnyField }).of;
+    else if (field?.kind === "object" && typeof step === "string") field = (field as unknown as { fields: Record<string, AnyField> }).fields[step];
+    else return undefined;
+  }
+  return field;
+}

@@ -34,7 +34,7 @@ export function Inspector(props: {
   bridge: Accessor<PreviewBridge | undefined>;
   scheme: string;
   /** Rich text being edited in place on the canvas: its toolbar is the one in the Content tab. */
-  canvasRich: Accessor<{ block: string; prop: string; editor: RichEditor } | null>;
+  canvasRich: Accessor<{ block: string | null; prop: string; editor: RichEditor } | null>;
   context: EditorContext;
   isFragment: boolean;
   /** "Edit fragment" in place. Inside a fragment there is no page to leave on the canvas. */
@@ -62,6 +62,11 @@ export function Inspector(props: {
     api: env.api,
     get issues() {
       return pageIssues();
+    },
+    // A page field's rich text edited on the canvas has its toolbar here (INLINE-1).
+    rich(path) {
+      const editing = props.canvasRich();
+      return editing && editing.block === null && editing.prop === path ? editing.editor : undefined;
     },
   };
   const blockContext: FieldContext = {

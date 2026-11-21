@@ -1,4 +1,5 @@
 import { Image, type ImageAsset } from "@cms/solid/image";
+import { editable } from "@cms/solid/edit";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import type { JSX } from "@solidjs/web";
 import { For, Match, Show, Switch } from "solid-js";
@@ -91,16 +92,16 @@ export default function PageView(props: { type: string; fields: Record<string, u
           <header class="salt-page-head" data-photo={field<ImageAsset>("photo") ? "" : undefined}>
             <Show when={field<ImageAsset>("photo")}>{(photo) => <Image class="salt-page-photo" asset={photo()} sizes="100vw" loading="eager" />}</Show>
             <div class="salt-page-head-text">
-              <p class="salt-eyebrow">{field<string>("town")}</p>
-              <h1>{field<string>("title")}</h1>
-              <Show when={field<string>("tagline")}>{(tagline) => <p>{tagline()}</p>}</Show>
+              <p class="salt-eyebrow" data-cms-edit={editable("town")}>{field<string>("town")}</p>
+              <h1 data-cms-edit={editable("title")}>{field<string>("title")}</h1>
+              <Show when={field<string>("tagline")}>{(tagline) => <p data-cms-edit={editable("tagline")}>{tagline()}</p>}</Show>
             </div>
           </header>
           {props.children}
           <div class="salt-location-details">
             <Show when={field<RichTextValue>("about")}>
               {(about) => (
-                <section class="salt-prose" aria-label="About">
+                <section class="salt-prose" aria-label="About" data-cms-edit={editable("about")}>
                   <RichText doc={about()} sizes="40rem" />
                 </section>
               )}
@@ -109,9 +110,9 @@ export default function PageView(props: { type: string; fields: Record<string, u
               <section class="salt-find-us" aria-labelledby="salt-find-us">
                 <h2 id="salt-find-us">Find us</h2>
                 <address>
-                  {field<string>("street")}
+                  <span data-cms-edit={editable("street")}>{field<string>("street")}</span>
                   <br />
-                  {field<string>("town")} {field<string>("postcode")}
+                  {field<string>("town")} <span data-cms-edit={editable("postcode")}>{field<string>("postcode")}</span>
                   <Show when={field<string>("phone")}>
                     {(phone) => (
                       <>
@@ -150,8 +151,8 @@ export default function PageView(props: { type: string; fields: Record<string, u
                 )}
               </Show>
             </p>
-            <h1>{field<string>("title")}</h1>
-            <Show when={field<string>("intro")}>{(intro) => <p class="salt-lede">{intro()}</p>}</Show>
+            <h1 data-cms-edit={editable("title")}>{field<string>("title")}</h1>
+            <Show when={field<string>("intro")}>{(intro) => <p class="salt-lede" data-cms-edit={editable("intro")}>{intro()}</p>}</Show>
           </header>
           {props.children}
         </article>
@@ -160,8 +161,8 @@ export default function PageView(props: { type: string; fields: Record<string, u
         <article class="salt-event-page">
           <header class="salt-event-head">
             <p class="salt-eyebrow">{field<{ title: string }>("location")?.title}</p>
-            <h1>{field<string>("title")}</h1>
-            <Show when={field<string>("summary")}>{(summary) => <p class="salt-lede">{summary()}</p>}</Show>
+            <h1 data-cms-edit={editable("title")}>{field<string>("title")}</h1>
+            <Show when={field<string>("summary")}>{(summary) => <p class="salt-lede" data-cms-edit={editable("summary")}>{summary()}</p>}</Show>
             <dl class="salt-facts">
               <dt>When</dt>
               <dd>
@@ -190,7 +191,7 @@ export default function PageView(props: { type: string; fields: Record<string, u
           <Show when={field<ImageAsset>("photo")}>{(photo) => <Image class="salt-event-hero" asset={photo()} ratio="16:9" sizes="(min-width: 1080px) 60rem, 100vw" loading="eager" />}</Show>
           <Show when={field<RichTextValue>("body")}>
             {(body) => (
-              <div class="salt-prose">
+              <div class="salt-prose" data-cms-edit={editable("body")}>
                 <RichText doc={body()} sizes="40rem" />
               </div>
             )}

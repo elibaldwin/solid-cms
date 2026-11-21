@@ -13,10 +13,12 @@ function Links(props: { links: readonly HeaderLink[] }) {
   return (
     <ul>
       <For each={props.links}>
-        {(link) => (
+        {(link, index) => (
           <li>
-            <Show when={link.to?.href} fallback={<span>{link.label}</span>}>
-              <a href={link.to.href ?? undefined}>{link.label}</a>
+            <Show when={link.to?.href} fallback={<span data-cms-edit={editable(`links.${index()}.label`)}>{link.label}</span>}>
+              <a href={link.to.href ?? undefined} data-cms-edit={editable(`links.${index()}.label`)}>
+                {link.label}
+              </a>
             </Show>
           </li>
         )}

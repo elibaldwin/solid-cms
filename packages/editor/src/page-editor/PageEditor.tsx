@@ -123,7 +123,8 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
   const [rightTab, setRightTab] = createSignal<InspectorTab>("page");
   const [menuAt, setMenuAt] = createSignal<{ x: number; y: number } | null>(null);
   // Rich text that is being edited in place on the canvas. Its toolbar is the one in the Content tab.
-  const [canvasRich, setCanvasRich] = createSignal<{ block: string; prop: string; editor: RichEditor } | null>(null);
+  // A page field's is the page's: its block is null.
+  const [canvasRich, setCanvasRich] = createSignal<{ block: string | null; prop: string; editor: RichEditor } | null>(null);
   // The same fact for the document's own event listener, which is not a reactive scope.
   let richOnCanvas: { end: () => void } | undefined;
   const [canvasScale, setCanvasScale] = createSignal(1);
@@ -175,10 +176,20 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
       if (event.type === "rich") {
         setCanvasRich(event.editor ? { block: event.block, prop: event.prop, editor: event.editor } : null);
         richOnCanvas = event.editor ? { end: () => ready.endRich() } : undefined;
-        if (event.editor) setRightTab("content");
+        if (event.editor && !regionSelected) setRightTab(event.block === null ? "page" : "content");
       }
       // The value was made in the preview's window. A copy made here is this window's own plain objects, which is what a server function accepts.
-      if (event.type === "inline") target.dispatch({ type: "setProp", block: event.block, path: [event.prop], value: JSON.parse(JSON.stringify(event.value)) as unknown }, true);
+      if (event.type === "inline") {
+        const value = JSON.parse(JSON.stringify(event.value)) as unknown;
+        target.dispatch(event.block === null ? { type: "setField", path: [...event.path], value } : { type: "setProp", block: event.block, path: [...event.path], value }, true);
+      }
+      // A field that can't be typed into, clicked on the canvas: the panel shows it (INLINE-4).
+      if (event.type === "field") {
+        if (event.block !== null && !regionSelected) target.select(event.block);
+        if (!regionSelected) setRightTab(event.block === null ? "page" : "content");
+        const path = event.path.join(".");
+        requestAnimationFrame(() => requestAnimationFrame(() => focusField(path)));
+      }
       // A component region is one block: nothing in it is moved, or has a block menu.
       if (regionSelected) return;
       if (event.type === "drop") session.drop({ type: blockType(event.block), id: event.block }, event.target);

@@ -18,18 +18,22 @@ export default function Footer(props: { groups: readonly FooterGroup[]; note?: s
       <nav class="ledger-menu" data-look="columns" aria-label="More from the Ledger">
         <ul>
           <For each={props.groups ?? []}>
-            {(group) => (
+            {(group, at) => (
               <li>
-                <Show when={group.to?.href} fallback={<span>{group.heading}</span>}>
-                  <a href={group.to?.href ?? undefined}>{group.heading}</a>
+                <Show when={group.to?.href} fallback={<span data-cms-edit={editable(`groups.${at()}.heading`)}>{group.heading}</span>}>
+                  <a href={group.to?.href ?? undefined} data-cms-edit={editable(`groups.${at()}.heading`)}>
+                    {group.heading}
+                  </a>
                 </Show>
                 <Show when={(group.links?.length ?? 0) > 0}>
                   <ul>
                     <For each={group.links}>
-                      {(link) => (
+                      {(link, index) => (
                         <li>
-                          <Show when={link.to?.href} fallback={<span>{link.label}</span>}>
-                            <a href={link.to.href ?? undefined}>{link.label}</a>
+                          <Show when={link.to?.href} fallback={<span data-cms-edit={editable(`groups.${at()}.links.${index()}.label`)}>{link.label}</span>}>
+                            <a href={link.to.href ?? undefined} data-cms-edit={editable(`groups.${at()}.links.${index()}.label`)}>
+                              {link.label}
+                            </a>
                           </Show>
                         </li>
                       )}

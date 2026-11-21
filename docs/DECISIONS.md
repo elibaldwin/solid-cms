@@ -142,6 +142,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0134 — Saved is not published (M37: SCHED-2, SCHED-3)](#0134--saved-is-not-published-m37-sched-2-sched-3) | active |
 | [0135 — Confirm or undo (M37: UNDO-4)](#0135--confirm-or-undo-m37-undo-4) | active |
 | [0136 — A page's history (M37: UNDO-2)](#0136--a-pages-history-m37-undo-2) | active |
+| [0137 — Page fields edited where they show (M37: INLINE-1 to INLINE-5)](#0137--page-fields-edited-where-they-show-m37-inline-1-to-inline-5) | active |
 
 <!-- /index -->
 
@@ -1930,3 +1931,14 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 **Status:** active.
 
 - "Details and history" in the page menu, which fragments already had, opens `/content/<pageType>/<id>` for pages too. A discarded page draft is restored from there.
+
+## 0137 — Page fields edited where they show (M37: INLINE-1 to INLINE-5)
+
+**Status:** active.
+
+- **The marker:** `data-cms-edit={editable("dek")}`, as for a block's text. Inside a block it names one of the block's props. Outside every block it names a field of the page (INLINE-1). It is a path, so it reaches into lists and objects: `editable(`links.${index}.label`)` (INLINE-2). It isn't typed against the page type's fields: a page view's props are its fields as plain data, and typing the marker would mean typing every page view. A mark that names no field does nothing.
+- **What a click does:** a text field is typed into (plain text), and ends on Enter unless it is multi-line (OWN-2). A rich text field gets the in-place rich text editor, with its toolbar in the Page tab. A field that can't be typed into, such as a date, a reference or a photo, is shown in the panel, scrolled to and focused (INLINE-4).
+- **Through the session:** the canvas sends `setField` (or `setProp` at the path) as a block's text does. So undo, autosave, the panel and the server's required-field check are the ones a panel edit gets. A page field's keystrokes make one undo step, as a prop's do. When editing ends, the page around the blocks is drawn again from its fields, because the browser replaced the text nodes it was drawn with.
+- **Hovering** outlines a page field with its label ("Headline"), as a block is outlined with its name.
+- **INLINE-5, stopped:** clicking an embed in rich text being edited on the canvas selects it. The field's toolbar in the panel then offers Edit, which opens the embed's fields in a dialog. Typing into a pull quote's text in place would need the rich text editor's embeds to be editable node views, with their own fields kept in step: more than modest work. It is left there.
+- **Empty optional fields** aren't drawn by the demos' page views, so they can't be clicked on the canvas. They are filled in from the panel, and can be typed into once they have a value.

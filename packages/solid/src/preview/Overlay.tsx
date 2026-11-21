@@ -74,13 +74,15 @@ export function Overlay(props: {
   fragment?: (id: string) => boolean;
   /** The instance whose fragment is being edited in place: a frame that stays around it. */
   boundary?: { rect: () => DOMRect | undefined; label: string } | null;
+  /** A page's own field under the pointer, marked to be edited in place: outlined with its name (INLINE-1). */
+  field?: { rect: () => DOMRect | undefined; label: string } | null;
   /** A layout region under the pointer: outlined as a whole, with a button that opens it for editing in place. */
   region?: { rect: () => DOMRect | undefined; label: string; name: string; edit: () => void } | null;
 }) {
   // Block boxes move on scroll, resize and edits. Re-reading them every frame is cheap for two boxes, and only done
   // while something is outlined: with nothing selected or hovered, typing forces no layout (ONE-6).
   const [frame, setFrame] = createSignal(0);
-  const outlining = () => !!(props.selected || props.hovered || props.drop || props.boundary || props.region);
+  const outlining = () => !!(props.selected || props.hovered || props.drop || props.boundary || props.region || props.field);
   createEffect(outlining, (active) => {
     if (!active) return;
     let handle = requestAnimationFrame(function tick() {
@@ -122,6 +124,7 @@ export function Overlay(props: {
           </Box>
         )}
       </Show>
+      <Show when={frame() >= 0 && props.field?.rect()}>{(rect) => <Box rect={rect()} label={props.field!.label} strong={false} />}</Show>
       <Show when={props.hovered !== props.selected && rectOf(props.hovered)}>
         {(rect) => <Box rect={rect()} label={props.label(props.hovered!)} strong={false} fragment={props.fragment?.(props.hovered!)} />}
       </Show>
