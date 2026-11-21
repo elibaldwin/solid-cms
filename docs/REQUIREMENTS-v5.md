@@ -16,6 +16,16 @@ Status: v5.0 (2026-11-21). Builds on v1 to v4 ([REQUIREMENTS.md](REQUIREMENTS.md
 - **Every requirement traces back to a QA comment or a tool note.** Section 3.0 maps each comment to its requirement.
   - Before fixing a comment, reproduce it, using the comment's URL, element and viewport.
   - If the cause turns out to be different from what this document guesses, fix the real cause and record it in `DECISIONS.md`.
+- **Each comment is an example, not the whole problem.** The owner checked some pages, not all of them, so every fix includes a sweep for the same kind of problem elsewhere. A sweep is done before the fix is called done.
+  - **Where to look:** every page and block type of all three demos, in both schemes and at the mobile and desktop viewports. For editor comments, every editor screen and every `@cms/ui` component on `/admin/_ui`.
+  - **What to look for:** the same fault, not just the same element. Examples:
+    - an unspaced button anywhere, not only on the restaurant home page;
+    - any list whose items mix image and no image;
+    - any control whose label can vanish against its fill;
+    - any table cell that wraps a long value.
+  - **Fix where the problem comes from:** a token, a shared component or a shared block, so every instance is fixed at once. Fix instances one by one only where they really differ.
+  - **Record each sweep** in FINDINGS: what was searched, what turned up, what was fixed, and what was left for round 2 and why. Where a check can find the fault mechanically (contrast, overflow, row gaps, misalignment), it runs across every page that the e2e suites visit, not only the page in the comment.
+  - Similar problems that aren't the same kind of fault go in FINDINGS for round 2, not into this milestone.
 - **Visual changes need evidence.** `verify` checks what a test can check: contrast, overflow, alignment, presence. For the rest, the review gallery shows a before and after of each comment's screen, in light and dark (section 5).
 - **Every bug fix comes with a regression test that fails before the fix**, where a test can state it.
 - **IDs and priorities** work as before: **MUST**, **SHOULD**, **COULD**, **FUTURE**.
@@ -133,7 +143,7 @@ The owner asked two design questions in round 1 (restaurant comments 6 and 9). T
   - **Check:** an e2e test seeds a list with both kinds of item and compares the items' text boxes.
 - **SITE-2 (MUST)** Spacing.
   - The gap between a section's text and its button (restaurant home), and between rows of product cards (store collections), come from each site's space tokens.
-  - Audit every block type in the three demos for the same two faults: a missing gap between stacked children, and a missing gap between grid rows. Record what you found and fixed in FINDINGS.
+  - The sweep (section 0) covers every block type in the three demos, for the same two faults: a missing gap between stacked children, and a missing gap between grid rows.
   - **Check:** grids with wrapped rows have a non-zero row gap.
 - **SITE-3 (SHOULD)** The news numbered list's entry uses at most three type styles: kicker, headline and meta. The summary line goes, or takes the meta's style. The gallery shows it before and after.
 - **SITE-4 (MUST)** A color-scheme toggle in each demo's header.
@@ -204,7 +214,7 @@ M31's constraint still holds: these changes touch only `packages/qa` and `qa/`. 
   - the image-placeholder choice per list (SITE-1);
   - any comment whose cause differed from this document's guess;
 - `FINDINGS.md` "v5 — After QA round 1":
-  - each comment's outcome;
+  - each comment's outcome, with its sweep (section 0): where it searched, the other instances it found and fixed, and those left for round 2;
   - the contrast failures found and fixed, per demo and scheme;
   - the audits from SITE-2, ED-3, ED-5 and ED-6;
 - the review gallery regenerated, with `docs/gallery/M33/` showing each comment's screen before and after, in light and dark;
