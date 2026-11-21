@@ -21,3 +21,26 @@ test("QA-4: the guided route has 20 to 40 flows, each on a demo, with a start ad
   for (const app of DEMOS) expect(flows.some((flow) => flow.app === app)).toBe(true);
   expect(flows.filter((flow) => flow.start.startsWith("/admin")).length).toBeGreaterThanOrEqual(10);
 });
+
+// The v5 requirements an owner can see on screen, each re-checked in round 2 from the comment it came from (QAT-4).
+const VISIBLE_V5 = ["LAYOUT-1", "PREVIEW-1", "PREVIEW-2", "PREVIEW-3", "PREVIEW-4", "FIX-1", "A11Y-1", "A11Y-2", "SITE-1", "SITE-2", "SITE-3", "SITE-4", "SITE-5", "ED-1", "ED-2", "ED-3", "ED-4", "ED-5", "ED-6"];
+
+test("QAT-4: every visible v5 requirement has a round 2 flow, naming the comment it came from", async () => {
+  const { flows } = (await Bun.file(join(import.meta.dir, "..", "..", "..", "qa", "flows.json")).json()) as { flows: Flow[] };
+  for (const id of VISIBLE_V5) {
+    const found = flows.filter((flow) => covers(flow.title, id));
+    expect(found.length, id).toBeGreaterThan(0);
+    expect(found.some((flow) => flow.steps.some((step) => /\b(news|restaurant|store) \d+:/.test(step))), id).toBe(true);
+  }
+});
+
+/** Whether a title's ids, written as "ED-2 to ED-6" or "SITE-1, SITE-3", include one. */
+function covers(title: string, id: string): boolean {
+  const [prefix, number] = [id.replace(/-\d+$/, ""), Number(id.slice(id.lastIndexOf("-") + 1))];
+  for (const match of title.matchAll(new RegExp(`${prefix}-(\\d+)(?: to ${prefix}-(\\d+))?`, "g"))) {
+    const from = Number(match[1]);
+    const to = Number(match[2] ?? match[1]);
+    if (number >= from && number <= to) return true;
+  }
+  return false;
+}

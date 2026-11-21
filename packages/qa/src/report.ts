@@ -20,7 +20,7 @@ function renderComment(comment: Comment, index: number): string {
     : "none, a note on the page";
   const screen = context.screen ? [context.screen.name, ...Object.entries(context.screen.params ?? {}).map(([key, value]) => `${key} ${value}`)].join(", ") : "unknown";
   const viewport = context.viewport ? `${context.viewport.width}×${context.viewport.height} at ${context.viewport.devicePixelRatio}x` : "unknown";
-  const scheme = context.scheme ? `${context.scheme.colorScheme || "normal"} (the system prefers ${context.scheme.prefers})` : "unknown";
+  const scheme = context.scheme ? `${context.scheme.shown ?? context.scheme.colorScheme ?? "normal"} (the system prefers ${context.scheme.prefers})` : "unknown";
   const logs = context.logs ?? [];
   const lines = [
     `**${index}.** ${comment.text.trim().replace(/\n/g, "\n   ") || "(no text)"}`,

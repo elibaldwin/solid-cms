@@ -257,16 +257,6 @@
       ]
     },
     {
-      "id": "restaurant-dark",
-      "app": "restaurant",
-      "title": "Light and dark",
-      "start": "/admin",
-      "steps": [
-        "Switch the editor between light, dark and Match system from its menu and the palette.",
-        "Switch the preview's scheme, and compare the live site in both schemes."
-      ]
-    },
-    {
       "id": "restaurant-events",
       "app": "restaurant",
       "title": "Events and their pages",
@@ -304,6 +294,107 @@
       "steps": [
         "Read the component gallery in light and dark: every component and state looks right.",
         "Tab through it with the keyboard."
+      ]
+    },
+    {
+      "id": "v5-news-tip",
+      "app": "news",
+      "title": "Round 2: the tip button (FIX-1)",
+      "start": "/about",
+      "steps": [
+        "news 5: \"Send us a tip\" is readable in light and dark, as wide as its label, and the page is set like an article."
+      ]
+    },
+    {
+      "id": "v5-news-hover",
+      "app": "news",
+      "title": "Round 2: links on colour, hovered (A11Y-2)",
+      "start": "/",
+      "steps": [
+        "news 2: in dark, hover the breaking banner's link on red: it stays readable.",
+        "Hover and tab through other links and buttons on the front page and a story, in both schemes."
+      ]
+    },
+    {
+      "id": "v5-news-lists",
+      "app": "news",
+      "title": "Round 2: story lists (SITE-1, SITE-3)",
+      "start": "/town-hall",
+      "steps": [
+        "news 4: stories with and without a photo line up; the ones without show the paper's mark.",
+        "news 3: on the front page, the numbered list's entries are a headline and one line under it."
+      ]
+    },
+    {
+      "id": "v5-news-pages-list",
+      "app": "news",
+      "title": "Round 2: long titles in lists (ED-1)",
+      "start": "/admin",
+      "steps": [
+        "news 1: long titles and addresses stay on one line, with the whole text on hover; columns don't move.",
+        "Do the same in a content list and in Scheduled."
+      ]
+    },
+    {
+      "id": "v5-restaurant-regions",
+      "app": "restaurant",
+      "title": "Round 2: the header and footer in place (LAYOUT-1, PREVIEW-1 to PREVIEW-4)",
+      "start": "/admin/pages/page-home",
+      "steps": [
+        "restaurant 6: the preview shows the header and footer, like the live page.",
+        "restaurant 9: hover the header, Edit, change it, Done: the page keeps its selection and undo. Publish the header.",
+        "Fragments list: the header and footer come first and open inside a page; the palette has \"Edit site header\"."
+      ]
+    },
+    {
+      "id": "v5-restaurant-spacing-menus",
+      "app": "restaurant",
+      "title": "Round 2: spacing and menus (SITE-1, SITE-2)",
+      "start": "/",
+      "steps": [
+        "restaurant 1: the text and \"Book a table\" have room between them.",
+        "restaurant 3: on /menus/mill-dinner, dish names and prices line up, with or without a photo."
+      ]
+    },
+    {
+      "id": "v5-restaurant-scheme",
+      "app": "restaurant",
+      "title": "Round 2: the scheme switch (SITE-4)",
+      "start": "/",
+      "steps": [
+        "restaurant 2: switch to light, dark and system in the header; reload and move between pages: no flash, the choice kept.",
+        "Try it on the news and store demos too, and in the editor's preview, where the editor's switch wins.",
+        "The editor's own light, dark and Match system, from its menu and the palette."
+      ]
+    },
+    {
+      "id": "v5-restaurant-editor-polish",
+      "app": "restaurant",
+      "title": "Round 2: editor details (ED-2 to ED-6)",
+      "start": "/admin/pages/location-point",
+      "steps": [
+        "restaurant 8: list handles are flat; restaurant 7: \"Hide from search engines\" has its box on its label's line, the description under it.",
+        "restaurant 5: the top bar's items share one line; restaurant 4: a menu section's dishes show no grey squares.",
+        "Look over other screens and /admin/_ui in light and dark."
+      ]
+    },
+    {
+      "id": "v5-store-contrast",
+      "app": "store",
+      "title": "Round 2: text on photos (A11Y-1)",
+      "start": "/",
+      "steps": [
+        "store 1: the hero's text is readable in light and dark, on a phone too; so are the category tiles and collection heads."
+      ]
+    },
+    {
+      "id": "v5-store-collections",
+      "app": "store",
+      "title": "Round 2: collections (SITE-2, SITE-5)",
+      "start": "/collections/sleep",
+      "steps": [
+        "store 2: product cards have space between their rows.",
+        "store 3: click the filter pills: the page cross-fades without flashing."
       ]
     }
   ]

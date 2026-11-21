@@ -526,8 +526,16 @@ export function mountOverlay(config: { app: string; round: number; nonce: string
     true,
   );
 
+  // A modal dialog is drawn in the top layer and makes the rest of the page inert: while one is open, the overlay
+  // lives inside it, so it is drawn above it and can be used (QAT-1). It goes back to the root when the dialog closes.
+  const home = (): Element => [...document.querySelectorAll("dialog")].filter((dialog) => dialog.matches(":modal")).at(-1) ?? document.documentElement;
+  const rehome = () => {
+    const into = home();
+    if (host.parentElement !== into) into.append(host);
+  };
   const mount = () => {
-    document.documentElement.append(host);
+    rehome();
+    new MutationObserver(rehome).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ["open"] });
     place();
     act(refresh)();
     const pending = sessionStorage.getItem(GOTO_KEY);
@@ -539,7 +547,7 @@ export function mountOverlay(config: { app: string; round: number; nonce: string
     // The editor routes with pushState, so the URL is watched rather than waited for; the host is put back if a render removed it.
     let href = location.href;
     setInterval(() => {
-      if (!host.isConnected) document.documentElement.append(host);
+      rehome();
       if (location.href === href) return;
       href = location.href;
       if (state.view !== "form") render();

@@ -100,9 +100,39 @@ export function capture(app: string, element: Picked | null, logs: Context["logs
     screen: screenOf(location.pathname),
     element,
     viewport: { width: innerWidth, height: innerHeight, devicePixelRatio, scrollX: Math.round(scrollX), scrollY: Math.round(scrollY) },
-    scheme: { prefers: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light", colorScheme: getComputedStyle(document.documentElement).colorScheme },
+    scheme: schemeNow(),
     userAgent: navigator.userAgent,
     time: new Date().toISOString(),
     logs: [...logs],
   };
+}
+
+/** The relative luminance of a computed color, or nothing for a transparent or unreadable one. */
+function luminance(color: string): number | undefined {
+  const parts = /^rgba?\(([^)]+)\)$/.exec(color)?.[1]?.split(/[\s,/]+/).filter(Boolean).map(Number) ?? /^color\(srgb ([^)]+)\)$/.exec(color)?.[1]?.split(/[\s/]+/).map((each) => Number(each) * 255);
+  if (!parts || parts.length < 3 || parts.some((each) => Number.isNaN(each)) || (parts[3] ?? 1) < 0.5) return undefined;
+  const [r, g, b] = parts.slice(0, 3).map((each) => {
+    const value = each / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/**
+ * The scheme on screen (QAT-3), as well as what the page declares and what the system prefers. A page that keeps a
+ * reader's choice says so on its root; otherwise its background shows it, since a "light dark" declaration doesn't.
+ */
+function schemeNow(): Context["scheme"] {
+  const root = document.documentElement;
+  const prefers = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  const colorScheme = getComputedStyle(root).colorScheme;
+  for (const name of ["data-scheme", "data-theme", "data-color-scheme"]) {
+    const value = root.getAttribute(name);
+    if (value === "light" || value === "dark") return { shown: value, prefers, colorScheme };
+  }
+  const background = [document.body, root].map((element) => (element ? luminance(getComputedStyle(element).backgroundColor) : undefined)).find((each) => each !== undefined);
+  if (background !== undefined) return { shown: background < 0.2 ? "dark" : "light", prefers, colorScheme };
+  // A transparent page shows the canvas, which follows the declared schemes.
+  const declared = colorScheme.split(/\s+/);
+  return { shown: declared.includes(prefers) ? prefers : declared.includes("dark") ? "dark" : "light", prefers, colorScheme };
 }

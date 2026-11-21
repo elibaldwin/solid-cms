@@ -30,12 +30,13 @@ button.danger { color: var(--danger); }
 .head .title { flex: 1; font-weight: 600; } .head .where { color: var(--muted); font-weight: 400; }
 .tabs { display: flex; gap: 4px; padding: 8px 10px 0; }
 .tabs button[aria-pressed="true"] { background: var(--soft); border-color: var(--fg); }
-.body { padding: 10px; display: grid; gap: 10px; }
+.body { padding: 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .muted { color: var(--muted); }
 code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--soft); border-radius: 4px; padding: 1px 4px; overflow-wrap: anywhere; }
 textarea { width: 100%; min-height: 84px; resize: vertical; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; background: var(--bg); }
 select { border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; background: var(--bg); max-width: 100%; }
-.row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; min-width: 0; }
+.row > * { min-width: 0; }
 .kinds { display: flex; gap: 4px; border: none; padding: 0; margin: 0; }
 .kinds label { border: 1px solid var(--line); border-radius: 6px; padding: 2px 8px; cursor: pointer; }
 .kinds input { position: absolute; opacity: 0; pointer-events: none; }

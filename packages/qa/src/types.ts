@@ -46,7 +46,8 @@ export interface Context {
   screen: Screen;
   element: Picked | null;
   viewport: { width: number; height: number; devicePixelRatio: number; scrollX: number; scrollY: number };
-  scheme: { prefers: "light" | "dark"; colorScheme: string };
+  /** `shown` is the scheme on screen (QAT-3); `colorScheme` is what the page declares, such as "light dark". */
+    scheme: { shown?: "light" | "dark"; prefers: "light" | "dark"; colorScheme: string };
   userAgent: string;
   time: string;
   logs: LogEntry[];

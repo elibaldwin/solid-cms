@@ -130,6 +130,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0122 — The whole page in the preview, and regions edited in place (M32: PREVIEW-1 to PREVIEW-4, LAYOUT-1)](#0122--the-whole-page-in-the-preview-and-regions-edited-in-place-m32-preview-1-to-preview-4-layout-1) | active |
 | [0123 — The demos after QA round 1 (M33: FIX-1, A11Y-1, A11Y-2, SITE-1 to SITE-5)](#0123--the-demos-after-qa-round-1-m33-fix-1-a11y-1-a11y-2-site-1-to-site-5) | active |
 | [0124 — The editor after QA round 1 (M33: ED-1 to ED-6, A11Y-2 for @cms/ui)](#0124--the-editor-after-qa-round-1-m33-ed-1-to-ed-6-a11y-2-for-cmsui) | active |
+| [0125 — The QA tool for round 2 (M34: QAT-1 to QAT-4)](#0125--the-qa-tool-for-round-2-m34-qat-1-to-qat-4) | active. Everything is in `packages/qa` and `qa/`, as M31's constraint requires |
 
 <!-- /index -->
 
@@ -1786,3 +1787,12 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **Inline fields:** a checkbox or switch field uses Field's `layout="check"`: the box on the label's first line, and the description under the label. Inline fields align on the text baseline.
 - **The top bar** is one centered flex row. The viewport controls sat on a text baseline, up to 2px off, and the brand 2.5px high.
 - **A11Y-2 on /admin/_ui:** hover and focus are forced on every component in both themes and checked for AA text contrast, and focus rings for 3:1 against what is behind them. None failed with any demo's accent.
+
+## 0125 — The QA tool for round 2 (M34: QAT-1 to QAT-4)
+
+**Status:** active. Everything is in `packages/qa` and `qa/`, as M31's constraint requires.
+
+- **QAT-1:** while a modal `<dialog>` is open, the overlay's host lives inside the topmost one (`:modal`), so it is drawn in the top layer and isn't inert. A MutationObserver on `open` moves it in, and back to the root when the dialog closes or is removed. A click inside the overlay reaches the dialog retargeted to the host, so a backdrop-click close (`event.target === dialog`) isn't triggered. Escape while picking was already default-prevented, so it doesn't close the dialog.
+- **QAT-2's cause differs from the tool feedback's guess.** The panel's implicit grid column grew to the flow menu's width, which is its longest option, and round 1's flow titles were long. The selector row wasn't the cause. The column is `minmax(0, 1fr)` now, and rows let their children shrink. The overlay test's invented app has a long flow title and a long selector, and the panel never scrolls sideways.
+- **QAT-3:** a comment's context records `scheme.shown`: the page's own choice on its root (`data-scheme`, `data-theme`, `data-color-scheme`), else what its background's luminance shows, else what its declared schemes resolve to. The report prints that, with the system's preference. `colorScheme` (the declaration) is still recorded.
+- **QAT-4:** ten round 2 flows, one per screen, name every visible v5 requirement and the comment behind it. One per requirement would have made 49 flows, past QA-4's 40. The new scheme switch flow replaces round 1's light and dark flow, so the route has 39. A check fails when a visible requirement has no flow.

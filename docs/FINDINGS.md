@@ -776,6 +776,13 @@ All of these are fixed through tokens and site CSS (scrims as one custom propert
 - The demos' content types could declare icons (ED-2).
 - Every demo page now loads the Solid runtime, for the scheme switch.
 
+### The QA tool (M34)
+
+- **Modal dialogs:** with one open, the overlay moves into it, which fixes both the stacking and the inertness.
+- **The panel's sideways scroll:** round 1's long flow titles widened it, through the flow menu's width; the selector row wasn't the cause.
+- **The scheme:** a comment now records the one on screen. Round 1's report said "light dark", the page's declaration.
+- **Round 2's flows:** ten flows, by screen, name every visible v5 requirement and the comment it came from.
+
 ### On how QA comments relate to faults
 
 Of 17 comments, five had a cause other than the one the requirements guessed: news 5, restaurant 8, store 1 and store 3, plus a second fault behind restaurant 4. Seven sweeps found the same fault elsewhere, and the new contrast check caught a regression from one of this round's own fixes. A comment was a reliable pointer to a kind of fault, and a poor guide to its cause.
