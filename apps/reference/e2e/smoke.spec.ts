@@ -1,15 +1,6 @@
 import { expect, test } from "@cms/e2e";
-import { pages } from "./pages";
 
-// The seeded pages. The sandbox is the editor specs' own page to change, so it isn't read here (TEST-7).
-for (const { path, name } of pages) {
-  test(`RENDER-6 ${name}: renders with a clean console`, { tag: "@site" }, async ({ page }) => {
-    await page.goto(path, { waitUntil: "networkidle" });
-    await expect(page.locator("main")).not.toBeEmpty();
-  });
-}
-
-test("home: accordion and newsletter islands respond", { tag: "@site" }, async ({ page }) => {
+test("home: accordion and newsletter islands respond", { tag: "@prod" }, async ({ page }) => {
   await page.goto("/", { waitUntil: "networkidle" });
   const question = page.getByRole("button", { name: "Is it fast?" });
   await expect(page.getByText("Only interactive blocks hydrate.")).toBeHidden();
@@ -22,7 +13,7 @@ test("home: accordion and newsletter islands respond", { tag: "@site" }, async (
   await expect(page.getByRole("status")).toHaveText("Thanks, ada@example.com!");
 });
 
-test("shop: carousel island responds", { tag: "@site" }, async ({ page }) => {
+test("shop: carousel island responds", { tag: "@prod" }, async ({ page }) => {
   await page.goto("/shop", { waitUntil: "networkidle" });
   const current = page.getByRole("group", { name: "Featured products" }).locator("output");
   await expect(current).toHaveText("Mug — $12.00");
@@ -33,7 +24,7 @@ test("shop: carousel island responds", { tag: "@site" }, async ({ page }) => {
   await expect(current).toHaveText("Cap — $22.00");
 });
 
-test("tabs: static children of an island stay server HTML and nested islands hydrate", { tag: "@site" }, async ({ page }) => {
+test("tabs: static children of an island stay server HTML and nested islands hydrate", { tag: "@prod" }, async ({ page }) => {
   await page.goto("/tabs", { waitUntil: "networkidle" });
   const story = page.getByText("Static content inside an interactive block.");
   const before = await story.elementHandle();
@@ -55,7 +46,7 @@ test("tabs: static children of an island stay server HTML and nested islands hyd
   expect(await page.locator("[role=tabpanel] :not([_hk])").count()).toBeGreaterThan(0);
 });
 
-test("tabs: a multi-root island updates in place between its static siblings", { tag: "@site" }, async ({ page }) => {
+test("tabs: a multi-root island updates in place between its static siblings", { tag: "@prod" }, async ({ page }) => {
   await page.goto("/tabs", { waitUntil: "networkidle" });
   const more = page.getByRole("button", { name: "More" });
   await more.click();

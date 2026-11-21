@@ -49,12 +49,15 @@ If `docs/PROGRESS.md` doesn't exist, this is the first session. Start at M0, and
 Repeat until every milestone through the current document's last required milestone is done. In v6 that's M38, after M35 to M37.
 
 1. Pick the next unfinished requirement in the current milestone.
-2. Implement it, plus the automated check behind its acceptance criteria, wired into `bun run verify`.
-3. While iterating, run only what the change touches. Run the full `bun run verify` until it's green before committing.
-   - v6's GATE-6 changes this step and step 2, once `bun run check` exists: `check` before each commit, `verify` at the end of each milestone, and evidence by kind (GATE-5). Rewrite these steps then.
+2. Implement it, with the evidence its kind needs (v6's GATE-5):
+   - **behavior and data safety** (saving, autosave, publish, discard, schedule, access, migrations, the import, fetch SQL, cache invalidation): a test in `verify`, strict. Prefer a unit or integration test on Postgres to a browser test;
+   - **mechanical sweeps** (contrast, overflow, row gaps, preview equals published): the page sweep, one load per page;
+   - **visual polish** (alignment, spacing, type styles, wording): no pinned test. The gallery's before and after, and the owner's QA round. List it under "Gallery and QA" in `docs/PROGRESS.md`.
+3. While iterating, run only what the change touches. `bun run check` passes before every commit.
 4. Commit with a conventional commit message.
 5. Update `docs/PROGRESS.md`: the requirement's status and the next step.
 6. When a milestone's exit criteria are all green:
+   - `bun run verify` passes (and again before a QA round is handed over);
    - record its results in `docs/FINDINGS.md` (required for M11, M15, M19, M26, M27, M28, M30, M33 and M35 to M38);
    - regenerate the review gallery;
    - then move on.

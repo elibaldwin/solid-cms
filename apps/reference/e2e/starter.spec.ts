@@ -6,7 +6,7 @@ test.describe.configure({ mode: "serial" });
 
 const tops = (page: Page) => page.locator(".cms-columns > .cms-stack").evaluateAll((columns) => columns.map((column) => Math.round(column.getBoundingClientRect().top)));
 
-test("PLAT-5: a page of starter blocks is laid out from the site's tokens, and responds without a media query or a script", { tag: "@site" }, async ({ page, request }) => {
+test("PLAT-5: a page of starter blocks is laid out from the site's tokens, and responds without a media query or a script", async ({ page, request }) => {
   expect(await (await request.get("/starter")).text()).not.toContain("<script");
 
   await page.setViewportSize({ width: 1200, height: 900 });
@@ -27,7 +27,7 @@ test("PLAT-5: a page of starter blocks is laid out from the site's tokens, and r
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("PLAT-5: the form posts to the handler the site registered and shows its thanks, with no script on the page", { tag: "@site" }, async ({ page }) => {
+test("PLAT-5: the form posts to the handler the site registered and shows its thanks, with no script on the page", async ({ page }) => {
   await page.goto("/starter");
   const thanks = page.locator("#form-contact-sent");
   await expect(thanks).toBeHidden();

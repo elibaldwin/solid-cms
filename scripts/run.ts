@@ -1,4 +1,4 @@
-import { closeSync, openSync, readFileSync, renameSync, unlinkSync, writeSync } from "node:fs";
+import { mkdirSync, readFileSync, rmdirSync, statSync, unlinkSync, writeFileSync, linkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -8,7 +8,12 @@ import { join } from "node:path";
 const SLOTS = 10;
 /** How far a slot moves the ports: the apps use 4000 to 4999. */
 const PORT_STEP = 1000;
-const lockOf = (slot: number) => join(tmpdir(), `cms-verify-${slot}.pid`);
+const locks = () => process.env.CMS_RUN_LOCKS ?? tmpdir();
+const lockOf = (slot: number) => join(locks(), `cms-verify-${slot}.pid`);
+/** Held while a run picks its slot, so two runs never judge one slot at the same time (GATE-1). */
+const mutexOf = () => join(locks(), "cms-verify-claim.lock");
+/** A claim takes milliseconds: a mutex older than this was left by a process that died holding it. */
+const MUTEX_STALE_MS = 10_000;
 
 /** Whether a process is running. */
 export function alive(pid: number): boolean {
@@ -30,6 +35,27 @@ const holder = (slot: number) => {
   }
 };
 
+function withMutex<T>(work: () => T): T {
+  const path = mutexOf();
+  for (let attempt = 0; ; attempt++) {
+    try {
+      mkdirSync(path);
+      break;
+    } catch {
+      try {
+        if (Date.now() - statSync(path).mtimeMs > MUTEX_STALE_MS) rmdirSync(path);
+      } catch {}
+      if (attempt > 2000) throw new Error(`Couldn't take ${path}.`);
+      Bun.sleepSync(5);
+    }
+  }
+  try {
+    return work();
+  } finally {
+    rmdirSync(path);
+  }
+}
+
 /** The pids of the runs of verify going now, other than this process. */
 export function otherRuns(): number[] {
   return Array.from({ length: SLOTS }, (_, slot) => holder(slot)).filter((pid): pid is number => pid !== undefined && pid !== process.pid && alive(pid));
@@ -41,23 +67,28 @@ export function otherRuns(): number[] {
  */
 export function claimRun(): { id: string; offset: number } {
   if (process.env.CMS_RUN_ID) return { id: process.env.CMS_RUN_ID, offset: Number(process.env.CMS_PORT_OFFSET ?? 0) };
-  for (let slot = 0; slot < SLOTS; slot++) {
-    const path = lockOf(slot);
-    const held = holder(slot);
-    // A slot whose process is gone is free: moved aside (one taker wins the rename), then claimed as a new one.
-    if (held !== undefined && !alive(held)) {
+  const slot = withMutex(() => {
+    for (let slot = 0; slot < SLOTS; slot++) {
+      const path = lockOf(slot);
+      const held = holder(slot);
+      if (held !== undefined && alive(held)) continue;
+      // Written whole, then linked into place: no reader ever sees a lock without its pid.
+      const pending = `${path}.${process.pid}.new`;
+      writeFileSync(pending, String(process.pid));
       try {
-        renameSync(path, `${path}.${process.pid}.stale`);
-        unlinkSync(`${path}.${process.pid}.stale`);
-      } catch {}
+        if (held !== undefined) unlinkSync(path);
+        linkSync(pending, path);
+      } catch {
+        continue;
+      } finally {
+        unlinkSync(pending);
+      }
+      return slot;
     }
-    try {
-      const fd = openSync(path, "wx");
-      writeSync(fd, String(process.pid));
-      closeSync(fd);
-    } catch {
-      continue;
-    }
+    return undefined;
+  });
+  if (slot !== undefined) {
+    const path = lockOf(slot);
     process.on("exit", () => {
       if (holder(slot) === process.pid) unlinkSync(path);
     });

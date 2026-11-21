@@ -85,7 +85,7 @@ async function chooseTheme(page: Page, theme: "Light" | "Dark" | "Match system")
 
 /**
  * UI-3: no serious or critical accessibility violation. The site inside the preview frame is not the editor's to answer for.
- * Each screen checked is also checked for the layout faults ED-1, ED-3, ED-4 and ED-5 look for.
+ * Each screen checked is also checked for the layout fault ED-1 looks for.
  */
 async function expectAccessible(page: Page, what: string): Promise<void> {
   await expectTidy(page, what);
@@ -336,16 +336,10 @@ test.describe("REVIEW-3 and REVIEW-4: @cms/ui components, in the gallery", () =>
       expect.soft(await forcing(page, "focus-visible", () => faintRings(page)), "focus rings").toEqual([]);
     });
 
-    test(`UI-3, REVIEW-2, ED-4 and ED-5: the gallery is accessible, tidy and looks as recorded, in the ${theme.toLowerCase()} theme`, async ({ page }, testInfo) => {
+    test(`UI-3 and REVIEW-2: the gallery is accessible, in the ${theme.toLowerCase()} theme`, async ({ page }) => {
       await page.getByRole("radiogroup", { name: "Theme" }).getByRole("radio", { name: theme }).click();
       await expect(page.locator("html")).toHaveAttribute("data-cms-theme", theme.toLowerCase());
       await expectAccessible(page, `The ${theme} gallery`);
-      // Pixels are compared in the production build only: one rendering, no dev overlays.
-      if (testInfo.project.name !== "prod") return;
-      await page.mouse.move(0, 0);
-      for (const group of ["buttons", "inputs", "choices", "color", "overlays", "structure", "feedback", "tokens"]) {
-        await expect(page.locator(`#gallery-${group}`)).toHaveScreenshot(`ui-${group}-${theme.toLowerCase()}.png`, { maxDiffPixelRatio: 0.002 });
-      }
     });
   }
 });
@@ -356,7 +350,7 @@ test.describe("the editor's screens", () => {
   });
 
   for (const theme of ["Light", "Dark"] as const) {
-    test(`UI-3, EDIT-13, ED-1, ED-3, ED-4 and ED-5: every editor screen is accessible and tidy, with a clean console, in the ${theme.toLowerCase()} theme`, async ({ page }) => {
+    test(`UI-3, EDIT-13 and ED-1: every editor screen is accessible, its tables' rows on one line, with a clean console, in the ${theme.toLowerCase()} theme`, async ({ page }) => {
       // A dozen screens, each with a full accessibility scan: more than one ordinary test's worth of work.
       test.setTimeout(90_000);
       await chooseTheme(page, theme);

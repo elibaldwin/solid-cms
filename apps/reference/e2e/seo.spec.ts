@@ -1,6 +1,6 @@
 import { expect, test } from "@cms/e2e";
 
-test("PLAT-10: canonical and Open Graph meta from the SEO fields; a page hidden from search leaves the sitemap", { tag: "@site" }, async ({ page, request }, testInfo) => {
+test("PLAT-10: canonical and Open Graph meta from the SEO fields; a page hidden from search leaves the sitemap", async ({ page, request }, testInfo) => {
   const path = `/seo-${testInfo.project.name}`;
   await page.goto("/admin");
   await page.getByRole("button", { name: "New page" }).click();
@@ -41,7 +41,7 @@ test("PLAT-10: canonical and Open Graph meta from the SEO fields; a page hidden 
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex");
 });
 
-test("PLAT-10: an Atom feed of the journal, a type that isn't a page, newest first; and robots.txt points at the sitemap", { tag: "@site" }, async ({ request }) => {
+test("PLAT-10: an Atom feed of the journal, a type that isn't a page, newest first; and robots.txt points at the sitemap", async ({ request }) => {
   const feed = await request.get("/blog/feed.xml");
   expect(feed.headers()["content-type"]).toContain("application/atom+xml");
   const xml = await feed.text();

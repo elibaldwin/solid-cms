@@ -24,7 +24,7 @@ test("DEMO-STORE-2: a collection filters and sorts from its address, and keeps b
   await expect(page.getByRole("status")).toHaveText("8 products");
 });
 
-test("DEMO-STORE-2 and 4: pick a variant, add it, and the basket in the header has it: islands sharing one store", async ({ page }) => {
+test("DEMO-STORE-2 and 4: pick a variant, add it, and the basket in the header has it: islands sharing one store", { tag: "@smoke" }, async ({ page }) => {
   await page.goto("/products/larchfold-2-tent", { waitUntil: "networkidle" });
   await expect(page.getByRole("heading", { name: "Larchfold 2 tent", level: 1 })).toBeVisible();
   // Price and stock are the commerce platform's.

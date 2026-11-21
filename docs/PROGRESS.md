@@ -10,20 +10,24 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
   - Part E is done: SAFE-11, SAFE-12, ONE-4, TEST-5, the full re-import and OWN-6 (0113 to 0116, 0118, 0119). Part F is done: DOCS-1 to DOCS-5 (0117, FINDINGS).
   - FINDINGS' "v4 — Quality pass (M30)" has the before and after numbers. No screen changed in M30's last parts, so the gallery stands.
 - M31: QA-1 to QA-6 are done (DECISIONS 0120): `packages/qa`, `qa/flows.json`, and the tool's checks in `verify`. How to run it is in `packages/qa/README.md`.
+- v6 (`docs/REQUIREMENTS-v6.md`) is the current goal: M35 to M38.
+  - M35 (gates): GATE-1 to GATE-5 are done (DECISIONS 0126, 0127; FINDINGS' "v6 — Gates"). `verify` passed five times in a row in 184 to 229 s, with 236 browser tests where it had 661. GATE-6 waits on CLAUDE.md (Open).
+  - M36 (regions as components) is next.
 - v5 (`docs/REQUIREMENTS-v5.md`), from QA round 1, is done.
   - M32 is done: the header and footer are layout regions read with the page (DECISIONS 0121), and the page editor's preview draws the whole page, with each region edited in place (0122).
   - M33 is done: the demos' fixes and checks (0123) and the editor's (0124). FINDINGS' "v5 — After QA round 1" has each comment's outcome and sweep. `docs/gallery/M33/comments/` has each comment's screen before and after; `bun run screenshots M33` would delete it, so copy it out first.
   - M34 is done: the QA tool works inside modal dialogs, its panel never scrolls sideways, it records the scheme on screen, and `qa/flows.json` has round 2's flows (0125).
-- `bun run verify` passes: typecheck, type-aware lint, migrations, every package's and app's tests on Postgres and on PGlite, and every app's browser tests in dev and production builds.
+- `bun run verify` passes: typecheck, type-aware lint, migrations, every package's and app's tests, core's on PGlite too, and every app's browser tests, a few jobs at a time (GATE-2).
 
 ## Next step
 
-1. The owner's QA round 2, with the command at the end of this file. Then triage of `qa/round-2/report.md`.
+1. M36: REGION-1 to REGION-5, then REGION-6.
+2. M37, then M38, and the owner's QA round 2 with the command at the end of this file.
 
 ## How to run
 
 - `bun install`, then `bun run db:up` (Docker Compose Postgres on port 54329).
-- `bun run verify` is the one gate. While working, run one app's specs (`bunx playwright test e2e/<spec>.ts` in it), one package's tests, and `bun run typecheck`.
+- `bun run check` is the gate for a commit: typecheck, lint, and the tests for what changed (`--since <ref>`, `--dry`). `bun run verify` is the full gate, at the end of a milestone. While working, run one app's specs (`bunx playwright test e2e/<spec>.ts` in it) or one package's tests.
 - `bun run demo` lists and starts the three demos. In an app, `bun run dev` starts it on its own database (`cms db:prepare` first).
 - The importer: `bunx cms import builder analyze|generate|load <export> --app apps/usafacts`. The export archives stay out of git. `verify` uses the invented fixture export.
 - `bun scripts/requirements.ts --write` rewrites the requirement table after a test's title changes.
@@ -38,7 +42,20 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
-- Nothing in v5.
+- GATE-6: START.md's work loop is rewritten. CLAUDE.md's two lines on `verify` wait for the owner (DECISIONS 0127).
+- REGION-1, REGION-2, REGION-3, REGION-4, REGION-5, REGION-6: M36.
+- INLINE-1, INLINE-2, INLINE-3, INLINE-4, SCHED-1, SCHED-2, SCHED-3, SCHED-4, SCHED-5, UNDO-1, UNDO-2, UNDO-3, UNDO-4: M37.
+- NAV-1, NAV-2, NAV-3, NAV-4, NAV-5, FLOW-1, FLOW-2: M38.
+
+## Gallery and QA
+
+Visual polish, judged in the gallery's before and after and in the owner's QA round, with no pinned test (GATE-5). Each had one until v6; FINDINGS' "v6" lists what was retired.
+
+- FIX-1: the tip button's width and place in the column. Its label's contrast is in the page sweep (A11Y-1).
+- SITE-3: the numbered list's three type styles.
+- ED-3: the top bar's center line.
+- ED-4: a checkbox on its label's first line.
+- ED-5: the flat drag handle.
 
 ## Checked another way
 
@@ -55,7 +72,10 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 - QAT-1, QAT-2, QAT-3: `packages/qa/e2e/overlay.spec.ts`, the tool's Playwright test, which its `test` script runs in `verify`.
 - ED-6: a review against v2 section 4, recorded in FINDINGS' "v5 — After QA round 1" (the audits); its fixes are covered by ED-1 to ED-5's checks.
 - REVIEW-1: `docs/gallery/`, written by `bun run screenshots`.
-- TEST-6: `apps/reference/playwright.config.ts` (`prodGrep`) and the `@site` and `@smoke` tags; `verify`'s output counts the tests in each project.
+- GATE-2: five runs of `verify` in a row, with their times, in FINDINGS' "v6 — Gates".
+- GATE-5: START.md's work loop, the "Gallery and QA" list below, and FINDINGS' "v6 — Gates" (what was retired).
+- GATE-4: the projects in `packages/e2e/src/config.ts` (the page sweep on the production build, a smoke set and what only differs there); FINDINGS' "v6" has the counts per app and project, before and after.
+- TEST-6: the `@prod` and `@smoke` tags, read by `packages/e2e/src/config.ts` (GATE-4); `verify`'s output counts the tests in each app.
 
 ## Start QA round 2
 

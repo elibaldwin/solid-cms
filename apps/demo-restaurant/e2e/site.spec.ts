@@ -1,6 +1,6 @@
-import { expect, misalignedLists, test } from "@cms/e2e";
+import { expect, test } from "@cms/e2e";
 
-test("DEMO-FOOD-2 and 5: a location has its hours, a map, whether it is open now, and a gallery with a lightbox", async ({ page }) => {
+test("DEMO-FOOD-2 and 5: a location has its hours, a map, whether it is open now, and a gallery with a lightbox", { tag: "@smoke" }, async ({ page }) => {
   await page.goto("/locations/wharf", { waitUntil: "networkidle" });
   await expect(page.getByRole("heading", { name: "Saltgrass Wharf", level: 1 })).toBeVisible();
   // Worked out in the browser from the structured hours.
@@ -137,22 +137,3 @@ test("DEMO-FOOD-6: the seasonal promo is one fragment, with its own headline, ph
   expect(home.link).toBeTruthy();
 });
 
-test("SITE-1: on a menu, a dish without a photo starts its name and ends its price where a dish with one does, the photo under the price", async ({ page }) => {
-  await page.goto("/menus/mill-dinner", { waitUntil: "networkidle" });
-  const lists = await page.locator("main").evaluate(misalignedLists);
-  expect(lists.mixed).toBeGreaterThan(0);
-  expect(lists.found).toEqual([]);
-  const dish = page.locator(".salt-dish", { has: page.locator(".salt-dish-photo") }).first();
-  const [name, photo] = [(await dish.locator("h3").boundingBox())!, (await dish.locator(".salt-dish-photo").boundingBox())!];
-  expect(Math.abs(name.x - (await dish.boundingBox())!.x)).toBeLessThan(1);
-  expect(photo.x).toBeGreaterThan(name.x + name.width);
-  // Each price ends at its dish's right edge, with a photo under it or not.
-  const ends = await page.locator(".salt-dish").evaluateAll((dishes) =>
-    dishes.flatMap((each) => {
-      const price = each.querySelector(".salt-dish-price");
-      return price ? [Math.round(each.getBoundingClientRect().right - price.getBoundingClientRect().right)] : [];
-    }),
-  );
-  expect(new Set(ends)).toEqual(new Set([0]));
-  expect((await dish.locator(".salt-dish-price").boundingBox())!.y).toBeLessThan(photo.y);
-});

@@ -9,7 +9,7 @@ const rows = (page: Page) => page.locator(".cms-list-input").first().locator("> 
 const handle = (page: Page, position: number) => page.getByRole("button", { name: `Move items ${position}`, exact: true });
 const topLabels = (page: Page) => rows(page).evaluateAll((items) => items.map((item) => (item.querySelector("input") as HTMLInputElement).value));
 
-test("PLAT-7: the site's header is a menu kept as content, nested, with links that are references", { tag: "@site" }, async ({ page, request }) => {
+test("PLAT-7: the site's header is a menu kept as content, nested, with links that are references", async ({ page, request }) => {
   await page.goto("/about");
   const nav = page.getByRole("navigation", { name: "Main" });
   await expect(nav.locator(":scope > ul > li > a")).toHaveText(["About", "Shop", "Tabs", "Blog", "Docs"]);

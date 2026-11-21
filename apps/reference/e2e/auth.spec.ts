@@ -1,6 +1,6 @@
 import { expect, test } from "@cms/e2e";
 
-test("EXT-4: the editor needs a sign-in, and the sign-in form works without JavaScript", { tag: "@site" }, async ({ browser }, testInfo) => {
+test("EXT-4: the editor needs a sign-in, and the sign-in form works without JavaScript", { tag: "@smoke" }, async ({ browser }, testInfo) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
 
@@ -26,7 +26,7 @@ test("EXT-4: the editor needs a sign-in, and the sign-in form works without Java
   await context.close();
 });
 
-test("EXT-4: nothing behind the editor answers a caller with no session", { tag: "@site" }, async ({ request }) => {
+test("EXT-4: nothing behind the editor answers a caller with no session", async ({ request }) => {
   // The anonymous request fixture can load public pages, and nothing behind the editor. Every editor call is checked
   // the same way in every app, by the shared ACCESS-2 spec.
   expect((await request.get("/about")).status()).toBe(200);
@@ -36,7 +36,7 @@ test("EXT-4: nothing behind the editor answers a caller with no session", { tag:
   expect((await request.post("/admin/api/listPages", { headers: { "x-cms-editor": "1" }, data: { args: [] } })).status()).toBe(401);
 });
 
-test("EXT-4: access rules decide what a signed-in user may do", { tag: "@site" }, async ({ browser }) => {
+test("EXT-4: access rules decide what a signed-in user may do", async ({ browser }) => {
   const context = await browser.newContext();
   await context.request.post("/admin/login", { form: { username: "editor", password: "editor" } });
   const page = await context.newPage();

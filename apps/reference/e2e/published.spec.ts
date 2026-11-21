@@ -1,7 +1,6 @@
 import { expect, test } from "@cms/e2e";
-import { pages } from "./pages";
 
-test("STYLE-2 to 4: block styles reach the page as static CSS, with token values behind custom properties", { tag: "@site" }, async ({ page }) => {
+test("STYLE-2 to 4: block styles reach the page as static CSS, with token values behind custom properties", { tag: "@prod" }, async ({ page }) => {
   await page.goto("/");
   const css = (await page.locator("#cms-styles").textContent()) ?? "";
   expect(css).toContain("--color-surface:#f3f0e8");
@@ -21,21 +20,3 @@ test("STYLE-2 to 4: block styles reach the page as static CSS, with token values
   await page.getByRole("button", { name: "Is it fast?" }).click();
   await expect(accordion).toHaveClass(/^c-\w+$/);
 });
-
-for (const { path, name, interactive } of pages) {
-  test(`RENDER-5 ${name}: no editor markup, and hydration keys only inside islands`, { tag: "@site" }, async ({ page }) => {
-    await page.goto(path);
-    const annotated = await page.locator("*").evaluateAll((nodes) =>
-      nodes.filter((node) => node.hasAttribute("contenteditable") || [...node.attributes].some((attribute) => attribute.name.startsWith("data-cms"))).length,
-    );
-    expect(annotated).toBe(0);
-
-    // The page's own list of islands, and that of any other tree the layout renders (the footer fragment).
-    const islandIds = await page.evaluate(() =>
-      [...document.querySelectorAll('script[id^="cms-islands"]')].flatMap((script) => (JSON.parse(script.textContent || "[]") as { id: string }[]).map((island) => island.id)),
-    );
-    const keyOwners = await page.locator("[_hk]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("_hk")?.split(":")[0]));
-    expect([...new Set(keyOwners)].sort()).toEqual([...islandIds].sort());
-    expect(islandIds.length > 0).toBe(interactive.length > 0);
-  });
-}

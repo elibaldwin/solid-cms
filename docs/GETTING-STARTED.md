@@ -19,7 +19,7 @@ A Solid app built with `@solidjs/vite-plugin`, in a folder under `apps/`. Its de
     "build": "bun --bun vite build",
     "start": "bun dist/server/node.js",
     "typecheck": "tsc --noEmit",
-    "test": "bun test scripts",
+    "test": "bun test --timeout 20000 scripts",
     "e2e": "playwright test",
     "migrations:check": "cms migrate:generate --check",
     "db:migrate": "cms migrate",

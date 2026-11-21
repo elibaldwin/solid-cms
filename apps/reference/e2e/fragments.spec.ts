@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, openEditor, outline, outlineRow, showInsert, showOutline, test } from "@cms/e2e";
 
-test("FRAG-6: a fragment placed twice renders inline with each place's parameters, and the island inside it hydrates both times", { tag: "@site" }, async ({ page, request }) => {
+test("FRAG-6: a fragment placed twice renders inline with each place's parameters, and the island inside it hydrates both times", async ({ page, request }) => {
   await page.goto("/fragments");
   const promos = page.locator("main > section");
   await expect(promos).toHaveCount(2);
@@ -32,7 +32,7 @@ test("FRAG-6: a fragment placed twice renders inline with each place's parameter
   expect(tags).toEqual(expect.arrayContaining(["frag-promo", "frag-badge", "prod-mug", "prod-tote", "page-shop", "page-fragments"]));
 });
 
-test("FRAG-5: the site's footer is a fragment the settings point at, on every page, missing ones included", { tag: "@site" }, async ({ page, request }) => {
+test("FRAG-5: the site's footer is a fragment the settings point at, on every page, missing ones included", async ({ page, request }) => {
   for (const path of ["/", "/about", "/fragments"]) {
     await page.goto(path);
     await expect(page.locator("body > footer").getByRole("link", { name: "About this site" })).toHaveAttribute("href", "/about");

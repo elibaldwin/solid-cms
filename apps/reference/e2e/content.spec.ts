@@ -112,7 +112,7 @@ test("DATA-6: an entry's published versions can be listed, viewed and restored",
   await expect(page.getByLabel("Bio", { exact: true })).toHaveValue("");
 });
 
-test("CACHE-1: a new entry that a page's query matches purges that page, and so does deleting it", { tag: "@site" }, async ({ page, request }) => {
+test("CACHE-1: a new entry that a page's query matches purges that page, and so does deleting it", { tag: "@prod" }, async ({ page, request }) => {
   const listed = async (path = "/cache-list") => {
     const response = await request.get(path);
     return { cache: response.headers()["x-cms-cache"], tags: (response.headers()["cache-tag"] ?? "").split(","), body: await response.text() };

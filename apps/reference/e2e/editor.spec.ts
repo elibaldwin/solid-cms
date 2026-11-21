@@ -1,19 +1,6 @@
 import type { Locator } from "@playwright/test";
 import { canonical, expect, openEditor, outline, outlineRow, pageAction, showInsert, showOutline, test } from "@cms/e2e";
-import { components, pages } from "./pages";
-
-for (const { path, id, name } of pages) {
-  test(`RENDER-8 and EDIT-1 ${name}: the preview DOM matches the production DOM`, { tag: "@site" }, async ({ page }) => {
-    await page.goto(path, { waitUntil: "networkidle" });
-    const production = await page.locator("main").evaluate(canonical);
-    const productionCss = await page.locator("#cms-styles").textContent();
-    expect(production.length).toBeGreaterThan(50);
-
-    const frame = await openEditor(page, id);
-    expect(await frame.locator("main").evaluate(canonical)).toBe(production);
-    expect(await frame.locator("#cms-styles").textContent()).toBe(productionCss);
-  });
-}
+import { components } from "./pages";
 
 test("the page list links to the editor without a page load", async ({ page }) => {
   await page.goto("/admin");

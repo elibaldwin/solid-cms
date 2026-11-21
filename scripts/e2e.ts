@@ -5,23 +5,24 @@ import { runAll, type Job } from "./parallel";
 import { claimRun } from "./run";
 
 /**
- * Every app's browser tests at once. Each app has its own ports and databases, so they don't meet; each gets a few
- * Playwright workers so that together they don't oversubscribe the machine.
+ * Every app's browser tests, a few apps at a time. Each app has its own ports and databases, so they don't meet.
  *   bun scripts/e2e.ts                  every app
  *   bun scripts/e2e.ts demo-news        some of them
  * One app on its own is still `bun run e2e` in its folder.
  */
-// The reference app's suite is four times the others', so it gets the most workers: the run is as long as it is.
-const WORKERS: Record<string, number> = { reference: 4 };
-const workersFor = (app: string) => Number(process.env.E2E_WORKERS ?? WORKERS[app] ?? 2);
+// The reference app's suite is the longest, so it asks for the most workers.
+const WORKERS: Record<string, number> = { reference: 3 };
+const ORDER = ["reference", "demo-news", "demo-restaurant", "demo-store", "usafacts", "hello"];
 
-export function e2eJobs(only: readonly string[] = []): Job[] {
+export function e2eJobs(only: readonly string[] = [], args: readonly string[] = []): Job[] {
   return readdirSync(join(root, "apps"))
-    .map((name) => join(root, "apps", name))
-    .filter((app) => existsSync(join(app, "package.json")) && (only.length === 0 || only.includes(basename(app))))
-    .filter((app) => Boolean((JSON.parse(readFileSync(join(app, "package.json"), "utf8")) as { scripts?: Record<string, string> }).scripts?.e2e))
-    .map((app) => ({ name: `e2e ${basename(app)}`, command: ["bunx", "playwright", "test", `--workers=${workersFor(basename(app))}`], cwd: app }));
+    .filter((name) => existsSync(join(root, "apps", name, "package.json")) && (only.length === 0 || only.includes(name)))
+    .filter((name) => Boolean((JSON.parse(readFileSync(join(root, "apps", name, "package.json"), "utf8")) as { scripts?: Record<string, string> }).scripts?.e2e))
+    .sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99))
+    .map((name) => ({ name: `e2e ${basename(name)}`, command: ["bunx", "playwright", "test", ...args], cwd: join(root, "apps", name), workers: Number(process.env.E2E_WORKERS ?? WORKERS[name] ?? 2) }));
 }
 
-if (import.meta.main) claimRun();
-if (import.meta.main) process.exit((await runAll(e2eJobs(process.argv.slice(2)))) ? 0 : 1);
+if (import.meta.main) {
+  claimRun();
+  process.exit((await runAll(e2eJobs(process.argv.slice(2)))).ok ? 0 : 1);
+}

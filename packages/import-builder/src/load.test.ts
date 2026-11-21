@@ -3,7 +3,7 @@ import { defineConfig, type Block, type CmsConfig } from "@cms/core";
 import { createAssetLibrary, fileStorage, sharpTransformer } from "@cms/core/assets";
 import { createCms, type Cms } from "@cms/core/server";
 import { syncSchema } from "@cms/core/sync";
-import { createTestDb, type TestDb } from "@cms/core/testing";
+import { createTestDb, type TestDb, type TestDbOptions } from "@cms/core/testing";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -26,6 +26,8 @@ let index: IndexEntry[];
 let db: TestDb;
 let cms: Cms;
 let state: LoadState;
+/** The generated schema, synced once into a template that each database here is copied from: syncing it is DDL for every model, slow on a busy server. */
+let schema: NonNullable<TestDbOptions["template"]>;
 const library = () => createAssetLibrary({ cms, storage: fileStorage({ dir: join(dir, "media"), baseUrl: "/media" }), transformer: sharpTransformer() });
 
 beforeAll(async () => {
@@ -45,8 +47,8 @@ beforeAll(async () => {
   config = defineConfig({ components: module.components, types: module.types, pages: module.pages, tokens: module.tokens, richText: { highlightThemes: module.highlightThemes } });
   mapping = generated.mapping;
   ({ analysis, index } = await analyze(source, { assets }));
-  db = await createTestDb();
-  await syncSchema(db, config);
+  schema = { key: `import-builder-load ${new Bun.CryptoHasher("sha1").update(JSON.stringify(generated.files)).digest("hex")}`, build: (each) => syncSchema(each, config).then(() => undefined) };
+  db = await createTestDb({ template: schema });
   cms = createCms({ config, db });
   state = emptyState();
 });
@@ -140,9 +142,8 @@ test("MAP-6 and SAFE-10: a dangling reference is dropped and said; a path pages 
 });
 
 test("SAFE-10: a page made in the CMS keeps its path, and an imported page that has it takes a free suffix", async () => {
-  const fresh = await createTestDb();
+  const fresh = await createTestDb({ template: schema });
   try {
-    await syncSchema(fresh, config);
     const other = createCms({ config, db: fresh });
     await other.create("how-to-page", { title: "Made here", path: "/how-to/measure-rain" }, { id: "made-here" });
     const loaded = await load(source, { cms: other, mapping, analysis, index, state: emptyState(), models: ["how-to-page"] });
@@ -198,9 +199,8 @@ test("SAFE-1: an entry edited in the CMS since its import is kept on a re-sync a
 });
 
 test("SAFE-1: an entry whose source time is the same, but which the import now makes differently (its asset loaded later), is rewritten", async () => {
-  const fresh = await createTestDb();
+  const fresh = await createTestDb({ template: schema });
   try {
-    await syncSchema(fresh, config);
     const other = createCms({ config, db: fresh });
     const without = await load(source, { cms: other, mapping, analysis, index, state: emptyState(), models: ["station"] });
     expect(without.models.station).toMatchObject({ loaded: 1 });
@@ -231,9 +231,8 @@ test("SAFE-3: an entry the export no longer has but something references stays, 
 });
 
 test("MAP-6: with --dangling=stub, a reference to an entry the export doesn't have points at a stub instead", async () => {
-  const fresh = await createTestDb();
+  const fresh = await createTestDb({ template: schema });
   try {
-    await syncSchema(fresh, config);
     const other = createCms({ config, db: fresh });
     const stubbed = await load(source, { cms: other, mapping, analysis, index, state: emptyState(), models: ["answer-page", "question", "station", "topic"], dangling: "stub" });
     expect(stubbed.issues["reference.stub"]).toMatchObject({ count: 1, samples: [IDS.missingStation] });

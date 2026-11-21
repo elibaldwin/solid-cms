@@ -3,7 +3,7 @@ import { expect, showInsert, test } from "@cms/e2e";
 
 const panel = (page: Page) => page.getByRole("complementary", { name: "Properties" });
 
-test("STYLEUI-9: an element chosen from the component's list, an anchor per block, and an in-page link that reaches it", { tag: "@site" }, async ({ page }, testInfo) => {
+test("STYLEUI-9: an element chosen from the component's list, an anchor per block, and an in-page link that reaches it", async ({ page }, testInfo) => {
   const path = `/html-${testInfo.project.name}`;
   await page.goto("/admin");
   await page.getByRole("button", { name: "New page" }).click();

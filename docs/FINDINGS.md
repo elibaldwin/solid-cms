@@ -786,3 +786,45 @@ All of these are fixed through tokens and site CSS (scrims as one custom propert
 ### On how QA comments relate to faults
 
 Of 17 comments, five had a cause other than the one the requirements guessed: news 5, restaurant 8, store 1 and store 3, plus a second fault behind restaurant 4. Seven sweeps found the same fault elsewhere, and the new contrast check caught a regression from one of this round's own fixes. A comment was a reliable pointer to a kind of fault, and a poor guide to its cause.
+
+## v6 — Gates (M35)
+
+### Why `verify` failed after v5 (GATE-1, GATE-2)
+
+- **Two runs with one id: confirmed as the requirements describe it.** `claimRun` opened the lock with `wx` and wrote its pid after. A run that read the lock in between got `""`, which `Number` makes 0, and `alive(0)` is false. The reader took the slot for a dead run's, renamed the lock away and claimed the slot too. The claim is now made under a mutex, and a lock is linked into place whole (DECISIONS 0126). The TEST-2 test starts six runs at once, with a dead run's lock in slot 0, five rounds a test. It passed 50 times in a row.
+- **Timeouts under load: the cause was every job starting at once.** `scripts/check.ts` started six apps' suites together: each with a dev server, a production build and its browser workers. It also started both unit test runs, which themselves ran every package at once. Alone, `cli.test.ts`'s `beforeAll` takes 1 s and the importer's whole suite 3.3 s.
+  - `verify` now runs at most 3 jobs at once, with 6 Playwright workers shared between them. Every package's tests have an explicit timeout.
+  - One test was still slow under load: the importer's SAFE-10 test passed its 20 s in the first of the five runs. It, and three others in `load.test.ts`, synced the generated schema into a new database. That's DDL for every model, which a busy server makes slow. They now copy a template database synced once.
+
+### Browser tests, before and after (GATE-4)
+
+| App | Before: projects | Before | After: projects | After |
+|---|---|---|---|---|
+| reference | dev 152, prod 88, shared 1 | 241 | dev 104, prod 21, shared 1 | 126 |
+| demo-news | dev 10, prod 17, quality-dev 36, quality-prod 36, site-checks 36, story-dev 1, story-prod 1, shared 1 | 138 | dev 7, story 1, pages 25, prod 2, shared 1 | 36 |
+| demo-store | dev 5, prod 12, quality-dev 36, quality-prod 36, site-checks 30, story-dev 1, story-prod 1, shared 1 | 122 | dev 5, story 1, pages 21, prod 2, shared 1 | 30 |
+| demo-restaurant | dev 6, prod 14, quality-dev 42, quality-prod 42, site-checks 39, story-dev 3, story-prod 3, shared 1 | 150 | dev 5, story 3, pages 27, prod 2, shared 1 | 38 |
+| hello | dev 1, prod 1, shared 1 | 3 | dev 1, shared 1 | 2 |
+| usafacts | dev 3, prod 3, shared 1 | 7 | dev 3, shared 1 | 4 |
+| **All** | | **661** | | **236** |
+
+What changed:
+- **Merged: one load per page.**
+  - The reference app's checks of each of its nine pages were four specs on both builds: RENDER-3 and RENDER-7, RENDER-5 twice, RENDER-6, RENDER-8, and VIEW-8 in dark. That was 63 tests, and is now 9, one per page, in `e2e/pages.prod.spec.ts`.
+  - A demo's page checks were three projects: DEMO-4, RENDER-8 and PREVIEW-1 on both builds, and A11Y-1, A11Y-2, SITE-1 and SITE-2. RENDER-3 was a fourth spec. They're one test per page and scheme now, on the production build (`packages/e2e/specs/pages.spec.ts`), and every check is a soft assertion. A test made to fail, by drawing the article's headline in its background's color, reported each check that failed: contrast at rest, hovered and focused, and axe.
+- **Production build only:** caching (CACHE-1 twice, CACHE-2 to 4), island hydration (the reference app's four island tests) and static CSS (STYLE-2 to 4): what differs there.
+- **Dev build only:** the stories, which test the editor, the same in both builds. Also the demos' site tests other than one smoke test each, hello's and usafacts' editor tests, and the reference app's site tests that don't differ in production: PLAT-1, PLAT-3, PLAT-5 twice, PLAT-7, PLAT-10 twice, FRAG-4, FRAG-5, FRAG-6, STYLEUI-9, and two of EXT-4's three.
+- **Retired under GATE-5,** as visual polish, judged in the gallery and by QA instead (PROGRESS, "Gallery and QA"):
+  - news SITE-3 (three type styles);
+  - news SITE-1 (headlines in a row start on one line). The page sweep's aligned-lists check still finds that fault on every page;
+  - restaurant SITE-1 (a dish's price ends where the others do);
+  - news FIX-1 (the tip button as wide as its label). Its label's contrast is in the sweep;
+  - ED-3's two center-line tests, ED-4's checkbox alignment, ED-5's flat handle, and their checks in the editor screens' sweep. ED-1's wrapped-row check stays;
+  - the `/admin/_ui` gallery's 16 pixel snapshots.
+- **Moved to unit tests: none.** The browser tests left that drive no page (PLAT-8, a page that ships no script, the feeds, robots.txt) read the production build or a running server, which is what they test.
+- **No behavior check was dropped.** Each one left out of a build still runs on the other, or in the sweep.
+
+### Times
+
+- **`verify`, five runs in a row on this machine** (8 cores, the owner's demos stopped): 184 s, 194 s, 209 s, 207 s and 229 s, all passing. It runs 236 browser tests, every package's unit tests, and core's on PGlite. Before, with the same bound on jobs, the first run took 299 s for 661 browser tests.
+- **One test needed its retry:** store's SITE-5 (moving between filters never paints the page without its photo), in run 4. That's once in five, so it is recorded, not quarantined. It's NAV's subject in M38.

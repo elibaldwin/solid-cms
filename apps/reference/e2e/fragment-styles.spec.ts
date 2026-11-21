@@ -4,7 +4,7 @@ import { expect, outline, outlineRow, showInsert, showOutline, test } from "@cms
 const panel = (page: Page) => page.getByRole("complementary", { name: "Properties" });
 
 // FRAG-4's COULD: a fragment offers one of a block's styles as a parameter, and each place picks a token for it.
-test("FRAG-4: a style offered as a parameter is set per place from the site's tokens, in the preview and on the published page", { tag: "@site" }, async ({ page }, testInfo) => {
+test("FRAG-4: a style offered as a parameter is set per place from the site's tokens, in the preview and on the published page", async ({ page }, testInfo) => {
   const stamp = `${testInfo.project.name}-${Date.now().toString(36)}`;
   await page.goto("/admin");
   await page.getByRole("button", { name: "New page" }).click();

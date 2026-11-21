@@ -1,6 +1,5 @@
 import type { Frame, Page } from "@playwright/test";
-import { canonical, expect, openEditor, outlineRow, test } from "@cms/e2e";
-import { pages } from "./pages";
+import { expect, openEditor, outlineRow, test } from "@cms/e2e";
 
 // These tests store preferences (the preview's color scheme, saved sizes), which are kept per user.
 // They use an account of their own and run one after another, so no other suite sees their choices.
@@ -243,35 +242,3 @@ test("VIEW-9 and VIEW-3: the view is kept in the URL, and a size can be saved as
   await page.getByRole("radiogroup", { name: "Preview color scheme" }).getByRole("radio", { name: "Preview in the system's color scheme" }).click();
 });
 
-/** Every element's colors under a root, in document order: what a color scheme changes. */
-function colors(root: Element): string[] {
-  // The islands' data script is in production's markup only, and has no colors to speak of.
-  return [root, ...root.querySelectorAll("*:not(script)")].map((element) => {
-    const style = getComputedStyle(element);
-    return [element.localName, style.color, style.backgroundColor, style.borderTopColor].join(" ");
-  });
-}
-
-for (const { path, id, name } of pages) {
-  test(`RENDER-8 and VIEW-8 ${name}, dark: the preview in dark matches production under a dark system setting`, { tag: "@site" }, async ({ page, browser }) => {
-    // Production, as a visitor whose system is set to dark sees it.
-    const visitor = await browser.newContext({ colorScheme: "dark" });
-    const live = await visitor.newPage();
-    await live.goto(path, { waitUntil: "networkidle" });
-    const production = { dom: await live.locator("main").evaluate(canonical), colors: await live.locator("main").evaluate(colors), css: await live.locator("#cms-styles").textContent() };
-    expect(await live.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches)).toBe(true);
-    await visitor.close();
-
-    const frame = await openEditor(page, `${id}?scheme=dark`);
-    await expect.poll(() => media(frame).then((matches) => matches.dark)).toBe(true);
-    expect(await frame.locator("main").evaluate(canonical)).toBe(production.dom);
-    expect(await frame.locator("#cms-styles").textContent()).toBe(production.css);
-    expect(await frame.locator("main").evaluate(colors)).toEqual(production.colors);
-    // And the dark values really are in effect, not just equal on both sides.
-    const light = await browser.newContext({ colorScheme: "light" });
-    const lit = await light.newPage();
-    await lit.goto(path, { waitUntil: "networkidle" });
-    if (production.css?.includes("--color-")) expect(await lit.locator("main").evaluate(colors)).not.toEqual(production.colors);
-    await light.close();
-  });
-}

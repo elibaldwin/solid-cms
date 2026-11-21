@@ -9,6 +9,8 @@ export interface QualityPage {
   type: string;
   path: string;
   id: string;
+  /** The islands the page loads, of the config's `islands` (RENDER-3). */
+  interactive?: readonly string[];
 }
 
 export interface CmsPlaywrightOptions {
@@ -20,15 +22,10 @@ export interface CmsPlaywrightOptions {
   /** Specs that change what others read, run after the others in their mode. */
   stories?: RegExp;
   /**
-   * Which tests also run against the production build (TEST-6): those of the published site, and an editor smoke test.
-   * The editor's own specs run in dev only. Without it, every spec runs in both.
+   * The page sweep, on the production build (GATE-4): these pages, in these color schemes, rendered clean, with only
+   * their islands, and the same in the editor. Its layout and contrast checks read the published paths in `visits` too.
    */
-  prodGrep?: RegExp;
-  /**
-   * The site-quality suite: these pages, in these color schemes, rendered clean and the same in the editor. The site
-   * checks (contrast, spacing, alignment, the scheme switch) read them and the published paths in `visits` too.
-   */
-  quality?: { pages: readonly QualityPage[]; schemes: readonly ("light" | "dark")[]; minDom?: number; visits?: readonly string[] };
+  quality?: { pages: readonly QualityPage[]; schemes: readonly ("light" | "dark")[]; minDom?: number; visits?: readonly string[]; islands?: readonly string[] };
   /** Starting a server takes longer than Playwright's default. */
   serverTimeout?: number;
   use?: PlaywrightTestConfig["use"];
@@ -36,7 +33,7 @@ export interface CmsPlaywrightOptions {
 
 /** The database an e2e server of this app uses, for specs that load fixtures into it. A run of verify has its own (TEST-2). */
 export const e2eDatabase = (app: string, project: string) =>
-  `${process.env.CMS_TEST_SERVER ?? "postgres://cms:cms@localhost:54329"}/cms_${app}_e2e_${process.env.CMS_RUN_ID ? `${process.env.CMS_RUN_ID}_` : ""}${project.replace(/^(quality|story)-/, "")}`;
+  `${process.env.CMS_TEST_SERVER ?? "postgres://cms:cms@localhost:54329"}/cms_${app}_e2e_${process.env.CMS_RUN_ID ? `${process.env.CMS_RUN_ID}_` : ""}${{ story: "dev", pages: "prod", shared: "prod" }[project] ?? project}`;
 
 /** How far this run of verify moves every port, so two runs on one machine don't meet (TEST-2). */
 const portOffset = () => Number(process.env.CMS_PORT_OFFSET ?? 0);
@@ -54,26 +51,21 @@ export function defineCmsPlaywrightConfig(options: CmsPlaywrightOptions): Playwr
   const stories = options.stories ? [options.stories] : [];
   // The quality suite's pages travel to the workers in the environment: the spec is the package's, the pages the app's.
   if (options.quality) process.env.CMS_E2E_QUALITY = JSON.stringify(options.quality);
+  // Which build a spec runs on (GATE-4): the dev build runs everything but `*.prod.spec.ts` and tests tagged @prod; the
+  // production build runs those, the ones tagged @smoke, and the page sweep. `bun run check` runs the dev build only.
+  const devOnly = process.env.CMS_E2E_SCOPE === "dev";
   const projects: Project[] = [
-    // The quality suite only reads, so it goes first: the app's specs change what it compares.
-    { name: "dev", testIgnore: [/\.prod\.spec\.ts$/, ...stories], dependencies: options.quality ? ["quality-dev"] : [], use: { ...chrome, baseURL: url.dev } },
-    { name: "prod", testIgnore: stories, ...(options.prodGrep ? { grep: options.prodGrep } : {}), dependencies: options.quality ? ["quality-prod", "site-checks"] : [], use: { ...chrome, baseURL: url.prod } },
-    { name: "shared", testDir: sharedSpecs, testMatch: /access\.spec\.ts$/, use: { baseURL: url.prod } },
-    ...(options.quality
-      ? [
-          { name: "quality-dev", testDir: sharedSpecs, testMatch: /quality\.spec\.ts$/, use: { ...chrome, baseURL: url.dev } },
-          { name: "quality-prod", testDir: sharedSpecs, testMatch: /quality\.spec\.ts$/, use: { ...chrome, baseURL: url.prod } },
-          // What visitors get, in the production build only: the stylesheets are the same in development.
-          { name: "site-checks", testDir: sharedSpecs, testMatch: /site-checks\.spec\.ts$/, use: { ...chrome, baseURL: url.prod } },
-        ]
-      : []),
-    // A story changes what other specs read, so it waits for them, in its own mode only.
-    ...(options.stories
-      ? [
-          { name: "story-dev", testMatch: options.stories, dependencies: ["dev"], use: { ...chrome, baseURL: url.dev } },
-          { name: "story-prod", testMatch: options.stories, dependencies: ["prod"], use: { ...chrome, baseURL: url.prod } },
-        ]
-      : []),
+    { name: "dev", testIgnore: [/\.prod\.spec\.ts$/, ...stories], grepInvert: /@prod\b/, use: { ...chrome, baseURL: url.dev } },
+    // A story changes what other specs read, so it waits for them.
+    ...(options.stories ? [{ name: "story", testMatch: options.stories, dependencies: ["dev"], use: { ...chrome, baseURL: url.dev } }] : []),
+    ...(devOnly
+      ? []
+      : [
+          // The page sweep only reads, so it goes first: the specs change what it compares.
+          ...(options.quality ? [{ name: "pages", testDir: sharedSpecs, testMatch: /(pages|site-checks)\.spec\.ts$/, use: { ...chrome, baseURL: url.prod } }] : []),
+          { name: "prod", testIgnore: stories, grep: /@prod\b|@smoke\b|\.prod\.spec\.ts/, dependencies: options.quality ? ["pages"] : [], use: { ...chrome, baseURL: url.prod } },
+          { name: "shared", testDir: sharedSpecs, testMatch: /access\.spec\.ts$/, use: { baseURL: url.prod } },
+        ]),
   ];
   const timeout = options.serverTimeout ?? 180_000;
   const dist = process.env.CMS_RUN_ID ? `dist/e2e-${process.env.CMS_RUN_ID}` : "dist";
@@ -86,6 +78,8 @@ export function defineCmsPlaywrightConfig(options: CmsPlaywrightOptions): Playwr
     snapshotPathTemplate: "{testDir}/__snapshots__/{arg}{ext}",
     fullyParallel: true,
     forbidOnly: true,
+    // verify gives a browser test one retry, and lists each test that needed it (GATE-2).
+    retries: Number(process.env.CMS_E2E_RETRIES ?? 0),
     reporter: [["list"]],
     globalSetup: fileURLToPath(new URL("./setup.ts", import.meta.url)),
     globalTeardown: fileURLToPath(new URL("./teardown.ts", import.meta.url)),
@@ -99,14 +93,18 @@ export function defineCmsPlaywrightConfig(options: CmsPlaywrightOptions): Playwr
         reuseExistingServer: false,
         timeout,
       },
-      {
-        // A run of verify builds into a directory of its own, and serves that build (TEST-2).
-        command: `bun run db:reset && bun run build && bun ${dist}/server/node.js`,
-        env: { PORT: String(ports.prod), DATABASE_URL: e2eDatabase(options.app, "prod"), ...moved(options.env?.prod) },
-        port: ports.prod,
-        reuseExistingServer: false,
-        timeout,
-      },
+      ...(devOnly
+        ? []
+        : [
+            {
+              // A run of verify builds into a directory of its own, and serves that build (TEST-2).
+              command: `bun run db:reset && bun run build && bun ${dist}/server/node.js`,
+              env: { PORT: String(ports.prod), DATABASE_URL: e2eDatabase(options.app, "prod"), ...moved(options.env?.prod) },
+              port: ports.prod,
+              reuseExistingServer: false,
+              timeout,
+            },
+          ]),
     ],
   });
 }

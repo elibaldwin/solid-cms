@@ -1,76 +1,14 @@
-import type { Browser, BrowserContextOptions } from "@playwright/test";
 import type { CmsPlaywrightOptions } from "../src/config";
-import { CONTROLS, contrastFailures, describeFailure, forceState } from "../src/contrast";
 import { openEditor } from "../src/editor";
 import { expect, test } from "../src/fixtures";
-import { crampedControls, misalignedLists, touchingRows } from "../src/layout";
 
-// The site checks every demo runs on what visitors get (ONE-3): the quality suite's pages and the other published
-// pages its specs visit, in each scheme, at a desktop and a phone's width.
-const { pages, schemes, visits = [] } = JSON.parse(process.env.CMS_E2E_QUALITY ?? '{"pages":[],"schemes":[]}') as NonNullable<CmsPlaywrightOptions["quality"]>;
-const checked = [...pages.map((page) => ({ name: page.type, path: page.path })), ...visits.map((path) => ({ name: path, path }))];
-const WIDTHS = [
-  { width: 1440, height: 900 },
-  { width: 390, height: 844 },
-];
+// What every demo's header does on the production build (ONE-3): the scheme switch, and the move to another page.
+const { pages } = JSON.parse(process.env.CMS_E2E_QUALITY ?? '{"pages":[],"schemes":[]}') as NonNullable<CmsPlaywrightOptions["quality"]>;
 /** Where the host keeps a reader's choice of scheme, as a cookie and in localStorage (SITE-4). */
 const SCHEME_KEY = "cms-scheme";
 
 // The editor's preview is told its scheme by the editor (DECISIONS 0043); visitors get theirs explicitly.
 test.use({ colorScheme: null });
-
-async function visit(browser: Browser, path: string, options: BrowserContextOptions) {
-  const context = await browser.newContext(options);
-  const page = await context.newPage();
-  await page.goto(path, { waitUntil: "networkidle" });
-  await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  return { page, close: () => context.close() };
-}
-
-for (const { name, path } of checked) {
-  test(`A11Y-1 ${name}: its text has WCAG AA contrast in each scheme, text over photos included, at desktop and phone widths`, async ({ browser }) => {
-    test.setTimeout(120_000);
-    const failures: string[] = [];
-    for (const scheme of schemes) {
-      for (const viewport of WIDTHS) {
-        const { page, close } = await visit(browser, path, { colorScheme: scheme, viewport });
-        for (const failure of await contrastFailures(page)) failures.push(`${scheme}, ${viewport.width}px: ${describeFailure(failure)}`);
-        await close();
-      }
-    }
-    expect(failures).toEqual([]);
-  });
-
-  test(`A11Y-2 ${name}: its links and buttons keep that contrast when hovered and when focused, in each scheme`, async ({ browser }) => {
-    test.setTimeout(120_000);
-    const failures: string[] = [];
-    for (const scheme of schemes) {
-      for (const states of [["hover"], ["focus", "focus-visible"]]) {
-        const { page, close } = await visit(browser, path, { colorScheme: scheme, viewport: WIDTHS[0] });
-        const forced = await forceState(page, CONTROLS, states);
-        expect(forced.count).toBeGreaterThan(0);
-        for (const failure of await contrastFailures(page)) failures.push(`${scheme}, :${states.at(-1)}: ${describeFailure(failure)}`);
-        await forced.release();
-        await close();
-      }
-    }
-    expect(failures).toEqual([]);
-  });
-
-  test(`SITE-1 and SITE-2 ${name}: lists that mix photos keep their text in line, grid rows and stacked buttons have gaps, and nothing scrolls sideways, at desktop and phone widths`, async ({ browser }) => {
-    const problems: string[] = [];
-    for (const viewport of WIDTHS) {
-      const { page, close } = await visit(browser, path, { colorScheme: "light", viewport });
-      const body = page.locator("body");
-      const found = [...(await body.evaluate(touchingRows)), ...(await body.evaluate(crampedControls)), ...(await body.evaluate(misalignedLists)).found];
-      const sideways = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-      if (sideways > 0) found.push(`the page is ${sideways}px wider than the window`);
-      problems.push(...found.map((problem) => `${viewport.width}px: ${problem}`));
-      await close();
-    }
-    expect(problems).toEqual([]);
-  });
-}
 
 /** What the page's scheme is when its body first appears, before anything in it could be painted. */
 const recordFirstScheme = () => {

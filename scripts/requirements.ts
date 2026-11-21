@@ -3,12 +3,13 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 // DOCS-1: which test checks each requirement, read from the test titles, which carry the ids. PROGRESS.md lists what
-// is open and what is checked another way; everything else is done, and needs a test whose title names it.
+// is open, what is checked another way, and the visual polish that the gallery and QA judge instead of a test (GATE-5);
+// everything else is done, and needs a test whose title names it.
 //   bun scripts/requirements.ts          checks, and says what is missing
 //   bun scripts/requirements.ts --write  writes docs/REQUIREMENT-TESTS.md
 
 const root = join(import.meta.dir, "..");
-const DOCS = ["REQUIREMENTS.md", "REQUIREMENTS-v2.md", "REQUIREMENTS-v3.md", "REQUIREMENTS-v4.md", "REQUIREMENTS-v5.md"];
+const DOCS = ["REQUIREMENTS.md", "REQUIREMENTS-v2.md", "REQUIREMENTS-v3.md", "REQUIREMENTS-v4.md", "REQUIREMENTS-v5.md", "REQUIREMENTS-v6.md"];
 const TESTS = ["packages/*/src/**/*.test.{ts,tsx}", "packages/e2e/specs/**/*.spec.ts", "apps/*/scripts/**/*.test.ts", "apps/*/src/**/*.test.{ts,tsx}", "apps/*/e2e/**/*.spec.ts"];
 export const TABLE = "docs/REQUIREMENT-TESTS.md";
 const ID = /\b([A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*)-(\d+)\b/g;
@@ -73,6 +74,7 @@ export function check(): { problems: string[]; table: string } {
   const known = new Set(all.map((each) => each.id));
   const open = listed("Open");
   const other = listed("Checked another way");
+  for (const [id, why] of listed("Gallery and QA")) other.set(id, `gallery and QA: ${why}`);
   const tests = new Map<string, Set<string>>();
   for (const { file, title } of titles()) for (const id of idsIn(title)) (tests.get(id) ?? tests.set(id, new Set()).get(id)!).add(file.split("/").pop()!);
   const problems = [

@@ -1,13 +1,11 @@
 import type { Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { builtDir, expect, outline, outlineRow, showInsert, showOutline, test } from "@cms/e2e";
+import { expect, outline, outlineRow, showInsert, showOutline, test } from "@cms/e2e";
 
 // DEMO-STORE-5: a merchandiser builds a campaign page from starter blocks and store components, picks products from
-// the commerce platform, styles it with the store's tokens and publishes it; the page loads only its islands' code.
+// the commerce platform, styles it with the store's tokens and publishes it.
 const panel = (page: Page) => page.getByRole("complementary", { name: "Properties" });
 
-test("DEMO-STORE-5: a campaign page from starter blocks and store components, with products picked from the platform", async ({ page, request }, testInfo) => {
+test("DEMO-STORE-5: a campaign page from starter blocks and store components, with products picked from the platform", async ({ page, request }) => {
   test.setTimeout(90_000);
   await page.goto("/admin");
   await page.getByRole("button", { name: "New page" }).click();
@@ -80,10 +78,4 @@ test("DEMO-STORE-5: a campaign page from starter blocks and store components, wi
   await expect(page.locator(".fern-spotlight h3")).toHaveText(chosen);
   await expect(page.locator(".fern-card-title")).toHaveText(["Larchfold 2 tent"]);
   expect((await request.get("/campaigns/winter-bothy")).headers()["cache-tag"]).toContain("external:commerce:");
-  if (testInfo.project.name === "story-prod") {
-    const manifest = JSON.parse(readFileSync(fileURLToPath(new URL(`../${builtDir()}/client/.vite/manifest.json`, import.meta.url)), "utf8")) as Record<string, { file: string }>;
-    const chunk = (name: string) => `/${manifest[`src/components/${name}.tsx`]!.file}`;
-    expect(scripts).toContain(chunk("CartDrawer"));
-    for (const other of ["ProductGallery", "VariantPicker", "AddToCart", "Checkout", "OrderConfirmation"]) expect(scripts).not.toContain(chunk(other));
-  }
 });

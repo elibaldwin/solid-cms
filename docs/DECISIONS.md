@@ -131,6 +131,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0123 — The demos after QA round 1 (M33: FIX-1, A11Y-1, A11Y-2, SITE-1 to SITE-5)](#0123--the-demos-after-qa-round-1-m33-fix-1-a11y-1-a11y-2-site-1-to-site-5) | active |
 | [0124 — The editor after QA round 1 (M33: ED-1 to ED-6, A11Y-2 for @cms/ui)](#0124--the-editor-after-qa-round-1-m33-ed-1-to-ed-6-a11y-2-for-cmsui) | active |
 | [0125 — The QA tool for round 2 (M34: QAT-1 to QAT-4)](#0125--the-qa-tool-for-round-2-m34-qat-1-to-qat-4) | active. Everything is in `packages/qa` and `qa/`, as M31's constraint requires |
+| [0126 — Two gates: `check` for a commit, a bounded `verify` for a milestone (M35: GATE-1 to GATE-4)](#0126--two-gates-check-for-a-commit-a-bounded-verify-for-a-milestone-m35-gate-1-to-gate-4) | active. Replaces "run the full `verify` before every commit" (owner decision 6, v6 section 2) |
+| [0127 — The test policy: evidence by kind (M35: GATE-5, GATE-6)](#0127--the-test-policy-evidence-by-kind-m35-gate-5-gate-6) | active. Replaces v1's "a requirement is done only when its check is in `verify`" (owner decision 6) |
 
 <!-- /index -->
 
@@ -1796,3 +1798,33 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **QAT-2's cause differs from the tool feedback's guess.** The panel's implicit grid column grew to the flow menu's width, which is its longest option, and round 1's flow titles were long. The selector row wasn't the cause. The column is `minmax(0, 1fr)` now, and rows let their children shrink. The overlay test's invented app has a long flow title and a long selector, and the panel never scrolls sideways.
 - **QAT-3:** a comment's context records `scheme.shown`: the page's own choice on its root (`data-scheme`, `data-theme`, `data-color-scheme`), else what its background's luminance shows, else what its declared schemes resolve to. The report prints that, with the system's preference. `colorScheme` (the declaration) is still recorded.
 - **QAT-4:** ten round 2 flows, one per screen, name every visible v5 requirement and the comment behind it. One per requirement would have made 49 flows, past QA-4's 40. The new scheme switch flow replaces round 1's light and dark flow, so the route has 39. A check fails when a visible requirement has no flow.
+
+## 0126 — Two gates: `check` for a commit, a bounded `verify` for a milestone (M35: GATE-1 to GATE-4)
+
+**Status:** active. Replaces "run the full `verify` before every commit" (owner decision 6, v6 section 2).
+
+- **GATE-1, the slot claim:** a run takes a mutex (a directory made with `mkdir`, atomic on every file system) while it picks its slot. A slot's lock is written whole to a file of its own and hard-linked into place, so no reader sees a lock without its pid. A slot whose pid is dead is taken over inside the mutex. A mutex older than 10 s was left by a process that died holding it, and is removed. Alternative: treating an empty lock as held, which would leave a crashed run's empty lock held for ever. `CMS_RUN_LOCKS` moves the locks, for the test.
+- **GATE-2, bounded runs:** `scripts/verify.ts` runs one job per package, per app's browser suite and for core's PGlite pass. It runs at most `CMS_JOBS` at once (a third of the cores: 3 on 8), longest first. Browser jobs share a budget of `CMS_WORKERS` Playwright workers (three quarters of the cores: 6), and each takes what it asks for, or what is left. The reference app asks for 3, the others for 2.
+  - Every package's tests have an explicit timeout: `bun test --timeout 20000`, and vitest's `testTimeout` of 20 s and `hookTimeout` of 30 s.
+  - Browser tests get one retry in `verify` (`CMS_E2E_RETRIES`). The summary lists each test that passed only on its retry.
+- **GATE-3, what `bun run check` selects** (`scripts/check.ts`, `planCheck`): the changed files are `git diff --name-only HEAD` (or `--since <ref>`) plus untracked files. Each maps to the package or app whose folder holds it.
+  - **An app:** its unit tests, and its browser tests on the dev build.
+  - **A shared package:** its unit tests, every dependent's unit tests (the closure, from the package.json dependencies), and the reference app's browser tests on the dev build.
+  - **`scripts/`:** counts as `packages/e2e`, whose tests cover verify's scripts.
+  - **A root file every package reads** (`package.json`, `bun.lock`, `tsconfig.base.json`, the lint config): every unit test, and the reference app's browser tests.
+  - **Docs, `qa/`, `.md` files at the root:** lint, and no tests. `packages/qa` is a package with no dependents: its own tests only.
+  - Typecheck runs whenever any code changed, and lint always. There is no PGlite pass, no production build and no page sweep. `CMS_E2E_SCOPE=dev` gives the Playwright config the dev project and its story, and starts no production server.
+- **GATE-4, which build runs what** (`packages/e2e/src/config.ts`):
+  - **dev:** every spec, except `*.prod.spec.ts` and tests tagged `@prod`. Then the app's story.
+  - **pages,** on the production build: the page sweep (`packages/e2e/specs/pages.spec.ts`). Each page of a demo is loaded once per scheme and width, and every check runs on that load as a soft assertion: the console, axe, contrast at rest, hovered and focused, layout gaps, sideways scroll, the islands loaded, and the editor's preview against it. The scheme switch and the cross-fade (`site-checks.spec.ts`) run here too.
+  - **prod:** `*.prod.spec.ts` (the built output), tests tagged `@prod` (caching, island hydration, static CSS) and tests tagged `@smoke` (one site test per demo, sign-in without JavaScript, the editor's publish). The reference app's per-page checks are `e2e/pages.prod.spec.ts`, one test per page.
+  - **Stories** run on the dev build only: they test the editor, which is the same in both.
+- **Alternatives:** keeping the quality suite in both builds, which loads every page four times for what one load shows; tagging tests by build in each app's config (v4's `prodGrep`), which spread the rule over six files.
+
+## 0127 — The test policy: evidence by kind (M35: GATE-5, GATE-6)
+
+**Status:** active. Replaces v1's "a requirement is done only when its check is in `verify`" (owner decision 6).
+
+- **Behavior and data safety** keep a strict test in `verify`, preferably a unit or integration test on Postgres. **Mechanical sweeps** (contrast, overflow, row gaps, preview equals published) run once per page, in the page sweep. **Visual polish** (alignment, spacing, type styles, wording) has no pinned test: the gallery's before and after, and the owner's QA round.
+- `docs/PROGRESS.md` has a "Gallery and QA" list. `scripts/requirements.ts` reads it, and the requirement table says "gallery and QA" for each id on it, with what the gallery shows.
+- START.md's work loop says this, with `check` before each commit and `verify` at the end of each milestone and before a QA round. CLAUDE.md's matching lines are left to the owner: this session doesn't edit CLAUDE.md at a peer session's request, even when the requirements ask for it. Until they change, a commit here still has a passing `verify` behind it.

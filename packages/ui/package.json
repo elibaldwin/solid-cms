@@ -19,7 +19,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "bun test src"
+    "test": "bun test --timeout 20000 src"
   },
   "dependencies": {
     "@floating-ui/dom": "^1.8.0",
