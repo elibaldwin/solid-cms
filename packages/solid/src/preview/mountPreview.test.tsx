@@ -14,7 +14,7 @@ const config = defineConfig({
     page("bare", { route: "/bare/:slug", fields: {}, allow: ["Text"], regions: ["header"] }),
   ],
   components: [component(Text, { name: "Text", mode: "static", props: { body: f.text({ required: true }) } })],
-  layout: { regions: { header: region({ label: "Site header" }), footer: region({ label: "Site footer" }) } },
+  layout: { regions: { header: region({ label: "Site header", blocks: {} }), footer: region({ label: "Site footer", blocks: {} }) } },
 });
 const text = (id: string, body: string, styles?: Block["styles"]): Block => ({ id, type: "Text", props: { body }, ...(styles ? { styles } : {}) });
 const fragment = (id: string, blocks: Block[]): ResolvedFragment => ({ id, name: id, stage: "published", blocks, params: [], resolved: {} });
@@ -67,16 +67,38 @@ test("PREVIEW-1 and LAYOUT-4: a region the page's type leaves out is not drawn",
   expect(at("#cms-root > footer").childNodes.length).toBe(0);
 });
 
-test("PREVIEW-2: a click or hover in a region selects and hovers no page block; a double-click asks to edit it", async () => {
+test("REGION-3: a click in a region selects no page block and asks for the region; a hover outlines no page block", async () => {
   const { events, fire } = await mount("landing");
   fire("header p", "pointermove");
-  fire("header p", "click");
   fire("header p", "contextmenu");
   expect(events.filter((event) => event.type === "select" || event.type === "context" || (event.type === "hover" && event.block !== null))).toEqual([]);
-  fire("header p", "dblclick");
+  fire("header p", "click");
   expect(events.at(-1)).toEqual({ type: "region", name: "header", action: "edit" });
   fire("main p", "click");
   expect(events.at(-1)).toEqual({ type: "select", block: "p1" });
+});
+
+test("REGION-3: with a region in scope, its blocks are selected as its own, a click on the page goes back to the page, and another region can be clicked", async () => {
+  const { bridge, events, fire, at } = await mount("landing");
+  bridge.setScope({ instance: "region-header", fragment: "region-header" });
+  await bridge.load({ type: "fragment", fields: { name: "Site header", params: [] }, blocks: [text("h1", "Masthead, edited")] }, {});
+  flush();
+  expect(at("header p").textContent).toBe("Masthead, edited");
+  fire("header p", "click");
+  expect(events.at(-1)).toEqual({ type: "select", block: "h1" });
+  fire("main p", "click");
+  expect(events.at(-1)).toEqual({ type: "page", block: "p1" });
+  fire("main", "click");
+  expect(events.at(-1)).toEqual({ type: "page", block: null });
+  // What the page's next reading brings of the region is older than what its session has: the region keeps its own.
+  bridge.setScope(null);
+  bridge.setResolved({}, { "region-header": fragment("region-header", [text("h1", "Masthead")]), "region-footer": fragment("region-footer", [text("f1", "Footer")]) });
+  flush();
+  expect(at("header p").textContent).toBe("Masthead, edited");
+  expect(at("footer p").textContent).toBe("Footer");
+  bridge.setScope({ instance: "region-header", fragment: "region-header" });
+  fire("footer p", "click");
+  expect(events.at(-1)).toEqual({ type: "region", name: "footer", action: "edit" });
 });
 
 test("PREVIEW-2: nothing dragged can be dropped inside a region", async () => {

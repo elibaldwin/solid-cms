@@ -1,4 +1,4 @@
-import { regionFragmentId } from "@cms/core";
+import { regionBlock, regionFragmentId } from "@cms/core";
 import type { Block, RichTextDoc, RichTextNode } from "@cms/core";
 import type { AssetLibrary } from "@cms/core/assets";
 import type { Cms } from "@cms/core/server";
@@ -188,32 +188,29 @@ export async function seedStore(cms: Cms, assets: AssetLibrary): Promise<void> {
     ],
   });
 
-  const shopItems = collections.map((collection) => ({ label: collection.name, to: link(collectionId(collection.slug)) }));
-  await put("menu", "menu-main", { name: "main", items: [...shopItems, { label: "Journal", to: link(`story-${stories[0]!.slug}`) }] });
-  await put("menu", "menu-footer", {
-    name: "footer",
-    items: [
-      { label: "Shop", to: link("page-home"), children: shopItems },
-      { label: "Fernhill", to: link("page-about"), children: [{ label: "About us", to: link("page-about") }, { label: "Repair week", to: link("page-repair-week") }, { label: "Autumn on the ridge", to: link("page-autumn") }] },
-    ],
-  });
-  await put("fragment", regionFragmentId("header"), {
-    name: "Site header",
-    // The scheme switch has the id migration 0009 gives it in a database seeded before it.
-    blocks: [block("Brand"), block("SiteMenu", { menu: "menu-main", look: "bar" }), block("CartDrawer"), { id: "scheme-toggle", type: "SchemeToggle", props: {} }],
-    params: [],
-  });
-  await put("fragment", regionFragmentId("footer"), {
-    name: "Site footer",
-    blocks: [
-      block("Columns", { columns: 2, minWidth: "18rem", gap: spacing(8) }, {
-        children: [
-          block("SiteMenu", { menu: "menu-footer", look: "columns" }),
-          block("Text", { text: "Fernhill Supply, its hills, its workshop and its products are fictional: this is a demonstration store. Nothing is sold and nothing is charged." }),
-        ],
-      }),
-    ],
-    params: [],
-  });
+  const { header, footer } = layout();
+  await put("fragment", regionFragmentId("header"), { name: "Site header", blocks: [header], params: [] });
+  await put("fragment", regionFragmentId("footer"), { name: "Site footer", blocks: [footer], params: [] });
   await put("siteSettings", "settings", { siteName: "Fernhill Supply" });
+}
+
+/**
+ * The header and footer: one component each, with their links in their own fields (REGION-5). Migration 0010 gives
+ * a database seeded before them the same.
+ */
+export function layout(): { header: Block; footer: Block } {
+  const shopItems = collections.map((collection) => ({ label: collection.name, to: link(collectionId(collection.slug)) }));
+  return {
+    header: regionBlock({ name: "header", component: "Header" }, { links: [...shopItems, { label: "Journal", to: link(`story-${stories[0]!.slug}`) }], schemeSwitch: true }),
+    footer: regionBlock(
+      { name: "footer", component: "Footer" },
+      {
+        groups: [
+          { heading: "Shop", to: link("page-home"), links: shopItems },
+          { heading: "Fernhill", to: link("page-about"), links: [{ label: "About us", to: link("page-about") }, { label: "Repair week", to: link("page-repair-week") }, { label: "Autumn on the ridge", to: link("page-autumn") }] },
+        ],
+        note: "Fernhill Supply, its hills, its workshop and its products are fictional: this is a demonstration store. Nothing is sold and nothing is charged.",
+      },
+    ),
+  };
 }

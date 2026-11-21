@@ -62,9 +62,9 @@ test("the editor", async ({ browser }) => {
   await page.goto("/admin/pages/article-town-hall-dredging-deal-council-harbor-cooperative-split");
   await expect(outline().getByRole("treeitem").first()).toBeVisible();
   await editorShot(page, "An article, its fields on the Page tab");
-  await page.goto("/admin/fragments/region-header");
-  await expect(outline().getByRole("treeitem").first()).toBeVisible();
-  await editorShot(page, "The site header, a fragment");
+  await page.goto("/admin/pages/page-home?region=header");
+  await expect(page.getByRole("region", { name: "Site header, on every page" })).toBeVisible();
+  await editorShot(page, "The site header, selected on the front page");
   await page.goto("/admin");
   await editorShot(page, "The page list");
   await context.close();

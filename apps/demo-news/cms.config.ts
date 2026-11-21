@@ -1,5 +1,5 @@
 import { starterBlocks } from "@cms/blocks";
-import { defineConfig, f, fragmentType, menuType, page, region, type, type AccessRule, type TemplateBlock } from "@cms/core";
+import { defineConfig, f, fragmentType, page, region, type, type AccessRule, type TemplateBlock } from "@cms/core";
 import { seo } from "@cms/seo";
 import { component, deferred } from "@cms/solid";
 import { tokens } from "./src/design/tokens";
@@ -10,7 +10,6 @@ import { islands } from "./src/islands";
 
 const name = f.text({ label: "Name", required: true });
 const fragment = fragmentType();
-const menu = menuType();
 
 /** What a story looks like wherever it is listed. */
 const teaser = { title: true, dek: true, path: true, publishedAt: true, hero: true, section: { title: true, path: true } } as const;
@@ -128,19 +127,6 @@ const linkedFrom = component(deferred(() => import("./src/components/LinkedFrom"
     stories: f.query(article, { select: teaser, where: { related: { has: { page: "id" } } }, orderBy: { publishedAt: "desc" }, limit: 6 }),
   },
 });
-const masthead = component(deferred(() => import("./src/components/Masthead")), {
-  name: "Masthead",
-  mode: "static",
-  group: "Site",
-  props: { tagline: f.text({ default: "Wrenmouth's newspaper since 1871" }) },
-});
-const siteMenu = component(deferred(() => import("./src/components/SiteMenu")), {
-  name: "SiteMenu",
-  label: "Menu",
-  mode: "static",
-  group: "Site",
-  props: { menu: f.ref(menu, { required: true, select: { name: true, items: true } }), look: f.select(["bar", "columns"], { default: "bar" }) },
-});
 const pullQuote = component(deferred(() => import("./src/components/PullQuote")), {
   name: "PullQuote",
   label: "Pull quote",
@@ -168,13 +154,6 @@ const newsletter = component(islands.Newsletter, {
   group: "Site",
   props: { heading: f.text({ default: "The Ledger in your inbox" }), blurb: f.text({ default: "The week's stories from Wrenmouth, every Thursday morning." }) },
 });
-const schemeToggle = component(islands.SchemeToggle, {
-  name: "SchemeToggle",
-  label: "Color scheme switch",
-  mode: "interactive",
-  group: "Site",
-  props: { label: f.text({ default: "Color scheme" }) },
-});
 const share = component(islands.ShareMenu, {
   name: "ShareMenu",
   label: "Share menu",
@@ -183,9 +162,33 @@ const share = component(islands.ShareMenu, {
   props: { label: f.text({ default: "Share this story" }) },
 });
 
+// The header and footer: one component each, with fields of their own, drawn on every page (REGION-1).
+const link = { label: f.text({ required: true }), to: f.link({ required: true }) };
+const header = component(islands.Header, {
+  name: "Header",
+  label: "Site header",
+  mode: "interactive",
+  group: "Site",
+  props: {
+    tagline: f.text({ default: "Wrenmouth's newspaper since 1871" }),
+    links: f.array(f.object(link), { label: "Sections", help: "The bar under the masthead, and the menu on a phone.", default: [] }),
+    schemeSwitch: f.boolean({ label: "Show the light and dark switch", default: true }),
+  },
+});
+const footer = component(deferred(() => import("./src/components/Footer")), {
+  name: "Footer",
+  label: "Site footer",
+  mode: "static",
+  group: "Site",
+  props: {
+    groups: f.array(f.object({ heading: f.text({ required: true }), to: f.link(), links: f.array(f.object(link), { default: [] }) }), { label: "Columns of links", default: [] }),
+    note: f.multiline({ label: "Note" }),
+  },
+});
+
 const starter = starterBlocks();
 const generic = [starter.Box, starter.Stack, starter.Columns, starter.Spacer, starter.Divider, starter.Heading, starter.Text, starter.Image, starter.Button, starter.Embed, starter.Form];
-const own = [lead, storyList, latest, sectionStories, sectionFront, authorArchive, tagArchive, search, linkedFrom, masthead, siteMenu, pullQuote, factbox, breaking, newsletter, share, schemeToggle];
+const own = [lead, storyList, latest, sectionStories, sectionFront, authorArchive, tagArchive, search, linkedFrom, pullQuote, factbox, breaking, newsletter, share];
 
 const signedIn: AccessRule = ({ user }) => user !== null;
 const admin: AccessRule = ({ user }) => user?.role === "admin";
@@ -194,16 +197,16 @@ export default defineConfig({
   // Search-engine fields on every page type, read by the page's head and the sitemap.
   plugins: [seo()],
   tokens,
-  // The header and footer are layout regions: one fragment each, edited in place from any page (LAYOUT-1).
-  layout: { regions: { header: region({ label: "Site header" }), footer: region({ label: "Site footer" }) } },
+  // The header and footer are layout regions, each one component, edited from any page (REGION-1).
+  layout: { regions: { header: region({ label: "Site header", component: header }), footer: region({ label: "Site footer", component: footer }) } },
   editor: {
     theme: { productName: "Harbor Ledger", logo: "/brand/mark.svg", accent: { light: "#0d5878", dark: "#7cc4e2" } },
     // A reader can pick a scheme (SITE-4): the tokens follow this attribute, and the editor's preview sets it.
     colorScheme: { attribute: "data-scheme" },
   },
   access: { "*": { create: signedIn, update: signedIn, publish: admin } },
-  types: [menu, fragment, type("siteSettings", { siteName: f.text({ required: true }) }, { singleton: true })],
-  components: [...own, ...generic],
+  types: [fragment, type("siteSettings", { siteName: f.text({ required: true }) }, { singleton: true })],
+  components: [...own, ...generic, header, footer],
   pages: [
     page("homepage", {
       label: "Front page",

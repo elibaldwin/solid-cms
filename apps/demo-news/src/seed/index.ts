@@ -1,4 +1,4 @@
-import { regionFragmentId } from "@cms/core";
+import { regionBlock, regionFragmentId } from "@cms/core";
 import type { Block, RichTextDoc, RichTextNode } from "@cms/core";
 import type { AssetLibrary } from "@cms/core/assets";
 import type { Cms } from "@cms/core/server";
@@ -17,6 +17,37 @@ export const SCHEDULED_UPDATE = {
   paragraph: "The highways team confirmed on Thursday that the first closure will be on the Monday night, with a diversion through Carrow village signed from both ends.",
 };
 export const sectionId = (slug: string) => `section-${slug}`;
+const pageLink = (ref: string) => ({ type: "internal" as const, ref });
+
+/**
+ * The header and footer: one component each, with their links in their own fields (REGION-5). Migration 0010 gives
+ * a database seeded before them the same.
+ */
+export function layout(): { header: Block; footer: Block } {
+  const sectionItems = sections.map((section) => ({ label: section.name, to: pageLink(sectionId(section.slug)) }));
+  return {
+    header: regionBlock({ name: "header", component: "Header" }, { tagline: "Wrenmouth's newspaper since 1871", links: [...sectionItems, { label: "Search", to: pageLink("page-search") }], schemeSwitch: true }),
+    footer: regionBlock(
+      { name: "footer", component: "Footer" },
+      {
+        groups: [
+          { heading: "Sections", to: pageLink("page-home"), links: sectionItems },
+          {
+            heading: "The Ledger",
+            to: pageLink("page-about"),
+            links: [
+              { label: "About us", to: pageLink("page-about") },
+              { label: "Send us a tip", to: pageLink("page-tips") },
+              { label: "Search", to: pageLink("page-search") },
+              { label: "RSS feed", to: { type: "external", url: "/feed.xml" } },
+            ],
+          },
+        ],
+        note: "The Harbor Ledger is published in Wrenmouth every Thursday, and online every day. Wrenmouth, its people and this paper are fictional: this is a demonstration site.",
+      },
+    ),
+  };
+}
 export const authorId = (slug: string) => `author-${slug}`;
 export const tagId = (slug: string) => `tag-${slug}`;
 const photoId = (name: string) => `photo-${name}`;
@@ -208,42 +239,8 @@ export async function seedNews(cms: Cms, assets: AssetLibrary): Promise<void> {
     ],
   });
 
-  const sectionItems = sections.map((section) => ({ label: section.name, to: link(sectionId(section.slug)) }));
-  await put("menu", "menu-sections", { name: "sections", items: [...sectionItems, { label: "Search", to: link("page-search") }] });
-  await put("menu", "menu-footer", {
-    name: "footer",
-    items: [
-      { label: "Sections", to: { type: "internal", ref: "page-home" }, children: sectionItems },
-      {
-        label: "The Ledger",
-        to: link("page-about"),
-        children: [
-          { label: "About us", to: link("page-about") },
-          { label: "Send us a tip", to: link("page-tips") },
-          { label: "Search", to: link("page-search") },
-          { label: "RSS feed", to: { type: "external", url: "/feed.xml" } },
-        ],
-      },
-    ],
-  });
-
-  await put("fragment", regionFragmentId("header"), {
-    name: "Site header",
-    // The scheme switch has the id migration 0009 gives it in a database seeded before it.
-    blocks: [block("Masthead", { tagline: "Wrenmouth's newspaper since 1871" }), block("SiteMenu", { menu: "menu-sections", look: "bar" }), { id: "scheme-toggle", type: "SchemeToggle", props: {} }],
-    params: [],
-  });
-  await put("fragment", regionFragmentId("footer"), {
-    name: "Site footer",
-    blocks: [
-      block("Columns", { columns: 2, minWidth: "18rem", gap: spacing(8) }, {
-        children: [
-          block("SiteMenu", { menu: "menu-footer", look: "columns" }),
-          block("Text", { text: "The Harbor Ledger is published in Wrenmouth every Thursday, and online every day. Wrenmouth, its people and this paper are fictional: this is a demonstration site." }),
-        ],
-      }),
-    ],
-    params: [],
-  });
+  const { header, footer } = layout();
+  await put("fragment", regionFragmentId("header"), { name: "Site header", blocks: [header], params: [] });
+  await put("fragment", regionFragmentId("footer"), { name: "Site footer", blocks: [footer], params: [] });
   await put("siteSettings", "settings", { siteName: "The Harbor Ledger" });
 }

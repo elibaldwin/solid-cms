@@ -1,7 +1,7 @@
 import { ASSET_TYPE, labelOf } from "@cms/core";
 import { Button, Icon, Menu, type IconNode, type MenuItem } from "@cms/ui";
 import type { JSX } from "@solidjs/web";
-import { CalendarClock, ChevronsUpDown, Database, FileText, Images, LayoutTemplate, LogOut, Monitor, Moon, Palette, Settings2, Sun } from "@cms/ui/icons";
+import { CalendarClock, ChevronsUpDown, Database, FileText, Images, LayoutTemplate, LogOut, Monitor, Moon, Palette, PanelsTopLeft, Settings2, Sun } from "@cms/ui/icons";
 import { For, Show, createEffect, createSignal } from "solid-js";
 import type { PageSummary } from "../api";
 import { CommandPalette, ShortcutsDialog, type Command } from "./CommandPalette";
@@ -46,7 +46,7 @@ export function AppShell(props: { current: string | null; children: JSX.Element 
       go("Scheduled", `${env.basePath}/scheduled`),
       ...structured().map((def) => go(labelOf(def, def.name), `${env.basePath}/content/${def.name}`, "list content")),
       ...pages().map((page) => go(page.title || "Untitled", `${env.basePath}/pages/${encodeURIComponent(page.id)}`, page.path)),
-      // A layout region opens in place, on the home page (PREVIEW-4).
+      // A layout region is selected on the page last opened that draws it, or else the home page (REGION-4).
       ...[...env.config.regions.values()].map(
         (region): Command => ({
           id: `region-${region.name}`,
@@ -54,7 +54,7 @@ export function AppShell(props: { current: string | null; children: JSX.Element 
           label: editRegionLabel(region),
           keywords: "layout region every page",
           run: () => {
-            void regionUrl(env, region, { home: true }).then((url) => {
+            void regionUrl(env, region).then((url) => {
               if (url) env.router.navigate(url);
             });
           },
@@ -97,6 +97,7 @@ export function AppShell(props: { current: string | null; children: JSX.Element 
         </a>
         <nav class="cms-nav" aria-label="Content">
           {link(env.basePath, "Pages", FileText, () => props.current === null)}
+          <Show when={env.config.regions.size > 0}>{link(`${env.basePath}/layout`, "Layout", PanelsTopLeft, () => false)}</Show>
           {link(`${env.basePath}/assets`, "Assets", Images, () => props.current === ASSET_TYPE)}
           {link(`${env.basePath}/scheduled`, "Scheduled", CalendarClock, () => props.current === SCHEDULED)}
           <For each={structured()}>

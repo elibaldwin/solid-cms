@@ -83,8 +83,10 @@ export function ContentList(props: { type: string }) {
     setQuery((draft) => void (draft.version += 1));
   };
   const label = () => typeLabel(env.config, props.type);
-  // The layout regions' fragments come first, under their regions' names, and apart from the pages of the rest (PREVIEW-3).
-  const regions = () => (props.type === FRAGMENT_TYPE ? [...env.config.regions.values()] : []);
+  // The fragments of regions composed from blocks come first, under their regions' names, and apart from the pages of
+  // the rest (PREVIEW-3). A component region is no fragment to anyone: it isn't listed at all (REGION-4).
+  const allRegions = () => (props.type === FRAGMENT_TYPE ? [...env.config.regions.values()] : []);
+  const regions = () => allRegions().filter((region) => !region.component);
   const regionRows = createMemo(() => {
     void query.version;
     return Promise.all(regions().map(async (region) => ({ region, entry: await env.api.loadEntry(region.fragment) })));
@@ -98,7 +100,7 @@ export function ContentList(props: { type: string }) {
     // Read so that a change to several entries shows at once.
     void query.version;
     return env.api.listEntries(props.type, {
-      ...(regions().length > 0 ? { exclude: regions().map((region) => region.fragment) } : {}),
+      ...(allRegions().length > 0 ? { exclude: allRegions().map((region) => region.fragment) } : {}),
       ...(query.search ? { search: query.search } : {}),
       ...(query.field ? { sort: { field: query.field, direction: query.direction } } : {}),
       page: query.page,

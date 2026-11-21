@@ -40,4 +40,5 @@ export {
 export { emptySnapshot, sameSnapshot, snapshotOf, type Snapshot } from "./snapshot";
 export { upgradeData } from "./versions";
 export { moveEntriesSql, type EntryMove } from "./move";
+export { blockProp, groupsOf, hasBlock, linksOf, menuItems, regionComponentSql } from "./regions";
 export type { MigrationPlan, Renames } from "./plan";

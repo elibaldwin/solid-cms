@@ -31,8 +31,10 @@ export interface LoadedPage {
   /** What the draft was at when loaded. Saves send it back, so one over someone else's newer save is refused. */
   revision?: string;
   resolved: ResolvedRefs;
-  /** The fragments the content uses, at any depth, as saved. */
+  /** The fragments the content uses, at any depth, as saved. A layout region's is its draft, when it has one (v6 section 2, row 8). */
   fragments: Record<string, ResolvedFragment>;
+  /** The layout regions drawn around the page that have unpublished changes, by name. */
+  unpublishedRegions?: string[];
 }
 
 /** A fragment as the Insert panel lists it. `roots` are the components at its top, which decide where it may go. */
@@ -181,7 +183,8 @@ export interface EditorApi {
   listScheduled(entry?: string): Promise<ScheduledChange[]>;
   /** What unsaved content's references and queries resolve to, and the fragments it uses. */
   /** `id` is the entry's, for queries that read it ("the stories in this section"). */
-  resolveContent(type: string, data: Record<string, unknown>, id?: string): Promise<ResolvedContent>;
+  /** With, for a page, the regions around it that have unpublished changes (REGION-3). */
+  resolveContent(type: string, data: Record<string, unknown>, id?: string): Promise<ResolvedContent & { unpublishedRegions?: string[] }>;
   /** Every fragment that could be placed. Empty for a site without the fragment type. */
   listFragments(): Promise<FragmentSummary[]>;
   /** The pages a fragment shows on, directly or through another fragment. */

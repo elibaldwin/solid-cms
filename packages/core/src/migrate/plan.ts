@@ -113,6 +113,8 @@ export async function planMigration(
     // Shown a drop and an add together, it stops to ask interactively whether they are a rename.
     if (!next) {
       destructive.push(`type "${type}" is removed, with all its entries`);
+      // What points at them goes from the reference index first: a reference to an entry keeps it from being deleted.
+      sql.push(`DELETE FROM ${REFS} WHERE target_id IN (SELECT id FROM ${ENTRIES} WHERE type = ${literal(type)})`);
       sql.push(`DELETE FROM ${ENTRIES} WHERE type = ${literal(type)}`);
       sql.push(`DROP TABLE ${quote(tableName(type))}`);
       delete before.types[type];

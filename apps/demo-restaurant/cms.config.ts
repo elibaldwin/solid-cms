@@ -1,5 +1,5 @@
 import { starterBlocks } from "@cms/blocks";
-import { assetSelect, assetType, defineConfig, f, fragmentType, menuType, page, region, type, type AccessRule } from "@cms/core";
+import { assetSelect, assetType, defineConfig, f, fragmentType, page, region, type, type AccessRule } from "@cms/core";
 import { seo } from "@cms/seo";
 import { component, deferred } from "@cms/solid";
 import type { Availability } from "./reservations/schedule";
@@ -13,7 +13,6 @@ const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 export const DIETARY = ["vegetarian", "vegan", "gluten-free", "dairy-free", "nut-free"] as const;
 const SERVICES = ["brunch", "dinner", "drinks", "all-day", "seasonal"] as const;
 const fragment = fragmentType();
-const menu = menuType();
 
 const dish = type(
   "dish",
@@ -143,13 +142,6 @@ const gallery = component(islands.Gallery, {
   group: "Restaurant",
   props: { heading: f.text(), photos: f.refs(assetType, { required: true, min: 1, select: assetSelect }) },
 });
-const schemeToggle = component(islands.SchemeToggle, {
-  name: "SchemeToggle",
-  label: "Color scheme switch",
-  mode: "interactive",
-  group: "Site",
-  props: { label: f.text({ default: "Color scheme" }) },
-});
 const reservation = component(islands.Reservation, {
   name: "Reservation",
   label: "Reservation step",
@@ -190,18 +182,34 @@ const pressList = component(deferred(() => import("./src/components/PressList"))
   group: "Restaurant",
   props: { heading: f.text(), mentions: f.query(pressMention, { select: { title: true, outlet: true, quote: true, date: true, url: true, location: { title: true, path: true } }, orderBy: { date: "desc" }, limit: 12 }) },
 });
-const brand = component(deferred(() => import("./src/components/Brand")), { name: "Brand", mode: "static", group: "Site", props: { tagline: f.text({ default: "Three kitchens on the Calder Coast" }) } });
-const siteMenu = component(deferred(() => import("./src/components/SiteMenu")), {
-  name: "SiteMenu",
-  label: "Menu bar",
+// The header and footer: one component each, with fields of their own, drawn on every page (REGION-1).
+const link = { label: f.text({ required: true }), to: f.link({ required: true }) };
+const header = component(islands.Header, {
+  name: "Header",
+  label: "Site header",
+  mode: "interactive",
+  group: "Site",
+  props: {
+    tagline: f.text({ default: "Three kitchens on the Calder Coast" }),
+    links: f.array(f.object(link), { label: "Menu", help: "The bar in the header, and the menu on a phone.", default: [] }),
+    booking: f.object({ label: f.text(), to: f.link() }, { label: "Booking button" }),
+    schemeSwitch: f.boolean({ label: "Show the light and dark switch", default: true }),
+  },
+});
+const footer = component(deferred(() => import("./src/components/Footer")), {
+  name: "Footer",
+  label: "Site footer",
   mode: "static",
   group: "Site",
-  props: { menu: f.ref(menu, { required: true, select: { name: true, items: true } }), look: f.select(["bar", "columns"], { default: "bar" }) },
+  props: {
+    groups: f.array(f.object({ heading: f.text({ required: true }), to: f.link(), links: f.array(f.object(link), { default: [] }) }), { label: "Columns of links", default: [] }),
+    note: f.multiline({ label: "Note" }),
+  },
 });
 
 const starter = starterBlocks();
 const generic = [starter.Box, starter.Stack, starter.Columns, starter.Grid, starter.Spacer, starter.Divider, starter.Heading, starter.Text, starter.RichText, starter.Image, starter.Button, starter.Video, starter.Form];
-const own = [openNow, menuBoard, gallery, reservation, locationCards, menuLinks, eventList, pressList, brand, siteMenu, schemeToggle];
+const own = [openNow, menuBoard, gallery, reservation, locationCards, menuLinks, eventList, pressList];
 
 const signedIn: AccessRule = ({ user }) => user !== null;
 const admin: AccessRule = ({ user }) => user?.role === "admin";
@@ -212,12 +220,11 @@ export default defineConfig({
   plugins: [seo()],
   tokens,
   // The header and footer are layout regions: one fragment each, edited in place from any page (LAYOUT-1).
-  layout: { regions: { header: region({ label: "Site header" }), footer: region({ label: "Site footer" }) } },
+  layout: { regions: { header: region({ label: "Site header", component: header }), footer: region({ label: "Site footer", component: footer }) } },
   // A reader can pick a scheme (SITE-4): the tokens follow this attribute, and the editor's preview sets it.
   editor: { theme: { productName: "Saltgrass Kitchen", logo: "/brand/mark.svg", accent: { light: "#1d4b4f", dark: "#8cc5c9" } }, colorScheme: { attribute: "data-scheme" } },
   access: { "*": { create: signedIn, update: signedIn, publish: admin }, submission: { create: admin, update: admin, publish: admin } },
   types: [
-    menu,
     fragment,
     dish,
     menuSection,
@@ -225,7 +232,7 @@ export default defineConfig({
     submission,
     type("siteSettings", { siteName: f.text({ required: true }) }, { singleton: true }),
   ],
-  components: [...own, ...generic],
+  components: [...own, ...generic, header, footer],
   pages: [
     location,
     menuPage,

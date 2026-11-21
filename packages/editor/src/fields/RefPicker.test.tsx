@@ -5,7 +5,7 @@ import { expect, test } from "vitest";
 import type { EditorApi, EntrySummary } from "../api";
 import { RefPicker } from "./RefPicker";
 
-const config = defineConfig({ types: [fragmentType()], layout: { regions: { header: region({ label: "Site header" }) } } });
+const config = defineConfig({ types: [fragmentType()], layout: { regions: { header: region({ label: "Site header", blocks: {} }) } } });
 const found: EntrySummary[] = [
   { id: "region-header", type: "fragment", label: "Site header", published: true },
   { id: "promo", type: "fragment", label: "Promo", published: true },

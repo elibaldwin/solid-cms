@@ -1,5 +1,5 @@
 import { starterBlocks } from "@cms/blocks";
-import { assetSelect, assetType, defineConfig, f, fragmentType, menuType, page, region, type, type AccessRule } from "@cms/core";
+import { assetSelect, assetType, defineConfig, f, fragmentType, page, region, type, type AccessRule } from "@cms/core";
 import { seo } from "@cms/seo";
 import { component, deferred } from "@cms/solid";
 import type { CatalogItem } from "./commerce/catalog";
@@ -12,7 +12,6 @@ import { commercePlugin } from "./src/plugins/commerce";
 
 const name = f.text({ label: "Name", required: true });
 const fragment = fragmentType();
-const menu = menuType();
 const ACTIVITIES = ["hiking", "camping", "climbing", "everyday"] as const;
 
 const collection = page("collection", {
@@ -152,17 +151,30 @@ const addToCart = component(islands.AddToCart, {
   group: "Product page",
   props: { product: self({ title: true, path: true, offer: true, gallery: assetSelect }) },
 });
-const schemeToggle = component(islands.SchemeToggle, { name: "SchemeToggle", label: "Color scheme switch", mode: "interactive", group: "Site", props: { label: f.text({ default: "Color scheme" }) } });
-const cart = component(islands.CartDrawer, { name: "CartDrawer", label: "Basket", mode: "interactive", group: "Site", props: {} });
 const checkout = component(islands.Checkout, { name: "Checkout", mode: "interactive", group: "Site", props: { note: f.text({ default: "This is a demo: nothing is charged and nothing is sent." }) } });
 const confirmation = component(islands.OrderConfirmation, { name: "OrderConfirmation", label: "Order confirmation", mode: "interactive", group: "Site", props: {} });
-const brand = component(deferred(() => import("./src/components/Brand")), { name: "Brand", mode: "static", group: "Site", props: { tagline: f.text({ default: "Outdoor gear, made and mended in Fernhill" }) } });
-const siteMenu = component(deferred(() => import("./src/components/SiteMenu")), {
-  name: "SiteMenu",
-  label: "Menu",
+// The header and footer: one component each, with fields of their own, drawn on every page (REGION-1).
+const link = { label: f.text({ required: true }), to: f.link({ required: true }) };
+const header = component(islands.Header, {
+  name: "Header",
+  label: "Site header",
+  mode: "interactive",
+  group: "Site",
+  props: {
+    tagline: f.text({ default: "Outdoor gear, made and mended in Fernhill" }),
+    links: f.array(f.object(link), { label: "Menu", help: "The bar in the header, and the menu on a phone.", default: [] }),
+    schemeSwitch: f.boolean({ label: "Show the light and dark switch", default: true }),
+  },
+});
+const footer = component(deferred(() => import("./src/components/Footer")), {
+  name: "Footer",
+  label: "Site footer",
   mode: "static",
   group: "Site",
-  props: { menu: f.ref(menu, { required: true, select: { name: true, items: true } }), look: f.select(["bar", "columns"], { default: "bar" }) },
+  props: {
+    groups: f.array(f.object({ heading: f.text({ required: true }), to: f.link(), links: f.array(f.object(link), { default: [] }) }), { label: "Columns of links", default: [] }),
+    note: f.multiline({ label: "Note" }),
+  },
 });
 const pullQuote = component(deferred(() => import("./src/components/PullQuote")), {
   name: "PullQuote",
@@ -174,7 +186,7 @@ const pullQuote = component(deferred(() => import("./src/components/PullQuote"))
 
 const starter = starterBlocks();
 const generic = [starter.Box, starter.Stack, starter.Columns, starter.Grid, starter.Spacer, starter.Divider, starter.Heading, starter.Text, starter.Image, starter.Button, starter.Video];
-const own = [hero, productCard, productGrid, spotlight, collectionGrid, collectionLinks, journal, summary, gallery, picker, addToCart, cart, checkout, confirmation, brand, siteMenu, pullQuote, schemeToggle];
+const own = [hero, productCard, productGrid, spotlight, collectionGrid, collectionLinks, journal, summary, gallery, picker, addToCart, checkout, confirmation, pullQuote];
 
 const signedIn: AccessRule = ({ user }) => user !== null;
 const admin: AccessRule = ({ user }) => user?.role === "admin";
@@ -182,17 +194,16 @@ const admin: AccessRule = ({ user }) => user?.role === "admin";
 export default defineConfig({
   tokens,
   // The header and footer are layout regions: one fragment each, edited in place from any page (LAYOUT-1).
-  layout: { regions: { header: region({ label: "Site header" }), footer: region({ label: "Site footer" }) } },
+  layout: { regions: { header: region({ label: "Site header", component: header }), footer: region({ label: "Site footer", component: footer }) } },
   plugins: [commercePlugin(), seo()],
   // A reader can pick a scheme (SITE-4): the tokens follow this attribute, and the editor's preview sets it.
   editor: { theme: { productName: "Fernhill Supply", logo: "/brand/mark.svg", accent: { light: "#24503c", dark: "#8fcfa9" } }, colorScheme: { attribute: "data-scheme" } },
   access: { "*": { create: signedIn, update: signedIn, publish: admin } },
   types: [
-    menu,
     fragment,
     type("siteSettings", { siteName: f.text({ required: true }) }, { singleton: true }),
   ],
-  components: [...own, ...generic],
+  components: [...own, ...generic, header, footer],
   pages: [
     collection,
     product,

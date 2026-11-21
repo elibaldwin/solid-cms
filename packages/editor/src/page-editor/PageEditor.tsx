@@ -1,5 +1,6 @@
 import { FRAGMENT, FRAGMENT_TYPE, fragmentIdOf, regionOfFragment, regionsOf, type Block, type RegionDef, type ViewportPreset } from "@cms/core";
 import type { RichEditor } from "@cms/richtext";
+import type { PreviewBridge } from "@cms/solid";
 import { Button, Callout, EmptyState, IconButton, Menu, MenuAt, Panel, Skeleton, Tabs, useToast } from "@cms/ui";
 import { Ellipsis, ExternalLink, PanelLeft, PanelRight, Redo2, Undo2 } from "@cms/ui/icons";
 import { For, Match, Show, Switch, createEffect, createMemo, createSignal, createStore, onSettled, snapshot, untrack } from "solid-js";
@@ -23,6 +24,7 @@ import { InsertPanel } from "./InsertPanel";
 import { Inspector, type InspectorTab } from "./Inspector";
 import { Outline, RegionRow } from "./Outline";
 import { connectPreview } from "./preview";
+import { RegionInspector } from "./RegionInspector";
 import { createSession, type SessionState } from "./session";
 import { breakpointsPx, presetsOf, readView, writeView, type Preset, type Scheme } from "./viewport";
 import { ViewportControls } from "./ViewportControls";
@@ -74,13 +76,37 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
   const saved = () => (Array.isArray(env.preference("viewports")) ? (env.preference("viewports") as ViewportPreset[]) : []);
   const presets = createMemo(() => presetsOf(env.config, saved()));
   const first = presetsOf(env.config)[0];
-  const session = createSession(() => ({ id: props.id, config: env.config, api: env.api }), {
+  const view = {
     viewport: linked.viewport ?? { width: first?.width ?? 1440, height: first?.height ?? null },
     zoom: linked.zoom ?? "fit",
     scheme: linked.scheme ?? "system",
     breakpoints: breakpointsPx(env.config),
-  });
+  } as const;
+  const session = createSession(() => ({ id: props.id, config: env.config, api: env.api }), view);
   const state = session.state;
+  // Each component region, an editing session of its own beside the page's: its draft, history and Publish (REGION-3).
+  const regionSessions = new Map([...env.config.regions.values()].filter((each) => each.component !== undefined).map((each) => [each.name, createSession(() => ({ id: each.fragment, config: env.config, api: env.api }), view)] as const));
+  const sessions = () => [session, ...regionSessions.values()];
+  // The component region selected on the page, if one is: what the inspector, the keys and undo are about.
+  const [selectedRegion, setSelectedRegion] = createSignal<RegionDef | null>(null);
+  // The same fact for the listeners on the window and the preview, which are not reactive scopes.
+  let regionSelected: string | null = null;
+  const active = () => (selectedRegion() ? (regionSessions.get(selectedRegion()!.name) ?? session) : session);
+  const activeNow = () => (regionSelected ? (regionSessions.get(regionSelected) ?? session) : session);
+  /** The preview as a region's session sees it: it reaches the preview only while its region is selected. */
+  const regionBridge = (name: string, ready: PreviewBridge): PreviewBridge => ({
+    ...ready,
+    load: (...args) => (regionSelected === name ? ready.load(...args) : Promise.resolve()),
+    apply: (op) => void (regionSelected === name && ready.apply(op)),
+    setResolved: (...args) => void (regionSelected === name && ready.setResolved(...args)),
+    select: (block) => void (regionSelected === name && ready.select(block)),
+    endRich: () => void (regionSelected === name && ready.endRich()),
+  });
+  /** Whether a region has changes that aren't published: its session's word once it has loaded, the page's until then. */
+  const regionUnpublished = (name: string) => {
+    const own = regionSessions.get(name);
+    return own && own.state.status === "ready" ? own.state.draft : (state.unpublishedRegions ?? []).includes(name);
+  };
   const breakpoints = () => breakpointsPx(env.config);
   const [systemDark, setSystemDark] = createSignal(window.matchMedia("(prefers-color-scheme: dark)").matches);
   // "System" follows the operating system, not the editor's theme, so it is resolved here rather than inherited.
@@ -126,20 +152,33 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
       await session.load(ready);
       if (session.state.doc?.type === FRAGMENT_TYPE && !region) void env.api.fragmentPages(untrack(() => props.id)).then(setUsedOn);
       if (session.state.doc && session.state.doc.type !== FRAGMENT_TYPE) rememberPage(untrack(() => props.id));
+      // A link can ask for a region to be selected on arrival (REGION-4).
+      const asked = new URLSearchParams(location.search).get("region");
+      if (asked) {
+        const search = new URLSearchParams(location.search);
+        search.delete("region");
+        env.router.replace(`${location.pathname}${search.size > 0 ? `?${search}` : ""}`);
+        void selectRegion(asked);
+      }
       return ready.on((event) => {
       // A region open over this editor has the attention: this preview is hidden under it.
       if (regionOpen) return;
-      if (event.type === "select") session.select(event.block);
+      if (event.type === "region") return void selectRegion(event.name);
+      if (event.type === "page") return leaveRegion(event.block);
+      // A selected region's events are its session's.
+      const target = activeNow();
+      if (event.type === "select") target.select(regionSelected ? (event.block ?? regionSelected) : event.block);
       if (event.type === "key") blockKey(event);
-      if (event.type === "region") void editRegion(event.name);
-      if (event.type === "inlineEnd") session.breakHistory();
+      if (event.type === "inlineEnd") target.breakHistory();
       if (event.type === "rich") {
         setCanvasRich(event.editor ? { block: event.block, prop: event.prop, editor: event.editor } : null);
         richOnCanvas = event.editor ? { end: () => ready.endRich() } : undefined;
         if (event.editor) setRightTab("content");
       }
       // The value was made in the preview's window. A copy made here is this window's own plain objects, which is what a server function accepts.
-      if (event.type === "inline") session.dispatch({ type: "setProp", block: event.block, path: [event.prop], value: JSON.parse(JSON.stringify(event.value)) as unknown }, true);
+      if (event.type === "inline") target.dispatch({ type: "setProp", block: event.block, path: [event.prop], value: JSON.parse(JSON.stringify(event.value)) as unknown }, true);
+      // A component region is one block: nothing in it is moved, or has a block menu.
+      if (regionSelected) return;
       if (event.type === "drop") session.drop({ type: blockType(event.block), id: event.block }, event.target);
       if (event.type === "context") {
         session.select(event.block);
@@ -206,15 +245,15 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
   // SAFE-5: every way out (a link, the breadcrumb, the command palette, Back) saves what is pending first, and stays,
   // saying why, if something would still be lost. Closing or reloading the tab asks the browser to warn instead.
   const leaveGuard = async () => {
-    await session.settle();
-    if (!session.unsaved()) return true;
+    await Promise.all(sessions().map((each) => each.settle()));
+    if (!sessions().some((each) => each.unsaved())) return true;
     toast?.show({ title: "Not left: this page has unsaved changes", description: state.conflict ? "Someone else saved this page. Reload it, or copy your changes, first." : "Fix the problems listed on the page, or undo them, first.", tone: "warning" });
     return false;
   };
   onSettled(() => {
     const unguard = env.router.beforeLeave(leaveGuard);
     const onUnload = (event: BeforeUnloadEvent) => {
-      if (!session.unsaved()) return;
+      if (!sessions().some((each) => each.unsaved())) return;
       event.preventDefault();
       event.returnValue = "";
     };
@@ -231,6 +270,15 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
   };
   /** A key for the blocks. Escape, with nothing selected and nothing being typed in, also closes a region opened in place. */
   const blockKey = (key: KeyPress): boolean => {
+    if (regionSelected) {
+      const own = regionSessions.get(regionSelected)!;
+      const action = actionOf(key);
+      if (action === "undo") own.undo();
+      else if (action === "redo") own.redo();
+      else if (action === "deselect" && !isTyping(document.activeElement)) leaveRegion();
+      else return false;
+      return true;
+    }
     if (onDone && actionOf(key) === "deselect" && !state.selected && !isTyping(document.activeElement)) {
       void done();
       return true;
@@ -254,6 +302,48 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
     regionOpen = true;
     setOpenRegion(chosen);
   };
+  /**
+   * Selects a component region on the page (REGION-3): the preview narrows to it, with the page around it as it was,
+   * and the inspector, the keys and undo are the region's. A region composed from blocks opens in place instead.
+   */
+  const selectRegion = async (name: string) => {
+    const chosen = env.config.regions.get(name);
+    if (!chosen) return;
+    if (!chosen.component || isFragment()) return editRegion(name);
+    const ready = bridge();
+    const own = regionSessions.get(name);
+    if (!ready || !own || regionSelected === name) return;
+    if (regionSelected) leaveRegion();
+    else pageSelection = state.selected;
+    ready.endRich();
+    setCanvasRich(null);
+    session.select(null);
+    setLeftTab("outline");
+    regionSelected = name;
+    ready.setScope({ instance: chosen.fragment, fragment: chosen.fragment });
+    setSelectedRegion(chosen);
+    const scoped = regionBridge(name, ready);
+    if (own.state.status === "ready" && own.state.doc) await scoped.load(own.state.doc, own.state.resolved, own.state.fragments);
+    else await own.load(scoped);
+    if (regionSelected === name) own.select(chosen.name);
+  };
+  // The page's selection when a region was selected, given back when the page is.
+  let pageSelection: string | null = null;
+  /** Back to the page from a selected region: at the block of the page clicked, else as it was. The region's own save goes on. */
+  const leaveRegion = (block: string | null = null) => {
+    if (!regionSelected) return;
+    bridge()?.endRich();
+    setCanvasRich(null);
+    regionSelected = null;
+    setSelectedRegion(null);
+    bridge()?.setScope(null);
+    session.select(block ?? pageSelection);
+  };
+  const publishRegion = (chosen: RegionDef) =>
+    void regionSessions
+      .get(chosen.name)
+      ?.publish()
+      .then((ok) => ok && toast?.show({ title: `${chosen.label} published`, description: "Every page shows it now.", tone: "success" }));
   // What was published in the region shows on the page again.
   const closeRegion = () => {
     regionOpen = false;
@@ -261,6 +351,13 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
     void session.refresh();
   };
   const drawnRegions = () => (state.doc && !isFragment() ? regionsOf(env.config, state.doc.type) : []);
+  // The outline labels on the canvas say which regions have unpublished changes.
+  createEffect(
+    () => [bridge(), JSON.stringify(drawnRegions().filter((each) => regionUnpublished(each.name)).map((each) => each.name))] as const,
+    ([ready, names]) => {
+      ready?.setRegionNotes(Object.fromEntries((JSON.parse(names) as string[]).map((name) => [name, "unpublished"])));
+    },
+  );
   // "Edit fragment": the fragment's own session, with this page left on the canvas. Inside a fragment there is no page to leave there.
   const editInPlace = (instance: Block) => {
     const fragment = fragmentIdOf(instance);
@@ -348,7 +445,7 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
     isRegion: region !== undefined,
     hasFragments: env.config.types.has(FRAGMENT_TYPE),
     regions: () => (isFragment() ? [...env.config.regions.values()].filter((each) => each !== region) : drawnRegions()),
-    editRegion: (name) => void editRegion(name),
+    editRegion: (name) => void selectRegion(name),
     label: (name) => componentLabel(env.config, name),
     pages,
     presets,
@@ -399,8 +496,8 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
             <ViewportControls session={session} presets={presets()} onSavePreset={savePreset} onRemovePreset={removePreset} onScheme={chooseScheme} />
           </div>
           <div class="cms-topbar-end">
-            <IconButton icon={Undo2} label="Undo" shortcut={keysOf("undo")} disabled={state.undoable === 0} onClick={() => session.undo()} />
-            <IconButton icon={Redo2} label="Redo" shortcut={keysOf("redo")} disabled={state.redoable === 0} onClick={() => session.redo()} />
+            <IconButton icon={Undo2} label="Undo" shortcut={keysOf("undo")} disabled={active().state.undoable === 0} onClick={() => active().undo()} />
+            <IconButton icon={Redo2} label="Redo" shortcut={keysOf("redo")} disabled={active().state.redoable === 0} onClick={() => active().redo()} />
             <span class="cms-topbar-divider" aria-hidden="true" />
             {/* Plugins extend pages. A fragment has no address, title or search listing for them to work on. */}
             <For each={isFragment() ? [] : extensions().actions}>
@@ -471,11 +568,11 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
                   {(doc) => (
                     <>
                       {/* The layout's regions, around the page's blocks and not among them: the first above, the rest below. */}
-                      <For each={drawnRegions().slice(0, 1)}>{(each) => <RegionRow region={each} onEdit={() => void editRegion(each.name)} />}</For>
+                      <For each={drawnRegions().slice(0, 1)}>{(each) => <RegionRow region={each} selected={selectedRegion()?.name === each.name} unpublished={regionUnpublished(each.name)} onEdit={() => void selectRegion(each.name)} />}</For>
                       <Show when={doc().blocks.length > 0} fallback={<EmptyState size="sm" title={isFragment() ? "An empty fragment" : "An empty page"} description="Add the first block from the Insert tab." />}>
                         <Outline config={env.config} blocks={doc().blocks} session={session} frame={() => frame} menu={() => blockMenu(actions)} />
                       </Show>
-                      <For each={drawnRegions().slice(1)}>{(each) => <RegionRow region={each} onEdit={() => void editRegion(each.name)} />}</For>
+                      <For each={drawnRegions().slice(1)}>{(each) => <RegionRow region={each} selected={selectedRegion()?.name === each.name} unpublished={regionUnpublished(each.name)} onEdit={() => void selectRegion(each.name)} />}</For>
                     </>
                   )}
                 </Match>
@@ -542,9 +639,21 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
               <BlockToolbar session={session} bridge={bridge} frame={() => frame} stage={() => stage} menu={() => blockMenu(actions)} />
             </Canvas>
             <nav class="cms-selection-path" aria-label="Selection">
-              <button type="button" class="cms-path-step" aria-current={state.selected ? undefined : "true"} onClick={() => session.select(null)}>
+              <button type="button" class="cms-path-step" aria-current={state.selected || selectedRegion() ? undefined : "true"} onClick={() => (selectedRegion() ? leaveRegion() : session.select(null))}>
                 {isFragment() ? "Fragment" : "Page"}
               </button>
+              <Show when={selectedRegion()}>
+                {(chosen) => (
+                  <>
+                    <span class="cms-crumb-sep" aria-hidden="true">
+                      ›
+                    </span>
+                    <button type="button" class="cms-path-step" aria-current="true">
+                      {chosen().label}
+                    </button>
+                  </>
+                )}
+              </Show>
               <For each={state.selected ? session.pathTo(state.selected) : []}>
                 {(block) => (
                   <>
@@ -562,18 +671,26 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
           </div>
 
           <Panel side="right" label="Properties" size={layout.right} collapsed={layout.rightCollapsed} onResize={(right) => changeLayout({ right })} onCollapse={() => changeLayout({ rightCollapsed: true })}>
-            <Inspector
-              session={session}
-              tab={rightTab()}
-              onTab={setRightTab}
-              bridge={bridge}
-              scheme={scheme()}
-              canvasRich={canvasRich}
-              context={editorContext}
-              isFragment={isFragment()}
-              onEditFragment={isFragment() ? undefined : editInPlace}
-              onOpenFragment={openFragment}
-            />
+            <Show
+              when={selectedRegion()}
+              keyed
+              fallback={
+                <Inspector
+                  session={session}
+                  tab={rightTab()}
+                  onTab={setRightTab}
+                  bridge={bridge}
+                  scheme={scheme()}
+                  canvasRich={canvasRich}
+                  context={editorContext}
+                  isFragment={isFragment()}
+                  onEditFragment={isFragment() ? undefined : editInPlace}
+                  onOpenFragment={openFragment}
+                />
+              }
+            >
+              {(chosen) => <RegionInspector session={regionSessions.get(chosen.name)!} region={chosen} onPublish={() => publishRegion(chosen)} canvasRich={canvasRich} />}
+            </Show>
           </Panel>
         </div>
       </div>

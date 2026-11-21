@@ -15,6 +15,11 @@ export interface Migration {
   needsTransform: Readonly<Record<string, readonly string[]>>;
   /** Data transforms by content type (its name after the migration). They run in the migration's transaction. */
   transform?: Readonly<Record<string, EntryTransform>>;
+  /**
+   * Content types whose rows the SQL rewrites in place, references and all: after it, and after the transforms, each
+   * of their rows' reference index is rebuilt from what it now holds, as a transformed row's is (REGION-5).
+   */
+  reindex?: readonly string[];
   /** The structure after this migration. */
   snapshot: Snapshot;
 }
@@ -179,6 +184,13 @@ export async function applyMigration(db: Db, migration: Migration, options: { re
         next: (row) => transform(renameKeys(row.data, migration.renames.fields[type])),
         refs: (data) => (config?.types.has(type) ? extractRefs(config as CmsConfig, type, data) : []),
       });
+    }
+
+    for (const type of migration.reindex ?? []) {
+      const model = modelOfSnapshot(migration.snapshot, type);
+      const config = options.config;
+      if (!model || !config?.types.has(type)) continue;
+      await rewriteRows(tx, { read: model, write: model, next: (row) => row.data, changed: () => false, refs: (data) => extractRefs(config as CmsConfig, type, data) });
     }
 
     await writeMeta(tx, SNAPSHOT_KEY, migration.snapshot);

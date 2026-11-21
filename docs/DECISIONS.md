@@ -133,6 +133,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0125 — The QA tool for round 2 (M34: QAT-1 to QAT-4)](#0125--the-qa-tool-for-round-2-m34-qat-1-to-qat-4) | active. Everything is in `packages/qa` and `qa/`, as M31's constraint requires |
 | [0126 — Two gates: `check` for a commit, a bounded `verify` for a milestone (M35: GATE-1 to GATE-4)](#0126--two-gates-check-for-a-commit-a-bounded-verify-for-a-milestone-m35-gate-1-to-gate-4) | active. Replaces "run the full `verify` before every commit" (owner decision 6, v6 section 2) |
 | [0127 — The test policy: evidence by kind (M35: GATE-5, GATE-6)](#0127--the-test-policy-evidence-by-kind-m35-gate-5-gate-6) | active. Replaces v1's "a requirement is done only when its check is in `verify`" (owner decision 6) |
+| [0128 — A layout region is one component with fields (M36: REGION-1 to REGION-6)](#0128--a-layout-region-is-one-component-with-fields-m36-region-1-to-region-6) | active. Replaces v5 section 2, row 2 (one fragment of blocks per region) and the editing flow of PREVIEW-2 and PREVIEW-3 (owner decisions 1 and 2, v6 section 2) |
 
 <!-- /index -->
 
@@ -1827,4 +1828,28 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 
 - **Behavior and data safety** keep a strict test in `verify`, preferably a unit or integration test on Postgres. **Mechanical sweeps** (contrast, overflow, row gaps, preview equals published) run once per page, in the page sweep. **Visual polish** (alignment, spacing, type styles, wording) has no pinned test: the gallery's before and after, and the owner's QA round.
 - `docs/PROGRESS.md` has a "Gallery and QA" list. `scripts/requirements.ts` reads it, and the requirement table says "gallery and QA" for each id on it, with what the gallery shows.
-- START.md's work loop says this, with `check` before each commit and `verify` at the end of each milestone and before a QA round. CLAUDE.md's matching lines are left to the owner: this session doesn't edit CLAUDE.md at a peer session's request, even when the requirements ask for it. Until they change, a commit here still has a passing `verify` behind it.
+- START.md's work loop and CLAUDE.md say this, with `check` before each commit and `verify` at the end of each milestone and before a QA round. CLAUDE.md's lines were changed on the owner's side (8ad2554): this session doesn't edit CLAUDE.md at a peer session's request.
+
+## 0128 — A layout region is one component with fields (M36: REGION-1 to REGION-6)
+
+**Status:** active. Replaces v5 section 2, row 2 (one fragment of blocks per region) and the editing flow of PREVIEW-2 and PREVIEW-3 (owner decisions 1 and 2, v6 section 2).
+
+- **How a component region is stored:** `region({ label, component })`'s fragment, `region-<name>`, is locked to exactly one block of the component, with the region's name as its id. `ensureRegions` makes it at the fields' defaults. `cms.create` and `cms.save` refuse anything else (`regionShapeProblem`). The rest is a fragment's: its draft, publish, schedule and history, and LAYOUT-3's reading and cache rules, unchanged.
+  - Alternative: a singleton content type per region, which would need a second way to read layout with the page, and a second cache rule.
+- **Blocks are opt-in:** `region({ label, blocks: { allow } })` is v5's region, edited as v5 built it, in place over the page. No demo uses it; core's region tests do.
+- **Editing from the page (REGION-3):**
+  - The page editor keeps an editing session per component region beside the page's.
+  - One click on a region in the preview narrows the preview to it (v5's `setScope`) and loads the region's session there. The region's session reaches the preview only while its region is selected: its calls pass through a bridge that drops them otherwise.
+  - The preview keeps a region's content once its session has had it, so the page's next reading can't put back an older one.
+  - A click on the page around it, or Escape, goes back to the page. The page's selection comes back, or the clicked block is selected.
+  - The inspector shows the region's label ("Site header · every page"), where it stands, its save state, its own Publish and its fields, and nothing else.
+  - Undo, the keys and the canvas's inline edits are the selected session's.
+- **A region's draft in the page editor (section 2, row 8):** the editor's `loadPage` and `resolveContent` put in each drawn region's draft when it has one, and say which regions have unpublished changes. The outline row and the canvas's label say "unpublished". Published pages and draft links read the published region only (OWN-1).
+- **Ways in (REGION-4):** `?region=<name>` on a page's editor selects it. The palette's "Edit site header", the navigation's Layout item (the first region) and a region fragment's own address go to the page last opened that draws the region, else the home page. Component regions are in no fragments list or picker.
+- **The demos (REGION-5):**
+  - Each has a `Header`, an island because it draws the scheme switch (and the store's basket), and a static `Footer`. On a phone the header's links fold into a disclosure, the same field drawn another way.
+  - Migration 0010 in each builds the fields in SQL from the blocks the regions had and the menus they pointed at (`regionComponentSql`, `blockProp`, `menuItems`, `linksOf`, `groupsOf` in `@cms/core/migrate`). It then drops `menuType()`, which nothing else used. A region's older versions keep the blocks they had.
+- **Two platform fixes the migration needed:**
+  - A removed type's generated migration deletes the references to its entries first. They kept the entries from being deleted.
+  - A migration can name types to `reindex`: after its SQL, their rows' reference index is rebuilt from what they hold. Without that, the regions' new links would not have been references until saved again: a page they link to could be deleted, and a changed address would not reach cached pages.
+- **REGION-6:** a restaurant menu's sections have one consumer and no identity of their own, so they belong on the menu. They stay references for now: the menu board reads their dishes through them, and a projection can't yet reach references inside a list of objects (FINDINGS).

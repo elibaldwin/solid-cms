@@ -6,7 +6,7 @@ import { createPageFetcher, type PageFetcher } from "./fetch/page";
 import { entryTags } from "./cache/tags";
 import type { Migration } from "./migrate/runner";
 import { FRAGMENT_TYPE, type Block } from "./schema/blocks";
-import { regionOfFragment, type AccessRules, type CmsConfig, type CmsUser, type TypeHooks } from "./schema/config";
+import { regionBlock, regionOfFragment, regionShapeProblem, type AccessRules, type CmsConfig, type CmsUser, type TypeHooks } from "./schema/config";
 import { ValidationError } from "./content/validate";
 import { createPreferences, type Preferences } from "./storage/prefs";
 import { createRedirects, type Redirects } from "./storage/redirects";
@@ -59,23 +59,26 @@ function chunkTags(tags: readonly string[]): string[][] {
 }
 
 /** Thrown when an access rule refuses an action. */
-/** A region's fragment is part of the layout (LAYOUT-1): it can be emptied, never deleted. */
+/** A region's fragment is part of the layout (LAYOUT-1): it can be changed, never deleted. */
 export class RegionFragmentError extends Error {
   override readonly name = "RegionFragmentError";
   constructor(
     readonly id: string,
     readonly region: string,
   ) {
-    super(`"${id}" holds the ${region}, which every page draws. It can be emptied, but not deleted.`);
+    super(`"${id}" holds the ${region}, which every page draws. It can be changed, but not deleted.`);
   }
 }
 
-/** Makes each layout region's fragment that isn't there yet: empty, named by its region, and published (LAYOUT-1). Returns the ids it made. */
+/**
+ * Makes each layout region's fragment that isn't there yet, named by its region and published (LAYOUT-1): a component
+ * region's with its one block at its fields' defaults (REGION-1), a block region's empty. Returns the ids it made.
+ */
 export async function ensureRegions(cms: Pick<Cms, "get" | "create" | "publish">, config: CmsConfig): Promise<string[]> {
   const made: string[] = [];
   for (const region of config.regions.values()) {
     if (await cms.get(region.fragment)) continue;
-    await cms.create(FRAGMENT_TYPE, { name: region.label, blocks: [], params: [] }, { id: region.fragment });
+    await cms.create(FRAGMENT_TYPE, { name: region.label, blocks: region.component ? [regionBlock(region)] : [], params: [] }, { id: region.fragment });
     await cms.publish(region.fragment);
     made.push(region.fragment);
   }
@@ -181,6 +184,11 @@ export function createCms(options: {
       const issues = styleRuleIssues(data.blocks as Block[], before, (block) => config.stylesFor({ user, type, component: block.type }));
       if (issues.length > 0) throw new ValidationError(issues);
     };
+    /** A component region's fragment keeps its one block (REGION-1). */
+    const checkRegionShape = (id: string, data: Record<string, unknown>) => {
+      const problem = "blocks" in data ? regionShapeProblem(regionOfFragment(config, id), data.blocks) : undefined;
+      if (problem) throw new ValidationError([{ path: "blocks", message: problem }]);
+    };
 
     return {
       ...store,
@@ -188,6 +196,7 @@ export function createCms(options: {
       async create(type, data, createOptions = {}) {
         await allow("create", type, undefined, data);
         checkStyles(type, data, undefined);
+        if (createOptions.id !== undefined) checkRegionShape(createOptions.id, data);
         const id = await store.create(type, data, { ...createOptions, user });
         await after("afterSave", type, { type, id, data, user });
         return id;
@@ -195,6 +204,7 @@ export function createCms(options: {
       async save(id, data, options = {}) {
         const entry = await allowEntry("update", id);
         if (entry) checkStyles(entry.type, data, (await store.get(id, "draft"))?.data);
+        checkRegionShape(id, data);
         const revision = await store.save(id, data, { user, ...(options.revision === undefined ? {} : { revision: options.revision }) });
         if (entry) await after("afterSave", entry.type, { type: entry.type, id, data, user });
         return revision;

@@ -11,8 +11,9 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
   - FINDINGS' "v4 — Quality pass (M30)" has the before and after numbers. No screen changed in M30's last parts, so the gallery stands.
 - M31: QA-1 to QA-6 are done (DECISIONS 0120): `packages/qa`, `qa/flows.json`, and the tool's checks in `verify`. How to run it is in `packages/qa/README.md`.
 - v6 (`docs/REQUIREMENTS-v6.md`) is the current goal: M35 to M38.
-  - M35 (gates): GATE-1 to GATE-5 are done (DECISIONS 0126, 0127; FINDINGS' "v6 — Gates"). `verify` passed five times in a row in 184 to 229 s, with 236 browser tests where it had 661. GATE-6 waits on CLAUDE.md (Open).
-  - M36 (regions as components) is next.
+  - M35 (gates) is done (DECISIONS 0126, 0127; FINDINGS' "v6 — Gates"). `verify` passed five times in a row in 184 to 229 s, with 236 browser tests where it had 661.
+  - M36 (regions as components) is done (DECISIONS 0128; FINDINGS' "v6 — Regions as components"). Each demo's header and footer is one component, selected from any page's preview; migration 0010 moves a v5 database to it, and drops the menus.
+  - M37 is next. SCHED-1 to SCHED-5 and UNDO-1 to UNDO-4 are being built on a branch of their own, to merge.
 - v5 (`docs/REQUIREMENTS-v5.md`), from QA round 1, is done.
   - M32 is done: the header and footer are layout regions read with the page (DECISIONS 0121), and the page editor's preview draws the whole page, with each region edited in place (0122).
   - M33 is done: the demos' fixes and checks (0123) and the editor's (0124). FINDINGS' "v5 — After QA round 1" has each comment's outcome and sweep. `docs/gallery/M33/comments/` has each comment's screen before and after; `bun run screenshots M33` would delete it, so copy it out first.
@@ -21,8 +22,8 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Next step
 
-1. M36: REGION-1 to REGION-5, then REGION-6.
-2. M37, then M38, and the owner's QA round 2 with the command at the end of this file.
+1. M37: INLINE-1 to INLINE-3; merge SCHED and UNDO; then INLINE-4 and INLINE-5.
+2. M38, and the owner's QA round 2 with the command at the end of this file.
 
 ## How to run
 
@@ -42,8 +43,6 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
-- GATE-6: START.md's work loop is rewritten. CLAUDE.md's two lines on `verify` wait for the owner (DECISIONS 0127).
-- REGION-1, REGION-2, REGION-3, REGION-4, REGION-5, REGION-6: M36.
 - INLINE-1, INLINE-2, INLINE-3, INLINE-4, SCHED-1, SCHED-2, SCHED-3, SCHED-4, SCHED-5, UNDO-1, UNDO-2, UNDO-3, UNDO-4: M37.
 - NAV-1, NAV-2, NAV-3, NAV-4, NAV-5, FLOW-1, FLOW-2: M38.
 
@@ -73,6 +72,9 @@ Visual polish, judged in the gallery's before and after and in the owner's QA ro
 - ED-6: a review against v2 section 4, recorded in FINDINGS' "v5 — After QA round 1" (the audits); its fixes are covered by ED-1 to ED-5's checks.
 - REVIEW-1: `docs/gallery/`, written by `bun run screenshots`.
 - GATE-2: five runs of `verify` in a row, with their times, in FINDINGS' "v6 — Gates".
+- GATE-6: CLAUDE.md and START.md's work loop (DECISIONS 0127).
+- PREVIEW-3, PREVIEW-4: replaced by REGION-4 (v6 section 2, row 1), whose test in the restaurant's story checks the ways in.
+- REGION-6: FINDINGS' "v6 — Regions as components", the sweep of reference fields.
 - GATE-5: START.md's work loop, the "Gallery and QA" list below, and FINDINGS' "v6 — Gates" (what was retired).
 - GATE-4: the projects in `packages/e2e/src/config.ts` (the page sweep on the production build, a smoke set and what only differs there); FINDINGS' "v6" has the counts per app and project, before and after.
 - TEST-6: the `@prod` and `@smoke` tags, read by `packages/e2e/src/config.ts` (GATE-4); `verify`'s output counts the tests in each app.

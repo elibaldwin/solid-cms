@@ -34,6 +34,8 @@ const Gallery = lazy(() => import("@cms/ui/gallery"));
 type Route =
   | { view: "pages" }
   | { view: "gallery" }
+  /** The site's layout: the home page (or the last page opened), with its first region selected (REGION-4). */
+  | { view: "layout" }
   | { view: "page"; id: string }
   /** A fragment on the canvas: by itself, or as one instance on a page shows it. */
   | { view: "fragment"; id: string; within?: { page: string; instance: string } }
@@ -45,6 +47,7 @@ type Route =
 
 function parse(path: string): Route {
   if (path === "/_ui") return { view: "gallery" };
+  if (path === "/layout") return { view: "layout" };
   if (path === "/assets") return { view: "assets" };
   if (path === "/scheduled") return { view: "scheduled" };
   const asset = /^\/assets\/([^/]+)$/.exec(path);
@@ -153,6 +156,11 @@ export function Editor(props: EditorOptions & { api: EditorApi }) {
                     </Show>
                   )}
                 </Match>
+                <Match when={view("layout")}>
+                  <Show when={[...props.config.regions.values()][0]} fallback={<AppShell current={null}><EmptyState title="This site has no layout regions" description="Its header and footer, if it has them, are in its code." /></AppShell>}>
+                    {(region) => <RegionRedirect region={region()} />}
+                  </Show>
+                </Match>
                 <Match when={view("gallery")}>
                   <Loading>
                     <Gallery theme={theme()} onTheme={setTheme} />
@@ -167,7 +175,7 @@ export function Editor(props: EditorOptions & { api: EditorApi }) {
   );
 }
 
-/** A layout region's fragment is never shown on its own (PREVIEW-3): its own address leads to it in place, inside a page. */
+/** A layout region is never shown on its own (PREVIEW-3, REGION-4): its own address leads to it on a page that draws it. */
 function RegionRedirect(props: { region: RegionDef }) {
   const env = useEnv();
   const [nowhere, setNowhere] = createSignal(false);

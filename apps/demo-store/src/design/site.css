@@ -224,6 +224,43 @@ main#cms-root :where(.cms-columns) {
   margin-top: var(--spacing-2);
 }
 
+/* On a phone the menu folds into a disclosure: the header's same links, drawn another way (REGION-5). */
+.fern-menu-mobile {
+  display: none;
+}
+@media (width < 48rem) {
+  .fern-header > .fern-menu[data-look="bar"] {
+    display: none;
+  }
+  .fern-menu-mobile {
+    display: block;
+    flex-basis: 100%;
+    order: 3;
+  }
+  .fern-menu-mobile summary {
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .fern-menu-mobile ul {
+    display: grid;
+    gap: var(--spacing-2);
+    margin: var(--spacing-2) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .fern-menu-mobile a {
+    text-decoration: none;
+  }
+}
+.fern-footer-inner {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  gap: var(--spacing-8);
+}
+.fern-footer-note {
+  margin: 0;
+}
+
 /* Buttons, chips, badges */
 .fern-button {
   display: inline-flex;

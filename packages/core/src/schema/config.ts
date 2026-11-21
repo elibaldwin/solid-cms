@@ -161,23 +161,52 @@ export interface CmsConfigInput<Impl> {
   };
   /** The hosts an image may come from by address (MEDIA-3): "cdn.example.org", or "*.example.org" for its subdomains. Any host when left out. */
   remoteHosts?: readonly string[];
-  /** What the site's layout draws around every page (LAYOUT-1): each region is one fragment, edited in place from any page. */
+  /** What the site's layout draws around every page (LAYOUT-1): each region is one component with fields, or opts in to blocks, edited from any page (REGION-1). */
   layout?: { regions?: Readonly<Record<string, RegionInput>> };
 }
 
-/** A region of the layout as the config declares it: `region({ label: "Site header" })`. */
-export interface RegionInput {
-  readonly label: string;
-}
+/**
+ * A region of the layout as the config declares it (REGION-1, REGION-2): one component, with its fields,
+ * `region({ label: "Site header", component: Header })`; or, opted in to, blocks a page's editor composes,
+ * `region({ label: "Promo strip", blocks: { allow: ["Heading", "Text"] } })`.
+ */
+export type RegionInput =
+  | { readonly label: string; readonly component: string | { readonly name: string }; readonly blocks?: undefined }
+  | { readonly label: string; readonly blocks: { readonly allow?: readonly string[] }; readonly component?: undefined };
 
-/** A layout region: its name, its label, and the fragment that holds its blocks. */
-export interface RegionDef extends RegionInput {
+/**
+ * A layout region: its name, its label, and the fragment that holds it. A component region's fragment is locked to
+ * exactly one block of its component, whose id is the region's name; a block region's holds what its editor composes.
+ */
+export interface RegionDef {
   readonly name: string;
+  readonly label: string;
   readonly fragment: string;
+  /** The component a component region is (REGION-1). */
+  readonly component?: string;
+  /** A block region's components (REGION-2). Every component when left out. */
+  readonly allow?: readonly string[];
 }
 
-/** Declares a region of the site's layout, such as its header or footer (LAYOUT-1). */
-export const region = (options: RegionInput): RegionInput => ({ label: options.label });
+/** Declares a region of the site's layout, such as its header or footer (REGION-1). */
+export const region = (options: RegionInput): RegionInput => options;
+
+/** The one block a component region's fragment holds: its id is the region's name. */
+export const regionBlock = (region: Pick<RegionDef, "name" | "component">, props: Record<string, unknown> = {}): Block => ({ id: region.name, type: region.component ?? "", props });
+
+/**
+ * What is wrong with a component region's blocks, if anything: there is exactly one, of its component, with the
+ * region's name for its id and nothing inside it. Empty for a block region, and for any other fragment.
+ */
+export function regionShapeProblem(region: RegionDef | undefined, blocks: unknown): string | undefined {
+  if (!region?.component) return undefined;
+  const list = Array.isArray(blocks) ? (blocks as Block[]) : [];
+  const only = list.length === 1 ? list[0] : undefined;
+  if (!only || only.type !== region.component || only.id !== region.name || Object.keys(only.slots ?? {}).length > 0) {
+    return `the ${region.label.toLowerCase()} is one ${region.component} block, with the id "${region.name}"`;
+  }
+  return undefined;
+}
 
 /** The id of the fragment behind a region: stable, from the region's name. */
 export const regionFragmentId = (name: string) => `region-${name}`;

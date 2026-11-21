@@ -245,6 +245,43 @@ main#cms-root {
   margin-top: var(--spacing-2);
 }
 
+/* On a phone the menu folds into a disclosure: the header's same links, drawn another way (REGION-5). */
+.salt-menu-mobile {
+  display: none;
+}
+@media (width < 48rem) {
+  .salt-header > .salt-menu[data-look="bar"] {
+    display: none;
+  }
+  .salt-menu-mobile {
+    display: block;
+    flex-basis: 100%;
+    order: 3;
+  }
+  .salt-menu-mobile summary {
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .salt-menu-mobile ul {
+    display: grid;
+    gap: var(--spacing-2);
+    margin: var(--spacing-2) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .salt-menu-mobile a {
+    text-decoration: none;
+  }
+}
+.salt-footer-inner {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  gap: var(--spacing-8);
+}
+.salt-footer-note {
+  margin: 0;
+}
+
 /* Buttons and chips */
 .salt-button {
   display: inline-flex;

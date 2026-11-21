@@ -41,6 +41,8 @@ export interface SessionState extends DraftFields {
   fragments: Record<string, ResolvedFragment>;
   /** Every fragment there is, for the Insert panel. */
   library: FragmentSummary[];
+  /** The layout regions around the page that have unpublished changes, by name, as the server last said. */
+  unpublishedRegions: string[];
   selected: string | null;
   /** Siblings selected along with `selected`, by shift-click in the outline. Making a fragment takes them all. */
   also: string[];
@@ -88,6 +90,7 @@ export function createSession(
     resolved: {},
     fragments: {},
     library: [],
+    unpublishedRegions: [],
     selected: null,
     also: [],
     target: null,
@@ -173,6 +176,7 @@ export function createSession(
       setState((draft) => {
         draft.resolved = resolved;
         draft.fragments = fragments;
+        if (answer.unpublishedRegions) draft.unpublishedRegions = answer.unpublishedRegions;
       });
       bridge?.setResolved(resolved, fragments);
     }
@@ -308,6 +312,7 @@ export function createSession(
       draft.doc = doc;
       draft.resolved = page.resolved;
       draft.fragments = page.fragments;
+      draft.unpublishedRegions = page.unpublishedRegions ?? [];
       draft.also = [];
       draft.status = "ready";
       draft.selected = null;

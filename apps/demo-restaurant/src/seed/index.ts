@@ -1,4 +1,4 @@
-import { regionFragmentId } from "@cms/core";
+import { regionBlock, regionFragmentId } from "@cms/core";
 import type { Block, RichTextDoc } from "@cms/core";
 import type { AssetLibrary } from "@cms/core/assets";
 import type { Cms } from "@cms/core/server";
@@ -266,6 +266,17 @@ export async function seedRestaurants(cms: Cms, assets: AssetLibrary): Promise<v
     ],
   });
 
+  const { header, footer } = layout();
+  await put("fragment", regionFragmentId("header"), { name: "Site header", blocks: [header], params: [] });
+  await put("fragment", regionFragmentId("footer"), { name: "Site footer", blocks: [footer], params: [] });
+  await put("siteSettings", "settings", { siteName: "Saltgrass Kitchen" });
+}
+
+/**
+ * The header and footer: one component each, with their links in their own fields (REGION-5). Migration 0010 gives
+ * a database seeded before them the same.
+ */
+export function layout(): { header: Block; footer: Block } {
   const nav = [
     { label: "Menus", to: link("page-menus") },
     { label: "Locations", to: link("page-locations") },
@@ -273,24 +284,17 @@ export async function seedRestaurants(cms: Cms, assets: AssetLibrary): Promise<v
     { label: "Private dining", to: link("page-private-dining") },
     { label: "Our story", to: link("page-story") },
   ];
-  await put("menu", "menu-main", { name: "main", items: nav });
-  await put("menu", "menu-footer", {
-    name: "footer",
-    items: [
-      { label: "Restaurants", to: link("page-locations"), children: locations.map((place) => ({ label: place.name, to: link(locationId(place.slug)) })) },
-      { label: "Saltgrass", to: link("page-story"), children: [{ label: "Our story", to: link("page-story") }, { label: "Press", to: link("page-press") }, { label: "Gift cards", to: link("page-gift-cards") }, { label: "Contact", to: link("page-contact") }] },
-    ],
-  });
-  // The scheme switch has the id migration 0009 gives it in a database seeded before it.
-  await put("fragment", regionFragmentId("header"), {
-    name: "Site header",
-    blocks: [block("Brand"), block("SiteMenu", { menu: "menu-main", look: "bar" }), button("Book a table", "page-reserve"), { id: "scheme-toggle", type: "SchemeToggle", props: {} }],
-    params: [],
-  });
-  await put("fragment", regionFragmentId("footer"), {
-    name: "Site footer",
-    blocks: [columns(2, [block("SiteMenu", { menu: "menu-footer", look: "columns" }), text("Saltgrass Kitchen, its restaurants, people and menus are fictional: this is a demonstration site. No table is booked and nothing is charged.")], "18rem", 8)],
-    params: [],
-  });
-  await put("siteSettings", "settings", { siteName: "Saltgrass Kitchen" });
+  return {
+    header: regionBlock({ name: "header", component: "Header" }, { links: nav, booking: { label: "Book a table", to: link("page-reserve") }, schemeSwitch: true }),
+    footer: regionBlock(
+      { name: "footer", component: "Footer" },
+      {
+        groups: [
+          { heading: "Restaurants", to: link("page-locations"), links: locations.map((place) => ({ label: place.name, to: link(locationId(place.slug)) })) },
+          { heading: "Saltgrass", to: link("page-story"), links: [{ label: "Our story", to: link("page-story") }, { label: "Press", to: link("page-press") }, { label: "Gift cards", to: link("page-gift-cards") }, { label: "Contact", to: link("page-contact") }] },
+        ],
+        note: "Saltgrass Kitchen, its restaurants, people and menus are fictional: this is a demonstration site. No table is booked and nothing is charged.",
+      },
+    ),
+  };
 }

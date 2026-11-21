@@ -392,7 +392,7 @@ export function FieldInput(props: Props) {
         <Match when={fieldsOf(props.field)}>
           {(nested) =>
             group(
-              <fieldset class="cms-group">
+              <fieldset class="cms-group" aria-label={props.label}>
                 <For each={Object.entries(nested())}>
                   {([name, field]) => (
                     // A field of an object can be shown on a condition on its siblings, as one at the top can.

@@ -126,16 +126,15 @@ test("DEMO-FOOD-8: a dish and a sold-out mark on a menu, and a Valentine's page 
   }
 });
 
-// PREVIEW-2 to PREVIEW-4 and LAYOUT-1 (the editor's side): the site header and footer are regions, edited in place.
-// The header is published here, and every page draws it, so these run with the stories.
-test("PREVIEW-2: the site header is edited in place over a page, with the page around it, its own history and its own publish; the page is as it was after", async ({ page, request }) => {
+// REGION-3 and REGION-4 (the editor's side): the site header and footer are regions, each one component, selected
+// from any page. The header is published here, and every page draws it, so these run with the stories.
+test("REGION-3: one click on the site header in a page's preview selects it, with its fields, its own history and its own Publish; a click on the page goes back to the page as it was", async ({ page, request }) => {
   test.setTimeout(120_000);
   const frame = await openEditor(page, "page-home", { fresh: true });
-  const over = page.locator(".cms-editor-over");
   const tree = outline(page);
-  const header = page.getByRole("group", { name: "Site header, on every page" });
-  const footer = page.getByRole("group", { name: "Site footer, on every page" });
-  // The regions are locked rows above and below the page's blocks, not blocks of the page.
+  const header = page.getByRole("button", { name: /^Site header, on every page/ });
+  const footer = page.getByRole("button", { name: /^Site footer, on every page/ });
+  // The regions are rows above and below the page's blocks, not blocks of the page.
   const top = async (locator: Locator) => (await locator.boundingBox())!.y;
   expect(await top(header)).toBeLessThan(await top(tree));
   expect(await top(footer)).toBeGreaterThan(await top(tree));
@@ -145,99 +144,89 @@ test("PREVIEW-2: the site header is edited in place over a page, with the page a
   await tree.getByRole("treeitem").first().click();
   await page.keyboard.press("ControlOrMeta+d");
   await expect(tree.getByRole("treeitem")).not.toHaveCount(blocks);
-  const selected = await tree.getByRole("treeitem", { selected: true }).getAttribute("data-outline-block");
 
-  // In the preview the header is no page block: hovering outlines it as the region, and a click selects nothing.
+  // One click on the header selects it: its label, where it stands, its own Publish and its fields, and nothing a block of a page has.
   const book = frame.locator("header.salt-header .cms-button");
-  await frame.locator("header.salt-header .salt-menu a").first().hover();
-  await expect(frame.locator('[data-cms-overlay-label="region"]')).toContainText("Site header · used on every page");
   await book.click();
-  await expect(tree.getByRole("treeitem", { selected: true })).toHaveAttribute("data-outline-block", selected!);
-
-  // Edit opens it over the page's editor, with the page around it in the preview, and a banner saying where it shows.
-  await frame.getByRole("button", { name: "Edit site header" }).click();
-  await expect(over.getByRole("note")).toContainText("Editing the site header, on every page");
-  const inPlace = over.locator("iframe").contentFrame();
-  await expect(inPlace.locator("main")).not.toBeEmpty();
-  await expect(inPlace.locator('[data-cms-overlay-label="fragment"]')).toHaveText("Site header · every page");
-  await over.getByRole("tree", { name: "Blocks" }).getByRole("treeitem", { name: "Button", exact: true }).click();
-  const label = over.getByRole("complementary", { name: "Properties" }).getByLabel("Label", { exact: true });
+  const region = page.getByRole("region", { name: "Site header, on every page" });
+  await expect(region.getByRole("heading", { name: "Site header · every page" })).toBeVisible();
+  await expect(header).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("tab", { name: "Style" })).toHaveCount(0);
+  await expect(page.getByText("A parameter: each place can set its own")).toHaveCount(0);
+  await expect(region.getByRole("group", { name: "Menu 1" }).getByRole("textbox", { name: /^Label/ })).toHaveValue("Menus");
+  const label = region.getByRole("group", { name: "Booking button" }).getByLabel("Label", { exact: true });
+  await expect(label).toHaveValue("Book a table");
   await label.fill("Book with us");
-  await expect(inPlace.locator("header .cms-button")).toHaveText("Book with us");
-  // Undo here is the region's: the page's duplicate stays.
-  await over.getByRole("button", { name: "Undo" }).click();
-  await expect(inPlace.locator("header .cms-button")).toHaveText("Book a table");
-  await over.getByRole("button", { name: "Redo" }).click();
-  await expect(inPlace.locator("header .cms-button")).toHaveText("Book with us");
+  await expect(book).toHaveText("Book with us");
+  // Unpublished, said on its outline row and on the canvas.
+  await expect(page.getByRole("button", { name: "Site header, on every page, unpublished changes" })).toBeVisible();
+  await expect(frame.locator('[data-cms-overlay-label="fragment"]')).toContainText("Site header · every page · unpublished");
+  // Undo is the region's while it is selected: the page's duplicate stays.
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(book).toHaveText("Book a table");
+  await page.getByRole("button", { name: "Redo" }).click();
+  await expect(book).toHaveText("Book with us");
+  await expect(tree.getByRole("treeitem")).not.toHaveCount(blocks);
   // Its Publish publishes the region, on every page.
-  await over.getByRole("button", { name: "Publish", exact: true }).click();
-  await expect(over.locator(".cms-publication")).toHaveText("Published");
+  await region.getByRole("button", { name: "Publish site header" }).click();
   await expect.poll(async () => (await request.get("/our-story")).text()).toContain("Book with us<");
-  // A change left as a draft stays out of the page's publish.
+  await expect(page.getByRole("button", { name: "Site header, on every page" })).toBeVisible();
+  // A change left as a draft shows here, marked, and stays out of the page's publish.
   await label.fill("Book with us tonight");
-  await over.getByRole("button", { name: "Done" }).click();
-  await expect(over).toHaveCount(0);
+  await expect(book).toHaveText("Book with us tonight");
 
-  // The page's editor is as it was: its selection, and its own history. Its preview shows the published header.
-  await expect(tree.getByRole("treeitem", { selected: true })).toHaveAttribute("data-outline-block", selected!);
-  await expect(frame.locator("header.salt-header .cms-button")).toHaveText("Book with us");
+  // A click on the page goes back to it, at the block clicked, with its own history.
+  await frame.locator("main h1").first().click();
+  await expect(region).toHaveCount(0);
+  await expect(header).toHaveAttribute("aria-pressed", "false");
+  await expect(tree.getByRole("treeitem", { selected: true })).toHaveCount(1);
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(tree.getByRole("treeitem")).toHaveCount(blocks);
+  await expect(book).toHaveText("Book with us tonight");
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(page.locator(".cms-publication")).toHaveText("Published");
   const home = await (await request.get("/")).text();
   expect(home).toContain("Book with us<");
   expect(home).not.toContain("Book with us tonight");
 
-  // A double-click opens it too, and Escape, with nothing selected, closes it.
-  await frame.locator("header.salt-header .cms-button").dblclick();
-  await expect(over.getByRole("note")).toContainText("Editing the site header");
-  await expect(inPlace.locator("header .cms-button")).toHaveText("Book with us tonight");
+  // Escape, from the region, goes back to the page too.
+  await header.click();
+  await expect(region).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(over).toHaveCount(0);
-  await expect(page.getByRole("note")).toHaveCount(0);
-  await expect(header).toBeVisible();
+  await expect(region).toHaveCount(0);
 });
 
-test("PREVIEW-3, PREVIEW-4 and LAYOUT-1: a region's fragment opens inside a page from the fragments list, its own address and the palette, and is never content", async ({ page }) => {
+test("REGION-4: the palette, the Layout item and a region's own address open a page with the region selected; a component region is no fragment anywhere", async ({ page }) => {
   test.setTimeout(90_000);
-  // A region opened from the fragments list opens inside the page last edited.
+  const selected = (name: string) => page.getByRole("region", { name: `${name}, on every page` });
+  // Not among the fragments.
   await openEditor(page, "page-story");
   await page.goto("/admin/content/fragment");
-  const rows = page.locator(".cms-table tbody tr");
-  await expect(rows.nth(0)).toHaveAttribute("data-region", "header");
-  await expect(rows.nth(1)).toHaveAttribute("data-region", "footer");
-  await rows.nth(0).getByRole("link", { name: "Site header · every page" }).click();
-  await expect(page).toHaveURL(/\/admin\/pages\/page-story\/fragments\/region-header\/region-header(\?|$)/);
-  await expect(page.getByRole("note")).toContainText("Editing the site header, on every page");
-  // Its own address leads there too, and it can't be deleted.
+  await expect(page.locator(".cms-table")).toBeVisible();
+  await expect(page.locator("[data-region]")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Site (header|footer)/ })).toHaveCount(0);
+  // Its own address leads to the page last opened, with it selected.
   await page.goto("/admin/fragments/region-footer");
-  await expect(page).toHaveURL(/\/admin\/pages\/page-story\/fragments\/region-footer\/region-footer(\?|$)/);
-  await page.getByRole("button", { name: "More actions" }).click();
-  await expect(page.getByRole("menuitem", { name: "Duplicate fragment" })).toBeVisible();
-  await expect(page.getByRole("menuitem", { name: /^Delete/ })).toHaveCount(0);
-  await page.keyboard.press("Escape");
-  await page.goto("/admin/content/fragment/region-header");
-  await expect(page.getByRole("button", { name: "Publish", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Delete", exact: true })).toHaveCount(0);
-  const refused = await page.request.post("/admin/api/deleteEntry", { headers: { "x-cms-editor": "1" }, data: { args: ["region-header"] } });
-  expect(refused.status()).toBe(409);
-
-  // The palette, away from a page's editor: the region opens in place on the home page.
+  await expect(page).toHaveURL(/\/admin\/pages\/page-story(\?(?!.*region=)|$)/);
+  await expect(selected("Site footer")).toBeVisible();
+  // The Layout item in the navigation, and the palette away from a page's editor.
+  await page.goto("/admin");
+  await page.getByRole("navigation", { name: "Content" }).getByRole("link", { name: "Layout" }).click();
+  await expect(page).toHaveURL(/\/admin\/pages\/page-story(\?(?!.*region=)|$)/);
+  await expect(selected("Site header")).toBeVisible();
   await page.goto("/admin");
   await page.keyboard.press("ControlOrMeta+k");
   await page.getByRole("combobox", { name: "Search commands" }).fill("edit site footer");
   await page.getByRole("option", { name: /Edit site footer/ }).click();
-  await expect(page).toHaveURL(/\/admin\/pages\/page-home\/fragments\/region-footer\/region-footer(\?|$)/);
-
-  // In a page's editor, the regions are no content to insert, and the palette opens one over the page.
-  await openEditor(page, "page-story");
-  const insert = await showInsert(page);
-  await expect(insert.getByRole("group", { name: "Fragments" })).toBeVisible();
-  await expect(insert.getByRole("button", { name: /^Add fragment Site/ })).toHaveCount(0);
+  await expect(selected("Site footer")).toBeVisible();
+  // In a page's editor the palette selects it where it is, and it is nothing to insert.
   await page.keyboard.press("ControlOrMeta+k");
   await page.getByRole("combobox", { name: "Search commands" }).fill("edit site header");
   await page.getByRole("option", { name: /Edit site header/ }).click();
-  await expect(page.locator(".cms-editor-over").getByRole("note")).toContainText("Editing the site header");
-  await expect(page).toHaveURL(/\/admin\/pages\/page-story(\?|$)/);
+  await expect(selected("Site header")).toBeVisible();
+  await expect(page).toHaveURL(/\/admin\/pages\/page-story(\?(?!.*region=)|$)/);
+  const insert = await showInsert(page);
+  await expect(insert.getByRole("button", { name: /^Add fragment Site/ })).toHaveCount(0);
+  const refused = await page.request.post("/admin/api/deleteEntry", { headers: { "x-cms-editor": "1" }, data: { args: ["region-header"] } });
+  expect(refused.status()).toBe(409);
 });

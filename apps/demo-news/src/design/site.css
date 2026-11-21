@@ -198,6 +198,46 @@ main#cms-root :where(.cms-columns) {
   gap: var(--spacing-1);
   margin-top: var(--spacing-2);
 }
+/* On a phone the sections fold into a disclosure: the header's same links, drawn another way (REGION-5). */
+.ledger-menu-mobile {
+  display: none;
+}
+@media (max-width: 767px) {
+  .ledger-header > .ledger-menu[data-look="bar"] {
+    display: none;
+  }
+  .ledger-menu-mobile {
+    display: block;
+    border-bottom: 3px double var(--color-rule);
+  }
+  .ledger-menu-mobile summary {
+    padding-block: var(--spacing-2);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-align: center;
+    cursor: pointer;
+  }
+  .ledger-menu-mobile ul {
+    display: grid;
+    gap: var(--spacing-2);
+    margin: 0;
+    padding: 0 0 var(--spacing-3);
+    list-style: none;
+    text-align: center;
+  }
+  .ledger-menu-mobile a {
+    text-decoration: none;
+  }
+}
+.ledger-footer-inner {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  gap: var(--spacing-8);
+}
+.ledger-footer-note {
+  margin: 0;
+}
 
 /* Breaking news */
 .ledger-breaking {

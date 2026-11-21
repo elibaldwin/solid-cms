@@ -60,8 +60,10 @@ export type PreviewEvent =
   | { type: "key"; key: string; meta: boolean; shift: boolean }
   /** A right-click, at a point of the preview's viewport. The editor shows its own menu there. */
   | { type: "context"; block: string | null; x: number; y: number }
-  /** A layout region was double-clicked, or its Edit button pressed: the editor opens its fragment in place. */
-  | { type: "region"; name: string; action: "edit" };
+  /** A layout region was clicked, or its Edit button pressed: the editor selects it, to edit it from the page (REGION-3). */
+  | { type: "region"; name: string; action: "edit" }
+  /** With a region in scope, the page around it was clicked: the editor goes back to the page, at the block clicked, if any. */
+  | { type: "page"; block: string | null };
 
 /** What the editor calls on the preview. Both sides are same-origin, so this is a plain object on the iframe's window. */
 export interface PreviewBridge {
@@ -84,6 +86,8 @@ export interface PreviewBridge {
   clearDrop(): void;
   /** A block's box in the preview's viewport, for controls the editor draws over the canvas. */
   rectOf(block: string): { left: number; top: number; width: number; height: number } | null;
+  /** Notes for the layout regions' outline labels, by region name: "unpublished" for one with unpublished changes. */
+  setRegionNotes(notes: Readonly<Record<string, string>>): void;
   /** Custom properties for the overlay (`--cms-overlay-accent` and friends), so outlines follow the editor's theme. */
   setTheme(properties: Readonly<Record<string, string>>): void;
   /** Sets or removes an attribute on the preview's root element: the host's own color-scheme switch, for one. */
@@ -141,6 +145,8 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
   // The fragment instance being edited in place, if any. A plain mirror of the signal, for the event listeners.
   const [scope, setScopeSignal] = createSignal<{ instance: string; fragment: string } | null>(null);
   let scoped: { instance: string; fragment: string; prefix: string } | null = null;
+  // The regions whose content the editor has taken over, by fragment id: their editing sessions keep them up to date.
+  const held = new Set<string>();
   const prefix = () => scoped?.prefix ?? "";
   /** A block's id as the editor knows it: without the scope's prefix, and for anything inside a fragment instance, the instance. */
   const relative = (full: string | undefined): string | undefined => {
@@ -259,18 +265,24 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
   );
 
   const [hoveredRegion, setHoveredRegion] = createSignal<RegionDef | null>(null);
-  /** The layout region a node is inside, while the page is what is being edited. Its blocks aren't the page's (PREVIEW-2). */
+  /** The layout region a node is inside, other than one in scope. Its blocks aren't what is being edited (PREVIEW-2). */
   const regionAt = (node: Node | null): RegionDef | undefined => {
-    if (!LayoutView || scoped || !node) return undefined;
-    return regions.find((each) => registry.nodesOf(each.region.fragment).some((top) => top === node || top.contains(node)))?.region;
+    if (!LayoutView || !node) return undefined;
+    return regions.find((each) => each.region.fragment !== scoped?.fragment && registry.nodesOf(each.region.fragment).some((top) => top === node || top.contains(node)))?.region;
   };
+  /** Whether a node is inside the fragment instance in scope. */
+  const inScope = (node: Node | null) => !!scoped && !!node && registry.nodesOf(scoped.instance).some((top) => top === node || top.contains(node));
+  /** The page's block a node is in, as the page knows it: a block inside a fragment instance is the instance. */
+  const pageBlockAt = (node: Node) => registry.blockAt(node)?.split(FRAGMENT_SEP)[0] ?? null;
+  const [regionNotes, setRegionNotesSignal] = createSignal<Readonly<Record<string, string>>>({});
+  const noted = (region: RegionDef, label: string) => (regionNotes()[region.name] ? `${label} · ${regionNotes()[region.name]}` : label);
   const editRegion = (name: string) => {
     setHoveredRegion(null);
     emit({ type: "region", name, action: "edit" });
   };
   const boundaryLabel = (fragment: string) => {
     const region = regionOfFragment(config, fragment);
-    return region ? `${region.label} · every page` : `Fragment: ${state.fragments[fragment]?.name ?? ""}`;
+    return region ? noted(region, `${region.label} · every page`) : `Fragment: ${state.fragments[fragment]?.name ?? ""}`;
   };
   const overlayHost = document.createElement("div");
   overlayHost.setAttribute("data-cms-overlay", "");
@@ -287,7 +299,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
         boundary={scope() ? { rect: () => registry.rectOf(scope()!.instance), label: boundaryLabel(scope()!.fragment) } : null}
         region={
           hoveredRegion()
-            ? { rect: () => registry.rectOf(hoveredRegion()!.fragment), label: `${hoveredRegion()!.label} · used on every page`, name: hoveredRegion()!.label, edit: () => editRegion(hoveredRegion()!.name) }
+            ? { rect: () => registry.rectOf(hoveredRegion()!.fragment), label: noted(hoveredRegion()!, `${hoveredRegion()!.label} · used on every page`), name: hoveredRegion()!.label, edit: () => editRegion(hoveredRegion()!.name) }
             : null
         }
       />
@@ -530,8 +542,11 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
       if (overlayHost.contains(target)) return;
       // Links and form submissions would navigate the preview away from the page being edited.
       if (target.closest("a, button[type=submit], input[type=submit]")) event.preventDefault();
-      // A click in a region selects nothing on the page. A double-click opens it.
-      if (regionAt(target)) return;
+      // A click in a region selects the region (REGION-3).
+      const region = regionAt(target);
+      if (region) return editRegion(region.name);
+      // With a region in scope, a click on the page around it goes back to the page.
+      if (scoped && regionOfFragment(config, scoped.fragment) && !inScope(target)) return emit({ type: "page", block: pageBlockAt(target) });
       const block = view.blockAt(target) ?? null;
       // With a fragment in scope, a click on the page around it selects nothing and changes nothing.
       if (scoped && block === null && registry.blockAt(target) !== undefined) return;
@@ -590,6 +605,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
       setState((draft) => {
         if (into) {
           // The fragment in scope, as its own editing session has it. The page around it stays as it is.
+          if (regionOfFragment(config, into.fragment)) held.add(into.fragment);
           Object.assign(draft.fragments, given);
           draft.fragments[into.fragment] = { ...(next.fields as { name: string; params?: ResolvedFragment["params"] }), id: into.fragment, stage: "draft", params: (next.fields.params as ResolvedFragment["params"] | undefined) ?? [], blocks: next.blocks, resolved: data };
           return;
@@ -614,13 +630,13 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
         const target = into ? draft.fragments[into.fragment]?.resolved : draft.resolved;
         if (target) replaceResolved(target, next);
         for (const [id, fragment] of Object.entries(given ?? {})) {
-          // The fragment in scope is being edited here: what the server has saved of it is older.
-          if (id === into?.fragment) continue;
+          // The fragment in scope is being edited here, and so is a region that was: what the server has saved of it is older.
+          if (id === into?.fragment || held.has(id)) continue;
           const known = draft.fragments[id];
           if (known && JSON.stringify(snapshot(known)) === JSON.stringify(fragment)) continue;
           draft.fragments[id] = fragment;
         }
-        if (given && !into) for (const id of Object.keys(draft.fragments)) if (!(id in given)) delete draft.fragments[id];
+        if (given && !into) for (const id of Object.keys(draft.fragments)) if (!(id in given) && !held.has(id)) delete draft.fragments[id];
       });
       // An image or embedded block that was just put in can be drawn now.
       rich?.editor.refresh();
@@ -642,6 +658,9 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     rectOf(block) {
       const rect = view.rectOf(block);
       return rect ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height } : null;
+    },
+    setRegionNotes(notes) {
+      setRegionNotesSignal({ ...notes });
     },
     setTheme(properties) {
       for (const [name, value] of Object.entries(properties)) overlayHost.style.setProperty(name, value);

@@ -1,0 +1,69 @@
+import { validateBlocks, type Block, type RegionDef } from "@cms/core";
+import type { RichEditor } from "@cms/richtext";
+import { Badge, Button, Skeleton } from "@cms/ui";
+import { Show, createMemo, deep, snapshot, type Accessor } from "solid-js";
+import { PublicationBadge } from "../content/Status";
+import type { FieldContext } from "../fields/FieldInput";
+import { useEnv } from "../shell/env";
+import { PropsPanel } from "./PropsPanel";
+import type { Session } from "./session";
+
+/** A region's save state, said apart from where it stands (published or not). */
+const saveLabels = { clean: "Saved", dirty: "Not saved yet", saving: "Saving…", saved: "Saved", failed: "Not saved" } as const;
+
+/**
+ * A component region, selected from the page (REGION-3): its label, where it stands, its own Publish, and its fields.
+ * It is one block, so there is nothing to compose, style per page or offer as a parameter here.
+ */
+export function RegionInspector(props: {
+  session: Session;
+  region: RegionDef;
+  onPublish: () => void;
+  /** Rich text of the region being edited in place on the canvas: its toolbar is the one in its field. */
+  canvasRich: Accessor<{ block: string; prop: string; editor: RichEditor } | null>;
+}) {
+  const env = useEnv();
+  const state = () => props.session.state;
+  const block = (): Block | undefined => state().doc?.blocks[0];
+  const def = () => env.config.components.get(props.region.component ?? "");
+  const issues = createMemo(() => {
+    const one = block();
+    return one ? validateBlocks(env.config, [snapshot(deep(one)) as Block]).map((issue) => ({ ...issue, path: issue.path.replace(`blocks/${one.id}/`, "") })) : [];
+  });
+  const context: FieldContext = {
+    config: env.config,
+    api: env.api,
+    get issues() {
+      return issues();
+    },
+    rich(path) {
+      const editing = props.canvasRich();
+      return editing && editing.block === block()?.id && editing.prop === path ? editing.editor : undefined;
+    },
+  };
+  return (
+    <section class="cms-region-inspector" aria-label={`${props.region.label}, on every page`}>
+      <header class="cms-region-head">
+        <h2 class="cms-inspector-title">{props.region.label} · every page</h2>
+        <div class="cms-region-status">
+          <PublicationBadge published={state().published} draft={state().draft} unpublishedLabel="Not published" />
+          <Show when={state().published && state().draft}>
+            <Badge tone="warning">Unpublished</Badge>
+          </Show>
+          <span class="cms-muted" role="status">
+            {state().conflict ? "Changed elsewhere" : saveLabels[state().save]}
+          </span>
+        </div>
+        <p class="cms-muted">What you change here shows on every page. The page's Publish leaves it as it is.</p>
+        <Button variant="primary" disabled={state().status !== "ready"} onClick={() => props.onPublish()}>
+          Publish {props.region.label.charAt(0).toLowerCase() + props.region.label.slice(1)}
+        </Button>
+      </header>
+      <Show when={state().status === "ready" && block() && def()} fallback={<div class="cms-pad"><Skeleton lines={4} /></div>}>
+        <div class="cms-inspector-fields">
+          <PropsPanel context={context} fields={def()!.props} values={block()!.props} onChange={(path, value) => props.session.dispatch({ type: "setProp", block: block()!.id, path, value })} />
+        </div>
+      </Show>
+    </section>
+  );
+}

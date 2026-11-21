@@ -84,14 +84,19 @@ function checkSqlNames(types: ReadonlyMap<string, TypeDef>): void {
 const VARIANT_NAME = /^[a-z][a-z0-9-]*$/;
 
 /** The layout's regions (LAYOUT-1): names in lowercase letters, digits and dashes, a fragment type to hold them, and page types naming only regions there are. */
-function checkRegions(input: CmsConfigInput<unknown>, types: ReadonlyMap<string, TypeDef>, pages: ReadonlyMap<string, PageTypeDef>): Map<string, RegionDef> {
+function checkRegions(input: CmsConfigInput<unknown>, types: ReadonlyMap<string, TypeDef>, pages: ReadonlyMap<string, PageTypeDef>, components: ReadonlyMap<string, unknown>): Map<string, RegionDef> {
   const regions = new Map<string, RegionDef>();
   for (const [name, declared] of Object.entries(input.layout?.regions ?? {})) {
     const where = `Region "${name}"`;
     if (!VARIANT_NAME.test(name)) throw new ConfigError(`${where} needs a name in lowercase letters, digits and dashes.`);
     if (!declared.label.trim()) throw new ConfigError(`${where} needs a label.`);
     if (!types.has(FRAGMENT_TYPE)) throw new ConfigError(`${where} is held by a fragment, so the config needs fragmentType().`);
-    regions.set(name, { name, label: declared.label, fragment: regionFragmentId(name) });
+    const component = typeof declared.component === "string" ? declared.component : declared.component?.name;
+    if (component === undefined && !declared.blocks) throw new ConfigError(`${where} needs a component, or blocks: { allow } to be composed from blocks.`);
+    if (component !== undefined && declared.blocks) throw new ConfigError(`${where} is either one component or composed from blocks, not both.`);
+    if (component !== undefined && !components.has(component)) throw new ConfigError(`${where} is the component "${component}", which the config doesn't declare.`);
+    for (const allowed of declared.blocks?.allow ?? []) if (!components.has(allowed)) throw new ConfigError(`${where} allows "${allowed}", which the config doesn't declare.`);
+    regions.set(name, { name, label: declared.label, fragment: regionFragmentId(name), ...(component === undefined ? {} : { component }), ...(declared.blocks?.allow ? { allow: declared.blocks.allow } : {}) });
   }
   for (const def of pages.values()) {
     for (const name of def.regions ?? []) if (!regions.has(name)) throw new ConfigError(`Page type "${def.name}" draws region "${name}", which the layout doesn't declare.`);
@@ -187,7 +192,7 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
     if (!(to in tokens)) throw new ConfigError(`Token alias "${from}" points at unknown token "${to}".`);
   }
   for (const def of components.values()) checkVariants(def, tokens);
-  const regions = checkRegions(input, types, pages);
+  const regions = checkRegions(input, types, pages, components);
   const config: CmsConfig<Impl> = {
     types,
     pages,

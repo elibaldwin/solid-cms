@@ -569,6 +569,22 @@
 .cms-editor-over:focus {
   outline: none;
 }
+/* A component region in the inspector: its label, where it stands, its own Publish, then its fields (REGION-3). */
+.cms-region-head {
+  display: grid;
+  gap: var(--cms-space-2);
+  padding: var(--cms-space-3);
+  border-block-end: var(--cms-hairline) solid var(--cms-border);
+}
+.cms-region-head > .cms-button {
+  justify-self: start;
+}
+.cms-region-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cms-space-2);
+}
 /* A layout region in the outline: locked, beside the page's blocks rather than among them. */
 .cms-outline-region {
   display: flex;
@@ -580,6 +596,21 @@
   border-radius: var(--cms-radius-md);
   background: var(--cms-fragment-subtle);
   font-size: var(--cms-text-sm);
+}
+button.cms-outline-region {
+  inline-size: calc(100% - 2 * var(--cms-space-2));
+  color: inherit;
+  font: inherit;
+  font-size: var(--cms-text-sm);
+  text-align: start;
+  cursor: pointer;
+}
+button.cms-outline-region:hover {
+  border-style: solid;
+}
+button.cms-outline-region[aria-pressed="true"] {
+  border-style: solid;
+  outline: var(--cms-hairline) solid var(--cms-fragment);
 }
 .cms-outline-region > .cms-icon {
   flex: none;

@@ -1,6 +1,7 @@
 import { FRAGMENT, fragmentIdOf, type Block, type CmsConfig, type RegionDef } from "@cms/core";
-import { Button, ContextMenu, Icon, Tree, type MenuItem, type TreeNode } from "@cms/ui";
+import { Badge, ContextMenu, Icon, Tree, type MenuItem, type TreeNode } from "@cms/ui";
 import { Component, Lock, Rows3 } from "@cms/ui/icons";
+import { Show } from "solid-js";
 import { componentIcon } from "../shell/icons";
 import { startDrag } from "./drag";
 import { componentLabel, slotLabel } from "../shell/labels";
@@ -80,16 +81,25 @@ export function Outline(props: { config: CmsConfig; blocks: readonly Block[]; se
   );
 }
 
-/** A layout region, as a locked row beside the page's blocks: not one of them, and edited in place (PREVIEW-2). */
-export function RegionRow(props: { region: RegionDef; onEdit: () => void }) {
+/**
+ * A layout region, as a row beside the page's blocks: not one of them. One click selects it (REGION-3), or, for a
+ * region composed from blocks, opens it in place (PREVIEW-2). A region with unpublished changes says so.
+ */
+export function RegionRow(props: { region: RegionDef; onEdit: () => void; selected?: boolean; unpublished?: boolean }) {
   return (
-    <div class="cms-outline-region" role="group" aria-label={`${props.region.label}, on every page`} data-outline-region={props.region.name}>
+    <button
+      type="button"
+      class="cms-outline-region"
+      aria-label={`${props.region.label}, on every page${props.unpublished ? ", unpublished changes" : ""}`}
+      aria-pressed={props.region.component ? (props.selected ? "true" : "false") : undefined}
+      data-outline-region={props.region.name}
+      onClick={() => props.onEdit()}
+    >
       <Icon icon={Lock} size="sm" />
       <span class="cms-outline-region-label">{props.region.label}</span>
-      <span class="cms-outline-region-detail">Every page</span>
-      <Button size="sm" variant="ghost" onClick={() => props.onEdit()}>
-        Edit
-      </Button>
-    </div>
+      <Show when={props.unpublished} fallback={<span class="cms-outline-region-detail">Every page</span>}>
+        <Badge tone="warning">Unpublished</Badge>
+      </Show>
+    </button>
   );
 }

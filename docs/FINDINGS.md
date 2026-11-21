@@ -827,4 +827,54 @@ What changed:
 ### Times
 
 - **`verify`, five runs in a row on this machine** (8 cores, the owner's demos stopped): 184 s, 194 s, 209 s, 207 s and 229 s, all passing. It runs 236 browser tests, every package's unit tests, and core's on PGlite. Before, with the same bound on jobs, the first run took 299 s for 661 browser tests.
+- **`check`, for five typical commits** (GATE-3's target is two minutes):
+
+  | Change | What it ran | Time |
+  |---|---|---|
+  | One app (`apps/demo-news/src/App.tsx`) | typecheck, lint, the app's unit tests and its 8 dev browser tests | 21 s |
+  | A leaf package (`packages/seo`) | typecheck, lint, its tests and its four dependents' unit tests, the reference app's dev browser tests | 80 s |
+  | A shared package (`packages/ui`) | typecheck, lint, the tests of its 10 dependents, the reference app's dev browser tests | 77 s |
+  | Core (`packages/core`) | typecheck, lint, every package's unit tests, the reference app's dev browser tests | 92 s |
+  | Docs only (`docs/PROGRESS.md`) | lint | 2 s |
+
 - **One test needed its retry:** store's SITE-5 (moving between filters never paints the page without its photo), in run 4. That's once in five, so it is recorded, not quarantined. It's NAV's subject in M38.
+
+## v6 — Regions as components (M36)
+
+### The evidence, confirmed
+
+- The news header region held three blocks: Masthead, a Menu block (`SiteMenu`) and the scheme switch. The Menu block's only prop was a reference to the `menu` entry "sections". The inspector offered every block prop's "A parameter: each place can set its own" toggle, because a region was a fragment. It also offered a Style tab, and a Fragment tab for the fragment's own fields. All three demos had the same shape.
+- **Now:** one click on the header selects it, and the inspector has its label, where it stands, its own Publish and its fields. The links are a list field on the header.
+
+### Migrating what the demos have
+
+- Migration 0010 was run on copies of the three demo databases as QA round 1 left them, at 0009. In each, the header and footer it makes are the ones a fresh seed makes, block for block, and so are their references in the index: 9 for the news header, 13 for its footer. No menu entry is left.
+- Two faults showed up on the way, both fixed in the platform (DECISIONS 0128):
+  - A generated migration that removes a type couldn't delete that type's entries while the reference index pointed at them.
+  - A migration's SQL left the rows it rewrote with their old references: the regions would have kept pointing at the menus until saved again. Migrations now name the types to `reindex`.
+- REGION-5's test rebuilds each demo's v5 header and footer from the seed's, migrates them, and gets the seed's back.
+
+### REGION-6: reference fields in the demos
+
+A reference stays where its target has an identity of its own, or a second consumer.
+
+| Demo | Field | Target | Identity of its own? | Outcome |
+|---|---|---|---|---|
+| news | article.section, SectionStories.section | section | Yes: a page | Stays |
+| news | article.authors | author | Yes: a page with a bio | Stays |
+| news | article.tags | tag | Yes: a page | Stays |
+| news | article.related, LeadStory.story, StoryList.stories | article | Yes | Stays |
+| news | SiteMenu.menu | menu | No: the header's and footer's links | Moved onto the Header and Footer (REGION-5) |
+| store | product.collection, story.collections, CollectionGrid.collections | collection | Yes: a page | Stays |
+| store | product.gallery | asset | Yes | Stays |
+| store | product.completeTheLook, ProductCard.product, ProductGrid.products | product | Yes | Stays |
+| store | SiteMenu.menu | menu | No | Moved onto the Header and Footer |
+| restaurant | menuSection.dishes | dish | Yes: priced, marked sold out, can be on any menu | Stays |
+| restaurant | foodMenu.sections | menuSection | No: each section is on one menu, and is a heading, a note and its dishes | **Should move onto the menu. Not moved:** the menu board reads the dishes through the sections, and a projection can't yet select into references inside a list of objects |
+| restaurant | location.photos, Gallery.photos | asset | Yes | Stays |
+| restaurant | foodMenu.location, event.location, pressMention.location, OpenNow.location | location | Yes: a page | Stays |
+| restaurant | SiteMenu.menu | menu | No | Moved onto the Header and Footer |
+
+### Also found
+
+- An object field's group in the inspector had no accessible name: a screen reader heard "group" for each of a list's items. Each is named for its field now ("Menu 1", "Booking button").

@@ -1,4 +1,4 @@
-import { FRAGMENT_TYPE, fragmentRoots, instantiateTemplate, isRef, isValidationError, regionInstance, regionsOf, type Block, type CmsConfig, type CmsUser, type Issue, type ResolvedContent } from "@cms/core";
+import { FRAGMENT_TYPE, fragmentRoots, instantiateTemplate, isRef, isValidationError, regionInstance, regionsOf, type Block, type CmsConfig, type CmsUser, type Issue, type ResolvedContent, type ResolvedFragment } from "@cms/core";
 import type { AssetLibrary } from "@cms/core/assets";
 import { createPreviewToken, summarize, type Cms, type StoredEntry, type Usage, type PublishBlockedError, type ReferencedError, type RestoreError } from "@cms/core/server";
 import type { AssetQuery, AssetRow, CreateResult, EditorApi, EditorSession, EntryQuery, EntryRow, EntrySummary, FragmentSummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult, ScheduledChange, BulkResult } from "@cms/editor";
@@ -103,6 +103,33 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     return drawn.length === 0 ? data : { ...data, blocks: [...((data.blocks as Block[] | undefined) ?? []), ...drawn.map(regionInstance)] };
   };
 
+  /**
+   * Resolves a page's content, and puts in each region it draws that has unpublished changes as its draft: in the page
+   * editor a region shows what it will be, marked unpublished (v6 section 2, row 8). Published pages and draft links
+   * read only the published region (OWN-1); this is the editor's reading alone.
+   */
+  async function resolveForEditor(type: string, data: Record<string, unknown>, id?: string): Promise<ResolvedContent & { unpublishedRegions: string[] }> {
+    const store = await editorCms();
+    const content = await store.resolveContent(type, withRegions(type, data), id ? { id } : {});
+    const unpublishedRegions: string[] = [];
+    for (const region of config.pages.has(type) ? regionsOf(config, type) : []) {
+      const entry = await store.get(region.fragment, "draft");
+      if (!entry || entry.stage !== "draft") continue;
+      unpublishedRegions.push(region.name);
+      const own = await store.resolveContent(FRAGMENT_TYPE, entry.data, { id: region.fragment });
+      Object.assign(content.fragments, own.fragments);
+      content.fragments[region.fragment] = {
+        id: region.fragment,
+        name: String(entry.data.name ?? region.label),
+        stage: "draft",
+        blocks: (entry.data.blocks as Block[] | undefined) ?? [],
+        params: (entry.data.params as ResolvedFragment["params"] | undefined) ?? [],
+        resolved: own.resolved,
+      };
+    }
+    return { ...content, unpublishedRegions };
+  }
+
   async function loadPage(id: string): Promise<LoadedPage | null> {
     const store = await editorCms();
     const entry = await store.get(id, "draft");
@@ -115,7 +142,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
       draft: entry.stage === "draft",
       data: entry.data,
       revision: entry.revision,
-      ...(await store.resolveContent(entry.type, withRegions(entry.type, entry.data), { id: entry.id })),
+      ...(await resolveForEditor(entry.type, entry.data, entry.id)),
     };
   }
 
@@ -270,7 +297,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
   }
 
   async function resolveContent(type: string, data: Record<string, unknown>, id?: string): Promise<ResolvedContent> {
-    return (await editorCms()).resolveContent(type, withRegions(type, data), id ? { id } : {});
+    return resolveForEditor(type, data, id);
   }
 
   async function listAssets(query: AssetQuery): Promise<{ rows: AssetRow[]; total: number }> {
