@@ -74,11 +74,22 @@ export function ContentList(props: { type: string }) {
     setQuery((draft) => void (draft.version += 1));
   };
   const label = () => typeLabel(env.config, props.type);
+  // The layout regions' fragments come first, under their regions' names, and apart from the pages of the rest (PREVIEW-3).
+  const regions = () => (props.type === FRAGMENT_TYPE ? [...env.config.regions.values()] : []);
+  const regionRows = createMemo(() => {
+    void query.version;
+    return Promise.all(regions().map(async (region) => ({ region, entry: await env.api.loadEntry(region.fragment) })));
+  });
+  const shownRegions = () => {
+    const typed = query.search.trim().toLowerCase();
+    return query.page === 1 ? regionRows().filter((row) => !typed || row.region.label.toLowerCase().includes(typed) || String(row.entry?.data.name ?? "").toLowerCase().includes(typed)) : [];
+  };
   // Server function arguments travel as JSON, which has no undefined: optional keys are left out, not set to undefined.
   const result = createMemo(() => {
     // Read so that a change to several entries shows at once.
     void query.version;
     return env.api.listEntries(props.type, {
+      ...(regions().length > 0 ? { exclude: regions().map((region) => region.fragment) } : {}),
       ...(query.search ? { search: query.search } : {}),
       ...(query.field ? { sort: { field: query.field, direction: query.direction } } : {}),
       page: query.page,
@@ -184,14 +195,38 @@ export function ContentList(props: { type: string }) {
               </tr>
             </thead>
             <tbody>
+              <For each={shownRegions()}>
+                {(row) => (
+                  <tr data-region={row.region.name}>
+                    <td class="cms-table-select" />
+                    <For each={columns()}>
+                      {(name, index) => (
+                        <td>
+                          <Show when={index() === 0} fallback={cell(row.entry?.data[name])}>
+                            {/* Its own address leads to it in place, inside a page. */}
+                            <a class="cms-table-primary" {...env.router.link(`${env.basePath}/fragments/${encodeURIComponent(row.region.fragment)}`)}>
+                              {`${row.region.label} · every page`}
+                            </a>
+                          </Show>
+                        </td>
+                      )}
+                    </For>
+                    <td>
+                      <PublicationBadge published={row.entry?.published ?? false} draft={row.entry?.draft ?? false} />
+                    </td>
+                  </tr>
+                )}
+              </For>
               <For
                 each={result().rows}
                 fallback={
-                  <tr>
-                    <td colspan={columns().length + 2}>
-                      <EmptyState icon={Inbox} title="No entries." description={query.search ? "Nothing matches the search." : `Create the first ${label().toLowerCase()}.`} />
-                    </td>
-                  </tr>
+                  <Show when={shownRegions().length === 0}>
+                    <tr>
+                      <td colspan={columns().length + 2}>
+                        <EmptyState icon={Inbox} title="No entries." description={query.search ? "Nothing matches the search." : `Create the first ${label().toLowerCase()}.`} />
+                      </td>
+                    </tr>
+                  </Show>
                 }
               >
                 {(row) => (

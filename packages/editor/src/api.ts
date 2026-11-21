@@ -47,6 +47,8 @@ export interface EntryQuery {
   /** Matches entries with this text in any text field. */
   search?: string;
   sort?: { field: string; direction: "asc" | "desc" };
+  /** Entries to leave out, by id: the fragments list shows the regions' fragments apart, first. */
+  exclude?: string[];
   page: number;
   pageSize: number;
 }

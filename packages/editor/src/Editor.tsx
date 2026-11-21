@@ -1,5 +1,5 @@
-import { ASSET_TYPE, type CmsConfig } from "@cms/core";
-import { ToastProvider, applyTheme, type EditorTheme, type ThemePreference } from "@cms/ui";
+import { ASSET_TYPE, regionOfFragment, type CmsConfig, type RegionDef } from "@cms/core";
+import { EmptyState, Skeleton, ToastProvider, applyTheme, type EditorTheme, type ThemePreference } from "@cms/ui";
 import { render } from "@solidjs/web";
 import { Loading, Match, Show, Switch, createEffect, createMemo, createSignal, lazy, onSettled, untrack } from "solid-js";
 import type { EditorApi, EditorSession } from "./api";
@@ -11,7 +11,8 @@ import { ScheduledList } from "./content/ScheduledList";
 import "@cms/ui/styles.css";
 import "./editor.css";
 import { EntryForm } from "./content/EntryForm";
-import { EnvProvider, type EditorEnv } from "./shell/env";
+import { EnvProvider, useEnv, type EditorEnv } from "./shell/env";
+import { regionUrl } from "./shell/regions";
 import { PageEditor } from "./page-editor/PageEditor";
 import { PageList } from "./content/PageList";
 import { createRouter } from "./shell/router";
@@ -145,7 +146,13 @@ export function Editor(props: EditorOptions & { api: EditorApi }) {
                 }
               >
                 <Match when={view("page")}>{(page) => <PageEditor id={page().id} />}</Match>
-                <Match when={view("fragment")}>{(fragment) => <PageEditor id={fragment().id} within={fragment().within} />}</Match>
+                <Match when={view("fragment")}>
+                  {(fragment) => (
+                    <Show when={!fragment().within && regionOfFragment(props.config, fragment().id)} fallback={<PageEditor id={fragment().id} within={fragment().within} />}>
+                      {(region) => <RegionRedirect region={region()} />}
+                    </Show>
+                  )}
+                </Match>
                 <Match when={view("gallery")}>
                   <Loading>
                     <Gallery theme={theme()} onTheme={setTheme} />
@@ -157,6 +164,25 @@ export function Editor(props: EditorOptions & { api: EditorApi }) {
         </div>
       </ToastProvider>
     </EnvProvider>
+  );
+}
+
+/** A layout region's fragment is never shown on its own (PREVIEW-3): its own address leads to it in place, inside a page. */
+function RegionRedirect(props: { region: RegionDef }) {
+  const env = useEnv();
+  const [nowhere, setNowhere] = createSignal(false);
+  onSettled(() => {
+    void regionUrl(env, untrack(() => props.region)).then((url) => {
+      if (url) env.router.navigate(url, { replace: true });
+      else setNowhere(true);
+    });
+  });
+  return (
+    <AppShell current={null}>
+      <Show when={nowhere()} fallback={<Skeleton lines={4} />}>
+        <EmptyState title={`No page draws the ${props.region.label.toLowerCase()}`} description="It is edited in place, inside a page that shows it." />
+      </Show>
+    </AppShell>
   );
 }
 

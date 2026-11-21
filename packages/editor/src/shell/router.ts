@@ -5,8 +5,11 @@ export type LeaveGuard = (to: string) => boolean | Promise<boolean>;
 
 export interface Router {
   path: () => string;
-  /** Goes to another screen, once every guard agrees. `force` skips them: after a delete, there is nothing left to guard. */
-  navigate(to: string, options?: { force?: boolean }): void;
+  /**
+   * Goes to another screen, once every guard agrees. `force` skips them: after a delete, there is nothing left to guard.
+   * `replace` takes the current screen's place in the history, for an address that only leads elsewhere.
+   */
+  navigate(to: string, options?: { force?: boolean; replace?: boolean }): void;
   /** Changes the address without leaving the screen: view state kept in the query, say. */
   replace(url: string): void;
   /** Props for an anchor that navigates without a page load. */
@@ -31,8 +34,9 @@ export function createRouter(): Router {
     for (const guard of guards) if (!(await guard(to))) return false;
     return true;
   };
-  const go = (to: string) => {
-    history.pushState(null, "", to);
+  const go = (to: string, replace = false) => {
+    if (replace) history.replaceState(null, "", to);
+    else history.pushState(null, "", to);
     here = to;
     setPath(new URL(to, location.href).pathname);
   };
@@ -53,9 +57,9 @@ export function createRouter(): Router {
     });
   };
   window.addEventListener("popstate", onPop);
-  const navigate = (to: string, options: { force?: boolean } = {}) => {
-    if (options.force || guards.size === 0) return go(to);
-    void allowed(to).then((ok) => ok && go(to));
+  const navigate = (to: string, options: { force?: boolean; replace?: boolean } = {}) => {
+    if (options.force || guards.size === 0) return go(to, options.replace);
+    void allowed(to).then((ok) => ok && go(to, options.replace));
   };
   return {
     path,

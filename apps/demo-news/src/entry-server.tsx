@@ -7,6 +7,7 @@ import config from "../cms.config";
 import App, { layoutBlocks } from "./App";
 import { siteCss, fonts } from "./design/css";
 import { islands } from "./islands";
+import PageView from "./PageView";
 import { site } from "./server/cms";
 
 export const render = createRenderer({
@@ -16,6 +17,7 @@ export const render = createRenderer({
   site,
   globals: { settings: { type: "siteSettings", select: { siteName: true } } },
   App,
+  PageView,
   // The header and footer are regions the layout draws: their styles and islands are the page's too.
   blocks: (result) => [...layoutBlocks(result, "header"), ...(result.page?.blocks ?? []), ...layoutBlocks(result, "footer")],
   baseCss: blocksCss + siteCss,

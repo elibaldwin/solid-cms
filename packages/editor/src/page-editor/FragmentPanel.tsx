@@ -1,4 +1,4 @@
-import { FRAGMENT, STYLE_PARAM, STYLE_PARAM_PROPERTIES, emptyValue, findBlock, fragmentIdOf, humanize, isQuery, isUnset, overrideFor, overridesOf, styleParamField, walkBlocks, type AnyField, type Block, type FragmentParam, type PropPath, type ResolvedFragment } from "@cms/core";
+import { FRAGMENT, STYLE_PARAM, STYLE_PARAM_PROPERTIES, emptyValue, findBlock, fragmentIdOf, humanize, isQuery, isUnset, overrideFor, overridesOf, styleParamField, walkBlocks, type AnyField, type Block, type FragmentParam, type PropPath, type RegionDef, type ResolvedFragment } from "@cms/core";
 import { Button, Dialog, Field, Icon, IconButton, Input, Select, Skeleton } from "@cms/ui";
 import { Component, SquarePen, Unlink, X } from "@cms/ui/icons";
 import { For, Show, createSignal } from "solid-js";
@@ -169,34 +169,49 @@ function OfferStyle(props: { session: Session; config: FieldContext["config"] })
   );
 }
 
-/** Says, while a fragment is being edited, that the edit is not to this page alone. A bar above the canvas, there for as long as the editing is. */
-export function FragmentBanner(props: { name: string; pages: PageSummary[] | undefined; onDone?: (() => void) | undefined }) {
+/**
+ * Says, while a fragment is being edited, that the edit is not to this page alone. A bar above the canvas, there for as
+ * long as the editing is. A layout region's says it is on every page (PREVIEW-2).
+ */
+export function FragmentBanner(props: { name: string; pages: PageSummary[] | undefined; region?: RegionDef | undefined; onDone?: (() => void) | undefined }) {
   const env = useEnv();
   const count = () => props.pages?.length ?? 0;
   return (
-    <div class="cms-fragment-bar" role="note">
+    <div class="cms-fragment-bar" role="note" data-region={props.region?.name}>
       <Icon icon={Component} />
-      <p class="cms-fragment-bar-text">
-        <strong>{props.pages ? `Editing fragment, used on ${count()} page${count() === 1 ? "" : "s"}` : "Editing fragment"}</strong>
-        <Show when={count() > 0}>
-          <span class="cms-fragment-pages">
-            {": "}
-            <For each={props.pages}>
-              {(page, index) => (
-                <>
-                  {index() > 0 ? ", " : ""}
-                  <a {...env.router.link(`${env.basePath}/pages/${encodeURIComponent(page.id)}`)}>{page.title || page.path}</a>
-                </>
-              )}
-            </For>
-          </span>
-        </Show>
-        <span class="cms-muted">{`. Changes to “${props.name || "Untitled"}” show everywhere it is placed, once it is published.`}</span>
-      </p>
+      <Show
+        when={props.region}
+        fallback={
+          <p class="cms-fragment-bar-text">
+            <strong>{props.pages ? `Editing fragment, used on ${count()} page${count() === 1 ? "" : "s"}` : "Editing fragment"}</strong>
+            <Show when={count() > 0}>
+              <span class="cms-fragment-pages">
+                {": "}
+                <For each={props.pages}>
+                  {(page, index) => (
+                    <>
+                      {index() > 0 ? ", " : ""}
+                      <a {...env.router.link(`${env.basePath}/pages/${encodeURIComponent(page.id)}`)}>{page.title || page.path}</a>
+                    </>
+                  )}
+                </For>
+              </span>
+            </Show>
+            <span class="cms-muted">{`. Changes to “${props.name || "Untitled"}” show everywhere it is placed, once it is published.`}</span>
+          </p>
+        }
+      >
+        {(region) => (
+          <p class="cms-fragment-bar-text">
+            <strong>{`Editing the ${region().label.toLowerCase()}, on every page`}</strong>
+            <span class="cms-muted">. Changes here apply to every page once they are published.</span>
+          </p>
+        )}
+      </Show>
       <Show when={props.onDone}>
         {(done) => (
-          <Button size="sm" variant="secondary" onClick={() => done()()}>
-            Back to the page
+          <Button size="sm" variant={props.region ? "primary" : "secondary"} onClick={() => done()()}>
+            {props.region ? "Done" : "Back to the page"}
           </Button>
         )}
       </Show>

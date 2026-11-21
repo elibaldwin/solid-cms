@@ -1,30 +1,26 @@
 import type { Block } from "@cms/core";
 import type { PageResult } from "@cms/core/server";
-import { Embeds, PublishedBlocks } from "@cms/solid";
-import { Show } from "solid-js";
-import config from "../cms.config";
-import PageView from "./PageView";
+import { Page, Region } from "@cms/solid";
 
 export interface SiteGlobals {
   settings: { siteName: string } | null;
 }
 
 /** The published blocks of a layout region (LAYOUT-3), read with the page. */
-export const layoutBlocks = (result: PageResult<SiteGlobals>, which: "header" | "footer"): Block[] => result.regions[which] ?? [];
+export const layoutBlocks = (result: Pick<PageResult<unknown>, "regions">, which: "header" | "footer"): Block[] => result.regions[which] ?? [];
 
-/** The restaurants' layout around a published page. Rendered on the server only. */
-export default function App(props: { result: PageResult<SiteGlobals> }) {
+/** The restaurants' layout: around a published page, and around the page in the editor's preview (PREVIEW-1). */
+export default function App() {
   return (
     <>
       <a class="salt-skip" href="#content">
         Skip to content
       </a>
       <header class="salt-header">
-        <PublishedBlocks config={config} blocks={layoutBlocks(props.result, "header")} name="header" />
+        <Region name="header" />
       </header>
       <main id="content" class="salt-main">
-        <Show
-          when={props.result.page}
+        <Page
           fallback={
             <section class="salt-page-head">
               <h1>That page isn't here</h1>
@@ -33,18 +29,10 @@ export default function App(props: { result: PageResult<SiteGlobals> }) {
               </p>
             </section>
           }
-        >
-          {(page) => (
-            <Embeds config={config}>
-              <PageView type={page().type} fields={page().fields}>
-                <PublishedBlocks config={config} blocks={page().blocks} />
-              </PageView>
-            </Embeds>
-          )}
-        </Show>
+        />
       </main>
       <footer class="salt-footer">
-        <PublishedBlocks config={config} blocks={layoutBlocks(props.result, "footer")} name="footer" />
+        <Region name="footer" />
       </footer>
     </>
   );

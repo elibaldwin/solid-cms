@@ -4,12 +4,12 @@ import { cacheTagHeaders, verifyPreviewToken, type GlobalSelect, type PageResult
 import { adminEntries } from "@cms/editor/server";
 import { EDITOR_ENTRY, PREVIEW_ENTRY } from "@cms/editor/vite";
 import editorCss from "@cms/editor/styles.css?inline";
-import { hasInteractiveBlocks, missingIslands, withoutUnusedPreloads, type AnyComponent, type IslandMap } from "@cms/solid";
+import { Embeds, LayoutContext, PublishedBlocks, hasInteractiveBlocks, missingIslands, withoutUnusedPreloads, type AnyComponent, type IslandMap, type LayoutParts, type PageView } from "@cms/solid";
 import { themeProperties } from "@cms/ui/theme";
 import uiCss from "@cms/ui/styles.css?inline";
 import type { StartServerRenderContext } from "@solidjs/vite-plugin";
 import { renderToStream, type JSX } from "@solidjs/web";
-import { NoHydration, type Component } from "solid-js";
+import { NoHydration, Show, type Component } from "solid-js";
 import Document from "./Document";
 import { previewSecret } from "./secret";
 import type { Site } from "./site";
@@ -30,8 +30,10 @@ export interface SiteRendererOptions<Globals> {
   getPage?(path: string, preview: string | null, params: Record<string, string>): Promise<PageResult<Globals>>;
   /** What every page reads besides itself, for the default `getPage`: site settings, a menu. */
   globals?: Record<string, GlobalSelect>;
-  /** The site's layout around a published page. Rendered on the server only. */
+  /** The site's layout around a published page. One drawn with `<Region>` and `<Page>` from @cms/solid is the editor preview's layout too (PREVIEW-1). */
   App: Component<{ result: PageResult<Globals> }>;
+  /** The app's page body, which `<Page>` draws around the page's blocks. */
+  PageView?: PageView;
   /** Every block the layout draws: the page's own, and those of fragments it shows (a header, a footer). Their styles and islands are the page's. */
   blocks?(result: PageResult<Globals>): Block[];
   /** The site's own stylesheet, small enough to travel in every page. */
@@ -95,6 +97,26 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
     return blocksOf(result).filter((block) => !own.has(block));
   };
 
+  /** What `<Region>` and `<Page>` draw on the site: a region's published blocks, and the page in the app's PageView. */
+  const layoutParts = (result: PageResult<Globals>): LayoutParts => ({
+    Region: (region) => <PublishedBlocks config={config} blocks={result.regions[region.name] ?? []} name={region.name} />,
+    Page: (drawn) => {
+      const PageBody = options.PageView;
+      if (!PageBody) throw new Error("The layout draws <Page>: give createRenderer the app's PageView.");
+      return (
+        <Show when={result.page} fallback={drawn.fallback}>
+          {(page) => (
+            <Embeds config={config}>
+              <PageBody type={page().type} fields={page().fields}>
+                <PublishedBlocks config={config} blocks={page().blocks} />
+              </PageBody>
+            </Embeds>
+          )}
+        </Show>
+      );
+    },
+  });
+
   function Page(props: { result: PageResult<Globals>; clientEntry: string; scheme?: string | null; origin: string }) {
     const meta = () => metaOf(props.result, { origin: props.origin });
     return (
@@ -113,7 +135,9 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
         rootAttributes={props.scheme ? { [schemeAttribute(config) ?? "data-theme"]: props.scheme } : undefined}
         clientEntry={hasInteractiveBlocks(config, blocksOf(props.result)) ? props.clientEntry : undefined}
       >
-        <options.App result={props.result} />
+        <LayoutContext value={layoutParts(props.result)}>
+          <options.App result={props.result} />
+        </LayoutContext>
       </Document>
     );
   }
@@ -204,9 +228,11 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
     // A draft link from the editor can ask for the scheme the editor was previewing in (VIEW-9).
     const asked = url.searchParams.get("scheme");
     const scheme = preview && (asked === "light" || asked === "dark") ? asked : null;
-    const html = withoutUnusedPreloads(
+    // A page sent as a string gets no doctype from the stream, and without one the browser lays it out in quirks mode,
+    // which the editor's preview (a streamed shell) is not in.
+    const html = `<!DOCTYPE html>${withoutUnusedPreloads(
       await renderToStream(() => <NoHydration><Page result={result} clientEntry={context.clientEntry} scheme={scheme} origin={url.origin} /></NoHydration>, renderOptions),
-    );
+    )}`;
     if (!result.page) {
       // Nothing is published here. If a page used to be, send the visitor to where it is now.
       const moved = preview ? null : await (await options.site.cms).redirects.resolve(path);

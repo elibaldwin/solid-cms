@@ -5,4 +5,4 @@ import manifest from "virtual:solid-manifest";
 import { createRenderer } from "../render";
 import { config, islands, pageApp, PageView, site } from "./index";
 
-export const render = createRenderer({ config, islands, manifest, site, App: pageApp(config, PageView), baseCss: blocksCss });
+export const render = createRenderer({ config, islands, manifest, site, App: pageApp(config, PageView), PageView, baseCss: blocksCss });

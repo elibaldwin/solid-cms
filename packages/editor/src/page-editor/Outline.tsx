@@ -1,6 +1,6 @@
-import { FRAGMENT, fragmentIdOf, type Block, type CmsConfig } from "@cms/core";
-import { ContextMenu, Tree, type MenuItem, type TreeNode } from "@cms/ui";
-import { Component, Rows3 } from "@cms/ui/icons";
+import { FRAGMENT, fragmentIdOf, type Block, type CmsConfig, type RegionDef } from "@cms/core";
+import { Button, ContextMenu, Icon, Tree, type MenuItem, type TreeNode } from "@cms/ui";
+import { Component, Lock, Rows3 } from "@cms/ui/icons";
 import { componentIcon } from "../shell/icons";
 import { startDrag } from "./drag";
 import { componentLabel, slotLabel } from "../shell/labels";
@@ -77,5 +77,19 @@ export function Outline(props: { config: CmsConfig; blocks: readonly Block[]; se
         }
       />
     </ContextMenu>
+  );
+}
+
+/** A layout region, as a locked row beside the page's blocks: not one of them, and edited in place (PREVIEW-2). */
+export function RegionRow(props: { region: RegionDef; onEdit: () => void }) {
+  return (
+    <div class="cms-outline-region" role="group" aria-label={`${props.region.label}, on every page`} data-outline-region={props.region.name}>
+      <Icon icon={Lock} size="sm" />
+      <span class="cms-outline-region-label">{props.region.label}</span>
+      <span class="cms-outline-region-detail">Every page</span>
+      <Button size="sm" variant="ghost" onClick={() => props.onEdit()}>
+        Edit
+      </Button>
+    </div>
   );
 }

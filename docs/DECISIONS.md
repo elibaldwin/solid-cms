@@ -127,6 +127,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0119 — The round trip's last differences (M30: TEST-5, on the full export)](#0119--the-round-trips-last-differences-m30-test-5-on-the-full-export) | active |
 | [0120 — The QA feedback tool (M31: QA-1 to QA-6)](#0120--the-qa-feedback-tool-m31-qa-1-to-qa-6) | active |
 | [0121 — Layout regions (M32: LAYOUT-1 to LAYOUT-4)](#0121--layout-regions-m32-layout-1-to-layout-4) | active. Replaces v2's FRAG-5 and DEMO-6 for the three demos, as the owner decided (REQUIREMENTS-v5 §2) |
+| [0122 — The whole page in the preview, and regions edited in place (M32: PREVIEW-1 to PREVIEW-4, LAYOUT-1)](#0122--the-whole-page-in-the-preview-and-regions-edited-in-place-m32-preview-1-to-preview-4-layout-1) | active |
 
 <!-- /index -->
 
@@ -1723,3 +1724,23 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
   - The old ids go into a temporary table first. Only then does the generated SQL drop `siteSettings.header` and `.footer`.
   - References inside other entries' JSON aren't rewritten. Nothing placed the demos' header or footer as a block.
 - **The layouts** read `result.regions` instead of the settings, and the settings select only `siteName`. The reference app, hello and usafacts don't declare regions and don't change (§3.1). The reference app's footer is still a fragment its settings point at, which FRAG-5's core test covers.
+
+## 0122 — The whole page in the preview, and regions edited in place (M32: PREVIEW-1 to PREVIEW-4, LAYOUT-1)
+
+**Status:** active.
+
+- **One layout, two renderers.**
+  - `@cms/solid` has `<Region name>` and `<Page fallback>`, read from a layout context. On the server, `render.tsx` supplies the published region blocks and the page. In the preview, `mountPreview` does: `<Page>` is the editable page, and `<Region>` is one fragment instance of the region's fragment.
+  - The demos' `App.tsx` take no props and use the two. `createRenderer` takes the app's `PageView`.
+  - The preview entry imports `src/App.tsx` by convention, and uses it only when the config declares regions. The reference app's layout reads globals and stays server-only, so its preview is unchanged.
+- **A region's instance id is its fragment's id** (`region-header`), so its blocks get exactly the ids, classes and CSS the published page gives them. Region CSS goes in `#cms-layout-styles`, as in production, so RENDER-8's check of `#cms-styles` still compares the page alone. PREVIEW-1's own check compares the layout: tags, classes, text, boxes within 1px, and the layout CSS, at two widths and in both schemes.
+- **The published page had no doctype.** Browsers drew every app's published pages in quirks mode while the preview used standards mode, so the two could differ: the restaurant contact page's footer sat 16px lower on the site. `render.tsx` now writes `<!DOCTYPE html>`, and PREVIEW-1 checks for standards mode.
+- **Editing a region in place:**
+  - A nested `PageEditor` for the region's fragment opens over the page editor, which stays mounted. Its selection, scroll and undo history are there when Done or Esc closes the region, and the two sessions keep separate undo stacks and separate publishing.
+  - In the page editor, clicks, hovers, drags, drops and right-clicks inside a region never touch a page block. Hovering outlines the region with "<label> · used on every page" and an Edit button, which sits at the label's left so it doesn't cover the header's own buttons. A double-click opens it too.
+  - The outline shows the first declared region above the page's blocks and the others below them, since the config gives regions no position.
+- **Elsewhere:**
+  - The fragments list puts regions first ("Site header · every page"). Opening one, and `/admin/fragments/region-*`, go to the in-place route inside the last page opened, or the home page.
+  - The palette has "Edit site header" and "Edit site footer".
+  - Pickers never offer a region's fragment, and its form has no Delete. The editor API answers a delete with 409 and `RegionFragmentError`'s message.
+  - `loadPage` and `resolveContent` include the drawn regions' published fragments, so a re-resolve doesn't drop them from the preview.

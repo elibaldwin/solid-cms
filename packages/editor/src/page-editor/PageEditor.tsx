@@ -1,4 +1,4 @@
-import { FRAGMENT, FRAGMENT_TYPE, fragmentIdOf, type Block, type ViewportPreset } from "@cms/core";
+import { FRAGMENT, FRAGMENT_TYPE, fragmentIdOf, regionOfFragment, regionsOf, type Block, type RegionDef, type ViewportPreset } from "@cms/core";
 import type { RichEditor } from "@cms/richtext";
 import { Button, Callout, EmptyState, IconButton, Menu, MenuAt, Panel, Skeleton, Tabs, useToast } from "@cms/ui";
 import { Ellipsis, ExternalLink, PanelLeft, PanelRight, Redo2, Undo2 } from "@cms/ui/icons";
@@ -12,7 +12,8 @@ import { focusField } from "../fields/focus";
 import { Brand } from "../shell/AppShell";
 import { CommandPalette, ShortcutsDialog } from "../shell/CommandPalette";
 import { useEnv } from "../shell/env";
-import { editorKeys, keysOf } from "../shell/keys";
+import { actionOf, editorKeys, isTyping, keysOf, type KeyPress } from "../shell/keys";
+import { regionUrl, rememberPage } from "../shell/regions";
 import { componentLabel, describeIssue, slotLabel } from "../shell/labels";
 import { BlockToolbar } from "./BlockToolbar";
 import { Canvas } from "./Canvas";
@@ -20,7 +21,7 @@ import { blockMenu, pageCommands, pageMenu, type PageActions } from "./commands"
 import { CreateFragmentDialog, FragmentBanner } from "./FragmentPanel";
 import { InsertPanel } from "./InsertPanel";
 import { Inspector, type InspectorTab } from "./Inspector";
-import { Outline } from "./Outline";
+import { Outline, RegionRow } from "./Outline";
 import { connectPreview } from "./preview";
 import { createSession, type SessionState } from "./session";
 import { breakpointsPx, presetsOf, readView, writeView, type Preset, type Scheme } from "./viewport";
@@ -53,12 +54,21 @@ const storedLayout = (): Layout => {
 /**
  * The visual editor for one page: outline and palette, live preview, and the inspector, around one editing session.
  * A fragment is edited the same way, by itself or, with `within`, in place: the page it was opened from stays on
- * the canvas, and the session is the fragment's, shown through one instance of it.
+ * the canvas, and the session is the fragment's, shown through one instance of it. A layout region is edited in place
+ * over its page's editor, which stays as it was underneath; `onDone` closes it (PREVIEW-2).
  */
-export function PageEditor(props: { id: string; within?: { page: string; instance: string } | undefined }) {
+export function PageEditor(props: { id: string; within?: { page: string; instance: string } | undefined; onDone?: (() => void) | undefined }) {
   const env = useEnv();
   // Which entry this is, and where it was opened from, is fixed for the editor's life: a different one is a different editor.
   const within = untrack(() => props.within);
+  const onDone = untrack(() => props.onDone);
+  // The layout region this fragment holds, if it holds one.
+  const region = regionOfFragment(env.config, untrack(() => props.id));
+  // A region opened in place, over this page's editor.
+  const [openRegion, setOpenRegion] = createSignal<RegionDef | null>(null);
+  const covered = () => openRegion() !== null;
+  // The same fact for the listeners on the window and the preview, which are not reactive scopes.
+  let regionOpen = false;
   // The view starts from the editor's URL when it carries one (a shared link), otherwise at the first preset, fitted.
   const linked = readView(location.search);
   const saved = () => (Array.isArray(env.preference("viewports")) ? (env.preference("viewports") as ViewportPreset[]) : []);
@@ -114,10 +124,14 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
         }
       }
       await session.load(ready);
-      if (session.state.doc?.type === FRAGMENT_TYPE) void env.api.fragmentPages(untrack(() => props.id)).then(setUsedOn);
+      if (session.state.doc?.type === FRAGMENT_TYPE && !region) void env.api.fragmentPages(untrack(() => props.id)).then(setUsedOn);
+      if (session.state.doc && session.state.doc.type !== FRAGMENT_TYPE) rememberPage(untrack(() => props.id));
       return ready.on((event) => {
+      // A region open over this editor has the attention: this preview is hidden under it.
+      if (regionOpen) return;
       if (event.type === "select") session.select(event.block);
-      if (event.type === "key") session.key(event);
+      if (event.type === "key") blockKey(event);
+      if (event.type === "region") void editRegion(event.name);
       if (event.type === "inlineEnd") session.breakHistory();
       if (event.type === "rich") {
         setCanvasRich(event.editor ? { block: event.block, prop: event.prop, editor: event.editor } : null);
@@ -139,7 +153,16 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
 
   onSettled(() => {
     const stop: (() => void)[] = [];
-    const onKey = editorKeys({ palette: () => void openPalette(), help: () => setShortcuts(true), other: (key) => session.key(key) });
+    // While a region is open over this editor, the keys are its editor's.
+    const onKey = editorKeys({
+      palette: () => {
+        if (!regionOpen) void openPalette();
+      },
+      help: () => {
+        if (!regionOpen) setShortcuts(true);
+      },
+      other: (key) => !regionOpen && blockKey(key),
+    });
     window.addEventListener("keydown", onKey);
     stop.push(() => window.removeEventListener("keydown", onKey));
     // Editing text on the canvas ends when attention goes anywhere but its toolbar and that toolbar's dialogs.
@@ -202,6 +225,42 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
     };
   });
   const leaveFor = (url: string) => env.router.navigate(url);
+  /** Leaves a region opened in place, once its edits are saved: the page's editor is back as it was. */
+  const done = async () => {
+    if (onDone && (await leaveGuard())) onDone();
+  };
+  /** A key for the blocks. Escape, with nothing selected and nothing being typed in, also closes a region opened in place. */
+  const blockKey = (key: KeyPress): boolean => {
+    if (onDone && actionOf(key) === "deselect" && !state.selected && !isTyping(document.activeElement)) {
+      void done();
+      return true;
+    }
+    return session.key(key);
+  };
+  /**
+   * Opens a region's fragment in place (PREVIEW-2): the page's pending save goes first, then the region's editor opens
+   * over this one, which stays mounted with its selection, scroll and history. From a fragment, there is no page here
+   * to open it in, so it opens inside one.
+   */
+  const editRegion = async (name: string) => {
+    const chosen = env.config.regions.get(name);
+    if (!chosen) return;
+    if (isFragment()) {
+      const url = await regionUrl(env, chosen, { home: true });
+      if (url) void leaveFor(url);
+      return;
+    }
+    await session.settle();
+    regionOpen = true;
+    setOpenRegion(chosen);
+  };
+  // What was published in the region shows on the page again.
+  const closeRegion = () => {
+    regionOpen = false;
+    setOpenRegion(null);
+    void session.refresh();
+  };
+  const drawnRegions = () => (state.doc && !isFragment() ? regionsOf(env.config, state.doc.type) : []);
   // "Edit fragment": the fragment's own session, with this page left on the canvas. Inside a fragment there is no page to leave there.
   const editInPlace = (instance: Block) => {
     const fragment = fragmentIdOf(instance);
@@ -286,7 +345,10 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
     id: untrack(() => props.id),
     basePath: env.basePath,
     isFragment,
+    isRegion: region !== undefined,
     hasFragments: env.config.types.has(FRAGMENT_TYPE),
+    regions: () => (isFragment() ? [...env.config.regions.values()].filter((each) => each !== region) : drawnRegions()),
+    editRegion: (name) => void editRegion(name),
     label: (name) => componentLabel(env.config, name),
     pages,
     presets,
@@ -313,196 +375,222 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
   };
 
   return (
-    <div class="cms-editor">
-      <header class="cms-topbar">
-        <div class="cms-topbar-start">
-          <IconButton icon={PanelLeft} label={layout.leftCollapsed ? "Show structure" : "Hide structure"} pressed={!layout.leftCollapsed} onClick={() => changeLayout({ leftCollapsed: !layout.leftCollapsed })} />
-          <nav class="cms-crumbs" aria-label="Breadcrumb">
-            <a class="cms-crumb-home" {...env.router.link(isFragment() ? `${env.basePath}/content/${FRAGMENT_TYPE}` : env.basePath)}>
-              <Brand />
-              <span class="cms-sr-only">{isFragment() ? "Fragments" : "Pages"}</span>
-            </a>
-            <span class="cms-crumb-sep" aria-hidden="true">
-              ›
+    <>
+      <div class="cms-editor" data-covered={covered() ? "" : undefined}>
+        <header class="cms-topbar">
+          <div class="cms-topbar-start">
+            <IconButton icon={PanelLeft} label={layout.leftCollapsed ? "Show structure" : "Hide structure"} pressed={!layout.leftCollapsed} onClick={() => changeLayout({ leftCollapsed: !layout.leftCollapsed })} />
+            <nav class="cms-crumbs" aria-label="Breadcrumb">
+              <a class="cms-crumb-home" {...env.router.link(isFragment() ? `${env.basePath}/content/${FRAGMENT_TYPE}` : env.basePath)}>
+                <Brand />
+                <span class="cms-sr-only">{isFragment() ? "Fragments" : "Pages"}</span>
+              </a>
+              <span class="cms-crumb-sep" aria-hidden="true">
+                ›
+              </span>
+              <h1 class="cms-crumb-current">{title() || "Untitled"}</h1>
+            </nav>
+            <PublicationBadge class="cms-publication" published={state.published} draft={state.draft} unpublishedLabel="Not published" />
+            <span class="cms-save-state" role="status" data-state={state.conflict ? "conflict" : state.save}>
+              {state.conflict ? "Changed elsewhere" : saveLabels[state.save]}
             </span>
-            <h1 class="cms-crumb-current">{title() || "Untitled"}</h1>
-          </nav>
-          <PublicationBadge class="cms-publication" published={state.published} draft={state.draft} unpublishedLabel="Not published" />
-          <span class="cms-save-state" role="status" data-state={state.conflict ? "conflict" : state.save}>
-            {state.conflict ? "Changed elsewhere" : saveLabels[state.save]}
-          </span>
-        </div>
-        <div class="cms-topbar-center">
-          <ViewportControls session={session} presets={presets()} onSavePreset={savePreset} onRemovePreset={removePreset} onScheme={chooseScheme} />
-        </div>
-        <div class="cms-topbar-end">
-          <IconButton icon={Undo2} label="Undo" shortcut={keysOf("undo")} disabled={state.undoable === 0} onClick={() => session.undo()} />
-          <IconButton icon={Redo2} label="Redo" shortcut={keysOf("redo")} disabled={state.redoable === 0} onClick={() => session.redo()} />
-          <span class="cms-topbar-divider" aria-hidden="true" />
-          {/* Plugins extend pages. A fragment has no address, title or search listing for them to work on. */}
-          <For each={isFragment() ? [] : extensions().actions}>
-            {(action) => (
-              <Button variant="ghost" disabled={state.status !== "ready"} onClick={() => action.run(editorContext)}>
-                {action.label}
-              </Button>
-            )}
-          </For>
-          <Show when={!state.conflict && (state.save === "dirty" || state.save === "failed")}>
-            <Button variant="ghost" onClick={() => void session.save()}>
-              Save draft
-            </Button>
-          </Show>
-          <Show when={!isFragment()}>
-            <Button variant="ghost" icon={ExternalLink} disabled={state.status !== "ready"} onClick={() => void viewDraft()}>
-              View draft
-            </Button>
-          </Show>
-          <Menu label="Page actions" placement="bottom-end" items={pageMenu(actions)} trigger={(trigger) => <IconButton icon={Ellipsis} label="More actions" {...trigger} />} />
-          <DeletePageDialog
-            page={deleting() ? { id: props.id, title: title() } : null}
-            noun={isFragment() ? "fragment" : "page"}
-            onClose={() => setDeleting(false)}
-            onDeleted={() => env.router.navigate(isFragment() ? `${env.basePath}/content/${FRAGMENT_TYPE}` : env.basePath, { force: true })}
-          />
-          <ScheduleDialog open={scheduling()} entry={props.id} title={title() || "Untitled"} onClose={() => setScheduling(false)} />
-          <CommandPalette open={palette()} commands={() => pageCommands(actions)} onClose={() => setPalette(false)} />
-          <ShortcutsDialog open={shortcuts()} onClose={() => setShortcuts(false)} />
-          <CreateFragmentDialog
-            open={naming()}
-            count={state.also.length + 1}
-            onClose={() => setNaming(false)}
-            onCreate={createFragment}
-          />
-          <Button variant="primary" disabled={state.status !== "ready"} onClick={() => actions.publish()}>
-            Publish
-          </Button>
-          <IconButton icon={PanelRight} label={layout.rightCollapsed ? "Show properties" : "Hide properties"} pressed={!layout.rightCollapsed} onClick={() => changeLayout({ rightCollapsed: !layout.rightCollapsed })} />
-        </div>
-      </header>
-
-      <div class="cms-workspace">
-        <Panel side="left" label="Structure" size={layout.left} collapsed={layout.leftCollapsed} onResize={(left) => changeLayout({ left })} onCollapse={() => changeLayout({ leftCollapsed: true })}>
-          <Tabs
-            label="Structure"
-            fill
-            value={leftTab()}
-            onChange={setLeftTab}
-            tabs={[
-              { value: "outline", label: "Outline" },
-              { value: "insert", label: "Insert" },
-            ]}
-          >
-            <Switch>
-              <Match when={state.status === "loading"}>
-                <div class="cms-pad">
-                  <Skeleton lines={5} />
-                </div>
-              </Match>
-              <Match when={state.status === "missing"}>
-                <EmptyState size="sm" title={within || isFragment() ? "This fragment doesn't exist." : "This page doesn't exist."} description="It may have been deleted." />
-              </Match>
-              <Match when={leftTab() === "insert"}>
-                <InsertPanel config={env.config} session={session} frame={() => frame} target={targetLabel()} />
-              </Match>
-              <Match when={state.doc}>
-                {(doc) => (
-                  <Show when={doc().blocks.length > 0} fallback={<EmptyState size="sm" title={isFragment() ? "An empty fragment" : "An empty page"} description="Add the first block from the Insert tab." />}>
-                    <Outline config={env.config} blocks={doc().blocks} session={session} frame={() => frame} menu={() => blockMenu(actions)} />
-                  </Show>
-                )}
-              </Match>
-            </Switch>
-          </Tabs>
-        </Panel>
-
-        <div class="cms-canvas">
-          <Show when={isFragment()}>
-            <FragmentBanner name={title()} pages={usedOn()} onDone={within ? () => void leaveFor(`${env.basePath}/pages/${encodeURIComponent(within.page)}`) : undefined} />
-          </Show>
-          <div class="cms-canvas-notes">
-            <Show when={state.message}>
-              <Callout tone="warning" role="alert">
-                {state.message}
-              </Callout>
-            </Show>
-            <Show when={state.conflict}>
-              <Callout tone="warning" title="Someone else saved this page" role="alert">
-                <p>It was saved somewhere else after you opened it, so your changes here can't be saved over it. Reload to see the latest version; your unsaved changes here are lost.</p>
-                <Button variant="secondary" onClick={() => void session.load()}>
-                  Reload
-                </Button>
-              </Callout>
-            </Show>
-            <Show when={state.issues.length > 0 && !state.conflict}>
-              <Callout tone="danger" title="This can't be saved yet">
-                <ul class="cms-issues" aria-label="Problems">
-                  <For each={state.issues}>
-                    {(issue) => {
-                      const said = () => describeIssue(env.config, state.doc?.type ?? "", issue, blockType);
-                      return (
-                        <li>
-                          <Show
-                            when={said().block}
-                            fallback={
-                              <Show when={said().where} fallback={issue.message}>
-                                <button type="button" class="cms-issue-link" onClick={() => goToField(issue.path)}>
-                                  {said().where}: {issue.message}
-                                </button>
-                              </Show>
-                            }
-                          >
-                            {(block) => (
-                              <button type="button" class="cms-issue-link" onClick={() => session.select(block())}>
-                                {said().where}: {issue.message}
-                              </button>
-                            )}
-                          </Show>
-                        </li>
-                      );
-                    }}
-                  </For>
-                </ul>
-              </Callout>
-            </Show>
           </div>
-          <Canvas session={session} previewUrl={env.previewUrl} breakpoints={breakpoints()} scheme={scheme()} onFrame={(element) => (frame = element)} onStage={(element) => (stage = element)} onScale={setCanvasScale}>
-            <BlockToolbar session={session} bridge={bridge} frame={() => frame} stage={() => stage} menu={() => blockMenu(actions)} />
-          </Canvas>
-          <nav class="cms-selection-path" aria-label="Selection">
-            <button type="button" class="cms-path-step" aria-current={state.selected ? undefined : "true"} onClick={() => session.select(null)}>
-              {isFragment() ? "Fragment" : "Page"}
-            </button>
-            <For each={state.selected ? session.pathTo(state.selected) : []}>
-              {(block) => (
-                <>
-                  <span class="cms-crumb-sep" aria-hidden="true">
-                    ›
-                  </span>
-                  <button type="button" class="cms-path-step" aria-current={block.id === state.selected ? "true" : undefined} onClick={() => session.select(block.id)}>
-                    {labelOf(block)}
-                  </button>
-                </>
+          <div class="cms-topbar-center">
+            <ViewportControls session={session} presets={presets()} onSavePreset={savePreset} onRemovePreset={removePreset} onScheme={chooseScheme} />
+          </div>
+          <div class="cms-topbar-end">
+            <IconButton icon={Undo2} label="Undo" shortcut={keysOf("undo")} disabled={state.undoable === 0} onClick={() => session.undo()} />
+            <IconButton icon={Redo2} label="Redo" shortcut={keysOf("redo")} disabled={state.redoable === 0} onClick={() => session.redo()} />
+            <span class="cms-topbar-divider" aria-hidden="true" />
+            {/* Plugins extend pages. A fragment has no address, title or search listing for them to work on. */}
+            <For each={isFragment() ? [] : extensions().actions}>
+              {(action) => (
+                <Button variant="ghost" disabled={state.status !== "ready"} onClick={() => action.run(editorContext)}>
+                  {action.label}
+                </Button>
               )}
             </For>
-          </nav>
-          <MenuAt at={menuAt()} label="Block actions" items={blockMenu(actions)} onClose={() => setMenuAt(null)} />
-        </div>
+            <Show when={!state.conflict && (state.save === "dirty" || state.save === "failed")}>
+              <Button variant="ghost" onClick={() => void session.save()}>
+                Save draft
+              </Button>
+            </Show>
+            <Show when={!isFragment()}>
+              <Button variant="ghost" icon={ExternalLink} disabled={state.status !== "ready"} onClick={() => void viewDraft()}>
+                View draft
+              </Button>
+            </Show>
+            <Menu label="Page actions" placement="bottom-end" items={pageMenu(actions)} trigger={(trigger) => <IconButton icon={Ellipsis} label="More actions" {...trigger} />} />
+            <DeletePageDialog
+              page={deleting() ? { id: props.id, title: title() } : null}
+              noun={isFragment() ? "fragment" : "page"}
+              onClose={() => setDeleting(false)}
+              onDeleted={() => env.router.navigate(isFragment() ? `${env.basePath}/content/${FRAGMENT_TYPE}` : env.basePath, { force: true })}
+            />
+            <ScheduleDialog open={scheduling()} entry={props.id} title={title() || "Untitled"} onClose={() => setScheduling(false)} />
+            <CommandPalette open={palette()} commands={() => pageCommands(actions)} onClose={() => setPalette(false)} />
+            <ShortcutsDialog open={shortcuts()} onClose={() => setShortcuts(false)} />
+            <CreateFragmentDialog
+              open={naming()}
+              count={state.also.length + 1}
+              onClose={() => setNaming(false)}
+              onCreate={createFragment}
+            />
+            <Button variant="primary" disabled={state.status !== "ready"} onClick={() => actions.publish()}>
+              Publish
+            </Button>
+            <IconButton icon={PanelRight} label={layout.rightCollapsed ? "Show properties" : "Hide properties"} pressed={!layout.rightCollapsed} onClick={() => changeLayout({ rightCollapsed: !layout.rightCollapsed })} />
+          </div>
+        </header>
 
-        <Panel side="right" label="Properties" size={layout.right} collapsed={layout.rightCollapsed} onResize={(right) => changeLayout({ right })} onCollapse={() => changeLayout({ rightCollapsed: true })}>
-          <Inspector
-            session={session}
-            tab={rightTab()}
-            onTab={setRightTab}
-            bridge={bridge}
-            scheme={scheme()}
-            canvasRich={canvasRich}
-            context={editorContext}
-            isFragment={isFragment()}
-            onEditFragment={isFragment() ? undefined : editInPlace}
-            onOpenFragment={openFragment}
-          />
-        </Panel>
+        <div class="cms-workspace">
+          <Panel side="left" label="Structure" size={layout.left} collapsed={layout.leftCollapsed} onResize={(left) => changeLayout({ left })} onCollapse={() => changeLayout({ leftCollapsed: true })}>
+            <Tabs
+              label="Structure"
+              fill
+              value={leftTab()}
+              onChange={setLeftTab}
+              tabs={[
+                { value: "outline", label: "Outline" },
+                { value: "insert", label: "Insert" },
+              ]}
+            >
+              <Switch>
+                <Match when={state.status === "loading"}>
+                  <div class="cms-pad">
+                    <Skeleton lines={5} />
+                  </div>
+                </Match>
+                <Match when={state.status === "missing"}>
+                  <EmptyState size="sm" title={within || isFragment() ? "This fragment doesn't exist." : "This page doesn't exist."} description="It may have been deleted." />
+                </Match>
+                <Match when={leftTab() === "insert"}>
+                  <InsertPanel config={env.config} session={session} frame={() => frame} target={targetLabel()} />
+                </Match>
+                <Match when={state.doc}>
+                  {(doc) => (
+                    <>
+                      {/* The layout's regions, around the page's blocks and not among them: the first above, the rest below. */}
+                      <For each={drawnRegions().slice(0, 1)}>{(each) => <RegionRow region={each} onEdit={() => void editRegion(each.name)} />}</For>
+                      <Show when={doc().blocks.length > 0} fallback={<EmptyState size="sm" title={isFragment() ? "An empty fragment" : "An empty page"} description="Add the first block from the Insert tab." />}>
+                        <Outline config={env.config} blocks={doc().blocks} session={session} frame={() => frame} menu={() => blockMenu(actions)} />
+                      </Show>
+                      <For each={drawnRegions().slice(1)}>{(each) => <RegionRow region={each} onEdit={() => void editRegion(each.name)} />}</For>
+                    </>
+                  )}
+                </Match>
+              </Switch>
+            </Tabs>
+          </Panel>
+
+          <div class="cms-canvas">
+            <Show when={isFragment()}>
+              <FragmentBanner
+                name={title()}
+                pages={usedOn()}
+                region={region}
+                onDone={onDone ? () => void done() : within ? () => void leaveFor(`${env.basePath}/pages/${encodeURIComponent(within.page)}`) : undefined}
+              />
+            </Show>
+            <div class="cms-canvas-notes">
+              <Show when={state.message}>
+                <Callout tone="warning" role="alert">
+                  {state.message}
+                </Callout>
+              </Show>
+              <Show when={state.conflict}>
+                <Callout tone="warning" title="Someone else saved this page" role="alert">
+                  <p>It was saved somewhere else after you opened it, so your changes here can't be saved over it. Reload to see the latest version; your unsaved changes here are lost.</p>
+                  <Button variant="secondary" onClick={() => void session.load()}>
+                    Reload
+                  </Button>
+                </Callout>
+              </Show>
+              <Show when={state.issues.length > 0 && !state.conflict}>
+                <Callout tone="danger" title="This can't be saved yet">
+                  <ul class="cms-issues" aria-label="Problems">
+                    <For each={state.issues}>
+                      {(issue) => {
+                        const said = () => describeIssue(env.config, state.doc?.type ?? "", issue, blockType);
+                        return (
+                          <li>
+                            <Show
+                              when={said().block}
+                              fallback={
+                                <Show when={said().where} fallback={issue.message}>
+                                  <button type="button" class="cms-issue-link" onClick={() => goToField(issue.path)}>
+                                    {said().where}: {issue.message}
+                                  </button>
+                                </Show>
+                              }
+                            >
+                              {(block) => (
+                                <button type="button" class="cms-issue-link" onClick={() => session.select(block())}>
+                                  {said().where}: {issue.message}
+                                </button>
+                              )}
+                            </Show>
+                          </li>
+                        );
+                      }}
+                    </For>
+                  </ul>
+                </Callout>
+              </Show>
+            </div>
+            <Canvas session={session} previewUrl={env.previewUrl} breakpoints={breakpoints()} scheme={scheme()} onFrame={(element) => (frame = element)} onStage={(element) => (stage = element)} onScale={setCanvasScale}>
+              <BlockToolbar session={session} bridge={bridge} frame={() => frame} stage={() => stage} menu={() => blockMenu(actions)} />
+            </Canvas>
+            <nav class="cms-selection-path" aria-label="Selection">
+              <button type="button" class="cms-path-step" aria-current={state.selected ? undefined : "true"} onClick={() => session.select(null)}>
+                {isFragment() ? "Fragment" : "Page"}
+              </button>
+              <For each={state.selected ? session.pathTo(state.selected) : []}>
+                {(block) => (
+                  <>
+                    <span class="cms-crumb-sep" aria-hidden="true">
+                      ›
+                    </span>
+                    <button type="button" class="cms-path-step" aria-current={block.id === state.selected ? "true" : undefined} onClick={() => session.select(block.id)}>
+                      {labelOf(block)}
+                    </button>
+                  </>
+                )}
+              </For>
+            </nav>
+            <MenuAt at={menuAt()} label="Block actions" items={blockMenu(actions)} onClose={() => setMenuAt(null)} />
+          </div>
+
+          <Panel side="right" label="Properties" size={layout.right} collapsed={layout.rightCollapsed} onResize={(right) => changeLayout({ right })} onCollapse={() => changeLayout({ rightCollapsed: true })}>
+            <Inspector
+              session={session}
+              tab={rightTab()}
+              onTab={setRightTab}
+              bridge={bridge}
+              scheme={scheme()}
+              canvasRich={canvasRich}
+              context={editorContext}
+              isFragment={isFragment()}
+              onEditFragment={isFragment() ? undefined : editInPlace}
+              onOpenFragment={openFragment}
+            />
+          </Panel>
+        </div>
       </div>
-    </div>
+      <Show when={openRegion()} keyed>
+        {(open) => (
+          // The region's editor takes the focus, so its keys (Escape among them) are its own.
+          <div
+            class="cms-editor-over"
+            tabindex="-1"
+            ref={(element) => {
+              requestAnimationFrame(() => element.focus());
+            }}
+          >
+            <PageEditor id={open.fragment} within={{ page: props.id, instance: open.fragment }} onDone={closeRegion} />
+          </div>
+        )}
+      </Show>
+    </>
   );
 }

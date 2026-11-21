@@ -1,4 +1,4 @@
-import { FRAGMENT_TYPE, fragmentRoots, instantiateTemplate, isRef, isValidationError, type Block, type CmsConfig, type CmsUser, type Issue, type ResolvedContent } from "@cms/core";
+import { FRAGMENT_TYPE, fragmentRoots, instantiateTemplate, isRef, isValidationError, regionInstance, regionsOf, type Block, type CmsConfig, type CmsUser, type Issue, type ResolvedContent } from "@cms/core";
 import type { AssetLibrary } from "@cms/core/assets";
 import { createPreviewToken, summarize, type Cms, type StoredEntry, type Usage, type PublishBlockedError, type ReferencedError, type RestoreError } from "@cms/core/server";
 import type { AssetQuery, AssetRow, CreateResult, EditorApi, EditorSession, EntryQuery, EntryRow, EntrySummary, FragmentSummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult, ScheduledChange, BulkResult } from "@cms/editor";
@@ -94,6 +94,15 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
       .sort((a, b) => a.path.localeCompare(b.path));
   }
 
+  /**
+   * A page's content with an instance of each region its type draws after its blocks, for resolving: the preview
+   * draws the regions around the page, their published blocks with their references and queries resolved (PREVIEW-1).
+   */
+  const withRegions = (type: string, data: Record<string, unknown>): Record<string, unknown> => {
+    const drawn = config.pages.has(type) ? regionsOf(config, type) : [];
+    return drawn.length === 0 ? data : { ...data, blocks: [...((data.blocks as Block[] | undefined) ?? []), ...drawn.map(regionInstance)] };
+  };
+
   async function loadPage(id: string): Promise<LoadedPage | null> {
     const store = await editorCms();
     const entry = await store.get(id, "draft");
@@ -106,7 +115,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
       draft: entry.stage === "draft",
       data: entry.data,
       revision: entry.revision,
-      ...(await store.resolveContent(entry.type, entry.data, { id: entry.id })),
+      ...(await store.resolveContent(entry.type, withRegions(entry.type, entry.data), { id: entry.id })),
     };
   }
 
@@ -145,7 +154,11 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     const def = config.types.get(type);
     if (!def) return { rows: [], total: 0 };
     const textFields = Object.entries(def.fields).filter(([, field]) => field.kind === "text").map(([name]) => name);
-    const where = query.search && textFields.length > 0 ? { $or: textFields.map((name) => ({ [name]: { contains: query.search! } })) } : {};
+    const parts = [
+      ...(query.search && textFields.length > 0 ? [{ $or: textFields.map((name) => ({ [name]: { contains: query.search! } })) }] : []),
+      ...(query.exclude ?? []).map((id) => ({ id: { ne: id } })),
+    ];
+    const where = parts.length === 0 ? {} : parts.length === 1 ? parts[0]! : { $and: parts };
     const select = Object.fromEntries(Object.entries(def.fields).filter(([, field]) => !isRef(field) && field.kind !== "blocks").map(([name]) => [name, true as const]));
     const [found, total] = await Promise.all([
       store.find(type, {
@@ -244,7 +257,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
   }
 
   async function resolveContent(type: string, data: Record<string, unknown>, id?: string): Promise<ResolvedContent> {
-    return (await editorCms()).resolveContent(type, data, id ? { id } : {});
+    return (await editorCms()).resolveContent(type, withRegions(type, data), id ? { id } : {});
   }
 
   async function listAssets(query: AssetQuery): Promise<{ rows: AssetRow[]; total: number }> {

@@ -1,10 +1,11 @@
-import { FRAGMENT_TYPE, type Block } from "@cms/core";
+import { FRAGMENT_TYPE, type Block, type RegionDef } from "@cms/core";
 import type { MenuItem } from "@cms/ui";
 import { ArrowDown, ArrowUp, ClipboardPaste, Component, Copy, CopyPlus, CornerLeftUp, SquarePen, Trash2, Unlink } from "@cms/ui/icons";
 import type { PageSummary } from "../api";
 import type { EditorContext, EditorExtensions } from "../extensions";
 import type { Command } from "../shell/CommandPalette";
 import { keysOf } from "../shell/keys";
+import { editRegionLabel } from "../shell/regions";
 import { selectedInstance } from "./Inspector";
 import type { Session } from "./session";
 import type { Preset, Scheme } from "./viewport";
@@ -15,7 +16,12 @@ export interface PageActions {
   id: string;
   basePath: string;
   isFragment(): boolean;
+  /** Whether this is a layout region's fragment, which can't be deleted (LAYOUT-1). */
+  isRegion: boolean;
   hasFragments: boolean;
+  /** The layout regions the palette offers to edit (PREVIEW-4), and opening one. */
+  regions(): RegionDef[];
+  editRegion(name: string): void;
   label(name: string): string;
   pages(): PageSummary[];
   presets(): Preset[];
@@ -91,7 +97,7 @@ export function pageMenu(actions: PageActions): MenuItem[] {
     { separator: true },
     ...(fragment ? ([{ label: "Details and history", onSelect: () => actions.leaveFor(`${actions.basePath}/content/${FRAGMENT_TYPE}/${encodeURIComponent(actions.id)}`) }] satisfies MenuItem[]) : []),
     { label: fragment ? "Duplicate fragment" : "Duplicate page", onSelect: () => actions.duplicate() },
-    { label: fragment ? "Delete fragment…" : "Delete page…", danger: true, onSelect: () => actions.show.deleting() },
+    ...(actions.isRegion ? [] : ([{ label: fragment ? "Delete fragment…" : "Delete page…", danger: true, onSelect: () => actions.show.deleting() }] satisfies MenuItem[])),
   ];
 }
 
@@ -107,6 +113,7 @@ export function pageCommands(actions: PageActions): Command[] {
     { id: "redo", group: "Action", label: "Redo", shortcut: keysOf("redo"), run: () => session.redo() },
     { id: "schedule", group: "Action", label: "Schedule…", run: () => void session.save().then(() => actions.show.scheduling()) },
     ...(fragment ? [] : [{ id: "view-draft", group: "Action", label: "View draft", run: () => actions.viewDraft() }]),
+    ...actions.regions().map((region): Command => ({ id: `region-${region.name}`, group: "Action", label: editRegionLabel(region), keywords: "layout region every page", run: () => actions.editRegion(region.name) })),
     // Plugins' actions, as in the toolbar.
     ...(fragment ? [] : actions.extensions().actions.map((action): Command => ({ id: `plugin-${action.id}`, group: "Action", label: action.label, run: () => action.run(actions.context) }))),
     { id: "outline", group: "Show", label: "Outline", run: () => actions.show.leftTab("outline") },

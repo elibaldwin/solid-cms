@@ -5,6 +5,7 @@ import {
   FRAGMENT_TYPE,
   applyOp,
   applyResolved,
+  blocksCss,
   findBlock,
   fragmentIdOf,
   fragmentRoots,
@@ -12,11 +13,15 @@ import {
   overridesOf,
   pageCss,
   withOverrides,
+  regionInstance,
+  regionOfFragment,
+  regionsOf,
   resolveRichText,
   type Block,
   type CmsConfig,
   type EditableDoc,
   type Op,
+  type RegionDef,
   type ResolvedFragment,
   type ResolvedRefs,
   type RichTextDoc,
@@ -30,6 +35,7 @@ import type { AnyComponent } from "../component";
 import { setEditing } from "../edit";
 import { EmbedContext } from "../embeds";
 import { Image, type ImageAsset } from "../Image";
+import { LayoutContext, type Layout, type LayoutParts } from "../layout";
 import { dropTargetAt, type Dragged, type DropTarget } from "./dropTarget";
 import { Overlay } from "./Overlay";
 import { PreviewBlocks, renderEmbed } from "./PreviewBlocks";
@@ -53,7 +59,9 @@ export type PreviewEvent =
   /** A key pressed while focus is in the preview and not in an editable element. The editor owns the shortcuts. */
   | { type: "key"; key: string; meta: boolean; shift: boolean }
   /** A right-click, at a point of the preview's viewport. The editor shows its own menu there. */
-  | { type: "context"; block: string | null; x: number; y: number };
+  | { type: "context"; block: string | null; x: number; y: number }
+  /** A layout region was double-clicked, or its Edit button pressed: the editor opens its fragment in place. */
+  | { type: "region"; name: string; action: "edit" };
 
 /** What the editor calls on the preview. Both sides are same-origin, so this is a plain object on the iframe's window. */
 export interface PreviewBridge {
@@ -91,6 +99,8 @@ export const PREVIEW_BRIDGE = "__cmsPreview";
 export const PREVIEW_READY = "cms-preview-ready";
 /** The id of the style element that holds the page's compiled CSS, in production and in the preview. */
 export const STYLES_ID = "cms-styles";
+/** The id of the style element that holds the layout regions' compiled CSS. */
+export const LAYOUT_STYLES_ID = "cms-layout-styles";
 
 /** The host's page body: whatever it renders around the blocks from the page's own fields. */
 export type PageView = Component<{ type: string; fields: Record<string, unknown>; children: JSX.Element }>;
@@ -108,8 +118,19 @@ const own = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
  * Starts the preview app in the current document: a client-rendered page driven by a Solid store,
  * so each operation from the editor is a fine-grained update.
  */
-export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: HTMLElement; PageView: PageView }): PreviewBridge {
-  const { config, root } = options;
+export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: HTMLElement; PageView: PageView; Layout?: Layout | undefined }): PreviewBridge {
+  const { config } = options;
+  // The site's layout, drawn around the page when the site has regions to show in it (PREVIEW-1).
+  const LayoutView = options.Layout && config.regions.size > 0 ? options.Layout : undefined;
+  const regions = [...config.regions.values()].map((region) => ({ region, blocks: [regionInstance(region)] }));
+  let root = options.root;
+  // The layout draws its own <main>, so the preview's root can't be one.
+  if (LayoutView && root.localName === "main") {
+    const host = document.createElement("div");
+    host.id = root.id;
+    root.replaceWith(host);
+    root = host;
+  }
   const registry = createBlockRegistry();
   const [state, setState] = createStore<{ doc: PreviewDoc | null; resolved: ResolvedRefs; remount: Record<string, number>; fragments: Record<string, ResolvedFragment> }>({
     doc: null,
@@ -158,6 +179,10 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
   const styles = document.createElement("style");
   styles.id = STYLES_ID;
   document.head.append(styles);
+  // The regions' styles, apart from the page's, as the published page has them.
+  const layoutStyles = document.createElement("style");
+  layoutStyles.id = LAYOUT_STYLES_ID;
+  if (LayoutView) document.head.append(layoutStyles);
 
   render(
     () => (
@@ -194,11 +219,36 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
                 styles.textContent = css;
               },
             );
+            const drawn = createMemo(() => regionsOf(config, doc().type).map((region) => region.name));
+            createEffect(
+              () => (LayoutView ? blocksCss(config, styled(regions.filter((each) => drawn().includes(each.region.name)).flatMap((each) => each.blocks))) : ""),
+              (css) => {
+                layoutStyles.textContent = css;
+              },
+            );
+            const pageView = () => (
+              <options.PageView type={doc().type} fields={fields()}>
+                <PreviewBlocks config={config} blocks={doc().blocks} resolved={state.resolved} registry={registry} remount={state.remount} fragments={state.fragments} />
+              </options.PageView>
+            );
+            // A region is one instance of its fragment, which nothing on the page can select or drop into (PREVIEW-2).
+            const parts: LayoutParts = {
+              Page: () => pageView(),
+              Region: (region) => (
+                <Show when={drawn().includes(region.name) ? regions.find((each) => each.region.name === region.name) : undefined} keyed>
+                  {(found) => <PreviewBlocks config={config} blocks={found.blocks} resolved={state.resolved} registry={registry} remount={state.remount} fragments={state.fragments} bare />}
+                </Show>
+              ),
+            };
             return (
               <EmbedContext value={(block) => renderEmbed(config, block)}>
-                <options.PageView type={doc().type} fields={fields()}>
-                  <PreviewBlocks config={config} blocks={doc().blocks} resolved={state.resolved} registry={registry} remount={state.remount} fragments={state.fragments} />
-                </options.PageView>
+                {LayoutView ? (
+                  <LayoutContext value={parts}>
+                    <LayoutView />
+                  </LayoutContext>
+                ) : (
+                  pageView()
+                )}
               </EmbedContext>
             );
           }}
@@ -208,6 +258,20 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     root,
   );
 
+  const [hoveredRegion, setHoveredRegion] = createSignal<RegionDef | null>(null);
+  /** The layout region a node is inside, while the page is what is being edited. Its blocks aren't the page's (PREVIEW-2). */
+  const regionAt = (node: Node | null): RegionDef | undefined => {
+    if (!LayoutView || scoped || !node) return undefined;
+    return regions.find((each) => registry.nodesOf(each.region.fragment).some((top) => top === node || top.contains(node)))?.region;
+  };
+  const editRegion = (name: string) => {
+    setHoveredRegion(null);
+    emit({ type: "region", name, action: "edit" });
+  };
+  const boundaryLabel = (fragment: string) => {
+    const region = regionOfFragment(config, fragment);
+    return region ? `${region.label} · every page` : `Fragment: ${state.fragments[fragment]?.name ?? ""}`;
+  };
   const overlayHost = document.createElement("div");
   overlayHost.setAttribute("data-cms-overlay", "");
   document.body.append(overlayHost);
@@ -220,13 +284,22 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
         drop={drop()}
         label={(id) => fragmentName(id) ?? displayName(config.components.get(labelOf(id)), labelOf(id))}
         fragment={(id) => fragmentName(id) !== undefined}
-        boundary={scope() ? { rect: () => registry.rectOf(scope()!.instance), label: `Fragment: ${state.fragments[scope()!.fragment]?.name ?? ""}` } : null}
+        boundary={scope() ? { rect: () => registry.rectOf(scope()!.instance), label: boundaryLabel(scope()!.fragment) } : null}
+        region={
+          hoveredRegion()
+            ? { rect: () => registry.rectOf(hoveredRegion()!.fragment), label: `${hoveredRegion()!.label} · used on every page`, name: hoveredRegion()!.label, edit: () => editRegion(hoveredRegion()!.name) }
+            : null
+        }
       />
     ),
     overlayHost,
   );
 
   const targetAt = (x: number, y: number, dragged: Dragged): DropTarget | null => {
+    if (regionAt(document.elementFromPoint(x, y))) {
+      setDrop(null);
+      return null;
+    }
     const doc = editing(state);
     const target = doc ? dropTargetAt({ config, type: doc.type, blocks: doc.blocks, registry: view, x, y, dragged }) : null;
     setDrop(target);
@@ -378,8 +451,11 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
   });
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
+    // Ending the text edit is all this Escape does: the editor doesn't hear it.
     if (rich) endRich();
     else if (marked(event.target)?.isContentEditable) (event.target as HTMLElement).blur();
+    else return;
+    event.stopImmediatePropagation();
   });
 
   document.addEventListener("pointerdown", (event) => {
@@ -389,7 +465,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
       awaited = undefined;
     }
     // Inside text that is being edited, a press selects text; it doesn't start dragging the block.
-    if (marked(event.target)?.isContentEditable) return void (drag = undefined);
+    if (marked(event.target)?.isContentEditable || regionAt(event.target as Node)) return void (drag = undefined);
     const id = event.button === 0 ? view.blockAt(event.target as Node) : undefined;
     drag = id ? { id, type: labelOf(id), roots: rootsOf(id), x: event.clientX, y: event.clientY, active: false } : undefined;
   });
@@ -420,14 +496,26 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
         targetAt(event.clientX, event.clientY, drag);
         return;
       }
-      const block = view.blockAt(event.target as Node) ?? null;
+      const target = event.target as Node;
+      // The region's Edit button is on the overlay: reaching it keeps the region outlined.
+      if (overlayHost.contains(target)) return;
+      const region = regionAt(target) ?? null;
+      setHoveredRegion(region);
+      const block = region ? null : (view.blockAt(target) ?? null);
       if (block === hovered()) return;
       setHovered(block);
       emit({ type: "hover", block });
     },
     true,
   );
-  document.addEventListener("pointerleave", () => setHovered(null));
+  document.addEventListener("pointerleave", () => {
+    setHovered(null);
+    setHoveredRegion(null);
+  });
+  document.addEventListener("dblclick", (event) => {
+    const region = regionAt(event.target as Node);
+    if (region) editRegion(region.name);
+  });
   document.addEventListener(
     "click",
     (event) => {
@@ -439,8 +527,11 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
         event.stopPropagation();
         return;
       }
+      if (overlayHost.contains(target)) return;
       // Links and form submissions would navigate the preview away from the page being edited.
       if (target.closest("a, button[type=submit], input[type=submit]")) event.preventDefault();
+      // A click in a region selects nothing on the page. A double-click opens it.
+      if (regionAt(target)) return;
       const block = view.blockAt(target) ?? null;
       // With a fragment in scope, a click on the page around it selects nothing and changes nothing.
       if (scoped && block === null && registry.blockAt(target) !== undefined) return;
@@ -456,6 +547,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     // Text being edited keeps the browser's own menu, with its spelling and paste entries.
     if (marked(event.target)?.isContentEditable) return;
     event.preventDefault();
+    if (regionAt(event.target as Node)) return;
     const block = view.blockAt(event.target as Node) ?? null;
     setSelected(block);
     emit({ type: "context", block, x: event.clientX, y: event.clientY });
@@ -464,7 +556,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     const target = event.target as HTMLElement;
     if (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
     const meta = event.metaKey || event.ctrlKey;
-    if (meta || event.key === "Delete" || event.key === "Backspace") {
+    if (meta || event.key === "Delete" || event.key === "Backspace" || event.key === "Escape") {
       if (meta && ["z", "y", "d"].includes(event.key.toLowerCase())) event.preventDefault();
       emit({ type: "key", key: event.key, meta, shift: event.shiftKey });
     }
@@ -540,6 +632,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
       setScopeSignal(next);
       setSelected(null);
       setHovered(null);
+      setHoveredRegion(null);
     },
     select(block) {
       setSelected(block);

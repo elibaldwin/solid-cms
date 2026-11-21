@@ -1,4 +1,4 @@
-import type { CmsConfig } from "@cms/core";
+import { regionOfFragment, type CmsConfig } from "@cms/core";
 import { Badge, Button, IconButton, Input, Icon } from "@cms/ui";
 import { ArrowDown, ArrowUp, Search, X } from "@cms/ui/icons";
 import { For, Loading, Show, createMemo, createSignal } from "solid-js";
@@ -90,7 +90,8 @@ export function RefPicker(props: {
           <Input type="search" aria-label={`Search ${kinds()}`} placeholder={`Search ${kinds()}`} leading={<Icon icon={Search} size="sm" />} value={query()} onInput={(event) => setQuery(event.currentTarget.value)} />
           <Loading fallback={<p class="cms-muted">Searching…</p>}>
             <ul class="cms-ref-results" role="listbox" aria-label="Results">
-              <For each={results().filter((entry) => !props.many || !props.value.includes(entry.id))} fallback={<li class="cms-ref-none cms-muted">No matches</li>}>
+              {/* A layout region's fragment is the layout's, never content to point at (LAYOUT-1). */}
+              <For each={results().filter((entry) => (!props.many || !props.value.includes(entry.id)) && !regionOfFragment(props.config, entry.id))} fallback={<li class="cms-ref-none cms-muted">No matches</li>}>
                 {(entry) => (
                   <li role="presentation">
                     <button type="button" class="cms-ref-option" role="option" aria-selected={props.value.includes(entry.id) ? "true" : "false"} onClick={() => pick(entry.id)}>

@@ -52,6 +52,8 @@ interface PreviewContext {
   override?: (block: Block, prop: string) => { value: unknown; path: string; resolved: ResolvedRefs } | undefined;
   /** Inside a fragment instance: a block's styles with the instance's style parameters applied. */
   stylesOf?: (block: Block) => Block["styles"];
+  /** An empty fragment instance draws nothing, as on the published page, rather than a placeholder: a layout region. */
+  bare?: boolean;
 }
 
 /** A fragment as the preview holds it. */
@@ -86,6 +88,7 @@ function previewFragment(block: Block, id: string, key: string, context: Preview
           field: "blocks",
           prefix: key + FRAGMENT_SEP,
           trail: [...context.trail, fid],
+          ...(context.bare ? { bare: true } : {}),
           get resolved() {
             return context.fragments[fid]?.resolved ?? NOTHING;
           },
@@ -104,7 +107,7 @@ function previewFragment(block: Block, id: string, key: string, context: Preview
           (child) => previewBlock(child, inner),
         );
         // A memo, not a <Show>: the list is a reactive value, and has to be read where a change to it is seen.
-        const drawn = createMemo(() => ((fragment()?.blocks.length ?? 0) > 0 ? content() : <div data-cms-placeholder="">{fragment() ? "This fragment is empty." : "This fragment can't be shown."}</div>));
+        const drawn = createMemo(() => ((fragment()?.blocks.length ?? 0) > 0 ? content() : context.bare ? undefined : <div data-cms-placeholder="">{fragment() ? "This fragment is empty." : "This fragment can't be shown."}</div>));
         return drawn as unknown as JSX.Element;
       }}
     </Show>
@@ -254,6 +257,8 @@ export function PreviewBlocks(props: {
   field?: string;
   remount?: Record<string, number>;
   fragments?: Record<string, PreviewFragment>;
+  /** An empty fragment instance draws nothing, as on the published page: for a layout region. */
+  bare?: boolean;
 }): JSX.Element {
   const context: PreviewContext = untrack(() => ({
     config: props.config,
@@ -266,6 +271,7 @@ export function PreviewBlocks(props: {
     rootField: props.field ?? "blocks",
     prefix: "",
     trail: [],
+    ...(props.bare ? { bare: true } : {}),
   }));
   return <For each={props.blocks}>{(block) => previewBlock(block, context)}</For>;
 }

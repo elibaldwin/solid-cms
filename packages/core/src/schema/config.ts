@@ -1,4 +1,4 @@
-import { type Block } from "./blocks";
+import { FRAGMENT, type Block } from "./blocks";
 import { type ComponentDef, type SlotMap } from "./component";
 import { ASSET_TYPE, assetSelect, f, fieldsOf, isCountSelect, isRef, itemOf, type AnyField, type BlocksField, type Field, type FieldMap, type LooseSelect, type RefShape } from "./fields";
 import { type ResolvedStyleRules, type StyleRules } from "../style/sections";
@@ -184,6 +184,9 @@ export const regionFragmentId = (name: string) => `region-${name}`;
 
 /** The region a fragment backs, if it backs one. */
 export const regionOfFragment = (config: Pick<CmsConfig, "regions">, id: string): RegionDef | undefined => [...config.regions.values()].find((each) => each.fragment === id);
+
+/** The fragment instance that shows a region where the layout draws it, in the editor's preview. Its id is the fragment's, so the blocks inside get the ids the published page gives them. */
+export const regionInstance = (region: RegionDef): Block => ({ id: region.fragment, type: FRAGMENT, props: { fragment: region.fragment } });
 
 /** The regions drawn around a page of a type (LAYOUT-4): the type's own list, or every region. Without a type, every region. */
 export function regionsOf(config: Pick<CmsConfig, "regions" | "pages">, type?: string): RegionDef[] {

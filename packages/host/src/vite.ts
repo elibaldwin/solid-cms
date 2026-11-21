@@ -10,7 +10,7 @@ const DEFAULTS = "node_modules/@cms/host/src/app";
 /**
  * A CMS site's Vite setup in one call (ONE-2): server rendering and the published site's client entry, the editor and
  * its preview, and what an app may leave out. By convention an app has `cms.config.ts`, `cms.db.ts`, `migrations/`
- * and `src/PageView.tsx`. `src/middleware.ts`, `src/entry-server.tsx`, `src/server/cms.ts` (exporting `site`) and
+ * and `src/PageView.tsx`; its layout, `src/App.tsx`, is the preview's too (PREVIEW-1). `src/middleware.ts`, `src/entry-server.tsx`, `src/server/cms.ts` (exporting `site`) and
  * `src/islands.ts` are its own when it writes them, and the host's defaults otherwise.
  */
 export function cmsHost(options: { editor?: CmsEditorOptions } = {}): PluginOption[] {
@@ -51,7 +51,7 @@ export { default as PageView } from ${path("src/PageView.tsx")};
       serverFunctions: true,
     }),
     // The editor and its preview, as two more entries of the same build.
-    cmsEditor({ outDir: `${runDist()}/client`, ...options.editor }),
+    cmsEditor({ outDir: `${runDist()}/client`, ...(own("src/App.tsx") ? { layout: "src/App.tsx" } : {}), ...options.editor }),
     // Last, so it has the last word on where things go.
     runDirs(),
   ];

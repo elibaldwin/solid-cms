@@ -17,6 +17,7 @@ import {
   extractExternal,
   extractRefs, queryInputsOf,
   findBlock,
+  regionOfFragment,
   locate,
   type Block,
   type BlockStyles,
@@ -333,6 +334,11 @@ export function createSession(
     },
     /** Resolves once nothing is left unsaved that can be saved: saves what is pending, and waits for a save already on its way. */
     settle: () => drafts.settle(),
+    /** Asks again what the content's references resolve to, and for the fragments it shows: one may have been published since. */
+    refresh(): Promise<void> {
+      resolvedFor = "";
+      return resolveNow();
+    },
     /** Whether leaving would lose changes: unsaved, failed, on their way, or in conflict with someone else's save. */
     unsaved: () => drafts.unsaved(),
     /** Saves, then returns a link that shows this draft at the page's real URL. */
@@ -469,8 +475,8 @@ export function createSession(
     /** The fragments that may be placed at the current insertion point: every component at the top of each is allowed there. */
     addableFragments(): FragmentSummary[] {
       const position = insertPosition();
-      // A fragment can't be placed inside itself, which only matters when it is the one being edited.
-      return state.library.filter((fragment) => fragment.id !== options().id && canPlace(options().config, placement(), blocks(), position, FRAGMENT, undefined, fragment.roots).ok);
+      // A fragment can't be placed inside itself, which only matters when it is the one being edited. A region's is the layout's, not content (LAYOUT-1).
+      return state.library.filter((fragment) => fragment.id !== options().id && !regionOfFragment(options().config, fragment.id) && canPlace(options().config, placement(), blocks(), position, FRAGMENT, undefined, fragment.roots).ok);
     },
     addFragment: (fragment: string) => place({ id: newId(), type: FRAGMENT, props: { fragment } }, insertPosition()),
     refreshLibrary,

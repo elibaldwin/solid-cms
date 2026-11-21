@@ -1,3 +1,4 @@
+import type { JSX } from "@solidjs/web";
 import { Show, createEffect, createSignal } from "solid-js";
 import type { DropTarget } from "./dropTarget";
 import type { BlockRegistry } from "./registry";
@@ -14,7 +15,7 @@ const TOP = "2147483647";
 // The editor may draw the preview zoomed. It sends the inverse, so labels and outlines stay the same size on screen.
 const unzoom = "var(--cms-overlay-unzoom, 1)";
 
-function Box(props: { rect: DOMRect; label: string; strong: boolean; fragment?: boolean; dashed?: boolean }) {
+function Box(props: { rect: DOMRect; label: string; strong: boolean; fragment?: boolean; dashed?: boolean; region?: boolean; children?: JSX.Element }) {
   // The label sits above the block, or just inside it when the block touches the top of the viewport.
   const inside = () => props.rect.top < 18;
   const accent = () => (props.fragment ? fragmentColor : blockColor);
@@ -34,7 +35,7 @@ function Box(props: { rect: DOMRect; label: string; strong: boolean; fragment?: 
       }}
     >
       <span
-        data-cms-overlay-label={props.fragment ? "fragment" : "block"}
+        data-cms-overlay-label={props.region ? "region" : props.fragment ? "fragment" : "block"}
         style={{
           position: "absolute",
           left: "0",
@@ -53,6 +54,7 @@ function Box(props: { rect: DOMRect; label: string; strong: boolean; fragment?: 
         }}
       >
         {props.label}
+        {props.children}
       </span>
     </div>
   );
@@ -72,11 +74,13 @@ export function Overlay(props: {
   fragment?: (id: string) => boolean;
   /** The instance whose fragment is being edited in place: a frame that stays around it. */
   boundary?: { rect: () => DOMRect | undefined; label: string } | null;
+  /** A layout region under the pointer: outlined as a whole, with a button that opens it for editing in place. */
+  region?: { rect: () => DOMRect | undefined; label: string; name: string; edit: () => void } | null;
 }) {
   // Block boxes move on scroll, resize and edits. Re-reading them every frame is cheap for two boxes, and only done
   // while something is outlined: with nothing selected or hovered, typing forces no layout (ONE-6).
   const [frame, setFrame] = createSignal(0);
-  const outlining = () => !!(props.selected || props.hovered || props.drop || props.boundary);
+  const outlining = () => !!(props.selected || props.hovered || props.drop || props.boundary || props.region);
   createEffect(outlining, (active) => {
     if (!active) return;
     let handle = requestAnimationFrame(function tick() {
@@ -90,6 +94,34 @@ export function Overlay(props: {
   return (
     <>
       <Show when={frame() >= 0 && props.boundary?.rect()}>{(rect) => <Box rect={rect()} label={props.boundary!.label} strong fragment dashed />}</Show>
+      <Show when={frame() >= 0 && props.region?.rect()}>
+        {(rect) => (
+          <Box rect={rect()} label={props.region!.label} strong={false} fragment dashed region>
+            <button
+              type="button"
+              data-cms-region-edit=""
+              aria-label={`Edit ${props.region!.name.toLowerCase()}`}
+              onClick={() => props.region?.edit()}
+              style={{
+                "margin-left": "6px",
+                height: "14px",
+                font: "inherit",
+                "line-height": "14px",
+                "vertical-align": "1px",
+                padding: "0 6px",
+                border: "0",
+                "border-radius": "3px",
+                color: onAccent,
+                background: fragmentColor,
+                cursor: "pointer",
+                "pointer-events": "auto",
+              }}
+            >
+              Edit
+            </button>
+          </Box>
+        )}
+      </Show>
       <Show when={props.hovered !== props.selected && rectOf(props.hovered)}>
         {(rect) => <Box rect={rect()} label={props.label(props.hovered!)} strong={false} fragment={props.fragment?.(props.hovered!)} />}
       </Show>

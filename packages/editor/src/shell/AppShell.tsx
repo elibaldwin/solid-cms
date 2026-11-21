@@ -7,6 +7,7 @@ import type { PageSummary } from "../api";
 import { CommandPalette, ShortcutsDialog, type Command } from "./CommandPalette";
 import { useEnv } from "./env";
 import { editorKeys, keysOf } from "./keys";
+import { editRegionLabel, regionUrl } from "./regions";
 
 /** The host's mark and name, or the default ones. */
 export function Brand() {
@@ -44,6 +45,20 @@ export function AppShell(props: { current: string | null; children: JSX.Element 
       go("Scheduled", `${env.basePath}/scheduled`),
       ...structured().map((def) => go(labelOf(def, def.name), `${env.basePath}/content/${def.name}`, "list content")),
       ...pages().map((page) => go(page.title || "Untitled", `${env.basePath}/pages/${encodeURIComponent(page.id)}`, page.path)),
+      // A layout region opens in place, on the home page (PREVIEW-4).
+      ...[...env.config.regions.values()].map(
+        (region): Command => ({
+          id: `region-${region.name}`,
+          group: "Action",
+          label: editRegionLabel(region),
+          keywords: "layout region every page",
+          run: () => {
+            void regionUrl(env, region, { home: true }).then((url) => {
+              if (url) env.router.navigate(url);
+            });
+          },
+        }),
+      ),
       ...(["light", "dark", "system"] as const).map((theme): Command => ({ id: `theme-${theme}`, group: "Theme", label: theme === "system" ? "Match the system" : `${theme[0]!.toUpperCase()}${theme.slice(1)} theme`, run: () => env.setTheme(theme) })),
       { id: "shortcuts", group: "Help", label: "Keyboard shortcuts", shortcut: keysOf("help"), run: () => setShortcuts(true) },
     ];

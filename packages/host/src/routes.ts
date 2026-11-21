@@ -95,6 +95,8 @@ export const editorRoutes = (options: Omit<EditorApiOptions, "currentUser" | "si
       const value = await (api[call] as (...given: unknown[]) => Promise<unknown>)(...args);
       return json({ value });
     } catch (error) {
+      // A region's fragment is part of the layout, and stays (LAYOUT-1). Told apart by name, as the other refusals are.
+      if (error instanceof Error && error.name === "RegionFragmentError") return json({ error: error.message }, 409);
       return json({ error: error instanceof Error ? error.message : String(error) }, 500);
     }
   };

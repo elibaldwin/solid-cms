@@ -543,6 +543,48 @@
   flex-direction: column;
   min-block-size: 0;
 }
+/* A layout region opened in place covers its page's editor, which stays as it was underneath (PREVIEW-2). */
+.cms-editor[data-covered] {
+  visibility: hidden;
+}
+.cms-editor-over {
+  position: fixed;
+  inset: 0;
+  z-index: var(--cms-z-raised);
+  display: flex;
+  flex-direction: column;
+  background: var(--cms-bg);
+}
+.cms-editor-over:focus {
+  outline: none;
+}
+/* A layout region in the outline: locked, beside the page's blocks rather than among them. */
+.cms-outline-region {
+  display: flex;
+  align-items: center;
+  gap: var(--cms-space-2);
+  margin: var(--cms-space-1) var(--cms-space-2);
+  padding: var(--cms-space-1) var(--cms-space-2);
+  border: var(--cms-hairline) dashed var(--cms-fragment);
+  border-radius: var(--cms-radius-md);
+  background: var(--cms-fragment-subtle);
+  font-size: var(--cms-text-sm);
+}
+.cms-outline-region > .cms-icon {
+  flex: none;
+  color: var(--cms-fragment);
+}
+.cms-outline-region-label {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  font-weight: var(--cms-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cms-outline-region-detail {
+  color: var(--cms-text-muted);
+}
 .cms-topbar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);

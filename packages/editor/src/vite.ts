@@ -17,11 +17,17 @@ export const CLIENT_ENTRY = "node_modules/@cms/editor/src/client-entry.ts";
 export interface CmsEditorOptions {
   /** The editor's entry. By default the plugin writes it: the editor over the app's config, at /admin. */
   editor?: string;
-  /** The preview's entry. By default the plugin writes it: the app's `PageView` around the blocks. */
+  /** The preview's entry. By default the plugin writes it: the app's `PageView` around the blocks, inside its layout when it has one. */
   preview?: string;
-  /** The app's config, its page view and its islands, for the entries the plugin writes. */
+  /** The app's config, its page view, its layout and its islands, for the entries the plugin writes. */
   config?: string;
   pageView?: string;
+  /**
+   * The app's layout (`src/App.tsx`), drawn around the page in the preview when the config declares regions (PREVIEW-1).
+   * A layout that reads anything else from the page result (the reference app's reads its globals) stays server-only:
+   * its config declares no regions, so the preview draws the page alone, as before.
+   */
+  layout?: string;
   islands?: string;
   outDir?: string;
 }
@@ -44,8 +50,8 @@ mountEditor(document.getElementById("cms-root"), { config, basePath: "/admin", p
     [PREVIEW_ENTRY]: () => `import { PREVIEW_BRIDGE, PREVIEW_READY, mountPreview } from "@cms/solid";
 import config from ${path(options.config ?? "cms.config.ts")};
 import PageView from ${path(options.pageView ?? "src/PageView.tsx")};
-// The page as it is being edited, drawn by the same components as the published site.
-window[PREVIEW_BRIDGE] = mountPreview({ config, root: document.getElementById("cms-root"), PageView });
+${options.layout ? `import Layout from ${path(options.layout)};\n` : ""}// The page as it is being edited, drawn by the same components as the published site, in the site's layout when it has regions.
+window[PREVIEW_BRIDGE] = mountPreview({ config, root: document.getElementById("cms-root"), PageView${options.layout ? ", Layout: config.regions.size > 0 ? Layout : undefined" : ""} });
 window.parent.postMessage(PREVIEW_READY, location.origin);
 `,
     [ISLANDS]: () => `export { islands } from ${path(options.islands ?? "src/islands.ts")};

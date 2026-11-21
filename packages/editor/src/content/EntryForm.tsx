@@ -1,4 +1,4 @@
-import { FRAGMENT_TYPE, applyOp, initialValues, validateEntry, type Issue, type PropPath } from "@cms/core";
+import { FRAGMENT_TYPE, applyOp, initialValues, regionOfFragment, validateEntry, type Issue, type PropPath } from "@cms/core";
 import { Button, Callout, Dialog, EmptyState, Icon, Skeleton, useToast } from "@cms/ui";
 import { History, SquarePen, Trash2 } from "@cms/ui/icons";
 import { For, Show, createMemo, createSignal, createStore, deep, onSettled, snapshot } from "solid-js";
@@ -216,9 +216,12 @@ export function EntryForm(props: { type: string; id: string | null }) {
             <Button variant="ghost" icon={History} onClick={() => setHistory(true)}>
               History
             </Button>
-            <Button variant="ghost" icon={Trash2} onClick={() => void remove()}>
-              Delete
-            </Button>
+            {/* A layout region's fragment is the layout's: it can be emptied, never deleted (LAYOUT-1). */}
+            <Show when={!regionOfFragment(env.config, props.id ?? "")}>
+              <Button variant="ghost" icon={Trash2} onClick={() => void remove()}>
+                Delete
+              </Button>
+            </Show>
             <Button variant="ghost" disabled={!state.published || !state.draft} onClick={() => void run(drafts.discard(), "Draft discarded", "always")}>
               Discard draft
             </Button>

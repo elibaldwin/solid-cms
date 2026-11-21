@@ -1,4 +1,4 @@
-import { FRAGMENT, FRAGMENT_TYPE, type CmsConfig } from "@cms/core";
+import { FRAGMENT, FRAGMENT_TYPE, regionOfFragment, type CmsConfig } from "@cms/core";
 import { EmptyState, Icon, Input, type IconNode } from "@cms/ui";
 import { Component, Search } from "@cms/ui/icons";
 import { componentIcon } from "../shell/icons";
@@ -34,6 +34,8 @@ export function InsertPanel(props: { config: CmsConfig; session: Session; frame:
     return props.session.addableFragments().filter((fragment) => !typed || fragment.name.toLowerCase().includes(typed));
   });
   const nothing = () => groups().length === 0 && fragments().length === 0;
+  // The layout regions' fragments are never content to place (LAYOUT-1).
+  const placeable = () => props.session.state.library.filter((fragment) => !regionOfFragment(props.config, fragment.id)).length;
 
   return (
     <section class="cms-insert" aria-label="Add block">
@@ -81,8 +83,8 @@ export function InsertPanel(props: { config: CmsConfig; session: Session; frame:
                 <EmptyState
                   size="sm"
                   icon={Component}
-                  title={props.session.state.library.length > 0 ? "No fragment fits here" : "No fragments yet"}
-                  description={props.session.state.library.length > 0 ? "A fragment goes where every block at its top may go." : "Select blocks and choose “Create fragment” to reuse them."}
+                  title={placeable() > 0 ? "No fragment fits here" : "No fragments yet"}
+                  description={placeable() > 0 ? "A fragment goes where every block at its top may go." : "Select blocks and choose “Create fragment” to reuse them."}
                 />
               }
             >
