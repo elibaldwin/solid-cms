@@ -1,3 +1,4 @@
+import { regionFragmentId } from "@cms/core";
 import type { Block, RichTextDoc, RichTextNode } from "@cms/core";
 import type { AssetLibrary } from "@cms/core/assets";
 import type { Cms } from "@cms/core/server";
@@ -196,12 +197,12 @@ export async function seedStore(cms: Cms, assets: AssetLibrary): Promise<void> {
       { label: "Fernhill", to: link("page-about"), children: [{ label: "About us", to: link("page-about") }, { label: "Repair week", to: link("page-repair-week") }, { label: "Autumn on the ridge", to: link("page-autumn") }] },
     ],
   });
-  await put("fragment", "frag-header", {
+  await put("fragment", regionFragmentId("header"), {
     name: "Site header",
     blocks: [block("Brand"), block("SiteMenu", { menu: "menu-main", look: "bar" }), block("CartDrawer")],
     params: [],
   });
-  await put("fragment", "frag-footer", {
+  await put("fragment", regionFragmentId("footer"), {
     name: "Site footer",
     blocks: [
       block("Columns", { columns: 2, minWidth: "18rem", gap: spacing(8) }, {
@@ -213,5 +214,5 @@ export async function seedStore(cms: Cms, assets: AssetLibrary): Promise<void> {
     ],
     params: [],
   });
-  await put("siteSettings", "settings", { siteName: "Fernhill Supply", header: "frag-header", footer: "frag-footer" });
+  await put("siteSettings", "settings", { siteName: "Fernhill Supply" });
 }

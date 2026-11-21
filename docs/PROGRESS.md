@@ -10,11 +10,13 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
   - Part E is done: SAFE-11, SAFE-12, ONE-4, TEST-5, the full re-import and OWN-6 (0113 to 0116, 0118, 0119). Part F is done: DOCS-1 to DOCS-5 (0117, FINDINGS).
   - FINDINGS' "v4 — Quality pass (M30)" has the before and after numbers. No screen changed in M30's last parts, so the gallery stands.
 - M31: QA-1 to QA-6 are done (DECISIONS 0120): `packages/qa`, `qa/flows.json`, and the tool's checks in `verify`. How to run it is in `packages/qa/README.md`.
+- v5 (`docs/REQUIREMENTS-v5.md`), from QA round 1, is under way: M32 (layout regions, the whole page in the preview), then M33 (polish), then M34 (QA tool fixes). LAYOUT-2 to LAYOUT-4 are done: regions in the config, read with the page in its one statement, and the demos' header and footer moved to them by migration 0008 (DECISIONS 0121).
 - `bun run verify` passes: typecheck, type-aware lint, migrations, every package's and app's tests on Postgres and on PGlite, and every app's browser tests in dev and production builds.
 
 ## Next step
 
-1. The owner's QA round 1, with the command at the end of this file. Then triage of `qa/round-1/report.md`.
+1. M32: LAYOUT-1's editor side (no region in a fragment picker, regions first in the fragments list), PREVIEW-1 and PREVIEW-2, then PREVIEW-3 and PREVIEW-4.
+2. M33, then M34, in the order of REQUIREMENTS-v5 section 5. Each QA comment is reproduced first, and every fix comes with a sweep recorded in FINDINGS.
 
 ## How to run
 
@@ -34,7 +36,9 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
-- Nothing in v4.
+- LAYOUT-1, PREVIEW-1, PREVIEW-2, PREVIEW-3, PREVIEW-4: M32.
+- FIX-1, A11Y-1, A11Y-2, SITE-1, SITE-2, SITE-3, SITE-4, SITE-5, ED-1, ED-2, ED-3, ED-4, ED-5, ED-6: M33.
+- QAT-1, QAT-2, QAT-3, QAT-4: M34.
 
 ## Checked another way
 

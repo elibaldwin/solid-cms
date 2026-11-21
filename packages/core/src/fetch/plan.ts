@@ -7,7 +7,7 @@ import { PAGE_BLOCK, querySites } from "../schema/queries";
 import { queriesSql } from "./queries";
 import { compileContext, type Compile } from "./where";
 
-type Config = Pick<CmsConfig, "types" | "pages" | "components" | "maxDepth">;
+type Config = Pick<CmsConfig, "types" | "pages" | "components" | "maxDepth"> & Partial<Pick<CmsConfig, "regions">>;
 
 export interface GlobalSelect {
   /** A singleton type, or with `where`, the one entry of a type that matches. */
@@ -254,6 +254,8 @@ export function planPageFetch(config: Config, stage: Stage, globals: Record<stri
   const roots = Object.entries(globals)
     .filter(([, global]) => config.types.has(FRAGMENT_TYPE) && fragmentSites(global.type).length > 0)
     .map(([name, global]) => `select r.target_id, true from ${REFS} r where r.site in (${fragmentSites(global.type).join(", ")}) and (r.source_id, r.stage) in (select g.entry_id, g.stage ${globalFrom(global, name, config, "g", others)})`);
+  // The layout's regions are fragments every page reads with it (LAYOUT-3).
+  for (const region of config.regions?.values() ?? []) roots.push(`select ${literal(region.fragment)}::text, true`);
 
   const plan = contentPlan(cx, config, others, {
     refs: `select ''::text as source_id, r.site, r.path, r.position, r.target_id from ${REFS} r join page_row p on r.source_id = p.entry_id and r.stage = p.stage`,

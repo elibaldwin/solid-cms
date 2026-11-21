@@ -1,3 +1,4 @@
+import { regionFragmentId } from "@cms/core";
 import type { Block, RichTextDoc, RichTextNode } from "@cms/core";
 import type { AssetLibrary } from "@cms/core/assets";
 import type { Cms } from "@cms/core/server";
@@ -226,12 +227,12 @@ export async function seedNews(cms: Cms, assets: AssetLibrary): Promise<void> {
     ],
   });
 
-  await put("fragment", "frag-header", {
+  await put("fragment", regionFragmentId("header"), {
     name: "Site header",
     blocks: [block("Masthead", { tagline: "Wrenmouth's newspaper since 1871" }), block("SiteMenu", { menu: "menu-sections", look: "bar" })],
     params: [],
   });
-  await put("fragment", "frag-footer", {
+  await put("fragment", regionFragmentId("footer"), {
     name: "Site footer",
     blocks: [
       block("Columns", { columns: 2, minWidth: "18rem", gap: spacing(8) }, {
@@ -243,5 +244,5 @@ export async function seedNews(cms: Cms, assets: AssetLibrary): Promise<void> {
     ],
     params: [],
   });
-  await put("siteSettings", "settings", { siteName: "The Harbor Ledger", header: "frag-header", footer: "frag-footer" });
+  await put("siteSettings", "settings", { siteName: "The Harbor Ledger" });
 }

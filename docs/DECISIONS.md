@@ -126,6 +126,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0118 — Ejecting the generated schema (M30: OWN-6)](#0118--ejecting-the-generated-schema-m30-own-6) | active |
 | [0119 — The round trip's last differences (M30: TEST-5, on the full export)](#0119--the-round-trips-last-differences-m30-test-5-on-the-full-export) | active |
 | [0120 — The QA feedback tool (M31: QA-1 to QA-6)](#0120--the-qa-feedback-tool-m31-qa-1-to-qa-6) | active |
+| [0121 — Layout regions (M32: LAYOUT-1 to LAYOUT-4)](#0121--layout-regions-m32-layout-1-to-layout-4) | active. Replaces v2's FRAG-5 and DEMO-6 for the three demos, as the owner decided (REQUIREMENTS-v5 §2) |
 
 <!-- /index -->
 
@@ -1699,3 +1700,26 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
   - "Go there" keeps its target across a page load in sessionStorage.
 - **QUAL-2 and the proxy.** QUAL-2's test scans `packages/*/src` and allows network calls in two CMS files only. The proxy exists to make network calls, and the owner's constraint rules out editing that test. So the proxy sits in `packages/qa/proxy/`, outside the scan, and the tool checks the same guarantee itself: no tracking patterns in any of its files, network calls only in the proxy, the CLI's port check and the overlay's calls to its own `/__qa/` API, and the proxy refuses an upstream that isn't this machine. If the owner would rather QUAL-2's test name the tool, that's a one-line exclusion there, and `proxy/` can move back into `src/`.
 - **`qa/flows.json`** has 30 flows: 15 on the news demo and the editor at large, 7 on the store and 8 on the restaurants. They were written from the three demo stories, GETTING-STARTED, the editor's main tasks, the store's basket and checkout, and the restaurant's reservations. Each step names only screens and buttons the editor has.
+
+## 0121 — Layout regions (M32: LAYOUT-1 to LAYOUT-4)
+
+**Status:** active. Replaces v2's FRAG-5 and DEMO-6 for the three demos, as the owner decided (REQUIREMENTS-v5 §2).
+
+- **The API:** `defineConfig({ layout: { regions: { header: region({ label: "Site header" }) } } })`.
+  - `config.regions` maps each name to `{ name, label, fragment }`. The fragment's id is `region-<name>` (`regionFragmentId`).
+  - Names take lowercase letters, digits and dashes, as variant names do. A region needs `fragmentType()`.
+  - A page type draws every region, or only those in `page(..., { regions: ["header"] })` (LAYOUT-4). `regionsOf(config, type)` says which.
+- **The fragments exist.**
+  - `ensureRegions(cms, config)` makes each missing one: empty, named by its label, and published.
+  - `cms db:prepare` and `db:reset`, and `scripts/db.ts`'s `prepare` and `reset`, run it after the seed, as `cms regions`. The seed only runs on an empty database, and makes the regions with content of its own. A throwaway (PGlite) site's start runs it too.
+  - `cms migrate` runs it only on a database that already has content: an existing site being migrated. On an empty one it would make the database look seeded, and the seed would never run, which DEMO-5's launcher test caught.
+  - `cms.delete` refuses a region's fragment with `RegionFragmentError`. Emptying it is allowed.
+- **Reading:**
+  - The page statement takes the regions' fragments as roots, beside the globals' fragments, so they come in the same single statement. `result.regions.<name>` holds the published blocks of each region the page type draws, expanded as a global's fragment is. A 404 gets every region.
+  - Each drawn region's fragment id is in the page's dependencies even before it has content, so its first publish reaches pages cached without it.
+  - A region's draft is never read here: OWN-1 holds, and only its own in-place editing shows it.
+- **Moving the demos' data (migration 0008 in each demo):**
+  - `moveEntriesSql(moves, pointers)` (`@cms/core/migrate`) moves entries to new ids inside the migration's transaction. It moves their rows in both stages, versions, references both ways, schedule, provenance and redirects, plus the reference columns named as pointers.
+  - The old ids go into a temporary table first. Only then does the generated SQL drop `siteSettings.header` and `.footer`.
+  - References inside other entries' JSON aren't rewritten. Nothing placed the demos' header or footer as a block.
+- **The layouts** read `result.regions` instead of the settings, and the settings select only `siteName`. The reference app, hello and usafacts don't declare regions and don't change (§3.1). The reference app's footer is still a fragment its settings point at, which FRAG-5's core test covers.

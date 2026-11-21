@@ -7,7 +7,8 @@ test("DEMO-5: the launcher brings up the newspaper on an empty database and list
   // Named as test databases are, so `--clean-tests` drops it if this run dies; its ports move with the run (TEST-2).
   const database = `${process.env.CMS_TEST_SERVER ?? LOCAL_SERVER}/cms_test_${process.pid}_launcher`;
   await dropDatabase(database);
-  const offset = 10_000 + Number(process.env.CMS_PORT_OFFSET ?? 0);
+  // Clear of the QA tool's demos, which run 10000 ports up (M31).
+  const offset = 20_000 + Number(process.env.CMS_PORT_OFFSET ?? 0);
   const launcher = Bun.spawn(["bun", "scripts/demo.ts", "news"], {
     cwd: join(import.meta.dir, "..", "..", ".."),
     env: { ...process.env, DATABASE_URL: database, DEMO_PORT_OFFSET: String(offset) },

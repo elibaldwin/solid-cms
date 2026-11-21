@@ -78,6 +78,12 @@ async function script(app: string, name: string): Promise<void> {
   if (code !== 0) throw new Error(`"${name}" failed in ${basename(app)}.`);
 }
 
+/** Makes the layout regions' fragments the seed left missing (LAYOUT-1). */
+async function regions(app: string): Promise<void> {
+  const code = await Bun.spawn(["bun", "x", "cms", "regions"], { cwd: app, stdin: "inherit", stdout: "inherit", stderr: "inherit" }).exited;
+  if (code !== 0) throw new Error(`"cms regions" failed in ${basename(app)}.`);
+}
+
 async function isEmpty(url: string): Promise<boolean> {
   const db = createPostgresDb(url, { max: 1 });
   try {
@@ -112,6 +118,7 @@ async function main(): Promise<void> {
         await createDatabase(url);
         await script(app, "db:migrate");
         await script(app, "db:seed");
+        await regions(app);
         console.log(`Reset ${databaseOf(url).name}.`);
       }
       return;
@@ -122,6 +129,7 @@ async function main(): Promise<void> {
         await createDatabase(url);
         await script(app, "db:migrate");
         if (await isEmpty(url)) await script(app, "db:seed");
+        await regions(app);
       }
       return;
     case "seed":

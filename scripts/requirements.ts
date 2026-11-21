@@ -8,7 +8,7 @@ import { join } from "node:path";
 //   bun scripts/requirements.ts --write  writes docs/REQUIREMENT-TESTS.md
 
 const root = join(import.meta.dir, "..");
-const DOCS = ["REQUIREMENTS.md", "REQUIREMENTS-v2.md", "REQUIREMENTS-v3.md", "REQUIREMENTS-v4.md"];
+const DOCS = ["REQUIREMENTS.md", "REQUIREMENTS-v2.md", "REQUIREMENTS-v3.md", "REQUIREMENTS-v4.md", "REQUIREMENTS-v5.md"];
 const TESTS = ["packages/*/src/**/*.test.{ts,tsx}", "packages/e2e/specs/**/*.spec.ts", "apps/*/scripts/**/*.test.ts", "apps/*/src/**/*.test.{ts,tsx}", "apps/*/e2e/**/*.spec.ts"];
 export const TABLE = "docs/REQUIREMENT-TESTS.md";
 const ID = /\b([A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*)-(\d+)\b/g;

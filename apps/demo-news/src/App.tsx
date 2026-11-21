@@ -6,13 +6,12 @@ import config from "../cms.config";
 import PageView from "./PageView";
 
 export interface SiteGlobals {
-  /** The header and footer are fragments; their blocks come back with the page, in `fragments`. */
-  settings: { siteName: string; header?: { id: string; name: string }; footer?: { id: string; name: string } } | null;
+  settings: { siteName: string } | null;
   sections?: { items?: MenuItem[] };
 }
 
-/** The blocks of the header and footer fragments the settings point at. */
-export const layoutBlocks = (result: PageResult<SiteGlobals>, which: "header" | "footer"): Block[] => result.fragments[result.globals.settings?.[which]?.id ?? ""] ?? [];
+/** The published blocks of a layout region (LAYOUT-3), read with the page. */
+export const layoutBlocks = (result: PageResult<SiteGlobals>, which: "header" | "footer"): Block[] => result.regions[which] ?? [];
 
 /** The site's layout around a published page. Rendered on the server only. */
 export default function App(props: { result: PageResult<SiteGlobals> }) {

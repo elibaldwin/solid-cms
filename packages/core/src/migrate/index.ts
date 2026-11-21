@@ -39,4 +39,5 @@ export {
 } from "./runner";
 export { emptySnapshot, sameSnapshot, snapshotOf, type Snapshot } from "./snapshot";
 export { upgradeData } from "./versions";
+export { moveEntriesSql, type EntryMove } from "./move";
 export type { MigrationPlan, Renames } from "./plan";

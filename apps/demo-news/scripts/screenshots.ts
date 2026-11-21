@@ -62,7 +62,7 @@ test("the editor", async ({ browser }) => {
   await page.goto("/admin/pages/article-town-hall-dredging-deal-council-harbor-cooperative-split");
   await expect(outline().getByRole("treeitem").first()).toBeVisible();
   await editorShot(page, "An article, its fields on the Page tab");
-  await page.goto("/admin/fragments/frag-header");
+  await page.goto("/admin/fragments/region-header");
   await expect(outline().getByRole("treeitem").first()).toBeVisible();
   await editorShot(page, "The site header, a fragment");
   await page.goto("/admin");

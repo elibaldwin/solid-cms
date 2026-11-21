@@ -1,5 +1,5 @@
 import { starterBlocks } from "@cms/blocks";
-import { assetSelect, assetType, defineConfig, f, fragmentType, menuType, page, type, type AccessRule } from "@cms/core";
+import { assetSelect, assetType, defineConfig, f, fragmentType, menuType, page, region, type, type AccessRule } from "@cms/core";
 import { seo } from "@cms/seo";
 import { component, deferred } from "@cms/solid";
 import type { Availability } from "./reservations/schedule";
@@ -204,6 +204,8 @@ export default defineConfig({
   // Search-engine fields on every page type, read by the page's head and the sitemap.
   plugins: [seo()],
   tokens,
+  // The header and footer are layout regions: one fragment each, edited in place from any page (LAYOUT-1).
+  layout: { regions: { header: region({ label: "Site header" }), footer: region({ label: "Site footer" }) } },
   editor: { theme: { productName: "Saltgrass Kitchen", logo: "/brand/mark.svg", accent: { light: "#1d4b4f", dark: "#8cc5c9" } } },
   access: { "*": { create: signedIn, update: signedIn, publish: admin }, submission: { create: admin, update: admin, publish: admin } },
   types: [
@@ -213,7 +215,7 @@ export default defineConfig({
     menuSection,
     pressMention,
     submission,
-    type("siteSettings", { siteName: f.text({ required: true }), header: f.ref(fragment, { label: "Header", select: { name: true } }), footer: f.ref(fragment, { label: "Footer", select: { name: true } }) }, { singleton: true }),
+    type("siteSettings", { siteName: f.text({ required: true }) }, { singleton: true }),
   ],
   components: [...own, ...generic],
   pages: [

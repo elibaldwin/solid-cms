@@ -1,3 +1,4 @@
+import { regionFragmentId } from "@cms/core";
 import type { Block, RichTextDoc } from "@cms/core";
 import type { AssetLibrary } from "@cms/core/assets";
 import type { Cms } from "@cms/core/server";
@@ -280,11 +281,11 @@ export async function seedRestaurants(cms: Cms, assets: AssetLibrary): Promise<v
       { label: "Saltgrass", to: link("page-story"), children: [{ label: "Our story", to: link("page-story") }, { label: "Press", to: link("page-press") }, { label: "Gift cards", to: link("page-gift-cards") }, { label: "Contact", to: link("page-contact") }] },
     ],
   });
-  await put("fragment", "frag-header", { name: "Site header", blocks: [block("Brand"), block("SiteMenu", { menu: "menu-main", look: "bar" }), button("Book a table", "page-reserve")], params: [] });
-  await put("fragment", "frag-footer", {
+  await put("fragment", regionFragmentId("header"), { name: "Site header", blocks: [block("Brand"), block("SiteMenu", { menu: "menu-main", look: "bar" }), button("Book a table", "page-reserve")], params: [] });
+  await put("fragment", regionFragmentId("footer"), {
     name: "Site footer",
     blocks: [columns(2, [block("SiteMenu", { menu: "menu-footer", look: "columns" }), text("Saltgrass Kitchen, its restaurants, people and menus are fictional: this is a demonstration site. No table is booked and nothing is charged.")], "18rem", 8)],
     params: [],
   });
-  await put("siteSettings", "settings", { siteName: "Saltgrass Kitchen", header: "frag-header", footer: "frag-footer" });
+  await put("siteSettings", "settings", { siteName: "Saltgrass Kitchen" });
 }

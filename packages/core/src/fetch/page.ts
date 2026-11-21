@@ -2,7 +2,7 @@ import { FRAGMENT_TYPE, type Block } from "../schema/blocks";
 import { expandFragments, standaloneFragment, type FragmentContent, type FragmentParam, type ResolvedContent, type ResolvedFragment } from "../content/fragments";
 import { applyResolved, groupResolved, stripNulls, unwrapRich, type ResolvedRefs, type ResolvedRow } from "../content/resolve";
 import type { Db } from "../db/types";
-import type { CmsConfig } from "../schema/config";
+import { regionsOf, type CmsConfig } from "../schema/config";
 import type { Stage } from "../schema/names";
 import { extractExternal, extractRefs } from "../content/refs";
 import { externalSlots, resolveExternal, type ExternalSources } from "./external";
@@ -38,6 +38,11 @@ export interface PageResult<Globals = Record<string, unknown>> {
    * by fragment id, ready to render. Fragments placed among the page's blocks are already in `page.blocks`.
    */
   fragments: Record<string, Block[]>;
+  /**
+   * The published blocks of the layout's regions this page draws (LAYOUT-3), by region name, ready to render. A region
+   * whose fragment has no published blocks is an empty list. Without a page (a 404), every region.
+   */
+  regions: Record<string, Block[]>;
 }
 
 interface RawPage extends FetchedPage {
@@ -147,13 +152,18 @@ export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSo
       externalSlots(config, standalone, slots);
       if (raw) externalSlots(config, data, slots, config.types.get(raw.type)?.fields);
       for (const tag of await resolveExternal(sources, slots)) deps.add(tag);
-      if (!raw) return { page: null, globals, deps: [...deps], fragments: standalone };
+      const drawn = regionsOf(config, raw?.type);
+      // A region's first publish has to reach pages cached while it had none.
+      for (const region of drawn) deps.add(region.fragment);
+      const regions = Object.fromEntries(drawn.map((region) => [region.name, standalone[region.fragment] ?? []]));
+      if (!raw) return { page: null, globals, deps: [...deps], fragments: standalone, regions };
       const { blocks, ...fields } = data;
       return {
         page: { id: raw.id, type: raw.type, stage: raw.stage, path: raw.path, fields, blocks: blocks as Block[], ...(Object.keys(pageQueries).length > 0 ? { queries: pageQueries } : {}) },
         globals,
         deps: [...deps],
         fragments: standalone,
+        regions,
       };
     },
 

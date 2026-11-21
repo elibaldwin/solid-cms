@@ -14,6 +14,8 @@ export interface PageTypeDef<Name extends string = string, Fields extends FieldM
   readonly templates: readonly PageTemplate[];
   /** Queries run once per page of this type, read by blocks' `f.pageQuery` props (NEEDS-2). */
   readonly queries?: Readonly<Record<string, AnyField>>;
+  /** The layout regions drawn around its pages (LAYOUT-4). Every region when left out. */
+  readonly regions?: readonly string[];
 }
 
 /** A block of a page template: a block without an id. Each page made from the template gets ids of its own. */
@@ -52,6 +54,8 @@ export function page<const Name extends string, Fields extends FieldMap = {}>(
     templates?: readonly PageTemplate[];
     /** Queries the page type runs once per page, which its blocks' `f.pageQuery` props read (NEEDS-2). */
     queries?: Readonly<Record<string, AnyField>>;
+    /** The layout regions drawn around its pages (LAYOUT-4): `["header"]` draws no footer. Every region when left out. */
+    regions?: readonly string[];
   },
 ): PageTypeDef<Name, Fields> {
   const allow = def.allow.map((entry) => (typeof entry === "string" ? entry : entry.name));
@@ -64,6 +68,7 @@ export function page<const Name extends string, Fields extends FieldMap = {}>(
     renamedFrom: def.renamedFrom,
     ...(def.label ? { label: def.label } : {}),
     ...(def.queries ? { queries: def.queries } : {}),
+    ...(def.regions ? { regions: def.regions } : {}),
     fields: fields as unknown as Fields & PageSystemFields,
   };
 }
@@ -156,6 +161,34 @@ export interface CmsConfigInput<Impl> {
   };
   /** The hosts an image may come from by address (MEDIA-3): "cdn.example.org", or "*.example.org" for its subdomains. Any host when left out. */
   remoteHosts?: readonly string[];
+  /** What the site's layout draws around every page (LAYOUT-1): each region is one fragment, edited in place from any page. */
+  layout?: { regions?: Readonly<Record<string, RegionInput>> };
+}
+
+/** A region of the layout as the config declares it: `region({ label: "Site header" })`. */
+export interface RegionInput {
+  readonly label: string;
+}
+
+/** A layout region: its name, its label, and the fragment that holds its blocks. */
+export interface RegionDef extends RegionInput {
+  readonly name: string;
+  readonly fragment: string;
+}
+
+/** Declares a region of the site's layout, such as its header or footer (LAYOUT-1). */
+export const region = (options: RegionInput): RegionInput => ({ label: options.label });
+
+/** The id of the fragment behind a region: stable, from the region's name. */
+export const regionFragmentId = (name: string) => `region-${name}`;
+
+/** The region a fragment backs, if it backs one. */
+export const regionOfFragment = (config: Pick<CmsConfig, "regions">, id: string): RegionDef | undefined => [...config.regions.values()].find((each) => each.fragment === id);
+
+/** The regions drawn around a page of a type (LAYOUT-4): the type's own list, or every region. Without a type, every region. */
+export function regionsOf(config: Pick<CmsConfig, "regions" | "pages">, type?: string): RegionDef[] {
+  const named = type === undefined ? undefined : config.pages.get(type)?.regions;
+  return [...config.regions.values()].filter((each) => named === undefined || named.includes(each.name));
 }
 
 type PerScheme<T> = T | { light: T; dark: T };
@@ -244,6 +277,8 @@ export interface CmsConfig<Impl = unknown> {
   readonly editor: EditorSettings;
   readonly richText: ColorRules & { highlightThemes?: Readonly<Record<string, string>> };
   readonly remoteHosts?: readonly string[];
+  /** The layout's regions, by name (LAYOUT-1). Empty for a site whose layout is code. */
+  readonly regions: ReadonlyMap<string, RegionDef>;
   /** What a user may style on a component of a page type: the component's own sections, narrowed by the host's rule. */
   stylesFor(context: { user: CmsUser | null; type: string; component: string }): ResolvedStyleRules;
   /** The hooks that apply to a type, in order: the config's own, then each plugin's. */

@@ -6,7 +6,7 @@ import { HIDDEN_PROPERTY, resolveStyleRules } from "../style/sections";
 import { validateStyles } from "../style/styles";
 import { assetType, type TypeDef } from "../schema/types";
 import { SYSTEM_COLUMNS, columnName, tableName } from "../schema/names";
-import { type PageTypeDef, type TemplateBlock, type CmsConfigInput, flattenTokens, flattenDarkTokens, type CmsConfig, ConfigError, refSites, siteProjections, richFields } from "../schema/config";
+import { type PageTypeDef, type RegionDef, type TemplateBlock, type CmsConfigInput, regionFragmentId, flattenTokens, flattenDarkTokens, type CmsConfig, ConfigError, refSites, siteProjections, richFields } from "../schema/config";
 
 /** What may sit inside text is narrower than what may sit on a page: a static component with props and nothing else. */
 function checkEmbeds(config: Pick<CmsConfig, "types" | "components">): void {
@@ -82,6 +82,22 @@ function checkSqlNames(types: ReadonlyMap<string, TypeDef>): void {
 }
 
 const VARIANT_NAME = /^[a-z][a-z0-9-]*$/;
+
+/** The layout's regions (LAYOUT-1): names in lowercase letters, digits and dashes, a fragment type to hold them, and page types naming only regions there are. */
+function checkRegions(input: CmsConfigInput<unknown>, types: ReadonlyMap<string, TypeDef>, pages: ReadonlyMap<string, PageTypeDef>): Map<string, RegionDef> {
+  const regions = new Map<string, RegionDef>();
+  for (const [name, declared] of Object.entries(input.layout?.regions ?? {})) {
+    const where = `Region "${name}"`;
+    if (!VARIANT_NAME.test(name)) throw new ConfigError(`${where} needs a name in lowercase letters, digits and dashes.`);
+    if (!declared.label.trim()) throw new ConfigError(`${where} needs a label.`);
+    if (!types.has(FRAGMENT_TYPE)) throw new ConfigError(`${where} is held by a fragment, so the config needs fragmentType().`);
+    regions.set(name, { name, label: declared.label, fragment: regionFragmentId(name) });
+  }
+  for (const def of pages.values()) {
+    for (const name of def.regions ?? []) if (!regions.has(name)) throw new ConfigError(`Page type "${def.name}" draws region "${name}", which the layout doesn't declare.`);
+  }
+  return regions;
+}
 
 function checkVariants(def: ComponentDef, tokens: Readonly<Record<string, string | number>>): void {
   for (const [name, variant] of Object.entries(def.variants ?? {})) {
@@ -171,6 +187,7 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
     if (!(to in tokens)) throw new ConfigError(`Token alias "${from}" points at unknown token "${to}".`);
   }
   for (const def of components.values()) checkVariants(def, tokens);
+  const regions = checkRegions(input, types, pages);
   const config: CmsConfig<Impl> = {
     types,
     pages,
@@ -184,6 +201,7 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
     editor: input.editor ?? {},
     richText: input.richText ?? {},
     ...(input.remoteHosts ? { remoteHosts: input.remoteHosts } : {}),
+    regions,
     stylesFor: (context) => resolveStyleRules(components.get(context.component)?.styleSections, input.styleRules?.(context)),
     hooksFor: (type) => [input.hooks, ...plugins.map((plugin) => plugin.hooks)].flatMap((hooks) => [hooks?.["*"], hooks?.[type]]).filter((hooks) => hooks !== undefined),
     accessFor: (type) => [input.access, ...plugins.map((plugin) => plugin.access)].flatMap((rules) => [rules?.["*"], rules?.[type]]).filter((rules) => rules !== undefined),

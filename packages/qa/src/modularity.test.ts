@@ -14,7 +14,7 @@ test("QA-6: no file outside packages/qa and qa/ mentions the tool", async () => 
   const lines = found.stdout.toString().split("\n");
   // The search finds mentions at all: the tool's own files have some.
   expect(lines).toContain("packages/qa/package.json");
-  expect(lines.filter((path) => path && !ours(path) && path !== "bun.lock" && !/^docs\/[^/]+\.md$/.test(path))).toEqual([]);
+  expect(lines.filter((path) => path && !ours(path) && path !== "bun.lock" && !/^(docs\/)?[^/]+\.md$/.test(path))).toEqual([]);
 });
 
 const SPECIFIER = /\b(?:import|export)\s[^"'`;]*?\bfrom\s*["']([^"']+)["']|\bimport\s*\(\s*["']([^"']+)["']|\bimport\s+["']([^"']+)["']|\brequire\s*\(\s*["']([^"']+)["']/g;

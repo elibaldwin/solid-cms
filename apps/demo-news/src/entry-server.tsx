@@ -14,9 +14,9 @@ export const render = createRenderer({
   islands,
   manifest,
   site,
-  globals: { settings: { type: "siteSettings", select: { siteName: true, header: { name: true }, footer: { name: true } } } },
+  globals: { settings: { type: "siteSettings", select: { siteName: true } } },
   App,
-  // The header and footer are fragments the layout draws: their styles and islands are the page's too.
+  // The header and footer are regions the layout draws: their styles and islands are the page's too.
   blocks: (result) => [...layoutBlocks(result, "header"), ...(result.page?.blocks ?? []), ...layoutBlocks(result, "footer")],
   baseCss: blocksCss + siteCss,
   schemes: "light dark",

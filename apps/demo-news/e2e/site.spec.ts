@@ -1,6 +1,6 @@
 import { expect, test } from "@cms/e2e";
 
-test("DEMO-NEWS-2, DEMO-NEWS-4 and DEMO-6: the front page is composed of picked stories, section promos, the latest list and a sign-up", async ({ page }) => {
+test("DEMO-NEWS-2, DEMO-NEWS-4 and LAYOUT-3 (replacing DEMO-6): the front page is composed of picked stories, section promos, the latest list and a sign-up, inside the header and footer regions", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Top stories" })).toBeVisible();
   // DEMO-NEWS-4: the "Section promo" fragment, placed six times, each with its own section and link.
@@ -11,7 +11,7 @@ test("DEMO-NEWS-2, DEMO-NEWS-4 and DEMO-6: the front page is composed of picked 
   await expect(page.locator("main .ledger-section-stories").nth(4).locator("li")).toHaveCount(2);
   await expect(page.locator("main .ledger-section-stories").nth(0).locator("li")).toHaveCount(3);
   await expect(page.locator(".ledger-timeline li")).toHaveCount(10);
-  // DEMO-6: the header and footer are fragments the settings point at.
+  // LAYOUT-3: the header and footer are the layout's regions, read with the page.
   await expect(page.getByRole("navigation", { name: "sections" }).getByRole("link")).toHaveText(["Local News", "Town Hall", "Business", "Coast & Climate", "Schools", "Sports", "Arts & Culture", "Opinion", "Search"]);
   await expect(page.locator(".ledger-footer").getByRole("link", { name: "Send us a tip" })).toHaveAttribute("href", "/tips");
 });

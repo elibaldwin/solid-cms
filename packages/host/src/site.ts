@@ -1,7 +1,7 @@
 import { queryUrlParams, type CmsConfig, type Db } from "@cms/core";
 import { createAssetLibrary, fileStorage, sharpTransformer, type AssetLibrary } from "@cms/core/assets";
 import { assertInSync, migrate } from "@cms/core/migrate";
-import { createCms, createTaggedCache, type Cms, type ExternalSources, type TaggedCache } from "@cms/core/server";
+import { createCms, createTaggedCache, ensureRegions, type Cms, type ExternalSources, type TaggedCache } from "@cms/core/server";
 
 type Migrations = Parameters<typeof migrate>[2];
 
@@ -91,7 +91,10 @@ export function createSite(options: {
     const assets = mediaLibrary(cms, options.mediaDir);
     // Publishing or unpublishing an entry drops every cached page that was built from it, directly or through references.
     cms.onInvalidate((event) => void pageCache.invalidate(event.tags));
-    if (options.throwaway) await options.seed?.(cms, assets);
+    if (options.throwaway) {
+      await options.seed?.(cms, assets);
+      await ensureRegions(cms, options.config);
+    }
     startScheduler(cms, options.schedulerMs ?? Number(process.env.CMS_SCHEDULER_MS ?? 30_000));
     return { cms, assets };
   })();

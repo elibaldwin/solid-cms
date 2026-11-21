@@ -1,5 +1,5 @@
 import { starterBlocks } from "@cms/blocks";
-import { defineConfig, f, fragmentType, menuType, page, type, type AccessRule, type TemplateBlock } from "@cms/core";
+import { defineConfig, f, fragmentType, menuType, page, region, type, type AccessRule, type TemplateBlock } from "@cms/core";
 import { seo } from "@cms/seo";
 import { component, deferred } from "@cms/solid";
 import { tokens } from "./src/design/tokens";
@@ -187,15 +187,13 @@ export default defineConfig({
   // Search-engine fields on every page type, read by the page's head and the sitemap.
   plugins: [seo()],
   tokens,
+  // The header and footer are layout regions: one fragment each, edited in place from any page (LAYOUT-1).
+  layout: { regions: { header: region({ label: "Site header" }), footer: region({ label: "Site footer" }) } },
   editor: {
     theme: { productName: "Harbor Ledger", logo: "/brand/mark.svg", accent: { light: "#0d5878", dark: "#7cc4e2" } },
   },
   access: { "*": { create: signedIn, update: signedIn, publish: admin } },
-  types: [menu, fragment, type("siteSettings", {
-    siteName: f.text({ required: true }),
-    header: f.ref(fragment, { label: "Header", select: { name: true } }),
-    footer: f.ref(fragment, { label: "Footer", select: { name: true } }),
-  }, { singleton: true })],
+  types: [menu, fragment, type("siteSettings", { siteName: f.text({ required: true }) }, { singleton: true })],
   components: [...own, ...generic],
   pages: [
     page("homepage", {

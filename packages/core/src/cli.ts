@@ -7,6 +7,13 @@ import type { Db } from "./db/types";
 import { DestructiveChangeError, generateMigration, renderIndex } from "./migrate/generate";
 import { check, checkContent, migrate, migrationStatus, type Migration } from "./migrate/index";
 import type { CmsConfig } from "./schema/config";
+import { createCms, ensureRegions } from "./server";
+
+/** Makes the layout regions' fragments a migration or a seed left missing (LAYOUT-1). */
+async function regions(db: Db, config: CmsConfig): Promise<void> {
+  const made = await ensureRegions(createCms({ config, db }), config);
+  if (made.length > 0) console.log(`Made the layout's ${made.join(", ")}.`);
+}
 
 const usage = `Usage: cms <command> [options]
 
@@ -14,6 +21,7 @@ Commands
   migrate:generate --name <name>   Diff cms.config.ts against the last migration and write the next one
   migrate                          Apply pending migrations, then rewrite stored content to match the config
   migrate:status                   Show applied and pending migrations
+  regions                          Make the layout regions' fragments that are missing: empty and published
   check                            Validate every stored entry, block and version against the config
   check --content                  Count the rich text values that are in no design token, by entry
   import builder <command> …       Import a Builder.io export (needs @cms/import-builder in the app; "cms import builder --help")
@@ -85,7 +93,13 @@ async function main(): Promise<number> {
     if (command === "migrate") {
       const result = await migrate(db, config, migrations);
       console.log(result.applied.length > 0 ? `Applied ${result.applied.join(", ")}.` : "No pending migrations.");
+      // An empty database is the seed's to fill first: `db:prepare` and `cms regions` make its regions after that.
+      if ((await db.query("select 1 from cms_entries limit 1")).rows.length > 0) await regions(db, config);
       console.log(`Rewrote ${result.rewritten} stored rows.`);
+      return 0;
+    }
+    if (command === "regions") {
+      await regions(db, config);
       return 0;
     }
     if (command === "migrate:status") {
@@ -165,6 +179,13 @@ async function database(command: "db:prepare" | "db:reset" | "db:seed", config: 
     await db.close();
   }
   if (command === "db:reset" || empty) await seed();
+  // After the seed, which may make the regions with content of its own, and which only runs on an empty database.
+  const after = await module.default();
+  try {
+    await regions(after, config);
+  } finally {
+    await after.close();
+  }
   console.log(`${command === "db:reset" ? "Reset" : "Ready:"} ${databaseOf(module.url).name}.`);
   return 0;
 }

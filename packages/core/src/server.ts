@@ -5,8 +5,8 @@ import type { ExternalSources } from "./fetch/external";
 import { createPageFetcher, type PageFetcher } from "./fetch/page";
 import { entryTags } from "./cache/tags";
 import type { Migration } from "./migrate/runner";
-import type { Block } from "./schema/blocks";
-import type { AccessRules, CmsConfig, CmsUser, TypeHooks } from "./schema/config";
+import { FRAGMENT_TYPE, type Block } from "./schema/blocks";
+import { regionOfFragment, type AccessRules, type CmsConfig, type CmsUser, type TypeHooks } from "./schema/config";
 import { ValidationError } from "./content/validate";
 import { createPreferences, type Preferences } from "./storage/prefs";
 import { createRedirects, type Redirects } from "./storage/redirects";
@@ -59,6 +59,29 @@ function chunkTags(tags: readonly string[]): string[][] {
 }
 
 /** Thrown when an access rule refuses an action. */
+/** A region's fragment is part of the layout (LAYOUT-1): it can be emptied, never deleted. */
+export class RegionFragmentError extends Error {
+  override readonly name = "RegionFragmentError";
+  constructor(
+    readonly id: string,
+    readonly region: string,
+  ) {
+    super(`"${id}" holds the ${region}, which every page draws. It can be emptied, but not deleted.`);
+  }
+}
+
+/** Makes each layout region's fragment that isn't there yet: empty, named by its region, and published (LAYOUT-1). Returns the ids it made. */
+export async function ensureRegions(cms: Pick<Cms, "get" | "create" | "publish">, config: CmsConfig): Promise<string[]> {
+  const made: string[] = [];
+  for (const region of config.regions.values()) {
+    if (await cms.get(region.fragment)) continue;
+    await cms.create(FRAGMENT_TYPE, { name: region.label, blocks: [], params: [] }, { id: region.fragment });
+    await cms.publish(region.fragment);
+    made.push(region.fragment);
+  }
+  return made;
+}
+
 export class AccessDeniedError extends Error {
   override readonly name = "AccessDeniedError";
   constructor(
@@ -196,6 +219,8 @@ export function createCms(options: {
         if (entry) await after("afterUnpublish", entry.type, { type: entry.type, id, user });
       },
       async delete(id) {
+        const region = regionOfFragment(config, id);
+        if (region) throw new RegionFragmentError(id, region.label);
         const entry = await allowEntry("update", id);
         // Nothing references an entry that can be deleted, but its own page and the lists it was in were built from it.
         const published = entry ? await store.get(id, "published") : null;

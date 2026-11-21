@@ -5,5 +5,6 @@ import m3 from "./0004_seo";
 import m4 from "./0005_imported_versions";
 import m5 from "./0006_import_provenance";
 import m6 from "./0007_schedule_claims";
+import m7 from "./0008_layout_regions";
 
-export default [m0, m1, m2, m3, m4, m5, m6];
+export default [m0, m1, m2, m3, m4, m5, m6, m7];
