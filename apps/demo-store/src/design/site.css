@@ -26,15 +26,18 @@
   background: var(--color-oat);
   color: var(--color-ink);
   font: 400 var(--text-base) / 1.6 var(--font-text);
+  --cms-button-color: var(--color-pine);
+  --cms-button-text: var(--color-on-pine);
 }
 body {
   margin: 0;
 }
-a {
+/* Links that aren't the starter blocks' buttons, which bring their own colors. */
+a:not(.cms-button) {
   color: inherit;
   text-underline-offset: 0.2em;
 }
-a:hover {
+a:not(.cms-button):hover {
   color: var(--color-pine);
 }
 :focus-visible {

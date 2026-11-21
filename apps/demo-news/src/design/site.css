@@ -34,16 +34,19 @@
   color: var(--color-ink);
   font: 400 var(--text-base) / 1.55 var(--font-sans);
   -webkit-text-size-adjust: 100%;
+  --cms-button-color: var(--color-harbor);
+  --cms-button-text: var(--color-on-harbor);
 }
 body {
   margin: 0;
 }
-a {
+/* Links that aren't the starter blocks' buttons, which bring their own colors. */
+a:not(.cms-button) {
   color: inherit;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.15em;
 }
-a:hover {
+a:not(.cms-button):hover {
   color: var(--color-harbor);
 }
 :focus-visible {

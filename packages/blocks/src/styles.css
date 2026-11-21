@@ -73,28 +73,37 @@
   block-size: 100%;
   border: 0;
 }
+/* As wide as its label: a grid or a column doesn't stretch it. A block's own styles can still make it full width. */
 :where(.cms-button) {
   display: inline-block;
+  inline-size: fit-content;
+  max-inline-size: 100%;
   padding: 0.65em 1.25em;
-  border: 1px solid var(--cms-button-color, var(--color-brand, currentColor));
+  border: 1px solid;
   border-radius: var(--radius-md, 0.4em);
-  background: var(--cms-button-color, var(--color-brand, currentColor));
-  color: var(--cms-button-text, var(--color-surface, Canvas));
   font: inherit;
   font-weight: 600;
   line-height: 1.2;
   text-decoration: none;
   cursor: pointer;
 }
-:where(.cms-button[data-variant="secondary"]) {
+/*
+ * Its colors weigh as a class, so a site's rules for plain links (`a { color: inherit }`) don't reach a button and
+ * leave its label the color of its fill (FIX-1). A block's own styles come later and still win. Without the site's
+ * colors, the system's text and canvas colors, which always contrast.
+ */
+:where(a, button).cms-button {
+  border-color: var(--cms-button-color, var(--color-brand, CanvasText));
+  background: var(--cms-button-color, var(--color-brand, CanvasText));
+  color: var(--cms-button-text, var(--color-on-brand, Canvas));
+}
+:where(a, button).cms-button:where([data-variant="secondary"], [data-variant="link"]) {
   background: transparent;
   color: var(--cms-button-color, var(--color-brand, currentColor));
 }
-:where(.cms-button[data-variant="link"]) {
+:where(a, button).cms-button:where([data-variant="link"]) {
   padding: 0;
   border-color: transparent;
-  background: transparent;
-  color: var(--cms-button-color, var(--color-brand, currentColor));
   text-decoration: underline;
 }
 :where(.cms-form) {
