@@ -10,6 +10,14 @@ export interface EntrySummary {
   published: boolean;
 }
 
+/** The soonest change scheduled for an entry, as its status shows it (SCHED-2). */
+export interface ScheduleMark {
+  action: "publish" | "unpublish";
+  at: string;
+  /** Set when it came due and couldn't be done. */
+  error: string | null;
+}
+
 export interface PageSummary {
   id: string;
   type: string;
@@ -18,6 +26,7 @@ export interface PageSummary {
   published: boolean;
   /** True when there are saved changes that aren't published. */
   draft: boolean;
+  scheduled?: ScheduleMark;
 }
 
 export interface LoadedPage {
@@ -26,6 +35,8 @@ export interface LoadedPage {
   published: boolean;
   /** True when there are saved changes that aren't published. */
   draft: boolean;
+  /** When it was last published, if it is. */
+  publishedAt?: string;
   /** Stored field values, references as ids. */
   data: Record<string, unknown>;
   /** What the draft was at when loaded. Saves send it back, so one over someone else's newer save is refused. */
@@ -57,6 +68,7 @@ export interface EntryRow {
   id: string;
   published: boolean;
   draft: boolean;
+  scheduled?: ScheduleMark;
   /** The entry's plain field values, as its draft has them. */
   values: Record<string, unknown>;
 }
@@ -66,12 +78,19 @@ export interface LoadedEntry {
   type: string;
   published: boolean;
   draft: boolean;
+  publishedAt?: string;
   data: Record<string, unknown>;
   revision?: string;
-  /** Where other content references this entry. */
   /** What references this entry: each entry by what it is called, and where in it. */
   usages: { id: string; type: string; stage: string; path: string; label: string }[];
-  versions: { version: number; createdAt: string }[];
+  /** Every version, oldest first: those published, and the drafts a discard or a restore replaced. */
+  versions: { version: number; createdAt: string; kind: "published" | "discarded" | "replaced" }[];
+}
+
+/** What a discard took away (UNDO-2): the draft, kept as a version, and the scheduled publishes removed with it. */
+export interface DiscardedDraft {
+  version: number;
+  schedules: { action: "publish"; at: string }[];
 }
 
 /** An asset as the library shows it: the entry's id and its fields. */
@@ -165,18 +184,24 @@ export interface EditorApi {
   unpublishEntries(ids: string[]): Promise<BulkResult>;
   /** Refused, with where it is used, if anything references the entry. */
   deleteEntry(id: string): Promise<SaveResult>;
-  /** Throws away the saved draft, back to what is published. */
-  discardDraft(id: string): Promise<void>;
+  /** Throws away the saved draft, back to what is published, keeping it as a version. Null when there was none. */
+  discardDraft(id: string): Promise<DiscardedDraft | null>;
+  /** Brings a discarded draft back, and the scheduled publishes removed with it. */
+  undoDiscard(id: string, discarded: DiscardedDraft): Promise<SaveResult>;
   /** One published version's data, upgraded to the current schema. */
   loadVersion(id: string, version: number): Promise<Record<string, unknown> | null>;
-  /** Makes an old version the draft. Refused, with reasons, if it can't be made valid. */
-  restoreVersion(id: string, version: number): Promise<SaveResult>;
+  /** Makes an old version the draft. Refused, with reasons, if it can't be made valid. `replaced` is the version the draft it replaced was kept as. */
+  restoreVersion(id: string, version: number): Promise<SaveResult & { replaced?: number }>;
   /** A link to the page's real URL that shows its draft, valid for a limited time. */
   previewLink(id: string): Promise<string>;
   /** Publishes or unpublishes the entry at a set time (ISO 8601). Needs the right to publish it. */
   scheduleChange(id: string, action: "publish" | "unpublish", at: string): Promise<SaveResult>;
   /** Takes a scheduled change off the list. */
   unscheduleChange(scheduleId: string): Promise<SaveResult>;
+  /** Moves a scheduled change to another time, or makes it the other change. */
+  rescheduleChange(scheduleId: string, action: "publish" | "unpublish", at: string): Promise<SaveResult>;
+  /** Does a scheduled change now, or tries a failed one again. Refused, with why, if it can't be done. */
+  runScheduledNow(scheduleId: string): Promise<SaveResult>;
   /** Scheduled changes, soonest first: one entry's, or every entry's. */
   listScheduled(entry?: string): Promise<ScheduledChange[]>;
   /** What unsaved content's references and queries resolve to, and the fragments it uses. */
