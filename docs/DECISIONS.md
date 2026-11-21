@@ -125,6 +125,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0117 — A resume point, decisions with statuses, an overview (M30: DOCS-1 to DOCS-3)](#0117--a-resume-point-decisions-with-statuses-an-overview-m30-docs-1-to-docs-3) | active |
 | [0118 — Ejecting the generated schema (M30: OWN-6)](#0118--ejecting-the-generated-schema-m30-own-6) | active |
 | [0119 — The round trip's last differences (M30: TEST-5, on the full export)](#0119--the-round-trips-last-differences-m30-test-5-on-the-full-export) | active |
+| [0120 — The QA feedback tool (M31: QA-1 to QA-6)](#0120--the-qa-feedback-tool-m31-qa-1-to-qa-6) | active |
 
 <!-- /index -->
 
@@ -1680,3 +1681,21 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **A slot's blocks kept as `{ blocks: [...] }`.** An A/B test's variant holds its blocks inside an object. They were neither loaded nor noted. They are now the slot's blocks, as a list's are.
 - **A built-in kept as a placeholder** (the site has its own `Button`, so Builder's `Core:Button` keeps its own inputs) was still read with the built-in block's renames. Its text and link were lost with no note. The renames now apply only when the built-in maps to its block.
 - **Blocks inside an option that isn't a slot** have no place to go. Each is now noted for its entry and block (`blocks.nested-dropped`, 743 on the full export), so the round trip can tell them from a loss.
+
+## 0120 — The QA feedback tool (M31: QA-1 to QA-6)
+
+**Status:** active.
+
+- **Fully modular, as the owner asked.** Everything is in `packages/qa` and `qa/`. No other file changed but `bun.lock`, `docs/PROGRESS.md`, `docs/DECISIONS.md` and `docs/REQUIREMENT-TESTS.md` (generated). `verify` runs the tool's checks because it already runs every workspace's `typecheck` and `test` scripts, and lints the whole repository. Its modularity test fails when a file outside the tool mentions it, or when the tool imports from `apps/`, a `@cms/` package, or outside its folder.
+- **The round:** `bun packages/qa/src/cli.ts --round 1 news store restaurant` runs `scripts/demo.ts` unchanged, with `DEMO_PORT_OFFSET=10000`. Proxies take the usual ports, 4000, 4200, 4300 and 4400. The command refuses to start when any of them is taken, checking IPv4 and IPv6 both, so it never sits beside a running `bun run demo`. `--app <dir> --port <n>` fronts an app already running on port n, at n + 1.
+- **The proxy:**
+  - It adds one script, first in `<head>`, to HTML only, and keeps the original Host header. A non-HTML body is passed byte for byte (`decompress: false`), as are websockets with their subprotocol.
+  - It rewrites `Location` and the demo list's absolute links to the proxy ports. A Content-Security-Policy gets a nonce for the script and its shadow root's style, or `'self'` where a list relies on `'unsafe-inline'`, so the page's own inline scripts keep working.
+  - It fronts only loopback hosts.
+- **Comments:** one line each in `qa/round-<n>/comments.ndjson`. An edit pushes the previous values onto the comment's history; a delete removes the line and its images. Edits and deletes rewrite the file atomically, through one write queue. Images are checked by their bytes, at 8 MB each and 12 per comment.
+- **The overlay:**
+  - It sits in one shadow root, opened by the button or Alt+Shift+Q, and none of the editor's keys. Its own inputs' key events don't reach the page.
+  - In the preview frame it only reports errors and picks to the top window.
+  - "Go there" keeps its target across a page load in sessionStorage.
+- **QUAL-2 and the proxy.** QUAL-2's test scans `packages/*/src` and allows network calls in two CMS files only. The proxy exists to make network calls, and the owner's constraint rules out editing that test. So the proxy sits in `packages/qa/proxy/`, outside the scan, and the tool checks the same guarantee itself: no tracking patterns in any of its files, network calls only in the proxy, the CLI's port check and the overlay's calls to its own `/__qa/` API, and the proxy refuses an upstream that isn't this machine. If the owner would rather QUAL-2's test name the tool, that's a one-line exclusion there, and `proxy/` can move back into `src/`.
+- **`qa/flows.json`** has 30 flows: 15 on the news demo and the editor at large, 7 on the store and 8 on the restaurants. They were written from the three demo stories, GETTING-STARTED, the editor's main tasks, the store's basket and checkout, and the restaurant's reservations. Each step names only screens and buttons the editor has.

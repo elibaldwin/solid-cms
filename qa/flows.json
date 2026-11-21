@@ -1,0 +1,310 @@
+{
+  "flows": [
+    {
+      "id": "news-front-page",
+      "app": "news",
+      "title": "Read the front page and a story",
+      "start": "/",
+      "steps": [
+        "Read the front page top to bottom: the lead, the latest list, the section promos.",
+        "Open a story, then its section, its author and one of its tags from the story.",
+        "Check the header and footer links on each."
+      ]
+    },
+    {
+      "id": "news-search",
+      "app": "news",
+      "title": "Search the paper",
+      "start": "/search",
+      "steps": [
+        "Search for \"outpatients\", then for something with no results.",
+        "Open a result and come back with Back."
+      ]
+    },
+    {
+      "id": "news-write-story",
+      "app": "news",
+      "title": "Write a story from the Story template",
+      "start": "/admin",
+      "steps": [
+        "New page → the Story template: give it a title, a section and a byline, then create it.",
+        "Add an inline photo from the library and a pull quote to its text.",
+        "Link it as a follow-up of an existing story, and publish it."
+      ]
+    },
+    {
+      "id": "news-lead-story",
+      "app": "news",
+      "title": "Lead the front page with a story",
+      "start": "/admin",
+      "steps": [
+        "Open the front page in the editor and change its lead story with Change….",
+        "Publish, then check the live front page and the story's section front."
+      ]
+    },
+    {
+      "id": "news-rich-text",
+      "app": "news",
+      "title": "Rich text: marks, links, headings and embeds",
+      "start": "/admin",
+      "steps": [
+        "In a story's text: bold, italic, a link to another story and to an outside address, a heading and a list.",
+        "Embed a block in the text, then undo and redo with ⌘Z and ⇧⌘Z.",
+        "Paste text from another page and see what is kept."
+      ]
+    },
+    {
+      "id": "news-fragments",
+      "app": "news",
+      "title": "Blocks and fragments",
+      "start": "/admin",
+      "steps": [
+        "On a landing page, add blocks from the insert panel, reorder them by dragging and with Move up.",
+        "Make a fragment from a few blocks, place it on another page, and edit it in place.",
+        "Publish the fragment and check both pages."
+      ]
+    },
+    {
+      "id": "news-references",
+      "app": "news",
+      "title": "References and where they are used",
+      "start": "/admin",
+      "steps": [
+        "In a story's fields, pick and clear references: its section, its byline, related stories.",
+        "Start deleting an author's page: the dialog lists where it is used. Cancel, and follow a link from that list another time."
+      ]
+    },
+    {
+      "id": "news-schedule",
+      "app": "news",
+      "title": "Schedule a publish",
+      "start": "/admin",
+      "steps": [
+        "In the page editor, schedule a story to publish later.",
+        "Find it in Scheduled (/admin/scheduled), change the time, then cancel it."
+      ]
+    },
+    {
+      "id": "news-palette",
+      "app": "news",
+      "title": "The command palette and shortcuts",
+      "start": "/admin",
+      "steps": [
+        "Open the palette with ⌘K: go to a page, a content list, assets, and switch the theme.",
+        "Press ? for the shortcuts list, and try each shortcut on a selected block."
+      ]
+    },
+    {
+      "id": "news-lists",
+      "app": "news",
+      "title": "Search and lists in the editor",
+      "start": "/admin",
+      "steps": [
+        "Search the pages list by title and by address.",
+        "Open a content list, search and sort it, and open an entry from it."
+      ]
+    },
+    {
+      "id": "news-conflict",
+      "app": "news",
+      "title": "Two people editing the same page",
+      "start": "/admin",
+      "steps": [
+        "Open the same story in two windows, change it in both and save in both.",
+        "The second save says \"Changed elsewhere\": reload it, and check nothing was lost silently."
+      ]
+    },
+    {
+      "id": "news-leave-unsaved",
+      "app": "news",
+      "title": "Leaving with unsaved changes",
+      "start": "/admin",
+      "steps": [
+        "Change a page or a form, then leave by the nav, a link, Back and closing the tab.",
+        "Each warns or keeps the change; nothing is lost without a warning."
+      ]
+    },
+    {
+      "id": "store-browse",
+      "app": "store",
+      "title": "Browse the store",
+      "start": "/",
+      "steps": [
+        "From the home page, open a collection (Outerwear, Shelter) and a product from it.",
+        "Read a journal story (/journal/holloway-tinworks) and follow its product links."
+      ]
+    },
+    {
+      "id": "store-cart",
+      "app": "store",
+      "title": "The basket and checkout",
+      "start": "/products/larchfold-2-tent",
+      "steps": [
+        "Add a product to the basket, change its quantity, add another from a collection page.",
+        "Check the basket on another page and after a reload, then check out (/checkout) to the thanks page."
+      ]
+    },
+    {
+      "id": "store-campaign",
+      "app": "store",
+      "title": "A campaign page from blocks and store components",
+      "start": "/admin",
+      "steps": [
+        "New page: add a heading and text from the starter blocks.",
+        "Add a product component and pick a product from the catalog; add a product grid.",
+        "Style the heading with the store's tokens, publish, and open the live page."
+      ]
+    },
+    {
+      "id": "store-styles-breakpoints",
+      "app": "store",
+      "title": "Styles at each breakpoint",
+      "start": "/admin",
+      "steps": [
+        "Select a block, open Style, and change spacing and layout at the phone, tablet and desktop breakpoints.",
+        "Resize the preview, and switch its devices, to see each take effect."
+      ]
+    },
+    {
+      "id": "store-assets",
+      "app": "store",
+      "title": "Assets: upload, pick and replace",
+      "start": "/admin/assets",
+      "steps": [
+        "Upload an image, give it alt text, and find it by search.",
+        "Use it on a page from the picker, then read its Where used list in the asset library."
+      ]
+    },
+    {
+      "id": "store-product-form",
+      "app": "store",
+      "title": "Edit a product's content",
+      "start": "/admin",
+      "steps": [
+        "Open a product page in the editor, change its text and images, and check the price and stock still come from the platform.",
+        "Publish and check the live product page."
+      ]
+    },
+    {
+      "id": "store-preview-publish",
+      "app": "store",
+      "title": "Preview and publish",
+      "start": "/admin",
+      "steps": [
+        "Make a change, compare the preview with the live page, then publish.",
+        "Check the published page matches the preview, in light and in dark."
+      ]
+    },
+    {
+      "id": "restaurant-browse",
+      "app": "restaurant",
+      "title": "Browse the restaurants",
+      "start": "/",
+      "steps": [
+        "From the home page, open a location (/locations/wharf) and its menu.",
+        "Filter a menu by diet (vegan), and read Events, Private dining and Contact."
+      ]
+    },
+    {
+      "id": "restaurant-reserve",
+      "app": "restaurant",
+      "title": "Book a table",
+      "start": "/reserve",
+      "steps": [
+        "Pick a location, a date, a party size and a free time; fill in the details and book.",
+        "Go back a step and change something; try a time that is full."
+      ]
+    },
+    {
+      "id": "restaurant-contact",
+      "app": "restaurant",
+      "title": "Contact and private dining forms",
+      "start": "/contact",
+      "steps": [
+        "Send the contact form, with an error first (a missing field) and then correctly.",
+        "Find the submission in the editor (/admin/content/submission)."
+      ]
+    },
+    {
+      "id": "restaurant-dish",
+      "app": "restaurant",
+      "title": "Add a dish to a menu",
+      "start": "/admin/content/dish",
+      "steps": [
+        "New dish: a name, dietary tags and a photo; create and publish it.",
+        "Add it to a menu section (Wharf dinner, small plates), publish, and find it on the live menu."
+      ]
+    },
+    {
+      "id": "restaurant-sold-out",
+      "app": "restaurant",
+      "title": "Mark a dish sold out",
+      "start": "/admin/content/dish",
+      "steps": [
+        "Open a dish (Charred carrots), mark it sold out, publish.",
+        "Check the live menu shows it as sold out."
+      ]
+    },
+    {
+      "id": "restaurant-template-page",
+      "app": "restaurant",
+      "title": "A page from the Prix fixe template",
+      "start": "/admin",
+      "steps": [
+        "New page from the Prix fixe template; move the menu above the introduction.",
+        "At the tablet breakpoint and up, put the courses in two columns.",
+        "Give the button a hover state from the tokens, check the dark preview, and publish."
+      ]
+    },
+    {
+      "id": "restaurant-dark",
+      "app": "restaurant",
+      "title": "Light and dark",
+      "start": "/admin",
+      "steps": [
+        "Switch the editor between light, dark and Match system from its menu and the palette.",
+        "Switch the preview's scheme, and compare the live site in both schemes."
+      ]
+    },
+    {
+      "id": "restaurant-events",
+      "app": "restaurant",
+      "title": "Events and their pages",
+      "start": "/admin",
+      "steps": [
+        "New page of the Event type, with a date and a location; publish it and find it on /events.",
+        "Change its date and check the list's order."
+      ]
+    },
+    {
+      "id": "editor-sign-in",
+      "app": "news",
+      "title": "Sign in and out",
+      "start": "/admin",
+      "steps": [
+        "Sign in as admin / admin; try a wrong password first.",
+        "Sign out, and check an editor address asks to sign in again."
+      ]
+    },
+    {
+      "id": "editor-create-page",
+      "app": "news",
+      "title": "Create, rename and delete a page",
+      "start": "/admin",
+      "steps": [
+        "New page from each template the site has, and a blank one; set its title and address.",
+        "Rename it, change its address, then delete it from the pages list."
+      ]
+    },
+    {
+      "id": "editor-ui-gallery",
+      "app": "news",
+      "title": "The editor's own components",
+      "start": "/admin/_ui",
+      "steps": [
+        "Read the component gallery in light and dark: every component and state looks right.",
+        "Tab through it with the keyboard."
+      ]
+    }
+  ]
+}

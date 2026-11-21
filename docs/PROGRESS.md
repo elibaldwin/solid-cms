@@ -4,16 +4,17 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## State
 
-- v1, v2 and v3 are done. v4 (`docs/REQUIREMENTS-v4.md`) is M30, the quality pass from `docs/REVIEW-v3.md`, then M31, a QA feedback tool.
+- v1, v2, v3 and v4 are done. v4 (`docs/REQUIREMENTS-v4.md`) was M30, the quality pass from `docs/REVIEW-v3.md`, and M31, a QA feedback tool.
 - M30:
   - Parts A (safety and access), B (owner decisions), C (consolidation) and D (tests and `verify`) are done. DECISIONS 0097 to 0112 record them.
   - Part E is done: SAFE-11, SAFE-12, ONE-4, TEST-5, the full re-import and OWN-6 (0113 to 0116, 0118, 0119). Part F is done: DOCS-1 to DOCS-5 (0117, FINDINGS).
   - FINDINGS' "v4 — Quality pass (M30)" has the before and after numbers. No screen changed in M30's last parts, so the gallery stands.
+- M31: QA-1 to QA-6 are done (DECISIONS 0120): `packages/qa`, `qa/flows.json`, and the tool's checks in `verify`. How to run it is in `packages/qa/README.md`.
 - `bun run verify` passes: typecheck, type-aware lint, migrations, every package's and app's tests on Postgres and on PGlite, and every app's browser tests in dev and production builds.
 
 ## Next step
 
-1. M31 (REQUIREMENTS-v4 §3.7), built only from new files: `packages/qa` and `qa/`.
+1. The owner's QA round 1, with the command at the end of this file. Then triage of `qa/round-1/report.md`.
 
 ## How to run
 
@@ -33,7 +34,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
-- QA-1, QA-2, QA-3, QA-4, QA-5, QA-6: M31.
+- Nothing in v4.
 
 ## Checked another way
 
@@ -46,5 +47,14 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 - DOCS-3: `docs/ARCHITECTURE.md`, `docs/REFERENCE.md`, the root README, and GETTING-STARTED's sections 8 and 9.
 - DOCS-4: FINDINGS' "Current answers" first, and its *Superseded:* markers.
 - DOCS-5: FINDINGS' "DOCS-5: where an answer page's 47 ms goes".
+- QA-2: `packages/qa/e2e/overlay.spec.ts`, a Playwright test the package's `test` script runs in `verify`.
 - REVIEW-1: `docs/gallery/`, written by `bun run screenshots`.
 - TEST-6: `apps/reference/playwright.config.ts` (`prodGrep`) and the `@site` and `@smoke` tags; `verify`'s output counts the tests in each project.
+
+## Start QA round 1
+
+Stop `bun run demo` if it is running, then, from the repository root:
+
+```
+bun packages/qa/src/cli.ts --round 1 news store restaurant
+```
