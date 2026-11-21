@@ -1,5 +1,5 @@
 import type { AnyField, Block, CmsConfig } from "@cms/core";
-import { isElement, isRecord, type BuilderElement, referencesIn } from "./builder";
+import { isElement, isRecord, type BuilderElement, referencesIn, isReference } from "./builder";
 import { BOX, MISSING_SYMBOL, type GeneratedMapping } from "./generate";
 import type { Converter, NoteAt, Notes } from "./transform";
 
@@ -114,13 +114,16 @@ function blockOf(given: unknown, ctx: BlockContext): Block | undefined {
   const type = ctx.mapping.components[name];
   const def = type ? ctx.config.components.get(type) : undefined;
   if (!type || !def) {
-    lose("block.unmapped", "blocks of components the schema doesn't have, dropped", true);
+    // OWN-6: a component the mapping knows that a schema kept by hand no longer has is said by name.
+    if (type) ctx.notes.add(`component.gone.${type}`, "unmapped", `blocks of "${type}", a component the config doesn't have, left out`, at, where(id));
+    else lose("block.unmapped", "blocks of components the schema doesn't have, dropped", true);
     return undefined;
   }
   const props: Record<string, unknown> = {};
   const slots: Record<string, Block[]> = {};
   const renamed = Object.fromEntries(Object.entries(ctx.mapping.renamed[name] ?? {}).map(([builder, cms]) => [cms, builder]));
-  const builtIn = BUILT_IN_PROPS[name];
+  // A component the export registers under a built-in's name is that component, with its own inputs.
+  const builtIn = type === name ? undefined : BUILT_IN_PROPS[name];
   const sourceOf = (prop: string) => (builtIn ? Object.entries(builtIn).find(([, to]) => to === prop)?.[0] : (renamed[prop] ?? prop));
 
   const inJson = ctx.mapping.jsonRefs?.[name] ?? {};
@@ -141,6 +144,12 @@ function blockOf(given: unknown, ctx: BlockContext): Block | undefined {
       const value = ctx.convert.value(field, raw, `${id}.${key}`);
       if (value !== undefined) props[prop] = value;
     }
+  }
+  // Blocks inside an option that isn't a slot have no place here (generate reports the field, SAFE-12): each is said,
+  // with every block inside it, so the round trip finds a note for it (TEST-5).
+  for (const [key, raw] of Object.entries(options)) {
+    if (key in def.slots) continue;
+    for (const inner of elementsIn(raw)) ctx.notes.add("blocks.nested-dropped", "lossy", "blocks inside a component's options, which have no place here, dropped", `${at}: ${key}`, where(inner));
   }
   // Builder's image keeps its alt text and size beside the address.
   if (name === "Image" && isRecord(props.image)) {
@@ -174,7 +183,9 @@ function blockOf(given: unknown, ctx: BlockContext): Block | undefined {
   } else {
     for (const slot of Object.keys(def.slots)) {
       const children = slot === "children" ? element.children : options[slot];
-      if (Array.isArray(children)) slots[slot] = blocksOf(children, ctx);
+      // Builder keeps a slot's blocks as a list, or as { blocks: [...] } (an A/B test's variants do): both are the slot's (TEST-5).
+    const list = Array.isArray(children) ? children : isRecord(children) && Array.isArray(children.blocks) ? children.blocks : undefined;
+    if (list) slots[slot] = blocksOf(list, ctx);
     }
     if (!("children" in def.slots) && element.children?.length) ctx.notes.add("block.children", "lossy", "children of blocks whose component takes none, dropped", at, where(`${id}.children`));
   }
@@ -213,6 +224,17 @@ function blockOf(given: unknown, ctx: BlockContext): Block | undefined {
   const styles = stylesOf(element.responsiveStyles, { ...ctx, at });
   if (styles) block.styles = styles;
   return block;
+}
+
+/** The ids of every Builder element inside a value, at any depth, the elements' own children and options included. */
+function elementsIn(value: unknown, into: string[] = []): string[] {
+  if (Array.isArray(value)) for (const item of value) elementsIn(item, into);
+  // A reference's copy of its entry is a snapshot, not blocks of this one.
+  else if (isRecord(value) && !isReference(value)) {
+    if (isElement(value) && typeof value.id === "string") into.push(value.id);
+    for (const inner of Object.values(value)) elementsIn(inner, into);
+  }
+  return into;
 }
 
 /** MAP-5: a use of a symbol, as an instance of its fragment, with the values it gives the symbol's state as overrides. */

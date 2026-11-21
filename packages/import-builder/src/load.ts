@@ -243,9 +243,19 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   const notes = notesInto(report.issues, noted);
   const models = JSON.parse(await source.text("schema/models.json")) as BuilderModel[];
   const byName = new Map(models.map((model) => [model.name, model]));
-  const all = models.map((model) => model.name).filter((name) => mapping.models[name] && mapping.models[name] !== "fragment");
   const unknown = (options.models ?? []).filter((name) => !byName.has(name));
   if (unknown.length > 0) throw new Error(`The export has no model named ${unknown.join(", ")}.`);
+  // OWN-6: a schema kept by hand may have let a type go, and a later export may have models the mapping doesn't know.
+  // Their entries are left out, and said.
+  const countOf = (name: string) => options.analysis.models[name]?.entries ?? 0;
+  const leftOut = (key: string, about: string, names: readonly string[], sample: (name: string) => string) => {
+    if (names.length > 0) report.issues[key] = { kind: "unmapped", about, count: names.reduce((sum, name) => sum + countOf(name), 0), samples: names.slice(0, 10).map(sample) };
+  };
+  const mapped = models.map((model) => model.name).filter((name) => mapping.models[name] && mapping.models[name] !== "fragment");
+  const gone = mapped.filter((name) => !config.types.has(mapping.models[name]!));
+  leftOut("schema.type-gone", "entries of models whose type the config no longer has, left out", gone, (name) => `${name} (type "${mapping.models[name]}"): ${countOf(name)} entries`);
+  leftOut("schema.model-unmapped", "entries of models the mapping doesn't know, left out", models.map((model) => model.name).filter((name) => !mapping.models[name]), (name) => `${name}: ${countOf(name)} entries`);
+  const all = mapped.filter((name) => !gone.includes(name));
   // Symbols are fragments, which pages place: they come first in every load (and are left alone when unchanged).
   const symbolModel = models.find((model) => mapping.models[model.name] === "fragment")?.name;
   const chosen = [...(symbolModel ? [symbolModel] : []), ...loadOrder(config, mapping, options.models ? all.filter((name) => options.models!.includes(name)) : all)];

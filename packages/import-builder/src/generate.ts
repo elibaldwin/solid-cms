@@ -2,9 +2,10 @@ import type { ShowIf } from "@cms/core";
 import { analyze, type Analysis, type IndexEntry } from "./analyze";
 import { BUILT_INS, type BuilderComponent, type BuilderEntry, type BuilderField, type BuilderModel } from "./builder";
 import type { FieldOverride, ImportConfig, QueryNeed } from "./config";
-import { refPaths, type LooseSelect } from "@cms/core";
+import { refPaths, withNeeds, type LooseSelect } from "@cms/core";
+import { EJECTED_MAPPING, ejectedFiles, fieldCode } from "./eject";
 import { choicesOf, fileKind, FIELD_TYPES, modelLookup, nestedReferenceTargets, referencesAt, referenceTarget, ruleFor, translateShowIf } from "./mapping";
-import { array, call, lit, object, options, print, raw, type Code } from "./print";
+import { array, call, constant, lit, object, options, raw, type Code } from "./print";
 import type { ExportSource } from "./source";
 
 /** Builder's built-ins that correspond cleanly to a block of `@cms/blocks` (GEN-2). Symbols become fragments instead. */
@@ -43,11 +44,18 @@ export interface MappingStamp {
   exportedAt: string | null;
   configHash: string | null;
   generator: number;
+  /** OWN-6: the schema is kept by hand now, and nothing generates it or the mapping again. */
+  ejected?: true;
 }
 
 /** What differs between the stamp a mapping carries and what `load` is given now. Nothing means they match. */
 export function stampProblems(stamp: MappingStamp | undefined, now: MappingStamp): string[] {
   if (!stamp) return ["the mapping has no stamp: it was made by an older generator"];
+  // Ejected, there is no import.config.ts and no generating again: a later export is a re-sync, an earlier one would undo one.
+  if (stamp.ejected) {
+    const earlier = stamp.exportedAt !== null && (now.exportedAt === null || Date.parse(now.exportedAt) < Date.parse(stamp.exportedAt));
+    return earlier ? [`the schema was ejected from the export of ${stamp.exportedAt}, and this is the export of ${now.exportedAt ?? "an undated export"}, which is older`] : [];
+  }
   const problems: string[] = [];
   if (stamp.exportedAt !== now.exportedAt) problems.push(`the mapping is for the export of ${stamp.exportedAt ?? "an undated export"}, and this is the export of ${now.exportedAt ?? "an undated export"}`);
   if (stamp.configHash !== now.configHash) problems.push("import.config.ts has changed since the mapping was made");
@@ -113,6 +121,8 @@ interface Context {
   overrides: { used: boolean; withNeeds: boolean };
   /** The models the references inside the JSON field just made point at: its caller adds a list of them beside it. */
   companion?: string[];
+  /** OWN-6: the schema is written as source kept by hand, with the fields import.config.ts gives written out. */
+  eject?: boolean;
 }
 
 const count = (into: Record<string, number>, rule: string) => (into[rule] = (into[rule] ?? 0) + 1);
@@ -198,6 +208,7 @@ function fieldSource(field: BuilderField & { advanced?: boolean; modelId?: strin
       const needed = needsSelect(ctx, { owner: ref.owner, path: inner ? `${ref.path}.${inner}` : ref.path });
       if (needed) needs[inner] = needed;
     }
+    if (ctx.eject) return fieldCode(Object.keys(needs).length > 0 ? withNeeds(override.field, needs) : override.field);
     ctx.overrides.used = true;
     if (Object.keys(needs).length === 0) return call("override", lit(at));
     ctx.overrides.withNeeds = true;
@@ -393,7 +404,7 @@ export async function generate(
   source: ExportSource,
   config: ImportConfig = {},
   given?: { analysis: Analysis; index: IndexEntry[] },
-  options: { configHash?: string } = {},
+  options: { configHash?: string; eject?: boolean } = {},
 ): Promise<{ files: Record<string, string>; report: GenerateReport; mapping: GeneratedMapping }> {
   const { analysis, index } = given ?? (await analyze(source, config.symbolModel ? { symbolModel: config.symbolModel } : {}));
   const models = (JSON.parse(await source.text("schema/models.json")) as BuilderModel[]).slice().sort((a, b) => (a.name < b.name ? -1 : 1));
@@ -419,7 +430,7 @@ export async function generate(
   const jsonRefs: Record<string, Record<string, string>> = {};
   const legacyOptions: Record<string, string> = {};
   const mapping: GeneratedMapping = {
-    stamp: { exportedAt: analysis.export.generatedAt ?? null, configHash: options.configHash ?? null, generator: GENERATOR_VERSION },
+    stamp: { exportedAt: analysis.export.generatedAt ?? null, configHash: options.eject ? null : (options.configHash ?? null), generator: GENERATOR_VERSION, ...(options.eject ? { ejected: true as const } : {}) },
     models: {},
     components: { "": BOX },
     renamed: {},
@@ -428,7 +439,7 @@ export async function generate(
     jsonRefs,
     legacyOptions,
   };
-  const ctx: Context = { analysis, config, lookup: modelLookup(models), report, needsUsed: new Set(), overrides: { used: false, withNeeds: false } };
+  const ctx: Context = { analysis, config, lookup: modelLookup(models), report, needsUsed: new Set(), overrides: { used: false, withNeeds: false }, eject: options.eject === true };
   const symbolModel = config.symbolModel ?? "symbol";
   const share = config.legacyShare ?? 0.05;
 
@@ -659,9 +670,13 @@ export async function generate(
     " */",
   ].join("\n");
 
-  // An exported or local constant: its declaration, then the value, as far as it fits on the same line.
-  const constant = (declaration: string, value: Code) => `${declaration} = ${print(value, 0, declaration.length + 3, 1)};`;
   const builtIns = [...[...blocksUsed].filter((name) => name !== "RawHtml").sort().map((name) => raw(`starter.${name}`)), ...(blocksUsed.has("RawHtml") ? [call("rawHtmlBlock")] : [])];
+  const starter = call("starterBlocks", lit({ richText: RICH_TEXT, remoteImages: true }));
+  if (options.eject) {
+    const parts = { exportedAt: analysis.export.generatedAt, starter, builtIns, components: componentDefs, types: [call("fragmentType"), ...typeDefs], pages: pageDefs };
+    const files = ejectedFiles({ ...parts, tokens: lit(tokens), highlightThemes: lit(highlightThemes), remoteHosts: lit(remoteHosts), colorAliases: lit(colorAliases) });
+    return { files: { ...files, [EJECTED_MAPPING]: `${JSON.stringify(mapping, null, 2)}\n` }, report, mapping };
+  }
   const configSource = `${HEADER(analysis.export.generatedAt)}
 ${comment}
 import { rawHtmlBlock, starterBlocks } from "@cms/blocks";
@@ -677,7 +692,7 @@ const override = (at: string) => (overrides as Readonly<Record<string, { field?:
 `
     : ""
 }
-${constant("const starter", call("starterBlocks", lit({ richText: RICH_TEXT, remoteImages: true })))}
+${constant("const starter", starter)}
 
 /** Builder's built-ins that are blocks here (GEN-2), and the raw HTML block for its custom code and embeds. */
 ${constant("export const builtInBlocks", array(builtIns))}

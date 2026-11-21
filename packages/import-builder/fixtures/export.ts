@@ -75,6 +75,8 @@ export const registry = [
   // OWN-3: every chart has a title, and one of three has "20".
   { name: "Chart wrapper", friendlyName: "Chart", inputs: [field("title", "text", { required: true }), field("image", "file"), field("20", "number", { required: true })] },
   { name: "Callout", inputs: [field("heading", "text"), field("body", "uiBlocks")] },
+  // TEST-5: the site's own Button, so Builder's stays a placeholder with its own inputs.
+  { name: "Button", inputs: [field("caption", "text")] },
   // An editor plugin's picker that stores a pointer, a copy or a path where a reference belongs (MAP-7).
   { name: "Answer link", inputs: [field("answerPage", "AnswerPickerSelector")] },
   // SAFE-12: references that name no model: one points at one model, the other at two.
@@ -169,6 +171,9 @@ export function entries(): Record<string, unknown[]> {
         blocks: [
           pixel(),
           element("Callout", { heading: "You need a gauge", body: [element("Text", { text: "<p>Any straight-sided jar.</p>" })] }),
+          // TEST-5: a slot's blocks as Builder sometimes keeps them, inside an object.
+          element("Callout", { heading: "Or a bottle", body: { blocks: [element("Text", { text: "<p>Cut off its top.</p>" })] } }),
+          element("Core:Button", { text: "Get a gauge", openLinkInNewTab: true }),
           // A symbol used with an inline copy, and one that isn't in the export.
           element("Symbol", { symbol: { entry: IDS.symbol, data: { title: "Measuring" }, content: { data: { blocks: symbolBlocks() } } } }),
           element("Symbol", { symbol: { entry: IDS.missingSymbol } }),

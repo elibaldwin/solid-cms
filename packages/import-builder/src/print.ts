@@ -93,3 +93,6 @@ function layout(code: Code, indent: number, column: number, tail: number): strin
 
 /** The code as source, starting at `column` on a line indented by `indent`, with `tail` characters after it. */
 export const print = (code: Code, indent = 0, column = indent, tail = 0) => layout(code, indent, column, tail);
+
+/** An exported or local constant: its declaration, then the value, as far as it fits on the same line. */
+export const constant = (declaration: string, value: Code) => `${declaration} = ${print(value, 0, declaration.length + 3, 1)};`;

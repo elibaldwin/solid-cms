@@ -3,20 +3,20 @@ import { mkdir } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { analyze } from "./analyze";
 import type { ImportConfig } from "./config";
+import { EJECTED_MAPPING, ejectApp, GENERATED_CONFIG, GENERATED_MAPPING, SCHEMA_DIR } from "./eject";
 import { GENERATOR_VERSION, generate, stampProblems, type GeneratedMapping } from "./generate";
 import { emptyState, load, type LoadReport, type LoadState } from "./load";
 import type { Analysis, IndexEntry } from "./analyze";
 import type { ExportSource } from "./source";
 
 /** Opens the app the way its server does (its config, database, migrations and media folder), and loads into it. */
-async function loadIntoApp(app: string, source: ExportSource, assets: ExportSource | undefined, analysis: Analysis, index: IndexEntry[], options: { models?: string[]; dangling: "null" | "stub"; overwriteEdits?: boolean }, out: string): Promise<LoadReport> {
+async function loadIntoApp(app: string, mapping: GeneratedMapping, source: ExportSource, assets: ExportSource | undefined, analysis: Analysis, index: IndexEntry[], options: { models?: string[]; dangling: "null" | "stub"; overwriteEdits?: boolean }, out: string): Promise<LoadReport> {
   const { createCms } = await import("@cms/core/server");
   const { migrate } = await import("@cms/core/migrate");
   const { createAssetLibrary, fileStorage, sharpTransformer } = await import("@cms/core/assets");
   const config = ((await import(join(app, "cms.config.ts"))) as { default: import("@cms/core").CmsConfig }).default;
   const openDb = ((await import(join(app, "cms.db.ts"))) as { default: () => Promise<import("@cms/core").Db> }).default;
   const migrations = ((await import(join(app, "migrations/index.ts"))) as { default: import("@cms/core/migrate").Migration[] }).default;
-  const mapping = (await Bun.file(join(app, "src/generated/mapping.json")).json()) as import("./generate").GeneratedMapping;
   const db = await openDb();
   try {
     await migrate(db, config, migrations);
@@ -45,12 +45,26 @@ async function configOf(app: string): Promise<{ config: ImportConfig; hash: stri
 }
 import { MissingExportError, openExport } from "./source";
 
+/** The mapping an app loads by: the one eject left beside its schema, or the generated one. */
+const mappingFile = (app: string) => (existsSync(join(app, EJECTED_MAPPING)) ? EJECTED_MAPPING : GENERATED_MAPPING);
+
+/** The symbol model: import.config.ts's choice, or else the model the app's mapping makes fragments of (which eject keeps). */
+async function symbolModelOf(app: string, config: ImportConfig): Promise<{ symbolModel?: string }> {
+  if (config.symbolModel) return { symbolModel: config.symbolModel };
+  const file = join(app, mappingFile(app));
+  if (!existsSync(file)) return {};
+  const mapping = (await Bun.file(file).json()) as GeneratedMapping;
+  const symbolModel = Object.entries(mapping.models).find(([, type]) => type === "fragment")?.[0];
+  return symbolModel ? { symbolModel } : {};
+}
+
 export const usage = `Usage: cms import builder <command> [export] [options]
 
 Commands
   analyze <export>     Read the export (a zip or its extracted folder) and write the inventory and gap report
   generate <export>    Write the schema and components into <app>/src/generated, by <app>/import.config.ts
-  load <export>        Transform and load the content into the app's database, by its generated mapping
+  eject <export>       Make the generated schema <app>/src/schema, source kept by hand, with import.config.ts's choices in it
+  load <export>        Transform and load the content into the app's database, by its mapping (generated, or kept by eject)
   report               Show the last phase's report
 
 Options
@@ -92,8 +106,9 @@ export async function run(args: readonly string[]): Promise<number> {
     const assets = flag("assets") ? openExport(flag("assets")!) : undefined;
     if (command === "analyze") {
       const started = performance.now();
-      const { config } = await configOf(resolve(flag("app") ?? "."));
-      const { analysis, index } = await analyze(source, { ...(assets ? { assets } : {}), ...(config.symbolModel ? { symbolModel: config.symbolModel } : {}), onModel: (model, entries) => console.log(`  ${model}: ${entries}`) });
+      const app = resolve(flag("app") ?? ".");
+      const { config } = await configOf(app);
+      const { analysis, index } = await analyze(source, { ...(assets ? { assets } : {}), ...(await symbolModelOf(app, config)), onModel: (model, entries) => console.log(`  ${model}: ${entries}`) });
       await mkdir(out, { recursive: true });
       await Bun.write(join(out, "index.ndjson.gz"), Bun.gzipSync(new TextEncoder().encode(index.map((entry) => JSON.stringify(entry)).join("\n"))));
       const report = reportFromAnalysis(analysis, performance.now() - started);
@@ -104,6 +119,10 @@ export async function run(args: readonly string[]): Promise<number> {
     }
     if (command === "generate") {
       const app = resolve(flag("app") ?? ".");
+      if (existsSync(join(app, EJECTED_MAPPING))) {
+        console.error(`${app} is ejected: its schema is ${SCHEMA_DIR}, kept by hand, which "generate" would overwrite. Change the schema there, with a migration.`);
+        return 1;
+      }
       const { config, hash } = await configOf(app);
       const started = performance.now();
       const { analysis, index } = await analyze(source, config.symbolModel ? { symbolModel: config.symbolModel } : {});
@@ -121,24 +140,59 @@ export async function run(args: readonly string[]): Promise<number> {
       console.log(summarize(report));
       return 0;
     }
-    if (command === "load") {
+    if (command === "eject") {
       const app = resolve(flag("app") ?? ".");
-      if (!existsSync(join(app, "cms.config.ts")) || !existsSync(join(app, "src/generated/mapping.json"))) {
-        console.error(`No generated app at ${app}: "load" needs its cms.config.ts and src/generated/mapping.json. Run "generate" first.`);
+      if (existsSync(join(app, EJECTED_MAPPING))) {
+        console.error(`${app} is ejected already: its schema is ${SCHEMA_DIR}.`);
+        return 1;
+      }
+      if (!existsSync(join(app, GENERATED_CONFIG)) || !existsSync(join(app, GENERATED_MAPPING))) {
+        console.error(`No generated app at ${app}: "eject" needs its ${GENERATED_CONFIG} and ${GENERATED_MAPPING}. Run "generate" first.`);
+        return 1;
+      }
+      if (existsSync(join(app, SCHEMA_DIR))) {
+        console.error(`${join(app, SCHEMA_DIR)} exists: eject writes the schema there, and doesn't overwrite anything.`);
         return 1;
       }
       const { config, hash } = await configOf(app);
-      const started = performance.now();
       const { analysis, index } = await analyze(source, config.symbolModel ? { symbolModel: config.symbolModel } : {});
-      // ONE-4: the mapping is for this export, this import.config.ts and this generator, or the load doesn't start.
-      const mapping = (await Bun.file(join(app, "src/generated/mapping.json")).json()) as GeneratedMapping;
+      // The schema ejected is the one the app has: generated from this export, this import.config.ts and this generator.
+      const mapping = (await Bun.file(join(app, GENERATED_MAPPING)).json()) as GeneratedMapping;
       const problems = stampProblems(mapping.stamp, { exportedAt: analysis.export.generatedAt ?? null, configHash: hash, generator: GENERATOR_VERSION });
       if (problems.length > 0) {
-        console.error(`The generated mapping doesn't match: ${problems.join("; ")}. Run "cms import builder generate" again.`);
+        console.error(`The generated schema doesn't match: ${problems.join("; ")}. Run "cms import builder generate" again, then eject.`);
         return 1;
       }
+      const { files } = await generate(source, config, { analysis, index }, { eject: true });
+      const done = await ejectApp(app, files);
+      for (const path of done.written) console.log(`Wrote ${join(app, path)}.`);
+      for (const path of done.rewritten) console.log(`Pointed ${join(app, path)} at ${SCHEMA_DIR}.`);
+      for (const path of done.removed) console.log(`Removed ${join(app, path)}.`);
+      if (done.mentions.length > 0) console.log(`These still mention src/generated or import.config.ts, which are gone: ${done.mentions.join(", ")}.`);
+      return 0;
+    }
+    if (command === "load") {
+      const app = resolve(flag("app") ?? ".");
+      const mappingPath = mappingFile(app);
+      if (!existsSync(join(app, "cms.config.ts")) || !existsSync(join(app, mappingPath))) {
+        console.error(`No generated app at ${app}: "load" needs its cms.config.ts and ${GENERATED_MAPPING}. Run "generate" first.`);
+        return 1;
+      }
+      const { config, hash } = await configOf(app);
+      const mapping = (await Bun.file(join(app, mappingPath)).json()) as GeneratedMapping;
+      const started = performance.now();
+      const { analysis, index } = await analyze(source, await symbolModelOf(app, config));
+      // ONE-4: the mapping is for this export, this import.config.ts and this generator, or the load doesn't start.
+      // OWN-6: an ejected one is for this export or an earlier one.
+      const exportedAt = analysis.export.generatedAt ?? null;
+      const problems = stampProblems(mapping.stamp, { exportedAt, configHash: hash, generator: GENERATOR_VERSION });
+      if (problems.length > 0) {
+        console.error(`The ${mapping.stamp?.ejected ? "ejected" : "generated"} mapping doesn't match: ${problems.join("; ")}. ${mapping.stamp?.ejected ? "Load a later export." : 'Run "cms import builder generate" again.'}`);
+        return 1;
+      }
+      if (mapping.stamp?.ejected && mapping.stamp.exportedAt !== exportedAt) console.log(`The schema was ejected from the export of ${mapping.stamp.exportedAt ?? "an undated export"}: what this one has that it doesn't is reported.`);
       const analyzed = performance.now();
-      const loaded = await loadIntoApp(app, source, assets, analysis, index, { ...(flag("models") ? { models: flag("models")!.split(",").map((name) => name.trim()).filter(Boolean) } : {}), dangling: flag("dangling") === "stub" ? "stub" : "null", ...(args.includes("--overwrite-edits") ? { overwriteEdits: true } : {}) }, out);
+      const loaded = await loadIntoApp(app, mapping, source, assets, analysis, index, { ...(flag("models") ? { models: flag("models")!.split(",").map((name) => name.trim()).filter(Boolean) } : {}), dangling: flag("dangling") === "stub" ? "stub" : "null", ...(args.includes("--overwrite-edits") ? { overwriteEdits: true } : {}) }, out);
       const report = { ...reportFromAnalysis(analysis, analyzed - started), load: loaded };
       report.phases.load = { ms: Math.round(performance.now() - analyzed) };
       for (const [name, counts] of Object.entries(loaded.models)) report.models[name] = { kind: report.models[name]?.kind ?? "", read: counts.read, loaded: counts.loaded + counts.unchanged, skipped: counts.skipped };

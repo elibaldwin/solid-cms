@@ -139,7 +139,7 @@ test("GEN-5: the generated config is one the CMS accepts", async () => {
     await writeFile(join(app, "src/placeholder.ts"), "export const placeholder = (_label: string, _slots: readonly string[]) => () => null;\n");
     const module = (await import(join(app, "src/generated/config.ts"))) as Record<string, never>;
     const config = defineConfig({ components: module.components, types: module.types, pages: module.pages, tokens: module.tokens, richText: { highlightThemes: module.highlightThemes } });
-    expect([...config.components.keys()].sort()).toEqual(["Answer link", "Box", "Callout", "Chart wrapper", "Fragment", "LegacyBanner", "Missing symbol", "Related", "RichText", "Spacer", "Station card", "Tabs"]);
+    expect([...config.components.keys()].sort()).toEqual(["Answer link", "Box", "Button", "Callout", "Chart wrapper", "Core:Button", "Fragment", "LegacyBanner", "Missing symbol", "Related", "RichText", "Spacer", "Station card", "Tabs"]);
     expect([...config.pages.keys()].sort()).toEqual(["answer-page", "how-to-page"]);
     expect([...config.types.keys()]).toContain("fragment");
   } finally {
@@ -202,7 +202,7 @@ test("IMP-1: `cms import builder generate` writes the files into the app, by its
   expect(await Bun.file(join(app, "src/generated/config.ts")).text()).toContain('route: "/a/*path",');
   expect(await Bun.file(join(app, "src/generated/mapping.json")).json()).toMatchObject({ components: { Text: "RichText" } });
   const report = await readReport(join(app, ".import"), "generate");
-  expect(report.generate).toMatchObject({ pageTypes: 2, types: 5, components: { registered: 7, unregistered: 1 } });
+  expect(report.generate).toMatchObject({ pageTypes: 2, types: 5, components: { registered: 8, unregistered: 1 } });
   expect(report.issues["schema.nested-blocks"]).toMatchObject({ kind: "lossy", count: 1, samples: ["Tabs.tabs.content"] });
   expect(report.issues["schema.showIf-dropped"]).toMatchObject({ kind: "lossy", count: 1, samples: ["Station card.note (more than one statement)"] });
   expect(report.issues["schema.merged"]).toMatchObject({ count: 1 });

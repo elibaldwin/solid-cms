@@ -149,7 +149,7 @@ export function compareWithSource(model: string, entry: BuilderEntry, stored: Re
       }
       return;
     }
-    const builtIn = BUILT_IN_PROPS[name];
+    const builtIn = ctx.mapping.components[name] === name ? undefined : BUILT_IN_PROPS[name];
     const def = ctx.config.components.get(ctx.mapping.components[name] ?? "");
     const legacy = builtIn ? undefined : ctx.mapping.legacyOptions?.[name];
     const kept = legacy && isRecord(props[legacy]) ? props[legacy] : {};

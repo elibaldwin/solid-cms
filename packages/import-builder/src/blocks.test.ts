@@ -90,7 +90,11 @@ test("TEST-5: a block's options its component's inputs don't declare are kept, r
   expect(spacer?.type).toBe("Spacer");
   expect(spacer!.props).toEqual({ height: 4, legacyInput: true, legacy: { unit: "px" } });
   expect(report.issues["option.legacy.Spacer"]).toMatchObject({ kind: "legacy", count: 1, samples: [expect.stringContaining(": unit")] });
-  expect(report.issues["option.dropped.Spacer"]).toBeUndefined();});
+  expect(report.issues["option.dropped.Spacer"]).toBeUndefined();
+  // A built-in left a placeholder, since the site has a component of its block's name, keeps Builder's inputs.
+  const button = (await blocksOfPage(IDS.howTo)).find((block) => block.type === "Core:Button");
+  expect(button?.props).toEqual({ text: "Get a gauge", openLinkInNewTab: true });
+});
 
 test("MAP-5: a symbol is a fragment, a plain state binding its parameter, and each use an instance giving its value", async () => {
   const fragment = await cms.get(IDS.symbol, "published");
@@ -102,10 +106,12 @@ test("MAP-5: a symbol is a fragment, a plain state binding its parameter, and ea
   const instance = (await blocksOfPage(IDS.answer))[6]!;
   const hillRain = { type: "RichText", props: { body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Hill rain" }] }] } } };
   expect(instance.props).toEqual({ fragment: IDS.symbol, overrides: { [inner[0]!.id]: hillRain, [inner[1]!.id]: hillRain } });
-  const howTo = (await blocksOfPage(IDS.howTo)).filter((block) => !["Answer link", "Station card", "Related", "Tabs"].includes(block.type));
-  expect(howTo.map((block) => block.type)).toEqual(["Callout", "Fragment", "Missing symbol"]);
+  const howTo = (await blocksOfPage(IDS.howTo)).filter((block) => !["Answer link", "Station card", "Related", "Tabs", "Core:Button"].includes(block.type));
+  expect(howTo.map((block) => block.type)).toEqual(["Callout", "Callout", "Fragment", "Missing symbol"]);
   expect(howTo[0]!.slots?.body?.map((block) => block.type)).toEqual(["RichText"]);
-  expect(howTo[2]!.props).toEqual({ symbol: IDS.missingSymbol });
+  // A slot's blocks kept as { blocks: [...] } are the slot's too.
+  expect(howTo[1]!.slots?.body?.map((block) => block.type)).toEqual(["RichText"]);
+  expect(howTo[3]!.props).toEqual({ symbol: IDS.missingSymbol });
   expect(report.issues["symbol.inline-copy"]?.count).toBe(1);
   expect(report.issues["symbol.missing"]?.count).toBe(1);
   expect(report.issues["binding.expression"]?.count).toBeGreaterThan(0);
@@ -140,4 +146,6 @@ test("SAFE-12: references that name no model, to one model or several, and a JSO
   expect((howTo.steps as { title: string }[]).map((step) => step.title)).toEqual(["Read the gauge", "Write it down"]);
   expect(howTo.stepsRefs).toEqual([IDS.questionWithLegacy]);
   expect((await cms.whereUsed(IDS.questionWithLegacy)).map((usage) => usage.id)).toEqual([IDS.howTo]);
+  // A block inside a list's items is left out, and said for that entry and block, which the round trip reads (TEST-5).
+  expect(report.issues["blocks.nested-dropped"]).toMatchObject({ kind: "lossy", count: 1 });
 });
