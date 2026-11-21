@@ -259,7 +259,10 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     try {
       const store = await editorCms();
       await store.restore(id, discarded.version);
-      for (const item of discarded.schedules) await store.schedule(id, item.action, item.at);
+      // Someone who may not publish the entry gets the draft back, but not a scheduled publish: they couldn't have made one.
+      for (const item of discarded.schedules) await store.schedule(id, item.action, item.at).catch((error: unknown) => {
+        if (!(error instanceof Error && error.name === "AccessDeniedError")) throw error;
+      });
       return { ok: true, revision: (await store.get(id))?.revision };
     } catch (error) {
       return refusal(error);
