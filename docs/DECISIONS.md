@@ -143,6 +143,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0135 — Confirm or undo (M37: UNDO-4)](#0135--confirm-or-undo-m37-undo-4) | active |
 | [0136 — A page's history (M37: UNDO-2)](#0136--a-pages-history-m37-undo-2) | active |
 | [0137 — Page fields edited where they show (M37: INLINE-1 to INLINE-5)](#0137--page-fields-edited-where-they-show-m37-inline-1-to-inline-5) | active |
+| [0138 — What flashed between pages, and what was done (M38: NAV-1 to NAV-5)](#0138--what-flashed-between-pages-and-what-was-done-m38-nav-1-to-nav-5) | active |
 
 <!-- /index -->
 
@@ -1942,3 +1943,24 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **Hovering** outlines a page field with its label ("Headline"), as a block is outlined with its name.
 - **INLINE-5, stopped:** clicking an embed in rich text being edited on the canvas selects it. The field's toolbar in the panel then offers Edit, which opens the embed's fields in a dialog. Typing into a pull quote's text in place would need the rich text editor's embeds to be editable node views, with their own fields kept in step: more than modest work. It is left there.
 - **Empty optional fields** aren't drawn by the demos' page views, so they can't be clicked on the canvas. They are filled in from the panel, and can be typed into once they have a value.
+
+## 0138 — What flashed between pages, and what was done (M38: NAV-1 to NAV-5)
+
+**Status:** active.
+
+- **How it was measured (NAV-1):** the full Chromium binary in new headless mode, which the owner accepts as v6's "real Chrome". It filmed frame by frame through CDP's screencast, at a device scale factor of 2, on the dev servers and the production builds, in both schemes: 39 navigations, 156 strips (`scripts/filmstrip.ts`, not part of `check` or `verify`). Routine runs never open a window; `--headed` is for an occasional one-off check, with the owner's go-ahead.
+- **What each flash was, and what was done:**
+  - **The editor's blank white frame on every full load** (sign-in, reloads): the shell was an empty root with no theme, no styles in development and no `color-scheme`. The shell now has the theme applied by its head, its styles in the head (inline on the dev server) and a frame the server draws, which the editor replaces in the same task.
+  - **The sign-in screen always light:** it gets the same head script. EXT-4's check that the built sign-in page has no script now allows that one inline script and still allows no script file; the form is still tested with JavaScript off.
+  - **Skeletons on every screen change:** a skeleton shows only after 150 ms. The route still rebuilds the screen, but a load under 150 ms shows no skeleton.
+  - **The page editor's white canvas, in dark too:** the device is the previewed scheme's color until the preview paints.
+  - **View draft's blank white tab:** it opens on a page of the editor's own, in its theme.
+  - **A one-frame brightness pulse in the sites' cross-fade, on photo-heavy pages:** the whole page swaps at once, and only named parts animate. The new page's first frame, with its photos not yet drawn, was being blended in.
+  - **The header sliding in after a scrolled page:** a layout part out of sight loses its name as the page is left (`viewTransitions` in the host's renderer, which only the demos turn on, so a page with no islands still ships no script).
+  - **The scheme switch changing on hydration:** its pressed look follows the root attribute the head sets.
+- **Not fixed, and why:**
+  - **Late images on a typed address or a reload:** below the fold they are lazy, as they should be.
+  - **Restaurant Back drawing the destination for a frame first, and a white old snapshot once in three:** nothing in the sites explains them, so they are probably Chromium's own.
+  - **A fresh browser's editor starts in the light theme** until the user's stored preference arrives: the head can read only what this browser remembers.
+- **NAV-5 isn't needed:** no flash happened only on the dev server. Development only made the editor's flashes longer.
+- **Left for the owner's round 2 on Arc:** whether the blank frame ever showed in a real window, Restaurant Back's extra frame, and the white old snapshot. New headless garbles screencast frames at a scale factor of 1, and can skip a frame at 2560 px, so a single-frame flash can fall in a gap.

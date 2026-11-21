@@ -7,8 +7,12 @@ test("EXT-4: the editor needs a sign-in, and the sign-in form works without Java
   await page.goto("/admin/pages/page-sandbox");
   await expect(page).toHaveURL(/\/admin\/login$/);
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
-  // The dev server adds its own client script to every document; the built page has none.
-  if (testInfo.project.name === "prod") expect(await page.locator("script").count()).toBe(0);
+  // The dev server adds its own client script to every document. The built page loads none: its one inline script puts
+  // the editor's theme on the document before it paints (NAV-3), and the form works without it, as here.
+  if (testInfo.project.name === "prod") {
+    expect(await page.locator("script[src]").count()).toBe(0);
+    expect(await page.locator("script:not([src])").evaluateAll((scripts) => scripts.map((script) => script.textContent?.includes("data-cms-theme")))).toEqual([true]);
+  }
 
   await page.getByLabel("Username").fill("admin");
   await page.getByLabel("Password").fill("wrong");

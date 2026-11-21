@@ -65,6 +65,20 @@ test("the editor", async ({ browser }) => {
   await page.goto("/admin/pages/page-home?region=header");
   await expect(page.getByRole("region", { name: "Site header, on every page" })).toBeVisible();
   await editorShot(page, "The site header, selected on the front page");
+  // M37: a page's own text edited where it shows, what is scheduled, and a discard that asks first.
+  await page.goto("/admin/pages/article-town-hall-dredging-deal-council-harbor-cooperative-split");
+  await page.frameLocator("iframe.cms-canvas-frame").locator("main h1").click();
+  await editorShot(page, "A story's headline, being edited on the canvas");
+  await page.goto("/admin/scheduled");
+  await expect(page.getByRole("heading", { name: "Scheduled" })).toBeVisible();
+  await editorShot(page, "The Scheduled screen, with its actions");
+  await page.goto("/admin/pages/article-news-sound-road-overnight-resurfacing");
+  await expect(outline().getByRole("treeitem").first()).toBeVisible();
+  await page.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: /^Discard draft/ }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await editorShot(page, "Discarding a scheduled story's draft: what goes, and when");
+  await page.keyboard.press("Escape");
   await page.goto("/admin");
   await editorShot(page, "The page list");
   await context.close();

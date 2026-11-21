@@ -942,3 +942,32 @@ SEO fields (`seoTitle`, `seoDescription`, `seoCanonical`) and `path` are on ever
 
 - **Regions:** the header's tagline, each link's label and the restaurant's booking label; the footer's headings, link labels and note. All are marked by path.
 - **Shown in the panel when clicked (INLINE-4):** a news article's section, byline, date, photo, tags and related stories, and a store story's date and collections.
+
+## v6 — No flash between pages (M38)
+
+**How:** NAV-1 filmed every navigation frame by frame, in the full Chromium binary in new headless mode, with no window. There were 39 navigations on the dev servers and the production builds, in both schemes: 156 strips. The whole table, one row per navigation, is `docs/gallery/M38/before/NAV-1.md`, and the strips are beside it. After the fixes, the production builds were filmed again (`docs/gallery/M38/after/`): no flash in NAV-1 happened only on the dev server.
+
+| What flashed (before) | Where | Before | After |
+|---|---|---|---|
+| A blank white frame, white in dark too | Every full load of the editor: sign-in, each reload | 16–67 ms | None: the theme, the styles and the frame are there first |
+| The sign-in screen, always light | Signing in, in dark | the whole screen | In the remembered theme |
+| A skeleton | Every editor screen change | 12–148 ms | None in the films: loads under 150 ms show none |
+| An empty white canvas, white in dark too | Opening a page, reloading the page editor, creating a page | 83–234 ms | The canvas is the previewed scheme's color; the page's photos still arrive as they load |
+| A blank white tab | View draft | 83–133 ms | A page in the editor's theme, then the draft |
+| A one-frame brightness pulse in the cross-fade | Photo-heavy pages (news front page to a story, store product to journal) | 16–17 ms | None: the page swaps at once, and only its named parts animate |
+| The header sliding in | Any navigation from a scrolled page | 17–34 ms | None: a part out of sight isn't named, so it doesn't move |
+| The scheme switch changing on hydration | Every page | — | Drawn pressed from the first frame |
+
+- **Left as it is:**
+  - Late images on a typed address or a reload (16–33 ms), where no transition hides them. Below the fold they are lazy on purpose.
+  - Restaurant Back drawing the destination for a frame first, and once in three runs a white old snapshot. Nothing in the sites explains them, so they are probably Chromium's own.
+  - A fresh browser's editor starts light until the user's stored theme arrives.
+- **The tool's flags after:** the remaining "off-path" and "luma" flags are frames of photos arriving, checked by eye on the strips, not frames of another screen.
+- **Limits of the measurement:**
+  - New headless garbles screencast frames at a scale factor of 1, so the films are at 2.
+  - It can skip a frame at 2560 px wide (gaps up to 50 ms), so a one-frame flash can fall in a gap.
+  - A one-off headed check drew nothing, since macOS doesn't draw a window kept behind others, so it couldn't settle whether the editor's old blank frame showed in a window.
+  - All of that is in round 2's flows, for the owner's own eyes on Arc.
+- **NAV-2b:** under reduced motion the cross-fade stays and nothing moves. A CSS-level test checks the three demos and `@cms/ui`.
+- **NAV-5** isn't needed: development made the editor's flashes longer, and caused none of its own.
+- **The gallery:** M38's strips are JPEG, 1400 px wide (19 MB, against 88 MB as filmed). v6's screens are in `docs/gallery/v6/`: the header selected in the page editor, a headline being edited on the canvas, the Scheduled screen and the discard dialog among them.
