@@ -137,7 +137,7 @@ export function Canvas(props: {
               )}
             </For>
           </div>
-          <div class="cms-device" data-shaped={state().viewport.height ? "" : undefined} style={{ height: `${Math.round(height() * scale())}px` }}>
+          <div class="cms-device" data-scheme={props.scheme} data-shaped={state().viewport.height ? "" : undefined} style={{ height: `${Math.round(height() * scale())}px` }}>
             <iframe
               ref={props.onFrame}
               class="cms-canvas-frame"

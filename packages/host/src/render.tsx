@@ -47,6 +47,8 @@ export interface SiteRendererOptions<Globals> {
    * preview has no such script, so there the editor's own switch is the one that counts.
    */
   rememberScheme?: boolean;
+  /** The site moves between pages with view transitions: a layout part scrolled out of sight then holds still (NAV-2). */
+  viewTransitions?: boolean;
   /** Font files to preload. */
   preload?: readonly string[];
   icon?: string;
@@ -115,7 +117,10 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
   if (unlisted.length > 0) throw new Error(`Interactive components missing from the islands map: ${unlisted.join(", ")}.`);
   const schemeSwitch = schemeAttribute(config);
   if (options.rememberScheme && !schemeSwitch) throw new Error("rememberScheme needs the config's editor.colorScheme.attribute, which the page's scheme is set by.");
-  const headScript = options.rememberScheme && schemeSwitch ? schemeScript(schemeSwitch) : undefined;
+  // Leaving a page with a view transition, a part of the layout scrolled out of sight loses its name: from where it
+  // was it would slide in, instead of holding still (NAV-2).
+  const holdScript = `addEventListener("pageswap",function(e){if(!e.viewTransition)return;for(var c=document.body.children,i=0;i<c.length;i++){var r=c[i].getBoundingClientRect();if(r.bottom<=0||r.top>=innerHeight)c[i].style.viewTransitionName="none"}});`;
+  const headScript = [options.rememberScheme && schemeSwitch ? schemeScript(schemeSwitch) : "", options.viewTransitions ? holdScript : ""].join("") || undefined;
 
   // The editor and its preview are a separate bundle. In development Vite serves their sources directly,
   // and their styles arrive with the script.
@@ -259,6 +264,21 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
     const url = new URL(request.url);
     const path = url.pathname;
     const renderOptions = { manifest: options.manifest, nonce: context.nonce ?? undefined };
+    if (path === "/admin/opening") {
+      // The tab "View draft" opens, until the draft's link is made: the editor's background in its theme.
+      return renderToStream(
+        () => (
+          <NoHydration>
+            <Document title={`Opening the draft · ${productName}`} css={uiCss + editorCss} rootClass="cms-document" headScript={editorTheme}>
+              <main class="cms-ui cms-signin">
+                <p class="cms-muted">Opening the draft…</p>
+              </main>
+            </Document>
+          </NoHydration>
+        ),
+        renderOptions,
+      );
+    }
     if (path === "/admin/login") {
       return renderToStream(() => <NoHydration><Login failed={url.searchParams.has("failed")} /></NoHydration>, renderOptions);
     }

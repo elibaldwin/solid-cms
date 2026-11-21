@@ -797,6 +797,10 @@ button.cms-outline-region[aria-pressed="true"] {
   background: var(--cms-white);
   box-shadow: var(--cms-shadow-md);
 }
+/* Until the preview paints, the device is the scheme it previews in, not white whatever the scheme (NAV-1). */
+.cms-device[data-scheme="dark"] {
+  background: var(--cms-gray-950);
+}
 .cms-device[data-shaped] {
   border-radius: var(--cms-radius-lg);
 }

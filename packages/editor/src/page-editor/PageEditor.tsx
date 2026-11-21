@@ -396,7 +396,8 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
   };
   // The tab is opened inside the click, before the link exists, so the browser doesn't treat it as a pop-up.
   const viewDraft = async () => {
-    const tab = window.open("about:blank", "_blank");
+    // A page of the editor's own, in its theme, until the link is made: not a blank white tab (NAV-1).
+    const tab = window.open(`${env.basePath}/opening`, "_blank");
     const link = await session.previewLink();
     // The draft opens in the scheme it was being previewed in.
     if (link) tab?.location.replace(state.scheme === "system" ? link : `${link}&scheme=${state.scheme}`);

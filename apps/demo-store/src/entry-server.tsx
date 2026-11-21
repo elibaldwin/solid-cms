@@ -24,6 +24,7 @@ export const render = createRenderer({
   schemes: "light dark",
   // The header's scheme switch (SITE-4).
   rememberScheme: true,
+  viewTransitions: true,
   preload: fonts,
   icon: "/brand/mark.svg",
   meta: seoMeta({

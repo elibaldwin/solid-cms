@@ -128,6 +128,15 @@ p {
 @view-transition {
   navigation: auto;
 }
+
+/*
+ * The page itself swaps at once, and only its named parts animate (NAV-2): a cross-fade of the whole page showed the
+ * new page's first frame, its photos not yet drawn, as a flash of light.
+ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
 .salt-header {
   view-transition-name: site-header;
 }
