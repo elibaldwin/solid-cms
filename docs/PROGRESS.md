@@ -7,15 +7,13 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 - v1, v2 and v3 are done. v4 (`docs/REQUIREMENTS-v4.md`) is M30, the quality pass from `docs/REVIEW-v3.md`, then M31, a QA feedback tool.
 - M30:
   - Parts A (safety and access), B (owner decisions), C (consolidation) and D (tests and `verify`) are done. DECISIONS 0097 to 0112 record them.
-  - In part E, SAFE-11, SAFE-12, ONE-4 and TEST-5 are done (0113 to 0116). In part F, DOCS-1 to DOCS-3 are done (0117).
+  - Part E is done: SAFE-11, SAFE-12, ONE-4, TEST-5, the full re-import and OWN-6 (0113 to 0116, 0118, 0119). Part F is done: DOCS-1 to DOCS-5 (0117, FINDINGS).
+  - FINDINGS' "v4 — Quality pass (M30)" has the before and after numbers. No screen changed in M30's last parts, so the gallery stands.
 - `bun run verify` passes: typecheck, type-aware lint, migrations, every package's and app's tests on Postgres and on PGlite, and every app's browser tests in dev and production builds.
 
 ## Next step
 
-1. Run the full re-import in the background (`bun run import:full --reset` in `apps/usafacts`), and record its time, the database's size and the legacy colors.
-2. OWN-6: eject the usafacts schema.
-3. Part F: DOCS-4 and DOCS-5, and FINDINGS' "v4 — Quality pass (M30)". Then the gallery, if a screen changed.
-4. M31 (REQUIREMENTS-v4 §3.7), built only from new files.
+1. M31 (REQUIREMENTS-v4 §3.7), built only from new files: `packages/qa` and `qa/`.
 
 ## How to run
 
@@ -30,12 +28,11 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 - A fragment made in the page editor shows its blocks there until a reload. After one, the page shows a placeholder until the fragment is published (OWN-1, DECISIONS 0103).
 - A reference inside a JSON value is indexed through a list beside its field, which collects every reference in the value, typed ones too (DECISIONS 0114).
 - Run slots are claimed through pid files in the temp directory. Two runs reclaiming one dead slot in the same instant could both take it (DECISIONS 0110).
-- The page statement is still one for the whole config. Per-type statements wait for DOCS-5's profile.
+- Answer pages read in 47 ms: an optional filter in four sibling-page queries scans every answer page under a generic plan. Gated branches would fix it (FINDINGS, DOCS-5); per-type statements wouldn't.
+- usafacts isn't ejected. `cms import builder eject` is ready for when the owner settles the mapping (DECISIONS 0118).
 
 ## Open
 
-- OWN-6: after the full re-import.
-- DOCS-4, DOCS-5: part F.
 - QA-1, QA-2, QA-3, QA-4, QA-5, QA-6: M31.
 
 ## Checked another way
@@ -47,5 +44,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 - DEMO-1, DEMO-2, DEMO-3: each demo is an app of its own, with its config, tokens, fonts, seed, database and ASSETS.md, and its own e2e run.
 - NEEDS-5: `docs/usafacts-data-needs.md`, section 5.
 - DOCS-3: `docs/ARCHITECTURE.md`, `docs/REFERENCE.md`, the root README, and GETTING-STARTED's sections 8 and 9.
+- DOCS-4: FINDINGS' "Current answers" first, and its *Superseded:* markers.
+- DOCS-5: FINDINGS' "DOCS-5: where an answer page's 47 ms goes".
 - REVIEW-1: `docs/gallery/`, written by `bun run screenshots`.
 - TEST-6: `apps/reference/playwright.config.ts` (`prodGrep`) and the `@site` and `@smoke` tags; `verify`'s output counts the tests in each project.

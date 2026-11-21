@@ -2,7 +2,20 @@
 
 Results for the three feasibility questions. Each section says what was built, what `bun run verify` checks, and where the limits are. Numbers come from `apps/reference`; the measurement scripts are in `apps/reference/scripts` and their last recorded output is in `apps/reference/measurements`.
 
-## Summary
+## Current answers (v4, 2026-11-20)
+
+Read this first. The sections after it are the record, milestone by milestone, oldest first, and a sentence a later milestone changed ends with *Superseded:* and what is true now.
+
+| Question | Answer now | Where |
+|---|---|---|
+| **Q1.** Only the JS a page's interactive components need? | **Yes**, on every page type of the three demos. A page with no islands sends no script. With islands, the baseline is Solid's runtime plus a 3 kB entry, 22.3 kB gzip, and each island adds 1–3.5 kB. | v2 summary; M14 (PLAT-8) |
+| **Q2.** A page and everything it references in one round trip? | **Yes**, one statement for every page type, the demos' and the 37,447 imported pages'. The demos read in 1.6–4 ms (p50). Imported pages read in 1.4–6.5 ms, except answer pages at 47 ms: four sibling-page queries in the statement each scan all 36,148 answer pages through a filter a generic plan can't use an index for. | v2 summary; M28 (SCALE-2); M30 (DOCS-5) |
+| **Q3.** The editor preview the same DOM as production, from the same components? | **Yes**, on every page type of the three demos, in both schemes, with the same block CSS. A keystroke reaches the preview in 1–1.2 ms (median). | v2 summary (RENDER-8) |
+| Can a whole Builder site be imported? | **Yes, unattended**: 56,165 entries and 4,708 files in 187 s, into a 922 MB database and 224 MB of media. The only entries not loaded are the 6 the export itself leaves invalid. Comparing 398 sampled entries with their source finds 0 differences in 39,955 values: each is carried or covered by a note. | M27; M30 |
+| Does the CMS hold at that size? | **Yes**, with the answer page's 47 ms as the one slow read. The editor, migrations, typing and re-sync were measured on the whole import. | M28 (SCALE-2 to SCALE-6) |
+| Can the imported schema become the owner's code? | **Yes.** `cms import builder eject` turns the generated config into source kept by hand. Load and re-sync then work against it, and report what the config no longer has. usafacts isn't ejected yet: that's the owner's step. | M30 (OWN-6, DECISIONS 0118) |
+
+## Summary (v1, M1 to M3)
 
 | Question | Answer | Evidence |
 |---|---|---|
@@ -60,7 +73,7 @@ As of M9 (`measurements/server.pglite.json`, "bundles"):
 | Baseline for any page with islands: the Solid runtime chunk plus the client entry | 68.2 kB / 26.2 kB gzip, in 2 files |
 | Each interactive component on the page | 0.5–0.8 kB more |
 
-The baseline was 61 kB at M1. It grew because the client entry imports the whole config to find island components, and the config now holds content types, tokens and plugins. Only the name-to-loader map of interactive components is needed there, so this is the first thing to trim.
+The baseline was 61 kB at M1. It grew because the client entry imports the whole config to find island components, and the config now holds content types, tokens and plugins. Only the name-to-loader map of interactive components is needed there, so this is the first thing to trim. *Superseded: PLAT-8 (M14) removed the config from the client entry: the baseline is Solid's runtime plus 3 kB, 22.3 kB gzip.*
 
 ### RENDER-4: static children inside an interactive block
 
@@ -76,7 +89,7 @@ The constraint this puts on component authors: **an interactive component must a
 - **Shared chunks of static components are still preloaded.** Under `NoHydration`, `lazy` skips a static component's own chunk but still registers its imported chunks as preloads. `withoutUnusedPreloads` strips them when a page has no islands. On a page that has islands, a chunk shared only between static components would still be downloaded, though never run. Not yet fixed.
 - **Island props are in the HTML twice**, once as markup and once as JSON. Only interactive blocks pay this.
 - **Each island is its own Solid root.** Islands can't share context, and published pages navigate with full page loads. Client-side navigation between published pages isn't built. Solid 2.0 server components (`"use server"` components with slots) are the likely route and haven't been tried.
-- **The client entry imports `cms.config.ts`.** That's fine while everything heavy in the config sits behind a lazy import, which is now a rule of the config design (DECISIONS 0006).
+- **The client entry imports `cms.config.ts`.** That's fine while everything heavy in the config sits behind a lazy import, which is now a rule of the config design (DECISIONS 0006). *Superseded: PLAT-8 (M14): the client entry imports a map of the interactive components, not the config.*
 - **The editor must be a separate bundle.** When the editor and preview were dynamic imports of the same client build, the bundler moved the code they share with each other into the chunk that published pages load, which grew from 55 kB to 99 kB. They are now built as their own Vite environment (DECISIONS 0015), and `verify` asserts that published pages request nothing from `/_admin/` and nothing outside the entry's own imports.
 - **Not yet exercised:** an island whose root nodes are all removed and re-created. Its container is the parent element, so re-insertion order next to static siblings is unverified for that case. A root with one stable node plus conditional siblings is verified.
 
@@ -122,7 +135,7 @@ The large dataset is 3,802 generated entries on top of the demo content: 2,513 p
 - **Statement size grows with the config, not the page.** The `CASE` has one arm per reference site in the whole config. That keeps the statement static and cacheable, but a very large config means a large statement. Restricting the arms to the components a page type allows is an easy later refinement.
 - **Draft reads use `ORDER BY (stage = 'draft') DESC LIMIT 1` per target** to fall back to published. Fine for preview, slower than the published path.
 - **References to several target types** (`f.refAny`) cost one more lookup inside the statement: the entry's type is read from `cms_entries` and a `CASE` picks the projection. `cms.find` can't filter through them.
-- **Query props (FETCH-6)** aren't built yet. They'd be further scalar subqueries in the same statement.
+- **Query props (FETCH-6)** aren't built yet. They'd be further scalar subqueries in the same statement. *Superseded: built in M14 (FETCH-6, PLAT-1): query props run inside the page's one statement.*
 - **Invalidation over-approximates.** It follows every reference upward, whether or not the referring projection reads the changed field. It never misses a dependent.
 - At the end of v1 only PGlite had been run. v2 added the server adapter with the SQL unchanged; see "v2 — Postgres for real" below.
 
@@ -202,7 +215,7 @@ To re-run everything: `bun run seed:large`, then `bun run measure` in `apps/refe
 - **Client-side navigation between published pages.** Pages are separate documents. Solid 2.0's server components are the likely way to navigate without giving up the islands, and weren't tried.
 - **Scale beyond the generated dataset.** Migration transforms and the content pass run row by row in JavaScript. A few thousand entries migrate in moments; a few million would need batching.
 - **Collaboration.** One editor at a time; the last save wins. The operation model is the natural base for multiplayer, which was out of scope.
-- **A rich text editor library.** Inline editing uses `contenteditable` and a DOM reader. It was enough to answer Q3, and the stored format is ProseMirror's so the input can be swapped.
+- **A rich text editor library.** Inline editing uses `contenteditable` and a DOM reader. It was enough to answer Q3, and the stored format is ProseMirror's so the input can be swapped. *Superseded: M14 replaced it with ProseMirror, loaded only in the editor.*
 - **Touch and accessibility of the editor itself.** Dragging is pointer events tested with a mouse. The editor's controls have roles and labels (the tests find them that way), but keyboard-only block reordering doesn't exist.
 - **SHOULD and COULD requirements not built:** query props (FETCH-6), restricting style properties per role (STYLE-5), `showIf` and field grouping (MODEL-6), the asset library (EDIT-12), a preview placeholder and logging for unknown components (RENDER-9), a getting-started guide (QUAL-4). All six were built in v2 (PLAT-1, STYLEUI-5, UI-8, PLAT-2, PLAT-9 and REVIEW-5).
 
@@ -496,7 +509,7 @@ Measured with `bun run import:full --reset` in `apps/usafacts`: the whole export
   - Peak memory is **314 MB**, so the stream holds its memory flat however many entries pass through.
   - Everything loads but the same 6 entries the export itself leaves invalid: 2 sources without their agency, 4 datasets on those. That includes all 36,148 answer pages and 192 scale-content templates.
   - References that waited for later models (97 questions on their default answer pages, 6 video configurations on their annotations) are filled in by the end.
-  - The round trip compares 398 sampled entries with their source, with no differences.
+  - The round trip compares 398 sampled entries with their source, with no differences. *Superseded: that comparison read only the mapped values back. TEST-5 (M30) compares every value of the source, and found 44 differences, now fixed: 0 in 39,955 values.*
   - The database is **1.45 GB** and the media **224 MB**. Largest tables:
   - `cms_t_answer-page`: 36,148 rows, 721 MB
   - `cms_versions`: 60,586 rows, 485 MB
@@ -504,10 +517,10 @@ Measured with `bun run import:full --reset` in `apps/usafacts`: the whole export
   - `cms_import_refs`: 38 rows, 59 MB
   - `cms_import_columns`: 0 rows, 21 MB
   - `cms_entries`: 60,586 rows, 10 MB
-  - Versions are a third of the database: one per published entry, with the entry's whole data, as LOAD-1 asks. A site that doesn't need imported history could skip them; it would roughly halve the import's writes.
+  - Versions are a third of the database: one per published entry, with the entry's whole data, as LOAD-1 asks. A site that doesn't need imported history could skip them; it would roughly halve the import's writes. *Superseded: OWN-5 (M30): the import writes no versions, and the database is 922 MB.*
 - **Per model**, the time is proportional to blocks, not entries: 36,148 answer pages take 116 s (about 310 a second), and 11,193 CPI rows take 3.5 s.
 - **Fixed on the way:** the staging tables were emptied with `delete`, which left 80 MB of dead rows after a full import. They are truncated now.
-- **Answer pages needed nothing new.** Everything they hold was already handled by phase 1's fixes: generated blocks (Text, BigNumber, Chart wrapper, FlourishLive, Table), symbols, inline icons, Quill text. That supports the owner's phasing: modelling problems first, scale second.
+- **Answer pages needed nothing new.** Everything they hold was already handled by phase 1's fixes: generated blocks (Text, BigNumber, Chart wrapper, FlourishLive, Table), symbols, inline icons, Quill text. That supports the owner's phasing: modelling problems first, scale second. *Superseded: not quite. A/B test variants and a built-in kept as a placeholder lost values with no note, which TEST-5's comparison found in M30 (DECISIONS 0119).*
 
 ## v3 — Scale (M28: SCALE-2 to SCALE-6)
 
@@ -529,7 +542,7 @@ Measured with `bun run measure` in `apps/usafacts`, on what `bun run import:full
   | scale-content template | 2.0 | 2.6 |
   | tag index (5) | 1.4 | 1.5 |
 
-  Answer pages are the one slow type, and their largest page is no slower than their median, so the blocks aren't the cost. What differs is the page-level queries over 36k sibling pages (sibling locations, top locations). They are the likely cause, but this run didn't profile them.
+  Answer pages are the one slow type, and their largest page is no slower than their median, so the blocks aren't the cost. What differs is the page-level queries over 36k sibling pages (sibling locations, top locations). They are the likely cause, but this run didn't profile them. *Superseded: DOCS-5 (M30) profiled it: four sibling-page queries each scan every answer page. See the M30 section.*
 - **The largest pages** read no slower than their type:
 
   | Page | Blocks | p50 |
@@ -621,7 +634,7 @@ Measured in Chromium against the production build, signed in. It was measured af
   | dangling | 143 |
   | unmapped | 44 |
 
-  All the rest came over exactly: 56,159 of 56,165 entries, and 398 sampled entries round-trip with no differences.
+  All the rest came over exactly: 56,159 of 56,165 entries, and 398 sampled entries round-trip with no differences. *Superseded: the comparison then checked only the mapped values. TEST-5 (M30) checks the source, with 0 differences.*
   - Legacy is almost entirely configuration that the component registry never declared. The largest are 100,843 FlourishLive options, 91,881 Chart wrapper options, 66,845 RelatedPages options, and 209,133 undeclared keys inside objects.
   - Lossy is mostly field defaults and `showIf` code the generator can't read, plus 9 rich-text indents and 2 images.
   - Asset means downloads that failed in the export itself.
@@ -635,7 +648,7 @@ Measured in Chromium against the production build, signed in. It was measured af
 
   - The tokens are almost all `palette.grey.700`, with a few blues and the guide-page accents.
   - Residue is black, `windowtext` and the near-black greys of pasted text.
-  - Legacy is one value: `rgb(84, 85, 91)` accounts for 13,572 of the 13,875 uses. That grey is the site's secondary text color, and its theme has no token for it. One token would make nearly all legacy colors tokens. That is a design-system call for the owner, so the import leaves the color visible as legacy.
+  - Legacy is one value: `rgb(84, 85, 91)` accounts for 13,572 of the 13,875 uses. That grey is the site's secondary text color, and its theme has no token for it. One token would make nearly all legacy colors tokens. That is a design-system call for the owner, so the import leaves the color visible as legacy. *Superseded: OWN-4 (M30, DECISIONS 0104): `#54555b` is an alias of `palette.grey.700`, and 177 legacy marks are left.*
   - Before `bodyColor` was set to the site's near-black, 22,164 uses stayed legacy.
 - **Rich-text sizes and highlights:**
   - all 257 sizes became tokens;
@@ -666,3 +679,37 @@ Measured in Chromium against the production build, signed in. It was measured af
   - deep-offset paging, at 59 ms;
   - the answer page's sibling queries, at about 50 ms;
   - the re-sync reading the whole export to find what changed. Builder's API could list changes since a date, but live sync is a non-goal.
+
+## v4 — Quality pass (M30)
+
+M30 worked through `docs/REVIEW-v3.md` in six parts: safety and access, the owner's decisions, consolidation, tests and `verify`, the importer, and the docs. DECISIONS 0097 to 0119 record each. The numbers below were measured on 2026-11-20, on the same laptop and Postgres 17 as v3.
+
+| | Before M30 | After M30 |
+|---|---|---|
+| `bun run verify` | 169 s | 171 s. It now also runs type-aware lint, `migrations:check` in every app, the data audit, and the requirement and decision index checks. The reference app's browser tests went from 318 to 233 (about 200 s to 130 s) without losing a check (ONE-3, TEST-6). |
+| The full import | 196 s, plus 8 s to read the export | 178 s, plus 9 s to analyze. Peak memory went from 314 MB to 344–566 MB across four runs. The notes the round trip reads are kept for sampled entries only, so this isn't retention by them; the cause isn't confirmed. |
+| The database | 1.45 GB | 922 MB, because the import writes no versions (OWN-5). The answer pages' table is 736 MB of it. |
+| Legacy colors in rich text | 13,969 marks, 12 values; `rgb(84, 85, 91)` is 13,776 of them | 177 marks, 10 values. The retired palette's grey 800 is an alias of `palette.grey.700` (OWN-4). |
+| `required` kept on component inputs and nested fields | none: 0092 dropped them all | 125 kept, where every use has a value; 59 dropped, 48 of them never used (OWN-3) |
+| Lines, by consolidation | | The apps lost 1,164 lines and gained 228 (ONE-2, ONE-3): `hello` went from 379 to 157, and one shared e2e package replaced six copies. The page editor went from 806 lines to 509 in one file (ONE-6). Core's public entry points lost 130 names (ONE-5). Core and the editor are about the same size overall, since ONE-5 and ONE-6 mostly moved and split code. |
+| Findings that turned out wrong | | 4, below |
+
+### Findings that turned out wrong
+
+- **v3's round trip "with no differences"** (M27, Section 7). It read the mapped values back from the database, so a value the mapping never placed couldn't show up. TEST-5 compares every value of the source entry, and the first full import with it found 44 differences in 39,955 values. Both causes are fixed (DECISIONS 0119): an A/B test's variant blocks, held as `{ blocks: [...] }`, were never loaded, and Builder's `Core:Button`, kept as a placeholder because the site has its own `Button`, lost its text and link. The import now has 0 differences.
+- **"Answer pages needed nothing new"** (M27). Those two losses were on answer pages, among others.
+- **The review's 42 JSON fields holding references** (REVIEW-v3, SAFE-12). The count was of every JSON field in the config. On the real export, references are inside two of them.
+- **The review's layering cycles** (ONE-5). `schema` and `content` name each other's types, but no runtime import runs both ways. The layers test counts runtime imports only.
+
+### DOCS-5: where an answer page's 47 ms goes
+
+`EXPLAIN (ANALYZE, BUFFERS)` of one answer page, through the statement every page uses, with its generic plan:
+
+- Planning takes 0.1 ms and execution 47 ms. The plan has 471 nodes.
+- **About 40 ms are four scans of `cms_t_answer-page`**, one per sibling-page query of the answer page's layout (other locations for this question, and the top locations). Each reads all 36,148 answer pages and keeps 10 or 136.
+- **The cause is the optional filter.** A filter on a value from the page compiles to `(value is null or question = value)`, since the value may be missing. A generic plan can't use an index through that `or`, so each query scans the table.
+- **Neither obvious fix works alone:**
+  - an index on `(stage, question)` takes the statement from 47 ms to 43 ms, since only one of the four scans can use it;
+  - a custom plan gives 45 ms, because the values come from the page's own row inside the statement, not from parameters the planner sees.
+- **Per-type statements wouldn't help either.** The filter's shape, not the statement's size, is the cost, so they stay FUTURE.
+- **What would work:** compiling an optional filter as two branches, each gated by a one-time filter (`value is null`, `value is not null and question = value`), plus an index on the reference column. On the same data, one such query takes 0.5 ms instead of a full scan. It changes how every optional filter is compiled, so it is FUTURE too, with this measurement as its case.

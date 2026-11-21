@@ -123,6 +123,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0115 — The importer's output, ready to own (M30: ONE-4)](#0115--the-importers-output-ready-to-own-m30-one-4) | active |
 | [0116 — The round trip against the source, and component options kept (M30: TEST-5)](#0116--the-round-trip-against-the-source-and-component-options-kept-m30-test-5) | active |
 | [0117 — A resume point, decisions with statuses, an overview (M30: DOCS-1 to DOCS-3)](#0117--a-resume-point-decisions-with-statuses-an-overview-m30-docs-1-to-docs-3) | active |
+| [0118 — Ejecting the generated schema (M30: OWN-6)](#0118--ejecting-the-generated-schema-m30-own-6) | active |
+| [0119 — The round trip's last differences (M30: TEST-5, on the full export)](#0119--the-round-trips-last-differences-m30-test-5-on-the-full-export) | active |
 
 <!-- /index -->
 
@@ -1653,3 +1655,28 @@ Each has a case in the fixture export (`fixtures/export.ts`) and a test that fai
   - `docs/REFERENCE.md` covers the config's keys, every field kind and the query language.
   - A root README.
   - GETTING-STARTED's new sections 8 and 9: a component of your own, with 0050's rules (`deferred()` for static components, `islands.ts` for interactive ones, and what fails loudly), and the Postgres settings of 0036, 0056, 0060 and 0108.
+
+## 0118 — Ejecting the generated schema (M30: OWN-6)
+
+**Status:** active.
+
+- **Eject is a mode of the generator**, not text surgery on the generated file: `cms import builder eject <export> --app <dir>` prints the same schema as source kept by hand. A field from import.config.ts is printed inline as `f.*` code with its data needs merged. Everything import.config.ts decided (routes, the legacy share, overrides, needs, color aliases) is then in the source.
+- **The files:** `src/schema/` holds `types.ts`, `pages.ts`, `components.ts` (placeholders and built-in blocks), `tokens.ts` (tokens, highlight themes, color aliases, remote hosts) and `index.ts`. The app's imports of `src/generated/config` are repointed. `src/generated/` and `import.config.ts` are removed. The command lists any other file that still names them, for a hand edit.
+- **The mapping stays**, at `src/schema/mapping.json`, stamped `ejected: true` with no config hash.
+- **Eject refuses a stale app.** The existing mapping's stamp must match the export, import.config.ts and the generator, so the ejected schema is the one the app runs. After eject, `generate` returns 1 and leaves every file as it is.
+- **Load on an ejected mapping:**
+  - It accepts the same export or a later one, and refuses an earlier or undated one. It skips the generator check. An exact date match would make a re-sync from a fresh export impossible, and a version check would strand the app at the next generator change.
+  - Models a later export has that the mapping doesn't know are reported (`schema.model-unmapped`).
+- **A type or component the hand-owned config no longer has** is reported by load (`schema.type-gone`, `component.gone.<Name>`), and its content left out rather than failing the load.
+- **The test** (eject.test.ts, on the fixture app) ejects and compares `snapshotOf` and the declared config before and after, which must be equal. It checks that generate refuses, then adds a field and its migration by hand and re-syncs: the content loads and the field is empty. Last, it removes a type and a component, re-syncs, and checks the report.
+- usafacts itself isn't ejected: that is the owner's step, once the import's mapping is settled.
+
+## 0119 — The round trip's last differences (M30: TEST-5, on the full export)
+
+**Status:** active.
+
+The first full import after TEST-5 found 44 differences in 39,955 sampled values. Two importer bugs caused them, and the import now has none:
+
+- **A slot's blocks kept as `{ blocks: [...] }`.** An A/B test's variant holds its blocks inside an object. They were neither loaded nor noted. They are now the slot's blocks, as a list's are.
+- **A built-in kept as a placeholder** (the site has its own `Button`, so Builder's `Core:Button` keeps its own inputs) was still read with the built-in block's renames. Its text and link were lost with no note. The renames now apply only when the built-in maps to its block.
+- **Blocks inside an option that isn't a slot** have no place to go. Each is now noted for its entry and block (`blocks.nested-dropped`, 743 on the full export), so the round trip can tell them from a loss.
