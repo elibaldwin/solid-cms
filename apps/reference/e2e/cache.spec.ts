@@ -25,7 +25,8 @@ test("CACHE-2 to 4: pages carry their dependency set as cache tags; publishing p
   await page.goto("/admin/content/category/cat-cache");
   await page.getByLabel("Name", { exact: true }).fill(name);
   await page.getByRole("button", { name: "Publish", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("Published");
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await expect(page.locator(".cms-publication")).toHaveText("Published");
 
   const after = await get(request, "/cache-test");
   expect(after.cache).toBe("miss");

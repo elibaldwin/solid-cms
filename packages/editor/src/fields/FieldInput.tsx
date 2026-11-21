@@ -1,7 +1,7 @@
 import { ASSET_TYPE, emptyValue, fieldsOf, isFileField, isImageField, isRef, isShown, itemOf, type AnyField, type CmsConfig, type ColorValue, type Issue, type LinkValue, type PropPath, type RichTextDoc, type RichTextStyleOptions } from "@cms/core";
 import { ColorInput } from "./ColorInput";
 import { ImageInput } from "./ImageInput";
-import { Button, Checkbox, Field, IconButton, Input, NumberInput, Select, Textarea } from "@cms/ui";
+import { Button, Checkbox, Field, IconButton, Input, NumberInput, Select, Textarea, useToast } from "@cms/ui";
 import { dynamic } from "@solidjs/web";
 import { GripVertical, Plus, X } from "@cms/ui/icons";
 import { For, Loading, Match, Repeat, Show, Switch, createSignal, flush, lazy, createEffect, untrack } from "solid-js";
@@ -235,6 +235,20 @@ export function FieldInput(props: Props) {
   const set = (value: unknown) => props.onChange([], value);
   const choices = () => (props.field as unknown as { choices?: readonly string[] }).choices ?? [];
   const items = () => (Array.isArray(props.value) ? (props.value as unknown[]) : []);
+  const toast = useToast();
+  /** Takes an item out of the list, with a toast whose Undo puts it back where it was (UNDO-4). */
+  const removeItem = (index: number) => {
+    const next = plain(items());
+    const [removed] = next.splice(index, 1);
+    set(next);
+    const label = props.label.toLowerCase();
+    toast?.show({ title: `Removed ${label} ${index + 1}`, action: { label: "Undo", name: "Undo the removal", onSelect: () => putBack(index, removed) } });
+  };
+  const putBack = (index: number, item: unknown) => {
+    const next = plain(items());
+    next.splice(Math.min(index, next.length), 0, item);
+    set(next);
+  };
   const tokens = () => Object.keys(props.context.config.tokens).filter((name) => name.startsWith(`${(props.field as unknown as { group: string }).group}.`));
   // A plugin's input for this field, if one claims it: by kind, or by its own test.
   const custom = () =>
@@ -429,7 +443,7 @@ export function FieldInput(props: Props) {
                   next.splice(to, 0, moved);
                   set(next);
                 }}
-                onRemove={(index) => set(plain(items()).filter((_item, at) => at !== index))}
+                onRemove={removeItem}
                 onAdd={() => set([...plain(items()), emptyValue(item()) ?? null])}
               >
                 {(index) => (

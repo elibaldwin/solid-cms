@@ -37,7 +37,7 @@ test("REVIEW-5: the getting-started app serves its page, and an editor changes i
 
   // The page was published before too: wait for this publish to finish.
   await page.getByRole("button", { name: "Publish", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("No changes");
+  await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(page.locator(".cms-publication")).toHaveText("Published");
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Welcome aboard");

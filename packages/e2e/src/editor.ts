@@ -14,6 +14,8 @@ export async function showInsert(page: Page): Promise<Locator> {
 export async function pageAction(page: Page, name: "Discard draft" | "Unpublish"): Promise<void> {
   await page.getByRole("button", { name: "More actions" }).click();
   await page.getByRole("menuitem", { name }).click();
+  // Both ask first, saying what they do (UNDO-1, UNDO-4).
+  await page.getByRole("dialog").getByRole("button", { name, exact: true }).click();
 }
 
 /**
@@ -30,6 +32,7 @@ export async function openEditor(page: Page, id: string, options: { fresh?: bool
     await expect(discard).toBeVisible();
     if (await discard.isEnabled()) {
       await discard.click();
+      await page.getByRole("dialog", { name: "Discard unpublished changes?" }).getByRole("button", { name: "Discard draft", exact: true }).click();
       await expect(page.locator(".cms-publication")).toHaveText("Published");
       await expect(firstBlock).toBeVisible();
     } else {

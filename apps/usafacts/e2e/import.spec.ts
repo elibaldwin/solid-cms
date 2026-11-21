@@ -39,7 +39,7 @@ test("IMP-6: an imported page opens in the editor with placeholders, its fragmen
   await panel(page).getByLabel("Quote", { exact: true }).fill("Rain falls hard");
   await expect(frame().locator('[data-component="Highlight Quote"]')).toContainText("Rain falls hard");
   await page.getByRole("button", { name: "Publish", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("No changes");
+  await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(page.locator(".cms-publication")).toHaveText("Published");
 
   await page.goto("/answers/fixture/rain");

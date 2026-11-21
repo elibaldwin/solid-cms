@@ -48,11 +48,11 @@ test("EXT-4: access rules decide what a signed-in user may do", async ({ browser
   await expect(page.getByRole("heading", { name: "Edit author" })).toBeVisible();
   await page.getByLabel("Bio", { exact: true }).fill("Saved.");
   await page.getByRole("button", { name: "Save draft" }).click();
-  await expect(page.getByRole("status")).toHaveText("Draft saved");
+  await expect(page.getByRole("status")).toHaveText("Saved");
 
   // ...but publishing is for admins, by the rule in cms.config.ts.
   await page.getByRole("button", { name: "Publish", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("Not done");
+  await expect(page.getByRole("status")).toHaveText("Not saved");
   await expect(page.getByRole("list", { name: "Problems" })).toContainText("Not allowed to publish author");
   await context.close();
 });

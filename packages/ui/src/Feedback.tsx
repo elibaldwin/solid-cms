@@ -77,8 +77,8 @@ export interface ToastInput {
   title: string;
   description?: string;
   tone?: Exclude<Tone, "neutral" | "accent"> | "neutral";
-  /** One follow-up, e.g. Undo. */
-  action?: { label: string; onSelect: () => void };
+  /** One follow-up, e.g. Undo. `name`, when the label alone would be one more button of that name on screen: "Undo the deletion". */
+  action?: { label: string; onSelect: () => void; name?: string };
   /** Milliseconds before it leaves by itself. 0 keeps it until dismissed. Defaults to 5000, or 0 for errors. */
   duration?: number;
 }
@@ -145,6 +145,7 @@ export function ToastProvider(props: { children: JSX.Element }) {
                 {(action) => (
                   <Button
                     size="sm"
+                    aria-label={action().name}
                     onClick={() => {
                       action().onSelect();
                       dismiss(toast.id);

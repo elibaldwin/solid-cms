@@ -55,9 +55,10 @@ test("EDIT-11 and DATA-3: a form made from the schema creates, validates, publis
   await page.getByRole("button", { name: "Create" }).click();
   await expect(page).toHaveURL(/\/admin\/content\/product\/[\w-]{8,}$/);
   await expect(page.getByRole("heading", { name: "Edit product" })).toBeVisible();
-  await expect(page.getByRole("status")).toHaveText("Draft");
+  await expect(page.locator(".cms-publication")).toHaveText("Draft");
   await page.getByRole("button", { name: "Publish", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("Published");
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await expect(page.locator(".cms-publication")).toHaveText("Published");
 
   // The category now shows where it is used, and can't be deleted while it is.
   await page.goto("/admin/content/category");
@@ -67,14 +68,17 @@ test("EDIT-11 and DATA-3: a form made from the schema creates, validates, publis
   await expect(usage.getByRole("listitem").filter({ hasText: "Tote · Product › Category" })).toBeVisible();
   await expect(usage).not.toContainText("prod-");
   await page.getByRole("button", { name: "Delete" }).click();
-  await expect(page.getByRole("status")).toHaveText("Not deleted");
-  await expect(page.getByRole("list", { name: "Problems" })).toContainText(/It is used by \d+ other entries, listed under "Where used"\./);
+  const deleting = page.getByRole("dialog", { name: "Delete “Travel”?" });
+  await expect(deleting).toContainText("This category is in use");
+  await expect(deleting.getByRole("button", { name: "Delete category" })).toBeDisabled();
+  await deleting.getByRole("button", { name: "Cancel" }).click();
 
   // The new product is in the list, and deleting it removes it.
   await page.goto("/admin/content/product");
   await page.getByRole("searchbox", { name: "Search product" }).fill("umbr");
   await page.getByRole("link", { name: "Umbrella" }).click();
   await page.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("dialog", { name: "Delete “Umbrella”?" }).getByRole("button", { name: "Delete product" }).click();
   await expect(page).toHaveURL(/\/admin\/content\/product$/);
   await page.getByRole("searchbox", { name: "Search product" }).fill("umbr");
   await expect(page.locator("tbody")).toContainText("No entries.");
@@ -92,11 +96,13 @@ test("DATA-6: an entry's published versions can be listed, viewed and restored",
   await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: "Publish", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("Published");
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await expect(page.locator(".cms-publication")).toHaveText("Published");
   await page.getByLabel("Name", { exact: true }).fill("Grace Hopper");
   await page.getByLabel("Bio", { exact: true }).fill("Wrote a compiler.");
   await page.getByRole("button", { name: "Publish", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("Published");
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await expect(page.locator(".cms-publication")).toHaveText("Published");
   await page.getByRole("button", { name: "History" }).click();
   await expect(versions.getByRole("listitem")).toHaveCount(2);
 
@@ -106,7 +112,7 @@ test("DATA-6: an entry's published versions can be listed, viewed and restored",
   await expect(first).not.toContainText("Hopper");
 
   await versions.getByRole("button", { name: "Restore version 1" }).click();
-  await expect(page.getByRole("status")).toHaveText("Version 1 restored as a draft");
+  await expect(page.getByRole("region", { name: "Notifications" })).toContainText("Version 1 restored as a draft");
   await expect(versions).toBeHidden();
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Grace");
   await expect(page.getByLabel("Bio", { exact: true })).toHaveValue("");
@@ -133,12 +139,13 @@ test("CACHE-1: a new entry that a page's query matches purges that page, and so 
   await category.getByRole("button", { name: "Choose…" }).click();
   await category.getByRole("option", { name: /Listed/ }).click();
   await page.getByRole("button", { name: "Create" }).click();
-  await expect(page.getByRole("status")).toHaveText("Draft");
+  await expect(page.locator(".cms-publication")).toHaveText("Draft");
   // A draft is on no published page.
   expect((await listed()).cache).toBe("hit");
 
   await page.getByRole("button", { name: "Publish", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("Published");
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await expect(page.locator(".cms-publication")).toHaveText("Published");
   const after = await listed();
   expect(after.cache).toBe("miss");
   expect(after.body).toContain("Listed lamp, $40.00");
@@ -147,6 +154,7 @@ test("CACHE-1: a new entry that a page's query matches purges that page, and so 
   expect((await listed("/about")).cache).toBe("hit");
 
   await page.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Delete product" }).click();
   await expect(page).toHaveURL(/\/admin\/content\/product$/);
   const gone = await listed();
   expect(gone.cache).toBe("miss");

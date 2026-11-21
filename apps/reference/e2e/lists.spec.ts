@@ -52,13 +52,15 @@ test("UI-8: a list's columns are chosen and kept, a search is saved, and entries
   await page.getByRole("checkbox", { name: "Select every entry on this page" }).check();
   const bulk = page.getByRole("toolbar", { name: "Selected entries" });
   await expect(bulk).toContainText("2 selected");
-  await bulk.getByRole("button", { name: "Publish", exact: true }).click();
+  await bulk.getByRole("button", { name: "Publish…", exact: true }).click();
+  await page.getByRole("dialog", { name: "Publish 2 entries?" }).getByRole("button", { name: "Publish", exact: true }).click();
   await expect(page.getByRole("region", { name: "Notifications" })).toContainText("Published 2 entries");
   await expect(page.locator("tbody tr").filter({ hasText: "Published" })).toHaveCount(2);
   // What was done is no longer selected.
   await expect(bulk).toHaveCount(0);
   await page.getByRole("checkbox", { name: "Select every entry on this page" }).check();
-  await bulk.getByRole("button", { name: "Unpublish", exact: true }).click();
+  await bulk.getByRole("button", { name: "Unpublish…", exact: true }).click();
+  await page.getByRole("dialog", { name: "Unpublish 2 entries?" }).getByRole("button", { name: "Unpublish", exact: true }).click();
   await expect(page.getByRole("region", { name: "Notifications" })).toContainText("Unpublished 2 entries");
   await expect(bulk).toHaveCount(0);
   await expect(page.locator("tbody tr").filter({ hasText: "Published" })).toHaveCount(0);

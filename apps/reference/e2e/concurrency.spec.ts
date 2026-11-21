@@ -15,13 +15,13 @@ test("PG-8: a form saved over someone else's newer save is refused, and reloads 
 
   await page.getByLabel("Name", { exact: true }).fill("Lamps, by Ada");
   await page.getByRole("button", { name: "Save draft" }).click();
-  await expect(page.getByRole("status")).toHaveText("Draft saved");
+  await expect(page.getByRole("status")).toHaveText("Saved");
 
   await other.getByLabel("Name", { exact: true }).fill("Lamps, by Grace");
   await other.getByRole("button", { name: "Save draft" }).click();
   const conflict = other.getByRole("alert").filter({ hasText: "Someone else saved this" });
   await expect(conflict).toBeVisible();
-  await expect(other.getByRole("status")).toHaveText("Changed elsewhere");
+  await expect(other.getByRole("status")).toHaveText("Not saved · changed elsewhere");
   // Publishing the stale copy is refused the same way. Its answer is waited for, so it can't arrive after the reload.
   const answered = other.waitForResponse((response) => response.url().includes("/admin/api/publishEntry"));
   await other.getByRole("button", { name: "Publish", exact: true }).click();
@@ -33,7 +33,7 @@ test("PG-8: a form saved over someone else's newer save is refused, and reloads 
   // From the reloaded copy, saving works again.
   await other.getByLabel("Name", { exact: true }).fill("Lamps, by Ada and Grace");
   await other.getByRole("button", { name: "Save draft" }).click();
-  await expect(other.getByRole("status")).toHaveText("Draft saved");
+  await expect(other.getByRole("status")).toHaveText("Saved");
 });
 
 test("PG-8: the page editor stops saving over a newer save, says so, and reloads", async ({ page, context }) => {
@@ -47,20 +47,20 @@ test("PG-8: the page editor stops saving over a newer save, says so, and reloads
   await other.goto(page.url());
   const title = (where: typeof page) => where.getByRole("tab", { name: "Page" });
   for (const where of [page, other]) {
-    await expect(where.locator(".cms-save-state")).toHaveText("No changes");
+    await expect(where.locator(".cms-save-state")).toHaveText("Saved");
     await title(where).click();
   }
 
   await page.getByLabel("Title", { exact: true }).fill("Saved first");
   await page.getByRole("button", { name: "Save draft" }).click();
-  await expect(page.locator(".cms-save-state")).toHaveText("Draft saved");
+  await expect(page.locator(".cms-save-state")).toHaveText("Saved");
 
   await other.getByLabel("Title", { exact: true }).fill("Saved second");
   await other.getByRole("button", { name: "Save draft" }).click();
-  await expect(other.locator(".cms-save-state")).toHaveText("Changed elsewhere");
+  await expect(other.locator(".cms-save-state")).toHaveText("Not saved · changed elsewhere");
   const conflict = other.getByRole("alert").filter({ hasText: "Someone else saved this page" });
   await conflict.getByRole("button", { name: "Reload" }).click();
-  await expect(other.locator(".cms-save-state")).toHaveText("No changes");
+  await expect(other.locator(".cms-save-state")).toHaveText("Saved");
   await title(other).click();
   await expect(other.getByLabel("Title", { exact: true })).toHaveValue("Saved first");
 });

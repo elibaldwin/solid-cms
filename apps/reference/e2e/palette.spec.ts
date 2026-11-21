@@ -8,7 +8,7 @@ test("UI-7: the command palette switches the preview, inserts a block, changes t
   await dialog.getByLabel("Title", { exact: true }).fill(`Palette lab ${Date.now().toString(36)}`);
   await dialog.getByRole("button", { name: "Create page" }).click();
   await expect(page).toHaveURL(/\/admin\/pages\/[\w-]{8,}(\?|$)/);
-  await expect(page.locator(".cms-save-state")).toHaveText("No changes");
+  await expect(page.locator(".cms-save-state")).toHaveText("Saved");
 
   const palette = page.getByRole("dialog", { name: "Commands" });
   const run = async (words: string, option: RegExp) => {
@@ -40,7 +40,7 @@ test("UI-7: the command palette switches the preview, inserts a block, changes t
   await run("about", /Go to.*About/);
   await expect(page).toHaveURL(/\/admin\/pages\/page-about(\?|$)/);
   await expect(outline(page).getByRole("treeitem").first()).toBeVisible();
-  await expect(page.locator(".cms-save-state")).toHaveText("No changes");
+  await expect(page.locator(".cms-save-state")).toHaveText("Saved");
   // Nothing was lost on the way: the divider was saved before leaving.
   await page.goBack();
   await expect(outline(page).getByRole("treeitem", { name: "Divider", exact: true })).toBeVisible();

@@ -55,7 +55,8 @@ test("PLAT-7: a menu is a list that is reordered by dragging or from the keyboar
   await under.getByLabel("Label", { exact: true }).fill("Archive");
   await under.getByLabel("To address", { exact: true }).fill("https://example.com/archive");
   await page.getByRole("button", { name: "Publish", exact: true }).click();
-  await expect(page.locator(".cms-form-status")).toHaveText("Published");
+  await expect(page.getByRole("status")).toHaveText("Saved");
+  await expect(page.locator(".cms-publication")).toHaveText("Published");
 
   // The page that shows this menu has it in its new order, each link at its page's address.
   const html = await (await request.get("/menu-lab")).text();

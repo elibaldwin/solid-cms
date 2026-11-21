@@ -1,12 +1,13 @@
 import type { Issue } from "@cms/core";
 import { Button, Callout, Combobox, EmptyState, Field, Icon, Input, Skeleton, Slider, useToast } from "@cms/ui";
 import { ExternalLink, FileText, Trash2 } from "@cms/ui/icons";
-import { For, Show, createStore, onSettled } from "solid-js";
+import { For, Show, createSignal, createStore, onSettled } from "solid-js";
 import type { AssetRow, LoadedAsset } from "../../api";
 import { PageHeader } from "../../shell/AppShell";
 import { useEnv } from "../../shell/env";
 import { AssetBrowser } from "./AssetBrowser";
 import { UsageList } from "../UsageList";
+import { ConfirmDialog } from "../ConfirmDialog";
 import { assetFacts, assetName, isImage, thumbnail } from "./model";
 
 const assetsUrl = (basePath: string) => `${basePath}/assets`;
@@ -85,7 +86,10 @@ export function AssetDetail(props: { id: string }) {
       setState((draft) => void (draft.note = "Saved"));
     }
   };
+  // Deleting a file can't be undone, so it is asked about first (UNDO-4).
+  const [deleting, setDeleting] = createSignal(false);
   const remove = async () => {
+    setDeleting(false);
     const result = await env.api.deleteAsset(props.id);
     if (result.ok) {
       toast?.show({ title: "Asset deleted" });
@@ -127,9 +131,16 @@ export function AssetDetail(props: { id: string }) {
                 <Icon icon={ExternalLink} />
                 Open file
               </a>
-              <Button variant="ghost" icon={Trash2} onClick={() => void remove()}>
+              <Button variant="ghost" icon={Trash2} onClick={() => setDeleting(true)}>
                 Delete
               </Button>
+              <ConfirmDialog open={deleting()} title={`Delete “${assetName(asset())}”?`} confirm="Delete asset" onConfirm={() => void remove()} onClose={() => setDeleting(false)}>
+                <p>
+                  {state.usages.length > 0
+                    ? "It is used, listed under “Where used”, so it can't be deleted until those uses are removed."
+                    : "Nothing uses it. Deleting it removes the file and what is said about it, and can't be undone."}
+                </p>
+              </ConfirmDialog>
               <Button variant="primary" onClick={() => void save()}>
                 Save
               </Button>

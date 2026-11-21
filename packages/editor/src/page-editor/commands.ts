@@ -40,8 +40,9 @@ export interface PageActions {
     naming(): void;
     scheduling(): void;
     deleting(): void;
-    discarded(): void;
-    unpublished(): void;
+    /** Asks before discarding (UNDO-1) or unpublishing (UNDO-4), saying what goes. */
+    discarding(): void;
+    unpublishing(): void;
     leftTab(tab: "outline" | "insert"): void;
     rightTab(tab: "page"): void;
   };
@@ -89,13 +90,15 @@ export function pageMenu(actions: PageActions): MenuItem[] {
   const state = session.state;
   const fragment = actions.isFragment();
   return [
-    { label: "Discard draft", disabled: !state.published || !state.draft, onSelect: () => void session.discard().then(() => actions.show.discarded()) },
-    { label: "Unpublish", disabled: !state.published, onSelect: () => void session.unpublish().then((ok) => ok && actions.show.unpublished()) },
+    // A pending save goes first, so the dialog speaks of the draft as it is.
+    { label: "Discard draft…", disabled: !state.published || !state.draft, onSelect: () => void session.settle().then(() => actions.show.discarding()) },
+    { label: "Unpublish…", disabled: !state.published, onSelect: () => actions.show.unpublishing() },
     { label: "Schedule…", onSelect: () => void session.save().then(() => actions.show.scheduling()) },
     { label: "Command palette", shortcut: keysOf("palette"), onSelect: () => actions.show.palette() },
     { label: "Keyboard shortcuts", shortcut: keysOf("help"), onSelect: () => actions.show.shortcuts() },
     { separator: true },
-    ...(fragment ? ([{ label: "Details and history", onSelect: () => actions.leaveFor(`${actions.basePath}/content/${FRAGMENT_TYPE}/${encodeURIComponent(actions.id)}`) }] satisfies MenuItem[]) : []),
+    // Every published version, and every draft a discard or a restore replaced, to restore (UNDO-2).
+    { label: "Details and history", disabled: !state.doc, onSelect: () => actions.leaveFor(`${actions.basePath}/content/${fragment ? FRAGMENT_TYPE : (state.doc?.type ?? "")}/${encodeURIComponent(actions.id)}`) },
     { label: fragment ? "Duplicate fragment" : "Duplicate page", onSelect: () => actions.duplicate() },
     ...(actions.isRegion ? [] : ([{ label: fragment ? "Delete fragment…" : "Delete page…", danger: true, onSelect: () => actions.show.deleting() }] satisfies MenuItem[])),
   ];

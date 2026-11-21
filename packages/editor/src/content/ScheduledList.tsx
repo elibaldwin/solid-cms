@@ -1,27 +1,38 @@
-import { Button, EmptyState, Skeleton, fullText } from "@cms/ui";
+import { Button, EmptyState, Skeleton, fullText, useToast } from "@cms/ui";
 import { CalendarClock } from "@cms/ui/icons";
 import { For, Loading, Show, createMemo, createSignal } from "solid-js";
 import { FRAGMENT_TYPE } from "@cms/core";
+import type { ScheduledChange } from "../api";
 import { PageHeader } from "../shell/AppShell";
 import { useEnv } from "../shell/env";
-import { showWhen } from "./ScheduleDialog";
+import { ScheduleDialog, removeSchedule, showWhen } from "./ScheduleDialog";
 import { typeLabel } from "../shell/labels";
 
-/** Everything scheduled to be published or unpublished, soonest first, with a way to cancel each. */
+/** Everything scheduled to be published or unpublished, soonest first, each to move, do now, remove, or retry (SCHED-1). */
 export function ScheduledList() {
   const env = useEnv();
+  const toast = useToast();
   const [version, setVersion] = createSignal(0);
+  const [editing, setEditing] = createSignal<ScheduledChange | null>(null);
+  const [busy, setBusy] = createSignal<string | null>(null);
   const items = createMemo(() => (version(), env.api.listScheduled()));
+  const reload = () => setVersion((count) => count + 1);
   const editUrl = (entry: string, type: string, page: boolean) =>
     page ? `${env.basePath}/pages/${encodeURIComponent(entry)}` : type === FRAGMENT_TYPE ? `${env.basePath}/fragments/${encodeURIComponent(entry)}` : `${env.basePath}/content/${type}/${encodeURIComponent(entry)}`;
-  const cancel = async (id: string) => {
-    await env.api.unscheduleChange(id);
-    setVersion(version() + 1);
+  /** Publishes or unpublishes now, or tries a failed change again: the change leaves the list once it is done. */
+  const runNow = async (item: ScheduledChange) => {
+    setBusy(item.id);
+    const result = await env.api.runScheduledNow(item.id);
+    setBusy(null);
+    const done = item.action === "publish" ? "Published" : "Unpublished";
+    if (result.ok) toast?.show({ title: `${done} “${item.label}”`, tone: "success" });
+    else toast?.show({ title: `“${item.label}” wasn't ${item.action === "publish" ? "published" : "unpublished"}`, description: result.issues.map((issue) => issue.message).join("; "), tone: "danger" });
+    reload();
   };
   return (
     <div class="cms-page">
       <PageHeader title="Scheduled" />
-      <p class="cms-muted">Changes set to happen at a time of their own. The server makes them, whether or not anyone is signed in.</p>
+      <p class="cms-muted">Changes set to happen at a time of their own. The server makes them, whether or not anyone is signed in. A scheduled publish publishes the draft as it is then.</p>
       <div class="cms-table-wrap">
         <Loading fallback={<Skeleton lines={4} />}>
           <table class="cms-table">
@@ -30,7 +41,7 @@ export function ScheduledList() {
                 <th scope="col">When</th>
                 <th scope="col">Change</th>
                 <th scope="col">Entry</th>
-                <th scope="col" class="cms-table-narrow">
+                <th scope="col" class="cms-table-schedule-actions">
                   <span class="cms-sr-only">Actions</span>
                 </th>
               </tr>
@@ -66,9 +77,17 @@ export function ScheduledList() {
                       </span>
                     </td>
                     <td>
-                      <Button size="sm" variant="ghost" onClick={() => void cancel(item.id)}>
-                        Cancel
-                      </Button>
+                      <span class="cms-row-actions">
+                        <Button size="sm" variant="ghost" onClick={() => setEditing(item)}>
+                          Reschedule
+                        </Button>
+                        <Button size="sm" variant="ghost" loading={busy() === item.id} onClick={() => void runNow(item)}>
+                          {item.error ? "Retry" : item.action === "publish" ? "Publish now" : "Unpublish now"}
+                        </Button>
+                        <Button size="sm" variant="ghost" onClick={() => void removeSchedule(env.api, toast, item, reload)}>
+                          Remove schedule
+                        </Button>
+                      </span>
                     </td>
                   </tr>
                 )}
@@ -77,6 +96,7 @@ export function ScheduledList() {
           </table>
         </Loading>
       </div>
+      <ScheduleDialog open={editing() !== null} entry={editing()?.entry ?? ""} title={editing()?.label ?? ""} editing={editing()} onClose={() => setEditing(null)} onChanged={reload} />
     </div>
   );
 }

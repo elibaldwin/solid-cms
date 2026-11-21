@@ -46,7 +46,7 @@ test("FRAG-5: the site's footer is a fragment the settings point at, on every pa
 const LAB = "page-fragment-lab";
 const fragmentsGroup = async (page: Page) => (await showInsert(page)).getByRole("group", { name: "Fragments" });
 const parameters = (page: Page) => page.getByRole("group", { name: "Parameters" });
-const saved = (page: Page) => expect(page.getByRole("status")).toHaveText("Draft saved", { timeout: 10_000 });
+const saved = (page: Page) => expect(page.getByRole("status")).toHaveText("Saved", { timeout: 10_000 });
 
 test.describe("fragments in the editor", () => {
   // These change the fragment lab page and the lab's own fragments, which nothing else shows.
@@ -187,9 +187,11 @@ test.describe("fragments in the editor", () => {
     await expect(page.getByRole("dialog", { name: "Version history" }).getByText(/Version 1/)).toBeVisible();
     await page.keyboard.press("Escape");
     // In use, so it can't be deleted from under the page.
-    page.once("dialog", (confirm) => void confirm.accept());
     await page.getByRole("button", { name: "Delete" }).click();
-    await expect(page.getByRole("alert")).toContainText("is used by");
+    const deleting = page.getByRole("dialog", { name: /^Delete/ });
+    await expect(deleting).toContainText("This fragment is in use");
+    await expect(deleting.getByRole("button", { name: "Delete fragment" })).toBeDisabled();
+    await deleting.getByRole("button", { name: "Cancel" }).click();
   });
 
   test("FRAG-4: an instance sets the fragment's parameters with the inputs of the fields they stand for; one left empty falls back", async ({ page, request }) => {

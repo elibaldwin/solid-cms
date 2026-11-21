@@ -584,14 +584,18 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     });
   }
 
-  /** Keeps an entry's data as its next version, under the latest migration. Returns the version's number. */
+  /**
+   * Keeps an entry's data as its next version, under the latest migration. Returns the version's number. A published
+   * version leaves `kind` empty, so publishing still works on a database a migration hasn't brought up to date yet.
+   */
   async function recordVersion(tx: Queryable, id: string, data: Record<string, unknown>, kind: VersionKind): Promise<number> {
+    const marked = kind !== "published";
     const { rows } = await tx.query<{ version: number }>(
-      `insert into ${VERSIONS} (entry_id, version, migration, data, kind)
+      `insert into ${VERSIONS} (entry_id, version, migration, data${marked ? ", kind" : ""})
        select $1, coalesce((select max(version) from ${VERSIONS} where entry_id = $1), 0) + 1,
-              (select max(id) from ${MIGRATIONS}), $2::jsonb, $3
+              (select max(id) from ${MIGRATIONS}), $2::jsonb${marked ? ", $3" : ""}
        returning version`,
-      [id, JSON.stringify(data), kind === "published" ? null : kind],
+      marked ? [id, JSON.stringify(data), kind] : [id, JSON.stringify(data)],
     );
     return rows[0]!.version;
   }

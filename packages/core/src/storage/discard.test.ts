@@ -123,3 +123,12 @@ test("SCHED-1: a scheduled change can be moved, done now, and retried after it f
   await cms.reschedule(unpublish, "2032-01-01T00:00:00Z", "unpublish");
   expect((await cms.scheduled({ entry: product }))[0]).toMatchObject({ at: "2032-01-01T00:00:00.000Z", error: null });
 });
+
+test("SCHED-4: a scheduled publish publishes the draft as it is when its time comes, with the edits made after it was scheduled", async () => {
+  const { cms } = ctx;
+  const id = await cms.create("category", { name: "As scheduled" });
+  await cms.schedule(id, "publish", "2030-01-01T00:00:00Z");
+  await cms.save(id, { name: "Edited after scheduling" });
+  expect((await cms.runScheduled(new Date("2030-01-01T00:00:01Z"))).filter((item) => item.entry === id).map((item) => item.ok)).toEqual([true]);
+  expect((await cms.get(id, "published"))?.data).toEqual({ name: "Edited after scheduling" });
+});

@@ -1,4 +1,29 @@
+import type { Page } from "@playwright/test";
 import { expect, test } from "@cms/e2e";
+
+/** A new page of its own, made in the editor and left open there. */
+async function newPage(page: Page, title: string, path: string): Promise<void> {
+  await page.goto("/admin");
+  await page.getByRole("button", { name: "New page" }).click();
+  const dialog = page.getByRole("dialog", { name: "New page" });
+  await dialog.getByLabel("Title", { exact: true }).fill(title);
+  await dialog.getByLabel("Address", { exact: true }).fill(path);
+  await dialog.getByRole("button", { name: "Create page" }).click();
+  await expect(page).toHaveURL(/\/admin\/pages\/[\w-]{8,}(\?|$)/);
+}
+
+/** Schedules a change from the page's menu, and closes the dialog. */
+async function scheduleFromMenu(page: Page, change: "publish" | "unpublish", when: string): Promise<void> {
+  await page.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: "Schedule…" }).click();
+  const scheduling = page.getByRole("dialog", { name: "Schedule" });
+  await expect(scheduling.getByText("Edits you make before then go out with it.")).toBeVisible();
+  await scheduling.getByLabel("Change").selectOption(change);
+  await scheduling.getByLabel("When").fill(when);
+  await scheduling.getByRole("button", { name: "Schedule", exact: true }).click();
+  await expect(scheduling.getByRole("list", { name: "Scheduled" })).toBeVisible();
+  await scheduling.getByRole("button", { name: "Done" }).click();
+}
 
 // PLAT-12: publishing and unpublishing at a set time, done by the server's scheduler (every second in these tests).
 test("PLAT-12: a page is scheduled from its menu, listed on the Scheduled screen, cancelled there, and published when due", async ({ page, request }) => {
@@ -36,7 +61,7 @@ test("PLAT-12: a page is scheduled from its menu, listed on the Scheduled screen
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0)).toContainText("Publish");
   await expect(rows.nth(1)).toContainText("Unpublish");
-  await rows.nth(1).getByRole("button", { name: "Cancel" }).click();
+  await rows.nth(1).getByRole("button", { name: "Remove schedule" }).click();
   await expect(rows).toHaveCount(1);
   await rows.first().getByRole("link", { name: title }).click();
   await expect(page).toHaveURL(/\/admin\/pages\//);
@@ -48,4 +73,102 @@ test("PLAT-12: a page is scheduled from its menu, listed on the Scheduled screen
   await page.goto("/admin/scheduled");
   await expect(page.locator("tbody tr").filter({ hasText: title })).toHaveText([/Publish/]);
   await expect(page.locator("tbody tr").filter({ hasText: title })).toContainText("2030");
+});
+
+test("SCHED-1, SCHED-2: a scheduled page says so, its status opens its schedule, and the Scheduled screen moves, removes and publishes it now", async ({ page, request }) => {
+  const stamp = Date.now().toString(36);
+  const title = `Solstice sale ${stamp}`;
+  const path = `/solstice-sale-${stamp}`;
+  await newPage(page, title, path);
+  await scheduleFromMenu(page, "publish", "2030-03-20T09:00");
+
+  // The page editor's status says when, and opens the schedule to change it.
+  const status = page.locator(".cms-publication");
+  await expect(status).toHaveText(/^Scheduled · publishes .*Mar.*2030/);
+  await page.getByRole("button", { name: /^Scheduled · publishes/ }).click();
+  const scheduling = page.getByRole("dialog", { name: "Schedule" });
+  await scheduling.getByRole("button", { name: /^Reschedule publish/ }).click();
+  await expect(scheduling.getByLabel("When")).toHaveValue("2030-03-20T09:00");
+  await scheduling.getByLabel("When").fill("2030-04-01T09:00");
+  await scheduling.getByRole("button", { name: "Save change" }).click();
+  await expect(scheduling.getByRole("list", { name: "Scheduled" }).getByRole("listitem")).toHaveText([/^Publish .*Apr.*2030/]);
+  await scheduling.getByRole("button", { name: "Done" }).click();
+  await expect(status).toHaveText(/^Scheduled · publishes .*Apr.*2030/);
+
+  // The pages list says so too.
+  await page.goto("/admin");
+  await page.getByRole("searchbox", { name: "Search pages" }).fill(stamp);
+  await expect(page.getByRole("row").filter({ hasText: title }).locator(".cms-badge")).toHaveText(/^Scheduled · publishes .*Apr.*2030/);
+
+  // On the Scheduled screen: removed, and back with the toast's Undo.
+  await page.goto("/admin/scheduled");
+  const row = page.locator("tbody tr").filter({ hasText: title });
+  await row.getByRole("button", { name: "Remove schedule" }).click();
+  await expect(row).toHaveCount(0);
+  const toasts = page.getByRole("region", { name: "Notifications" });
+  await toasts.locator(".cms-toast").filter({ hasText: "Schedule removed" }).getByRole("button", { name: "Undo" }).click();
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText("2030");
+
+  // Rescheduled from its row, in the dialog filled in with it.
+  await row.getByRole("button", { name: "Reschedule" }).click();
+  await expect(scheduling.getByLabel("When")).toHaveValue("2030-04-01T09:00");
+  await scheduling.getByLabel("When").fill("2030-05-01T09:00");
+  await scheduling.getByRole("button", { name: "Save change" }).click();
+  await expect(scheduling).toBeHidden();
+  await expect(row).toContainText("May");
+
+  // Published now, and off the list.
+  expect((await request.get(path)).status()).toBe(404);
+  await row.getByRole("button", { name: "Publish now" }).click();
+  await expect(row).toHaveCount(0);
+  expect((await request.get(path)).status()).toBe(200);
+});
+
+test("UNDO-1, UNDO-2, SCHED-5: discarding asks first, naming the last publish and the scheduled publish; Undo brings both back, and so does the history", async ({ page }) => {
+  const stamp = Date.now().toString(36);
+  const title = `Harvest fair ${stamp}`;
+  await newPage(page, title, `/harvest-fair-${stamp}`);
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  const status = page.locator(".cms-publication");
+  await expect(status).toHaveText("Published");
+  await page.getByRole("tab", { name: "Page" }).click();
+  await page.getByLabel("Title", { exact: true }).fill(`${title}, rewritten`);
+  await expect(page.locator(".cms-save-state")).toHaveText("Saved", { timeout: 10_000 });
+  await expect(status).toHaveText("Published · unpublished changes");
+  await scheduleFromMenu(page, "publish", "2030-09-22T09:00");
+
+  const discard = async () => {
+    await page.getByRole("button", { name: "More actions" }).click();
+    await page.getByRole("menuitem", { name: "Discard draft" }).click();
+    const asking = page.getByRole("dialog", { name: "Discard unpublished changes?" });
+    await expect(asking).toContainText(/last published, on .*\d{4}/);
+    await expect(asking.getByRole("list", { name: "Scheduled publishes removed" })).toHaveText(/Publish .*Sep.*2030/);
+    await asking.getByRole("button", { name: "Discard draft", exact: true }).click();
+    await expect(status).toHaveText("Published");
+    await expect(page.getByLabel("Title", { exact: true })).toHaveValue(title);
+  };
+  // Asked first: cancelling leaves everything as it was.
+  await page.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: "Discard draft" }).click();
+  await page.getByRole("dialog", { name: "Discard unpublished changes?" }).getByRole("button", { name: "Cancel" }).click();
+  await expect(status).toHaveText(/^Scheduled · publishes/);
+
+  await discard();
+  const toast = page.getByRole("region", { name: "Notifications" }).locator(".cms-toast").filter({ hasText: "Draft discarded" });
+  await toast.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByLabel("Title", { exact: true })).toHaveValue(`${title}, rewritten`);
+  await expect(status).toHaveText(/^Scheduled · publishes .*Sep.*2030/);
+
+  // Discarded again, the draft is in the page's history, and restored from there like any version.
+  await discard();
+  await page.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: "Details and history" }).click();
+  await page.getByRole("button", { name: "History" }).click();
+  const versions = page.getByRole("dialog", { name: "Version history" });
+  const discarded = versions.getByRole("listitem").filter({ hasText: "Discarded draft" });
+  await expect(discarded).toHaveCount(2);
+  await discarded.last().getByRole("button", { name: /^Restore/ }).click();
+  await expect(page.getByLabel("Title", { exact: true })).toHaveValue(`${title}, rewritten`);
+  await expect(page.locator(".cms-publication")).toHaveText("Published · unpublished changes");
 });
