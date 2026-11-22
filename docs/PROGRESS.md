@@ -54,6 +54,10 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 - v7, M40: when InlineNewsletter is drawn, NEEDS-3 checks again that a published answer page follows its newsletter configuration's new title. COVER-3 hid the placeholder that showed it.
 
 - Nothing in v6.
+- SHELL-4, CHART-5, CHART-6: M41, being drawn now (the article page, Datawrapper, Flourish by id and Flourish Embed).
+- COVER-5: M40's target is met (answer pages 100.0%); M41's (every explainer, 95% of articles) and M42's are to come.
+- SHELL-5, SHELL-7, REL-2, HOME-1, HOME-3, QUIET-4, COMP-4, PERF-2: M42.
+- AUTHOR-2: the editor's measurements after M42, against those recorded before M39 (FINDINGS' "M39").
 
 ## v7 measurements (2026-11-22, after M40)
 
@@ -84,6 +88,8 @@ Visual polish, judged in the gallery's before and after and in the owner's QA ro
 - ED-4: a checkbox on its label's first line.
 - ED-5: the flat drag handle.
 - SCHED-3: the wording that tells saved apart from published (DECISIONS 0134). Each label is in the tests that read it.
+- COMP-1: rich text in the site's styles, judged in the side-by-side.
+- AUTHOR-3: the labels and help tidied where a component is drawn, judged in the editor by the owner.
 
 ## Checked another way
 
@@ -112,3 +118,12 @@ Visual polish, judged in the gallery's before and after and in the owner's QA ro
 - GATE-5: START.md's work loop, the "Gallery and QA" list below, and FINDINGS' "v6 — Gates" (what was retired).
 - GATE-4: the projects in `packages/e2e/src/config.ts` (the page sweep on the production build, a smoke set and what only differs there); FINDINGS' "v6" has the counts per app and project, before and after.
 - TEST-6: the `@prod` and `@smoke` tags, read by `packages/e2e/src/config.ts` (GATE-4); `verify`'s output counts the tests in each app.
+- BASE-1: the migration check in `verify` (the ejected schema matches the last migration), and the importer's eject tests (OWN-6).
+- TOK-1, TOK-2: `bun scripts/tokens-audit.ts` in apps/usafacts, run by hand against the live site's code: clean (FINDINGS' "M39").
+- TOK-4: FINDINGS' "M39" and "M40" list each place the live site is off its tokens, and the token used here.
+- TOK-5: the tokens page at /admin/tokens, for signed-in users.
+- SHELL-6: `bun run reads` in apps/usafacts: one statement per page for every type (this file's "v7 measurements").
+- COVER-2, COMP-3: docs/usafacts-components.md, written by `bun run components` from the schema, src/scope.ts and src/states.ts.
+- COVER-4: `bun run sweep` in apps/usafacts, run by hand at each milestone (this file's "v7 measurements").
+- CHART-1: answered in DECISIONS 0139 and FINDINGS' "CHART-1".
+- SIDE-1, SIDE-2, SIDE-3: the fixed sample (src/sample.ts) and `bun run side-by-side`, redone at each milestone; never in git.

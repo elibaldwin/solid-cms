@@ -22,7 +22,7 @@ export interface Requirement {
 
 export function requirements(): Requirement[] {
   return DOCS.flatMap((doc) =>
-    [...readFileSync(join(root, "docs", doc), "utf8").matchAll(/\*\*([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d+) \((MUST|SHOULD|COULD|FUTURE)\)\*\*/g)].map((match) => ({ id: match[1]!, level: match[2] as Requirement["level"], doc })),
+    [...readFileSync(join(root, "docs", doc), "utf8").matchAll(/\*\*([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d+) \((MUST|SHOULD|COULD|FUTURE)(?:, [^)]*)?\)(?:\*\*|:)/g)].map((match) => ({ id: match[1]!, level: match[2] as Requirement["level"], doc })),
   );
 }
 
