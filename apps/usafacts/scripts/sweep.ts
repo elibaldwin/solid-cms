@@ -1,0 +1,257 @@
+import { chromium, type Browser } from "@playwright/test";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { parseArgs } from "node:util";
+import { componentsOf, fragmentsPlaced, groupBySet, hostsInHtml, propStrings, type HostKind, type PageSet, type SetGroup } from "./component-sets";
+import { hostOfUrl, isServerError, settle, startProduction, toolPort, type LogLine, type Production } from "./production";
+import { openReadOnly, publicPageTypes, publishedPages, readFragments } from "./stored";
+
+// COVER-4: the render sweep, run by hand. One page for each distinct set of components a page type uses, requested
+// from a production build. It fails on a status other than 200, an error in the server's log or a console error in
+// the browser, and lists every host the pages requested (QUIET-1) and the hosts named by stored HTML (QUIET-2).
+//   bun run sweep                          builds, serves the build on the import, and sweeps
+//   bun run sweep --url http://localhost:4600   sweeps a server that is already running (its log isn't read)
+//   bun run sweep --no-build --concurrency 2 --type answer-page --limit 20
+//   bun run sweep --no-build --path /economy --path /       just these pages, to look again at a failure
+// Results: .data/sweep/result.json and summary.md (partial.json and partial-summary.md for a run over some pages).
+
+const { values: args } = parseArgs({
+  options: {
+    url: { type: "string" },
+    "no-build": { type: "boolean", default: false },
+    port: { type: "string" },
+    concurrency: { type: "string", default: "3" },
+    type: { type: "string", multiple: true },
+    limit: { type: "string" },
+    timeout: { type: "string", default: "30000" },
+    path: { type: "string", multiple: true },
+  },
+});
+const app = resolve(import.meta.dir, "..");
+const outDir = join(app, ".data/sweep");
+const concurrency = Math.max(1, Number(args.concurrency));
+const pageTimeout = Number(args.timeout);
+const startedAt = new Date();
+const elapsed = () => `${((Date.now() - startedAt.getTime()) / 1000).toFixed(0)}s`;
+
+// The sets, from the stored blocks, and the hosts stored HTML names.
+const types = args.path ? [] : publicPageTypes().filter((type) => !args.type || args.type.includes(type));
+const db = openReadOnly();
+const fragments = await readFragments(db);
+const fragmentHosts = new Map<string, { host: string; kind: HostKind }[]>();
+for (const [id, blocks] of fragments) fragmentHosts.set(id, scan(blocks));
+const storedHosts = new Map<string, { kinds: Set<HostKind>; pages: number; firstPath: string }>();
+const sets: PageSet[] = [];
+const published: Record<string, number> = {};
+for (const type of types) {
+  let count = 0;
+  for await (const page of publishedPages(db, type)) {
+    count++;
+    sets.push({ type, path: page.path, components: componentsOf(page.blocks, fragments) });
+    const hosts = new Map<string, Set<HostKind>>();
+    for (const found of [...scan(page.blocks), ...[...fragmentsPlaced(page.blocks, fragments)].flatMap((id) => fragmentHosts.get(id) ?? [])]) {
+      hosts.set(found.host, (hosts.get(found.host) ?? new Set()).add(found.kind));
+    }
+    for (const [host, kinds] of hosts) {
+      const entry = storedHosts.get(host) ?? { kinds: new Set(), pages: 0, firstPath: page.path };
+      for (const kind of kinds) entry.kinds.add(kind);
+      entry.pages++;
+      if (page.path < entry.firstPath) entry.firstPath = page.path;
+      storedHosts.set(host, entry);
+    }
+  }
+  published[type] = count;
+  console.error(`${elapsed()} read ${count.toLocaleString("en-US")} ${type} pages`);
+}
+await db.close();
+const groups = groupBySet(sets);
+const chosen: SetGroup[] = (args.path ?? []).map((path) => ({ type: "chosen", components: [], pages: 0, path }));
+const targets = args.path ? chosen : args.limit ? groups.slice(0, Number(args.limit)) : groups;
+console.error(`${elapsed()} ${groups.length} distinct sets; requesting ${targets.length} pages`);
+
+function scan(blocks: Parameters<typeof propStrings>[0]) {
+  const found: { host: string; kind: HostKind }[] = [];
+  for (const text of propStrings(blocks)) if (/<(script|iframe)\b/i.test(text)) found.push(...hostsInHtml(text));
+  return found;
+}
+
+interface Visit {
+  type: string;
+  path: string;
+  components: string[];
+  pagesWithThisSet: number;
+  status: number | null;
+  ms: number;
+  timedOut: boolean;
+  /** Still loading images or fonts, or still busy on the network, 10 s after it loaded: worth a look, not a failure. */
+  unsettled: boolean;
+  error?: string;
+  consoleErrors: string[];
+  serverErrors: string[];
+  writes: string[];
+  hosts: string[];
+}
+
+let production: Production | undefined;
+let browser: Browser | undefined;
+const visits: Visit[] = [];
+const loose: LogLine[] = [];
+try {
+  production = args.url ? undefined : await startProduction({ name: "sweep", port: args.port ? Number(args.port) : toolPort(4650), build: !args["no-build"] });
+  const base = (args.url ?? production!.url).replace(/\/+$/, "");
+  const origin = new URL(base).host;
+  console.error(`${elapsed()} sweeping ${base}, ${concurrency} at a time`);
+  browser = await chromium.launch({ headless: true });
+  const inFlight = new Set<Visit>();
+  const logSeen = { at: production?.log.length ?? 0 };
+  const collectLog = () => {
+    if (!production) return;
+    for (const line of production.log.slice(logSeen.at)) {
+      if (!isServerError(line)) continue;
+      if (inFlight.size === 0) loose.push(line);
+      for (const visit of inFlight) visit.serverErrors.push(line.text);
+    }
+    logSeen.at = production.log.length;
+  };
+  let next = 0;
+  const worker = async () => {
+    const context = await browser!.newContext({ viewport: { width: 1280, height: 900 } });
+    try {
+      while (next < targets.length) {
+        const group = targets[next++]!;
+        visits.push(await visit(context, group));
+        if (visits.length % 25 === 0) console.error(`${elapsed()} ${visits.length} of ${targets.length}`);
+      }
+    } finally {
+      await context.close();
+    }
+  };
+  const visit = async (context: Awaited<ReturnType<Browser["newContext"]>>, group: SetGroup): Promise<Visit> => {
+    const result: Visit = { type: group.type, path: group.path, components: group.components, pagesWithThisSet: group.pages, status: null, ms: 0, timedOut: false, unsettled: false, consoleErrors: [], serverErrors: [], writes: [], hosts: [] };
+    const hosts = new Set<string>();
+    const page = await context.newPage();
+    page.on("request", (request) => {
+      const host = hostOfUrl(request.url());
+      if (host) hosts.add(host);
+    });
+    page.on("console", (message) => {
+      if (message.type() === "error") result.consoleErrors.push(message.text());
+    });
+    page.on("pageerror", (error) => result.consoleErrors.push(String(error.stack ?? error)));
+    // The sweep only reads: a request that would change something on this app's server is stopped, and reported.
+    await page.route("**/*", async (route) => {
+      const request = route.request();
+      if (!["GET", "HEAD", "OPTIONS"].includes(request.method()) && hostOfUrl(request.url()) === origin) {
+        result.writes.push(`${request.method()} ${new URL(request.url()).pathname}`);
+        await route.abort();
+      } else await route.continue();
+    });
+    inFlight.add(result);
+    collectLog();
+    const started = performance.now();
+    try {
+      const response = await page.goto(base + group.path, { waitUntil: "load", timeout: pageTimeout });
+      result.status = response?.status() ?? null;
+      result.unsettled = (await settle(page, 10_000)).timedOut;
+    } catch (error) {
+      const message = error instanceof Error ? error.message.split("\n")[0]! : String(error);
+      if (/timeout/i.test(message)) result.timedOut = true;
+      else result.error = message;
+    } finally {
+      result.ms = Math.round(performance.now() - started);
+      await page.close().catch(() => {});
+      await Bun.sleep(50);
+      collectLog();
+      inFlight.delete(result);
+    }
+    result.hosts = [...hosts].sort();
+    return result;
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, targets.length) }, worker));
+  collectLog();
+} finally {
+  await browser?.close();
+  await production?.stop();
+}
+
+// The result.
+const failures = {
+  status: visits.filter((visit) => visit.status !== null && visit.status !== 200),
+  timeout: visits.filter((visit) => visit.timedOut),
+  navigation: visits.filter((visit) => visit.error !== undefined),
+  server: visits.filter((visit) => visit.serverErrors.length > 0),
+  console: visits.filter((visit) => visit.consoleErrors.length > 0),
+  writes: visits.filter((visit) => visit.writes.length > 0),
+};
+const failed = visits.filter((visit) => Object.values(failures).some((list) => list.includes(visit)));
+const requested = new Map<string, { pages: number; firstPath: string }>();
+for (const visit of visits) {
+  for (const host of visit.hosts) {
+    const entry = requested.get(host) ?? { pages: 0, firstPath: visit.path };
+    entry.pages++;
+    if (visit.path < entry.firstPath) entry.firstPath = visit.path;
+    requested.set(host, entry);
+  }
+}
+const byPages = <T extends { pages: number }>(entries: Map<string, T>) => [...entries].sort((a, b) => b[1].pages - a[1].pages || (a[0] < b[0] ? -1 : 1));
+const result = {
+  startedAt: startedAt.toISOString(),
+  seconds: Math.round((Date.now() - startedAt.getTime()) / 1000),
+  server: args.url ?? production?.url,
+  serverLogRead: production !== undefined,
+  concurrency,
+  published,
+  sets: Object.fromEntries(types.map((type) => [type, groups.filter((group) => group.type === type).length])),
+  requested: visits.length,
+  failed: failed.length,
+  failures: Object.fromEntries(Object.entries(failures).map(([kind, list]) => [kind, list.length])),
+  serverErrorsBetweenPages: loose.map((line) => line.text),
+  hostsRequested: byPages(requested).map(([host, entry]) => ({ host, ...entry })),
+  hostsInStoredHtml: byPages(storedHosts).map(([host, entry]) => ({ host, kinds: [...entry.kinds].sort(), pages: entry.pages, firstPath: entry.firstPath })),
+  pages: visits.sort((a, b) => (a.type === b.type ? b.pagesWithThisSet - a.pagesWithThisSet : a.type < b.type ? -1 : 1)),
+};
+const first = (list: string[]) => (list[0] ?? "").replace(/\s+/g, " ").slice(0, 160);
+const summary = [
+  `Render sweep, ${startedAt.toISOString().slice(0, 16).replace("T", " ")} UTC, ${result.seconds}s: ${visits.length} pages from ${result.server}, ${args.path ? "the ones asked for" : "one for each distinct set of components a page type uses"}.`,
+  "",
+  ...(types.length ? [`Sets by page type: ${types.map((type) => `${type} ${result.sets[type]} (of ${published[type]!.toLocaleString("en-US")} pages)`).join(", ")}.`, ""] : []),
+  `Failed: ${failed.length} of ${visits.length} pages.`,
+  `- status other than 200: ${failures.status.length}${failures.status.length ? ` (${[...new Set(failures.status.map((visit) => visit.status))].join(", ")})` : ""}`,
+  `- time-outs: ${failures.timeout.length}`,
+  `- navigation errors: ${failures.navigation.length}`,
+  `- errors in the server's log: ${failures.server.length}${production ? "" : " (not read: the server was already running)"}`,
+  `- console errors in the browser: ${failures.console.length}`,
+  `- requests that would write, stopped: ${failures.writes.length}`,
+  ...(loose.length ? [`- server log errors between pages: ${loose.length}`] : []),
+  `Not settled 10 s after loading (not a failure): ${visits.filter((visit) => visit.unsettled).length}.`,
+  "",
+  `Hosts the pages requested (QUIET-1), by pages: ${result.hostsRequested.map((entry) => `${entry.host} (${entry.pages}${entry.host === new URL(result.server!).host ? ", this app" : ""})`).join(", ") || "none"}.`,
+  "",
+  `Hosts named by scripts and iframes in stored HTML (QUIET-2), by published pages: ${result.hostsInStoredHtml.map((entry) => `${entry.host} (${entry.pages}; ${entry.kinds.join(", ")})`).join(", ") || "none"}.`,
+  ...(failed.length
+    ? [
+        "",
+        "Failed pages:",
+        ...failed.map((visit) => {
+          const reasons = [
+            visit.status !== 200 && visit.status !== null ? `status ${visit.status}` : "",
+            visit.timedOut ? `timed out after ${visit.ms} ms` : "",
+            visit.error ? `couldn't load: ${visit.error}` : "",
+            visit.serverErrors.length ? `server: ${first(visit.serverErrors)}` : "",
+            visit.consoleErrors.length ? `console (${visit.consoleErrors.length}): ${first(visit.consoleErrors)}` : "",
+            visit.writes.length ? `writes: ${visit.writes.join(", ")}` : "",
+          ].filter(Boolean);
+          return `- ${visit.path} [${visit.type}, ${visit.pagesWithThisSet} pages with this set]: ${reasons.join("; ")}`;
+        }),
+      ]
+    : []),
+].join("\n");
+// A run over part of the pages keeps the last full run's files.
+const partial = Boolean(args.path || args.limit || args.type);
+const [jsonFile, summaryFile] = partial ? ["partial.json", "partial-summary.md"] : ["result.json", "summary.md"];
+await mkdir(outDir, { recursive: true });
+await writeFile(join(outDir, jsonFile), `${JSON.stringify(result, null, 2)}\n`);
+await writeFile(join(outDir, summaryFile), `${summary}\n`);
+console.log(summary);
+console.error(`\nWritten to ${join(outDir, jsonFile)} and ${summaryFile}.`);
+process.exit(failed.length > 0 || loose.length > 0 ? 1 : 0);

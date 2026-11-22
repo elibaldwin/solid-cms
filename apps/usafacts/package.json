@@ -19,7 +19,9 @@
     "measure": "bun scripts/measure.ts && bunx playwright test -c playwright.measure.config.ts",
     "coverage": "bun scripts/coverage.ts",
     "components": "bun scripts/components-table.ts",
-    "fonts": "bun scripts/fonts.ts"
+    "fonts": "bun scripts/fonts.ts",
+    "side-by-side": "bun scripts/side-by-side.ts",
+    "sweep": "bun scripts/sweep.ts"
   },
   "dependencies": {
     "@cms/blocks": "workspace:*",
