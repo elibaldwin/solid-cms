@@ -46,7 +46,7 @@ const DROPPED = new Set(["script", "style", "iframe", "video", "audio", "object"
 
 /**
  * MAP-4: Quill's HTML as a rich text document, through the same rules as a paste (RT-3): colors are tokens, legacy
- * values or residue; Quill's size classes are size tokens; `data-highlight-theme` is a highlight theme. Whatever has no
+ * values or residue; Quill's size classes are size tokens; `data-highlight-theme`, or a class of a theme's name, is a highlight theme. Whatever has no
  * place in the document (indents, alignment, iframes, images that aren't in the library) is left out and said.
  */
 export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"; content: Block[] } | undefined {
@@ -93,6 +93,8 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
     for (const name of classes(node)) {
       if (QUILL_SIZES[name] && styles.sizes) next = add({ type: "textSize", attrs: { token: `${styles.sizes}.${QUILL_SIZES[name]}` } });
       else if (name.startsWith("ql-font-")) options.leftover("font family");
+      // A class that names one of the site's highlight themes is that theme: USAFacts marks a page's answer sentence so.
+      else if (styles.highlights && options.themes.has(name.toUpperCase())) next = add({ type: "highlightTheme", attrs: { theme: name.toUpperCase() } });
     }
     return next;
   };

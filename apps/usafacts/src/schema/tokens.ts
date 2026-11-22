@@ -463,6 +463,8 @@ export const highlightThemes = {
   INDIGO: "highlight.indigo",
   LAVENDER: "highlight.lavender",
   RED: "highlight.red",
+  // An answer page's answer sentence (text-styles.module.css): magenta, in the primary color and the bold body style.
+  ANSWER: "highlight.magenta",
 };
 
 /** The heading levels' type styles (globals.css). */

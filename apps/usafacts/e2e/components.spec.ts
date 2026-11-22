@@ -65,19 +65,19 @@ test.describe("in the editor", () => {
     const question = frame.getByText("How are fish counted?");
     await question.click();
     await expect(question).toHaveAttribute("contenteditable", "plaintext-only");
-    await page.keyboard.press("End");
-    await page.keyboard.type(" Daily");
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type("How are fish counted each day?");
     await page.keyboard.press("Enter");
-    await expect(frame.getByText("How are fish counted? Daily")).toBeVisible();
+    await expect(frame.getByText("How are fish counted each day?")).toBeVisible();
     await expect(frame.getByText("Divers count them along a line.")).toBeVisible();
 
     const chat = frame.locator(".uf-pcm-title");
     await chat.click();
     await expect(chat).toHaveAttribute("contenteditable", "plaintext-only");
-    await page.keyboard.press("End");
-    await page.keyboard.type(" now");
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type("Ask the reef");
     await page.keyboard.press("Enter");
-    await expect(chat).toHaveText("Ask the data now");
+    await expect(chat).toHaveText("Ask the reef");
     await expect(frame.getByText("The variant's words.")).toBeVisible();
   });
 });

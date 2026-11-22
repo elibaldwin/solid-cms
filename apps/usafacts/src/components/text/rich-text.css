@@ -69,6 +69,12 @@
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
+/* The answer sentence: the primary color, a touch heavier, padded all round. */
+:where(.cms-rich-text, .uf-rich-text) :where(mark[data-highlight-theme="ANSWER"]) {
+  padding-block: var(--spacing-base-S);
+  color: var(--color-primary-on-white);
+  font-weight: var(--type-body-bold-lg-font-weight);
+}
 :where(.cms-rich-text, .uf-rich-text) :where(table) {
   width: 100%;
   border-collapse: collapse;

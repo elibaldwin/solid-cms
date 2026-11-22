@@ -33,6 +33,12 @@ test("MAP-4: Quill's HTML becomes a document: marks, headings, lists, tables, a 
   expect(doc!.content[5]).toMatchObject({ type: "table", content: [{ type: "tableRow", content: [{ type: "tableHeader" }, { type: "tableHeader" }] }, { type: "tableRow", content: [{ type: "tableCell" }, { type: "tableCell" }] }] });
 });
 
+test("MAP-4: a span whose class names a highlight theme is that theme, and another class is dropped", () => {
+  const { doc, left } = convert('<p><span class="magenta">The answer.</span> <span class="other">More.</span></p>');
+  expect(left).toEqual([]);
+  expect(doc!.content[0]).toEqual({ type: "paragraph", content: [{ type: "text", text: "The answer.", marks: [{ type: "highlightTheme", attrs: { theme: "MAGENTA" } }] }, { type: "text", text: " " }, { type: "text", text: "More." }] });
+});
+
 test("MAP-4: what has no place in a document is left out and said by kind; a library image stays", () => {
   const { doc, left } = convert(`<p class="ql-indent-1">indented</p><iframe src="https://example.org"></iframe><script>x()</script><img src="https://cdn.builder.io/api/v1/image/assets%2F0123abcd%2F${"a".repeat(32)}"><img src="https://elsewhere.example.org/x.png"><p><a href="javascript:alert(1)">bad</a></p>`);
   expect(left).toEqual(["indent", "iframe", "script", "image on another host", "unsafe or empty link"]);
