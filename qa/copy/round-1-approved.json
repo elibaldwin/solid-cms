@@ -1,0 +1,481 @@
+{
+  "note": "Owner-approved rewrites of editor copy, 2026-11-21. before/after use example values where the code fills something in (page, Nov 19, X, Heading, 3, 500, #hours): keep the code's own placeholders. \" / \" separates distinct strings in one row.",
+  "approved": [
+    {
+      "id": "p02",
+      "group": "Publishing, scheduling and discarding",
+      "where": "Discard dialog, warning title",
+      "before": "Its scheduled publish goes too",
+      "after": "This also cancels its scheduled publish"
+    },
+    {
+      "id": "p06",
+      "group": "Publishing, scheduling and discarding",
+      "where": "Toast, undo of discard failed",
+      "before": "The draft couldn't be restored / It is still in the history, as “Discarded draft”.",
+      "after": "Couldn't restore the draft / You can still find it in the history as “Discarded draft”."
+    },
+    {
+      "id": "p07",
+      "group": "Publishing, scheduling and discarding",
+      "where": "Unpublish dialog",
+      "before": "Visitors stop seeing it at once. Its content stays here, as a draft, and every published version stays in its history.",
+      "after": "Visitors will stop seeing it right away. It isn't deleted. It stays here as a draft, and its history is kept."
+    },
+    {
+      "id": "p08",
+      "group": "Publishing, scheduling and discarding",
+      "where": "Bulk publish dialog",
+      "before": "Visitors see each one's saved draft at once. What each had published before stays in its history.",
+      "after": "The current draft of each entry goes live right away. Earlier versions stay in each entry's history."
+    },
+    {
+      "id": "p10",
+      "group": "Publishing, scheduling and discarding",
+      "where": "Toast, header published",
+      "before": "Every page shows it now.",
+      "after": "It's now live on every page."
+    },
+    {
+      "id": "p12",
+      "group": "Publishing, scheduling and discarding",
+      "where": "Schedule dialog, publish help",
+      "before": "It publishes the draft as it is at that time. Edits you make before then go out with it.",
+      "after": "Publishes the draft as it stands at that time, including any edits made before then."
+    },
+    {
+      "id": "p13",
+      "group": "Publishing, scheduling and discarding",
+      "where": "Schedule dialog, unpublish help",
+      "before": "Visitors stop seeing it at that time. Its content stays, as a draft.",
+      "after": "Takes it off the site at that time. It stays here as a draft."
+    },
+    {
+      "id": "p14",
+      "group": "Publishing, scheduling and discarding",
+      "where": "Schedule dialog, button that cancels a reschedule",
+      "before": "Keep as it was",
+      "after": "Keep current time"
+    },
+    {
+      "id": "p15",
+      "group": "Publishing, scheduling and discarding",
+      "where": "Schedule dialog, a scheduled change that failed",
+      "before": "This didn't happen",
+      "after": "This scheduled change failed"
+    },
+    {
+      "id": "p16",
+      "group": "Publishing, scheduling and discarding",
+      "where": "Status tooltip on a scheduled page",
+      "before": "Edits you make before then go out with it. Change or remove the schedule.",
+      "after": "Any edits made before then will be published too. Click to change or remove the schedule."
+    },
+    {
+      "id": "p17",
+      "group": "Publishing, scheduling and discarding",
+      "where": "Scheduled screen, intro",
+      "before": "Changes set to happen at a time of their own. The server makes them, whether or not anyone is signed in. A scheduled publish publishes the draft as it is then.",
+      "after": "Everything set to publish or unpublish later. These run on their own, even if no one is signed in. A scheduled publish uses the draft as it stands at that time."
+    },
+    {
+      "id": "p18",
+      "group": "Publishing, scheduling and discarding",
+      "where": "Scheduled screen, empty",
+      "before": "Nothing is scheduled. / Schedule a publish or an unpublish from a page's menu or an entry's form.",
+      "after": "Nothing scheduled / To schedule a publish or unpublish, open a page or entry and choose Schedule."
+    },
+    {
+      "id": "p19",
+      "group": "Publishing, scheduling and discarding",
+      "where": "Toast, schedule removed",
+      "before": "Publish Nov 23, 2:32 PM won't happen.",
+      "after": "The publish on Nov 23, 2:32 PM is cancelled."
+    },
+    {
+      "id": "p20",
+      "group": "Publishing, scheduling and discarding",
+      "where": "Toasts, schedule errors",
+      "before": "The schedule wasn't removed / The schedule couldn't be put back / “X” wasn't published",
+      "after": "Couldn't remove the schedule / Couldn't restore the schedule / Couldn't publish “X”"
+    },
+    {
+      "id": "p21",
+      "group": "Publishing, scheduling and discarding",
+      "where": "Version history, intro",
+      "before": "Every published version, and each draft a discard or a restore replaced, newest last. Restoring one makes it the draft, to check before publishing.",
+      "after": "Each published version, plus any drafts that were discarded or replaced. The newest is at the bottom. Restoring a version makes it the current draft, so you can review it before publishing."
+    },
+    {
+      "id": "p22",
+      "group": "Publishing, scheduling and discarding",
+      "where": "Version history, label on a version",
+      "before": "Draft replaced by a restore",
+      "after": "Replaced draft"
+    },
+    {
+      "id": "p23",
+      "group": "Publishing, scheduling and discarding",
+      "where": "Toast after restoring a version",
+      "before": "Version 4 restored as a draft / The draft it replaced is kept as version 5.",
+      "after": "Version 4 is now the draft / The previous draft was saved as version 5."
+    },
+    {
+      "id": "e01",
+      "group": "Conflicts and errors",
+      "where": "Toast when leaving is blocked, title",
+      "before": "Not left: this page has unsaved changes",
+      "after": "You have unsaved changes"
+    },
+    {
+      "id": "e02",
+      "group": "Conflicts and errors",
+      "where": "Same toast, when someone else saved",
+      "before": "Someone else saved this page. Reload it, or copy your changes, first.",
+      "after": "Someone else saved this page while you were editing. Copy anything you want to keep, then reload."
+    },
+    {
+      "id": "e03",
+      "group": "Conflicts and errors",
+      "where": "Same toast, when there are problems",
+      "before": "Fix the problems listed on the page, or undo them, first.",
+      "after": "Fix or undo the problems shown on the page before leaving."
+    },
+    {
+      "id": "e04",
+      "group": "Conflicts and errors",
+      "where": "Conflict banner",
+      "before": "Someone else saved this page / It was saved somewhere else after you opened it, so your changes here can't be saved over it. Reload to see the latest version; your unsaved changes here are lost.",
+      "after": "Someone else saved this page while you were editing / Your changes can't be saved on top of theirs. Reloading shows their version and discards your unsaved changes, so copy anything you want to keep first."
+    },
+    {
+      "id": "e05",
+      "group": "Conflicts and errors",
+      "where": "Toast, undoing a deleted block failed",
+      "before": "Not undone / Other changes came after it. Undo those first, in the top bar.",
+      "after": "Couldn't undo / You've made other changes since. Undo those first with the undo button in the top bar."
+    },
+    {
+      "id": "e06",
+      "group": "Conflicts and errors",
+      "where": "Save failed",
+      "before": "The server couldn't be reached, so this wasn't saved. Your changes are still here: try again.",
+      "after": "Couldn't reach the server, so this wasn't saved. Your changes are still here. Try again in a moment."
+    },
+    {
+      "id": "e07",
+      "group": "Conflicts and errors",
+      "where": "Generic server errors",
+      "before": "The server answered 500. / It couldn't be done. / It is being done already.",
+      "after": "Something went wrong on the server (500). / Something went wrong. / This is already in progress."
+    },
+    {
+      "id": "e08",
+      "group": "Conflicts and errors",
+      "where": "Upload failed",
+      "before": "The upload didn't reach the server.",
+      "after": "The upload failed. Check your connection and try again."
+    },
+    {
+      "id": "e09",
+      "group": "Conflicts and errors",
+      "where": "New page dialog, error title",
+      "before": "The page wasn't created",
+      "after": "Couldn't create the page"
+    },
+    {
+      "id": "d01",
+      "group": "Deleting",
+      "where": "Delete dialog, while checking",
+      "before": "Looking for what links to it…",
+      "after": "Checking for links to this page…"
+    },
+    {
+      "id": "d02",
+      "group": "Deleting",
+      "where": "Delete page, blocked",
+      "before": "Remove these links first. A page that others point at can't be deleted from under them.",
+      "after": "A page can't be deleted while other pages link to it. Remove these links first."
+    },
+    {
+      "id": "d03",
+      "group": "Deleting",
+      "where": "Delete fragment, blocked",
+      "before": "Remove or detach it in these places first. A fragment can't be deleted from under what shows it.",
+      "after": "A fragment can't be deleted while it's in use. Remove or detach it in these places first."
+    },
+    {
+      "id": "d04",
+      "group": "Deleting",
+      "where": "Delete entry, blocked",
+      "before": "Remove these uses first. Nothing can be deleted from under what points at it.",
+      "after": "This can't be deleted while it's in use. Remove it from these places first."
+    },
+    {
+      "id": "d05",
+      "group": "Deleting",
+      "where": "Delete entry, message from the server",
+      "before": "It is used by another entry, listed under “Where used”. Remove those uses first.",
+      "after": "This is used by 1 other entry (see “Where used”). Remove it there first."
+    },
+    {
+      "id": "d06",
+      "group": "Deleting",
+      "where": "Delete asset, blocked",
+      "before": "It is used, listed under “Where used”, so it can't be deleted until those uses are removed.",
+      "after": "This asset is in use, so it can't be deleted yet. See “Where used” for the places to remove it from."
+    },
+    {
+      "id": "l03",
+      "group": "Pages, lists and assets",
+      "where": "Pages screen, no results",
+      "before": "Try another search or type.",
+      "after": "Try a different search or page type."
+    },
+    {
+      "id": "l05",
+      "group": "Pages, lists and assets",
+      "where": "New page, template choice",
+      "before": "A blank page / Nothing on it yet.",
+      "after": "Blank page / Start from scratch."
+    },
+    {
+      "id": "l08",
+      "group": "Pages, lists and assets",
+      "where": "Assets, empty",
+      "before": "Upload a file, or drop some here.",
+      "after": "Upload a file, or drag files here."
+    },
+    {
+      "id": "l09",
+      "group": "Pages, lists and assets",
+      "where": "Assets, some uploads failed",
+      "before": "Not everything was uploaded",
+      "after": "Some files didn't upload"
+    },
+    {
+      "id": "l10",
+      "group": "Pages, lists and assets",
+      "where": "Asset focal point",
+      "before": "Click the part of the picture that should stay in view when it is cropped.",
+      "after": "Click the part of the image that should stay visible when it's cropped."
+    },
+    {
+      "id": "l11",
+      "group": "Pages, lists and assets",
+      "where": "Asset alt text",
+      "before": "What the picture shows, for people who can't see it. Leave empty if it is decoration.",
+      "after": "Describe the image for people who can't see it. Leave blank if it's purely decorative."
+    },
+    {
+      "id": "l12",
+      "group": "Pages, lists and assets",
+      "where": "Image field, alt text",
+      "before": "What the image shows, for people who can't see it. Leave it empty for a library image's own.",
+      "after": "Describe the image for people who can't see it. Leave blank to use the alt text from the asset library."
+    },
+    {
+      "id": "l13",
+      "group": "Pages, lists and assets",
+      "where": "Image field, URL option",
+      "before": "An image on another site, shown as it is there.",
+      "after": "Use an image hosted on another site."
+    },
+    {
+      "id": "l14",
+      "group": "Pages, lists and assets",
+      "where": "Asset folder field",
+      "before": "Type a new name to start a folder.",
+      "after": "Type a new name to create a folder."
+    },
+    {
+      "id": "l15",
+      "group": "Pages, lists and assets",
+      "where": "Layout screen, nothing editable",
+      "before": "This site has no layout regions / Its header and footer, if it has them, are in its code.",
+      "after": "No editable layout / This site's header and footer are set in code, so there's nothing to edit here."
+    },
+    {
+      "id": "x01",
+      "group": "Page editor",
+      "where": "Header and footer inspector",
+      "before": "What you change here shows on every page. The page's Publish leaves it as it is.",
+      "after": "Changes here appear on every page. They're published separately from the page, with the button below."
+    },
+    {
+      "id": "x03",
+      "group": "Page editor",
+      "where": "Fragment instance, Style tab",
+      "before": "Styled inside the fragment / An instance has no look of its own. Edit the fragment to change how it looks everywhere.",
+      "after": "Styled in the fragment / This copy can't be styled separately. Edit the fragment to change how it looks everywhere it's used."
+    },
+    {
+      "id": "x04",
+      "group": "Page editor",
+      "where": "Empty page",
+      "before": "An empty page / Add the first block from the Insert tab.",
+      "after": "This page is empty / Add a block from the Insert tab to get started."
+    },
+    {
+      "id": "x05",
+      "group": "Page editor",
+      "where": "Insert panel, no match",
+      "before": "Try a different word.",
+      "after": "Try a different search."
+    },
+    {
+      "id": "x06",
+      "group": "Page editor",
+      "where": "Insert panel, full",
+      "before": "Nothing can be added here / This place doesn't accept any more blocks.",
+      "after": "Nothing can be added here / This spot can't take any more blocks."
+    },
+    {
+      "id": "x07",
+      "group": "Page editor",
+      "where": "Insert panel, fragment doesn't fit",
+      "before": "No fragment fits here / A fragment goes where every block at its top may go.",
+      "after": "No fragments fit here / A fragment can only go where all of its top-level blocks are allowed."
+    },
+    {
+      "id": "x08",
+      "group": "Page editor",
+      "where": "Insert panel, no fragments yet",
+      "before": "Select blocks and choose “Create fragment” to reuse them.",
+      "after": "To reuse a group of blocks, select them and choose “Create fragment”."
+    },
+    {
+      "id": "x09",
+      "group": "Page editor",
+      "where": "Fragment with no parameters",
+      "before": "This fragment has no parameters, so it looks the same everywhere. Edit the fragment to offer some.",
+      "after": "This fragment looks the same everywhere it's used. To allow per-page changes, edit the fragment and add parameters."
+    },
+    {
+      "id": "x11",
+      "group": "Page editor",
+      "where": "Fragment editor, no parameters",
+      "before": "Nothing yet. Select a block and tick “A parameter” under one of its fields: each place the fragment is used can then set its own.",
+      "after": "No parameters yet. To add one, select a block and tick “Parameter” under a field. Each page that uses the fragment can then set its own value."
+    },
+    {
+      "id": "x12",
+      "group": "Page editor",
+      "where": "Parameter checkbox under a field",
+      "before": "A parameter: each place can set its own",
+      "after": "Parameter, so each use can set its own value"
+    },
+    {
+      "id": "x13",
+      "group": "Page editor",
+      "where": "Parameter whose block was removed",
+      "before": "A block that is no longer here",
+      "after": "A block that's been removed"
+    },
+    {
+      "id": "x14",
+      "group": "Page editor",
+      "where": "Button that removes a parameter",
+      "before": "Stop offering Heading",
+      "after": "Remove Heading as a parameter"
+    },
+    {
+      "id": "x15",
+      "group": "Page editor",
+      "where": "Style parameters",
+      "before": "Offer a style / Each place the fragment is used picks one of the site's tokens for it. / Offer this style",
+      "after": "Add a style parameter / Each use of the fragment can pick its own value for this style from the site's design tokens. / Add style parameter"
+    },
+    {
+      "id": "x16",
+      "group": "Page editor",
+      "where": "Button that opens a fragment",
+      "before": "Open by itself",
+      "after": "Edit fragment on its own"
+    },
+    {
+      "id": "x17",
+      "group": "Page editor",
+      "where": "Anchor field help",
+      "before": "A name for links to this block from the same page, like opening-hours. / Links to #hours lead here.",
+      "after": "A short name so links can jump to this block, like opening-hours. / Links to #hours jump to this block."
+    },
+    {
+      "id": "x18",
+      "group": "Page editor",
+      "where": "Anchor already used",
+      "before": "Another block on this page has this anchor.",
+      "after": "Another block on this page already uses this anchor."
+    },
+    {
+      "id": "x21",
+      "group": "Page editor",
+      "where": "Color picker option",
+      "before": "A color of its own…",
+      "after": "Custom color…"
+    },
+    {
+      "id": "x22",
+      "group": "Page editor",
+      "where": "Adding a link with no text selected",
+      "before": "No text is selected, so the link needs some of its own.",
+      "after": "No text selected. Enter the text to show for this link."
+    },
+    {
+      "id": "x23",
+      "group": "Page editor",
+      "where": "Create fragment with nothing selected",
+      "before": "Select the blocks to make a fragment of.",
+      "after": "Select the blocks you want to turn into a fragment."
+    },
+    {
+      "id": "x25",
+      "group": "Page editor",
+      "where": "Keyboard shortcut help",
+      "before": "Select a run of sibling blocks",
+      "after": "Select a range of neighboring blocks"
+    },
+    {
+      "id": "x26",
+      "group": "Page editor",
+      "where": "Unknown component in the preview",
+      "before": "It is left out of the published page.",
+      "after": "It won't appear on the published page."
+    },
+    {
+      "id": "s02",
+      "group": "SEO and built-in block fields",
+      "where": "SEO, hide from search engines",
+      "before": "Left out of the sitemap, and search engines are asked not to list it.",
+      "after": "Removes the page from the sitemap and asks search engines not to list it."
+    },
+    {
+      "id": "s03",
+      "group": "SEO and built-in block fields",
+      "where": "Row block, wrap",
+      "before": "Let a row run on to more lines.",
+      "after": "Allow items to wrap onto multiple lines."
+    },
+    {
+      "id": "s04",
+      "group": "SEO and built-in block fields",
+      "where": "Grid block, columns",
+      "before": "The most columns there will be.",
+      "after": "Maximum number of columns."
+    },
+    {
+      "id": "s07",
+      "group": "SEO and built-in block fields",
+      "where": "Video and embed blocks, description",
+      "before": "What the video is, for people who can't see it. / What the frame shows, for people who can't see it.",
+      "after": "Describe the video for people who can't see it. / Describe the embedded content for people who can't see it."
+    },
+    {
+      "id": "s09",
+      "group": "SEO and built-in block fields",
+      "where": "Form block, handler fields",
+      "before": "Which of the site's form handlers receives it. / What the handler calls this field.",
+      "after": "Which form handler on the site receives submissions. / The field name the form handler expects."
+    }
+  ]
+}
