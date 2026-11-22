@@ -43,7 +43,15 @@ interface Shot {
   timedOut: boolean;
   ms: number;
 }
+/** What a page weighed when it loaded, in transferred bytes: its HTML, stylesheets and scripts, other sites' too (PERF-2). */
+interface Weight {
+  html: number;
+  css: number;
+  script: number;
+  requests: number;
+}
 interface Taken {
+  weight?: Weight;
   at: string;
   shots: Record<string, Shot>;
   heldBack: string[];
@@ -78,6 +86,22 @@ async function shoot(context: BrowserContext, side: "here" | "live", base: strin
   }
   const shots: Record<string, Shot> = {};
   let status: number | null = null;
+  // PERF-2: each response's transferred size, by kind, until the shots are taken.
+  const weight: Weight = { html: 0, css: 0, script: 0, requests: 0 };
+  const sized: Promise<void>[] = [];
+  page.on("requestfinished", (request) => {
+    sized.push(
+      (async () => {
+        const sizes = await request.sizes().catch(() => undefined);
+        const bytes = sizes ? sizes.responseBodySize + sizes.responseHeadersSize : 0;
+        weight.requests += 1;
+        const kind = request.resourceType();
+        if (kind === "document" && request.frame() === page.mainFrame()) weight.html += bytes;
+        else if (kind === "stylesheet") weight.css += bytes;
+        else if (kind === "script") weight.script += bytes;
+      })(),
+    );
+  });
   const started = performance.now();
   try {
     await page.setViewportSize({ width: WIDTHS[0], height: 900 });
@@ -96,9 +120,10 @@ async function shoot(context: BrowserContext, side: "here" | "live", base: strin
     const message = error instanceof Error ? error.message.split("\n")[0]! : String(error);
     for (const width of WIDTHS) shots[width] ??= { status, error: message, timedOut: /timeout/i.test(message), ms: Math.round(performance.now() - started) };
   } finally {
+    await Promise.all(sized);
     await page.close().catch(() => {});
   }
-  return { at: new Date().toISOString(), shots, heldBack: [...heldBack].sort() };
+  return { at: new Date().toISOString(), shots, heldBack: [...heldBack].sort(), weight };
 }
 
 /**
@@ -179,6 +204,14 @@ const failures = entries.flatMap((entry) =>
   ),
 );
 await writeFile(join(outDir, "index.html"), indexPage(entries));
+// PERF-2: each sample page's weight here and on usafacts.org, side by side.
+const kb = (bytes: number | undefined) => (bytes === undefined ? "–" : (bytes / 1024).toFixed(0));
+const weights = [
+  "| Path | HTML here | HTML live | CSS here | CSS live | Script here | Script live |",
+  "|---|--:|--:|--:|--:|--:|--:|",
+  ...entries.map((each) => `| ${each.path} | ${kb(each.here?.weight?.html)} | ${kb(each.live?.weight?.html)} | ${kb(each.here?.weight?.css)} | ${kb(each.live?.weight?.css)} | ${kb(each.here?.weight?.script)} | ${kb(each.live?.weight?.script)} |`),
+];
+await writeFile(join(outDir, "weights.md"), `Transferred KB at load, ${new Date().toISOString().slice(0, 10)} (PERF-2).\n\n${weights.join("\n")}\n`);
 console.log(
   `Side by side: ${entries.length} pages at ${WIDTHS.join(" and ")} wide, ${wantLive.length} asked of usafacts.org this run. ${failures.length ? `${failures.length} shots failed or got a status other than 200:\n${failures.map((each) => `- ${each.side === "here" ? "this build" : "usafacts.org"}, ${each.width}: ${each.path}: ${each.shot?.error ?? (each.shot ? `status ${each.shot.status}` : "not taken")}`).join("\n")}` : "Every shot answered 200."}\nOpen ${join(outDir, "index.html")}`,
 );
