@@ -48,9 +48,8 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
-- v7, owner decisions to take (FINDINGS' "M40"): a remote chart's data passed inline makes some pages 0.57 to 1.68 MB; a route serving the kept copy would avoid it, against BASE-2.
-- v7, still to fix (seen in the side-by-side): the banner's icon in one color (the live icons keep black lines), the wordmark where the live site has its logo, the footer's social links as words where the live site has icons, the update status's icon.
-- v7: the sibling query stops at 500 places, so the picker and a table's row links reach only the first 500 of a question with more (3,733 at most).
+- v7, still to fix (seen in the side-by-side): the banner's icon in one color (the live icons keep black lines), the wordmark where the live site has its logo, the footer's social links as words where the live site has icons.
+- v7, waiting on the owner (the peer is asking): the sibling query stops at 500 places, so the picker and a table's row links reach only the first 500 of a question with more (3,733 at most).
 
 - v7, M40: when InlineNewsletter is drawn, NEEDS-3 checks again that a published answer page follows its newsletter configuration's new title. COVER-3 hid the placeholder that showed it.
 
