@@ -1027,3 +1027,42 @@ SEO fields (`seoTitle`, `seoDescription`, `seoCanonical`) and `path` are on ever
 - **Some Flourish templates load their fonts from Google** (`fonts.googleapis.com`, `fonts.gstatic.com`) from inside Flourish's own frame: 5 of the sweep's 386 pages. They are on the allowlist with Flourish, when the key is set.
 - **Stored HTML points at the live site's own files:** two articles' inline CSS draws a tooltip's arrow from `/svg/arrowhead--down.svg`. The app now serves an arrow drawn for it at that address.
 - **The sweep after M40:** 386 pages, 0 failures. Hosts requested: this app (386 pages), the three Flourish hosts (95), `cdn.usafacts.org` (86), `cdn.builder.io` (13), `staticweb.usafacts.org` (9), `usafactsdata.blob.core.windows.net` (6), Google's font hosts (5, from Flourish's frame). Every one is on the list.
+
+### M41 and M42: explainers, articles, basic pages, the home page and guides (2026-11-22)
+
+Coverage (`bun run coverage`, after the re-load): 37,203 of 37,255 published pages fully drawn (99.9%). COVER-5's targets are met: every explainer (313), 680 of 682 articles (99.7%; 95% asked), and every page on HOME-1's list (the home page, the about page and the eleven topic pages), the five guides and the report.
+
+| Page type | Published | Fully drawn | | Top blockers (pages; pages it alone blocks) |
+|---|--:|--:|--:|---|
+| answer-page | 36,148 | 36,147 | 100.0% | BrandRefreshWrapper (1; 1) |
+| article-page | 682 | 680 | 99.7% | ScrollyTelling (2; 2) |
+| basic-page | 100 | 52 | 52.0% | SourcesOnFooter (16; 1), SymbolSkeleton (13; 3), ButtonCard (10; 0), ChartCard (9; 0) |
+| explanser-page | 313 | 313 | 100.0% |  |
+| guide-page | 5 | 5 | 100.0% |  |
+| page | 1 | 0 | 0.0% | Counter (1; 1) |
+| snapshot-guide-page | 1 | 1 | 100.0% |  |
+| tag-index-page | 5 | 5 | 100.0% |  |
+
+- **What's left is the long tail of basic pages** (48 of 100), none of them in the sample or on HOME-1's list: SourcesOnFooter, SymbolSkeleton, ButtonCard, ChartCard, FeaturedVisualization, ContactForm and fourteen more. Where a page has one, COVER-3 hides it, but a heading block above it still shows over nothing. ScrollyTelling (2 articles), BrandRefreshWrapper (1 answer page) and Counter (the one `page`) are the rest.
+- **The re-load** (514 s; 35,180 entries loaded, 20,979 unchanged) brought in the importer's fixes: answer sentences (31,453 pages), the Columns block's nested blocks (`blocks.nested-dropped` is now 0, HOME-2), and guide paths. Its round trip shows no differences.
+- **The sweep:** 386 pages, no failures, every host on the list. `tiles.flourish.studio` (Flourish's map tiles) joined the Flourish hosts; the two viz lab charts whose templates ask `cdn.jsdelivr.net` show their fallback until the owner decides (DECISIONS 0146).
+- **Reads (PERF-1)** after M42, at the median: answer pages 38.7 ms, articles 17.6, basic pages 19.1, explainers 24.7, guides 21.5, the tag index 18.3. Up from M40 (30.9 and 3.3 to 9) because every page type now has its related lists in its statement. A condition through a reference (`"geoLocation.slug": "united-states"`) was an `exists` per row; it is now the column against the matching ids, found once, which took a list over one category's 23,795 answer pages from 8 to 12 ms to 2 (answers 50.4 to 38.7). What's still slow, for the platform: a tag list (`hasAny` on a list field) scans the table, since list fields have no index (a GIN index would be a migration for every app); `$publishedAt` sorts by a per-row read of `cms_entries`; and a list over several types counts every match for its total, which a list with no pager never shows.
+- **The editor (AUTHOR-2)**, before M39 and after M42 (`bunx playwright test -c playwright.measure.config.ts`, ms):
+
+  | Measured | Before M39 | After M42 |
+  |---|--:|--:|
+  | The pages list (37k pages) | 1047 | 375 |
+  | A search over it | 71 | 31 |
+  | A filter by type | 50 | 30 |
+  | A content list (11k entries) | 61 | 46 |
+  | The answer pages as a list | 67 | 68 |
+  | A search over them | 795 | 797 |
+  | Bulk publish, per entry | 15.5 | 10.8 |
+  | The largest answer page, ready | 364 | 415 |
+  | The largest article, ready | 187 | 177 |
+  | The largest basic page, ready | 241 | 235 |
+  | The palette | 37 | 36 |
+
+  The largest answer page has a table of 6,266 rows. Drawn in full, the editor was ready in 1,726 ms; the rows past the first ones are now drawn when See all is opened, and it's ready in 415 to 430 ms over two runs. It's still about 60 ms slower than with placeholders: the drawn components' chunks load after the page itself. The admin build grew from 1,088 to 1,377 KB, all of it component chunks loaded on demand; the editor's entry is unchanged (186 KB). The measurement now waits for the page's first heading or text, since the largest pages no longer have a placeholder.
+- **Page weight (PERF-2)**, transferred at load, from the side-by-side (`apps/usafacts/.data/side-by-side/weights.md`): every sample page is lighter here in all (about 200 to 650 KB here, 1.1 to 2.9 MB on usafacts.org, almost all of it script), but its HTML is heavier (183 to 640 KB here against 32 to 463). This server doesn't compress, and the site's CSS is inlined into every page: 173 KB of the home page's 200 KB. Serving it as one cached file and compressing would bring the HTML near the live site's.
+- **Still to fix, seen in the side-by-side:** the banner's icon in one color; the wordmark where the live site has its logo; the footer's social links as words; the video thumbnails blank (YouTube's thumbnail host isn't on the list, for the owner). The home page's fast facts were set to match: the facts before and after are faint and start under the heading.

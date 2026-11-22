@@ -13,7 +13,8 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 - v7 (`docs/REQUIREMENTS-v7.md`), M39 to M42, is the current goal: drawing the USAFacts import with real components.
   - M39 (the base) is done: the schema ejected (BASE-1), the exclusions in `src/scope.ts` (BASE-2), the key and fonts kept out of git (BASE-3, BASE-4), the live site's tokens (TOK-1 to TOK-5; DECISIONS 0140), the header, footer and answer page's shell (SHELL-1, SHELL-2), coverage and the component table (COVER-1 to COVER-3), the sample and the side-by-side (SIDE-1, SIDE-2; 0141, 0142).
   - M40 (answer pages) is done: 35,730 of 36,148 answer pages are fully drawn (98.8%; COVER-5 asked 97%). Live charts and their fallbacks (CHART-1 to CHART-4, CHART-8), the host allowlist and stored HTML (QUIET-1 to QUIET-3), the location picker (PICK-1), related pages and the cards that read their pages (REL-1, REL-3), rich text in the site's styles (COMP-1 to COMP-3), and the render sweep (COVER-4). DECISIONS 0139, 0143; FINDINGS' "v7".
-  - M41 (explainers and articles) is next.
+  - M41 (explainers and articles) is done: every explainer (313) and 680 of 682 articles (99.7%) fully drawn. The explainer pickers (SHELL-3, PICK-2), the article page (SHELL-4), Datawrapper as its image until its frame's hosts are allowed and Flourish by id (CHART-5, CHART-6). DECISIONS 0145, 0146.
+  - M42 (the home page, topic pages and guides) is done: every page on HOME-1's list, the five guides and the report fully drawn; 37,203 of 37,255 pages in all (99.9%). Basic pages on the layout grid and the carousels (SHELL-5, HOME-1, HOME-3), the related lists, tag index and inflation calculator as queries (SHELL-7, REL-2, QUIET-4), the editor and reads measured again (AUTHOR-2, PERF-1) and page weight beside the live site's (PERF-2). DECISIONS 0147; FINDINGS' "M41 and M42".
 - v6 (`docs/REQUIREMENTS-v6.md`), M35 to M38, is done. QA round 2 closed with no recorded comments; the two issues the owner raised in chat are fixed (cc92eaf, 2a4ddfe).
   - M35 (gates) is done (DECISIONS 0126, 0127; FINDINGS' "v6 — Gates"). `verify` passed five times in a row in 184 to 229 s, with 236 browser tests where it had 661.
   - M36 (regions as components) is done (DECISIONS 0128; FINDINGS' "v6 — Regions as components"). Each demo's header and footer is one component, selected from any page's preview; migration 0010 moves a v5 database to it, and drops the menus.
@@ -49,34 +50,33 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 ## Open
 
 - v7, still to fix (seen in the side-by-side): the banner's icon in one color (the live icons keep black lines), the wordmark where the live site has its logo, the footer's social links as words where the live site has icons.
-- v7, waiting on the owner (the peer is asking): the sibling query stops at 500 places, so the picker and a table's row links reach only the first 500 of a question with more (3,733 at most).
-
+- v7, waiting on the owner (the peer is asking): the sibling query stops at 500 places, so the picker and a table's row links reach only the first 500 of a question with more (3,733 at most); Datawrapper's frame hosts; `cdn.jsdelivr.net` for two viz lab charts; YouTube's thumbnail host for the video cards.
 - v7, M40: when InlineNewsletter is drawn, NEEDS-3 checks again that a published answer page follows its newsletter configuration's new title. COVER-3 hid the placeholder that showed it.
-
+- v7, the long tail: 48 of 100 basic pages, none on HOME-1's list or in the sample, still have an undrawn component (SourcesOnFooter, SymbolSkeleton, ButtonCard, ChartCard and others; FINDINGS' "M41 and M42"). A heading block above a hidden one still shows.
+- AUTHOR-2: the editor is ready on the largest answer page in 415 to 430 ms, against 364 ms with placeholders; the article and basic page are as fast or faster. The drawn components' chunks load after the page.
+- PERF-1: reads went up with the related lists in every statement (answers 38.7 ms at the median). An index for list fields, the publish date on each type's table, and a total counted only when shown are recorded in FINDINGS for after v7.
+- PERF-2: this server doesn't compress, and inlines the site's CSS into every page (173 KB of the home page's 200).
+- COMP-4: the dropped options that change a block's look (an image's fit and position, a column's width, a section's max width) aren't yet checked against the sample.
 - Nothing in v6.
-- SHELL-4, CHART-5, CHART-6: M41, being drawn now (the article page, Datawrapper, Flourish by id and Flourish Embed).
-- COVER-5: M40's target is met (answer pages 100.0%); M41's (every explainer, 95% of articles) and M42's are to come.
-- SHELL-5, SHELL-7, REL-2, HOME-1, HOME-3, QUIET-4, COMP-4, PERF-2: M42.
-- AUTHOR-2: the editor's measurements after M42, against those recorded before M39 (FINDINGS' "M39").
 
-## v7 measurements (2026-11-22, after M40)
+## v7 measurements (2026-11-22, after M42)
 
-Coverage (`bun run coverage`): 35,854 of 37,255 published pages fully drawn (96.2%).
+Coverage (`bun run coverage`): 37,203 of 37,255 published pages fully drawn (99.9%).
 
-| Page type | Published | Fully drawn | | Top blockers |
+| Page type | Published | Fully drawn | | Top blockers (pages; pages it alone blocks) |
 |---|--:|--:|--:|---|
-| answer-page | 36,148 | 35,730 | 98.8% | CollapsibleSection (276), Quiz (154), GeoPickerCard (49), UpdatedDate (45) |
-| article-page | 682 | 119 | 17.4% | Datawrapper (494), Flourish (67), Flourish Embed (21), HighlightQuote (21) |
-| basic-page | 100 | 0 | 0.0% | GridItem (95), LayoutGrid (95), Button (39), BasicHeader (32) |
-| explanser-page | 313 | 0 | 0.0% | AgencyPickerTitle (201), AnyPickerTitle (112), BasicCard (28), CardLockup (28) |
-| guide-page | 5 | 0 | 0.0% | GuideSectionWrapper (5) |
-| page | 1 | 0 | 0.0% | Counter (1) |
-| snapshot-guide-page | 1 | 0 | 0.0% | DotCarousel, Flourish Embed, GridItem, JumpToButton |
-| tag-index-page | 5 | 5 | 100.0% | |
+| answer-page | 36,148 | 36,147 | 100.0% | BrandRefreshWrapper (1; 1) |
+| article-page | 682 | 680 | 99.7% | ScrollyTelling (2; 2) |
+| basic-page | 100 | 52 | 52.0% | SourcesOnFooter (16; 1), SymbolSkeleton (13; 3), ButtonCard (10; 0), ChartCard (9; 0) |
+| explanser-page | 313 | 313 | 100.0% |  |
+| guide-page | 5 | 5 | 100.0% |  |
+| page | 1 | 0 | 0.0% | Counter (1; 1) |
+| snapshot-guide-page | 1 | 1 | 100.0% |  |
+| tag-index-page | 5 | 5 | 100.0% |  |
 
-Reads (`bun run reads`, 50 pages each, one statement each): answer pages 30.9 ms at the median (p95 36.9), articles 3.3, basic pages 4.8, explainers 9, guides 3.5, the rest under 9 ms.
+Reads (`bun run reads`, 50 pages each, one statement each), at the median: answer pages 38.7 ms (p95 44.4), articles 17.6, basic pages 19.1, explainers 24.7, guides 21.5, the tag index 18.3.
 
-The render sweep (`bun run sweep`): 386 pages, 0 failures, every host on the allowlist. The side-by-side (`bun run side-by-side`) is in `apps/usafacts/.data/side-by-side/index.html`; usafacts.org's shots were retaken once (2026-11-22) after the tool learned to shoot iframes in view.
+The render sweep (`bun run sweep`): 386 pages, 0 failures, every host on the allowlist (this app, flo.uri.sh, public.flourish.studio, datawrapper.dwcdn.net, flourish-api.com, cdn.usafacts.org, cdn.builder.io, Google's font hosts, staticweb.usafacts.org, usafactsdata.blob.core.windows.net, tiles.flourish.studio). The side-by-side (`bun run side-by-side`) is in `apps/usafacts/.data/side-by-side/index.html`, with each page's weight in `weights.md`; usafacts.org's shots were retaken once more at M42 (2026-11-22) to record its weights (PERF-2).
 
 ## Gallery and QA
 
@@ -126,4 +126,6 @@ Visual polish, judged in the gallery's before and after and in the owner's QA ro
 - COVER-2, COMP-3: docs/usafacts-components.md, written by `bun run components` from the schema, src/scope.ts and src/states.ts.
 - COVER-4: `bun run sweep` in apps/usafacts, run by hand at each milestone (this file's "v7 measurements").
 - CHART-1: answered in DECISIONS 0139 and FINDINGS' "CHART-1".
+- COVER-5: `bun run coverage` after each milestone, the table in this file's "v7 measurements" and FINDINGS.
+- AUTHOR-2, PERF-1, PERF-2: measured outside `verify` (the editor measurement, `bun run reads`, the side-by-side's `weights.md`), recorded in FINDINGS' "M41 and M42".
 - SIDE-1, SIDE-2, SIDE-3: the fixed sample (src/sample.ts) and `bun run side-by-side`, redone at each milestone; never in git.

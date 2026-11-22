@@ -152,6 +152,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0144 — A remote chart's kept data is an asset of this origin (CHART-8, BASE-2)](#0144--a-remote-charts-kept-data-is-an-asset-of-this-origin-chart-8-base-2) | active. Narrows 0139's "passes it to the chart as inline data" |
 | [0145 — Articles: their shell, Datawrapper's image until its hosts are allowed, and Flourish's public embed (SHELL-4, CHART-5, CHART-6)](#0145--articles-their-shell-datawrappers-image-until-its-hosts-are-allowed-and-flourishs-public-embed-shell-4-chart-5-chart-6) | active. Waits on the owner for Datawrapper's frame |
 | [0146 — Hosts a chart's frame asks, while the owner decides (QUIET-1, CHART-6)](#0146--hosts-a-charts-frame-asks-while-the-owner-decides-quiet-1-chart-6) | active. Narrows 0145 |
+| [0147 — M42's speed: the editor, a reference condition, and page weight (AUTHOR-2, PERF-1, PERF-2)](#0147--m42s-speed-the-editor-a-reference-condition-and-page-weight-author-2-perf-1-perf-2) | active |
 
 <!-- /index -->
 
@@ -2060,3 +2061,12 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 
 - **`tiles.flourish.studio`** is Flourish's own map tiles, which a Live API map asks for (one answer page in the sweep). It joins the Flourish entry, with the key, as Google's font hosts did.
 - **`cdn.jsdelivr.net`** is asked by two viz lab visualisations' templates (30112833, 30112873), through Flourish's public embed. Until the owner answers, those two show their fallback and aren't framed (`flourishHeldBack` in `src/hosts.ts`). The spec's author recommends allowing it.
+
+## 0147 — M42's speed: the editor, a reference condition, and page weight (AUTHOR-2, PERF-1, PERF-2)
+
+**Status:** active.
+
+- **A table in the editor draws its rows past `maxRows` once See all is opened.** The reader's page still has every row, with no script (COMP-2). The largest answer page's table has 6,266 rows; drawn in full they made the editor 1.3 s slower to open it.
+- **A condition through a reference compiles to the row's column against the matching ids**, found once (`= any(array(select ...))`), not an `exists` per row. The compiler never negates a condition, so the two match the same rows. The column's index serves it.
+- **Page weight is what the browser transferred at load**, by kind (the page's HTML, stylesheets, scripts), recorded by the side-by-side for both sides (`weights.md`). usafacts.org was asked once more for this (approved as within SIDE-2).
+- **Not done, recorded in FINDINGS:** an index for list fields, the publish date on each type's table, and a list's total counted only when it's shown. Each is a migration or a query option, for after v7.
