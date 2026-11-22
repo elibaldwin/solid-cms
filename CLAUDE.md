@@ -3,6 +3,7 @@
 A prototype code-first visual CMS on Solid 2.0, Bun and Postgres.
 
 - Goal spec: `docs/REQUIREMENTS-v6.md` (M35 gates, M36 regions as components, M37 editing where you look, M38 no flash between pages). v1 to v5 (`docs/REQUIREMENTS.md` and `docs/REQUIREMENTS-v2.md` to `-v5.md`) are still binding, except where v6's section 2 replaces them. Kickoff and resume procedure: `START.md`.
+- Next, not started: `docs/REQUIREMENTS-v7.md` (M39 to M42), drawing the USAFacts import in `apps/usafacts`. Its standing rules: the Flourish key (`apps/usafacts/.env`) and the fonts (`.data/fonts`) are never committed or quoted; nothing made from the real content (fixture, snapshot, screenshot) goes into git; components are written new, with only token values taken from `cms-application`; no service the live site uses is called.
 - The Builder export archives in the repo root are gitignored and never committed, copied into fixtures, or required by `verify`. `~/work/cms-application` is read-only reference material: never modify it or port code from it.
 - Status: `docs/PROGRESS.md`. Decisions: `docs/DECISIONS.md`. Solid 2.0 API notes: `docs/SOLID-NOTES.md`.
 - Two gates. `bun run check` passes before every commit: typecheck, lint, and the tests for what changed. `bun run verify` is the full gate: it passes at the end of each milestone and before a QA round is handed over.
