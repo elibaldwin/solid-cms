@@ -10,7 +10,10 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
   - Part E is done: SAFE-11, SAFE-12, ONE-4, TEST-5, the full re-import and OWN-6 (0113 to 0116, 0118, 0119). Part F is done: DOCS-1 to DOCS-5 (0117, FINDINGS).
   - FINDINGS' "v4 — Quality pass (M30)" has the before and after numbers. No screen changed in M30's last parts, so the gallery stands.
 - M31: QA-1 to QA-6 are done (DECISIONS 0120): `packages/qa`, `qa/flows.json`, and the tool's checks in `verify`. How to run it is in `packages/qa/README.md`.
-- v7 (`docs/REQUIREMENTS-v7.md`), M39 to M42, is the current goal: drawing the USAFacts import with real components. M39 (the base) is in progress.
+- v7 (`docs/REQUIREMENTS-v7.md`), M39 to M42, is the current goal: drawing the USAFacts import with real components.
+  - M39 (the base) is done: the schema ejected (BASE-1), the exclusions in `src/scope.ts` (BASE-2), the key and fonts kept out of git (BASE-3, BASE-4), the live site's tokens (TOK-1 to TOK-5; DECISIONS 0140), the header, footer and answer page's shell (SHELL-1, SHELL-2), coverage and the component table (COVER-1 to COVER-3), the sample and the side-by-side (SIDE-1, SIDE-2; 0141, 0142).
+  - M40 (answer pages) is done: 35,730 of 36,148 answer pages are fully drawn (98.8%; COVER-5 asked 97%). Live charts and their fallbacks (CHART-1 to CHART-4, CHART-8), the host allowlist and stored HTML (QUIET-1 to QUIET-3), the location picker (PICK-1), related pages and the cards that read their pages (REL-1, REL-3), rich text in the site's styles (COMP-1 to COMP-3), and the render sweep (COVER-4). DECISIONS 0139, 0143; FINDINGS' "v7".
+  - M41 (explainers and articles) is next.
 - v6 (`docs/REQUIREMENTS-v6.md`), M35 to M38, is done. QA round 2 closed with no recorded comments; the two issues the owner raised in chat are fixed (cc92eaf, 2a4ddfe).
   - M35 (gates) is done (DECISIONS 0126, 0127; FINDINGS' "v6 — Gates"). `verify` passed five times in a row in 184 to 229 s, with 236 browser tests where it had 661.
   - M36 (regions as components) is done (DECISIONS 0128; FINDINGS' "v6 — Regions as components"). Each demo's header and footer is one component, selected from any page's preview; migration 0010 moves a v5 database to it, and drops the menus.
@@ -25,7 +28,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Next step
 
-1. M39: BASE-1 (eject), then the tokens (TOK-1 to TOK-4), the fonts (BASE-4), the coverage script (COVER-1), the header, footer and answer page's shell (SHELL-1, SHELL-2), and the side-by-side (SIDE-1, SIDE-2). CHART-1 (does the Flourish key work from localhost) is checked first, as it decides M40's charts.
+1. M41: SHELL-3, SHELL-4, PICK-2, CHART-5 and section 3.8's second list (Datawrapper, Flourish, Flourish Embed, ArticleNewsletterAsk, CollapsibleSection, Callout, AgencyPickerTitle, AnyPickerTitle, GeoPickerCard, Quiz, BasicCard, CardLockup, Button, HighlightQuote, UpdatedDate). Then the re-load the importer's fixes need (the answer sentence, and HOME-2's nested blocks), with M42.
 
 ## How to run
 
@@ -45,9 +48,32 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
+- v7, owner decisions to take (FINDINGS' "M40"): a remote chart's data passed inline makes some pages 0.57 to 1.68 MB; a route serving the kept copy would avoid it, against BASE-2.
+- v7, still to fix (seen in the side-by-side): the banner's icon in one color (the live icons keep black lines), the wordmark where the live site has its logo, the footer's social links as words where the live site has icons, the update status's icon.
+- v7: the sibling query stops at 500 places, so the picker and a table's row links reach only the first 500 of a question with more (3,733 at most).
+
 - v7, M40: when InlineNewsletter is drawn, NEEDS-3 checks again that a published answer page follows its newsletter configuration's new title. COVER-3 hid the placeholder that showed it.
 
 - Nothing in v6.
+
+## v7 measurements (2026-11-22, after M40)
+
+Coverage (`bun run coverage`): 35,854 of 37,255 published pages fully drawn (96.2%).
+
+| Page type | Published | Fully drawn | | Top blockers |
+|---|--:|--:|--:|---|
+| answer-page | 36,148 | 35,730 | 98.8% | CollapsibleSection (276), Quiz (154), GeoPickerCard (49), UpdatedDate (45) |
+| article-page | 682 | 119 | 17.4% | Datawrapper (494), Flourish (67), Flourish Embed (21), HighlightQuote (21) |
+| basic-page | 100 | 0 | 0.0% | GridItem (95), LayoutGrid (95), Button (39), BasicHeader (32) |
+| explanser-page | 313 | 0 | 0.0% | AgencyPickerTitle (201), AnyPickerTitle (112), BasicCard (28), CardLockup (28) |
+| guide-page | 5 | 0 | 0.0% | GuideSectionWrapper (5) |
+| page | 1 | 0 | 0.0% | Counter (1) |
+| snapshot-guide-page | 1 | 0 | 0.0% | DotCarousel, Flourish Embed, GridItem, JumpToButton |
+| tag-index-page | 5 | 5 | 100.0% | |
+
+Reads (`bun run reads`, 50 pages each, one statement each): answer pages 30.9 ms at the median (p95 36.9), articles 3.3, basic pages 4.8, explainers 9, guides 3.5, the rest under 9 ms.
+
+The render sweep (`bun run sweep`): 386 pages, 0 failures, every host on the allowlist. The side-by-side (`bun run side-by-side`) is in `apps/usafacts/.data/side-by-side/index.html`; usafacts.org's shots were retaken once (2026-11-22) after the tool learned to shoot iframes in view.
 
 ## Gallery and QA
 
