@@ -1,5 +1,6 @@
-// Invented content for the answer page's shell (SHELL-2): an answer page with a banner, an update status beside it and
-// datasets from one agency, and a guide that includes it. Nothing here is from the export.
+// Invented content for the answer page's shell (SHELL-2) and its location picker (PICK-1): an answer page with a banner,
+// an update status beside it and datasets from one agency, the same question for a second place, and a guide that
+// includes the first. Nothing here is from the export.
 // "bun e2e/shell-fixture.ts <database url>" makes it.
 import { createCms } from "@cms/core/server";
 import { createPostgresDb } from "@cms/core/postgres";
@@ -19,9 +20,14 @@ await put("question", 2, { shortName: "Tide", question: "How high is the tide?",
 await put("agency", 3, { name: "Bureau of Tides", url: "https://tides.example.org" });
 await put("source", 4, { name: "Harbor gauges", agency: id(3) });
 await put("dataset", 5, { pyriteId: "t-1", name: "Daily tide heights", lastRetrieved: "2026-03-01T00:00:00Z", agency: id(3), source: id(4) });
+await put("geo-location", 8, { name: "Port Wren", type: "State", slug: "port-wren" });
+await put("geo-location", 9, { name: "Gull Bay", type: "State", slug: "gull-bay" });
+await put("answer-page", 10, { title: "How high is the tide in Gull Bay?", path: "/answers/tide/gull-bay", question: id(2), category: id(1), geoLocation: id(9), indexable: true, blocks: [] });
 await put("answer-page", 6, {
   title: "How high is the tide in Port Wren?",
+  titleHtml: "How high is the tide in <span id='page-selector'>Port Wren</span>?",
   path: "/answers/tide/port-wren",
+  geoLocation: id(8),
   question: id(2),
   category: id(1),
   indexable: true,

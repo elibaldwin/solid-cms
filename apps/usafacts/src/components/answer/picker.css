@@ -1,0 +1,77 @@
+/* The location picker in a title (PICK-1). */
+.uf-picker {
+  display: inline-block;
+  position: relative;
+}
+.uf-picker summary {
+  display: inline;
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--radius-xs);
+  padding: 0 var(--spacing-base-L);
+  background: var(--color-shim);
+}
+.uf-banner .uf-picker summary {
+  background: var(--banner-picker, var(--color-shim));
+}
+.uf-banner .uf-picker summary:hover {
+  background: var(--banner-picker-hover, var(--color-shim));
+}
+.uf-picker summary::-webkit-details-marker {
+  display: none;
+}
+.uf-picker-caret {
+  display: inline-block;
+  width: 0.35em;
+  height: 0.35em;
+  margin-left: var(--spacing-base-L);
+  border: solid currentColor;
+  border-width: 0 0.08em 0.08em 0;
+  transform: rotate(45deg);
+  vertical-align: middle;
+}
+.uf-picker-panel {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  top: 100%;
+  margin-top: var(--spacing-XXS);
+  width: min(28rem, 90vw);
+  max-height: 60vh;
+  overflow: auto;
+  padding: var(--spacing-S);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-light);
+  color: var(--color-primary-on-white);
+  box-shadow: var(--shadow-app);
+  font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
+  line-height: var(--type-body-md-line-height);
+  letter-spacing: normal;
+}
+.uf-picker-panel section + section {
+  margin-top: var(--spacing-S);
+}
+.uf-picker-kind {
+  margin: 0 0 var(--spacing-XXS);
+  font-size: var(--type-eyebrow-font-size);
+  font-family: var(--type-eyebrow-font-family);
+  text-transform: var(--type-eyebrow-text-transform);
+  line-height: var(--type-eyebrow-line-height);
+  color: var(--color-secondary-on-white);
+}
+.uf-picker-panel ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  columns: 2;
+  gap: var(--spacing-S);
+}
+.uf-picker-panel a {
+  display: block;
+  padding: var(--spacing-base-M) 0;
+  text-decoration: none;
+}
+.uf-picker-panel a:hover {
+  text-decoration: underline;
+}

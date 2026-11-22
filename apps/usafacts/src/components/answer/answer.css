@@ -66,17 +66,18 @@
   --banner-wave: var(--banner-indigo-wave);
   --banner-icon: var(--banner-indigo-icon);
   --banner-text: var(--banner-indigo-text);
+  --banner-picker: var(--banner-indigo-picker);
+  --banner-picker-hover: var(--banner-indigo-picker-hover);
   position: relative;
-  overflow: hidden;
   background: var(--banner-bg);
   color: var(--banner-text);
 }
-.uf-banner[data-theme="green"] { --banner-bg: var(--banner-green-background); --banner-wave: var(--banner-green-wave); --banner-icon: var(--banner-green-icon); --banner-text: var(--banner-green-text); }
-.uf-banner[data-theme="purple"] { --banner-bg: var(--banner-purple-background); --banner-wave: var(--banner-purple-wave); --banner-icon: var(--banner-purple-icon); --banner-text: var(--banner-purple-text); }
-.uf-banner[data-theme="lavender"] { --banner-bg: var(--banner-lavender-background); --banner-wave: var(--banner-lavender-wave); --banner-icon: var(--banner-lavender-icon); --banner-text: var(--banner-lavender-text); }
-.uf-banner[data-theme="blue"] { --banner-bg: var(--banner-blue-background); --banner-wave: var(--banner-blue-wave); --banner-icon: var(--banner-blue-icon); --banner-text: var(--banner-blue-text); }
-.uf-banner[data-theme="dark-magenta"] { --banner-bg: var(--banner-dark-magenta-background); --banner-wave: var(--banner-dark-magenta-wave); --banner-icon: var(--banner-dark-magenta-icon); --banner-text: var(--banner-dark-magenta-text); }
-.uf-banner[data-theme="brand-content"] { --banner-bg: var(--banner-brand-content-background); --banner-wave: var(--banner-brand-content-wave); --banner-icon: var(--banner-brand-content-icon); --banner-text: var(--banner-brand-content-text); }
+.uf-banner[data-theme="green"] { --banner-bg: var(--banner-green-background); --banner-wave: var(--banner-green-wave); --banner-icon: var(--banner-green-icon); --banner-text: var(--banner-green-text); --banner-picker: var(--banner-green-picker); --banner-picker-hover: var(--banner-green-picker-hover); }
+.uf-banner[data-theme="purple"] { --banner-bg: var(--banner-purple-background); --banner-wave: var(--banner-purple-wave); --banner-icon: var(--banner-purple-icon); --banner-text: var(--banner-purple-text); --banner-picker: var(--banner-purple-picker); --banner-picker-hover: var(--banner-purple-picker-hover); }
+.uf-banner[data-theme="lavender"] { --banner-bg: var(--banner-lavender-background); --banner-wave: var(--banner-lavender-wave); --banner-icon: var(--banner-lavender-icon); --banner-text: var(--banner-lavender-text); --banner-picker: var(--banner-lavender-picker); --banner-picker-hover: var(--banner-lavender-picker-hover); }
+.uf-banner[data-theme="blue"] { --banner-bg: var(--banner-blue-background); --banner-wave: var(--banner-blue-wave); --banner-icon: var(--banner-blue-icon); --banner-text: var(--banner-blue-text); --banner-picker: var(--banner-blue-picker); --banner-picker-hover: var(--banner-blue-picker-hover); }
+.uf-banner[data-theme="dark-magenta"] { --banner-bg: var(--banner-dark-magenta-background); --banner-wave: var(--banner-dark-magenta-wave); --banner-icon: var(--banner-dark-magenta-icon); --banner-text: var(--banner-dark-magenta-text); --banner-picker: var(--banner-dark-magenta-picker); --banner-picker-hover: var(--banner-dark-magenta-picker-hover); }
+.uf-banner[data-theme="brand-content"] { --banner-bg: var(--banner-brand-content-background); --banner-wave: var(--banner-brand-content-wave); --banner-icon: var(--banner-brand-content-icon); --banner-text: var(--banner-brand-content-text); --banner-picker: var(--banner-brand-content-picker); --banner-picker-hover: var(--banner-brand-content-picker-hover); }
 /* The wave: an ellipse of the wave color, across the top on a phone and down the right side from lg up. */
 .uf-banner {
   background: radial-gradient(ellipse 90% 60% at 50% 0, var(--banner-wave) 0 60%, transparent 60.5%), var(--banner-bg);

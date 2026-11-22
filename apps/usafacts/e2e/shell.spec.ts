@@ -2,12 +2,14 @@ import { execFileSync } from "node:child_process";
 import { e2eDatabase, expect, test } from "@cms/e2e";
 
 // SHELL-2: an answer page's shell draws what isn't a block, from the page's fields and its queries, in one read.
+// One after another: both make the same invented content.
+test.describe.configure({ mode: "serial" });
 test("SHELL-2: an answer page has its banner and trail, its update status beside it, its sources, and the guides that include it", async ({ page }, testInfo) => {
   execFileSync("bun", ["e2e/shell-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
   await page.goto("/answers/tide/port-wren");
   const banner = page.locator(".uf-banner");
   await expect(banner).toHaveAttribute("data-theme", "green");
-  await expect(banner.getByRole("heading", { level: 1 })).toHaveText("How high is the tide in Port Wren?");
+  await expect(banner.getByRole("heading", { level: 1 })).toHaveAccessibleName("How high is the tide in Port Wren?");
   await expect(banner.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link")).toHaveText(["Tides", "The coast"]);
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
 
@@ -26,4 +28,16 @@ test("SHELL-2: an answer page has its banner and trail, its update status beside
   await expect(sources).toContainText("Harbor gauges");
   await expect(sources).toContainText("Gauge readings, averaged by day.");
   await expect(page.getByRole("navigation", { name: "Appears in" }).getByRole("link")).toContainText("A guide to the coast");
+});
+
+test("PICK-1: the place in an answer page's title lists the other places the question is answered for, by kind, and goes to the one chosen", async ({ page }, testInfo) => {
+  execFileSync("bun", ["e2e/shell-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
+  await page.goto("/answers/tide/port-wren");
+  const title = page.getByRole("heading", { level: 1 });
+  await title.locator("summary").click();
+  const places = title.getByRole("navigation", { name: "Choose a location" });
+  await expect(places.getByRole("heading", { name: "States" })).toBeVisible();
+  await expect(places.getByRole("link")).toHaveText(["Gull Bay", "Port Wren"]);
+  await places.getByRole("link", { name: "Gull Bay" }).click();
+  await expect(page).toHaveURL(/\/answers\/tide\/gull-bay$/);
 });

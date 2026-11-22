@@ -34,6 +34,9 @@ export default function AnswerShell(props: { fields: Record<string, unknown>; qu
     get title() {
       return typeof props.fields.title === "string" ? props.fields.title : "";
     },
+    get titleHtml() {
+      return typeof props.fields.titleHtml === "string" ? props.fields.titleHtml : undefined;
+    },
     get trail() {
       return trail();
     },
