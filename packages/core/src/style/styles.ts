@@ -1,7 +1,7 @@
 import type { Block } from "../schema/blocks";
 import { walkBlocks } from "../schema/blocks";
 import type { ComponentDef } from "../schema/component";
-import type { CmsConfig } from "../schema/config";
+import { widthPx, type CmsConfig } from "../schema/config";
 import type { Issue } from "../content/validate";
 import { HIDDEN_PROPERTY } from "./sections";
 
@@ -25,7 +25,7 @@ export const DARK_STATE = "dark";
 const CONDITION_STATES: readonly string[] = [...STYLE_STATES, DARK_STATE];
 const BREAKPOINT_GROUP = "breakpoint.";
 
-type Config = Pick<CmsConfig, "tokens"> & Partial<Pick<CmsConfig, "darkTokens" | "editor" | "components" | "richText">>;
+type Config = Pick<CmsConfig, "tokens"> & Partial<Pick<CmsConfig, "darkTokens" | "tokensAt" | "editor" | "components" | "richText">>;
 
 /** The custom property a highlight theme is drawn with. The host's config says which token each theme is (RT-5). */
 export const highlightThemeVar = (theme: string) => `--highlight-theme-${theme.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
@@ -41,7 +41,20 @@ export function breakpointsOf(config: Config): { name: string; minWidth: string 
   return Object.entries(config.tokens)
     .filter(([name]) => name.startsWith(BREAKPOINT_GROUP))
     .map(([name, value]) => ({ name: name.slice(BREAKPOINT_GROUP.length), minWidth: String(value) }))
-    .sort((a, b) => Number.parseFloat(a.minWidth) - Number.parseFloat(b.minWidth));
+    .sort((a, b) => widthPx(a.minWidth) - widthPx(b.minWidth));
+}
+
+/**
+ * A stylesheet's breakpoint queries, written `@media (--breakpoint-md)` or `@media not (--breakpoint-lg)`, with the widths
+ * the breakpoint tokens give them: media queries can't read custom properties.
+ */
+export function withBreakpoints(css: string, config: Pick<CmsConfig, "tokens">): string {
+  const widths = new Map(breakpointsOf(config).map((breakpoint) => [breakpoint.name, breakpoint.minWidth]));
+  return css.replace(/\(\s*--breakpoint-([\w-]+)\s*\)/g, (_, name: string) => {
+    const width = widths.get(name);
+    if (!width) throw new Error(`A stylesheet names breakpoint "${name}", which isn't one of the tokens.`);
+    return `(min-width:${width})`;
+  });
 }
 
 export function parseCondition(condition: string): { breakpoint: string; state: string } {
@@ -92,12 +105,18 @@ export function tokensCss(config: Config): string {
     .join(";");
   const light = [declare(config.tokens), themes].filter(Boolean).join(";");
   if (!light) return "";
+  // Values that change at a breakpoint, narrowest first, after everything else.
+  const responsive = breakpointsOf(config)
+    .map(({ name, minWidth }) => [minWidth, declare(config.tokensAt?.[name] ?? {})] as const)
+    .filter(([, values]) => values)
+    .map(([minWidth, values]) => `@media (min-width:${minWidth}){:root{${values}}}`)
+    .join("");
   const dark = declare(config.darkTokens ?? {});
-  if (!dark) return `:root{${light}}`;
+  if (!dark) return `:root{${light}}${responsive}`;
   const lightAgain = declare(Object.fromEntries(Object.keys(config.darkTokens ?? {}).map((name) => [name, config.tokens[name]!])));
   const attribute = schemeAttribute(config);
   const byAttribute = attribute ? `[${attribute}="light"]{${lightAgain}}[${attribute}="dark"]{${dark}}` : "";
-  return `:root{${light}}@media (prefers-color-scheme:dark){:root{${dark}}}${byAttribute}`;
+  return `:root{${light}}@media (prefers-color-scheme:dark){:root{${dark}}}${byAttribute}${responsive}`;
 }
 
 type Target = { selector: string; styles: BlockStyles };

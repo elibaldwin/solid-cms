@@ -40,3 +40,15 @@ test("a block's variant and anchor survive a content migration, renamed and upgr
     { id: "b", type: "Box", props: {}, anchor: "more", slots: { children: [{ id: "c", type: "New", props: { text: "x" }, variant: "quiet", v: 2 }] } },
   ]);
 });
+
+test("a token alias also renames the tokens rich text marks name", () => {
+  const config = defineConfig({
+    components: [comp("Text", { body: f.richText({ colors: "color" }) })],
+    tokens: { color: { brand: { $value: "#00f" }, ink: { $value: "#111" } } },
+    tokenAliases: { "color.old": "color.brand" },
+  });
+  const text = (token: string) => ({ type: "text", text: "Hi", marks: [{ type: "bold" }, { type: "textColor", attrs: { token } }] });
+  const doc = (token: string) => ({ type: "doc", content: [{ type: "paragraph", content: [text(token), { type: "text", text: "plain" }] }] });
+  expect(migrateBlocks(config, [{ id: "a", type: "Text", props: { body: doc("color.old") } }])).toEqual([{ id: "a", type: "Text", props: { body: doc("color.brand") } }]);
+  expect(migrateBlocks(config, [{ id: "b", type: "Text", props: { body: doc("color.ink") } }])).toEqual([{ id: "b", type: "Text", props: { body: doc("color.ink") } }]);
+});

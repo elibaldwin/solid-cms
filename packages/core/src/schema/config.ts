@@ -260,37 +260,90 @@ export interface EditorSettings {
   colorScheme?: { attribute: string };
 }
 
-/** A token's value: one for both color schemes, or one for each. */
+/**
+ * A token's value: one for both color schemes, or one for each. A string may name other tokens in braces,
+ * `{palette.blue.500}`, alone or inside a value (`color-mix(in srgb, {palette.white} 60%, transparent)`): it takes their values.
+ */
 export type TokenValue = string | number | { light: string | number; dark: string | number };
 
+export interface TokenLeaf {
+  $value: TokenValue;
+  /** Values from a breakpoint's width up, by the breakpoint's name: a type size that grows on wider screens. */
+  $breakpoints?: Readonly<Record<string, string | number>>;
+}
+
 export interface TokenGroup {
-  [name: string]: TokenGroup | { $value: TokenValue };
+  [name: string]: TokenGroup | TokenLeaf;
 }
 
 const perScheme = (value: unknown): value is { light: string | number; dark: string | number } =>
   typeof value === "object" && value !== null && "light" in value && "dark" in value;
 
-/**
- * Flattens token groups to dotted names: `{ color: { brand: { $value } } }` becomes `color.brand`.
- * A token with a value per color scheme is given by its light one, the default.
- */
-export function flattenTokens(group: TokenGroup, prefix = ""): Record<string, string | number> {
-  const flat: Record<string, string | number> = {};
-  for (const [name, value] of Object.entries(group)) {
-    if ("$value" in value) flat[prefix + name] = perScheme(value.$value) ? value.$value.light : (value.$value as string | number);
-    else Object.assign(flat, flattenTokens(value as TokenGroup, `${prefix}${name}.`));
-  }
-  return flat;
+const leavesOf = (group: TokenGroup, prefix = ""): [string, TokenLeaf][] =>
+  Object.entries(group).flatMap(([name, value]) => ("$value" in value ? [[prefix + name, value as TokenLeaf] as [string, TokenLeaf]] : leavesOf(value as TokenGroup, `${prefix}${name}.`)));
+
+const REFERENCE = /\{([^{}\s]+)\}/g;
+const WHOLE_REFERENCE = /^\{([^{}\s]+)\}$/;
+const BREAKPOINTS = "breakpoint.";
+/** A width in px, from px, rem or em (at the browser's 16px). */
+export const widthPx = (value: string | number) => (typeof value === "number" ? value : /r?em$/.test(value.trim()) ? Number.parseFloat(value) * 16 : Number.parseFloat(value));
+
+/** Every token's value where each leaf's own value is `own`, its references followed. */
+function valuesWith(leaves: ReadonlyMap<string, TokenLeaf>, own: (leaf: TokenLeaf) => string | number): Record<string, string | number> {
+  const done = new Map<string, string | number>();
+  const visiting = new Set<string>();
+  const valueOf = (name: string, from: string): string | number => {
+    const leaf = leaves.get(name);
+    if (!leaf) throw new ConfigError(`Token "${from}" refers to unknown token "${name}".`);
+    const known = done.get(name);
+    if (known !== undefined) return known;
+    if (visiting.has(name)) throw new ConfigError(`Token "${name}" refers back to itself.`);
+    visiting.add(name);
+    const raw = own(leaf);
+    const whole = typeof raw === "string" ? WHOLE_REFERENCE.exec(raw.trim()) : null;
+    const value = whole ? valueOf(whole[1]!, name) : typeof raw === "string" ? raw.replace(REFERENCE, (_, ref: string) => String(valueOf(ref, name))) : raw;
+    visiting.delete(name);
+    done.set(name, value);
+    return value;
+  };
+  return Object.fromEntries([...leaves.keys()].map((name) => [name, valueOf(name, name)]));
 }
 
-/** The dark values of the tokens that have one, by dotted name. */
-export function flattenDarkTokens(group: TokenGroup, prefix = ""): Record<string, string | number> {
-  const flat: Record<string, string | number> = {};
-  for (const [name, value] of Object.entries(group)) {
-    if (!("$value" in value)) Object.assign(flat, flattenDarkTokens(value as TokenGroup, `${prefix}${name}.`));
-    else if (perScheme(value.$value)) flat[prefix + name] = value.$value.dark;
+/**
+ * Flattens token groups to dotted names, `{ color: { brand: { $value } } }` becoming `color.brand`, with references
+ * resolved. `tokens` holds each token's plain value (for a token with a value per color scheme, its light one);
+ * `darkTokens` the tokens whose value differs in the dark scheme, theirs or one they refer to; and `tokensAt`, by
+ * breakpoint, the tokens whose value changes from that breakpoint up.
+ */
+export function resolveTokens(group: TokenGroup): Pick<CmsConfig, "tokens" | "darkTokens" | "tokensAt"> {
+  const leaves = new Map(leavesOf(group));
+  const light = (leaf: TokenLeaf) => (perScheme(leaf.$value) ? leaf.$value.light : leaf.$value);
+  const tokens = valuesWith(leaves, light);
+  const dark = valuesWith(leaves, (leaf) => (perScheme(leaf.$value) ? leaf.$value.dark : leaf.$value));
+  const darkTokens = Object.fromEntries(
+    [...leaves].filter(([name, leaf]) => perScheme(leaf.$value) || dark[name] !== tokens[name]).map(([name]) => [name, dark[name]!]),
+  );
+
+  const breakpoints = Object.keys(tokens)
+    .filter((name) => name.startsWith(BREAKPOINTS))
+    .sort((a, b) => widthPx(tokens[a]!) - widthPx(tokens[b]!))
+    .map((name) => name.slice(BREAKPOINTS.length));
+  for (const [name, leaf] of leaves) {
+    for (const at of Object.keys(leaf.$breakpoints ?? {})) {
+      if (!breakpoints.includes(at)) throw new ConfigError(`Token "${name}" has a value for unknown breakpoint "${at}".`);
+      if (perScheme(leaf.$value)) throw new ConfigError(`Token "${name}" has a value per color scheme and per breakpoint: give it one or the other.`);
+    }
   }
-  return flat;
+  const tokensAt: Record<string, Record<string, string | number>> = {};
+  let before = tokens;
+  breakpoints.forEach((breakpoint, index) => {
+    const upTo = breakpoints.slice(0, index + 1).reverse();
+    const at = valuesWith(leaves, (leaf) => upTo.map((each) => leaf.$breakpoints?.[each]).find((value) => value !== undefined) ?? light(leaf));
+    const changed = Object.entries(at).filter(([name, value]) => value !== before[name]);
+    if (changed.length > 0) tokensAt[breakpoint] = Object.fromEntries(changed);
+    before = at;
+  });
+  return { tokens, darkTokens, tokensAt };
 }
 
 export interface CmsConfig<Impl = unknown> {
@@ -304,6 +357,8 @@ export interface CmsConfig<Impl = unknown> {
   readonly tokens: Readonly<Record<string, string | number>>;
   /** The dark values of the tokens that have one. */
   readonly darkTokens: Readonly<Record<string, string | number>>;
+  /** By breakpoint name, the tokens whose value changes from that breakpoint's width up. */
+  readonly tokensAt: Readonly<Record<string, Readonly<Record<string, string | number>>>>;
   readonly tokenAliases: Readonly<Record<string, string>>;
   readonly plugins: readonly CmsPlugin<Impl>[];
   readonly editor: EditorSettings;

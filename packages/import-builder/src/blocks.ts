@@ -1,6 +1,7 @@
 import type { AnyField, Block, CmsConfig } from "@cms/core";
 import { isElement, isRecord, type BuilderElement, referencesIn, isReference } from "./builder";
 import { BOX, MISSING_SYMBOL, type GeneratedMapping } from "./generate";
+import { colorKey } from "./palette";
 import type { Converter, NoteAt, Notes } from "./transform";
 
 /** What a symbol offers its uses: a parameter for each plain `state.x` binding inside it (MAP-5). */
@@ -58,7 +59,7 @@ export function stylesOf(responsive: Record<string, Record<string, unknown>> | u
   const properties = new Set(SIZES.flatMap((size) => Object.keys(responsive[size] ?? {})));
   const out: Record<string, Record<string, { token: string } | { raw: string }>> = {};
   const set = (condition: string, property: string, value: string) => {
-    const color = ctx.palette.get(value.trim().toLowerCase());
+    const color = ctx.palette.get(colorKey(value));
     (out[condition] ??= {})[property] = color ? { token: color } : { raw: value.trim() };
   };
   for (const name of properties) {

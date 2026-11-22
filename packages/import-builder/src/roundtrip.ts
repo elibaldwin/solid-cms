@@ -3,6 +3,7 @@ import { parseFragment } from "parse5";
 import { BUILT_IN_PROPS, blockId, type SymbolParams } from "./blocks";
 import { ASSET_URL, isElement, isRecord, isReference, LOCALIZED, type BuilderElement, type BuilderEntry } from "./builder";
 import type { GeneratedMapping } from "./generate";
+import { colorKey } from "./palette";
 
 export interface RoundTripContext {
   config: CmsConfig;
@@ -65,7 +66,7 @@ function same(source: unknown, stored: unknown, palette: ReadonlyMap<string, str
   if (typeof source !== "string" || !isRecord(stored)) return false;
   if (stored.type === "doc") return squeeze(htmlText(parseFragment(source) as unknown as HtmlNode)) === squeeze(docText(stored));
   if (stored.type === "external") return stored.url === source;
-  if ("token" in stored || "raw" in stored) return stored.raw === source.trim() || (typeof stored.token === "string" && palette.get(source.trim().toLowerCase()) === stored.token);
+  if ("token" in stored || "raw" in stored) return stored.raw === source.trim() || (typeof stored.token === "string" && palette.get(colorKey(source)) === stored.token);
   return isMedia(stored) && names(source, stored);
 }
 

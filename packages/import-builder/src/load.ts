@@ -8,6 +8,7 @@ import type { GeneratedMapping } from "./generate";
 import type { Issue } from "./report";
 import type { ExportSource } from "./source";
 import { blocksOf, type BlockContext, type SymbolParams } from "./blocks";
+import { colorKey } from "./palette";
 import { htmlToDoc } from "./richtext";
 import { compareWithSource } from "./roundtrip";
 import { makeConverter, newScope, transformEntry, type InlineAsset, type Notes, type Scope, type TransformContext, type Transformed } from "./transform";
@@ -268,9 +269,10 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
 
   // Palette tokens by their colors, for color fields.
   const palette = new Map<string, string>();
-  for (const [name, value] of Object.entries(config.tokens)) if (name.startsWith("palette.") && typeof value === "string") palette.set(value.toLowerCase(), name);
+  // By color, whatever syntax it is written in. Where two tokens share a color, the first one declared is used.
+  for (const [name, value] of Object.entries(config.tokens)) if (name.startsWith("palette.") && typeof value === "string" && !palette.has(colorKey(value))) palette.set(colorKey(value), name);
   // A retired palette's colors are their successors' tokens (OWN-4).
-  for (const [value, name] of Object.entries(config.richText.colorAliases ?? {})) if (name in config.tokens) palette.set(value.toLowerCase(), name);
+  for (const [value, name] of Object.entries(config.richText.colorAliases ?? {})) if (name in config.tokens) palette.set(colorKey(value), name);
 
   const indexIds = new Set(options.index.map((entry) => entry.id));
   const inLoad = new Set(options.index.filter((entry) => chosen.includes(entry.model)).map((entry) => entry.id));
