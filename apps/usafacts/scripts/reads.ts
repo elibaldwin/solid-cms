@@ -15,7 +15,8 @@ const table = (type: string) => `"cms_t_${type.replace(/[A-Z]/g, (letter) => `_$
 const at = (sorted: number[], q: number) => Number(sorted[Math.min(sorted.length - 1, Math.floor(q * sorted.length))]!.toFixed(1));
 const raw = createPostgresDb(process.env.DATABASE_URL ?? url, { max: 4 });
 const { db, log } = instrument(raw);
-const cms = createCms({ config, db });
+// The database's read alone: a remote chart's data is read from its host, and measured apart (CHART-8).
+const cms = createCms({ config, db, sources: { flourish: { resolve: async () => ({}) } } });
 const result: Record<string, { pages: number; p50: number; p95: number; max: number; statements: number }> = {};
 try {
   for (const type of config.pages.keys()) {

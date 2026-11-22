@@ -26,7 +26,9 @@ export interface QueryInputs {
 function valueSql(value: QueryValue, props: Record<string, AnyField>, inputs: QueryInputs): { sql: string; fixed: boolean } {
   if (!isSource(value)) return { sql: literal(String(value)), fixed: true };
   if ("url" in value) return { sql: `nullif(${inputs.url}->>${literal(value.url)}, '')`, fixed: false };
-  if ("page" in value) return { sql: `nullif(${inputs.page(value.page)}, '')`, fixed: false };
+  // A value from the page filters by it, and a page without the value lists nothing, so an index on the column serves
+  // the filter: an optional "value is null or …" can't use one (FINDINGS, DOCS-5).
+  if ("page" in value) return { sql: `nullif(${inputs.page(value.page)}, '')`, fixed: true };
   // An unset prop falls back to its declared default, as it does everywhere else.
   const fallback = props[value.prop]?.options.default;
   const stored = `nullif(b.value->'props'->>${literal(value.prop)}, '')`;
