@@ -15,4 +15,12 @@ export const islands = {
   InlineNewsletterCollapsed: lazy(() => import("./components/newsletter/InlineNewsletterCollapsed")),
   InlineNewsletterHighlight: lazy(() => import("./components/newsletter/InlineNewsletterHighlight")),
   Quiz: lazy(() => import("./components/quiz/Quiz")),
+  ArrowCarousel: lazy(() => import("./components/layout/ArrowCarousel")),
+  Carousel: lazy(() => import("./components/layout/Carousel")),
+  DotCarousel: lazy(() => import("./components/layout/DotCarousel")),
+  AutoplayCarousel: lazy(() => import("./components/layout/AutoplayCarousel")),
+  AnswerCarousel: lazy(() => import("./components/cards/AnswerCarousel")),
+  AnimatedHeadlineRotation: lazy(() => import("./components/basic/AnimatedHeadlineRotation")),
+  VideoSeries: lazy(() => import("./components/video/VideoSeries")),
+  VideoPlayerModal: lazy(() => import("./components/video/VideoPlayerModal")),
 };

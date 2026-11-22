@@ -1,0 +1,176 @@
+import { execFileSync } from "node:child_process";
+import { e2eDatabase, expect, openEditor, test } from "@cms/e2e";
+import type { Page } from "@playwright/test";
+
+// A basic page's shell and the components of the home and topic pages, on invented content (SHELL-5, HOME-1, HOME-3,
+// REL-3, QUIET-3).
+const PATH = "/lagoon";
+
+/** Every request the page makes from now on, by address. */
+function requests(page: Page): string[] {
+  const seen: string[] = [];
+  page.on("request", (request) => void seen.push(request.url()));
+  return seen;
+}
+
+// The pages are made once for the file, which runs its tests in order in one worker.
+test.describe.configure({ mode: "serial" });
+let made = false;
+const ready = (project: string) => {
+  if (!made) execFileSync("bun", ["e2e/home-fixture.ts", e2eDatabase("usafacts", project)], { cwd: process.cwd(), stdio: "pipe" });
+  made = true;
+};
+
+test("SHELL-5, HOME-3: a basic page draws its blocks on the layout grid, each grid item in the columns it names for the width", async ({ page }, testInfo) => {
+  ready(testInfo.project.name);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(PATH);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lagoons");
+  await expect(page.getByText("Shallow water behind a reef or a bar of sand.")).toBeVisible();
+  const trail = page.getByRole("navigation", { name: "Breadcrumb" });
+  await expect(trail.getByRole("link")).toHaveText(["Coasts"]);
+  await expect(trail.getByRole("listitem")).toHaveText(["Coasts", "Lagoons"]);
+  const left = page.getByText("The left half");
+  const right = page.getByText("The right half");
+  let [a, b] = [(await left.boundingBox())!, (await right.boundingBox())!];
+  expect(b.x).toBeGreaterThanOrEqual(a.x + a.width);
+  expect(Math.abs(b.y - a.y)).toBeLessThan(2);
+
+  await page.setViewportSize({ width: 390, height: 900 });
+  [a, b] = [(await left.boundingBox())!, (await right.boundingBox())!];
+  expect(b.y).toBeGreaterThanOrEqual(a.y + a.height - 1);
+  expect(Math.abs(b.x - a.x)).toBeLessThan(2);
+});
+
+test("HOME-3: the arrow carousel steps a page at a time, the dot carousel goes to the slide its dot names, and the autoplay carousel moves on by itself", async ({ page }, testInfo) => {
+  ready(testInfo.project.name);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(PATH);
+  const facts = page.locator(".uf-arrow-carousel");
+  await facts.scrollIntoViewIfNeeded();
+  await expect(facts.getByText("Lagoon fact 3")).toBeInViewport();
+  await expect(facts.getByText("Lagoon fact 4")).not.toBeInViewport();
+  const next = facts.getByRole("button", { name: "Next slides" });
+  await expect(async () => {
+    await next.click({ timeout: 1000 });
+    await expect(facts.getByText("Lagoon fact 5")).toBeInViewport({ timeout: 1000 });
+  }).toPass();
+  await expect(next).toBeDisabled();
+  await expect(facts.getByText("Lagoon fact 1")).not.toBeInViewport();
+
+  const dots = page.locator(".uf-dot-carousel");
+  await dots.scrollIntoViewIfNeeded();
+  await expect(dots.getByText("First slide")).toBeInViewport();
+  await expect(async () => {
+    await dots.getByRole("button", { name: "Go to slide 3" }).click({ timeout: 1000 });
+    await expect(dots.getByText("Third slide")).toBeInViewport({ timeout: 1000 });
+  }).toPass();
+  await expect(dots.getByRole("button", { name: "Go to slide 3" })).toHaveAttribute("aria-current", "true");
+  await expect(dots.getByText("First slide")).not.toBeInViewport();
+
+  const auto = page.locator(".uf-autoplay-carousel");
+  await auto.scrollIntoViewIfNeeded();
+  await page.mouse.move(0, 0);
+  await expect(auto.getByText("Noon")).toBeInViewport({ timeout: 5000 });
+  await expect(auto.getByText("Morning")).not.toBeInViewport();
+
+  // On a phone, the arrow carousel shows one slide with the next peeking in.
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto(PATH);
+  await facts.scrollIntoViewIfNeeded();
+  const [first, second] = [(await facts.getByText("Lagoon fact 1").boundingBox())!, (await facts.getByText("Lagoon fact 2").boundingBox())!];
+  expect(second.x).toBeGreaterThan(first.x + first.width);
+  expect(second.x).toBeLessThan(390);
+});
+
+test("HOME-3: an autoplay carousel doesn't move by itself for a reader who asked for less motion", async ({ page }, testInfo) => {
+  ready(testInfo.project.name);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(PATH);
+  const auto = page.locator(".uf-autoplay-carousel");
+  await auto.scrollIntoViewIfNeeded();
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(2500);
+  await expect(auto.getByText("Morning")).toBeInViewport();
+  await expect(auto.getByText("Noon")).not.toBeInViewport();
+});
+
+test.describe("with no script", () => {
+  test.use({ javaScriptEnabled: false });
+  test("HOME-3, COMP-2: a carousel's slides are all on the page, in a row that scrolls sideways", async ({ page }, testInfo) => {
+    ready(testInfo.project.name);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(PATH);
+    const track = page.locator(".uf-arrow-carousel .uf-carousel-track");
+    await expect(track.locator(".uf-basic-card")).toHaveCount(5);
+    expect(await track.evaluate((element) => [getComputedStyle(element).overflowX, element.scrollWidth > element.clientWidth])).toEqual(["auto", true]);
+  });
+});
+
+test("REL-3: a spotlight and the fast facts read their pages through their references", async ({ page }, testInfo) => {
+  ready(testInfo.project.name);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(PATH);
+  const spotlight = page.locator(".uf-spotlight-link");
+  await expect(spotlight).toHaveAttribute("href", "/articles/lagoons-silt");
+  await expect(spotlight.getByRole("heading", { level: 3 })).toHaveText("Why lagoons silt up");
+  await expect(spotlight).toContainText("Rivers carry sand in faster than the tide takes it out.");
+  await expect(spotlight).toContainText("Silt by year");
+
+  const facts = page.getByRole("region", { name: "Lagoon facts" });
+  await expect(facts.getByText("The lagoon is 12 meters deep at its center.")).toBeVisible();
+  await expect(facts.getByRole("link", { name: "See the data" })).toHaveAttribute("href", "/answers/lagoon/depth");
+  await expect(async () => {
+    await facts.getByRole("button", { name: "Next fact" }).click({ timeout: 1000 });
+    await expect(facts.getByText("The lagoon's water is half as salty as the sea.")).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await expect(facts.getByRole("link", { name: "Read about salt" })).toHaveAttribute("href", "/answers/lagoon/salt");
+});
+
+test("HOME-1: Jump to lists the page's section headings and goes to the one chosen", async ({ page }, testInfo) => {
+  ready(testInfo.project.name);
+  await page.goto(PATH);
+  const jump = page.locator(".uf-jump-to");
+  await jump.getByText("Jump to").click();
+  await expect(jump.getByRole("link")).toHaveText(["Currents", "Tides"]);
+  await jump.getByRole("link", { name: "Tides" }).click();
+  const id = await page.getByRole("heading", { name: "Tides" }).getAttribute("id");
+  expect(id).toBeTruthy();
+  await expect(page).toHaveURL(new RegExp(`#${id}$`));
+});
+
+test("QUIET-3: a video that opens over the page asks its host for nothing until the reader asks for it, then plays in YouTube's no-cookie player", async ({ page }, testInfo) => {
+  ready(testInfo.project.name);
+  const sent = requests(page);
+  await page.route(/youtube(-nocookie)?\.com|ytimg/, (route) => route.fulfill({ contentType: "text/html", body: "<p>player</p>" }));
+  await page.route(/cdn\.usafacts\.org/, (route) => route.fulfill({ contentType: "image/svg+xml", body: "<svg xmlns='http://www.w3.org/2000/svg' width='4' height='4'/>" }));
+  await page.goto(PATH);
+  await page.waitForLoadState("networkidle");
+  expect(sent.filter((address) => /youtube(-nocookie)?\.com|ytimg/.test(address))).toEqual([]);
+  const film = page.getByRole("dialog", { name: "A lagoon in a minute" });
+  await expect(async () => {
+    await page.getByRole("button", { name: "Watch the lagoon" }).click({ timeout: 1000 });
+    await expect(film).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await expect(film.locator("iframe")).toHaveAttribute("src", /^https:\/\/www\.youtube-nocookie\.com\/embed\/abcdefghijk\?autoplay=1/);
+  await expect(film).toContainText("How the water moves.");
+  await page.keyboard.press("Escape");
+  await expect(film).toBeHidden();
+  await expect(film.locator("iframe")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Hide" }).click();
+  await expect(page.getByRole("button", { name: "Watch the lagoon" })).toBeHidden();
+});
+
+test("AUTHOR-1: a topic page's header is typed into on the canvas", async ({ page }, testInfo) => {
+  ready(testInfo.project.name);
+  const frame = await openEditor(page, `g${"5".padStart(31, "0")}`, { fresh: true });
+  const title = frame.locator(".uf-basic-header-title");
+  await title.click();
+  await expect(title).toHaveAttribute("contenteditable", "plaintext-only");
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("Lagoons and bays");
+  await page.keyboard.press("Enter");
+  await expect(title).toHaveText("Lagoons and bays");
+  await expect(frame.getByText("Lagoon fact 1")).toBeVisible();
+});

@@ -1,0 +1,25 @@
+import { editable } from "@cms/solid/edit";
+import { Image, type ImageAsset } from "@cms/solid/image";
+import { Show } from "solid-js";
+
+/** A wide link to a page (HOME-1): its title, a line about it and a button, with a picture beside them from lg up. */
+export default function FeaturetteV2(props: { title?: string; subtitle?: string; image?: ImageAsset; url?: string; buttonText?: string; openInNewWindow?: boolean; id?: string; class?: string }) {
+  return (
+    <a id={props.id} class={["uf-featurette", props.class]} href={props.url || undefined} target={props.openInNewWindow ? "_blank" : undefined} rel={props.openInNewWindow ? "noreferrer" : undefined}>
+      <span class="uf-featurette-text">
+        <span class="uf-featurette-title" data-cms-edit={editable("title")}>
+          {props.title}
+        </span>
+        <span class="uf-featurette-subtitle" data-cms-edit={editable("subtitle")}>
+          {props.subtitle}
+        </span>
+        <Show when={props.buttonText?.trim()}>
+          <span class="uf-btn uf-featurette-button" data-look="outline" data-size="small" data-cms-edit={editable("buttonText")}>
+            {props.buttonText}
+          </span>
+        </Show>
+      </span>
+      <Image class="uf-featurette-image" asset={props.image} alt="" sizes="(min-width: 64rem) 41.75rem, 100vw" />
+    </a>
+  );
+}

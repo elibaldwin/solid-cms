@@ -1,0 +1,365 @@
+/* The carousels (HOME-3): a row that scrolls sideways and snaps to each slide; the slides are the blocks themselves. */
+.uf-carousel-track {
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.uf-carousel-track::-webkit-scrollbar {
+  display: none;
+}
+div.uf-carousel-track > * {
+  flex: none;
+  min-width: 0;
+  margin: 0;
+  scroll-snap-align: start;
+}
+
+/* The arrows: round, in the carousel's own looks or the shared button colors. */
+.uf-arrow {
+  --arrow-bg: var(--palette-white);
+  --arrow-text: var(--color-primary-on-white);
+  --arrow-border: transparent;
+  --arrow-hover-bg: var(--palette-magenta-500);
+  --arrow-hover-text: var(--palette-white);
+  --arrow-hover-border: var(--arrow-border);
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 4rem;
+  height: 4rem;
+  padding: 0;
+  border: 1px solid var(--arrow-border);
+  border-radius: var(--radius-full);
+  background: var(--arrow-bg);
+  color: var(--arrow-text);
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
+}
+.uf-arrow svg {
+  width: var(--spacing-icon-md);
+  height: var(--spacing-icon-md);
+}
+.uf-arrow[data-direction="left"] svg {
+  transform: rotate(180deg);
+}
+.uf-arrow[data-direction="up"] svg {
+  transform: rotate(-90deg);
+}
+.uf-arrow[data-direction="down"] svg {
+  transform: rotate(90deg);
+}
+.uf-arrow[data-size="medium"] {
+  width: var(--spacing-L);
+  height: var(--spacing-L);
+}
+.uf-arrow[data-size="small"] {
+  width: var(--spacing-M);
+  height: var(--spacing-M);
+}
+.uf-arrow[data-size="small"] svg {
+  width: var(--spacing-XXS);
+  height: var(--spacing-XXS);
+}
+.uf-arrow:not(:disabled):is(:hover, :focus-visible) {
+  background: var(--arrow-hover-bg);
+  border-color: var(--arrow-hover-border);
+  color: var(--arrow-hover-text);
+}
+.uf-arrow:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.uf-arrow[data-look="secondary"],
+.uf-arrow[data-look="tertiary"] {
+  box-shadow: var(--shadow-app);
+}
+.uf-arrow[data-look="tertiary"] {
+  --arrow-hover-bg: var(--color-button-dark);
+}
+.uf-arrow[data-look="black"] {
+  --arrow-bg: var(--color-button-grey);
+  --arrow-text: var(--palette-white);
+}
+.uf-arrow[data-look="highlight"],
+.uf-arrow[data-look="primary"] {
+  --arrow-bg: var(--color-text-highlight);
+  --arrow-text: var(--palette-white);
+  --arrow-hover-bg: var(--palette-magenta-600);
+}
+.uf-arrow[data-look="plain"] {
+  --arrow-border: var(--color-hairline-on-white);
+  --arrow-hover-bg: var(--palette-white);
+  --arrow-hover-text: var(--color-primary-on-white);
+  --arrow-hover-border: var(--color-hairline-on-hover);
+}
+.uf-arrow[data-look="light-grey"],
+.uf-arrow[data-look="light-grey-on-grey"] {
+  --arrow-bg: var(--color-button-extra-light);
+}
+.uf-arrow[data-look="dark-grey"] {
+  --arrow-bg: var(--color-button-grey);
+  --arrow-text: var(--palette-white);
+}
+.uf-arrow[data-look^="outline"] {
+  --arrow-bg: var(--palette-white);
+  --arrow-border: var(--color-button-light);
+  --arrow-hover-bg: var(--palette-white);
+  --arrow-hover-text: var(--color-primary-on-white);
+  --arrow-hover-border: var(--palette-magenta-500);
+}
+.uf-arrow[data-look="outline-black"],
+.uf-arrow[data-look="outline-on-grey"] {
+  --arrow-border: var(--color-button-dark);
+}
+
+/* ArrowCarousel: most of a slide on a phone, with the next peeking in; two from md; three from lg. */
+.uf-arrow-carousel {
+  margin-inline: calc(-1 * var(--spacing-XS));
+}
+.uf-arrow-carousel[data-overlap] {
+  margin-top: var(--spacing-M);
+}
+.uf-arrow-carousel > .uf-carousel-track {
+  gap: var(--spacing-XXS);
+  padding-inline-start: var(--spacing-XS);
+  scroll-padding-inline-start: var(--spacing-XS);
+}
+.uf-arrow-carousel > .uf-carousel-track > * {
+  width: calc(90% - var(--spacing-XXS));
+}
+.uf-arrow-carousel[data-gapless] > .uf-carousel-track {
+  gap: 0;
+}
+.uf-arrow-carousel[data-gapless] > .uf-carousel-track > * {
+  width: 90%;
+}
+.uf-carousel-controls {
+  display: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-S);
+  padding-top: var(--spacing-S);
+}
+.uf-carousel-track + .uf-carousel-controls {
+  padding-top: var(--spacing-S);
+}
+.uf-carousel-controls:has(+ .uf-carousel-track) {
+  padding: 0 0 var(--spacing-L);
+}
+.uf-carousel-controls[data-ctas] {
+  display: flex;
+  justify-content: space-between;
+}
+.uf-carousel-ctas {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-XXS);
+  padding-inline-start: var(--spacing-XS);
+}
+.uf-carousel-arrows {
+  display: none;
+  gap: var(--spacing-base-L);
+  margin-inline-start: auto;
+}
+@media (--breakpoint-md) {
+  .uf-arrow-carousel {
+    margin-inline: 0;
+  }
+  .uf-arrow-carousel[data-overlap] {
+    margin-top: calc(-1 * (var(--spacing-mXL) + var(--spacing-base-S)));
+  }
+  .uf-arrow-carousel > .uf-carousel-track {
+    gap: var(--spacing-S);
+    padding-inline-start: 0;
+    scroll-padding-inline-start: 0;
+  }
+  .uf-arrow-carousel > .uf-carousel-track > * {
+    width: calc((100% - var(--spacing-S)) / 2);
+  }
+  .uf-arrow-carousel[data-gapless] > .uf-carousel-track > * {
+    width: 50%;
+  }
+  .uf-carousel-controls,
+  .uf-carousel-arrows {
+    display: flex;
+  }
+  .uf-carousel-ctas {
+    padding-inline-start: 0;
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-arrow-carousel > .uf-carousel-track > * {
+    width: calc((100% - 2 * var(--spacing-S)) / 3);
+  }
+  .uf-arrow-carousel[data-gapless] > .uf-carousel-track > * {
+    width: calc(100% / 3);
+  }
+}
+
+/* Carousel: centred on the grid's middle columns from lg up, faded at the edges, with an arrow over each side. */
+.uf-carousel {
+  position: relative;
+}
+.uf-carousel > .uf-carousel-track {
+  gap: var(--spacing-XXS);
+  padding-inline: var(--spacing-XS);
+  scroll-padding-inline: var(--spacing-XS);
+}
+.uf-carousel-fade,
+.uf-carousel-side {
+  display: none;
+}
+@media (--breakpoint-md) {
+  .uf-carousel > .uf-carousel-track {
+    gap: var(--spacing-S);
+    padding-inline: var(--spacing-dXL);
+    scroll-padding-inline: var(--spacing-dXL);
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-carousel > .uf-carousel-track[data-center] {
+    --center-width: min(var(--size-container), 100% - 2 * var(--spacing-dXL));
+    --center-col: calc((var(--center-width) - 11 * var(--spacing-XS)) / 12);
+    --centering: max((100% - (var(--center-col) * var(--center-cols) + (var(--center-cols) - 1) * var(--spacing-XS))) / 2, var(--spacing-dXL));
+    padding-inline: var(--centering);
+    scroll-padding-inline: var(--centering);
+  }
+  .uf-carousel-fade {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    display: block;
+    width: min(15vw, 15rem);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s;
+  }
+  .uf-carousel-fade[data-side="left"] {
+    left: 0;
+    background: linear-gradient(90deg, var(--palette-white), transparent);
+  }
+  .uf-carousel-fade[data-side="right"] {
+    right: 0;
+    background: linear-gradient(90deg, transparent, var(--palette-white));
+  }
+  .uf-carousel-fade[data-shown] {
+    opacity: 1;
+  }
+  .uf-carousel-side {
+    position: absolute;
+    top: calc(100% / 3);
+    display: grid;
+    width: var(--spacing-L);
+    height: var(--spacing-L);
+    transform: translateY(-50%);
+  }
+  .uf-carousel-side[data-direction="left"] {
+    left: var(--spacing-L);
+  }
+  .uf-carousel-side[data-direction="right"] {
+    right: var(--spacing-L);
+  }
+  .uf-carousel-side:disabled {
+    display: none;
+  }
+}
+
+/* DotCarousel: one slide at a time in the grid's middle columns, arrows beside it and a dot per slide under it. */
+.uf-dot-carousel-item {
+  position: relative;
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.uf-dot-carousel-item > .uf-carousel-track {
+  gap: var(--spacing-XXS);
+  margin-inline-end: calc(-1 * var(--margin));
+  padding-inline-end: var(--margin);
+}
+.uf-dot-carousel-item > .uf-carousel-track > * {
+  width: calc(100% - var(--spacing-S) - var(--spacing-base-M));
+}
+.uf-dot-carousel-arrow,
+.uf-carousel-dots {
+  display: none;
+}
+@media (--breakpoint-md) {
+  .uf-dot-carousel-item > .uf-carousel-track > * {
+    width: 100%;
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-dot-carousel-item {
+    grid-column: var(--desktop-cols);
+  }
+  .uf-dot-carousel-item > .uf-carousel-track {
+    margin-inline-end: 0;
+    padding-inline-end: 0;
+  }
+  .uf-dot-carousel-arrow {
+    position: absolute;
+    top: calc(100% / 2);
+    z-index: 1;
+    display: grid;
+    width: var(--spacing-L);
+    height: var(--spacing-L);
+    transform: translateY(-50%);
+  }
+  .uf-dot-carousel-arrow[data-direction="left"] {
+    left: calc(-2 * var(--spacing-L));
+  }
+  .uf-dot-carousel-arrow[data-direction="right"] {
+    right: calc(-2 * var(--spacing-L));
+  }
+  .uf-carousel-dots {
+    display: flex;
+    justify-content: center;
+    gap: var(--spacing-XXS);
+    margin-top: var(--spacing-M);
+  }
+}
+.uf-carousel-dot,
+.uf-carousel-step {
+  width: var(--spacing-S);
+  height: var(--spacing-base-L);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-hairline-on-white);
+  cursor: pointer;
+  transition: background-color 0.3s, width 0.3s;
+}
+.uf-carousel-dot:hover,
+.uf-carousel-step:hover {
+  background: var(--color-background-highlight);
+}
+.uf-carousel-dot[aria-current],
+.uf-carousel-step[aria-current] {
+  background: var(--color-text-highlight);
+}
+
+/* AutoplayCarousel: one slide at a time, arrows over its bottom right corner, the steps under it. */
+.uf-autoplay-frame {
+  position: relative;
+}
+.uf-autoplay-frame > .uf-carousel-track > * {
+  width: 100%;
+}
+.uf-autoplay-arrows {
+  position: absolute;
+  right: var(--spacing-XXS);
+  bottom: var(--spacing-S);
+  z-index: 1;
+  display: flex;
+  gap: var(--spacing-base-L);
+}
+.uf-carousel-steps {
+  display: flex;
+  gap: var(--spacing-base-L);
+  margin-top: var(--spacing-XXS);
+}
+.uf-carousel-step {
+  flex: 1;
+  max-width: var(--spacing-L);
+}
