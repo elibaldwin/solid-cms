@@ -30,7 +30,7 @@ function colors(root: Element): string[] {
 
 /**
  * What the layout draws around the page, under its root (the published page's body, the preview's root): each element
- * other than the page's <main> and scripts, with its text and its box. Below the page, a box's top is measured from the
+ * other than the page's <main>, scripts and the hidden end-of-page marker, with its text and its box. Below the page, a box's top is measured from the
  * page's bottom: how tall the page is, RENDER-8 checks, and an image may load at a size a fraction of a pixel apart.
  */
 function layoutOf(root: Element) {
@@ -38,7 +38,7 @@ function layoutOf(root: Element) {
   let below = false;
   return [...root.children].flatMap((element) => {
     if (element.localName === "main") below = true;
-    if (["main", "script", "style"].includes(element.localName) || element.hasAttribute("data-cms-overlay")) return [];
+    if (["main", "script", "style"].includes(element.localName) || element.hasAttribute("data-cms-overlay") || element.id === "cms-end") return [];
     const box = element.getBoundingClientRect();
     const top = below && page ? box.y - page.bottom : box.y;
     return [{ tag: element.localName, class: element.getAttribute("class"), text: (element as HTMLElement).innerText, box: [box.x, top, box.width, box.height] }];

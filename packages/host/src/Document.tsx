@@ -25,6 +25,10 @@ export default function Document(
     rootAttributes?: Record<string, string>;
     /** The color schemes the page supports. The browser's own surfaces (canvas, form controls) follow. */
     colorSchemes?: string;
+    /** The schemes for a reader without scripts, when the head's script declares the reader's own. */
+    colorSchemesFallback?: string;
+    /** Holds the first paint until the whole page has arrived, so no frame shows an empty or half-styled page. */
+    complete?: boolean;
     /** A script the head runs before the page first paints: the reader's own color scheme, for one. */
     headScript?: string;
     /** Font files the page needs at once, fetched before the stylesheet asks for them. */
@@ -38,11 +42,19 @@ export default function Document(
     <html lang={props.lang ?? "en"} class={props.rootClass} style={props.rootStyle} {...(props.rootAttributes ?? {})}>
       <head>
         <meta charset="utf-8" />
+        <Show when={props.complete}>
+          <link rel="expect" href="#cms-end" blocking="render" />
+        </Show>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="icon" href={props.icon ?? "data:,"} />
         <For each={props.preload}>{(href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin="anonymous" />}</For>
         <Show when={props.colorSchemes}>
           <meta name="color-scheme" content={props.colorSchemes} />
+        </Show>
+        <Show when={props.colorSchemesFallback}>
+          <noscript>
+            <meta name="color-scheme" content={props.colorSchemesFallback} />
+          </noscript>
         </Show>
         <Show when={props.headScript}>
           <script>{props.headScript}</script>
@@ -73,7 +85,12 @@ export default function Document(
           <script type="module" async src={props.clientEntry} />
         </Show>
       </head>
-      <body>{props.children}</body>
+      <body>
+        {props.children}
+        <Show when={props.complete}>
+          <span id="cms-end" hidden />
+        </Show>
+      </body>
     </html>
   );
 }

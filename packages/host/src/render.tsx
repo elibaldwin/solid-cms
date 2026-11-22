@@ -72,21 +72,28 @@ export const SCHEME_KEY = "cms-scheme";
  * The head's script for a reader's scheme. A draft link that asked for a scheme (VIEW-9) has the attribute already,
  * and keeps it. Written without "<" or "&", which the page's markup would escape.
  */
-export const schemeScript = (attribute: string) =>
+export const schemeScript = (attribute: string, schemes = "light dark") =>
   `(function () {
-  var root = document.documentElement, attribute = ${JSON.stringify(attribute)}, key = ${JSON.stringify(SCHEME_KEY)};
+  var root = document.documentElement, attribute = ${JSON.stringify(attribute)}, key = ${JSON.stringify(SCHEME_KEY)}, both = ${JSON.stringify(schemes)};
   var known = function (choice) { return choice === "light" || choice === "dark"; };
-  var apply = function (choice) { if (known(choice)) root.setAttribute(attribute, choice); else root.removeAttribute(attribute); };
+  var meta = document.createElement("meta");
+  meta.name = "color-scheme";
+  var apply = function (choice) {
+    if (known(choice)) root.setAttribute(attribute, choice); else root.removeAttribute(attribute);
+    meta.content = known(choice) ? choice : both;
+  };
   window.cmsColorScheme = function (choice) {
     try { if (known(choice)) localStorage.setItem(key, choice); else localStorage.removeItem(key); } catch (error) {}
     document.cookie = key + "=" + (known(choice) ? choice + "; Max-Age=31536000" : "; Max-Age=0") + "; Path=/; SameSite=Lax";
     apply(choice);
   };
-  if (root.hasAttribute(attribute)) return;
-  var stored = null;
-  try { stored = localStorage.getItem(key); } catch (error) {}
-  if (stored === null) { var match = /(?:^|; )cms-scheme=(light|dark)/.exec(document.cookie); stored = match ? match[1] : null; }
-  apply(stored);
+  var stored = root.getAttribute(attribute);
+  if (stored === null) {
+    try { stored = localStorage.getItem(key); } catch (error) {}
+    if (stored === null) { var match = /(?:^|; )cms-scheme=(light|dark)/.exec(document.cookie); stored = match ? match[1] : null; }
+    apply(stored);
+  } else meta.content = known(stored) ? stored : both;
+  document.head.appendChild(meta);
 })();`;
 
 const defaultMeta = (result: PageResult<unknown>): PageHead => {
@@ -120,7 +127,7 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
   // Leaving a page with a view transition, a part of the layout scrolled out of sight loses its name: from where it
   // was it would slide in, instead of holding still (NAV-2).
   const holdScript = `addEventListener("pageswap",function(e){if(!e.viewTransition)return;for(var c=document.body.children,i=0;i<c.length;i++){var r=c[i].getBoundingClientRect();if(r.bottom<=0||r.top>=innerHeight)c[i].style.viewTransitionName="none"}});`;
-  const headScript = [options.rememberScheme && schemeSwitch ? schemeScript(schemeSwitch) : "", options.viewTransitions ? holdScript : ""].join("") || undefined;
+  const headScript = [options.rememberScheme && schemeSwitch ? schemeScript(schemeSwitch, options.schemes) : "", options.viewTransitions ? holdScript : ""].join("") || undefined;
 
   // The editor and its preview are a separate bundle. In development Vite serves their sources directly,
   // and their styles arrive with the script.
@@ -172,7 +179,9 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
         css={pageCss(config, props.result.page?.blocks ?? [])}
         layoutCss={blocksCss(config, layoutBlocks(props.result))}
         baseCss={options.baseCss}
-        colorSchemes={options.schemes}
+        colorSchemes={options.rememberScheme && schemeSwitch ? undefined : options.schemes}
+        colorSchemesFallback={options.rememberScheme && schemeSwitch ? options.schemes : undefined}
+        complete
         headScript={headScript}
         preload={options.preload}
         icon={options.icon}

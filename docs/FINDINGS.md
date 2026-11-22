@@ -968,6 +968,10 @@ SEO fields (`seoTitle`, `seoDescription`, `seoCanonical`) and `path` are on ever
   - It can skip a frame at 2560 px wide (gaps up to 50 ms), so a one-frame flash can fall in a gap.
   - A one-off headed check drew nothing, since macOS doesn't draw a window kept behind others, so it couldn't settle whether the editor's old blank frame showed in a window.
   - All of that is in round 2's flows, for the owner's own eyes on Arc.
+- **Arc (Chromium 154), from the owner's screen recordings, 2026-11-22:**
+  - Arc doesn't keep the old page on screen while the next one loads. It draws 2 to 5 empty frames (35 to 90 ms) in the page's background color, on any site, with view transitions on or off, and for a prerendered page too. Newer Chromium (156, 159) and Safari hold the old page. Nothing in the page changes that.
+  - Two faults of ours made it worse, and are fixed. The page arrived in two chunks with the stylesheet split across them and nothing holding the first paint, so Arc painted a bare canvas; and `<meta name="color-scheme" content="light dark">` made that canvas #121212 for a reader whose browser prefers dark, whatever scheme they had chosen on the site.
+  - Now a site page holds its first paint until its last element is parsed (`<link rel="expect" blocking="render">`), and the head's script writes the color-scheme meta with the reader's own scheme (a `<noscript>` copy keeps the old one).
 - **NAV-2b:** under reduced motion the cross-fade stays and nothing moves. A CSS-level test checks the three demos and `@cms/ui`.
 - **NAV-5** isn't needed: development made the editor's flashes longer, and caused none of its own.
 - **The gallery:** M38's strips are JPEG, 1400 px wide (19 MB, against 88 MB as filmed). v6's screens are in `docs/gallery/v6/`: the header selected in the page editor, a headline being edited on the canvas, the Scheduled screen and the discard dialog among them.
