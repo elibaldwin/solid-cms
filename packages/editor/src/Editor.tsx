@@ -157,7 +157,7 @@ export function Editor(props: EditorOptions & { api: EditorApi }) {
                   )}
                 </Match>
                 <Match when={view("layout")}>
-                  <Show when={[...props.config.regions.values()][0]} fallback={<AppShell current={null}><EmptyState title="This site has no layout regions" description="Its header and footer, if it has them, are in its code." /></AppShell>}>
+                  <Show when={[...props.config.regions.values()][0]} fallback={<AppShell current={null}><EmptyState title="No editable layout" description="This site's header and footer are set in code, so there's nothing to edit here." /></AppShell>}>
                     {(region) => <RegionRedirect region={region()} />}
                   </Show>
                 </Match>

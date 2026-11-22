@@ -7,14 +7,14 @@ export function AnchorField(props: { block: Block; blocks: readonly Block[]; onC
     const anchor = props.block.anchor;
     if (!anchor) return undefined;
     if (!ANCHOR.test(anchor)) return "Start with a letter, and use only letters, digits, dashes and underscores.";
-    for (const other of walkBlocks(props.blocks)) if (other.id !== props.block.id && other.anchor === anchor) return "Another block on this page has this anchor.";
+    for (const other of walkBlocks(props.blocks)) if (other.id !== props.block.id && other.anchor === anchor) return "Another block on this page already uses this anchor.";
     return undefined;
   };
   return (
     <div class="cms-field-at" data-field-path="anchor">
       <Field
         label="Anchor"
-        help={props.block.anchor && !problem() ? `Links to #${props.block.anchor} lead here.` : "A name for links to this block from the same page, like opening-hours."}
+        help={props.block.anchor && !problem() ? `Links to #${props.block.anchor} jump to this block.` : "A short name so links can jump to this block, like opening-hours."}
         error={problem()}
       >
         <Input type="text" spellcheck={false} value={props.block.anchor ?? ""} onInput={(event) => props.onChange(event.currentTarget.value.replace(/\s+/g, "-") || undefined)} />

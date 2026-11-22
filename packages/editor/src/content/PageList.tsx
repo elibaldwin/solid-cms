@@ -133,7 +133,7 @@ export function PageList() {
                 fallback={
                   <tr>
                     <td colspan="5">
-                      <EmptyState icon={FileText} title={pages().length === 0 ? "No pages yet" : "No pages match"} description={pages().length === 0 ? "Make the first one with New page." : "Try another search or type."} />
+                      <EmptyState icon={FileText} title={pages().length === 0 ? "No pages yet" : "No pages match"} description={pages().length === 0 ? "Make the first one with New page." : "Try a different search or page type."} />
                     </td>
                   </tr>
                 }

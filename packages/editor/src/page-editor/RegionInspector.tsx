@@ -50,7 +50,7 @@ export function RegionInspector(props: {
             {saveLabel(state().save, state().conflict)}
           </span>
         </div>
-        <p class="cms-muted">What you change here shows on every page. The page's Publish leaves it as it is.</p>
+        <p class="cms-muted">Changes here appear on every page. They're published separately from the page, with the button below.</p>
         <Button variant="primary" disabled={state().status !== "ready"} onClick={() => props.onPublish()}>
           Publish {props.region.label.charAt(0).toLowerCase() + props.region.label.slice(1)}
         </Button>

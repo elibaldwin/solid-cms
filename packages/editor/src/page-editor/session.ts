@@ -461,7 +461,7 @@ export function createSession(
     async createFragment(name: string): Promise<{ ok: true; id: string } | { ok: false; message: string }> {
       const ids = selection();
       const first = ids[0] ? locate(blocks(), ids[0]) : undefined;
-      if (!first) return { ok: false, message: "Select the blocks to make a fragment of." };
+      if (!first) return { ok: false, message: "Select the blocks you want to turn into a fragment." };
       const taken = ids.map((id) => plain(findBlock(blocks(), id)!));
       const created = await options().api.createEntry(FRAGMENT_TYPE, { name, blocks: taken, params: [] });
       if (!created.ok) return { ok: false, message: created.issues.map((issue) => issue.message).join("; ") };

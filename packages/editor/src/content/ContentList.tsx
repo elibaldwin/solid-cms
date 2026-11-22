@@ -295,8 +295,8 @@ export function ContentList(props: { type: string }) {
       >
         <p>
           {confirming() === "publish"
-            ? "Visitors see each one's saved draft at once. What each had published before stays in its history."
-            : "Visitors stop seeing them at once. Their content stays here, as drafts, and every published version stays in their history."}
+            ? "The current draft of each entry goes live right away. Earlier versions stay in each entry's history."
+            : "Visitors will stop seeing them right away. They aren't deleted. They stay here as drafts, and their history is kept."}
         </p>
       </ConfirmDialog>
     </div>

@@ -137,7 +137,7 @@ export function AssetDetail(props: { id: string }) {
               <ConfirmDialog open={deleting()} title={`Delete “${assetName(asset())}”?`} confirm="Delete asset" onConfirm={() => void remove()} onClose={() => setDeleting(false)}>
                 <p>
                   {state.usages.length > 0
-                    ? "It is used, listed under “Where used”, so it can't be deleted until those uses are removed."
+                    ? "This asset is in use, so it can't be deleted yet. See “Where used” for the places to remove it from."
                     : "Nothing uses it. Deleting it removes the file and what is said about it, and can't be undone."}
                 </p>
               </ConfirmDialog>
@@ -167,7 +167,7 @@ export function AssetDetail(props: { id: string }) {
                   {(src) => (
                     <>
                       <h2 class="cms-h3">Focal point</h2>
-                      <p class="cms-muted">Click the part of the picture that should stay in view when it is cropped.</p>
+                      <p class="cms-muted">Click the part of the image that should stay visible when it's cropped.</p>
                       <div class="cms-focal" onPointerDown={point} onPointerMove={point}>
                         {/* Its own size, so the frame is there to click before the picture has arrived. */}
                         <img src={src()} alt={state.values.alt} width={asset().width} height={asset().height} draggable="false" />
@@ -204,7 +204,7 @@ export function AssetDetail(props: { id: string }) {
 
               <div class="cms-asset-side">
                 <div class="cms-card">
-                  <Field label="Alt text" help="What the picture shows, for people who can't see it. Leave empty if it is decoration.">
+                  <Field label="Alt text" help="Describe the image for people who can't see it. Leave blank if it's purely decorative.">
                     <Input value={state.values.alt} onInput={(event) => set("alt", event.currentTarget.value)} />
                   </Field>
                   <Field label="Credit">
@@ -213,7 +213,7 @@ export function AssetDetail(props: { id: string }) {
                   <Field label="License">
                     <Input value={state.values.license} onInput={(event) => set("license", event.currentTarget.value)} />
                   </Field>
-                  <Field label="Folder" help="Type a new name to start a folder.">
+                  <Field label="Folder" help="Type a new name to create a folder.">
                     <Combobox
                       value={state.values.folder}
                       allowCustom

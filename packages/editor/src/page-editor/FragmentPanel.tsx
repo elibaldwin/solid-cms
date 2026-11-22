@@ -48,7 +48,7 @@ export function InstancePanel(props: { session: Session; block: Block; context: 
         <h2 class="cms-inspector-title">{name()}</h2>
       </div>
       <Show when={fragment()} fallback={<Skeleton lines={3} />}>
-        <Show when={params().length > 0} fallback={<p class="cms-muted">This fragment has no parameters, so it looks the same everywhere. Edit the fragment to offer some.</p>}>
+        <Show when={params().length > 0} fallback={<p class="cms-muted">This fragment looks the same everywhere it's used. To allow per-page changes, edit the fragment and add parameters.</p>}>
           <div class="cms-fields" role="group" aria-label="Parameters">
             <For each={params()}>
               {(entry) => (
@@ -84,7 +84,7 @@ export function InstancePanel(props: { session: Session; block: Block; context: 
           )}
         </Show>
         <Button variant="ghost" icon={Component} onClick={() => props.onOpen()}>
-          Open by itself
+          Edit fragment on its own
         </Button>
         <Button variant="ghost" icon={Unlink} onClick={() => props.session.detach()}>
           Detach
@@ -109,19 +109,19 @@ export function FragmentParams(props: { session: Session; config: FieldContext["
       <h2 class="cms-inspector-title">Parameters</h2>
       <Show
         when={params().length > 0}
-        fallback={<p class="cms-muted">Nothing yet. Select a block and tick “A parameter” under one of its fields: each place the fragment is used can then set its own.</p>}
+        fallback={<p class="cms-muted">No parameters yet. To add one, select a block and tick “Parameter” under a field. Each page that uses the fragment can then set its own value.</p>}
       >
         <ul class="cms-rows">
           <For each={params()}>
             {(param, index) => {
               const about = () => describe(props.config, { blocks: doc()?.blocks ?? [] }, param);
-              const what = () => (about() ? `${componentLabel(props.config, about()!.inner.type)} › ${fieldLabel(param.prop, about()!.field)}` : "A block that is no longer here");
+              const what = () => (about() ? `${componentLabel(props.config, about()!.inner.type)} › ${fieldLabel(param.prop, about()!.field)}` : "A block that's been removed");
               return (
                 <li class="cms-param-row">
                   <Field label={what()}>
                     <Input value={param.label ?? ""} placeholder={about() ? fieldLabel(param.prop, about()!.field) : ""} onInput={(event) => rename(index(), event.currentTarget.value)} />
                   </Field>
-                  <IconButton size="sm" icon={X} label={`Stop offering ${what()}`} onClick={() => props.session.toggleParam(param.block, param.prop)} />
+                  <IconButton size="sm" icon={X} label={`Remove ${what()} as a parameter`} onClick={() => props.session.toggleParam(param.block, param.prop)} />
                 </li>
               );
             }}
@@ -153,16 +153,16 @@ function OfferStyle(props: { session: Session; config: FieldContext["config"] })
   const offered = () => ((props.session.state.doc?.fields.params as FragmentParam[] | undefined) ?? []).some((param) => param.block === block() && param.prop === STYLE_PARAM + property());
   return (
     <Show when={blocks().length > 0 && properties().length > 0}>
-      <div class="cms-fields" role="group" aria-label="Offer a style">
-        <h3 class="cms-caps">Offer a style</h3>
+      <div class="cms-fields" role="group" aria-label="Add a style parameter">
+        <h3 class="cms-caps">Add a style parameter</h3>
         <Field label="Block">
           <Select value={block()} onChange={(event) => setChosenBlock(event.currentTarget.value)} options={blocks().map((each) => ({ value: each.id, label: name(each) }))} />
         </Field>
-        <Field label="Style" help="Each place the fragment is used picks one of the site's tokens for it.">
+        <Field label="Style" help="Each use of the fragment can pick its own value for this style from the site's design tokens.">
           <Select value={property()} onChange={(event) => setChosenProperty(event.currentTarget.value)} options={properties().map((each) => ({ value: each, label: humanize(each) }))} />
         </Field>
         <Button size="sm" variant="secondary" disabled={offered()} onClick={() => props.session.toggleParam(block(), STYLE_PARAM + property())}>
-          {offered() ? "Offered" : "Offer this style"}
+          {offered() ? "Offered" : "Add style parameter"}
         </Button>
       </div>
     </Show>

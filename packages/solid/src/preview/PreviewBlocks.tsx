@@ -176,7 +176,7 @@ function previewBlock(block: Block, context: PreviewContext): JSX.Element {
   const def = context.config.components.get(type);
   // A block whose component is gone is shown as a placeholder, so it can be seen, selected and removed.
   if (!def) {
-    const placeholder = (<div data-cms-placeholder="" data-cms-unknown={type}>{`Unknown component "${type}". It is left out of the published page.`}</div>) as Node;
+    const placeholder = (<div data-cms-placeholder="" data-cms-unknown={type}>{`Unknown component "${type}". It won't appear on the published page.`}</div>) as Node;
     const nodes = [placeholder];
     context.registry.set(key, nodes);
     onCleanup(() => context.registry.delete(key, nodes));

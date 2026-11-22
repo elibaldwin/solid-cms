@@ -113,7 +113,7 @@ test("DATA-6: an entry's published versions can be listed, viewed and restored",
   await expect(first).not.toContainText("Hopper");
 
   await versions.getByRole("button", { name: "Restore version 1" }).click();
-  await expect(page.getByRole("region", { name: "Notifications" })).toContainText("Version 1 restored as a draft");
+  await expect(page.getByRole("region", { name: "Notifications" })).toContainText("Version 1 is now the draft");
   await expect(versions).toBeHidden();
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Grace");
   await expect(page.getByLabel("Bio", { exact: true })).toHaveValue("");

@@ -50,7 +50,7 @@ export function DiscardDialog(props: { open: boolean; entry: string; noun: strin
         visitors see now.
       </p>
       <Show when={publishes().length > 0}>
-        <Callout tone="warning" title={publishes().length === 1 ? "Its scheduled publish goes too" : "Its scheduled publishes go too"} role="note">
+        <Callout tone="warning" title={publishes().length === 1 ? "This also cancels its scheduled publish" : "This also cancels its scheduled publishes"} role="note">
           <ul class="cms-issues" aria-label="Scheduled publishes removed">
             <For each={publishes()}>{(item) => <li>Publish {showWhen(item.at)}</li>}</For>
           </ul>

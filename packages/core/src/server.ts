@@ -344,7 +344,7 @@ export function createCms(options: {
         const now = new Date();
         if (item.error) await schedule.retry(scheduleId);
         // Claimed as the scheduler claims it, so the two never both do it.
-        if (!(await schedule.claim(scheduleId, now))) return { ok: false, error: "It is being done already." };
+        if (!(await schedule.claim(scheduleId, now))) return { ok: false, error: "This is already in progress." };
         try {
           const acting = api(user, enforce);
           if (item.action === "publish") await acting.publish(item.entry);

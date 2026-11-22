@@ -66,7 +66,7 @@ export function PropsPanel(props: {
         <Show when={props.params}>
           {(params) => (
             <Checkbox class="cms-param-toggle" checked={params().has(name)} aria-label={`${fieldLabel(name, field)} is a parameter`} onChange={() => params().toggle(name, fieldLabel(name, field))}>
-              A parameter: each place can set its own
+              Parameter, so each use can set its own value
             </Checkbox>
           )}
         </Show>

@@ -2,7 +2,6 @@ import { Button, Callout, Dialog, Field, Input, Select, useToast, type ToastInpu
 import { For, Show, createEffect, createSignal, untrack } from "solid-js";
 import type { EditorApi, ScheduledChange } from "../api";
 import { useEnv } from "../shell/env";
-import { SCHEDULED_NOTE } from "./Status";
 
 const when = new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 /** A date and time as the editor shows it, in the editor's own time zone. */
@@ -23,19 +22,19 @@ const inAnHour = () => {
 export async function removeSchedule(api: Pick<EditorApi, "unscheduleChange" | "scheduleChange">, toast: { show(toast: ToastInput): void } | undefined, item: Pick<ScheduledChange, "id" | "entry" | "action" | "at">, after: () => void): Promise<void> {
   const result = await api.unscheduleChange(item.id);
   if (!result.ok) {
-    toast?.show({ title: "The schedule wasn't removed", description: result.issues.map((issue) => issue.message).join("; "), tone: "danger" });
+    toast?.show({ title: "Couldn't remove the schedule", description: result.issues.map((issue) => issue.message).join("; "), tone: "danger" });
     return;
   }
   after();
   toast?.show({
     title: "Schedule removed",
-    description: `${item.action === "publish" ? "Publish" : "Unpublish"} ${showWhen(item.at)} won't happen.`,
+    description: `The ${item.action === "publish" ? "publish" : "unpublish"} on ${showWhen(item.at)} is cancelled.`,
     action: {
       label: "Undo",
       name: "Undo the removal",
       onSelect: () =>
         void api.scheduleChange(item.entry, item.action, item.at).then((back) => {
-          if (!back.ok) toast?.show({ title: "The schedule couldn't be put back", description: back.issues.map((issue) => issue.message).join("; "), tone: "danger" });
+          if (!back.ok) toast?.show({ title: "Couldn't restore the schedule", description: back.issues.map((issue) => issue.message).join("; "), tone: "danger" });
           after();
         }),
     },
@@ -111,7 +110,7 @@ export function ScheduleDialog(props: { open: boolean; entry: string; title: str
                 </span>
                 <Show when={item.error}>
                   {(error) => (
-                    <Callout tone="danger" title="This didn't happen">
+                    <Callout tone="danger" title="This scheduled change failed">
                       {error()}
                     </Callout>
                   )}
@@ -128,7 +127,7 @@ export function ScheduleDialog(props: { open: boolean; entry: string; title: str
           void schedule();
         }}
       >
-        <Field label="Change" help={action() === "publish" ? `It publishes the draft as it is at that time. ${SCHEDULED_NOTE}` : "Visitors stop seeing it at that time. Its content stays, as a draft."}>
+        <Field label="Change" help={action() === "publish" ? "Publishes the draft as it stands at that time, including any edits made before then." : "Takes it off the site at that time. It stays here as a draft."}>
           <Select
             value={action()}
             onChange={(event) => setAction(event.currentTarget.value as "publish" | "unpublish")}
@@ -144,7 +143,7 @@ export function ScheduleDialog(props: { open: boolean; entry: string; title: str
         <div class="cms-dialog-actions">
           <Show when={changing()} fallback={<Button variant="ghost" onClick={() => props.onClose()}>Done</Button>}>
             <Button variant="ghost" onClick={() => fill(null)}>
-              Keep as it was
+              Keep current time
             </Button>
           </Show>
           <Button type="submit" variant="primary" loading={busy()} disabled={busy()}>

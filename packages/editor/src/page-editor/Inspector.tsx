@@ -135,7 +135,7 @@ export function Inspector(props: {
           {(instance) => (
             <Show
               when={props.tab === "content"}
-              fallback={<EmptyState size="sm" icon={Component} title="Styled inside the fragment" description="An instance has no look of its own. Edit the fragment to change how it looks everywhere." />}
+              fallback={<EmptyState size="sm" icon={Component} title="Styled in the fragment" description="This copy can't be styled separately. Edit the fragment to change how it looks everywhere it's used." />}
             >
               <InstancePanel session={session} block={instance()} context={blockContext} onEdit={props.onEditFragment ? () => props.onEditFragment!(instance()) : undefined} onOpen={() => props.onOpenFragment(instance())} />
             </Show>

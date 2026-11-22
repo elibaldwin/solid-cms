@@ -36,7 +36,7 @@ test("MEDIA-1, MEDIA-2 and FIELD-1: an image from the library or from a URL, and
   const rule = panel(page).getByLabel("Rule color", { exact: true });
   await rule.selectOption("color.brand");
   await expect(frame().locator("main figure").first()).toHaveCSS("border-inline-start-color", "rgb(31, 78, 95)");
-  await rule.selectOption({ label: "A color of its own…" });
+  await rule.selectOption({ label: "Custom color…" });
   await panel(page).getByLabel("CSS color", { exact: true }).fill("#205060");
   await expect(panel(page).getByRole("note")).toContainText("Not in the design system.");
   await expect(frame().locator("main figure").first()).toHaveCSS("border-inline-start-color", "rgb(32, 80, 96)");

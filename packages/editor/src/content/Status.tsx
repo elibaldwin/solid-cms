@@ -10,7 +10,7 @@ const shortWhen = (iso: string) => {
 };
 
 /** What a scheduled publish publishes, said beside it (SCHED-4). */
-export const SCHEDULED_NOTE = "Edits you make before then go out with it.";
+export const SCHEDULED_NOTE = "Any edits made before then will be published too.";
 
 /** Where an entry stands, as its status reads (SCHED-2, SCHED-3). Never about whether edits are saved. */
 export function standing(entry: { published: boolean; draft: boolean; scheduled?: ScheduleMark | undefined }): string {
@@ -47,7 +47,7 @@ export function EntryStatus(props: { published: boolean; draft: boolean; schedul
       <button
         type="button"
         class="cms-status-button"
-        ref={tooltip(() => (props.note || !publishing() ? "Change or remove the schedule" : `${SCHEDULED_NOTE} Change or remove the schedule.`))}
+        ref={tooltip(() => (props.note || !publishing() ? "Click to change or remove the schedule" : `${SCHEDULED_NOTE} Click to change or remove the schedule.`))}
         aria-haspopup="dialog"
         onClick={() => props.onSchedule()}
       >

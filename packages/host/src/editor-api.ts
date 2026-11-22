@@ -27,7 +27,7 @@ function refusal(error: unknown): { ok: false; issues: Issue[]; conflict?: true 
   if (error instanceof Error && error.name === "ReferencedError") {
     const referenced = error as ReferencedError;
     const count = new Set(referenced.usages.map((usage) => usage.id)).size;
-    return { ok: false, issues: [{ path: "", message: `It is used by ${count === 1 ? "another entry" : `${count} other entries`}, listed under "Where used". Remove those uses first.` }] };
+    return { ok: false, issues: [{ path: "", message: `This is used by ${count === 1 ? "1 other entry" : `${count} other entries`} (see “Where used”). Remove it there first.` }] };
   }
   if (error instanceof Error && error.name === "RestoreError") return { ok: false, issues: (error as RestoreError).issues };
   if (error instanceof Error && error.name === "AccessDeniedError") return { ok: false, issues: [{ path: "", message: error.message }] };
@@ -427,7 +427,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
   async function runScheduledNow(scheduleId: string): Promise<SaveResult> {
     try {
       const done = await (await editorCms()).runNow(scheduleId);
-      return done.ok ? { ok: true } : { ok: false, issues: [{ path: "", message: done.error ?? "It couldn't be done." }] };
+      return done.ok ? { ok: true } : { ok: false, issues: [{ path: "", message: done.error ?? "Something went wrong." }] };
     } catch (error) {
       return refusal(error);
     }

@@ -48,7 +48,7 @@ export const keysOf = (action: KeyAction): string => KEYS[action].keys;
 /** The shortcuts overlay: every key, and what the mouse adds. */
 export const SHORTCUTS: readonly { keys: string; does: string }[] = [
   ...(Object.values(KEYS) as Binding<KeyAction>[]).map((binding) => ({ keys: binding.also ? `${binding.keys} or ${binding.also}` : binding.keys, does: binding.does })),
-  { keys: "Shift-click", does: "Select a run of sibling blocks" },
+  { keys: "Shift-click", does: "Select a range of neighboring blocks" },
 ];
 
 /** Whether a key press is meant for a field being typed in. */

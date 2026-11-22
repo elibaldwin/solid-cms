@@ -48,7 +48,7 @@ test("UI-9: on the canvas, a problem with a page field leads to the Page tab and
   await page.keyboard.press("ControlOrMeta+k");
   await page.getByRole("combobox", { name: "Search commands" }).fill("all pages");
   await page.getByRole("combobox", { name: "Search commands" }).press("Enter");
-  await expect(toasts(page).filter({ hasText: "Not left: this page has unsaved changes" })).toBeVisible();
+  await expect(toasts(page).filter({ hasText: "You have unsaved changes" })).toBeVisible();
   expect(page.url()).toBe(here);
 
   await page.getByLabel("Title", { exact: true }).fill("Feedback page");

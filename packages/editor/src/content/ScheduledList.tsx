@@ -26,13 +26,13 @@ export function ScheduledList() {
     setBusy(null);
     const done = item.action === "publish" ? "Published" : "Unpublished";
     if (result.ok) toast?.show({ title: `${done} “${item.label}”`, tone: "success" });
-    else toast?.show({ title: `“${item.label}” wasn't ${item.action === "publish" ? "published" : "unpublished"}`, description: result.issues.map((issue) => issue.message).join("; "), tone: "danger" });
+    else toast?.show({ title: `Couldn't ${item.action === "publish" ? "publish" : "unpublish"} “${item.label}”`, description: result.issues.map((issue) => issue.message).join("; "), tone: "danger" });
     reload();
   };
   return (
     <div class="cms-page">
       <PageHeader title="Scheduled" />
-      <p class="cms-muted">Changes set to happen at a time of their own. The server makes them, whether or not anyone is signed in. A scheduled publish publishes the draft as it is then.</p>
+      <p class="cms-muted">Everything set to publish or unpublish later. These run on their own, even if no one is signed in. A scheduled publish uses the draft as it stands at that time.</p>
       <div class="cms-table-wrap">
         <Loading fallback={<Skeleton lines={4} />}>
           <table class="cms-table" data-fit="">
@@ -58,7 +58,7 @@ export function ScheduledList() {
                 fallback={
                   <tr>
                     <td colspan={4}>
-                      <EmptyState icon={CalendarClock} title="Nothing is scheduled." description="Schedule a publish or an unpublish from a page's menu or an entry's form." />
+                      <EmptyState icon={CalendarClock} title="Nothing scheduled" description="To schedule a publish or unpublish, open a page or entry and choose Schedule." />
                     </td>
                   </tr>
                 }

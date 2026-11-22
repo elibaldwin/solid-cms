@@ -228,7 +228,7 @@ test.describe("fragments in the editor", () => {
     await openEditor(page, LAB, { fresh: true });
     expect((await request.get("/fragment-lab")).headers()["x-cms-cache"]).toBeDefined();
     await outlineRow(page, "Lab note Fragment").click();
-    await page.getByRole("button", { name: "Edit fragment" }).click();
+    await page.getByRole("button", { name: "Edit fragment", exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/pages\/page-fragment-lab\/fragments\/fraglabnote\/frag-lab-note/);
     await expect(page.getByRole("note").filter({ hasText: "Editing fragment, used on 1 page" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Lab note", level: 1 })).toBeVisible();
@@ -269,7 +269,7 @@ test.describe("fragments in the editor", () => {
     // Nothing is public until the fragment is published. Then every page that shows it is new (CACHE-3).
     expect(await (await request.get("/fragment-lab")).text()).toContain(">Read on</a>");
     expect((await request.get("/fragment-lab")).headers()["x-cms-cache"]).toBe("hit");
-    await page.getByRole("button", { name: "Open by itself" }).click();
+    await page.getByRole("button", { name: "Edit fragment on its own" }).click();
     await expect(page).toHaveURL(/\/admin\/fragments\/frag-lab-note/);
     await expect(page.getByRole("heading", { name: "Lab note", level: 1 })).toBeVisible();
     await page.getByRole("button", { name: "Publish", exact: true }).click();

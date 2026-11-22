@@ -270,7 +270,7 @@ test.describe("signed in", () => {
         await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
       }
       await row(page, "Lab note Fragment").click();
-      await page.getByRole("button", { name: "Edit fragment" }).click();
+      await page.getByRole("button", { name: "Edit fragment", exact: true }).click();
       await expect(page.getByRole("note").filter({ hasText: "Editing fragment, used on" })).toBeVisible();
       await page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!.getByRole("link", { name: "Read on" }).click();
       for (const width of widths) await shot(page, "Fragments", "Editing a fragment in place", { width, theme: key });
@@ -281,7 +281,7 @@ test.describe("signed in", () => {
       await expect(page.getByRole("note").filter({ hasText: "Editing fragment, used on" })).toBeVisible();
       await shot(page, "Fragments", "A fragment by itself", { theme: key });
       await page.getByRole("tab", { name: "Fragment", exact: true }).click();
-      await expect(page.getByRole("group", { name: "Offer a style" })).toBeVisible();
+      await expect(page.getByRole("group", { name: "Add a style parameter" })).toBeVisible();
       await panelShot(page, "Fragments", "Its parameters, and a style to offer", key);
       await page.goto("/admin/content/fragment");
       await expect(page.getByRole("row", { name: /Lab note/ })).toBeVisible();
@@ -312,7 +312,7 @@ test.describe("signed in", () => {
       await panel.getByLabel("Width", { exact: true }).fill("120");
       await panel.getByLabel("Height", { exact: true }).fill("90");
       await panel.getByLabel("Caption", { exact: true }).fill("A mug, from another site");
-      await panel.getByLabel("Rule color", { exact: true }).selectOption({ label: "A color of its own…" });
+      await panel.getByLabel("Rule color", { exact: true }).selectOption({ label: "Custom color…" });
       await panel.getByLabel("CSS color", { exact: true }).fill("#205060");
       await panel.getByRole("group", { name: "Kind" }).getByRole("checkbox", { name: "Photo" }).check();
       await panelShot(page, "Content kinds", "An image from an address, and a color of its own", key);

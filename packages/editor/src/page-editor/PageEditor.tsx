@@ -82,7 +82,7 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
     onRemove: (undo) =>
       toast?.show({
         title: "Block deleted",
-        action: { label: "Undo", name: "Undo the deletion", onSelect: () => void (undo() || toast.show({ title: "Not undone", description: "Other changes came after it. Undo those first, in the top bar.", tone: "warning" })) },
+        action: { label: "Undo", name: "Undo the deletion", onSelect: () => void (undo() || toast.show({ title: "Couldn't undo", description: "You've made other changes since. Undo those first with the undo button in the top bar.", tone: "warning" })) },
       }),
   });
   const state = session.state;
@@ -260,7 +260,7 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
   const leaveGuard = async () => {
     await Promise.all(sessions().map((each) => each.settle()));
     if (!sessions().some((each) => each.unsaved())) return true;
-    toast?.show({ title: "Not left: this page has unsaved changes", description: state.conflict ? "Someone else saved this page. Reload it, or copy your changes, first." : "Fix the problems listed on the page, or undo them, first.", tone: "warning" });
+    toast?.show({ title: "You have unsaved changes", description: state.conflict ? "Someone else saved this page while you were editing. Copy anything you want to keep, then reload." : "Fix or undo the problems shown on the page before leaving.", tone: "warning" });
     return false;
   };
   onSettled(() => {
@@ -356,7 +356,7 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
     void regionSessions
       .get(chosen.name)
       ?.publish()
-      .then((ok) => ok && toast?.show({ title: `${chosen.label} published`, description: "Every page shows it now.", tone: "success" }));
+      .then((ok) => ok && toast?.show({ title: `${chosen.label} published`, description: "It's now live on every page.", tone: "success" }));
   // What was published in the region shows on the page again.
   const closeRegion = () => {
     regionOpen = false;
@@ -461,7 +461,7 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
         label: "Undo",
         name: "Undo the discard",
         onSelect: () =>
-          void session.undoDiscard(discarded).then((ok) => toast?.show(ok ? { title: "Draft restored", tone: "success" } : { title: "The draft couldn't be restored", description: "It is still in the history, as “Discarded draft”.", tone: "danger" })),
+          void session.undoDiscard(discarded).then((ok) => toast?.show(ok ? { title: "Draft restored", tone: "success" } : { title: "Couldn't restore the draft", description: "You can still find it in the history as “Discarded draft”.", tone: "danger" })),
       },
     });
   };
@@ -564,7 +564,7 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
             <ScheduleDialog open={scheduling()} entry={props.id} title={title() || "Untitled"} onClose={() => setScheduling(false)} onChanged={() => void session.refreshSchedules()} />
             <DiscardDialog open={discarding()} entry={props.id} noun={noun()} publishedAt={state.publishedAt} onConfirm={() => void discard()} onClose={() => setDiscarding(false)} />
             <ConfirmDialog open={unpublishing()} title={`Unpublish “${title() || "Untitled"}”?`} confirm="Unpublish" onConfirm={() => void unpublish()} onClose={() => setUnpublishing(false)}>
-              <p>Visitors stop seeing this {noun()} at once. Its content stays here, as a draft, and every published version stays in its history.</p>
+              <p>Visitors will stop seeing this {noun()} right away. It isn't deleted. It stays here as a draft, and its history is kept.</p>
             </ConfirmDialog>
             <CommandPalette open={palette()} commands={() => pageCommands(actions)} onClose={() => setPalette(false)} />
             <ShortcutsDialog open={shortcuts()} onClose={() => setShortcuts(false)} />
@@ -610,7 +610,7 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
                     <>
                       {/* The layout's regions, around the page's blocks and not among them: the first above, the rest below. */}
                       <For each={drawnRegions().slice(0, 1)}>{(each) => <RegionRow region={each} selected={selectedRegion()?.name === each.name} unpublished={regionUnpublished(each.name)} onEdit={() => void selectRegion(each.name)} />}</For>
-                      <Show when={doc().blocks.length > 0} fallback={<EmptyState size="sm" title={isFragment() ? "An empty fragment" : "An empty page"} description="Add the first block from the Insert tab." />}>
+                      <Show when={doc().blocks.length > 0} fallback={<EmptyState size="sm" title={isFragment() ? "This fragment is empty" : "This page is empty"} description="Add a block from the Insert tab to get started." />}>
                         <Outline config={env.config} blocks={doc().blocks} session={session} frame={() => frame} menu={() => blockMenu(actions)} />
                       </Show>
                       <For each={drawnRegions().slice(1)}>{(each) => <RegionRow region={each} selected={selectedRegion()?.name === each.name} unpublished={regionUnpublished(each.name)} onEdit={() => void selectRegion(each.name)} />}</For>
@@ -637,8 +637,8 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
                 </Callout>
               </Show>
               <Show when={state.conflict}>
-                <Callout tone="warning" title="Someone else saved this page" role="alert">
-                  <p>It was saved somewhere else after you opened it, so your changes here can't be saved over it. Reload to see the latest version; your unsaved changes here are lost.</p>
+                <Callout tone="warning" title="Someone else saved this page while you were editing" role="alert">
+                  <p>Your changes can't be saved on top of theirs. Reloading shows their version and discards your unsaved changes, so copy anything you want to keep first.</p>
                   <Button variant="secondary" onClick={() => void session.load()}>
                     Reload
                   </Button>

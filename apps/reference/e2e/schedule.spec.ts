@@ -17,7 +17,7 @@ async function scheduleFromMenu(page: Page, change: "publish" | "unpublish", whe
   await page.getByRole("button", { name: "More actions" }).click();
   await page.getByRole("menuitem", { name: "Schedule…" }).click();
   const scheduling = page.getByRole("dialog", { name: "Schedule" });
-  await expect(scheduling.getByText("Edits you make before then go out with it.")).toBeVisible();
+  await expect(scheduling.getByText("Publishes the draft as it stands at that time, including any edits made before then.")).toBeVisible();
   await scheduling.getByLabel("Change").selectOption(change);
   await scheduling.getByLabel("When").fill(when);
   await scheduling.getByRole("button", { name: "Schedule", exact: true }).click();

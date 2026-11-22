@@ -34,7 +34,7 @@ export interface DraftOptions {
 
 const unreachable = (error: unknown): SaveResult => ({
   ok: false,
-  issues: [{ path: "", message: `The server couldn't be reached, so this wasn't saved. Your changes are still here: try again. (${error instanceof Error ? error.message : String(error)})` }],
+  issues: [{ path: "", message: `Couldn't reach the server, so this wasn't saved. Your changes are still here. Try again in a moment. (${error instanceof Error ? error.message : String(error)})` }],
 });
 
 /**

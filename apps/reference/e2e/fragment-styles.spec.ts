@@ -29,11 +29,11 @@ test("FRAG-4: a style offered as a parameter is set per place from the site's to
   await expect(outlineRow(page, `Offer ${stamp} Fragment`)).toBeVisible();
 
   // Editing the fragment in place, its background is offered.
-  await panel(page).getByRole("button", { name: "Edit fragment" }).click();
+  await panel(page).getByRole("button", { name: "Edit fragment", exact: true }).click();
   await page.getByRole("tab", { name: "Fragment", exact: true }).click();
-  const offer = panel(page).getByRole("group", { name: "Offer a style" });
+  const offer = panel(page).getByRole("group", { name: "Add a style parameter" });
   await offer.getByLabel("Style", { exact: true }).selectOption("background-color");
-  await offer.getByRole("button", { name: "Offer this style" }).click();
+  await offer.getByRole("button", { name: "Add style parameter" }).click();
   await expect(panel(page).getByRole("region", { name: "Parameters" })).toContainText("Section › Background color");
   // A page shows a fragment as published (OWN-1), so it is published before its places can use the new parameter.
   await page.getByRole("button", { name: "Publish", exact: true }).click();

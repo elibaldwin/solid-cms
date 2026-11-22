@@ -59,7 +59,7 @@ export function httpEditorApi(basePath: string): EditorApi {
   const call = (name: EditorCall) => async (...args: unknown[]) => {
     const response = await fetch(editorCallPath(basePath, name), { method: "POST", headers: { "content-type": "application/json", [EDITOR_HEADER]: "1" }, body: JSON.stringify({ args }) });
     const body = (await response.json()) as { value?: unknown; error?: string };
-    if (!response.ok || body.error !== undefined) throw new Error(body.error ?? `The server answered ${response.status}.`);
+    if (!response.ok || body.error !== undefined) throw new Error(body.error ?? `Something went wrong on the server (${response.status}).`);
     return body.value;
   };
   const uploadAsset: EditorApi["uploadAsset"] = async (file, options = {}) => {
@@ -70,7 +70,7 @@ export function httpEditorApi(basePath: string): EditorApi {
       const response = await fetch(uploadPath(basePath), { method: "POST", body, headers: { "x-cms-upload": "1" } });
       return (await response.json()) as Awaited<ReturnType<EditorApi["uploadAsset"]>>;
     } catch {
-      return { ok: false, issues: [{ path: "", message: "The upload didn't reach the server." }] };
+      return { ok: false, issues: [{ path: "", message: "The upload failed. Check your connection and try again." }] };
     }
   };
   return { ...(Object.fromEntries(Object.keys(EDITOR_CALLS).map((name) => [name, call(name as EditorCall)])) as Omit<EditorApi, "uploadAsset">), uploadAsset };

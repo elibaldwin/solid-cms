@@ -27,7 +27,7 @@ test("STYLEUI-9: an element chosen from the component's list, an anchor per bloc
   await html.getByLabel("Anchor", { exact: true }).fill("the story");
   // Spaces become dashes as they are typed, and the help says how to link to it.
   await expect(html.getByLabel("Anchor", { exact: true })).toHaveValue("the-story");
-  await expect(html).toContainText("Links to #the-story lead here.");
+  await expect(html).toContainText("Links to #the-story jump to this block.");
   await expect(frame().locator("article#the-story")).toBeVisible();
 
   // A button with an anchor that another block already has is refused, with a plain reason.
@@ -39,7 +39,7 @@ test("STYLEUI-9: an element chosen from the component's list, an anchor per bloc
   await panel(page).getByRole("option", { name: /About/ }).click();
   const buttonAnchor = panel(page).getByRole("group", { name: "HTML" }).getByLabel("Anchor", { exact: true });
   await buttonAnchor.fill("the-story");
-  await expect(buttonAnchor).toHaveAccessibleDescription(/Another block on this page has this anchor/);
+  await expect(buttonAnchor).toHaveAccessibleDescription(/Another block on this page already uses this anchor/);
   await buttonAnchor.fill("read-more");
   await expect(frame().locator("a#read-more")).toHaveText("Read more");
   // No free-form attributes anywhere: the HTML group holds the anchor alone for a component without element choices.

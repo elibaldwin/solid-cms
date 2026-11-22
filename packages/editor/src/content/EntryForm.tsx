@@ -27,7 +27,7 @@ interface State extends DraftFields {
 }
 
 /** What each kind of version is called in the history (UNDO-2, UNDO-3). */
-const versionKinds: Record<LoadedEntry["versions"][number]["kind"], string> = { published: "Published", discarded: "Discarded draft", replaced: "Draft replaced by a restore" };
+const versionKinds: Record<LoadedEntry["versions"][number]["kind"], string> = { published: "Published", discarded: "Discarded draft", replaced: "Replaced draft" };
 
 /** A form for one entry of a structured type, generated from the type's fields. With no id, it creates a new entry. */
 export function EntryForm(props: { type: string; id: string | null }) {
@@ -112,7 +112,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
     if (!drafts.unsaved()) return true;
     await drafts.settle();
     if (!drafts.unsaved()) return true;
-    toast?.show({ title: "Not left: this entry has unsaved changes", description: drafts.conflicted() ? "Someone else saved this entry. Reload it, or copy your changes, first." : "Fix the problems listed on the form first.", tone: "warning" });
+    toast?.show({ title: "You have unsaved changes", description: drafts.conflicted() ? "Someone else saved this entry while you were editing. Copy anything you want to keep, then reload." : "Fix the problems shown on the form before leaving.", tone: "warning" });
     return false;
   };
   onSettled(() => {
@@ -188,9 +188,9 @@ export function EntryForm(props: { type: string; id: string | null }) {
     await load();
     const replaced = kept.replaced;
     toast?.show({
-      title: `Version ${version} restored as a draft`,
+      title: `Version ${version} is now the draft`,
       tone: "success",
-      ...(replaced === undefined ? {} : { description: `The draft it replaced is kept as version ${replaced}.`, action: { label: "Undo", name: "Undo the restore", onSelect: () => void run(drafts.perform(() => env.api.restoreVersion(id, replaced)), "Draft restored", "always") } }),
+      ...(replaced === undefined ? {} : { description: `The previous draft was saved as version ${replaced}.`, action: { label: "Undo", name: "Undo the restore", onSelect: () => void run(drafts.perform(() => env.api.restoreVersion(id, replaced)), "Draft restored", "always") } }),
     });
   };
   /** UNDO-1, UNDO-2: asked first; then a toast whose Undo brings the draft back, and the schedule that went with it. */
@@ -278,7 +278,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
             <ScheduleDialog open={scheduling()} entry={props.id!} title={entryTitle()} onClose={() => setScheduling(false)} onChanged={() => void refreshSchedules()} />
             <DiscardDialog open={discarding()} entry={props.id!} noun={label().toLowerCase()} publishedAt={state.publishedAt} onConfirm={() => void discard()} onClose={() => setDiscarding(false)} />
             <ConfirmDialog open={unpublishing()} title={`Unpublish “${entryTitle()}”?`} confirm="Unpublish" onConfirm={() => void unpublish()} onClose={() => setUnpublishing(false)}>
-              <p>Visitors stop seeing it at once. Its content stays here, as a draft, and every published version stays in its history.</p>
+              <p>Visitors will stop seeing it right away. It isn't deleted. It stays here as a draft, and its history is kept.</p>
             </ConfirmDialog>
             <DeletePageDialog page={deleting() ? { id: props.id!, title: entryTitle() } : null} noun={label().toLowerCase()} onClose={() => setDeleting(false)} onDeleted={() => env.router.navigate(listUrl(), { force: true })} />
             <Button variant="primary" onClick={() => void run(drafts.publish(), "Published")}>
@@ -287,8 +287,8 @@ export function EntryForm(props: { type: string; id: string | null }) {
           </Show>
         </div>
         <Show when={state.conflict}>
-          <Callout tone="warning" title="Someone else saved this" role="alert">
-            <p>It was saved somewhere else after you opened it, so your changes here can't be saved over it. Reload to see the latest version; your unsaved changes here are lost.</p>
+          <Callout tone="warning" title="Someone else saved this while you were editing" role="alert">
+            <p>Your changes can't be saved on top of theirs. Reloading shows their version and discards your unsaved changes, so copy anything you want to keep first.</p>
             <Button variant="secondary" onClick={() => void load()}>
               Reload
             </Button>
@@ -325,7 +325,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
             open={history()}
             onClose={() => setHistory(false)}
             title="Version history"
-            description="Every published version, and each draft a discard or a restore replaced, newest last. Restoring one makes it the draft, to check before publishing."
+            description="Each published version, plus any drafts that were discarded or replaced. The newest is at the bottom. Restoring a version makes it the current draft, so you can review it before publishing."
             class="cms-drawer"
           >
             <ul class="cms-rows">

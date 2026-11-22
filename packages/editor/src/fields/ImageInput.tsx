@@ -46,7 +46,7 @@ export function ImageInput(props: { context: FieldContext; label: string; file?:
         when={kind() === "url"}
         fallback={<AssetPicker api={props.context.api} label={`${props.label} from the library`} value={value().asset} accept={props.file ? props.accept : (props.accept ?? "image/*")} onChange={(asset) => update({ asset: asset ?? undefined })} />}
       >
-        <Field label="Address" help={props.file ? "A file on another site, linked as it is there." : "An image on another site, shown as it is there."}>
+        <Field label="Address" help={props.file ? "Use a file hosted on another site." : "Use an image hosted on another site."}>
           <Input type="url" placeholder="https://" value={value().url ?? ""} onInput={(event) => update({ url: event.currentTarget.value.trim() })} />
         </Field>
         <Show when={!props.file}>
@@ -62,7 +62,7 @@ export function ImageInput(props: { context: FieldContext; label: string; file?:
         </Show>
       </Show>
       <Show when={!props.file}>
-        <Field label="Alt text" help="What the image shows, for people who can't see it. Leave it empty for a library image's own.">
+        <Field label="Alt text" help="Describe the image for people who can't see it. Leave blank to use the alt text from the asset library.">
           <Input value={value().alt ?? ""} onInput={(event) => update({ alt: event.currentTarget.value || undefined })} />
         </Field>
       </Show>

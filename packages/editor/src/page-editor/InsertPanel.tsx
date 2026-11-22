@@ -47,7 +47,7 @@ export function InsertPanel(props: { config: CmsConfig; session: Session; frame:
       </div>
       <div class="cms-insert-body">
         <Show when={nothing()}>
-          <EmptyState size="sm" title={search() ? "No blocks match" : "Nothing can be added here"} description={search() ? "Try a different word." : "This place doesn't accept any more blocks."} />
+          <EmptyState size="sm" title={search() ? "No blocks match" : "Nothing can be added here"} description={search() ? "Try a different search." : "This spot can't take any more blocks."} />
         </Show>
         <For each={groups()}>
           {(group) => (
@@ -83,8 +83,8 @@ export function InsertPanel(props: { config: CmsConfig; session: Session; frame:
                 <EmptyState
                   size="sm"
                   icon={Component}
-                  title={placeable() > 0 ? "No fragment fits here" : "No fragments yet"}
-                  description={placeable() > 0 ? "A fragment goes where every block at its top may go." : "Select blocks and choose “Create fragment” to reuse them."}
+                  title={placeable() > 0 ? "No fragments fit here" : "No fragments yet"}
+                  description={placeable() > 0 ? "A fragment can only go where all of its top-level blocks are allowed." : "To reuse a group of blocks, select them and choose “Create fragment”."}
                 />
               }
             >

@@ -47,7 +47,7 @@ export function starterBlocks(
           direction: f.select(["column", "row"], { default: "column" }),
           gap: f.token("spacing"),
           align: f.select(["stretch", "start", "center", "end"], { default: "stretch" }),
-          wrap: f.boolean({ default: false, help: "Let a row run on to more lines." }),
+          wrap: f.boolean({ default: false, help: "Allow items to wrap onto multiple lines." }),
         },
         slots: { children: {} },
       },
@@ -60,7 +60,7 @@ export function starterBlocks(
         group: "Layout",
         icon: Columns3,
         props: {
-          columns: f.number({ default: 2, help: "The most columns there will be." }),
+          columns: f.number({ default: 2, help: "Maximum number of columns." }),
           minWidth: f.text({ label: "Narrowest column", default: "14rem", help: "When columns would be narrower than this, there are fewer of them." }),
           gap: f.token("spacing"),
         },
@@ -116,7 +116,7 @@ export function starterBlocks(
         props: {
           file: f.asset({ accept: "video/*", help: "A video from the asset library." }),
           url: f.text({ label: "Or a link", help: "A video on YouTube or Vimeo." }),
-          title: f.text({ help: "What the video is, for people who can't see it." }),
+          title: f.text({ help: "Describe the video for people who can't see it." }),
           poster: f.asset({ accept: "image/*" }),
           shape: f.select(FRAME_SHAPES, { default: "16:9" }),
         },
@@ -141,7 +141,7 @@ export function starterBlocks(
         icon: AppWindow,
         props: {
           url: f.text({ label: "Address", required: true, help: "A page on YouTube, Vimeo, Google Maps, OpenStreetMap or Spotify. Anything else is shown as a link." }),
-          title: f.text({ help: "What the frame shows, for people who can't see it." }),
+          title: f.text({ help: "Describe the embedded content for people who can't see it." }),
           shape: f.select(FRAME_SHAPES, { default: "16:9" }),
         },
       },
@@ -154,11 +154,11 @@ export function starterBlocks(
         group: "Content",
         icon: FormInput,
         props: {
-          name: f.text({ label: "Form", required: true, default: "contact", help: "Which of the site's form handlers receives it." }),
+          name: f.text({ label: "Form", required: true, default: "contact", help: "Which form handler on the site receives submissions." }),
           fields: f.array(
             f.object({
               label: f.text({ required: true }),
-              name: f.text({ required: true, help: "What the handler calls this field." }),
+              name: f.text({ required: true, help: "The field name the form handler expects." }),
               type: f.select(["text", "email", "tel", "textarea", "checkbox"], { default: "text" }),
               required: f.boolean({ default: false }),
             }),

@@ -23,7 +23,7 @@ export function ColorInput(props: { tokens: Readonly<Record<string, string | num
           const choice = event.currentTarget.value;
           props.onChange(choice === "" ? undefined : choice === CUSTOM ? { raw: raw() ?? "#000000" } : { token: choice });
         }}
-        options={[{ value: "", label: "None" }, ...names().map((name) => ({ value: name, label: name.slice(props.group.length + 1) })), { value: CUSTOM, label: "A color of its own…" }]}
+        options={[{ value: "", label: "None" }, ...names().map((name) => ({ value: name, label: name.slice(props.group.length + 1) })), { value: CUSTOM, label: "Custom color…" }]}
       />
       <Show when={raw() !== undefined}>
         <Input aria-label="CSS color" value={raw() ?? ""} invalid={!isCssColor(raw() ?? "")} onInput={(event) => props.onChange({ raw: event.currentTarget.value })} />

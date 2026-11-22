@@ -172,7 +172,7 @@ test("PLAT-9: a block whose component is gone is a placeholder in the preview th
   const { root, registry, edit, dispose } = mount();
   edit({ type: "insert", block: { id: "gone", type: "Carousel3000", props: { speed: 9 } }, parent: null, slot: "", index: 1 });
   const placeholder = root.querySelector("[data-cms-unknown]")!;
-  expect(placeholder.textContent).toBe('Unknown component "Carousel3000". It is left out of the published page.');
+  expect(placeholder.textContent).toBe(`Unknown component "Carousel3000". It won't appear on the published page.`);
   // It sits where the block is, between its neighbors, and the editor can select it like any block.
   expect(placeholder.previousElementSibling?.textContent).toBe("first");
   expect(placeholder.nextElementSibling?.localName).toBe("section");

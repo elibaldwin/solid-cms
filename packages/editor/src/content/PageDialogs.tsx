@@ -89,7 +89,7 @@ export function NewPageDialog(props: { open: boolean; onClose: () => void }) {
     >
       <div class="cms-fields">
         <Show when={state.issues.length > 0}>
-          <Callout tone="danger" title="The page wasn't created" role="alert">
+          <Callout tone="danger" title="Couldn't create the page" role="alert">
             <ul class="cms-issues" aria-label="Problems">
               <For each={state.issues}>{(issue) => <li>{`${issue.path ? `${labelOf(def()?.fields[issue.path], issue.path)}: ` : ""}${issue.message}`}</li>}</For>
             </ul>
@@ -114,7 +114,7 @@ export function NewPageDialog(props: { open: boolean; onClose: () => void }) {
         <Show when={(def()?.templates.length ?? 0) > 0}>
           <fieldset class="cms-choices">
             <legend class="cms-field-label">Start from</legend>
-            <For each={[{ name: BLANK, label: "A blank page", description: "Nothing on it yet." }, ...(def()?.templates ?? [])]}>
+            <For each={[{ name: BLANK, label: "Blank page", description: "Start from scratch." }, ...(def()?.templates ?? [])]}>
               {(template) => (
                 <label class="cms-choice">
                   <input type="radio" name="cms-page-template" value={template.name} checked={state.template === template.name} onChange={() => setState((draft) => void (draft.template = template.name))} />
@@ -186,7 +186,7 @@ export function DeletePageDialog(props: { page: { id: string; title: string } | 
     <Dialog open={props.page !== null} onClose={close} title={`Delete “${props.page?.title || "Untitled"}”?`} size="sm">
       <Show when={props.page}>
         {(page) => (
-          <Loading fallback={<p class="cms-muted">Looking for what links to it…</p>}>
+          <Loading fallback={<p class="cms-muted">Checking for links to this {noun()}…</p>}>
             <div class="cms-fields">
               <Show
                 when={(loaded()?.usages.length ?? 0) > 0}
@@ -194,10 +194,10 @@ export function DeletePageDialog(props: { page: { id: string; title: string } | 
               >
                 <Callout tone="warning" title={noun() === "page" ? "This page is linked to" : `This ${noun()} is in use`} role="note">
                   {noun() === "page"
-                    ? "Remove these links first. A page that others point at can't be deleted from under them."
+                    ? "A page can't be deleted while other pages link to it. Remove these links first."
                     : noun() === "fragment"
-                      ? "Remove or detach it in these places first. A fragment can't be deleted from under what shows it."
-                      : "Remove these uses first. Nothing can be deleted from under what points at it."}
+                      ? "A fragment can't be deleted while it's in use. Remove or detach it in these places first."
+                      : "This can't be deleted while it's in use. Remove it from these places first."}
                 </Callout>
                 <UsageList usages={loaded()?.usages ?? []} label="Where used" />
               </Show>

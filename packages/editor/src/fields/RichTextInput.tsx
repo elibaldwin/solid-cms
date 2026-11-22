@@ -303,7 +303,7 @@ function RichToolbar(props: { context: FieldContext; label: string; embeds: read
             </Field>
           </Show>
           <Show when={link.needsText}>
-            <Field label="Text" help="No text is selected, so the link needs some of its own.">
+            <Field label="Text" help="No text selected. Enter the text to show for this link.">
               <Input value={link.text} onInput={(event) => setLink((draft) => void (draft.text = event.currentTarget.value))} />
             </Field>
           </Show>

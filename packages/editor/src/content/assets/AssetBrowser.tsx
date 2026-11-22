@@ -138,7 +138,7 @@ export function AssetBrowser(props: {
         </span>
       </div>
       <Show when={upload.problems.length > 0}>
-        <Callout tone="danger" title="Not everything was uploaded" role="alert">
+        <Callout tone="danger" title="Some files didn't upload" role="alert">
           <ul class="cms-issues" aria-label="Upload problems">
             <For each={upload.problems}>{(problem) => <li>{problem}</li>}</For>
           </ul>
@@ -150,7 +150,7 @@ export function AssetBrowser(props: {
             each={result().rows}
             fallback={
               <li class="cms-asset-none">
-                <EmptyState icon={Images} title="No assets." description={query.search || query.folder ? "Nothing matches." : "Upload a file, or drop some here."} />
+                <EmptyState icon={Images} title="No assets." description={query.search || query.folder ? "Nothing matches." : "Upload a file, or drag files here."} />
               </li>
             }
           >

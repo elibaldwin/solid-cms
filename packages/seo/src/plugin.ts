@@ -18,7 +18,7 @@ export const seo = (): EditorPlugin => ({
           seoTitle: f.text({ label: "SEO title", group: SEO_GROUP, help: "Shown as the page title in search results. Defaults to the page's title." }),
           seoDescription: f.text({ label: "SEO description", group: SEO_GROUP, help: "One or two sentences for the search result." }),
           seoCanonical: f.text({ label: "Canonical address", group: SEO_GROUP, help: "Where the original of this page is, when it repeats another. Leave empty for its own address." }),
-          seoNoindex: f.boolean({ label: "Hide from search engines", group: SEO_GROUP, default: false, help: "Left out of the sitemap, and search engines are asked not to list it." }),
+          seoNoindex: f.boolean({ label: "Hide from search engines", group: SEO_GROUP, default: false, help: "Removes the page from the sitemap and asks search engines not to list it." }),
         }
       : undefined,
   editor: {
