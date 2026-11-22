@@ -1,0 +1,71 @@
+/* The dropdown list: each question a row between hairlines that opens to its answer. */
+.uf-dropdowns {
+  display: flex;
+  flex-direction: column;
+}
+.uf-dropdown {
+  margin: 0 calc(-1 * var(--spacing-XS));
+}
+.uf-dropdown summary {
+  display: block;
+  padding: 0 var(--spacing-XS);
+  border-radius: var(--radius-md);
+  list-style: none;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.uf-dropdown-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-XXS);
+  padding: var(--spacing-M) 0;
+  border-top: 1px solid var(--color-hairline-on-white);
+  transition: border-color 0.15s;
+}
+.uf-dropdown summary::-webkit-details-marker {
+  display: none;
+}
+.uf-dropdown:last-child:not([open]) .uf-dropdown-row {
+  border-bottom: 1px solid var(--color-hairline-on-white);
+}
+.uf-dropdown-title {
+  flex: 1;
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-body-lg-font-size);
+  font-weight: var(--type-body-lg-font-weight);
+  line-height: var(--type-body-lg-line-height);
+  transition: color 0.15s;
+}
+.uf-dropdown[open] .uf-dropdown-title {
+  color: var(--color-primary-on-white);
+}
+.uf-dropdown-caret {
+  flex: none;
+  width: var(--spacing-XXS);
+  height: var(--spacing-XXS);
+  color: var(--color-secondary-on-white);
+  transform: rotate(180deg);
+  transition: transform 0.15s;
+}
+.uf-dropdown[open] .uf-dropdown-caret {
+  color: var(--color-primary-on-white);
+  transform: none;
+}
+.uf-dropdown-body {
+  margin: 0 var(--spacing-XS);
+  padding: var(--spacing-XXS) 0 var(--spacing-L);
+  color: var(--color-secondary-on-white);
+}
+.uf-dropdown:last-child[open] .uf-dropdown-body {
+  border-bottom: 1px solid var(--color-hairline-on-white);
+}
+@media (--breakpoint-md) {
+  .uf-dropdown summary:is(:hover, :focus-visible) {
+    background: var(--palette-grey-20);
+    outline-offset: 0;
+  }
+  .uf-dropdown summary:is(:hover, :focus-visible) .uf-dropdown-row,
+  .uf-dropdown:has(summary:is(:hover, :focus-visible)) + .uf-dropdown .uf-dropdown-row {
+    border-color: transparent;
+  }
+}

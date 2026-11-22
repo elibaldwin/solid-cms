@@ -1,0 +1,196 @@
+/* A ranked table: its rows are grids, a rank, the name, the value and any more values. */
+.uf-table-title {
+  margin: 0 0 var(--spacing-XS);
+  font-size: var(--type-display-3-font-size);
+  font-weight: var(--type-display-3-font-weight);
+  line-height: var(--type-display-3-line-height);
+  letter-spacing: var(--type-display-3-letter-spacing);
+}
+.uf-table-intro {
+  margin: 0 0 var(--spacing-L);
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-body-lg-font-size);
+  font-weight: var(--type-body-lg-font-weight);
+  line-height: var(--type-body-lg-line-height);
+}
+
+/* The tabs: a radio group drawn as the site's buttons, the chosen one filled. */
+.uf-table-tabs {
+  display: flex;
+  gap: var(--spacing-base-L);
+  margin: 0 calc(-1 * var(--spacing-XS)) var(--spacing-S);
+  padding: var(--spacing-base-M) var(--spacing-XS);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.uf-table-tab {
+  position: relative;
+  flex: none;
+  padding: calc(var(--spacing-XXS) - var(--spacing-base-S)) var(--spacing-S);
+  border: 1px solid var(--color-button-light);
+  border-radius: var(--radius-lg);
+  white-space: nowrap;
+  cursor: pointer;
+  font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
+  line-height: var(--button-line-height);
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.uf-table-tab:hover {
+  border-color: var(--palette-magenta-500);
+}
+.uf-table-tab:has(:checked) {
+  border-color: var(--color-button-branded);
+  background: var(--color-button-branded);
+  color: var(--color-primary-on-dark);
+}
+.uf-table-tab:has(:checked):hover {
+  border-color: var(--palette-magenta-600);
+  background: var(--palette-magenta-600);
+}
+.uf-table-tab:has(:focus-visible),
+.uf-table-more:has(:focus-visible) {
+  outline: var(--focus-outline-width) dashed var(--color-button-dark);
+  outline-offset: var(--focus-outline-offset);
+}
+
+/* Only the chosen tab's description and rows show; the first, where :has() isn't known. */
+.uf-table [data-tab]:not([data-tab="0"]) {
+  display: none;
+}
+.uf-table:has(.uf-table-tab:not(:first-child) :checked) [data-tab="0"] {
+  display: none;
+}
+.uf-table:has(.uf-table-tab:nth-child(2) :checked) [data-tab="1"],
+.uf-table:has(.uf-table-tab:nth-child(3) :checked) [data-tab="2"],
+.uf-table:has(.uf-table-tab:nth-child(4) :checked) [data-tab="3"],
+.uf-table:has(.uf-table-tab:nth-child(5) :checked) [data-tab="4"],
+.uf-table:has(.uf-table-tab:nth-child(6) :checked) [data-tab="5"] {
+  display: block;
+}
+
+.uf-table-grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--type-body-lg-font-size);
+}
+.uf-table-panel {
+  --cells: 2fr 1fr;
+}
+.uf-table-panel[data-wide] {
+  --cells: repeat(var(--columns), minmax(0, 1fr));
+}
+@media (--breakpoint-md) {
+  .uf-table-panel {
+    --cells: 3fr 1fr;
+  }
+  .uf-table-panel[data-wide] {
+    --cells: 3fr 3fr repeat(var(--extra), 2fr);
+  }
+}
+.uf-table-row {
+  display: grid;
+  grid-template-columns: var(--cells);
+  align-items: baseline;
+  column-gap: var(--spacing-base-L);
+  font-size: var(--type-headlines-s-font-size);
+  font-weight: var(--type-headlines-s-font-weight);
+  line-height: var(--type-headlines-s-line-height);
+}
+.uf-table-panel[data-numbered] .uf-table-row {
+  grid-template-columns: calc((var(--digits) + 1) * 1ch) var(--cells);
+}
+.uf-table-panel[data-numbered] thead th:first-child {
+  grid-column: span 2;
+}
+.uf-table-row :is(th, td) {
+  padding: 0;
+  text-align: left;
+  font-weight: inherit;
+  overflow-wrap: anywhere;
+}
+thead .uf-table-row {
+  align-items: end;
+  padding-bottom: var(--spacing-XS);
+}
+.uf-table-grid tbody {
+  border-top: 1px solid var(--color-button-medium);
+}
+tbody .uf-table-row {
+  padding: var(--spacing-XS) 0;
+  border-bottom: 1px solid var(--color-hairline-default);
+}
+.uf-table-row a {
+  text-decoration: underline;
+  text-underline-offset: var(--link-underline-offset);
+}
+.uf-table-name a {
+  text-decoration-color: var(--color-text-highlight);
+  text-decoration-thickness: var(--link-underline-thickness);
+}
+.uf-table-row a:hover {
+  color: var(--color-text-highlight);
+}
+
+/* A row's details: under its name, opened from it. */
+.uf-table-details summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-base-S);
+  list-style: none;
+  cursor: pointer;
+}
+.uf-table-details summary::-webkit-details-marker {
+  display: none;
+}
+.uf-table-details summary:hover {
+  color: var(--color-text-highlight);
+}
+.uf-table-caret {
+  width: var(--spacing-base-L);
+  height: var(--spacing-base-L);
+  margin: 0 var(--spacing-base-M);
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-25%) rotate(45deg);
+  transition: transform 0.15s;
+}
+.uf-table-details[open] .uf-table-caret {
+  transform: translateY(25%) rotate(225deg);
+}
+.uf-table-details p {
+  margin: var(--spacing-base-L) 0 0;
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-body-xs-font-size);
+  font-weight: var(--type-body-xs-font-weight);
+  line-height: var(--type-body-xs-line-height);
+}
+
+.uf-table-sources {
+  padding-top: var(--spacing-M);
+}
+
+/* "See all": the rows past the block's maximum show when it is checked. */
+.uf-table-panel:not(:has(.uf-table-more :checked)) [data-more] {
+  display: none;
+}
+.uf-table-more {
+  position: relative;
+  display: inline-block;
+  margin-top: var(--spacing-M);
+  padding: var(--spacing-XXS) var(--spacing-S);
+  border: 1px solid var(--color-button-light);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
+  line-height: var(--button-line-height);
+  transition: border-color 0.15s;
+}
+.uf-table-more:hover {
+  border-color: var(--palette-magenta-500);
+}
+.uf-table-more:has(:checked) .uf-table-more-all,
+.uf-table-more:not(:has(:checked)) .uf-table-more-less {
+  display: none;
+}

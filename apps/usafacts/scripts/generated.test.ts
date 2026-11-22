@@ -11,6 +11,6 @@ test("GEN-1 to GEN-5: the generated schema loads, with its page types, types, to
   // The breakpoints the content's styles name, and the design system's two wider ones.
   expect(Object.keys(config.tokens).filter((name) => name.startsWith("breakpoint."))).toEqual(["breakpoint.md", "breakpoint.lg", "breakpoint.xl", "breakpoint.2xl"]);
   expect(Object.keys(config.tokens).filter((name) => name.startsWith("text."))).toEqual(["text.small", "text.large", "text.huge"]);
-  expect(Object.keys(config.richText.highlightThemes ?? {})).toEqual(["DEFAULT", "MAGENTA", "BLUE", "GREEN", "PURPLE", "INDIGO", "LAVENDER", "RED"]);
+  expect(Object.keys(config.richText.highlightThemes ?? {})).toEqual(["DEFAULT", "MAGENTA", "BLUE", "GREEN", "PURPLE", "INDIGO", "LAVENDER", "RED", "ANSWER"]);
   expect([...config.pages.values()].every((page) => page.route.endsWith("/*path"))).toBe(true);
 });
