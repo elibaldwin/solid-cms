@@ -1,0 +1,173 @@
+{
+  "note": "Owner-approved rewrites of editor copy, round 2, 2026-11-22. \"current\" is what the code says now. Example values stand where the code fills something in: keep the code's own placeholders. \" / \" separates distinct strings in one row. remove: true means delete the field's help text and keep its label.",
+  "approved": [
+    {
+      "id": "p01",
+      "group": "Publishing, scheduling and discarding",
+      "current": "Every change saved since this page was last published, on Nov 19, is thrown away. It goes back to what visitors see now.",
+      "after": "You'll lose every change made since this page was last published on Nov 19. The page reverts to its published version."
+    },
+    {
+      "id": "p03",
+      "group": "Publishing, scheduling and discarding",
+      "current": "It would have published these changes.",
+      "after": "Once the draft is discarded, the scheduled publish will not occur."
+    },
+    {
+      "id": "p04",
+      "group": "Publishing, scheduling and discarding",
+      "current": "Undo, in the message that follows, brings it all back. The draft is also kept in the page's history, as “Discarded draft”.",
+      "after": "This action can be reverted. The draft is also saved in the page's history as “Discarded draft”."
+    },
+    {
+      "id": "p05",
+      "group": "Publishing, scheduling and discarding",
+      "current": "It is as it was last published, and its scheduled publish is removed.",
+      "after": "Reverted to the last published version. Its scheduled publish was cancelled."
+    },
+    {
+      "id": "p09",
+      "group": "Publishing, scheduling and discarding",
+      "current": "Visitors stop seeing them at once. Their content stays here, as drafts, and every published version stays in their history.",
+      "after": "Visitors will stop seeing these right away. They aren't deleted. They stay here as drafts, and their history is retained."
+    },
+    {
+      "id": "p07",
+      "group": "Publishing, scheduling and discarding",
+      "current": "Visitors will stop seeing it right away. It isn't deleted. It stays here as a draft, and its history is kept.",
+      "after": "Visitors will stop seeing it right away. It isn't deleted. It stays here as a draft, and its history is retained."
+    },
+    {
+      "id": "p11",
+      "group": "Publishing, scheduling and discarding",
+      "current": "Publish or unpublish “X” at a set time. It happens on the server, whether or not anyone has the editor open.",
+      "after": "Pick a time to automatically publish or unpublish “X”."
+    },
+    {
+      "id": "p24",
+      "group": "Publishing, scheduling and discarding",
+      "current": "Not saved · changed elsewhere",
+      "after": "Not saved · edited by someone else"
+    },
+    {
+      "id": "e10",
+      "group": "Errors and deleting",
+      "current": "This is not valid JSON, so it was not applied.",
+      "after": "Invalid JSON"
+    },
+    {
+      "id": "d07",
+      "group": "Errors and deleting",
+      "current": "Nothing uses it. Deleting it removes the file and what is said about it, and can't be undone.",
+      "after": "This asset isn't used anywhere. Deleting it can't be undone."
+    },
+    {
+      "id": "l01",
+      "group": "Pages, lists and assets",
+      "current": "Every page of the site. Open one to edit it on the canvas.",
+      "after": "All pages. Open one to edit it."
+    },
+    {
+      "id": "l02",
+      "group": "Pages, lists and assets",
+      "current": "Make the first one with New page.",
+      "after": "Create a page to get started."
+    },
+    {
+      "id": "l04",
+      "group": "Pages, lists and assets",
+      "current": "The copy is a draft with an address of its own.",
+      "after": "Saved as a draft with a new address."
+    },
+    {
+      "id": "l06",
+      "group": "Pages, lists and assets",
+      "current": "Where the page will be on the site. It follows the title until you change it.",
+      "after": "Generated from the title unless you change it."
+    },
+    {
+      "id": "l07",
+      "group": "Pages, lists and assets",
+      "current": "Images and files for pages and entries to use.",
+      "after": "All images and files."
+    },
+    {
+      "id": "l16",
+      "group": "Pages, lists and assets",
+      "current": "No page draws the header / It is edited in place, inside a page that shows it.",
+      "after": "The header isn't used on any page / It can be edited once a page displays it."
+    },
+    {
+      "id": "x02",
+      "group": "Page editor",
+      "current": "This block has nothing to fill in. Its look is on the Style tab.",
+      "after": "This block has no fields. To change how it looks, use the Style tab."
+    },
+    {
+      "id": "x10",
+      "group": "Page editor",
+      "current": "Not set here: the fragment's own value shows.",
+      "after": "Falls back to the fragment's default value."
+    },
+    {
+      "id": "x19",
+      "group": "Page editor",
+      "current": "A look made for this component. What you set below applies on top of it, to this block only.",
+      "after": "Styles set below override the variant on this block only."
+    },
+    {
+      "id": "x20",
+      "group": "Page editor",
+      "current": "Custom CSS needs raw values, which aren't available to you here.",
+      "after": "Custom CSS isn't available for your account."
+    },
+    {
+      "id": "x24",
+      "group": "Page editor",
+      "current": "This slot holds at most 3.",
+      "after": "Only 3 blocks are allowed here."
+    },
+    {
+      "id": "x16",
+      "group": "Page editor",
+      "current": "Edit fragment on its own",
+      "after": "Open fragment on its own"
+    },
+    {
+      "id": "s01",
+      "group": "SEO and built-in block fields",
+      "current": "Where the original of this page is, when it repeats another. Leave empty for its own address.",
+      "remove": true
+    },
+    {
+      "id": "s05",
+      "group": "SEO and built-in block fields",
+      "current": "When columns would be narrower than this, there are fewer of them.",
+      "remove": true
+    },
+    {
+      "id": "s06",
+      "group": "SEO and built-in block fields",
+      "current": "How wide the picture is on the page, as an image's “sizes” says it: \"(min-width: 60rem) 50vw, 100vw\". The whole width unless said.",
+      "after": "Examples: “100vw”, “50vw”, “(min-width: 60rem) 50vw, 100vw”."
+    },
+    {
+      "id": "s08",
+      "group": "SEO and built-in block fields",
+      "current": "A page on YouTube, Vimeo, Google Maps, OpenStreetMap or Spotify. Anything else is shown as a link.",
+      "after": "Paste a link from YouTube, Vimeo, Google Maps, OpenStreetMap or Spotify. Others are shown as plain links."
+    },
+    {
+      "id": "s10",
+      "group": "SEO and built-in block fields",
+      "current": "Markup that can't be built from blocks. It runs only on the published page, and only if the site allows it.",
+      "remove": true
+    },
+    {
+      "id": "s11",
+      "group": "SEO and built-in block fields",
+      "current": "What the site asks for this menu by, such as main or footer.",
+      "after": "Identifies this menu in the site's code, for example main or footer."
+    }
+  ]
+}

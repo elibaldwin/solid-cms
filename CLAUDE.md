@@ -11,4 +11,5 @@ A prototype code-first visual CMS on Solid 2.0, Bun and Postgres.
 - Solid 2.0 is newer than most training data. Check `docs/SOLID-NOTES.md` or the official docs before using any Solid API, and never write Solid 1.x patterns from memory.
 - The editor is built only from `@cms/ui` (`packages/ui`), in its tokens: no literal colors or sizes in editor or plugin CSS. `/admin/_ui` shows every component.
 - Commit each verified chunk with conventional commits. Never push unless asked.
+- Editor copy is plain product copy, in the words a person would use: say what happened or what to do next. Avoid "of its own", "as it is", "at once", "goes too" and clipped titles like "Not left:". A failure reads "Couldn't …". Field help says what to enter, and a field whose label explains it has none. `qa/copy/` holds the wording the owner approved: match its voice, and don't reword those strings.
 - Tests cover behavior and acceptance criteria, not what types already guarantee. Keep comments minimal.
