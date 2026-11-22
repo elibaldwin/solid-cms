@@ -11,8 +11,20 @@ interface Block {
   slots?: Record<string, Block[]>;
 }
 
-/** Whether a block of a type is anywhere in the page's blocks. */
-const has = (blocks: readonly Block[], type: string): boolean => blocks.some((block) => block.type === type || Object.values(block.slots ?? {}).some((inner) => has(inner, type)));
+/** The blocks that draw the page's title: the answer page's, and the explainer's two pickers. */
+const TITLES = new Set(["GeoPickerTitle", "AgencyPickerTitle", "AnyPickerTitle"]);
+
+/** Whether a title block is anywhere in the page's blocks. */
+const hasTitle = (blocks: readonly Block[]): boolean => blocks.some((block) => TITLES.has(block.type) || Object.values(block.slots ?? {}).some(hasTitle));
+
+type Datasets = { dataset?: { lastRetrieved?: string } }[] | undefined;
+
+/** The page's own update date, else its newest dataset's. */
+function updatedOf(fields: Record<string, unknown>): string | undefined {
+  if (typeof fields.customUpdatedTimestamp === "string" && fields.customUpdatedTimestamp) return fields.customUpdatedTimestamp;
+  const dates = ((fields.datasets as Datasets) ?? []).map((entry) => entry?.dataset?.lastRetrieved).filter((date): date is string => typeof date === "string" && !Number.isNaN(Date.parse(date)));
+  return dates.sort((a, b) => Date.parse(b) - Date.parse(a))[0];
+}
 
 const link = (value: unknown): PageLink | undefined => {
   const entry = value as { name?: string; url?: string } | undefined;
@@ -22,8 +34,9 @@ const link = (value: unknown): PageLink | undefined => {
 type Guides = { items?: { title?: string; shortTitle?: string; path?: string }[] } | undefined;
 
 /**
- * An answer page (SHELL-2): its blocks on one grid, the banner across it and the first update status beside it from
- * lg up, then the page's sources and the guides that include it. It follows the page as it is edited.
+ * An answer page (SHELL-2) or an explainer (SHELL-3): its blocks on one grid, the banner across it and the first update
+ * status beside it from lg up, then the page's sources and the guides that include it. It follows the page as it is
+ * edited.
  */
 export default function AnswerShell(props: { fields: Record<string, unknown>; queries?: Readonly<Record<string, unknown>>; blocks?: readonly Block[]; children: JSX.Element }) {
   const trail = createMemo(() => {
@@ -40,13 +53,16 @@ export default function AnswerShell(props: { fields: Record<string, unknown>; qu
     get trail() {
       return trail();
     },
+    get updated() {
+      return updatedOf(props.fields);
+    },
   };
   return (
     <ShellContext value={shell}>
       <article class="uf-answer">
         <div class="uf-answer-grid">
           {/* A page with no title block still has its heading. */}
-          <Show when={!has(props.blocks ?? [], "GeoPickerTitle")}>
+          <Show when={!hasTitle(props.blocks ?? [])}>
             <h1 class="uf-answer-title">{shell.title}</h1>
           </Show>
           {props.children}

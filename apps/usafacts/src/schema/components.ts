@@ -74,7 +74,7 @@ export const imported = [
     group: "Imported",
     props: {},
   }),
-  component(placeholder("Agency Picker Title", []), {
+  component(deferred(() => import("../components/explainer/AgencyPickerTitle")), {
     name: "AgencyPickerTitle",
     label: "Agency Picker Title",
     mode: "static",
@@ -204,7 +204,7 @@ export const imported = [
       ),
     },
   }),
-  component(placeholder("Any Picker Title", []), {
+  component(deferred(() => import("../components/explainer/AnyPickerTitle")), {
     name: "AnyPickerTitle",
     label: "Any Picker Title",
     mode: "static",
@@ -212,15 +212,15 @@ export const imported = [
     props: {
       pageBanner: f.object(
         {
-          pageBannerIcon: f.image(),
+          pageBannerIcon: f.image({ label: "Page Icon" }),
           pageBannerTheme: f.select(
             ["INDIGO", "GREEN", "PURPLE", "LAVENDER", "BLUE", "DARK_MAGENTA", "BRAND_CONTENT"],
-            { default: "INDIGO" },
+            { label: "Page Color Theme", default: "INDIGO" },
           ),
         },
-        { help: "Page banner settings. When blank, no page banner will be displayed." },
+        { label: "Page Theme", help: "Page banner settings. When blank, no page banner will be displayed." },
       ),
-      pickerType: f.text({ help: "The type to display in the user facing text on the picker" }),
+      pickerType: f.text({ label: "What the list is of", help: "As readers see it, such as Visa or Amendments." }),
       options: f.pageQuery("pickerOptions"),
     },
   }),
@@ -283,9 +283,9 @@ export const imported = [
             { default: "Default" },
           ),
           iconPosition: f.select(["None", "Left", "Right", "Alone"], { label: "Icon", default: "None" }),
-          iconName: f.text({ label: "Icon choice", help: "Choose an icon from the design system library" }),
+          iconName: f.text({ label: "Icon choice", help: "The icon's name, such as external or download." }),
           linkType: f.select(["Standard", "Download"], {
-            help: "Download only forces a file download (with the filename below) for URLs on this site. For a URL on another domain, browsers ignore that and just open the link instead.",
+            help: "Download saves the file, under the name below, for an address on this site. A link to another site opens instead.",
             default: "Standard",
           }),
           downloadFileName: f.text({
@@ -314,9 +314,9 @@ export const imported = [
             { default: "Default" },
           ),
           iconPosition: f.select(["None", "Left", "Right", "Alone"], { label: "Icon", default: "None" }),
-          iconName: f.text({ label: "Icon choice", help: "Choose an icon from the design system library" }),
+          iconName: f.text({ label: "Icon choice", help: "The icon's name, such as external or download." }),
           linkType: f.select(["Standard", "Download"], {
-            help: "Download only forces a file download (with the filename below) for URLs on this site. For a URL on another domain, browsers ignore that and just open the link instead.",
+            help: "Download saves the file, under the name below, for an address on this site. A link to another site opens instead.",
             default: "Standard",
           }),
           downloadFileName: f.text({
@@ -467,7 +467,7 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(placeholder("BasicCard", []), {
+  component(deferred(() => import("../components/cards/BasicCard")), {
     name: "BasicCard",
     mode: "static",
     group: "Imported",
@@ -741,7 +741,7 @@ export const imported = [
     props: {},
     slots: { children: {} },
   }),
-  component(placeholder("Button", []), {
+  component(deferred(() => import("../components/button/Button")), {
     name: "Button",
     mode: "static",
     group: "Imported",
@@ -754,18 +754,18 @@ export const imported = [
         { default: "Default" },
       ),
       fill: f.boolean({
-        help: "Filled vs. outlined. Not shown for \"Light grey\" or \"Light grey on grey\" -- those colors have no outline treatment in the design.",
+        help: "Off draws an outline. Light grey and Light grey on grey have no outline, so they stay filled.",
         default: true,
       }),
       iconPosition: f.select(["None", "Left", "Right", "Alone"], { label: "Icon", default: "None" }),
-      iconName: f.text({ label: "Icon choice", help: "Choose an icon from the design system library" }),
+      iconName: f.text({ label: "Icon choice", help: "The icon's name, such as external or download." }),
       linkType: f.select(["Standard", "Download"], {
-        help: "Download only forces a file download (with the filename below) for URLs on this site. For a URL on another domain, browsers ignore that and just open the link instead.",
+        help: "Download saves the file, under the name below, for an address on this site. A link to another site opens instead.",
         default: "Standard",
       }),
       downloadFileName: f.text({
         label: "Download filename",
-        help: "Suggested filename for the downloaded file (optional)",
+        help: "The name the file is saved under. Optional.",
         showIf: { field: "linkType", equals: "Download" },
       }),
       fullWidth: f.boolean({ default: false }),
@@ -773,7 +773,7 @@ export const imported = [
       style: f.select(
         ["Primary", "Secondary on white", "Secondary on grey", "Secondary on dark", "Secondary on color"],
         {
-          help: "Deprecated -- use Fill and Color above for new buttons. Kept only so existing content keeps rendering.",
+          help: "The older way to set the look. It applies while Fill and Color are at their defaults: use those for new buttons.",
           group: "Advanced",
         },
       ),
@@ -825,9 +825,9 @@ export const imported = [
             },
           ),
           iconPosition: f.select(["None", "Left", "Right", "Alone"], { label: "Icon", default: "None" }),
-          iconName: f.text({ label: "Icon choice", help: "Choose an icon from the design system library" }),
+          iconName: f.text({ label: "Icon choice", help: "The icon's name, such as external or download." }),
           linkType: f.select(["Standard", "Download"], {
-            help: "Download only forces a file download (with the filename below) for URLs on this site. For a URL on another domain, browsers ignore that and just open the link instead.",
+            help: "Download saves the file, under the name below, for an address on this site. A link to another site opens instead.",
             default: "Standard",
           }),
           downloadFileName: f.text({
@@ -855,9 +855,9 @@ export const imported = [
             },
           ),
           iconPosition: f.select(["None", "Left", "Right", "Alone"], { label: "Icon", default: "None" }),
-          iconName: f.text({ label: "Icon choice", help: "Choose an icon from the design system library" }),
+          iconName: f.text({ label: "Icon choice", help: "The icon's name, such as external or download." }),
           linkType: f.select(["Standard", "Download"], {
-            help: "Download only forces a file download (with the filename below) for URLs on this site. For a URL on another domain, browsers ignore that and just open the link instead.",
+            help: "Download saves the file, under the name below, for an address on this site. A link to another site opens instead.",
             default: "Standard",
           }),
           downloadFileName: f.text({
@@ -942,13 +942,14 @@ export const imported = [
       button: f.boolean({ default: true }),
     },
   }),
-  component(placeholder("CardLockup", ["children"]), {
+  component(deferred(() => import("../components/cards/CardLockup")), {
     name: "CardLockup",
     mode: "static",
     group: "Imported",
     props: {
       desktopColumns: f.text({
-        help: "Number of columns to display on desktop. On tablet it will be 2 columns and mobile 1 column.",
+        label: "Columns on desktop",
+        help: "Tablets show 2 columns, and phones 1.",
         default: "4",
       }),
     },
@@ -1059,7 +1060,7 @@ export const imported = [
       ),
     },
   }),
-  component(placeholder("Read More Section", ["children"]), {
+  component(deferred(() => import("../components/answer/CollapsibleSection")), {
     name: "CollapsibleSection",
     label: "Read More Section",
     mode: "static",
@@ -1074,7 +1075,7 @@ export const imported = [
         { default: "Default", showIf: { field: "buttonType", equals: "Button" } },
       ),
       fill: f.boolean({
-        help: "Filled vs. outlined. Not shown for “Light grey” or “Light grey on grey” -- those colors have no outline treatment in the design.",
+        help: "Off draws an outline. Light grey and Light grey on grey have no outline, so they stay filled.",
         default: true,
       }),
     },
@@ -1727,13 +1728,14 @@ export const imported = [
       }),
     },
   }),
-  component(placeholder("Location Picker Card", []), {
+  component(deferred(() => import("../components/answer/GeoPickerCard")), {
     name: "GeoPickerCard",
     label: "Location Picker Card",
     mode: "static",
     group: "Imported",
     props: {
       siblings: f.pageQuery("siblings"),
+      top: f.pageQuery("top"),
       legacy: f.json({ group: "Legacy" }),
     },
   }),
@@ -2665,9 +2667,9 @@ export const imported = [
       legacy: f.json({ group: "Legacy" }),
     },
   }),
-  component(placeholder("Quiz", []), {
+  component(islands.Quiz, {
     name: "Quiz",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
       question: f.richText({
@@ -2688,7 +2690,8 @@ export const imported = [
         sizes: "text",
         tables: true,
         indent: true,
-        help: "Optional custom success message. \"See how others answered below\" is always automatically appended. Defaults to \"Nice work, that's right!\" if not provided.",
+        label: "Right answer message",
+        help: "Shown after a right answer. Leave empty for \"Nice work, that's right!\"",
       }),
       errorText: f.richText({
         headings: [1, 2, 3, 4, 5, 6],
@@ -2697,7 +2700,8 @@ export const imported = [
         sizes: "text",
         tables: true,
         indent: true,
-        help: "Optional custom error message when answer is incorrect. \"The correct value is [answer].\" and \"See how others answered below\" are always automatically appended. Defaults to \"Oops, better dig into the data.\" if not provided.",
+        label: "Wrong answer message",
+        help: "Shown after a wrong answer, followed by \"The correct value is\" and the answer. Leave empty for \"Oops, better dig into the data.\"",
       }),
       tiktokVideoId: f.text(),
     },
@@ -3431,7 +3435,7 @@ export const imported = [
       }),
     },
   }),
-  component(placeholder("Updated Date", []), {
+  component(deferred(() => import("../components/answer/UpdatedDate")), {
     name: "UpdatedDate",
     label: "Updated Date",
     mode: "static",

@@ -10,4 +10,5 @@ export const islands = {
   InlineNewsletter: lazy(() => import("./components/newsletter/InlineNewsletter")),
   InlineNewsletterCollapsed: lazy(() => import("./components/newsletter/InlineNewsletterCollapsed")),
   InlineNewsletterHighlight: lazy(() => import("./components/newsletter/InlineNewsletterHighlight")),
+  Quiz: lazy(() => import("./components/quiz/Quiz")),
 };

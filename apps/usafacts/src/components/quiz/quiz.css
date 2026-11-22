@@ -1,0 +1,61 @@
+/* The quiz: a grey card, the question large, each option a row between hairlines, then whether the answer was right. */
+.uf-quiz {
+  padding: var(--spacing-L) var(--spacing-XS);
+  border-radius: var(--radius-lg);
+  background: var(--color-background-medium);
+}
+.uf-quiz-link {
+  color: var(--color-text-highlight);
+  font-size: var(--type-body-sm-font-size);
+  line-height: var(--type-body-sm-line-height);
+}
+.uf-quiz-question {
+  margin-top: var(--spacing-base-L);
+  color: var(--color-primary-on-white);
+  font-size: var(--type-display-3-font-size);
+  font-weight: var(--type-display-3-font-weight);
+  line-height: var(--type-display-3-line-height);
+  letter-spacing: var(--type-display-3-letter-spacing);
+}
+.uf-quiz-question * {
+  color: var(--color-primary-on-white);
+}
+.uf-quiz-form {
+  padding-top: var(--spacing-L);
+}
+.uf-quiz-form fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.uf-quiz-option {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-XXS);
+  padding: var(--spacing-M) 0;
+  border-top: 1px solid var(--color-hairline-on-grey);
+  cursor: pointer;
+  font-size: var(--type-body-md-font-size);
+  line-height: var(--type-body-md-line-height);
+}
+.uf-quiz-option input {
+  flex: none;
+  width: var(--spacing-XS);
+  height: var(--spacing-XS);
+  margin: 0;
+  accent-color: var(--color-text-highlight);
+  cursor: pointer;
+}
+.uf-quiz-form .uf-btn {
+  margin-top: var(--spacing-XXS);
+}
+.uf-quiz-result:not(:empty) {
+  margin: var(--spacing-M) 0 0;
+  color: var(--color-secondary-on-white);
+}
+@media (--breakpoint-md) {
+  .uf-quiz {
+    margin: 0 calc(-1 * var(--spacing-L));
+    padding: var(--spacing-L);
+  }
+}

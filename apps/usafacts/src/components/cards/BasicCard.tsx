@@ -1,0 +1,158 @@
+import { editable } from "@cms/solid/edit";
+import { Image, type ImageAsset } from "@cms/solid/image";
+import { RichText, type RichTextValue } from "@cms/solid/richtext";
+import type { JSX } from "@solidjs/web";
+import { Match, Show, Switch } from "solid-js";
+import { ButtonIcon } from "../button/look";
+import { Arrow } from "../newsletter/newsletter";
+
+interface Props {
+  type?: string;
+  title?: RichTextValue;
+  description?: RichTextValue;
+  eyebrow?: string;
+  detail?: string;
+  url?: string;
+  prompt?: string;
+  ctaText?: string;
+  ctaUrl?: string;
+  buttonText?: string;
+  image?: ImageAsset;
+  color?: string;
+  localized?: boolean;
+  number?: string;
+  numberColor?: string;
+  arrowAlignment?: string;
+  openInNewWindow?: boolean;
+  id?: string;
+  class?: string;
+}
+
+const TYPES = new Set(["Small", "Large", "Number", "NumberLarge", "Stripe", "Highlighted", "Colorful", "Prompt"]);
+const NUMBER_COLORS = new Set(["Purple 500", "Indigo 500", "Green 500", "Blue 700", "Lavender 700", "Magenta 500"]);
+const COLORS = new Set(["Indigo", "Green", "Yellow", "Blue", "Olive", "Purple"]);
+
+/** A rich text prop's words, typed into on the canvas (AUTHOR-1). */
+function Text(props: { class: string; prop: string; doc?: RichTextValue }) {
+  return (
+    <div class={["uf-rich-text", props.class]} data-cms-edit={editable(props.prop)}>
+      <RichText doc={props.doc} />
+    </div>
+  );
+}
+
+/** The card as a link to its page when it has one, else a box. */
+function Surface(props: { card: Props; kind: string; children: JSX.Element }) {
+  const color = () => (props.kind === "Colorful" && COLORS.has(props.card.color ?? "") ? props.card.color!.toLowerCase() : undefined);
+  return (
+    <Show
+      when={props.card.url && props.kind !== "Prompt"}
+      fallback={
+        <div id={props.card.id} class={["uf-basic-card", props.card.class]} data-type={props.kind.toLowerCase()} data-color={color()}>
+          {props.children}
+        </div>
+      }
+    >
+      <a
+        id={props.card.id}
+        class={["uf-basic-card", props.card.class]}
+        data-type={props.kind.toLowerCase()}
+        data-color={color()}
+        href={props.card.url}
+        target={props.card.openInNewWindow ? "_blank" : undefined}
+        rel={props.card.openInNewWindow ? "noopener" : undefined}
+      >
+        {props.children}
+      </a>
+    </Show>
+  );
+}
+
+/**
+ * A card, in each type the content uses: small and large with an image and an arrow, a number beside or above its
+ * title, a stripe with its button, a highlight, a colorful card, and a prompt with the link to add USAFacts to Claude.
+ * The prompt's copy button is left out: it would be the only script on its page (COMP-2).
+ */
+export default function BasicCard(props: Props) {
+  const kind = () => (TYPES.has(props.type ?? "") ? props.type! : "Small");
+  const numberColor = () => (kind() === "NumberLarge" && NUMBER_COLORS.has(props.numberColor ?? "") ? props.numberColor!.toLowerCase().replace(" ", "-") : undefined);
+  const arrow = () => (["Small", "Large", "Colorful"].includes(kind()) && (props.url || (kind() === "Colorful" && props.detail)) ? true : false);
+  return (
+    <Surface card={props} kind={kind()}>
+      <Switch
+        fallback={
+          <>
+            <Show when={props.number && (kind() === "Number" || kind() === "NumberLarge")}>
+              <span class="uf-basic-card-number" style={numberColor() ? { color: `var(--palette-${numberColor()})` } : undefined} data-cms-edit={editable("number")}>
+                {props.number}
+              </span>
+            </Show>
+            <Show when={kind() === "Colorful" && props.eyebrow}>
+              <span class="uf-basic-card-eyebrow" data-cms-edit={editable("eyebrow")}>
+                {props.eyebrow}
+              </span>
+            </Show>
+            <Show when={["Small", "Large", "Colorful"].includes(kind()) && props.image}>
+              <Image class="uf-basic-card-image" asset={props.image} alt="" sizes="140px" />
+            </Show>
+            <div class="uf-basic-card-text">
+              <Text class="uf-basic-card-title" prop="title" doc={props.title} />
+              <Show when={props.description && kind() !== "Number"}>
+                <Text class="uf-basic-card-description" prop="description" doc={props.description} />
+              </Show>
+              <Show when={kind() === "Small" && props.localized}>
+                <span class="uf-basic-card-local">Local data available</span>
+              </Show>
+            </div>
+            <Show when={arrow()}>
+              <div class="uf-basic-card-foot" data-align={props.arrowAlignment === "left" ? "left" : undefined}>
+                <Show when={kind() === "Colorful" && props.detail}>
+                  <span class="uf-basic-card-detail" data-cms-edit={editable("detail")}>
+                    {props.detail}
+                  </span>
+                </Show>
+                <Show when={props.url}>
+                  <span class="uf-basic-card-arrow" aria-hidden="true">
+                    <Arrow />
+                  </span>
+                </Show>
+              </div>
+            </Show>
+          </>
+        }
+      >
+        <Match when={kind() === "Stripe"}>
+          <Text class="uf-basic-card-title" prop="title" doc={props.title} />
+          <Show when={props.description}>
+            <Text class="uf-basic-card-description" prop="description" doc={props.description} />
+          </Show>
+          <Show when={props.url}>
+            <span class="uf-btn uf-basic-card-button" data-look="outline" data-size="small" data-cms-edit={editable("buttonText")}>
+              {props.buttonText?.trim() || "Read more"}
+            </span>
+          </Show>
+        </Match>
+        <Match when={kind() === "Highlighted"}>
+          <Text class="uf-basic-card-title" prop="title" doc={props.title} />
+          <Show when={props.description}>
+            <Text class="uf-basic-card-description" prop="description" doc={props.description} />
+          </Show>
+        </Match>
+        <Match when={kind() === "Prompt"}>
+          <div class="uf-basic-card-text">
+            <Text class="uf-basic-card-title" prop="title" doc={props.title} />
+            <Show when={props.prompt?.trim()}>
+              <p class="uf-basic-card-prompt" data-cms-edit={editable("prompt")}>
+                {props.prompt}
+              </p>
+            </Show>
+          </div>
+          <a class="uf-btn" data-look="primary" data-full="" href={props.ctaUrl?.trim() || "https://claude.ai/directory/connectors/usafacts-connector"} target="_blank" rel="noopener">
+            <span data-cms-edit={editable("ctaText")}>{props.ctaText?.trim() || "Add USAFacts to Claude"}</span>
+            <ButtonIcon name="open-external" />
+          </a>
+        </Match>
+      </Switch>
+    </Surface>
+  );
+}

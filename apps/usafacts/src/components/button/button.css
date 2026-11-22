@@ -1,0 +1,131 @@
+/* Buttons: links and controls in the site's button styles. A look is a fill and a color, or one of the older styles. */
+.uf-btn {
+  --btn-bg: var(--color-button-branded);
+  --btn-text: var(--color-primary-on-dark);
+  --btn-border: transparent;
+  --btn-hover-bg: var(--palette-magenta-600);
+  --btn-hover-text: var(--btn-text);
+  --btn-hover-border: var(--btn-border);
+  --btn-active-bg: var(--palette-magenta-700);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-base-L);
+  width: fit-content;
+  padding: var(--spacing-XXS) var(--spacing-S);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  font-family: inherit;
+  font-size: var(--type-cta-text-font-size);
+  font-weight: var(--type-cta-text-font-weight);
+  line-height: var(--button-line-height);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.uf-btn:is(:hover, :focus-visible) {
+  background: var(--btn-hover-bg);
+  border-color: var(--btn-hover-border);
+  color: var(--btn-hover-text);
+}
+.uf-btn:active {
+  background: var(--btn-active-bg);
+}
+.uf-btn:focus-visible {
+  outline: var(--focus-outline-width) dashed var(--color-button-dark);
+  outline-offset: var(--focus-outline-offset);
+}
+.uf-btn[data-size="small"] {
+  min-height: var(--spacing-M);
+  padding: var(--spacing-base-S) var(--spacing-XXS);
+  border-radius: var(--radius-xl);
+}
+.uf-btn[data-full] {
+  width: 100%;
+  text-align: center;
+}
+.uf-btn[data-icon="alone"] {
+  padding: var(--spacing-XXS);
+}
+.uf-btn[data-icon="alone"][data-size="small"] {
+  padding: var(--spacing-base-L);
+}
+.uf-btn-icon {
+  flex: none;
+  width: var(--spacing-XS);
+  height: var(--spacing-XS);
+}
+.uf-btn[data-size="small"] .uf-btn-icon {
+  width: var(--spacing-XXS);
+  height: var(--spacing-XXS);
+}
+
+.uf-btn[data-look="light-grey"] {
+  --btn-bg: var(--color-button-extra-light);
+  --btn-text: var(--color-primary-on-white);
+  --btn-hover-bg: var(--palette-magenta-500);
+  --btn-hover-text: var(--color-primary-on-dark);
+  --btn-active-bg: var(--palette-magenta-600);
+}
+.uf-btn[data-look="dark-grey"] {
+  --btn-bg: var(--color-button-grey);
+  --btn-hover-bg: var(--palette-magenta-500);
+  --btn-active-bg: var(--palette-magenta-600);
+}
+.uf-btn[data-look="black"] {
+  --btn-bg: var(--color-button-dark);
+  --btn-hover-bg: var(--palette-magenta-500);
+  --btn-active-bg: var(--palette-magenta-600);
+}
+.uf-btn[data-look="white"],
+.uf-btn[data-look="white-on-brand"] {
+  --btn-bg: var(--palette-white);
+  --btn-text: var(--color-primary-on-white);
+  --btn-hover-bg: var(--palette-magenta-500);
+  --btn-hover-text: var(--color-primary-on-dark);
+  --btn-active-bg: var(--palette-magenta-600);
+}
+.uf-btn[data-look="white-on-brand"] {
+  --btn-hover-bg: var(--color-button-grey);
+  --btn-active-bg: var(--color-button-dark);
+}
+.uf-btn[data-look="light-grey-on-grey"] {
+  --btn-bg: var(--palette-grey-50);
+  --btn-text: var(--color-primary-on-white);
+  --btn-hover-bg: var(--palette-grey-200);
+  --btn-active-bg: var(--palette-grey-300);
+}
+/* The outlines: no fill, a border that turns magenta. */
+.uf-btn[data-look^="outline"] {
+  border: 1px solid var(--btn-border);
+  --btn-bg: transparent;
+  --btn-text: var(--color-primary-on-white);
+  --btn-border: var(--color-button-light);
+  --btn-hover-bg: transparent;
+  --btn-hover-border: var(--palette-magenta-500);
+  --btn-active-bg: transparent;
+}
+.uf-btn[data-look^="outline"]:active {
+  border-color: var(--palette-magenta-600);
+}
+.uf-btn[data-look="outline-on-grey"],
+.uf-btn[data-look="outline-black"] {
+  --btn-border: var(--color-button-dark);
+}
+.uf-btn[data-look="outline-dark-grey"] {
+  --btn-border: var(--color-button-grey);
+}
+.uf-btn[data-look="outline-on-dark"],
+.uf-btn[data-look="outline-on-color"] {
+  --btn-text: var(--palette-white);
+  --btn-border: var(--palette-white);
+}
+.uf-btn[data-look="outline-on-color"] {
+  --btn-hover-border: var(--color-button-grey);
+}
+.uf-btn[data-look="outline-on-dark"]:focus-visible,
+.uf-btn[data-look="outline-on-color"]:focus-visible {
+  outline-color: var(--palette-white);
+}
