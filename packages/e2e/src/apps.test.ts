@@ -58,8 +58,8 @@ const PURE = ["@cms/solid/edit", "@cms/solid/image", "@cms/solid/richtext"];
 
 test("RENDER-1 (TEST-4): no app's component source imports anything from the CMS but the editing, image and rich text helpers", () => {
   const files = [...new Glob("*/src/components/**/*.tsx").scanSync({ cwd: apps })].filter((path) => !path.endsWith(".test.tsx"));
-  // Every app that writes components of its own: the reference app and the three demos.
-  expect(new Set(files.map((path) => path.split("/")[0]))).toEqual(new Set(["reference", "demo-news", "demo-store", "demo-restaurant"]));
+  // Every app that writes components of its own: the reference app, the three demos and the USAFacts prototype.
+  expect(new Set(files.map((path) => path.split("/")[0]))).toEqual(new Set(["reference", "demo-news", "demo-store", "demo-restaurant", "usafacts"]));
   const imports = files.flatMap((path) => [...readFileSync(join(apps, path), "utf8").matchAll(/from\s+["'](@cms\/[^"']+)["']/g)].map((match) => `${path}: ${match[1]}`));
   expect(imports.filter((entry) => !PURE.some((allowed) => entry.endsWith(`: ${allowed}`)))).toEqual([]);
 });

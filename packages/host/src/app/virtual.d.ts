@@ -7,5 +7,5 @@ declare module "virtual:cms-app" {
   export const config: CmsConfig<AnyComponent>;
   export const site: Site;
   export const islands: IslandMap;
-  export const PageView: Component<{ type: string; fields: Record<string, unknown>; children: JSX.Element }>;
+  export const PageView: Component<{ type: string; fields: Record<string, unknown>; queries?: Readonly<Record<string, unknown>>; blocks?: readonly import("@cms/core").Block[]; children: JSX.Element }>;
 }

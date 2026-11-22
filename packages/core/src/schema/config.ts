@@ -176,8 +176,15 @@ export interface CmsConfigInput<Impl> {
  * `region({ label: "Promo strip", blocks: { allow: ["Heading", "Text"] } })`.
  */
 export type RegionInput =
-  | { readonly label: string; readonly component: string | { readonly name: string }; readonly blocks?: undefined }
-  | { readonly label: string; readonly blocks: { readonly allow?: readonly string[] }; readonly component?: undefined };
+  | { readonly label: string; readonly component: string | { readonly name: string }; readonly blocks?: undefined; readonly initial?: RegionInitial }
+  | { readonly label: string; readonly blocks: { readonly allow?: readonly string[] }; readonly component?: undefined; readonly initial?: undefined };
+
+/** What a region reads to fill its component's props, once, when it is first made: entries by type, as published. */
+export interface RegionReader {
+  find(type: string, options?: { select?: Record<string, unknown>; limit?: number }): Promise<Record<string, unknown>[]>;
+}
+/** A component region's first props, from content the site already has (an imported header entry, say). */
+export type RegionInitial = (read: RegionReader) => Promise<Record<string, unknown>>;
 
 /**
  * A layout region: its name, its label, and the fragment that holds it. A component region's fragment is locked to
@@ -191,6 +198,8 @@ export interface RegionDef {
   readonly component?: string;
   /** A block region's components (REGION-2). Every component when left out. */
   readonly allow?: readonly string[];
+  /** A component region's first props, read when its fragment is made (SHELL-1). Its component's defaults otherwise. */
+  readonly initial?: RegionInitial;
 }
 
 /** Declares a region of the site's layout, such as its header or footer (REGION-1). */

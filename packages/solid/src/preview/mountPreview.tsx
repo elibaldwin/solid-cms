@@ -30,6 +30,7 @@ import {
   type ResolvedRefs,
   type RichTextDoc,
   type RichTextStyleOptions,
+  emptyQueryResult,
 } from "@cms/core";
 import type { RichEditor, RichHost } from "@cms/richtext";
 import type { JSX } from "@solidjs/web";
@@ -132,7 +133,12 @@ export const STYLES_ID = "cms-styles";
 export const LAYOUT_STYLES_ID = "cms-layout-styles";
 
 /** The host's page body: whatever it renders around the blocks from the page's own fields. */
-export type PageView = Component<{ type: string; fields: Record<string, unknown>; children: JSX.Element }>;
+/**
+ * A page type's own view around its blocks: its fields, the results of the queries the page type runs once per page
+ * (NEEDS-2) by name, and its blocks as stored, for a shell that draws what isn't a block, or draws a block's options
+ * in a place of its own (SHELL-2).
+ */
+export type PageView = Component<{ type: string; fields: Record<string, unknown>; queries?: Readonly<Record<string, unknown>>; blocks?: readonly Block[]; children: JSX.Element }>;
 
 /** Makes `target` equal to `next` without replacing it: the renderer holds on to this object and reads paths from it. */
 function replaceResolved(target: ResolvedRefs, next: ResolvedRefs): void {
@@ -257,11 +263,13 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
                 layoutStyles.textContent = css;
               },
             );
+            // The page type's own queries, resolved with the page, as the blocks that read them get them.
+            const pageQueries = () => Object.fromEntries(Object.keys(config.pages.get(doc().type)?.queries ?? {}).map((name) => [name, state.resolved[`blocks/$page/${name}`]?.[0] ?? emptyQueryResult()]));
             // Drawn again when a page field typed into on the canvas is done: the browser replaced its text nodes.
             const pageView = () => (
               <Show when={String(state.remount[PAGE_KEY] ?? 0)} keyed>
                 {(_drawn) => (
-                  <options.PageView type={doc().type} fields={fields()}>
+                  <options.PageView type={doc().type} fields={fields()} queries={pageQueries()} blocks={doc().blocks}>
                     <PreviewBlocks config={config} blocks={doc().blocks} resolved={state.resolved} registry={registry} remount={state.remount} fragments={state.fragments} />
                   </options.PageView>
                 )}

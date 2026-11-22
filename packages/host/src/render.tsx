@@ -157,7 +157,7 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
         <Show when={result.page} fallback={drawn.fallback}>
           {(page) => (
             <Embeds config={config}>
-              <PageBody type={page().type} fields={page().fields}>
+              <PageBody type={page().type} fields={page().fields} queries={page().queries} blocks={page().blocks}>
                 <PublishedBlocks config={config} blocks={page().blocks} />
               </PageBody>
             </Embeds>

@@ -1,11 +1,14 @@
-import { defineConfig } from "@cms/core";
+import { defineConfig, region } from "@cms/core";
 import { colorAliases, components, highlightThemes, pages, remoteHosts, tokens, types } from "./src/schema";
+import { footerFromImport, headerFromImport, siteFooter, siteHeader } from "./src/components/site";
 import { privatePageTypes } from "./src/scope";
 
 // The schema is source kept by hand (src/schema), ejected from the Builder import (BASE-1, DECISIONS 0118). A change to it
 // needs a migration.
 export default defineConfig({
-  components,
+  components: [...components, siteHeader, siteFooter],
+  // The header and footer are layout regions, each one component, first filled from the imported entries (SHELL-1).
+  layout: { regions: { header: region({ label: "Site header", component: siteHeader, initial: headerFromImport }), footer: region({ label: "Site footer", component: siteFooter, initial: footerFromImport }) } },
   types,
   pages: pages.map((def) => (privatePageTypes.has(def.name) ? { ...def, public: false as const } : def)),
   tokens,

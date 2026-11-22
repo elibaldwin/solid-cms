@@ -74,11 +74,12 @@ export class RegionFragmentError extends Error {
  * Makes each layout region's fragment that isn't there yet, named by its region and published (LAYOUT-1): a component
  * region's with its one block at its fields' defaults (REGION-1), a block region's empty. Returns the ids it made.
  */
-export async function ensureRegions(cms: Pick<Cms, "get" | "create" | "publish">, config: CmsConfig): Promise<string[]> {
+export async function ensureRegions(cms: Pick<Cms, "get" | "create" | "publish" | "find">, config: CmsConfig): Promise<string[]> {
   const made: string[] = [];
   for (const region of config.regions.values()) {
     if (await cms.get(region.fragment)) continue;
-    await cms.create(FRAGMENT_TYPE, { name: region.label, blocks: region.component ? [regionBlock(region)] : [], params: [] }, { id: region.fragment });
+    const props = region.component && region.initial ? await region.initial({ find: (type, options) => cms.find(type, options as never) as Promise<Record<string, unknown>[]> }) : {};
+    await cms.create(FRAGMENT_TYPE, { name: region.label, blocks: region.component ? [regionBlock(region, props)] : [], params: [] }, { id: region.fragment });
     await cms.publish(region.fragment);
     made.push(region.fragment);
   }

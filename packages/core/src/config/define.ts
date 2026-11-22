@@ -96,7 +96,7 @@ function checkRegions(input: CmsConfigInput<unknown>, types: ReadonlyMap<string,
     if (component !== undefined && declared.blocks) throw new ConfigError(`${where} is either one component or composed from blocks, not both.`);
     if (component !== undefined && !components.has(component)) throw new ConfigError(`${where} is the component "${component}", which the config doesn't declare.`);
     for (const allowed of declared.blocks?.allow ?? []) if (!components.has(allowed)) throw new ConfigError(`${where} allows "${allowed}", which the config doesn't declare.`);
-    regions.set(name, { name, label: declared.label, fragment: regionFragmentId(name), ...(component === undefined ? {} : { component }), ...(declared.blocks?.allow ? { allow: declared.blocks.allow } : {}) });
+    regions.set(name, { name, label: declared.label, fragment: regionFragmentId(name), ...(component === undefined ? {} : { component }), ...(declared.blocks?.allow ? { allow: declared.blocks.allow } : {}), ...(declared.initial ? { initial: declared.initial } : {}) });
   }
   for (const def of pages.values()) {
     for (const name of def.regions ?? []) if (!regions.has(name)) throw new ConfigError(`Page type "${def.name}" draws region "${name}", which the layout doesn't declare.`);
