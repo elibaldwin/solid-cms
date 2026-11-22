@@ -18,12 +18,13 @@ test("GEN-5: the generated app opens in the editor and offers 140+ components, e
 
   const palette = await showInsert(page);
   await expect.poll(() => palette.locator("button:not([data-fragment])").count()).toBeGreaterThanOrEqual(140);
-  // A built-in that is a block here, and a placeholder that names its component and shows what is set.
+  // A built-in that is a block here, and a placeholder that names its component and shows what is set. The scale
+  // process's components stay placeholders (BASE-2).
   await expect(palette.getByRole("button", { name: "Add Rich text", exact: true })).toBeVisible();
-  await palette.getByRole("searchbox", { name: "Search blocks" }).fill("Wavey Container");
-  await palette.getByRole("button", { name: "Add Wavey Container", exact: true }).click();
-  await expect(frame().locator('[data-component="Wavey Container"]')).toContainText("Wavey Container");
+  await palette.getByRole("searchbox", { name: "Search blocks" }).fill("Scale Big Number Group");
+  await palette.getByRole("button", { name: "Add Scale Big Number Group", exact: true }).click();
+  await expect(frame().locator('[data-component="Scale Big Number Group"]')).toContainText("Scale Big Number Group");
   await showOutline(page);
-  await expect(outlineRow(page, "Wavey Container")).toBeVisible();
-  await expect(panel(page)).toContainText("Wavey Container");
+  await expect(outlineRow(page, "Scale Big Number Group")).toBeVisible();
+  await expect(panel(page)).toContainText("Scale Big Number Group");
 });

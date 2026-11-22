@@ -4,11 +4,15 @@
  * first update status, on a page with a banner, columns 1 and 2.
  */
 .uf-answer-grid,
-.uf-answer-after {
+.uf-answer-after,
+.uf-layout {
   --margin: var(--spacing-XS);
   --gap: var(--spacing-XS);
   --cols: 4;
   --col: calc((min(100%, var(--size-container) + 2 * var(--margin)) - 2 * var(--margin) - (var(--cols) - 1) * var(--gap)) / var(--cols));
+}
+.uf-answer-grid,
+.uf-answer-after {
   display: grid;
   grid-template-columns: [full-start] minmax(calc(var(--margin) - var(--gap)), 1fr) repeat(var(--cols), [col] var(--col)) [content-end] minmax(calc(var(--margin) - var(--gap)), 1fr) [full-end];
   column-gap: var(--gap);
@@ -41,7 +45,8 @@
 }
 @media (--breakpoint-md) {
   .uf-answer-grid,
-  .uf-answer-after {
+  .uf-answer-after,
+  .uf-layout {
     --margin: var(--spacing-dXL);
     --gap: var(--spacing-S);
     --cols: 8;
@@ -49,7 +54,8 @@
 }
 @media (--breakpoint-lg) {
   .uf-answer-grid,
-  .uf-answer-after {
+  .uf-answer-after,
+  .uf-layout {
     /* The live grid's 28px gap is between its spacing tokens (TOK-4). */
     --gap: calc(var(--spacing-S) + var(--spacing-base-M));
     --cols: 12;

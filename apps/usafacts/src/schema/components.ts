@@ -148,10 +148,10 @@ export const imported = [
       style: f.select(["primary", "secondary"], { default: "primary" }),
     },
   }),
-  component(placeholder("Homepage animated headline rotation", []), {
+  component(islands.AnimatedHeadlineRotation, {
     name: "AnimatedHeadlineRotation",
     label: "Homepage animated headline rotation",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
       groups: f.array(
@@ -189,9 +189,9 @@ export const imported = [
       legacy: f.json({ group: "Legacy" }),
     },
   }),
-  component(placeholder("AnswerCarousel", []), {
+  component(islands.AnswerCarousel, {
     name: "AnswerCarousel",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
       heading: f.text({ default: "Fast facts:" }),
@@ -246,9 +246,9 @@ export const imported = [
       ),
     },
   }),
-  component(placeholder("ArrowCarousel", ["children"]), {
+  component(islands.ArrowCarousel, {
     name: "ArrowCarousel",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
       buttonLocation: f.text({ default: "bottom" }),
@@ -453,10 +453,10 @@ export const imported = [
       buttons: f.json({ label: "Buttons" }),
     },
   }),
-  component(placeholder("Autoplay Carousel", ["children"]), {
+  component(islands.AutoplayCarousel, {
     name: "AutoplayCarousel",
     label: "Autoplay Carousel",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
       autoplayIntervalSeconds: f.number({
@@ -527,7 +527,7 @@ export const imported = [
       legacy: f.json({ group: "Legacy" }),
     },
   }),
-  component(placeholder("Basic Header", []), {
+  component(deferred(() => import("../components/basic/BasicHeader")), {
     name: "BasicHeader",
     label: "Basic Header",
     mode: "static",
@@ -955,9 +955,9 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(placeholder("Carousel", ["children"]), {
+  component(islands.Carousel, {
     name: "Carousel",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
       centerColumns: f.text({ label: "Desktop centered column width", default: "12" }),
@@ -1339,9 +1339,9 @@ export const imported = [
       color: f.text({ help: "Hairline on white, Hairline on grey or Hairline on dark.", default: "Hairline on white" }),
     },
   }),
-  component(placeholder("DotCarousel", ["children"]), {
+  component(islands.DotCarousel, {
     name: "DotCarousel",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
       columnSpan: f.text({ label: "Column span", default: "3 / 11" }),
@@ -1360,7 +1360,7 @@ export const imported = [
       size: f.select(["small", "large", "aside"], { label: "Variant", default: "large" }),
     },
   }),
-  component(placeholder("FancyCard", []), {
+  component(deferred(() => import("../components/cards/FancyCard")), {
     name: "FancyCard",
     mode: "static",
     group: "Imported",
@@ -1388,7 +1388,7 @@ export const imported = [
       }),
     },
   }),
-  component(placeholder("Featured Video", []), {
+  component(deferred(() => import("../components/video/FeaturedVideo")), {
     name: "FeaturedVideo",
     label: "Featured Video",
     mode: "static",
@@ -1476,7 +1476,7 @@ export const imported = [
       buttonText: f.text(),
     },
   }),
-  component(placeholder("Featurette (New)", []), {
+  component(deferred(() => import("../components/cards/FeaturetteV2")), {
     name: "FeaturetteV2",
     label: "Featurette (New)",
     mode: "static",
@@ -1812,7 +1812,7 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(placeholder("Grid Item", ["children"]), {
+  component(deferred(() => import("../components/layout/GridItem")), {
     name: "GridItem",
     label: "Grid Item",
     mode: "static",
@@ -1822,8 +1822,7 @@ export const imported = [
         {
           row: f.text({
             label: "Row span",
-            help: "Enter start and end rows you would like your grid item to span (e.g. \"1 / 3\")",
-            default: "1 / auto",
+            help: "The rows it takes, such as \"1 / 3\". Leave it empty to follow the item before it.",
             group: "Advanced",
           }),
           col: f.text({ label: "Column span", default: "1 / -1" }),
@@ -1837,8 +1836,7 @@ export const imported = [
         {
           row: f.text({
             label: "Row span",
-            help: "Enter start and end rows you would like your grid item to span (e.g. \"1 / 3\")",
-            default: "1 / auto",
+            help: "The rows it takes, such as \"1 / 3\". Leave it empty to follow the item before it.",
             group: "Advanced",
           }),
           col: f.text({ label: "Column span", default: "1 / -1" }),
@@ -1852,8 +1850,7 @@ export const imported = [
         {
           row: f.text({
             label: "Row span",
-            help: "Enter start and end rows you would like your grid item to span (e.g. \"1 / 3\")",
-            default: "1 / auto",
+            help: "The rows it takes, such as \"1 / 3\". Leave it empty to follow the item before it.",
             group: "Advanced",
           }),
           col: f.text({ label: "Column span", default: "1 / -1" }),
@@ -2374,9 +2371,9 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(placeholder("JumpToButton", []), {
+  component(islands.JumpToButton, {
     name: "JumpToButton",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
       includeH2: f.boolean({ label: "Include all H2 headings", default: true }),
@@ -2394,7 +2391,7 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(placeholder("Layout Grid", ["children"]), {
+  component(deferred(() => import("../components/layout/LayoutGrid")), {
     name: "LayoutGrid",
     label: "Layout Grid",
     mode: "static",
@@ -2463,7 +2460,7 @@ export const imported = [
       items: f.array(f.object({ text: f.text(), url: f.text({ label: "URL" }) })),
     },
   }),
-  component(placeholder("Logo Container", ["children"]), {
+  component(deferred(() => import("../components/basic/LogoContainer")), {
     name: "LogoContainer",
     label: "Logo Container",
     mode: "static",
@@ -2516,7 +2513,7 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(placeholder("MediaMentionCard", []), {
+  component(deferred(() => import("../components/cards/MediaMentionCard")), {
     name: "MediaMentionCard",
     mode: "static",
     group: "Imported",
@@ -2633,7 +2630,7 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(placeholder("PhotoBanner", []), {
+  component(deferred(() => import("../components/basic/PhotoBanner")), {
     name: "PhotoBanner",
     mode: "static",
     group: "Imported",
@@ -3057,7 +3054,7 @@ export const imported = [
       }),
     },
   }),
-  component(placeholder("Section Intro", []), {
+  component(deferred(() => import("../components/basic/SectionIntro")), {
     name: "SectionIntro",
     label: "Section Intro",
     mode: "static",
@@ -3111,7 +3108,7 @@ export const imported = [
       legacy: f.json({ group: "Legacy" }),
     },
   }),
-  component(placeholder("Spotlight Article", []), {
+  component(deferred(() => import("../components/cards/SpotlightArticle")), {
     name: "SpotlightArticle",
     label: "Spotlight Article",
     mode: "static",
@@ -3505,7 +3502,7 @@ export const imported = [
       }),
     },
   }),
-  component(placeholder("Video Player CTA", []), {
+  component(deferred(() => import("../components/video/VideoPlayerCTA")), {
     name: "VideoPlayerCTA",
     label: "Video Player CTA",
     mode: "static",
@@ -3516,10 +3513,10 @@ export const imported = [
       title: f.text({ help: "title used for analytics" }),
     },
   }),
-  component(placeholder("Video Player Modal", ["children"]), {
+  component(islands.VideoPlayerModal, {
     name: "VideoPlayerModal",
     label: "Video Player Modal",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
       youtubeId: f.text({
@@ -3545,10 +3542,10 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(placeholder("Video Series", []), {
+  component(islands.VideoSeries, {
     name: "VideoSeries",
     label: "Video Series",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
       headline: f.text({ label: "Headline", help: "Optional. Leave blank to hide the headline." }),
@@ -3698,7 +3695,7 @@ export const imported = [
       seeAllText: f.text({ label: "See all button text", default: "See all videos" }),
     },
   }),
-  component(placeholder("Wavey Container", ["children"]), {
+  component(deferred(() => import("../components/basic/WaveyContainer")), {
     name: "WaveyContainer",
     label: "Wavey Container",
     mode: "static",

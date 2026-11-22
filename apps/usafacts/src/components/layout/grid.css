@@ -1,0 +1,64 @@
+/*
+ * LayoutGrid and GridItem (HOME-3), on the answer page's grid (answer.css gives .uf-layout its margins, gaps and
+ * columns): the grid sits inside the page's margins, at most the container's width, and an item takes the columns
+ * and rows it names for each width, or the whole row.
+ */
+.uf-layout {
+  padding-inline: var(--margin);
+}
+.uf-layout-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  column-gap: var(--gap);
+  max-width: var(--size-container);
+  margin-inline: auto;
+}
+.uf-grid-item {
+  --mobile-rows: auto;
+  --mobile-cols: 1 / -1;
+  --tablet-rows: auto;
+  --tablet-cols: 1 / -1;
+  --desktop-rows: auto;
+  --desktop-cols: 1 / -1;
+  grid-row: var(--mobile-rows);
+  grid-column: var(--mobile-cols);
+  min-width: 0;
+}
+@media (--breakpoint-md) {
+  .uf-grid-item {
+    grid-row: var(--tablet-rows);
+    grid-column: var(--tablet-cols);
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-grid-item {
+    grid-row: var(--desktop-rows);
+    grid-column: var(--desktop-cols);
+  }
+}
+/* The columns, shown while editing a grid that asks for them. */
+.uf-layout-overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: inherit;
+  column-gap: inherit;
+  pointer-events: none;
+}
+.uf-layout-overlay span {
+  background: color-mix(in srgb, var(--palette-red-300) 20%, transparent);
+}
+.uf-layout-overlay span:nth-child(n + 5) {
+  display: none;
+}
+@media (--breakpoint-md) {
+  .uf-layout-overlay span:nth-child(-n + 8) {
+    display: block;
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-layout-overlay span:nth-child(n) {
+    display: block;
+  }
+}
