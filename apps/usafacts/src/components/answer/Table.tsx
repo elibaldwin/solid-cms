@@ -1,5 +1,5 @@
 import { isEditing } from "@cms/solid/edit";
-import { createMemo, createUniqueId, For, Show } from "solid-js";
+import { createMemo, createSignal, createUniqueId, For, Show } from "solid-js";
 import Sources, { uniqueSources } from "./Sources";
 
 type Cell = string | number;
@@ -108,6 +108,9 @@ export default function Table(props: { tableContent?: unknown; maxRows?: number;
             const numbered = () => tab.isNumbered !== false;
             const columns = () => Math.max(2, ...tab.rows.map((row) => 2 + (row.additionalValues?.length ?? 0)));
             const extra = () => Array.from({ length: columns() - 2 }, (_, at) => at);
+            // In the editor, the rows past maxRows are drawn once "See all" is opened: a table can have thousands (AUTHOR-2).
+            const [opened, setOpened] = createSignal(false);
+            const drawn = createMemo(() => (opened() || !isEditing() ? tab.rows : tab.rows.slice(0, maxRows())));
             return (
               <div class="uf-table-panel" data-tab={tabs().length > 1 ? index() : undefined} data-numbered={numbered() ? "" : undefined} data-wide={columns() > 2 ? "" : undefined} style={{ "--extra": columns() - 2, "--columns": columns() }}>
                 <table class="uf-table-grid">
@@ -120,7 +123,7 @@ export default function Table(props: { tableContent?: unknown; maxRows?: number;
                     </thead>
                   </Show>
                   <tbody>
-                    <For each={tab.rows}>
+                    <For each={drawn()}>
                       {(row, at) => (
                         <tr class="uf-table-row" data-more={at() >= maxRows() ? "" : undefined}>
                           <Show when={numbered()}>
@@ -151,7 +154,7 @@ export default function Table(props: { tableContent?: unknown; maxRows?: number;
                 </Show>
                 <Show when={tab.rows.length > maxRows()}>
                   <label class="uf-table-more">
-                    <input type="checkbox" class="uf-visually-hidden" />
+                    <input type="checkbox" class="uf-visually-hidden" onChange={() => setOpened(true)} />
                     <span class="uf-table-more-all">See all ({tab.rows.length})</span>
                     <span class="uf-table-more-less">See less</span>
                   </label>

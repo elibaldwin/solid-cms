@@ -80,4 +80,14 @@ test.describe("in the editor", () => {
     await expect(chat).toHaveText("Ask the reef");
     await expect(frame.getByText("The variant's words.")).toBeVisible();
   });
+
+  test("AUTHOR-2: in the editor, a table's rows past its first ones are drawn once See all is opened", async ({ page }, testInfo) => {
+    execFileSync("bun", ["e2e/components-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
+    const frame = await openEditor(page, `c${"6".padStart(31, "0")}`, { fresh: true });
+    const most = frame.getByRole("table", { name: "Fish counted, by place: Most" });
+    await expect(most.getByRole("row", { name: /Coral Point/ })).toBeVisible();
+    await expect(most.getByRole("row", { name: /Shell Isle/ })).toHaveCount(0);
+    await frame.getByText("See all (3)").click();
+    await expect(most.getByRole("row", { name: /Shell Isle/ })).toBeVisible();
+  });
 });

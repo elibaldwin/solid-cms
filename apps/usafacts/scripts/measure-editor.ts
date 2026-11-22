@@ -127,7 +127,8 @@ test("the editor on the full import", async ({ page, context }) => {
     await expect.poll(() => page.frames().some((candidate) => candidate.url().includes("/admin/preview")), { timeout: 60_000 }).toBe(true);
     const frame = page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
     await expect(frame.locator("main").first()).toBeVisible({ timeout: 60_000 });
-    await expect(frame.locator("[data-component]").first()).toBeVisible({ timeout: 60_000 });
+    // The page's blocks are drawn: its first heading, paragraph or text.
+    await expect(frame.locator("main :is(h1, h2, p, .cms-rich-text)").first()).toBeVisible({ timeout: 60_000 });
     result[`ready ${type}`] = { ms: since(started), outlineRows: await page.getByRole("tree", { name: "Blocks" }).getByRole("treeitem").count() };
   }
   started = performance.now();
