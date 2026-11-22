@@ -92,6 +92,7 @@
 }
 .uf-callout-pre {
   color: var(--color-secondary-on-white);
+  font-family: var(--type-eyebrow-font-family);
   text-transform: uppercase;
   font-size: var(--type-eyebrow-font-size);
   font-weight: var(--type-eyebrow-font-weight);

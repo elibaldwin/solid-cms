@@ -1,4 +1,8 @@
 import { execFileSync } from "node:child_process";
+import { keptFile } from "@cms/host/remote";
+import { mkdir, rm, writeFile } from "node:fs/promises";
+import { basename, dirname } from "node:path";
+import { CHART_DATA } from "../src/server/cms";
 import type { Page, Route } from "@playwright/test";
 import { e2eDatabase, expect, test } from "@cms/e2e";
 import { pageHosts } from "../src/hosts";
@@ -83,6 +87,8 @@ test("CHART-4: a chart offers its image and its data to download, and its data a
   await otherHosts(page);
   await page.goto(PATH);
   const [image, table] = [page.locator(".uf-chart").nth(0), page.locator(".uf-chart").nth(1)];
+  // The round button at the card's top right opens to the downloads.
+  await image.getByLabel("Download", { exact: true }).click();
   await expect(image.getByRole("link", { name: "Download image" })).toHaveAttribute("href", "https://cdn.usafacts.org/invented/tide-heights.png");
   const csv = await image.getByRole("link", { name: "Download CSV" }).getAttribute("href");
   expect(decodeURIComponent(csv!.replace(/^data:text\/csv;charset=utf-8,/, ""))).toBe("Month,Height\nJanuary,4.1\nFebruary,3.8\nMarch,4.4");
@@ -147,4 +153,25 @@ test("COMP-2: a page with no chart loads no script", async ({ page }) => {
   await page.goto("/answers/harbor-tides/depth");
   await expect(page.locator(".uf-big-number")).toBeVisible();
   expect(scripts).toEqual([]);
+});
+
+test("CHART-8: a remote chart's kept data is an asset of this origin: the page doesn't carry it, and this origin serves the kept copy without asking the remote host", async ({ page, request }) => {
+  const remote = "https://staticweb.usafacts.org/flourish/invented-neap-tides.json";
+  const file = keptFile(CHART_DATA.dir, remote);
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(file, JSON.stringify({ template: "@flourish/line-bar-pie", version: "1", data: { data: [{ Tide: "Neap", Height: 2.1 }] } }));
+  try {
+    const hosts = await otherHosts(page);
+    await page.goto(PATH);
+    await scrollThrough(page);
+    expect(await page.content()).not.toContain("Neap");
+    // The address a chart fetches its data from when it starts (with the key, as the island has it).
+    const served = await request.get(`${CHART_DATA.servedAt}/${basename(file)}`);
+    expect(served.status()).toBe(200);
+    expect(await served.json()).toMatchObject({ data: { data: [{ Tide: "Neap" }] } });
+    expect((await request.get(`${CHART_DATA.servedAt}/not-kept-0123456789abcdef.json`)).status()).toBe(404);
+    expect(hosts).not.toContain("staticweb.usafacts.org");
+  } finally {
+    await rm(file, { force: true });
+  }
 });

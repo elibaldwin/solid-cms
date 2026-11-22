@@ -71,11 +71,12 @@
 .uf-search {
   display: inline-grid;
   place-items: center;
-  width: var(--spacing-M);
-  height: var(--spacing-M);
-  padding: 0;
+  width: calc(var(--spacing-M) + var(--spacing-base-L));
+  height: calc(var(--spacing-M) + var(--spacing-base-L));
+  padding: var(--spacing-base-L);
   border: 0;
-  background: none;
+  border-radius: var(--radius-full);
+  background: var(--color-background-medium);
   color: inherit;
   cursor: not-allowed;
 }
@@ -214,12 +215,12 @@
     display: none;
   }
 }
-/* The live site steps through two widths of its own between lg and xl (TOK-4): here the bar widens at xl. */
+/* The live site steps through three widths of its own between lg and xl (TOK-4): here the bar shows six topics at xl. */
 @media (--breakpoint-xl) {
-  .uf-nav-topics > li:nth-child(-n + 5) {
+  .uf-nav-topics > li:nth-child(-n + 6) {
     display: list-item;
   }
-  .uf-nav-overflow:nth-child(-n + 5) {
+  .uf-nav-overflow:nth-child(-n + 6) {
     display: none;
   }
 }

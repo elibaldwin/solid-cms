@@ -23,12 +23,24 @@ export const uniqueSources = (value: unknown): SourceEntry[] => {
   });
 };
 
-/** A chart's or a group of numbers' sources. The live site lists them in a dialog; here they open in place, with no script. */
+/** Names in a sentence: "A", "A and B", "A, B and C". */
+const listed = (names: string[]) => (names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
+
+/**
+ * A chart's or a group of numbers' sources: one line, "Source: the agencies →", as on the live site, which opens to
+ * each source. The live site opens a dialog; here they open in place, with no script.
+ */
 export default function Sources(props: { sources: SourceEntry[] }) {
+  const agencies = () => [...new Set(props.sources.map((source) => source.agencyName!))];
   return (
     <Show when={props.sources.length > 0}>
       <details class="uf-sources">
-        <summary>Sources</summary>
+        <summary>
+          Source: {listed(agencies())}
+          <span class="uf-sources-arrow" aria-hidden="true">
+            {" →"}
+          </span>
+        </summary>
         <ul>
           <For each={props.sources}>
             {(source) => (

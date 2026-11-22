@@ -3,7 +3,7 @@ import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { remoteJsonSource, type RemoteJsonOptions } from "./remote";
+import { keptJsonResponse, remoteJsonSource, type RemoteJsonOptions } from "./remote";
 import { watchSources, type CachedPage } from "./site";
 
 // CHART-8: a remote chart's data is read on the server, kept, and never holds up a page. The remote host here is a
@@ -80,5 +80,21 @@ test("CHART-8: a failed read isn't repeated on every request, and is tried again
 
 test("CHART-8: an address on a host that isn't listed, or not over https, is never requested", async () => {
   expect(await make().resolve(["https://elsewhere.example/a.json", "http://charts.example/b.json", "not an address"])).toEqual({});
+  expect(requests).toEqual([]);
+});
+
+test("CHART-8: served at an address of this origin, a page gets the kept copy's address, which serves only what is kept", async () => {
+  remote[chart(3)] = { ms: 5, body: '{"data":{"rows":[3]}}' };
+  const answers = (await make({ servedAt: "/chart-data" }).resolve([chart(3), chart(4)])) as Record<string, { href: string }>;
+  expect(Object.keys(answers)).toEqual([chart(3)]);
+  const href = answers[chart(3)]!.href;
+  expect(href).toMatch(/^\/chart-data\/chart-3-[0-9a-f]{16}\.json$/);
+  const served = await keptJsonResponse(dir, "/chart-data", href);
+  expect(await served?.json()).toEqual({ data: { rows: [3] } });
+  // Nothing else is served, and nothing is asked of the other host.
+  requests = [];
+  expect(await keptJsonResponse(dir, "/chart-data", "/chart-data/chart-4-0123456789abcdef.json")).toBeUndefined();
+  expect(await keptJsonResponse(dir, "/chart-data", "/chart-data/../secret.json")).toBeUndefined();
+  expect(await keptJsonResponse(dir, "/chart-data", "/elsewhere/chart.json")).toBeUndefined();
   expect(requests).toEqual([]);
 });

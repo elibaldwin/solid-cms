@@ -149,6 +149,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0141 — The side-by-side's sample, and how the side-by-side and the sweep work (SIDE-1, SIDE-2, COVER-4)](#0141--the-side-by-sides-sample-and-how-the-side-by-side-and-the-sweep-work-side-1-side-2-cover-4) | active |
 | [0142 — M39's base: what isn't public, what isn't drawn, regions from content, and what a page view gets (BASE-2, COVER-1 to COVER-3, SHELL-1)](#0142--m39s-base-what-isnt-public-what-isnt-drawn-regions-from-content-and-what-a-page-view-gets-base-2-cover-1-to-cover-3-shell-1) | active |
 | [0143 — The answer page's shell, its picker, and how components are drawn (SHELL-2, PICK-1, COMP-1 to COMP-3)](#0143--the-answer-pages-shell-its-picker-and-how-components-are-drawn-shell-2-pick-1-comp-1-to-comp-3) | active |
+| [0144 — A remote chart's kept data is an asset of this origin (CHART-8, BASE-2)](#0144--a-remote-charts-kept-data-is-an-asset-of-this-origin-chart-8-base-2) | active. Narrows 0139's "passes it to the chart as inline data" |
 
 <!-- /index -->
 
@@ -2031,3 +2032,13 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
   - `verify` has no key: the CHART-2 test fakes one in the browser and answers Flourish with stand-ins.
 - **QUIET-1 and QUIET-2:** `src/hosts.ts` is the allowlist. The raw HTML block takes `allowRawHtml: { code, media }`. Scripts and frames run only from a code host (Datawrapper); a frame from another host becomes a link to it; inline scripts, event handlers, `javascript:` addresses, `<base>`, `<meta>` and `srcdoc` never run.
 - **The importer** turns a span whose class names a highlight theme into that theme's mark, so the answer sentence comes through. It shows only after a re-load.
+
+## 0144 — A remote chart's kept data is an asset of this origin (CHART-8, BASE-2)
+
+**Status:** active. Narrows 0139's "passes it to the chart as inline data".
+
+- **The ruling (the spec's author, 6f7adb8):** a kept copy of a remote chart's data is an asset. BASE-2 was written against the live site's API routes, not against assets.
+- **So:** the server still reads a remote chart's JSON when it renders the page and keeps it in `.data/flourish` (CHART-8's time limit and remembered failures stand). The page gets only the kept copy's address, `{ href: "/chart-data/<name>-<hash>.json" }` (`remoteJsonSource({ servedAt })`). The chart fetches it when it starts.
+- **The route** (`keptJsonResponse` in `@cms/host/remote`) serves only a file already kept, by a name of the kept form, and never asks another host.
+- **The pages that carried 0.57 to 1.68 MB** of inline chart data now carry an address: the US labor force page is 316 KB.
+- **A chart whose data is remote** has no inline rows for CHART-3's table: without the key, or if Flourish fails, it shows the wrapper's image, or the line saying it isn't available.

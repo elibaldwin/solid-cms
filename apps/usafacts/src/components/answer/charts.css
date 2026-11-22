@@ -54,14 +54,76 @@
 .uf-chart-text > :not(summary) {
   margin: var(--spacing-XS) 0 0;
 }
+.uf-chart {
+  position: relative;
+}
+.uf-chart:has(.uf-chart-download) .uf-chart-head {
+  padding-right: calc(var(--spacing-L) + var(--spacing-XXS));
+}
+.uf-chart-download {
+  position: absolute;
+  top: var(--spacing-L);
+  right: var(--spacing-XS);
+  z-index: 2;
+}
+@media (--breakpoint-md) {
+  .uf-chart-download {
+    right: var(--spacing-L);
+  }
+}
+.uf-chart-download summary {
+  display: grid;
+  place-items: center;
+  width: var(--spacing-L);
+  height: var(--spacing-L);
+  border-radius: var(--radius-full);
+  background: var(--color-background-light);
+  cursor: pointer;
+  list-style: none;
+}
+.uf-chart-download summary::-webkit-details-marker {
+  display: none;
+}
+.uf-chart-download summary:hover {
+  background: var(--color-button-extra-light);
+}
+.uf-chart-download svg {
+  width: var(--spacing-S);
+  height: var(--spacing-S);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
 .uf-chart-downloads {
+  position: absolute;
+  right: 0;
+  top: 100%;
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-S);
-  margin: var(--spacing-XS) 0 0;
+  flex-direction: column;
+  gap: var(--spacing-XXS);
+  min-width: 12rem;
+  margin: var(--spacing-base-L) 0 0;
+  padding: var(--spacing-XS);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-light);
+  box-shadow: var(--shadow-app);
   font-size: var(--type-body-sm-font-size);
   line-height: var(--type-body-sm-line-height);
 }
 .uf-chart-downloads a {
   color: inherit;
+}
+
+/* The chart's footer: its sources, and the site's mark at the right, as on the live site. */
+.uf-chart-foot-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-S);
+}
+.uf-chart-mark {
+  flex: none;
+  font-weight: 600;
+  font-size: var(--type-body-sm-font-size);
+  color: var(--color-secondary-on-white);
 }

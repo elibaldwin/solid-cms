@@ -80,7 +80,12 @@ export default function ChartWrapper(props: {
                 {props.footnote}
               </p>
             </Show>
-            <Sources sources={uniqueSources(props.sources)} />
+            <div class="uf-chart-foot-row">
+              <Sources sources={uniqueSources(props.sources)} />
+              <span class="uf-chart-mark" aria-hidden="true">
+                USAFacts
+              </span>
+            </div>
           </figcaption>
         </div>
       </ChartContext>

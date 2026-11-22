@@ -5,11 +5,14 @@ type Rows = Record<string, unknown>[];
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
+/** The chart's own options, when they are inline in the content. */
+export const chartJson = (json: unknown): FlourishJson | undefined => (isObject(json) ? json : undefined);
+
 /**
- * The chart's options: its inline JSON, or the remote chart's, which the server read and handed over in place of the
- * address (CHART-8). An address that wasn't read, or failed, is a string or null here, and the chart has no data.
+ * Where a remote chart's options are on this origin: the server read and kept them, and handed over the kept copy's
+ * address in place of the remote one (CHART-8). An address that wasn't read, or failed, isn't an object here.
  */
-export const chartJson = (json: unknown, remote: unknown): FlourishJson | undefined => (isObject(json) ? json : isObject(remote) ? remote : undefined);
+export const chartHref = (remote: unknown): string | undefined => (isObject(remote) && typeof remote.href === "string" ? remote.href : undefined);
 
 /** The first list of rows in a chart's data, for the plain table a chart falls back to. */
 export function chartRows(json: FlourishJson | undefined): Rows | undefined {

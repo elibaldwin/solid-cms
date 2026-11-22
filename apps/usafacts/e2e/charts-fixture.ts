@@ -39,6 +39,8 @@ await put("answer-page", 3, {
     { id: "gap-1", type: "Spacer", props: { size: "XL" } },
     chart("table", { title: "Tide data" }, { json: { template: "@flourish/line-bar-pie", version: "1", data: { data: rows } } }),
     chart("none", { title: "Harbor levels" }, { remoteJsonUrl: "https://charts.invalid/harbor-levels.json" }),
+    // CHART-8: a remote chart whose data the test keeps first, so the page reads the kept copy and asks no host.
+    chart("kept", { title: "Tides through the month" }, { remoteJsonUrl: "https://staticweb.usafacts.org/flourish/invented-neap-tides.json" }),
     {
       id: "embed",
       type: "RawHtml",

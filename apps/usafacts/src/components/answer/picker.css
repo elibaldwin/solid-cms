@@ -7,6 +7,9 @@
   display: inline;
   cursor: pointer;
   list-style: none;
+  text-decoration: underline;
+  text-decoration-thickness: var(--link-underline-thickness);
+  text-underline-offset: var(--link-underline-offset);
   border-radius: var(--radius-xs);
   padding: 0 var(--spacing-base-L);
   background: var(--color-shim);

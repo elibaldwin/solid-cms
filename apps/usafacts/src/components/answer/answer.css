@@ -1,9 +1,17 @@
-/* An answer page (SHELL-2): one grid, so the banner can run the full width and the update status sit beside the page. */
+/*
+ * An answer page (SHELL-2) on the live site's layout grid: 4 columns on a phone, 8 from md, 12 from lg, 1280px at
+ * most, with its margins and gaps. The banner runs the full width; the body takes columns 3 to 10 from lg, and the
+ * first update status, on a page with a banner, columns 1 and 2.
+ */
 .uf-answer-grid,
 .uf-answer-after {
-  --gutter: var(--spacing-XS);
+  --margin: var(--spacing-XS);
+  --gap: var(--spacing-XS);
+  --cols: 4;
+  --col: calc((min(100%, var(--size-container) + 2 * var(--margin)) - 2 * var(--margin) - (var(--cols) - 1) * var(--gap)) / var(--cols));
   display: grid;
-  grid-template-columns: [full-start] minmax(var(--gutter), 1fr) [main-start aside-start] minmax(0, calc(var(--size-container) - 2 * var(--gutter))) [main-end aside-end] minmax(var(--gutter), 1fr) [full-end];
+  grid-template-columns: [full-start] minmax(calc(var(--margin) - var(--gap)), 1fr) repeat(var(--cols), [col] var(--col)) [content-end] minmax(calc(var(--margin) - var(--gap)), 1fr) [full-end];
+  column-gap: var(--gap);
   align-content: start;
 }
 /* Builder wrapped a page's blocks in boxes: on the grid, their blocks are its items. */
@@ -14,7 +22,7 @@
 .uf-answer-grid > *,
 .uf-answer-grid > .cms-box > *,
 .uf-answer-after > * {
-  grid-column: main;
+  grid-column: col 1 / content-end;
   min-width: 0;
 }
 .uf-answer-grid > :first-child:not(.uf-banner) {
@@ -26,7 +34,7 @@
 }
 /* With a banner, the first update status stands apart: beside the page from lg up, and the Spacer after it goes. */
 .uf-answer-grid:has(.uf-banner) .uf-status:nth-child(1 of .uf-status) {
-  padding: var(--spacing-M) 0;
+  padding-bottom: var(--spacing-M);
 }
 .uf-answer-grid:has(.uf-banner) .uf-status:nth-child(1 of .uf-status) + .uf-spacer {
   display: none;
@@ -34,22 +42,29 @@
 @media (--breakpoint-md) {
   .uf-answer-grid,
   .uf-answer-after {
-    --gutter: var(--spacing-dXL);
+    --margin: var(--spacing-dXL);
+    --gap: var(--spacing-S);
+    --cols: 8;
   }
 }
 @media (--breakpoint-lg) {
   .uf-answer-grid,
   .uf-answer-after {
-    --content: min(var(--size-container), 100%) - 2 * var(--gutter);
-    grid-template-columns:
-      [full-start] minmax(var(--gutter), 1fr) [aside-start] calc((var(--content)) * 2 / 12) [aside-end] calc((var(--content)) / 12) [main-start] calc((var(--content)) * 8 / 12)
-      [main-end] calc((var(--content)) / 12) minmax(var(--gutter), 1fr) [full-end];
+    /* The live grid's 28px gap is between its spacing tokens (TOK-4). */
+    --gap: calc(var(--spacing-S) + var(--spacing-base-M));
+    --cols: 12;
+  }
+  .uf-answer-grid > *,
+  .uf-answer-grid > .cms-box > *,
+  .uf-answer-after > * {
+    grid-column: col 3 / col 11;
   }
   .uf-answer-grid .uf-banner {
+    grid-column: full;
     margin-bottom: var(--spacing-dXL);
   }
   .uf-answer-grid:has(.uf-banner) .uf-status:nth-child(1 of .uf-status) {
-    grid-column: aside;
+    grid-column: col 1 / col 3;
     grid-row: 2 / span 40;
     align-self: start;
     padding: 0;
@@ -78,9 +93,14 @@
 .uf-banner[data-theme="blue"] { --banner-bg: var(--banner-blue-background); --banner-wave: var(--banner-blue-wave); --banner-icon: var(--banner-blue-icon); --banner-text: var(--banner-blue-text); --banner-picker: var(--banner-blue-picker); --banner-picker-hover: var(--banner-blue-picker-hover); }
 .uf-banner[data-theme="dark-magenta"] { --banner-bg: var(--banner-dark-magenta-background); --banner-wave: var(--banner-dark-magenta-wave); --banner-icon: var(--banner-dark-magenta-icon); --banner-text: var(--banner-dark-magenta-text); --banner-picker: var(--banner-dark-magenta-picker); --banner-picker-hover: var(--banner-dark-magenta-picker-hover); }
 .uf-banner[data-theme="brand-content"] { --banner-bg: var(--banner-brand-content-background); --banner-wave: var(--banner-brand-content-wave); --banner-icon: var(--banner-brand-content-icon); --banner-text: var(--banner-brand-content-text); --banner-picker: var(--banner-brand-content-picker); --banner-picker-hover: var(--banner-brand-content-picker-hover); }
-/* The wave: an ellipse of the wave color, across the top on a phone and down the right side from lg up. */
-.uf-banner {
-  background: radial-gradient(ellipse 90% 60% at 50% 0, var(--banner-wave) 0 60%, transparent 60.5%), var(--banner-bg);
+/* The wave, in the wave color: across the top on a phone, and sweeping up to the top right corner from lg up. */
+.uf-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 11.75rem;
+  background: var(--banner-wave);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 188' preserveAspectRatio='none'%3E%3Cpath d='M0 0H390V96C320 150 250 168 170 150C110 137 60 150 0 188Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
 }
 .uf-banner-inner {
   position: relative;
@@ -103,6 +123,7 @@
   background: var(--banner-icon);
   mask: var(--icon) center / contain no-repeat;
 }
+/* The trail is in the eyebrow style: mono, uppercase. */
 .uf-trail ol {
   display: flex;
   flex-wrap: wrap;
@@ -110,8 +131,11 @@
   list-style: none;
   margin: 0 0 var(--spacing-XS);
   padding: 0;
-  font-size: var(--type-body-sm-font-size);
-  line-height: var(--type-body-sm-line-height);
+  font-family: var(--type-eyebrow-font-family);
+  font-size: var(--type-eyebrow-font-size);
+  font-weight: var(--type-eyebrow-font-weight);
+  line-height: var(--type-eyebrow-line-height);
+  text-transform: var(--type-eyebrow-text-transform);
 }
 .uf-trail li + li::before {
   content: "/";
@@ -133,8 +157,11 @@
   }
 }
 @media (--breakpoint-lg) {
-  .uf-banner {
-    background: radial-gradient(ellipse 55% 75% at 100% 50%, var(--banner-wave) 0 60%, transparent 60.5%), var(--banner-bg);
+  .uf-banner::before {
+    inset: auto 0 0 auto;
+    width: 47.5rem;
+    height: 100%;
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 760 568' preserveAspectRatio='none'%3E%3Cpath d='M0 568C190 548 330 470 420 340C500 225 560 80 760 0V568Z'/%3E%3C/svg%3E");
   }
   .uf-banner-inner {
     flex-direction: row;
@@ -165,20 +192,21 @@
   background: var(--color-button-extra-light);
   position: relative;
 }
-.uf-update-icon::after {
-  content: "";
-  position: absolute;
-  inset: var(--spacing-XS);
-  border: 2px solid currentColor;
-  border-radius: var(--radius-full);
-  border-right-color: transparent;
+.uf-update-icon {
+  display: grid;
+  place-items: center;
 }
-.uf-update-status[data-stopped] .uf-update-icon::after {
-  border-radius: 0;
-  border: 0;
-  inset: var(--spacing-XS);
-  background: var(--color-alert-on-light);
-  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+.uf-update-icon svg {
+  width: var(--spacing-S);
+  height: var(--spacing-S);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.uf-update-status[data-stopped] .uf-update-icon svg {
+  stroke: var(--color-alert-on-light);
 }
 .uf-update-text {
   display: flex;
@@ -314,9 +342,16 @@
 }
 
 /* Sources: a disclosure that lists each source. */
+/* Closed, the sources read as the live line does: "Source: the agencies →". */
 .uf-sources summary {
   cursor: pointer;
+  list-style: none;
+  font-size: var(--type-body-sm-font-size);
+  line-height: var(--type-body-sm-line-height);
   font-weight: 500;
+}
+.uf-sources summary::-webkit-details-marker {
+  display: none;
 }
 .uf-sources summary:hover {
   color: var(--color-text-highlight);

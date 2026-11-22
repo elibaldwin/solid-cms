@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import type { ExternalSource } from "@cms/core/server";
 
 export interface RemoteJsonOptions {
@@ -17,6 +17,29 @@ export interface RemoteJsonOptions {
   /** The largest answer kept, in bytes. */
   maxBytes?: number;
   fetch?: (url: string, init: RequestInit) => Promise<Response>;
+  /**
+   * Where this origin serves the kept copies (keptJsonResponse). When given, a page gets the address of its copy,
+   * `{ href }`, and fetches it when it needs it, so the data isn't written into the page.
+   */
+  servedAt?: string;
+}
+
+const KEPT_NAME = /^[\w-]+-[0-9a-f]{16}\.json$/;
+
+/**
+ * A kept copy, as this origin serves it at `servedAt`: only what is already on disk, and never a request to another
+ * host. Undefined for any other address, or a copy that isn't kept.
+ */
+export async function keptJsonResponse(dir: string, servedAt: string, pathname: string): Promise<Response | undefined> {
+  if (!pathname.startsWith(`${servedAt}/`)) return undefined;
+  const name = pathname.slice(servedAt.length + 1);
+  if (!KEPT_NAME.test(name)) return undefined;
+  try {
+    const body = await readFile(join(dir, name));
+    return new Response(body, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=3600" } });
+  } catch {
+    return undefined;
+  }
 }
 
 /** A copy's file: readable at a glance, and one per address. */
@@ -113,7 +136,8 @@ export function remoteJsonSource(options: RemoteJsonOptions): ExternalSource {
       await Promise.all(
         ids.map(async (id) => {
           const value = await answer(id);
-          if (value !== undefined) answers[id] = value;
+          if (value === undefined) return;
+          answers[id] = options.servedAt ? { href: `${options.servedAt}/${basename(keptFile(options.dir, id))}` } : value;
         }),
       );
       return answers;

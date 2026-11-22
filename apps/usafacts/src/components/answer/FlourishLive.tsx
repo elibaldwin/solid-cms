@@ -2,7 +2,7 @@ import { Image } from "@cms/solid/image";
 import { isServer } from "@solidjs/web";
 import { For, NoHydration, Show, createEffect } from "solid-js";
 import { fileName, toCsv, useChart } from "./chart";
-import { chartJson, chartRows, liveState, skeletonHeights, type SkeletonHeight } from "./flourish";
+import { chartHref, chartJson, chartRows, liveState, skeletonHeights, type FlourishJson, type SkeletonHeight } from "./flourish";
 
 /** How near the viewport a chart is when it starts, and how long it has to draw before its fallback stays. */
 const NEAR = "600px 0px";
@@ -20,10 +20,12 @@ export default function FlourishLive(props: { json?: unknown; remoteJsonUrl?: un
   const chart = useChart();
   // The key is read on the server only, and handed to the page with the chart that needs it.
   const key = isServer ? process.env.FLOURISH_API_KEY || undefined : undefined;
-  const json = () => chartJson(props.json, props.remoteJsonUrl);
+  const json = () => chartJson(props.json);
+  // A remote chart's data is fetched from this origin when the chart starts, and isn't written into the page.
+  const href = () => chartHref(props.remoteJsonUrl);
   const rows = () => chartRows(json());
   const columns = () => Object.keys(rows()?.[0] ?? {});
-  const live = () => Boolean(key && json());
+  const live = () => Boolean(key && (json() || href()));
   const csv = () => {
     if (chart.csv) return chart.csv;
     const found = rows();
@@ -54,10 +56,12 @@ export default function FlourishLive(props: { json?: unknown; remoteJsonUrl?: un
   let root: HTMLDivElement | undefined;
   let box: HTMLDivElement | undefined;
 
-  createEffect(json, (data) => {
+  createEffect(
+    () => json() ?? href(),
+    (source) => {
     const fallback = root?.querySelector<HTMLElement>(":scope > .uf-flourish-fallback");
     const apiKey = fallback?.dataset.flourishKey;
-    if (!data || !apiKey || !root || !box) return;
+    if (!source || !apiKey || !root || !box) return;
     const figure = root;
     const container = box;
     let stopped = false;
@@ -67,6 +71,7 @@ export default function FlourishLive(props: { json?: unknown; remoteJsonUrl?: un
       container.replaceChildren();
     }, DRAW_MS);
     const start = async () => {
+      const data: FlourishJson = typeof source === "string" ? ((await (await fetch(source)).json()) as FlourishJson) : source;
       const { default: Flourish } = await import("@flourish/live-api");
       if (stopped) return;
       const live = new Flourish.Live({
@@ -101,7 +106,8 @@ export default function FlourishLive(props: { json?: unknown; remoteJsonUrl?: un
       near.disconnect();
       clearTimeout(failed);
     };
-  });
+    },
+  );
 
   return (
     <>
@@ -118,8 +124,15 @@ export default function FlourishLive(props: { json?: unknown; remoteJsonUrl?: un
       <NoHydration>
         {/* The data in words, for a reader who can't see the chart, and to download (CHART-4). */}
         <Show when={rows() && (chart.image?.url || live())}>{table(chart.title ? `${chart.title}: the data` : "The chart's data", true)}</Show>
+        {/* The live site's round download button, at the card's top right: it opens to the image and the data. */}
         <Show when={chart.image?.url || csv()}>
-          <p class="uf-chart-downloads">
+          <details class="uf-chart-download">
+            <summary aria-label="Download">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 4v11m-5-5 5 5 5-5M5 19h14" />
+              </svg>
+            </summary>
+            <p class="uf-chart-downloads">
             <Show when={chart.image?.url}>
               {(href) => (
                 <a href={href()} download={fileName(chart.title, "image.png")}>
@@ -134,7 +147,8 @@ export default function FlourishLive(props: { json?: unknown; remoteJsonUrl?: un
                 </a>
               )}
             </Show>
-          </p>
+            </p>
+          </details>
         </Show>
       </NoHydration>
     </>
