@@ -59,7 +59,7 @@ Status: v7.0 (2026-11-22). Builds on v1 to v6 ([REQUIREMENTS.md](REQUIREMENTS.md
 - **BASE-3 (MUST): the key and the fonts stay out of git.**
   - `apps/usafacts/.env` (ignored) holds `FLOURISH_API_KEY`. The owner puts the value there. It is never written into a source file, a test, a document, a commit message or a chat reply.
   - `apps/usafacts/.data/fonts/` (ignored) holds the font files.
-  - A test in `check` fails when a font file is tracked anywhere in the repository, or when `.env` is.
+  - A test in `check` fails when a font file is tracked under `apps/usafacts`, when a tracked file anywhere is named for Aeonik, or when a `.env` file is tracked. The demos' own fonts are open-licensed and stay.
 - **BASE-4 (MUST): fonts.** A script (`bun run fonts` in the app) fetches the 14 files the live site's `globals.css` names (Aeonik 400, 500 and 600 with italics, as woff2 and woff; Aeonik Mono 400 and 600) from the site's static host into `.data/fonts/`, and the app serves them from its own origin. When they are missing the site still works, in the fallback stack the live site declares. `verify` never needs them.
 
 ### 3.2 Tokens (TOK, M39)
@@ -127,6 +127,7 @@ On the live site much of a page isn't blocks: its templates draw the banner, the
 
 - **CHART-1 (MUST, first): find out whether the key works from here.** With the live site's version of the Live API, draw one inline chart and one remote one from `localhost`. Record the answer. If the key is tied to the live site's origins, the image is the default, CHART-2 becomes FUTURE, and the owner is told.
 - **CHART-2 (MUST): Flourish Live charts are drawn with the API,** as an island: started when the chart nears the viewport, in a box of the height its content declares, so nothing moves when it arrives.
+- **CHART-8 (MUST): a remote chart's data never holds up a page** (DECISIONS 0139). The server's read of it has a short time limit; past it, or on an error, the page is sent with CHART-3's fallback and the read isn't repeated on every request. A page whose data is already kept makes no request for it.
 - **CHART-3 (MUST): a chart always shows something.** With no key, or when the API fails: the wrapper's image; with no image, a plain table of the inline data; and last, the title with a line saying the chart isn't available.
 - **CHART-4 (MUST): the chart wrapper:** title, subtitle, the chart, its text, footnote and sources. **SHOULD:** the data table and the download, from the inline data. Left out: sharing, the AI explanation, the chat entry beyond QUIET-3.
 - **CHART-5 (MUST, M41): Datawrapper.** The chart's id is read out of the stored code, and the chart is embedded from it. The stored code itself isn't run. Its image is the fallback.
