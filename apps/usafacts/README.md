@@ -13,3 +13,12 @@ bunx cms import builder load ../../builder-export-<date>.zip --app .   # a later
 bunx cms migrate:generate --name <change>                              # after a change to src/schema
 bun run dev   # http://localhost:4600/admin
 ```
+
+The measuring tools, run by hand and never by `check` or `verify`. Each builds the app and serves the build on the
+import, read only, unless given `--url` of a server already running; their output stays in `.data`.
+
+```sh
+bun run side-by-side   # the sample (src/sample.ts) here and on usafacts.org: .data/side-by-side/index.html
+bun run sweep          # a page for each set of components a page type uses: .data/sweep/summary.md
+bun scripts/sample-pick.ts   # how the sample was chosen, re-derived
+```

@@ -16,7 +16,9 @@
     "import:generate": "cms import builder generate",
     "db:seed": "bun scripts/seed.ts",
     "import:full": "bun scripts/import-full.ts",
-    "measure": "bun scripts/measure.ts && bunx playwright test -c playwright.measure.config.ts"
+    "measure": "bun scripts/measure.ts && bunx playwright test -c playwright.measure.config.ts",
+    "side-by-side": "bun scripts/side-by-side.ts",
+    "sweep": "bun scripts/sweep.ts"
   },
   "dependencies": {
     "@cms/blocks": "workspace:*",
