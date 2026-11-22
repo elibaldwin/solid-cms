@@ -42,7 +42,8 @@ Every builder takes options as its last argument: `label`, `help`, `required`, `
 | `f.array(item)`, `f.object(fields)` | A list of one kind; a group of fields. |
 | `f.blocks()` | A block tree. |
 | `f.external(source)` | An id in another system, resolved by the host's source of that name. |
-| `f.query(target, { select, where, orderBy, limit, … })` | A component prop: the entries a query finds, run with the page. Nothing is stored. |
+| `f.query(target, { select, where, orderBy, limit, … })` | A component prop: the entries a query finds, run with the page. Nothing is stored. `tiers` puts the entries that match its first conditions first, then the next; `orderBy: { $publishedAt }` sorts by when each was last published. |
+| `f.queryAny(targets, { select, where, byType, types, … })` | The same, over several types at once: one list across them. `byType` holds conditions for one type only, `types` narrows it to those a list prop names. |
 | `f.pageQuery(name)` | A prop reading one of the page type's queries. |
 
 ## The query language

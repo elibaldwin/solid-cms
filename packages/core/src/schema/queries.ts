@@ -8,8 +8,8 @@ import { type Block, walkBlocks } from "./blocks";
 
 type Config = Pick<CmsConfig, "types" | "components" | "maxDepth"> & Partial<Pick<CmsConfig, "pages">>;
 
-/** Each query's where, parsed once: what the statement compiles. */
-const parsed = new WeakMap<QueryShape, Cond>();
+/** Each query's wheres, parsed once for each type it reads: what the statement compiles. */
+const parsed = new WeakMap<QueryShape, Map<string, Cond>>();
 
 /** The block a page type's own queries run for: one per page, with no props (NEEDS-2). */
 export const PAGE_BLOCK = "$page";
@@ -56,23 +56,35 @@ export function checkQueries(config: Config): void {
   }
   for (const { component, prop, query } of querySites(config)) {
     const where = `Query "${component}.${prop}"`;
-    const target = config.types.get(query.target);
-    if (!target) throw new ConfigError(`${where} reads unknown type "${query.target}".`);
-    expandProjection(config, query.target, query.select, where);
     const props = propsOf(config, component);
     const checkValue = (value: unknown) => {
       if (isSource(value) && "prop" in value && !(value.prop in props)) throw new ConfigError(`${where} filters by prop "${value.prop}", which ${component.startsWith("$page:") ? "a page's query can't read" : "the component doesn't have"}.`);
     };
-    parseWhere(config, query.target, query.where, { fail: (message) => { throw new ConfigError(`${where} ${message}.`); }, value: checkValue });
-    const sortable = (name: string) => {
-      const field = name === "id" ? undefined : target.fields[name];
-      if (name !== "id" && (!field || columnType(field) === "jsonb")) throw new ConfigError(`${where} can't sort by "${name}".`);
+    const fail = (message: string): never => {
+      throw new ConfigError(`${where} ${message}.`);
     };
-    for (const name of Object.keys(query.orderBy)) sortable(name);
-    if (query.sort) {
-      if (!(query.sort.default in query.sort.options)) throw new ConfigError(`${where} sorts by "${query.sort.default}" by default, which is not one of its orders.`);
-      for (const order of Object.values(query.sort.options)) for (const name of Object.keys(order)) sortable(name);
+    for (const name of Object.keys(query.byType)) if (!query.targets.includes(name)) fail(`has conditions for "${name}", which it doesn't read`);
+    if (query.types) checkValue(query.types);
+    if (query.targets.length > 1 && (query.search || query.sort)) fail("reads several types, so it can't search or take its order from the URL");
+    const sortTypes = new Map<string, string>();
+    for (const name of query.targets) {
+      const target = config.types.get(name);
+      if (!target) throw new ConfigError(`${where} reads unknown type "${name}".`);
+      expandProjection(config, name, query.select, where);
+      for (const each of [query.where, query.byType[name] ?? {}, ...query.tiers]) parseWhere(config, name, each, { fail, value: checkValue });
+      const sortable = (field: string) => {
+        if (field === "id" || field === PUBLISHED_AT) return;
+        const def = target.fields[field];
+        if (!def || columnType(def) === "jsonb") fail(`can't sort by "${field}"${query.targets.length > 1 ? ` of "${name}"` : ""}`);
+        const type = columnType(def!);
+        if ((sortTypes.get(field) ?? type) !== type) fail(`sorts by "${field}", which isn't the same kind of value in every type it reads`);
+        sortTypes.set(field, type);
+      };
+      for (const field of Object.keys(query.orderBy)) sortable(field);
+      for (const order of Object.values(query.sort?.options ?? {})) for (const field of Object.keys(order)) sortable(field);
     }
+    const target = config.types.get(query.target)!;
+    if (query.sort && !(query.sort.default in query.sort.options)) throw new ConfigError(`${where} sorts by "${query.sort.default}" by default, which is not one of its orders.`);
     if (typeof query.limit === "object" && props[query.limit.prop]?.kind !== "number") throw new ConfigError(`${where} takes its limit from "${query.limit.prop}", which is not a number prop.`);
     if (query.search) {
       checkValue(query.search);
@@ -81,11 +93,39 @@ export function checkQueries(config: Config): void {
   }
 }
 
-export function whereOf(config: Config, site: QuerySite): Cond {
-  let cond = parsed.get(site.query);
-  if (!cond) parsed.set(site.query, (cond = parseWhere(config, site.query.target, site.query.where, { fail: (message) => { throw new ConfigError(`Query "${site.component}.${site.prop}" ${message}.`); } })));
+/** Sorts by when an entry was last published, in any type. */
+export const PUBLISHED_AT = "$publishedAt";
+
+function parsedOf(config: Config, site: QuerySite, key: string, target: string, where: QueryWhere): Cond {
+  let byKey = parsed.get(site.query);
+  if (!byKey) parsed.set(site.query, (byKey = new Map()));
+  let cond = byKey.get(key);
+  if (!cond) byKey.set(key, (cond = parseWhere(config, target, where, { fail: (message) => { throw new ConfigError(`Query "${site.component}.${site.prop}" ${message}.`); } })));
   return cond;
 }
+
+/** A query's conditions on one of the types it reads: its own, and those for that type alone. */
+export function whereOf(config: Config, site: QuerySite, target = site.query.target): Cond {
+  const own = parsedOf(config, site, target, target, site.query.where);
+  const extra = site.query.byType[target];
+  return extra ? { kind: "all", items: [own, parsedOf(config, site, `${target}/type`, target, extra)] } : own;
+}
+
+/** A query's tiers, parsed for one of the types it reads. */
+export const tiersOf = (config: Config, site: QuerySite, target = site.query.target): Cond[] => site.query.tiers.map((tier, index) => parsedOf(config, site, `${target}/tier${index}`, target, tier));
+
+/** Every where a query has: its own, each type's, each tier. */
+export const wheresOf = (query: QueryShape): QueryWhere[] => [query.where, ...Object.values(query.byType), ...query.tiers];
+
+/** Every type a query's result depends on: those it reads, and those its conditions read through references. */
+export function queryTypes(config: Pick<CmsConfig, "types">, query: QueryShape): string[] {
+  const out = new Set(query.targets);
+  for (const target of query.targets) for (const where of [query.where, query.byType[target] ?? {}, ...query.tiers]) for (const type of joinedTypes(config, target, where)) out.add(type);
+  return [...out];
+}
+
+/** Every condition of a query, in each of its wheres. */
+export const queryConditions = (query: QueryShape): QueryCondition[] => wheresOf(query).flatMap(everyCondition);
 
 /** The types a where reads beyond its own: through references (dotted names) and in `$references`. */
 export function joinedTypes(config: Pick<CmsConfig, "types">, typeName: string, where: QueryWhere): string[] {
@@ -115,8 +155,9 @@ export function queryInputsOf(config: Pick<CmsConfig, "components">, blocks: rea
     for (const [prop, field] of Object.entries(config.components.get(block.type)?.props ?? {})) {
       if (!isQuery(field)) continue;
       const read = new Set<string>();
-      for (const condition of everyCondition(field.query.where)) for (const [, value] of comparisons(condition)) if (isSource(value) && "prop" in value) read.add(value.prop);
+      for (const condition of queryConditions(field.query)) for (const [, value] of comparisons(condition)) if (isSource(value) && "prop" in value) read.add(value.prop);
       if (typeof field.query.limit === "object") read.add(field.query.limit.prop);
+      if (field.query.types) read.add(field.query.types.prop);
       inputs.push([block.id, prop, [...read].sort().map((name) => block.props[name] ?? null)]);
     }
   }
@@ -130,7 +171,7 @@ export function queryUrlParams(config: Pick<CmsConfig, "components">): string[] 
     if (query.pageParam) names.add(query.pageParam);
     if (query.sort) names.add(query.sort.param);
     if (query.search && "url" in query.search) names.add(query.search.url);
-    for (const condition of everyCondition(query.where)) for (const [, value] of comparisons(condition)) if (isSource(value) && "url" in value) names.add(value.url);
+    for (const condition of queryConditions(query)) for (const [, value] of comparisons(condition)) if (isSource(value) && "url" in value) names.add(value.url);
   }
   return [...names].sort();
 }

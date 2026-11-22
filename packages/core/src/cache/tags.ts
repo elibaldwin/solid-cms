@@ -2,7 +2,7 @@ import { walkBlocks, type Block } from "../schema/blocks";
 import type { CmsConfig } from "../schema/config";
 import { isQuery, isRef, type AnyField, type QuerySource } from "../schema/fields";
 import { comparisons, fieldConditions, isSource } from "../schema/where";
-import { pageComponent, type QuerySite, querySites, joinedTypes } from "../schema/queries";
+import { pageComponent, type QuerySite, querySites, queryTypes } from "../schema/queries";
 
 /**
  * Cache-tag headers for a response built from a set of entries: `Cache-Tag` (comma-separated, as Cloudflare and
@@ -86,7 +86,7 @@ const TYPE_TAG = "type:";
  * The cache tag a query's result depends on. A query that filters on one entry of a reference field depends only on
  * entries with that reference ("type:article:section=news"); any other query depends on every entry of the type.
  */
-function tagOf(site: QuerySite, target: Record<string, AnyField>, read: (source: QuerySource) => unknown): string {
+function tagOf(site: QuerySite, type: string, target: Record<string, AnyField>, read: (source: QuerySource) => unknown): string {
   for (const [name, condition] of fieldConditions(site.query.where)) {
     const field = target[name];
     if (!field || !isRef(field)) continue;
@@ -95,19 +95,19 @@ function tagOf(site: QuerySite, target: Record<string, AnyField>, read: (source:
       const stored = isSource(value) ? read(value) : value;
       // A prop that has been resolved already holds the entry, not its id.
       const given = typeof stored === "object" && stored !== null ? (stored as { id?: unknown }).id : stored;
-      if (typeof given === "string" && given !== "") return `${TYPE_TAG}${site.query.target}:${name}=${given}`;
+      if (typeof given === "string" && given !== "") return `${TYPE_TAG}${type}:${name}=${given}`;
     }
   }
-  return `${TYPE_TAG}${site.query.target}`;
+  return `${TYPE_TAG}${type}`;
 }
 
 /** The tags of every query on a page. They join the page's dependency set, so a new matching entry invalidates it (CACHE-1). */
 export function queryTags(config: Pick<CmsConfig, "types" | "components"> & Partial<Pick<CmsConfig, "pages">>, blocks: readonly Block[], context: { url: Readonly<Record<string, string>>; page: Readonly<Record<string, unknown>> }, pageType?: string): string[] {
   const tags = new Set<string>();
   const add = (site: QuerySite, read: (source: QuerySource) => unknown) => {
-    tags.add(tagOf(site, config.types.get(site.query.target)?.fields ?? {}, read));
+    for (const type of site.query.targets) tags.add(tagOf(site, type, config.types.get(type)?.fields ?? {}, read));
     // What the query reads through references changes its result too.
-    for (const type of joinedTypes(config, site.query.target, site.query.where)) tags.add(`${TYPE_TAG}${type}`);
+    for (const type of queryTypes(config, site.query)) if (!site.query.targets.includes(type)) tags.add(`${TYPE_TAG}${type}`);
   };
   for (const block of walkBlocks(blocks)) {
     const def = config.components.get(block.type);
@@ -125,7 +125,7 @@ export function queryTags(config: Pick<CmsConfig, "types" | "components"> & Part
 
 /** The tags an entry answers to, if any component queries its type: the type, and the type with each entry it references. */
 export function entryTags(config: Pick<CmsConfig, "types" | "components">, type: string, data: Record<string, unknown> | undefined): string[] {
-  if (!querySites(config).some((site) => site.query.target === type || joinedTypes(config, site.query.target, site.query.where).includes(type))) return [];
+  if (!querySites(config).some((site) => queryTypes(config, site.query).includes(type))) return [];
   const tags = [`${TYPE_TAG}${type}`];
   for (const [name, field] of Object.entries(config.types.get(type)?.fields ?? {})) {
     if (!isRef(field)) continue;
