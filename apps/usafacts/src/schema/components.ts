@@ -93,27 +93,26 @@ export const imported = [
       options: f.pageQuery("pickerOptions"),
     },
   }),
-  component(placeholder("AnalyticsVideo", []), {
+  component(islands.AnalyticsVideo, {
     name: "AnalyticsVideo",
-    mode: "static",
+    label: "Video",
+    mode: "interactive",
     group: "Imported",
     props: {
-      url: f.text({ help: "YouTube or Vimeo URL" }),
-      title: f.text({
-        help: "Title used for analytics. Autofilled from YouTube or Vimeo when the URL changes; edit to override.",
-      }),
-      thumbnail: f.image({ help: "Thumbnail image for the video" }),
+      url: f.text({ label: "Video URL", help: "A YouTube or Vimeo address." }),
+      title: f.text({ help: "Names the video for screen readers." }),
+      thumbnail: f.image({ help: "Shown until the reader presses play." }),
       isLightboxHidden: f.boolean({
-        label: "Hide Lightbox",
-        help: "When enabled, videos play inline instead of in a lightbox modal",
+        label: "Play on the page",
+        help: "Plays the video in place instead of in a lightbox.",
       }),
       shouldAutoplay: f.boolean({
         label: "Autoplay Video",
-        help: "When enabled, the video starts playing as soon as the page loads. This forces inline playback (no lightbox). Pair it with Start Muted: browsers only allow autoplay with sound for viewers who already engage with the site, so an unmuted autoplay falls back to muted playback when the browser refuses it. Not supported for videos driven by a Video Configuration.",
+        help: "Not used here: a video starts only when the reader presses play.",
       }),
       isMuted: f.boolean({
         label: "Start Muted",
-        help: "When enabled, the video starts with its audio muted. Viewers can unmute using the player controls.",
+        help: "Not used here: the host's player starts with sound.",
       }),
       videoConfig: f.ref("interactive-video-configuration", {
         select: {
@@ -178,7 +177,7 @@ export const imported = [
       ),
     },
   }),
-  component(placeholder("Answer Card", []), {
+  component(deferred(() => import("../components/cards/AnswerCard")), {
     name: "Answer Card",
     mode: "static",
     group: "Imported",
@@ -361,10 +360,10 @@ export const imported = [
       openLinkInNewTab: f.boolean({ default: false }),
     },
   }),
-  component(placeholder("Article/Answer Newsletter Ask", []), {
+  component(islands.ArticleNewsletterAsk, {
     name: "ArticleNewsletterAsk",
     label: "Article/Answer Newsletter Ask",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
       emailList: f.object({
@@ -540,10 +539,10 @@ export const imported = [
       legacy: f.json({ group: "Legacy" }),
     },
   }),
-  component(placeholder("Basic Inline Newsletter", []), {
+  component(islands.BasicInlineNewsletter, {
     name: "BasicInlineNewsletter",
     label: "Basic Inline Newsletter",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
       emailList: f.object({
@@ -587,10 +586,10 @@ export const imported = [
       }),
     },
   }),
-  component(placeholder("Basic Page Newsletter Ask", []), {
+  component(islands.BasicPageNewsletterAsk, {
     name: "BasicPageNewsletterAsk",
     label: "Basic Page Newsletter Ask",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
       variant: f.select(["Tall", "Short", "Collapsed"], { required: true, default: "Tall" }),
@@ -928,7 +927,7 @@ export const imported = [
       }),
     },
   }),
-  component(placeholder("Callout", []), {
+  component(deferred(() => import("../components/cards/Callout")), {
     name: "Callout",
     mode: "static",
     group: "Imported",
@@ -2160,10 +2159,10 @@ export const imported = [
       badgeImage: f.image({ showIf: { field: "badge", equals: "upload" } }),
     },
   }),
-  component(placeholder("Inline Newsletter", []), {
+  component(islands.InlineNewsletter, {
     name: "InlineNewsletter",
     label: "Inline Newsletter",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
       emailList: f.object({
@@ -2197,10 +2196,10 @@ export const imported = [
       legacy: f.json({ group: "Legacy" }),
     },
   }),
-  component(placeholder("Inline Newsletter Collapsed (articles)", []), {
+  component(islands.InlineNewsletterCollapsed, {
     name: "InlineNewsletterCollapsed",
     label: "Inline Newsletter Collapsed (articles)",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
       emailList: f.object({
@@ -2257,10 +2256,10 @@ export const imported = [
       }),
     },
   }),
-  component(placeholder("Inline Newsletter Highlight", []), {
+  component(islands.InlineNewsletterHighlight, {
     name: "InlineNewsletterHighlight",
     label: "Inline Newsletter Highlight",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
       emailList: f.object({
@@ -2745,18 +2744,17 @@ export const imported = [
       }),
     },
   }),
-  component(placeholder("Related Pages", []), {
+  component(deferred(() => import("../components/related/RelatedPages")), {
     name: "RelatedPages",
     label: "Related Pages",
     mode: "static",
     group: "Imported",
     props: {
-      titleText: f.text({
-        label: "Title text",
-        help: "Pulls pages that are most relevant to the current page using AI relevance logic. This component considers content significance and relationships.",
-        default: "Keep exploring",
-      }),
+      titleText: f.text({ label: "Title", default: "Keep exploring" }),
+      count: f.number({ label: "Number of pages", default: 4, min: 1, max: 12 }),
       pageTypes: f.multiSelect(["answer-page", "article-page", "basic-page", "explanser-page"], {
+        label: "Page types",
+        help: "Which kinds of pages to list.",
         default: ["answer-page", "article-page", "explanser-page", "basic-page"],
       }),
       contentFormats: f.multiSelect(
@@ -2773,8 +2771,8 @@ export const imported = [
           "brand-content-page",
         ],
         {
-          label: "Basic Page Content Formats",
-          help: "If no content formats are selected, all basic page content formats will be pulled",
+          label: "Basic page formats",
+          help: "Which basic pages to list. Leave it empty to list them all.",
           default: [
             "newsletter-page",
             "video-landing-page",
@@ -2788,10 +2786,28 @@ export const imported = [
       ),
       showSearchBar: f.boolean({
         label: "Show search bar",
-        help: "Allow users to enter in their own filters",
+        help: "Not shown here: site search is off in this demo.",
         default: false,
       }),
       legacy: f.json({ group: "Legacy" }),
+      // REL-1: pages in this page's category, then its secondary one, newest first. The live site ranks them by meaning.
+      pages: f.queryAny(["answer-page", "article-page", "basic-page", "explanser-page"], {
+        select: { title: true, path: true, articleCardImage: true },
+        where: { id: { ne: { page: "id" } }, $or: [{ isHiddenFromKeepExploring: null }, { isHiddenFromKeepExploring: false }] },
+        byType: {
+          // An answer page for another place isn't related: only this page's place, the country's, or none.
+          "answer-page": { $or: [{ geoLocation: { page: "geoLocation" } }, { geoLocation: null }, { "geoLocation.slug": "united-states" }] },
+          "article-page": { $or: [{ contentFormat: null }, { contentFormat: { ne: "glossary-page" } }] },
+          "basic-page": { contentFormat: { in: { prop: "contentFormats" } }, $or: [{ contentFormat: null }, { contentFormat: { ne: "hub-page" } }] },
+        },
+        types: { prop: "pageTypes" },
+        tiers: [
+          { $or: [{ category: { page: "category" } }, { secondaryCategory: { page: "category" } }] },
+          { $or: [{ category: { page: "secondaryCategory" } }, { secondaryCategory: { page: "secondaryCategory" } }] },
+        ],
+        orderBy: { $publishedAt: "desc" },
+        limit: { prop: "count", default: 4, max: 12 },
+      }),
     },
   }),
   component(placeholder("Related Pages Brand Articles", []), {

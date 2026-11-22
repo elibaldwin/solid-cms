@@ -1,0 +1,378 @@
+/* The newsletter asks (QUIET-3): drawn in full; the form says sign-up is off and sends nothing. */
+.uf-nl-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-base-L);
+  min-width: 0;
+}
+.uf-nl-title {
+  margin: 0;
+  color: var(--color-primary-on-white);
+  font-size: var(--type-headlines-md-font-size);
+  font-weight: var(--type-headlines-md-font-weight);
+  line-height: var(--type-headlines-md-line-height);
+}
+.uf-nl-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-right: var(--spacing-base-L);
+  border-radius: var(--radius-full);
+  background: var(--palette-magenta-100);
+  vertical-align: middle;
+}
+.uf-nl-badge svg {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+.uf-nl-description {
+  margin: 0;
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
+  line-height: var(--type-body-sm-line-height);
+}
+.uf-nl-letter {
+  display: block;
+  width: 5rem;
+  height: 5rem;
+  color: var(--color-primary-on-white);
+}
+.uf-nl-arrow {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* The form: a pill with the address and a round button. "raised" is the white one with the app's shadow. */
+.uf-signup {
+  width: 100%;
+}
+.uf-signup-form {
+  display: flex;
+  align-items: center;
+  min-height: 3.375rem;
+  padding: var(--spacing-base-L) var(--spacing-base-L) var(--spacing-base-L) var(--spacing-XS);
+  border: 1px solid transparent;
+  border-radius: var(--radius-full);
+  background: var(--color-background-medium);
+}
+.uf-signup-form:focus-within {
+  border-color: var(--palette-grey-500);
+}
+.uf-signup[data-look="raised"] .uf-signup-form {
+  min-height: 4.5rem;
+  padding: var(--spacing-base-L) var(--spacing-base-L) var(--spacing-base-L) var(--spacing-M);
+  background: var(--color-background-light);
+  box-shadow: var(--shadow-app);
+}
+.uf-signup input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-primary-on-white);
+  font-family: inherit;
+  font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
+  line-height: var(--type-body-sm-line-height);
+  outline: none;
+}
+.uf-signup[data-look="raised"] input {
+  font-size: var(--type-body-lg-font-size);
+  font-weight: var(--type-body-lg-font-weight);
+  line-height: var(--type-body-lg-line-height);
+}
+.uf-signup input::placeholder {
+  color: var(--color-secondary-on-white);
+}
+.uf-signup-submit {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--spacing-M);
+  height: var(--spacing-M);
+  margin-left: var(--spacing-base-L);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-text-highlight);
+  color: var(--palette-white);
+  cursor: pointer;
+}
+.uf-signup-submit:hover {
+  background: var(--palette-magenta-600);
+}
+.uf-signup-off {
+  margin: var(--spacing-base-L) 0 0;
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
+  line-height: var(--type-body-sm-line-height);
+}
+.uf-signup-off:empty {
+  margin: 0;
+}
+
+/* Inline: the text, then the form; side by side from md up. */
+.uf-nl-inline {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-S);
+  width: 100%;
+}
+@media (--breakpoint-md) {
+  .uf-nl-inline {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .uf-nl-inline .uf-signup {
+    flex: none;
+    width: auto;
+    min-width: 21.5625rem;
+  }
+  .uf-nl-inline .uf-nl-title {
+    font-size: var(--type-display-4-font-size);
+  font-weight: var(--type-display-4-font-weight);
+  line-height: var(--type-display-4-line-height);
+  }
+  .uf-nl-inline .uf-nl-badge {
+    width: 1.5625rem;
+    height: 1.5625rem;
+  }
+  .uf-nl-inline .uf-nl-description {
+    font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
+  line-height: var(--type-body-md-line-height);
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-nl-inline {
+    gap: var(--spacing-L);
+  }
+}
+
+/* Aside: narrow, for the column beside an article's text. */
+.uf-nl-aside {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-S);
+  width: 100%;
+  max-width: 37.5rem;
+}
+@media (--breakpoint-lg) {
+  .uf-nl-aside {
+    max-width: 14.375rem;
+  }
+}
+
+/* Collapsed: one line that opens the sheet. */
+.uf-nl-trigger {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--spacing-XXS) var(--spacing-base-L);
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-secondary-on-white);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  font-size: var(--type-body-bold-lg-font-size);
+  font-weight: var(--type-body-bold-lg-font-weight);
+  line-height: var(--type-body-bold-lg-line-height);
+}
+.uf-nl-trigger-icon {
+  grid-column: 1 / -1;
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--color-text-highlight);
+}
+.uf-nl-trigger .uf-nl-arrow {
+  margin-bottom: var(--spacing-base-M);
+}
+.uf-nl-trigger[data-look="fill"] {
+  padding: var(--spacing-M) 0;
+  border-radius: var(--radius-sm);
+}
+.uf-nl-trigger[data-grey] {
+  padding: var(--spacing-M);
+  background: var(--palette-grey-20);
+}
+.uf-nl-trigger[data-grey]:hover {
+  background: var(--palette-grey-50);
+}
+@media (--breakpoint-md) {
+  .uf-nl-trigger {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .uf-nl-trigger-icon {
+    grid-column: auto;
+  }
+  .uf-nl-trigger .uf-nl-arrow {
+    margin-bottom: 0;
+  }
+  .uf-nl-trigger:hover .uf-nl-trigger-text {
+    color: var(--color-text-highlight);
+  }
+  .uf-nl-trigger[data-look="fill"]:not([data-grey]) {
+    margin: 0 calc(-1 * var(--spacing-XS));
+    padding: var(--spacing-M) var(--spacing-XS);
+    width: calc(100% + 2 * var(--spacing-XS));
+  }
+  .uf-nl-trigger[data-look="fill"]:not([data-grey]):hover {
+    background: var(--color-background-medium);
+  }
+}
+
+/* The sheet: from the bottom on a phone, from the right from md up. */
+.uf-nl-sheet {
+  width: 100%;
+  max-width: 100%;
+  min-height: 75dvh;
+  max-height: 75dvh;
+  margin: auto 0 0;
+  padding: var(--spacing-M) var(--spacing-XS) var(--spacing-mXXL);
+  border: 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: var(--color-background-light);
+  color: var(--color-primary-on-white);
+  box-shadow: var(--shadow-app);
+}
+.uf-nl-sheet::backdrop {
+  background: color-mix(in srgb, var(--palette-black) 40%, transparent);
+}
+.uf-nl-close {
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 var(--spacing-S);
+}
+.uf-nl-close button {
+  display: flex;
+  padding: var(--spacing-base-L);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-background-medium);
+  color: inherit;
+  cursor: pointer;
+}
+.uf-nl-close svg {
+  width: 1rem;
+  height: 1rem;
+}
+.uf-nl-sheet-title {
+  margin: var(--spacing-M) 0 0;
+  font-size: var(--type-display-2-font-size);
+  font-weight: var(--type-display-2-font-weight);
+  line-height: var(--type-display-2-line-height);
+}
+.uf-nl-sheet-text {
+  margin: var(--spacing-S) 0 0;
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-body-lg-font-size);
+  font-weight: var(--type-body-lg-font-weight);
+  line-height: var(--type-body-lg-line-height);
+}
+.uf-nl-sheet .uf-signup {
+  margin-top: var(--spacing-M);
+}
+@media (--breakpoint-md) {
+  .uf-nl-sheet {
+    width: 36rem;
+    min-height: 100dvh;
+    max-height: 100dvh;
+    margin: 0 0 0 auto;
+    padding: var(--spacing-M) var(--spacing-mXL);
+    border-radius: 0;
+  }
+  .uf-nl-close {
+    margin-bottom: var(--spacing-mXL);
+  }
+}
+
+/* Highlight: the large letter, the title, and the form beside it from lg up. */
+.uf-nl-highlight[data-top] {
+  padding-top: var(--spacing-mXL);
+}
+.uf-nl-highlight[data-bottom] {
+  padding-bottom: var(--spacing-mXL);
+}
+.uf-nl-highlight-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-M);
+  margin-top: var(--spacing-S);
+}
+.uf-nl-highlight-title {
+  margin: 0;
+  font-size: var(--type-display-2-font-size);
+  font-weight: var(--type-display-2-font-weight);
+  line-height: var(--type-display-2-line-height);
+}
+.uf-nl-highlight-description {
+  margin: 0;
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-body-lg-font-size);
+  font-weight: var(--type-body-lg-font-weight);
+  line-height: var(--type-body-lg-line-height);
+}
+@media (--breakpoint-md) {
+  .uf-nl-highlight[data-top] {
+    padding-top: var(--spacing-dXL);
+  }
+  .uf-nl-highlight[data-bottom] {
+    padding-bottom: var(--spacing-dXL);
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-nl-highlight-body {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: var(--spacing-dXL);
+  }
+  .uf-nl-highlight-body > * {
+    flex: 1 0 0;
+  }
+}
+
+/* Basic: the letter, the text and the form, on one row from lg up. */
+.uf-nl-basic {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-S);
+  align-items: center;
+}
+.uf-nl-basic[data-top-hairline] {
+  padding-top: var(--spacing-M);
+  border-top: 1px solid var(--color-hairline-on-white);
+}
+.uf-nl-basic[data-bottom-hairline] {
+  border-bottom: 1px solid var(--color-hairline-on-white);
+}
+.uf-nl-basic[data-padded] {
+  padding-bottom: var(--spacing-mXL);
+}
+.uf-nl-basic-title {
+  margin: 0;
+  font-size: var(--type-display-4-font-size);
+  font-weight: var(--type-display-4-font-weight);
+  line-height: var(--type-display-4-line-height);
+}
+@media (--breakpoint-md) {
+  .uf-nl-basic[data-padded] {
+    padding-bottom: var(--spacing-dXL);
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-nl-basic {
+    grid-template-columns: auto minmax(0, 5fr) minmax(0, 6fr);
+    gap: var(--spacing-L);
+  }
+}

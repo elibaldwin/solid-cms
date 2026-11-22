@@ -4,11 +4,11 @@ import { stripNulls } from "../content/resolve";
 import { expandProjection, type CmsConfig } from "../schema/config";
 import { isPageQuery, isQuery, type AnyField, type QueryList, type QueryList_, type QueryShape, type QueryValue } from "../schema/fields";
 import { comparisons, isSource } from "../schema/where";
-import { literal, quote, columnName, tableName, type Stage } from "../schema/names";
+import { ENTRIES, literal, quote, columnName, tableName, type Stage } from "../schema/names";
 import { projectionObject } from "./plan";
 import { searchDocument, searchQuery } from "./search";
 import { compileCond, stageSql, type Compile, type ValueSql } from "./where";
-import { type QuerySite, querySites, whereOf, propsOf, emptyQueryResult, everyCondition } from "../schema/queries";
+import { type QuerySite, querySites, whereOf, tiersOf, propsOf, emptyQueryResult, queryConditions, PUBLISHED_AT } from "../schema/queries";
 
 type Config = Pick<CmsConfig, "types" | "components" | "maxDepth"> & Partial<Pick<CmsConfig, "pages">>;
 
@@ -54,8 +54,9 @@ function listSql(value: QueryList_): { sql: string; fixed: boolean } {
 }
 
 /** Values as a query reads them: written out, or from the block's props, the URL and the page. */
-function sourceValues(props: Record<string, AnyField>, inputs: QueryInputs): ValueSql {
+function sourceValues(props: Record<string, AnyField>, inputs: QueryInputs, strict = false): ValueSql {
   return {
+    strict,
     value(value, type) {
       const { sql, fixed } = valueSql(value, props, inputs);
       return { sql: typed(sql, type), text: sql, fixed };
@@ -66,9 +67,27 @@ function sourceValues(props: Record<string, AnyField>, inputs: QueryInputs): Val
   };
 }
 
-function whereSql(cx: Compile, config: Config, site: QuerySite, alias: string, stage: Stage, inputs: QueryInputs): string {
+/** Which tier an entry is in, from 0, for a query with tiers: its conditions compiled, each a value that must be given. */
+function tierSql(cx: Compile, config: Config, site: QuerySite, target: string, alias: string, stage: Stage, inputs: QueryInputs): string | undefined {
+  const tiers = tiersOf(config, site, target);
+  if (tiers.length === 0) return undefined;
+  const values = sourceValues(propsOf(config, site.component), inputs, true);
+  return `(case ${tiers.map((tier, index) => `when ${compileCond(cx, tier, alias, stage, values)} then ${index}`).join(" ")} end)`;
+}
+
+function whereSql(cx: Compile, config: Config, site: QuerySite, alias: string, stage: Stage, inputs: QueryInputs, target = site.query.target): string {
   const props = propsOf(config, site.component);
-  const parts = [stageSql(cx, site.query.target, alias, stage), compileCond(cx, whereOf(config, site), alias, stage, sourceValues(props, inputs))];
+  const parts = [stageSql(cx, target, alias, stage), compileCond(cx, whereOf(config, site, target), alias, stage, sourceValues(props, inputs))];
+  // In a tier, as an "or" of its conditions rather than its case expression, so the conditions' indexes serve.
+  const tiers = tiersOf(config, site, target);
+  if (tiers.length > 0) {
+    const values = sourceValues(props, inputs, true);
+    parts.push(`(${tiers.map((tier) => `(${compileCond(cx, tier, alias, stage, values)})`).join(" or ")})`);
+  }
+  if (site.query.types) {
+    const list = listSql(site.query.types).sql;
+    parts.push(`(${list} is null or ${literal(target)} = any(${list}))`);
+  }
   if (site.query.search) {
     // The words a reader typed: empty or missing means no word filter, as for any other filter from the URL.
     const { sql } = valueSql(site.query.search, props, inputs);
@@ -78,9 +97,20 @@ function whereSql(cx: Compile, config: Config, site: QuerySite, alias: string, s
   return parts.join(" and ");
 }
 
-function orderSql(site: QuerySite, alias: string, inputs: QueryInputs): string {
-  const column = (name: string) => (name === "id" ? `${alias}.entry_id` : `${alias}.${quote(columnName(name))}`);
-  const order = Object.entries(site.query.orderBy).map(([name, direction]) => `${column(name)} ${direction === "desc" ? "desc" : "asc"} nulls last`);
+/** A column to sort by, under `alias`: a field's, the id, or when the entry was last published. */
+function sortColumn(cx: Compile, alias: string, name: string): string {
+  if (name === "id") return `${alias}.entry_id`;
+  if (name !== PUBLISHED_AT) return `${alias}.${quote(columnName(name))}`;
+  const entry = cx.alias();
+  return `(select ${entry}.published_at from ${ENTRIES} ${entry} where ${entry}.id = ${alias}.entry_id)`;
+}
+
+const direction = (value: string) => (value === "desc" ? "desc" : "asc");
+
+function orderSql(cx: Compile, config: Config, site: QuerySite, alias: string, stage: Stage, inputs: QueryInputs): string {
+  const column = (name: string) => sortColumn(cx, alias, name);
+  const tier = tierSql(cx, config, site, site.query.target, alias, stage, inputs);
+  const order = Object.entries(site.query.orderBy).map(([name, given]) => `${column(name)} ${direction(given)} nulls last`);
   // An order the reader chose: each of its fields sorts only when that order is the one asked for.
   const sort = site.query.sort;
   const chosen = sort
@@ -89,13 +119,48 @@ function orderSql(site: QuerySite, alias: string, inputs: QueryInputs): string {
         const asked = `(${inputs.url}->>${literal(sort.param)})`;
         const key = `(case when ${asked} in (${names}) then ${asked} else ${literal(sort.default)} end)`;
         return Object.entries(sort.options).flatMap(([name, fields]) =>
-          Object.entries(fields).map(([field, direction]) => `(case when ${key} = ${literal(name)} then ${column(field)} end) ${direction === "desc" ? "desc" : "asc"} nulls last`),
+          Object.entries(fields).map(([field, given]) => `(case when ${key} = ${literal(name)} then ${column(field)} end) ${direction(given)} nulls last`),
         );
       })()
     : [];
   // The id breaks ties, so paging through equal sort values is stable.
-  return [...chosen, ...order, `${alias}.entry_id asc`].join(", ");
+  return [...(tier ? [`${tier} asc`] : []), ...chosen, ...order, `${alias}.entry_id asc`].join(", ");
 }
+
+/**
+ * A query's page of items and its total, as SQL expressions over `lim.n` and `pg.n`. A query over several types
+ * finds and orders the entries of all of them first, then projects only the page it yields, each in its own type.
+ */
+function resultSql(cx: Compile, config: Config, site: QuerySite, stage: Stage, inputs: QueryInputs): { items: string; total: string; lateral?: string } {
+  const { query } = site;
+  const projectionOf = (target: string) => expandProjection(config, target, query.select, `Query "${site.component}.${site.prop}"`);
+  const count = (target: string) => {
+    const counted = cx.alias();
+    return `(select count(*)::int from ${quote(tableName(target))} ${counted} where ${whereSql(cx, config, site, counted, stage, inputs, target)})`;
+  };
+  if (query.targets.length <= 1) {
+    const listed = cx.alias();
+    const items = `(select coalesce(jsonb_agg(x.data order by x.rn), '[]'::jsonb) from (select ${projectionObject(cx, projectionOf(query.target), listed, stage)} as data, row_number() over (order by ${orderSql(cx, config, site, listed, stage, inputs)}) as rn from ${quote(tableName(query.target))} ${listed} where ${whereSql(cx, config, site, listed, stage, inputs)} order by ${orderSql(cx, config, site, listed, stage, inputs)} limit lim.n offset (pg.n - 1) * lim.n) x)`;
+    return { items, total: count(query.target) };
+  }
+  const keys = Object.entries(query.orderBy);
+  const tiered = query.tiers.length > 0;
+  const branches = query.targets.map((target) => {
+    const row = cx.alias();
+    const columns = [`${literal(target)}::text as type`, `${row}.entry_id as id`, `${row}.stage as stage`];
+    if (tiered) columns.push(`${tierSql(cx, config, site, target, row, stage, inputs)} as tier`);
+    keys.forEach(([name], index) => columns.push(`${sortColumn(cx, row, name)} as k${index}`));
+    return `select ${columns.join(", ")} from ${quote(tableName(target))} ${row} where ${whereSql(cx, config, site, row, stage, inputs, target)}`;
+  });
+  const order = [...(tiered ? ["u.tier asc"] : []), ...keys.map(([, given], index) => `u.k${index} ${direction(given)} nulls last`), "u.id asc"].join(", ");
+  const projected = query.targets.map((target) => {
+    const row = cx.alias();
+    return `when ${literal(target)} then (select ${projectionObject(cx, projectionOf(target), row, stage)} from ${quote(tableName(target))} ${row} where ${row}.entry_id = x.id and ${row}.stage = x.stage)`;
+  });
+  // The page of entries and how many there are in all, from one pass over them; past the last page, counted apart.
+  const found = cx.alias();
+  const lateral = `cross join lateral (select coalesce(jsonb_agg(case x.type ${projected.join(" ")} end order by x.rn), '[]'::jsonb) as items, max(x.total)::int as total from (select u.type, u.id, u.stage, row_number() over (order by ${order}) as rn, count(*) over () as total from (${branches.join(" union all ")}) u order by ${order} limit lim.n offset (pg.n - 1) * lim.n) x) ${found}`;
+  return { items: `${found}.items`, total: `coalesce(${found}.total, ${query.targets.map(count).join(" + ")})`, lateral };}
 
 /**
  * The jsonb array of query results for every query prop of every block in a tree: one element per block and prop,
@@ -106,7 +171,6 @@ export function queriesSql(cx: Compile, config: Config, stage: Stage, inputs: Qu
   if (sites.length === 0) return "'[]'::jsonb";
   const selects = sites.map((site) => {
     const { query } = site;
-    const table = quote(tableName(query.target));
     const props = propsOf(config, site.component);
     const limit =
       typeof query.limit === "number"
@@ -114,13 +178,9 @@ export function queriesSql(cx: Compile, config: Config, stage: Stage, inputs: Qu
         : `least(greatest(coalesce(floor(${typed(valueSql({ prop: query.limit.prop }, props, inputs).sql, "float8")})::int, ${Math.floor(query.limit.default)}), 0), ${Math.floor(query.limit.max)})`;
     const pageText = query.pageParam ? `(${inputs.url}->>${literal(query.pageParam)})` : undefined;
     const page = pageText ? `(case when ${pageText} ~ '^[0-9]{1,6}$' then greatest(${pageText}::int, 1) else 1 end)` : "1";
-    const counted = cx.alias();
-    const listed = cx.alias();
-    const projection = expandProjection(config, query.target, query.select, `Query "${site.component}.${site.prop}"`);
-    const items = `(select coalesce(jsonb_agg(x.data order by x.rn), '[]'::jsonb) from (select ${projectionObject(cx, projection, listed, stage)} as data, row_number() over (order by ${orderSql(site, listed, inputs)}) as rn from ${table} ${listed} where ${whereSql(cx, config, site, listed, stage, inputs)} order by ${orderSql(site, listed, inputs)} limit lim.n offset (pg.n - 1) * lim.n) x)`;
-    const total = `(select count(*)::int from ${table} ${counted} where ${whereSql(cx, config, site, counted, stage, inputs)})`;
+    const { items, total, lateral } = resultSql(cx, config, site, stage, inputs);
     const blocks = inputs.rows(site.component);
-    return `select jsonb_build_object('block', b.value->>'id', 'prop', ${literal(site.prop)}, 'limit', lim.n, 'page', pg.n, 'total', ${total}, 'items', ${items}) as result from ${blocks} cross join lateral (select ${limit} as n) lim cross join lateral (select ${page} as n) pg`;
+    return `select jsonb_build_object('block', b.value->>'id', 'prop', ${literal(site.prop)}, 'limit', lim.n, 'page', pg.n, 'total', ${total}, 'items', ${items}) as result from ${blocks} cross join lateral (select ${limit} as n) lim cross join lateral (select ${page} as n) pg${lateral ? ` ${lateral}` : ""}`;
   });
   return `(select coalesce(jsonb_agg(q.result), '[]'::jsonb) from (${selects.join(" union all ")}) q)`;
 }
@@ -146,7 +206,7 @@ export const toQueryResult = (row: QueryRow, params: Record<string, string> = {}
 /** The URL parameters one query reads: its page parameter and those its conditions take values from. */
 function urlParamsOf(query: QueryShape): string[] {
   const names = new Set<string>([...(query.pageParam ? [query.pageParam] : []), ...(query.sort ? [query.sort.param] : []), ...(query.search && "url" in query.search ? [query.search.url] : [])]);
-  for (const condition of everyCondition(query.where)) for (const [, value] of comparisons(condition)) if (isSource(value) && "url" in value) names.add(value.url);
+  for (const condition of queryConditions(query)) for (const [, value] of comparisons(condition)) if (isSource(value) && "url" in value) names.add(value.url);
   return [...names];
 }
 

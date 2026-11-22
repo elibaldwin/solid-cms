@@ -1,0 +1,155 @@
+/* Cards that point at a page (REL-3): the answer card and the callout. */
+.uf-answer-card,
+.uf-callout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-M);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-medium);
+  color: var(--color-primary-on-white);
+  text-decoration: none;
+}
+.uf-answer-card[data-background="white"] {
+  background: var(--color-background-light);
+}
+.uf-answer-card {
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--spacing-L) var(--spacing-S);
+  transition: box-shadow 0.3s ease-out;
+}
+.uf-answer-card:hover {
+  box-shadow: var(--shadow-app);
+}
+.uf-answer-card[data-size="small"],
+.uf-answer-card[data-size="aside"] {
+  padding: var(--spacing-L) var(--spacing-XS);
+}
+.uf-answer-card[data-size="small"]:hover,
+.uf-answer-card[data-size="aside"]:hover {
+  box-shadow: none;
+  background: var(--color-button-extra-light);
+}
+.uf-answer-card-text,
+.uf-callout-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-XXS);
+  min-width: 0;
+}
+.uf-answer-card-pre {
+  color: var(--color-primary-magenta);
+  font-size: var(--type-badge-text-font-size);
+  font-weight: var(--type-badge-text-font-weight);
+  line-height: var(--type-badge-text-line-height);
+}
+.uf-answer-card[data-size="small"] .uf-answer-card-pre,
+.uf-answer-card[data-size="aside"] .uf-answer-card-pre {
+  color: var(--color-secondary-on-white);
+}
+.uf-answer-card-title {
+  font-size: var(--type-display-2-font-size);
+  font-weight: var(--type-display-2-font-weight);
+  line-height: var(--type-display-2-line-height);
+}
+.uf-answer-card[data-size="small"] .uf-answer-card-title,
+.uf-answer-card[data-size="aside"] .uf-answer-card-title,
+.uf-callout-title {
+  font-size: var(--type-display-3-font-size);
+  font-weight: var(--type-display-3-font-weight);
+  line-height: var(--type-display-3-line-height);
+}
+.uf-answer-card-sources {
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-badge-text-font-size);
+  font-weight: var(--type-badge-text-font-weight);
+  line-height: var(--type-badge-text-line-height);
+}
+.uf-answer-card-image {
+  width: 100%;
+  max-width: 18.625rem;
+  height: auto;
+}
+.uf-round-arrow {
+  display: none;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 3.875rem;
+  height: 3.875rem;
+  border-radius: var(--radius-full);
+  background: var(--palette-white);
+  box-shadow: var(--shadow-app);
+}
+.uf-round-arrow .uf-nl-arrow {
+  width: var(--spacing-icon-md);
+  height: var(--spacing-icon-md);
+}
+.uf-callout {
+  padding: var(--spacing-L) var(--spacing-XS);
+  transition: background-color 0.15s;
+}
+.uf-callout-pre {
+  color: var(--color-secondary-on-white);
+  text-transform: uppercase;
+  font-size: var(--type-eyebrow-font-size);
+  font-weight: var(--type-eyebrow-font-weight);
+  line-height: var(--type-eyebrow-line-height);
+}
+.uf-callout-description {
+  color: var(--color-secondary-on-white);
+}
+.uf-callout-more {
+  align-self: flex-start;
+  margin-top: var(--spacing-XS);
+  padding: var(--spacing-base-S) var(--spacing-XXS);
+  border: 1px solid var(--color-primary-on-white);
+  border-radius: var(--radius-full);
+  font-size: var(--type-cta-text-font-size);
+  font-weight: var(--type-cta-text-font-weight);
+  line-height: var(--type-cta-text-line-height);
+}
+.uf-callout-aside a {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-base-L);
+  padding: var(--spacing-XXS);
+  border: 1px solid var(--color-hairline-on-white);
+  border-radius: var(--radius-sm);
+  color: var(--color-primary-on-white);
+  text-decoration: none;
+  font-size: var(--type-headlines-md-font-size);
+  font-weight: var(--type-headlines-md-font-weight);
+  line-height: var(--type-headlines-md-line-height);
+}
+.uf-callout-bulb {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: var(--radius-full);
+  background: var(--palette-yellow-300);
+}
+@media (--breakpoint-md) {
+  .uf-answer-card {
+    flex-direction: row;
+    align-items: center;
+    padding: var(--spacing-dXL) var(--spacing-L);
+  }
+  .uf-answer-card[data-size="small"],
+  .uf-answer-card[data-size="aside"] {
+    padding: var(--spacing-L);
+  }
+  .uf-round-arrow {
+    display: flex;
+  }
+  .uf-callout {
+    padding: var(--spacing-L);
+  }
+  .uf-callout:hover {
+    background: var(--color-button-semi-light);
+  }
+  .uf-callout-more {
+    display: none;
+  }
+}

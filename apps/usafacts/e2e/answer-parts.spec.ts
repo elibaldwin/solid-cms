@@ -1,0 +1,84 @@
+import { execFileSync } from "node:child_process";
+import { e2eDatabase, expect, test } from "@cms/e2e";
+import type { Page } from "@playwright/test";
+
+// The answer page's drawn parts, on invented content: related pages (REL-1), and the parts that would talk to a
+// service, which here do nothing outside the page (QUIET-3).
+const PATH = "/answers/flow/ashford-today";
+const fixture = (project: string) => execFileSync("bun", ["e2e/answer-parts-fixture.ts", e2eDatabase("usafacts", project)], { cwd: process.cwd(), stdio: "pipe" });
+
+/** Every request the page makes from now on, by address. */
+function requests(page: Page): string[] {
+  const seen: string[] = [];
+  page.on("request", (request) => void seen.push(request.url()));
+  return seen;
+}
+
+// The pages are made once for the file, which runs its tests in order in one worker.
+test.describe.configure({ mode: "serial" });
+let made = false;
+const ready = (project: string) => {
+  if (!made) fixture(project);
+  made = true;
+};
+
+test("REL-1: related pages are those in the page's category, then its secondary one, newest first, without the page itself, other places or hidden formats", async ({ page }, testInfo) => {
+  ready(testInfo.project.name);
+  await page.goto(PATH);
+  const related = page.getByRole("region", { name: "Keep exploring" });
+  await expect(related.locator(".uf-card-title")).toHaveText(["Rivers explained", "Flow in the US", "Flow in Ashford", "Lake levels"]);
+  expect(await related.getByRole("link").evaluateAll((links) => links.map((link) => link.getAttribute("href")))).toEqual(["/explainers/rivers", "/answers/flow/us", "/answers/flow/ashford", "/lake-levels"]);
+});
+
+test("REL-3: an answer card reads its page through its reference: the page's card and its address", async ({ page }, testInfo) => {
+  ready(testInfo.project.name);
+  await page.goto(PATH);
+  const card = page.locator(".uf-answer-card");
+  await expect(card).toHaveAttribute("href", "/answers/flow/ashford");
+  await expect(card.locator(".uf-answer-card-title")).toHaveText("The river in Ashford runs at 3 knots.");
+  await expect(card.locator(".uf-answer-card-pre")).toHaveText("Flow");
+});
+
+test("QUIET-3: a newsletter ask says what its configuration says; submitting says sign-up is off and sends nothing", async ({ page }, testInfo) => {
+  ready(testInfo.project.name);
+  await page.goto(PATH);
+  const ask = page.locator(".uf-nl-inline");
+  await expect(ask.getByRole("heading")).toHaveText("The river letter");
+  await expect(ask).toContainText("Rivers, weekly.");
+  const status = ask.getByRole("status");
+  // Until its script runs the form does nothing; once it has, it answers.
+  await expect(async () => {
+    await ask.getByRole("textbox", { name: "Email" }).fill("reader@example.org");
+    await ask.getByRole("button", { name: "Sign up for newsletter" }).click();
+    await expect(status).toHaveText("Sign-up is off in this demo. Nothing was sent.", { timeout: 1000 });
+  }).toPass();
+  const sent = requests(page);
+  await ask.getByRole("button", { name: "Sign up for newsletter" }).click();
+  await page.waitForTimeout(500);
+  expect(sent).toEqual([]);
+  expect(page.url()).toContain(PATH);
+
+  // The collapsed ask opens its sheet, which says the same.
+  await page.getByRole("button", { name: "Get the river letter" }).click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByRole("heading")).toHaveText("Get weekly insights");
+  await sheet.getByRole("textbox", { name: "Email" }).fill("reader@example.org");
+  await sheet.getByRole("button", { name: "Sign up for newsletter" }).click();
+  await expect(sheet.getByRole("status")).toHaveText("Sign-up is off in this demo. Nothing was sent.");
+  expect(sent).toEqual([]);
+});
+
+test("QUIET-3: a video asks its host for nothing until the reader presses play, then shows the host's own player", async ({ page }, testInfo) => {
+  ready(testInfo.project.name);
+  const sent = requests(page);
+  await page.route(/youtube/, (route) => route.fulfill({ contentType: "text/html", body: "<p>player</p>" }));
+  await page.goto(PATH);
+  await page.waitForLoadState("networkidle");
+  expect(sent.filter((address) => /youtube|ytimg|vimeo/.test(address))).toEqual([]);
+  const video = page.locator(".uf-video");
+  await expect(async () => {
+    await video.getByRole("button", { name: "Play video: Rivers in a minute" }).click({ timeout: 1000 });
+    await expect(video.locator("iframe")).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await expect(video.locator("iframe")).toHaveAttribute("src", /^https:\/\/www\.youtube-nocookie\.com\/embed\/abcdefghijk\?autoplay=1/);
+});

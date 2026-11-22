@@ -34,7 +34,7 @@ export function PropsPanel(props: {
   /** Where a computed prop's list comes from, said in words; nothing for a prop an editor sets. */
   const computed = (name: string, field: AnyField) =>
     isQuery(field)
-      ? `${fieldLabel(name, field)} are listed automatically from ${typeLabel(props.context.config, field.query.target)} entries.`
+      ? `${fieldLabel(name, field)} are listed automatically from ${new Intl.ListFormat("en", { type: "disjunction" }).format(field.query.targets.map((target) => typeLabel(props.context.config, target)))} entries.`
       : field.kind === "pageQuery"
         ? `${fieldLabel(name, field)} come from the page's "${(field as AnyField & { pageQuery: string }).pageQuery}" list.`
         : undefined;

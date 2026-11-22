@@ -19,6 +19,8 @@ export interface ValueSql {
   value(value: QueryValue, type: ColumnType): { sql: string; text: string; fixed: boolean };
   /** A list: `sql` an array, compared with the column as text when `asText`. */
   list(value: QueryList_, type: ColumnType): { sql: string; fixed: boolean; asText: boolean };
+  /** A value that isn't given matches nothing, instead of not filtering. */
+  strict?: boolean;
 }
 
 /** A row's stage condition, for a type's table under `alias`: published, or the draft with the published row as fallback. */
@@ -74,7 +76,7 @@ function test(cx: Compile, cond: Extract<Cond, { kind: "test" }>, alias: string,
       sql = cond.op === "hasAll" ? `${matching} = cardinality(array(select distinct unnest(${list.sql})))` : `${matching} > 0`;
     } else if (cond.op === "in") sql = list.asText ? `${target}::text = any(${list.sql})` : `${target} = any(${list.sql})`;
     else sql = `coalesce(${target}, '[]'::jsonb) ${cond.op === "hasAll" ? "?&" : "?|"} ${list.sql}`;
-    return list.fixed ? sql : `(${list.sql} is null or ${sql})`;
+    return list.fixed ? sql : given(values, list.sql, sql);
   }
   // A literal null is "is null", or "is not null" for ne.
   if (cond.value === null && (cond.op === "eq" || cond.op === "ne")) return `${target} is ${cond.op === "ne" ? "not " : ""}null`;
@@ -84,8 +86,10 @@ function test(cx: Compile, cond: Extract<Cond, { kind: "test" }>, alias: string,
   else if (cond.op === "contains") sql = `${target} ilike '%' || ${value.text} || '%'`;
   else sql = `${target} ${COMPARE[cond.op]} ${value.sql}`;
   // A filter whose value isn't given (an unset prop, a URL without the parameter) doesn't filter.
-  return value.fixed ? sql : `(${value.sql} is null or ${sql})`;
+  return value.fixed ? sql : given(values, value.sql, sql);
 }
+
+const given = (values: ValueSql, value: string, sql: string) => (values.strict ? `(${value} is not null and ${sql})` : `(${value} is null or ${sql})`);
 
 /** Values as parameters of the statement: what `cms.find` writes. A value from a prop, the URL or the page has no place here. */
 export function parameterValues(params: unknown[]): ValueSql {

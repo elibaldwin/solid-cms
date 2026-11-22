@@ -375,7 +375,19 @@ export interface QueryReferences {
 
 /** The runtime description of a query prop. Everything is static, so it compiles into the page's statement once. */
 export interface QueryShape {
+  /** The type read. For a query over several types, the first. */
   target: string;
+  /** Every type read: the query's results are one list across them (NEEDS-2). */
+  targets: readonly string[];
+  /** Conditions for one of the types only, on fields the others don't have. */
+  byType: Readonly<Record<string, QueryWhere>>;
+  /** Only the types a list prop names, when it is set. */
+  types: { prop: string } | undefined;
+  /**
+   * Entries matching the first set of conditions come first, then those matching the next, and an entry matching
+   * none is left out. A condition whose value isn't given here matches nothing, rather than not filtering.
+   */
+  tiers: readonly QueryWhere[];
   select: LooseSelect;
   where: QueryWhere;
   orderBy: Readonly<Record<string, "asc" | "desc">>;
@@ -558,7 +570,7 @@ export const f = {
     options: {
       select: S & SelectFor<Target, S>;
       where?: (Target extends RefTarget ? { [K in keyof Target["fields"] | "id"]?: QueryCondition } : Record<string, QueryCondition>) & { $or?: readonly QueryWhere[]; $references?: QueryReferences } & QueryWhere;
-      orderBy?: Target extends RefTarget ? { [K in keyof Target["fields"] | "id"]?: "asc" | "desc" } : Record<string, "asc" | "desc">;
+      orderBy?: Target extends RefTarget ? { [K in keyof Target["fields"] | "id" | "$publishedAt"]?: "asc" | "desc" } : Record<string, "asc" | "desc">;
       limit: number | { prop: string; default: number; max: number };
       /** The URL parameter that carries the page number, for paginated lists. */
       page?: { url: string };
@@ -566,6 +578,7 @@ export const f = {
       sort?: { url: string; options: Record<string, Target extends RefTarget ? { [K in keyof Target["fields"] | "id"]?: "asc" | "desc" } : Record<string, "asc" | "desc">>; default: string };
       /** Words to find in the entries' text, with full-text search (as `cms.find`'s `search`): from the URL (`?q=`) or a prop. */
       search?: { url: string } | { prop: string };
+      tiers?: readonly QueryWhere[];
     },
   ): QueryField<Target, S> {
     return {
@@ -573,6 +586,10 @@ export const f = {
       options: { required: true },
       query: {
         target: targetName(target),
+        targets: [targetName(target)],
+        byType: {},
+        types: undefined,
+        tiers: options.tiers ?? [],
         select: options.select as LooseSelect,
         where: (options.where ?? {}) as QueryWhere,
         orderBy: (options.orderBy ?? {}) as Record<string, "asc" | "desc">,
@@ -580,6 +597,42 @@ export const f = {
         pageParam: options.page?.url,
         sort: options.sort ? { param: options.sort.url, options: options.sort.options as Record<string, Record<string, "asc" | "desc">>, default: options.sort.default } : undefined,
         search: options.search,
+      },
+    };
+  },
+  /**
+   * A list of entries of several types, found by one query: each must have the fields it selects, filters on and sorts
+   * by, except those in `byType`. `types` narrows it to the types a list prop names. `$publishedAt` sorts by when an
+   * entry was last published, whatever its type.
+   */
+  queryAny<const S>(
+    targets: readonly string[],
+    options: {
+      select: S & LooseSelect;
+      where?: QueryWhere;
+      byType?: Record<string, QueryWhere>;
+      types?: { prop: string };
+      tiers?: readonly QueryWhere[];
+      orderBy?: Record<string, "asc" | "desc">;
+      limit: number | { prop: string; default: number; max: number };
+      page?: { url: string };
+    },
+  ): QueryField<string, S> {
+    return {
+      kind: "query",
+      options: { required: true },
+      query: {
+        target: targets[0] ?? "",
+        targets,
+        byType: options.byType ?? {},
+        types: options.types,
+        tiers: options.tiers ?? [],
+        select: options.select as LooseSelect,
+        where: options.where ?? {},
+        orderBy: options.orderBy ?? {},
+        limit: options.limit,
+        pageParam: options.page?.url,
+        sort: undefined,
       },
     };
   },
