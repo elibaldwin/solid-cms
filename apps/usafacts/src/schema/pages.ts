@@ -412,6 +412,24 @@ export const pages = [
       themeId: f.boolean({ group: "Legacy" }),
       url: f.text({ group: "Legacy" }),
     },
+    queries: {
+      // SHELL-4 and REL-1: "Keep exploring" under an article, as RelatedPages lists them. The live site ranks by meaning.
+      related: f.queryAny(["answer-page", "article-page", "basic-page", "explanser-page"], {
+        select: { title: true, path: true, articleCardImage: true },
+        where: { id: { ne: { page: "id" } }, $or: [{ isHiddenFromKeepExploring: null }, { isHiddenFromKeepExploring: false }] },
+        byType: {
+          "answer-page": { $or: [{ geoLocation: null }, { "geoLocation.slug": "united-states" }] },
+          "article-page": { $or: [{ contentFormat: null }, { contentFormat: { in: ["article-page", "viz-lab-page", "analyst-notes-page"] } }] },
+          "basic-page": { contentFormat: { in: ["landing-page", "newsletter-page", "video-landing-page"] } },
+        },
+        tiers: [
+          { $or: [{ category: { page: "category" } }, { secondaryCategory: { page: "category" } }] },
+          { $or: [{ category: { page: "secondaryCategory" } }, { secondaryCategory: { page: "secondaryCategory" } }] },
+        ],
+        orderBy: { $publishedAt: "desc" },
+        limit: 4,
+      }),
+    },
   }),
   page("basic-page", {
     route: "/*path",

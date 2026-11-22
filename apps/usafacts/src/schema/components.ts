@@ -133,7 +133,7 @@ export const imported = [
       }),
     },
   }),
-  component(placeholder("Jump to Section Button", []), {
+  component(deferred(() => import("../components/article/AnchorScrollButton")), {
     name: "AnchorScrollButton",
     label: "Jump to Section Button",
     mode: "static",
@@ -1252,7 +1252,7 @@ export const imported = [
       buttonText: f.text(),
     },
   }),
-  component(placeholder("CustomStyledText", []), {
+  component(deferred(() => import("../components/article/CustomStyledText")), {
     name: "CustomStyledText",
     mode: "static",
     group: "Imported",
@@ -1308,14 +1308,17 @@ export const imported = [
       legacy: f.json({ group: "Legacy" }),
     },
   }),
-  component(placeholder("Datawrapper", []), {
+  component(islands.Datawrapper, {
     name: "Datawrapper",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
-      embedScript: f.text(),
-      hideHeaderFooter: f.boolean({ help: "Hide the header and footer in the chart", default: false }),
-      hideLogo: f.boolean({ help: "Hide the logo in the chart", default: false }),
+      embedScript: f.text({
+        label: "Embed code",
+        help: "Paste the chart's embed code from Datawrapper. The page reads the chart's address from it, and never runs it.",
+      }),
+      hideHeaderFooter: f.boolean({ label: "Hide the chart's title and notes", default: false }),
+      hideLogo: f.boolean({ label: "Hide the Datawrapper logo", default: false }),
     },
   }),
   component(placeholder("DatePicker", []), {
@@ -1490,12 +1493,12 @@ export const imported = [
       buttonText: f.text(),
     },
   }),
-  component(placeholder("Flourish", []), {
+  component(islands.Flourish, {
     name: "Flourish",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
-      idInput: f.number({ required: true }),
+      idInput: f.number({ label: "Flourish ID", help: "The number in the chart's address on Flourish.", required: true }),
       skeletonHeight: f.object(
         {
           mobile: f.text({
@@ -1516,18 +1519,19 @@ export const imported = [
         },
       ),
       lazyLoad: f.boolean({
-        help: "When enabled, the chart will not initialize until it scrolls into the viewport. Use on pages with many charts to prioritize above-the-fold content.",
+        label: "Wait until it scrolls into view",
+        help: "Not used here: every chart starts as it nears the screen.",
         default: false,
       }),
     },
   }),
-  component(placeholder("Flourish Embed", []), {
+  component(islands["Flourish Embed"], {
     name: "Flourish Embed",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
-      flourishId: f.text(),
-      flourishType: f.select(["story", "visualisation"], { default: "visualisation" }),
+      flourishId: f.text({ label: "Flourish ID", help: "The number in the visualisation's or story's address on Flourish." }),
+      flourishType: f.select(["story", "visualisation"], { label: "Kind", default: "visualisation" }),
     },
   }),
   component(islands.FlourishLive, {
@@ -1909,7 +1913,7 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(placeholder("Highlight Quote", []), {
+  component(deferred(() => import("../components/article/HighlightQuote")), {
     name: "HighlightQuote",
     label: "Highlight Quote",
     mode: "static",
@@ -1919,7 +1923,7 @@ export const imported = [
       color: f.ref("theme-color", {
         select: { "500": true, "600": true, name: true },
         label: "Theme Color",
-        help: "Optional: Override the page banner theme. If not provided, will use the page banner theme automatically.",
+        help: "The panel's color. Leave it empty to use the article banner's theme.",
       }),
     },
   }),
@@ -2129,7 +2133,7 @@ export const imported = [
       ),
     },
   }),
-  component(placeholder("Icon Title", []), {
+  component(deferred(() => import("../components/article/IconTitle")), {
     name: "IconTitle",
     label: "Icon Title",
     mode: "static",
@@ -2374,9 +2378,9 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(placeholder("JumpToButton", []), {
+  component(islands.JumpToButton, {
     name: "JumpToButton",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
       includeH2: f.boolean({ label: "Include all H2 headings", default: true }),
@@ -2404,7 +2408,7 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(placeholder("Linked Guide Tile", []), {
+  component(deferred(() => import("../components/guides/LinkedGuideTile")), {
     name: "LinkedGuideTile",
     label: "Linked Guide Tile",
     mode: "static",
@@ -2418,9 +2422,20 @@ export const imported = [
         help: "Select whether the tile should have a filled background or just an outline.",
         default: "filled",
       }),
-      guideUrl: f.text({
-        label: "Guide Page URL",
-        help: "Enter the path of the guide page to link to this tile (e.g. /guides/housing-affordability).",
+      // REL-3 and MAP-7: the guide is a reference. A path stored here becomes one when the import is loaded again.
+      guideUrl: f.ref("guide-page", {
+        select: {
+          title: true,
+          description: true,
+          path: true,
+          indexable: true,
+          cardImage: true,
+          thumbnail: true,
+          highlightColorRefs: { "500": true },
+          answerBlocks: { $count: { components: ["Answer Card", "GuidePageAnswerSentence"] } },
+        },
+        label: "Guide page",
+        help: "The guide the tile links to.",
       }),
       guide: f.ref("guide-page", {
         select: {
@@ -3622,7 +3637,7 @@ export const imported = [
       bottomPadding: f.boolean({ label: "Bottom padding?", help: "Adds space below the video series.", default: true }),
     },
   }),
-  component(placeholder("Video Series (Article)", []), {
+  component(deferred(() => import("../components/video/VideoSeriesArticle")), {
     name: "VideoSeriesArticle",
     label: "Video Series (Article)",
     mode: "static",
@@ -3774,7 +3789,7 @@ export const imported = [
       text: f.text(),
     },
   }),
-  component(placeholder("Missing symbol", []), {
+  component(deferred(() => import("../components/article/MissingSymbol")), {
     name: "Missing symbol",
     mode: "static",
     group: "Builder",

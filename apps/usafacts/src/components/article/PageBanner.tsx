@@ -1,0 +1,46 @@
+import { editable } from "@cms/solid/edit";
+import type { ImageAsset } from "@cms/solid/image";
+import { For, Show } from "solid-js";
+import { bannerTheme } from "./theme";
+
+export interface Crumb {
+  title: string;
+  url: string;
+}
+
+/**
+ * An article's page banner (SHELL-4): its theme's colors and wave, the trail, the headline and summary, and the icon.
+ * It is the answer page's banner, in the same classes; the article's carries the summary under the title.
+ */
+export default function PageBanner(props: { title: string; description?: string; theme?: string; icon?: ImageAsset; trail: readonly Crumb[] }) {
+  return (
+    <div class="uf-banner uf-article-banner" data-theme={bannerTheme(props.theme)}>
+      <div class="uf-banner-inner">
+        <div class="uf-banner-text">
+          <Show when={props.trail.length > 0}>
+            <nav class="uf-trail" aria-label="Breadcrumb">
+              <ol>
+                <For each={props.trail}>
+                  {(link) => (
+                    <li>
+                      <a href={link.url}>{link.title}</a>
+                    </li>
+                  )}
+                </For>
+              </ol>
+            </nav>
+          </Show>
+          <h1 class="uf-banner-title" data-cms-edit={editable("title")}>
+            {props.title}
+          </h1>
+          <Show when={props.description}>
+            <p class="uf-banner-summary" data-cms-edit={editable("description")}>
+              {props.description}
+            </p>
+          </Show>
+        </div>
+        <Show when={props.icon?.url}>{(url) => <span class="uf-banner-icon" style={{ "--icon": `url("${url()}")` }} aria-hidden="true" />}</Show>
+      </div>
+    </div>
+  );
+}

@@ -152,7 +152,12 @@ try {
       if (from && from !== origin) result.frameErrors.push(`${from}: ${message.text()}`);
       else result.consoleErrors.push(message.text());
     });
-    page.on("pageerror", (error) => result.consoleErrors.push(String(error.stack ?? error)));
+    // Playwright reports an uncaught error in another site's frame here too: its stack says where it was thrown.
+    page.on("pageerror", (error) => {
+      const thrown = hostOfUrl(/https?:\/\/[^\s)]+/.exec(String(error.stack ?? ""))?.[0] ?? "");
+      if (thrown && thrown !== origin) result.frameErrors.push(`${thrown}: ${error.message}`);
+      else result.consoleErrors.push(String(error.stack ?? error));
+    });
     // The sweep only reads: a request that would change something on this app's server is stopped, and reported.
     await page.route("**/*", async (route) => {
       const request = route.request();

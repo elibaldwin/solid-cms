@@ -150,6 +150,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0142 — M39's base: what isn't public, what isn't drawn, regions from content, and what a page view gets (BASE-2, COVER-1 to COVER-3, SHELL-1)](#0142--m39s-base-what-isnt-public-what-isnt-drawn-regions-from-content-and-what-a-page-view-gets-base-2-cover-1-to-cover-3-shell-1) | active |
 | [0143 — The answer page's shell, its picker, and how components are drawn (SHELL-2, PICK-1, COMP-1 to COMP-3)](#0143--the-answer-pages-shell-its-picker-and-how-components-are-drawn-shell-2-pick-1-comp-1-to-comp-3) | active |
 | [0144 — A remote chart's kept data is an asset of this origin (CHART-8, BASE-2)](#0144--a-remote-charts-kept-data-is-an-asset-of-this-origin-chart-8-base-2) | active. Narrows 0139's "passes it to the chart as inline data" |
+| [0145 — Articles: their shell, Datawrapper's image until its hosts are allowed, and Flourish's public embed (SHELL-4, CHART-5, CHART-6)](#0145--articles-their-shell-datawrappers-image-until-its-hosts-are-allowed-and-flourishs-public-embed-shell-4-chart-5-chart-6) | active. Waits on the owner for Datawrapper's frame |
 
 <!-- /index -->
 
@@ -2042,3 +2043,12 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **The route** (`keptJsonResponse` in `@cms/host/remote`) serves only a file already kept, by a name of the kept form, and never asks another host.
 - **The pages that carried 0.57 to 1.68 MB** of inline chart data now carry an address: the US labor force page is 316 KB.
 - **A chart whose data is remote** has no inline rows for CHART-3's table: without the key, or if Flourish fails, it shows the wrapper's image, or the line saying it isn't available.
+
+## 0145 — Articles: their shell, Datawrapper's image until its hosts are allowed, and Flourish's public embed (SHELL-4, CHART-5, CHART-6)
+
+**Status:** active. Waits on the owner for Datawrapper's frame.
+
+- **The article page** has its own shell (`ArticleShell`): the page banner in its theme, or the viz lab's own banner with its hero chart, or brand content's; the date and byline beside the body from lg up on the 12-column grid; then the related pages (a page query, 4, as on the live site) and the article's own sources (`PageSources`, which also takes inline sources and agency logos).
+- **Datawrapper (CHART-5):** the chart's id and image are read out of the stored code, which never runs. Framing the chart from `datawrapper.dwcdn.net` works, but Datawrapper's frame also asks `pt.dwcdn.net` (a stylesheet named for the chart, which looks like a view counter) and `static.dwcdn.net` (its fonts), on 133 of the sweep's article pages. Those aren't on the list, and a page can't stop its frames' requests. So until the owner allows them, a Datawrapper chart shows its image (`datawrapperFrames` in `src/hosts.ts`, off).
+- **Flourish by id and Flourish Embed (CHART-6):** framed from Flourish's public embed (`flo.uri.sh`), with no key. One viz lab template also asks `cdn.jsdelivr.net`, which isn't on the list either: the same question for the owner.
+- **LinkedGuideTile's `guideUrl`** is a reference to a guide page (MAP-7). The stored paths become references when the import is loaded again.
