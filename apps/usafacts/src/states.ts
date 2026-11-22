@@ -82,4 +82,6 @@ export const states: Readonly<Record<string, ComponentState>> = {
     note: "An island (COMP-2): YouTube's no-cookie player opens in a dialog only when its button is pressed (QUIET-1, QUIET-3). It plays in the dialog whatever Hide Lightbox says; autoplay, a muted start, the ?playing address and tracking are left out.",
   },
   VideoPlayerCTA: { state: "simplified", note: "Opens its Video Player Modal's video, and works only inside one. Its analytics title isn't sent." },
+  Breadcrumb: { state: "simplified", note: "The trail as links, in its order. The list for search engines (JSON-LD) and click tracking are left out." },
+  Featurette: { state: "simplified", note: "Drawn in its theme color's palette tokens. A theme named by an alias (the guide pages' and Purple (New)) has no property of its own on the page, so it is drawn magenta." },
 };

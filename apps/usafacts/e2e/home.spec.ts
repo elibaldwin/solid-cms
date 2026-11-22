@@ -27,6 +27,9 @@ test("SHELL-5, HOME-3: a basic page draws its blocks on the layout grid, each gr
   await page.goto(PATH);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lagoons");
   await expect(page.getByText("Shallow water behind a reef or a bar of sand.")).toBeVisible();
+  const trail = page.getByRole("navigation", { name: "Breadcrumb" });
+  await expect(trail.getByRole("link")).toHaveText(["Coasts"]);
+  await expect(trail.getByRole("listitem")).toHaveText(["Coasts", "Lagoons"]);
   const left = page.getByText("The left half");
   const right = page.getByText("The right half");
   let [a, b] = [(await left.boundingBox())!, (await right.boundingBox())!];

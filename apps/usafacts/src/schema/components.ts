@@ -697,7 +697,7 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(placeholder("Breadcrumb", []), {
+  component(deferred(() => import("../components/basic/Breadcrumb")), {
     name: "Breadcrumb",
     mode: "static",
     group: "Imported",
@@ -1456,7 +1456,7 @@ export const imported = [
       legacy: f.json({ group: "Legacy" }),
     },
   }),
-  component(placeholder("Featurette (Deprecated)", []), {
+  component(deferred(() => import("../components/cards/Featurette")), {
     name: "Featurette",
     label: "Featurette (Deprecated)",
     mode: "static",
@@ -3738,7 +3738,7 @@ export const imported = [
       initialValue: f.number(),
     },
   }),
-  component(placeholder("DividerBlock", []), {
+  component(deferred(() => import("../components/answer/Divider")), {
     name: "DividerBlock",
     mode: "static",
     group: "Not registered",

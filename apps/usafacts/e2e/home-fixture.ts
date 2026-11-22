@@ -1,6 +1,6 @@
 // Invented content for the basic page's shell and its components (SHELL-5, HOME-1, HOME-3, REL-3, QUIET-3): a lagoon's
-// topic page with its header, a grid of two halves, the carousels, a spotlight on an article, fast facts from two
-// answer pages, a section menu and a video that opens over the page. Nothing here is from the export.
+// topic page with its trail and header, a grid of two halves, the carousels, a spotlight on an article, fast facts
+// from two answer pages, a section menu and a video that opens over the page. Nothing here is from the export.
 // "bun e2e/home-fixture.ts <database url>" makes it.
 import { createCms } from "@cms/core/server";
 import { createPostgresDb } from "@cms/core/postgres";
@@ -42,6 +42,7 @@ await put("basic-page", 5, {
   indexable: true,
   searchable: true,
   blocks: [
+    { id: "trail", type: "Breadcrumb", props: { currentPage: "Lagoons", hideCurrentPage: false, breadcrumbPages: [{ title: "Coasts", url: "/coasts" }] } },
     { id: "header", type: "BasicHeader", props: { title: "Lagoons", description: "Shallow water behind a reef or a bar of sand." } },
     {
       id: "halves",

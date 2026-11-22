@@ -309,3 +309,33 @@
     height: 18.9375rem;
   }
 }
+
+/* Breadcrumb: the trail to this page, in the eyebrow style, parted by a slash or a dot. */
+.uf-breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-secondary-on-white);
+  font-family: var(--type-eyebrow-font-family);
+  font-size: var(--type-eyebrow-font-size);
+  font-weight: var(--type-eyebrow-font-weight);
+  line-height: var(--type-eyebrow-line-height);
+  text-transform: var(--type-eyebrow-text-transform);
+}
+.uf-breadcrumb li + li::before {
+  content: "/";
+  margin-inline: var(--spacing-base-L);
+}
+.uf-breadcrumb[data-separator="dot"] li + li::before {
+  content: "•";
+}
+.uf-breadcrumb a {
+  text-decoration: none;
+  transition: color 0.15s;
+}
+.uf-breadcrumb a:is(:hover, :focus-visible) {
+  color: var(--color-text-highlight);
+}
