@@ -60,6 +60,13 @@ test("PLAT-4: the toolbar's commands produce the stored document, and nothing bu
   expect(rich.state().canRedo).toBe(true);
 });
 
+test("INLINE-1: the editor leaves the page's text settings alone, so text doesn't reflow when it is clicked", () => {
+  mount();
+  const css = [...document.querySelectorAll("style")].map((style) => style.textContent).join("");
+  expect(css).toContain(".ProseMirror{position:relative;white-space:pre-wrap}");
+  expect(css).not.toMatch(/ligatures|font-feature-settings|break-spaces|break-word/);
+});
+
 test("PLAT-4: links go to a URL or to a page by id, images and embedded blocks are nodes of their own", () => {
   const rich = mount();
   rich.run({ type: "link", href: "https://example.com", text: "elsewhere" });

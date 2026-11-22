@@ -382,6 +382,25 @@ const blank = (): RichTextDoc => ({ type: "doc", content: [{ type: "paragraph" }
 /** An empty document is stored with no content at all, and edited as one empty paragraph. */
 const isBlank = (doc: RichTextDoc) => doc.content.length === 0 || (doc.content.length === 1 && doc.content[0]!.type === "paragraph" && !doc.content[0]!.content?.length);
 
+// TipTap's own stylesheet also turns ligatures off and gives a line's last space room, which reflows text as it is clicked.
+const EDITING_CSS = `.ProseMirror{position:relative;white-space:pre-wrap}
+.ProseMirror [contenteditable="false"]{white-space:normal}
+.ProseMirror [contenteditable="false"] [contenteditable="true"],.ProseMirror pre{white-space:pre-wrap}
+img.ProseMirror-separator{display:inline!important;border:none!important;margin:0!important;width:0!important;height:0!important}
+.ProseMirror-gapcursor{display:none;pointer-events:none;position:absolute;margin:0}
+.ProseMirror-gapcursor:after{content:"";display:block;position:absolute;top:-2px;width:20px;border-top:1px solid currentColor;animation:ProseMirror-cursor-blink 1.1s steps(2,start) infinite}
+@keyframes ProseMirror-cursor-blink{to{visibility:hidden}}
+.ProseMirror-hideselection *::selection{background:transparent}
+.ProseMirror-hideselection *{caret-color:transparent}
+.ProseMirror-focused .ProseMirror-gapcursor{display:block}`;
+function holdText(page: Document) {
+  if (page.querySelector("style[data-cms-rich]")) return;
+  const style = page.createElement("style");
+  style.setAttribute("data-cms-rich", "");
+  style.textContent = EDITING_CSS;
+  page.head.append(style);
+}
+
 export function createRichEditor(options: {
   /** The element that becomes the editable surface. Its children are replaced. */
   element: HTMLElement;
@@ -401,7 +420,9 @@ export function createRichEditor(options: {
     while (content.length > 0 && content.at(-1)!.type === "paragraph" && !content.at(-1)!.content?.length) content.pop();
     return { type: "doc", content };
   };
+  holdText(options.element.ownerDocument);
   const editor = new Editor({
+    injectCSS: false,
     element: { mount: options.element },
     extensions: extensions(options.host, drawn),
     content: options.doc && !isBlank(options.doc) ? options.doc : blank(),
