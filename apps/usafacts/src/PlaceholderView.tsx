@@ -51,6 +51,11 @@ function summary(value: Value): string {
   return "";
 }
 
+/** What an undrawn component shows a reader: its slots' blocks, in order, with no element of its own (COVER-3). */
+export function drawChildren(slots: readonly string[], props: Record<string, unknown>): JSX.Element {
+  return <For each={slots}>{(slot) => props[slot] as JSX.Element}</For>;
+}
+
 /**
  * A stand-in for an imported component (fixed decisions: placeholders only). It says which component it is, lists the
  * props that are set, with the data they received, and draws its slots, so a page's structure and content can be seen

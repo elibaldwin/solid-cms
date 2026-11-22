@@ -8,7 +8,7 @@ export default defineConfig({
   testDir: "./scripts",
   testMatch: /measure-editor\.ts$/,
   reporter: [["list"]],
-  timeout: 600_000,
+  timeout: 1_800_000,
   use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${PORT}`, viewport: { width: 1600, height: 1000 } },
   webServer: {
     // A fresh copy of the imported database, so what the measurements change stays out of the import.

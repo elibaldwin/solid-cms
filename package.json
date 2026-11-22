@@ -8,7 +8,7 @@
   ],
   "scripts": {
     "typecheck": "tsc --noEmit -p scripts && bun run --filter '*' typecheck",
-    "lint": "bun --bun oxlint --type-aware --deny-warnings",
+    "lint": "bun --bun oxlint --type-aware --deny-warnings packages apps scripts oxlint.config.ts",
     "test": "bun run --filter '*' test",
     "test:pglite": "bun run --filter @cms/core test:pglite",
     "e2e": "bun scripts/e2e.ts",

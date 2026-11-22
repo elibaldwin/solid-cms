@@ -16,6 +16,8 @@ export interface PageTypeDef<Name extends string = string, Fields extends FieldM
   readonly queries?: Readonly<Record<string, AnyField>>;
   /** The layout regions drawn around its pages (LAYOUT-4). Every region when left out. */
   readonly regions?: readonly string[];
+  /** False when its pages are never served to the public: they stay in the editor, and its preview (BASE-2). */
+  readonly public?: false;
 }
 
 /** A block of a page template: a block without an id. Each page made from the template gets ids of its own. */
@@ -56,6 +58,8 @@ export function page<const Name extends string, Fields extends FieldMap = {}>(
     queries?: Readonly<Record<string, AnyField>>;
     /** The layout regions drawn around its pages (LAYOUT-4): `["header"]` draws no footer. Every region when left out. */
     regions?: readonly string[];
+    /** False for pages that are only edited and previewed, never served to the public (BASE-2). */
+    public?: false;
   },
 ): PageTypeDef<Name, Fields> {
   const allow = def.allow.map((entry) => (typeof entry === "string" ? entry : entry.name));
@@ -69,6 +73,7 @@ export function page<const Name extends string, Fields extends FieldMap = {}>(
     ...(def.label ? { label: def.label } : {}),
     ...(def.queries ? { queries: def.queries } : {}),
     ...(def.regions ? { regions: def.regions } : {}),
+    ...(def.public === false ? { public: false as const } : {}),
     fields: fields as unknown as Fields & PageSystemFields,
   };
 }

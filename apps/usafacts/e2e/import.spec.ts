@@ -6,12 +6,13 @@ import { e2eDatabase, expect, outlineRow, test } from "@cms/e2e";
 const database = (project: string) => e2eDatabase("usafacts", project);
 const panel = (page: Page) => page.getByRole("complementary", { name: "Properties" });
 
-test("IMP-6: an imported page opens in the editor with placeholders, its fragment's parameter and a prop are edited, a legacy color is flagged, and it publishes", async ({ page }, testInfo) => {
+test("IMP-6 and COVER-3: an imported page opens in the editor with placeholders, its fragment's parameter and a prop are edited, a legacy color is flagged, and it publishes; a reader sees no placeholder", async ({ page }, testInfo) => {
   execFileSync("bun", ["e2e/import-fixture.ts", database(testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
-  // As imported: placeholders with their props, and the symbol's text with the value this place gives it.
+  // As imported, a reader sees the symbol's text with the value this place gives it, and no placeholder (COVER-3).
   await page.goto("/answers/fixture/rain");
-  await expect(page.locator('[data-component="Highlight Quote"] dd[data-prop="quote"]')).toHaveText("Rain falls");
   await expect(page.getByRole("heading", { name: "Rain facts", level: 3 })).toBeVisible();
+  await expect(page.locator(".cms-placeholder")).toHaveCount(0);
+  await expect(page.locator("body")).not.toContainText("Rain falls");
 
   await page.goto("/admin");
   await page.getByRole("link", { name: /Rain at the fixture/ }).first().click();
@@ -43,6 +44,6 @@ test("IMP-6: an imported page opens in the editor with placeholders, its fragmen
   await expect(page.locator(".cms-publication")).toHaveText("Published");
 
   await page.goto("/answers/fixture/rain");
-  await expect(page.locator('[data-component="Highlight Quote"] dd[data-prop="quote"]')).toHaveText("Rain falls hard");
   await expect(page.locator(".cms-rich-text", { has: page.getByRole("heading", { name: "Rain facts", level: 3 }) })).toContainText("today");
+  await expect(page.locator(".cms-placeholder")).toHaveCount(0);
 });

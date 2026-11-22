@@ -5,6 +5,11 @@ export function setEditing(on: boolean): void {
   editing = on;
 }
 
+/** Whether this is the editor's preview: a stand-in a reader shouldn't see can show itself there (COVER-3). */
+export function isEditing(): boolean {
+  return editing;
+}
+
 /**
  * Marks the element that renders a text or rich text prop, so the editor can edit it in place:
  *

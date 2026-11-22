@@ -45,6 +45,8 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
+- v7, M40: when InlineNewsletter is drawn, NEEDS-3 checks again that a published answer page follows its newsletter configuration's new title. COVER-3 hid the placeholder that showed it.
+
 - Nothing in v6.
 
 ## Gallery and QA

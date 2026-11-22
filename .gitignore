@@ -12,3 +12,5 @@ playwright-report
 /builder-export-2026-11-19.zip
 # An import's report and index hold the content they were made from.
 .import
+# Agents' worktrees, checked out beside this one.
+/.claude/worktrees/

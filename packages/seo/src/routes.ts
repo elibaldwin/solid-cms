@@ -33,10 +33,10 @@ export interface SeoRoutes {
 
 const xml = (body: string, type: string) => new Response(body, { headers: { "content-type": `${type}; charset=utf-8` } });
 
-/** The addresses of every published page of every page type, except those hidden from search engines. */
+/** The addresses of every published page of every public page type, except those hidden from search engines. */
 export async function publishedUrls(cms: Cms, origin: string): Promise<string[]> {
   const lists = await Promise.all(
-    [...cms.config.pages.values()].map(async (def) => {
+    [...cms.config.pages.values()].filter((def) => def.public !== false).map(async (def) => {
       const hidable = def.fields.seoNoindex?.kind === "boolean";
       const pages = await cms.find(def.name, { select: hidable ? { path: true, seoNoindex: true } : { path: true }, orderBy: { path: "asc" } });
       return pages.filter((page) => page.seoNoindex !== true).map((page) => absoluteUrl(String(page.path), origin));

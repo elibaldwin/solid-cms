@@ -57,10 +57,12 @@ test("the editor on the full import", async ({ page, context }) => {
   await page.goto("/admin/content/answer-page");
   await expect(page.locator("tbody tr").first()).toBeVisible({ timeout: 120_000 });
   answers.listMs = since(started);
-  answers.says = await page.locator(".cms-pager").textContent();
+  answers.says = (await page.locator(".cms-pager [role=status]").textContent())?.trim();
   started = performance.now();
   await page.getByRole("searchbox", { name: /^Search / }).fill("inflation");
-  await expect(page.locator("tbody tr").first()).toContainText(/inflation/i, { timeout: 60_000 });
+  // Ranked by the whole text, so the first row's title needn't say it: the count says the search is applied.
+  await expect(page.locator(".cms-pager [role=status]")).not.toHaveText((answers.says as string).trim(), { timeout: 60_000 });
+  answers.searchSays = (await page.locator(".cms-pager [role=status]").textContent())?.trim();
   answers.searchMs = since(started);
   await page.getByRole("button", { name: "Save search" }).click();
   const answersNaming = page.getByRole("dialog");
@@ -71,7 +73,7 @@ test("the editor on the full import", async ({ page, context }) => {
   await page.getByRole("searchbox", { name: /^Search / }).fill("");
   started = performance.now();
   await page.getByRole("navigation", { name: "Saved searches" }).getByRole("button").first().click();
-  await expect(page.locator("tbody tr").first()).toContainText(/inflation/i, { timeout: 60_000 });
+  await expect(page.locator(".cms-pager [role=status]")).toHaveText(answers.searchSays as string, { timeout: 60_000 });
   answers.savedSearchMs = since(started);
   result.answerPages = answers;
 
@@ -96,13 +98,20 @@ test("the editor on the full import", async ({ page, context }) => {
   const pager = page.locator(".cms-pager");
   await expect(pager).toContainText(/of 1,?000/, { timeout: 120_000 });
   const bar = page.getByRole("toolbar", { name: "Selected entries" });
+  const range = pager.getByRole("status");
   for (let turn = 0; turn < 100; turn++) {
     await page.locator("thead").getByRole("checkbox").check();
-    if (turn < 99) await page.getByRole("button", { name: /Next/ }).click();
+    await expect(bar).toContainText(`${(turn + 1) * 10} selected`);
+    if (turn === 99) break;
+    const shown = await range.textContent();
+    await page.getByRole("button", { name: /Next/ }).click();
+    await expect(range).not.toHaveText(shown ?? "");
   }
   await expect(bar).toContainText("1000 selected");
+  // A change to several entries is asked about first (UNDO-4); the publish is timed from the dialog's answer.
+  await bar.getByRole("button", { name: "Publish…", exact: true }).click();
   started = performance.now();
-  await bar.getByRole("button", { name: "Publish", exact: true }).click();
+  await page.getByRole("dialog", { name: /^Publish 1,?000 entries\?$/ }).getByRole("button", { name: "Publish", exact: true }).click();
   await expect(page.getByText(/Published 1,?000 entries/)).toBeVisible({ timeout: 600_000 });
   result.bulkPublish = { entries: ids.length, draftsMs, publishMs: since(started), perEntryMs: Number((since(started) / ids.length).toFixed(1)) };
 

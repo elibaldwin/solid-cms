@@ -233,7 +233,8 @@ export function planPageFetch(config: Config, stage: Stage, globals: Record<stri
   // Each page type's row is read by path in a small branch of its own: its columns differ, so its fields are gathered
   // into one JSON value there. Everything expensive (references, queries) is then written once, over whichever row
   // was found. Written per branch, the statement would grow with the number of page types times everything else.
-  const branches = [...config.pages.values()].map((def) => {
+  // A page type that isn't public is read only as a draft, by the editor and its preview (BASE-2).
+  const branches = [...config.pages.values()].filter((def) => stage !== "published" || def.public !== false).map((def) => {
     const fields = columnsOf(def).filter((column) => column.field !== "blocks" && column.field !== "path");
     const columns = `x.entry_id, ${literal(def.name)}::text as type, x.stage, x.path, ${jsonObject(fields.map((column) => [column.field, `x.${quote(column.name)}`]))} as fields, coalesce(x.blocks, '[]'::jsonb) as blocks`;
     const from = `from ${quote(tableName(def.name))} x where x.path = $1`;
