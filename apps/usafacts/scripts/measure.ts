@@ -33,7 +33,8 @@ const table = (type: string) => quote(`cms_t_${type.replace(/[A-Z]/g, (letter) =
 {
   const raw = createPostgresDb(url, { max: 4 });
   const { db, log } = instrument(raw);
-  const cms = createCms({ config, db });
+  // The database's read alone: a remote chart's data is read from its host, and measured apart (CHART-8).
+  const cms = createCms({ config, db, sources: { flourish: { resolve: async () => ({}) } } });
   const { rows: counts } = await raw.query<{ type: string; n: string }>("select type, count(*)::text as n from cms_entries group by type order by count(*) desc");
   out.dataset = Object.fromEntries(counts.map((row) => [row.type, Number(row.n)]));
   const pages: Record<string, unknown> = {};

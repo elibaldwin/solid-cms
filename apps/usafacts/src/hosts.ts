@@ -1,0 +1,43 @@
+import { remoteHosts } from "./schema/tokens";
+
+// QUIET-1: every host a public page may request, and when. Nothing else is asked for: no search, sign-up, analytics,
+// telemetry, consent or chat service. The render sweep and the hosts test read this list.
+
+export type HostUse = "images" | "charts" | "embeds" | "video";
+
+export interface AllowedHost {
+  host: string;
+  use: HostUse;
+  /** "key": only when the Flourish key is set. "play": only after the reader presses play. */
+  when?: "key" | "play";
+}
+
+/** What a drawn Flourish chart requests: its template, the visualisation and its styles (DECISIONS 0139). */
+export const flourishHosts = ["public.flourish.studio", "flourish-api.com", "flo.uri.sh"] as const;
+
+/** Datawrapper's charts, for its embeds (CHART-5). */
+export const datawrapperHosts = ["datawrapper.dwcdn.net"] as const;
+
+/** The players a video opens once the reader presses play, and not before. */
+export const videoHosts = ["www.youtube-nocookie.com", "www.youtube.com", "i.ytimg.com", "player.vimeo.com", "i.vimeocdn.com"] as const;
+
+/** Where a remote chart's JSON is: the server reads it (CHART-8), and the page never asks for it. */
+export const chartDataHosts = ["staticweb.usafacts.org"] as const;
+
+export const allowedHosts: readonly AllowedHost[] = [
+  ...remoteHosts.map((host): AllowedHost => ({ host, use: "images" })),
+  ...flourishHosts.map((host): AllowedHost => ({ host, use: "charts", when: "key" })),
+  ...datawrapperHosts.map((host): AllowedHost => ({ host, use: "embeds" })),
+  ...videoHosts.map((host): AllowedHost => ({ host, use: "video", when: "play" })),
+];
+
+/**
+ * The hosts a page may request besides its own origin: the image hosts, Datawrapper, Flourish when the key is set, and
+ * the video players once the reader has pressed play.
+ */
+export function pageHosts(options: { flourishKey: boolean; played?: boolean }): Set<string> {
+  return new Set(allowedHosts.filter((entry) => (entry.when === "key" ? options.flourishKey : entry.when === "play" ? options.played === true : true)).map((entry) => entry.host));
+}
+
+/** What stored markup may run or load (QUIET-2): scripts and frames from the embed hosts, images from the image hosts. */
+export const rawHtmlHosts: { code: readonly string[]; media: readonly string[] } = { code: [...datawrapperHosts], media: [...remoteHosts] };

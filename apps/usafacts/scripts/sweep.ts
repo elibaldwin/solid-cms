@@ -5,10 +5,13 @@ import { parseArgs } from "node:util";
 import { componentsOf, fragmentsPlaced, groupBySet, hostsInHtml, propStrings, type HostKind, type PageSet, type SetGroup } from "./component-sets";
 import { hostOfUrl, isServerError, settle, startProduction, toolPort, type LogLine, type Production } from "./production";
 import { openReadOnly, publicPageTypes, publishedPages, readFragments } from "./stored";
+import { pageHosts, rawHtmlHosts } from "../src/hosts";
 
 // COVER-4: the render sweep, run by hand. One page for each distinct set of components a page type uses, requested
 // from a production build. It fails on a status other than 200, an error in the server's log or a console error in
-// the browser, and lists every host the pages requested (QUIET-1) and the hosts named by stored HTML (QUIET-2).
+// the browser, and lists every host the pages requested (QUIET-1) and the hosts named by stored HTML (QUIET-2). A
+// request to a host that isn't on the app's list (src/hosts.ts) fails the page; a console error from another site's
+// frame (a drawn chart's) is listed, and isn't one.
 //   bun run sweep                          builds, serves the build on the import, and sweeps
 //   bun run sweep --url http://localhost:4600   sweeps a server that is already running (its log isn't read)
 //   bun run sweep --no-build --concurrency 2 --type answer-page --limit 20
@@ -90,8 +93,16 @@ interface Visit {
   serverErrors: string[];
   writes: string[];
   hosts: string[];
+  /** Requested hosts that aren't on the list (QUIET-1). */
+  outside: string[];
+  /** Console errors from other sites' frames: a chart's template, say. */
+  frameErrors: string[];
 }
 
+// The server this starts reads the key from .env, as the app does: Flourish's hosts are on the list only with it.
+const flourishKey = Boolean(process.env.FLOURISH_API_KEY);
+const allowed = pageHosts({ flourishKey });
+let serverHost = "";
 let production: Production | undefined;
 let browser: Browser | undefined;
 const visits: Visit[] = [];
@@ -100,6 +111,7 @@ try {
   production = args.url ? undefined : await startProduction({ name: "sweep", port: args.port ? Number(args.port) : toolPort(4650), build: !args["no-build"] });
   const base = (args.url ?? production!.url).replace(/\/+$/, "");
   const origin = new URL(base).host;
+  serverHost = origin;
   console.error(`${elapsed()} sweeping ${base}, ${concurrency} at a time`);
   browser = await chromium.launch({ headless: true });
   const inFlight = new Set<Visit>();
@@ -127,7 +139,7 @@ try {
     }
   };
   const visit = async (context: Awaited<ReturnType<Browser["newContext"]>>, group: SetGroup): Promise<Visit> => {
-    const result: Visit = { type: group.type, path: group.path, components: group.components, pagesWithThisSet: group.pages, status: null, ms: 0, timedOut: false, unsettled: false, consoleErrors: [], serverErrors: [], writes: [], hosts: [] };
+    const result: Visit = { type: group.type, path: group.path, components: group.components, pagesWithThisSet: group.pages, status: null, ms: 0, timedOut: false, unsettled: false, consoleErrors: [], serverErrors: [], writes: [], hosts: [], outside: [], frameErrors: [] };
     const hosts = new Set<string>();
     const page = await context.newPage();
     page.on("request", (request) => {
@@ -135,7 +147,10 @@ try {
       if (host) hosts.add(host);
     });
     page.on("console", (message) => {
-      if (message.type() === "error") result.consoleErrors.push(message.text());
+      if (message.type() !== "error") return;
+      const from = hostOfUrl(message.location().url);
+      if (from && from !== origin) result.frameErrors.push(`${from}: ${message.text()}`);
+      else result.consoleErrors.push(message.text());
     });
     page.on("pageerror", (error) => result.consoleErrors.push(String(error.stack ?? error)));
     // The sweep only reads: a request that would change something on this app's server is stopped, and reported.
@@ -165,6 +180,7 @@ try {
       inFlight.delete(result);
     }
     result.hosts = [...hosts].sort();
+    result.outside = result.hosts.filter((host) => host !== origin && !allowed.has(host));
     return result;
   };
   await Promise.all(Array.from({ length: Math.min(concurrency, targets.length) }, worker));
@@ -182,6 +198,7 @@ const failures = {
   server: visits.filter((visit) => visit.serverErrors.length > 0),
   console: visits.filter((visit) => visit.consoleErrors.length > 0),
   writes: visits.filter((visit) => visit.writes.length > 0),
+  outside: visits.filter((visit) => visit.outside.length > 0),
 };
 const failed = visits.filter((visit) => Object.values(failures).some((list) => list.includes(visit)));
 const requested = new Map<string, { pages: number; firstPath: string }>();
@@ -206,8 +223,10 @@ const result = {
   failed: failed.length,
   failures: Object.fromEntries(Object.entries(failures).map(([kind, list]) => [kind, list.length])),
   serverErrorsBetweenPages: loose.map((line) => line.text),
-  hostsRequested: byPages(requested).map(([host, entry]) => ({ host, ...entry })),
-  hostsInStoredHtml: byPages(storedHosts).map(([host, entry]) => ({ host, kinds: [...entry.kinds].sort(), pages: entry.pages, firstPath: entry.firstPath })),
+  flourishKey,
+  hostsRequested: byPages(requested).map(([host, entry]) => ({ host, ...entry, onList: host === serverHost || allowed.has(host) })),
+  // Stored markup runs a script or a frame only from a host on the list; anything else isn't run here (QUIET-2).
+  hostsInStoredHtml: byPages(storedHosts).map(([host, entry]) => ({ host, kinds: [...entry.kinds].sort(), pages: entry.pages, firstPath: entry.firstPath, runs: rawHtmlHosts.code.includes(host) })),
   pages: visits.sort((a, b) => (a.type === b.type ? b.pagesWithThisSet - a.pagesWithThisSet : a.type < b.type ? -1 : 1)),
 };
 const first = (list: string[]) => (list[0] ?? "").replace(/\s+/g, " ").slice(0, 160);
@@ -222,12 +241,14 @@ const summary = [
   `- errors in the server's log: ${failures.server.length}${production ? "" : " (not read: the server was already running)"}`,
   `- console errors in the browser: ${failures.console.length}`,
   `- requests that would write, stopped: ${failures.writes.length}`,
+  `- pages that requested a host not on the list (QUIET-1): ${failures.outside.length}${failures.outside.length ? ` (${[...new Set(failures.outside.flatMap((visit) => visit.outside))].join(", ")})` : ""}`,
   ...(loose.length ? [`- server log errors between pages: ${loose.length}`] : []),
   `Not settled 10 s after loading (not a failure): ${visits.filter((visit) => visit.unsettled).length}.`,
   "",
-  `Hosts the pages requested (QUIET-1), by pages: ${result.hostsRequested.map((entry) => `${entry.host} (${entry.pages}${entry.host === new URL(result.server!).host ? ", this app" : ""})`).join(", ") || "none"}.`,
+  `Hosts the pages requested (QUIET-1), by pages, with the Flourish key ${flourishKey ? "set" : "not set"}: ${result.hostsRequested.map((entry) => `${entry.host} (${entry.pages}${entry.host === serverHost ? ", this app" : entry.onList ? "" : ", NOT ON THE LIST"})`).join(", ") || "none"}.`,
+  `Console errors from other sites' frames (not failures): ${visits.filter((visit) => visit.frameErrors.length > 0).length} pages${visits.some((visit) => visit.frameErrors.length > 0) ? `, from ${[...new Set(visits.flatMap((visit) => visit.frameErrors.map((line) => line.split(":")[0])))].join(", ")}` : ""}.`,
   "",
-  `Hosts named by scripts and iframes in stored HTML (QUIET-2), by published pages: ${result.hostsInStoredHtml.map((entry) => `${entry.host} (${entry.pages}; ${entry.kinds.join(", ")})`).join(", ") || "none"}.`,
+  `Hosts named by scripts and iframes in stored HTML (QUIET-2), by published pages; only those on the list run here: ${result.hostsInStoredHtml.map((entry) => `${entry.host} (${entry.pages}; ${entry.kinds.join(", ")}; ${entry.runs ? "runs" : "not run"})`).join(", ") || "none"}.`,
   ...(failed.length
     ? [
         "",
@@ -240,6 +261,7 @@ const summary = [
             visit.serverErrors.length ? `server: ${first(visit.serverErrors)}` : "",
             visit.consoleErrors.length ? `console (${visit.consoleErrors.length}): ${first(visit.consoleErrors)}` : "",
             visit.writes.length ? `writes: ${visit.writes.join(", ")}` : "",
+            visit.outside.length ? `hosts not on the list: ${visit.outside.join(", ")}` : "",
           ].filter(Boolean);
           return `- ${visit.path} [${visit.type}, ${visit.pagesWithThisSet} pages with this set]: ${reasons.join("; ")}`;
         }),

@@ -5,6 +5,8 @@ import { fieldsOf, itemOf, type AnyField, type FieldMap } from "../schema/fields
 export interface ExternalSource {
   /** What the source knows about each id, by id. Ids it doesn't know are left out. Called once per page for all of them. */
   resolve(ids: readonly string[]): Promise<Readonly<Record<string, unknown>>>;
+  /** For a source whose answers change after a page used them (an answer that came late, a new price): it calls `changed` with their ids, and the host drops the pages that show them. */
+  watch?(changed: (ids: readonly string[]) => void): void;
 }
 
 export type ExternalSources = Readonly<Record<string, ExternalSource>>;

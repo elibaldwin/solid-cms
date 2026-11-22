@@ -3,7 +3,8 @@ import { component, deferred } from "@cms/solid";
 import { AppWindow, CodeXml, Columns3, FormInput, Grid3x3, Heading as HeadingIcon, Image as ImageIcon, LayoutList, Minus, MousePointerClick, MoveVertical, Pilcrow, Square, TextQuote, Video as VideoIcon } from "lucide";
 
 export { EMBED_PROVIDERS, embedSrc, type EmbedProvider } from "./embed";
-import { rawHtmlPolicy } from "./rawHtml";
+import { rawHtmlPolicy, type RawHtmlHosts } from "./rawHtml";
+export { sanitizeHtml, type RawHtmlHosts } from "./rawHtml";
 
 const SHAPES = ["original", "16:9", "4:3", "3:2", "1:1", "3:4", "9:16"] as const;
 const FRAME_SHAPES = ["16:9", "4:3", "1:1", "9:16", "21:9"] as const;
@@ -180,11 +181,13 @@ export function starterBlocks(
 
 /**
  * A block of markup that can't be modelled: an import's custom code or embed (FIELD-4). It is stored as it is, shown in
- * the editor as its source, and written into the published page only with `allowRawHtml`. Scripts in it never run in the
+ * the editor as its source, and written into the published page only with `allowRawHtml`: `true` writes it as stored, and
+ * a list of hosts writes only what runs or loads from them (`sanitizeHtml`). Scripts in it never run in the
  * editor's preview. A host adds it on purpose: it isn't one of the starter blocks.
  */
-export function rawHtmlBlock(options: { allowRawHtml?: boolean } = {}) {
-  rawHtmlPolicy.allow = options.allowRawHtml === true;
+export function rawHtmlBlock(options: { allowRawHtml?: boolean | RawHtmlHosts } = {}) {
+  rawHtmlPolicy.allow = options.allowRawHtml === true || typeof options.allowRawHtml === "object";
+  rawHtmlPolicy.hosts = typeof options.allowRawHtml === "object" ? options.allowRawHtml : undefined;
   return component(deferred(() => import("./components/RawHtml")), {
     name: "RawHtml",
     label: "Raw HTML",

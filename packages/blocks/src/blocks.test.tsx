@@ -131,3 +131,38 @@ test("FIELD-4: raw HTML is stored as it is and written into the published page o
   expect(draw()).toContain(`<div>${markup}</div>`);
   rawHtmlBlock();
 });
+
+test("QUIET-2: with a list of hosts, stored markup keeps only what runs or loads from them", async () => {
+  const listed = rawHtmlBlock({ allowRawHtml: { code: ["charts.example"], media: ["images.example"] } });
+  await (listed.impl as unknown as { preload(): Promise<unknown> }).preload();
+  const rawConfig = defineConfig({ components: [listed] });
+  const draw = (html: string) => renderToString(() => <PublishedBlocks config={rawConfig} blocks={[{ id: "r1", type: "RawHtml", props: { html } }]} />).replace(/<!--.*?-->/g, "");
+  const kept = draw('<p>Text</p><iframe src="https://charts.example/c/1/" title="Chart"></iframe><script src="https://charts.example/embed.js"></script><img src="https://images.example/a.png" alt="A"><img src="/media/b.png" alt="B">');
+  expect(kept).toContain('<iframe src="https://charts.example/c/1/" title="Chart"></iframe>');
+  expect(kept).toContain('<script src="https://charts.example/embed.js"></script>');
+  expect(kept).toContain('src="https://images.example/a.png"');
+  expect(kept).toContain('src="/media/b.png"');
+
+  const dropped = draw(
+    [
+      "<script>window.ran = true</script>",
+      '<script src="https://tracker.example/t.js"></script>',
+      '<script src="//tracker.example/t.js"></script>',
+      '<p onclick="steal()" onmouseover="steal()">Hover</p>',
+      '<a href="javascript&#58;steal()">One</a><a href="java	script:steal()">Two</a><a href="https://example.org/ok?a=1&amp;b=2">Three</a>',
+      '<img src="https://tracker.example/pixel.gif"><img srcset="https://images.example/a.png 1x, https://tracker.example/b.png 2x">',
+      '<link rel="stylesheet" href="https://tracker.example/s.css"><link rel="preconnect" href="https://images.example"><base href="https://tracker.example/"><meta http-equiv="refresh" content="0;url=https://tracker.example">',
+      '<style>p>b{background:url(https://tracker.example/x.png)}@import "https://tracker.example/i.css";</style>',
+      '<iframe src="https://www.youtube.com/embed/abc" title="A film"></iframe><iframe srcdoc="<script>steal()</script>"></iframe><iframe src="https:\\\\tracker.example/x"></iframe>',
+      '<svg><script>steal()</script></svg>',
+    ].join(""),
+  );
+  expect(dropped).not.toMatch(/<script|onclick|onmouseover|javascript|tracker\.example\/(t\.js|pixel|b\.png|s\.css|x\.png|i\.css)|<base|<meta|srcdoc|preconnect/i);
+  expect(dropped).toContain("<p>Hover</p>");
+  expect(dropped).toContain('href="https://example.org/ok?a=1&amp;b=2"');
+  expect(dropped).toContain("p>b{background:none}");
+  // A frame from a host that isn't listed becomes a link to it.
+  expect(dropped).toContain('<a class="cms-raw-html-link" href="https://www.youtube.com/embed/abc" rel="noopener">A film</a>');
+  expect(dropped).not.toContain("<iframe");
+  rawHtmlBlock();
+});

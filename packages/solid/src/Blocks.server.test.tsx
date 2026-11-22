@@ -1,6 +1,7 @@
 import { defineConfig, expandFragments, f, fragmentType, type Block } from "@cms/core";
 import type { JSX } from "@solidjs/web";
 import { renderToString } from "@solidjs/web";
+import { createContext, useContext } from "solid-js";
 import { expect, test, vi } from "vitest";
 import { PublishedBlocks, hasInteractiveBlocks } from "./Blocks";
 import { component } from "./component";
@@ -112,6 +113,27 @@ test("STYLEUI-8 and STYLEUI-9: a block's variant class and anchor are on its own
     { id: "p", type: "Pair", props: { left: "L", right: "R" }, anchor: "terms" },
   ]);
   expect(html).toBe('<p id="intro" class="v-Note-lead c-a" data-size="m">one</p><p class="v-Note-plain" data-size="m">two</p><div id="terms"><dt>L</dt><dd>R</dd></div>');
+});
+
+test("CHART-3: a context a static block provides reaches the blocks in its slots, on the published page as in the preview", () => {
+  const Caption = createContext<{ caption?: string }>({});
+  const Frame = (props: { caption?: string; children: JSX.Element }) => (
+    <Caption
+      value={{
+        get caption() {
+          return props.caption;
+        },
+      }}
+    >
+      {props.children}
+    </Caption>
+  );
+  const Said = () => <span>{useContext(Caption).caption ?? "none"}</span>;
+  const framed = defineConfig({
+    components: [component(Frame, { name: "Frame", mode: "static", props: { caption: f.text() }, slots: { children: {} } }), component(Said, { name: "Said", mode: "static", props: {} })],
+  });
+  const html = strip(renderToString(() => <PublishedBlocks config={framed} blocks={[{ id: "f", type: "Frame", props: { caption: "Tides" }, slots: { children: [{ id: "s", type: "Said", props: {} }] } }]} />));
+  expect(html).toBe("<span>Tides</span>");
 });
 
 test("ONE-6: a block that lacks a required value is left out of the published page, as the preview guards it, and the rest renders", () => {

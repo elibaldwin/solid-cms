@@ -7,6 +7,7 @@
     "./auth": "./src/auth.ts",
     "./secret": "./src/secret.ts",
     "./site": "./src/site.ts",
+    "./remote": "./src/remote.ts",
     "./editor-api": "./src/editor-api.ts",
     "./routes": "./src/routes.ts",
     "./render": "./src/render.tsx",
