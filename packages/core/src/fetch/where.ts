@@ -53,7 +53,8 @@ function through(cx: Compile, path: readonly Step[], alias: string, stage: Stage
   if (!step) return inner(alias);
   const other = cx.alias();
   const next = through(cx, rest, other, stage, inner);
-  if (step.via === "ref") return `exists (select 1 from ${quote(tableName(step.to))} ${other} where ${other}.entry_id = ${column(alias, step.field)} and ${stageSql(cx, step.to, other, stage)} and ${next})`;
+  // The referenced entries that match, found once: the row's own column is then compared, which its index can serve.
+  if (step.via === "ref") return `${column(alias, step.field)} = any(array(select ${other}.entry_id from ${quote(tableName(step.to))} ${other} where ${stageSql(cx, step.to, other, stage)} and ${next}))`;
   const link = cx.alias();
   return `exists (select 1 from ${REFS} ${link} join ${quote(tableName(step.to))} ${other} on ${other}.entry_id = ${link}.target_id where ${link}.source_id = ${alias}.entry_id and ${link}.stage = ${alias}.stage and ${link}.path = ${literal(step.field)} and ${stageSql(cx, step.to, other, stage)} and ${next})`;
 }
