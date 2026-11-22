@@ -11,5 +11,7 @@ side-by-side's screenshots (`.data/side-by-side`).
 ```sh
 bunx cms import builder load ../../builder-export-<date>.zip --app .   # a later export, into the ejected schema
 bunx cms migrate:generate --name <change>                              # after a change to src/schema
-bun run dev   # http://localhost:4600/admin
+bun run fonts                # the live site's faces, into .data/fonts (once)
+bun run dev   # http://localhost:4600/admin, and the design tokens at /admin/tokens
+bun scripts/tokens-audit.ts  # the tokens against the live site's code in ~/work/cms-application (TOK-2)
 ```

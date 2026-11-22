@@ -1,0 +1,73 @@
+/* The tokens page (/admin/tokens): every color, type style, spacing and radius, drawn with the tokens themselves. */
+body {
+  max-width: none;
+  padding: var(--spacing-M);
+}
+.tokens-page h1 {
+  margin: 0 0 var(--spacing-base-L);
+}
+.tokens-page h2 {
+  margin: var(--spacing-L) 0 var(--spacing-XXS);
+}
+.tokens-page h3 {
+  margin: var(--spacing-S) 0 var(--spacing-base-L);
+}
+.tokens-intro,
+.tokens-value {
+  color: var(--color-secondary-on-white);
+}
+.tokens-value {
+  font-family: var(--font-mono);
+  font-size: var(--type-body-xs-font-size);
+  overflow-wrap: anywhere;
+}
+.tokens-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: var(--spacing-XXS);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tokens-swatch {
+  display: grid;
+  gap: var(--spacing-base-M);
+}
+.tokens-chip {
+  block-size: var(--spacing-L);
+  border: 1px solid var(--color-hairline-default);
+  border-radius: var(--radius-xs);
+}
+.tokens-rows {
+  display: grid;
+  gap: var(--spacing-S);
+}
+.tokens-row {
+  display: grid;
+  grid-template-columns: minmax(10rem, 14rem) 1fr;
+  gap: var(--spacing-XXS);
+  align-items: center;
+}
+.tokens-bar {
+  block-size: var(--spacing-XXS);
+  background: var(--color-background-highlight);
+}
+.tokens-box {
+  inline-size: var(--spacing-dXXL);
+  block-size: var(--spacing-L);
+  background: var(--color-background-medium);
+  border: 1px solid var(--color-hairline-on-grey);
+}
+.tokens-shadow {
+  inline-size: var(--spacing-dXXL);
+  block-size: var(--spacing-L);
+  background: var(--color-background-light);
+}
+.tokens-table {
+  border-collapse: collapse;
+}
+.tokens-table :is(th, td) {
+  text-align: start;
+  padding: var(--spacing-base-M) var(--spacing-XS) var(--spacing-base-M) 0;
+  border-bottom: 1px solid var(--color-hairline-default);
+}

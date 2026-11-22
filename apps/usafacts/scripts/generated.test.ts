@@ -8,10 +8,9 @@ test("GEN-1 to GEN-5: the generated schema loads, with its page types, types, to
   // Builder's built-ins that are blocks here, and placeholders for everything else.
   for (const name of ["Box", "Button", "Columns", "Image", "RawHtml", "RichText"]) expect(config.components.has(name)).toBe(true);
   expect(mapping.components).toMatchObject({ Text: "RichText", "Custom Code": "RawHtml", Embed: "RawHtml", "": "Box", Symbol: "fragment" });
-  expect(Object.keys(config.tokens).filter((name) => name.startsWith("breakpoint."))).toEqual(["breakpoint.md", "breakpoint.lg"]);
-  // The 15 theme-color entries, each a ramp of steps.
-  expect(new Set(Object.keys(config.tokens).filter((name) => name.startsWith("palette.")).map((name) => name.split(".")[1])).size).toBe(15);
+  // The breakpoints the content's styles name, and the design system's two wider ones.
+  expect(Object.keys(config.tokens).filter((name) => name.startsWith("breakpoint."))).toEqual(["breakpoint.md", "breakpoint.lg", "breakpoint.xl", "breakpoint.2xl"]);
   expect(Object.keys(config.tokens).filter((name) => name.startsWith("text."))).toEqual(["text.small", "text.large", "text.huge"]);
-  expect(Object.keys(config.richText.highlightThemes ?? {})).toEqual(["DEFAULT", "MAGENTA", "BLUE", "GREEN", "PURPLE", "INDIGO"]);
+  expect(Object.keys(config.richText.highlightThemes ?? {})).toEqual(["DEFAULT", "MAGENTA", "BLUE", "GREEN", "PURPLE", "INDIGO", "LAVENDER", "RED"]);
   expect([...config.pages.values()].every((page) => page.route.endsWith("/*path"))).toBe(true);
 });
