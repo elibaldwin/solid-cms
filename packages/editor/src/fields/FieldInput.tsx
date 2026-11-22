@@ -242,7 +242,8 @@ function ListInput(props: { label: string; count: number; onMove: (from: number,
 
 const plain = (list: readonly unknown[]): unknown[] => JSON.parse(JSON.stringify(list)) as unknown[];
 
-const SIMPLE = ["text", "number", "boolean", "select", "date", "datetime", "token", "json", "color"];
+// An id in another system with no plugin input for it is typed in as it is.
+const SIMPLE = ["text", "number", "boolean", "select", "date", "datetime", "token", "json", "color", "external"];
 
 /** The default input for a field, by its kind. Objects and lists recurse into their own fields. */
 export function FieldInput(props: Props) {
@@ -302,7 +303,7 @@ export function FieldInput(props: Props) {
               <Match when={props.field.kind === "text" && props.field.options.multiline}>
                 <Textarea rows="4" value={(props.value as string | undefined) ?? ""} onInput={(event) => set(event.currentTarget.value)} />
               </Match>
-              <Match when={props.field.kind === "text"}>
+              <Match when={props.field.kind === "text" || props.field.kind === "external"}>
                 <Input type="text" value={(props.value as string | undefined) ?? ""} onInput={(event) => set(event.currentTarget.value)} />
               </Match>
               <Match when={props.field.kind === "number"}>

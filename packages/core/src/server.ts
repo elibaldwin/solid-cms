@@ -424,7 +424,7 @@ export { cacheTagHeaders, createTaggedCache, type TaggedCache } from "./cache/ta
 export { type GlobalSelect } from "./fetch/plan";
 export { type Where } from "./fetch/find";
 export type { PageResult } from "./fetch/page";
-export { type ExternalSource, type ExternalSources } from "./fetch/external";
+export { externalTag, type ExternalSource, type ExternalSources } from "./fetch/external";
 export { ConflictError, NotFoundError, PublishBlockedError, ReferencedError, RestoreError, summarize, type ImportEntry, type StoredEntry, type Usage } from "./storage/store";
 export { tableName } from "./schema/names";
 export { createPreviewToken, verifyPreviewToken } from "./preview-token";

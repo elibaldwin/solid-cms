@@ -19,9 +19,10 @@ test("QUAL-2: the packages contain no tracking, pixels or telemetry", async () =
   expect(files.filter((file) => forbidden.test(file.text)).map((file) => file.path)).toEqual([]);
 
   // The only network calls the packages can make: the invalidation webhook the host configures (a fetch passed in,
-  // defaulting to the global one), and in the browser the editor's calls to its own site's routes, nothing else.
+  // defaulting to the global one), a site's remote JSON source, on the server and only to the hosts the site lists
+  // (CHART-8), and in the browser the editor's calls to its own site's routes, nothing else.
   const fetching = files.filter((file) => /\bfetch\b\s*[(,)]|XMLHttpRequest|WebSocket|EventSource/.test(file.text)).map((file) => file.path);
-  expect(fetching.toSorted()).toEqual(["core/src/cache/invalidation.ts", "editor/src/calls.ts"]);
+  expect(fetching.toSorted()).toEqual(["core/src/cache/invalidation.ts", "editor/src/calls.ts", "host/src/remote.ts"]);
   const editorCalls = files.find((file) => file.path === "editor/src/calls.ts")!.text;
   expect([...editorCalls.matchAll(/\bfetch\((\w+)\(basePath/g)].map((match) => match[1])).toEqual(["editorCallPath", "uploadPath"]);
 });

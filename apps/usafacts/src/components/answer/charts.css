@@ -1,0 +1,67 @@
+/* CHART-2 and CHART-3: a Flourish chart. What the server rendered shows until the live chart has drawn. A chart that
+   will be drawn is a box of the height its content declares, so nothing moves when it arrives; then it takes the
+   chart's own height, as on the live site. Without script, or once the chart has failed, what the server rendered
+   shows in full. */
+.uf-flourish {
+  position: relative;
+}
+@media (scripting: enabled) {
+  .uf-flourish:has(> .uf-flourish-fallback[data-flourish-key]):not([data-state]) {
+    height: var(--uf-flourish-height);
+    overflow: hidden;
+  }
+  @media (--breakpoint-md) {
+    .uf-flourish:has(> .uf-flourish-fallback[data-flourish-key]):not([data-state]) {
+      height: var(--uf-flourish-height-md);
+    }
+  }
+  @media (--breakpoint-lg) {
+    .uf-flourish:has(> .uf-flourish-fallback[data-flourish-key]):not([data-state]) {
+      height: var(--uf-flourish-height-lg);
+    }
+  }
+}
+.uf-flourish-live {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+.uf-flourish-live iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+}
+.uf-flourish[data-state="drawn"] > .uf-flourish-live {
+  position: static;
+  visibility: visible;
+}
+.uf-flourish[data-state="drawn"] > .uf-flourish-fallback,
+.uf-flourish[data-state="failed"] > .uf-flourish-live {
+  display: none;
+}
+
+/* CHART-4: the chart's text, opened in place, and what it offers to download. */
+.uf-chart-text {
+  margin: 0 0 var(--spacing-XS);
+}
+.uf-chart-text summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+.uf-chart-text summary:hover {
+  color: var(--color-text-highlight);
+}
+.uf-chart-text > :not(summary) {
+  margin: var(--spacing-XS) 0 0;
+}
+.uf-chart-downloads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-S);
+  margin: var(--spacing-XS) 0 0;
+  font-size: var(--type-body-sm-font-size);
+  line-height: var(--type-body-sm-line-height);
+}
+.uf-chart-downloads a {
+  color: inherit;
+}

@@ -1,0 +1,84 @@
+import { createTaggedCache, externalTag } from "@cms/core/server";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, expect, test } from "vitest";
+import { remoteJsonSource, type RemoteJsonOptions } from "./remote";
+import { watchSources, type CachedPage } from "./site";
+
+// CHART-8: a remote chart's data is read on the server, kept, and never holds up a page. The remote host here is a
+// stand-in fetch: each address answers after a delay, with a status and a body.
+interface Remote {
+  ms: number;
+  status?: number;
+  body?: string;
+}
+let dir: string;
+let remote: Record<string, Remote>;
+let requests: string[];
+const stand: NonNullable<RemoteJsonOptions["fetch"]> = async (url, init) => {
+  requests.push(url);
+  const answer = remote[url] ?? { ms: 0, status: 404 };
+  await new Promise<void>((done, fail) => {
+    const timer = setTimeout(done, answer.ms);
+    init.signal?.addEventListener("abort", () => (clearTimeout(timer), fail(new Error("timed out"))));
+  });
+  return new Response(answer.body ?? "", { status: answer.status ?? 200 });
+};
+const chart = (n: number) => `https://charts.example/flourish/chart-${n}.json`;
+const make = (more: Partial<RemoteJsonOptions> = {}) => remoteJsonSource({ dir, hosts: ["charts.example"], waitMs: 100, timeoutMs: 1000, retryMs: 300, fetch: stand, ...more });
+
+beforeEach(async () => {
+  dir = await mkdtemp(join(tmpdir(), "cms-remote-"));
+  remote = {};
+  requests = [];
+});
+afterEach(() => rm(dir, { recursive: true, force: true }));
+
+test("CHART-8: a remote chart's JSON is read once and kept, one file per address, and a page whose data is kept makes no request", async () => {
+  remote[chart(1)] = { ms: 5, body: '{"data":{"rows":[1]}}' };
+  remote[chart(2)] = { ms: 5, body: '{"data":{"rows":[2]}}' };
+  expect(await make().resolve([chart(1), chart(2)])).toEqual({ [chart(1)]: { data: { rows: [1] } }, [chart(2)]: { data: { rows: [2] } } });
+  expect((await readdir(dir)).filter((name) => name.endsWith(".json"))).toHaveLength(2);
+  requests = [];
+  // Another process, or this one after a restart, reads the copies.
+  expect(await make().resolve([chart(1)])).toEqual({ [chart(1)]: { data: { rows: [1] } } });
+  expect(requests).toEqual([]);
+});
+
+test("CHART-8: a slow read doesn't hold up the page; it goes on, and when it lands the pages that went without are dropped", async () => {
+  remote[chart(3)] = { ms: 300, body: '{"data":{}}' };
+  const source = make();
+  const cache = createTaggedCache<CachedPage>({ maxBytes: 1_000_000, sizeOf: (page) => page.html.length });
+  watchSources({ flourish: source }, cache);
+  const started = performance.now();
+  expect(await source.resolve([chart(3)])).toEqual({});
+  expect(performance.now() - started).toBeLessThan(250);
+  cache.set("/answers/tide", { html: "<p>the chart's image</p>", deps: [externalTag("flourish", chart(3))] }, [externalTag("flourish", chart(3))]);
+  // A second page while the read is under way joins it, and doesn't start another.
+  expect(await source.resolve([chart(3)])).toEqual({});
+  expect(requests).toEqual([chart(3)]);
+  await new Promise((done) => setTimeout(done, 350));
+  expect(cache.get("/answers/tide")).toBeUndefined();
+  expect(await source.resolve([chart(3)])).toEqual({ [chart(3)]: { data: {} } });
+  expect(requests).toEqual([chart(3)]);
+});
+
+test("CHART-8: a failed read isn't repeated on every request, and is tried again after a while", async () => {
+  remote[chart(4)] = { ms: 0, status: 503 };
+  remote[chart(5)] = { ms: 0, body: "not json" };
+  remote[chart(6)] = { ms: 5000 };
+  const source = make({ timeoutMs: 150, retryMs: 800 });
+  for (let page = 0; page < 3; page++) expect(await source.resolve([chart(4), chart(5), chart(6)])).toEqual({});
+  await new Promise((done) => setTimeout(done, 100));
+  expect(await source.resolve([chart(4), chart(5), chart(6)])).toEqual({});
+  expect(requests.sort()).toEqual([chart(4), chart(5), chart(6)]);
+  await new Promise((done) => setTimeout(done, 800));
+  remote[chart(4)] = { ms: 0, body: '{"ok":true}' };
+  expect(await source.resolve([chart(4)])).toEqual({ [chart(4)]: { ok: true } });
+});
+
+test("CHART-8: an address on a host that isn't listed, or not over https, is never requested", async () => {
+  expect(await make().resolve(["https://elsewhere.example/a.json", "http://charts.example/b.json", "not an address"])).toEqual({});
+  expect(requests).toEqual([]);
+});

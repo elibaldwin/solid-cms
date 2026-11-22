@@ -1,0 +1,57 @@
+// Invented content for charts and the hosts a page may ask for (CHART-2, CHART-3, QUIET-1, QUIET-2): an answer page
+// with a chart that has an image, one with only its data, one whose data is on a host the server doesn't read, and an
+// embed whose stored markup names a chart host, a video host and a tracker. Nothing here is from the export.
+// "bun e2e/charts-fixture.ts <database url>" makes it.
+import { createCms } from "@cms/core/server";
+import { createPostgresDb } from "@cms/core/postgres";
+import config from "../cms.config";
+
+const [url] = process.argv.slice(2);
+const db = createPostgresDb(url!, { max: 2 });
+const cms = createCms({ config, db });
+const id = (n: number) => `h${String(n).padStart(31, "0")}`;
+const put = async (type: string, n: number, data: Record<string, unknown>) => {
+  if (await cms.get(id(n))) await cms.save(id(n), data);
+  else await cms.create(type, data, { id: id(n) });
+  await cms.publish(id(n));
+};
+const rows = [
+  { Month: "January", Height: "4.1" },
+  { Month: "February", Height: "3.8" },
+  { Month: "March", Height: "4.4" },
+];
+const chart = (n: string, props: Record<string, unknown>, live: Record<string, unknown>) => ({
+  id: `wrap-${n}`,
+  type: "Chart wrapper",
+  props,
+  slots: { children: [{ id: `live-${n}`, type: "FlourishLive", props: live }] },
+});
+await put("category", 1, { name: "Harbors", url: "/topics/harbors" });
+await put("question", 2, { shortName: "Harbor tides", question: "How do the harbor's tides change?", category: id(1) });
+await put("answer-page", 3, {
+  title: "How do the tides change in Port Wren?",
+  path: "/answers/harbor-tides/port-wren",
+  question: id(2),
+  category: id(1),
+  indexable: true,
+  blocks: [
+    chart("image", { title: "Tide heights by month", image: { url: "https://cdn.usafacts.org/invented/tide-heights.png" } }, { json: { template: "@flourish/line-bar-pie", version: "1", data: { data: rows } }, skeletonHeight: { mobile: "300px", tablet: "360px", desktop: "1200px" } }),
+    { id: "gap-1", type: "Spacer", props: { size: "XL" } },
+    chart("table", { title: "Tide data" }, { json: { template: "@flourish/line-bar-pie", version: "1", data: { data: rows } } }),
+    chart("none", { title: "Harbor levels" }, { remoteJsonUrl: "https://charts.invalid/harbor-levels.json" }),
+    {
+      id: "embed",
+      type: "RawHtml",
+      props: {
+        html: [
+          '<iframe src="https://datawrapper.dwcdn.net/AbC12/1/" title="Rainfall at the harbor" height="400"></iframe>',
+          '<iframe src="https://www.youtube.com/embed/abcdefghijk" title="A film about the harbor"></iframe>',
+          '<script src="https://tracker.invalid/t.js"></script><script>window.ranStored = true</script>',
+          '<img src="https://tracker.invalid/pixel.gif" alt="">',
+        ].join(""),
+      },
+    },
+  ],
+});
+await put("answer-page", 4, { title: "How deep is the harbor?", path: "/answers/harbor-tides/depth", question: id(2), category: id(1), indexable: true, blocks: [{ id: "n", type: "BigNumber", props: { value: "12", unit: "m", sentence: "deep at low tide" } }] });
+await db.close();

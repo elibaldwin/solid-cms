@@ -1,0 +1,150 @@
+import { execFileSync } from "node:child_process";
+import type { Page, Route } from "@playwright/test";
+import { e2eDatabase, expect, test } from "@cms/e2e";
+import { pageHosts } from "../src/hosts";
+
+// CHART-2, CHART-3, QUIET-1 and QUIET-2 on invented content. The servers run without the Flourish key, as verify does.
+const PATH = "/answers/harbor-tides/port-wren";
+const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64");
+
+test.describe.configure({ mode: "serial" });
+// Playwright reads a hook's fixtures from its first parameter, so one that needs none takes `{}`.
+// oxlint-disable-next-line no-empty-pattern
+test.beforeAll(({}, testInfo) => {
+  execFileSync("bun", ["e2e/charts-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
+});
+
+/** Every request to another host is answered here, and recorded: nothing leaves the machine during a test. */
+async function otherHosts(page: Page) {
+  const hosts: string[] = [];
+  const origin = new URL(test.info().project.use.baseURL!).host;
+  await page.route("**/*", (route: Route) => {
+    const url = new URL(route.request().url());
+    if (url.host === origin) return route.continue();
+    hosts.push(url.host);
+    return /\.(png|gif|jpe?g)$/.test(url.pathname) ? route.fulfill({ contentType: "image/png", body: PIXEL }) : route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Stand-in</title>" });
+  });
+  return hosts;
+}
+
+async function scrollThrough(page: Page) {
+  for (let y = 0; y < (await page.evaluate(() => document.documentElement.scrollHeight)); y += 300) {
+    await page.mouse.wheel(0, 300);
+    await page.waitForTimeout(50);
+  }
+}
+
+test("QUIET-1, QUIET-2: a page with a chart, an image and an embed asks only this site and the hosts on the list, and stored markup runs nothing else", async ({ page }) => {
+  const hosts = await otherHosts(page);
+  await page.goto(PATH);
+  await scrollThrough(page);
+  await expect(page.locator(".uf-chart-image")).toHaveJSProperty("complete", true);
+  const allowed = pageHosts({ flourishKey: false });
+  expect(hosts.filter((host) => !allowed.has(host))).toEqual([]);
+  expect(new Set(hosts)).toEqual(new Set(["cdn.usafacts.org", "datawrapper.dwcdn.net"]));
+  // The video's frame is a link until someone follows it, and the stored scripts never ran.
+  await expect(page.getByRole("link", { name: "A film about the harbor" })).toHaveAttribute("href", "https://www.youtube.com/embed/abcdefghijk");
+  expect(await page.evaluate(() => (window as { ranStored?: boolean }).ranStored)).toBeUndefined();
+});
+
+test("CHART-3: with no key, a chart shows the wrapper's image, else a plain table of its data, else a line saying it isn't available, with or without script", async ({ browser }) => {
+  for (const javaScriptEnabled of [true, false]) {
+    const context = await browser.newContext({ javaScriptEnabled, baseURL: test.info().project.use.baseURL! });
+    const page = await context.newPage();
+    const hosts = await otherHosts(page);
+    await page.goto(PATH);
+    const charts = page.locator(".uf-chart");
+    const [image, table, none] = [charts.nth(0), charts.nth(1), charts.nth(2)];
+    await expect(image.getByRole("img", { name: "Tide heights by month" })).toBeVisible();
+    await expect(table.getByRole("table", { name: "Tide data" }).getByRole("row")).toHaveText([/Month\s*Height/, /January\s*4\.1/, /February\s*3\.8/, /March\s*4\.4/]);
+    await expect(none.locator(".uf-flourish")).toHaveText("This chart isn't available here.");
+    await expect(page.locator("[data-flourish-key]")).toHaveCount(0);
+    await scrollThrough(page);
+    expect(hosts.filter((host) => /flourish|flo\.uri\.sh/.test(host))).toEqual([]);
+    await context.close();
+  }
+});
+
+// Flourish's API makes its frame with scripts and same-origin allowed, which Chrome warns about: the one warning a
+// drawn chart may leave in the console.
+const withFlourish = test.extend({
+  consoleGuard: async ({ page }, use) => {
+    const problems: string[] = [];
+    page.on("console", (message) => {
+      if (["error", "warning"].includes(message.type()) && !/both allow-scripts and allow-same-origin/.test(message.text())) problems.push(`[${message.type()}] ${message.text()}`);
+    });
+    page.on("pageerror", (error) => problems.push(`[pageerror] ${error.message}`));
+    await use();
+    expect(problems, "the browser console must stay clean").toEqual([]);
+  },
+});
+
+test("CHART-4: a chart offers its image and its data to download, and its data as a table to a screen reader", async ({ page }) => {
+  await otherHosts(page);
+  await page.goto(PATH);
+  const [image, table] = [page.locator(".uf-chart").nth(0), page.locator(".uf-chart").nth(1)];
+  await expect(image.getByRole("link", { name: "Download image" })).toHaveAttribute("href", "https://cdn.usafacts.org/invented/tide-heights.png");
+  const csv = await image.getByRole("link", { name: "Download CSV" }).getAttribute("href");
+  expect(decodeURIComponent(csv!.replace(/^data:text\/csv;charset=utf-8,/, ""))).toBe("Month,Height\nJanuary,4.1\nFebruary,3.8\nMarch,4.4");
+  await expect(image.getByRole("table", { name: "Tide heights by month: the data" }).getByRole("row")).toHaveCount(4);
+  await expect(table.getByRole("link", { name: "Download image" })).toHaveCount(0);
+  await expect(table.getByRole("table")).toHaveCount(1);
+});
+
+test.describe("CHART-2: with the key, a chart is drawn by Flourish's Live API", () => {
+  withFlourish("once it nears the viewport, in the box its content declares", async ({ page }) => {
+    // The page as the server sends it with a key (the attribute it writes, added as the page is parsed), and Flourish's
+    // hosts answered by stand-ins: the template answers each message from the API, which is how the API learns the chart
+    // has drawn.
+    await page.addInitScript(() => {
+      new MutationObserver(() => {
+        for (const fallback of document.querySelectorAll(".uf-flourish-fallback:not([data-flourish-key])")) fallback.setAttribute("data-flourish-key", "invented-key");
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await page.setViewportSize({ width: 1280, height: 400 });
+    const requests: string[] = [];
+    const origin = new URL(test.info().project.use.baseURL!).host;
+    let release = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    await page.route("**/*", async (route: Route) => {
+      const url = new URL(route.request().url());
+      if (url.host === origin) return route.continue();
+      requests.push(`${url.host}${url.pathname}`);
+      if (url.pathname.endsWith("/metadata")) {
+        const columns = ["Month", "Height"].map((key) => ({ dataset: "data", key, type: "column", optional: true }));
+        return route.fulfill({ contentType: "application/json", body: JSON.stringify({ data_bindings: columns, settings: {}, hide_credit: true }) });
+      }
+      if (url.pathname.endsWith("/template")) {
+        await held;
+        return route.fulfill({ contentType: "text/html", body: '<!doctype html><script>addEventListener("message", function (e) { if (e.ports[0]) e.ports[0].postMessage({}); });</script>' });
+      }
+      return route.fulfill({ contentType: "image/png", body: PIXEL });
+    });
+    await page.goto(PATH);
+    const [first, second] = [page.locator(".uf-flourish").nth(0), page.locator(".uf-flourish").nth(1)];
+    // Until it has drawn, the first chart holds the height its content declares for a wide screen, showing its image.
+    await expect.poll(() => requests.filter((request) => request.endsWith("/template")).length).toBe(1);
+    expect((await first.boundingBox())!.height).toBe(1200);
+    await expect(first.getByRole("img", { name: "Tide heights by month" })).toBeVisible();
+    release();
+    await expect(first).toHaveAttribute("data-state", "drawn");
+    await expect(first.locator("iframe")).toBeVisible();
+    await expect(first.locator(".uf-flourish-fallback")).toBeHidden();
+    // The second is further down than the API looks ahead, so it hasn't started.
+    expect(requests.filter((request) => request.endsWith("/template"))).toHaveLength(1);
+    await expect(second).not.toHaveAttribute("data-state");
+    await second.scrollIntoViewIfNeeded();
+    await expect(second).toHaveAttribute("data-state", "drawn");
+    expect(requests.filter((request) => request.endsWith("/template"))).toHaveLength(2);
+  });
+});
+
+test("COMP-2: a page with no chart loads no script", async ({ page }) => {
+  const scripts: string[] = [];
+  page.on("request", (request) => {
+    if (request.resourceType() === "script") scripts.push(request.url());
+  });
+  await page.goto("/answers/harbor-tides/depth");
+  await expect(page.locator(".uf-big-number")).toBeVisible();
+  expect(scripts).toEqual([]);
+});

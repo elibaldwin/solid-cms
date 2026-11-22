@@ -1,6 +1,8 @@
 import { rawHtmlBlock, starterBlocks } from "@cms/blocks";
 import { f } from "@cms/core";
 import { component, deferred } from "@cms/solid";
+import { rawHtmlHosts } from "../hosts";
+import { islands } from "../islands";
 import { placeholder } from "../placeholder";
 
 const starter = starterBlocks({
@@ -16,7 +18,8 @@ const starter = starterBlocks({
 });
 
 /** Builder's built-ins that are blocks here, and the raw HTML block for its custom code and embeds. */
-export const builtInBlocks = [starter.Box, starter.Columns, starter.Image, starter.RichText, rawHtmlBlock()];
+// Stored markup runs and loads only from the hosts the site allows (QUIET-2).
+export const builtInBlocks = [starter.Box, starter.Columns, starter.Image, starter.RichText, rawHtmlBlock({ allowRawHtml: rawHtmlHosts })];
 
 /** The site's own components, from Builder: placeholders that show their props, until each has a view of its own. */
 export const imported = [
@@ -1527,35 +1530,28 @@ export const imported = [
       flourishType: f.select(["story", "visualisation"], { default: "visualisation" }),
     },
   }),
-  component(deferred(() => import("../components/answer/FlourishLive")), {
+  component(islands.FlourishLive, {
     name: "FlourishLive",
     label: "Flourish Live",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
-      json: f.json(),
-      remoteJsonUrl: f.text(),
+      json: f.json({ label: "Chart (JSON)", help: "The chart's template, data and settings, as Flourish's Live API takes them." }),
+      remoteJsonUrl: f.external("flourish", {
+        label: "Chart data address",
+        help: "The address of the chart's JSON on the USAFacts static host, for a chart whose JSON isn't above. The page reads it when it is shown.",
+      }),
       skeletonHeight: f.object(
         {
-          mobile: f.text({
-            help: "Height for mobile breakpoint (px, pt, in, vw, vh, em, rem...). If no unit specified, it will default to px. Percentage units require the parent element to have a fixed height.",
-            default: "400px",
-          }),
-          tablet: f.text({
-            help: "Height for tablet breakpoint (px, pt, in, vw, vh, em, rem...). If no unit specified, it will default to px. Percentage units require the parent element to have a fixed height.",
-            default: "400px",
-          }),
-          desktop: f.text({
-            help: "Height for desktop breakpoint (px, pt, in, vw, vh, em, rem...). If no unit specified, it will default to px. Percentage units require the parent element to have a fixed height.",
-            default: "575px",
-          }),
+          mobile: f.text({ label: "Phone", default: "400px" }),
+          tablet: f.text({ label: "Tablet", default: "400px" }),
+          desktop: f.text({ label: "Desktop", default: "575px" }),
         },
-        {
-          help: "The height of the skeleton loader on each breakpoint. When setting 'auto' sizing on flourish, the skeleton loader will most likely be 400px on mobile, 400px on tablet, and 575px on desktop.",
-        },
+        { label: "Height while loading", help: "The space kept for the chart until it has drawn, at each screen size: 400px, 32rem, or a number of pixels." },
       ),
       lazyLoad: f.boolean({
-        help: "When enabled, the chart will not initialize until it scrolls into the viewport. Use on pages with many charts to prioritize above-the-fold content.",
+        label: "Wait until it scrolls into view",
+        help: "Not used here: every chart starts as it nears the screen.",
         default: false,
       }),
       legacy: f.json({ group: "Legacy" }),

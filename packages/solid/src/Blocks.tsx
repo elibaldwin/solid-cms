@@ -15,6 +15,19 @@ function slotProps(config: Config, block: Block, render: (child: Block) => JSX.E
   return out;
 }
 
+/**
+ * A static block's props, with each slot drawn where the component places it: under the component, so a context it
+ * provides reaches the blocks in its slots, as it does in the preview. Each slot is drawn once.
+ */
+function withLazySlots(config: Config, block: Block, values: Record<string, unknown>): Record<string, unknown> {
+  const props = { ...values };
+  for (const name of Object.keys(config.components.get(block.type)?.slots ?? {})) {
+    let drawn: SlotContent | undefined;
+    Object.defineProperty(props, name, { enumerable: true, get: () => (drawn ??= (block.slots?.[name] ?? []).map((child) => renderBlock(config, child))) });
+  }
+  return props;
+}
+
 // Published trees are plain data that never changes, so blocks are rendered by plain function calls.
 function renderBlock(config: Config, block: Block): JSX.Element {
   // A fragment is its blocks, which the fetcher put in the instance: in the same tree, with nothing around them.
@@ -34,8 +47,7 @@ function renderBlock(config: Config, block: Block): JSX.Element {
       </Hydration>,
     );
   }
-  const slots = slotProps(config, block, (child) => renderBlock(config, child));
-  return wrap(createComponent(def.impl, { ...values, ...slots }));
+  return wrap(createComponent(def.impl, withLazySlots(config, block, values)));
 }
 
 function renderBlocks(config: Config, blocks: readonly Block[]): JSX.Element {
