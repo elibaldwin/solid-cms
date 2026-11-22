@@ -1,0 +1,104 @@
+/*
+ * Rich text in the site's styles (COMP-1): the starter's RichText block, and the rich text inside a component
+ * (.uf-rich-text). Large body text with no margins of its own: the page's Spacer blocks space it, and a blank line in the
+ * text is an empty paragraph. Headings take the type scale (css.ts), in the primary color.
+ */
+:where(.cms-rich-text, .uf-rich-text) {
+  font-size: var(--type-body-lg-font-size);
+  font-weight: var(--type-body-lg-font-weight);
+  line-height: var(--type-body-lg-line-height);
+  letter-spacing: var(--type-body-lg-letter-spacing);
+  overflow-wrap: break-word;
+}
+:where(.cms-rich-text, .uf-rich-text) :where(p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, pre, table) {
+  margin: 0;
+}
+:where(.cms-rich-text, .uf-rich-text) :where(h1, h2, h3, h4, h5, h6) {
+  color: var(--color-primary-on-white);
+}
+:where(.cms-rich-text, .uf-rich-text) :where(strong) {
+  font-weight: 600;
+}
+:where(.cms-rich-text, .uf-rich-text) :where(a) {
+  color: var(--color-secondary-on-white);
+  text-decoration: underline solid var(--color-text-highlight) var(--link-underline-thickness);
+  text-decoration-skip-ink: none;
+  text-underline-offset: var(--link-underline-offset);
+  text-underline-position: from-font;
+  border-radius: var(--radius-xs);
+}
+:where(.cms-rich-text, .uf-rich-text) :where(a:hover, a:focus-visible) {
+  color: var(--color-text-highlight);
+}
+:where(.cms-rich-text, .uf-rich-text) :where(a:active) {
+  color: var(--palette-magenta-800);
+  text-decoration-color: var(--palette-magenta-800);
+}
+/* Quill wrapped pasted links in an underline, which doubles the link's own. */
+:where(.cms-rich-text, .uf-rich-text) :where(u:has(a)) {
+  text-decoration: none;
+}
+:where(.cms-rich-text, .uf-rich-text) :where(ul, ol) {
+  display: flex;
+  flex-direction: column;
+  row-gap: var(--spacing-XS);
+  padding-left: calc(var(--spacing-S) + var(--spacing-base-M));
+}
+:where(.cms-rich-text, .uf-rich-text) :where(ul) {
+  list-style: none;
+}
+:where(.cms-rich-text, .uf-rich-text) :where(ul > li) {
+  position: relative;
+}
+:where(.cms-rich-text, .uf-rich-text) :where(ul > li)::before {
+  content: "•";
+  position: absolute;
+  left: calc(-1 * (var(--spacing-S) + var(--spacing-base-M)));
+  width: var(--spacing-S);
+  text-align: center;
+}
+:where(.cms-rich-text, .uf-rich-text) :where(ol) {
+  list-style: decimal;
+}
+/* A highlight is the text's own color on its theme's tint, padded and unbroken across lines. */
+:where(.cms-rich-text, .uf-rich-text) :where(mark) {
+  color: inherit;
+}
+:where(.cms-rich-text, .uf-rich-text) :where(mark[data-highlight-theme]) {
+  padding-inline: var(--spacing-base-M);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+:where(.cms-rich-text, .uf-rich-text) :where(table) {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--type-body-sm-font-size);
+  line-height: var(--type-body-sm-line-height);
+}
+:where(.cms-rich-text, .uf-rich-text) :where(th, td) {
+  padding: var(--spacing-base-L) var(--spacing-XXS) var(--spacing-base-L) 0;
+  border-bottom: 1px solid var(--color-hairline-on-white);
+  text-align: left;
+  vertical-align: top;
+}
+:where(.cms-rich-text, .uf-rich-text) :where(th) {
+  color: var(--color-primary-on-white);
+  font-weight: var(--type-headlines-s-font-weight);
+}
+:where(.cms-rich-text, .uf-rich-text) :where(blockquote) {
+  padding-left: var(--spacing-XS);
+  border-left: 1px solid var(--color-hairline-on-grey);
+}
+
+/* On an answer page the text is a column of 50rem in the secondary color. */
+.uf-answer-grid :where(.cms-rich-text) {
+  max-width: 50rem;
+  color: var(--color-secondary-on-white);
+}
+
+/* The DEFAULT highlight takes the page banner's theme; a theme with no tint of its own keeps magenta. */
+body:has(.uf-banner[data-theme="green"]) { --highlight-theme-default: var(--highlight-green); }
+body:has(.uf-banner[data-theme="purple"]) { --highlight-theme-default: var(--highlight-purple); }
+body:has(.uf-banner[data-theme="indigo"]) { --highlight-theme-default: var(--highlight-indigo); }
+body:has(.uf-banner[data-theme="lavender"]) { --highlight-theme-default: var(--highlight-lavender); }
+body:has(.uf-banner[data-theme="blue"]) { --highlight-theme-default: var(--highlight-blue); }

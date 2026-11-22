@@ -4,6 +4,7 @@ import { headings, tokens } from "../schema/tokens";
 import { fontFaceCss, preloadFonts } from "./fonts";
 import answer from "../components/answer/answer.css?inline";
 import picker from "../components/answer/picker.css?inline";
+import richText from "../components/text/rich-text.css?inline";
 import chrome from "../components/site/chrome.css?inline";
 import css from "./site.css?inline";
 
@@ -17,7 +18,7 @@ export const typeCss = Object.entries(tokens.type)
   .join("");
 
 /** The site's own stylesheet, after the starter blocks': the faces that are here, the type styles, then site.css. */
-export const siteCss = () => fontFaceCss() + typeCss + withBreakpoints(css + chrome + answer + picker, config);
+export const siteCss = () => fontFaceCss() + typeCss + withBreakpoints(css + chrome + answer + picker + richText, config);
 
 /** The faces the first screen needs, when they are here. */
 export const fonts = () => preloadFonts();
