@@ -201,7 +201,7 @@ test.describe("fragments in the editor", () => {
     // The fragment offers its section's heading and its button's link. This place sets the first.
     const heading = parameters(page).getByLabel("Heading", { exact: true });
     await expect(heading).toHaveValue("This page's note");
-    await expect(parameters(page)).toContainText("Not set here: the fragment's own value shows.");
+    await expect(parameters(page)).toContainText("Falls back to the fragment's default value.");
     await heading.fill("Changed here");
     await expect(frame.getByRole("heading", { name: "Changed here" })).toBeVisible();
     // Cleared, the fragment's own heading shows.
@@ -269,7 +269,7 @@ test.describe("fragments in the editor", () => {
     // Nothing is public until the fragment is published. Then every page that shows it is new (CACHE-3).
     expect(await (await request.get("/fragment-lab")).text()).toContain(">Read on</a>");
     expect((await request.get("/fragment-lab")).headers()["x-cms-cache"]).toBe("hit");
-    await page.getByRole("button", { name: "Edit fragment on its own" }).click();
+    await page.getByRole("button", { name: "Open fragment on its own" }).click();
     await expect(page).toHaveURL(/\/admin\/fragments\/frag-lab-note/);
     await expect(page.getByRole("heading", { name: "Lab note", level: 1 })).toBeVisible();
     await page.getByRole("button", { name: "Publish", exact: true }).click();

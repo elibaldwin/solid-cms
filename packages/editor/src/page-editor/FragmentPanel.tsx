@@ -63,7 +63,7 @@ export function InstancePanel(props: { session: Session; block: Block; context: 
                   />
                   <Show
                     when={given(entry.inner, entry.param.prop) !== undefined}
-                    fallback={<p class="cms-field-help">Not set here: the fragment's own value shows.</p>}
+                    fallback={<p class="cms-field-help">Falls back to the fragment's default value.</p>}
                   >
                     <Button size="sm" variant="ghost" aria-label={`Use the fragment's ${entry.label.toLowerCase()}`} onClick={() => change(entry.inner, entry.param.prop, entry.field, [], undefined)}>
                       Use the fragment's value
@@ -84,7 +84,7 @@ export function InstancePanel(props: { session: Session; block: Block; context: 
           )}
         </Show>
         <Button variant="ghost" icon={Component} onClick={() => props.onOpen()}>
-          Edit fragment on its own
+          Open fragment on its own
         </Button>
         <Button variant="ghost" icon={Unlink} onClick={() => props.session.detach()}>
           Detach

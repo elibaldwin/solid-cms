@@ -455,7 +455,7 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
     if (!discarded) return;
     toast?.show({
       title: "Draft discarded",
-      description: `The ${noun()} is as it was last published${discarded.schedules.length > 0 ? ", and its scheduled publish is removed" : ""}.`,
+      description: `Reverted to the last published version.${discarded.schedules.length > 0 ? " Its scheduled publish was cancelled." : ""}`,
       duration: 10_000,
       action: {
         label: "Undo",
@@ -564,7 +564,7 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
             <ScheduleDialog open={scheduling()} entry={props.id} title={title() || "Untitled"} onClose={() => setScheduling(false)} onChanged={() => void session.refreshSchedules()} />
             <DiscardDialog open={discarding()} entry={props.id} noun={noun()} publishedAt={state.publishedAt} onConfirm={() => void discard()} onClose={() => setDiscarding(false)} />
             <ConfirmDialog open={unpublishing()} title={`Unpublish “${title() || "Untitled"}”?`} confirm="Unpublish" onConfirm={() => void unpublish()} onClose={() => setUnpublishing(false)}>
-              <p>Visitors will stop seeing this {noun()} right away. It isn't deleted. It stays here as a draft, and its history is kept.</p>
+              <p>Visitors will stop seeing this {noun()} right away. It isn't deleted. It stays here as a draft, and its history is retained.</p>
             </ConfirmDialog>
             <CommandPalette open={palette()} commands={() => pageCommands(actions)} onClose={() => setPalette(false)} />
             <ShortcutsDialog open={shortcuts()} onClose={() => setShortcuts(false)} />

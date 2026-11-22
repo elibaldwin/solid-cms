@@ -46,18 +46,18 @@ export function DiscardDialog(props: { open: boolean; entry: string; noun: strin
   return (
     <ConfirmDialog open={props.open} title="Discard unpublished changes?" confirm="Discard draft" onConfirm={props.onConfirm} onClose={props.onClose}>
       <p>
-        Every change saved since this {props.noun} was last published{props.publishedAt ? `, on ${showWhen(props.publishedAt)},` : ""} is thrown away. It goes back to what
-        visitors see now.
+        You'll lose every change made since this {props.noun} was last published{props.publishedAt ? ` on ${showWhen(props.publishedAt)}` : ""}. The {props.noun} reverts to its
+        published version.
       </p>
       <Show when={publishes().length > 0}>
         <Callout tone="warning" title={publishes().length === 1 ? "This also cancels its scheduled publish" : "This also cancels its scheduled publishes"} role="note">
           <ul class="cms-issues" aria-label="Scheduled publishes removed">
             <For each={publishes()}>{(item) => <li>Publish {showWhen(item.at)}</li>}</For>
           </ul>
-          <p>It would have published these changes.</p>
+          <p>{publishes().length === 1 ? "Once the draft is discarded, the scheduled publish will not occur." : "Once the draft is discarded, the scheduled publishes will not occur."}</p>
         </Callout>
       </Show>
-      <p class="cms-muted">Undo, in the message that follows, brings it all back. The draft is also kept in the {props.noun}'s history, as “Discarded draft”.</p>
+      <p class="cms-muted">This action can be reverted. The draft is also saved in the {props.noun}'s history as “Discarded draft”.</p>
     </ConfirmDialog>
   );
 }

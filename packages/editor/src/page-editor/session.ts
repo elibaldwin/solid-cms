@@ -489,7 +489,7 @@ export function createSession(
       const inner = withOverrides(plain(fragment), plain(overridesOf(block))).map((each) => cloneBlock(each, newId));
       const parent = at.parent ? findBlock(blocks(), at.parent) : undefined;
       const max = parent ? options().config.components.get(parent.type)?.slots[at.slot]?.max : undefined;
-      if (max !== undefined && at.list.length - 1 + inner.length > max) return refuse(`This slot holds at most ${max}.`);
+      if (max !== undefined && at.list.length - 1 + inner.length > max) return refuse(max === 1 ? "Only 1 block is allowed here." : `Only ${max} blocks are allowed here.`);
       dispatch({ type: "batch", ops: [{ type: "remove", block: block.id }, ...inner.map((each, index): Op => ({ type: "insert", block: each, parent: at.parent, slot: at.slot, index: at.index + index }))] });
       select(inner[0]?.id ?? null);
     },

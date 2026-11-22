@@ -188,7 +188,7 @@ function RegionRedirect(props: { region: RegionDef }) {
   return (
     <AppShell current={null}>
       <Show when={nowhere()} fallback={<Skeleton lines={4} />}>
-        <EmptyState title={`No page draws the ${props.region.label.toLowerCase()}`} description="It is edited in place, inside a page that shows it." />
+        <EmptyState title={`The ${props.region.label.toLowerCase()} isn't used on any page`} description="It can be edited once a page displays it." />
       </Show>
     </AppShell>
   );

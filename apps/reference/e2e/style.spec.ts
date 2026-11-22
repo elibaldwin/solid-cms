@@ -471,7 +471,7 @@ test("STYLEUI-5 and STYLE-5: a component offers only the sections that suit it, 
   await expect(type.getByRole("combobox", { name: "Color" })).toBeVisible();
   await expect(styles(other).getByRole("button", { name: /^Use a custom value/ })).toHaveCount(0);
   await styles(other).getByRole("button", { name: /^Custom CSS/ }).click();
-  await expect(styles(other).getByRole("region", { name: /^Custom CSS/ })).toContainText("Custom CSS needs raw values");
+  await expect(styles(other).getByRole("region", { name: /^Custom CSS/ })).toContainText("Custom CSS isn't available for your account.");
   // Tokens still work for them, and what they save passes the server's own check of the same rule.
   await type.getByRole("combobox", { name: "Color" }).click();
   await other.getByRole("listbox", { name: "Color" }).getByRole("option", { name: /^muted/ }).click();

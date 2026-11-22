@@ -203,7 +203,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
     if (!discarded) return;
     toast?.show({
       title: "Draft discarded",
-      description: `It is as it was last published${discarded.schedules.length > 0 ? ", and its scheduled publish is removed" : ""}.`,
+      description: `Reverted to the last published version.${discarded.schedules.length > 0 ? " Its scheduled publish was cancelled." : ""}`,
       duration: 10_000,
       action: { label: "Undo", name: "Undo the discard", onSelect: () => void run(drafts.perform(() => env.api.undoDiscard(id, discarded)), "Draft restored", "always") },
     });
@@ -278,7 +278,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
             <ScheduleDialog open={scheduling()} entry={props.id!} title={entryTitle()} onClose={() => setScheduling(false)} onChanged={() => void refreshSchedules()} />
             <DiscardDialog open={discarding()} entry={props.id!} noun={label().toLowerCase()} publishedAt={state.publishedAt} onConfirm={() => void discard()} onClose={() => setDiscarding(false)} />
             <ConfirmDialog open={unpublishing()} title={`Unpublish “${entryTitle()}”?`} confirm="Unpublish" onConfirm={() => void unpublish()} onClose={() => setUnpublishing(false)}>
-              <p>Visitors will stop seeing it right away. It isn't deleted. It stays here as a draft, and its history is kept.</p>
+              <p>Visitors will stop seeing it right away. It isn't deleted. It stays here as a draft, and its history is retained.</p>
             </ConfirmDialog>
             <DeletePageDialog page={deleting() ? { id: props.id!, title: entryTitle() } : null} noun={label().toLowerCase()} onClose={() => setDeleting(false)} onDeleted={() => env.router.navigate(listUrl(), { force: true })} />
             <Button variant="primary" onClick={() => void run(drafts.publish(), "Published")}>

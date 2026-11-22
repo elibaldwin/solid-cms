@@ -63,7 +63,7 @@ test("MODEL-5: page types and slots decide which components may go where", () =>
   expect(canPlace(config, placement, tree(), { parent: "g", slot: "cells" }, "Text")).toEqual({ ok: true });
   const full = tree();
   full[0]!.slots!.children![0]!.slots!.cells!.push({ id: "t2", type: "Text", props: {} });
-  expect(canPlace(config, placement, full, { parent: "g", slot: "cells" }, "Text")).toEqual({ ok: false, reason: "This slot holds at most 2." });
+  expect(canPlace(config, placement, full, { parent: "g", slot: "cells" }, "Text")).toEqual({ ok: false, reason: "Only 2 blocks are allowed here." });
   // Reordering inside a full slot is fine: the moving block doesn't count against the limit.
   expect(canPlace(config, placement, full, { parent: "g", slot: "cells" }, "Text", "t2")).toEqual({ ok: true });
   expect(canPlace(config, placement, tree(), { parent: "g", slot: "cells" }, "Section", "s")).toMatchObject({ ok: false });

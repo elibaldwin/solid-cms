@@ -153,7 +153,7 @@ export function StylePanel(props: {
             >
               <SegmentedControl size="sm" fill label="Variant" value={currentVariant()} onChange={chooseVariant} options={variants()} />
             </Show>
-            <p class="cms-style-scope-note cms-muted">A look made for this component. What you set below applies on top of it, to this block only.</p>
+            <p class="cms-style-scope-note cms-muted">Styles set below override the variant on this block only.</p>
           </div>
         </Show>
         <div class="cms-style-scope">

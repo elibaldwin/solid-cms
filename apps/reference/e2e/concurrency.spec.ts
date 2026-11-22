@@ -21,7 +21,7 @@ test("PG-8: a form saved over someone else's newer save is refused, and reloads 
   await other.getByRole("button", { name: "Save draft" }).click();
   const conflict = other.getByRole("alert").filter({ hasText: "Someone else saved this" });
   await expect(conflict).toBeVisible();
-  await expect(other.getByRole("status")).toHaveText("Not saved · changed elsewhere");
+  await expect(other.getByRole("status")).toHaveText("Not saved · edited by someone else");
   // Publishing the stale copy is refused the same way. Its answer is waited for, so it can't arrive after the reload.
   const answered = other.waitForResponse((response) => response.url().includes("/admin/api/publishEntry"));
   await other.getByRole("button", { name: "Publish", exact: true }).click();
@@ -57,7 +57,7 @@ test("PG-8: the page editor stops saving over a newer save, says so, and reloads
 
   await other.getByLabel("Title", { exact: true }).fill("Saved second");
   await other.getByRole("button", { name: "Save draft" }).click();
-  await expect(other.locator(".cms-save-state")).toHaveText("Not saved · changed elsewhere");
+  await expect(other.locator(".cms-save-state")).toHaveText("Not saved · edited by someone else");
   const conflict = other.getByRole("alert").filter({ hasText: "Someone else saved this page" });
   await conflict.getByRole("button", { name: "Reload" }).click();
   await expect(other.locator(".cms-save-state")).toHaveText("Saved");

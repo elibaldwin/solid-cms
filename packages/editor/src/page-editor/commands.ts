@@ -70,7 +70,7 @@ export function blockMenu(actions: PageActions): MenuItem[] {
                 ...(instance
                   ? ([
                       ...(actions.isFragment() ? [] : [{ label: "Edit fragment", icon: SquarePen, onSelect: () => actions.editInPlace(instance) }]),
-                      { label: "Open fragment by itself", icon: Component, onSelect: () => actions.openFragment(instance) },
+                      { label: "Open fragment on its own", icon: Component, onSelect: () => actions.openFragment(instance) },
                       { label: "Detach from fragment", icon: Unlink, onSelect: () => session.detach() },
                     ] satisfies MenuItem[])
                   : []),

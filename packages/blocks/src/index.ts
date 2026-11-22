@@ -61,7 +61,7 @@ export function starterBlocks(
         icon: Columns3,
         props: {
           columns: f.number({ default: 2, help: "Maximum number of columns." }),
-          minWidth: f.text({ label: "Narrowest column", default: "14rem", help: "When columns would be narrower than this, there are fewer of them." }),
+          minWidth: f.text({ label: "Narrowest column", default: "14rem" }),
           gap: f.token("spacing"),
         },
         slots: { children: {} },
@@ -102,7 +102,7 @@ export function starterBlocks(
           image: options.remoteImages ? f.image({ required: true }) : f.asset({ required: true, accept: "image/*" }),
           shape: f.select(SHAPES, { default: "original" }),
           caption: f.text(),
-          sizes: f.text({ label: "Shown width", help: 'How wide the picture is on the page, as an image\'s "sizes" says it: "(min-width: 60rem) 50vw, 100vw". The whole width unless said.' }),
+          sizes: f.text({ label: "Shown width", help: "Examples: “100vw”, “50vw”, “(min-width: 60rem) 50vw, 100vw”." }),
         },
       },
     ),
@@ -140,7 +140,7 @@ export function starterBlocks(
         group: "Content",
         icon: AppWindow,
         props: {
-          url: f.text({ label: "Address", required: true, help: "A page on YouTube, Vimeo, Google Maps, OpenStreetMap or Spotify. Anything else is shown as a link." }),
+          url: f.text({ label: "Address", required: true, help: "Paste a link from YouTube, Vimeo, Google Maps, OpenStreetMap or Spotify. Others are shown as plain links." }),
           title: f.text({ help: "Describe the embedded content for people who can't see it." }),
           shape: f.select(FRAME_SHAPES, { default: "16:9" }),
         },
@@ -191,6 +191,6 @@ export function rawHtmlBlock(options: { allowRawHtml?: boolean } = {}) {
     mode: "static",
     group: "Content",
     icon: CodeXml,
-    props: { html: f.text({ label: "HTML", required: true, help: "Markup that can't be built from blocks. It runs only on the published page, and only if the site allows it." }) },
+    props: { html: f.text({ label: "HTML", required: true }) },
   });
 }

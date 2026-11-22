@@ -13,10 +13,10 @@ test("MODEL-3 and EDIT-5: a date, a date and time, a token and JSON are entered,
   const data = page.getByLabel("Data", { exact: true });
   await data.fill("{ not json");
   await data.blur();
-  await expect(page.getByText("This is not valid JSON, so it was not applied.")).toBeVisible();
+  await expect(page.getByText("Invalid JSON", { exact: true })).toBeVisible();
   await data.fill('{"seats": 40, "tags": ["a"]}');
   await data.blur();
-  await expect(page.getByText("This is not valid JSON, so it was not applied.")).toHaveCount(0);
+  await expect(page.getByText("Invalid JSON", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Create" }).click();
   await expect(page).toHaveURL(/\/admin\/content\/notice\/[\w-]{8,}$/);
 

@@ -166,7 +166,7 @@ export function Inspector(props: {
                   <div class="cms-inspector-fields">
                     <h2 class="cms-inspector-title">{componentLabel(env.config, block().type)}</h2>
                     <Show when={Object.keys(def().props).length === 0}>
-                      <p class="cms-muted">This block has nothing to fill in. Its look is on the Style tab.</p>
+                      <p class="cms-muted">This block has no fields. To change how it looks, use the Style tab.</p>
                     </Show>
                     <PropsPanel
                       context={blockContext}

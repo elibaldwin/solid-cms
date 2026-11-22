@@ -17,7 +17,7 @@ export function AssetLibrary() {
   const env = useEnv();
   return (
     <div class="cms-page">
-      <PageHeader title="Assets" description="Images and files for pages and entries to use." />
+      <PageHeader title="Assets" description="All images and files." />
       <AssetBrowser api={env.api} action="Open" onPick={(asset) => env.router.navigate(`${assetsUrl(env.basePath)}/${encodeURIComponent(asset.id)}`)} />
     </div>
   );
@@ -138,7 +138,7 @@ export function AssetDetail(props: { id: string }) {
                 <p>
                   {state.usages.length > 0
                     ? "This asset is in use, so it can't be deleted yet. See “Where used” for the places to remove it from."
-                    : "Nothing uses it. Deleting it removes the file and what is said about it, and can't be undone."}
+                    : "This asset isn't used anywhere. Deleting it can't be undone."}
                 </p>
               </ConfirmDialog>
               <Button variant="primary" onClick={() => void save()}>

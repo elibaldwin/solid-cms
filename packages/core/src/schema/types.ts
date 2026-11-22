@@ -34,7 +34,7 @@ export function menuType<const Name extends string = "menu">(name: Name = "menu"
   return type(
     name,
     {
-      name: f.text({ required: true, help: "What the site asks for this menu by, such as main or footer." }),
+      name: f.text({ required: true, help: "Identifies this menu in the site's code, for example main or footer." }),
       items: f.array(f.object({ ...menuItem, children: f.array(f.object({ ...menuItem, children: f.array(f.object(menuItem), { label: "Under it" }) }), { label: "Under it" }) }), { default: [] }),
     },
     { label: "Menu" },

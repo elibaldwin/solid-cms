@@ -80,7 +80,7 @@ function JsonInput(props: { value: unknown; onChange: (value: unknown) => void }
         }}
       />
       <Show when={invalid()}>
-        <p class="cms-field-error">This is not valid JSON, so it was not applied.</p>
+        <p class="cms-field-error">Invalid JSON</p>
       </Show>
     </>
   );

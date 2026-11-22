@@ -142,7 +142,7 @@ test("UNDO-1, UNDO-2, SCHED-5: discarding asks first, naming the last publish an
     await page.getByRole("button", { name: "More actions" }).click();
     await page.getByRole("menuitem", { name: "Discard draft" }).click();
     const asking = page.getByRole("dialog", { name: "Discard unpublished changes?" });
-    await expect(asking).toContainText(/last published, on .*\d{4}/);
+    await expect(asking).toContainText(/last published on .*\d{4}/);
     await expect(asking.getByRole("list", { name: "Scheduled publishes removed" })).toHaveText(/Publish .*Sep.*2030/);
     await asking.getByRole("button", { name: "Discard draft", exact: true }).click();
     await expect(status).toHaveText("Published");

@@ -461,7 +461,7 @@ export function CustomSection(props: { onDedicated: (property: string) => void; 
           </Callout>
         )}
       </Show>
-      <Show when={style.rawAllowed()} fallback={<p class="cms-muted">Custom CSS needs raw values, which aren't available to you here.</p>}>
+      <Show when={style.rawAllowed()} fallback={<p class="cms-muted">Custom CSS isn't available for your account.</p>}>
         <Combobox size="sm" label="Add a CSS property" placeholder="Add a CSS property" allowCustom value={adding()} options={options()} onChange={add} />
       </Show>
     </>

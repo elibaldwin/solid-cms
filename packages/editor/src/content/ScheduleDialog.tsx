@@ -91,7 +91,7 @@ export function ScheduleDialog(props: { open: boolean; entry: string; title: str
     if (moving && moving === props.editing?.id) props.onClose();
   };
   return (
-    <Dialog open={props.open} onClose={props.onClose} title="Schedule" size="sm" description={`Publish or unpublish “${props.title}” at a set time. It happens on the server, whether or not anyone has the editor open.`}>
+    <Dialog open={props.open} onClose={props.onClose} title="Schedule" size="sm" description={`Pick a time to automatically publish or unpublish “${props.title}”.`}>
       <Show when={items().length > 0}>
         <ul class="cms-schedule-list" aria-label="Scheduled">
           <For each={items()}>

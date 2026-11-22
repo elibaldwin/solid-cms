@@ -22,7 +22,7 @@ export function standing(entry: { published: boolean; draft: boolean; scheduled?
 
 /** Whether the editor's own edits are saved (SCHED-3). Never about whether they are published. */
 export function saveLabel(save: SaveStatus, conflict: boolean): string {
-  if (conflict) return "Not saved · changed elsewhere";
+  if (conflict) return "Not saved · edited by someone else";
   return save === "saving" ? "Saving…" : save === "dirty" || save === "failed" ? "Not saved" : "Saved";
 }
 

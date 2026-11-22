@@ -52,7 +52,7 @@ export function canPlace(
     if (problem) return { ok: false, reason: `This fragment ${problem}.` };
   } else if (rules.allow && !rules.allow.includes(component)) return { ok: false, reason: `${component} is not allowed here.` };
   const occupied = rules.list.filter((block) => block.id !== moving).length;
-  if (rules.max !== undefined && occupied >= rules.max) return { ok: false, reason: `This slot holds at most ${rules.max}.` };
+  if (rules.max !== undefined && occupied >= rules.max) return { ok: false, reason: rules.max === 1 ? "Only 1 block is allowed here." : `Only ${rules.max} blocks are allowed here.` };
   if (moving && target.parent !== null) {
     const subject = findBlock(blocks, moving);
     if (subject && [...walkBlocks([subject])].some((block) => block.id === target.parent)) return { ok: false, reason: "A block can't be moved inside itself." };

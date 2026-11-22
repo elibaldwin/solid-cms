@@ -134,7 +134,7 @@ export function NewPageDialog(props: { open: boolean; onClose: () => void }) {
             <Input value={state.title} onInput={(event) => setState((draft) => void (draft.title = event.currentTarget.value))} />
           </Field>
         </Show>
-        <Field label="Address" required help="Where the page will be on the site. It follows the title until you change it.">
+        <Field label="Address" required help="Generated from the title unless you change it.">
           <Input
             class="cms-mono"
             value={path()}

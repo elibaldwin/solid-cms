@@ -61,7 +61,7 @@ export function PageList() {
   const duplicate = async (page: PageSummary) => {
     const made = await env.api.duplicateEntry(page.id);
     if (made.ok) {
-      toast?.show({ title: `Copied “${page.title || "Untitled"}”`, description: "The copy is a draft with an address of its own.", tone: "success" });
+      toast?.show({ title: `Copied “${page.title || "Untitled"}”`, description: "Saved as a draft with a new address.", tone: "success" });
       reload();
     } else toast?.show({ title: "Not copied", description: made.issues.map((issue) => issue.message).join("; "), tone: "danger" });
   };
@@ -69,7 +69,7 @@ export function PageList() {
 
   return (
     <div class="cms-page">
-      <PageHeader title="Pages" description="Every page of the site. Open one to edit it on the canvas.">
+      <PageHeader title="Pages" description="All pages. Open one to edit it.">
         <Button variant="primary" icon={Plus} onClick={() => setCreating(true)}>
           New page
         </Button>
@@ -133,7 +133,7 @@ export function PageList() {
                 fallback={
                   <tr>
                     <td colspan="5">
-                      <EmptyState icon={FileText} title={pages().length === 0 ? "No pages yet" : "No pages match"} description={pages().length === 0 ? "Make the first one with New page." : "Try a different search or page type."} />
+                      <EmptyState icon={FileText} title={pages().length === 0 ? "No pages yet" : "No pages match"} description={pages().length === 0 ? "Create a page to get started." : "Try a different search or page type."} />
                     </td>
                   </tr>
                 }
