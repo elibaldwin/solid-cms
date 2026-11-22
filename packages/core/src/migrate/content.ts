@@ -20,11 +20,23 @@ function rewriteValue(config: Config, field: AnyField, value: unknown): unknown 
     return name in config.tokenAliases ? { token: config.tokenAliases[name] } : value;
   }
   if (field.kind === "blocks" && Array.isArray(value)) return migrateBlocks(config, value as Block[]);
+  if (field.kind === "richText" && typeof value === "object") return rewriteMarks(config, value as RichNode);
   const item = itemOf(field);
   if (item && Array.isArray(value)) return value.map((entry) => rewriteValue(config, item, entry));
   const nested = fieldsOf(field);
   if (nested && typeof value === "object") return rewriteFields(config, nested, value as Record<string, unknown>);
   return value;
+}
+
+type RichNode = { marks?: { attrs?: { token?: unknown } }[]; content?: RichNode[] };
+
+/** A rich text document with the tokens its marks name (a text color, highlight or size) brought to their current names. */
+function rewriteMarks(config: Config, node: RichNode): RichNode {
+  const marks = node.marks?.map((mark) =>
+    typeof mark.attrs?.token === "string" && mark.attrs.token in config.tokenAliases ? { ...mark, attrs: { ...mark.attrs, token: config.tokenAliases[mark.attrs.token] } } : mark,
+  );
+  const content = Array.isArray(node.content) ? node.content.map((child) => rewriteMarks(config, child)) : node.content;
+  return { ...node, ...(marks ? { marks } : {}), ...(content ? { content } : {}) };
 }
 
 function rewriteFields(config: Config, fields: FieldMap, data: Record<string, unknown>): Record<string, unknown> {

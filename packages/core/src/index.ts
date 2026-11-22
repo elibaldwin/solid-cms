@@ -19,7 +19,7 @@ export { presentProps, presentValue } from "./content/present";
 export { extractExternal, extractRefs } from "./content/refs";
 export { emptyQueryResult, queryInputsOf, queryUrlParams } from "./schema/queries";
 export { fieldsOf, itemOf, isFileField, isImageField, isQuery, isRef, isShown, type ColorValue, type QueryWhere, type ShowIf } from "./schema/fields";
-export { blockClasses, blocksCss, breakpointsOf, isHiddenAt, pageCss, schemeAttribute, variantOf, type BlockStyles, type StyleMap, type StyleValue } from "./style/styles";
+export { blockClasses, blocksCss, breakpointsOf, withBreakpoints, tokenVar, isHiddenAt, pageCss, schemeAttribute, variantOf, type BlockStyles, type StyleMap, type StyleValue } from "./style/styles";
 export { tailwindTheme, tailwindThemeCss } from "./style/tailwind";
 export { imageSource } from "./assets/variants";
 export { HIDDEN_PROPERTY, SECTION_PROPERTIES, STYLE_SECTIONS, sectionOf, type ResolvedStyleRules, type StyleSection } from "./style/sections";

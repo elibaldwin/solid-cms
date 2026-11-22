@@ -1,0 +1,51 @@
+/*
+ * USAFacts. Every color, size, family and breakpoint is a design token (src/schema/tokens.ts), as a custom property:
+ * --palette-magenta-500, --type-display-1-font-size. A media query names its breakpoint, (--breakpoint-md), or
+ * not (--breakpoint-lg), and gets the token's width. The type styles' classes (.type-display-1) and the headings come
+ * from the tokens too (css.ts).
+ */
+:root {
+  color: var(--color-primary-on-white);
+  background: var(--color-background-light);
+  font-family: var(--font-sans);
+  -webkit-text-size-adjust: 100%;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0 auto;
+  max-width: var(--size-container);
+  padding: var(--spacing-M) var(--spacing-XXS);
+}
+::selection {
+  background: color-mix(in srgb, var(--palette-blue-100) 50%, transparent);
+}
+
+/* The stand-in for a component that isn't drawn yet: a labelled, dashed box. */
+.cms-placeholder {
+  border: 1px dashed var(--palette-grey-400);
+  border-radius: var(--radius-xs);
+  padding: var(--spacing-base-L) var(--spacing-XS);
+  margin: var(--spacing-base-L) 0;
+  font: var(--type-body-sm-font-weight) var(--type-body-sm-font-size) / var(--type-body-sm-line-height) var(--font-sans);
+}
+.cms-placeholder-name {
+  margin: 0 0 var(--spacing-base-M);
+  font-weight: 600;
+}
+.cms-placeholder dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--spacing-base-S) var(--spacing-XS);
+  margin: 0;
+}
+.cms-placeholder dt {
+  color: var(--color-secondary-on-white);
+}
+.cms-placeholder dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

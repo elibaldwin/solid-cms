@@ -3,6 +3,7 @@ import type { ImportEntry } from "@cms/core/server";
 import { isCssColor } from "@cms/core/color";
 import { ASSET_URL, isElement, isRecord, isReference, LOCALIZED, REFERENCE, normalizePath, urlPathOf, type BuilderEntry, type BuilderModel, referencesIn } from "./builder";
 import type { GeneratedMapping } from "./generate";
+import { colorKey } from "./palette";
 import type { IssueKind } from "./report";
 
 /** What the transform can't carry over, counted by kind, with sample ids (IMP-3). */
@@ -33,7 +34,7 @@ export interface TransformContext {
   pages?: { at(path: string): { id: string; model: string } | undefined; model(id: string): string | undefined };
   /** Builder asset ids that are library assets. */
   assets: ReadonlySet<string>;
-  /** Color values as the palette has them (lowercased), to their tokens. */
+  /** Palette colors, by `colorKey`, to their tokens. */
   palette: ReadonlyMap<string, string>;
   dangling: "null" | "stub";
   /** Whether images found inside the content can become assets: there is a library to put them in. */
@@ -164,7 +165,7 @@ export function makeConverter(ctx: TransformContext, scope: Scope) {
       }
       case "color": {
         if (typeof raw !== "string") return void lose("value.not-a-color", "values that aren't colors in color fields, left out", path);
-        const token = ctx.palette.get(raw.trim().toLowerCase());
+        const token = ctx.palette.get(colorKey(raw));
         if (token) return { token };
         return isCssColor(raw.trim()) ? { raw: raw.trim() } : void lose("value.not-a-color", "values that aren't colors in color fields, left out", path);
       }

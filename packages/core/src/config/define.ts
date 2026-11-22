@@ -6,7 +6,7 @@ import { HIDDEN_PROPERTY, resolveStyleRules } from "../style/sections";
 import { validateStyles } from "../style/styles";
 import { assetType, type TypeDef } from "../schema/types";
 import { SYSTEM_COLUMNS, columnName, tableName } from "../schema/names";
-import { type PageTypeDef, type RegionDef, type TemplateBlock, type CmsConfigInput, regionFragmentId, flattenTokens, flattenDarkTokens, type CmsConfig, ConfigError, refSites, siteProjections, richFields } from "../schema/config";
+import { type PageTypeDef, type RegionDef, type TemplateBlock, type CmsConfigInput, regionFragmentId, resolveTokens, type CmsConfig, ConfigError, refSites, siteProjections, richFields } from "../schema/config";
 
 /** What may sit inside text is narrower than what may sit on a page: a static component with props and nothing else. */
 function checkEmbeds(config: Pick<CmsConfig, "types" | "components">): void {
@@ -187,7 +187,7 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
     }
   }
 
-  const tokens = flattenTokens(input.tokens ?? {});
+  const { tokens, darkTokens, tokensAt } = resolveTokens(input.tokens ?? {});
   for (const [from, to] of Object.entries(input.tokenAliases ?? {})) {
     if (!(to in tokens)) throw new ConfigError(`Token alias "${from}" points at unknown token "${to}".`);
   }
@@ -200,7 +200,8 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
     maxDepth: input.maxDepth ?? 8,
     removedComponents: input.removedComponents ?? {},
     tokens,
-    darkTokens: flattenDarkTokens(input.tokens ?? {}),
+    darkTokens,
+    tokensAt,
     tokenAliases: input.tokenAliases ?? {},
     plugins,
     editor: input.editor ?? {},

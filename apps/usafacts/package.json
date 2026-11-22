@@ -18,7 +18,8 @@
     "import:full": "bun scripts/import-full.ts",
     "measure": "bun scripts/measure.ts && bunx playwright test -c playwright.measure.config.ts",
     "coverage": "bun scripts/coverage.ts",
-    "components": "bun scripts/components-table.ts"
+    "components": "bun scripts/components-table.ts",
+    "fonts": "bun scripts/fonts.ts"
   },
   "dependencies": {
     "@cms/blocks": "workspace:*",

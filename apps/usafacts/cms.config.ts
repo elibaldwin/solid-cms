@@ -1,5 +1,5 @@
 import { defineConfig, region } from "@cms/core";
-import { colorAliases, components, highlightThemes, pages, remoteHosts, tokens, types } from "./src/schema";
+import { colorAliases, components, highlightThemes, pages, remoteHosts, tokenAliases, tokens, types } from "./src/schema";
 import { footerFromImport, headerFromImport, siteFooter, siteHeader } from "./src/components/site";
 import { privatePageTypes } from "./src/scope";
 
@@ -12,6 +12,7 @@ export default defineConfig({
   types,
   pages: pages.map((def) => (privatePageTypes.has(def.name) ? { ...def, public: false as const } : def)),
   tokens,
+  tokenAliases,
   // The body text is near-black: pasted text carries the darkest greys of its source, which are residue (RT-3). The
   // content's own colors say so: its two commonest text colors, 8k uses on answer pages alone, are #0f0f0f and #1d1c1d.
   // The previous palette's colors are the new palette's tokens (OWN-4).

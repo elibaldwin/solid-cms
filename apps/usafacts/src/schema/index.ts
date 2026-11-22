@@ -3,5 +3,5 @@
 // puts Builder's content into it.
 export { builtInBlocks, componentNames, components, imported } from "./components";
 export { pages } from "./pages";
-export { colorAliases, highlightThemes, remoteHosts, tokens } from "./tokens";
+export { colorAliases, headings, highlightThemes, remoteHosts, tokenAliases, tokens } from "./tokens";
 export { types } from "./types";

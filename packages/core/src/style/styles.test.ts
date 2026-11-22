@@ -3,14 +3,14 @@ import type { Block } from "../schema/blocks";
 import { applyOp } from "../content/ops";
 import { migrateBlocks } from "../migrate/content";
 import { defineConfig } from "../config/define";
-import { type TokenGroup } from "../schema/config";
+import { ConfigError, type TokenGroup } from "../schema/config";
 import { f } from "../schema/fields";
 import { validateBlocks } from "../content/validate";
 import { comp } from "../test/fixture";
 import { expandFragments } from "../content/fragments";
 import { fragmentType } from "../schema/types";
 import { HIDDEN_PROPERTY, resolveStyleRules, sectionOf, styleRuleIssues } from "./sections";
-import { blockClass, blockClasses, blocksCss, isHiddenAt, pageCss, tokensCss, variantOf } from "./styles";
+import { blockClass, blockClasses, blocksCss, isHiddenAt, pageCss, tokensCss, variantOf, withBreakpoints } from "./styles";
 import { tailwindTheme, tailwindThemeCss } from "./tailwind";
 
 const tokens = (brand: string): TokenGroup => ({
@@ -332,4 +332,50 @@ test("FRAG-4's COULD: a fragment offers a block's style as a parameter; each pla
   expect(validateBlocks(config, [placed("i3", { token: "spacing.2" })])[0]).toEqual({ path: "blocks/i3/overrides/box/style:background-color", message: "must be a color token" });
   const wide = { id: "i4", type: "Fragment", props: { fragment: "f1", overrides: { box: { type: "Box", props: { "style:width": { raw: "10px" } } } } } };
   expect(validateBlocks(config, [wide])[0]?.message).toBe("is not a style a fragment can offer");
+});
+
+test("a token can take another's value, whole or inside a value, and an unknown or circular reference is refused", () => {
+  const config = defineConfig({
+    tokens: {
+      palette: { white: { $value: "#ffffff" }, ink: { $value: { light: "#111", dark: "#eee" } } },
+      color: {
+        surface: { $value: "{palette.white}" },
+        veil: { $value: "color-mix(in srgb, {palette.white} 60%, transparent)" },
+        text: { $value: "{palette.ink}" },
+      },
+      weight: { bold: { $value: 600 }, strong: { $value: "{weight.bold}" } },
+    },
+  });
+  expect(config.tokens["color.surface"]).toBe("#ffffff");
+  expect(config.tokens["color.veil"]).toBe("color-mix(in srgb, #ffffff 60%, transparent)");
+  expect(config.tokens["weight.strong"]).toBe(600);
+  // A token that refers to one with a dark value follows it into the dark scheme.
+  expect(config.darkTokens).toEqual({ "palette.ink": "#eee", "color.text": "#eee" });
+  expect(() => defineConfig({ tokens: { color: { a: { $value: "{color.missing}" } } } })).toThrow('Token "color.a" refers to unknown token "color.missing".');
+  expect(() => defineConfig({ tokens: { color: { a: { $value: "{color.b}" }, b: { $value: "{color.a}" } } } })).toThrow(ConfigError);
+});
+
+test("a token's value can change at a breakpoint, and the tokens that refer to it change with it", () => {
+  const config = defineConfig({
+    tokens: {
+      breakpoint: { lg: { $value: "64rem" }, md: { $value: "48rem" } },
+      type: { title: { $value: "2rem", $breakpoints: { md: "3rem", lg: "4rem" } }, lead: { $value: "1rem", $breakpoints: { md: "1.25rem" } } },
+      text: { huge: { $value: "{type.title}" } },
+    },
+  });
+  expect(config.tokens["type.title"]).toBe("2rem");
+  expect(config.tokensAt).toEqual({ md: { "type.title": "3rem", "type.lead": "1.25rem", "text.huge": "3rem" }, lg: { "type.title": "4rem", "text.huge": "4rem" } });
+  expect(tokensCss(config)).toBe(
+    ":root{--type-title:2rem;--type-lead:1rem;--text-huge:2rem}" +
+      "@media (min-width:48rem){:root{--type-title:3rem;--type-lead:1.25rem;--text-huge:3rem}}" +
+      "@media (min-width:64rem){:root{--type-title:4rem;--text-huge:4rem}}",
+  );
+  expect(() => defineConfig({ tokens: { breakpoint: { md: { $value: "48rem" } }, type: { a: { $value: "1rem", $breakpoints: { xl: "2rem" } } } } })).toThrow('Token "type.a" has a value for unknown breakpoint "xl".');
+  expect(() => defineConfig({ tokens: { breakpoint: { md: { $value: "48rem" } }, color: { a: { $value: { light: "#fff", dark: "#000" }, $breakpoints: { md: "#eee" } } } } })).toThrow(ConfigError);
+});
+
+test("a stylesheet names breakpoints by token, and gets their widths", () => {
+  const config = defineConfig({ tokens: { breakpoint: { md: { $value: "48rem" }, "2xl": { $value: "97.5rem" } } } });
+  expect(withBreakpoints("@media (--breakpoint-md){a{b:c}}@media not ( --breakpoint-2xl ){d{e:f}}", config)).toBe("@media (min-width:48rem){a{b:c}}@media not (min-width:97.5rem){d{e:f}}");
+  expect(() => withBreakpoints("@media (--breakpoint-xl){}", config)).toThrow('breakpoint "xl"');
 });
