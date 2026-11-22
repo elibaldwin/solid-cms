@@ -159,7 +159,7 @@ The 100 basic pages use the long tail: about 65 components, most of them on fewe
 
 - **SIDE-1 (MUST, M39): a fixed sample** of about 30 paths, in the app: a dozen answer pages across the commonest sets of components and the kinds of place (country, state, county, metro area), eight articles across the formats and banners, four explainers, the home page and three topic pages, a guide and the report. It grows only by the owner's word.
 - **SIDE-2 (MUST, M39): `bun run side-by-side`** takes a full-page screenshot of each sample path here and on usafacts.org, at 1280 and 390 wide, headless, and writes them with a page to flip between the two under `apps/usafacts/.data/side-by-side/`. Never in git.
-  - The live site is asked for each page once, and the shots are kept until asked for again. No crawling.
+  - The live site is asked for each sample page once, and the shots are kept. They are taken again only when the tool's way of shooting changes or the sample does, one page at a time, and each retake is noted in the milestone report. No crawling, and never on a schedule or in a loop.
   - Its consent banner is hidden for the shot, not answered.
 - **SIDE-3 (MUST): each milestone ends with the side-by-side redone,** and a short list of the differences the build knows about: the expected ones (TOK-4, QUIET-3, REL-1) and the ones still to fix. The owner judges the rest. No test pins the look (DECISIONS 0127).
 
