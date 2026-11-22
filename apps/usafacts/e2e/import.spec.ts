@@ -16,10 +16,10 @@ test("IMP-6 and COVER-3: an imported page opens in the editor with placeholders,
 
   await page.goto("/admin");
   await page.getByRole("link", { name: /Rain at the fixture/ }).first().click();
-  await expect(outlineRow(page, "Highlight Quote")).toBeVisible();
+  await expect(outlineRow(page, "Recent Articles")).toBeVisible();
   await expect.poll(() => page.frames().some((candidate) => candidate.url().includes("/admin/preview"))).toBe(true);
   const frame = () => page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
-  await expect(frame().locator('[data-component="Highlight Quote"]')).toContainText("Rain falls");
+  await expect(frame().locator('[data-component="Recent Articles"]')).toContainText("Rain falls");
 
   // The bright green isn't in the design system: kept, and flagged.
   await outlineRow(page, "Rich text").click();
@@ -36,9 +36,9 @@ test("IMP-6 and COVER-3: an imported page opens in the editor with placeholders,
   await expect(symbolText()).toContainText("today");
 
   // A placeholder's prop, edited like any other.
-  await outlineRow(page, "Highlight Quote").click();
-  await panel(page).getByLabel("Quote", { exact: true }).fill("Rain falls hard");
-  await expect(frame().locator('[data-component="Highlight Quote"]')).toContainText("Rain falls hard");
+  await outlineRow(page, "Recent Articles").click();
+  await panel(page).getByLabel("Button text", { exact: true }).fill("Rain falls hard");
+  await expect(frame().locator('[data-component="Recent Articles"]')).toContainText("Rain falls hard");
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(page.locator(".cms-publication")).toHaveText("Published");

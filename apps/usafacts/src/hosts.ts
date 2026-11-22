@@ -21,6 +21,9 @@ export const flourishHosts = ["public.flourish.studio", "flourish-api.com", "flo
 /** Datawrapper's charts, for its embeds (CHART-5). */
 export const datawrapperHosts = ["datawrapper.dwcdn.net"] as const;
 
+/** Flourish's public embed (CHART-6), which needs no key: the frame, the visualisation, and the fonts some templates load. */
+export const flourishEmbedHosts = ["flo.uri.sh", "public.flourish.studio", "fonts.googleapis.com", "fonts.gstatic.com"] as const;
+
 /** The players a video opens once the reader presses play, and not before. */
 export const videoHosts = ["www.youtube-nocookie.com", "www.youtube.com", "i.ytimg.com", "player.vimeo.com", "i.vimeocdn.com"] as const;
 
@@ -31,12 +34,13 @@ export const allowedHosts: readonly AllowedHost[] = [
   ...remoteHosts.map((host): AllowedHost => ({ host, use: "images" })),
   ...flourishHosts.map((host): AllowedHost => ({ host, use: "charts", when: "key" })),
   ...datawrapperHosts.map((host): AllowedHost => ({ host, use: "embeds" })),
+  ...flourishEmbedHosts.map((host): AllowedHost => ({ host, use: "charts" })),
   ...videoHosts.map((host): AllowedHost => ({ host, use: "video", when: "play" })),
 ];
 
 /**
- * The hosts a page may request besides its own origin: the image hosts, Datawrapper, Flourish when the key is set, and
- * the video players once the reader has pressed play.
+ * The hosts a page may request besides its own origin: the image hosts, Datawrapper, Flourish's public embed, Flourish's
+ * Live API when the key is set, and the video players once the reader has pressed play.
  */
 export function pageHosts(options: { flourishKey: boolean; played?: boolean }): Set<string> {
   return new Set(allowedHosts.filter((entry) => (entry.when === "key" ? options.flourishKey : entry.when === "play" ? options.played === true : true)).map((entry) => entry.host));

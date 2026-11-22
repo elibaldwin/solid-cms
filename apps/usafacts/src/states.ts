@@ -43,4 +43,32 @@ export const states: Readonly<Record<string, ComponentState>> = {
     note: "A query in the page's statement (REL-1): pages of the chosen types in this page's category, then in its secondary category, newest first, without this page, answer pages for other places, glossary articles and hub pages. The live site ranks them by meaning with a search service. Left out: the search bar (QUIET-3) and the date or refresh cadence under each title.",
   },
   "Answer Card": { state: "simplified", note: "Read through its reference (REL-3). A large card shows the image of its chart; the live chart is left out." },
+  Datawrapper: {
+    state: "simplified",
+    note: "Framed from Datawrapper's host by the chart's id, read out of the stored embed code, which itself never runs (CHART-5). The frame starts as it nears the screen and takes the height the chart sends. Without script, or when the chart doesn't answer in 15 seconds, the image the code names shows instead. No analytics events. Datawrapper's frame also asks static.dwcdn.net for its fonts and pt.dwcdn.net for a stylesheet named for the chart, which the page can't stop.",
+  },
+  Flourish: {
+    state: "simplified",
+    note: "Drawn through Flourish's public embed by its id, with no key, where the live site uses the Live API (CHART-6). It starts as it nears the screen, in the box its heights declare, and takes the height the chart sends when it sends one. Without script, the wrapper's image, else a line saying the chart isn't available. No analytics events.",
+  },
+  "Flourish Embed": {
+    state: "simplified",
+    note: "A visualisation or a story framed from Flourish's public embed by its id (CHART-6); the live site asks Flourish's oEmbed service for the frame first. No analytics events.",
+  },
+  HighlightQuote: { state: "simplified", note: "The logo drawn behind the quote is left out. On a wide article it stays in the body column, where the live site reaches to the page's edge." },
+  IconTitle: { state: "simplified", note: "A library icon is drawn only for the trending line, the one the content uses: the live site's icon library isn't ported." },
+  LinkedGuideTile: {
+    state: "simplified",
+    note: "Read through its reference (REL-3). The import kept each tile's guide as a path in text; the field is now a reference, which a path becomes when the import is loaded again. Until then the tile draws nothing, as the live site does when it can't read the guide.",
+  },
+  AnchorScrollButton: { state: "simplified", note: "A link to the section's anchor, so no script. A floating one stays at the bottom of the screen; hiding it while the section is in view is left out." },
+  JumpToButton: {
+    state: "simplified",
+    note: "Lists every h2 in the article's text, and every h3 when asked, once the page has loaded: the mark the live site chooses headings by wasn't imported. The analytics event isn't sent.",
+  },
+  "Missing symbol": { state: "inert", note: "A Builder symbol the export didn't have: there is nothing to draw. The editor says so." },
+  VideoSeriesArticle: {
+    state: "simplified",
+    note: "A row of cards that scrolls sideways, or a grid; the carousel's arrows are left out. A card with no uploaded image shows a dark frame: a YouTube thumbnail would be a request to YouTube before anyone presses play (QUIET-1).",
+  },
 };

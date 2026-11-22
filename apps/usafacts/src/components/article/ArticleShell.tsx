@@ -1,0 +1,86 @@
+import type { RichTextValue } from "@cms/solid/richtext";
+import type { JSX } from "@solidjs/web";
+import { Show } from "solid-js";
+import PageSources from "../answer/PageSources";
+import RelatedCards, { relatedCards } from "../related/RelatedCards";
+import { assetOf } from "./asset";
+import { ArticleContext } from "./context";
+import PageBanner, { type Crumb } from "./PageBanner";
+import PublishedDate from "./PublishedDate";
+import VizBanner, { type VizBannerFields } from "./VizBanner";
+
+interface Category {
+  name?: string;
+  url?: string;
+}
+
+/** The live site keeps this category out of every trail. */
+const INTERNAL = "_internal_use_only_";
+
+const RELATED_TITLES: Readonly<Record<string, string>> = {
+  "analyst-notes-page": "Get more Analyst Notes",
+  "viz-lab-page": "Keep exploring visualizations",
+};
+
+/**
+ * An article (SHELL-4), in each of its formats: the page banner in its theme, or for the viz lab its own banner with
+ * the hero chart; the date and byline beside the body from lg up; the blocks in the body column; the related pages
+ * after them; and the article's own sources under the page. Brand content takes its own banner whatever the theme.
+ */
+export default function ArticleShell(props: { fields: Record<string, unknown>; queries?: Readonly<Record<string, unknown>>; children: JSX.Element }) {
+  const text = (name: string) => (typeof props.fields[name] === "string" ? (props.fields[name] as string) : undefined);
+  const format = () => {
+    const stored = text("contentFormat") ?? "article-page";
+    return stored === "ask-an-analyst-page" ? "analyst-notes-page" : stored;
+  };
+  const banner = () => props.fields.pageBanner as { pageBannerIcon?: unknown; pageBannerTheme?: string } | undefined;
+  const trail = (): Crumb[] => {
+    const first = (["category", "secondaryCategory", "tertiaryCategory"] as const)
+      .map((name) => props.fields[name] as Category | undefined)
+      .find((category) => category?.name && category.url && category.name !== INTERNAL);
+    return first ? [{ title: first.name!, url: first.url! }] : [];
+  };
+  const related = () => relatedCards(props.queries?.related as { items?: readonly unknown[] } | undefined);
+  const relatedTitle = () => RELATED_TITLES[format()] ?? "Keep exploring";
+  return (
+    <ArticleContext
+      value={{
+        get theme() {
+          return banner()?.pageBannerTheme;
+        },
+      }}
+    >
+      <article class="uf-article" data-format={format()} data-variant={text("variant") === "wide" ? "wide" : "standard"}>
+        <Show
+          when={format() === "viz-lab-page"}
+          fallback={<PageBanner title={text("title") ?? ""} description={text("description")} theme={format() === "brand-content-page" ? "BRAND_CONTENT" : banner()?.pageBannerTheme} icon={assetOf(banner()?.pageBannerIcon)} trail={trail()} />}
+        >
+          <VizBanner title={text("title") ?? ""} description={text("description")} viz={props.fields.vizBanner as VizBannerFields | undefined} />
+        </Show>
+        <div class="uf-article-grid">
+          <div class="uf-article-aside">
+            <PublishedDate
+              published={props.fields.publishedTimestamp}
+              updated={props.fields.updatedTimestamp}
+              format={format()}
+              byline={props.fields.byline as RichTextValue | undefined}
+              author={props.fields.author as { name?: string; surname?: string } | undefined}
+            />
+          </div>
+          <div class="uf-article-body">
+            {props.children}
+            <Show when={related().length > 0}>
+              <section class="uf-related uf-article-related" aria-label={relatedTitle()}>
+                <h2 class="uf-related-title">{relatedTitle()}</h2>
+                <RelatedCards cards={related()} />
+              </section>
+            </Show>
+          </div>
+        </div>
+        <div class="uf-article-after">
+          <PageSources sources={props.fields.sources} brief />
+        </div>
+      </article>
+    </ArticleContext>
+  );
+}

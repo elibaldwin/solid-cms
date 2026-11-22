@@ -15,6 +15,10 @@ import chrome from "../components/site/chrome.css?inline";
 import newsletter from "../components/newsletter/newsletter.css?inline";
 import related from "../components/related/related.css?inline";
 import video from "../components/video/video.css?inline";
+import article from "../components/article/article.css?inline";
+import embeds from "../components/charts/embeds.css?inline";
+import guides from "../components/guides/guides.css?inline";
+import series from "../components/video/series.css?inline";
 import css from "./site.css?inline";
 
 /** Each type style as a class, `.type-display-1`, and the headings in theirs: every value is the style's own token. */
@@ -27,7 +31,7 @@ export const typeCss = Object.entries(tokens.type)
   .join("");
 
 /** The site's own stylesheet, after the starter blocks': the faces that are here, the type styles, then site.css. */
-export const siteCss = () => fontFaceCss() + typeCss + withBreakpoints(css + chrome + answer + picker + richText + table + disclosure + pcmEntry + layout + charts + cards + newsletter + related + video, config);
+export const siteCss = () => fontFaceCss() + typeCss + withBreakpoints(css + chrome + answer + picker + richText + table + disclosure + pcmEntry + layout + charts + cards + newsletter + related + video + article + embeds + guides + series, config);
 
 /** The faces the first screen needs, when they are here. */
 export const fonts = () => preloadFonts();

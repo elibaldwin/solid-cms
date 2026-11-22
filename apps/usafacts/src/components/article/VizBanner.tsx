@@ -1,0 +1,77 @@
+import { editable } from "@cms/solid/edit";
+import { Show } from "solid-js";
+import type { SkeletonHeight } from "../answer/flourish";
+import Sources, { uniqueSources } from "../answer/Sources";
+import FlourishFrame from "../charts/FlourishFrame";
+
+export interface VizBannerFields {
+  header?: { backgroundColor?: string; bottomDivider?: { showOnMobileTablet?: boolean; showOnDesktop?: boolean; desktopWidth?: string } };
+  heroViz?: { show?: boolean; flourishId?: number; fitEightColumnsWide?: boolean; title?: string; subtitle?: string; footnote?: string; sources?: unknown; insetPadding?: boolean; skeletonHeight?: SkeletonHeight };
+}
+
+/**
+ * A viz lab page's banner (SHELL-4): "The Viz Lab", the headline and summary centered, then the hero chart when there is
+ * one, through Flourish's public embed. Grey behind it with a hero chart, or when the page asks.
+ */
+export default function VizBanner(props: { title: string; description?: string; viz?: VizBannerFields }) {
+  const hero = () => (props.viz?.heroViz?.show && props.viz.heroViz.flourishId ? props.viz.heroViz : undefined);
+  const divider = () => props.viz?.header?.bottomDivider;
+  return (
+    <div class="uf-viz-banner" data-grey={hero() || props.viz?.header?.backgroundColor === "grey" ? "" : undefined}>
+      <div class="uf-container uf-viz-banner-head">
+        <a class="uf-viz-lab-tag" href="/the-viz-lab/">
+          The Viz Lab
+        </a>
+        <h1 class="uf-viz-banner-title" data-cms-edit={editable("title")}>
+          {props.title}
+        </h1>
+        <Show when={props.description}>
+          <p class="uf-viz-banner-summary" data-cms-edit={editable("description")}>
+            {props.description}
+          </p>
+        </Show>
+      </div>
+      <Show when={hero()}>
+        {(viz) => (
+          <div class="uf-container">
+            <hr
+              class="uf-divider uf-viz-banner-divider"
+              data-phone={divider()?.showOnMobileTablet ? "" : undefined}
+              data-desktop={divider()?.showOnDesktop ? "" : undefined}
+              data-width={divider()?.desktopWidth === "8 columns" ? "8" : "12"}
+            />
+            <figure class="uf-chart" data-width={viz().fitEightColumnsWide === false ? "full-12" : "full-8"}>
+              <div class="uf-chart-inner">
+                <Show when={viz().title || viz().subtitle}>
+                  <div class="uf-chart-head">
+                    <Show when={viz().title}>
+                      <h2 class="uf-chart-title" data-cms-edit={editable("vizBanner.heroViz.title")}>
+                        {viz().title}
+                      </h2>
+                    </Show>
+                    <Show when={viz().subtitle}>
+                      <p class="uf-chart-subtitle" data-cms-edit={editable("vizBanner.heroViz.subtitle")}>
+                        {viz().subtitle}
+                      </p>
+                    </Show>
+                  </div>
+                </Show>
+                <div class="uf-chart-body">
+                  <FlourishFrame flourishId={viz().flourishId} skeletonHeight={viz().skeletonHeight} title={viz().title || props.title} started />
+                </div>
+                <figcaption class="uf-chart-foot">
+                  <Show when={viz().footnote}>
+                    <p class="uf-chart-footnote" data-cms-edit={editable("vizBanner.heroViz.footnote")}>
+                      {viz().footnote}
+                    </p>
+                  </Show>
+                  <Sources sources={uniqueSources(viz().sources)} />
+                </figcaption>
+              </div>
+            </figure>
+          </div>
+        )}
+      </Show>
+    </div>
+  );
+}
