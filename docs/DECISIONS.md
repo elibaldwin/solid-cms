@@ -148,6 +148,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0140 — The live site's tokens, one token set, and type styles per breakpoint (TOK-1 to TOK-5, BASE-4)](#0140--the-live-sites-tokens-one-token-set-and-type-styles-per-breakpoint-tok-1-to-tok-5-base-4) | active |
 | [0141 — The side-by-side's sample, and how the side-by-side and the sweep work (SIDE-1, SIDE-2, COVER-4)](#0141--the-side-by-sides-sample-and-how-the-side-by-side-and-the-sweep-work-side-1-side-2-cover-4) | active |
 | [0142 — M39's base: what isn't public, what isn't drawn, regions from content, and what a page view gets (BASE-2, COVER-1 to COVER-3, SHELL-1)](#0142--m39s-base-what-isnt-public-what-isnt-drawn-regions-from-content-and-what-a-page-view-gets-base-2-cover-1-to-cover-3-shell-1) | active |
+| [0143 — The answer page's shell, its picker, and how components are drawn (SHELL-2, PICK-1, COMP-1 to COMP-3)](#0143--the-answer-pages-shell-its-picker-and-how-components-are-drawn-shell-2-pick-1-comp-1-to-comp-3) | active |
 
 <!-- /index -->
 
@@ -2012,3 +2013,21 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **A page view gets** the page type's query results (`queries`) and its stored blocks (`blocks`), as well as its fields, on the site and in the preview. A shell can then draw what isn't a block (the parent guides) and a block's options in a place of its own (the banner from GeoPickerTitle's).
 - **Lint names the directories it reads,** because type-aware lint finds every `tsconfig.json` below it, agents' worktrees in `.claude/worktrees` included, and ignores `ignorePatterns` when it does.
 - **The header and footer link fields stay text** (a path or an address), as the import stored them.
+
+## 0143 — The answer page's shell, its picker, and how components are drawn (SHELL-2, PICK-1, COMP-1 to COMP-3)
+
+**Status:** active.
+
+- **The answer page is one grid.** GeoPickerTitle draws the banner across it, in its theme, with its icon and the trail (the category, then the first guide that includes the page). On a page with a banner, the first update status stands beside the page from lg up, and the Spacer after it goes. This is done in CSS (`:nth-child(1 of .uf-status)`), because a component receives its block's anchor as `id`, not its block's id. Boxes directly on the grid pass their blocks through (`display: contents`).
+- **After the blocks:** the page's sources and methodology, from its datasets, and "Appears in", from the page type's `parents` query.
+- **The location picker (PICK-1)** is the place in the stored title, as a disclosure element with no script: the top locations, then the other places by kind, each a link. The heading carries the whole title as its label, since a screen reader otherwise skipped the place. The live site's search in the list is left out.
+- **No script unless it's needed (COMP-2):** the picker, Table (tabs as a radio group, "See all" as a checkbox), the dropdown list and every disclosure are plain HTML read by CSS. An island would send its block's props to the browser: a table with 500 places is about 150 kB. The newsletter asks, the video and the live chart are islands.
+- **QUIET-3:** the newsletter asks are drawn in full and say sign-up is off when submitted (`method="dialog"`: no request, even before their script runs); the chat entry and the A/B wrapper are drawn inert (the control only); the video loads the host's player (YouTube no-cookie, Vimeo do-not-track) only on play, and shows its title on a dark frame when it has no thumbnail of its own. PCMEntry is drawn although the live site hides it behind a feature flag.
+- **REL-1:** `f.queryAny` lists across several page types, with `tiers` (the page's category, then its secondary category) and `orderBy: { $publishedAt }`. It leaves out this page, hidden pages, answer pages for other places, glossary articles and hub pages, and shows 4 unless the block asks for up to 12. The live site ranks by meaning; this is an approximation.
+- **A filter on a value from the page** filters by it, and lists nothing when the page doesn't have the value (PERF-1). Before, it didn't filter at all then, and no index could serve it.
+- **Charts (CHART-2 to CHART-4, CHART-8):**
+  - A chart starts within 600 px of the viewport whatever `lazyLoad` says. Once drawn, its box takes the chart's own height, as on the live site; the declared height left about 245 px of blank space under shorter charts.
+  - A remote chart's JSON is an external field read by `remoteJsonSource` (`@cms/host/remote`): https on `staticweb.usafacts.org` only, 1.5 s at most, one kept file per address in `.data/flourish`, and failures remembered for 10 minutes.
+  - `verify` has no key: the CHART-2 test fakes one in the browser and answers Flourish with stand-ins.
+- **QUIET-1 and QUIET-2:** `src/hosts.ts` is the allowlist. The raw HTML block takes `allowRawHtml: { code, media }`. Scripts and frames run only from a code host (Datawrapper); a frame from another host becomes a link to it; inline scripts, event handlers, `javascript:` addresses, `<base>`, `<meta>` and `srcdoc` never run.
+- **The importer** turns a span whose class names a highlight theme into that theme's mark, so the answer sentence comes through. It shows only after a re-load.

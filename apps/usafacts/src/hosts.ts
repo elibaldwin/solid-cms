@@ -12,8 +12,11 @@ export interface AllowedHost {
   when?: "key" | "play";
 }
 
-/** What a drawn Flourish chart requests: its template, the visualisation and its styles (DECISIONS 0139). */
-export const flourishHosts = ["public.flourish.studio", "flourish-api.com", "flo.uri.sh"] as const;
+/**
+ * What a drawn Flourish chart requests: its template, the visualisation and its styles (DECISIONS 0139). Some of its
+ * templates load their fonts from Google, from inside Flourish's own frame: they come with the chart.
+ */
+export const flourishHosts = ["public.flourish.studio", "flourish-api.com", "flo.uri.sh", "fonts.googleapis.com", "fonts.gstatic.com"] as const;
 
 /** Datawrapper's charts, for its embeds (CHART-5). */
 export const datawrapperHosts = ["datawrapper.dwcdn.net"] as const;
