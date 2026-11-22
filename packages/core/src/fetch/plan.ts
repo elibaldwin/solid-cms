@@ -134,6 +134,7 @@ interface ContentSource {
   roots?: string[];
   url: string;
   page: (name: string) => string;
+  pageJson: (name: string) => string;
 }
 
 /**
@@ -187,7 +188,7 @@ function contentPlan(cx: Compile, config: Config, stage: Stage, source: ContentS
         `qb(value) as (${own} union all select jsonb_build_object('id', i.key || (b.value->>'id'), 'type', b.value->'type', 'props', (b.value->'props') || ${given}) from inst i join fr on fr.id = i.fragment cross join lateral jsonb_path_query(fr.blocks, ${blocksOf(components.length > 0 ? components : ["$none"])}) as b(value))`,
       );
     }
-    queries = queriesSql(cx, config, stage, { rows: (component) => `(select q.value from qb q where q.value->>'type' = ${literal(component)}) as b`, url: source.url, page: source.page });
+    queries = queriesSql(cx, config, stage, { rows: (component) => `(select q.value from qb q where q.value->>'type' = ${literal(component)}) as b`, url: source.url, page: source.page, pageJson: source.pageJson });
   }
   return { ctes, refs: "coalesce((select rr.refs from rr where rr.source_id = ''), '[]'::jsonb)", queries, fragments };
 }
@@ -204,6 +205,7 @@ export function planRefResolve(config: Config): string {
     refs: "select ''::text as source_id, g.site, g.path, g.position, g.target_id from jsonb_to_recordset($1::jsonb) as g(site text, path text, position int, target_id text)",
     url: "(select url from given)",
     page: (name) => `(select p.fields->>${literal(name)} from page_row p)`,
+    pageJson: (name) => `(select p.fields->${literal(name)} from page_row p)`,
   });
   // Every parameter is named here, so each has a type whether or not a query reads it. The page's type comes in its fields.
   const given = plan.queries === "'[]'::jsonb" ? [] : ["given as (select $2::jsonb as blocks, $3::jsonb as url, $4::jsonb as page)", "page_row as (select null::text as entry_id, 'draft'::text as stage, given.page->>'$type' as type, given.page as fields, given.blocks from given)"];
@@ -263,6 +265,7 @@ export function planPageFetch(config: Config, stage: Stage, globals: Record<stri
     roots,
     url: "$2::jsonb",
     page: (name) => `(select ${name === "id" ? "p.entry_id" : `p.fields->>${literal(name)}`} from page_row p)`,
+    pageJson: (name) => `(select p.fields->${literal(name)} from page_row p)`,
   });
   const row = jsonObject([
     ["id", "p.entry_id"],
