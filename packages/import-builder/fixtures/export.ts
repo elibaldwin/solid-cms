@@ -186,6 +186,8 @@ export function entries(): Record<string, unknown[]> {
           element("Related", { topic: ref("topic", IDS.topicRain), page: ref("answer-page", IDS.answer) }),
           element("Related", { page: ref("how-to-page", IDS.howToNumbered) }),
           element("Tabs", { tabs: [{ label: "Gauges", content: [element("Text", { text: "<p>Inside a tab</p>" })] }] }),
+          // HOME-2: Columns keeps each column's blocks, in a box of its own.
+          element("Columns", { columns: [{ blocks: [element("Text", { text: "<p>Left column</p>" })] }, { blocks: [element("Text", { text: "<p>Right column</p>" })] }] }),
         ],
       }),
       // SAFE-10: an answer page's path in another page model, and a page already at the suffix the valley copy would get.

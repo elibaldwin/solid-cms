@@ -149,7 +149,8 @@ function blockOf(given: unknown, ctx: BlockContext): Block | undefined {
   // Blocks inside an option that isn't a slot have no place here (generate reports the field, SAFE-12): each is said,
   // with every block inside it, so the round trip finds a note for it (TEST-5).
   for (const [key, raw] of Object.entries(options)) {
-    if (key in def.slots) continue;
+    // Columns' columns are its slots' boxes, below (HOME-2): their blocks are kept, not dropped.
+    if (key in def.slots || (name === "Columns" && key === "columns")) continue;
     for (const inner of elementsIn(raw)) ctx.notes.add("blocks.nested-dropped", "lossy", "blocks inside a component's options, which have no place here, dropped", `${at}: ${key}`, where(inner));
   }
   // Builder's image keeps its alt text and size beside the address.

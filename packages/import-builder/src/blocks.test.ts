@@ -106,7 +106,7 @@ test("MAP-5: a symbol is a fragment, a plain state binding its parameter, and ea
   const instance = (await blocksOfPage(IDS.answer))[6]!;
   const hillRain = { type: "RichText", props: { body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Hill rain" }] }] } } };
   expect(instance.props).toEqual({ fragment: IDS.symbol, overrides: { [inner[0]!.id]: hillRain, [inner[1]!.id]: hillRain } });
-  const howTo = (await blocksOfPage(IDS.howTo)).filter((block) => !["Answer link", "Station card", "Related", "Tabs", "Core:Button"].includes(block.type));
+  const howTo = (await blocksOfPage(IDS.howTo)).filter((block) => !["Answer link", "Station card", "Related", "Tabs", "Core:Button", "Columns"].includes(block.type));
   expect(howTo.map((block) => block.type)).toEqual(["Callout", "Callout", "Fragment", "Missing symbol"]);
   expect(howTo[0]!.slots?.body?.map((block) => block.type)).toEqual(["RichText"]);
   // A slot's blocks kept as { blocks: [...] } are the slot's too.
@@ -148,4 +148,11 @@ test("SAFE-12: references that name no model, to one model or several, and a JSO
   expect((await cms.whereUsed(IDS.questionWithLegacy)).map((usage) => usage.id)).toEqual([IDS.howTo]);
   // A block inside a list's items is left out, and said for that entry and block, which the round trip reads (TEST-5).
   expect(report.issues["blocks.nested-dropped"]).toMatchObject({ kind: "lossy", count: 1 });
+});
+
+test("HOME-2: Columns keeps each column's blocks, and doesn't report them dropped", async () => {
+  const columns = (await blocksOfPage(IDS.howTo)).find((block) => block.type === "Columns")!;
+  const texts = (columns.slots?.children ?? []).map((box) => (box.slots?.children ?? []).map((inner) => JSON.stringify(inner.props.body)));
+  expect(texts).toEqual([[expect.stringContaining("Left column")], [expect.stringContaining("Right column")]]);
+  expect(report.issues["blocks.nested-dropped"]?.samples.some((sample) => sample.endsWith(": columns"))).toBe(false);
 });

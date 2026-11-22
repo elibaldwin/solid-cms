@@ -83,7 +83,7 @@ test("GEN-2 and GEN-3: every component, as a placeholder with its inputs as prop
     'const starter = starterBlocks({\n  richText: {\n    headings: [1, 2, 3, 4, 5, 6],\n    colors: "palette",\n    highlights: "highlight",\n    sizes: "text",\n    tables: true,\n    indent: true,\n  },\n  remoteImages: true,\n});',
   );
   // Only the starter blocks the content's built-ins become, and a block for a symbol the export doesn't have.
-  expect(source).toContain("export const builtInBlocks = [starter.Box, starter.RichText];");
+  expect(source).toContain("export const builtInBlocks = [starter.Box, starter.Columns, starter.RichText];");
   expect(source).toContain('component(placeholder("Missing symbol", []), {');
   // The mapping applied, listed at the top.
   expect(source).toMatch(/ \* {3}reference → ref +7\n/);
@@ -139,7 +139,7 @@ test("GEN-5: the generated config is one the CMS accepts", async () => {
     await writeFile(join(app, "src/placeholder.ts"), "export const placeholder = (_label: string, _slots: readonly string[]) => () => null;\n");
     const module = (await import(join(app, "src/generated/config.ts"))) as Record<string, never>;
     const config = defineConfig({ components: module.components, types: module.types, pages: module.pages, tokens: module.tokens, richText: { highlightThemes: module.highlightThemes } });
-    expect([...config.components.keys()].sort()).toEqual(["Answer link", "Box", "Button", "Callout", "Chart wrapper", "Core:Button", "Fragment", "LegacyBanner", "Missing symbol", "Related", "RichText", "Spacer", "Station card", "Tabs"]);
+    expect([...config.components.keys()].sort()).toEqual(["Answer link", "Box", "Button", "Callout", "Chart wrapper", "Columns", "Core:Button", "Fragment", "LegacyBanner", "Missing symbol", "Related", "RichText", "Spacer", "Station card", "Tabs"]);
     expect([...config.pages.keys()].sort()).toEqual(["answer-page", "how-to-page"]);
     expect([...config.types.keys()]).toContain("fragment");
   } finally {
