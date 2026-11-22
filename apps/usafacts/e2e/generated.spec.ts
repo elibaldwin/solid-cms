@@ -20,10 +20,10 @@ test("GEN-5: the generated app opens in the editor and offers 140+ components, e
   await expect.poll(() => palette.locator("button:not([data-fragment])").count()).toBeGreaterThanOrEqual(140);
   // A built-in that is a block here, and a placeholder that names its component and shows what is set.
   await expect(palette.getByRole("button", { name: "Add Rich text", exact: true })).toBeVisible();
-  await palette.getByRole("searchbox", { name: "Search blocks" }).fill("Dropdown List");
-  await palette.getByRole("button", { name: "Add Dropdown List", exact: true }).click();
-  await expect(frame().locator('[data-component="Dropdown List"]')).toContainText("Dropdown List");
+  await palette.getByRole("searchbox", { name: "Search blocks" }).fill("Wavey Container");
+  await palette.getByRole("button", { name: "Add Wavey Container", exact: true }).click();
+  await expect(frame().locator('[data-component="Wavey Container"]')).toContainText("Wavey Container");
   await showOutline(page);
-  await expect(outlineRow(page, "Dropdown List")).toBeVisible();
-  await expect(panel(page)).toContainText("Dropdown List");
+  await expect(outlineRow(page, "Wavey Container")).toBeVisible();
+  await expect(panel(page)).toContainText("Wavey Container");
 });

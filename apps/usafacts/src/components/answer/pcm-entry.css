@@ -1,0 +1,164 @@
+/* The chat's entry: a card with a green rule along its top, the title and the question box beside it from md up. */
+.uf-pcm[data-variant="default"] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-M);
+  padding: var(--spacing-L) var(--spacing-XS);
+  border-top: var(--spacing-base-L) solid var(--palette-green-300);
+  border-radius: var(--radius-xs);
+  background: var(--color-background-medium);
+}
+@media (--breakpoint-md) {
+  .uf-pcm[data-variant="default"] {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-L);
+    padding: var(--spacing-L);
+  }
+}
+.uf-pcm-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-XXS);
+}
+@media (--breakpoint-md) {
+  .uf-pcm-text {
+    gap: var(--spacing-M);
+  }
+}
+.uf-pcm-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-base-L);
+}
+.uf-pcm-mark {
+  display: grid;
+  place-items: center;
+}
+.uf-pcm-icon,
+.uf-pcm-image {
+  display: block;
+  width: var(--spacing-icon-md);
+  height: var(--spacing-icon-md);
+  object-fit: contain;
+}
+.uf-pcm-title {
+  font-size: var(--type-display-4-font-size);
+  font-weight: var(--type-display-4-font-weight);
+  line-height: var(--type-display-4-line-height);
+}
+.uf-pcm-beta {
+  padding: var(--spacing-base-S) var(--spacing-base-M);
+  border: 1px solid currentColor;
+  border-radius: var(--radius-xs);
+  font-size: var(--type-body-xs-font-size);
+  line-height: var(--type-display-4-line-height);
+  text-transform: uppercase;
+}
+.uf-pcm-description {
+  margin: 0;
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
+  line-height: var(--type-body-md-line-height);
+}
+.uf-pcm-ask {
+  position: relative;
+}
+.uf-pcm[data-variant="default"] .uf-pcm-ask {
+  height: 10rem;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-app);
+}
+.uf-pcm-question {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--color-secondary-on-white);
+  font-family: inherit;
+}
+.uf-pcm[data-variant="default"] .uf-pcm-question {
+  padding: var(--spacing-S) var(--spacing-S) var(--spacing-S) var(--spacing-M);
+  border-radius: var(--radius-md);
+  background: var(--color-background-light);
+  font-size: var(--type-body-lg-font-size);
+  line-height: var(--type-body-lg-line-height);
+}
+@media (--breakpoint-md) {
+  .uf-pcm[data-variant="default"] .uf-pcm-question {
+    width: 20.8125rem;
+  }
+}
+.uf-pcm-send {
+  display: grid;
+  place-items: center;
+  width: var(--spacing-M);
+  height: var(--spacing-M);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--palette-green-300);
+  color: var(--palette-white);
+  cursor: default;
+}
+.uf-pcm-send svg {
+  width: var(--spacing-XXS);
+  height: var(--spacing-XXS);
+}
+.uf-pcm[data-variant="default"] .uf-pcm-send {
+  position: absolute;
+  right: var(--spacing-base-L);
+  bottom: var(--spacing-base-L);
+}
+.uf-pcm[data-variant="default"] .uf-pcm-send svg {
+  transform: rotate(-90deg);
+}
+
+/* The aside: the head, the question in a grey box with its button under it, and the line about it below. */
+.uf-pcm[data-variant="aside"] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-S);
+}
+.uf-pcm[data-variant="aside"] .uf-pcm-title {
+  font-size: var(--type-headlines-md-font-size);
+  font-weight: var(--type-headlines-md-font-weight);
+  line-height: var(--type-headlines-md-line-height);
+}
+.uf-pcm[data-variant="aside"] .uf-pcm-mark {
+  width: var(--spacing-XS);
+  height: var(--spacing-XS);
+  border-radius: var(--radius-full);
+  background: var(--palette-green-100);
+}
+.uf-pcm[data-variant="aside"] .uf-pcm-icon {
+  width: var(--spacing-XXS);
+  height: var(--spacing-XXS);
+}
+.uf-pcm[data-variant="aside"] .uf-pcm-ask {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding-bottom: var(--spacing-base-L);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-medium);
+}
+.uf-pcm[data-variant="aside"] .uf-pcm-question {
+  padding: var(--spacing-XXS);
+  font-size: var(--type-body-sm-font-size);
+  line-height: var(--type-headlines-md-line-height);
+}
+.uf-pcm[data-variant="aside"] .uf-pcm-send {
+  margin-right: var(--spacing-base-L);
+}
+.uf-pcm[data-variant="aside"] .uf-pcm-description {
+  padding: 0 var(--spacing-base-L);
+  font-size: var(--type-body-xs-font-size);
+  line-height: var(--type-body-xs-line-height);
+}

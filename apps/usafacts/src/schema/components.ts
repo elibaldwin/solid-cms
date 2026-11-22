@@ -20,7 +20,7 @@ export const builtInBlocks = [starter.Box, starter.Columns, starter.Image, start
 
 /** The site's own components, from Builder: placeholders that show their props, until each has a view of its own. */
 export const imported = [
-  component(placeholder("A/B Test Wrapper", ["control", "variant"]), {
+  component(deferred(() => import("../components/answer/ABTestWrapper")), {
     name: "ABTestWrapper",
     label: "A/B Test Wrapper",
     mode: "static",
@@ -30,12 +30,12 @@ export const imported = [
       controlKey: f.text({ default: "control" }),
       variantKey: f.text({ default: "variant" }),
       otherVariants: f.array(
-        f.object({ key: f.text({ label: "Variant key", help: "The key of the variant to display" }) }),
+        f.object({ key: f.text({ label: "Variant key" }) }),
       ),
     },
     slots: { control: {}, variant: {} },
   }),
-  component(placeholder("Dropdown List", []), {
+  component(deferred(() => import("../components/answer/AccordionList")), {
     name: "Accordion List",
     label: "Dropdown List",
     mode: "static",
@@ -44,8 +44,8 @@ export const imported = [
       items: f.array(
         f.object({
           title: f.text({
-            label: "Dropdown List header title",
-            help: "The text to display in the dropdown list header and when it is closed",
+            label: "Title",
+            help: "The question or heading the row shows, open or closed.",
             required: true,
           }),
           content: f.richText({
@@ -55,8 +55,8 @@ export const imported = [
             sizes: "text",
             tables: true,
             indent: true,
-            label: "Dropdown List content",
-            help: "The content that will be displayed when the dropdown list is expanded",
+            label: "Content",
+            help: "What shows when the row is opened.",
             required: true,
           }),
         }),
@@ -1327,13 +1327,13 @@ export const imported = [
       submitButtonText: f.text({ default: "Submit" }),
     },
   }),
-  component(placeholder("Horizontal Divider", []), {
+  component(deferred(() => import("../components/answer/Divider")), {
     name: "Divider",
     label: "Horizontal Divider",
     mode: "static",
     group: "Imported",
     props: {
-      color: f.text({ default: "Hairline on white" }),
+      color: f.text({ help: "Hairline on white, Hairline on grey or Hairline on dark.", default: "Hairline on white" }),
     },
   }),
   component(placeholder("DotCarousel", ["children"]), {
@@ -1870,7 +1870,7 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(placeholder("Group", ["children"]), {
+  component(deferred(() => import("../components/answer/Group")), {
     name: "Group",
     mode: "static",
     group: "Imported",
@@ -2577,20 +2577,20 @@ export const imported = [
       maxRows: f.number({ label: "Maximum number of rows displayed", default: 10 }),
     },
   }),
-  component(placeholder("PCMEntry", []), {
+  component(deferred(() => import("../components/answer/PCMEntry")), {
     name: "PCMEntry",
     mode: "static",
     group: "Imported",
     props: {
       variant: f.text({
-        help: "Default: full card layout. Aside: streamlined layout for article sidebars.",
+        help: "default for the full card, or aside for the narrow one in an article's sidebar.",
         default: "default",
       }),
       title: f.text({ default: "Ask the data" }),
       description: f.text(),
       image: f.image(),
       question: f.text({
-        help: "Test the prompt in the PCM before publishing to make sure it provides an answer to this question",
+        help: "The question the box starts with.",
         default: "Where do my tax dollars go?",
       }),
       analyticsEvent: f.text({
@@ -3226,13 +3226,13 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(placeholder("Table", []), {
+  component(deferred(() => import("../components/answer/Table")), {
     name: "Table",
     mode: "static",
     group: "Imported",
     props: {
       tableContent: f.json({ required: true }),
-      maxRows: f.number({ label: "Maximum number of rows displayed", default: 10 }),
+      maxRows: f.number({ label: "Rows shown before See all", default: 10 }),
       siblings: f.pageQuery("siblings"),
     },
   }),

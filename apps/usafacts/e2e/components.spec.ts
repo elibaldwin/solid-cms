@@ -1,0 +1,83 @@
+import { execFileSync } from "node:child_process";
+import { e2eDatabase, expect, openEditor, test } from "@cms/e2e";
+
+// The answer page's interactive parts work with no script at all (COMP-2): the browser runs none here.
+test.describe.configure({ mode: "serial" });
+test.use({ javaScriptEnabled: false });
+
+test("PICK-1, COMP-2: a table's tabs and See all work with no script, a row opens to its details, and a row naming another place links to its page", async ({ page }, testInfo) => {
+  execFileSync("bun", ["e2e/components-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
+  await page.goto("/answers/reef/coral-point");
+  const most = page.getByRole("table", { name: "Fish counted, by place: Most" });
+  const fewest = page.getByRole("table", { name: "Fish counted, by place: Fewest" });
+  await expect(page.getByText("Counted in spring")).toBeVisible();
+  await expect(most.getByRole("row")).toHaveText([/Place\s*Fish/, /Kelp Cove.*1,200/, /Coral Point\s*900/]);
+  await expect(most.getByRole("row", { name: /Shell Isle/ })).toBeHidden();
+  await expect(fewest).toBeHidden();
+
+  await page.getByText("See all (3)").click();
+  await expect(most.getByRole("row", { name: /Shell Isle/ })).toBeVisible();
+  await page.getByText("See less").click();
+  await expect(most.getByRole("row", { name: /Shell Isle/ })).toBeHidden();
+
+  await expect(page.getByText("Counted from boats")).toBeHidden();
+  await most.locator(".uf-table-caret").click();
+  await expect(page.getByText("Counted from boats")).toBeVisible();
+
+  await expect(most.getByRole("link", { name: "Kelp Cove" })).toHaveAttribute("href", "/answers/reef/kelp-cove");
+  await expect(most.getByRole("link", { name: "Shell Isle" })).toHaveCount(0);
+
+  await page.getByText("Fewest", { exact: true }).click();
+  await expect(fewest).toBeVisible();
+  await expect(most).toBeHidden();
+  await expect(page.getByText("Counted in spring")).toBeHidden();
+  await expect(fewest.getByRole("row")).toHaveText([/Sand Flats\s*40/]);
+});
+
+test("QUIET-3, COMP-2: the A/B test draws its control only, the chat entry sends nothing, and the dropdown list opens with no script", async ({ page }, testInfo) => {
+  execFileSync("bun", ["e2e/components-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
+  await page.goto("/answers/reef/coral-point");
+  await expect(page.getByText("The control's words.")).toBeVisible();
+  await expect(page.getByText("The variant's words.")).toHaveCount(0);
+
+  const answer = page.getByText("Divers count them along a line.");
+  await expect(answer).toBeHidden();
+  await page.getByText("How are fish counted?").click();
+  await expect(answer).toBeVisible();
+
+  const chat = page.locator(".uf-pcm");
+  await expect(chat.getByRole("textbox", { name: "Ask the data" })).toHaveValue("How many fish live here?");
+  const requests: string[] = [];
+  page.on("request", (request) => requests.push(request.url()));
+  await chat.getByRole("button").click({ force: true });
+  await chat.getByRole("textbox").click();
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(300);
+  expect(requests).toEqual([]);
+  await expect(page).toHaveURL(/\/answers\/reef\/coral-point$/);
+});
+
+test.describe("in the editor", () => {
+  test.use({ javaScriptEnabled: true });
+  test("AUTHOR-1: a drawn component's text is typed in place on the canvas, and an A/B test's variant is there to edit", async ({ page }, testInfo) => {
+    execFileSync("bun", ["e2e/components-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
+    const frame = await openEditor(page, `c${"6".padStart(31, "0")}`, { fresh: true });
+    const question = frame.getByText("How are fish counted?");
+    await question.click();
+    await expect(question).toHaveAttribute("contenteditable", "plaintext-only");
+    await page.keyboard.press("End");
+    await page.keyboard.type(" Daily");
+    await page.keyboard.press("Enter");
+    await expect(frame.getByText("How are fish counted? Daily")).toBeVisible();
+    await expect(frame.getByText("Divers count them along a line.")).toBeVisible();
+
+    const chat = frame.locator(".uf-pcm-title");
+    await chat.click();
+    await expect(chat).toHaveAttribute("contenteditable", "plaintext-only");
+    await page.keyboard.press("End");
+    await page.keyboard.type(" now");
+    await page.keyboard.press("Enter");
+    await expect(chat).toHaveText("Ask the data now");
+    await expect(frame.getByText("The variant's words.")).toBeVisible();
+  });
+});

@@ -1,0 +1,166 @@
+import { isEditing } from "@cms/solid/edit";
+import { createMemo, createUniqueId, For, Show } from "solid-js";
+import Sources, { uniqueSources } from "./Sources";
+
+type Cell = string | number;
+interface Row {
+  title?: string;
+  value?: Cell | null;
+  details?: string;
+  additionalValues?: (Cell | null)[] | null;
+  href?: string;
+}
+interface Tab {
+  tabTitle?: string;
+  tabDescription?: string;
+  headers?: string[] | null;
+  rows?: Row[];
+  sources?: unknown;
+  isNumbered?: boolean;
+}
+interface Content {
+  title?: string;
+  subtitle?: string;
+  tabs?: Tab[];
+}
+interface Place {
+  path?: string;
+  geoLocation?: { name?: string; displayName?: string; displayNameAbbreviated?: string };
+}
+
+const normal = (text: string) => text.trim().toLowerCase().replace(/\s+/g, " ");
+
+/** The pages a cell can link to, by each name it may spell its place with (PICK-1): the page's sibling locations. */
+export function placeLinks(siblings: unknown): Map<string, string> {
+  const links = new Map<string, string>();
+  for (const place of (siblings as { items?: Place[] } | undefined)?.items ?? []) {
+    if (!place.path) continue;
+    for (const name of [place.geoLocation?.name, place.geoLocation?.displayName, place.geoLocation?.displayNameAbbreviated]) {
+      if (name?.trim() && !links.has(normal(name))) links.set(normal(name), place.path);
+    }
+  }
+  return links;
+}
+
+/** A table's tabs with the rows that can be shown: a title and a value. A tab with none is left out. */
+export function shownTabs(content: Content | undefined): (Tab & { rows: Row[] })[] {
+  return (content?.tabs ?? [])
+    .map((tab) => ({ ...tab, rows: (tab.rows ?? []).filter((row) => Boolean(row.title?.trim()) && row.value !== undefined && row.value !== null) }))
+    .filter((tab) => tab.rows.length > 0);
+}
+
+/**
+ * A ranked table (PICK-1's row links): its tabs, each with its rows, the first maxRows shown and the rest behind "See
+ * all", its sources, and a row's details under its title. A row or value naming one of the question's other places links
+ * to its page. No script: the tabs are a radio group and "See all" a checkbox, which the stylesheet reads. Sorting by a
+ * column is left out (COMP-3).
+ */
+export default function Table(props: { tableContent?: unknown; maxRows?: number; siblings?: unknown; id?: string }) {
+  const group = createUniqueId();
+  const content = () => props.tableContent as Content | undefined;
+  const tabs = createMemo(() => shownTabs(content()));
+  const links = createMemo(() => placeLinks(props.siblings));
+  const maxRows = () => (props.maxRows && props.maxRows > 0 ? props.maxRows : 10);
+  const digits = () => String(Math.max(...tabs().map((tab) => tab.rows.length), 1)).length;
+  const linkOf = (text: Cell | null | undefined) => (text === undefined || text === null ? undefined : links().get(normal(String(text))));
+  const cell = (text: Cell | null | undefined) => (
+    <Show when={linkOf(text)} fallback={text ?? ""}>
+      {(href) => <a href={href()}>{text}</a>}
+    </Show>
+  );
+  return (
+    <Show
+      when={content()?.title?.trim() && tabs().length > 0}
+      fallback={
+        <Show when={isEditing()}>
+          <p id={props.id} class="uf-note">This table needs a title and at least one tab with rows.</p>
+        </Show>
+      }
+    >
+      <div id={props.id} class="uf-table" style={{ "--digits": digits() }}>
+        <h2 class="uf-table-title">{content()!.title}</h2>
+        <Show when={content()!.subtitle}>
+          <p class="uf-table-intro">{content()!.subtitle}</p>
+        </Show>
+        <For each={tabs()}>
+          {(tab, index) => (
+            <Show when={tab.tabDescription?.trim()}>
+              <p class="uf-table-intro" data-tab={index()}>
+                {tab.tabDescription}
+              </p>
+            </Show>
+          )}
+        </For>
+        <Show when={tabs().length > 1}>
+          <div class="uf-table-tabs" role="radiogroup" aria-label={`${content()!.title}: show`}>
+            <For each={tabs()}>
+              {(tab, index) => (
+                <label class="uf-table-tab">
+                  <input type="radio" name={group} value={String(index())} checked={index() === 0} class="uf-visually-hidden" />
+                  {tab.tabTitle}
+                </label>
+              )}
+            </For>
+          </div>
+        </Show>
+        <For each={tabs()}>
+          {(tab, index) => {
+            const numbered = () => tab.isNumbered !== false;
+            const columns = () => Math.max(2, ...tab.rows.map((row) => 2 + (row.additionalValues?.length ?? 0)));
+            const extra = () => Array.from({ length: columns() - 2 }, (_, at) => at);
+            return (
+              <div class="uf-table-panel" data-tab={tabs().length > 1 ? index() : undefined} data-numbered={numbered() ? "" : undefined} data-wide={columns() > 2 ? "" : undefined} style={{ "--extra": columns() - 2, "--columns": columns() }}>
+                <table class="uf-table-grid">
+                  <caption class="uf-visually-hidden">{tabs().length > 1 ? `${content()!.title}: ${tab.tabTitle}` : content()!.title}</caption>
+                  <Show when={tab.headers?.some((header) => header?.trim())}>
+                    <thead>
+                      <tr class="uf-table-row">
+                        <For each={Array.from({ length: columns() }, (_, at) => at)}>{(at) => <th scope="col">{tab.headers?.[at] ?? ""}</th>}</For>
+                      </tr>
+                    </thead>
+                  </Show>
+                  <tbody>
+                    <For each={tab.rows}>
+                      {(row, at) => (
+                        <tr class="uf-table-row" data-more={at() >= maxRows() ? "" : undefined}>
+                          <Show when={numbered()}>
+                            <td class="uf-table-rank">{at() + 1}.</td>
+                          </Show>
+                          <th scope="row" class="uf-table-name">
+                            <Show when={row.details?.trim()} fallback={cell(row.title)}>
+                              <details class="uf-table-details">
+                                <summary>
+                                  {cell(row.title)}
+                                  <span class="uf-table-caret" aria-hidden="true" />
+                                </summary>
+                                <p>{row.details}</p>
+                              </details>
+                            </Show>
+                          </th>
+                          <td>{cell(row.value)}</td>
+                          <For each={extra()}>{(column) => <td>{cell(row.additionalValues?.[column])}</td>}</For>
+                        </tr>
+                      )}
+                    </For>
+                  </tbody>
+                </table>
+                <Show when={uniqueSources(tab.sources).length > 0}>
+                  <div class="uf-table-sources">
+                    <Sources sources={uniqueSources(tab.sources)} />
+                  </div>
+                </Show>
+                <Show when={tab.rows.length > maxRows()}>
+                  <label class="uf-table-more">
+                    <input type="checkbox" class="uf-visually-hidden" />
+                    <span class="uf-table-more-all">See all ({tab.rows.length})</span>
+                    <span class="uf-table-more-less">See less</span>
+                  </label>
+                </Show>
+              </div>
+            );
+          }}
+        </For>
+      </div>
+    </Show>
+  );
+}
