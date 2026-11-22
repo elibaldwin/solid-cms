@@ -2,12 +2,12 @@
 
 You are building a code-first visual CMS on Solid 2.0 and Postgres. This file works both for the first session and for resuming later ones.
 
-- **Current goal:** [docs/REQUIREMENTS-v6.md](docs/REQUIREMENTS-v6.md), milestones M35 to M38:
-  - M35: a fast `bun run check` for each commit, and a full `verify` that is smaller and passes reliably;
-  - M36: a layout region is one component with fields, edited from the page;
-  - M37: inline editing of page fields, a Scheduled screen you can act from, and a discard that can't lose work;
-  - M38: no flash when moving between pages, on the sites or in the editor.
-- **Still binding:** v1 to v5 ([docs/REQUIREMENTS.md](docs/REQUIREMENTS.md), [-v2](docs/REQUIREMENTS-v2.md), [-v3](docs/REQUIREMENTS-v3.md), [-v4](docs/REQUIREMENTS-v4.md), [-v5](docs/REQUIREMENTS-v5.md)).
+- **Current goal:** [docs/REQUIREMENTS-v7.md](docs/REQUIREMENTS-v7.md), milestones M39 to M42: drawing the USAFacts import in `apps/usafacts` with real components.
+  - M39: the base: the schema ejected, the design tokens migrated, the header, footer and answer page's shell drawn, and the tools that measure the work (coverage, the side-by-side);
+  - M40: answer pages, with live charts;
+  - M41: explainers and articles;
+  - M42: the home page, the topic pages and the guides.
+- **Still binding:** v1 to v6 ([docs/REQUIREMENTS.md](docs/REQUIREMENTS.md), [-v2](docs/REQUIREMENTS-v2.md), [-v3](docs/REQUIREMENTS-v3.md), [-v4](docs/REQUIREMENTS-v4.md), [-v5](docs/REQUIREMENTS-v5.md), [-v6](docs/REQUIREMENTS-v6.md)).
   - Everything done in them stays done.
   - The exceptions are owner decisions that replace a check: v4's OWN-1 and OWN-5, v5's layout regions, and v6's section 2 (regions as components, the test policy, the two gates).
 
@@ -32,7 +32,17 @@ You are building a code-first visual CMS on Solid 2.0 and Postgres. This file wo
 
 If `docs/PROGRESS.md` doesn't exist, this is the first session. Start at M0, and do the Solid 2.0 reading in v1's WORK-7 before writing any Solid code.
 
-## 2. The import's source material (v3, and v4's part E)
+## 2. The import's source material (v3, v4's part E, and v7)
+
+v7's standing rules, from its sections 0 and 2:
+
+- **The Flourish key** is in `apps/usafacts/.env` as `FLOURISH_API_KEY` (gitignored). Read it from the environment. Never print it or write it into a source file, test, log, document or commit message.
+- **The fonts** (Aeonik, Aeonik Mono) are licensed. `bun run fonts` in the app fetches them into `apps/usafacts/.data/fonts/`, which is never committed. `verify` never needs them.
+- **Nothing made from the real content goes into git:** no fixture, snapshot, screenshot or gallery image. The side-by-side writes under `apps/usafacts/.data/side-by-side/`. Tests in `verify` run on invented content.
+- **No service the live site talks to is called** (search, sign-up, chat, analytics, telemetry, consent), except Flourish for charts. Shots of usafacts.org are taken headless, once per sample page, and kept; no crawling.
+- **Components are written new.** Only token values are taken from `cms-application`.
+
+The source material:
 
 - **The export:** `builder-export-2026-11-19.zip` and `builder-assets-2026-11-19.zip` in the repository root. They're gitignored and must stay that way.
   - Never commit their content, or copy it into fixtures, snapshots or test expectations.
@@ -46,7 +56,7 @@ If `docs/PROGRESS.md` doesn't exist, this is the first session. Start at M0, and
 
 ## 3. Work loop
 
-Repeat until every milestone through the current document's last required milestone is done. In v6 that's M38, after M35 to M37.
+Repeat until every milestone through the current document's last required milestone is done. In v7 that's M42, after M39 to M41.
 
 1. Pick the next unfinished requirement in the current milestone.
 2. Implement it, with the evidence its kind needs (v6's GATE-5):
@@ -58,8 +68,8 @@ Repeat until every milestone through the current document's last required milest
 5. Update `docs/PROGRESS.md`: the requirement's status and the next step.
 6. When a milestone's exit criteria are all green:
    - `bun run verify` passes (and again before a QA round is handed over);
-   - record its results in `docs/FINDINGS.md` (required for M11, M15, M19, M26, M27, M28, M30, M33 and M35 to M38);
-   - regenerate the review gallery;
+   - record its results in `docs/FINDINGS.md` (required for M11, M15, M19, M26, M27, M28, M30, M33, M35 to M38, and M39 to M42);
+   - regenerate the review gallery (in v7, for the demos only: the side-by-side of the USAFacts import stays under `apps/usafacts/.data`, never in git);
    - then move on.
 
 ## 4. Rules

@@ -10,7 +10,8 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
   - Part E is done: SAFE-11, SAFE-12, ONE-4, TEST-5, the full re-import and OWN-6 (0113 to 0116, 0118, 0119). Part F is done: DOCS-1 to DOCS-5 (0117, FINDINGS).
   - FINDINGS' "v4 — Quality pass (M30)" has the before and after numbers. No screen changed in M30's last parts, so the gallery stands.
 - M31: QA-1 to QA-6 are done (DECISIONS 0120): `packages/qa`, `qa/flows.json`, and the tool's checks in `verify`. How to run it is in `packages/qa/README.md`.
-- v6 (`docs/REQUIREMENTS-v6.md`), M35 to M38, is done.
+- v7 (`docs/REQUIREMENTS-v7.md`), M39 to M42, is the current goal: drawing the USAFacts import with real components. M39 (the base) is in progress.
+- v6 (`docs/REQUIREMENTS-v6.md`), M35 to M38, is done. QA round 2 closed with no recorded comments; the two issues the owner raised in chat are fixed (cc92eaf, 2a4ddfe).
   - M35 (gates) is done (DECISIONS 0126, 0127; FINDINGS' "v6 — Gates"). `verify` passed five times in a row in 184 to 229 s, with 236 browser tests where it had 661.
   - M36 (regions as components) is done (DECISIONS 0128; FINDINGS' "v6 — Regions as components"). Each demo's header and footer is one component, selected from any page's preview; migration 0010 moves a v5 database to it, and drops the menus.
   - M37 is done: SCHED-1 to SCHED-5 and UNDO-1 to UNDO-4 (DECISIONS 0129 to 0136; FINDINGS' "v6 — Scheduling and discard"), and INLINE-1 to INLINE-5 (0137; FINDINGS' "v6 — Editing where you look"). INLINE-5 stopped at selecting an embed, as it allows.
@@ -24,7 +25,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Next step
 
-1. The owner's QA round 2, with the command at the end of this file. Then triage of `qa/round-2/report.md`.
+1. M39: BASE-1 (eject), then the tokens (TOK-1 to TOK-4), the fonts (BASE-4), the coverage script (COVER-1), the header, footer and answer page's shell (SHELL-1, SHELL-2), and the side-by-side (SIDE-1, SIDE-2). CHART-1 (does the Flourish key work from localhost) is checked first, as it decides M40's charts.
 
 ## How to run
 
@@ -84,11 +85,3 @@ Visual polish, judged in the gallery's before and after and in the owner's QA ro
 - GATE-5: START.md's work loop, the "Gallery and QA" list below, and FINDINGS' "v6 — Gates" (what was retired).
 - GATE-4: the projects in `packages/e2e/src/config.ts` (the page sweep on the production build, a smoke set and what only differs there); FINDINGS' "v6" has the counts per app and project, before and after.
 - TEST-6: the `@prod` and `@smoke` tags, read by `packages/e2e/src/config.ts` (GATE-4); `verify`'s output counts the tests in each app.
-
-## Start QA round 2
-
-Stop `bun run demo` if it is running. The round migrates the store's and the restaurant's databases as it starts them (0010 makes their header and footer components and drops the menus; 0011 adds the versions' kinds). The news database was reset for the round. From the repository root:
-
-```
-bun packages/qa/src/cli.ts --round 2 news store restaurant
-```
