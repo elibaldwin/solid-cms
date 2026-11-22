@@ -19,7 +19,7 @@
 }
 .uf-wordmark {
   font-weight: 600;
-  font-size: var(--type-headlines-xs-font-size);
+  font-size: var(--type-headlines-md-font-size);
   line-height: 1;
   letter-spacing: -0.02em;
   text-decoration: none;
@@ -168,11 +168,23 @@
     gap: var(--spacing-XS);
     white-space: nowrap;
   }
-  .uf-nav-more summary,
-  .uf-subscribe summary {
+  .uf-nav-more summary {
     display: flex;
     align-items: center;
     gap: var(--spacing-base-M);
+  }
+  /* Subscribe is the header's one button: magenta, full radius. */
+  .uf-subscribe summary {
+    padding: var(--spacing-base-M) var(--spacing-XS);
+    border-radius: var(--radius-full);
+    background: var(--color-button-branded);
+    color: var(--palette-white);
+    font-weight: 500;
+    line-height: var(--button-line-height);
+  }
+  .uf-subscribe summary:hover {
+    background: var(--palette-magenta-600);
+    text-decoration: none;
   }
   .uf-nav-more summary::after {
     content: "";
