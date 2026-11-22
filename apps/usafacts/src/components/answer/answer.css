@@ -1,0 +1,391 @@
+/* An answer page (SHELL-2): one grid, so the banner can run the full width and the update status sit beside the page. */
+.uf-answer-grid,
+.uf-answer-after {
+  --gutter: var(--spacing-XS);
+  display: grid;
+  grid-template-columns: [full-start] minmax(var(--gutter), 1fr) [main-start aside-start] minmax(0, calc(var(--size-container) - 2 * var(--gutter))) [main-end aside-end] minmax(var(--gutter), 1fr) [full-end];
+  align-content: start;
+}
+/* Builder wrapped a page's blocks in boxes: on the grid, their blocks are its items. */
+.uf-answer-grid .cms-box:has(.uf-banner, .uf-status),
+.uf-answer-grid > .cms-box {
+  display: contents;
+}
+.uf-answer-grid > *,
+.uf-answer-grid > .cms-box > *,
+.uf-answer-after > * {
+  grid-column: main;
+  min-width: 0;
+}
+.uf-answer-grid > :first-child:not(.uf-banner) {
+  margin-top: var(--spacing-M);
+}
+.uf-answer-grid .uf-banner {
+  grid-column: full;
+  margin-bottom: var(--spacing-M);
+}
+/* With a banner, the first update status stands apart: beside the page from lg up, and the Spacer after it goes. */
+.uf-answer-grid:has(.uf-banner) .uf-status:nth-child(1 of .uf-status) {
+  padding: var(--spacing-M) 0;
+}
+.uf-answer-grid:has(.uf-banner) .uf-status:nth-child(1 of .uf-status) + .uf-spacer {
+  display: none;
+}
+@media (--breakpoint-md) {
+  .uf-answer-grid,
+  .uf-answer-after {
+    --gutter: var(--spacing-dXL);
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-answer-grid,
+  .uf-answer-after {
+    --content: min(var(--size-container), 100%) - 2 * var(--gutter);
+    grid-template-columns:
+      [full-start] minmax(var(--gutter), 1fr) [aside-start] calc((var(--content)) * 2 / 12) [aside-end] calc((var(--content)) / 12) [main-start] calc((var(--content)) * 8 / 12)
+      [main-end] calc((var(--content)) / 12) minmax(var(--gutter), 1fr) [full-end];
+  }
+  .uf-answer-grid .uf-banner {
+    margin-bottom: var(--spacing-dXL);
+  }
+  .uf-answer-grid:has(.uf-banner) .uf-status:nth-child(1 of .uf-status) {
+    grid-column: aside;
+    grid-row: 2 / span 40;
+    align-self: start;
+    padding: 0;
+  }
+}
+.uf-answer-title {
+  margin: var(--spacing-XS) 0 var(--spacing-S);
+  max-width: 50rem;
+}
+
+/* The banner: its theme's colors, a wave of its wave color, the icon in its icon color. */
+.uf-banner {
+  --banner-bg: var(--banner-indigo-background);
+  --banner-wave: var(--banner-indigo-wave);
+  --banner-icon: var(--banner-indigo-icon);
+  --banner-text: var(--banner-indigo-text);
+  position: relative;
+  overflow: hidden;
+  background: var(--banner-bg);
+  color: var(--banner-text);
+}
+.uf-banner[data-theme="green"] { --banner-bg: var(--banner-green-background); --banner-wave: var(--banner-green-wave); --banner-icon: var(--banner-green-icon); --banner-text: var(--banner-green-text); }
+.uf-banner[data-theme="purple"] { --banner-bg: var(--banner-purple-background); --banner-wave: var(--banner-purple-wave); --banner-icon: var(--banner-purple-icon); --banner-text: var(--banner-purple-text); }
+.uf-banner[data-theme="lavender"] { --banner-bg: var(--banner-lavender-background); --banner-wave: var(--banner-lavender-wave); --banner-icon: var(--banner-lavender-icon); --banner-text: var(--banner-lavender-text); }
+.uf-banner[data-theme="blue"] { --banner-bg: var(--banner-blue-background); --banner-wave: var(--banner-blue-wave); --banner-icon: var(--banner-blue-icon); --banner-text: var(--banner-blue-text); }
+.uf-banner[data-theme="dark-magenta"] { --banner-bg: var(--banner-dark-magenta-background); --banner-wave: var(--banner-dark-magenta-wave); --banner-icon: var(--banner-dark-magenta-icon); --banner-text: var(--banner-dark-magenta-text); }
+.uf-banner[data-theme="brand-content"] { --banner-bg: var(--banner-brand-content-background); --banner-wave: var(--banner-brand-content-wave); --banner-icon: var(--banner-brand-content-icon); --banner-text: var(--banner-brand-content-text); }
+/* The wave: an ellipse of the wave color, across the top on a phone and down the right side from lg up. */
+.uf-banner {
+  background: radial-gradient(ellipse 90% 60% at 50% 0, var(--banner-wave) 0 60%, transparent 60.5%), var(--banner-bg);
+}
+.uf-banner-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--spacing-XXS);
+  max-width: var(--size-container);
+  margin: 0 auto;
+  padding: var(--spacing-S) var(--spacing-XS) var(--spacing-mXL);
+}
+.uf-banner-title {
+  margin: 0;
+  max-width: 50rem;
+  color: inherit;
+}
+.uf-banner-icon {
+  display: block;
+  width: 11.6875rem;
+  aspect-ratio: 1;
+  background: var(--banner-icon);
+  mask: var(--icon) center / contain no-repeat;
+}
+.uf-trail ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-XXS);
+  list-style: none;
+  margin: 0 0 var(--spacing-XS);
+  padding: 0;
+  font-size: var(--type-body-sm-font-size);
+  line-height: var(--type-body-sm-line-height);
+}
+.uf-trail li + li::before {
+  content: "/";
+  margin-right: var(--spacing-XXS);
+  opacity: 0.6;
+}
+.uf-trail a {
+  text-decoration: none;
+}
+.uf-trail a:hover {
+  text-decoration: underline;
+}
+@media (--breakpoint-md) {
+  .uf-banner-inner {
+    padding: var(--spacing-M) var(--spacing-dXL) var(--spacing-dXXL);
+  }
+  .uf-banner-icon {
+    width: 19.1875rem;
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-banner {
+    background: radial-gradient(ellipse 55% 75% at 100% 50%, var(--banner-wave) 0 60%, transparent 60.5%), var(--banner-bg);
+  }
+  .uf-banner-inner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 35.5rem;
+    padding: var(--spacing-dXL);
+  }
+  .uf-banner-text {
+    max-width: 50rem;
+  }
+  .uf-banner-icon {
+    width: 25.5rem;
+  }
+}
+
+/* The update status: an icon in a circle, the date, how often it is refreshed. */
+.uf-update-status {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-XXS);
+}
+.uf-update-icon {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-full);
+  background: var(--color-button-extra-light);
+  position: relative;
+}
+.uf-update-icon::after {
+  content: "";
+  position: absolute;
+  inset: var(--spacing-XS);
+  border: 2px solid currentColor;
+  border-radius: var(--radius-full);
+  border-right-color: transparent;
+}
+.uf-update-status[data-stopped] .uf-update-icon::after {
+  border-radius: 0;
+  border: 0;
+  inset: var(--spacing-XS);
+  background: var(--color-alert-on-light);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.uf-update-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-base-S);
+  font-size: var(--type-body-sm-font-size);
+  line-height: var(--type-body-sm-line-height);
+}
+.uf-update-cadence {
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-headlines-s-font-size);
+  font-weight: var(--type-headlines-s-font-weight);
+  line-height: var(--type-headlines-s-line-height);
+}
+@media (--breakpoint-lg) {
+  .uf-answer-grid:has(.uf-banner) .uf-status:nth-child(1 of .uf-status) .uf-update-status {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.uf-spacer[data-size="Base-S"] { padding-top: var(--spacing-base-S); }
+.uf-spacer[data-size="Base-M"] { padding-top: var(--spacing-base-M); }
+.uf-spacer[data-size="Base-L"] { padding-top: var(--spacing-base-L); }
+.uf-spacer[data-size="XXS"] { padding-top: var(--spacing-XXS); }
+.uf-spacer[data-size="XS"] { padding-top: var(--spacing-XS); }
+.uf-spacer[data-size="S"] { padding-top: var(--spacing-S); }
+.uf-spacer[data-size="M"] { padding-top: var(--spacing-M); }
+.uf-spacer[data-size="L"] { padding-top: var(--spacing-L); }
+.uf-spacer[data-size="XL"] { padding-top: var(--spacing-mXL); }
+.uf-spacer[data-size="XXL"] { padding-top: var(--spacing-mXXL); }
+@media (--breakpoint-md) {
+  .uf-spacer[data-size="XL"] { padding-top: var(--spacing-dXL); }
+  .uf-spacer[data-size="XXL"] { padding-top: var(--spacing-dXXL); }
+}
+
+.uf-big-number-grid {
+  display: grid;
+  gap: var(--spacing-L) var(--spacing-M);
+  padding-bottom: var(--spacing-M);
+}
+@media (--breakpoint-md) {
+  .uf-big-number-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (--breakpoint-xl) {
+  .uf-big-number-grid:has(> :nth-child(3)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.uf-big-number-context { padding-bottom: var(--spacing-XXS); }
+.uf-big-number-value {
+  margin: 0;
+  white-space: nowrap;
+  font-size: var(--type-display-0-font-size);
+  font-weight: var(--type-display-0-font-weight);
+  line-height: var(--type-display-0-line-height);
+  letter-spacing: var(--type-display-0-letter-spacing);
+}
+.uf-big-number-unit {
+  padding-left: var(--spacing-base-L);
+  font-size: var(--type-display-2-font-size);
+  font-weight: var(--type-display-2-font-weight);
+  line-height: var(--type-display-2-line-height);
+  letter-spacing: var(--type-display-2-letter-spacing);
+}
+.uf-big-number-sentence {
+  padding-top: var(--spacing-base-L);
+  color: var(--color-secondary-on-white);
+}
+
+/* A chart's card. Large and extra large reach past the column from lg up; full page runs the width of the page. */
+.uf-chart {
+  margin: 0 calc(-1 * var(--spacing-XS));
+  padding: var(--spacing-L) var(--spacing-XS);
+  background: var(--color-background-medium);
+}
+@media (--breakpoint-md) {
+  .uf-chart {
+    margin: 0;
+    padding: var(--spacing-L);
+    border-radius: var(--radius-sm);
+  }
+}
+.uf-chart-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-XXS);
+  margin-bottom: var(--spacing-M);
+}
+.uf-chart-title,
+.uf-chart-subtitle {
+  margin: 0;
+}
+.uf-chart-title {
+  font-size: var(--type-display-3-font-size);
+  font-weight: var(--type-display-3-font-weight);
+  line-height: var(--type-display-3-line-height);
+  letter-spacing: var(--type-display-3-letter-spacing);
+}
+.uf-chart-foot {
+  margin-top: var(--spacing-M);
+}
+.uf-chart-footnote {
+  margin: 0 0 var(--spacing-XS);
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-body-sm-font-size);
+  line-height: var(--type-body-sm-line-height);
+}
+.uf-chart-image {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.uf-table-scroll {
+  overflow-x: auto;
+}
+.uf-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--type-body-sm-font-size);
+}
+.uf-data-table th,
+.uf-data-table td {
+  padding: var(--spacing-base-L) var(--spacing-XXS);
+  border-bottom: 1px solid var(--color-hairline-on-grey);
+  text-align: left;
+}
+.uf-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Sources: a disclosure that lists each source. */
+.uf-sources summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+.uf-sources summary:hover {
+  color: var(--color-text-highlight);
+}
+.uf-sources ul {
+  list-style: none;
+  margin: var(--spacing-XS) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-S);
+}
+.uf-sources p {
+  margin: 0;
+}
+.uf-sources-agency {
+  font-weight: 600;
+}
+
+/* Under the page: its sources and methodology, and the guides that include it. */
+.uf-answer-after {
+  padding: var(--spacing-mXXL) 0;
+  border-top: 1px solid var(--color-hairline-on-grey);
+  row-gap: var(--spacing-mXL);
+}
+.uf-page-sources {
+  display: grid;
+  gap: var(--spacing-L);
+}
+@media (--breakpoint-md) {
+  .uf-page-sources:has(> :nth-child(2)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.uf-page-sources h2,
+.uf-appears-in h2 {
+  margin: 0 0 var(--spacing-XS);
+  font-size: var(--type-headlines-md-font-size);
+  font-weight: var(--type-headlines-md-font-weight);
+  line-height: var(--type-headlines-md-line-height);
+}
+.uf-agencies {
+  list-style: none;
+  margin: var(--spacing-S) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-XS);
+}
+.uf-agencies p {
+  margin: 0;
+}
+.uf-agency-name {
+  font-weight: 600;
+}
+.uf-appears-in ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--spacing-XS);
+}
+.uf-appears-in a {
+  display: flex;
+  flex-direction: column;
+  padding: var(--spacing-S);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-medium);
+  text-decoration: none;
+}
+.uf-appears-in-title {
+  font-weight: 600;
+}

@@ -1,0 +1,58 @@
+import type { JSX } from "@solidjs/web";
+import { createMemo, Show } from "solid-js";
+import AppearsIn from "./AppearsIn";
+import PageSources from "./PageSources";
+import { ShellContext, type PageLink, type Shell } from "./shell";
+
+/** A page's block as stored: its id, its component and the blocks in its slots. */
+interface Block {
+  id: string;
+  type: string;
+  slots?: Record<string, Block[]>;
+}
+
+/** Whether a block of a type is anywhere in the page's blocks. */
+const has = (blocks: readonly Block[], type: string): boolean => blocks.some((block) => block.type === type || Object.values(block.slots ?? {}).some((inner) => has(inner, type)));
+
+const link = (value: unknown): PageLink | undefined => {
+  const entry = value as { name?: string; url?: string } | undefined;
+  return entry?.name && entry.url ? { title: entry.name, url: entry.url } : undefined;
+};
+
+type Guides = { items?: { title?: string; shortTitle?: string; path?: string }[] } | undefined;
+
+/**
+ * An answer page (SHELL-2): its blocks on one grid, the banner across it and the first update status beside it from
+ * lg up, then the page's sources and the guides that include it. It follows the page as it is edited.
+ */
+export default function AnswerShell(props: { fields: Record<string, unknown>; queries?: Readonly<Record<string, unknown>>; blocks?: readonly Block[]; children: JSX.Element }) {
+  const trail = createMemo(() => {
+    const guide = ((props.queries?.parents as Guides)?.items ?? []).find((each) => each.shortTitle && each.path);
+    return [link(props.fields.category), guide ? { title: guide.shortTitle!, url: guide.path! } : undefined].filter((each): each is PageLink => each !== undefined);
+  });
+  const shell: Shell = {
+    get title() {
+      return typeof props.fields.title === "string" ? props.fields.title : "";
+    },
+    get trail() {
+      return trail();
+    },
+  };
+  return (
+    <ShellContext value={shell}>
+      <article class="uf-answer">
+        <div class="uf-answer-grid">
+          {/* A page with no title block still has its heading. */}
+          <Show when={!has(props.blocks ?? [], "GeoPickerTitle")}>
+            <h1 class="uf-answer-title">{shell.title}</h1>
+          </Show>
+          {props.children}
+        </div>
+        <div class="uf-answer-after">
+          <PageSources datasets={props.fields.datasets} methodology={typeof props.fields.methodology === "string" ? props.fields.methodology : undefined} />
+          <AppearsIn guides={props.queries?.parents} />
+        </div>
+      </article>
+    </ShellContext>
+  );
+}

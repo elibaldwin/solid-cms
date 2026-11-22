@@ -13,9 +13,9 @@ export function presentValue(field: AnyField, value: unknown): unknown {
   if (isImageField(field) && typeof value === "object") return presentImage(value as Record<string, unknown>);
   if (isFileField(field) && typeof value === "object") return presentFile(value as Record<string, unknown>);
   const item = itemOf(field);
-  if (item && Array.isArray(value) && hasTokens(item)) return value.map((entry) => presentValue(item, entry));
+  if (item && Array.isArray(value) && presented(item)) return value.map((entry) => presentValue(item, entry));
   const nested = fieldsOf(field);
-  if (nested && typeof value === "object" && hasTokens(field)) return presentProps(nested, value as Record<string, unknown>);
+  if (nested && typeof value === "object" && presented(field)) return presentProps(nested, value as Record<string, unknown>);
   return value;
 }
 
@@ -48,13 +48,14 @@ function presentFile(value: Record<string, unknown>): Record<string, unknown> | 
   return undefined;
 }
 
-const hasTokens = (field: AnyField): boolean => {
-  if (field.kind === "token") return true;
+/** Whether a field's value, or one inside it, is presented otherwise than stored: a token, a color, an image or a file. */
+const presented = (field: AnyField): boolean => {
+  if (field.kind === "token" || field.kind === "color" || isImageField(field) || isFileField(field)) return true;
   const item = itemOf(field);
-  return item ? hasTokens(item) : Object.values(fieldsOf(field) ?? {}).some(hasTokens);
+  return item ? presented(item) : Object.values(fieldsOf(field) ?? {}).some(presented);
 };
 
-/** The same for a whole set of props. Values with no tokens in them are passed through untouched. */
+/** The same for a whole set of props. Values with nothing to present in them are passed through untouched. */
 export function presentProps(fields: FieldMap, values: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = { ...values };
   for (const [name, field] of Object.entries(fields)) if (name in out) out[name] = presentValue(field, out[name]);

@@ -23,6 +23,12 @@ test("MEDIA-1: an image is a library asset or a web address, never both, and rea
   expect(presentValue(field, {})).toBeUndefined();
 });
 
+test("MEDIA-1: an image or a color inside an object or a list reaches a component in the same shape as one on its own", () => {
+  const banner = f.object({ icon: f.image(), tint: f.color("palette"), name: f.text() });
+  expect(presentValue(banner, { icon: { asset: { id: "a", url: "/media/a.svg" } }, tint: { token: "palette.blue" }, name: "Globe" })).toEqual({ icon: { id: "a", url: "/media/a.svg" }, tint: "var(--palette-blue)", name: "Globe" });
+  expect(presentValue(f.array(f.image()), [{ url: "https://example.org/a.png" }])).toEqual([{ url: "https://example.org/a.png", remote: true }]);
+});
+
 test("FIELD-1: a color is a token of its group or a valid CSS color, and a component gets a custom property or the color", () => {
   expect(check({ accent: { token: "palette.blue" } })).toEqual([]);
   expect(check({ accent: { raw: "#205060" } })).toEqual([]);

@@ -18,7 +18,5 @@ test("NEEDS-3: in the editor, placeholders list their projections and query resu
   await page.getByRole("link", { name: /Rain in \/answers\/rain\/cook/ }).first().click();
   const frame = () => page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
   await expect.poll(() => page.frames().some((candidate) => candidate.url().includes("/admin/preview"))).toBe(true);
-  await expect(frame().locator('[data-component="Location Picker Title"] dd[data-prop="siblings"]')).toHaveText("2 found: /answers/rain/cook, /answers/rain/smallville");
-  await expect(frame().locator('[data-component="Location Picker Title"] dd[data-prop="top"]')).toHaveText("1 found: /answers/rain/cook");
   await expect(frame().locator('[data-component="Inline Newsletter"] dd[data-prop="emailList"]')).toContainText("The storm letter");
 });

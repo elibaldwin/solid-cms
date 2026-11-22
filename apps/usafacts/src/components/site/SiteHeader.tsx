@@ -75,6 +75,12 @@ export default function SiteHeader(props: SiteHeaderProps) {
             </svg>
           </button>
         </div>
+        <button type="button" class="uf-search uf-search-phone" aria-label="Search" title="Search isn't available in this demo." aria-disabled="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="m16 16 4.5 4.5" />
+          </svg>
+        </button>
         <details class="uf-menu">
           <summary aria-label="Menu">
             <span class="uf-menu-bars" aria-hidden="true" />

@@ -1,11 +1,23 @@
 import type { JSX } from "@solidjs/web";
+import { Match, Switch } from "solid-js";
+import AnswerShell from "./components/answer/AnswerShell";
 
-/** A page's own fields around its blocks. The published page and the editor's preview both draw it. */
-export default function PageView(props: { type: string; fields: Record<string, unknown>; children: JSX.Element }) {
+/** A page's own fields around its blocks, by page type. The published page and the editor's preview both draw it. */
+export default function PageView(props: { type: string; fields: Record<string, unknown>; queries?: Readonly<Record<string, unknown>>; blocks?: readonly { id: string; type: string }[]; children: JSX.Element }) {
   return (
-    <article>
-      <h1>{String(props.fields.title ?? props.fields.name ?? "")}</h1>
-      {props.children}
-    </article>
+    <Switch
+      fallback={
+        <article class="uf-container uf-page">
+          <h1>{String(props.fields.title ?? props.fields.name ?? "")}</h1>
+          {props.children}
+        </article>
+      }
+    >
+      <Match when={props.type === "answer-page"}>
+        <AnswerShell fields={props.fields} queries={props.queries} blocks={props.blocks}>
+          {props.children}
+        </AnswerShell>
+      </Match>
+    </Switch>
   );
 }

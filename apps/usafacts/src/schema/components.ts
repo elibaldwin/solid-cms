@@ -1,6 +1,6 @@
 import { rawHtmlBlock, starterBlocks } from "@cms/blocks";
 import { f } from "@cms/core";
-import { component } from "@cms/solid";
+import { component, deferred } from "@cms/solid";
 import { placeholder } from "../placeholder";
 
 const starter = starterBlocks({
@@ -661,7 +661,7 @@ export const imported = [
       legacy: f.json({ group: "Legacy" }),
     },
   }),
-  component(placeholder("Big Number", []), {
+  component(deferred(() => import("../components/answer/BigNumber")), {
     name: "BigNumber",
     label: "Big Number",
     mode: "static",
@@ -673,7 +673,7 @@ export const imported = [
       sentence: f.text({ required: true }),
     },
   }),
-  component(placeholder("Big Number Group", ["children"]), {
+  component(deferred(() => import("../components/answer/BigNumberGroup")), {
     name: "BigNumberGroup",
     label: "Big Number Group",
     mode: "static",
@@ -961,7 +961,7 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(placeholder("Chart Wrapper", ["children"]), {
+  component(deferred(() => import("../components/answer/ChartWrapper")), {
     name: "Chart wrapper",
     label: "Chart Wrapper",
     mode: "static",
@@ -1283,7 +1283,7 @@ export const imported = [
       }),
     },
   }),
-  component(placeholder("Data Update Status", []), {
+  component(deferred(() => import("../components/answer/DataUpdateStatus")), {
     name: "DataUpdateStatus",
     label: "Data Update Status",
     mode: "static",
@@ -1527,7 +1527,7 @@ export const imported = [
       flourishType: f.select(["story", "visualisation"], { default: "visualisation" }),
     },
   }),
-  component(placeholder("Flourish Live", []), {
+  component(deferred(() => import("../components/answer/FlourishLive")), {
     name: "FlourishLive",
     label: "Flourish Live",
     mode: "static",
@@ -1742,7 +1742,7 @@ export const imported = [
       legacy: f.json({ group: "Legacy" }),
     },
   }),
-  component(placeholder("Location Picker Title", []), {
+  component(deferred(() => import("../components/answer/GeoPickerTitle")), {
     name: "GeoPickerTitle",
     label: "Location Picker Title",
     mode: "static",
@@ -3083,7 +3083,7 @@ export const imported = [
       }),
     },
   }),
-  component(placeholder("Spacer", []), {
+  component(deferred(() => import("../components/answer/Spacer")), {
     name: "Spacer",
     mode: "static",
     group: "Imported",

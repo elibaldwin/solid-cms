@@ -2,6 +2,8 @@ import { withBreakpoints } from "@cms/core";
 import config from "../../cms.config";
 import { headings, tokens } from "../schema/tokens";
 import { fontFaceCss, preloadFonts } from "./fonts";
+import answer from "../components/answer/answer.css?inline";
+import chrome from "../components/site/chrome.css?inline";
 import css from "./site.css?inline";
 
 /** Each type style as a class, `.type-display-1`, and the headings in theirs: every value is the style's own token. */
@@ -14,7 +16,7 @@ export const typeCss = Object.entries(tokens.type)
   .join("");
 
 /** The site's own stylesheet, after the starter blocks': the faces that are here, the type styles, then site.css. */
-export const siteCss = () => fontFaceCss() + typeCss + withBreakpoints(css, config);
+export const siteCss = () => fontFaceCss() + typeCss + withBreakpoints(css + chrome + answer, config);
 
 /** The faces the first screen needs, when they are here. */
 export const fonts = () => preloadFonts();

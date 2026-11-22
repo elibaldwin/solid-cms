@@ -16,9 +16,67 @@
   box-sizing: border-box;
 }
 body {
-  margin: 0 auto;
+  margin: 0;
+  font-size: var(--type-body-md-font-size);
+  line-height: var(--type-body-md-line-height);
+}
+a {
+  color: inherit;
+}
+/* A column the width of the site's container, with the gutters the live layout grid has. */
+.uf-container {
   max-width: var(--size-container);
-  padding: var(--spacing-M) var(--spacing-XXS);
+  margin: 0 auto;
+  padding: 0 var(--spacing-XS);
+}
+@media (--breakpoint-md) {
+  .uf-container {
+    padding: 0 var(--spacing-dXL);
+  }
+}
+.uf-skip {
+  position: absolute;
+  left: var(--spacing-XS);
+  top: calc(-1 * var(--size-header-height));
+  padding: var(--spacing-XXS) var(--spacing-XS);
+  background: var(--color-background-light);
+  z-index: 60;
+}
+.uf-skip:focus {
+  top: var(--spacing-XS);
+}
+.uf-main {
+  display: block;
+  min-height: 50vh;
+}
+.uf-not-found {
+  max-width: var(--size-container);
+  margin: 0 auto;
+  padding: var(--spacing-dXL) var(--spacing-XS);
+}
+.uf-note {
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-body-sm-font-size);
+  line-height: var(--type-body-sm-line-height);
+}
+/* The site's primary button: magenta, full radius. */
+.uf-button {
+  display: inline-block;
+  padding: var(--spacing-XXS) var(--spacing-S);
+  border-radius: var(--radius-full);
+  background: var(--color-button-branded);
+  color: var(--palette-white);
+  font-size: var(--type-body-md-font-size);
+  font-weight: 500;
+  line-height: var(--button-line-height);
+  text-decoration: none;
+}
+.uf-button:hover {
+  background: var(--palette-magenta-600);
+}
+:focus-visible {
+  outline: var(--focus-outline-width) dashed currentColor;
+  outline-offset: var(--focus-outline-offset);
 }
 ::selection {
   background: color-mix(in srgb, var(--palette-blue-100) 50%, transparent);
