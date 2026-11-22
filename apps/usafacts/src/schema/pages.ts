@@ -689,7 +689,7 @@ export const pages = [
       ),
       category: f.ref("category", { select: { name: true, url: true }, help: "The primary category for the page." }),
       secondaryCategory: f.ref("category", {
-        select: { name: true },
+        select: { name: true, url: true },
         help: "Taxonomical secondary category for this page",
       }),
       categoryTags: f.array(f.text(), { label: "Tags" }),
@@ -779,6 +779,20 @@ export const pages = [
       thumbnail: f.text({ group: "Legacy" }),
       url: f.text({ group: "Legacy" }),
     },
+    queries: {
+      // SHELL-5: the guides a related guide's address is looked up in. There are a handful, so all of them are read.
+      guides: f.query("guide-page", {
+        select: {
+          title: true,
+          path: true,
+          cardImage: true,
+          answerBlocks: { $count: { components: ["Answer Card", "GuidePageAnswerSentence"] } },
+        },
+        where: { id: { ne: { page: "id" } } },
+        orderBy: { title: "asc" },
+        limit: 100,
+      }),
+    },
   }),
   page("page", {
     route: "/*path",
@@ -853,6 +867,22 @@ export const pages = [
       themeId: f.boolean({ group: "Legacy" }),
       title: f.text({ group: "Legacy" }),
       url: f.text({ group: "Legacy" }),
+    },
+    queries: {
+      // SHELL-7: the pages tagged with this page's tag, newest first, a page of them at a time.
+      tagged: f.queryAny(["article-page", "answer-page", "explanser-page", "basic-page"], {
+        select: { title: true, path: true, articleCardImage: true },
+        selectByType: { "article-page": { publishedTimestamp: true, description: true }, "basic-page": { description: true } },
+        byType: {
+          "article-page": { tags: { hasAny: { page: "categoryTag" } } },
+          "answer-page": { categoryTags: { hasAny: { page: "categoryTag" } } },
+          "explanser-page": { categoryTags: { hasAny: { page: "categoryTag" } } },
+          "basic-page": { categoryTags: { hasAny: { page: "categoryTag" } } },
+        },
+        orderBy: { $publishedAt: "desc" },
+        limit: 20,
+        page: { url: "page" },
+      }),
     },
   }),
 ];

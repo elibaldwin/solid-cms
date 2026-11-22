@@ -50,4 +50,23 @@ export const states: Readonly<Record<string, ComponentState>> = {
   BasicCard: { state: "simplified", note: "Every type the content uses is drawn. The prompt card's copy button is left out: it would be the only script on its page. The NumberLarge button and the large card's white background aren't props here, so they aren't drawn." },
   Button: { state: "simplified", note: "Every look the content uses is drawn. Icons are drawn for the names the content uses (external, download) and a few more; another name shows no icon. A download from another site opens it, as browsers do: the live site's download proxy isn't built. Clicks aren't tracked (QUIET-2)." },
   "Answer Card": { state: "simplified", note: "Read through its reference (REL-3). A large card shows the image of its chart; the live chart is left out." },
+  RelatedPagesByCategory: {
+    state: "simplified",
+    note: "A query in the page's statement (REL-2): pages of the chosen types in the category or as their secondary category, newest first; a content format filters only the type it belongs to; an answer page for one place isn't listed. The category's topics are buttons that narrow the list to the pages tagged with one, among those the query returned, with no script, and a topic none of them has isn't offered. The live site finds them with a search service. Left out: Load more, the More topics menu (every topic is a button), and other categories (otherCategories), which no page uses.",
+  },
+  RelatedPagesBrandArticles: {
+    state: "simplified",
+    note: "A query in the page's statement (REL-2): brand content for the audiences and categories, newest first, with the featured page first. See all opens a sheet of all of them as a popover, with no script. Left out: the sheet's sections by category, its Load more, and the description fitted to the card's height (it is clamped to four lines).",
+  },
+  ManualRelatedCards: {
+    state: "simplified",
+    note: "Each card's address is looked up among the pages in the page's statement (REL-2), with or without the site's origin or a closing slash; an address no page has is left out. The rewriting of an answer's address for another place (locationType, location) isn't drawn: the addresses are used as written.",
+  },
+  RecentArticles: { state: "simplified", note: "A query in the page's statement (REL-2): the newest articles in the categories, by when they were last updated, as rows. No page uses it." },
+  RecentlyAskedQuestions: { state: "simplified", note: "A query in the page's statement (REL-2): questions in the categories, newest first, as their default answer pages. Left out: the preview of each answer's first text, its reading time, and Load more. No page uses it." },
+  "Interactive Inflation Calculator": {
+    state: "simplified",
+    note: "Works with no script (QUIET-4): a form the page answers, its months and item read from the address by queries on the imported price tables. One item is compared at a time, where the live site compares several. Left out: the Flourish charts of the value over time and of the items.",
+  },
+  CustomGuideTile: { state: "simplified", note: "Drawn as the live site draws it, with the older tile. A theme color is drawn as its palette scale. Its article count isn't shown, as on the live site." },
 };

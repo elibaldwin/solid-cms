@@ -1,0 +1,489 @@
+/* The related lists (REL-2) and the tag index (SHELL-7): a header, filter buttons, and pages as cards or rows. */
+.uf-index {
+  display: flex;
+  flex-direction: column;
+}
+.uf-index-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-XXS);
+  margin-bottom: var(--spacing-M);
+}
+.uf-index-header[data-gap="XS"] { gap: var(--spacing-XS); }
+.uf-index-header[data-gap="S"] { gap: var(--spacing-S); }
+.uf-index-header[data-gap="M"] { gap: var(--spacing-M); }
+.uf-index-header[data-gap="L"] { gap: var(--spacing-L); }
+.uf-index-headline :is(p, h1, h2, h3, h4) {
+  margin: 0;
+  font-size: var(--type-display-2-font-size);
+  font-weight: var(--type-display-2-font-weight);
+  line-height: var(--type-display-2-line-height);
+  letter-spacing: var(--type-display-2-letter-spacing);
+}
+.uf-index-subheading,
+.uf-index-subheading p {
+  margin: 0;
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-body-lg-font-size);
+  font-weight: var(--type-body-lg-font-weight);
+  line-height: var(--type-body-lg-line-height);
+}
+.uf-index-all {
+  margin-top: var(--spacing-L);
+}
+@media (--breakpoint-lg) {
+  .uf-index-header {
+    margin-bottom: var(--spacing-L);
+  }
+}
+
+/* Filter buttons: a radio group drawn as the site's secondary buttons, the chosen one black. */
+.uf-filters {
+  display: flex;
+  gap: var(--spacing-base-L);
+  margin: 0 0 var(--spacing-S);
+  padding: var(--spacing-base-M) 0;
+  border: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.uf-filter {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--spacing-L);
+  padding: 0 var(--spacing-S);
+  border: 1px solid var(--color-button-light);
+  border-radius: var(--radius-lg);
+  white-space: nowrap;
+  cursor: pointer;
+  font-size: var(--type-cta-text-font-size);
+  font-weight: var(--type-cta-text-font-weight);
+  line-height: var(--button-line-height);
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.uf-filter:hover {
+  border-color: var(--color-button-dark);
+}
+.uf-filter:has(:checked) {
+  border-color: var(--color-button-dark);
+  background: var(--color-button-dark);
+  color: var(--color-primary-on-dark);
+}
+.uf-filter:has(:focus-visible) {
+  outline: var(--focus-outline-width) dashed var(--color-button-dark);
+  outline-offset: var(--focus-outline-offset);
+}
+/* The chosen topic shows only the pages tagged with it. */
+.uf-index:has(.uf-filter:nth-of-type(2) :checked) .uf-index-item:not([data-f~="1"]),
+.uf-index:has(.uf-filter:nth-of-type(3) :checked) .uf-index-item:not([data-f~="2"]),
+.uf-index:has(.uf-filter:nth-of-type(4) :checked) .uf-index-item:not([data-f~="3"]),
+.uf-index:has(.uf-filter:nth-of-type(5) :checked) .uf-index-item:not([data-f~="4"]),
+.uf-index:has(.uf-filter:nth-of-type(6) :checked) .uf-index-item:not([data-f~="5"]),
+.uf-index:has(.uf-filter:nth-of-type(7) :checked) .uf-index-item:not([data-f~="6"]),
+.uf-index:has(.uf-filter:nth-of-type(8) :checked) .uf-index-item:not([data-f~="7"]),
+.uf-index:has(.uf-filter:nth-of-type(9) :checked) .uf-index-item:not([data-f~="8"]),
+.uf-index:has(.uf-filter:nth-of-type(10) :checked) .uf-index-item:not([data-f~="9"]),
+.uf-index:has(.uf-filter:nth-of-type(11) :checked) .uf-index-item:not([data-f~="10"]),
+.uf-index:has(.uf-filter:nth-of-type(12) :checked) .uf-index-item:not([data-f~="11"]),
+.uf-index:has(.uf-filter:nth-of-type(13) :checked) .uf-index-item:not([data-f~="12"]) {
+  display: none;
+}
+
+/* Article cards: a thumbnail, or the site's mark, the title and the date, on grey. */
+.uf-article-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-XS);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.uf-article-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-S);
+  height: 100%;
+  padding: var(--spacing-S) var(--spacing-XS);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-medium);
+  color: var(--color-primary-on-white);
+  text-decoration: none;
+  transition: background-color 0.15s;
+}
+.uf-article-card:hover {
+  background: var(--color-button-semi-light);
+}
+.uf-article-thumb,
+.uf-page-item-media {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 4.3125rem;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-background-light);
+  box-shadow: var(--shadow-app);
+}
+.uf-article-thumb img {
+  width: 3.5rem;
+  height: 3.5rem;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+}
+.uf-article-text,
+.uf-page-item-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-base-L);
+  flex: 1;
+  min-width: 0;
+}
+.uf-article-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: var(--type-display-4-font-size);
+  font-weight: var(--type-display-4-font-weight);
+  line-height: var(--type-display-4-line-height);
+  letter-spacing: var(--type-display-4-letter-spacing);
+}
+.uf-article-date {
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-body-sm-font-size);
+  line-height: var(--type-body-sm-line-height);
+}
+/* On a phone, a list that asks for it is three rows that scroll sideways. */
+@media not (--breakpoint-md) {
+  .uf-article-cards[data-carousel] {
+    grid-template-columns: none;
+    grid-template-rows: repeat(3, auto);
+    grid-auto-flow: column;
+    grid-auto-columns: 85%;
+    margin: 0 calc(-1 * var(--spacing-XS));
+    padding: 0 var(--spacing-XS);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding: 0 var(--spacing-XS);
+    scrollbar-width: none;
+  }
+  .uf-article-cards[data-carousel] > li {
+    scroll-snap-align: start;
+  }
+}
+@media (--breakpoint-md) {
+  .uf-article-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--spacing-S) calc(var(--spacing-S) + var(--spacing-base-M));
+  }
+  .uf-article-card {
+    align-items: center;
+  }
+  .uf-article-thumb {
+    width: 6.25rem;
+    height: 7.8125rem;
+  }
+  .uf-article-thumb img {
+    width: 6.25rem;
+    height: 6.25rem;
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-article-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Arrow cards: the small basic card, in a lockup three across. */
+.uf-arrow-cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.uf-arrow-cards > li > .uf-basic-card {
+  height: 100%;
+}
+
+/* Rows: the image or the site's mark, the title, a description and what kind of page it is, between hairlines. */
+.uf-page-items {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.uf-page-item {
+  display: flex;
+  gap: var(--spacing-S);
+  padding: var(--spacing-M) 0;
+  border-bottom: 1px solid var(--color-hairline-on-white);
+  color: var(--color-primary-on-white);
+  text-decoration: none;
+  transition: border-color 0.15s;
+}
+.uf-page-items > li:last-child .uf-page-item {
+  border-bottom: 0;
+}
+.uf-page-item:hover {
+  border-color: var(--color-button-dark);
+}
+.uf-page-item-media {
+  background: var(--color-background-medium);
+  box-shadow: none;
+}
+.uf-page-item-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.uf-page-item-title {
+  font-size: var(--type-display-4-font-size);
+  font-weight: var(--type-display-4-font-weight);
+  line-height: var(--type-display-4-line-height);
+  letter-spacing: var(--type-display-4-letter-spacing);
+}
+.uf-page-item:hover .uf-page-item-title {
+  color: var(--color-text-highlight);
+}
+.uf-page-item-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-body-md-font-size);
+  line-height: var(--type-body-md-line-height);
+}
+.uf-page-item-meta {
+  display: flex;
+  gap: var(--spacing-base-L);
+  color: var(--color-secondary-on-white);
+  font-family: var(--type-eyebrow-font-family);
+  font-size: var(--type-eyebrow-font-size);
+  line-height: var(--type-eyebrow-line-height);
+  text-transform: var(--type-eyebrow-text-transform);
+}
+.uf-page-item-meta > span + span::before {
+  content: "\2022";
+  margin-right: var(--spacing-base-L);
+}
+@media (--breakpoint-md) {
+  .uf-page-item {
+    gap: var(--spacing-L);
+    padding: var(--spacing-L) 0;
+  }
+  .uf-page-item-media {
+    width: 6.25rem;
+    height: 7.25rem;
+  }
+}
+
+/* A tag's index (SHELL-7) on the layout grid: the title and description, then the rows and the pages of them. */
+.uf-tag-index .uf-grid > * {
+  grid-column: col 1 / content-end;
+  min-width: 0;
+}
+.uf-tag-index-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-XXS);
+  padding: var(--spacing-L) 0;
+}
+.uf-tag-index-header .uf-trail ol {
+  margin: 0;
+  color: var(--color-secondary-on-white);
+}
+.uf-tag-index-title {
+  margin: 0;
+  font-size: var(--type-display-1-font-size);
+  font-weight: var(--type-display-1-font-weight);
+  line-height: var(--type-display-1-line-height);
+  letter-spacing: var(--type-display-1-letter-spacing);
+}
+.uf-tag-index-description {
+  max-width: 52.75rem;
+  margin: 0;
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-body-lg-font-size);
+  font-weight: var(--type-body-lg-font-weight);
+  line-height: var(--type-body-lg-line-height);
+}
+.uf-tag-index-list {
+  padding-bottom: var(--spacing-mXXL);
+}
+.uf-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-S);
+  margin-top: var(--spacing-L);
+}
+.uf-pager-at {
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-body-sm-font-size);
+  line-height: var(--type-body-sm-line-height);
+}
+@media (--breakpoint-md) {
+  .uf-tag-index-header {
+    padding: var(--spacing-dXL) 0;
+  }
+  .uf-tag-index-list {
+    padding-bottom: var(--spacing-dXXL);
+  }
+}
+
+/* A list's own title, when it is plain text. */
+.uf-index-title {
+  margin: 0 0 var(--spacing-M);
+  font-size: var(--type-display-2-font-size);
+  font-weight: var(--type-display-2-font-weight);
+  line-height: var(--type-display-2-line-height);
+  letter-spacing: var(--type-display-2-letter-spacing);
+}
+.uf-index-header .uf-index-title {
+  margin: 0;
+}
+@media (--breakpoint-lg) {
+  .uf-index-title {
+    margin-bottom: var(--spacing-L);
+  }
+}
+
+/* Brand content: cards with the date, the title and the description, and an arrow; on grey, or on white. */
+.uf-brand-cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.uf-brand-card {
+  display: flex;
+  flex-direction: column;
+  height: 18.5rem;
+  padding: var(--spacing-M);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-medium);
+  color: var(--color-primary-on-white);
+  text-decoration: none;
+  transition: background-color 0.15s;
+}
+.uf-brand-card[data-white] {
+  background: var(--color-background-light);
+}
+.uf-brand-card:hover {
+  background: var(--color-button-semi-light);
+}
+.uf-brand-card-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-XXS);
+  min-height: var(--spacing-S);
+  color: var(--color-secondary-on-white);
+  font-family: var(--type-eyebrow-font-family);
+  font-size: var(--type-eyebrow-font-size);
+  line-height: var(--type-eyebrow-line-height);
+  text-transform: var(--type-eyebrow-text-transform);
+}
+.uf-brand-card-pill {
+  padding: var(--spacing-base-M) var(--spacing-base-L);
+  border-radius: var(--radius-full);
+  background: var(--color-background-light);
+}
+.uf-brand-card[data-white] .uf-brand-card-pill {
+  background: var(--color-background-medium);
+}
+.uf-brand-card-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  margin-top: var(--spacing-XS);
+  font-size: var(--type-display-4-font-size);
+  font-weight: var(--type-display-4-font-weight);
+  line-height: var(--type-display-4-line-height);
+  letter-spacing: var(--type-display-4-letter-spacing);
+}
+.uf-brand-card-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  flex: 1;
+  margin-top: var(--spacing-XXS);
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-body-md-font-size);
+  line-height: var(--type-body-md-line-height);
+}
+.uf-brand-card-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  margin-top: var(--spacing-S);
+  padding: var(--spacing-base-L);
+  border-radius: var(--radius-xl);
+  background: var(--color-button-branded);
+  color: var(--color-primary-on-dark);
+}
+.uf-brand-card-arrow svg {
+  width: var(--spacing-XXS);
+  height: var(--spacing-XXS);
+}
+@media (--breakpoint-md) {
+  .uf-brand-card {
+    height: 20.75rem;
+    padding: var(--spacing-L);
+  }
+}
+
+/* A sheet over the page, from the right: a popover, so it opens and closes with no script. */
+.uf-sheet {
+  inset: 0 0 0 auto;
+  width: min(36rem, 100vw);
+  height: 100vh;
+  max-height: none;
+  margin: 0;
+  padding: var(--spacing-L) var(--spacing-M);
+  border: 0;
+  background: var(--color-background-light);
+  color: var(--color-primary-on-white);
+  box-shadow: var(--shadow-app);
+  overflow-y: auto;
+}
+.uf-sheet::backdrop {
+  background: var(--color-shim);
+}
+.uf-sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-S);
+}
+.uf-sheet-title {
+  margin: 0;
+  font-size: var(--type-display-3-font-size);
+  font-weight: var(--type-display-3-font-weight);
+  line-height: var(--type-display-3-line-height);
+  letter-spacing: var(--type-display-3-letter-spacing);
+}
+.uf-sheet-close {
+  flex: none;
+  padding: var(--spacing-base-L) var(--spacing-XS);
+  border: 1px solid var(--color-button-light);
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.uf-sheet-close:hover {
+  border-color: var(--color-button-dark);
+}
+.uf-sheet-description {
+  margin: var(--spacing-XXS) 0 var(--spacing-M);
+  color: var(--color-secondary-on-white);
+}

@@ -1,8 +1,9 @@
 /*
  * An answer page (SHELL-2) on the live site's layout grid: 4 columns on a phone, 8 from md, 12 from lg, 1280px at
  * most, with its margins and gaps. The banner runs the full width; the body takes columns 3 to 10 from lg, and the
- * first update status, on a page with a banner, columns 1 and 2.
+ * first update status, on a page with a banner, columns 1 and 2. Other shells use the grid as .uf-grid.
  */
+.uf-grid,
 .uf-answer-grid,
 .uf-answer-after {
   --margin: var(--spacing-XS);
@@ -40,6 +41,7 @@
   display: none;
 }
 @media (--breakpoint-md) {
+  .uf-grid,
   .uf-answer-grid,
   .uf-answer-after {
     --margin: var(--spacing-dXL);
@@ -48,6 +50,7 @@
   }
 }
 @media (--breakpoint-lg) {
+  .uf-grid,
   .uf-answer-grid,
   .uf-answer-after {
     /* The live grid's 28px gap is between its spacing tokens (TOK-4). */
@@ -404,8 +407,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-.uf-page-sources h2,
-.uf-appears-in h2 {
+.uf-page-sources h2 {
   margin: 0 0 var(--spacing-XS);
   font-size: var(--type-headlines-md-font-size);
   font-weight: var(--type-headlines-md-font-weight);
@@ -423,23 +425,5 @@
   margin: 0;
 }
 .uf-agency-name {
-  font-weight: 600;
-}
-.uf-appears-in ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--spacing-XS);
-}
-.uf-appears-in a {
-  display: flex;
-  flex-direction: column;
-  padding: var(--spacing-S);
-  border-radius: var(--radius-sm);
-  background: var(--color-background-medium);
-  text-decoration: none;
-}
-.uf-appears-in-title {
   font-weight: 600;
 }
