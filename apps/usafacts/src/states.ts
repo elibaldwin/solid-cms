@@ -10,7 +10,7 @@ export interface ComponentState {
 export const states: Readonly<Record<string, ComponentState>> = {
   "Chart wrapper": {
     state: "simplified",
-    note: "The chart's text and the sources open in place instead of in a dialog. Left out: the AI disclaimer, sharing, the chat entry (QUIET-3), and the sources from a CSV file (sourcesCSV), which aren't read.",
+    note: "The chart's text and the sources open in place instead of in a dialog; the downloads are links under the chart. Left out: the AI disclaimer, sharing, the chat entry (QUIET-3), and the sources from a CSV file (sourcesCSV), which aren't read.",
   },
   FlourishLive: {
     state: "simplified",

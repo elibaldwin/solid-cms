@@ -3,9 +3,9 @@ import { createContext, useContext } from "solid-js";
 
 /**
  * What a chart inside a wrapper knows of it: its title, the image of the chart for when the chart can't be drawn, and
- * whether the wrapper offers a CSV of its own.
+ * the wrapper's own CSV of its data, if it has one.
  */
-export const ChartContext = createContext<{ title?: string; image?: ImageAsset; csv?: boolean }>({});
+export const ChartContext = createContext<{ title?: string; image?: ImageAsset; csv?: string }>({});
 export const useChart = () => useContext(ChartContext);
 
 const quoted = (value: unknown) => {

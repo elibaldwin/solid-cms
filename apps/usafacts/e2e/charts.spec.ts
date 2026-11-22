@@ -79,6 +79,18 @@ const withFlourish = test.extend({
   },
 });
 
+test("CHART-4: a chart offers its image and its data to download, and its data as a table to a screen reader", async ({ page }) => {
+  await otherHosts(page);
+  await page.goto(PATH);
+  const [image, table] = [page.locator(".uf-chart").nth(0), page.locator(".uf-chart").nth(1)];
+  await expect(image.getByRole("link", { name: "Download image" })).toHaveAttribute("href", "https://cdn.usafacts.org/invented/tide-heights.png");
+  const csv = await image.getByRole("link", { name: "Download CSV" }).getAttribute("href");
+  expect(decodeURIComponent(csv!.replace(/^data:text\/csv;charset=utf-8,/, ""))).toBe("Month,Height\nJanuary,4.1\nFebruary,3.8\nMarch,4.4");
+  await expect(image.getByRole("table", { name: "Tide heights by month: the data" }).getByRole("row")).toHaveCount(4);
+  await expect(table.getByRole("link", { name: "Download image" })).toHaveCount(0);
+  await expect(table.getByRole("table")).toHaveCount(1);
+});
+
 test.describe("CHART-2: with the key, a chart is drawn by Flourish's Live API", () => {
   withFlourish("once it nears the viewport, in the box its content declares", async ({ page }) => {
     // The page as the server sends it with a key (the attribute it writes, added as the page is parsed), and Flourish's

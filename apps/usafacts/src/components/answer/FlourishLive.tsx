@@ -25,8 +25,9 @@ export default function FlourishLive(props: { json?: unknown; remoteJsonUrl?: un
   const columns = () => Object.keys(rows()?.[0] ?? {});
   const live = () => Boolean(key && json());
   const csv = () => {
+    if (chart.csv) return chart.csv;
     const found = rows();
-    const text = found && !chart.csv ? toCsv(found) : "";
+    const text = found ? toCsv(found) : "";
     return text && text.length <= CSV_CHARS ? `data:text/csv;charset=utf-8,${encodeURIComponent(text)}` : undefined;
   };
   const table = (caption: string, hidden: boolean) => (
@@ -117,14 +118,23 @@ export default function FlourishLive(props: { json?: unknown; remoteJsonUrl?: un
       <NoHydration>
         {/* The data in words, for a reader who can't see the chart, and to download (CHART-4). */}
         <Show when={rows() && (chart.image?.url || live())}>{table(chart.title ? `${chart.title}: the data` : "The chart's data", true)}</Show>
-        <Show when={csv()}>
-          {(href) => (
-            <p class="uf-chart-downloads">
-              <a href={href()} download={fileName(chart.title, "data.csv")}>
-                Download CSV
-              </a>
-            </p>
-          )}
+        <Show when={chart.image?.url || csv()}>
+          <p class="uf-chart-downloads">
+            <Show when={chart.image?.url}>
+              {(href) => (
+                <a href={href()} download={fileName(chart.title, "image.png")}>
+                  Download image
+                </a>
+              )}
+            </Show>
+            <Show when={csv()}>
+              {(href) => (
+                <a href={href()} download={fileName(chart.title, "data.csv")}>
+                  Download CSV
+                </a>
+              )}
+            </Show>
+          </p>
         </Show>
       </NoHydration>
     </>
