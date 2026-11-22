@@ -991,3 +991,21 @@ SEO fields (`seoTitle`, `seoDescription`, `seoCanonical`) and `path` are on ever
 - **The key works from `localhost`.** With the Live API 5.4.2 in headless Chromium, an inline chart (template `@flourish/projection-map` 14.6.2) and a remote one (`@flourish/line-bar-pie` 30.6.2) both drew. Flourish's metadata check answered 200 with no error for both.
 - **A remote chart's JSON** is on the site's static host, which sends no `Access-Control-Allow-Origin`, so a browser on another origin can't fetch it. Read on the server and passed inline, it draws (DECISIONS 0139).
 - **Hosts:** a drawn chart requests `public.flourish.studio`, `flourish-api.com` and `flo.uri.sh`, and nothing else.
+
+### M39: tokens, the tools, and the base (2026-11-22)
+
+- **TOK-2's audit:** 325 source tokens read (palette 138, color 36, banner 42, highlight 8, font 2, spacing 13, radius 6, shadow 1, breakpoint 4, max width 5, type 66 values, size 1, text 3), 5 headings, 8 font faces and 181 values in the button and link classes. Clean: 519 checked, none missing or different. Two deliberate differences: the eyebrow styles name Aeonik Mono with the site's fallback stack, where the live class names the bare face.
+- **TOK-4, where the live site is off its own tokens** (an expected difference in the side-by-side; the token used here in brackets):
+  - InlineNewsletter and the aside form: `#4E4E4E` (`color.secondary.on-white`), `#FFB3D7` (`palette.magenta.100`).
+  - The newsletter form: error `#E11939` (`color.alert.on-light`), input `#F7F7F3` (`grey.20`), focus `#8F8F8C` (`grey.500`).
+  - The item selector's border `#707070` (`grey.600`).
+  - The FlourishLive and symbol skeletons: `#f6f7f8` and `#edeef1`, in no palette (`grey.20`, `grey.50`, as `globals.css`'s own `.skeleton`).
+  - The dropdown's shadow `0 4px 10px rgba(0,0,0,.15)` (`shadow.app`); its scrollbar `#8e8e8e` (`grey.500`).
+  - The animated headline's hover `#d5d5cf`; Quiz's `#e82494`.
+  - PageCard and GuideCard's `rounded-[12px]` (`radius.sm`), and many literal max widths (800, 842, 840 and 600 px, 50rem).
+  - Builder's `theme-color` entries: Orange is numbered one step off the design system, and `yellow.500` was `#efcc4f` against `#EFCC50`.
+- **The importer's guesses that were off:** `highlight.default` (`#fef08a`, not a site color); BLUE, GREEN, PURPLE and INDIGO highlights a step too dark; `text.*` as Quill's em sizes where the site uses `body-sm`, `body-md` and `body-lg`; Quill's `ql-size-display-0` to `-4` dropped. On the live site, the DEFAULT highlight takes the page banner's theme.
+- **COVER-1 before any component was drawn:** 34 of 37,255 published pages were fully drawn (29 articles, 5 tag index pages).
+- **The sweep (COVER-4), before any component:** 386 pages, one per distinct component set (answer pages 88 sets, articles 211 in 682 pages, basic pages 69, explainers 14, the rest 1 each). 0 failures. Hosts requested: this app, `staticweb.usafacts.org` (8 pages) and `cdn.builder.io` (7), both image hosts the config allows. Hosts named in stored HTML: `datawrapper.dwcdn.net` (516 pages), `www.youtube.com` (122), `embed.typeform.com` (8), `pym.nprapps.org` (7), `static.usafacts.org` (6), `usafactsstatic.blob.core.windows.net` (5), and one page each for `app.powerbi.com`, `cdn.commoninja.com`, a CloudFront host, `tax-receipt.aiforgood.ai` and `www.linkedin.com`.
+- **A platform gap:** a server can't start on a read-only connection, because startup creates the migration tables if they're missing. No serving from a read replica or a read-only role.
+- **AUTHOR-2, the editor before M39** (the full import, a production build): the pages list 1,047 ms (37,447 pages), search 71 ms, filter 50 ms; an 11k-entry list 61 ms, search 31 ms; the 36k answer pages' list 67 ms, search 795 ms, saved search 832 ms; a 1,000-entry bulk publish 15.5 s (15.5 ms each); the largest answer page ready in 364 ms, article 187 ms, basic page 241 ms; the palette 37 ms (146 components); the editor's bundles 1.11 MB in 38 files. The measurement script had gone stale against v6's editor (a named search box, the bulk publish's confirmation, waiting for each list page); it was fixed, not the editor.

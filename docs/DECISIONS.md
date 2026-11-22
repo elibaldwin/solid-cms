@@ -145,6 +145,9 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0137 — Page fields edited where they show (M37: INLINE-1 to INLINE-5)](#0137--page-fields-edited-where-they-show-m37-inline-1-to-inline-5) | active |
 | [0138 — What flashed between pages, and what was done (M38: NAV-1 to NAV-5)](#0138--what-flashed-between-pages-and-what-was-done-m38-nav-1-to-nav-5) | active |
 | [0139 — Flourish charts are drawn from localhost with the key; a remote chart's data is read on the server (CHART-1)](#0139--flourish-charts-are-drawn-from-localhost-with-the-key-a-remote-charts-data-is-read-on-the-server-chart-1) | active |
+| [0140 — The live site's tokens, one token set, and type styles per breakpoint (TOK-1 to TOK-5, BASE-4)](#0140--the-live-sites-tokens-one-token-set-and-type-styles-per-breakpoint-tok-1-to-tok-5-base-4) | active |
+| [0141 — The side-by-side's sample, and how the side-by-side and the sweep work (SIDE-1, SIDE-2, COVER-4)](#0141--the-side-by-sides-sample-and-how-the-side-by-side-and-the-sweep-work-side-1-side-2-cover-4) | active |
+| [0142 — M39's base: what isn't public, what isn't drawn, regions from content, and what a page view gets (BASE-2, COVER-1 to COVER-3, SHELL-1)](#0142--m39s-base-what-isnt-public-what-isnt-drawn-regions-from-content-and-what-a-page-view-gets-base-2-cover-1-to-cover-3-shell-1) | active |
 
 <!-- /index -->
 
@@ -1977,3 +1980,35 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **A remote chart's JSON can't be read by the browser here.** The site's static host sends no CORS header, so a fetch from `localhost` fails. The same JSON read on the server and handed to the Live API inline draws: the labor force chart drew its lines and labels.
   - So the server reads a remote chart's JSON when it renders the page, keeps a copy under `apps/usafacts/.data/`, and passes it to the chart as inline data. There is no proxy route (BASE-2).
 - **The hosts a drawn chart requests:** `public.flourish.studio` (the visualisation object, the embed script, Flourish's own copy of Aeonik), `flourish-api.com` (metadata and template, with the key) and `flo.uri.sh` (the template's styles). They are QUIET-1's Flourish entry.
+
+## 0140 — The live site's tokens, one token set, and type styles per breakpoint (TOK-1 to TOK-5, BASE-4)
+
+**Status:** active.
+
+- **One palette:** `palette.<scale>.<step>` holds the design system's own values (`BASE_COLORS`), in hex. The names only Builder used (every `.1000` step, `guide-page-*`, `purple-new`) are `tokenAliases`. All 152 token names the content uses resolve: 95 as they are, 57 through an alias. The old palette's aliases (OWN-4) are unchanged. UI colors are `color.*`, written as references (`{palette.magenta.500}`); the page banner themes are `banner.<theme>.*`.
+- **The platform gained** token references (`{palette.white}`, checked for unknown and circular ones), values per breakpoint (`$breakpoints`, emitted as min-width rules on `:root`), named breakpoints in CSS (`@media (--breakpoint-md)`, through `withBreakpoints()`), aliases inside rich text marks, and the Builder import matching palette colors in any syntax.
+- **A type style** is a group of per-property tokens with values per breakpoint, carrying only what the source sets. md, lg, xl and 2xl are all breakpoints; the editor's Desktop preset is 1560 px.
+- **Button and link classes** aren't a token per variant: their components use `color` and `palette` tokens, and the audit checks every value they use is a token's.
+- **TOK-3** scans the `.css` files and inline styles under `src`, so styles stay in `.css` files (`src/design/site.css` and component stylesheets).
+- **Fonts** are served from `/fonts/` out of `.data/fonts`, in development and the production build. With no files there, the page has no `@font-face` for them and falls back to the live site's stack.
+- **The tokens page** is `/admin/tokens`, for signed-in users, so no public route is added.
+
+## 0141 — The side-by-side's sample, and how the side-by-side and the sweep work (SIDE-1, SIDE-2, COVER-4)
+
+**Status:** active.
+
+- **The sample** (`src/sample.ts`, 30 paths) is fixed. `scripts/sample-pick.ts` derives it from the database and says when they differ. A page's component set is every block type in its tree, slots and fragments followed.
+- **The tools read over a read-only connection.** The server they start runs on `cms_usafacts` with scheduled publishing off, and the sweep stops any request that isn't a GET.
+- **usafacts.org is asked for each sample page once.** Each page is loaded once, shot at 1280 and then at 390, with a plain desktop Chrome user agent. Analytics, telemetry, ads, sign-up and consent hosts are held back, and the consent banner is hidden by CSS, not answered. One live page is open at a time. `--refresh-live` asks again, only when the owner says so.
+- **Another site's iframe** is blank in a full-page shot outside the viewport, so each one is shot while in view and laid over the page.
+
+## 0142 — M39's base: what isn't public, what isn't drawn, regions from content, and what a page view gets (BASE-2, COVER-1 to COVER-3, SHELL-1)
+
+**Status:** active.
+
+- **`page(name, { public: false })`:** the published read and the sitemap leave the type out; the editor and its preview read its drafts. `src/scope.ts` lists the private page types (the scale templates) and the excluded components (`ScaleContent*`). The routes, the coverage script, the component table and the tools read it.
+- **An undrawn component:** `placeholder()` views are tagged. In the editor's preview (`isEditing()` from `@cms/solid/edit`) one shows its placeholder; on a public page, only its slots' blocks. Coverage counts a component as undrawn when its view is a placeholder.
+- **A component region's `initial(read)`** gives its first props when its fragment is made, once. The header and footer start from the imported `header` and `footer` entries; after that, the regions are edited for themselves, and a later export's header doesn't rewrite them.
+- **A page view gets** the page type's query results (`queries`) and its stored blocks (`blocks`), as well as its fields, on the site and in the preview. A shell can then draw what isn't a block (the parent guides) and a block's options in a place of its own (the banner from GeoPickerTitle's).
+- **Lint names the directories it reads,** because type-aware lint finds every `tsconfig.json` below it, agents' worktrees in `.claude/worktrees` included, and ignores `ignorePatterns` when it does.
+- **The header and footer link fields stay text** (a path or an address), as the import stored them.
