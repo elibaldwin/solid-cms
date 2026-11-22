@@ -21,7 +21,8 @@
     "components": "bun scripts/components-table.ts",
     "fonts": "bun scripts/fonts.ts",
     "side-by-side": "bun scripts/side-by-side.ts",
-    "sweep": "bun scripts/sweep.ts"
+    "sweep": "bun scripts/sweep.ts",
+    "reads": "bun scripts/reads.ts"
   },
   "dependencies": {
     "@cms/blocks": "workspace:*",
