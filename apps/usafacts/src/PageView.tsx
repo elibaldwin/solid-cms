@@ -13,7 +13,7 @@ export default function PageView(props: { type: string; fields: Record<string, u
         </article>
       }
     >
-      <Match when={props.type === "answer-page"}>
+      <Match when={props.type === "answer-page" || props.type === "explanser-page"}>
         <AnswerShell fields={props.fields} queries={props.queries} blocks={props.blocks}>
           {props.children}
         </AnswerShell>

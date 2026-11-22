@@ -1,0 +1,39 @@
+/* A section that opens under its toggle: the toggle comes after the blocks it shows, and says which way it goes. */
+.uf-collapsible {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+}
+.uf-collapsible::details-content {
+  align-self: stretch;
+}
+.uf-collapsible-toggle {
+  list-style: none;
+  cursor: pointer;
+}
+.uf-collapsible-toggle::-webkit-details-marker {
+  display: none;
+}
+.uf-collapsible-toggle:not(.uf-btn) {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-XXS);
+  margin-top: var(--spacing-XXS);
+  font-size: var(--type-body-bold-lg-font-size);
+  font-weight: var(--type-body-bold-lg-font-weight);
+  line-height: var(--type-body-bold-lg-line-height);
+}
+.uf-collapsible-toggle.uf-btn {
+  margin-top: var(--spacing-XXS);
+}
+.uf-collapsible-toggle:not(.uf-btn) .uf-btn-icon {
+  width: var(--spacing-XXS);
+  height: var(--spacing-XXS);
+}
+.uf-collapsible[open] .uf-btn-icon {
+  transform: rotate(180deg);
+}
+.uf-collapsible:not([open]) .uf-collapsible-collapse,
+.uf-collapsible[open] .uf-collapsible-expand {
+  display: none;
+}

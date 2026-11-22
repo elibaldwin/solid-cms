@@ -539,8 +539,8 @@ export const pages = [
         required: true,
       }),
       readingTime: f.number({ help: "Estimated time needed to read this page, in minutes", default: 5 }),
-      category: f.ref("category", { select: { name: true }, required: true }),
-      secondaryCategory: f.ref("category", { select: { name: true } }),
+      category: f.ref("category", { select: { name: true, url: true }, required: true }),
+      secondaryCategory: f.ref("category", { select: { name: true, url: true } }),
       categoryTags: f.array(f.text(), { label: "Tags" }),
       highlightColor: f.ref("theme-color", { select: { name: true }, help: "Accent color for page styling" }),
       datasets: f.array(

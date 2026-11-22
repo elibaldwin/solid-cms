@@ -78,3 +78,47 @@
 .uf-picker-panel a:hover {
   text-decoration: underline;
 }
+
+/* The location picker as a card (GeoPickerCard): the question, and a button that opens the list. */
+.uf-picker-card {
+  padding: var(--spacing-L) var(--spacing-XS);
+  border-radius: var(--radius-lg);
+  background: var(--color-background-medium);
+}
+.uf-picker-card-icon {
+  display: block;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin-bottom: var(--spacing-XS);
+  color: var(--color-location);
+}
+.uf-picker-card-text {
+  margin: 0 0 var(--spacing-S);
+  color: var(--color-primary-on-white);
+}
+.uf-picker-card-picker {
+  position: relative;
+}
+.uf-picker-card-picker summary {
+  list-style: none;
+}
+.uf-picker-card-picker summary::-webkit-details-marker {
+  display: none;
+}
+.uf-picker-card-picker summary span {
+  font-size: var(--type-body-md-font-size);
+  line-height: var(--type-body-md-line-height);
+}
+@media (--breakpoint-md) {
+  .uf-picker-card {
+    padding: var(--spacing-dXL);
+  }
+  .uf-picker-card-text {
+    margin-bottom: var(--spacing-M);
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-picker-card {
+    margin: 0 calc(-1 * var(--spacing-dXL));
+  }
+}

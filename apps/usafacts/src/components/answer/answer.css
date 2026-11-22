@@ -221,6 +221,24 @@
   font-weight: var(--type-headlines-s-font-weight);
   line-height: var(--type-headlines-s-line-height);
 }
+/* The date the data was last updated, in a line of its own. */
+.uf-updated-date {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-XXS);
+  margin-bottom: var(--spacing-S);
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-body-md-font-size);
+  line-height: var(--type-body-md-line-height);
+}
+.uf-updated-date .uf-update-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  background: var(--color-hairline-on-white);
+}
+.uf-updated-date .uf-update-icon::after {
+  inset: var(--spacing-base-L);
+}
 @media (--breakpoint-lg) {
   .uf-answer-grid:has(.uf-banner) .uf-status:nth-child(1 of .uf-status) .uf-update-status {
     flex-direction: column;
