@@ -180,7 +180,7 @@
 }
 .uf-answer-carousel-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--spacing-L);
 }
 .uf-answer-carousel-stage {
@@ -233,16 +233,20 @@
   .uf-answer-carousel-arrows[data-at="below"] {
     display: none;
   }
-  .uf-answer-carousel-stage {
+  .uf-answer-carousel-row {
     margin-block: var(--spacing-dXL);
   }
+  .uf-answer-carousel-stage {
+    margin-bottom: 0;
+  }
+  /* The facts before and after start under the heading, past the arrows, and are faint. */
   .uf-answer-carousel-slide[data-state="previous"] {
-    opacity: 0.4;
-    translate: 0 calc(-100% - var(--spacing-L));
+    opacity: 0.15;
+    translate: calc(-2 * var(--spacing-L)) calc(-100% - var(--spacing-dXL));
   }
   .uf-answer-carousel-slide[data-state="next"] {
-    opacity: 0.4;
-    translate: 0 calc(100% + var(--spacing-L));
+    opacity: 0.15;
+    translate: calc(-2 * var(--spacing-L)) calc(100% + var(--spacing-dXL));
   }
   .uf-answer-carousel-slide:not([data-state="current"]) .uf-btn {
     opacity: 0;
