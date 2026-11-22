@@ -55,7 +55,7 @@ Status: v7.0 (2026-11-22). Builds on v1 to v6 ([REQUIREMENTS.md](REQUIREMENTS.md
 - **BASE-2 (MUST): the exclusions are declared in one place,** a list in the app that the routes, the coverage script and the component table all read:
   - the `scale-content-template` page type has no public route. Its content stays in the database and the editor, so the import stays whole;
   - the `ScaleContent*` components stay placeholders and don't count against coverage;
-  - the app serves pages, assets and the CMS's own routes, and nothing else. None of the live site's API routes exists here.
+  - the app serves pages, assets and the CMS's own routes, and nothing else. None of the live site's API routes exists here. A kept copy of a remote chart's data (CHART-8) is an asset: it may be served from this origin, by a route that only reads what is already kept and never asks another host.
 - **BASE-3 (MUST): the key and the fonts stay out of git.**
   - `apps/usafacts/.env` (ignored) holds `FLOURISH_API_KEY`. The owner puts the value there. It is never written into a source file, a test, a document, a commit message or a chat reply.
   - `apps/usafacts/.data/fonts/` (ignored) holds the font files.
@@ -127,7 +127,7 @@ On the live site much of a page isn't blocks: its templates draw the banner, the
 
 - **CHART-1 (MUST, first): find out whether the key works from here.** With the live site's version of the Live API, draw one inline chart and one remote one from `localhost`. Record the answer. If the key is tied to the live site's origins, the image is the default, CHART-2 becomes FUTURE, and the owner is told.
 - **CHART-2 (MUST): Flourish Live charts are drawn with the API,** as an island: started when the chart nears the viewport, in a box of the height its content declares, so nothing moves when it arrives.
-- **CHART-8 (MUST): a remote chart's data never holds up a page** (DECISIONS 0139). The server's read of it has a short time limit; past it, or on an error, the page is sent with CHART-3's fallback and the read isn't repeated on every request. A page whose data is already kept makes no request for it.
+- **CHART-8 (MUST): a remote chart's data never holds up a page** (DECISIONS 0139). The server's read of it has a short time limit; past it, or on an error, the page is sent with CHART-3's fallback and the read isn't repeated on every request. A page whose data is already kept makes no request for it. The data isn't written into the page: the chart fetches its kept copy from this origin when it starts, so a page with large charts stays light.
 - **CHART-3 (MUST): a chart always shows something.** With no key, or when the API fails: the wrapper's image; with no image, a plain table of the inline data; and last, the title with a line saying the chart isn't available.
 - **CHART-4 (MUST): the chart wrapper:** title, subtitle, the chart, its text, footnote and sources. **SHOULD:** the data table and the download, from the inline data. Left out: sharing, the AI explanation, the chat entry beyond QUIET-3.
 - **CHART-5 (MUST, M41): Datawrapper.** The chart's id is read out of the stored code, and the chart is embedded from it. The stored code itself isn't run. Its image is the fallback.
