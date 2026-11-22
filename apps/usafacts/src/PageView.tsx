@@ -3,6 +3,9 @@ import { Match, Switch } from "solid-js";
 import AnswerShell from "./components/answer/AnswerShell";
 import ArticleShell from "./components/article/ArticleShell";
 import BasicShell from "./components/basic/BasicShell";
+import GuideShell from "./components/guide/GuideShell";
+import ReportShell from "./components/guide/ReportShell";
+import TagIndexShell from "./components/related/TagIndexShell";
 
 /** A page's own fields around its blocks, by page type. The published page and the editor's preview both draw it. */
 export default function PageView(props: { type: string; fields: Record<string, unknown>; queries?: Readonly<Record<string, unknown>>; blocks?: readonly { id: string; type: string }[]; children: JSX.Element }) {
@@ -29,6 +32,18 @@ export default function PageView(props: { type: string; fields: Record<string, u
         <BasicShell fields={props.fields} blocks={props.blocks}>
           {props.children}
         </BasicShell>
+      </Match>
+      <Match when={props.type === "guide-page"}>
+        <GuideShell fields={props.fields} queries={props.queries} blocks={props.blocks}>
+          {props.children}
+        </GuideShell>
+      </Match>
+      <Match when={props.type === "snapshot-guide-page"}>
+        <ReportShell fields={props.fields}>{props.children}</ReportShell>
+      </Match>
+      <Match when={props.type === "tag-index-page"}>
+        <TagIndexShell fields={props.fields} queries={props.queries} />
+        {props.children}
       </Match>
     </Switch>
   );

@@ -1,4 +1,5 @@
 import { createEffect, NoHydration, Show } from "solid-js";
+import { flourishHeldBack } from "../../hosts";
 import { Image } from "@cms/solid/image";
 import { useChart } from "../answer/chart";
 import { skeletonHeights, type SkeletonHeight } from "../answer/flourish";
@@ -13,7 +14,8 @@ import { flourishHeight, startFrame } from "./frame";
  */
 export default function FlourishFrame(props: { flourishId?: unknown; type?: unknown; skeletonHeight?: SkeletonHeight; title?: string; started?: boolean; id?: string; class?: string }) {
   const chart = useChart();
-  const address = () => flourishAddress(props.flourishId, props.type);
+  // A chart whose template asks a host off the list isn't framed (src/hosts.ts): its fallback shows.
+  const address = () => (flourishHeldBack.has(String(props.flourishId ?? "")) ? undefined : flourishAddress(props.flourishId, props.type));
   let root: HTMLDivElement | undefined;
   let frame: HTMLIFrameElement | undefined;
   createEffect(address, (src) => {

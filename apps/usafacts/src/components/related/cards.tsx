@@ -1,0 +1,124 @@
+import { Image } from "@cms/solid/image";
+import { For, Match, Show, Switch } from "solid-js";
+import { imageOf } from "../guide/anchor";
+import { Arrow } from "../newsletter/newsletter";
+
+/** A page as a related list's query returns it: what every page type has, and what only some do. */
+export interface PageCard {
+  id?: string;
+  type?: string;
+  title?: string;
+  path?: string;
+  articleCardImage?: unknown;
+  description?: string;
+  contentFormat?: string;
+  publishedTimestamp?: string;
+  tags?: readonly string[] | null;
+  categoryTags?: readonly string[] | null;
+}
+
+export type Tile = "ArticleCard" | "ArrowCard" | "Standard";
+
+/** The tile a list's stored name means: an article card unless it says otherwise, as on the live site. */
+export const tileOf = (name: string | undefined): Tile => (name === "ArrowCard" || name === "Standard" ? name : "ArticleCard");
+
+/** A page's tags, whichever field its type keeps them in. */
+export const tagsOf = (card: PageCard): readonly string[] => [...(card.categoryTags ?? []), ...(card.tags ?? [])];
+
+/** The pages a list can show: those with a title and an address. */
+export const shown = (list: unknown): PageCard[] => (((list as { items?: unknown[] } | undefined)?.items ?? []) as PageCard[]).filter((card) => card.title && card.path);
+
+const TYPES: Readonly<Record<string, string>> = { "answer-page": "Answer", "article-page": "Article", "explanser-page": "Explainer", "basic-page": "Page" };
+
+/** "Mar 2, 2026", in UTC, as a listing dates an article. */
+export function listingDate(date: string | undefined): string | undefined {
+  if (!date) return undefined;
+  const at = new Date(date);
+  return Number.isNaN(at.getTime()) ? undefined : new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(at);
+}
+
+/** The page's own image, or the site's mark where it has none. */
+function Thumb(props: { card: PageCard; class: string; sizes: string }) {
+  return (
+    <span class={props.class} aria-hidden="true">
+      <Show when={imageOf(props.card.articleCardImage)} fallback={<span class="uf-card-mark">USAFacts</span>}>
+        {(image) => <Image asset={image()} alt="" ratio="1:1" sizes={props.sizes} />}
+      </Show>
+    </span>
+  );
+}
+
+/**
+ * Pages as a related list draws them: article cards in a grid (three across from lg, or rows that scroll sideways on a
+ * phone), arrow cards, or the standard rows with a description. `filters` gives each card the filters it matches, by
+ * number, for the list's filter buttons to show and hide it without a script.
+ */
+export function PageCards(props: { cards: readonly PageCard[]; tile: Tile; carousel?: boolean; filters?: (card: PageCard) => number[] }) {
+  const matches = (card: PageCard) => props.filters?.(card).join(" ") || undefined;
+  return (
+    <Switch>
+      <Match when={props.tile === "ArticleCard"}>
+        <ul class="uf-article-cards" data-carousel={props.carousel ? "" : undefined}>
+          <For each={props.cards}>
+            {(card) => (
+              <li class="uf-index-item" data-f={matches(card)}>
+                <a class="uf-article-card" href={card.path}>
+                  <Thumb card={card} class="uf-article-thumb" sizes="6.25rem" />
+                  <span class="uf-article-text">
+                    <span class="uf-article-title">{card.title}</span>
+                    <Show when={card.type === "article-page" && listingDate(card.publishedTimestamp)}>{(date) => <span class="uf-article-date">{date()}</span>}</Show>
+                  </span>
+                </a>
+              </li>
+            )}
+          </For>
+        </ul>
+      </Match>
+      <Match when={props.tile === "ArrowCard"}>
+        <ul class="uf-card-lockup uf-arrow-cards" data-columns="3">
+          <For each={props.cards}>
+            {(card) => (
+              <li class="uf-index-item" data-f={matches(card)}>
+                <a class="uf-basic-card" data-type="small" href={card.path}>
+                  <div class="uf-basic-card-text">
+                    <div class="uf-basic-card-title">
+                      <p>{card.title}</p>
+                    </div>
+                  </div>
+                  <div class="uf-basic-card-foot" data-align="left">
+                    <span class="uf-basic-card-arrow" aria-hidden="true">
+                      <Arrow />
+                    </span>
+                  </div>
+                </a>
+              </li>
+            )}
+          </For>
+        </ul>
+      </Match>
+      <Match when={props.tile === "Standard"}>
+        <ul class="uf-page-items">
+          <For each={props.cards}>
+            {(card) => (
+              <li class="uf-index-item" data-f={matches(card)}>
+                <a class="uf-page-item" href={card.path}>
+                  <Thumb card={card} class="uf-page-item-media" sizes="6.25rem" />
+                  <span class="uf-page-item-text">
+                    <span class="uf-page-item-title">{card.title}</span>
+                    <Show when={card.description?.trim()}>
+                      <span class="uf-page-item-description">{card.description}</span>
+                    </Show>
+                    <span class="uf-page-item-meta">
+                      <Show when={TYPES[card.type ?? ""]}>{(type) => <span>{type()}</span>}</Show>
+                      <Show when={card.type === "article-page" && listingDate(card.publishedTimestamp)}>{(date) => <span>{date()}</span>}</Show>
+                    </span>
+                  </span>
+                </a>
+              </li>
+            )}
+          </For>
+        </ul>
+      </Match>
+    </Switch>
+  );
+}

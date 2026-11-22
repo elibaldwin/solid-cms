@@ -9,7 +9,7 @@ import config from "../cms.config";
 const [url] = process.argv.slice(2);
 const db = createPostgresDb(url!, { max: 2 });
 const cms = createCms({ config, db });
-const id = (n: number) => `g${String(n).padStart(31, "0")}`;
+const id = (n: number) => `m${String(n).padStart(31, "0")}`;
 const put = async (type: string, n: number, data: Record<string, unknown>) => {
   if (await cms.get(id(n))) await cms.save(id(n), data);
   else await cms.create(type, data, { id: id(n) });

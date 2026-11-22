@@ -335,8 +335,8 @@ type RefOptions<Target, S, Stored> = FieldOptions<Stored> & { select: S & Select
 /** Where a query takes a value from at render time: a sibling prop of the block, the page's URL, or the page's own fields ("id" for its id). */
 export type QuerySource = { prop: string } | { url: string } | { page: string };
 export type QueryValue = string | number | boolean | null | QuerySource;
-/** A list of values: written out, or a list prop's (NEEDS-2). */
-export type QueryList_ = readonly (string | number | boolean)[] | { prop: string };
+/** A list of values: written out, a list prop's, or a list field of the page's own (NEEDS-2). */
+export type QueryList_ = readonly (string | number | boolean)[] | { prop: string; only?: readonly string[]; key?: string } | { page: string };
 /**
  * A comparison on one field of the queried type. A bare value means equality. `has` is for list-of-reference fields;
  * `in` takes a list, as do `hasAny` and `hasAll` on list fields (NEEDS-2).
@@ -389,6 +389,8 @@ export interface QueryShape {
    */
   tiers: readonly QueryWhere[];
   select: LooseSelect;
+  /** More fields to read from one of the types, which the others don't have. */
+  selectByType?: Readonly<Record<string, LooseSelect>>;
   where: QueryWhere;
   orderBy: Readonly<Record<string, "asc" | "desc">>;
   /** How many entries a page of results holds: a number, or a sibling number prop the editor sets. */
@@ -399,6 +401,8 @@ export interface QueryShape {
   sort: { param: string; options: Readonly<Record<string, Readonly<Record<string, "asc" | "desc">>>>; default: string } | undefined;
   /** Where the words a full-text search looks for come from. Without them, the query doesn't filter by words. */
   search?: { url: string } | { prop: string } | undefined;
+  /** More URL parameters the component reads beside its list (a form's other fields): in the list's params, and the page is cached by them. */
+  params?: readonly string[];
 }
 
 /** What a query prop yields to its component. */
@@ -579,6 +583,8 @@ export const f = {
       /** Words to find in the entries' text, with full-text search (as `cms.find`'s `search`): from the URL (`?q=`) or a prop. */
       search?: { url: string } | { prop: string };
       tiers?: readonly QueryWhere[];
+      /** More URL parameters the component reads beside the list, such as a form's other fields. The page is cached by them. */
+      params?: readonly string[];
     },
   ): QueryField<Target, S> {
     return {
@@ -597,6 +603,7 @@ export const f = {
         pageParam: options.page?.url,
         sort: options.sort ? { param: options.sort.url, options: options.sort.options as Record<string, Record<string, "asc" | "desc">>, default: options.sort.default } : undefined,
         search: options.search,
+        params: options.params,
       },
     };
   },
@@ -609,6 +616,8 @@ export const f = {
     targets: readonly string[],
     options: {
       select: S & LooseSelect;
+      /** More fields to read from one of the types, which the others don't have. */
+      selectByType?: Record<string, LooseSelect>;
       where?: QueryWhere;
       byType?: Record<string, QueryWhere>;
       types?: { prop: string };
@@ -628,6 +637,7 @@ export const f = {
         types: options.types,
         tiers: options.tiers ?? [],
         select: options.select as LooseSelect,
+        selectByType: options.selectByType,
         where: options.where ?? {},
         orderBy: options.orderBy ?? {},
         limit: options.limit,

@@ -128,7 +128,7 @@ test("NEEDS-2: a list condition left empty doesn't filter, and mistakes are refu
   expect(results.total).toBe(4);
   const bad = (where: Record<string, unknown>) => () => defineConfig({ types: [geo, question, category], pages: [page("x", { route: "/*path", allow: [], fields: { geo: f.ref("geo", { select: { name: true } }), tags: f.array(f.text()) }, queries: { q: f.query("x", { select: { path: true }, where: where as never, limit: 1 }) } })], components: [] });
   expect(bad({ tags: { in: ["a"] } })).toThrow('filters the list "tags": use { hasAny: … } or { hasAll: … }');
-  expect(bad({ geo: { in: "a" } })).toThrow("isn't a list or a list prop");
+  expect(bad({ geo: { in: "a" } })).toThrow("isn't a list, a list prop or a list field of the page");
   expect(bad({ "path.name": "a" })).toThrow('filters through "path", which is not a reference to one type');
   expect(bad({ $references: { type: "nothing" } })).toThrow('reads unknown type "nothing"');
   expect(bad({ path: { prop: "a" } })).toThrow("which a page's query can't read");

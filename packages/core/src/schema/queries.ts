@@ -1,5 +1,5 @@
 import { ConfigError, expandProjection, type CmsConfig } from "./config";
-import { fieldsOf, isQuery, isRef, itemOf, type AnyField, type QueryReferences, type QueryShape, type QueryWhere, type QueryCondition, type QueryList } from "./fields";
+import { fieldsOf, isQuery, isRef, itemOf, type AnyField, type LooseSelect, type QueryReferences, type QueryShape, type QueryWhere, type QueryCondition, type QueryList } from "./fields";
 import { isSource, parseWhere, type Cond, comparisons } from "./where";
 import { columnType, searchable } from "./names";
 import { type Block, walkBlocks } from "./blocks";
@@ -64,13 +64,14 @@ export function checkQueries(config: Config): void {
       throw new ConfigError(`${where} ${message}.`);
     };
     for (const name of Object.keys(query.byType)) if (!query.targets.includes(name)) fail(`has conditions for "${name}", which it doesn't read`);
+    for (const name of Object.keys(query.selectByType ?? {})) if (!query.targets.includes(name)) fail(`selects fields of "${name}", which it doesn't read`);
     if (query.types) checkValue(query.types);
     if (query.targets.length > 1 && (query.search || query.sort)) fail("reads several types, so it can't search or take its order from the URL");
     const sortTypes = new Map<string, string>();
     for (const name of query.targets) {
       const target = config.types.get(name);
       if (!target) throw new ConfigError(`${where} reads unknown type "${name}".`);
-      expandProjection(config, name, query.select, where);
+      expandProjection(config, name, selectOf(query, name), where);
       for (const each of [query.where, query.byType[name] ?? {}, ...query.tiers]) parseWhere(config, name, each, { fail, value: checkValue });
       const sortable = (field: string) => {
         if (field === "id" || field === PUBLISHED_AT) return;
@@ -92,6 +93,9 @@ export function checkQueries(config: Config): void {
     }
   }
 }
+
+/** What a query reads of one of its types: its own select, and that type's own fields. */
+export const selectOf = (query: QueryShape, target: string): LooseSelect => ({ ...(query.select as object), ...(query.selectByType?.[target] as object | undefined) }) as LooseSelect;
 
 /** Sorts by when an entry was last published, in any type. */
 export const PUBLISHED_AT = "$publishedAt";
@@ -171,6 +175,7 @@ export function queryUrlParams(config: Pick<CmsConfig, "components">): string[] 
     if (query.pageParam) names.add(query.pageParam);
     if (query.sort) names.add(query.sort.param);
     if (query.search && "url" in query.search) names.add(query.search.url);
+    for (const name of query.params ?? []) names.add(name);
     for (const condition of queryConditions(query)) for (const [, value] of comparisons(condition)) if (isSource(value) && "url" in value) names.add(value.url);
   }
   return [...names].sort();

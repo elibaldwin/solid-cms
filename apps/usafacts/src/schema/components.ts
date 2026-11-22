@@ -1226,23 +1226,23 @@ export const imported = [
       onRoute: f.text({ group: "Advanced" }),
     },
   }),
-  component(placeholder("Custom Guide Tile", []), {
+  component(deferred(() => import("../components/guide/CustomGuideTile")), {
     name: "CustomGuideTile",
     label: "Custom Guide Tile",
     mode: "static",
     group: "Imported",
     props: {
       size: f.text({
-        help: "Select a size corresponding to the desired width of the component on desktop.",
+        help: "How wide the tile is on a wide screen: 1/3, 2/3 or 3/3 of the row.",
         default: "1/3",
       }),
       variant: f.text({
-        help: "Select whether the tile should have a filled background or just an outline.",
+        help: "filled for a tile in its color, outline for a grey tile with a border in it.",
         default: "filled",
       }),
       title: f.text(),
-      description: f.multiline(),
-      color: f.ref("theme-color", { select: { "500": true, "600": true, name: true }, help: "Select a color theme." }),
+      description: f.multiline({ help: "Shown on a tile two thirds wide or wider." }),
+      color: f.ref("theme-color", { select: { "500": true, "600": true, name: true }, help: "The tile's color." }),
       primaryCategory: f.ref("category", { select: { name: true } }),
       secondaryCategory: f.ref("category", { select: { name: true } }),
       url: f.text({ label: "Path for linked page" }),
@@ -1889,24 +1889,24 @@ export const imported = [
       answerPage: f.ref("answer-page", { select: { title: true, path: true } }),
     },
   }),
-  component(placeholder("Guide Section Wrapper", ["children"]), {
+  component(deferred(() => import("../components/guide/GuideSectionWrapper")), {
     name: "GuideSectionWrapper",
-    label: "Guide Section Wrapper",
+    label: "Guide Section",
     mode: "static",
     group: "Imported",
     props: {
-      title: f.text({ label: "Title" }),
-      description: f.text({ label: "Description" }),
+      title: f.text({ label: "Title", help: "The section's heading. The guide's Jump to list shows it." }),
+      description: f.text({ label: "Description", help: "A line under the heading on what the section covers." }),
     },
     slots: { children: {} },
   }),
-  component(placeholder("Guide Tile Grid", ["children"]), {
+  component(deferred(() => import("../components/guide/GuideTileGrid")), {
     name: "GuideTileGrid",
     label: "Guide Tile Grid",
     mode: "static",
     group: "Imported",
     props: {
-      useHorizontalMobileLayout: f.boolean({ default: false }),
+      useHorizontalMobileLayout: f.boolean({ label: "Scroll sideways on a phone", help: "On a phone, the tiles sit in one row that scrolls, instead of one under another.", default: false }),
     },
     slots: { children: {} },
   }),
@@ -2301,13 +2301,34 @@ export const imported = [
       }),
     },
   }),
-  component(placeholder("Interactive Inflation Calculator", []), {
+  component(deferred(() => import("../components/calculator/InflationCalculator")), {
     name: "Interactive Inflation Calculator",
     mode: "static",
     group: "Imported",
     props: {
       title: f.text({ default: "Inflation Calculator" }),
-      submitButtonText: f.text({ default: "Submit" }),
+      submitButtonText: f.text({ label: "Button text", default: "Submit" }),
+      // QUIET-4: the consumer price index by month, and the form's fields from the address, read with the page.
+      series: f.query("gold-cpi-table", {
+        select: { year: true, month: true, cpiValue: true },
+        orderBy: { year: "asc", month: "asc" },
+        limit: 3000,
+        params: ["amount", "fromYear", "fromMonth", "toYear", "toMonth", "item"],
+      }),
+      // The items' prices in the month the calculation ends at, or in the latest months when the address doesn't say.
+      endItems: f.query("item-cpi-table", {
+        select: { name: true, year: true, month: true, cpi: true },
+        where: { year: { url: "toYear" }, month: { url: "toMonth" } },
+        orderBy: { year: "desc", month: "desc" },
+        limit: 40,
+      }),
+      // The chosen item's price in the month it starts at; a tier matches nothing when no item is chosen.
+      startItems: f.query("item-cpi-table", {
+        select: { name: true, year: true, month: true, cpi: true },
+        where: { year: { url: "fromYear" }, month: { url: "fromMonth" } },
+        tiers: [{ name: { url: "item" } }],
+        limit: 5,
+      }),
     },
   }),
   component(placeholder("Interactive Chart Wrapper", ["children"]), {
@@ -2483,7 +2504,7 @@ export const imported = [
     props: {},
     slots: { children: {} },
   }),
-  component(placeholder("Manual Related Cards", ["children"]), {
+  component(deferred(() => import("../components/related/ManualRelatedCards")), {
     name: "ManualRelatedCards",
     label: "Manual Related Cards",
     mode: "static",
@@ -2519,12 +2540,19 @@ export const imported = [
       cards: f.array(
         f.object({
           url: f.text({
-            label: "Builder page URL",
-            help: "Enter a Builder page URL path (for example: /articles/some-page).",
+            label: "Page address",
+            help: "The path of the page to show, for example /articles/some-page.",
           }),
         }),
         { label: "Cards" },
       ),
+      // REL-2: the pages the cards' addresses name, read with the page.
+      pages: f.queryAny(["answer-page", "article-page", "basic-page", "explanser-page"], {
+        select: { title: true, path: true, articleCardImage: true },
+        selectByType: { "article-page": { publishedTimestamp: true } },
+        where: { path: { in: { prop: "cards", key: "url" } } },
+        limit: 24,
+      }),
     },
     slots: { children: {} },
   }),
@@ -2726,7 +2754,7 @@ export const imported = [
       image: f.image(),
     },
   }),
-  component(placeholder("Recent Articles", []), {
+  component(deferred(() => import("../components/related/RecentArticles")), {
     name: "RecentArticles",
     label: "Recent Articles",
     mode: "static",
@@ -2737,14 +2765,21 @@ export const imported = [
         help: "Maximum number of articles to fetch. If not defined, it will fallback to 4 articles.",
         default: 4,
       }),
-      categories: f.array(f.object({ categoryData: f.ref("category", { select: { name: true } }) }), {
+      categories: f.array(f.object({ categoryData: f.ref("category", { select: { name: true, url: true } }) }), {
         label: "Categories",
-        help: "The first category will determine the article index page the button will link to, if none are defined the button will link to the generic articles page",
+        help: "With one category, the button goes to its articles; otherwise to all articles.",
       }),
       buttonText: f.text({ label: "Button text", default: "See all articles" }),
+      // REL-2: the newest articles in the categories, by when they were last updated.
+      articles: f.query("article-page", {
+        select: { title: true, path: true, articleCardImage: true, publishedTimestamp: true, description: true },
+        where: { category: { in: { prop: "categories", key: "categoryData" } } },
+        orderBy: { updatedTimestamp: "desc" },
+        limit: { prop: "numberOfArticles", default: 4, max: 12 },
+      }),
     },
   }),
-  component(placeholder("Recently Asked Questions", []), {
+  component(deferred(() => import("../components/related/RecentlyAskedQuestions")), {
     name: "RecentlyAskedQuestions",
     label: "Recently Asked Questions",
     mode: "static",
@@ -2757,6 +2792,16 @@ export const imported = [
       }),
       categories: f.array(f.object({ categoryData: f.ref("category", { select: { name: true } }) }), {
         label: "Categories",
+      }),
+      // REL-2: questions in the categories, newest first, each by its default answer page.
+      questions: f.query("question", {
+        select: { defaultAnswerPage: { title: true, path: true, articleCardImage: true } },
+        where: {
+          defaultAnswerPage: { ne: null },
+          $or: [{ category: { in: { prop: "categories", key: "categoryData" } } }, { secondaryCategory: { in: { prop: "categories", key: "categoryData" } } }],
+        },
+        orderBy: { $publishedAt: "desc" },
+        limit: { prop: "numberOfArticles", default: 4, max: 12 },
       }),
     },
   }),
@@ -2826,7 +2871,7 @@ export const imported = [
       }),
     },
   }),
-  component(placeholder("Related Pages Brand Articles", []), {
+  component(deferred(() => import("../components/related/RelatedPagesBrandArticles")), {
     name: "RelatedPagesBrandArticles",
     label: "Related Pages Brand Articles",
     mode: "static",
@@ -2852,7 +2897,7 @@ export const imported = [
       }),
       featuredUrl: f.text({
         label: "Featured page",
-        help: "Optional. Hand-pick a single brand-content page to feature first. Remaining slots auto-fill with the most recent brand content. Enter a Builder page URL path (for example: /articles/some-page).",
+        help: "Optional. The path of a brand content page to show first, for example /articles/some-page. The newest brand content fills the rest.",
       }),
       numberOfCards: f.number({
         label: "Number of cards",
@@ -2864,9 +2909,21 @@ export const imported = [
         { label: "See all button" },
       ),
       legacy: f.json({ group: "Legacy" }),
+      // REL-2: brand content for the audiences and categories, newest first, and the page picked to go first.
+      articles: f.query("article-page", {
+        select: { title: true, path: true, articleCardImage: true, publishedTimestamp: true, description: true },
+        where: {
+          contentFormat: "brand-content-page",
+          audience: { hasAny: { prop: "audience" } },
+          $or: [{ category: { in: { prop: "categories" } } }, { secondaryCategory: { in: { prop: "categories" } } }],
+        },
+        orderBy: { publishedTimestamp: "desc" },
+        limit: 24,
+      }),
+      featured: f.query("article-page", { select: { title: true, path: true, articleCardImage: true, publishedTimestamp: true, description: true }, where: { path: { in: { prop: "featuredUrl" } } }, limit: 1 }),
     },
   }),
-  component(placeholder("Related Pages by Category", []), {
+  component(deferred(() => import("../components/related/RelatedPagesByCategory")), {
     name: "RelatedPagesByCategory",
     label: "Related Pages by Category",
     mode: "static",
@@ -2884,7 +2941,7 @@ export const imported = [
         tables: true,
         indent: true,
         label: "Headline",
-        help: "Pulls pages by category and tags. This component does NOT take AI relevance into consideration.",
+        help: "The list's heading. Pages are listed by category and tags, newest first.",
       }),
       subheading: f.richText({
         headings: [1, 2, 3, 4, 5, 6],
@@ -2952,15 +3009,34 @@ export const imported = [
         },
         { label: "See All Button" },
       ),
-      related: f.query("article-page", {
-        select: { title: true, path: true, publishedTimestamp: true },
-        where: {
-          $or: [{ category: { prop: "category" } }, { secondaryCategory: { prop: "category" } }],
-          tags: { hasAll: { prop: "tags" } },
-          audience: { hasAny: { prop: "audience" } },
+      // REL-2: pages of the chosen types in the category, newest first. A content format filters only the type it
+      // belongs to, and a type none of the chosen formats belong to isn't filtered by them, as on the live site.
+      pages: f.queryAny(["answer-page", "article-page", "basic-page", "explanser-page"], {
+        select: { title: true, path: true, articleCardImage: true },
+        selectByType: {
+          "answer-page": { categoryTags: true },
+          "explanser-page": { categoryTags: true },
+          "article-page": { tags: true, contentFormat: true, publishedTimestamp: true, description: true },
+          "basic-page": { categoryTags: true, contentFormat: true, description: true },
         },
-        orderBy: { publishedTimestamp: "desc" },
-        limit: 24,
+        where: { $or: [{ category: { prop: "category" } }, { secondaryCategory: { prop: "category" } }] },
+        byType: {
+          // An answer page for one place isn't listed: the country's, or one with no place, as on the live site.
+          "answer-page": { categoryTags: { hasAll: { prop: "tags" } }, $or: [{ geoLocation: null }, { "geoLocation.slug": "united-states" }] },
+          "explanser-page": { categoryTags: { hasAll: { prop: "tags" } } },
+          "article-page": {
+            contentFormat: { in: { prop: "contentFormats", only: ["article-page", "glossary-page", "article-visualization-page", "viz-lab-page", "analyst-notes-page", "brand-content-page"] } },
+            tags: { hasAll: { prop: "tags" } },
+            audience: { hasAny: { prop: "audience" } },
+          },
+          "basic-page": {
+            contentFormat: { in: { prop: "contentFormats", only: ["basic-page", "video-landing-page", "newsletter-page", "hub-page", "visualization-page", "landing-page", "video-detail-page"] } },
+            categoryTags: { hasAll: { prop: "tags" } },
+          },
+        },
+        types: { prop: "pageTypes" },
+        orderBy: { $publishedAt: "desc" },
+        limit: { prop: "numberOfItems", default: 6, max: 24 },
       }),
     },
   }),

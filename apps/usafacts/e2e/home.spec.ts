@@ -164,7 +164,7 @@ test("QUIET-3: a video that opens over the page asks its host for nothing until 
 
 test("AUTHOR-1: a topic page's header is typed into on the canvas", async ({ page }, testInfo) => {
   ready(testInfo.project.name);
-  const frame = await openEditor(page, `g${"5".padStart(31, "0")}`, { fresh: true });
+  const frame = await openEditor(page, `m${"5".padStart(31, "0")}`, { fresh: true });
   const title = frame.locator(".uf-basic-header-title");
   await title.click();
   await expect(title).toHaveAttribute("contenteditable", "plaintext-only");

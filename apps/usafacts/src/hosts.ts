@@ -16,7 +16,7 @@ export interface AllowedHost {
  * What a drawn Flourish chart requests: its template, the visualisation and its styles (DECISIONS 0139). Some of its
  * templates load their fonts from Google, from inside Flourish's own frame: they come with the chart.
  */
-export const flourishHosts = ["public.flourish.studio", "flourish-api.com", "flo.uri.sh", "fonts.googleapis.com", "fonts.gstatic.com"] as const;
+export const flourishHosts = ["public.flourish.studio", "flourish-api.com", "flo.uri.sh", "tiles.flourish.studio", "fonts.googleapis.com", "fonts.gstatic.com"] as const;
 
 /** Datawrapper's charts, for its embeds (CHART-5). */
 export const datawrapperHosts = ["datawrapper.dwcdn.net"] as const;
@@ -30,6 +30,12 @@ export const datawrapperFrames = false;
 
 /** Flourish's public embed (CHART-6), which needs no key: the frame, the visualisation, and the fonts some templates load. */
 export const flourishEmbedHosts = ["flo.uri.sh", "public.flourish.studio", "fonts.googleapis.com", "fonts.gstatic.com"] as const;
+
+/**
+ * Flourish visualisations whose templates also ask a host that isn't on the list (cdn.jsdelivr.net, two viz lab charts):
+ * until the owner decides, they show their fallback and aren't framed (DECISIONS 0145).
+ */
+export const flourishHeldBack: ReadonlySet<string> = new Set(["30112833", "30112873"]);
 
 /** The players a video opens once the reader presses play, and not before. */
 export const videoHosts = ["www.youtube-nocookie.com", "www.youtube.com", "i.ytimg.com", "player.vimeo.com", "i.vimeocdn.com"] as const;

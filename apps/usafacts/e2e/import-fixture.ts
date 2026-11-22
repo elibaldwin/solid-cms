@@ -38,7 +38,7 @@ const content: Record<string, unknown[]> = {
           { "@type": "@builder.io/sdk:Element", id: "builder-pixel-f1", tagName: "img", properties: { src: "https://example.org/pixel" } },
           element(2, "Text", { text: '<p>Rain is <span style="color: #00ff00;">bright green</span> here.</p>' }),
           element(3, "Symbol", { symbol: { entry: id(3), data: { title: "<h3>Rain facts</h3>" } } }),
-          element(4, "RecentArticles", { buttonText: "Rain falls" }),
+          element(4, "Builder:Mutation", { selector: "Rain falls" }),
         ],
       },
       "/answers/fixture/rain",

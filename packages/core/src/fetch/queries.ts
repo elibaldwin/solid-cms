@@ -8,7 +8,7 @@ import { ENTRIES, literal, quote, columnName, tableName, type Stage } from "../s
 import { projectionObject } from "./plan";
 import { searchDocument, searchQuery } from "./search";
 import { compileCond, stageSql, type Compile, type ValueSql } from "./where";
-import { type QuerySite, querySites, whereOf, tiersOf, propsOf, emptyQueryResult, queryConditions, PUBLISHED_AT } from "../schema/queries";
+import { type QuerySite, querySites, whereOf, tiersOf, propsOf, emptyQueryResult, queryConditions, selectOf, PUBLISHED_AT } from "../schema/queries";
 
 type Config = Pick<CmsConfig, "types" | "components" | "maxDepth"> & Partial<Pick<CmsConfig, "pages">>;
 
@@ -20,6 +20,8 @@ export interface QueryInputs {
   url: string;
   /** A field of the page ("id" for its id), as text. */
   page: (name: string) => string;
+  /** A field of the page as it is stored, as jsonb: what a list from the page is read from. */
+  pageJson: (name: string) => string;
 }
 
 /** A value as SQL text or null: a literal, or wherever the query says it comes from. */
@@ -44,15 +46,23 @@ function typed(sql: string, type: string): string {
   return sql;
 }
 
-/** A list as a SQL text array, or null when it comes from a prop that isn't set (which then doesn't filter). */
-function listSql(value: QueryList_): { sql: string; fixed: boolean } {
+/** A list's values as a SQL text array, or null when it is empty: for a list of references, their ids (resolved or not), or one key of each item. */
+const valuesOf = (json: string, key?: string) =>
+  `((select nullif(array_agg(${key ? `v.value->>${literal(key)}` : "coalesce(v.value->>'id', v.value #>> '{}')"}), '{}') from jsonb_array_elements(case jsonb_typeof(${json}) when 'array' then ${json} when 'string' then jsonb_build_array(${json}) else '[]'::jsonb end) v where v.value #>> '{}' <> '')::text[])`;
+
+/**
+ * A list as a SQL text array. One from a prop that isn't set doesn't filter; one from the page filters by it, and a
+ * page without values in it lists nothing, as a value from the page does.
+ */
+function listSql(value: QueryList_, inputs: QueryInputs): { sql: string; fixed: boolean } {
   if (Array.isArray(value)) return { sql: `array[${value.map((each) => literal(String(each))).join(", ") || "null"}]::text[]`, fixed: true };
-  // A list prop: its values, or for a list of references, their ids (resolved or not).
-  const prop = (value as { prop: string }).prop;
-  return {
-    sql: `((select nullif(array_agg(coalesce(v.value->>'id', v.value #>> '{}')), '{}') from jsonb_array_elements(case when jsonb_typeof(b.value->'props'->${literal(prop)}) = 'array' then b.value->'props'->${literal(prop)} else '[]'::jsonb end) v)::text[])`,
-    fixed: false,
-  };
+  if ("page" in value) return { sql: valuesOf(inputs.pageJson(value.page)), fixed: true };
+  // A list of objects gives one key of each: the addresses in a list of links.
+  const prop = value as { prop: string; only?: readonly string[]; key?: string };
+  const sql = valuesOf(`b.value->'props'->${literal(prop.prop)}`, prop.key);
+  // Narrowed to the values that apply here: when none of the prop's do, it doesn't filter.
+  if (!prop.only) return { sql, fixed: false };
+  return { sql: `((select nullif(array_agg(o.v), '{}') from unnest(${sql}) as o(v) where o.v = any(array[${prop.only.map((each) => literal(each)).join(", ") || "null"}]::text[]))::text[])`, fixed: false };
 }
 
 /** Values as a query reads them: written out, or from the block's props, the URL and the page. */
@@ -64,7 +74,7 @@ function sourceValues(props: Record<string, AnyField>, inputs: QueryInputs, stri
       return { sql: typed(sql, type), text: sql, fixed };
     },
     list(value) {
-      return { ...listSql(value), asText: true };
+      return { ...listSql(value, inputs), asText: true };
     },
   };
 }
@@ -87,7 +97,7 @@ function whereSql(cx: Compile, config: Config, site: QuerySite, alias: string, s
     parts.push(`(${tiers.map((tier) => `(${compileCond(cx, tier, alias, stage, values)})`).join(" or ")})`);
   }
   if (site.query.types) {
-    const list = listSql(site.query.types).sql;
+    const list = listSql(site.query.types, inputs).sql;
     parts.push(`(${list} is null or ${literal(target)} = any(${list}))`);
   }
   if (site.query.search) {
@@ -135,7 +145,7 @@ function orderSql(cx: Compile, config: Config, site: QuerySite, alias: string, s
  */
 function resultSql(cx: Compile, config: Config, site: QuerySite, stage: Stage, inputs: QueryInputs): { items: string; total: string; lateral?: string } {
   const { query } = site;
-  const projectionOf = (target: string) => expandProjection(config, target, query.select, `Query "${site.component}.${site.prop}"`);
+  const projectionOf = (target: string) => expandProjection(config, target, selectOf(query, target), `Query "${site.component}.${site.prop}"`);
   const count = (target: string) => {
     const counted = cx.alias();
     return `(select count(*)::int from ${quote(tableName(target))} ${counted} where ${whereSql(cx, config, site, counted, stage, inputs, target)})`;
@@ -207,7 +217,7 @@ export const toQueryResult = (row: QueryRow, params: Record<string, string> = {}
 
 /** The URL parameters one query reads: its page parameter and those its conditions take values from. */
 function urlParamsOf(query: QueryShape): string[] {
-  const names = new Set<string>([...(query.pageParam ? [query.pageParam] : []), ...(query.sort ? [query.sort.param] : []), ...(query.search && "url" in query.search ? [query.search.url] : [])]);
+  const names = new Set<string>([...(query.pageParam ? [query.pageParam] : []), ...(query.sort ? [query.sort.param] : []), ...(query.search && "url" in query.search ? [query.search.url] : []), ...(query.params ?? [])]);
   for (const condition of queryConditions(query)) for (const [, value] of comparisons(condition)) if (isSource(value) && "url" in value) names.add(value.url);
   return [...names];
 }

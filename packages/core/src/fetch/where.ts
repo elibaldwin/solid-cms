@@ -74,7 +74,13 @@ function test(cx: Compile, cond: Extract<Cond, { kind: "test" }>, alias: string,
       const { link, from } = links(`$link.target_id = any(${list.sql})`);
       const matching = `(select count(distinct ${link}.target_id) from ${from})`;
       sql = cond.op === "hasAll" ? `${matching} = cardinality(array(select distinct unnest(${list.sql})))` : `${matching} > 0`;
-    } else if (cond.op === "in") sql = list.asText ? `${target}::text = any(${list.sql})` : `${target} = any(${list.sql})`;
+    } else if (cond.op === "in" && cond.field === "path" && cond.path.length === 0) sql = `${target} = any(${asPaths(list.sql)})`;
+    else if (cond.op === "in") {
+      // A text field left empty is its default, as it reads everywhere else.
+      const fallback = field?.options.default;
+      const value = typeof fallback === "string" && type === "text" ? `coalesce(${target}, ${literal(fallback)})` : target;
+      sql = list.asText ? `${value}::text = any(${list.sql})` : `${value} = any(${list.sql})`;
+    }
     else sql = `coalesce(${target}, '[]'::jsonb) ${cond.op === "hasAll" ? "?&" : "?|"} ${list.sql}`;
     return list.fixed ? sql : given(values, list.sql, sql);
   }
@@ -88,6 +94,12 @@ function test(cx: Compile, cond: Extract<Cond, { kind: "test" }>, alias: string,
   // A filter whose value isn't given (an unset prop, a URL without the parameter) doesn't filter.
   return value.fixed ? sql : given(values, value.sql, sql);
 }
+
+/**
+ * Addresses compared with a page's path are read as paths: without the site's origin, a query or fragment, or a closing
+ * slash, as links to pages are often written.
+ */
+const asPaths = (list: string) => `array(select regexp_replace(regexp_replace(regexp_replace(trim(p.v), '^https?://[^/]+', ''), '[?#].*$', ''), '(.)/+$', '\\1') from unnest(${list}) as p(v))`;
 
 const given = (values: ValueSql, value: string, sql: string) => (values.strict ? `(${value} is not null and ${sql})` : `(${value} is null or ${sql})`);
 
