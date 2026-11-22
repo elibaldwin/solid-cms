@@ -45,7 +45,7 @@ beforeAll(async () => {
   await publish("note", "n1", { topic: topics.B });
   await publish("note", "n2", { topic: topics.C, alt: topics.A });
   await publish("note", "n3", { topic: topics.A, kind: "skip" });
-  await publish("story", "here", { topic: topics.A, alt: topics.B }, [block("Related"), block("Related", { kinds: ["story"] }), block("Related", { count: 3 })]);
+  await publish("story", "here", { topic: topics.A, alt: topics.B }, [block("Related"), block("Related", { kinds: ["story"] }), block("Related", { count: 3 }), block("Related", { count: 0 })]);
   await publish("story", "only-b", { topic: topics.B }, [block("Related")]);
 });
 afterAll(() => ctx.raw.close());
@@ -55,13 +55,15 @@ describe("NEEDS-2: a query over several types", () => {
     ctx.log.reset();
     const { page: fetched } = await ctx.cms.fetchPage("/stories/here");
     expect(ctx.log.count).toBe(1);
-    const [all, stories, three] = fetched!.blocks.map((each) => each.props.items);
+    const [all, stories, three, none] = fetched!.blocks.map((each) => each.props.items);
     expect(titles(all)).toEqual(["n2", "s1", "only-b", "n1", "s2"]);
     expect(all).toMatchObject({ total: 5 });
     expect((all as QueryList<{ type: string }>).items.map((item) => item.type)).toEqual(["note", "story", "story", "note", "story"]);
     expect(titles(stories)).toEqual(["s1", "only-b", "s2"]);
     expect(titles(three)).toEqual(["n2", "s1", "only-b"]);
     expect(three).toMatchObject({ total: 5, pages: 2 });
+    // With no entries on the page, they are still counted.
+    expect(none).toMatchObject({ items: [], total: 5 });
   });
 
   test("a tier whose value the page doesn't have matches nothing", async () => {

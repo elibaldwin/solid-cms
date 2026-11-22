@@ -78,8 +78,12 @@ function tierSql(cx: Compile, config: Config, site: QuerySite, target: string, a
 function whereSql(cx: Compile, config: Config, site: QuerySite, alias: string, stage: Stage, inputs: QueryInputs, target = site.query.target): string {
   const props = propsOf(config, site.component);
   const parts = [stageSql(cx, target, alias, stage), compileCond(cx, whereOf(config, site, target), alias, stage, sourceValues(props, inputs))];
-  const tier = tierSql(cx, config, site, target, alias, stage, inputs);
-  if (tier) parts.push(`${tier} is not null`);
+  // In a tier, as an "or" of its conditions rather than its case expression, so the conditions' indexes serve.
+  const tiers = tiersOf(config, site, target);
+  if (tiers.length > 0) {
+    const values = sourceValues(props, inputs, true);
+    parts.push(`(${tiers.map((tier) => `(${compileCond(cx, tier, alias, stage, values)})`).join(" or ")})`);
+  }
   if (site.query.types) {
     const list = listSql(site.query.types).sql;
     parts.push(`(${list} is null or ${literal(target)} = any(${list}))`);
@@ -127,7 +131,7 @@ function orderSql(cx: Compile, config: Config, site: QuerySite, alias: string, s
  * A query's page of items and its total, as SQL expressions over `lim.n` and `pg.n`. A query over several types
  * finds and orders the entries of all of them first, then projects only the page it yields, each in its own type.
  */
-function resultSql(cx: Compile, config: Config, site: QuerySite, stage: Stage, inputs: QueryInputs): { items: string; total: string } {
+function resultSql(cx: Compile, config: Config, site: QuerySite, stage: Stage, inputs: QueryInputs): { items: string; total: string; lateral?: string } {
   const { query } = site;
   const projectionOf = (target: string) => expandProjection(config, target, query.select, `Query "${site.component}.${site.prop}"`);
   const count = (target: string) => {
@@ -153,9 +157,10 @@ function resultSql(cx: Compile, config: Config, site: QuerySite, stage: Stage, i
     const row = cx.alias();
     return `when ${literal(target)} then (select ${projectionObject(cx, projectionOf(target), row, stage)} from ${quote(tableName(target))} ${row} where ${row}.entry_id = x.id and ${row}.stage = x.stage)`;
   });
-  const items = `(select coalesce(jsonb_agg(case x.type ${projected.join(" ")} end order by x.rn), '[]'::jsonb) from (select u.type, u.id, u.stage, row_number() over (order by ${order}) as rn from (${branches.join(" union all ")}) u order by ${order} limit lim.n offset (pg.n - 1) * lim.n) x)`;
-  return { items, total: `(${query.targets.map(count).join(" + ")})` };
-}
+  // The page of entries and how many there are in all, from one pass over them; past the last page, counted apart.
+  const found = cx.alias();
+  const lateral = `cross join lateral (select coalesce(jsonb_agg(case x.type ${projected.join(" ")} end order by x.rn), '[]'::jsonb) as items, max(x.total)::int as total from (select u.type, u.id, u.stage, row_number() over (order by ${order}) as rn, count(*) over () as total from (${branches.join(" union all ")}) u order by ${order} limit lim.n offset (pg.n - 1) * lim.n) x) ${found}`;
+  return { items: `${found}.items`, total: `coalesce(${found}.total, ${query.targets.map(count).join(" + ")})`, lateral };}
 
 /**
  * The jsonb array of query results for every query prop of every block in a tree: one element per block and prop,
@@ -173,9 +178,9 @@ export function queriesSql(cx: Compile, config: Config, stage: Stage, inputs: Qu
         : `least(greatest(coalesce(floor(${typed(valueSql({ prop: query.limit.prop }, props, inputs).sql, "float8")})::int, ${Math.floor(query.limit.default)}), 0), ${Math.floor(query.limit.max)})`;
     const pageText = query.pageParam ? `(${inputs.url}->>${literal(query.pageParam)})` : undefined;
     const page = pageText ? `(case when ${pageText} ~ '^[0-9]{1,6}$' then greatest(${pageText}::int, 1) else 1 end)` : "1";
-    const { items, total } = resultSql(cx, config, site, stage, inputs);
+    const { items, total, lateral } = resultSql(cx, config, site, stage, inputs);
     const blocks = inputs.rows(site.component);
-    return `select jsonb_build_object('block', b.value->>'id', 'prop', ${literal(site.prop)}, 'limit', lim.n, 'page', pg.n, 'total', ${total}, 'items', ${items}) as result from ${blocks} cross join lateral (select ${limit} as n) lim cross join lateral (select ${page} as n) pg`;
+    return `select jsonb_build_object('block', b.value->>'id', 'prop', ${literal(site.prop)}, 'limit', lim.n, 'page', pg.n, 'total', ${total}, 'items', ${items}) as result from ${blocks} cross join lateral (select ${limit} as n) lim cross join lateral (select ${page} as n) pg${lateral ? ` ${lateral}` : ""}`;
   });
   return `(select coalesce(jsonb_agg(q.result), '[]'::jsonb) from (${selects.join(" union all ")}) q)`;
 }
