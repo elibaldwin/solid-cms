@@ -100,6 +100,8 @@ if (import.meta.main) {
   if (args.includes("--dry")) process.exit(0);
   const started = performance.now();
   const step = async (command: string[]) => (await Bun.spawn(command, { cwd: root, stdout: "inherit", stderr: "inherit" }).exited) === 0;
+  // BASE-3, whatever changed: a font or an environment file is caught the commit it is added in.
+  if (!(await step(["bun", "scripts/tracked.ts"]))) process.exit(1);
   if (plan.typecheck && !(await step(["bun", "run", "typecheck"]))) process.exit(1);
   if (plan.lint && !(await step(["bun", "run", "lint"]))) process.exit(1);
   const tests = plan.unit.length + plan.browser.length > 0;

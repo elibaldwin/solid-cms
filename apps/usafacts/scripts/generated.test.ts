@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import mapping from "../src/generated/mapping.json";
+import mapping from "../src/schema/mapping.json";
 import config from "../cms.config";
 
 // GEN-5: the schema generated from the export is a valid config, with every component Builder knew.

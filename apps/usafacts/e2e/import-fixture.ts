@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import config from "../cms.config";
 import migrations from "../migrations";
-import mapping from "../src/generated/mapping.json";
+import mapping from "../src/schema/mapping.json";
 
 const id = (n: number) => `f${String(n).padStart(31, "0")}`;
 const element = (n: number, name: string, options: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({ "@type": "@builder.io/sdk:Element", id: `builder-f${n}`, component: { name, options }, ...extra });

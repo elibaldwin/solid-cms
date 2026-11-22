@@ -144,6 +144,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0136 — A page's history (M37: UNDO-2)](#0136--a-pages-history-m37-undo-2) | active |
 | [0137 — Page fields edited where they show (M37: INLINE-1 to INLINE-5)](#0137--page-fields-edited-where-they-show-m37-inline-1-to-inline-5) | active |
 | [0138 — What flashed between pages, and what was done (M38: NAV-1 to NAV-5)](#0138--what-flashed-between-pages-and-what-was-done-m38-nav-1-to-nav-5) | active |
+| [0139 — Flourish charts are drawn from localhost with the key; a remote chart's data is read on the server (CHART-1)](#0139--flourish-charts-are-drawn-from-localhost-with-the-key-a-remote-charts-data-is-read-on-the-server-chart-1) | active |
 
 <!-- /index -->
 
@@ -1964,3 +1965,15 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
   - **A fresh browser's editor starts in the light theme** until the user's stored preference arrives: the head can read only what this browser remembers.
 - **NAV-5 isn't needed:** no flash happened only on the dev server. Development only made the editor's flashes longer.
 - **Left for the owner's round 2 on Arc:** whether the blank frame ever showed in a real window, Restaurant Back's extra frame, and the white old snapshot. New headless garbles screencast frames at a scale factor of 1, and can skip a frame at 2560 px, so a single-frame flash can fall in a gap.
+
+## 0139 — Flourish charts are drawn from localhost with the key; a remote chart's data is read on the server (CHART-1)
+
+**Status:** active.
+
+- **What was tried (CHART-1):** the live site's version of the Live API (`@flourish/live-api` 5.4.2), from a page on `localhost` in headless Chromium, with the key from `apps/usafacts/.env`.
+  - An answer page's inline chart (a projection map) loaded its template and drew.
+  - The metadata check the live site makes answered 200 with no error.
+  - The key isn't tied to the live site's origins, so CHART-2 stays MUST.
+- **A remote chart's JSON can't be read by the browser here.** The site's static host sends no CORS header, so a fetch from `localhost` fails. The same JSON read on the server and handed to the Live API inline draws: the labor force chart drew its lines and labels.
+  - So the server reads a remote chart's JSON when it renders the page, keeps a copy under `apps/usafacts/.data/`, and passes it to the chart as inline data. There is no proxy route (BASE-2).
+- **The hosts a drawn chart requests:** `public.flourish.studio` (the visualisation object, the embed script, Flourish's own copy of Aeonik), `flourish-api.com` (metadata and template, with the key) and `flo.uri.sh` (the template's styles). They are QUIET-1's Flourish entry.

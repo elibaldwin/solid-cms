@@ -35,7 +35,7 @@ test("the editor on the full import", async ({ page, context }) => {
   await expect(page.locator("tbody tr").first()).toBeVisible({ timeout: 60_000 });
   result.listMs = since(started);
   started = performance.now();
-  await page.getByRole("searchbox").first().fill("2020");
+  await page.getByRole("searchbox", { name: /^Search / }).fill("2020");
   await expect(page.locator("tbody tr").first()).toContainText("2020", { timeout: 60_000 });
   result.listSearchMs = since(started);
   await page.getByRole("button", { name: "Save search" }).click();
@@ -44,7 +44,7 @@ test("the editor on the full import", async ({ page, context }) => {
     await naming.getByRole("textbox").first().fill("Twenty-twenty");
     await naming.getByRole("button", { name: /Save/ }).click();
   }
-  await page.getByRole("searchbox").first().fill("");
+  await page.getByRole("searchbox", { name: /^Search / }).fill("");
   const savedSearch = page.getByRole("navigation", { name: "Saved searches" }).getByRole("button").first();
   started = performance.now();
   await savedSearch.click();
@@ -59,7 +59,7 @@ test("the editor on the full import", async ({ page, context }) => {
   answers.listMs = since(started);
   answers.says = await page.locator(".cms-pager").textContent();
   started = performance.now();
-  await page.getByRole("searchbox").first().fill("inflation");
+  await page.getByRole("searchbox", { name: /^Search / }).fill("inflation");
   await expect(page.locator("tbody tr").first()).toContainText(/inflation/i, { timeout: 60_000 });
   answers.searchMs = since(started);
   await page.getByRole("button", { name: "Save search" }).click();
@@ -68,7 +68,7 @@ test("the editor on the full import", async ({ page, context }) => {
     await answersNaming.getByRole("textbox").first().fill("Inflation answers");
     await answersNaming.getByRole("button", { name: /Save/ }).click();
   }
-  await page.getByRole("searchbox").first().fill("");
+  await page.getByRole("searchbox", { name: /^Search / }).fill("");
   started = performance.now();
   await page.getByRole("navigation", { name: "Saved searches" }).getByRole("button").first().click();
   await expect(page.locator("tbody tr").first()).toContainText(/inflation/i, { timeout: 60_000 });
@@ -92,7 +92,7 @@ test("the editor on the full import", async ({ page, context }) => {
   }
   const draftsMs = since(started);
   await page.goto("/admin/content/answer-page");
-  await page.getByRole("searchbox").first().fill("(edited)");
+  await page.getByRole("searchbox", { name: /^Search / }).fill("(edited)");
   const pager = page.locator(".cms-pager");
   await expect(pager).toContainText(/of 1,?000/, { timeout: 120_000 });
   const bar = page.getByRole("toolbar", { name: "Selected entries" });

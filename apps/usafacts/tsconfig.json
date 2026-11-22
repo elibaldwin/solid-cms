@@ -20,7 +20,6 @@
     "scripts",
     "migrations",
     "cms.config.ts",
-    "import.config.ts",
     "cms.db.ts",
     "vite.config.ts",
     "playwright.config.ts"

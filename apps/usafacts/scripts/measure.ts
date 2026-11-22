@@ -10,7 +10,7 @@ import { readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import config from "../cms.config";
 import { url } from "../cms.db";
-import mapping from "../src/generated/mapping.json";
+import mapping from "../src/schema/mapping.json";
 
 const app = resolve(import.meta.dir, "..");
 const root = resolve(app, "../..");
@@ -218,7 +218,7 @@ const table = (type: string) => quote(`cms_t_${type.replace(/[A-Z]/g, (letter) =
       });
       send({ id, method, params });
     });
-  const probe = join(app, "src/generated/config.ts");
+  const probe = join(app, "src/schema/components.ts");
   const uri = `file://${probe}`;
   const text = await Bun.file(probe).text();
   const position = (offset: number) => {

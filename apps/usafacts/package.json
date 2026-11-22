@@ -23,13 +23,14 @@
     "@cms/core": "workspace:*",
     "@cms/editor": "workspace:*",
     "@cms/host": "workspace:*",
+    "@cms/import-builder": "workspace:*",
     "@cms/solid": "workspace:*",
     "@cms/ui": "workspace:*",
     "@electric-sql/pglite": "^0.5.16",
+    "@flourish/live-api": "5.4.2",
     "@solidjs/web": "^2.0.2",
     "sharp": "^0.35.5",
-    "solid-js": "^2.0.2",
-    "@cms/import-builder": "workspace:*"
+    "solid-js": "^2.0.2"
   },
   "devDependencies": {
     "@cms/e2e": "workspace:*",

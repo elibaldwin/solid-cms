@@ -164,6 +164,7 @@
         "@cms/solid": "workspace:*",
         "@cms/ui": "workspace:*",
         "@electric-sql/pglite": "^0.5.16",
+        "@flourish/live-api": "5.4.2",
         "@solidjs/web": "^2.0.2",
         "sharp": "^0.35.5",
         "solid-js": "^2.0.2",
@@ -481,6 +482,8 @@
     "@floating-ui/dom": ["@floating-ui/dom@1.8.0", "", { "dependencies": { "@floating-ui/core": "^1.8.0", "@floating-ui/utils": "^0.2.12" } }, "sha512-yXSrzeHZBTZadLOlfyhCkJHNeLJnHRnRInwdZ40L7ZiaAtrBwoYlsDrX3v5zB1Utk7CLfzcOVnVVWoXEky7Ceg=="],
 
     "@floating-ui/utils": ["@floating-ui/utils@0.2.12", "", {}, "sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww=="],
+
+    "@flourish/live-api": ["@flourish/live-api@5.4.2", "", {}, "sha512-nkhx/dUbLjGyjiLeCqdBA9zRRoXsX+IntRRKfW4H+7jQQ+ZBMw0fHaZiSmjLddgNYlqQ+BEI21tHdLk06OBoDg=="],
 
     "@img/colour": ["@img/colour@1.1.0", "", {}, "sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ=="],
 

@@ -8,7 +8,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "bun test --timeout 20000 src/apps.test.ts src/run.test.ts src/gate.test.ts src/motion.test.ts src/audit.test.ts src/requirements.test.ts src/regions.test.ts && bun --bun vitest run"
+    "test": "bun test --timeout 20000 src/apps.test.ts src/run.test.ts src/gate.test.ts src/motion.test.ts src/audit.test.ts src/requirements.test.ts src/regions.test.ts src/tracked.test.ts && bun --bun vitest run"
   },
   "dependencies": {
     "@cms/editor": "workspace:*",

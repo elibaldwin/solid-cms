@@ -983,3 +983,11 @@ SEO fields (`seoTitle`, `seoDescription`, `seoCanonical`) and `path` are on ever
 - **A list's items** were titled by the field and a number ("Sections 1" to "Sections 9"). An object item is now titled by its own label, heading, title or name, or its first text, falling back to the number. That covers the header's links, the footer's groups and links, a product's specs, and any list of objects in a block or a page.
   - A picked page's description ran on under every link. It is one line now, cut with an ellipsis, the whole of it in a tooltip.
 - **The navigation said "Fragment"**, from the type's singular label. Every content type's list is now named in the plural: "Fragments", "Dishes", "Menu sections", "Categories". A singleton, such as "Site settings", keeps its name.
+
+## v7 — Rendering the USAFacts import
+
+### CHART-1: the Flourish key from localhost (2026-11-22)
+
+- **The key works from `localhost`.** With the Live API 5.4.2 in headless Chromium, an inline chart (template `@flourish/projection-map` 14.6.2) and a remote one (`@flourish/line-bar-pie` 30.6.2) both drew. Flourish's metadata check answered 200 with no error for both.
+- **A remote chart's JSON** is on the site's static host, which sends no `Access-Control-Allow-Origin`, so a browser on another origin can't fetch it. Read on the server and passed inline, it draws (DECISIONS 0139).
+- **Hosts:** a drawn chart requests `public.flourish.studio`, `flourish-api.com` and `flo.uri.sh`, and nothing else.
