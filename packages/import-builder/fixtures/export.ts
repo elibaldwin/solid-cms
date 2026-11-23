@@ -145,7 +145,7 @@ export function entries(): Record<string, unknown[]> {
           element("Chart wrapper", { title: "Rain by month", image: "https://charts.example.org/rain/hill.png", 20: 3 }),
           element("Chart wrapper", { title: "Old chart", image: asset(ASSETS.ok) }),
           element("Chart wrapper", { title: "Lost chart", image: asset(ASSETS.gone) }),
-          element("LegacyBanner", { message: "Not in the registry" }),
+          element("LegacyBanner", { message: "Not in the registry" }, { children: [element("Spacer", { height: 4 })] }),
           element("Symbol", { symbol: { entry: IDS.symbol, data: { title: "Hill rain" } } }),
           element(undefined, {}, { children: [element("Spacer", { height: 8 })], tagName: "section", properties: { id: "more" } }),
         ],

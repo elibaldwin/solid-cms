@@ -46,9 +46,22 @@ function typed(sql: string, type: string): string {
   return sql;
 }
 
-/** A list's values as a SQL text array, or null when it is empty: for a list of references, their ids (resolved or not), or one key of each item. */
-const valuesOf = (json: string, key?: string) =>
-  `((select nullif(array_agg(${key ? `v.value->>${literal(key)}` : "coalesce(v.value->>'id', v.value #>> '{}')"}), '{}') from jsonb_array_elements(case jsonb_typeof(${json}) when 'array' then ${json} when 'string' then jsonb_build_array(${json}) else '[]'::jsonb end) v where v.value #>> '{}' <> '')::text[])`;
+/**
+ * A list's values as a SQL text array, or null when it is empty: for a list of references, their ids (resolved or not),
+ * or one key of each item. A dotted key reads through lists inside the items: "cards.url" is the url of each card of
+ * each item.
+ */
+const valuesOf = (json: string, key?: string) => {
+  const list = `case jsonb_typeof(${json}) when 'array' then ${json} when 'string' then jsonb_build_array(${json}) else '[]'::jsonb end`;
+  if (key?.includes(".")) {
+    const path = `lax $[*]${key
+      .split(".")
+      .map((part) => `.${JSON.stringify(part)}`)
+      .join("[*]")}`;
+    return `((select nullif(array_agg(v #>> '{}'), '{}') from jsonb_path_query(${list}, ${literal(path)}) v where jsonb_typeof(v) in ('string', 'number') and v #>> '{}' <> '')::text[])`;
+  }
+  return `((select nullif(array_agg(${key ? `v.value->>${literal(key)}` : "coalesce(v.value->>'id', v.value #>> '{}')"}), '{}') from jsonb_array_elements(${list}) v where v.value #>> '{}' <> '')::text[])`;
+};
 
 /**
  * A list as a SQL text array. One from a prop that isn't set doesn't filter; one from the page filters by it, and a

@@ -601,6 +601,8 @@ export async function generate(
   for (const name of undescribed) {
     const options = Object.entries(analysis.componentOptions[name] ?? {}).sort(([a], [b]) => (a < b ? -1 : 1));
     const slots = options.filter(([, kinds]) => kinds.blocks && Object.keys(kinds).every((kind) => kind === "blocks" || kind === "null")).map(([option]) => option);
+    // Blocks inside a use are its children: without the slot, the load would drop them.
+    if ((analysis.componentChildren?.[name] ?? 0) > 0 && !slots.includes("children")) slots.push("children");
     const taken = new Set(options.map(([option]) => option));
     const props: [string, Code][] = [];
     const renamed: Record<string, string> = {};

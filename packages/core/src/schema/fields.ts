@@ -335,7 +335,10 @@ type RefOptions<Target, S, Stored> = FieldOptions<Stored> & { select: S & Select
 /** Where a query takes a value from at render time: a sibling prop of the block, the page's URL, or the page's own fields ("id" for its id). */
 export type QuerySource = { prop: string } | { url: string } | { page: string };
 export type QueryValue = string | number | boolean | null | QuerySource;
-/** A list of values: written out, a list prop's, or a list field of the page's own (NEEDS-2). */
+/**
+ * A list of values: written out, a list prop's, or a list field of the page's own (NEEDS-2). A list prop of objects gives
+ * one `key` of each; a dotted key ("cards.url") reads through the lists inside them.
+ */
 export type QueryList_ = readonly (string | number | boolean)[] | { prop: string; only?: readonly string[]; key?: string } | { page: string };
 /**
  * A comparison on one field of the queried type. A bare value means equality. `has` is for list-of-reference fields;
