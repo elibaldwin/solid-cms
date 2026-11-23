@@ -294,6 +294,11 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
     if (path === "/admin" || path.startsWith("/admin/")) {
       return renderToStream(() => <NoHydration>{path === "/admin/preview" ? <PreviewShell /> : <Shell path={path} />}</NoHydration>, renderOptions);
     }
+    // A page's path never ends in a slash (core refuses one), but pasted and imported links often do: they reach the
+    // page, with their query. One slash leads the address, so it can't name another site.
+    if (path.length > 1 && path.endsWith("/")) {
+      return new Response(null, { status: 301, headers: { location: `/${path.replace(/^\/+|\/+$/g, "")}${url.search}` } });
+    }
 
     // Draft previews are never cached. Published pages are, until something they were built from is published again.
     const preview = url.searchParams.get("preview");

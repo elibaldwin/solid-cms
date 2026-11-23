@@ -2,6 +2,7 @@ import { editable } from "@cms/solid/edit";
 import type { ImageAsset } from "@cms/solid/image";
 import { For, Show } from "solid-js";
 import { bannerTheme } from "./theme";
+import { publicHref } from "../../links";
 
 export interface Crumb {
   title: string;
@@ -23,7 +24,7 @@ export default function PageBanner(props: { title: string; description?: string;
                 <For each={props.trail}>
                   {(link) => (
                     <li>
-                      <a href={link.url}>{link.title}</a>
+                      <a href={publicHref(link.url)}>{link.title}</a>
                     </li>
                   )}
                 </For>

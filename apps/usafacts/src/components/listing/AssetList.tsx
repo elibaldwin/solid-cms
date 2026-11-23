@@ -3,6 +3,7 @@ import { Image, type ImageAsset } from "@cms/solid/image";
 import { For, Show } from "solid-js";
 import { ButtonIcon } from "../button/look";
 import { youtubeThumbnail } from "../video/player";
+import { publicHref } from "../../links";
 
 interface AssetOption {
   label?: string;
@@ -52,7 +53,7 @@ function AssetLink(props: { option: AssetOption; class: string; look?: string })
       class={props.class}
       data-look={props.look}
       data-size={props.look ? "small" : undefined}
-      href={hrefOf(props.option)}
+      href={publicHref(hrefOf(props.option))}
       target={props.option.openInNewWindow ? "_blank" : undefined}
       rel={props.option.openInNewWindow ? "noopener" : undefined}
     >
@@ -86,7 +87,7 @@ export default function AssetList(props: Props) {
             }
           >
             {(href) => (
-              <a href={href()} target={props.titleOpenInNewWindow ? "_blank" : undefined} rel={props.titleOpenInNewWindow ? "noopener" : undefined}>
+              <a href={publicHref(href())} target={props.titleOpenInNewWindow ? "_blank" : undefined} rel={props.titleOpenInNewWindow ? "noopener" : undefined}>
                 <span class="uf-asset-list-number">{number()}</span> <span data-cms-edit={editable("title")}>{props.title}</span>
                 <span class="uf-asset-list-arrow" aria-hidden="true">
                   <ButtonIcon name="arrow-right" />
@@ -131,7 +132,7 @@ export default function AssetList(props: Props) {
           }
         >
           {(href) => (
-            <a class="uf-asset-list-thumb" href={href()} aria-label={props.title?.trim() || "Watch"}>
+            <a class="uf-asset-list-thumb" href={publicHref(href())} aria-label={props.title?.trim() || "Watch"}>
               <Image asset={still()} alt="" sizes="190px" />
               <Show when={props.showWatchButton !== false}>
                 <span class="uf-asset-list-watch" aria-hidden="true">

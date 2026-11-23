@@ -3,6 +3,7 @@ import { Image, type ImageAsset } from "@cms/solid/image";
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import { ButtonIcon } from "../button/look";
+import { publicHref } from "../../links";
 
 const firstWords = (...values: (string | undefined)[]) => values.map((value) => value?.trim()).find(Boolean);
 
@@ -39,7 +40,7 @@ export default function FeaturedVisualization(props: { image?: ImageAsset; url?:
         </div>
       }
     >
-      <a id={props.id} class={["uf-featured-viz", props.class]} href={href()} aria-label={name()}>
+      <a id={props.id} class={["uf-featured-viz", props.class]} href={publicHref(href())} aria-label={name()}>
         {card()}
         <span class="uf-btn uf-featured-viz-button" data-look="black" data-place="corner" aria-hidden="true">
           {label()}

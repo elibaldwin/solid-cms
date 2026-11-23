@@ -1,11 +1,12 @@
 import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { Show } from "solid-js";
+import { publicHref } from "../../links";
 
 /** A wide link to a page (HOME-1): its title, a line about it and a button, with a picture beside them from lg up. */
 export default function FeaturetteV2(props: { title?: string; subtitle?: string; image?: ImageAsset; url?: string; buttonText?: string; openInNewWindow?: boolean; id?: string; class?: string }) {
   return (
-    <a id={props.id} class={["uf-featurette", props.class]} href={props.url || undefined} target={props.openInNewWindow ? "_blank" : undefined} rel={props.openInNewWindow ? "noreferrer" : undefined}>
+    <a id={props.id} class={["uf-featurette", props.class]} href={publicHref(props.url || undefined)} target={props.openInNewWindow ? "_blank" : undefined} rel={props.openInNewWindow ? "noreferrer" : undefined}>
       <span class="uf-featurette-text">
         <span class="uf-featurette-title" data-cms-edit={editable("title")}>
           {props.title}

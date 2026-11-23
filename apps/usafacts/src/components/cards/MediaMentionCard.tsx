@@ -3,6 +3,7 @@ import { Image, type ImageAsset } from "@cms/solid/image";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { Show } from "solid-js";
 import { ButtonIcon } from "../button/look";
+import { publicHref } from "../../links";
 
 /**
  * A news story that cited USAFacts (HOME-1): the outlet, its headline linking to the story, the quote with what it
@@ -21,7 +22,7 @@ export default function MediaMentionCard(props: { newsOutletName?: string; newsO
       </div>
       <div class="uf-mention-story">
         <h3 class="uf-mention-headline">
-          <a href={props.newsArticleUrl} target="_blank" rel="noreferrer">
+          <a href={publicHref(props.newsArticleUrl)} target="_blank" rel="noreferrer">
             <span data-cms-edit={editable("headline")}>{props.headline}</span>
             <ButtonIcon name="open-external" />
           </a>
@@ -33,7 +34,7 @@ export default function MediaMentionCard(props: { newsOutletName?: string; newsO
         </Show>
       </div>
       <Show when={props.usafactsArticleUrl}>
-        <a class="uf-btn uf-mention-cta" data-look="primary" data-size="small" href={props.usafactsArticleUrl} target="_blank" rel="noreferrer">
+        <a class="uf-btn uf-mention-cta" data-look="primary" data-size="small" href={publicHref(props.usafactsArticleUrl)} target="_blank" rel="noreferrer">
           <span data-cms-edit={editable("ctaButtonText")}>{props.ctaButtonText?.trim() || "See our data"}</span>
         </a>
       </Show>

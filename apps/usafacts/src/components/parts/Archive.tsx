@@ -58,7 +58,7 @@ function Cards(props: { cards: Card[] }) {
                     return (
                       <Show when={publicHref(item.url)} fallback={<span class="uf-archive-item">{inner()}</span>}>
                         {(href) => (
-                          <a class="uf-archive-item" href={href()}>
+                          <a class="uf-archive-item" href={publicHref(href())}>
                             {inner()}
                           </a>
                         )}

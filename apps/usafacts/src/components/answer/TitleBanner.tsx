@@ -3,6 +3,7 @@ import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import { tokenValue } from "../../design/token-value";
 import { useShell } from "./shell";
+import { publicHref } from "../../links";
 
 const THEMES = new Set(["indigo", "green", "purple", "lavender", "blue", "dark-magenta", "brand-content"]);
 
@@ -44,7 +45,7 @@ export default function TitleBanner(props: { pageBanner?: PageBanner; children: 
                   <For each={shell.trail}>
                     {(link) => (
                       <li>
-                        <a href={link.url}>{link.title}</a>
+                        <a href={publicHref(link.url)}>{link.title}</a>
                       </li>
                     )}
                   </For>

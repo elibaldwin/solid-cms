@@ -1,6 +1,7 @@
 import { editable, isEditing } from "@cms/solid/edit";
 import { Show } from "solid-js";
 import { PageCards, shown } from "./cards";
+import { publicHref } from "../../links";
 
 /**
  * The newest articles in the chosen categories (REL-2), by when they were last updated, from the query in the page's
@@ -25,7 +26,7 @@ export default function RecentArticles(props: { buttonText?: string; categories?
     >
       <section id={props.id} class="uf-index uf-recent">
         <PageCards cards={cards()} tile="Standard" />
-        <a class="uf-btn uf-index-all" data-look="outline" href={allUrl()} data-cms-edit={editable("buttonText")}>
+        <a class="uf-btn uf-index-all" data-look="outline" href={publicHref(allUrl())} data-cms-edit={editable("buttonText")}>
           {props.buttonText || "See all articles"}
         </a>
       </section>

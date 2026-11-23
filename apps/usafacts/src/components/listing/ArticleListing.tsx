@@ -2,6 +2,7 @@ import { editable } from "@cms/solid/edit";
 import { Show } from "solid-js";
 import { ButtonIcon } from "../button/look";
 import { listingDate } from "../related/cards";
+import { publicHref } from "../../links";
 
 /**
  * One page in a list, by hand: a hairline above, its title, its subtitle in two lines at most and its date when it has
@@ -12,7 +13,7 @@ export default function ArticleListing(props: { title?: string; subtitle?: strin
     <a
       id={props.id}
       class={["uf-listing", props.class]}
-      href={props.url || undefined}
+      href={publicHref(props.url || undefined)}
       target={props.openLinkInNewTab ? "_blank" : undefined}
       rel={props.openLinkInNewTab ? "noopener" : undefined}
     >

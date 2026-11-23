@@ -1,5 +1,6 @@
 import { editable } from "@cms/solid/edit";
 import { For, Show } from "solid-js";
+import { publicHref } from "../../links";
 
 interface Crumb {
   title?: string;
@@ -20,7 +21,7 @@ export default function Breadcrumb(props: { currentPage?: string; hideHomePage?:
         <For each={crumbs()}>
           {(crumb) => (
             <li>
-              <a href={crumb.url}>{crumb.title}</a>
+              <a href={publicHref(crumb.url)}>{crumb.title}</a>
             </li>
           )}
         </For>

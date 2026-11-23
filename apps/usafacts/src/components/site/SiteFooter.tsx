@@ -1,5 +1,6 @@
 import { For, Show } from "solid-js";
 import { linksOf } from "./links";
+import { publicHref } from "../../links";
 
 export interface SiteFooterProps {
   statement?: string;
@@ -26,7 +27,7 @@ export default function SiteFooter(props: SiteFooterProps) {
         </p>
         <h2 class="uf-footer-statement">{props.statement}</h2>
         <Show when={props.button?.title && props.button.url}>
-          <a class="uf-button" href={props.button!.url}>
+          <a class="uf-button" href={publicHref(props.button!.url)}>
             {props.button!.title}
           </a>
         </Show>
@@ -43,7 +44,7 @@ export default function SiteFooter(props: SiteFooterProps) {
             <For each={linksOf(props.browse)}>
               {(link) => (
                 <li>
-                  <a href={link.url}>{link.title}</a>
+                  <a href={publicHref(link.url)}>{link.title}</a>
                 </li>
               )}
             </For>
@@ -55,7 +56,7 @@ export default function SiteFooter(props: SiteFooterProps) {
             <For each={linksOf(props.more)}>
               {(link) => (
                 <li>
-                  <a href={link.url}>{link.title}</a>
+                  <a href={publicHref(link.url)}>{link.title}</a>
                 </li>
               )}
             </For>
@@ -66,7 +67,7 @@ export default function SiteFooter(props: SiteFooterProps) {
             <For each={linksOf(props.social)}>
               {(link) => (
                 <li>
-                  <a href={link.url} rel="noopener">
+                  <a href={publicHref(link.url)} rel="noopener">
                     {link.title}
                   </a>
                 </li>
@@ -76,7 +77,7 @@ export default function SiteFooter(props: SiteFooterProps) {
         </nav>
         <div class="uf-footer-legal">
           <span>© {new Date().getFullYear()} USAFacts. All rights reserved.</span>
-          <For each={linksOf(props.legal)}>{(link) => <a href={link.url}>{link.title}</a>}</For>
+          <For each={linksOf(props.legal)}>{(link) => <a href={publicHref(link.url)}>{link.title}</a>}</For>
         </div>
       </div>
     </footer>

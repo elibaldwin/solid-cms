@@ -2,6 +2,7 @@ import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { For, Show } from "solid-js";
 import { firstWord } from "./anchor";
+import { publicHref } from "../../links";
 
 interface ThemeColor {
   "500"?: unknown;
@@ -53,7 +54,7 @@ export default function CustomGuideTile(props: {
       data-size={SIZES.has(props.size ?? "") ? props.size : "1/3"}
       data-variant={props.variant === "outline" ? "outline" : "filled"}
       style={colors()}
-      href={props.url || undefined}
+      href={publicHref(props.url || undefined)}
       target={props.openInNewWindow ? "_blank" : undefined}
       rel={props.openInNewWindow ? "noopener" : undefined}
     >

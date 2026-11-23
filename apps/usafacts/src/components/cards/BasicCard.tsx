@@ -5,6 +5,7 @@ import type { JSX } from "@solidjs/web";
 import { Match, Show, Switch } from "solid-js";
 import { ButtonIcon } from "../button/look";
 import { Arrow } from "../newsletter/newsletter";
+import { publicHref } from "../../links";
 
 interface Props {
   type?: string;
@@ -58,7 +59,7 @@ function Surface(props: { card: Props; kind: string; children: JSX.Element }) {
         class={["uf-basic-card", props.card.class]}
         data-type={props.kind.toLowerCase()}
         data-color={color()}
-        href={props.card.url}
+        href={publicHref(props.card.url)}
         target={props.card.openInNewWindow ? "_blank" : undefined}
         rel={props.card.openInNewWindow ? "noopener" : undefined}
       >
@@ -147,7 +148,7 @@ export default function BasicCard(props: Props) {
               </p>
             </Show>
           </div>
-          <a class="uf-btn" data-look="primary" data-full="" href={props.ctaUrl?.trim() || "https://claude.ai/directory/connectors/usafacts-connector"} target="_blank" rel="noopener">
+          <a class="uf-btn" data-look="primary" data-full="" href={publicHref(props.ctaUrl?.trim() || "https://claude.ai/directory/connectors/usafacts-connector")} target="_blank" rel="noopener">
             <span data-cms-edit={editable("ctaText")}>{props.ctaText?.trim() || "Add USAFacts to Claude"}</span>
             <ButtonIcon name="open-external" />
           </a>

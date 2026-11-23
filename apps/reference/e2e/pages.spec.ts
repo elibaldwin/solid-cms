@@ -154,3 +154,17 @@ test("PLAT-6: deleting a page says what links to it, and is refused while anythi
   // The redirect went with the page it led to.
   expect((await request.get("/spring-sale", { maxRedirects: 0 })).status()).toBe(404);
 });
+
+test("PLAT-6: a page asked for with a closing slash is sent to its path with its query; the home page, the editor and other sites are left alone", async ({ request }) => {
+  const slashed = await request.get("/about/?ref=mail", { maxRedirects: 0 });
+  expect(slashed.status()).toBe(301);
+  expect(slashed.headers().location).toBe("/about?ref=mail");
+  expect((await request.get("/about")).status()).toBe(200);
+  expect((await request.get("/about/")).status()).toBe(200);
+  expect((await request.get("/about//", { maxRedirects: 0 })).headers().location).toBe("/about");
+  // An address that would name another site stays on this one.
+  const base = test.info().project.use.baseURL!.replace(/\/+$/, "");
+  expect((await request.get(`${base}//elsewhere.example/`, { maxRedirects: 0 })).headers().location).toBe("/elsewhere.example");
+  expect((await request.get("/", { maxRedirects: 0 })).status()).toBe(200);
+  expect((await request.get("/admin/", { maxRedirects: 0 })).status()).not.toBe(301);
+});

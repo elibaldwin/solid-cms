@@ -4,6 +4,7 @@ import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import ArrowCarousel from "../layout/ArrowCarousel";
 import { VideoStill } from "./frame";
+import { publicHref } from "../../links";
 
 interface Video {
   title?: string;
@@ -90,7 +91,7 @@ export default function VideoSeries(props: {
             </div>
           }
         >
-          <a class="uf-video-card" href={video.url}>
+          <a class="uf-video-card" href={publicHref(video.url)}>
             <span class="uf-video-card-still">
               <VideoStill image={video.image} video={video.youtube} duration={video.duration} />
             </span>

@@ -4,6 +4,7 @@ import type { JSX } from "@solidjs/web";
 import { createMemo, For, Show } from "solid-js";
 import { firstWord, imageOf, sectionAnchor } from "./anchor";
 import GuidesList, { type GuideLink } from "./GuidesList";
+import { publicHref } from "../../links";
 
 interface Block {
   id: string;
@@ -63,7 +64,7 @@ export default function GuideShell(props: { fields: Record<string, unknown>; que
                   <For each={trail()}>
                     {(link) => (
                       <li>
-                        <a href={link.url}>{link.title}</a>
+                        <a href={publicHref(link.url)}>{link.title}</a>
                       </li>
                     )}
                   </For>

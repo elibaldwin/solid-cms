@@ -19,7 +19,7 @@ export default function VizBanner(props: { title: string; description?: string; 
   return (
     <div class="uf-viz-banner" data-grey={hero() || props.viz?.header?.backgroundColor === "grey" ? "" : undefined}>
       <div class="uf-container uf-viz-banner-head">
-        <a class="uf-viz-lab-tag" href="/the-viz-lab/">
+        <a class="uf-viz-lab-tag" href="/the-viz-lab">
           The Viz Lab
         </a>
         <h1 class="uf-viz-banner-title" data-cms-edit={editable("title")}>

@@ -23,7 +23,7 @@ test("REL-2: pages in a category are listed newest first, a topic's button narro
   await expect(list.locator(".uf-article-title").filter({ visible: true })).toHaveText(["Sand and the tide", "The moon pulls the sea"]);
   await list.getByText("All", { exact: true }).click();
   await expect(list.locator(".uf-article-title").filter({ visible: true })).toHaveCount(4);
-  await expect(list.getByRole("link", { name: "See all tides" })).toHaveAttribute("href", "/topics/tides/index/");
+  await expect(list.getByRole("link", { name: "See all tides" })).toHaveAttribute("href", "/topics/tides/index");
 });
 
 test("REL-2: brand content shows the page picked first, See all opens the rest in a sheet, and hand-picked cards keep their order", async ({ page }, testInfo) => {

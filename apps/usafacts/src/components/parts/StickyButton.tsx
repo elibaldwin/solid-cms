@@ -1,5 +1,6 @@
 import { editable, isEditing } from "@cms/solid/edit";
 import { lookOf } from "../button/look";
+import { publicHref } from "../../links";
 
 /**
  * A button held at the bottom of the screen, to another page or to a section of this one: a link to its anchor, so it
@@ -26,7 +27,7 @@ export default function StickyButton(props: {
         data-size={props.size === "Small" ? "small" : undefined}
         data-full={props.fullWidth === false ? undefined : ""}
         data-off={href() ? undefined : ""}
-        href={href()}
+        href={publicHref(href())}
       >
         <span data-cms-edit={editable("title")}>{props.title}</span>
       </a>

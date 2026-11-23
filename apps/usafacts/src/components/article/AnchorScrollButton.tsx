@@ -1,3 +1,4 @@
+import { publicHref } from "../../links";
 import { editable } from "@cms/solid/edit";
 
 /**
@@ -9,7 +10,7 @@ export default function AnchorScrollButton(props: { label?: string; anchorId?: s
     <a
       id={props.id}
       class={["uf-jump", props.class]}
-      href={props.anchorId ? `#${props.anchorId}` : undefined}
+      href={publicHref(props.anchorId ? `#${props.anchorId}` : undefined)}
       data-style={props.style === "secondary" ? "secondary" : "primary"}
       data-floating={props.floating ? "" : undefined}
       data-cms-edit={editable("label")}

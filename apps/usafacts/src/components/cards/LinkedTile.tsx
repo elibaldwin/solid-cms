@@ -1,5 +1,6 @@
 import { editable } from "@cms/solid/edit";
 import type { JSX } from "@solidjs/web";
+import { publicHref } from "../../links";
 
 /**
  * A row that links to a page or a file: its title and description beside its image (the block inside it), above the
@@ -7,7 +8,7 @@ import type { JSX } from "@solidjs/web";
  */
 export default function LinkedTile(props: { title?: string; description?: string; url?: string; id?: string; class?: string; children?: JSX.Element }) {
   return (
-    <a id={props.id} class={["uf-linked-tile", props.class]} href={props.url || undefined}>
+    <a id={props.id} class={["uf-linked-tile", props.class]} href={publicHref(props.url || undefined)}>
       <div class="uf-linked-tile-text">
         <h2 class="uf-linked-tile-title" data-cms-edit={editable("title")}>
           {props.title}

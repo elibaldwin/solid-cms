@@ -4,6 +4,7 @@ import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { Show } from "solid-js";
 import { youtubeId } from "./player";
 import { VideoStill } from "./frame";
+import { publicHref } from "../../links";
 
 /**
  * A featured video (HOME-1): its label, the still linking to its page on this site, or else to the video, then its
@@ -39,7 +40,7 @@ export default function FeaturedVideo(props: {
           </h2>
           <div class="uf-featured-video-row">
             <Show when={destination()} fallback={<span class="uf-featured-video-media"><VideoStill image={props.thumbnail} video={props.youtubeUrlOrId} duration={props.duration} /></span>}>
-              <a class="uf-featured-video-media" href={destination()} aria-label={props.title}>
+              <a class="uf-featured-video-media" href={publicHref(destination())} aria-label={props.title}>
                 <VideoStill image={props.thumbnail} video={props.youtubeUrlOrId} duration={props.duration} />
               </a>
             </Show>
@@ -53,7 +54,7 @@ export default function FeaturedVideo(props: {
                 </div>
               </Show>
               <Show when={props.showButton !== false && button()}>
-                <a class="uf-btn uf-featured-video-button" data-look="black" href={button()}>
+                <a class="uf-btn uf-featured-video-button" data-look="black" href={publicHref(button())}>
                   <span data-cms-edit={editable("buttonText")}>{props.buttonText?.trim() || "Open episode"}</span>
                 </a>
               </Show>

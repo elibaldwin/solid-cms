@@ -46,6 +46,7 @@ await put("basic-page", 1, {
         ],
       },
     },
+    { id: "slashed-button", type: "Button", props: { title: "Open the charts", url: "/harbor/charts/" } },
     { id: "tracked-button", type: "Button", props: { title: "Read the tracked letter", url: "https://ctrk.klclick.com/l/01HARBOR_button" } },
     {
       id: "tracked-text",
@@ -59,6 +60,8 @@ await put("basic-page", 1, {
               content: [
                 { type: "text", text: "Ask " },
                 { type: "text", text: "the tide office", marks: [{ type: "link", attrs: { href: "https://nam02.safelinks.protection.outlook.com/?url=https%3A%2F%2Fharbor.example%2Foffice&reserved=0" } }] },
+                { type: "text", text: " or see " },
+                { type: "text", text: "the high tide chart", marks: [{ type: "link", attrs: { href: "/harbor/charts/?tide=high#map" } }] },
                 { type: "text", text: " or read " },
                 { type: "text", text: "the tracked note", marks: [{ type: "link", attrs: { href: "https://ctrk.klclick.com/l/01HARBOR_text" } }] },
                 { type: "text", text: "." },

@@ -48,7 +48,7 @@ export default function PublishedDate(props: { published?: unknown; updated?: un
           <Switch
             fallback={
               <>
-                by the <a href="/editorial-guidelines/">USAFacts team</a>
+                by the <a href="/editorial-guidelines">USAFacts team</a>
               </>
             }
           >
@@ -63,7 +63,7 @@ export default function PublishedDate(props: { published?: unknown; updated?: un
               {props.author?.surname ? ` ${props.author.surname[0]}.` : ""}
             </Match>
             <Match when={props.format === "viz-lab-page"}>
-              by <a href="/the-viz-lab/">The Viz Lab</a>
+              by <a href="/the-viz-lab">The Viz Lab</a>
             </Match>
           </Switch>
         </span>

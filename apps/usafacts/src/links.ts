@@ -7,24 +7,44 @@ const WRAPPERS: readonly { host: RegExp; param: string }[] = [{ host: /(^|\.)saf
 const TRACKING: readonly RegExp[] = [/(^|\.)klclick\d*\.com$/i];
 
 /**
+ * An address on this site in a page's stored form: the live site wrote its links with a closing slash, which a page's
+ * path never has. Its query and anchor are kept.
+ */
+function storedForm(href: string): string {
+  if (!href.startsWith("/") || href.startsWith("//")) return href;
+  const at = href.search(/[?#]/);
+  const path = at < 0 ? href : href.slice(0, at);
+  const rest = at < 0 ? "" : href.slice(at);
+  return `${path.length > 1 ? path.replace(/\/+$/, "") || "/" : path}${rest}`;
+}
+
+/**
  * Where a stored link goes on a public page (REQUIREMENTS-v7 section 2, row 4): a wrapped address leads to the one it
- * wraps, and a click-tracking address that doesn't say where it leads draws no link. A relative address is kept.
+ * wraps, and a click-tracking address that doesn't say where it leads draws no link. An address on this site is
+ * written as its page's path is stored, so a reader isn't redirected.
  */
 export function publicHref(href: string | undefined): string | undefined {
   const given = href?.trim();
-  if (!given) return undefined;
+  // The export has links whose address is an object's name, broken on the live site too: their text is drawn.
+  if (!given || given === "[object Object]") return undefined;
   let url: URL;
   try {
     url = new URL(given);
   } catch {
-    return given;
+    // An address on another site written without its scheme ("www.bls.gov/cpi/"), which a browser would read as a
+    // path on this one.
+    if (/^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)*\.(gov|com|org|edu|net|us|mil|int|io)(\/|\?|#|$)/i.test(given)) return publicHref(`https://${given}`);
+    return storedForm(given);
   }
   const wrapper = WRAPPERS.find((each) => each.host.test(url.hostname));
   if (wrapper) return publicHref(url.searchParams.get(wrapper.param) ?? undefined);
   return TRACKING.some((host) => host.test(url.hostname)) ? undefined : given;
 }
 
-/** Whether an address is one a public page never links to. */
-export const isTrackingHref = (href: string): boolean => publicHref(href) !== href.trim();
+/** Whether an address is one a public page never links to: a wrapping or click-tracking one. */
+export const isTrackingHref = (href: string): boolean => {
+  const kept = publicHref(href);
+  return kept === undefined || (kept !== href.trim() && !href.trim().startsWith("/"));
+};
 
 setLinkRule(publicHref);

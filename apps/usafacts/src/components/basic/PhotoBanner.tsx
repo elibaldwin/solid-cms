@@ -4,6 +4,7 @@ import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { For, Show } from "solid-js";
 import { ButtonIcon } from "../button/look";
 import { Logo } from "./logo";
+import { publicHref } from "../../links";
 
 interface Link {
   linkText?: string;
@@ -58,7 +59,7 @@ export default function PhotoBanner(props: { title?: RichTextValue; description?
               <For each={links()}>
                 {(link) => (
                   <li>
-                    <a href={link.linkUrl} target={link.openInNewWindow ? "_blank" : undefined} rel={link.openInNewWindow ? "noreferrer" : undefined}>
+                    <a href={publicHref(link.linkUrl)} target={link.openInNewWindow ? "_blank" : undefined} rel={link.openInNewWindow ? "noreferrer" : undefined}>
                       {link.linkText}
                     </a>
                     <ButtonIcon name="arrow-right-full" />

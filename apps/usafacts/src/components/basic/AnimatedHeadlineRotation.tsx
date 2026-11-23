@@ -1,3 +1,4 @@
+import { publicHref } from "../../links";
 import { For, Show, createEffect, createSignal, onSettled } from "solid-js";
 
 interface Headline {
@@ -96,7 +97,7 @@ export default function AnimatedHeadlineRotation(props: { groups?: { headlines?:
             >
               <Show when={current()?.ctaUrl}>
                 {(url) => (
-                  <a class="uf-headline-explore" href={url()}>
+                  <a class="uf-headline-explore" href={publicHref(url())}>
                     Explore
                     <svg viewBox="0 0 16 16" aria-hidden="true">
                       <path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />

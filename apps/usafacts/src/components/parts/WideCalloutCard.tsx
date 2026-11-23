@@ -1,6 +1,7 @@
 import { editable } from "@cms/solid/edit";
 import { Show } from "solid-js";
 import { ButtonIcon } from "../button/look";
+import { publicHref } from "../../links";
 
 interface Props {
   text?: string;
@@ -45,7 +46,7 @@ export default function WideCalloutCard(props: Props) {
       <a
         id={props.id}
         class={["uf-wide-callout", props.class]}
-        href={props.buttonUrl?.trim()}
+        href={publicHref(props.buttonUrl?.trim())}
         target={props.openInNewWindow ? "_blank" : undefined}
         rel={props.openInNewWindow ? "noopener" : undefined}
       >

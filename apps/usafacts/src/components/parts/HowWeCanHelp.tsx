@@ -4,6 +4,7 @@ import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { For, Show } from "solid-js";
 import { ButtonIcon } from "../button/look";
 import { Arrow } from "../newsletter/newsletter";
+import { publicHref } from "../../links";
 
 interface Card {
   kind?: string;
@@ -104,7 +105,7 @@ function BasicCard(props: { card: Card; path: string }) {
       <a
         class="uf-basic-card"
         data-type={type()}
-        href={props.card.url!.trim()}
+        href={publicHref(props.card.url!.trim())}
         target={props.card.openInNewWindow ? "_blank" : undefined}
         rel={props.card.openInNewWindow ? "noopener" : undefined}
       >

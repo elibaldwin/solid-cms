@@ -2,6 +2,7 @@ import { editable, isEditing } from "@cms/solid/edit";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { createMemo, createUniqueId, For, Show } from "solid-js";
 import { PageCards, shown, tagsOf, tileOf, type PageCard } from "./cards";
+import { publicHref } from "../../links";
 
 interface Category {
   name?: unknown;
@@ -100,7 +101,7 @@ export default function RelatedPagesByCategory(props: {
         <PageCards cards={cards()} tile={tileOf(props.tileType)} carousel={props.isMobileCarousel} filters={filters().length > 0 ? matching : undefined} />
         <Show when={seeAll()}>
           {(button) => (
-            <a class="uf-btn uf-index-all" data-look="outline" href={button().url}>
+            <a class="uf-btn uf-index-all" data-look="outline" href={publicHref(button().url)}>
               {button().text}
             </a>
           )}

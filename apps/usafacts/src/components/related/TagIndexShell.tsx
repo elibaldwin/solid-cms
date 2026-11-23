@@ -1,6 +1,7 @@
 import { editable } from "@cms/solid/edit";
 import { createMemo, Show } from "solid-js";
 import { PageCards, shown } from "./cards";
+import { publicHref } from "../../links";
 
 interface Category {
   name?: string;
@@ -52,7 +53,7 @@ export default function TagIndexShell(props: { fields: Record<string, unknown>; 
               <nav class="uf-trail" aria-label="Breadcrumb">
                 <ol>
                   <li>
-                    <a href={value().url}>{value().name}</a>
+                    <a href={publicHref(value().url)}>{value().name}</a>
                   </li>
                 </ol>
               </nav>

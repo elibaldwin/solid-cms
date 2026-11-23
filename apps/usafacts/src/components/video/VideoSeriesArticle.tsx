@@ -3,6 +3,7 @@ import { Image } from "@cms/solid/image";
 import { For, Show } from "solid-js";
 import { assetOf } from "../article/asset";
 import { youtubeThumbnail } from "./player";
+import { publicHref } from "../../links";
 
 interface Video {
   title?: string;
@@ -85,7 +86,7 @@ export default function VideoSeriesArticle(props: {
           {(video, index) => (
             <li>
               <Show when={!video.comingSoon && video.url} fallback={<div class="uf-series-card">{card(video, index())}</div>}>
-                <a class="uf-series-card" href={video.url}>
+                <a class="uf-series-card" href={publicHref(video.url)}>
                   {card(video, index())}
                 </a>
               </Show>
@@ -94,7 +95,7 @@ export default function VideoSeriesArticle(props: {
         </For>
       </ul>
       <Show when={props.seeAllUrl}>
-        <a class="uf-jump" data-style="secondary" href={props.seeAllUrl}>
+        <a class="uf-jump" data-style="secondary" href={publicHref(props.seeAllUrl)}>
           {props.seeAllText || "See all videos"}
         </a>
       </Show>

@@ -2,6 +2,7 @@ import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { For, Show } from "solid-js";
 import { Arrow } from "../newsletter/newsletter";
+import { publicHref } from "../../links";
 
 const COLORS = new Set(["Indigo", "Purple", "Green", "Lavender", "Blue", "Yellow", "Magenta"]);
 
@@ -25,7 +26,7 @@ export default function FancyCard(props: {
   const color = () => (COLORS.has(props.color ?? "") ? props.color!.toLowerCase() : "lavender");
   const pictures = () => Boolean(props.desktopCardImage && props.mobileCardImage);
   return (
-    <a id={props.id} class={["uf-fancy-card", props.class]} data-color={color()} href={props.url || undefined}>
+    <a id={props.id} class={["uf-fancy-card", props.class]} data-color={color()} href={publicHref(props.url || undefined)}>
       <Show
         when={pictures()}
         fallback={

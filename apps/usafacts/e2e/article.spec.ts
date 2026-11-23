@@ -71,7 +71,7 @@ test("SHELL-4: a viz lab page has its own banner and byline, and brand content i
   await standIns(page);
   await page.goto("/articles/the-viz-lab/beams");
   await expect(page.locator(".uf-banner")).toHaveCount(0);
-  await expect(page.locator(".uf-viz-banner").getByRole("link", { name: "The Viz Lab" })).toHaveAttribute("href", "/the-viz-lab/");
+  await expect(page.locator(".uf-viz-banner").getByRole("link", { name: "The Viz Lab" })).toHaveAttribute("href", "/the-viz-lab");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Where the beams reach");
   await expect(page.locator(".uf-published")).toContainText("by The Viz Lab");
   await page.goto("/articles/lights-we-sponsor");

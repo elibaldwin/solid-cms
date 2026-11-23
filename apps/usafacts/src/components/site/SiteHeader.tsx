@@ -1,5 +1,6 @@
 import { For, Show } from "solid-js";
 import { linksOf } from "./links";
+import { publicHref } from "../../links";
 
 export interface SiteHeaderProps {
   newsletterText?: string;
@@ -29,7 +30,7 @@ export default function SiteHeader(props: SiteHeaderProps) {
             <For each={topics()}>
               {(link) => (
                 <li>
-                  <a href={link.url}>{link.title}</a>
+                  <a href={publicHref(link.url)}>{link.title}</a>
                 </li>
               )}
             </For>
@@ -40,7 +41,7 @@ export default function SiteHeader(props: SiteHeaderProps) {
               <For each={topics()}>
                 {(link) => (
                   <li class="uf-nav-overflow">
-                    <a href={link.url}>{link.title}</a>
+                    <a href={publicHref(link.url)}>{link.title}</a>
                   </li>
                 )}
               </For>
@@ -50,7 +51,7 @@ export default function SiteHeader(props: SiteHeaderProps) {
               <For each={linksOf(props.more)}>
                 {(link) => (
                   <li>
-                    <a href={link.url}>{link.title}</a>
+                    <a href={publicHref(link.url)}>{link.title}</a>
                   </li>
                 )}
               </For>
@@ -58,7 +59,7 @@ export default function SiteHeader(props: SiteHeaderProps) {
           </details>
         </nav>
         <div class="uf-header-end">
-          <a class="uf-header-about" href="/about-usafacts/">
+          <a class="uf-header-about" href="/about-usafacts">
             About
           </a>
           <details class="uf-subscribe">
@@ -93,7 +94,7 @@ export default function SiteHeader(props: SiteHeaderProps) {
               <For each={linksOf(props.mobileTopics)}>
                 {(link) => (
                   <li>
-                    <a href={link.url}>{link.title}</a>
+                    <a href={publicHref(link.url)}>{link.title}</a>
                   </li>
                 )}
               </For>
@@ -102,7 +103,7 @@ export default function SiteHeader(props: SiteHeaderProps) {
               <For each={linksOf(props.mobileMore)}>
                 {(link) => (
                   <li>
-                    <a href={link.url}>{link.title}</a>
+                    <a href={publicHref(link.url)}>{link.title}</a>
                   </li>
                 )}
               </For>

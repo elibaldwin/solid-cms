@@ -5,6 +5,7 @@ import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import Button from "../button/Button";
 import { ButtonIcon, knownIcon, lookOf } from "../button/look";
+import { publicHref } from "../../links";
 
 interface CardButton {
   title?: string;
@@ -105,7 +106,7 @@ export default function ButtonCard(props: Props) {
           id={props.id}
           class={["uf-button-card", props.class]}
           data-background={white() ? "white" : undefined}
-          href={only().button.url}
+          href={publicHref(only().button.url)}
           target={only().button.openInNewWindow ? "_blank" : undefined}
           rel={only().button.openInNewWindow ? "noopener" : undefined}
           download={only().button.linkType === "Download" && onThisSite(only().button.url) ? (only().button.downloadFileName?.replace(/^.*\//, "") ?? "") : undefined}

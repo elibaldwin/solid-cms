@@ -100,6 +100,8 @@ interface Visit {
   frameErrors: string[];
   /** Links drawn to a wrapping or click-tracking address (`publicHref` in src/links.ts). */
   tracked: string[];
+  /** Its links to this site, by path and query, each asked for once after the pages are swept. */
+  links: string[];
 }
 
 // The server this starts reads the key from .env, as the app does: Flourish's hosts are on the list only with it.
@@ -109,6 +111,8 @@ let serverHost = "";
 let production: Production | undefined;
 let browser: Browser | undefined;
 const visits: Visit[] = [];
+const linkPages = new Map<string, string[]>();
+const linkStatus = new Map<string, { status: number; location?: string }>();
 const loose: LogLine[] = [];
 try {
   production = args.url ? undefined : await startProduction({ name: "sweep", port: args.port ? Number(args.port) : toolPort(4650), build: !args["no-build"] });
@@ -142,7 +146,7 @@ try {
     }
   };
   const visit = async (context: Awaited<ReturnType<Browser["newContext"]>>, group: SetGroup): Promise<Visit> => {
-    const result: Visit = { type: group.type, path: group.path, components: group.components, pagesWithThisSet: group.pages, status: null, ms: 0, timedOut: false, unsettled: false, consoleErrors: [], serverErrors: [], writes: [], hosts: [], outside: [], frameErrors: [], tracked: [] };
+    const result: Visit = { type: group.type, path: group.path, components: group.components, pagesWithThisSet: group.pages, status: null, ms: 0, timedOut: false, unsettled: false, consoleErrors: [], serverErrors: [], writes: [], hosts: [], outside: [], frameErrors: [], tracked: [], links: [] };
     const hosts = new Set<string>();
     const page = await context.newPage();
     page.on("request", (request) => {
@@ -177,6 +181,14 @@ try {
       result.status = response?.status() ?? null;
       result.unsettled = (await settle(page, 10_000)).timedOut;
       result.tracked = (await page.locator("a[href]").evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""))).filter(isTrackingHref);
+      result.links = await page.locator("a[href]").evaluateAll((links, here) => {
+        const found = new Set<string>();
+        for (const link of links) {
+          const to = new URL((link as HTMLAnchorElement).href);
+          if (to.origin === here) found.add(to.pathname + to.search);
+        }
+        return [...found];
+      }, new URL(base).origin);
     } catch (error) {
       const message = error instanceof Error ? error.message.split("\n")[0]! : String(error);
       if (/timeout/i.test(message)) result.timedOut = true;
@@ -194,6 +206,23 @@ try {
   };
   await Promise.all(Array.from({ length: Math.min(concurrency, targets.length) }, worker));
   collectLog();
+  // Every distinct link to this site on the swept pages, asked for once, not following a redirect.
+  for (const visit of visits) for (const link of visit.links) (linkPages.get(link) ?? linkPages.set(link, []).get(link)!).push(visit.path);
+  const queue = [...linkPages.keys()];
+  await Promise.all(
+    Array.from({ length: 8 }, async () => {
+      while (queue.length > 0) {
+        const link = queue.pop()!;
+        try {
+          const response = await fetch(base + link, { redirect: "manual" });
+          linkStatus.set(link, { status: response.status, location: response.headers.get("location") ?? undefined });
+          await response.body?.cancel();
+        } catch (error) {
+          linkStatus.set(link, { status: 0, location: error instanceof Error ? error.message : String(error) });
+        }
+      }
+    }),
+  );
 } finally {
   await browser?.close();
   await production?.stop();
@@ -210,6 +239,8 @@ const failures = {
   outside: visits.filter((visit) => visit.outside.length > 0),
   tracked: visits.filter((visit) => visit.tracked.length > 0),
 };
+const linkList = [...linkStatus].map(([link, answer]) => ({ link, ...answer, pages: linkPages.get(link)!.length, firstPage: [...linkPages.get(link)!].sort()[0]! }));
+const brokenLinks = linkList.filter((each) => each.status !== 200).sort((a, b) => b.pages - a.pages || (a.link < b.link ? -1 : 1));
 const failed = visits.filter((visit) => Object.values(failures).some((list) => list.includes(visit)));
 const requested = new Map<string, { pages: number; firstPath: string }>();
 for (const visit of visits) {
@@ -237,6 +268,7 @@ const result = {
   hostsRequested: byPages(requested).map(([host, entry]) => ({ host, ...entry, onList: host === serverHost || allowed.has(host) })),
   // Stored markup runs a script or a frame only from a host on the list; anything else isn't run here (QUIET-2).
   hostsInStoredHtml: byPages(storedHosts).map(([host, entry]) => ({ host, kinds: [...entry.kinds].sort(), pages: entry.pages, firstPath: entry.firstPath, runs: rawHtmlHosts.code.includes(host) })),
+  internalLinks: { distinct: linkList.length, ok: linkList.length - brokenLinks.length, notOk: brokenLinks },
   pages: visits.sort((a, b) => (a.type === b.type ? b.pagesWithThisSet - a.pagesWithThisSet : a.type < b.type ? -1 : 1)),
 };
 const first = (list: string[]) => (list[0] ?? "").replace(/\s+/g, " ").slice(0, 160);
@@ -253,6 +285,9 @@ const summary = [
   `- requests that would write, stopped: ${failures.writes.length}`,
   `- pages that requested a host not on the list (QUIET-1): ${failures.outside.length}${failures.outside.length ? ` (${[...new Set(failures.outside.flatMap((visit) => visit.outside))].join(", ")})` : ""}`,
   `- pages that link to a wrapping or click-tracking address: ${failures.tracked.length}`,
+  `- links to this site: ${linkList.length} distinct, ${linkList.length - brokenLinks.length} answer 200; ${brokenLinks.filter((each) => each.status >= 300 && each.status < 400).length} redirect, ${brokenLinks.filter((each) => each.status === 404).length} answer 404, ${brokenLinks.filter((each) => each.status !== 404 && (each.status < 300 || each.status >= 400)).length} answer otherwise`,
+  ...brokenLinks.slice(0, 40).map((each) => `  - ${each.link}: ${each.status}${each.location ? ` to ${each.location}` : ""}, on ${each.pages} page${each.pages === 1 ? "" : "s"} (${each.firstPage})`),
+  ...(brokenLinks.length > 40 ? [`  - and ${brokenLinks.length - 40} more, in result.json`] : []),
   ...(loose.length ? [`- server log errors between pages: ${loose.length}`] : []),
   `Not settled 10 s after loading (not a failure): ${visits.filter((visit) => visit.unsettled).length}.`,
   "",

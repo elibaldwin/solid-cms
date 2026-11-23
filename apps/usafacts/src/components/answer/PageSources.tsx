@@ -1,5 +1,6 @@
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { For, Show } from "solid-js";
+import { publicHref } from "../../links";
 
 /** An article's own sources, as it stores them: no references (SHELL-4). */
 interface InlineSource {
@@ -75,7 +76,7 @@ export default function PageSources(props: { datasets?: unknown; sources?: unkno
                   <li>
                     <Show when={agency.logo}>{(logo) => <Image asset={logo()} alt="" class="uf-agency-logo" sizes="7.5rem" />}</Show>
                     <Show when={agency.url} fallback={<p class="uf-agency-name">{agency.name}</p>}>
-                      <a class="uf-agency-name" href={agency.url} rel="noopener">
+                      <a class="uf-agency-name" href={publicHref(agency.url)} rel="noopener">
                         {agency.name}
                       </a>
                     </Show>

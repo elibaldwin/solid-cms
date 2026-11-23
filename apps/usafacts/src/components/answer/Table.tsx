@@ -1,6 +1,7 @@
 import { isEditing } from "@cms/solid/edit";
 import { createMemo, createSignal, createUniqueId, For, Show } from "solid-js";
 import Sources, { uniqueSources } from "./Sources";
+import { publicHref } from "../../links";
 
 type Cell = string | number;
 interface Row {
@@ -65,7 +66,7 @@ export default function Table(props: { tableContent?: unknown; maxRows?: number;
   const linkOf = (text: Cell | null | undefined) => (text === undefined || text === null ? undefined : links().get(normal(String(text))));
   const cell = (text: Cell | null | undefined) => (
     <Show when={linkOf(text)} fallback={text ?? ""}>
-      {(href) => <a href={href()}>{text}</a>}
+      {(href) => <a href={publicHref(href())}>{text}</a>}
     </Show>
   );
   return (

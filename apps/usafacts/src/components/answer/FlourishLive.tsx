@@ -3,6 +3,7 @@ import { isServer } from "@solidjs/web";
 import { For, NoHydration, Show, createEffect } from "solid-js";
 import { fileName, toCsv, useChart } from "./chart";
 import { chartHref, chartJson, chartRows, liveState, skeletonHeights, type FlourishJson, type SkeletonHeight } from "./flourish";
+import { publicHref } from "../../links";
 
 /** How near the viewport a chart is when it starts, and how long it has to draw before its fallback stays. */
 const NEAR = "600px 0px";
@@ -135,14 +136,14 @@ export default function FlourishLive(props: { json?: unknown; remoteJsonUrl?: un
             <p class="uf-chart-downloads">
             <Show when={chart.image?.url}>
               {(href) => (
-                <a href={href()} download={fileName(chart.title, "image.png")}>
+                <a href={publicHref(href())} download={fileName(chart.title, "image.png")}>
                   Download image
                 </a>
               )}
             </Show>
             <Show when={csv()}>
               {(href) => (
-                <a href={href()} download={fileName(chart.title, "data.csv")}>
+                <a href={publicHref(href())} download={fileName(chart.title, "data.csv")}>
                   Download CSV
                 </a>
               )}

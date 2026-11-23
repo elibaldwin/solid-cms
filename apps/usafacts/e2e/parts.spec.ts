@@ -79,7 +79,7 @@ test("an archive with its arrow folds its cards away and opens them; without one
   await expect(reports.getByRole("link", { name: "The harbor in 2025" })).toBeVisible();
 });
 
-test("a stored link to a wrapping address leads to the one it wraps, and one to a click-tracking address draws its text with no link", async ({ page }, testInfo) => {
+test("a stored link to a wrapping address leads to the one it wraps, one to a click-tracking address draws its text with no link, and one on this site is written as its page's path", async ({ page }, testInfo) => {
   ready(testInfo.project.name);
   await page.goto(PATH);
   const letters = page.locator(".uf-archive").filter({ hasText: "Past letters" });
@@ -92,6 +92,9 @@ test("a stored link to a wrapping address leads to the one it wraps, and one to 
   await expect(page.getByRole("link", { name: "the tide office" })).toHaveAttribute("href", "https://harbor.example/office");
   await expect(page.getByText("the tracked note")).toBeVisible();
   await expect(page.getByRole("link", { name: "the tracked note" })).toHaveCount(0);
+  // A link on this site is written as its page's path is stored, its query and anchor kept.
+  await expect(page.getByRole("link", { name: "the high tide chart" })).toHaveAttribute("href", "/harbor/charts?tide=high#map");
+  await expect(page.getByRole("link", { name: "Open the charts" })).toHaveAttribute("href", "/harbor/charts");
   // Nowhere on the page links to either kind.
   const hrefs = await page.locator("a[href]").evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
   expect(hrefs.filter((href) => /safelinks|klclick/.test(href))).toEqual([]);
@@ -180,4 +183,12 @@ test("the sticky button stays at the bottom of the screen and links to its secti
   expect(box.y + box.height).toBeLessThanOrEqual(800);
   await button.click();
   await expect(page.getByRole("heading", { name: "Sign here" })).toBeInViewport();
+});
+
+test("a page asked for with a closing slash is sent to its path, its query kept", async ({ request }, testInfo) => {
+  ready(testInfo.project.name);
+  const slashed = await request.get(`${PATH}/?tide=high`, { maxRedirects: 0 });
+  expect(slashed.status()).toBe(301);
+  expect(slashed.headers().location).toBe(`${PATH}?tide=high`);
+  expect((await request.get(`${PATH}/`)).status()).toBe(200);
 });

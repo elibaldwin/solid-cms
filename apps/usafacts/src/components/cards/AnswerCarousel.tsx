@@ -1,5 +1,6 @@
 import { For, Show, createSignal } from "solid-js";
 import { ArrowButton } from "../layout/track";
+import { publicHref } from "../../links";
 
 interface Item {
   answerPage?: unknown;
@@ -55,7 +56,7 @@ export default function AnswerCarousel(props: { heading?: string; answerPages?: 
                   {(item, at) => (
                     <div class="uf-answer-carousel-slide" data-state={state(at())} aria-hidden={state(at()) === "current" ? undefined : "true"} inert={state(at()) === "current" ? undefined : true}>
                       <p class="uf-answer-carousel-title">{item.title}</p>
-                      <a class="uf-btn" data-look="outline-on-grey" href={item.url} target="_blank" rel="noopener">
+                      <a class="uf-btn" data-look="outline-on-grey" href={publicHref(item.url)} target="_blank" rel="noopener">
                         {item.cta}
                       </a>
                     </div>

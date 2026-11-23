@@ -1,3 +1,4 @@
+import { publicHref } from "../../links";
 import { For, Show } from "solid-js";
 
 export interface SourceEntry {
@@ -57,7 +58,7 @@ export default function Sources(props: { sources: SourceEntry[] }) {
                 </Show>
                 <Show when={source.sourceDisplayUrl ?? source.url}>
                   {(href) => (
-                    <a href={href()} rel="noopener">
+                    <a href={publicHref(href())} rel="noopener">
                       {source.urlDisplayText || href()}
                     </a>
                   )}

@@ -1,6 +1,7 @@
 import { editable } from "@cms/solid/edit";
 import { Show } from "solid-js";
 import { Arrow } from "../newsletter/newsletter";
+import { publicHref } from "../../links";
 
 /**
  * A callout to another page (REL-3): the article it references, when it has one, gives its title and address in place
@@ -26,7 +27,7 @@ export default function Callout(props: {
     <Show
       when={props.variant === "aside"}
       fallback={
-        <a id={props.id} class={["uf-callout", props.class]} href={href()} target={props.openInNewWindow ? "_blank" : undefined} rel={props.openInNewWindow ? "noopener" : undefined}>
+        <a id={props.id} class={["uf-callout", props.class]} href={publicHref(href())} target={props.openInNewWindow ? "_blank" : undefined} rel={props.openInNewWindow ? "noopener" : undefined}>
           <span class="uf-callout-text">
             <Show when={props.preheading}>
               <span class="uf-callout-pre" data-cms-edit={editable("preheading")}>
@@ -54,7 +55,7 @@ export default function Callout(props: {
       }
     >
       <aside id={props.id} class={["uf-callout-aside", props.class]}>
-        <a href={href()} target={props.openInNewWindow ? "_blank" : undefined} rel={props.openInNewWindow ? "noopener" : undefined}>
+        <a href={publicHref(href())} target={props.openInNewWindow ? "_blank" : undefined} rel={props.openInNewWindow ? "noopener" : undefined}>
           <span class="uf-callout-bulb" aria-hidden="true" />
           <span data-cms-edit={own()}>{title()}</span>
           <Arrow />

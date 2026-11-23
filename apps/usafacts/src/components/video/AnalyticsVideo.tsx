@@ -2,6 +2,7 @@ import { isEditing } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { createSignal, Show } from "solid-js";
 import { youtubeThumbnail } from "./player";
+import { publicHref } from "../../links";
 
 interface VideoConfig {
   videoId?: string;
@@ -77,7 +78,7 @@ export default function AnalyticsVideo(props: { url?: string; title?: string; th
       </Show>
       <Show when={config()?.source?.url}>
         {(url) => (
-          <a class="uf-video-source" href={url()}>
+          <a class="uf-video-source" href={publicHref(url())}>
             {config()?.source?.label || "Transcript & sources"}
           </a>
         )}

@@ -2,6 +2,7 @@ import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { For, Show } from "solid-js";
 import AnalyticsVideo from "./AnalyticsVideo";
+import { publicHref } from "../../links";
 
 interface Crumb {
   title?: string;
@@ -50,14 +51,14 @@ export default function VideoBanner(props: {
                     <For each={crumbs()}>
                       {(crumb) => (
                         <li>
-                          <a href={crumb.url}>{crumb.title}</a>
+                          <a href={publicHref(crumb.url)}>{crumb.title}</a>
                         </li>
                       )}
                     </For>
                     <Show when={current()}>
                       <li aria-current="page">
                         <Show when={props.currentPageUrl?.trim()} fallback={<span data-cms-edit={editable("currentPage")}>{current()}</span>}>
-                          <a href={props.currentPageUrl} data-cms-edit={editable("currentPage")}>
+                          <a href={publicHref(props.currentPageUrl)} data-cms-edit={editable("currentPage")}>
                             {current()}
                           </a>
                         </Show>
