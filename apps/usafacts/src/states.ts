@@ -130,4 +130,20 @@ export const states: Readonly<Record<string, ComponentState>> = {
     note: "Works with no script (QUIET-4): a form the page answers, its months and item read from the address by queries on the imported price tables. One item is compared at a time, where the live site compares several. Left out: the Flourish charts of the value over time and of the items.",
   },
   CustomGuideTile: { state: "simplified", note: "Drawn as the live site draws it, with the older tile. A theme color is drawn as its palette scale. Its article count isn't shown, as on the live site." },
+  ContentModal: {
+    state: "simplified",
+    note: "An island (COMP-2), though its button opens and closes the sheet, a modal dialog, with no script, as does any button that names its modal id (Peakaboo collapse's Show more). The script only hides a sticky button while the section it names, or the footer, is in view. Left out: marking the jump link of the section in view for screen readers, the fade at the sheet's foot, and starting the sheet's embeds only when it opens. The editor draws the sheet's blocks under its button, to be edited.",
+  },
+  PeakabooCollapse: {
+    state: "simplified",
+    note: "No script. The fade goes once the end of the text is in view only where the browser can drive it by scrolling (Chrome and Safari); elsewhere it stays. With no modal id it scrolls on a phone too, where the live site cuts the text off.",
+  },
+  VideoBanner: {
+    state: "simplified",
+    note: "An island for its video: the thumbnail, then the host's player in place once the reader presses play (QUIET-1, QUIET-3). The jump link is a link to the section's anchor. Left out: the video's duration (reading it would ask the host before play), the wider frame on a phone, and the analytics events.",
+  },
+  ScrollyTelling: {
+    state: "simplified",
+    note: "An island (COMP-2). Each step's chart is a Flourish visualisation through its public embed (CHART-6), where the live site uses the Live API's story player and the key. A chart loads as its step comes near and is kept, so going back doesn't reload it. Without script the steps show, and the chart says it isn't available. Left out: the step announcements for screen readers, and the analytics events. The editor draws every step, as the page does.",
+  },
 };

@@ -23,4 +23,7 @@ export const islands = {
   AnimatedHeadlineRotation: lazy(() => import("./components/basic/AnimatedHeadlineRotation")),
   VideoSeries: lazy(() => import("./components/video/VideoSeries")),
   VideoPlayerModal: lazy(() => import("./components/video/VideoPlayerModal")),
+  VideoBanner: lazy(() => import("./components/video/VideoBanner")),
+  ContentModal: lazy(() => import("./components/modal/ContentModal")),
+  ScrollyTelling: lazy(() => import("./components/charts/ScrollyTelling")),
 };
