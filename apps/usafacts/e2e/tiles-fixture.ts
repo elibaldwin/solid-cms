@@ -1,0 +1,104 @@
+// Invented content for the cards, charts and lists of the basic pages (group B): button cards, a featured
+// visualization, linked tiles in their section, an older chart card, a listing, an asset list, the related content by
+// topic and the interactive charts. Nothing here is from the export.
+// "bun e2e/tiles-fixture.ts <database url>" makes it.
+import { createCms } from "@cms/core/server";
+import { createPostgresDb } from "@cms/core/postgres";
+import config from "../cms.config";
+
+const [url] = process.argv.slice(2);
+const db = createPostgresDb(url!, { max: 2 });
+const cms = createCms({ config, db });
+const id = (n: number) => `p${String(n).padStart(31, "0")}`;
+const put = async (type: string, n: number, data: Record<string, unknown>) => {
+  if (await cms.get(id(n))) await cms.save(id(n), data);
+  else await cms.create(type, data, { id: id(n) });
+  await cms.publish(id(n));
+};
+const doc = (text: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] });
+// Each top block's anchor is its id, so the tests find it by it.
+const page = (n: number, title: string, path: string, blocks: ({ id: string } & Record<string, unknown>)[] = []) =>
+  put("basic-page", n, { title, path, indexable: true, searchable: true, blocks: blocks.map((block) => ({ ...block, anchor: block.id })) });
+
+await put("asset", 1, { url: "/svg/arrowhead--down.svg", mime: "image/svg+xml", width: 16, height: 16 });
+await page(10, "Tide pools", "/shore/tide-pools");
+await page(11, "Kelp forests", "/shore/kelp-forests");
+await page(12, "Sea otters", "/shore/sea-otters");
+
+await page(20, "Shore kit", "/shore/kit", [
+  {
+    id: "one-button",
+    type: "ButtonCard",
+    props: {
+      title: doc("Pool worksheet"),
+      description: doc("Questions to answer at low tide."),
+      background: "White",
+      button1: { title: "Open the worksheet", url: "/shore/tide-pools", color: "Light grey", fill: true },
+      button2: { title: "", url: "" },
+    },
+  },
+  {
+    id: "two-buttons",
+    type: "ButtonCard",
+    props: {
+      title: doc("Otter worksheet"),
+      button1: { title: "Read about otters", url: "/shore/sea-otters", color: "Black" },
+      button2: { title: "Read about kelp", url: "/shore/kelp-forests", fill: false, openInNewWindow: true },
+    },
+  },
+  { id: "featured", type: "FeaturedVisualization", props: { url: "/shore/kelp-forests", image: { asset: id(1) }, buttonText: "Explore", accessibleLabel: "Kelp cover by bay" } },
+  {
+    id: "tiles",
+    type: "LinkedTilesSection",
+    props: {},
+    slots: { children: [{ id: "otter-tile", type: "LinkedTile", props: { title: "Otters at rest", description: "Where otters float.", url: "/shore/sea-otters" }, slots: { children: [{ id: "otter-image", type: "Image", props: { image: { asset: id(1) } } }] } }] },
+  },
+  { id: "old-card", type: "ChartCard", props: { title: "Title", subtitle: "Subtitle" }, slots: { children: [{ id: "old-card-text", type: "RichText", props: { body: doc("A chart drawn as an image") } }] } },
+  { id: "listing", type: "ArticleListing", props: { title: "Tide pools", subtitle: "What lives where the sea goes out.", url: "/shore/tide-pools", openLinkInNewTab: true } },
+  {
+    id: "assets",
+    type: "AssetList",
+    props: {
+      number: 3,
+      title: "Why do tides turn?",
+      titleUrl: "abcdefghijk",
+      thumbnail: { asset: id(1) },
+      thumbnailUrl: "/shore/tide-pools",
+      buttons: [
+        { label: "Kelp page", variant: "Single", destinationType: "URL", url: "/shore/kelp-forests" },
+        {
+          label: "Worksheets",
+          variant: "Dropdown",
+          options: [
+            { label: "Download the sheet", destinationType: "Document", document: "/files/tide-sheet.pdf", url: "" },
+            { label: "Open the otter page", destinationType: "URL", url: "/shore/sea-otters", openInNewWindow: true },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    id: "by-topic",
+    type: "GeoRelevantRelatedContent",
+    props: {
+      prePickerTitle: "Shore facts in",
+      tabs: [
+        { tabLabel: "Pools", cards: [{ url: "https://example.org/shore/tide-pools/", updatedCadenceOverride: doc("Updates weekly") }, { url: "/shore/nowhere" }] },
+        { tabLabel: "Forests", cards: [{ url: "/shore/kelp-forests" }, { url: "/shore/sea-otters/" }] },
+      ],
+    },
+  },
+  {
+    id: "steps",
+    type: "InteractiveChartWrapper",
+    props: {
+      title: "Pools by year",
+      experienceType: "paginated",
+      flourishIds: [{ id: "1111111" }, { id: "2222222" }],
+      paginatorItems: [{ description: "Pools first counted." }, { description: "Pools counted again." }],
+      sources: [{ agencyName: "Shore Survey Office" }],
+    },
+  },
+  { id: "picker", type: "InteractiveChartWrapper", props: { title: "Pools", experienceType: "picker", prePickerTitle: "Pools counted in {location, select, US {the } other {}}", flourishIds: [{ id: "3333333" }, { id: "4444444" }] } },
+]);
+await db.close();

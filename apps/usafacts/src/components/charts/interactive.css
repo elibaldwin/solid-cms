@@ -1,0 +1,99 @@
+/* The interactive chart wrapper: its charts, one at a time, and Back and Next with each chart's words between them. */
+.uf-icw-place {
+  color: var(--color-location);
+}
+.uf-icw-pages {
+  position: relative;
+}
+.uf-icw-page:not([data-current]) {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.uf-icw-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-S);
+  padding: var(--spacing-S) 0;
+}
+.uf-icw-words {
+  flex: 1;
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-body-sm-font-size);
+  line-height: var(--type-body-sm-line-height);
+}
+.uf-icw-words p {
+  margin: 0;
+}
+.uf-icw-words p:not([data-current]) {
+  display: none;
+}
+.uf-icw-step {
+  padding: var(--spacing-base-L) var(--spacing-XXS);
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--color-button-grey);
+  color: var(--color-primary-on-dark);
+  font-family: inherit;
+  font-size: var(--type-cta-text-font-size);
+  font-weight: var(--type-cta-text-font-weight);
+  line-height: var(--button-line-height);
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+.uf-icw-step[data-look="back"] {
+  background: var(--palette-white);
+  color: var(--color-primary-on-white);
+}
+.uf-icw-nav .uf-icw-step:is(:hover, :focus-visible) {
+  background: var(--palette-magenta-500);
+  color: var(--color-primary-on-dark);
+}
+.uf-icw-step:focus-visible,
+.uf-icw-dot:focus-visible {
+  outline: var(--focus-outline-width) dashed var(--color-button-dark);
+  outline-offset: var(--focus-outline-offset);
+}
+.uf-icw-step:disabled {
+  display: none;
+}
+.uf-icw-dots {
+  display: flex;
+  justify-content: center;
+  gap: var(--spacing-base-L);
+}
+.uf-icw-dot {
+  width: var(--spacing-base-L);
+  height: var(--spacing-base-L);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-button-light);
+  cursor: pointer;
+}
+.uf-icw-dot[aria-current] {
+  background: var(--color-button-dark);
+}
+@media (--breakpoint-md) {
+  .uf-icw-nav {
+    flex-direction: row;
+    align-items: center;
+    margin: var(--spacing-XS) 0;
+    padding: var(--spacing-XS);
+    border-radius: var(--radius-sm);
+    background: var(--palette-white);
+  }
+  .uf-icw-step[data-look="back"] {
+    background: var(--color-background-medium);
+  }
+  .uf-icw-words {
+    max-width: 31.25rem;
+    margin: 0 auto;
+    text-align: center;
+  }
+  .uf-icw-step:disabled {
+    display: block;
+    visibility: hidden;
+  }
+}

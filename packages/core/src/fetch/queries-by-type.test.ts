@@ -16,9 +16,10 @@ const listed = f.queryAny(["story", "note"], {
 });
 const formats = f.multiSelect(["long", "short", "video"]);
 const picked = f.queryAny(["story", "note"], { select: { title: true, path: true }, where: { path: { in: { prop: "links", key: "url" } } }, orderBy: { title: "asc" }, limit: 10 });
+const tabbed = f.queryAny(["story", "note"], { select: { title: true }, where: { path: { in: { prop: "tabs", key: "cards.url" } } }, orderBy: { title: "asc" }, limit: 10 });
 const one = f.query("story", { select: { title: true }, where: { path: { in: { prop: "link" } } }, limit: 10 });
 const form = f.query("story", { select: { title: true }, where: { format: { url: "format" } }, params: ["amount"], limit: 5 });
-const components = [comp("List", { formats, items: listed }), comp("Picked", { links: f.array(f.object({ url: f.text() })), items: picked }), comp("One", { link: f.text(), items: one }), comp("Form", { rows: form })];
+const components = [comp("List", { formats, items: listed }), comp("Picked", { links: f.array(f.object({ url: f.text() })), items: picked }), comp("One", { link: f.text(), items: one }), comp("Form", { rows: form }), comp("Tabbed", { tabs: f.array(f.object({ cards: f.array(f.object({ url: f.text() })) })), items: tabbed })];
 const story = page("story", { route: "/stories/:slug", fields: { title: f.text({ required: true }), format: f.text({ default: "long" }) }, allow: components });
 const note = page("note", { route: "/notes/:slug", fields: { title: f.text({ required: true }), labels: f.array(f.text()) }, allow: components });
 const config = defineConfig({ pages: [story, note], components });
@@ -29,14 +30,14 @@ beforeAll(async () => {
   for (const [title, format] of [["Long read", "long"], ["Short read", "short"]] as const) await ctx.cms.publish(await ctx.cms.create("story", { title, format, path: `/stories/${format}` }));
   // Stored before the field had a value: it reads as the field's default.
   await ctx.cms.publish(await ctx.cms.create("story", { title: "Old read", path: "/stories/old" }));
-  await ctx.cms.publish(await ctx.cms.create("note", { title: "Note", labels: ["tides"], path: "/notes/a", blocks: [block("List", { formats: ["long"] }), block("List", { formats: ["video"] }), block("List"), block("Picked", { links: [{ url: "https://example.org/stories/short/" }, { url: " /stories/long?from=here " }, { url: "/stories/none" }] }), block("One", { link: "/stories/short/" }), block("Form")] }));
+  await ctx.cms.publish(await ctx.cms.create("note", { title: "Note", labels: ["tides"], path: "/notes/a", blocks: [block("List", { formats: ["long"] }), block("List", { formats: ["video"] }), block("List"), block("Picked", { links: [{ url: "https://example.org/stories/short/" }, { url: " /stories/long?from=here " }, { url: "/stories/none" }] }), block("One", { link: "/stories/short/" }), block("Form"), block("Tabbed", { tabs: [{ cards: [{ url: "/stories/long/" }, { url: "" }] }, { cards: [{ url: "https://example.org/notes/a" }] }, {}] })] }));
 });
 afterAll(() => ctx.raw.close());
 
 test("REL-2: a list across types reads each type's own fields, and a list prop narrowed to one type's values filters only by those", async () => {
   const { page: fetched } = await ctx.cms.fetchPage("/notes/a");
   const [long, video, all] = fetched!.blocks.slice(0, 3).map((each) => (each.props.items as QueryList<Record<string, unknown>>).items);
-  expect(fetched!.blocks).toHaveLength(6);
+  expect(fetched!.blocks).toHaveLength(7);
   expect(long).toEqual([expect.objectContaining({ title: "Long read", format: "long" }), expect.objectContaining({ title: "Note", labels: ["tides"] }), expect.objectContaining({ title: "Old read" })]);
   expect(long![0]).not.toHaveProperty("labels");
   // None of the prop's values is a story's format, so stories aren't filtered by it.
@@ -50,6 +51,11 @@ test("REL-2: pages picked by the addresses in a list of links, written with the 
   expect(items.map((item) => item.title)).toEqual(["Long read", "Short read"]);
   // A single address is a list of one.
   expect((fetched!.blocks[4]!.props.items as QueryList<{ title: string }>).items.map((item) => item.title)).toEqual(["Short read"]);
+});
+
+test("REL-2: pages picked by the addresses in lists inside a list, a tab's cards", async () => {
+  const { page: fetched } = await ctx.cms.fetchPage("/notes/a");
+  expect((fetched!.blocks[6]!.props.items as QueryList<{ title: string }>).items.map((item) => item.title)).toEqual(["Long read", "Note"]);
 });
 
 test("QUIET-4: a list's component reads more of the address, a form's other fields, and the page is cached by them", async () => {

@@ -74,8 +74,8 @@ test("GEN-2 and GEN-3: every component, as a placeholder with its inputs as prop
   expect(card).toContain('units: f.multiSelect(["mm", "in"], { default: ["mm"] }),');
   expect(card).toContain("slots: { children: {} },");
   expect(generated.mapping.renamed["Station card"]).toEqual({ id: "idInput" });
-  // Used but not registered: props from what its blocks hold.
-  expect(source).toContain('component(placeholder("LegacyBanner", []), {\n    name: "LegacyBanner",\n    mode: "static",\n    group: "Not registered",\n    props: {\n      message: f.text(),');
+  // Used but not registered: props from what its blocks hold, and a slot for the blocks inside it.
+  expect(source).toContain('component(placeholder("LegacyBanner", ["children"]), {\n    name: "LegacyBanner",\n    mode: "static",\n    group: "Not registered",\n    props: {\n      message: f.text(),\n    },\n    slots: { children: {} },');
   // Builder's Text is the RichText block, with everything imported text uses.
   expect(source).not.toContain('name: "Text"');
   expect(generated.mapping.components).toMatchObject({ Text: "RichText", "": "Box", Symbol: "fragment", "Chart wrapper": "Chart wrapper" });

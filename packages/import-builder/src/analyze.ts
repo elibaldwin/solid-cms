@@ -52,6 +52,8 @@ export interface Analysis {
   undeclaredKinds: Record<string, Record<string, Record<string, number>>>;
   /** The options of components the registry doesn't describe (built-ins and unregistered ones), by kind, keyed by component and option. */
   componentOptions: Record<string, Record<string, Record<string, number>>>;
+  /** The uses of those components that have blocks inside them, by component: those get a children slot. */
+  componentChildren: Record<string, number>;
   /** TEST-5: the options of registered components that their inputs don't declare, with how many uses give each a value. */
   undeclaredOptions: Record<string, Record<string, number>>;
   localizedValues: Tally;
@@ -198,6 +200,7 @@ export async function analyze(source: ExportSource, options: AnalyzeOptions = {}
     undeclared: {},
     undeclaredKinds: {},
     componentOptions: {},
+    componentChildren: {},
     undeclaredOptions: {},
     presence: {},
     localizedValues: tally(),
@@ -311,6 +314,7 @@ export async function analyze(source: ExportSource, options: AnalyzeOptions = {}
                   const kind = valueKind(inner);
                   (options[option] ??= {})[kind] = (options[option]![kind] ?? 0) + 1;
                 }
+                if (Array.isArray(value.children) && value.children.length > 0) analysis.componentChildren[name] = (analysis.componentChildren[name] ?? 0) + 1;
               }
               if (name === "Symbol") {
                 const symbol = value.component?.options?.symbol;

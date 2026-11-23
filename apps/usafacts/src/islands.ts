@@ -30,4 +30,5 @@ export const islands = {
   ContactForm: lazy(() => import("./components/forms/ContactForm")),
   ContactFormArticle: lazy(() => import("./components/forms/ContactFormArticle")),
   Counter: lazy(() => import("./components/parts/Counter")),
+  InteractiveChartWrapper: lazy(() => import("./components/charts/InteractiveChartWrapper")),
 };
