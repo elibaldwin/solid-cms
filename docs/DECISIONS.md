@@ -153,6 +153,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0145 — Articles: their shell, Datawrapper's image until its hosts are allowed, and Flourish's public embed (SHELL-4, CHART-5, CHART-6)](#0145--articles-their-shell-datawrappers-image-until-its-hosts-are-allowed-and-flourishs-public-embed-shell-4-chart-5-chart-6) | active. Waits on the owner for Datawrapper's frame |
 | [0146 — Hosts a chart's frame asks, while the owner decides (QUIET-1, CHART-6)](#0146--hosts-a-charts-frame-asks-while-the-owner-decides-quiet-1-chart-6) | active. Narrows 0145 |
 | [0147 — M42's speed: the editor, a reference condition, and page weight (AUTHOR-2, PERF-1, PERF-2)](#0147--m42s-speed-the-editor-a-reference-condition-and-page-weight-author-2-perf-1-perf-2) | active |
+| [0148 — Artwork the live site keeps in its code, and an SVG's currentColor (SHELL-1, SHELL-2)](#0148--artwork-the-live-site-keeps-in-its-code-and-an-svgs-currentcolor-shell-1-shell-2) | active |
 
 <!-- /index -->
 
@@ -2070,3 +2071,10 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **A condition through a reference compiles to the row's column against the matching ids**, found once (`= any(array(select ...))`), not an `exists` per row. The compiler never negates a condition, so the two match the same rows. The column's index serves it.
 - **Page weight is what the browser transferred at load**, by kind (the page's HTML, stylesheets, scripts), recorded by the side-by-side for both sides (`weights.md`). usafacts.org was asked once more for this (approved as within SIDE-2).
 - **Not done, recorded in FINDINGS:** an index for list fields, the publish date on each type's table, and a list's total counted only when it's shown. Each is a migration or a query option, for after v7.
+
+## 0148 — Artwork the live site keeps in its code, and an SVG's currentColor (SHELL-1, SHELL-2)
+
+**Status:** active.
+
+- **The banner's icon** is the image as uploaded: its black lines stay, and what it draws in `currentColor` takes the theme's icon token, as on the live site, which draws it inline. The asset library serves an SVG with `?color=<hex>` for that (3 or 6 hex digits; anything else, or a color asked of another kind of file, is refused). It was a mask in one color, which lost the lines.
+- **The logo and the footer's social icons** are artwork in the live site's code, not content: the import has neither, and only token values may be taken from that code. The header keeps the wordmark and the footer the networks' names, until the owner gives the artwork as files.

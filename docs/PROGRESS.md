@@ -49,8 +49,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
-- v7, still to fix (seen in the side-by-side): the banner's icon in one color (the live icons keep black lines), the wordmark where the live site has its logo, the footer's social links as words where the live site has icons.
-- v7, waiting on the owner (the peer is asking): the sibling query stops at 500 places, so the picker and a table's row links reach only the first 500 of a question with more (3,733 at most); Datawrapper's frame hosts; `cdn.jsdelivr.net` for two viz lab charts; YouTube's thumbnail host for the video cards.
+- v7, waiting on the owner (the peer is asking): the sibling query stops at 500 places, so the picker and a table's row links reach only the first 500 of a question with more (3,733 at most); Datawrapper's frame hosts; `cdn.jsdelivr.net` for two viz lab charts; YouTube's thumbnail host for the video cards; the logo and the social icons as files, which the live site keeps in its code (DECISIONS 0148).
 - v7, M40: when InlineNewsletter is drawn, NEEDS-3 checks again that a published answer page follows its newsletter configuration's new title. COVER-3 hid the placeholder that showed it.
 - v7, the long tail: 48 of 100 basic pages, none on HOME-1's list or in the sample, still have an undrawn component (SourcesOnFooter, SymbolSkeleton, ButtonCard, ChartCard and others; FINDINGS' "M41 and M42"). A heading block above a hidden one still shows.
 - AUTHOR-2: the editor is ready on the largest answer page in 415 to 430 ms, against 364 ms with placeholders; the article and basic page are as fast or faster. The drawn components' chunks load after the page.
