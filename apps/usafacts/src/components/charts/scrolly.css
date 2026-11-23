@@ -1,0 +1,134 @@
+/*
+ * Scrolly Telling (CHART-7): on grey, the steps down one side and the chart held in view on the other from lg up; on a
+ * phone the chart is held under the header and the steps pass over it. In an article it reaches the page's edges.
+ */
+.uf-scrolly {
+  position: relative;
+  background: var(--palette-grey-20);
+}
+.uf-article-body > .uf-scrolly {
+  --uf-bleed: calc(50% - 50vw);
+  width: 100vw;
+  margin-inline: var(--uf-bleed);
+}
+.uf-article:has(.uf-scrolly) {
+  overflow-x: clip;
+}
+.uf-scrolly-steps,
+.uf-scrolly-visual {
+  grid-row: 1;
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.uf-scrolly-steps {
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+.uf-scrolly-step {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: calc(100vh - var(--size-header-height));
+}
+.uf-scrolly-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-S);
+  padding: var(--spacing-XS);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--palette-white) 95%, transparent);
+  backdrop-filter: blur(var(--spacing-XS));
+  pointer-events: auto;
+  transition: scale 0.2s ease-in-out;
+}
+.uf-scrolly-step[aria-current] .uf-scrolly-card {
+  scale: 1.02;
+}
+.uf-scrolly-title {
+  margin: 0;
+  font-size: var(--type-display-4-font-size);
+  font-weight: var(--type-display-4-font-weight);
+  line-height: var(--type-display-4-line-height);
+  letter-spacing: var(--type-display-4-letter-spacing);
+}
+.uf-scrolly-visual {
+  position: sticky;
+  top: var(--size-header-height);
+  align-self: start;
+  padding-block: var(--spacing-L);
+}
+.uf-scrolly-chart {
+  position: relative;
+  height: max(12.5rem, calc(100vh - var(--size-header-height) - 2 * var(--spacing-L)));
+}
+.uf-scrolly-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s, visibility 0s 0.3s;
+}
+.uf-scrolly-frame[data-shown] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.3s, visibility 0s;
+}
+.uf-scrolly-note {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+}
+.uf-scrolly[data-ready] .uf-scrolly-note {
+  visibility: hidden;
+}
+@media (--breakpoint-md) {
+  .uf-scrolly-visual {
+    padding-block: var(--spacing-dXXL);
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-scrolly-steps {
+    grid-column: 1 / 6;
+    pointer-events: auto;
+  }
+  .uf-scrolly-visual {
+    grid-column: 7 / 13;
+    height: calc(100vh - var(--size-header-height));
+  }
+  .uf-scrolly-chart {
+    height: 100%;
+  }
+  .uf-scrolly-card {
+    padding: 0;
+    background: none;
+    backdrop-filter: none;
+  }
+  .uf-scrolly-body {
+    padding: var(--spacing-L) var(--spacing-XS);
+    border-radius: var(--radius-sm);
+    background: var(--palette-white);
+  }
+  .uf-scrolly-step[aria-current] .uf-scrolly-card {
+    scale: none;
+  }
+  .uf-scrolly-step[aria-current] .uf-scrolly-body {
+    scale: 1.02;
+  }
+  .uf-scrolly-body {
+    transition: scale 0.2s ease-in-out;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .uf-scrolly-step[aria-current] .uf-scrolly-card,
+  .uf-scrolly-step[aria-current] .uf-scrolly-body {
+    scale: none;
+  }
+}

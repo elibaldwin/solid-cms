@@ -19,7 +19,7 @@ export interface SiteFooterProps {
  */
 export default function SiteFooter(props: SiteFooterProps) {
   return (
-    <footer class="uf-footer">
+    <footer id="site-footer" class="uf-footer">
       <section class="uf-footer-lead">
         <p class="uf-wordmark uf-wordmark-large" aria-hidden="true">
           USAFacts

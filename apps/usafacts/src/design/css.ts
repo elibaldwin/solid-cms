@@ -32,6 +32,9 @@ import videoHome from "../components/video/video-home.css?inline";
 import guide from "../components/guide/guide.css?inline";
 import lists from "../components/related/lists.css?inline";
 import calculator from "../components/calculator/calculator.css?inline";
+import modal from "../components/modal/modal.css?inline";
+import videoBanner from "../components/video/banner.css?inline";
+import scrolly from "../components/charts/scrolly.css?inline";
 import css from "./site.css?inline";
 
 /** Each type style as a class, `.type-display-1`, and the headings in theirs: every value is the style's own token. */
@@ -44,7 +47,7 @@ export const typeCss = Object.entries(tokens.type)
   .join("");
 
 /** The site's own stylesheet, after the starter blocks': the faces that are here, the type styles, then site.css. */
-export const siteCss = () => fontFaceCss() + typeCss + withBreakpoints(css + chrome + answer + picker + richText + table + disclosure + pcmEntry + layout + charts + cards + newsletter + related + video + button + collapsible + basicCard + quiz + article + embeds + guides + series + grid + carousels + basic + home + homeCards + videoHome + guide + lists + calculator, config);
+export const siteCss = () => fontFaceCss() + typeCss + withBreakpoints(css + chrome + answer + picker + richText + table + disclosure + pcmEntry + layout + charts + cards + newsletter + related + video + button + collapsible + basicCard + quiz + article + embeds + guides + series + grid + carousels + basic + home + homeCards + videoHome + guide + lists + calculator + modal + videoBanner + scrolly, config);
 
 /** The faces the first screen needs, when they are here. */
 export const fonts = () => preloadFonts();

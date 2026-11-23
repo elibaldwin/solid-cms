@@ -1,0 +1,163 @@
+import { execFileSync } from "node:child_process";
+import type { Page, Route } from "@playwright/test";
+import { e2eDatabase, expect, openEditor, test } from "@cms/e2e";
+import { pageHosts } from "../src/hosts";
+
+// The sheet, the peekaboo, the video banner and the story in steps, on invented content (COMP-2, QUIET-1, QUIET-3,
+// CHART-7).
+const PLEDGE = "/river-pledge";
+const VIDEOS = "/river-videos";
+const STEPS = "/articles/river-steps";
+
+test.describe.configure({ mode: "serial" });
+// oxlint-disable-next-line no-empty-pattern
+test.beforeAll(({}, testInfo) => {
+  execFileSync("bun", ["e2e/interactive-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
+});
+
+/** Every request to another host is answered by a stand-in here, and recorded: nothing leaves the machine. */
+async function standIns(page: Page) {
+  const requests: string[] = [];
+  const origin = new URL(test.info().project.use.baseURL!).host;
+  await page.route("**/*", (route: Route) => {
+    const url = new URL(route.request().url());
+    if (url.host === origin) return route.continue();
+    requests.push(`${url.host}${url.pathname}`);
+    return route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Stand-in</title>" });
+  });
+  return requests;
+}
+
+test.describe("with no script", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("COMP-2: a sheet opens from its button, from a sticky one and from a peekaboo's Show more, and closes with Escape or its close button", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(PLEDGE);
+    const numbers = page.getByRole("dialog", { name: "See the numbers" });
+    await expect(numbers).toBeHidden();
+    await page.getByRole("button", { name: "See the numbers" }).click();
+    await expect(numbers).toBeVisible();
+    await expect(numbers.getByText("Forty rivers were measured.")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(numbers).toBeHidden();
+
+    const pledge = page.getByRole("dialog", { name: "The river pledge" });
+    await page.getByRole("button", { name: "Sign the pledge" }).click();
+    await expect(pledge).toBeVisible();
+    await expect(pledge.getByRole("link", { name: "Sign" })).toHaveAttribute("href", "#sign");
+    await expect(pledge.getByText("Sign below to join the pledge.")).not.toBeInViewport();
+    await pledge.getByRole("link", { name: "Sign" }).click();
+    await expect(pledge.getByText("Sign below to join the pledge.")).toBeInViewport();
+    await pledge.getByRole("button", { name: "Close" }).click();
+    await expect(pledge).toBeHidden();
+
+    // From lg up the peekaboo's text scrolls in its box, and Show more isn't there.
+    const peek = page.locator(".uf-peek");
+    await expect(peek.getByRole("button", { name: "Show more" })).toBeHidden();
+    expect(await peek.locator(".uf-peek-scroll").evaluate((element) => getComputedStyle(element).overflowY)).toBe("auto");
+
+    // On a phone the text is cut short, and Show more opens the sheet it names.
+    await page.setViewportSize({ width: 390, height: 800 });
+    expect(await peek.locator(".uf-peek-scroll").evaluate((element) => [getComputedStyle(element).overflowY, element.scrollHeight > element.clientHeight])).toEqual(["hidden", true]);
+    await peek.getByRole("button", { name: "Show more" }).click();
+    await expect(pledge).toBeVisible();
+    await expect(pledge.getByText("Clean rivers need every town upstream.")).toBeVisible();
+  });
+});
+
+test("COMP-2: a sticky sheet button floats at the foot of the screen, and hides while the section it names, or the footer, is in view", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(PLEDGE);
+  const sticky = page.getByRole("button", { name: "Sign the pledge" });
+  await expect(sticky).toBeInViewport();
+  const box = (await sticky.boundingBox())!;
+  expect(box.y + box.height).toBeGreaterThan(700);
+
+  await page.getByText("The pledge form is here.").scrollIntoViewIfNeeded();
+  await expect(sticky).toBeHidden();
+  await page.getByText("Rivers carry a third of the country's drinking water.").scrollIntoViewIfNeeded();
+  await expect(sticky).toBeVisible();
+  await page.locator("#site-footer").scrollIntoViewIfNeeded();
+  await expect(sticky).toBeHidden();
+});
+
+test("QUIET-1, QUIET-3: a video banner draws its trail, episode, title and bylines, links down the page, and asks the video's host for nothing until play, then plays in place", async ({ page }) => {
+  const requests = await standIns(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(VIDEOS);
+  await page.waitForLoadState("networkidle");
+  const banner = page.locator(".uf-vbanner");
+  await expect(banner.getByRole("heading", { level: 1 })).toHaveText("River videos");
+  const trail = banner.getByRole("navigation", { name: "Breadcrumb" });
+  await expect(trail.getByRole("link")).toHaveText(["Rivers", "All videos"]);
+  await expect(trail.getByRole("link", { name: "All videos" })).toHaveAttribute("href", "/river-videos");
+  await expect(banner.getByText("Episode 2")).toBeVisible();
+  await expect(banner.locator(".uf-vbanner-person")).toHaveText(["River Crew", "Valley Desk"]);
+  await expect(banner.getByText("Short films about where the water goes.")).toBeVisible();
+
+  const jump = banner.getByRole("link", { name: "Jump to the maps" });
+  await expect(jump).toHaveAttribute("href", "#maps");
+  await jump.click();
+  await expect(page.getByText("The maps of every basin.")).toBeInViewport();
+  await page.evaluate(() => scrollTo(0, 0));
+
+  expect(requests).toEqual([]);
+  await expect(async () => {
+    await banner.getByRole("button", { name: "Play video: Where rivers start" }).click({ timeout: 1000 });
+    await expect(banner.locator("iframe")).toHaveAttribute("src", /^https:\/\/www\.youtube-nocookie\.com\/embed\/abcdefghijk\?autoplay=1/, { timeout: 1000 });
+  }).toPass();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const played = pageHosts({ flourishKey: false, played: true });
+  expect(requests.map((request) => request.split("/")[0]).filter((host) => !played.has(host!))).toEqual([]);
+});
+
+test("CHART-7, QUIET-1: a story in steps holds its chart in view beside the steps, and each step brings its own chart forward, or keeps the one before", async ({ page }) => {
+  const requests = await standIns(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(STEPS);
+  const story = page.locator(".uf-scrolly");
+  const shown = story.locator("iframe[data-shown]");
+  const step = (words: string) => story.locator(".uf-scrolly-step", { hasText: words });
+  const middle = async (words: string) => {
+    await step(words).evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      scrollBy(0, box.top + box.height / 2 - innerHeight / 2);
+    });
+  };
+
+  await middle("Rain falls on the hills.");
+  await expect(step("Rain falls on the hills.")).toHaveAttribute("aria-current", "step");
+  await expect(shown).toHaveAttribute("src", "https://flo.uri.sh/visualisation/1111111/embed?auto=1");
+  const [steps, chart] = [(await story.locator(".uf-scrolly-steps").boundingBox())!, (await story.locator(".uf-scrolly-chart").boundingBox())!];
+  expect(chart.x).toBeGreaterThan(steps.x + steps.width - 1);
+  expect(chart.y).toBeGreaterThanOrEqual(0);
+  expect(chart.y + chart.height).toBeLessThanOrEqual(800);
+
+  await middle("The streams fill.");
+  await expect(step("The streams fill.")).toHaveAttribute("aria-current", "step");
+  await expect(shown).toHaveAttribute("src", "https://flo.uri.sh/visualisation/1111111/embed?auto=1");
+
+  await middle("The river leaves its banks.");
+  await expect(step("The river leaves its banks.")).toHaveAttribute("aria-current", "step");
+  await expect(shown).toHaveAttribute("src", "https://flo.uri.sh/visualisation/2222222/embed?auto=1");
+  await expect(story.locator("iframe")).toHaveCount(2);
+
+  const allowed = pageHosts({ flourishKey: false });
+  expect(requests.map((request) => request.split("/")[0]).filter((host) => !allowed.has(host!))).toEqual([]);
+  expect(requests).toContain("flo.uri.sh/visualisation/2222222/embed");
+});
+
+test("AUTHOR-1: in the editor a sheet's blocks are drawn under its button, and its label is typed in place", async ({ page }, testInfo) => {
+  void testInfo;
+  const frame = await openEditor(page, `q${"2".padStart(31, "0")}`, { fresh: true });
+  await expect(frame.getByText("Forty rivers were measured.")).toBeVisible();
+  await expect(frame.locator("dialog")).toHaveCount(0);
+  const label = frame.locator(".uf-modal-trigger span", { hasText: "See the numbers" });
+  await label.click();
+  await expect(label).toHaveAttribute("contenteditable", "plaintext-only");
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("See the counts");
+  await page.keyboard.press("Enter");
+  await expect(frame.locator(".uf-modal-trigger span", { hasText: "See the counts" })).toBeVisible();
+});

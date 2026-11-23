@@ -1,0 +1,144 @@
+/* Video Banner: a video page's heading on grey, its words beside the video from lg up and above it below. */
+.uf-vbanner {
+  padding-block: var(--spacing-mXL);
+  background: var(--color-background-medium);
+}
+.uf-vbanner-info,
+.uf-vbanner-video {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.uf-vbanner-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-XXS);
+}
+.uf-vbanner-video {
+  margin-top: var(--spacing-M);
+}
+@media (--breakpoint-md) {
+  .uf-vbanner {
+    padding-block: var(--spacing-dXL);
+  }
+  .uf-vbanner-video {
+    margin-top: var(--spacing-L);
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-vbanner-info {
+    grid-column: 1 / 7;
+    grid-row: 1;
+    align-self: center;
+    padding-right: var(--spacing-M);
+  }
+  .uf-vbanner-video {
+    grid-column: 7 / 13;
+    grid-row: 1;
+    align-self: center;
+    margin-top: 0;
+  }
+}
+.uf-vbanner-trail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-XXS);
+}
+.uf-vbanner-episode {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  padding: var(--spacing-base-M) var(--spacing-base-L);
+  border-radius: var(--radius-full);
+  background: var(--palette-grey-50);
+  color: var(--color-primary-on-white);
+  font-family: var(--type-eyebrow-sm-font-family);
+  font-size: var(--type-eyebrow-sm-font-size);
+  font-weight: var(--type-eyebrow-sm-font-weight);
+  line-height: var(--type-eyebrow-sm-line-height);
+  text-transform: var(--type-eyebrow-sm-text-transform);
+}
+.uf-vbanner-heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-S);
+}
+.uf-vbanner-title {
+  margin: 0;
+  color: var(--color-primary-on-white);
+  font-size: var(--type-display-1-font-size);
+  font-weight: var(--type-display-1-font-weight);
+  line-height: var(--type-display-1-line-height);
+  letter-spacing: var(--type-display-1-letter-spacing);
+}
+.uf-vbanner-meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-XXS);
+}
+.uf-vbanner-byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-XXS);
+  margin: 0;
+  color: var(--color-secondary-on-white);
+  font-family: var(--type-eyebrow-font-family);
+  font-size: var(--type-eyebrow-font-size);
+  font-weight: var(--type-eyebrow-font-weight);
+  line-height: var(--type-eyebrow-line-height);
+  text-transform: var(--type-eyebrow-text-transform);
+}
+.uf-vbanner-person {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-base-L);
+}
+.uf-vbanner-avatar {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--radius-full);
+  object-fit: cover;
+}
+.uf-vbanner-times {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+.uf-vbanner-description {
+  margin: 0;
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-body-lg-font-size);
+  font-weight: var(--type-body-lg-font-weight);
+  line-height: var(--type-body-lg-line-height);
+}
+.uf-vbanner-jump {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: var(--spacing-base-L);
+  margin-top: var(--spacing-XXS);
+  padding: var(--spacing-XXS) var(--spacing-S);
+  border: 1px solid var(--color-button-dark);
+  border-radius: var(--radius-full);
+  color: var(--color-primary-on-white);
+  font-size: var(--type-cta-text-font-size);
+  font-weight: var(--type-cta-text-font-weight);
+  line-height: var(--type-cta-text-line-height);
+  text-decoration: none;
+  transition: border-color 0.15s;
+}
+.uf-vbanner-jump:is(:hover, :focus-visible) {
+  border-color: var(--palette-magenta-500);
+}
+.uf-vbanner-jump:active {
+  border-color: var(--palette-magenta-600);
+}
+.uf-vbanner-jump svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+/* What the jump link goes to stops below the header. */
+.uf-basic :target {
+  scroll-margin-top: var(--size-header-height);
+}

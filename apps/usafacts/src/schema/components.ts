@@ -1149,10 +1149,10 @@ export const imported = [
       }),
     },
   }),
-  component(placeholder("Sheet", ["blocks"]), {
+  component(islands.ContentModal, {
     name: "ContentModal",
     label: "Sheet",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
       triggerLabel: f.text({
@@ -2635,7 +2635,7 @@ export const imported = [
       }),
     },
   }),
-  component(placeholder("Peakaboo collapse", []), {
+  component(deferred(() => import("../components/modal/PeakabooCollapse")), {
     name: "PeakabooCollapse",
     label: "Peakaboo collapse",
     mode: "static",
@@ -2652,7 +2652,7 @@ export const imported = [
       }),
       contentModalId: f.text({
         label: "Content modal id",
-        help: "Same value as “Modal id” on the Content Modal this button should open (mobile “Show more”).",
+        help: "The modal id of the Sheet that Show more opens on a phone.",
       }),
     },
   }),
@@ -3093,10 +3093,10 @@ export const imported = [
       configuration: f.json(),
     },
   }),
-  component(placeholder("Scrolly Telling", []), {
+  component(islands.ScrollyTelling, {
     name: "ScrollyTelling",
     label: "Scrolly Telling",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
       steps: f.array(
@@ -3111,7 +3111,7 @@ export const imported = [
             indent: true,
             required: true,
           }),
-          flourishId: f.text({ label: "Flourish ID", help: "Optional (will use previous chart if empty)" }),
+          flourishId: f.text({ label: "Flourish ID", help: "The Flourish visualisation this step shows. Leave it empty to keep the previous step's chart." }),
         }),
       ),
     },
@@ -3563,17 +3563,17 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(placeholder("Video Banner", []), {
+  component(islands.VideoBanner, {
     name: "VideoBanner",
     label: "Video Banner",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
       videoUrl: f.text({ label: "Video URL", help: "YouTube or Vimeo URL for the banner video", required: true }),
       videoThumbnail: f.image({ label: "Video Thumbnail", help: "Thumbnail shown before the video plays" }),
       videoTitle: f.text({
-        label: "Video Title (analytics)",
-        help: "Title used for video analytics only. Autofilled from YouTube or Vimeo when the Video URL changes; edit to override.",
+        label: "Video title",
+        help: "Names the video for screen readers. Leave it empty to use the banner's title.",
       }),
       title: f.text({ help: "Main banner headline", required: true }),
       description: f.multiline(),
