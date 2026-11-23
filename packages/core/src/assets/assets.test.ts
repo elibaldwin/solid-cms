@@ -112,6 +112,21 @@ describe("PLAT-2: the asset library", () => {
     expect((await get(`/media/${id}/mark.svg?w=320`)).status).toBe(404);
   });
 
+  test("an SVG's currentColor is drawn in the color the address gives; anything else asked a color is refused", async () => {
+    const svg = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="20" height="20" fill="currentColor"/><rect x="20" width="20" height="20" fill="black"/></svg>');
+    const id = await library.upload({ name: "house.svg", data: svg });
+    const plain = await (await get(`/media/${id}/house.svg`)).text();
+    expect(plain).toContain('fill="currentColor"');
+    const colored = await get(`/media/${id}/house.svg?color=b98af2`);
+    expect(colored.headers.get("content-security-policy")).toContain("sandbox");
+    const text = await colored.text();
+    expect(text).toContain('fill="#b98af2"');
+    expect(text).toContain('fill="black"');
+    expect((await get(`/media/${id}/house.svg?color=red;x`)).status).toBe(400);
+    const photo = await library.upload({ name: "a.jpg", data: await quarters(40, 40) });
+    expect((await get(`/media/${photo}/a.jpg?color=b98af2`)).status).toBe(400);
+  });
+
   test("descriptive fields can be changed; the file's own facts can't", async () => {
     const id = await library.upload({ name: "a.jpg", data: await quarters(400, 400) });
     await library.update(id, { alt: "Four colors", credit: "Ada", license: "CC0", folder: "Tests", focalX: 0.25, focalY: 7, url: "/elsewhere", mime: "text/html", width: 1 });

@@ -54,7 +54,8 @@ export interface AssetLibrary {
   folders(): Promise<string[]>;
   /**
    * Answers a GET under the storage's base URL: a stored file, or with `?w=` a resized copy, made on first request
-   * and kept. Null when the URL is not under the base URL, so a host can try it before its own routes.
+   * and kept. An SVG with `?color=` (a hex color, without its #) has its `currentColor` drawn in that color, as it
+   * would be inline. Null when the URL is not under the base URL, so a host can try it before its own routes.
    */
   serve(request: Request): Promise<Response | null>;
 }
@@ -219,7 +220,11 @@ export function createAssetLibrary(options: {
         const data = await storage.get(key);
         const extension = key.slice(key.lastIndexOf(".") + 1);
         const mime = Object.entries(IMAGE_EXTENSIONS).find(([, known]) => known === extension)?.[0] ?? UPLOAD_TYPES[extension];
-        return data && mime ? answer(data, mime) : refuse(404, "Not found");
+        if (!data || !mime) return refuse(404, "Not found");
+        const color = url.searchParams.get("color");
+        if (color === null) return answer(data, mime);
+        if (mime !== "image/svg+xml" || !/^(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(color)) return refuse(400, "Only an SVG takes a color, as 3 or 6 hex digits.");
+        return answer(new TextEncoder().encode(new TextDecoder().decode(data).replace(/currentColor/gi, `#${color}`)), mime);
       }
       const parsed = parseVariant(url.searchParams, { widths, ratios });
       if (!parsed.ok) return refuse(400, parsed.error);
