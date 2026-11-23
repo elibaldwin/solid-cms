@@ -157,6 +157,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0149 — The owner's answers: Datawrapper, two hosts and every place (QUIET-1, CHART-5, PICK-1)](#0149--the-owners-answers-datawrapper-two-hosts-and-every-place-quiet-1-chart-5-pick-1) | active. Replaces 0145's holding state and 0146's held-back charts; REQUIREMENTS-v7 section 2, rows 10 to 12 |
 | [0150 — The long tail: what the last 26 components draw (COMP-1, COMP-2, HOME-3, QUIET-1)](#0150--the-long-tail-what-the-last-26-components-draw-comp-1-comp-2-home-3-quiet-1) | active |
 | [0151 — Stored links to click-tracking addresses (QUIET-1, REQUIREMENTS-v7 section 2, row 4)](#0151--stored-links-to-click-tracking-addresses-quiet-1-requirements-v7-section-2-row-4) | active. The spec author's ruling, 2026-11-23 |
+| [0152 — Addresses with a closing slash, and links checked in the sweep (PLAT-6, COVER-4)](#0152--addresses-with-a-closing-slash-and-links-checked-in-the-sweep-plat-6-cover-4) | active |
 
 <!-- /index -->
 
@@ -2112,3 +2113,11 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **It is decided as the page is drawn, not by rewriting the content:** `publicHref` in `src/links.ts`. Rich text applies it to every link mark, through a rule the app sets with `setLinkRule` from `@cms/solid/links` (a plain module, so the CLI's loading of the config doesn't pull in JSX); the archive and the button call it for their addresses. A button with no address left is drawn without one, as it already was.
 - **Not click tracking, so kept:** Klaviyo's and Mailchimp's web views of past newsletters (`manage.kmail-lists.com`, `www.klaviyo.com/campaign/…/web-view`, `mailchi.mp`), which are the newsletters themselves, and `utm_` parameters on ordinary addresses.
 - **The sweep** counts the pages that link to either kind (none).
+
+## 0152 — Addresses with a closing slash, and links checked in the sweep (PLAT-6, COVER-4)
+
+**Status:** active.
+
+- **The host sends a page path ending in a slash to the path without it** (301, its query kept). Core refuses a stored path with a closing slash, so the redirect hides no page; the root, `/admin` and the media route are left alone, and the address it sends to starts with a single slash, so it can't name another site. Any site on the CMS gets links written this way: the live site ran with trailing slashes, and pasted links have them.
+- **The usafacts app draws every stored address through `publicHref`:** an address on this site in its page's stored form (no closing slash; query and anchor kept), so a reader isn't redirected; an address on another site written without its scheme (`www.bls.gov/cpi/`) gets `https://`, where the browser would have read it as a path here; an address the export broke (`[object Object]`) draws its text. The app's own literal links were corrected.
+- **The sweep asks for every distinct link to this site** on the swept pages, without following a redirect, and lists those that don't answer 200 with the pages they're on (`internalLinks` in result.json).
