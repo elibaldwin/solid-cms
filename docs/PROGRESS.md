@@ -56,7 +56,6 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 - AUTHOR-2: the editor is ready on the largest answer page in 415 to 430 ms, against 364 ms with placeholders; the article and basic page are as fast or faster. The drawn components' chunks load after the page.
 - PERF-1: reads went up with the related lists in every statement (answers 38.7 ms at the median). An index for list fields, the publish date on each type's table, and a total counted only when shown are recorded in FINDINGS for after v7.
 - PERF-2: this server doesn't compress, and inlines the site's CSS into every page (173 KB of the home page's 200).
-- COMP-4: the dropped options that change a block's look (an image's fit and position, a column's width, a section's max width) aren't yet checked against the sample.
 - Nothing in v6.
 
 ## v7 measurements (2026-11-22, after M42)
@@ -126,6 +125,7 @@ Visual polish, judged in the gallery's before and after and in the owner's QA ro
 - COVER-2, COMP-3: docs/usafacts-components.md, written by `bun run components` from the schema, src/scope.ts and src/states.ts.
 - COVER-4: `bun run sweep` in apps/usafacts, run by hand at each milestone (this file's "v7 measurements").
 - CHART-1: answered in DECISIONS 0139 and FINDINGS' "CHART-1".
+- COMP-4: every look option the sample's pages have, read from the export: none changes how they look (FINDINGS' "M41 and M42").
 - COVER-5: `bun run coverage` after each milestone, the table in this file's "v7 measurements" and FINDINGS.
 - AUTHOR-2, PERF-1, PERF-2: measured outside `verify` (the editor measurement, `bun run reads`, the side-by-side's `weights.md`), recorded in FINDINGS' "M41 and M42".
 - SIDE-1, SIDE-2, SIDE-3: the fixed sample (src/sample.ts) and `bun run side-by-side`, redone at each milestone; never in git.
