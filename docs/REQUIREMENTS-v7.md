@@ -44,6 +44,9 @@ Status: v7.0 (2026-11-22). Builds on v1 to v6 ([REQUIREMENTS.md](REQUIREMENTS.md
 | 7 | **No component code is ported from `cms-application`.** Components are written new, for Solid and this CMS. Token values are data and are migrated faithfully, then used consistently. |
 | 8 | **The live site's data fetching isn't reproduced.** Every read is a projection or a query in the page's one statement (v3's NEEDS). |
 | 9 | **usafacts is ejected now** (OWN-6, DECISIONS 0118): the schema is source kept by hand. |
+| 10 | **Datawrapper charts are shown as their images** (later the same day). Their frame also calls Datawrapper's view counter, so they aren't framed. |
+| 11 | **Two more hosts are allowed:** `cdn.jsdelivr.net`, which a Flourish template asks for inside Flourish's frame, and YouTube's image host, for video thumbnails. The player itself still loads only on play. |
+| 12 | **The location picker lists every place** that answers the page's question, as the live one does, even where that makes the page heavier. Changing the feature would make the comparison with the live site less equal. |
 
 ---
 
@@ -115,7 +118,7 @@ On the live site much of a page isn't blocks: its templates draw the banner, the
 
 ### 3.6 Pickers and related pages (PICK, REL, M40 and M41)
 
-- **PICK-1 (MUST): the location picker** lists the pages that answer the same question for other places (the `siblings` and `top` queries the import config declares), grouped by kind of place, and goes to the chosen one. A table's rows link to their places' pages the same way.
+- **PICK-1 (MUST): the location picker** lists the pages that answer the same question for other places (the `siblings` and `top` queries the import config declares), grouped by kind of place, and goes to the chosen one. A table's rows link to their places' pages the same way. It lists every place, with no cap (section 2, row 12; 3,733 at most), still in the page's one statement, and carries only what the picker and the row links show. The weight and read time this adds are recorded.
 - **PICK-2 (MUST, M41): the agency and other pickers** on explainers, from the page's own stored options.
 - **REL-1 (MUST): Related pages is a query,** in the page's statement: pages of the listed types in this page's category, then its secondary category, without this page, newest first, as many as the block asks for. The live site ranks by meaning with a search service; record that this is an approximation.
 - **REL-2 (SHOULD, M42): the other lists** (by category, brand articles, recent articles, recently asked questions, the manual cards) as queries. Filters work on what the query returned.
