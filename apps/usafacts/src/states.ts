@@ -13,7 +13,7 @@ const contactOff = "Drawn in full. The name, email and message must be filled, a
 export const states: Readonly<Record<string, ComponentState>> = {
   GeoPickerTitle: { state: "simplified", note: "The location picker is a list that opens in place, with no script; the live site's search in it is left out. The banner's icon is one color: the live site keeps its black lines too." },
   BigNumberGroup: { state: "simplified", note: "Its sources open in place rather than in a dialog." },
-  Table: { state: "simplified", note: "Sorting by a column is left out. Its sources open in place rather than in a dialog. A row links to its place's page only when that page is in the question's first 500 places (the siblings query's limit)." },
+  Table: { state: "simplified", note: "Sorting by a column is left out. Its sources open in place rather than in a dialog." },
   Group: { state: "simplified", note: "The analytics tag it adds to link clicks isn't sent (QUIET-2)." },
   ABTestWrapper: { state: "inert", note: "The control is drawn and the variant isn't: no A/B test service is called (QUIET-3). The editor shows the variant under a note." },
   PCMEntry: { state: "inert", note: "Drawn with its question, which can't be changed or sent: the AI chat isn't called (QUIET-3). The live site hides it behind a feature flag." },
@@ -37,7 +37,7 @@ export const states: Readonly<Record<string, ComponentState>> = {
   BasicPageNewsletterAsk: { state: "inert", note: `${signUpOff} The tall variant is drawn as the highlight, without its swoosh.` },
   AnalyticsVideo: {
     state: "simplified",
-    note: "The thumbnail, then the host's own player (YouTube's no-cookie player, or Vimeo's with do-not-track) once the reader presses play, in a lightbox or in place (QUIET-1, QUIET-3). Left out: annotations, chapters, the playlist, sharing, tracking, autoplay and a muted start, the duration, and a configured video's phone version (its desktop video plays). With no thumbnail it shows its title on a dark frame: the host's own thumbnail would be a request to the host before play.",
+    note: "The thumbnail, then the host's own player (YouTube's no-cookie player, or Vimeo's with do-not-track) once the reader presses play, in a lightbox or in place (QUIET-1, QUIET-3). Left out: annotations, chapters, the playlist, sharing, tracking, autoplay and a muted start, the duration, and a configured video's phone version (its desktop video plays). With no thumbnail of its own it shows YouTube's, or its title on a dark frame for another host.",
   },
   RelatedPages: {
     state: "simplified",
@@ -77,7 +77,7 @@ export const states: Readonly<Record<string, ComponentState>> = {
   "Missing symbol": { state: "inert", note: "A Builder symbol the export didn't have: there is nothing to draw. The editor says so." },
   VideoSeriesArticle: {
     state: "simplified",
-    note: "A row of cards that scrolls sideways, or a grid; the carousel's arrows are left out. A card with no uploaded image shows a dark frame: a YouTube thumbnail would be a request to YouTube before anyone presses play (QUIET-1).",
+    note: "A row of cards that scrolls sideways, or a grid; the carousel's arrows are left out. A card with no uploaded image shows its YouTube video's thumbnail.",
   },
   LayoutGrid: { state: "simplified", note: "The live site's layout grid (HOME-3). Show Grid Overlay draws the columns in the editor only, never on a public page." },
   GridItem: { state: "simplified", note: "Its columns and rows per width, as stored. Its element is a div or a section, the two the content uses; article, aside and hr are drawn as a div." },
@@ -102,9 +102,9 @@ export const states: Readonly<Record<string, ComponentState>> = {
   AnswerCarousel: { state: "simplified", note: "An island (COMP-2), read through its references (REL-3). A fact fades in place; the live site's sliding, and its repeating of short lists to fill the band, are left out. No impression analytics." },
   VideoSeries: {
     state: "simplified",
-    note: "An island when it is a carousel (COMP-2). A card with only a YouTube address shows a dark frame: YouTube's thumbnail would be a request to the video host before play (QUIET-1). The editor's warnings about the number of videos are left out.",
+    note: "An island when it is a carousel (COMP-2). A card with only a YouTube address shows YouTube's thumbnail. The editor's warnings about the number of videos are left out.",
   },
-  FeaturedVideo: { state: "simplified", note: "Without a thumbnail of its own, a dark frame instead of YouTube's (QUIET-1). The duration is the block's own: reading it from YouTube would ask the host before play." },
+  FeaturedVideo: { state: "simplified", note: "Without a thumbnail of its own, YouTube's. The duration is the block's own: reading it from YouTube would ask the player's host before play." },
   VideoPlayerModal: {
     state: "simplified",
     note: "An island (COMP-2): YouTube's no-cookie player opens in a dialog only when its button is pressed (QUIET-1, QUIET-3). It plays in the dialog whatever Hide Lightbox says; autoplay, a muted start, the ?playing address and tracking are left out.",
@@ -179,6 +179,6 @@ export const states: Readonly<Record<string, ComponentState>> = {
   ArticleListing: { state: "simplified", note: "Its subtitle is plain text, where the live site reads it as markup. Clicks aren't tracked (QUIET-2)." },
   AssetList: {
     state: "simplified",
-    note: "Its files as buttons, a menu of them opening in place with no script. Left out: the button that downloads every file as one zip (it builds the zip with a script that fetches each file), YouTube's own thumbnail when none is uploaded (a request to YouTube before anyone presses play, QUIET-1), the row that turns into a stack when the buttons don't fit (they wrap instead), and the analytics events.",
+    note: "Its files as buttons, a menu of them opening in place with no script. Left out: the button that downloads every file as one zip (it builds the zip with a script that fetches each file), the row that turns into a stack when the buttons don't fit (they wrap instead), and the analytics events.",
   },
 };

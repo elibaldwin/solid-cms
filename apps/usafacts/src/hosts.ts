@@ -14,37 +14,36 @@ export interface AllowedHost {
 
 /**
  * What a drawn Flourish chart requests: its template, the visualisation and its styles (DECISIONS 0139). Some of its
- * templates load their fonts from Google, from inside Flourish's own frame: they come with the chart.
+ * templates load their fonts from Google, or a library from jsDelivr, from inside Flourish's own frame: they come with
+ * the chart (the owner allowed jsDelivr, DECISIONS 0149).
  */
-export const flourishHosts = ["public.flourish.studio", "flourish-api.com", "flo.uri.sh", "tiles.flourish.studio", "fonts.googleapis.com", "fonts.gstatic.com"] as const;
+export const flourishHosts = ["public.flourish.studio", "flourish-api.com", "flo.uri.sh", "tiles.flourish.studio", "fonts.googleapis.com", "fonts.gstatic.com", "cdn.jsdelivr.net"] as const;
 
 /** Datawrapper's charts, for its embeds (CHART-5). */
 export const datawrapperHosts = ["datawrapper.dwcdn.net"] as const;
 
 /**
  * Whether a Datawrapper chart is framed. Datawrapper's frame also asks pt.dwcdn.net (a stylesheet named for the chart,
- * which looks like a view counter) and static.dwcdn.net (its fonts), which aren't on the list: until the owner decides,
- * a Datawrapper chart shows its image (DECISIONS 0145).
+ * which looks like a view counter) and static.dwcdn.net (its fonts): the owner chose the chart's image, unframed
+ * (DECISIONS 0145, 0149).
  */
 export const datawrapperFrames = false;
 
-/** Flourish's public embed (CHART-6), which needs no key: the frame, the visualisation, and the fonts some templates load. */
-export const flourishEmbedHosts = ["flo.uri.sh", "public.flourish.studio", "fonts.googleapis.com", "fonts.gstatic.com"] as const;
+/** Flourish's public embed (CHART-6), which needs no key: the frame, the visualisation, and the fonts and libraries some templates load. */
+export const flourishEmbedHosts = ["flo.uri.sh", "public.flourish.studio", "fonts.googleapis.com", "fonts.gstatic.com", "cdn.jsdelivr.net"] as const;
 
-/**
- * Flourish visualisations whose templates also ask a host that isn't on the list (cdn.jsdelivr.net, two viz lab charts):
- * until the owner decides, they show their fallback and aren't framed (DECISIONS 0145).
- */
-export const flourishHeldBack: ReadonlySet<string> = new Set(["30112833", "30112873"]);
+/** YouTube's thumbnails, shown as images before anyone presses play (the owner allowed them, DECISIONS 0149). */
+export const videoImageHosts = ["i.ytimg.com"] as const;
 
 /** The players a video opens once the reader presses play, and not before. */
-export const videoHosts = ["www.youtube-nocookie.com", "www.youtube.com", "i.ytimg.com", "player.vimeo.com", "i.vimeocdn.com"] as const;
+export const videoHosts = ["www.youtube-nocookie.com", "www.youtube.com", "player.vimeo.com", "i.vimeocdn.com"] as const;
 
 /** Where a remote chart's JSON is: the server reads it (CHART-8), and the page never asks for it. */
 export const chartDataHosts = ["staticweb.usafacts.org"] as const;
 
 export const allowedHosts: readonly AllowedHost[] = [
   ...remoteHosts.map((host): AllowedHost => ({ host, use: "images" })),
+  ...videoImageHosts.map((host): AllowedHost => ({ host, use: "images" })),
   ...flourishHosts.map((host): AllowedHost => ({ host, use: "charts", when: "key" })),
   ...datawrapperHosts.map((host): AllowedHost => ({ host, use: "embeds" })),
   ...flourishEmbedHosts.map((host): AllowedHost => ({ host, use: "charts" })),

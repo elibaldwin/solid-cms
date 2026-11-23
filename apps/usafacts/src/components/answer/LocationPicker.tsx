@@ -17,7 +17,9 @@ export function placeGroups(siblings: unknown, top: unknown): PickGroup[] {
   const byKind = new Map<string, { name: string; path: string }[]>();
   for (const place of listed(siblings)) {
     const type = place.geoLocation?.type ?? "Other";
-    byKind.set(type, [...(byKind.get(type) ?? []), { name: nameOf(place), path: place.path }]);
+    const places = byKind.get(type) ?? [];
+    places.push({ name: nameOf(place), path: place.path });
+    byKind.set(type, places);
   }
   const rank = (type: string) => (ORDER.includes(type) ? ORDER.indexOf(type) : ORDER.length);
   const groups = [...byKind]

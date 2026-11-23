@@ -10,3 +10,9 @@ export function youtubeId(value: string | undefined): string | undefined {
 
 /** YouTube's no-cookie player for a video, started, with nothing of the host's loaded before (QUIET-1, QUIET-3). */
 export const youtubePlayer = (id: string) => `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3`;
+
+/** A YouTube video's thumbnail, from YouTube's image host (allowed as an image, DECISIONS 0149), for an address or id. */
+export function youtubeThumbnail(value: string | undefined): string | undefined {
+  const id = youtubeId(value);
+  return id ? `https://i.ytimg.com/vi/${encodeURIComponent(id)}/hqdefault.jpg` : undefined;
+}

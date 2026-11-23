@@ -29,11 +29,15 @@ export async function affectedBy(db: Db, id: string, maxDepth: number): Promise<
   return rows.map((row) => row.id);
 }
 
-/** A listener that posts each event to a URL as JSON. Delivery failures are logged, never thrown. */
+/**
+ * A listener that posts each event to a URL as JSON, its tags with `all`, the tag of a page that reads more entries than
+ * its headers can name (`cacheTagHeaders`). Delivery failures are logged, never thrown.
+ */
 export function webhook(url: string, send: typeof fetch = fetch): InvalidationListener {
   return async (event) => {
     try {
-      const response = await send(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(event) });
+      const body = JSON.stringify({ ...event, tags: [...event.tags, "all"] });
+      const response = await send(url, { method: "POST", headers: { "content-type": "application/json" }, body });
       if (!response.ok) console.error(`Invalidation webhook ${url} answered ${response.status}.`);
     } catch (error) {
       console.error(`Invalidation webhook ${url} failed.`, error);

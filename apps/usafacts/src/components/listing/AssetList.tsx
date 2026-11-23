@@ -2,6 +2,7 @@ import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { For, Show } from "solid-js";
 import { ButtonIcon } from "../button/look";
+import { youtubeThumbnail } from "../video/player";
 
 interface AssetOption {
   label?: string;
@@ -68,6 +69,8 @@ function AssetLink(props: { option: AssetOption; class: string; look?: string })
 export default function AssetList(props: Props) {
   const buttons = () => buttonsOf(props.buttons);
   const titleHref = () => videoAware(props.titleUrl);
+  // Its own thumbnail, else YouTube's when it links to a video there.
+  const still = (): ImageAsset | undefined => props.thumbnail ?? (youtubeThumbnail(props.thumbnailUrl) ? { url: youtubeThumbnail(props.thumbnailUrl)! } : undefined);
   const thumbnailHref = () => videoAware(props.thumbnailUrl);
   const number = () => `${String(props.number ?? 1).padStart(2, "0")}.`;
   return (
@@ -118,18 +121,18 @@ export default function AssetList(props: Props) {
           </div>
         </Show>
       </div>
-      <Show when={props.thumbnail}>
+      <Show when={still()}>
         <Show
           when={thumbnailHref()}
           fallback={
             <div class="uf-asset-list-thumb">
-              <Image asset={props.thumbnail} alt="" sizes="190px" />
+              <Image asset={still()} alt="" sizes="190px" />
             </div>
           }
         >
           {(href) => (
             <a class="uf-asset-list-thumb" href={href()} aria-label={props.title?.trim() || "Watch"}>
-              <Image asset={props.thumbnail} alt="" sizes="190px" />
+              <Image asset={still()} alt="" sizes="190px" />
               <Show when={props.showWatchButton !== false}>
                 <span class="uf-asset-list-watch" aria-hidden="true">
                   {props.watchButtonLabel?.trim() || "Watch"}

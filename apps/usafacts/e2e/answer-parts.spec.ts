@@ -68,13 +68,16 @@ test("QUIET-3: a newsletter ask says what its configuration says; submitting say
   expect(sent).toEqual([]);
 });
 
-test("QUIET-3: a video asks its host for nothing until the reader presses play, then shows the host's own player", async ({ page }, testInfo) => {
+test("QUIET-3: a video shows YouTube's thumbnail and asks its player's host for nothing until the reader presses play, then shows the host's own player", async ({ page }, testInfo) => {
   ready(testInfo.project.name);
   const sent = requests(page);
   await page.route(/youtube/, (route) => route.fulfill({ contentType: "text/html", body: "<p>player</p>" }));
   await page.goto(PATH);
   await page.waitForLoadState("networkidle");
-  expect(sent.filter((address) => /youtube|ytimg|vimeo/.test(address))).toEqual([]);
+  await expect(page.locator(".uf-video .uf-video-poster")).toHaveAttribute("src", "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg");
+  // Before play, the only YouTube host asked is its image host (QUIET-1).
+  expect(sent.filter((address) => /youtube|vimeo/.test(address))).toEqual([]);
+  expect(sent.filter((address) => /ytimg/.test(address))).toEqual(["https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg"]);
   const video = page.locator(".uf-video");
   await expect(async () => {
     await video.getByRole("button", { name: "Play video: Rivers in a minute" }).click({ timeout: 1000 });

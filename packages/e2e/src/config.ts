@@ -29,6 +29,8 @@ export interface CmsPlaywrightOptions {
   /** Starting a server takes longer than Playwright's default. */
   serverTimeout?: number;
   use?: PlaywrightTestConfig["use"];
+  /** Hosts the app's pages may ask that a test must not: each answers a stand-in image (`standInHosts` in fixtures.ts). */
+  standInHosts?: string[];
 }
 
 /** The database an e2e server of this app uses, for specs that load fixtures into it. A run of verify has its own (TEST-2). */
@@ -83,7 +85,7 @@ export function defineCmsPlaywrightConfig(options: CmsPlaywrightOptions): Playwr
     reporter: [["list"]],
     globalSetup: fileURLToPath(new URL("./setup.ts", import.meta.url)),
     globalTeardown: fileURLToPath(new URL("./teardown.ts", import.meta.url)),
-    ...(options.use ? { use: options.use } : {}),
+    ...(options.use || options.standInHosts ? { use: { ...options.use, ...(options.standInHosts ? { standInHosts: options.standInHosts } : {}) } as PlaywrightTestConfig["use"] } : {}),
     projects,
     webServer: [
       {

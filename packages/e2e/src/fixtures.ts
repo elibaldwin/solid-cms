@@ -11,7 +11,19 @@ interface AuditLog {
   pending: Promise<unknown>[];
 }
 
-export const test = base.extend<{ consoleGuard: void; signedIn: void; dataAudit: void; auditLog: AuditLog }>({
+/** What a stand-in host answers: an empty image. */
+const STAND_IN = "<svg xmlns='http://www.w3.org/2000/svg' width='16' height='9'/>";
+
+export const test = base.extend<{ consoleGuard: void; signedIn: void; dataAudit: void; auditLog: AuditLog; standIns: void }, { standInHosts: string[] }>({
+  /** Hosts the app's pages may ask (an image host the live site uses) that a test never does: each answers a stand-in. */
+  standInHosts: [[], { option: true, scope: "worker" }],
+  standIns: [
+    async ({ context, standInHosts }, use) => {
+      for (const host of standInHosts) await context.route((url) => url.host === host, (route) => route.fulfill({ contentType: "image/svg+xml", body: STAND_IN }));
+      await use();
+    },
+    { auto: true },
+  ],
   // Playwright reads a fixture's dependencies from its first parameter, so one that has none takes `{}`.
   // oxlint-disable-next-line no-empty-pattern
   auditLog: async ({}, use) => use({ writes: new Set(), reads: new Set(), created: new Set(), pending: [] }),

@@ -82,7 +82,7 @@ test("COMP-2: a sticky sheet button floats at the foot of the screen, and hides 
   await expect(sticky).toBeHidden();
 });
 
-test("QUIET-1, QUIET-3: a video banner draws its trail, episode, title and bylines, links down the page, and asks the video's host for nothing until play, then plays in place", async ({ page }) => {
+test("QUIET-1, QUIET-3: a video banner draws its trail, episode, title and bylines, links down the page, shows YouTube's thumbnail and asks the player's host for nothing until play, then plays in place", async ({ page }) => {
   const requests = await standIns(page);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(VIDEOS);
@@ -102,7 +102,8 @@ test("QUIET-1, QUIET-3: a video banner draws its trail, episode, title and bylin
   await expect(page.getByText("The maps of every basin.")).toBeInViewport();
   await page.evaluate(() => scrollTo(0, 0));
 
-  expect(requests).toEqual([]);
+  // Before play, only YouTube's image host is asked, for the thumbnail (QUIET-1).
+  expect(requests).toEqual(["i.ytimg.com/vi/abcdefghijk/hqdefault.jpg"]);
   await expect(async () => {
     await banner.getByRole("button", { name: "Play video: Where rivers start" }).click({ timeout: 1000 });
     await expect(banner.locator("iframe")).toHaveAttribute("src", /^https:\/\/www\.youtube-nocookie\.com\/embed\/abcdefghijk\?autoplay=1/, { timeout: 1000 });

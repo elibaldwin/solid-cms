@@ -9,6 +9,7 @@ interface Video {
   title?: string;
   comingSoon?: boolean;
   url?: string;
+  youtube?: string;
   duration?: string;
   image?: ImageAsset;
   episodeNumber?: number;
@@ -30,8 +31,7 @@ const Episode = (props: { number?: number }) => (
 
 /**
  * A series of videos (HOME-1), each a card linking to its page on this site: in a carousel with its arrows and "See
- * all", or in a grid. A coming-soon card isn't a link. A card shows its own thumbnail, or a dark frame: the host's
- * thumbnail would be a request to the video host before play (QUIET-1).
+ * all", or in a grid. A coming-soon card isn't a link. A card shows its own thumbnail, else its YouTube video's.
  */
 export default function VideoSeries(props: {
   headline?: string;
@@ -75,7 +75,7 @@ export default function VideoSeries(props: {
           fallback={
             <div class="uf-video-card" data-soon="">
               <span class="uf-video-card-still">
-                <VideoStill image={video.image} dim />
+                <VideoStill image={video.image} video={video.youtube} dim />
                 <span class="uf-video-card-banner">{video.comingSoonBannerText?.trim() || "COMING SOON"}</span>
               </span>
               <span class="uf-video-card-text">
@@ -92,7 +92,7 @@ export default function VideoSeries(props: {
         >
           <a class="uf-video-card" href={video.url}>
             <span class="uf-video-card-still">
-              <VideoStill image={video.image} duration={video.duration} />
+              <VideoStill image={video.image} video={video.youtube} duration={video.duration} />
             </span>
             <span class="uf-video-card-text">
               <span class="uf-video-card-title">{video.title}</span>

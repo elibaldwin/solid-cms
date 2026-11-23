@@ -2,11 +2,13 @@ import { editable } from "@cms/solid/edit";
 import { Image } from "@cms/solid/image";
 import { For, Show } from "solid-js";
 import { assetOf } from "../article/asset";
+import { youtubeThumbnail } from "./player";
 
 interface Video {
   title?: string;
   comingSoon?: boolean;
   url?: string;
+  youtube?: string;
   duration?: string;
   image?: unknown;
   episodeNumber?: number;
@@ -22,8 +24,7 @@ const released = (date: string | undefined) => {
 
 /**
  * A series of videos as cards, each a link to its page: a row that scrolls sideways, or a grid. A card shows the image
- * uploaded for it; a YouTube thumbnail would be a request to YouTube before anyone presses play, so it is left out, as
- * are the carousel's arrows.
+ * uploaded for it, else its YouTube video's thumbnail. The carousel's arrows are left out.
  */
 export default function VideoSeriesArticle(props: {
   headline?: string;
@@ -46,7 +47,7 @@ export default function VideoSeriesArticle(props: {
   const card = (video: Video, index: number) => (
     <>
       <span class="uf-series-thumb">
-        <Show when={assetOf(video.image)}>
+        <Show when={assetOf(video.image)} fallback={<Show when={youtubeThumbnail(video.youtube)}>{(src) => <img class="uf-series-image" src={src()} alt="" loading="lazy" decoding="async" />}</Show>}>
           <Image asset={assetOf(video.image)} alt="" class="uf-series-image" ratio="16:9" sizes="20rem" />
         </Show>
         <Show when={video.comingSoon}>

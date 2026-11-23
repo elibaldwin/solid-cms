@@ -1,7 +1,6 @@
 import { editable } from "@cms/solid/edit";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
-import { flourishHeldBack } from "../../hosts";
 import { flourishAddress } from "./embeds";
 
 interface Step {
@@ -20,7 +19,7 @@ export function chartsOf(steps: readonly Step[]): { ids: string[]; at: number[] 
   let current = 0;
   for (const step of steps) {
     const id = String(step.flourishId ?? "").trim();
-    if (/^\d+$/.test(id) && !flourishHeldBack.has(id)) {
+    if (/^\d+$/.test(id)) {
       const known = ids.indexOf(id);
       current = known >= 0 ? known : ids.push(id) - 1;
     }

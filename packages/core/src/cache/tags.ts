@@ -7,12 +7,19 @@ import { pageComponent, type QuerySite, querySites, queryTypes } from "../schema
 /**
  * Cache-tag headers for a response built from a set of entries: `Cache-Tag` (comma-separated, as Cloudflare and
  * others read it) and `Surrogate-Key` (space-separated, as Fastly reads it). The host decides whether to send them.
- * Nothing here sets `Cache-Control`: how long to cache is the host's decision, not the CMS's.
+ * Nothing here sets `Cache-Control`: how long to cache is the host's decision, not the CMS's. A response built from
+ * more entries than fit in a CDN's header (16 KB, Cloudflare's and Fastly's limit) is tagged `all` instead, which a
+ * purge of any entry purges too: a page listing thousands of others still answers, and is never served stale.
  */
 export function cacheTagHeaders(deps: readonly string[], options: { prefix?: string } = {}): { "Cache-Tag": string; "Surrogate-Key": string } {
   const tags = [...new Set(deps)].sort().map((id) => `${options.prefix ?? ""}${id}`);
-  return { "Cache-Tag": tags.join(","), "Surrogate-Key": tags.join(" ") };
+  const joined = tags.join(",");
+  if (joined.length > CACHE_TAG_BYTES) return { "Cache-Tag": `${options.prefix ?? ""}all`, "Surrogate-Key": `${options.prefix ?? ""}all` };
+  return { "Cache-Tag": joined, "Surrogate-Key": tags.join(" ") };
 }
+
+/** The longest cache-tag header sent. */
+export const CACHE_TAG_BYTES = 16_000;
 
 export interface TaggedCache<Value> {
   get(key: string): Value | undefined;

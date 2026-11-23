@@ -38,9 +38,9 @@ export default function FeaturedVideo(props: {
             {props.heading?.trim() || "Featured"}
           </h2>
           <div class="uf-featured-video-row">
-            <Show when={destination()} fallback={<span class="uf-featured-video-media"><VideoStill image={props.thumbnail} duration={props.duration} /></span>}>
+            <Show when={destination()} fallback={<span class="uf-featured-video-media"><VideoStill image={props.thumbnail} video={props.youtubeUrlOrId} duration={props.duration} /></span>}>
               <a class="uf-featured-video-media" href={destination()} aria-label={props.title}>
-                <VideoStill image={props.thumbnail} duration={props.duration} />
+                <VideoStill image={props.thumbnail} video={props.youtubeUrlOrId} duration={props.duration} />
               </a>
             </Show>
             <div class="uf-featured-video-text">

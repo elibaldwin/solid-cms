@@ -17,6 +17,13 @@ test("CACHE-2: a page's dependency set becomes cache-tag headers, and nothing el
   expect(cacheTagHeaders(["a"], { prefix: "cms:" })["Cache-Tag"]).toBe("cms:a");
 });
 
+test("CACHE-2: a page built from more entries than a header can name is tagged all, so it still answers and any purge reaches it", () => {
+  const many = Array.from({ length: 4000 }, (_, at) => `${String(at).padStart(32, "0")}`);
+  expect(cacheTagHeaders(many)).toEqual({ "Cache-Tag": "all", "Surrogate-Key": "all" });
+  expect(cacheTagHeaders(many, { prefix: "cms:" })["Cache-Tag"]).toBe("cms:all");
+  expect(cacheTagHeaders(many.slice(0, 100))["Cache-Tag"].split(",")).toHaveLength(100);
+});
+
 test("CACHE-2 and CACHE-3: a cache tagged with dependency sets is purged by exactly the invalidation events that touch it", async () => {
   const { cms } = ctx;
   const cat = await cms.create("category", { name: "Lamps" });
@@ -59,7 +66,8 @@ test("CACHE-3: the webhook listener posts the event and never throws", async () 
     return new Response(null, { status: 204 });
   }) as typeof fetch;
   await webhook("https://cdn.example/purge", ok)(event);
-  expect(calls).toEqual([{ url: "https://cdn.example/purge", body: JSON.stringify(event) }]);
+  // With "all": a page tagged with it read too many entries to name, and any change may touch it.
+  expect(calls).toEqual([{ url: "https://cdn.example/purge", body: JSON.stringify({ ...event, tags: ["a", "b", "all"] }) }]);
 
   const errors: unknown[] = [];
   const original = console.error;

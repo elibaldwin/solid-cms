@@ -1,6 +1,7 @@
 import { isEditing } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { createSignal, Show } from "solid-js";
+import { youtubeThumbnail } from "./player";
 
 interface VideoConfig {
   videoId?: string;
@@ -37,7 +38,10 @@ export default function AnalyticsVideo(props: { url?: string; title?: string; th
   const title = () => config()?.videoTitle || props.title?.trim() || "Video";
   const poster = (): ImageAsset | undefined => {
     const splash = config()?.splashScreen;
-    return splash?.isCustom && splash.imageUrl ? { url: splash.imageUrl } : props.thumbnail;
+    if (splash?.isCustom && splash.imageUrl) return { url: splash.imageUrl };
+    if (props.thumbnail) return props.thumbnail;
+    const youtube = youtubeThumbnail(props.url);
+    return youtube ? { url: youtube } : undefined;
   };
   const inline = () => Boolean(props.isLightboxHidden);
   const play = () => {
