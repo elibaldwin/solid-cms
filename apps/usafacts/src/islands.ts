@@ -26,4 +26,8 @@ export const islands = {
   VideoBanner: lazy(() => import("./components/video/VideoBanner")),
   ContentModal: lazy(() => import("./components/modal/ContentModal")),
   ScrollyTelling: lazy(() => import("./components/charts/ScrollyTelling")),
+  SwooshyHeader: lazy(() => import("./components/headers/SwooshyHeader")),
+  ContactForm: lazy(() => import("./components/forms/ContactForm")),
+  ContactFormArticle: lazy(() => import("./components/forms/ContactFormArticle")),
+  Counter: lazy(() => import("./components/parts/Counter")),
 };

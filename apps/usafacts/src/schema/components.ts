@@ -224,18 +224,18 @@ export const imported = [
       options: f.pageQuery("pickerOptions"),
     },
   }),
-  component(placeholder("Archive", []), {
+  component(deferred(() => import("../components/parts/Archive")), {
     name: "Archive",
     mode: "static",
     group: "Imported",
     props: {
       title: f.text({ required: true }),
       showArrow: f.boolean({
-        help: "if false the section will not show an arrow, and not collapse and expand",
+        help: "An arrow beside the title that folds the cards away and opens them. Without it, the cards always show.",
         default: false,
       }),
-      showLine: f.boolean({ default: false }),
-      defaultState: f.text({ default: "collapsed" }),
+      showLine: f.boolean({ label: "Line above", default: false }),
+      defaultState: f.text({ label: "Starts", help: "collapsed or expanded, when the title has its arrow.", default: "collapsed" }),
       cards: f.array(
         f.object({
           headline: f.text({ required: true }),
@@ -1081,10 +1081,10 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(placeholder("Contact Form", []), {
+  component(islands.ContactForm, {
     name: "ContactForm",
     label: "Contact Form",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
       headline: f.text({ required: true, default: "Contact us" }),
@@ -1115,10 +1115,10 @@ export const imported = [
       }),
     },
   }),
-  component(placeholder("Contact Form (Article)", []), {
+  component(islands.ContactFormArticle, {
     name: "ContactFormArticle",
     label: "Contact Form (Article)",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
       headline: f.text({ default: "Contact us" }),
@@ -1924,7 +1924,7 @@ export const imported = [
       }),
     },
   }),
-  component(placeholder("How We Can Help", []), {
+  component(deferred(() => import("../components/parts/HowWeCanHelp")), {
     name: "HowWeCanHelp",
     label: "How We Can Help",
     mode: "static",
@@ -2405,7 +2405,7 @@ export const imported = [
       includeH3: f.boolean({ label: "Include all H3 headings", default: false }),
     },
   }),
-  component(placeholder("Landing Header", ["children"]), {
+  component(deferred(() => import("../components/headers/LandingHeader")), {
     name: "LandingHeader",
     label: "Landing Header",
     mode: "static",
@@ -3169,7 +3169,7 @@ export const imported = [
       name: f.text({ default: "children" }),
     },
   }),
-  component(placeholder("SourcesOnFooter", []), {
+  component(deferred(() => import("../components/parts/SourcesOnFooter")), {
     name: "SourcesOnFooter",
     mode: "static",
     group: "Imported",
@@ -3225,7 +3225,7 @@ export const imported = [
       }),
     },
   }),
-  component(placeholder("Sticky Button", []), {
+  component(deferred(() => import("../components/parts/StickyButton")), {
     name: "StickyButton",
     label: "Sticky Button",
     mode: "static",
@@ -3261,9 +3261,9 @@ export const imported = [
       ),
     },
   }),
-  component(placeholder("SwooshyHeader", []), {
+  component(islands.SwooshyHeader, {
     name: "SwooshyHeader",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
       title: f.text({ required: true }),
@@ -3299,7 +3299,7 @@ export const imported = [
       }),
     },
   }),
-  component(placeholder("Symbol Skeleton", ["children"]), {
+  component(deferred(() => import("../components/parts/SymbolSkeleton")), {
     name: "SymbolSkeleton",
     label: "Symbol Skeleton",
     mode: "static",
@@ -3340,7 +3340,7 @@ export const imported = [
       siblings: f.pageQuery("siblings"),
     },
   }),
-  component(placeholder("Trust Module", []), {
+  component(deferred(() => import("../components/parts/TrustModule")), {
     name: "TrustModule",
     label: "Trust Module",
     mode: "static",
@@ -3796,7 +3796,7 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(placeholder("BrandRefreshWrapper", []), {
+  component(deferred(() => import("../components/parts/BrandRefreshWrapper")), {
     name: "BrandRefreshWrapper",
     mode: "static",
     group: "Not registered",
@@ -3820,9 +3820,9 @@ export const imported = [
       title: f.text(),
     },
   }),
-  component(placeholder("Counter", []), {
+  component(islands.Counter, {
     name: "Counter",
-    mode: "static",
+    mode: "interactive",
     group: "Not registered",
     props: {
       initialCount: f.number(),
@@ -3851,7 +3851,7 @@ export const imported = [
       displayButton: f.boolean(),
     },
   }),
-  component(placeholder("Wide Callout Card", []), {
+  component(deferred(() => import("../components/parts/WideCalloutCard")), {
     name: "Wide Callout Card",
     mode: "static",
     group: "Not registered",

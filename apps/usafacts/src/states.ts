@@ -8,6 +8,7 @@ export interface ComponentState {
 }
 
 const signUpOff = "Drawn in full, in its newsletter configuration's words when it names one. Submitting says sign-up is off in this demo and sends nothing (QUIET-3), so the success message, the Klaviyo list, the analytics tag and the campaign aren't used.";
+const contactOff = "Drawn in full. The name, email and message must be filled, and submitting then says the form is off in this demo and sends nothing (QUIET-3), so the destination email, the confirmation message and the form's name aren't used. The live site's magenta background isn't one of the choices here.";
 
 export const states: Readonly<Record<string, ComponentState>> = {
   GeoPickerTitle: { state: "simplified", note: "The location picker is a list that opens in place, with no script; the live site's search in it is left out. The banner's icon is one color: the live site keeps its black lines too." },
@@ -146,4 +147,20 @@ export const states: Readonly<Record<string, ComponentState>> = {
     state: "simplified",
     note: "An island (COMP-2). Each step's chart is a Flourish visualisation through its public embed (CHART-6), where the live site uses the Live API's story player and the key. A chart loads as its step comes near and is kept, so going back doesn't reload it. Without script the steps show, and the chart says it isn't available. Left out: the step announcements for screen readers, and the analytics events. The editor draws every step, as the page does.",
   },
+  SourcesOnFooter: { state: "simplified", note: "The first two agencies show, and See all opens the rest in place, with no script. An agency's address isn't one of its props here, so its name isn't a link." },
+  SymbolSkeleton: { state: "simplified", note: "Its blocks are drawn. The grey box the live site shows while a symbol loads isn't: the symbol is in the page's HTML already, so its height and width aren't used." },
+  SwooshyHeader: {
+    state: "inert",
+    note: `${signUpOff} Left out: the newsletter cards to choose between (NewsLetterCards), which no page uses, the thanks the header shows once signed up, and the swoosh drawn behind it from md up.`,
+  },
+  ContactForm: { state: "inert", note: contactOff },
+  ContactFormArticle: { state: "inert", note: `${contactOff} No page uses it.` },
+  Archive: { state: "simplified", note: "With its arrow, the title folds the cards away and opens them again, with no script. The live site's arrows that step through the cards are left out: the row scrolls and snaps. Clicks aren't tracked (QUIET-2)." },
+  HowWeCanHelp: {
+    state: "simplified",
+    note: "The search card is drawn and opens nothing (QUIET-3); its examples take turns, fading, with no script. With more than one group, which no page has, the groups are options chosen with no script, and the band takes the chosen group's color. A basic card's number, number color and arrow alignment aren't drawn: no card sets them.",
+  },
+  TrustModule: { state: "simplified", note: "The cards are disclosure elements, so no script: with one open at a time, opening one closes the others. They open without the live site's sliding." },
+  StickyButton: { state: "simplified", note: "A link to its page or to its section's anchor, so no script, held at the bottom of the screen. The live site's hiding it once the section or the footer shows is left out." },
+  BrandRefreshWrapper: { state: "inert", note: "A wrapper for the live site's change of design, which the live site no longer has. It holds no blocks in the export, so nothing is drawn. The editor says so." },
 };
