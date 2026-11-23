@@ -154,6 +154,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0146 — Hosts a chart's frame asks, while the owner decides (QUIET-1, CHART-6)](#0146--hosts-a-charts-frame-asks-while-the-owner-decides-quiet-1-chart-6) | active. Narrows 0145 |
 | [0147 — M42's speed: the editor, a reference condition, and page weight (AUTHOR-2, PERF-1, PERF-2)](#0147--m42s-speed-the-editor-a-reference-condition-and-page-weight-author-2-perf-1-perf-2) | active |
 | [0148 — Artwork the live site keeps in its code, and an SVG's currentColor (SHELL-1, SHELL-2)](#0148--artwork-the-live-site-keeps-in-its-code-and-an-svgs-currentcolor-shell-1-shell-2) | active |
+| [0149 — The owner's answers: Datawrapper, two hosts and every place (QUIET-1, CHART-5, PICK-1)](#0149--the-owners-answers-datawrapper-two-hosts-and-every-place-quiet-1-chart-5-pick-1) | active. Replaces 0145's holding state and 0146's held-back charts; REQUIREMENTS-v7 section 2, rows 10 to 12 |
+| [0150 — The long tail: what the last 26 components draw (COMP-1, COMP-2, HOME-3, QUIET-1)](#0150--the-long-tail-what-the-last-26-components-draw-comp-1-comp-2-home-3-quiet-1) | active |
 
 <!-- /index -->
 
@@ -2078,3 +2080,25 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 
 - **The banner's icon** is the image as uploaded: its black lines stay, and what it draws in `currentColor` takes the theme's icon token, as on the live site, which draws it inline. The asset library serves an SVG with `?color=<hex>` for that (3 or 6 hex digits; anything else, or a color asked of another kind of file, is refused). It was a mask in one color, which lost the lines.
 - **The logo and the footer's social icons** are artwork in the live site's code, not content: the import has neither, and only token values may be taken from that code. The header keeps the wordmark and the footer the networks' names, until the owner gives the artwork as files.
+
+## 0149 — The owner's answers: Datawrapper, two hosts and every place (QUIET-1, CHART-5, PICK-1)
+
+**Status:** active. Replaces 0145's holding state and 0146's held-back charts; REQUIREMENTS-v7 section 2, rows 10 to 12.
+
+- **Datawrapper charts are their images,** unframed: the decision, not a wait. Their frame also asks Datawrapper's view counter.
+- **`cdn.jsdelivr.net`** is part of Flourish's entry (with the key) and of Flourish's public embed, as a template asks it from inside Flourish's frame. The two viz lab charts held back by 0146 are framed again.
+- **`i.ytimg.com`** is an image host: a video card, the featured video, the inline player and the asset list show YouTube's thumbnail when they have no image of their own (`youtubeThumbnail`). The players still load only on play, and QUIET-3's test checks that YouTube's image host is the only one of YouTube's asked before then. Tests answer it with a stand-in image (`standInHosts` in @cms/e2e), so no test asks YouTube.
+- **The location picker lists every place** for the question (3,733 at most), and a table's row links reach them all: the sibling query has no cap below that, and selects only the path and the five place fields the picker and the row links read. FINDINGS' "Long tail" has what it costs.
+- **A cache-tag header** names at most 16 KB of entries (Cloudflare's and Fastly's limit). A page built from more is tagged `all`, and the purge webhook's events carry `all` too: the picker's largest pages answered empty when their headers passed the server's limit.
+
+## 0150 — The long tail: what the last 26 components draw (COMP-1, COMP-2, HOME-3, QUIET-1)
+
+**Status:** active.
+
+- **No script where none is needed (COMP-2).** Sheets are modal dialogs opened by `command`/`commandfor` buttons, so a sheet keeps the rest of the page inert; ContentModal is an island only to hide a sticky button while its section or the footer is in view. The trust cards close each other with `<details name>`; the archive folds, How We Can Help's groups switch and See all opens with no script. Contact forms and the swooshy header are islands only to say they're off.
+- **Off in this demo:** a contact form says "The contact form is off in this demo. Nothing was sent." (new copy, for the owner to approve), as the newsletter says sign-up is off.
+- **Components the live site no longer registers draw their blocks:** ChartCard, LinkedTilesSection and BrandRefreshWrapper (unless its blocks are for the old design alone). The generator gives such a component a children slot when its uses hold blocks, and the import was loaded again to bring them back (14 entries).
+- **Charts by id through Flourish's public embed:** InteractiveChartWrapper (with no place picker: its places come from the second chart's data at Flourish) and ScrollyTelling (one kept frame per chart, where the live site uses the Live API's story player).
+- **Drawn for a reader with no known location:** GeoRelevantRelatedContent shows the US, its cards linking to the addresses as written. A query list reads a dotted key through lists (`cards.url`), so its cards are read in the page's one statement.
+- **Left out, in `src/states.ts`:** AssetList's Download all (a zip built by a script), the archive's step arrows, the swooshy header's newsletter choice, the sticky button hiding itself, and analytics everywhere.
+- **Group keeps its block's class,** so a group's stored styles show on every page type.

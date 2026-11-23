@@ -14,6 +14,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
   - M39 (the base) is done: the schema ejected (BASE-1), the exclusions in `src/scope.ts` (BASE-2), the key and fonts kept out of git (BASE-3, BASE-4), the live site's tokens (TOK-1 to TOK-5; DECISIONS 0140), the header, footer and answer page's shell (SHELL-1, SHELL-2), coverage and the component table (COVER-1 to COVER-3), the sample and the side-by-side (SIDE-1, SIDE-2; 0141, 0142).
   - M40 (answer pages) is done: 35,730 of 36,148 answer pages are fully drawn (98.8%; COVER-5 asked 97%). Live charts and their fallbacks (CHART-1 to CHART-4, CHART-8), the host allowlist and stored HTML (QUIET-1 to QUIET-3), the location picker (PICK-1), related pages and the cards that read their pages (REL-1, REL-3), rich text in the site's styles (COMP-1 to COMP-3), and the render sweep (COVER-4). DECISIONS 0139, 0143; FINDINGS' "v7".
   - M41 (explainers and articles) is done: every explainer (313) and 680 of 682 articles (99.7%) fully drawn. The explainer pickers (SHELL-3, PICK-2), the article page (SHELL-4), Datawrapper as its image until its frame's hosts are allowed and Flourish by id (CHART-5, CHART-6). DECISIONS 0145, 0146.
+  - After M42: the long tail (26 components, DECISIONS 0150) and the owner's answers (0149): every published page is fully drawn (37,255, 100%).
   - M42 (the home page, topic pages and guides) is done: every page on HOME-1's list, the five guides and the report fully drawn; 37,203 of 37,255 pages in all (99.9%). Basic pages on the layout grid and the carousels (SHELL-5, HOME-1, HOME-3), the related lists, tag index and inflation calculator as queries (SHELL-7, REL-2, QUIET-4), the editor and reads measured again (AUTHOR-2, PERF-1) and page weight beside the live site's (PERF-2). DECISIONS 0147; FINDINGS' "M41 and M42".
 - v6 (`docs/REQUIREMENTS-v6.md`), M35 to M38, is done. QA round 2 closed with no recorded comments; the two issues the owner raised in chat are fixed (cc92eaf, 2a4ddfe).
   - M35 (gates) is done (DECISIONS 0126, 0127; FINDINGS' "v6 — Gates"). `verify` passed five times in a row in 184 to 229 s, with 236 browser tests where it had 661.
@@ -49,32 +50,19 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
-- v7, waiting on the owner (the peer is asking): the sibling query stops at 500 places, so the picker and a table's row links reach only the first 500 of a question with more (3,733 at most); Datawrapper's frame hosts; `cdn.jsdelivr.net` for two viz lab charts; YouTube's thumbnail host for the video cards; the logo and the social icons as files, which the live site keeps in its code (DECISIONS 0148).
-- v7, M40: when InlineNewsletter is drawn, NEEDS-3 checks again that a published answer page follows its newsletter configuration's new title. COVER-3 hid the placeholder that showed it.
-- v7, the long tail: 48 of 100 basic pages, none on HOME-1's list or in the sample, still have an undrawn component (SourcesOnFooter, SymbolSkeleton, ButtonCard, ChartCard and others; FINDINGS' "M41 and M42"). A heading block above a hidden one still shows.
-- AUTHOR-2: the editor is ready on the largest answer page in 415 to 430 ms, against 364 ms with placeholders; the article and basic page are as fast or faster. The drawn components' chunks load after the page.
-- PERF-1: reads went up with the related lists in every statement (answers 38.7 ms at the median). An index for list fields, the publish date on each type's table, and a total counted only when shown are recorded in FINDINGS for after v7.
+- v7, waiting on the owner: the logo and the social icons as files, which the live site keeps in its code (DECISIONS 0148); the contact form's new "off" message; whether the archive's tracking links are rewritten.
+- AUTHOR-2: the editor is ready on the largest answer page in 499 ms (3,185 places in its picker), against 364 ms with placeholders and the 500-place cap; the article and basic page are as fast. The drawn components and the full picker cost it.
+- PERF-1: answer pages read in 80.6 ms at the median since the picker lists every place (FINDINGS' "The long tail"). An index for list fields, the publish date on each type's table, a total counted only when shown, and the sibling query's per-place lookup are for after v7.
 - PERF-2: this server doesn't compress, and inlines the site's CSS into every page (173 KB of the home page's 200).
 - Nothing in v6.
 
-## v7 measurements (2026-11-22, after M42)
+## v7 measurements (2026-11-23, after the long tail and the owner's answers)
 
-Coverage (`bun run coverage`): 37,203 of 37,255 published pages fully drawn (99.9%).
+Coverage (`bun run coverage`): 37,255 of 37,255 published pages fully drawn (100.0%); every page type at 100%.
 
-| Page type | Published | Fully drawn | | Top blockers (pages; pages it alone blocks) |
-|---|--:|--:|--:|---|
-| answer-page | 36,148 | 36,147 | 100.0% | BrandRefreshWrapper (1; 1) |
-| article-page | 682 | 680 | 99.7% | ScrollyTelling (2; 2) |
-| basic-page | 100 | 52 | 52.0% | SourcesOnFooter (16; 1), SymbolSkeleton (13; 3), ButtonCard (10; 0), ChartCard (9; 0) |
-| explanser-page | 313 | 313 | 100.0% |  |
-| guide-page | 5 | 5 | 100.0% |  |
-| page | 1 | 0 | 0.0% | Counter (1; 1) |
-| snapshot-guide-page | 1 | 1 | 100.0% |  |
-| tag-index-page | 5 | 5 | 100.0% |  |
+Reads (`bun run reads`, 50 pages each, one statement each), at the median: answer pages 80.6 ms (p95 101.3; every place in the picker), articles 21.1, basic pages 21.6, explainers 27.4, guides 20.5, the tag index 22.1.
 
-Reads (`bun run reads`, 50 pages each, one statement each), at the median: answer pages 38.7 ms (p95 44.4), articles 17.6, basic pages 19.1, explainers 24.7, guides 21.5, the tag index 18.3.
-
-The render sweep (`bun run sweep`): 386 pages, 0 failures, every host on the allowlist (this app, flo.uri.sh, public.flourish.studio, datawrapper.dwcdn.net, flourish-api.com, cdn.usafacts.org, cdn.builder.io, Google's font hosts, staticweb.usafacts.org, usafactsdata.blob.core.windows.net, tiles.flourish.studio). The side-by-side (`bun run side-by-side`) is in `apps/usafacts/.data/side-by-side/index.html`, with each page's weight in `weights.md`; usafacts.org's shots were retaken once more at M42 (2026-11-22) to record its weights (PERF-2).
+The render sweep (`bun run sweep`): 386 pages, 0 failures, every host on the allowlist (this app, flo.uri.sh, public.flourish.studio, datawrapper.dwcdn.net, flourish-api.com, i.ytimg.com, cdn.usafacts.org, cdn.builder.io, Google's font hosts, staticweb.usafacts.org, usafactsdata.blob.core.windows.net, cdn.jsdelivr.net, tiles.flourish.studio). The side-by-side (`bun run side-by-side`) is in `apps/usafacts/.data/side-by-side/index.html`, with each page's weight in `weights.md`; usafacts.org's shots are from M42's retake (2026-11-22).
 
 ## Gallery and QA
 
