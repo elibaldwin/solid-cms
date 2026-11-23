@@ -347,7 +347,7 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(placeholder("Article Listing", []), {
+  component(deferred(() => import("../components/listing/ArticleListing")), {
     name: "ArticleListing",
     label: "Article Listing",
     mode: "static",
@@ -404,7 +404,7 @@ export const imported = [
       legacy: f.json({ group: "Legacy" }),
     },
   }),
-  component(placeholder("Asset List", []), {
+  component(deferred(() => import("../components/listing/AssetList")), {
     name: "AssetList",
     label: "Asset List",
     mode: "static",
@@ -418,8 +418,8 @@ export const imported = [
       }),
       title: f.text({ label: "Title", required: true }),
       titleUrl: f.text({
-        label: "Title link URL (optional)",
-        help: "Accepts a page URL, a full YouTube URL, or a bare YouTube video ID. Plain type (not a page-picker URL field) so a bare video ID is not mangled into a broken relative path.",
+        label: "Title link",
+        help: "A page's address, a YouTube address, or a YouTube video's id.",
       }),
       titleOpenInNewWindow: f.boolean({
         label: "Open title link in new window",
@@ -437,12 +437,12 @@ export const imported = [
         default: false,
       }),
       thumbnail: f.image({
-        label: "Thumbnail image (optional)",
-        help: "Optional if the destination URL below is a YouTube link - YouTube's own thumbnail is used automatically. Upload one here to override it (required for non-YouTube destinations).",
+        label: "Thumbnail",
+        help: "Shown beside the item. A video's own thumbnail isn't fetched from YouTube, so upload one.",
       }),
       thumbnailUrl: f.text({
-        label: "Thumbnail/video destination URL",
-        help: "Used for both the thumbnail image and the Watch button. Accepts a page URL, a full YouTube URL, or a bare YouTube video ID.",
+        label: "Thumbnail link",
+        help: "Where the thumbnail and its Watch button go: a page's address, a YouTube address, or a YouTube video's id.",
         required: true,
       }),
       showWatchButton: f.boolean({ label: "Show Watch button overlay", default: true }),
@@ -779,7 +779,7 @@ export const imported = [
       ),
     },
   }),
-  component(placeholder("Button Card", []), {
+  component(deferred(() => import("../components/cards/ButtonCard")), {
     name: "ButtonCard",
     label: "Button Card",
     mode: "static",
@@ -1438,7 +1438,7 @@ export const imported = [
       }),
     },
   }),
-  component(placeholder("Featured Visualization", []), {
+  component(deferred(() => import("../components/cards/FeaturedVisualization")), {
     name: "FeaturedVisualization",
     label: "Featured Visualization",
     mode: "static",
@@ -1763,7 +1763,7 @@ export const imported = [
       top: f.pageQuery("top"),
     },
   }),
-  component(placeholder("Geo Relevant Related Content", ["children"]), {
+  component(deferred(() => import("../components/related/GeoRelevantRelatedContent")), {
     name: "GeoRelevantRelatedContent",
     label: "Geo Relevant Related Content",
     mode: "static",
@@ -1790,8 +1790,8 @@ export const imported = [
           cards: f.array(
             f.object({
               url: f.text({
-                label: "Builder page URL",
-                help: "For answer pages, use the default (e.g. national) URL for that question. The selected state is applied per card, so different cards can use different questions.",
+                label: "Page address",
+                help: "The path of the page to show, for example /articles/some-page. For an answer, use the address of its national page.",
                 required: true,
               }),
               updatedCadenceOverride: f.richText({
@@ -1801,18 +1801,24 @@ export const imported = [
                 sizes: "text",
                 tables: true,
                 indent: true,
-                label: "Updated line override",
-                help: "Optional. Replaces the page updated line for this card (e.g. strikethrough). Leave empty to use the fetched page cadence.",
+                label: "Updated line",
+                help: "Shown under the card's title, for example \"Updates monthly\".",
               }),
             }),
             { label: "Cards" },
           ),
         }),
         {
-          label: "Tabs",
-          help: "Each tab has its own hero image and list of Builder page URLs (answer, article, or basic pages).",
+          label: "Topics",
+          help: "Each topic has its own image and its pages: answers, articles, explainers or basic pages.",
         },
       ),
+      // REL-2: the pages the topics' cards name, read with the page.
+      pages: f.queryAny(["answer-page", "article-page", "basic-page", "explanser-page"], {
+        select: { title: true, path: true },
+        where: { path: { in: { prop: "tabs", key: "cards.url" } } },
+        limit: 60,
+      }),
     },
     slots: { children: {} },
   }),
@@ -2331,10 +2337,10 @@ export const imported = [
       }),
     },
   }),
-  component(placeholder("Interactive Chart Wrapper", ["children"]), {
+  component(islands.InteractiveChartWrapper, {
     name: "InteractiveChartWrapper",
     label: "Interactive Chart Wrapper",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
       flourishIds: f.array(f.object({ id: f.text({ required: true }) }), {
@@ -2475,7 +2481,7 @@ export const imported = [
       secondaryCategory: f.ref("category", { select: { name: true } }),
     },
   }),
-  component(placeholder("Linked Tile", ["children"]), {
+  component(deferred(() => import("../components/cards/LinkedTile")), {
     name: "LinkedTile",
     label: "Linked Tile",
     mode: "static",
@@ -3807,7 +3813,7 @@ export const imported = [
       tag: f.text(),
     },
   }),
-  component(placeholder("ChartCard", []), {
+  component(deferred(() => import("../components/cards/ChartCard")), {
     name: "ChartCard",
     mode: "static",
     group: "Not registered",
@@ -3819,6 +3825,7 @@ export const imported = [
       subtitle: f.text(),
       title: f.text(),
     },
+    slots: { children: {} },
   }),
   component(placeholder("Counter", []), {
     name: "Counter",
@@ -3837,11 +3844,12 @@ export const imported = [
       color: f.text(),
     },
   }),
-  component(placeholder("LinkedTilesSection", []), {
+  component(deferred(() => import("../components/cards/LinkedTilesSection")), {
     name: "LinkedTilesSection",
     mode: "static",
     group: "Not registered",
     props: {},
+    slots: { children: {} },
   }),
   component(placeholder("ScaleContentAiIndicatorButton", []), {
     name: "ScaleContentAiIndicatorButton",

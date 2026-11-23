@@ -1,0 +1,35 @@
+import { editable } from "@cms/solid/edit";
+import { Show } from "solid-js";
+import { ButtonIcon } from "../button/look";
+import { listingDate } from "../related/cards";
+
+/**
+ * One page in a list, by hand: a hairline above, its title, its subtitle in two lines at most and its date when it has
+ * one, with an arrow that shows on hover from lg. Clicks aren't tracked (QUIET-2).
+ */
+export default function ArticleListing(props: { title?: string; subtitle?: string; date?: string; url?: string; openLinkInNewTab?: boolean; id?: string; class?: string }) {
+  return (
+    <a
+      id={props.id}
+      class={["uf-listing", props.class]}
+      href={props.url || undefined}
+      target={props.openLinkInNewTab ? "_blank" : undefined}
+      rel={props.openLinkInNewTab ? "noopener" : undefined}
+    >
+      <div class="uf-listing-text">
+        <h3 class="uf-listing-title" data-cms-edit={editable("title")}>
+          {props.title}
+        </h3>
+        <Show when={props.subtitle?.trim()}>
+          <p class="uf-listing-subtitle" data-cms-edit={editable("subtitle")}>
+            {props.subtitle}
+          </p>
+        </Show>
+        <Show when={listingDate(props.date)}>{(date) => <p class="uf-listing-date">{date()}</p>}</Show>
+      </div>
+      <span class="uf-listing-arrow" aria-hidden="true">
+        <ButtonIcon name="arrow-right" />
+      </span>
+    </a>
+  );
+}

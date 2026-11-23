@@ -130,4 +130,22 @@ export const states: Readonly<Record<string, ComponentState>> = {
     note: "Works with no script (QUIET-4): a form the page answers, its months and item read from the address by queries on the imported price tables. One item is compared at a time, where the live site compares several. Left out: the Flourish charts of the value over time and of the items.",
   },
   CustomGuideTile: { state: "simplified", note: "Drawn as the live site draws it, with the older tile. A theme color is drawn as its palette scale. Its article count isn't shown, as on the live site." },
+  ButtonCard: { state: "simplified", note: "Every look the content uses is drawn, through Button's looks; a color made for a grey or dark surface is drawn as Default on a white card, as on the live site. Clicks and downloads aren't tracked (QUIET-2)." },
+  FeaturedVisualization: { state: "simplified", note: "The image of the visualization, as a link named for it. The live chart the live site can show in its place isn't a prop here, so it isn't drawn; the impression event isn't sent (QUIET-2)." },
+  InteractiveChartWrapper: {
+    state: "simplified",
+    note: "An island: its Flourish charts by id through Flourish's public embed (CHART-6), the first one, or each in turn with Back, Next and their words. A picker's title names the default place (the US) and offers no list: the places come from the second chart's data at Flourish, which the public embed doesn't give. Left out: the picker's tooltip, the download menu, sharing, the video annotations and the analytics events.",
+  },
+  ChartCard: { state: "inert", note: "The live site no longer registers it, so it draws only the blocks inside it (an image in the content); its title, subtitle and sources never show. The last load dropped those blocks, as the schema had no slot for them: they come back when the import is loaded again." },
+  LinkedTilesSection: { state: "inert", note: "The live site no longer registers it, so it draws only the tiles inside it. The last load dropped those tiles, as the schema had no slot for them: they come back when the import is loaded again." },
+  LinkedTile: { state: "simplified", note: "Clicks aren't tracked (QUIET-2)." },
+  GeoRelevantRelatedContent: {
+    state: "simplified",
+    note: "Drawn for a reader with no known location (QUIET-3): the place is the US and the cards link to their addresses as written. The topics switch with no script; each card's page is read in the page's statement (REL-2), and a card whose page isn't here is left out. Left out: the list of places from the uploaded file (reading it would ask another host), the reader's location, and a card's update cadence from its page, so a card shows only the line written for it.",
+  },
+  ArticleListing: { state: "simplified", note: "Its subtitle is plain text, where the live site reads it as markup. Clicks aren't tracked (QUIET-2)." },
+  AssetList: {
+    state: "simplified",
+    note: "Its files as buttons, a menu of them opening in place with no script. Left out: the button that downloads every file as one zip (it builds the zip with a script that fetches each file), YouTube's own thumbnail when none is uploaded (a request to YouTube before anyone presses play, QUIET-1), the row that turns into a stack when the buttons don't fit (they wrap instead), and the analytics events.",
+  },
 };
