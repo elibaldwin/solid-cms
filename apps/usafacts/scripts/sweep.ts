@@ -6,6 +6,7 @@ import { componentsOf, fragmentsPlaced, groupBySet, hostsInHtml, propStrings, ty
 import { hostOfUrl, isServerError, settle, startProduction, toolPort, type LogLine, type Production } from "./production";
 import { openReadOnly, publicPageTypes, publishedPages, readFragments } from "./stored";
 import { pageHosts, rawHtmlHosts } from "../src/hosts";
+import { isTrackingHref } from "../src/links";
 
 // COVER-4: the render sweep, run by hand. One page for each distinct set of components a page type uses, requested
 // from a production build. It fails on a status other than 200, an error in the server's log or a console error in
@@ -97,6 +98,8 @@ interface Visit {
   outside: string[];
   /** Console errors from other sites' frames: a chart's template, say. */
   frameErrors: string[];
+  /** Links drawn to a wrapping or click-tracking address (`publicHref` in src/links.ts). */
+  tracked: string[];
 }
 
 // The server this starts reads the key from .env, as the app does: Flourish's hosts are on the list only with it.
@@ -139,7 +142,7 @@ try {
     }
   };
   const visit = async (context: Awaited<ReturnType<Browser["newContext"]>>, group: SetGroup): Promise<Visit> => {
-    const result: Visit = { type: group.type, path: group.path, components: group.components, pagesWithThisSet: group.pages, status: null, ms: 0, timedOut: false, unsettled: false, consoleErrors: [], serverErrors: [], writes: [], hosts: [], outside: [], frameErrors: [] };
+    const result: Visit = { type: group.type, path: group.path, components: group.components, pagesWithThisSet: group.pages, status: null, ms: 0, timedOut: false, unsettled: false, consoleErrors: [], serverErrors: [], writes: [], hosts: [], outside: [], frameErrors: [], tracked: [] };
     const hosts = new Set<string>();
     const page = await context.newPage();
     page.on("request", (request) => {
@@ -173,6 +176,7 @@ try {
       const response = await page.goto(base + group.path, { waitUntil: "load", timeout: pageTimeout });
       result.status = response?.status() ?? null;
       result.unsettled = (await settle(page, 10_000)).timedOut;
+      result.tracked = (await page.locator("a[href]").evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""))).filter(isTrackingHref);
     } catch (error) {
       const message = error instanceof Error ? error.message.split("\n")[0]! : String(error);
       if (/timeout/i.test(message)) result.timedOut = true;
@@ -204,6 +208,7 @@ const failures = {
   console: visits.filter((visit) => visit.consoleErrors.length > 0),
   writes: visits.filter((visit) => visit.writes.length > 0),
   outside: visits.filter((visit) => visit.outside.length > 0),
+  tracked: visits.filter((visit) => visit.tracked.length > 0),
 };
 const failed = visits.filter((visit) => Object.values(failures).some((list) => list.includes(visit)));
 const requested = new Map<string, { pages: number; firstPath: string }>();
@@ -247,6 +252,7 @@ const summary = [
   `- console errors in the browser: ${failures.console.length}`,
   `- requests that would write, stopped: ${failures.writes.length}`,
   `- pages that requested a host not on the list (QUIET-1): ${failures.outside.length}${failures.outside.length ? ` (${[...new Set(failures.outside.flatMap((visit) => visit.outside))].join(", ")})` : ""}`,
+  `- pages that link to a wrapping or click-tracking address: ${failures.tracked.length}`,
   ...(loose.length ? [`- server log errors between pages: ${loose.length}`] : []),
   `Not settled 10 s after loading (not a failure): ${visits.filter((visit) => visit.unsettled).length}.`,
   "",
@@ -267,6 +273,7 @@ const summary = [
             visit.consoleErrors.length ? `console (${visit.consoleErrors.length}): ${first(visit.consoleErrors)}` : "",
             visit.writes.length ? `writes: ${visit.writes.join(", ")}` : "",
             visit.outside.length ? `hosts not on the list: ${visit.outside.join(", ")}` : "",
+            visit.tracked.length ? `links to tracking addresses: ${visit.tracked.length}` : "",
           ].filter(Boolean);
           return `- ${visit.path} [${visit.type}, ${visit.pagesWithThisSet} pages with this set]: ${reasons.join("; ")}`;
         }),

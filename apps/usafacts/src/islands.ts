@@ -1,4 +1,6 @@
 import { lazy } from "solid-js";
+// Where a stored link goes as it is drawn, set for rich text wherever the app's components load.
+import "./links";
 
 /** The interactive components, by registered name, each loaded on demand. The client entry imports this, not the config. */
 export const islands = {

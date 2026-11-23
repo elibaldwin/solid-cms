@@ -50,7 +50,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
-- v7, waiting on the owner: the logo and the social icons as files, which the live site keeps in its code (DECISIONS 0148); the contact form's new "off" message; whether the archive's tracking links are rewritten.
+- v7, waiting on the owner: the logo and the social icons as files, which the live site keeps in its code (DECISIONS 0148), and whether they may be copied into an untracked folder as the fonts were (the peer is asking); the contact form's new "off" message.
 - AUTHOR-2: the editor is ready on the largest answer page in 499 ms (3,185 places in its picker), against 364 ms with placeholders and the 500-place cap; the article and basic page are as fast. The drawn components and the full picker cost it.
 - PERF-1: answer pages read in 80.6 ms at the median since the picker lists every place (FINDINGS' "The long tail"). An index for list fields, the publish date on each type's table, a total counted only when shown, and the sibling query's per-place lookup are for after v7.
 - PERF-2: this server doesn't compress, and inlines the site's CSS into every page (173 KB of the home page's 200).

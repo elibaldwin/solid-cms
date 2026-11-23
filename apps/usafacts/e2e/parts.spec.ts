@@ -79,6 +79,24 @@ test("an archive with its arrow folds its cards away and opens them; without one
   await expect(reports.getByRole("link", { name: "The harbor in 2025" })).toBeVisible();
 });
 
+test("a stored link to a wrapping address leads to the one it wraps, and one to a click-tracking address draws its text with no link", async ({ page }, testInfo) => {
+  ready(testInfo.project.name);
+  await page.goto(PATH);
+  const letters = page.locator(".uf-archive").filter({ hasText: "Past letters" });
+  await letters.getByRole("heading", { name: "Past letters" }).click();
+  await expect(letters.getByRole("link", { name: /Tide tables by mail/ })).toHaveAttribute("href", "https://harbor.example/tides");
+  await expect(letters.getByText("A tracked letter")).toBeVisible();
+  await expect(letters.getByRole("link", { name: /A tracked letter/ })).toHaveCount(0);
+  await expect(page.getByText("Read the tracked letter")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Read the tracked letter" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "the tide office" })).toHaveAttribute("href", "https://harbor.example/office");
+  await expect(page.getByText("the tracked note")).toBeVisible();
+  await expect(page.getByRole("link", { name: "the tracked note" })).toHaveCount(0);
+  // Nowhere on the page links to either kind.
+  const hrefs = await page.locator("a[href]").evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
+  expect(hrefs.filter((href) => /safelinks|klclick/.test(href))).toEqual([]);
+});
+
 test("COMP-2: the trust module's first card starts open, and opening another closes it, with no script", async ({ page }, testInfo) => {
   ready(testInfo.project.name);
   await page.goto(PATH);

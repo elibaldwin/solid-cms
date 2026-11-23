@@ -156,6 +156,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0148 — Artwork the live site keeps in its code, and an SVG's currentColor (SHELL-1, SHELL-2)](#0148--artwork-the-live-site-keeps-in-its-code-and-an-svgs-currentcolor-shell-1-shell-2) | active |
 | [0149 — The owner's answers: Datawrapper, two hosts and every place (QUIET-1, CHART-5, PICK-1)](#0149--the-owners-answers-datawrapper-two-hosts-and-every-place-quiet-1-chart-5-pick-1) | active. Replaces 0145's holding state and 0146's held-back charts; REQUIREMENTS-v7 section 2, rows 10 to 12 |
 | [0150 — The long tail: what the last 26 components draw (COMP-1, COMP-2, HOME-3, QUIET-1)](#0150--the-long-tail-what-the-last-26-components-draw-comp-1-comp-2-home-3-quiet-1) | active |
+| [0151 — Stored links to click-tracking addresses (QUIET-1, REQUIREMENTS-v7 section 2, row 4)](#0151--stored-links-to-click-tracking-addresses-quiet-1-requirements-v7-section-2-row-4) | active. The spec author's ruling, 2026-11-23 |
 
 <!-- /index -->
 
@@ -2102,3 +2103,12 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **Drawn for a reader with no known location:** GeoRelevantRelatedContent shows the US, its cards linking to the addresses as written. A query list reads a dotted key through lists (`cards.url`), so its cards are read in the page's one statement.
 - **Left out, in `src/states.ts`:** AssetList's Download all (a zip built by a script), the archive's step arrows, the swooshy header's newsletter choice, the sticky button hiding itself, and analytics everywhere.
 - **Group keeps its block's class,** so a group's stored styles show on every page type.
+
+## 0151 — Stored links to click-tracking addresses (QUIET-1, REQUIREMENTS-v7 section 2, row 4)
+
+**Status:** active. The spec author's ruling, 2026-11-23.
+
+- **A public page doesn't link to a click-tracking address.** Where the stored address wraps its destination (Outlook's safe links carry it in `url`), the link goes to the destination. Where it doesn't (Klaviyo's `ctrk.klclick*.com`), the item's text and date are drawn with no link.
+- **It is decided as the page is drawn, not by rewriting the content:** `publicHref` in `src/links.ts`. Rich text applies it to every link mark, through a rule the app sets with `setLinkRule` from `@cms/solid/links` (a plain module, so the CLI's loading of the config doesn't pull in JSX); the archive and the button call it for their addresses. A button with no address left is drawn without one, as it already was.
+- **Not click tracking, so kept:** Klaviyo's and Mailchimp's web views of past newsletters (`manage.kmail-lists.com`, `www.klaviyo.com/campaign/…/web-view`, `mailchi.mp`), which are the newsletters themselves, and `utm_` parameters on ordinary addresses.
+- **The sweep** counts the pages that link to either kind (none).

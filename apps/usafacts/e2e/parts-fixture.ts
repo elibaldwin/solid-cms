@@ -33,9 +33,39 @@ await put("basic-page", 1, {
         showArrow: true,
         defaultState: "collapsed",
         cards: [
-          { headline: "March", items: [{ title: "Spring tides arrive", url: "/harbor/spring-tides", date: "2026-03-02T06:00:00.000Z" }, { title: "The pier reopens" }] },
+          {
+            headline: "March",
+            items: [
+              { title: "Spring tides arrive", url: "/harbor/spring-tides", date: "2026-03-02T06:00:00.000Z" },
+              { title: "The pier reopens" },
+              { title: "Tide tables by mail", url: "https://nam02.safelinks.protection.outlook.com/?url=https%3A%2F%2Fharbor.example%2Ftides&data=05%7C02&reserved=0", date: "2026-03-09T06:00:00.000Z" },
+              { title: "A tracked letter", url: "https://ctrk.klclick1.com/l/01HARBOR_tracked", date: "2026-03-16T06:00:00.000Z" },
+            ],
+          },
           { headline: "February", items: [{ title: "Ice on the moorings", url: "/harbor/ice", date: "2026-02-09T06:00:00.000Z" }] },
         ],
+      },
+    },
+    { id: "tracked-button", type: "Button", props: { title: "Read the tracked letter", url: "https://ctrk.klclick.com/l/01HARBOR_button" } },
+    {
+      id: "tracked-text",
+      type: "RichText",
+      props: {
+        body: {
+          type: "doc",
+          content: [
+            {
+              type: "paragraph",
+              content: [
+                { type: "text", text: "Ask " },
+                { type: "text", text: "the tide office", marks: [{ type: "link", attrs: { href: "https://nam02.safelinks.protection.outlook.com/?url=https%3A%2F%2Fharbor.example%2Foffice&reserved=0" } }] },
+                { type: "text", text: " or read " },
+                { type: "text", text: "the tracked note", marks: [{ type: "link", attrs: { href: "https://ctrk.klclick.com/l/01HARBOR_text" } }] },
+                { type: "text", text: "." },
+              ],
+            },
+          ],
+        },
       },
     },
     { id: "reports", type: "Archive", props: { title: "Past reports", showArrow: false, cards: [{ headline: "2025", items: [{ title: "The harbor in 2025", url: "/harbor/2025" }] }] } },

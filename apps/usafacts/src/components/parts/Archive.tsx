@@ -1,6 +1,7 @@
 import { editable, isEditing } from "@cms/solid/edit";
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
+import { publicHref } from "../../links";
 import { Arrow } from "../newsletter/newsletter";
 
 interface Item {
@@ -55,10 +56,12 @@ function Cards(props: { cards: Card[] }) {
                       </>
                     );
                     return (
-                      <Show when={item.url?.trim()} fallback={<span class="uf-archive-item">{inner()}</span>}>
-                        <a class="uf-archive-item" href={item.url!.trim()}>
-                          {inner()}
-                        </a>
+                      <Show when={publicHref(item.url)} fallback={<span class="uf-archive-item">{inner()}</span>}>
+                        {(href) => (
+                          <a class="uf-archive-item" href={href()}>
+                            {inner()}
+                          </a>
+                        )}
                       </Show>
                     );
                   }}

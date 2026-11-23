@@ -2,6 +2,7 @@ import { designMarkCss, safeHref } from "@cms/core/richtext";
 import type { JSX } from "@solidjs/web";
 import { For, Match, Show, Switch } from "solid-js";
 import { useEmbed } from "./embeds";
+import { ruledHref } from "./links";
 import { Image, type ImageAsset } from "./Image";
 
 /** A rich text value as a component receives it: ProseMirror's JSON, with links, images and embedded blocks resolved. */
@@ -22,7 +23,8 @@ function Text(props: { node: RichTextNode; depth: number }): JSX.Element {
   // A link to a page that can't be read, or to somewhere unsafe, is shown as plain text.
   const href = () => {
     const to = mark()?.attrs?.href;
-    return to && safeHref(to) ? to : undefined;
+    if (!to || !safeHref(to)) return undefined;
+    return ruledHref(to);
   };
   return (
     <Switch fallback={rest()}>

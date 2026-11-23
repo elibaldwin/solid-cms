@@ -12,6 +12,7 @@
     "./edit": "./src/edit.ts",
     "./islands": "./src/hydrateIslands.ts",
     "./image": "./src/Image.tsx",
+    "./links": "./src/links.ts",
     "./richtext": "./src/RichText.tsx"
   },
   "scripts": {

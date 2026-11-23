@@ -1,5 +1,6 @@
 import { editable } from "@cms/solid/edit";
 import { Match, Switch } from "solid-js";
+import { publicHref } from "../../links";
 import { ButtonIcon, knownIcon, lookOf } from "./look";
 
 /** A path on this site, where a download link can name the file it saves. */
@@ -26,7 +27,7 @@ export default function Button(props: {
   class?: string;
 }) {
   const icon = () => (props.iconPosition && props.iconPosition !== "None" && knownIcon(props.iconName) ? props.iconPosition : undefined);
-  const download = () => (props.linkType === "Download" && onThisSite(props.url) ? (props.downloadFileName?.replace(/^.*\//, "") ?? "") : undefined);
+  const download = () => (props.linkType === "Download" && onThisSite(publicHref(props.url)) ? (props.downloadFileName?.replace(/^.*\//, "") ?? "") : undefined);
   return (
     <a
       id={props.id}
@@ -35,7 +36,7 @@ export default function Button(props: {
       data-size={props.size === "Small" ? "small" : undefined}
       data-full={props.fullWidth ? "" : undefined}
       data-icon={icon() === "Alone" ? "alone" : undefined}
-      href={props.url || undefined}
+      href={publicHref(props.url)}
       target={props.openInNewWindow ? "_blank" : undefined}
       rel={props.openInNewWindow ? "noopener" : undefined}
       download={download()}
