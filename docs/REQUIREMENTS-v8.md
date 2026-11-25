@@ -200,7 +200,7 @@ Status: v8.10 (2026-11-25). v8.10: the side-by-side is redone at v8's end or whe
 
 - **LIST-1 (MUST, first in M46): the topic listings** (`/economy/index` and the others, one for each category that has an address, with their `filter`). On the live site the app builds each from its category entry and fills it from a search index; none is a stored page, which is why the import has none. Here each is a query on the published pages of that topic, as the tag index pages are (SHELL-7), drawn in the same shell.
   - The category entry gives the title, the address and the filters (`index_page_filters`; Crime has "Crime rate" and "Guns"). A filter narrows the list by tag, in the address, as live's `filter` does.
-  - Its design is matched (FID-10) on the live listings the sample can record; which pages it lists and their order don't have to match, since no search service is called. The sample holds no live listing yet. Recording any is new traffic to usafacts.org and waits on the owner's word; until then the design is matched from the live source's tokens and layout (section 2, row 5).
+  - Its design is matched (FID-10) on the live listings the sample can record; which pages it lists and their order don't have to match, since no search service is called. Up to three live listings are recorded once each for the comparison, one of them with a `filter`, as SEARCH's three were (the owner, 2026-11-25: "you can record a few live topic pages"). Each goes in `record.log` with its reason.
   - The three old `/articles/category/…` addresses the live site redirects to listings are registered as redirects once the listings exist (REDIR-6's "missing here" list), and the eight links that wait on them work.
 
 ### 3.7 Site search (SEARCH, M46)
