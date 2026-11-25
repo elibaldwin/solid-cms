@@ -455,6 +455,15 @@
 }
 
 /* "Jump to": the article's headings in a list that opens in place. */
+/* The block is the menu's own box, at least 273 px wide, as live's is where Builder doesn't wrap it. */
+.uf-jump-to-block {
+  display: inline-flex;
+  align-self: flex-start;
+  min-width: 17.0625rem;
+}
+.uf-jump-to-block > .uf-jump-to {
+  flex: 1;
+}
 .uf-jump-to {
   position: relative;
   display: inline-block;
@@ -463,20 +472,18 @@
   min-width: 17rem;
   max-width: 100%;
 }
+/* As live's compact dropdown: an outline button (button-secondary-on-white), the menu's width, its line height
+   .button's own 145% (it has no cta-text after it). */
 .uf-jump-to summary {
   display: flex;
   justify-content: space-between;
-  gap: var(--spacing-XXS);
-  padding: var(--spacing-base-L) var(--spacing-XXS);
-  border: 1px solid var(--color-hairline-on-grey);
-  border-radius: var(--radius-xs);
-  background: var(--color-background-light);
-  cursor: pointer;
+  width: 100%;
+  gap: var(--spacing-base-L);
   list-style: none;
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
-  letter-spacing: var(--type-body-sm-letter-spacing);
+  line-height: 145%;
+}
+.uf-jump-to[open] summary {
+  border-color: var(--palette-black);
 }
 .uf-jump-to summary::-webkit-details-marker {
   display: none;
@@ -507,6 +514,10 @@
   font-weight: var(--type-body-sm-font-weight);
   line-height: var(--type-body-sm-line-height);
   letter-spacing: var(--type-body-sm-letter-spacing);
+}
+/* The menu is white wherever the button is, its items black, as live's dropdown. */
+.uf-jump-to-block .uf-jump-to ul a {
+  color: var(--palette-black);
 }
 .uf-jump-to a:hover {
   background: var(--color-background-medium);

@@ -27,8 +27,10 @@ export default function JumpToButton(props: { includeH2?: boolean; includeH3?: b
     );
   });
   return (
-    <details ref={root} id={props.id} class={["uf-jump-to", props.class]}>
-      <summary>
+    // As live: the block spans its column, and holds the menu, at least 273 px wide.
+    <div id={props.id} class={["uf-jump-to-block", props.class]}>
+    <details ref={root} class="uf-jump-to">
+      <summary class="uf-btn" data-look="outline">
         Jump to
         <Icon name="arrow-down-16" class="uf-jump-to-caret" />
       </summary>
@@ -51,5 +53,6 @@ export default function JumpToButton(props: { includeH2?: boolean; includeH3?: b
         </ul>
       </Show>
     </details>
+    </div>
   );
 }
