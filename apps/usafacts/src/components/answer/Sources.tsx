@@ -1,4 +1,4 @@
-import { publicHref } from "../../links";
+import { publicHref, withScheme } from "../../links";
 import { createUniqueId, For, Show } from "solid-js";
 import { Icon } from "../../icons/Icon";
 import { Panel } from "../modal/Panel";
@@ -57,7 +57,7 @@ function AgencySources(props: { sources: ReturnType<typeof byAgency>[number]["so
             <h3>Source</h3>
             <Show when={source.url} fallback={<p>{source.name}</p>}>
               {(href) => (
-                <a href={publicHref(href())} target="_blank" rel="noopener noreferrer">
+                <a href={publicHref(withScheme(href()))} target="_blank" rel="noopener noreferrer">
                   {source.name}
                 </a>
               )}

@@ -42,10 +42,11 @@ export function publicHref(href: string | undefined): string | undefined {
 }
 
 /**
- * An agency's address as the live site writes it (ensureHttps): one with no scheme is on another site, never a path on
- * this one. A path stays a path (the import writes the site's own addresses so).
+ * A source's or an agency's address as the live site writes it (ensureHttps, formatUrl): one with no scheme is on
+ * another site, never a path on this one. A path, an anchor, mail and ftp stay (the import writes the site's own
+ * addresses as paths).
  */
-export const withScheme = (url: string): string => (/^(https?:\/\/|\/)/i.test(url.trim()) ? url.trim() : `https://${url.trim()}`);
+export const withScheme = (url: string): string => (/^(https?:\/\/|ftp:\/\/|mailto:|\/|#)/i.test(url.trim()) ? url.trim() : `https://${url.trim()}`);
 
 /** Whether an address is one a public page never links to: a wrapping or click-tracking one. */
 export const isTrackingHref = (href: string): boolean => {

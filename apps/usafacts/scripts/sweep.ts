@@ -5,7 +5,7 @@ import { parseArgs } from "node:util";
 import { componentsOf, fragmentsPlaced, groupBySet, hostsInHtml, propStrings, type HostKind, type PageSet, type SetGroup } from "./component-sets";
 import { hostOfUrl, isServerError, settle, startProduction, toolPort, type LogLine, type Production } from "./production";
 import { iconSet, missingIconNames } from "./icons";
-import { openReadOnly, publicPageTypes, publishedPages, readFragments } from "./stored";
+import { openReadOnly, publicPageTypes, publishedPages, readFragments, table } from "./stored";
 import { pageHosts, rawHtmlHosts } from "../src/hosts";
 import { isTrackingHref } from "../src/links";
 
@@ -53,6 +53,9 @@ for (const [id, blocks] of fragments) fragmentIcons.set(id, missingIconNames(blo
 const storedIcons = new Map<string, { pages: number; firstPath: string }>();
 const sets: PageSet[] = [];
 const published: Record<string, number> = {};
+// Every published page's path, whatever is swept: a link to one of them answers without being asked (below).
+const pagePaths = new Set<string>();
+for (const type of publicPageTypes()) for (const row of (await db.query<{ path: string }>(`select path from ${table(type)} where stage = 'published'`)).rows) pagePaths.add(row.path);
 for (const type of types) {
   let count = 0;
   for await (const page of publishedPages(db, type)) {
@@ -234,7 +237,18 @@ try {
   collectLog();
   // Every distinct link to this site on the swept pages, asked for once, not following a redirect.
   for (const visit of visits) for (const link of visit.links) (linkPages.get(link) ?? linkPages.set(link, []).get(link)!).push(visit.path);
-  const queue = [...linkPages.keys()];
+  // A link to a published page's path is known to answer (the swept pages show its kind renders), so only the rest is
+  // asked of the server: rendering each of some 32,000 answer pages one by one only to read a 200 took 20 minutes.
+  const pathOnly = (link: string) => {
+    const bare = link.split(/[?#]/)[0]!;
+    return bare.length > 1 ? bare.replace(/\/+$/, "") || "/" : bare;
+  };
+  const queue: string[] = [];
+  for (const link of linkPages.keys()) {
+    if (pagePaths.has(pathOnly(link))) linkStatus.set(link, { status: 200 });
+    else queue.push(link);
+  }
+  console.error(`${elapsed()} ${linkPages.size} distinct links to this site: ${linkPages.size - queue.length} to published pages, ${queue.length} asked`);
   await Promise.all(
     Array.from({ length: 8 }, async () => {
       while (queue.length > 0) {
