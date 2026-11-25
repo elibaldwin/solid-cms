@@ -40,7 +40,7 @@
   display: none;
 }
 
-/* CHART-4: the chart's text, opened in place, and what it offers to download. */
+/* An interactive chart's text, still opened in place. */
 .uf-chart-text {
   margin: 0 0 var(--spacing-XS);
 }
@@ -53,6 +53,156 @@
 }
 .uf-chart-text > :not(summary) {
   margin: var(--spacing-XS) 0 0;
+}
+/* "This chart described" (explain-this-chart.tsx): its line, as the sources' line, opens a full-screen overlay on the
+   medium ground: the chart again under its title, and on white its text, below the chart before lg and in a third of
+   the width beside it from lg. */
+.uf-chart-described {
+  display: block;
+  margin-bottom: var(--spacing-XXS);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: var(--type-cta-text-font-size);
+  font-weight: var(--type-cta-text-font-weight);
+  line-height: var(--type-cta-text-line-height);
+  text-align: left;
+  cursor: pointer;
+}
+.uf-chart-described:hover .uf-sources-line {
+  color: var(--color-text-highlight);
+}
+.uf-modal.uf-described {
+  inset: 0;
+  max-width: none;
+  background: var(--color-background-medium);
+}
+.uf-described-frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+.uf-described-chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-M);
+  padding: calc(var(--spacing-XS) + var(--spacing-base-S)) var(--spacing-XS) var(--spacing-L);
+  background: var(--color-background-medium);
+}
+.uf-described-chart h2 {
+  margin: 0;
+  font-size: var(--type-display-3-font-size);
+  font-weight: var(--type-display-3-font-weight);
+  line-height: var(--type-display-3-line-height);
+  letter-spacing: var(--type-display-3-letter-spacing);
+}
+.uf-described-chart h2 + p {
+  margin: var(--spacing-base-L) 0 0;
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
+  line-height: var(--type-body-md-line-height);
+}
+.uf-described-side {
+  flex-grow: 1;
+  padding: var(--spacing-L) var(--spacing-XS) 0;
+  background: var(--color-background-light);
+}
+.uf-modal.uf-described .uf-described-close-wide,
+.uf-modal.uf-described .uf-chart-download {
+  display: none;
+}
+.uf-described-scroll {
+  padding-top: var(--spacing-S);
+}
+.uf-described-text {
+  padding-bottom: var(--spacing-L);
+}
+.uf-described-heading {
+  margin-bottom: var(--spacing-S);
+}
+.uf-described-heading h3 {
+  margin: 0;
+  font-size: var(--type-display-3-font-size);
+  font-weight: var(--type-display-3-font-weight);
+  line-height: var(--type-display-3-line-height);
+  letter-spacing: var(--type-display-3-letter-spacing);
+}
+.uf-described-ai {
+  display: flex;
+  margin: var(--spacing-base-L) 0 0;
+  font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
+  line-height: var(--type-body-sm-line-height);
+}
+.uf-described-ai svg {
+  width: var(--spacing-XXS);
+  height: var(--spacing-XXS);
+  margin: auto 0;
+  color: var(--palette-magenta-500);
+}
+.uf-described-ai span {
+  background: linear-gradient(90deg, var(--palette-magenta-600) 0%, var(--palette-indigo-600) 100%);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.uf-described-copy {
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
+  line-height: var(--type-body-md-line-height);
+}
+@media (--breakpoint-md) {
+  .uf-described-chart {
+    gap: calc(var(--spacing-M) * 2);
+    padding: calc(var(--spacing-XS) + var(--spacing-base-S)) var(--spacing-mXXL) var(--spacing-mXXL);
+  }
+  .uf-described-side {
+    padding: calc(var(--spacing-L) + var(--spacing-XS) + var(--spacing-base-S)) var(--spacing-mXXL) 0;
+  }
+  .uf-described-text {
+    padding-bottom: calc(var(--spacing-L) + var(--spacing-XS) + var(--spacing-base-S));
+  }
+  .uf-described-heading {
+    margin-bottom: var(--spacing-XXS);
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-described-frame {
+    flex-direction: row;
+    height: 100%;
+  }
+  .uf-described-chart {
+    flex-grow: 1;
+    gap: var(--spacing-L);
+    overflow-y: auto;
+    padding: calc(var(--spacing-dXL) + var(--spacing-XXS)) var(--spacing-dXL);
+  }
+  .uf-described-side {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 0;
+    gap: var(--spacing-base-L);
+    width: 33.333%;
+    max-width: 36rem;
+    padding: 0;
+  }
+  .uf-modal.uf-described .uf-described-close-phone {
+    display: none;
+  }
+  .uf-modal.uf-described .uf-described-close-wide {
+    display: flex;
+  }
+  .uf-described-scroll {
+    height: 100%;
+    overflow-y: auto;
+  }
+  .uf-described-text {
+    padding: 0 var(--spacing-dXL) var(--spacing-dXL);
+  }
 }
 .uf-chart {
   position: relative;

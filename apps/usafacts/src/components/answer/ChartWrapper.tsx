@@ -3,7 +3,8 @@ import type { ImageAsset } from "@cms/solid/image";
 import { editable } from "@cms/solid/edit";
 import { RichText } from "@cms/solid/richtext";
 import { Dynamic } from "@solidjs/web";
-import { Show } from "solid-js";
+import { createUniqueId, Show } from "solid-js";
+import { Icon } from "../../icons/Icon";
 import { ChartContext } from "./chart";
 import { DownloadMenu } from "./DownloadMenu";
 import Sources, { uniqueSources } from "./Sources";
@@ -18,10 +19,22 @@ const WIDTHS: Readonly<Record<string, string>> = {
 
 type RichTextValue = Parameters<typeof RichText>[0]["doc"];
 
+/** The overlay's close, where the live one has it: over the chart on a phone, over the text from lg. */
+function CloseHead(props: { id: string; class: string }) {
+  return (
+    <div class={["uf-modal-head uf-panel-head", props.class]}>
+      <span />
+      <button type="button" class="uf-modal-close" data-look="ring" command="close" commandfor={props.id} aria-label="close">
+        <Icon name="close-16" />
+      </button>
+    </div>
+  );
+}
+
 /**
  * A chart in its card (CHART-4): the title and subtitle, the chart, its text, footnote and sources. The chart offers
- * the image and the CSV to download. The chart's text opens in place, as the sources do, where the live site opens a dialog. The AI
- * disclaimer, sharing and the chat entry are left out (COMP-3). A chart that can't be drawn shows the wrapper's image
+ * the image and the CSV to download. Its text opens the live overlay, with the chart again beside it. Sharing and the
+ * chat entry are left out (COMP-3). A chart that can't be drawn shows the wrapper's image
  * (CHART-3).
  */
 export default function ChartWrapper(props: {
@@ -35,9 +48,12 @@ export default function ChartWrapper(props: {
   image?: ImageAsset;
   csv?: { url?: string };
   width?: string;
+  shouldHideAiDisclaimer?: boolean;
   children?: JSX.Element;
 }) {
   const hasText = () => (props.chartText?.content?.length ?? 0) > 0;
+  const trigger = () => props.chartExplanationTriggerText || "This chart described";
+  const described = `uf-described-${createUniqueId()}`;
   return (
     <figure class="uf-chart" data-width={WIDTHS[props.width ?? ""] ?? "normal"}>
       <ChartContext
@@ -73,10 +89,47 @@ export default function ChartWrapper(props: {
           <div class="uf-chart-body">{props.children}</div>
           <figcaption class="uf-chart-foot">
             <Show when={hasText()}>
-              <details class="uf-chart-text">
-                <summary>{props.chartExplanationTriggerText || "This chart described"}</summary>
-                <RichText doc={props.chartText} />
-              </details>
+              <button type="button" class="uf-chart-described" command="show-modal" commandfor={described} aria-haspopup="dialog">
+                <span class="uf-sources-line">
+                  {trigger()}
+                  <Icon name="arrow-right-full" class="uf-sources-arrow" />
+                </span>
+              </button>
+              {/* The live overlay (explain-this-chart.tsx): the chart again under its title, and its text beside it from
+                  lg, below it before that. */}
+              <dialog id={described} class="uf-modal uf-described" closedby="any" aria-labelledby={`${described}-title`}>
+                <div class="uf-described-frame">
+                  <CloseHead id={described} class="uf-described-close-phone" />
+                  <div class="uf-described-chart">
+                    <div>
+                      <h2>{props.title}</h2>
+                      <Show when={props.subtitle}>
+                        <p>{props.subtitle}</p>
+                      </Show>
+                    </div>
+                    {props.children}
+                  </div>
+                  <div class="uf-described-side">
+                    <CloseHead id={described} class="uf-described-close-wide" />
+                    <div class="uf-described-scroll">
+                      <div class="uf-described-text">
+                        <div class="uf-described-heading">
+                          <h3 id={`${described}-title`}>{trigger()}</h3>
+                          <Show when={props.shouldHideAiDisclaimer === false}>
+                            <p class="uf-described-ai">
+                              <Icon name="ai" />
+                              <span>summarized by AI</span>
+                            </p>
+                          </Show>
+                        </div>
+                        <div class="uf-rich-text uf-described-copy">
+                          <RichText doc={props.chartText} />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </dialog>
             </Show>
             <Show when={props.footnote}>
               <p class="uf-chart-footnote" data-cms-edit={editable("footnote")}>

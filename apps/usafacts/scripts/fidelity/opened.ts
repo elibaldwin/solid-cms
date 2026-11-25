@@ -69,7 +69,7 @@ export const STATES: readonly OpenedState[] = [
     nested: { name: "agency", live: { css: "button[aria-expanded]" }, here: { css: "details > summary" } },
   },
   { name: "chart-downloads", about: "Chart downloads", how: "click", widths: BOTH, live: { css: "button[aria-label='download']" }, here: { css: anyDetails("main .uf-chart-download") }, pages: ["/answers/what-percentage-of-public-school-funding-comes-from-the-federal-government/state/connecticut","/articles/how-many-americans-have-been-impeached"] },
-  { name: "chart-described", about: '"This chart described"', how: "click", widths: BOTH, live: { css: "button[aria-expanded]", text: "^This chart described$" }, here: { css: anyDetails("main .uf-chart-text") }, pages: ["/answers/what-is-the-income-of-a-us-household/county/suffolk-city-va","/articles/ask-an-analyst/bls-revisions"] },
+  { name: "chart-described", about: '"This chart described"', how: "click", widths: BOTH, live: { css: "button[aria-expanded]", text: "^This chart described$" }, here: { css: "main button.uf-chart-described" }, pages: ["/answers/what-is-the-income-of-a-us-household/county/suffolk-city-va","/articles/ask-an-analyst/bls-revisions"] },
   { name: "table-see-all", about: 'Table: "See all (N)"', how: "click", widths: BOTH, live: { css: "button[aria-expanded]", text: "^See all \\(\\d+\\)$" }, here: { css: "main label.uf-table-more" }, pages: ["/answers/where-do-foreign-students-attend-school/country/united-states","/explainers/what-are-the-constitutional-amendments/amendment/10"] },
   { name: "table-row", about: "Table: a row", how: "click", widths: BOTH, live: { css: "tr[aria-expanded]" }, here: { css: anyDetails("main .uf-table-details") }, pages: ["/answers/how-much-do-households-spend-on-rent/metro-area/seattle-wa","/explainers/what-are-the-constitutional-amendments/amendment/10"] },
   { name: "newsletter-collapsed", about: "Collapsed newsletter", how: "click", widths: BOTH, live: { css: "button[aria-haspopup='dialog']", text: "^(Subscribe|Get |Want more|Continue your)" }, here: { css: "main .uf-nl-trigger" }, pages: ["/explainers/what-is-a-visa/visa-category/a-1","/answers/how-many-people-have-a-disability/county/houston-county-al"] },
@@ -297,6 +297,10 @@ async function openOne(page: Page, name: string, how: "click" | "hover", opener:
   }
   await page.waitForTimeout(how === "hover" ? 600 : 300);
   await settleMotion(page);
+  // Images in what just opened load once it shows (lazy in a closed dialog): they are waited for, on both sides.
+  await page
+    .waitForFunction(() => [...document.querySelectorAll("dialog[open] img, :popover-open img, details[open] img")].every((image) => (image as HTMLImageElement).complete), undefined, { timeout: 4000 })
+    .catch(() => {});
   const surface = await page.evaluate(markSurface, { within }).catch(() => null);
   await page.evaluate(() => document.querySelector("[data-fid-opener]")?.removeAttribute("data-fid-opener")).catch(() => {});
   if (!surface) return { opened: false, why: "nothing showed", clicked: true };
