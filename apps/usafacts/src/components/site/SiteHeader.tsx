@@ -3,6 +3,7 @@ import { linksOf } from "./links";
 import { publicHref } from "../../links";
 import { Icon } from "../../icons/Icon";
 import { part } from "../../fidelity";
+import { InertSignUp } from "../newsletter/newsletter";
 
 export interface SiteHeaderProps {
   newsletterText?: string;
@@ -15,8 +16,8 @@ export interface SiteHeaderProps {
 
 /**
  * The site's header (SHELL-1): the logo, the topics with the rest under "More", About, Subscribe and Search. On a
- * phone, a menu with the topics and the other links. No script: the menus are disclosure elements. Subscribe shows
- * its text and says sign-up is off here, and Search opens nothing (QUIET-3).
+ * phone, a menu with the topics and the other links. No script: the menus are disclosure elements. Subscribe opens
+ * a sheet with the sign-up form, inert as the footer's (QUIET-3), and Search opens nothing.
  */
 export default function SiteHeader(props: SiteHeaderProps) {
   // "About" has a link of its own beside the menu.
@@ -67,13 +68,24 @@ export default function SiteHeader(props: SiteHeaderProps) {
           <a class="uf-header-about" href="/about-usafacts">
             About
           </a>
-          <details class="uf-subscribe">
-            <summary>Subscribe</summary>
-            <div class="uf-popover">
-              <p>{props.newsletterText}</p>
-              <p class="uf-note">Sign-up is off in this demo.</p>
+          <button type="button" class="uf-subscribe" command="show-modal" commandfor="uf-subscribe-sheet" aria-haspopup="dialog">
+            Subscribe
+          </button>
+          <dialog id="uf-subscribe-sheet" class="uf-modal uf-subscribe-sheet" data-side="right" closedby="any" aria-label="Subscribe">
+            <div class="uf-modal-head">
+              <span />
+              <button type="button" class="uf-modal-close" command="close" commandfor="uf-subscribe-sheet" aria-label="Close">
+                <Icon name="close-16" />
+              </button>
             </div>
-          </details>
+            <div class="uf-subscribe-body">
+              <Icon name="letter-80" class="uf-subscribe-letter" />
+              <Show when={props.newsletterText}>
+                <h3 class="uf-subscribe-title">{props.newsletterText}</h3>
+              </Show>
+              <InertSignUp id="uf-header-signup" look="raised" />
+            </div>
+          </dialog>
           <button type="button" class="uf-search" aria-label="Search" title="Search isn't available in this demo." aria-disabled="true">
             <Icon name="search-16" />
           </button>

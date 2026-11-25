@@ -4,6 +4,7 @@ import { publicHref } from "../../links";
 import { Icon } from "../../icons/Icon";
 import { socialIconName } from "../../icons/set";
 import { part } from "../../fidelity";
+import { InertSignUp } from "../newsletter/newsletter";
 
 export interface SiteFooterProps {
   statement?: string;
@@ -37,7 +38,7 @@ export default function SiteFooter(props: SiteFooterProps) {
         <section class="uf-footer-subscribe" aria-labelledby="uf-footer-subscribe">
           <h3 id="uf-footer-subscribe">Subscribe</h3>
           <p>{props.newsletterText}</p>
-          <p class="uf-note">Sign-up is off in this demo.</p>
+          <InertSignUp id="uf-footer-signup" look="raised" />
         </section>
         <nav class="uf-footer-list" aria-label={props.browseTitle ?? "Browse"}>
           <h3>{props.browseTitle}</h3>

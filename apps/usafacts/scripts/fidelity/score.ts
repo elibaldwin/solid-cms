@@ -3,7 +3,7 @@ import type { Box, Collected, CollectedImage, CollectedRun } from "./collect";
 // FID-3 and FID-4: pairs what the live site drew with what this one drew, and scores each component on type, color,
 // layout and presence. Pure: it reads two collections and says what differs.
 
-export type Kind = "missing" | "extra" | "family" | "size" | "weight" | "line-height" | "letter-spacing" | "case" | "color" | "background" | "border" | "radius" | "across" | "order" | "width" | "left";
+export type Kind = "missing" | "extra" | "smoothing" | "family" | "size" | "weight" | "line-height" | "letter-spacing" | "case" | "color" | "background" | "border" | "radius" | "across" | "order" | "width" | "left";
 
 export interface Mismatch {
   component: string;
@@ -131,7 +131,7 @@ const alignByText = (live: readonly CollectedRun[], here: readonly CollectedRun[
  */
 function alignImages(live: readonly CollectedImage[], here: readonly CollectedImage[]): [number, number][] {
   // A picture is a picture however it is drawn (an image, an inline SVG, a canvas, a video); a frame is a frame.
-  const sort = (image: CollectedImage) => (image.kind === "iframe" ? "frame" : "picture");
+  const sort = (image: CollectedImage) => (image.kind === "iframe" ? "frame" : image.kind === "field" ? "field" : "picture");
   const close = (a: number, b: number) => Math.abs(a - b) <= Math.max(4, a * 0.25);
   const pairs = align(live, here, (a, b) => sort(a) === sort(b) && close(a.box[2], b.box[2]) && close(a.box[3], b.box[3]));
   const leftLive = live.map((image, at) => ({ image, at })).filter(({ at }) => !pairs.some(([i]) => i === at));
@@ -188,6 +188,7 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
     if (Math.abs(a.lh - b.lh) > 0.5) result.mismatches.push({ component, kind: "line-height", live: px(a.lh), here: px(b.lh), text: a.text.slice(0, 60), size: a.size });
     if (Math.abs(a.ls - b.ls) > 0.1) miss("letter-spacing", px(a.ls), px(b.ls));
     if (a.case !== b.case) miss("case", a.case, b.case);
+    if ((a.smooth ?? "auto") !== (b.smooth ?? "auto")) miss("smoothing", a.smooth ?? "auto", b.smooth ?? "auto");
     t.type[0] += result.mismatches.length === found ? 1 : 0;
     t.type[1]++;
     const colorOk = sameColor(a.color, b.color);
@@ -254,6 +255,19 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
     for (const [i, j] of imagePairs) {
       checkPlace(component, a.images[i]!.box, b.images[j]!.box, [a.box, b.box], imageBefore);
       imageBefore = [a.images[i]!.box, b.images[j]!.box];
+      // A field's ground counts with the color, as a block's does.
+      const [x, y] = [a.images[i]!.ground, b.images[j]!.ground];
+      if (x && y) {
+        for (const [kind, ok, live, here] of [
+          ["background", sameColor(x.bg, y.bg), x.bg, y.bg],
+          ["border", sameBorder(x.border, y.border), x.border, y.border],
+          ["radius", x.radius === y.radius, x.radius, y.radius],
+        ] as [Kind, boolean, string, string][]) {
+          if (!ok) result.mismatches.push({ component, kind, live, here });
+          t.color[0] += ok ? 1 : 0;
+          t.color[1]++;
+        }
+      }
     }
     // Content that differs by decision counts only what pairs.
     t.presence[0] += pairs.length + images;

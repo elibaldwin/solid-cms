@@ -76,6 +76,27 @@ export function SignUp(props: { look?: "plain" | "raised" }) {
   );
 }
 
+/**
+ * The sign-up form where no script runs, the header's and the footer's (QUIET-3): drawn as the live one, and its arrow
+ * opens a note that sign-up is off here. Nothing is sent: the form has no address to send to.
+ */
+export function InertSignUp(props: { id: string; look?: "plain" | "raised" }) {
+  const note = () => `${props.id}-off`;
+  return (
+    <div class="uf-signup" data-look={props.look ?? "plain"}>
+      <form class="uf-signup-form" method="dialog" id={props.id}>
+        <input type="email" name="email" autocomplete="email" placeholder="Email" aria-label="Email" />
+        <button type="button" class="uf-signup-submit" aria-label="Sign up for newsletter" command="show-popover" commandfor={note()}>
+          <Arrow />
+        </button>
+      </form>
+      <p class="uf-signup-note" id={note()} popover="auto" role="status">
+        Sign-up is off in this demo. Nothing was sent.
+      </p>
+    </div>
+  );
+}
+
 const edit = (shown: Shown) => (shown.prop ? editable(shown.prop) : undefined);
 
 /** A heading, its words in a span of their own so they are typed into without the envelope beside them. */

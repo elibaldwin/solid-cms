@@ -104,6 +104,18 @@ test("FID-3: an image only one side draws doesn't shift the pairing of the image
   expect(score.components.Card!.presence).toEqual([5, 6]);
 });
 
+test("FID-2: a run's font smoothing counts with its type, and a form field is collected with its ground and placeholder, and missing when only one side draws it", async () => {
+  const withField = (html: string) => html.replace("<img alt", '<input type="email" placeholder="Email" style="border:0;border-radius:24px;background:#fff"><img alt');
+  const live = await collected(withField(page("live")).replace("body { margin: 0;", "body { -webkit-font-smoothing: antialiased; margin: 0;"), LIVE);
+  expect(live.images.filter((image) => image.kind === "field")).toHaveLength(1);
+  expect(live.runs.map((run) => run.text)).toContain("Email");
+  const here = await collected(page("here"), HERE);
+  const score = scorePage(live, here, types);
+  expect(new Set(score.mismatches.filter((each) => each.kind === "smoothing").map((each) => `${each.live} → ${each.here}`))).toEqual(new Set(["antialiased → auto"]));
+  expect(score.mismatches).toContainEqual(expect.objectContaining({ component: "Card", kind: "missing", live: "Email" }));
+  expect(score.components.Card!.presence).toEqual([3, 5]);
+});
+
 test("FID-13: a recorded page replays with nothing asked of the site, and what isn't in the recording is refused", async () => {
   const asked: string[] = [];
   const server = Bun.serve({

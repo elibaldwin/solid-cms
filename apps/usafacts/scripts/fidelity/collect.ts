@@ -29,13 +29,18 @@ export interface CollectedRun {
   style: string;
   color: string;
   deco: string;
+  /** How its glyphs are smoothed (-webkit-font-smoothing): unsmoothed text looks heavier at the same weight. */
+  smooth: string;
 }
 
 export interface CollectedImage {
+  /** img, svg, iframe, video, canvas, or field: an input, a select or a text area. */
   kind: string;
   box: Box;
   block: number | null;
   part: string | null;
+  /** A field's ground. */
+  ground?: { bg: string; border: string; radius: string };
 }
 
 export interface Collected {
@@ -255,9 +260,10 @@ export function collect(options: CollectOptions): Collected {
       style: style.fontStyle,
       color: color(style.color),
       deco: style.textDecorationLine,
+      smooth: style.getPropertyValue("-webkit-font-smoothing") || "auto",
     };
     const container = containerOf(element);
-    const key = [run.block, run.part, run.family, run.size, run.weight, run.lh, run.ls, run.case, run.style, run.color, run.deco].join("|");
+    const key = [run.block, run.part, run.family, run.size, run.weight, run.lh, run.ls, run.case, run.style, run.color, run.deco, run.smooth].join("|");
     if (last && last.key === key && last.container === container) {
       last.run.text += raw;
       const merged = last.rect;
@@ -282,6 +288,46 @@ export function collect(options: CollectOptions): Collected {
     const rect = element.getBoundingClientRect();
     if (rect.width < 1 || rect.height < 1) continue;
     images.push({ kind: element.tagName.toLowerCase(), box: boxOf(rect), block: blockAt(element), part: partAt(element) });
+  }
+  // Form fields: each one's box and ground, and its placeholder or value as a run of text in the field's own style.
+  for (const element of document.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("input, select, textarea")) {
+    if (element instanceof HTMLInputElement && ["hidden", "submit", "button", "reset", "image", "checkbox", "radio"].includes(element.type)) continue;
+    if (!shown(element) || isIgnored(element)) continue;
+    const rect = element.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) continue;
+    const style = getComputedStyle(element);
+    const block = blockAt(element);
+    const part = partAt(element);
+    images.push({
+      kind: "field",
+      box: boxOf(rect),
+      block,
+      part,
+      ground: {
+        bg: color(style.backgroundColor),
+        border: parseFloat(style.borderTopWidth) > 0 && style.borderTopStyle !== "none" ? `${style.borderTopWidth} ${style.borderTopStyle} ${color(style.borderTopColor)}` : "none",
+        radius: style.borderTopLeftRadius,
+      },
+    });
+    const text = (element instanceof HTMLSelectElement ? element.selectedOptions[0]?.textContent : element.value || element.getAttribute("placeholder")) ?? "";
+    if (!text.trim()) continue;
+    const shown_ = !(element instanceof HTMLSelectElement) && !element.value ? getComputedStyle(element, "::placeholder") : style;
+    runs.push({
+      text: text.replace(/\s+/g, " ").trim(),
+      box: boxOf(rect),
+      block,
+      part,
+      family: family(style.fontFamily),
+      size: round(parseFloat(style.fontSize)),
+      weight: Number(style.fontWeight),
+      lh: lineHeight(style),
+      ls: style.letterSpacing === "normal" ? 0 : round(parseFloat(style.letterSpacing)),
+      case: style.textTransform,
+      style: style.fontStyle,
+      color: color(shown_.color),
+      deco: style.textDecorationLine,
+      smooth: style.getPropertyValue("-webkit-font-smoothing") || "auto",
+    });
   }
   return { url: location.href, width: innerWidth, height: document.documentElement.scrollHeight, blocks, parts, runs, images };
 }

@@ -153,7 +153,7 @@ test("AUTHOR-1: in the editor a sheet's blocks are drawn under its button, and i
   void testInfo;
   const frame = await openEditor(page, `q${"2".padStart(31, "0")}`, { fresh: true });
   await expect(frame.getByText("Forty rivers were measured.")).toBeVisible();
-  await expect(frame.locator("dialog")).toHaveCount(0);
+  await expect(frame.locator(".uf-modal-block dialog")).toHaveCount(0);
   const label = frame.locator(".uf-modal-trigger span", { hasText: "See the numbers" });
   await label.click();
   await expect(label).toHaveAttribute("contenteditable", "plaintext-only");

@@ -162,7 +162,10 @@
   }
   /* Subscribe is the header's one button (subscribe.tsx): button-primary, radius lg, px-XXS, in cta-text at the button's
      line height. Its 5.5 px top and bottom are off the spacing tokens (TOK-4): base-M here. */
-  .uf-subscribe summary {
+  .uf-subscribe {
+    border: 0;
+    font-family: inherit;
+    cursor: pointer;
     padding: var(--spacing-base-M) var(--spacing-XXS);
     border-radius: var(--radius-lg);
     background: var(--color-button-branded);
@@ -171,7 +174,7 @@
     font-weight: var(--type-cta-text-font-weight);
     line-height: var(--button-line-height);
   }
-  .uf-subscribe summary:hover {
+  .uf-subscribe:hover {
     background: var(--palette-magenta-600);
     text-decoration: none;
   }
@@ -185,10 +188,6 @@
   .uf-header-about {
     padding-right: var(--spacing-XXS);
     border-right: 1px solid var(--color-hairline-on-white);
-  }
-  .uf-subscribe .uf-popover {
-    right: var(--spacing-dXL);
-    max-width: 20rem;
   }
   /* Topics past the first three show in the bar as it widens; the rest are under More, as on the live site. */
   .uf-nav-topics > li:nth-child(n + 4),
@@ -269,6 +268,41 @@
 }
 .uf-footer-subscribe p {
   margin: 0 0 var(--spacing-XXS);
+  font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
+  line-height: var(--type-body-md-line-height);
+}
+/* The sign-up sheet (subscribe.tsx): the letter, the header's subscribe text in display-2, then the form. */
+.uf-subscribe-body {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--spacing-XS) var(--spacing-mXXL);
+  color: var(--color-primary-on-white);
+}
+.uf-subscribe-letter {
+  color: var(--palette-black);
+}
+.uf-subscribe-title {
+  margin: var(--spacing-M) 0 var(--spacing-S);
+  font-size: var(--type-display-2-font-size);
+  font-weight: var(--type-display-2-font-weight);
+  line-height: var(--type-display-2-line-height);
+  letter-spacing: var(--type-display-2-letter-spacing);
+}
+@media (--breakpoint-md) {
+  .uf-subscribe-body {
+    padding-inline: var(--spacing-mXL);
+  }
+}
+/* The note a sign-up form's arrow opens where no script runs. */
+.uf-signup-note {
+  margin: 0;
+  padding: var(--spacing-XS) var(--spacing-S);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-background-light);
+  color: var(--color-primary-on-white);
+  box-shadow: var(--shadow-app);
   font-size: var(--type-body-md-font-size);
   font-weight: var(--type-body-md-font-weight);
   line-height: var(--type-body-md-line-height);

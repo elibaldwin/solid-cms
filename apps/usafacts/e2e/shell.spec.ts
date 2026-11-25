@@ -38,6 +38,26 @@ test("SHELL-2: with the parent guides setting off, as the live site has its flag
   await expect(page.getByRole("navigation", { name: "Appears in" })).toHaveCount(0);
 });
 
+test("QUIET-3: the footer's and the header's sign-up forms are drawn as the live ones, send nothing, and say sign-up is off", async ({ page }, testInfo) => {
+  execFileSync("bun", ["e2e/shell-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/answers/tide/port-wren");
+  const sent: string[] = [];
+  page.on("request", (request) => void (request.method() !== "GET" && sent.push(request.url())));
+  const footer = page.locator("footer");
+  await footer.getByRole("textbox", { name: "Email" }).fill("reader@example.org");
+  await footer.getByRole("button", { name: "Sign up for newsletter" }).click();
+  await expect(footer.getByText("Sign-up is off in this demo. Nothing was sent.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.locator("header").getByRole("button", { name: "Subscribe" }).click();
+  const sheet = page.getByRole("dialog", { name: "Subscribe" });
+  await expect(sheet.getByRole("textbox", { name: "Email" })).toBeVisible();
+  await sheet.getByRole("button", { name: "Sign up for newsletter" }).click();
+  await expect(sheet.getByText("Sign-up is off in this demo. Nothing was sent.")).toBeVisible();
+  expect(sent).toEqual([]);
+  expect(new URL(page.url()).pathname).toBe("/answers/tide/port-wren");
+});
+
 test("PICK-1: the place in an answer page's title lists the other places the question is answered for, by kind, and goes to the one chosen", async ({ page }, testInfo) => {
   execFileSync("bun", ["e2e/shell-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
   await page.goto("/answers/tide/port-wren");

@@ -61,9 +61,10 @@
 .uf-signup-form:focus-within {
   border-color: var(--palette-grey-500);
 }
+/* The live form's px-M, both sides, for every look but the inline and aside ones (newsletter-form.tsx). */
 .uf-signup[data-look="raised"] .uf-signup-form {
   min-height: 4.5rem;
-  padding: var(--spacing-base-L) var(--spacing-base-L) var(--spacing-base-L) var(--spacing-M);
+  padding: var(--spacing-base-L) var(--spacing-M);
   background: var(--color-background-light);
   box-shadow: var(--shadow-app);
 }

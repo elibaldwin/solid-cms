@@ -15,8 +15,11 @@
 *::after {
   box-sizing: border-box;
 }
+/* The live site smooths its glyphs (layout.tsx's antialiased): unsmoothed, text looks heavier at the same weight. */
 body {
   margin: 0;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   font-size: var(--type-body-md-font-size);
   font-weight: var(--type-body-md-font-weight);
   line-height: var(--type-body-md-line-height);
