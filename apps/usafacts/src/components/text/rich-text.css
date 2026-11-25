@@ -33,6 +33,10 @@
   font-weight: var(--type-body-sm-font-weight);
   line-height: var(--type-body-sm-line-height);
 }
+/* Bold text keeps its weight in one of Quill's sizes, as live (strong.ql-size-*). */
+:where(.cms-rich-text, .uf-rich-text) :where(strong) :where(span:is([style*="--text-huge"], [style*="--text-large"], [style*="--text-small"])) {
+  font-weight: 700;
+}
 /* The site's own sizes are the display styles (rich-text.module.css, ql-size-display-0 to 4). */
 :where(.cms-rich-text, .uf-rich-text) :where(span[style*="--text-display-0"]) {
   font-size: var(--type-display-0-font-size);
