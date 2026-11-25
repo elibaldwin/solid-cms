@@ -137,10 +137,10 @@ tbody .uf-table-row {
 }
 
 /* A row's details: under its name, opened from it. */
+/* The name sits in a line, as the live <p> does: the no-wrap span on its baseline gives the row its height. */
 .uf-table-details summary {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-base-S);
+  display: block;
+  width: fit-content;
   list-style: none;
   cursor: pointer;
 }
@@ -150,17 +150,27 @@ tbody .uf-table-row {
 .uf-table-details summary:hover {
   color: var(--color-text-highlight);
 }
+/* The last word stays with the chevron (inline-flex flex-nowrap), and the chevron is the 16 px icon, turned when open. */
+.uf-table-last,
+.uf-table-held {
+  display: inline-flex;
+  flex-wrap: nowrap;
+}
+.uf-table-held {
+  align-items: center;
+  gap: var(--spacing-base-S);
+}
 .uf-table-caret {
-  width: var(--spacing-base-L);
-  height: var(--spacing-base-L);
-  margin: 0 var(--spacing-base-M);
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: translateY(-25%) rotate(45deg);
-  transition: transform 0.15s;
+  flex: none;
+  width: var(--spacing-XXS);
+  height: var(--spacing-XXS);
+  transition: rotate 0.15s;
 }
 .uf-table-details[open] .uf-table-caret {
-  transform: translateY(25%) rotate(225deg);
+  rotate: 180deg;
+}
+.uf-table-details summary:hover .uf-table-caret {
+  color: var(--color-text-highlight);
 }
 .uf-table-details p {
   margin: var(--spacing-base-L) 0 0;

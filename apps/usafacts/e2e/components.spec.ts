@@ -31,7 +31,7 @@ test("PICK-1, COMP-2: a table's tabs and See all work with no script, a row open
   await expect(fewest).toBeVisible();
   await expect(most).toBeHidden();
   await expect(page.getByText("Counted in spring")).toBeHidden();
-  await expect(fewest.getByRole("row")).toHaveText([/Sand Flats\s*40/]);
+  await expect(fewest.getByRole("row")).toHaveText([/Sand\sFlats\s*40/]);
 });
 
 test("QUIET-3, COMP-2: the A/B test draws its control only, the chat entry sends nothing, and the dropdown list opens with no script", async ({ page }, testInfo) => {

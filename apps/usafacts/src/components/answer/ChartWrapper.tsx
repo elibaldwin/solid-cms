@@ -5,7 +5,7 @@ import { RichText } from "@cms/solid/richtext";
 import { Dynamic } from "@solidjs/web";
 import { createUniqueId, Show } from "solid-js";
 import { Icon } from "../../icons/Icon";
-import { ChartContext } from "./chart";
+import { ChartContext, screenshot } from "./chart";
 import { DownloadMenu } from "./DownloadMenu";
 import Sources, { uniqueSources } from "./Sources";
 
@@ -52,6 +52,8 @@ export default function ChartWrapper(props: {
   children?: JSX.Element;
 }) {
   const hasText = () => (props.chartText?.content?.length ?? 0) > 0;
+  // The image the chart is drawn from when it can't be drawn, and offered for download, with its screenshot token filled.
+  const image = () => (props.image?.url ? { ...props.image, url: screenshot(props.image.url)! } : props.image);
   const trigger = () => props.chartExplanationTriggerText || "This chart described";
   const described = `uf-described-${createUniqueId()}`;
   return (
@@ -64,7 +66,7 @@ export default function ChartWrapper(props: {
             return props.title;
           },
           get image() {
-            return props.image;
+            return image();
           },
           get csv() {
             return props.csv?.url;
@@ -73,7 +75,7 @@ export default function ChartWrapper(props: {
       >
         <div class="uf-chart-inner">
           {/* The wrapper's own downloads, unless a chart inside offers its own (a Flourish chart's data). */}
-          <DownloadMenu image={props.image?.url} csv={props.csv?.url} title={props.title} from="wrapper" />
+          <DownloadMenu image={image()?.url} csv={props.csv?.url} title={props.title} from="wrapper" />
           <Show when={props.title || props.subtitle}>
             <div class="uf-chart-head">
               <Show when={props.title}>
@@ -125,7 +127,7 @@ export default function ChartWrapper(props: {
                           <div class="uf-described-text">
                             <div class="uf-described-heading">
                               <h3 id={`${described}-title`}>{trigger()}</h3>
-                              <Show when={props.shouldHideAiDisclaimer === false}>
+                              <Show when={props.shouldHideAiDisclaimer !== true}>
                                 <p class="uf-described-ai">
                                   <Icon name="ai" />
                                   <span>summarized by AI</span>

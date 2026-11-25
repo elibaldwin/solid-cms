@@ -985,7 +985,8 @@ export const imported = [
         help: "Custom text to use for the link that opens the chart text modal. If empty, the default text “This chart described” will be used.",
         default: "This chart described",
       }),
-      shouldHideAiDisclaimer: f.boolean({ label: "Hide AI banner", default: true }),
+      // Builder's editor default was true, but a stored chart without the value shows the line live: no default here.
+      shouldHideAiDisclaimer: f.boolean({ label: "Hide AI banner" }),
       footnote: f.text(),
       headingLevel: f.text({ default: "h2" }),
       sources: f.array(

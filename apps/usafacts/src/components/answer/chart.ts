@@ -18,5 +18,12 @@ export function toCsv(rows: readonly Record<string, unknown>[]): string {
   return [columns, ...rows.map((row) => columns.map((column) => row[column]))].map((line) => line.map(quoted).join(",")).join("\n");
 }
 
+/**
+ * A chart's image address as the import keeps it holds a token for which of its screenshots is meant (screenshots.ts):
+ * "download" for the chart's own image and its download, "share" for a link preview.
+ */
+export const SCREENSHOT_TOKEN = "{%screenshot_type%}";
+export const screenshot = (url: string | undefined, kind: "download" | "share" = "download") => url?.replaceAll(SCREENSHOT_TOKEN, kind);
+
 /** A file name for what a chart offers to download. */
 export const fileName = (title: string | undefined, kind: string) => `${(title ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "chart"}-${kind}`;

@@ -4,7 +4,7 @@ import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import type { JSX } from "@solidjs/web";
 import { Dynamic } from "@solidjs/web";
 import { createSignal, For, Show } from "solid-js";
-import { ChartContext } from "../answer/chart";
+import { ChartContext, screenshot } from "../answer/chart";
 import Sources, { uniqueSources } from "../answer/Sources";
 import { placeText } from "../related/place";
 import FlourishFrame from "./FlourishFrame";
@@ -58,7 +58,7 @@ export default function InteractiveChartWrapper(props: Props) {
             return props.title;
           },
           get image() {
-            return props.image;
+            return props.image?.url ? { ...props.image, url: screenshot(props.image.url)! } : props.image;
           },
         }}
       >

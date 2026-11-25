@@ -88,7 +88,9 @@ test("CHART-4: a chart offers its image and its data to download, and its data a
   const [image, table] = [page.locator(".uf-chart").nth(0), page.locator(".uf-chart").nth(1)];
   // The round button at the card's top right opens to the downloads.
   await image.getByLabel("download", { exact: true }).filter({ visible: true }).click();
-  await expect(image.getByRole("link", { name: "Download image" })).toHaveAttribute("href", "https://cdn.usafacts.org/invented/tide-heights.png");
+  await expect(image.getByRole("link", { name: "Download image" })).toHaveAttribute("href", "https://cdn.usafacts.org/invented/tide-heights-download.png");
+  // The import keeps a token for which screenshot is meant; no address drawn holds it.
+  expect(await page.evaluate(() => [...document.querySelectorAll("[src], [href], [srcset]")].flatMap((element) => ["src", "href", "srcset"].map((name) => element.getAttribute(name) ?? "")).filter((value) => value.includes("screenshot_type")))).toEqual([]);
   const csv = await image.getByRole("link", { name: "Download CSV" }).getAttribute("href");
   expect(decodeURIComponent(csv!.replace(/^data:text\/csv;charset=utf-8,/, ""))).toBe("Month,Height\nJanuary,4.1\nFebruary,3.8\nMarch,4.4");
   await expect(image.getByRole("table", { name: "Tide heights by month: the data" }).getByRole("row")).toHaveCount(4);

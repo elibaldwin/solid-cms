@@ -35,7 +35,7 @@ await put("answer-page", 3, {
   category: id(1),
   indexable: true,
   blocks: [
-    chart("image", { title: "Tide heights by month", image: { url: "https://cdn.usafacts.org/invented/tide-heights.png" } }, { json: { template: "@flourish/line-bar-pie", version: "1", data: { data: rows } }, skeletonHeight: { mobile: "300px", tablet: "360px", desktop: "1200px" } }),
+    chart("image", { title: "Tide heights by month", image: { url: "https://cdn.usafacts.org/invented/tide-heights-{%screenshot_type%}.png" } }, { json: { template: "@flourish/line-bar-pie", version: "1", data: { data: rows } }, skeletonHeight: { mobile: "300px", tablet: "360px", desktop: "1200px" } }),
     { id: "gap-1", type: "Spacer", props: { size: "XL" } },
     chart("table", { title: "Tide data" }, { json: { template: "@flourish/line-bar-pie", version: "1", data: { data: rows } } }),
     chart("none", { title: "Harbor levels" }, { remoteJsonUrl: "https://charts.invalid/harbor-levels.json" }),
