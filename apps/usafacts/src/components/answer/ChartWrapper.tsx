@@ -55,6 +55,8 @@ export default function ChartWrapper(props: {
   const trigger = () => props.chartExplanationTriggerText || "This chart described";
   const described = `uf-described-${createUniqueId()}`;
   return (
+    // The block is as wide as its column, as the live builder-block is; the card inside reaches past it.
+    <div class="uf-chart-block">
     <figure class="uf-chart" data-width={WIDTHS[props.width ?? ""] ?? "normal"}>
       <ChartContext
         value={{
@@ -88,63 +90,65 @@ export default function ChartWrapper(props: {
           </Show>
           <div class="uf-chart-body">{props.children}</div>
           <figcaption class="uf-chart-foot">
-            <Show when={hasText()}>
-              <button type="button" class="uf-chart-described" command="show-modal" commandfor={described} aria-haspopup="dialog">
-                <span class="uf-sources-line">
-                  {trigger()}
-                  <Icon name="arrow-right-full" class="uf-sources-arrow" />
-                </span>
-              </button>
-              {/* The live overlay (explain-this-chart.tsx): the chart again under its title, and its text beside it from
-                  lg, below it before that. */}
-              <dialog id={described} class="uf-modal uf-described" closedby="any" aria-labelledby={`${described}-title`}>
-                <div class="uf-described-frame">
-                  <CloseHead id={described} class="uf-described-close-phone" />
-                  <div class="uf-described-chart">
-                    <div>
-                      <h2>{props.title}</h2>
-                      <Show when={props.subtitle}>
-                        <p>{props.subtitle}</p>
-                      </Show>
-                    </div>
-                    {props.children}
-                  </div>
-                  <div class="uf-described-side">
-                    <CloseHead id={described} class="uf-described-close-wide" />
-                    <div class="uf-described-scroll">
-                      <div class="uf-described-text">
-                        <div class="uf-described-heading">
-                          <h3 id={`${described}-title`}>{trigger()}</h3>
-                          <Show when={props.shouldHideAiDisclaimer === false}>
-                            <p class="uf-described-ai">
-                              <Icon name="ai" />
-                              <span>summarized by AI</span>
-                            </p>
-                          </Show>
-                        </div>
-                        <div class="uf-rich-text uf-described-copy">
-                          <RichText doc={props.chartText} />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </dialog>
-            </Show>
             <Show when={props.footnote}>
               <p class="uf-chart-footnote" data-cms-edit={editable("footnote")}>
                 {props.footnote}
               </p>
             </Show>
+            {/* The live footer row (chart-wrapper.tsx): the description and the sources, then the logo. */}
             <div class="uf-chart-foot-row">
-              <Sources sources={uniqueSources(props.sources)} />
-              <span class="uf-chart-mark" aria-hidden="true">
-                USAFacts
-              </span>
+              <div class="uf-chart-actions">
+                <Show when={hasText()}>
+                  <button type="button" class="uf-chart-described" command="show-modal" commandfor={described} aria-haspopup="dialog">
+                    <span class="uf-sources-line">
+                      {trigger()}
+                      <Icon name="arrow-right-full" class="uf-sources-arrow" />
+                    </span>
+                  </button>
+                  {/* The live overlay (explain-this-chart.tsx): the chart again under its title, and its text beside it from
+                      lg, below it before that. */}
+                  <dialog id={described} class="uf-modal uf-described" closedby="any" aria-labelledby={`${described}-title`}>
+                    <div class="uf-described-frame">
+                      <CloseHead id={described} class="uf-described-close-phone" />
+                      <div class="uf-described-chart">
+                        <div>
+                          <h2>{props.title}</h2>
+                          <Show when={props.subtitle}>
+                            <p>{props.subtitle}</p>
+                          </Show>
+                        </div>
+                        {props.children}
+                      </div>
+                      <div class="uf-described-side">
+                        <CloseHead id={described} class="uf-described-close-wide" />
+                        <div class="uf-described-scroll">
+                          <div class="uf-described-text">
+                            <div class="uf-described-heading">
+                              <h3 id={`${described}-title`}>{trigger()}</h3>
+                              <Show when={props.shouldHideAiDisclaimer === false}>
+                                <p class="uf-described-ai">
+                                  <Icon name="ai" />
+                                  <span>summarized by AI</span>
+                                </p>
+                              </Show>
+                            </div>
+                            <div class="uf-rich-text uf-described-copy">
+                              <RichText doc={props.chartText} />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </dialog>
+                </Show>
+                <Sources sources={uniqueSources(props.sources)} />
+              </div>
+              <Icon name="usafacts-logo-basic" class="uf-chart-mark" />
             </div>
           </figcaption>
         </div>
       </ChartContext>
     </figure>
+    </div>
   );
 }

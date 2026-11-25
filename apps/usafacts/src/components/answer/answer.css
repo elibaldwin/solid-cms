@@ -412,11 +412,24 @@
     margin-left: calc(-1 * var(--spacing-L));
   }
 }
+/* The heading (chart-heading-wrapper): the title row and the subtitle M apart (L from md); XXS under a subtitle, M
+   (L from md) under a title alone. */
 .uf-chart-head {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-XXS);
+  gap: var(--spacing-M);
   margin-bottom: var(--spacing-M);
+}
+.uf-chart-head:has(.uf-chart-subtitle) {
+  margin-bottom: var(--spacing-XXS);
+}
+@media (--breakpoint-md) {
+  .uf-chart-head {
+    gap: var(--spacing-L);
+  }
+  .uf-chart-head:not(:has(.uf-chart-subtitle)) {
+    margin-bottom: var(--spacing-L);
+  }
 }
 .uf-chart-title,
 .uf-chart-subtitle {
@@ -428,8 +441,14 @@
   line-height: var(--type-display-3-line-height);
   letter-spacing: var(--type-display-3-letter-spacing);
 }
+/* The footer (chart-footer-wrapper): M under the chart, L from md. */
 .uf-chart-foot {
   margin-top: var(--spacing-M);
+}
+@media (--breakpoint-md) {
+  .uf-chart-foot {
+    margin-top: var(--spacing-L);
+  }
 }
 .uf-chart-footnote {
   margin: 0 0 var(--spacing-XS);
