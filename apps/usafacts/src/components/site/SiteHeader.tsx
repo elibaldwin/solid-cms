@@ -38,6 +38,25 @@ function AskTheData(props: { id: string }) {
   );
 }
 
+/**
+ * MATCH-8: an open "More" closes as the live one does, on Escape (focus back on "More") and on a press outside it. A
+ * details element does neither by itself. Written with no "<" or "&", which a text child would escape.
+ */
+const DISMISS = `(function () {
+  function open() { return document.querySelector("details.uf-nav-more[open]"); }
+  document.addEventListener("keydown", function (event) {
+    var more = open();
+    if (event.key !== "Escape" || !more) return;
+    more.open = false;
+    more.querySelector("summary").focus();
+  });
+  document.addEventListener("click", function (event) {
+    var more = open();
+    if (!more || more.contains(event.target)) return;
+    more.open = false;
+  });
+})();`;
+
 export default function SiteHeader(props: SiteHeaderProps) {
   // "About" has a link of its own beside the menu.
   const topics = () => linksOf(props.topics).filter((link) => !/about/i.test(link.title));
@@ -85,6 +104,7 @@ export default function SiteHeader(props: SiteHeaderProps) {
               </li>
             </ul>
           </details>
+          <script>{DISMISS}</script>
         </nav>
         <div class="uf-header-end">
           <a class="uf-header-about" href="/about-usafacts">

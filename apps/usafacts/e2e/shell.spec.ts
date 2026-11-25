@@ -69,3 +69,67 @@ test("PICK-1: the place in an answer page's title lists the other places the que
   await places.getByRole("link", { name: "Gull Bay" }).click();
   await expect(page).toHaveURL(/\/answers\/tide\/gull-bay$/);
 });
+
+test("MATCH-8: what the header and the title open closes as the live ones do: Escape, a press outside, its close button, and focus goes back to what opened it", async ({ page }, testInfo) => {
+  execFileSync("bun", ["e2e/shell-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/answers/tide/port-wren");
+  const header = page.locator("header");
+
+  // The dropdown: under the pointer, and on a press.
+  const more = header.locator(".uf-nav-more");
+  const card = more.locator(".uf-popover");
+  await more.locator("summary").hover();
+  await expect(card).toBeVisible();
+  await page.mouse.move(640, 600);
+  await expect(card).toBeHidden();
+  await more.locator("summary").click();
+  await page.mouse.move(640, 600);
+  await expect(card).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(card).toBeHidden();
+  await expect(more.locator("summary")).toBeFocused();
+  await more.locator("summary").click();
+  await page.mouse.click(640, 600);
+  await expect(card).toBeHidden();
+
+  // The side panel.
+  const subscribe = header.getByRole("button", { name: "Subscribe" });
+  const sheet = page.getByRole("dialog", { name: "Subscribe" });
+  await subscribe.click();
+  await expect(sheet).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(subscribe).toBeFocused();
+  await subscribe.click();
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(sheet).toBeHidden();
+  await subscribe.click();
+  await page.mouse.click(100, 450);
+  await expect(sheet).toBeHidden();
+
+  // The title's picker, from the other side.
+  const choose = page.getByRole("heading", { level: 1 }).getByRole("button", { name: /^Choose/ });
+  await choose.click();
+  const picker = page.getByRole("dialog", { name: "Choose a location" });
+  await expect(picker).toBeVisible();
+  await page.mouse.click(1100, 450);
+  await expect(picker).toBeHidden();
+  await choose.click();
+  await page.keyboard.press("Escape");
+  await expect(choose).toBeFocused();
+
+  // The phone menu, over the whole screen.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const menu = header.getByRole("button", { name: "Menu" });
+  const sheetMenu = page.getByRole("dialog", { name: /Topics|Menu/ });
+  await menu.click();
+  await expect(sheetMenu).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sheetMenu).toBeHidden();
+  await expect(menu).toBeFocused();
+  await menu.click();
+  await sheetMenu.getByRole("button", { name: "Close" }).click();
+  await expect(sheetMenu).toBeHidden();
+});
+
