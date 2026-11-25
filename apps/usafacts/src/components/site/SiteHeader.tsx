@@ -21,6 +21,23 @@ export interface SiteHeaderProps {
  * phone, a menu with the topics and the other links. No script: the menus are disclosure elements. Subscribe opens
  * a sheet with the sign-up form, inert as the footer's (QUIET-3), and Search opens nothing.
  */
+/**
+ * The live menus end with "Ask the data", a link to the AI chat (ask-data-link.tsx). The chat isn't called here
+ * (QUIET-3), so it is drawn as the others are and says so when pressed.
+ */
+function AskTheData(props: { id: string }) {
+  return (
+    <>
+      <button type="button" class="uf-ask-data" command="show-popover" commandfor={props.id}>
+        Ask the data
+      </button>
+      <p class="uf-signup-note" id={props.id} popover="auto" role="status">
+        Ask the data isn't available in this demo.
+      </p>
+    </>
+  );
+}
+
 export default function SiteHeader(props: SiteHeaderProps) {
   // "About" has a link of its own beside the menu.
   const topics = () => linksOf(props.topics).filter((link) => !/about/i.test(link.title));
@@ -63,6 +80,9 @@ export default function SiteHeader(props: SiteHeaderProps) {
                   </li>
                 )}
               </For>
+              <li>
+                <AskTheData id="uf-ask-note" />
+              </li>
             </ul>
           </details>
         </nav>
@@ -102,35 +122,53 @@ export default function SiteHeader(props: SiteHeaderProps) {
         <button type="button" class="uf-search uf-search-phone" aria-label="Search" title="Search isn't available in this demo." aria-disabled="true">
           <Icon name="search-22" />
         </button>
-        <details class="uf-menu">
-          <summary aria-label="Menu">
-            <Icon name="menu-22" class="uf-menu-open" />
-            <Icon name="close-16" class="uf-menu-close" />
-          </summary>
-          <nav class="uf-menu-panel" aria-label="Menu">
-            <Show when={props.mobileTopicsTitle}>
-              <p class="uf-menu-title">{props.mobileTopicsTitle}</p>
+        <button type="button" class="uf-menu-button" command="show-modal" commandfor="uf-menu-sheet" aria-haspopup="dialog" aria-label="Menu">
+          <Icon name="menu-22" />
+        </button>
+        {/* The live phone menu (nav-mobile.tsx): a dialog over the whole screen from the left. */}
+        <dialog id="uf-menu-sheet" class="uf-modal uf-menu-sheet" data-side="left" closedby="any" aria-labelledby="uf-menu-title">
+          <div class="uf-modal-head uf-menu-head">
+            <span />
+            <button type="button" class="uf-modal-close" data-look="ring" command="close" commandfor="uf-menu-sheet" aria-label="Close">
+              <Icon name="close-16" />
+            </button>
+          </div>
+          <nav class="uf-menu-body" aria-label="Menu">
+            <h4 class="uf-menu-title" id="uf-menu-title">
+              {props.mobileTopicsTitle || "Menu"}
+            </h4>
+            <For each={linksOf(props.mobileTopics)}>
+              {(link) => (
+                <>
+                  <a class="uf-menu-topic" href={publicHref(link.url)}>
+                    {link.title}
+                  </a>
+                  <hr />
+                </>
+              )}
+            </For>
+            <For each={linksOf(props.mobileMore)}>
+              {(link, at) => (
+                <>
+                  <Show when={at() === linksOf(props.mobileMore).length - 1}>
+                    <div class="uf-menu-link">
+                      <AskTheData id="uf-ask-note-phone" />
+                    </div>
+                  </Show>
+                  <a class="uf-menu-link" href={publicHref(link.url)}>
+                    {link.title}
+                  </a>
+                </>
+              )}
+            </For>
+            <Show when={props.newsletterText}>
+              <div class="uf-menu-ask">
+                <h4>{props.newsletterText}</h4>
+                <InertSignUp id="uf-menu-signup" look="raised" />
+              </div>
             </Show>
-            <ul>
-              <For each={linksOf(props.mobileTopics)}>
-                {(link) => (
-                  <li>
-                    <a href={publicHref(link.url)}>{link.title}</a>
-                  </li>
-                )}
-              </For>
-            </ul>
-            <ul class="uf-menu-more">
-              <For each={linksOf(props.mobileMore)}>
-                {(link) => (
-                  <li>
-                    <a href={publicHref(link.url)}>{link.title}</a>
-                  </li>
-                )}
-              </For>
-            </ul>
           </nav>
-        </details>
+        </dialog>
       </div>
     </header>
   );

@@ -38,7 +38,7 @@ const anyDetails = (css: string) => `${css} > summary`;
 
 export const STATES: readonly OpenedState[] = [
   { name: "header-more", about: 'Header "More"', how: "hover", widths: WIDE, live: { css: "header button[aria-expanded]", text: "^More$" }, here: { css: anyDetails("header .uf-nav-more") }, pages: ["/explainers/what-is-a-visa/visa-category/a-1","/articles/debt-ceiling-definition"] },
-  { name: "header-menu", about: "Header menu", how: "click", widths: PHONE, live: { css: "header button[aria-label='Menu']" }, here: { css: anyDetails("header .uf-menu") }, pages: ["/explainers/what-is-a-visa/visa-category/a-1","/articles/debt-ceiling-definition"] },
+  { name: "header-menu", about: "Header menu", how: "click", widths: PHONE, live: { css: "header button[aria-label='Menu']" }, here: { css: "header .uf-menu-button" }, pages: ["/explainers/what-is-a-visa/visa-category/a-1","/articles/debt-ceiling-definition"] },
   { name: "header-subscribe", about: "Header subscribe", how: "click", widths: WIDE, live: { css: "header button[aria-haspopup='dialog']", text: "^Subscribe$" }, here: { css: "header .uf-subscribe" }, pages: ["/explainers/what-is-a-visa/visa-category/a-1","/articles/debt-ceiling-definition"] },
   { name: "header-search", about: "Header search", how: "click", widths: BOTH, live: { css: "header button[aria-label='Search']" }, here: { css: "header .uf-search" }, pages: ["/explainers/what-is-a-visa/visa-category/a-1","/articles/debt-ceiling-definition"] },
   {

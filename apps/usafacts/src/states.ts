@@ -194,6 +194,12 @@ export interface FidelityException {
 
 export const fidelityExceptions: readonly FidelityException[] = [
   {
+    part: "state:header-subscribe",
+    kind: "decision",
+    reason: "OWN-4: the header's subscribe description stores the retired grey #54555b on its spans; it is drawn as grey.700 (#4E4E4E), the secondary text color. The live site draws the stored value.",
+    cost: "22.2 points of color in the sheet (2 of 9 items, M45).",
+  },
+  {
     part: "RichText",
     kind: "decision",
     reason: "OWN-4: a color the content stores from the retired palette is drawn as the current palette's: #54555b, the old grey 800, as grey.700 (#4E4E4E). The live site draws the stored value.",

@@ -1248,3 +1248,11 @@ The live title picker's groups ("All", the kind of place) fold from headers that
 
 Side by side at 1280 and 390, the two open sheets now match the live ones.
 
+**The header's states (MATCH-8).** All four of the header's states are now the live kind, opened the live way:
+- **"More"** opens under the pointer as well as on a press. It is the live card: S before the word, XXS under the bar, ending with "Ask the data".
+- **"Ask the data"** is drawn inert in both menus, since the chat isn't called (QUIET-3).
+- **The phone menu** is the live full-screen dialog from the left. It has the close ring, the topics in body-lg over hairlines, the other links in display-3, and the sign-up box at the foot.
+- **Results:** "More", the phone menu and the title picker meet FID-10. The subscribe sheet meets all but color: the stored description's retired grey is drawn as grey 700 (OWN-4, an exception).
+- **Search** waits for SEARCH-1 in M46.
+- **A regression on the way:** the phone menu's button showed on wide screens for one run, because its rule came after the rule that hides it. The header's layout fell to 25 until the order was fixed.
+
