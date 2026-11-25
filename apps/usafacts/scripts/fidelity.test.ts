@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { collect, type CollectOptions } from "./fidelity/collect";
 import { record, replayContext, walk } from "./fidelity/record";
-import { percent, scorePage } from "./fidelity/score";
+import { rowScores } from "./fidelity/report";
+import { emptyTally, percent, scorePage } from "./fidelity/score";
 
 // The fidelity tool, checked against itself on invented pages (FID-8), and its recordings against a stand-in site
 // (FID-13).
@@ -154,3 +155,16 @@ test("FID-13: a recorded page replays with nothing asked of the site, and what i
     await rm(dir, { recursive: true, force: true });
   }
 }, 60_000);
+
+test("FID-10: a score with nothing compared is no pass, and a row is ticked only on the scores it has", () => {
+  const nothing = rowScores(new Map([[1280, emptyTally()], [390, emptyTally()]]));
+  expect(nothing.widths[1280]!.type).toBeNull();
+  expect(nothing.meets[1280]).toBe(false);
+  expect(nothing.measured).toBe(0);
+  const textOnly = { ...emptyTally(), type: [10, 10] as [number, number], color: [10, 10] as [number, number], layout: [10, 10] as [number, number], presence: [10, 10] as [number, number] };
+  const partial = rowScores(new Map([[1280, textOnly], [390, { ...textOnly, presence: [5, 10] as [number, number] }]]));
+  expect(partial.meets[1280]).toBe(true);
+  expect(partial.meets[390]).toBe(false);
+  expect(partial.measured).toBe(8);
+});
+

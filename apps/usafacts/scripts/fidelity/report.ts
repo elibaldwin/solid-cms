@@ -25,13 +25,44 @@ export const STANDARD: Record<number, { type: number; color: number; layout: num
 };
 const SCORES = ["type", "color", "layout", "presence"] as const;
 
+/** Why a component has nothing to compare, where that is known. */
+export const NOT_COMPARED: Readonly<Record<string, string>> = {
+  DataUpdateStatus: "measured as the date rail (shell:date-rail): the live page draws the first update status outside its content, with no id, and its block hides.",
+  ABTestWrapper: "draws nothing of its own; the blocks of its control are measured as themselves.",
+  BrandRefreshWrapper: "draws nothing of its own; its blocks are measured as themselves.",
+  SymbolSkeleton: "draws its blocks, which are measured as themselves; the grey box the live site shows while a symbol loads isn't drawn (COVER-2).",
+  "Missing symbol": "draws nothing: the symbol it named isn't in the export.",
+  Carousel: "the live carousel's frame has no id on the page (its slides are measured as their own blocks).",
+};
+
+/** A row's scores at each width: a score with nothing compared is null, and a tick covers the scores that were. */
+export function rowScores(byWidth: ReadonlyMap<number, Tally>) {
+  const widths: Row["widths"] = {};
+  const meets: Row["meets"] = {};
+  let gap = 0;
+  let measured = 0;
+  for (const width of WIDTHS) {
+    const tally = byWidth.get(width) ?? emptyTally();
+    const of = (pair: [number, number]) => (pair[1] === 0 ? null : percent(pair));
+    const scores = { type: of(tally.type), color: of(tally.color), layout: of(tally.layout), presence: of(tally.presence) };
+    widths[width] = { ...scores, extra: tally.extra, runs: tally.presence[1], counts: { type: tally.type, color: tally.color, layout: tally.layout, presence: tally.presence } };
+    const compared = SCORES.filter((score) => scores[score] !== null);
+    measured += compared.length;
+    meets[width] = compared.length > 0 && compared.every((score) => scores[score]! >= STANDARD[width]![score]);
+    for (const score of compared) gap += Math.max(0, STANDARD[width]![score] - scores[score]!);
+  }
+  return { widths, meets, gap: Math.round(gap * 10) / 10, measured };
+}
+
 export interface Row {
   component: string;
   pages: number | null;
   instances: number;
-  widths: Record<number, { type: number; color: number; layout: number; presence: number; extra: number; runs: number; counts: Record<(typeof SCORES)[number], [number, number]> }>;
+  /** A score is null where nothing was compared (0 of 0): it is shown as a dash, and neither passes nor fails. */
+  widths: Record<number, { type: number | null; color: number | null; layout: number | null; presence: number | null; extra: number; runs: number; counts: Record<(typeof SCORES)[number], [number, number]> }>;
   gap: number;
-  rank: number;
+  /** Null where no score of the row was compared. */
+  rank: number | null;
   meets: Record<number, boolean>;
 }
 
@@ -75,26 +106,19 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
     }
   }
   const rows: Row[] = [...tallies].map(([component, byWidth]) => {
-    const widths: Row["widths"] = {};
-    const meets: Row["meets"] = {};
-    let gap = 0;
-    for (const width of WIDTHS) {
-      const tally = byWidth.get(width) ?? emptyTally();
-      const scores = { type: percent(tally.type), color: percent(tally.color), layout: percent(tally.layout), presence: percent(tally.presence) };
-      widths[width] = { ...scores, extra: tally.extra, runs: tally.presence[1], counts: { type: tally.type, color: tally.color, layout: tally.layout, presence: tally.presence } };
-      meets[width] = SCORES.every((score) => scores[score] >= STANDARD[width]![score]);
-      for (const score of SCORES) gap += Math.max(0, STANDARD[width]![score] - scores[score]);
-    }
     const pages = pagesOf(component, partTypes);
-    return { component, pages, instances: Math.max(...WIDTHS.map((width) => byWidth.get(width)?.instances ?? 0)), widths, gap: Math.round(gap * 10) / 10, rank: Math.round(gap * (pages ?? 1)), meets };
+    const { widths, meets, gap, measured } = rowScores(byWidth);
+    return { component, pages, instances: Math.max(...WIDTHS.map((width) => byWidth.get(width)?.instances ?? 0)), widths, gap, rank: measured === 0 ? null : Math.round(gap * (pages ?? 1)), meets };
   });
-  rows.sort((a, b) => b.rank - a.rank || a.component.localeCompare(b.component));
+  rows.sort((a, b) => (b.rank ?? -1) - (a.rank ?? -1) || a.component.localeCompare(b.component));
+  const compared = rows.filter((row) => row.rank !== null);
+  const notCompared = rows.filter((row) => row.rank === null);
 
   // The headline: every paired run, all components together.
   const all = Object.fromEntries(WIDTHS.map((width) => [width, emptyTally()]));
   for (const byWidth of tallies.values()) for (const width of WIDTHS) if (byWidth.get(width)) addTally(all[width]!, byWidth.get(width)!);
 
-  const cell = (row: Row, width: number) => SCORES.map((score) => String(row.widths[width]![score])).join(" / ");
+  const cell = (row: Row, width: number) => SCORES.map((score) => (row.widths[width]![score] === null ? "–" : String(row.widths[width]![score]))).join(" / ");
   // FID-7 and FID-12: the first full run is the baseline, kept; a run saved by name (a milestone's) is the last standard.
   const savedDir = join(outDir, "saved");
   await mkdir(savedDir, { recursive: true });
@@ -110,7 +134,7 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
     const before = baseline?.rows.find((each) => each.component === row.component);
     const last = latest?.rows.find((each) => each.component === row.component);
     for (const width of WIDTHS) {
-      const changes = SCORES.filter((score) => before && Math.abs(row.widths[width]![score] - before.widths[width]![score]) >= 0.5).map((score) => `${score} ${before!.widths[width]![score]} → ${row.widths[width]![score]}`);
+      const changes = SCORES.filter((score) => before && Math.abs((row.widths[width]![score] ?? 0) - (before.widths[width]![score] ?? 0)) >= 0.5).map((score) => `${score} ${before!.widths[width]![score] ?? "–"} → ${row.widths[width]![score] ?? "–"}`);
       if (changes.length) moved.push(`- ${row.component} at ${width}: ${changes.join(", ")}`);
       if (last?.meets[width] && !row.meets[width]) fell.push(`- ${row.component} at ${width} met the standard in ${latest!.name} and doesn't now`);
     }
@@ -118,13 +142,23 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
   const lines = [
     "# Fidelity",
     "",
-    `Written ${new Date().toISOString()} by \`bun run fidelity\` (FID-5), from ${new Set(results.map((result) => result.path)).size} of the sample's ${options.sample.length} pages. Scores are type / color / layout / presence, each 0 to 100; ✓ meets FID-10 at that width. Rank is the gap to the standard times the pages that use it.`,
+    `Written ${new Date().toISOString()} by \`bun run fidelity\` (FID-5), from ${new Set(results.map((result) => result.path)).size} of the sample's ${options.sample.length} pages. Scores are type / color / layout / presence, each 0 to 100; a dash is a score with nothing to compare (0 of 0), which neither passes nor fails. ✓ meets FID-10 at that width on the scores that were compared. Rank is the gap to the standard times the pages that use it.`,
+    "",
+    `Meeting FID-10 at 1280: ${compared.filter((row) => row.meets[1280]).length} of the ${compared.length} components and parts measured; at 390: ${compared.filter((row) => row.meets[390]).length}. ${notCompared.length} more had nothing to compare (below).`,
+    "",
+    "Layout is scored across and by order: an item within 8 px of where the live one sits across, from its block's or part's corner, and in the same place beside the item before it (left, right or below). How far down an item sits isn't scored (FID-4: spacing is reported, not scored), so a row that sits 68 px higher, with everything across in place, reads 100 for layout; the gaps above and below each block are on its sheet.",
     "",
     `All components together: ${WIDTHS.map((width) => `${width}: ${SCORES.map((score) => percent(all[width]![score])).join(" / ")} over ${all[width]!.type[1]} paired runs`).join("; ")}.`,
     "",
     "| Component | Pages | Instances | 1280 | | 390 | | Rank |",
     "|---|--:|--:|---|---|---|---|--:|",
-    ...rows.map((row) => `| [${row.component}](sheets/${fileName(row.component)}.html) | ${row.pages?.toLocaleString("en-US") ?? "?"} | ${row.instances} | ${cell(row, 1280)} | ${row.meets[1280] ? "✓" : ""} | ${cell(row, 390)} | ${row.meets[390] ? "✓" : ""} | ${row.rank.toLocaleString("en-US")} |`),
+    ...compared.map((row) => `| [${row.component}](sheets/${fileName(row.component)}.html) | ${row.pages?.toLocaleString("en-US") ?? "?"} | ${row.instances} | ${cell(row, 1280)} | ${row.meets[1280] ? "✓" : ""} | ${cell(row, 390)} | ${row.meets[390] ? "✓" : ""} | ${row.rank!.toLocaleString("en-US")} |`),
+    "",
+    "## Nothing compared",
+    "",
+    "Components drawn here with nothing on the live page to compare them with, and why.",
+    "",
+    ...notCompared.map((row) => `- ${row.component}: ${NOT_COMPARED[row.component] ?? "no element of it on the live pages of the sample, and nothing of it paired across the page."}`),
     "",
     "## The commonest mismatches, every component together (MATCH-1)",
     "",
@@ -216,7 +250,7 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
 <style>body{font:14px/1.4 system-ui,sans-serif;margin:24px;max-width:1400px}.pair{display:flex;gap:16px;align-items:flex-start}figure{margin:0}img{display:block;border:1px solid #ccc;height:auto}.muted{opacity:.7}table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:4px 8px}</style>
 <p><a href="../report.md">Report</a></p>
 <h1>${escape(row.component)}</h1>
-<table><tr><th>Width</th><th>Type</th><th>Color</th><th>Layout</th><th>Presence</th><th>Extra here</th><th>Meets FID-10</th></tr>${WIDTHS.map((width) => `<tr><td>${width}</td>${SCORES.map((score) => `<td>${row.widths[width]![score]}</td>`).join("")}<td>${row.widths[width]!.extra}</td><td>${row.meets[width] ? "yes" : "no"}</td></tr>`).join("")}</table>
+<table><tr><th>Width</th><th>Type</th><th>Color</th><th>Layout</th><th>Presence</th><th>Extra here</th><th>Meets FID-10</th></tr>${WIDTHS.map((width) => `<tr><td>${width}</td>${SCORES.map((score) => `<td>${row.widths[width]![score] ?? "–"}</td>`).join("")}<td>${row.widths[width]!.extra}</td><td>${row.meets[width] ? "yes" : "no"}</td></tr>`).join("")}</table>
 <p>Pages that use it: ${row.pages?.toLocaleString("en-US") ?? "?"}; instances measured: ${row.instances}.</p>
 ${crops.join("")}
 ${kinds.join("")}

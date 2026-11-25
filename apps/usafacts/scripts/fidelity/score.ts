@@ -277,6 +277,10 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
     t.extra += Math.max(0, b.images.length - images);
     if (a.box && b.box && (!result.showcases[component] || pairs.length > result.showcases[component]!.pairs)) result.showcases[component] = { component, live: a.box, here: b.box, pairs: pairs.length };
   }
+  // Live text that sits under no block or part (drawn by the live page around its content) can pair across the page too.
+  const owned = new Set<CollectedRun>([...liveOwners.values()].flatMap((owner) => owner.runs));
+  const unowned: Owner = { key: "page", component: "page", box: null, runs: live.runs.filter((run) => !owned.has(run)), images: [], flagged: false };
+  for (const run of unowned.runs) leftLive.push({ run, owner: unowned });
   for (const [key, b] of hereOwners) {
     if (liveOwners.has(key) || b.flagged || quiet(b.component)) continue;
     tally(b.component).extra += b.images.length;
@@ -295,11 +299,16 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
   const matchedHere = new Set<CollectedRun>();
   for (const { run, owner } of leftLive) {
     const other = liveOnce.get(words(run.text)) === 1 ? hereByText.get(words(run.text)) : undefined;
+    // A pair found across the page counts for this site's component, which knows its name; the live block it sits in
+    // can be another one's (a component drawn inside its parent's markup).
+    const component = other ? other.owner.component : owner.component;
     if (other) {
       matchedHere.add(other.run);
-      checkRun(owner.component, run, other.run, [null, null], [undefined, undefined]);
-      tally(owner.component).presence[0]++;
-    } else result.mismatches.push({ component: owner.component, kind: "missing", live: run.text.slice(0, 80), here: "" });
+      checkRun(component, run, other.run, [null, null], [undefined, undefined]);
+      tally(component).presence[0]++;
+      if (owner === unowned || component !== owner.component) tally(component).presence[1]++;
+      if (owner !== unowned && component !== owner.component) tally(owner.component).presence[1]--;
+    } else if (owner !== unowned) result.mismatches.push({ component: owner.component, kind: "missing", live: run.text.slice(0, 80), here: "" });
   }
   for (const { run, owner } of leftHere) {
     if (matchedHere.has(run) || owner.flagged || hereOnlyAllowed(run) || quiet(owner.component)) continue;

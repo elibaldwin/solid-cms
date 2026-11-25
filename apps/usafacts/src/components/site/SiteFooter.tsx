@@ -92,6 +92,12 @@ export default function SiteFooter(props: SiteFooterProps) {
         <div class="uf-footer-legal">
           <span>© {new Date().getFullYear()} USAFacts. All rights reserved.</span>
           <For each={linksOf(props.legal)}>{(link) => <a href={publicHref(link.url)}>{link.title}</a>}</For>
+          <button type="button" class="uf-footer-consent" command="show-popover" commandfor="uf-footer-consent-note">
+            Consent Preferences
+          </button>
+          <p class="uf-signup-note" id="uf-footer-consent-note" popover="auto" role="status">
+            This demo doesn't set cookies, so there's nothing to choose.
+          </p>
         </div>
       </div>
     </footer>

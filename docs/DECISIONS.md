@@ -2162,8 +2162,9 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 
 **Status:** active. Replaces SHELL-2's default for the guides that include an answer page. The spec author's ruling, 2026-11-25, after the owner's rule on the picker (a difference from the live site "would make the comparison with the live site less equivalent").
 
-- **This site shows what production shows.** Where the live site keeps a part behind a flag that production has off, it isn't drawn here by default; its code stays, behind a named setting in `src/settings.ts`, read from the server's environment.
-- **The parent guides** (an answer page's "Appears in" list and the guide in its trail) are behind the live site's `PARENT_GUIDES_ENABLED`, off in production: no answer page in the fidelity recordings draws either. Here they are on with `USAFACTS_PARENT_GUIDES=on`. The test server runs with it on, so SHELL-2's drawing is still tested; a test on the production build checks that nothing is drawn with it off.
+- **This site shows what production shows.** Where the live site keeps a part behind a flag that production has off, it isn't drawn here by default; its code stays, behind a named setting in `src/settings.ts`, read by Vite from the environment, so the editor's preview agrees with the page.
+- **The parent guides** (an answer page's "Appears in" list and the guide in its trail) are behind the live site's `PARENT_GUIDES_ENABLED`, off in production: no answer page in the fidelity recordings draws either. Here they are on with `VITE_USAFACTS_PARENT_GUIDES=on` (read by Vite, so the editor's preview agrees with the page). The test server runs with it on, so SHELL-2's drawing is still tested; a test on the production build checks that nothing is drawn with it off.
+- **The chart's "Ask the data" entry** (PCMEntry, 33 pages of the sample) is drawn by the live site only where PostHog's `PCM_ENTRY_CHART_FEATURE_FLAG` answers false for the reader; with no answer, as for every reader of a replay and every reader here, it draws nothing, and no recorded page shows it. Here it is on with `VITE_USAFACTS_PCM_ENTRY=on`; the test server runs with it on.
 - Each part found this way is listed in the milestone's report.
 
 ## 0157 — M44: shared causes at their source, the shells from the live source's notes (MATCH-1 to MATCH-3)

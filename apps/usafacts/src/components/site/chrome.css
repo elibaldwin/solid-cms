@@ -72,27 +72,35 @@
 .uf-rule {
   border-top: 1px solid var(--color-hairline-on-grey);
 }
+/* Search is the live button-small h-M w-M (search.tsx): 32 px; on a phone, a bare 22 px icon in an L square. */
 .uf-search {
   display: inline-grid;
   place-items: center;
-  width: calc(var(--spacing-M) + var(--spacing-base-L));
-  height: calc(var(--spacing-M) + var(--spacing-base-L));
-  padding: var(--spacing-base-L);
+  width: var(--spacing-M);
+  height: var(--spacing-M);
+  padding: 0;
   border: 0;
   border-radius: var(--radius-full);
   background: var(--color-background-medium);
   color: inherit;
   cursor: not-allowed;
 }
+.uf-search-phone {
+  width: var(--spacing-L);
+  height: var(--spacing-L);
+  margin-right: 0;
+  background: none;
+}
 /* On a phone, the menu: a button at the start, the logo in the middle, search at the end. */
 .uf-menu {
   order: -1;
 }
+/* The live menu icon sits at the bar's start, its button laid over it (nav-mobile.tsx). */
 .uf-menu summary {
   display: grid;
-  place-items: center;
-  width: var(--spacing-M);
-  height: var(--spacing-M);
+  place-items: center start;
+  width: var(--spacing-L);
+  height: var(--spacing-L);
 }
 .uf-menu[open] .uf-menu-open,
 .uf-menu:not([open]) .uf-menu-close {
@@ -222,7 +230,17 @@
   margin: 0 auto;
   padding: var(--spacing-mXXL) var(--spacing-XS);
 }
+/* The rule under the statement is the grid item's (footer.tsx), so it runs inside the footer's margins. */
 .uf-footer-lead {
+  --footer-margin: var(--spacing-XS);
+  position: relative;
+}
+.uf-footer-lead::after {
+  content: "";
+  position: absolute;
+  left: var(--footer-margin);
+  right: var(--footer-margin);
+  bottom: 0;
   border-bottom: 1px solid var(--color-hairline-on-dark);
 }
 .uf-footer-statement {
@@ -234,10 +252,11 @@
   letter-spacing: var(--type-display-2-letter-spacing);
   text-wrap: pretty;
 }
+/* No row gap: each part keeps the live margins of its own (footer.tsx). */
 .uf-footer-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: var(--spacing-mXL) var(--spacing-S);
+  gap: 0 var(--spacing-S);
   padding-top: var(--spacing-mXL);
   padding-bottom: var(--spacing-L);
   font-size: var(--type-body-sm-font-size);
@@ -266,8 +285,11 @@
 .uf-footer-subscribe {
   grid-column: 1 / -1;
 }
+.uf-footer-subscribe h3 {
+  margin-bottom: var(--spacing-base-L);
+}
 .uf-footer-subscribe p {
-  margin: 0 0 var(--spacing-XXS);
+  margin: 0 0 var(--spacing-M);
   font-size: var(--type-body-md-font-size);
   font-weight: var(--type-body-md-font-weight);
   line-height: var(--type-body-md-line-height);
@@ -294,7 +316,20 @@
     padding-inline: var(--spacing-mXL);
   }
 }
-/* The note a sign-up form's arrow opens where no script runs. */
+/* Consent Preferences, as the live footer draws it (QUIET-3): no consent service runs here, so it says so. */
+.uf-footer-consent {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.uf-footer-consent:is(:hover, :focus-visible) {
+  color: var(--palette-white);
+}
+/* The note a sign-up form's arrow, or Consent Preferences, opens where no script runs. */
 .uf-signup-note {
   margin: 0;
   padding: var(--spacing-XS) var(--spacing-S);
@@ -310,8 +345,12 @@
 .uf-footer .uf-note {
   color: var(--color-secondary-on-dark);
 }
+.uf-footer-list {
+  margin-top: var(--spacing-mXL);
+}
 .uf-footer-social {
   grid-column: 1 / -1;
+  margin-top: var(--spacing-dXL);
 }
 .uf-footer-social ul {
   flex-direction: row;
@@ -335,6 +374,7 @@
 }
 .uf-footer-legal {
   grid-column: 1 / -1;
+  margin-top: var(--spacing-M);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -348,8 +388,15 @@
     padding-right: var(--spacing-dXL);
   }
   .uf-footer-lead {
+    --footer-margin: var(--spacing-dXL);
     padding-top: var(--spacing-dXXL);
     padding-bottom: var(--spacing-dXXL);
+  }
+  .uf-footer-list {
+    margin-top: 0;
+  }
+  .uf-footer-list h3 {
+    margin-bottom: var(--spacing-M);
   }
   .uf-footer-grid {
     grid-template-columns: repeat(12, 1fr);
@@ -369,6 +416,21 @@
   }
   .uf-footer-legal {
     grid-column: 6 / -1;
+    margin-top: var(--spacing-S);
     column-gap: var(--spacing-M);
+  }
+}
+/* From lg up the social row and the legal line sit a row of their own, dXXL below the lists (footer.tsx). */
+@media (--breakpoint-lg) {
+  .uf-footer-social,
+  .uf-footer-legal {
+    margin-top: var(--spacing-dXXL);
+  }
+}
+/* Below md the live statement breaks long words (footer.tsx). */
+@media not (--breakpoint-md) {
+  .uf-footer-statement {
+    hyphens: auto;
+    overflow-wrap: break-word;
   }
 }

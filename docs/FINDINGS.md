@@ -1187,3 +1187,17 @@ A full run of the 120 pages took 16 to 20 minutes, with 31 of its 240 sides at t
 
 **Repeatable, and how many at once.** Measured twice, a page should collect the same data. Three things made it not: the live header slides away as the page scrolls and was caught mid-way back (now collected at the top once visible headers are on screen and what moves has stopped); a component loaded on demand came out of the server's first render without its mark (the measuring server now loads every component first); and one live carousel turns by script, by up to 12 px between loads (named, and left out of the check). With those, 23 pages measured twice at 4 workers collect the same. At 8 workers the same pages take 33 s against 39 s and one page collects differently, so 4 stays; `bun run fidelity:workers 4 8` is the check.
 
+**Nothing compared, and the second look (M44 again).** Eleven components scored 0 of 0, which read as a pass. Now a score with nothing compared is a dash, gets no tick and no rank, and the report counts "N of the M measured". Of the eleven:
+- Five are now compared. Their text sits on the live page outside any block with an id (ManualRelatedCards and GeoRelevantRelatedContent drawn inside their parent's markup, Quiz, SwooshyHeader), and the second pass now pairs live text that no block owns, crediting this site's component.
+- PCMEntry draws nothing on the live site unless a PostHog flag answers false, so it is now behind a setting that is off (DECISIONS 0156).
+- Six remain, each with its reason in the report: two wrappers that draw nothing of their own, the carousel's frame (no id live), DataUpdateStatus (measured as the date rail), Missing symbol and SymbolSkeleton.
+
+The live header hides itself on scroll. Its data is now collected at the top, and its shots are the first screen laid over the full-page capture, because the capture itself sets the hiding off. The live side is measured again when the walk changes, not only the collector.
+
+Layout is scored across and by order: an item counts when it is within 8 px across of the live one, from its block's corner, and stands in the same place beside the item before it. How far down it sits isn't scored (FID-4), which is why a social row 68 px too high still read 100. Those gaps were fixed by reading the live footer's margins:
+- the rule now runs inside the footer's margins;
+- Consent Preferences is drawn and opens a note, since no consent service runs here;
+- the footer is 1241 px tall against 1242, every row within 1 px;
+- the header's search is 32 px; on a phone the menu and search are bare icons in L squares;
+- the 390 statement hyphenates as the live one does.
+

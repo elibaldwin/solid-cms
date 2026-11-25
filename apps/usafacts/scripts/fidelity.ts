@@ -1,4 +1,5 @@
 import { FRAGMENT, walkBlocks, type Block } from "@cms/core";
+import sharp from "sharp";
 import { chromium, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
@@ -70,7 +71,7 @@ export const LIVE_PARTS: Record<string, string> = {
   related: "main div[class*='articleContent'] > section:has(> h2)",
   "parent-guides": "main div[class*='gridWrapper'] nav:has(> h2)",
 };
-const LIVE_OPTIONS: CollectOptions = { idAttribute: "builder-id", nameAttribute: null, partAttribute: null, partSelectors: LIVE_PARTS, ignore: "[id^='termly'], [class*='termly']" };
+const LIVE_OPTIONS: CollectOptions = { idAttribute: "builder-id", nameAttribute: null, partAttribute: null, partSelectors: LIVE_PARTS, ignore: "#termly-code-snippet-support, [class*='termly-styles-root'], [id^='termly-'], [class^='termly-styles']" };
 const HERE_OPTIONS: CollectOptions = { idAttribute: "data-fid-id", nameAttribute: "data-fid-c", partAttribute: "data-fid-part", partSelectors: {}, ignore: ".uf-skip" };
 
 const log = (line: string) => console.error(line);
@@ -92,8 +93,8 @@ function measuredPages(): readonly SamplePage[] {
   return pages;
 }
 
-/** What the live side's measure depends on: the collector, its options, and the recording. Unchanged, it stands. */
-const collectorSource = readFileSync(join(import.meta.dir, "fidelity/collect.ts"), "utf8");
+/** What the live side's measure depends on: the collector, the walk, its options, and the recording. Unchanged, it stands. */
+const collectorSource = ["fidelity/collect.ts", "fidelity/record.ts"].map((name) => readFileSync(join(import.meta.dir, name), "utf8")).join("\n");
 async function liveHash(dir: string): Promise<string> {
   const meta = await readMeta(dir);
   return createHash("sha256").update(collectorSource).update(JSON.stringify(LIVE_OPTIONS)).update(meta.at).update(String(statSync(join(dir, "page.har.zip")).size)).digest("hex");
@@ -110,7 +111,13 @@ async function measureSide(context: BrowserContext, url: string, side: "live" | 
       async (width) => {
         const collected: Collected = await page.evaluate(collect, side === "live" ? LIVE_OPTIONS : HERE_OPTIONS);
         await writeFile(fileOf(path, side, width, "json"), JSON.stringify(collected));
-        if (options.shots || !existsSync(fileOf(path, side, width, "jpg"))) await writeFile(fileOf(path, side, width, "jpg"), await page.screenshot({ fullPage: true, type: "jpeg", quality: 70, timeout: 60_000 }));
+        if (options.shots || !existsSync(fileOf(path, side, width, "jpg"))) {
+          // The full-page capture can set off a page's own scroll handlers (the live header hides itself), so the first
+          // screen is taken as it was collected and laid over the top.
+          const top = await page.screenshot({ type: "png" });
+          const full = await page.screenshot({ fullPage: true, type: "png", timeout: 60_000 });
+          await writeFile(fileOf(path, side, width, "jpg"), await sharp(full).composite([{ input: top, left: 0, top: 0 }]).jpeg({ quality: 70 }).toBuffer());
+        }
       },
       { hideConsent: side === "live", limitMs: LIMIT_MS, dwellMs: options.dwellMs, quietMs: options.dwellMs < 400 ? 100 : 300 },
     );
@@ -149,7 +156,8 @@ async function measurePage(browser: Browser, base: string, page: SamplePage, sho
   await mkdir(join(pagesDir, slug(page.path)), { recursive: true });
   const hashFile = join(pagesDir, slug(page.path), "live.hash");
   const hash = await liveHash(dir);
-  const keep = existsSync(hashFile) && readFileSync(hashFile, "utf8") === hash && WIDTHS.every((width) => existsSync(fileOf(page.path, "live", width, "json")));
+  // Shots asked for are taken on both sides, so the two are of the same moment of the tool.
+  const keep = !shots && existsSync(hashFile) && readFileSync(hashFile, "utf8") === hash && WIDTHS.every((width) => existsSync(fileOf(page.path, "live", width, "json")));
   const liveContext = keep ? undefined : await replayContext(browser, dir);
   try {
     const [live, here] = await Promise.all([
