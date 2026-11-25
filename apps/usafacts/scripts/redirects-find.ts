@@ -108,7 +108,7 @@ export function wantedPaths(loadReport: unknown, sweep: unknown, registered: Rea
   return [...counts].map(([path, links]) => ({ path, links })).sort((a, b) => b.links - a.links || a.path.localeCompare(b.path));
 }
 
-const listed = (title: string, rows: string[]) => (rows.length ? [`## ${title} (${rows.length})`, "", ...rows, ""] : []);
+const listed = (title: string, rows: string[], count = rows.length) => (count ? [`## ${title} (${count})`, "", ...rows, ""] : []);
 
 if (import.meta.main) {
   const { values: args } = parseArgs({ options: { why: { type: "string" } } });
@@ -157,7 +157,7 @@ if (import.meta.main) {
     "",
     `${wanted.length} paths behind ${links(wanted)} links: ${proposal.lines.length} redirect to a page here (lines below, mending ${links(proposal.lines)} links), ${proposal.elsewhere.length} to another site, ${proposal.missingHere.length} to a path this build lacks; the live site serves ${proposal.livePages.length} itself and doesn't have ${proposal.notFound.length}; ${proposal.other.length} otherwise.`,
     "",
-    ...listed("Lines for redirects.csv: a redirect that ends at a page here", ["```", ...proposal.lines.map((each) => `${each.path},${each.to}`), "```", "", ...proposal.lines.map((each) => `- ${each.path} → ${each.to}: ${each.links} links`)]),
+    ...listed("Lines for redirects.csv: a redirect that ends at a page here", ["```", ...proposal.lines.map((each) => `${each.path},${each.to}`), "```", "", ...proposal.lines.map((each) => `- ${each.path} → ${each.to}: ${each.links} links`)], proposal.lines.length),
     ...listed("A redirect to another site (added only when read and accepted)", proposal.elsewhere.map((each) => `- ${each.path} → ${each.to}: ${each.links} links`)),
     ...listed("A redirect to a path this build doesn't have", proposal.missingHere.map((each) => `- ${each.path} → ${each.to}: ${each.links} links`)),
     ...listed("Served by the live site itself (a page the export lacks): no redirect", proposal.livePages.map((each) => `- ${each.path}: ${each.links} links`)),
