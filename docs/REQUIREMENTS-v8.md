@@ -97,6 +97,14 @@ Status: v8.3 (2026-11-24). v8.3 adds site search on the CMS's own text search (S
   - Where the live site falls back to the browser's own focus ring (some card links do), the design system's ring is drawn and the exception written down (TOK-4, FID-11).
   - FID-8's test plants one wrong hover color and one missing focus ring, and the tool reports exactly those.
 - **FID-15 (MUST, M45): no state goes unlisted.** On every run the tool lists each control in the recorded live pages that says it opens or switches something (`aria-expanded`, `aria-haspopup`, a tab, a `summary`, a control whose press adds a dialog or a menu) and that no state in the tool's list covers. The report shows them under "Controls with no state". M45 ends with that list empty, each control either given a state or left out with its reason. This is what keeps the list from being hand-made again.
+- **FID-16 (MUST, before M45's restyling): the tool is quick to work with.** A full run took about 20 minutes on 2026-11-24, most of it waiting.
+  - **Only what changed.** `--component <name>` and `--part <name>` measure the few sample pages that hold it (the tool knows each page's components) and merge the result into the last full table, so the report stays whole. A full run is for a milestone's end.
+  - **The live side is measured once per collector.** Its last measure is kept until the collector's code or the page's recording changes, found by a hash, without a flag.
+  - **This site's side doesn't wait on the network.** What its pages fetch from other hosts (charts, frames, thumbnails) is recorded once and replayed, as the live side is. The scroll's waits are then cut to what a replay needs.
+  - **No side is scored half-loaded.** A side that reaches the time limit is measured again alone at the end; if it still does, it is reported and left out of the scores. On 2026-11-24, 31 of 240 sides reached the limit, all on this site's side.
+  - **Shots only where they are used:** the pages a sheet shows, or a milestone run.
+  - **More workers only when shown safe.** The same pages measured at the present count and at a higher one give the same collected data, with no side at the limit; the count is raised to the highest that holds, and the check is kept as a command. The machine has 8 cores (4 fast) and 16 GB.
+  - Say in FINDINGS what a full run and a one-component run take before and after.
 
 ### 3.2 The standard (FID-10 to FID-12)
 
@@ -214,7 +222,7 @@ Each ends with `bun run verify` passing, the fidelity table in PROGRESS, and the
 
 - **M43:** FID-1 to FID-8 and FID-13, REDIR-1 to REDIR-5, ICON-1 to ICON-4. Done when the baseline is recorded, appendix A's links work, and no stand-in icon is left.
 - **M44:** MATCH-1 to MATCH-3, on the shared causes and the shells. Done when every shell part meets FID-10 at 1280, and the baseline has been measured again to show what the shared fixes moved.
-- **M45:** FID-9, FID-14 and FID-15 first, so states, hover and focus have a baseline before restyling; then MATCH-4's first list, MATCH-5, and MATCH-8's first list. Done when every component on 1,000 pages or more, every component on HOME-1's pages, every shell part and every state on MATCH-8's first list meets FID-10 at 1280, Interaction included, and FID-15's list is empty.
+- **M45:** FID-16, then FID-9, FID-14 and FID-15, so states, hover and focus have a baseline before restyling; then MATCH-4's first list, MATCH-5, and MATCH-8's first list. Done when every component on 1,000 pages or more, every component on HOME-1's pages, every shell part and every state on MATCH-8's first list meets FID-10 at 1280, Interaction included, and FID-15's list is empty.
 - **M46:** the rest, the rest of appendix B among it; FID-10 at 390 for all, opened states among them; SEARCH-1 to SEARCH-6, LIST-1, MATCH-6, REDIR-6, REDIR-7, ICON-5.
 
 ---
