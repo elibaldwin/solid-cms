@@ -1,0 +1,182 @@
+import { existsSync, readFileSync } from "node:fs";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import sharp from "sharp";
+import type { RecordingMeta } from "./record";
+import { slug, WIDTHS } from "./record";
+import { addTally, emptyTally, percent, sameColor, type Gap, type Kind, type PageScore, type Rule, type Tally } from "./score";
+import { tokensFor, type TokenIndex } from "./tokens";
+
+// FID-5: the report. A table of every component and shell part with its four scores at each width, the pages that use
+// it and a rank; a sheet for each, with the same instance from both sites and each mismatch as "live → here", with
+// the token the live value equals.
+
+export interface PageResult {
+  path: string;
+  type: string;
+  width: number;
+  score: PageScore;
+}
+
+/** FID-10: what "matches" means at the end of a component's milestone. */
+export const STANDARD: Record<number, { type: number; color: number; layout: number; presence: number }> = {
+  1280: { type: 98, color: 98, layout: 90, presence: 95 },
+  390: { type: 98, color: 98, layout: 85, presence: 95 },
+};
+const SCORES = ["type", "color", "layout", "presence"] as const;
+
+export interface Row {
+  component: string;
+  pages: number | null;
+  instances: number;
+  widths: Record<number, { type: number; color: number; layout: number; presence: number; extra: number; runs: number }>;
+  gap: number;
+  rank: number;
+  meets: Record<number, boolean>;
+}
+
+const median = (values: number[]) => {
+  const sorted = values.filter((value) => Number.isFinite(value)).sort((a, b) => a - b);
+  return sorted.length === 0 ? null : sorted[Math.floor(sorted.length / 2)]!;
+};
+const escape = (text: string) => text.replace(/[&<>"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[character]!);
+const fileName = (component: string) => component.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase() || "component";
+
+/** How many published pages use a component (COVER-1's count), and for a shell part the pages of the types it was seen on. */
+function pagesOf(component: string, partTypes: Map<string, Set<string>>): number | null {
+  const counts = existsSync(new URL("../../.data/fidelity-pages.json", import.meta.url)) ? (JSON.parse(readFileSync(new URL("../../.data/fidelity-pages.json", import.meta.url), "utf8")) as Record<string, number>) : {};
+  if (!component.startsWith("shell:")) return counts[component] ?? null;
+  const coverage = existsSync(new URL("../../.data/coverage.json", import.meta.url)) ? (JSON.parse(readFileSync(new URL("../../.data/coverage.json", import.meta.url), "utf8")) as { types: Record<string, { pages: number }> }) : { types: {} };
+  return [...(partTypes.get(component) ?? [])].reduce((sum, type) => sum + (coverage.types[type]?.pages ?? 0), 0);
+}
+
+export async function writeReport(options: { outDir: string; pagesDir: string; results: PageResult[]; recordings: Record<string, RecordingMeta>; asked: string[]; tokens: TokenIndex; rules: readonly Rule[]; sample: string[] }) {
+  const { outDir, pagesDir, results, tokens } = options;
+  const tallies = new Map<string, Map<number, Tally>>();
+  const mismatches = new Map<string, Map<number, Map<string, { kind: Kind; live: string; here: string; count: number; text?: string; size?: number }>>>();
+  const gaps = new Map<string, Map<number, Gap[]>>();
+  const partTypes = new Map<string, Set<string>>();
+  for (const { width, score, type } of results) {
+    for (const [component, tally] of Object.entries(score.components)) {
+      const byWidth = tallies.get(component) ?? tallies.set(component, new Map()).get(component)!;
+      addTally(byWidth.get(width) ?? byWidth.set(width, emptyTally()).get(width)!, tally);
+      if (component.startsWith("shell:")) (partTypes.get(component) ?? partTypes.set(component, new Set()).get(component)!).add(type);
+    }
+    for (const miss of score.mismatches) {
+      const byWidth = mismatches.get(miss.component) ?? mismatches.set(miss.component, new Map()).get(miss.component)!;
+      const kinds = byWidth.get(width) ?? byWidth.set(width, new Map()).get(width)!;
+      const key = `${miss.kind}|${miss.live}|${miss.here}`;
+      const entry = kinds.get(key) ?? kinds.set(key, { kind: miss.kind, live: miss.live, here: miss.here, count: 0, text: miss.text, size: miss.size }).get(key)!;
+      entry.count++;
+    }
+    for (const [component, list] of Object.entries(score.gaps)) {
+      const byWidth = gaps.get(component) ?? gaps.set(component, new Map()).get(component)!;
+      (byWidth.get(width) ?? byWidth.set(width, []).get(width)!).push(...list);
+    }
+  }
+  const rows: Row[] = [...tallies].map(([component, byWidth]) => {
+    const widths: Row["widths"] = {};
+    const meets: Row["meets"] = {};
+    let gap = 0;
+    for (const width of WIDTHS) {
+      const tally = byWidth.get(width) ?? emptyTally();
+      const scores = { type: percent(tally.type), color: percent(tally.color), layout: percent(tally.layout), presence: percent(tally.presence) };
+      widths[width] = { ...scores, extra: tally.extra, runs: tally.presence[1] };
+      meets[width] = SCORES.every((score) => scores[score] >= STANDARD[width]![score]);
+      for (const score of SCORES) gap += Math.max(0, STANDARD[width]![score] - scores[score]);
+    }
+    const pages = pagesOf(component, partTypes);
+    return { component, pages, instances: Math.max(...WIDTHS.map((width) => byWidth.get(width)?.instances ?? 0)), widths, gap: Math.round(gap * 10) / 10, rank: Math.round(gap * (pages ?? 1)), meets };
+  });
+  rows.sort((a, b) => b.rank - a.rank || a.component.localeCompare(b.component));
+
+  // The headline: every paired run, all components together.
+  const all = Object.fromEntries(WIDTHS.map((width) => [width, emptyTally()]));
+  for (const byWidth of tallies.values()) for (const width of WIDTHS) if (byWidth.get(width)) addTally(all[width]!, byWidth.get(width)!);
+
+  const cell = (row: Row, width: number) => SCORES.map((score) => String(row.widths[width]![score])).join(" / ");
+  const lines = [
+    "# Fidelity",
+    "",
+    `Written ${new Date().toISOString()} by \`bun run fidelity\` (FID-5), from ${new Set(results.map((result) => result.path)).size} of the sample's ${options.sample.length} pages. Scores are type / color / layout / presence, each 0 to 100; ✓ meets FID-10 at that width. Rank is the gap to the standard times the pages that use it.`,
+    "",
+    `All components together: ${WIDTHS.map((width) => `${width}: ${SCORES.map((score) => percent(all[width]![score])).join(" / ")} over ${all[width]!.type[1]} paired runs`).join("; ")}.`,
+    "",
+    "| Component | Pages | Instances | 1280 | | 390 | | Rank |",
+    "|---|--:|--:|---|---|---|---|--:|",
+    ...rows.map((row) => `| [${row.component}](sheets/${fileName(row.component)}.html) | ${row.pages?.toLocaleString("en-US") ?? "?"} | ${row.instances} | ${cell(row, 1280)} | ${row.meets[1280] ? "✓" : ""} | ${cell(row, 390)} | ${row.meets[390] ? "✓" : ""} | ${row.rank.toLocaleString("en-US")} |`),
+    "",
+    "## What is left out (FID-3)",
+    "",
+    ...options.rules.map((rule) => `- ${rule.name}: ${rule.reason}`),
+    "",
+    "## Recordings (FID-13)",
+    "",
+    `${options.asked.length === 0 ? "No page was asked of usafacts.org in this run." : `Asked usafacts.org in this run: ${options.asked.join(", ")}.`} Each page's recording, and when it was made:`,
+    "",
+    ...Object.values(options.recordings).map((meta) => `- ${meta.path}: ${meta.at.slice(0, 16).replace("T", " ")}, ${meta.status ?? meta.error}`),
+    "",
+  ];
+  await mkdir(join(outDir, "sheets/img"), { recursive: true });
+  await writeFile(join(outDir, "report.md"), lines.join("\n"));
+  await writeFile(join(outDir, "table.json"), JSON.stringify({ at: new Date().toISOString(), all: Object.fromEntries(WIDTHS.map((width) => [width, Object.fromEntries(SCORES.map((score) => [score, percent(all[width]![score])]))])), rows }, null, 2));
+
+  // A sheet for each component.
+  for (const row of rows) {
+    const name = fileName(row.component);
+    const crops: string[] = [];
+    for (const width of WIDTHS) {
+      const shown = results.find((result) => result.width === width && result.score.showcases[row.component]);
+      if (!shown) continue;
+      const showcase = shown.score.showcases[row.component]!;
+      const pair: string[] = [];
+      for (const [side, box] of [["live", showcase.live], ["here", showcase.here]] as const) {
+        const source = join(pagesDir, slug(shown.path), `${side}-${width}.jpg`);
+        if (!existsSync(source)) continue;
+        const meta = await sharp(source).metadata();
+        const left = Math.max(0, Math.floor(box[0] - 16));
+        const top = Math.max(0, Math.floor(box[1] - 16));
+        const cropWidth = Math.min(meta.width! - left, Math.ceil(box[2] + 32));
+        const cropHeight = Math.min(meta.height! - top, Math.ceil(box[3] + 32), 2400);
+        if (cropWidth < 2 || cropHeight < 2) continue;
+        const file = `img/${name}-${width}-${side}.jpg`;
+        await sharp(source).extract({ left, top, width: cropWidth, height: cropHeight }).jpeg({ quality: 75 }).toFile(join(outDir, "sheets", file));
+        pair.push(`<figure><figcaption>${side === "live" ? "usafacts.org" : "This build"}</figcaption><img src="${file}" width="${Math.min(cropWidth, 640)}"></figure>`);
+      }
+      crops.push(`<h2>${width} wide, from <a href="https://usafacts.org${escape(shown.path)}">${escape(shown.path)}</a></h2><div class="pair">${pair.join("")}</div>`);
+    }
+    const kinds: string[] = [];
+    for (const width of WIDTHS) {
+      const list = [...(mismatches.get(row.component)?.get(width)?.values() ?? [])];
+      if (list.length === 0) continue;
+      const grouped = Map.groupBy(list, (entry) => entry.kind);
+      const sections = [...grouped].map(([kind, entries]) => {
+        const top = entries.sort((a, b) => b.count - a.count).slice(0, 12);
+        const items = top.map((entry) => {
+          const named = tokensFor(tokens, kind, entry.live, width, entry.size, sameColor);
+          const token = ["across", "order", "width", "left", "border", "family", "case"].includes(kind) ? "" : ` · ${named.length ? `token: ${named.slice(0, 4).join(", ")}` : "no token"}`;
+          return `<li>${escape(entry.live)} → ${escape(entry.here)} <span class="muted">(${entry.count}${entry.text ? `, e.g. “${escape(entry.text)}”` : ""})${token}</span></li>`;
+        });
+        return `<h4>${kind} (${entries.reduce((sum, entry) => sum + entry.count, 0)})</h4><ul>${items.join("")}</ul>`;
+      });
+      kinds.push(`<h3>Mismatches at ${width}: live → here</h3>${sections.join("")}`);
+    }
+    const gapRows = WIDTHS.map((width) => {
+      const list = gaps.get(row.component)?.get(width) ?? [];
+      if (list.length === 0) return "";
+      const pair = (pick: (gap: Gap) => [number | null, number]) => [median(list.map((gap) => pick(gap)[0] ?? NaN)), median(list.map((gap) => pick(gap)[1] ?? NaN))].map((value) => (value === null ? "–" : `${value}`)).join(" → ");
+      return `<tr><td>${width}</td><td>${pair((gap) => [gap.above[0], gap.above[1] ?? NaN])}</td><td>${pair((gap) => [gap.below[0], gap.below[1] ?? NaN])}</td><td>${pair((gap) => [gap.height[0], gap.height[1]])}</td></tr>`;
+    }).join("");
+    const html = `<!doctype html><meta charset="utf-8"><title>${escape(row.component)}</title>
+<style>body{font:14px/1.4 system-ui,sans-serif;margin:24px;max-width:1400px}.pair{display:flex;gap:16px;align-items:flex-start}figure{margin:0}img{display:block;border:1px solid #ccc;height:auto}.muted{opacity:.7}table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:4px 8px}</style>
+<p><a href="../report.md">Report</a></p>
+<h1>${escape(row.component)}</h1>
+<table><tr><th>Width</th><th>Type</th><th>Color</th><th>Layout</th><th>Presence</th><th>Extra here</th><th>Meets FID-10</th></tr>${WIDTHS.map((width) => `<tr><td>${width}</td>${SCORES.map((score) => `<td>${row.widths[width]![score]}</td>`).join("")}<td>${row.widths[width]!.extra}</td><td>${row.meets[width] ? "yes" : "no"}</td></tr>`).join("")}</table>
+<p>Pages that use it: ${row.pages?.toLocaleString("en-US") ?? "?"}; instances measured: ${row.instances}.</p>
+${crops.join("")}
+${kinds.join("")}
+<h3>Spacing, reported and not scored (median live → here, px)</h3>
+<table><tr><th>Width</th><th>Above</th><th>Below</th><th>Height</th></tr>${gapRows}</table>`;
+    await writeFile(join(outDir, "sheets", `${name}.html`), html);
+  }
+}

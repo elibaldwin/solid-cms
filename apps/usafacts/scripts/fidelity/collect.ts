@@ -1,0 +1,271 @@
+// FID-2: what the browser says about a page, on either side: each block's box and ground, each run of text with its
+// type and color, each image, icon and frame's box. `collect` runs in the page, so it uses nothing from outside itself.
+
+export type Box = [x: number, y: number, w: number, h: number];
+
+export interface CollectedBlock {
+  id: string;
+  /** The component's name, where the page says it (here, in the measurement mode). */
+  name: string | null;
+  /** The index of the block it sits in. */
+  parent: number | null;
+  part: string | null;
+  box: Box;
+  ground: { bg: string; border: string; radius: string; shadow: string };
+  flow: { display: string; direction: string; columns: number; gap: string };
+}
+
+export interface CollectedRun {
+  text: string;
+  box: Box;
+  block: number | null;
+  part: string | null;
+  family: string;
+  size: number;
+  weight: number;
+  lh: number;
+  ls: number;
+  case: string;
+  style: string;
+  color: string;
+  deco: string;
+}
+
+export interface CollectedImage {
+  kind: string;
+  box: Box;
+  block: number | null;
+  part: string | null;
+}
+
+export interface Collected {
+  url: string;
+  width: number;
+  height: number;
+  blocks: CollectedBlock[];
+  parts: { name: string; box: Box }[];
+  runs: CollectedRun[];
+  images: CollectedImage[];
+}
+
+export interface CollectOptions {
+  /** The attribute that carries a block's id, and the one that carries its component's name (here only). */
+  idAttribute: string;
+  nameAttribute: string | null;
+  /** The shell's parts: by an attribute that names them (here), or by selectors (there). */
+  partAttribute: string | null;
+  partSelectors: Record<string, string>;
+  /** Elements whose content isn't measured: a consent banner, the tools' own marks. */
+  ignore: string;
+}
+
+export function collect(options: CollectOptions): Collected {
+  const round = (value: number) => Math.round(value * 10) / 10;
+  const boxOf = (rect: DOMRect): Box => [round(rect.left + scrollX), round(rect.top + scrollY), round(rect.width), round(rect.height)];
+  const canvas = document.createElement("canvas");
+  canvas.width = 1;
+  canvas.height = 1;
+  const context = canvas.getContext("2d", { willReadFrequently: true })!;
+  const colors = new Map<string, string>();
+  /** A color as its resolved value, alpha included, however it is written. */
+  const color = (value: string) => {
+    const known = colors.get(value);
+    if (known !== undefined) return known;
+    context.clearRect(0, 0, 1, 1);
+    context.fillStyle = "#000";
+    context.fillStyle = value;
+    context.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
+    const out = a === 0 ? "transparent" : a === 255 ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${Math.round((a! / 255) * 100) / 100})`;
+    colors.set(value, out);
+    return out;
+  };
+  const ignored = options.ignore ? new Set(document.querySelectorAll(options.ignore)) : new Set<Element>();
+  const isIgnored = (element: Element) => {
+    for (let at: Element | null = element; at; at = at.parentElement) if (ignored.has(at)) return true;
+    return false;
+  };
+  const shown = (element: Element) => element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+
+  // Parts of the shell.
+  const partOf = new Map<Element, string>();
+  if (options.partAttribute) for (const element of document.querySelectorAll(`[${options.partAttribute}]`)) partOf.set(element, element.getAttribute(options.partAttribute)!);
+  for (const [name, selector] of Object.entries(options.partSelectors)) for (const element of document.querySelectorAll(selector)) if (!partOf.has(element)) partOf.set(element, name);
+  const parts: Collected["parts"] = [];
+  for (const [element, name] of partOf) if (shown(element) && !isIgnored(element)) parts.push({ name, box: boxOf(element.getBoundingClientRect()) });
+  const partCache = new Map<Element, string | null>();
+  const partAt = (element: Element | null): string | null => {
+    if (!element) return null;
+    const cached = partCache.get(element);
+    if (cached !== undefined) return cached;
+    const own = partOf.get(element);
+    const found = own ?? partAt(element.parentElement);
+    partCache.set(element, found);
+    return found;
+  };
+
+  // Blocks: the outermost element with each id, where it shows.
+  const blocks: CollectedBlock[] = [];
+  const blockIndex = new Map<Element, number>();
+  const blockCache = new Map<Element, number | null>();
+  const blockAt = (element: Element | null): number | null => {
+    if (!element) return null;
+    const cached = blockCache.get(element);
+    if (cached !== undefined) return cached;
+    const own = blockIndex.get(element);
+    const found = own ?? blockAt(element.parentElement);
+    blockCache.set(element, found);
+    return found;
+  };
+  const transparent = (value: string) => color(value) === "transparent";
+  /** Where a block's ground is drawn: its root, or the one child that fills it. */
+  const groundOf = (root: Element) => {
+    const rootBox = root.getBoundingClientRect();
+    let at: Element = root;
+    for (;;) {
+      const style = getComputedStyle(at);
+      if (!transparent(style.backgroundColor) || parseFloat(style.borderTopWidth) > 0 || style.boxShadow !== "none") return at;
+      const children = [...at.children].filter((child) => shown(child));
+      if (children.length !== 1) return root;
+      const box = children[0]!.getBoundingClientRect();
+      if (Math.abs(box.width - rootBox.width) > 2 || Math.abs(box.height - rootBox.height) > 2) return root;
+      at = children[0]!;
+    }
+  };
+  /** The element that lays out a block's children: down through single children to the first with several. */
+  const flowOf = (root: Element) => {
+    let at: Element = root;
+    for (let depth = 0; depth < 8; depth++) {
+      const children = [...at.children].filter((child) => shown(child));
+      if (children.length !== 1) break;
+      at = children[0]!;
+    }
+    return at;
+  };
+  for (const element of document.querySelectorAll(`[${options.idAttribute}]`)) {
+    if (!shown(element) || isIgnored(element)) continue;
+    const id = element.getAttribute(options.idAttribute)!;
+    let outer = element.parentElement?.closest(`[${options.idAttribute}]`);
+    while (outer && outer.getAttribute(options.idAttribute) !== id) outer = outer.parentElement?.closest(`[${options.idAttribute}]`) ?? null;
+    if (outer) continue;
+    const rect = element.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) continue;
+    const ground = getComputedStyle(groundOf(element));
+    const flow = getComputedStyle(flowOf(element));
+    blockIndex.set(element, blocks.length);
+    blocks.push({
+      id,
+      name: options.nameAttribute ? element.getAttribute(options.nameAttribute) : null,
+      parent: null,
+      part: null,
+      box: boxOf(rect),
+      ground: {
+        bg: color(ground.backgroundColor),
+        border: parseFloat(ground.borderTopWidth) > 0 && ground.borderTopStyle !== "none" ? `${ground.borderTopWidth} ${ground.borderTopStyle} ${color(ground.borderTopColor)}` : "none",
+        radius: ground.borderTopLeftRadius,
+        shadow: ground.boxShadow === "none" ? "none" : "shadow",
+      },
+      flow: {
+        display: flow.display,
+        direction: flow.flexDirection,
+        columns: flow.display.includes("grid") ? flow.gridTemplateColumns.split(" ").filter(Boolean).length : 0,
+        gap: flow.columnGap === "normal" ? "0px" : flow.columnGap,
+      },
+    });
+  }
+  for (const [element, index] of blockIndex) {
+    blocks[index]!.parent = blockAt(element.parentElement);
+    blocks[index]!.part = partAt(element);
+  }
+
+  // Runs of text: neighbouring text in one line box's container, one style and one block, is one run.
+  const normalHeights = new Map<string, number>();
+  const probe = document.createElement("span");
+  probe.textContent = "Hg";
+  probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;line-height:normal;";
+  document.body.append(probe);
+  const lineHeight = (style: CSSStyleDeclaration) => {
+    if (style.lineHeight !== "normal") return round(parseFloat(style.lineHeight));
+    const key = `${style.fontFamily}|${style.fontSize}|${style.fontWeight}`;
+    let height = normalHeights.get(key);
+    if (height === undefined) {
+      probe.style.fontFamily = style.fontFamily;
+      probe.style.fontSize = style.fontSize;
+      probe.style.fontWeight = style.fontWeight;
+      height = round(probe.getBoundingClientRect().height);
+      normalHeights.set(key, height);
+    }
+    return height;
+  };
+  const family = (value: string) =>
+    value
+      .split(",")[0]!
+      .replace(/["']/g, "")
+      .trim()
+      .toLowerCase()
+      .replace(/^_+/, "")
+      .replace(/_[0-9a-f]{6}$/, "")
+      .replace(/_?fallback$/, "");
+  const containerOf = (element: Element) => {
+    let at: Element = element;
+    while (at.parentElement && getComputedStyle(at).display === "inline") at = at.parentElement;
+    return at;
+  };
+  const runs: CollectedRun[] = [];
+  let last: { key: string; container: Element; run: CollectedRun; rect: DOMRect } | undefined;
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const skip = "script,style,noscript,template,svg,iframe,textarea,select,option";
+  const range = document.createRange();
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const raw = node.textContent ?? "";
+    if (!raw.trim()) continue;
+    const element = node.parentElement;
+    if (!element || element.closest(skip) || element === probe || !shown(element) || isIgnored(element)) continue;
+    range.selectNodeContents(node);
+    const rect = range.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) continue;
+    const style = getComputedStyle(element);
+    const run: CollectedRun = {
+      text: raw,
+      box: boxOf(rect),
+      block: blockAt(element),
+      part: partAt(element),
+      family: family(style.fontFamily),
+      size: round(parseFloat(style.fontSize)),
+      weight: Number(style.fontWeight),
+      lh: lineHeight(style),
+      ls: style.letterSpacing === "normal" ? 0 : round(parseFloat(style.letterSpacing)),
+      case: style.textTransform,
+      style: style.fontStyle,
+      color: color(style.color),
+      deco: style.textDecorationLine,
+    };
+    const container = containerOf(element);
+    const key = [run.block, run.part, run.family, run.size, run.weight, run.lh, run.ls, run.case, run.style, run.color, run.deco].join("|");
+    if (last && last.key === key && last.container === container) {
+      last.run.text += raw;
+      const merged = last.rect;
+      const left = Math.min(merged.left, rect.left);
+      const top = Math.min(merged.top, rect.top);
+      const right = Math.max(merged.right, rect.right);
+      const bottom = Math.max(merged.bottom, rect.bottom);
+      last.rect = new DOMRect(left, top, right - left, bottom - top);
+      last.run.box = boxOf(last.rect);
+      continue;
+    }
+    runs.push(run);
+    last = { key, container, run, rect };
+  }
+  probe.remove();
+  for (const run of runs) run.text = run.text.replace(/\s+/g, " ").trim();
+
+  const images: CollectedImage[] = [];
+  for (const element of document.querySelectorAll("img, svg, iframe, video, canvas")) {
+    if (element.tagName.toLowerCase() === "svg" && element.parentElement?.closest("svg")) continue;
+    if (!shown(element) || isIgnored(element)) continue;
+    const rect = element.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) continue;
+    images.push({ kind: element.tagName.toLowerCase(), box: boxOf(rect), block: blockAt(element), part: partAt(element) });
+  }
+  return { url: location.href, width: innerWidth, height: document.documentElement.scrollHeight, blocks, parts, runs, images };
+}

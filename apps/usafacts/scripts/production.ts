@@ -26,7 +26,7 @@ export const isServerError = (line: LogLine) => line.stream === "stderr" || /\b(
  * Builds the app into a directory named for the tool, and serves it on the content database. Scheduled publishing is
  * off, so the server writes nothing on its own; the tools only request pages.
  */
-export async function startProduction(options: { name: string; port: number; build: boolean }): Promise<Production> {
+export async function startProduction(options: { name: string; port: number; build: boolean; env?: Record<string, string> }): Promise<Production> {
   const dist = `dist/e2e-${options.name}`;
   if (options.build) {
     console.error(`Building into ${dist}…`);
@@ -37,7 +37,7 @@ export async function startProduction(options: { name: string; port: number; bui
   const log: LogLine[] = [];
   const server = Bun.spawn(["bun", `${dist}/server/node.js`], {
     cwd: app,
-    env: { ...process.env, PORT: String(options.port), DATABASE_URL: process.env.DATABASE_URL ?? databaseUrl, CMS_SCHEDULER_MS: "0" },
+    env: { ...process.env, ...options.env, PORT: String(options.port), DATABASE_URL: process.env.DATABASE_URL ?? databaseUrl, CMS_SCHEDULER_MS: "0" },
     stdout: "pipe",
     stderr: "pipe",
   });

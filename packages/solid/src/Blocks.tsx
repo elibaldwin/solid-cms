@@ -4,6 +4,7 @@ import type { JSX } from "@solidjs/web";
 import { blockAttributes, blockValues, missingRequired } from "./block";
 import type { AnyComponent, SlotContent } from "./component";
 import { EmbedContext } from "./embeds";
+import { blockMarks, markFirst } from "./marks";
 import { ISLAND_DATA_ID, islandData, islandRenderId, scriptJson, type IslandData } from "./islands";
 
 type Config = CmsConfig<AnyComponent>;
@@ -30,6 +31,11 @@ function withLazySlots(config: Config, block: Block, values: Record<string, unkn
 
 // Published trees are plain data that never changes, so blocks are rendered by plain function calls.
 function renderBlock(config: Config, block: Block): JSX.Element {
+  const drawn = drawBlock(config, block);
+  return blockMarks() && block.type !== FRAGMENT ? markFirst(drawn, { "data-fid-id": block.id, "data-fid-c": block.type }) : drawn;
+}
+
+function drawBlock(config: Config, block: Block): JSX.Element {
   // A fragment is its blocks, which the fetcher put in the instance: in the same tree, with nothing around them.
   if (block.type === FRAGMENT) return renderBlocks(config, block.slots?.[FRAGMENT_SLOT] ?? []);
   const def = config.components.get(block.type);

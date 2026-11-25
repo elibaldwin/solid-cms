@@ -3,6 +3,7 @@ import { linksOf } from "./links";
 import { publicHref } from "../../links";
 import { Icon } from "../../icons/Icon";
 import { socialIconName } from "../../icons/set";
+import { part } from "../../fidelity";
 
 export interface SiteFooterProps {
   statement?: string;
@@ -22,7 +23,7 @@ export interface SiteFooterProps {
  */
 export default function SiteFooter(props: SiteFooterProps) {
   return (
-    <footer id="site-footer" class="uf-footer">
+    <footer id="site-footer" class="uf-footer" {...part("footer")}>
       <section class="uf-footer-lead">
         <Icon name="usafacts-logo" class="uf-footer-logo" />
         <h2 class="uf-footer-statement">{props.statement}</h2>

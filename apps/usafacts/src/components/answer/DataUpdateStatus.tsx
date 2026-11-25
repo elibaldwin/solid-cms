@@ -1,6 +1,7 @@
 import { Show } from "solid-js";
 import { isoDate, updatedText } from "./dates";
 import { Icon } from "../../icons/Icon";
+import { part } from "../../fidelity";
 
 export const STATUS: Readonly<Record<string, string>> = {
   UPDATING_WEEKLY: "Refreshed weekly",
@@ -18,7 +19,7 @@ export function UpdateStatus(props: { dataUpdateStatusKey?: string; dateUpdated?
   const stopped = () => props.dataUpdateStatusKey?.startsWith("NOT_UPDATING");
   return (
     <Show when={message()}>
-      <div class="uf-update-status" data-stopped={stopped() ? "" : undefined}>
+      <div class="uf-update-status" data-stopped={stopped() ? "" : undefined} {...part("date-rail")}>
         <span class="uf-update-icon" aria-hidden="true">
           <Icon name={stopped() ? "alert" : "refreshed-data"} />
         </span>

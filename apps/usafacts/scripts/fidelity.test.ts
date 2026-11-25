@@ -1,0 +1,133 @@
+import { chromium, type Browser } from "@playwright/test";
+import { afterAll, beforeAll, expect, test } from "bun:test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { collect, type CollectOptions } from "./fidelity/collect";
+import { record, replayContext, walk } from "./fidelity/record";
+import { percent, scorePage } from "./fidelity/score";
+
+// The fidelity tool, checked against itself on invented pages (FID-8), and its recordings against a stand-in site
+// (FID-13).
+
+const HERE: CollectOptions = { idAttribute: "data-fid-id", nameAttribute: "data-fid-c", partAttribute: "data-fid-part", partSelectors: {}, ignore: "" };
+const LIVE: CollectOptions = { idAttribute: "builder-id", nameAttribute: null, partAttribute: null, partSelectors: { header: "body > header" }, ignore: "" };
+const types = new Map([
+  ["builder-a1", "Callout"],
+  ["builder-b2", "Card"],
+]);
+
+/** An invented page in either site's markup; `plant` changes one thing in it. */
+const page = (side: "live" | "here", plant: { size?: string; color?: string; nudge?: string } = {}) => {
+  const block = (id: string, name: string) => (side === "live" ? `builder-id="${id}"` : `data-fid-id="${id}" data-fid-c="${name}"`);
+  return `<!doctype html><html><head><style>
+    body { margin: 0; font: 400 16px/24px sans-serif; color: rgb(84, 85, 91); }
+    header, section { padding: 16px 40px; }
+    .card { background: #f7f7f3; border-radius: 8px; padding: 12px; }
+    h2 { font: 500 24px/32px sans-serif; margin: 0; }
+  </style></head><body>
+    <header ${side === "here" ? 'data-fid-part="header"' : ""}><a href="/">Home</a> <a href="/about">About</a></header>
+    <section ${block("builder-a1", "Callout")}>
+      <h2>A callout</h2>
+      <p style="font-size: ${plant.size ?? "16px"}">Its body text, in the body size.</p>
+    </section>
+    <section ${block("builder-b2", "Card")}>
+      <div class="card">
+        <h2 style="color: ${plant.color ?? "rgb(34, 34, 34)"}">A card</h2>
+        <p style="position: relative; left: ${plant.nudge ?? "0px"}">The card's line.</p>
+        <img alt="" width="40" height="40" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'/%3E">
+      </div>
+    </section>
+  </body></html>`;
+};
+
+let browser: Browser;
+beforeAll(async () => {
+  browser = await chromium.launch({ headless: true });
+});
+afterAll(async () => {
+  await browser?.close();
+});
+
+const collected = async (html: string, options: CollectOptions) => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  try {
+    const tab = await context.newPage();
+    await tab.setContent(html);
+    return await tab.evaluate(collect, options);
+  } finally {
+    await context.close();
+  }
+};
+
+test("FID-8: a page measured against itself scores 100 on every score, with nothing to report", async () => {
+  const here = await collected(page("here"), HERE);
+  const score = scorePage(here, here, types);
+  expect(score.mismatches).toEqual([]);
+  expect(Object.keys(score.components).sort()).toEqual(["Callout", "Card", "shell:header"]);
+  for (const tally of Object.values(score.components)) {
+    expect([percent(tally.type), percent(tally.color), percent(tally.layout), percent(tally.presence)]).toEqual([100, 100, 100, 100]);
+    expect(tally.extra).toBe(0);
+  }
+});
+
+test("FID-3 and FID-8: blocks pair by id across the two sites' markup, and one wrong size, one wrong color and one moved element are reported, and nothing else", async () => {
+  const live = await collected(page("live"), LIVE);
+  expect(scorePage(live, await collected(page("here"), HERE), types).mismatches).toEqual([]);
+  const here = await collected(page("here", { size: "14px", color: "rgb(0, 0, 0)", nudge: "30px" }), HERE);
+  const score = scorePage(live, here, types);
+  expect(score.mismatches.map(({ component, kind, live, here }) => ({ component, kind, live, here }))).toEqual([
+    { component: "Callout", kind: "size", live: "16px", here: "14px" },
+    { component: "Card", kind: "color", live: "rgb(34, 34, 34)", here: "rgb(0, 0, 0)" },
+    { component: "Card", kind: "across", live: "52px", here: "82px" },
+  ]);
+  expect(percent(score.components.Callout!.type)).toBe(50);
+  expect(percent(score.components.Card!.presence)).toBe(100);
+});
+
+test("FID-4: one color written two ways is one color, and what only one side has is counted", async () => {
+  const live = await collected(page("live"), LIVE);
+  const here = await collected(page("here", { color: "#222222" }).replace("<p style=\"position", "<p hidden style=\"position"), HERE);
+  const score = scorePage(live, here, types);
+  expect(score.mismatches.filter((each) => each.kind === "color")).toEqual([]);
+  expect(score.components.Card!.presence).toEqual([2, 3]);
+});
+
+test("FID-13: a recorded page replays with nothing asked of the site, and what isn't in the recording is refused", async () => {
+  const asked: string[] = [];
+  const server = Bun.serve({
+    port: 0,
+    fetch(request) {
+      const url = new URL(request.url);
+      asked.push(url.pathname);
+      if (url.pathname === "/style.css") return new Response("p { color: rgb(1, 2, 3); }", { headers: { "content-type": "text/css" } });
+      if (url.pathname === "/dot.svg") return new Response("<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><rect width='20' height='20'/></svg>", { headers: { "content-type": "image/svg+xml" } });
+      if (url.pathname === "/fresh") return new Response("fresh");
+      return new Response(`<!doctype html><link rel="stylesheet" href="/style.css"><p>Recorded text</p><img src="/dot.svg"><script>fetch("/fresh?at=" + Date.now() + Math.random()).then((r) => r.text()).then((t) => document.body.dataset.fresh = t, () => document.body.dataset.fresh = "refused")</script>`, { headers: { "content-type": "text/html" } });
+    },
+  });
+  const dir = await mkdtemp(join(tmpdir(), "fidelity-record-"));
+  try {
+    const base = `http://localhost:${server.port}`;
+    const meta = await record(browser, base, "/", dir);
+    expect(meta.status).toBe(200);
+    expect(asked).toContain("/style.css");
+    const before = asked.length;
+    const context = await replayContext(browser, dir);
+    try {
+      const tab = await context.newPage();
+      const drawn: { color: string; image: number; fresh?: string }[] = [];
+      await walk(tab, base + "/", async () => {
+        await tab.waitForFunction(() => document.body.dataset.fresh);
+        drawn.push(await tab.evaluate(() => ({ color: getComputedStyle(document.querySelector("p")!).color, image: document.images[0]!.naturalWidth, fresh: document.body.dataset.fresh })));
+      }, { limitMs: 10_000 });
+      expect(drawn[0]).toEqual({ color: "rgb(1, 2, 3)", image: 20, fresh: "refused" });
+    } finally {
+      await context.close();
+    }
+    expect(asked.length).toBe(before);
+  } finally {
+    await server.stop(true);
+    await rm(dir, { recursive: true, force: true });
+  }
+}, 60_000);

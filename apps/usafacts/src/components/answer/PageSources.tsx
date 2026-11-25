@@ -1,6 +1,7 @@
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { For, Show } from "solid-js";
 import { publicHref } from "../../links";
+import { part } from "../../fidelity";
 
 /** An article's own sources, as it stores them: no references (SHELL-4). */
 interface InlineSource {
@@ -50,7 +51,7 @@ export default function PageSources(props: { datasets?: unknown; sources?: unkno
   const agencies = () => agenciesOf(props.datasets, props.sources);
   return (
     <Show when={agencies().length > 0 || props.methodology}>
-      <section class="uf-page-sources" aria-label="Sources and methodology">
+      <section class="uf-page-sources" aria-label="Sources and methodology" {...part("sources")}>
         <Show when={props.methodology}>
           <div class="uf-page-sources-part">
             <h2>Methodology</h2>

@@ -14,11 +14,11 @@ export interface GuideLink {
  * Guides as cards: the guide's image, its title and how many articles it holds, each a link. The answer page's
  * "Appears in" and a guide's "Explore other guides" both draw it, as on the live site.
  */
-export default function GuidesList(props: { heading: string; guides: readonly GuideLink[]; class?: string }) {
+export default function GuidesList(props: { heading: string; guides: readonly GuideLink[]; class?: string; mark?: Record<string, string> }) {
   const guides = () => props.guides.filter((guide) => guide.title && guide.path);
   return (
     <Show when={guides().length > 0}>
-      <nav class={["uf-guides", props.class]} aria-label={props.heading}>
+      <nav class={["uf-guides", props.class]} aria-label={props.heading} {...props.mark}>
         <h2 class="uf-guides-heading">{props.heading}</h2>
         <ul>
           <For each={guides()}>

@@ -3,6 +3,7 @@ import { Show } from "solid-js";
 import type { SkeletonHeight } from "../answer/flourish";
 import Sources, { uniqueSources } from "../answer/Sources";
 import FlourishFrame from "../charts/FlourishFrame";
+import { part } from "../../fidelity";
 
 export interface VizBannerFields {
   header?: { backgroundColor?: string; bottomDivider?: { showOnMobileTablet?: boolean; showOnDesktop?: boolean; desktopWidth?: string } };
@@ -17,7 +18,7 @@ export default function VizBanner(props: { title: string; description?: string; 
   const hero = () => (props.viz?.heroViz?.show && props.viz.heroViz.flourishId ? props.viz.heroViz : undefined);
   const divider = () => props.viz?.header?.bottomDivider;
   return (
-    <div class="uf-viz-banner" data-grey={hero() || props.viz?.header?.backgroundColor === "grey" ? "" : undefined}>
+    <div class="uf-viz-banner" {...part("banner")} data-grey={hero() || props.viz?.header?.backgroundColor === "grey" ? "" : undefined}>
       <div class="uf-container uf-viz-banner-head">
         <a class="uf-viz-lab-tag" href="/the-viz-lab">
           The Viz Lab

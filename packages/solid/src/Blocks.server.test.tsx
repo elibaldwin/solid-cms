@@ -5,6 +5,7 @@ import { createContext, useContext } from "solid-js";
 import { expect, test, vi } from "vitest";
 import { PublishedBlocks, hasInteractiveBlocks } from "./Blocks";
 import { component } from "./component";
+import { setBlockMarks } from "./marks";
 
 const Text = (props: { body: string; size: string; class?: string; id?: string }) => (
   <p id={props.id} class={props.class} data-size={props.size}>
@@ -143,4 +144,18 @@ test("ONE-6: a block that lacks a required value is left out of the published pa
     { id: "b", type: "Text", props: { body: "kept" } },
   ]);
   expect(html).toBe('<p data-size="m">kept</p>');
+});
+
+test("FID-1: in the measurement mode each block's root carries its stored id and its component's name; readers get neither", () => {
+  const blocks: Block[] = [
+    { id: "a", type: "Text", props: { body: "one" } },
+    { id: "b", type: "Box", props: {}, slots: { children: [{ id: "c", type: "Pair", props: { left: "L", right: "R" } }] } },
+  ];
+  expect(render(blocks)).not.toContain("data-fid");
+  setBlockMarks(true);
+  try {
+    expect(render(blocks)).toBe('<p data-fid-id="a" data-fid-c="Text" data-size="m">one</p><section data-fid-id="b" data-fid-c="Box"><div data-fid-id="c" data-fid-c="Pair"><dt>L</dt><dd>R</dd></div></section>');
+  } finally {
+    setBlockMarks(false);
+  }
 });

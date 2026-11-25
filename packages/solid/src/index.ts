@@ -1,5 +1,6 @@
 export * from "./config";
 export { Embeds, PublishedBlocks, hasInteractiveBlocks, unknownComponents } from "./Blocks";
+export { blockMarks, setBlockMarks } from "./marks";
 export { hydrateIslands } from "./hydrateIslands";
 export { LayoutContext, Page, Region, type Layout, type LayoutParts } from "./layout";
 export { missingIslands, type IslandMap } from "./islands";

@@ -2,6 +2,7 @@ import { For, Show } from "solid-js";
 import { linksOf } from "./links";
 import { publicHref } from "../../links";
 import { Icon } from "../../icons/Icon";
+import { part } from "../../fidelity";
 
 export interface SiteHeaderProps {
   newsletterText?: string;
@@ -21,7 +22,7 @@ export default function SiteHeader(props: SiteHeaderProps) {
   // "About" has a link of its own beside the menu.
   const topics = () => linksOf(props.topics).filter((link) => !/about/i.test(link.title));
   return (
-    <header class="uf-header">
+    <header class="uf-header" {...part("header")}>
       <div class="uf-header-bar">
         <a class="uf-logo" href="/" aria-label="USAFacts home">
           <Icon name="usafacts-logo-basic" />

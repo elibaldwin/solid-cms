@@ -1,0 +1,298 @@
+import type { Box, Collected, CollectedImage, CollectedRun } from "./collect";
+
+// FID-3 and FID-4: pairs what the live site drew with what this one drew, and scores each component on type, color,
+// layout and presence. Pure: it reads two collections and says what differs.
+
+export type Kind = "family" | "size" | "weight" | "line-height" | "letter-spacing" | "case" | "color" | "background" | "border" | "radius" | "across" | "order" | "width" | "left";
+
+export interface Mismatch {
+  component: string;
+  kind: Kind;
+  live: string;
+  here: string;
+  text?: string;
+  /** The live run's size, for a line height. */
+  size?: number;
+}
+
+export interface Tally {
+  type: [ok: number, of: number];
+  color: [ok: number, of: number];
+  layout: [ok: number, of: number];
+  presence: [found: number, of: number];
+  extra: number;
+  instances: number;
+}
+
+export interface Gap {
+  above: [live: number | null, here: number | null];
+  below: [live: number | null, here: number | null];
+  height: [live: number, here: number];
+}
+
+export interface Showcase {
+  component: string;
+  live: Box;
+  here: Box;
+  pairs: number;
+}
+
+export interface PageScore {
+  components: Record<string, Tally>;
+  mismatches: Mismatch[];
+  gaps: Record<string, Gap[]>;
+  showcases: Record<string, Showcase>;
+}
+
+/** Content that differs by decision, left out of presence (FID-3), each with its reason. */
+export interface Rule {
+  name: string;
+  reason: string;
+  /** Leaves out the items of a component, or of a part, that only one side has. */
+  components?: readonly string[];
+  /** Leaves out what only this site draws, by its text. */
+  hereOnlyText?: RegExp;
+  /** Leaves out the blocks this site draws inside these components that the live site hides behind a flag. */
+  hiddenInside?: readonly string[];
+}
+
+export const RULES: readonly Rule[] = [
+  { name: "related lists", reason: "REL-1: a query chooses the related pages here; the live site's editors chose theirs.", components: ["shell:related", "RelatedPages", "RelatedContent", "RelatedArticles"] },
+  { name: "the rotating headline", reason: "The line showing depends on when the page was looked at.", components: ["AnimatedHeadlineRotation"] },
+  { name: "entries behind a flag", reason: "The live site shows one branch of a test; this one draws its control.", hiddenInside: ["ABTestWrapper"] },
+  { name: "inert parts", reason: "QUIET-3: what this site says in place of a form that would send something.", hereOnlyText: /^(Sign-up is off in this demo\.|The contact form is off in this demo\. Nothing was sent\.)$/ },
+];
+/** Components that draw nothing of their own. */
+const DRAW_NOTHING = new Set(["Fragment", "Symbol", "@builder.io/sdk:Symbol"]);
+
+interface Owner {
+  key: string;
+  component: string;
+  box: Box | null;
+  ground?: Collected["blocks"][number]["ground"];
+  block?: number;
+  runs: CollectedRun[];
+  images: CollectedImage[];
+  /** Hidden behind a flag on the live site. */
+  flagged: boolean;
+}
+
+/** Each side's owners of text and images: the shell's parts by name, then blocks by id and occurrence. */
+function owners(side: Collected, types: ReadonlyMap<string, string>): Map<string, Owner> {
+  const out = new Map<string, Owner>();
+  const seen = new Map<string, number>();
+  const blockKey: string[] = [];
+  const nameOf = (index: number) => side.blocks[index]!.name ?? types.get(side.blocks[index]!.id) ?? "unknown";
+  side.blocks.forEach((block, index) => {
+    const occurrence = seen.get(block.id) ?? 0;
+    seen.set(block.id, occurrence + 1);
+    const key = `b:${block.id}#${occurrence}`;
+    blockKey.push(key);
+    let flagged = false;
+    for (let at = block.parent; at !== null; at = side.blocks[at]!.parent) if (nameOf(at) === "ABTestWrapper") flagged = true;
+    if (block.part === null && !DRAW_NOTHING.has(nameOf(index))) out.set(key, { key, component: nameOf(index), box: block.box, ground: block.ground, block: index, runs: [], images: [], flagged });
+  });
+  for (const part of side.parts) if (!out.has(`p:${part.name}`)) out.set(`p:${part.name}`, { key: `p:${part.name}`, component: `shell:${part.name}`, box: part.box, runs: [], images: [], flagged: false });
+  /** The owner of an item: its part, else its nearest block that draws something of its own. */
+  const ownerOf = (part: string | null, block: number | null) => {
+    if (part !== null) return out.get(`p:${part}`);
+    for (let at = block; at !== null; at = side.blocks[at]!.parent) {
+      const owner = out.get(blockKey[at]!);
+      if (owner) return owner;
+    }
+    return undefined;
+  };
+  for (const run of side.runs) ownerOf(run.part, run.block)?.runs.push(run);
+  for (const image of side.images) ownerOf(image.part, image.block)?.images.push(image);
+  return out;
+}
+
+/** The longest run of equal texts, in order, on both sides: which live run pairs with which run here. */
+function alignByText(live: readonly CollectedRun[], here: readonly CollectedRun[]): [number, number][] {
+  const n = live.length;
+  const m = here.length;
+  const table = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) table[i]![j] = live[i]!.text === here[j]!.text ? table[i + 1]![j + 1]! + 1 : Math.max(table[i + 1]![j]!, table[i]![j + 1]!);
+  const pairs: [number, number][] = [];
+  for (let i = 0, j = 0; i < n && j < m; ) {
+    if (live[i]!.text === here[j]!.text) pairs.push([i++, j++]);
+    else if (table[i + 1]![j]! >= table[i]![j + 1]!) i++;
+    else j++;
+  }
+  return pairs;
+}
+
+const rgba = (value: string) => {
+  if (value === "transparent") return [0, 0, 0, 0];
+  const parts = value.match(/[\d.]+/g)?.map(Number) ?? [];
+  return [parts[0] ?? 0, parts[1] ?? 0, parts[2] ?? 0, parts[3] ?? 1];
+};
+/** One color written two ways is one color: compared as resolved values, alpha included. */
+export const sameColor = (a: string, b: string) => {
+  const [x, y] = [rgba(a), rgba(b)];
+  return Math.abs(x[0]! - y[0]!) <= 2 && Math.abs(x[1]! - y[1]!) <= 2 && Math.abs(x[2]! - y[2]!) <= 2 && Math.abs(x[3]! - y[3]!) <= 0.02;
+};
+const sameBorder = (a: string, b: string) => {
+  if (a === "none" || b === "none") return a === b;
+  const [wa, sa, ...ca] = a.split(" ");
+  const [wb, sb, ...cb] = b.split(" ");
+  return Math.abs(parseFloat(wa!) - parseFloat(wb!)) <= 0.5 && sa === sb && sameColor(ca.join(" "), cb.join(" "));
+};
+
+/** Where an item sits beside the one before it: on the same line, to its left or right, or below it. */
+function relation(item: Box, before: Box | undefined): string {
+  if (!before) return "first";
+  const overlap = Math.min(item[1] + item[3], before[1] + before[3]) - Math.max(item[1], before[1]);
+  if (overlap > Math.min(item[3], before[3]) / 2) return item[0] >= before[0] ? "right" : "left";
+  return item[1] >= before[1] ? "below" : "above";
+}
+
+const empty = (): Tally => ({ type: [0, 0], color: [0, 0], layout: [0, 0], presence: [0, 0], extra: 0, instances: 0 });
+const px = (value: number) => `${value}px`;
+
+export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<string, string>, rules: readonly Rule[] = RULES): PageScore {
+  const result: PageScore = { components: {}, mismatches: [], gaps: {}, showcases: {} };
+  const tally = (component: string) => (result.components[component] ??= empty());
+  const quiet = (component: string) => rules.some((rule) => rule.components?.includes(component));
+  const hereOnlyAllowed = (run: CollectedRun) => rules.some((rule) => rule.hereOnlyText?.test(run.text));
+  const liveOwners = owners(live, types);
+  const hereOwners = owners(here, types);
+  const leftLive: { run: CollectedRun; owner: Owner }[] = [];
+  const leftHere: { run: CollectedRun; owner: Owner }[] = [];
+
+  const checkRun = (component: string, a: CollectedRun, b: CollectedRun, origin: [Box | null, Box | null], before: [Box | undefined, Box | undefined]) => {
+    const t = tally(component);
+    const miss = (kind: Kind, x: string, y: string) => result.mismatches.push({ component, kind, live: x, here: y, text: a.text.slice(0, 60) });
+    const found = result.mismatches.length;
+    if (a.family !== b.family) miss("family", a.family, b.family);
+    if (Math.abs(a.size - b.size) > 0.25) miss("size", px(a.size), px(b.size));
+    if (a.weight !== b.weight) miss("weight", String(a.weight), String(b.weight));
+    if (Math.abs(a.lh - b.lh) > 0.5) result.mismatches.push({ component, kind: "line-height", live: px(a.lh), here: px(b.lh), text: a.text.slice(0, 60), size: a.size });
+    if (Math.abs(a.ls - b.ls) > 0.1) miss("letter-spacing", px(a.ls), px(b.ls));
+    if (a.case !== b.case) miss("case", a.case, b.case);
+    t.type[0] += result.mismatches.length === found ? 1 : 0;
+    t.type[1]++;
+    const colorOk = sameColor(a.color, b.color);
+    if (!colorOk) miss("color", a.color, b.color);
+    t.color[0] += colorOk ? 1 : 0;
+    t.color[1]++;
+    checkPlace(component, a.box, b.box, origin, before, a.text);
+  };
+  const checkPlace = (component: string, a: Box, b: Box, origin: [Box | null, Box | null], before: [Box | undefined, Box | undefined], text?: string) => {
+    const t = tally(component);
+    const dx = a[0] - (origin[0]?.[0] ?? 0) - (b[0] - (origin[1]?.[0] ?? 0));
+    const across = Math.abs(dx) <= 8;
+    const order = relation(a, before[0]) === relation(b, before[1]);
+    if (!across) result.mismatches.push({ component, kind: "across", live: px(Math.round(a[0] - (origin[0]?.[0] ?? 0))), here: px(Math.round(b[0] - (origin[1]?.[0] ?? 0))), text: text?.slice(0, 60) });
+    if (!order) result.mismatches.push({ component, kind: "order", live: relation(a, before[0]), here: relation(b, before[1]), text: text?.slice(0, 60) });
+    t.layout[0] += across && order ? 1 : 0;
+    t.layout[1]++;
+  };
+
+  for (const [key, a] of liveOwners) {
+    const b = hereOwners.get(key);
+    const component = b?.component ?? a.component;
+    const t = tally(component);
+    const counted = (owner: Owner) => owner.runs.length + owner.images.length;
+    if (!b) {
+      t.presence[1] += quiet(component) ? 0 : counted(a);
+      if (!quiet(component)) for (const run of a.runs) leftLive.push({ run, owner: a });
+      continue;
+    }
+    t.instances++;
+    // The block itself: its width and left edge, its ground.
+    if (a.block !== undefined && b.block !== undefined && a.box && b.box) {
+      const widthOk = Math.abs(a.box[2] - b.box[2]) <= a.box[2] * 0.02;
+      const leftOk = Math.abs(a.box[0] - b.box[0]) <= 4;
+      if (!widthOk) result.mismatches.push({ component, kind: "width", live: px(a.box[2]), here: px(b.box[2]) });
+      if (!leftOk) result.mismatches.push({ component, kind: "left", live: px(a.box[0]), here: px(b.box[0]) });
+      t.layout[0] += widthOk && leftOk ? 1 : 0;
+      t.layout[1]++;
+      const grounds: [Kind, boolean, string, string][] = [
+        ["background", sameColor(a.ground!.bg, b.ground!.bg), a.ground!.bg, b.ground!.bg],
+        ["border", sameBorder(a.ground!.border, b.ground!.border), a.ground!.border, b.ground!.border],
+        ["radius", a.ground!.radius === b.ground!.radius, a.ground!.radius, b.ground!.radius],
+      ];
+      for (const [kind, ok, x, y] of grounds) {
+        if (!ok) result.mismatches.push({ component, kind, live: x, here: y });
+        t.color[0] += ok ? 1 : 0;
+        t.color[1]++;
+      }
+      gap(result, component, live, a.block, here, b.block);
+    }
+    const pairs = alignByText(a.runs, b.runs);
+    const pairedLive = new Set(pairs.map(([i]) => i));
+    const pairedHere = new Set(pairs.map(([, j]) => j));
+    let before: [Box | undefined, Box | undefined] = [undefined, undefined];
+    for (const [i, j] of pairs) {
+      checkRun(component, a.runs[i]!, b.runs[j]!, [a.box, b.box], before);
+      before = [a.runs[i]!.box, b.runs[j]!.box];
+    }
+    const images = Math.min(a.images.length, b.images.length);
+    let imageBefore: [Box | undefined, Box | undefined] = [undefined, undefined];
+    for (let index = 0; index < images; index++) {
+      checkPlace(component, a.images[index]!.box, b.images[index]!.box, [a.box, b.box], imageBefore);
+      imageBefore = [a.images[index]!.box, b.images[index]!.box];
+    }
+    t.presence[0] += pairs.length + images;
+    t.presence[1] += counted(a);
+    a.runs.forEach((run, index) => pairedLive.has(index) || leftLive.push({ run, owner: a }));
+    b.runs.forEach((run, index) => pairedHere.has(index) || leftHere.push({ run, owner: b }));
+    t.extra += Math.max(0, b.images.length - images);
+    if (a.box && b.box && (!result.showcases[component] || pairs.length > result.showcases[component]!.pairs)) result.showcases[component] = { component, live: a.box, here: b.box, pairs: pairs.length };
+  }
+  for (const [key, b] of hereOwners) {
+    if (liveOwners.has(key) || b.flagged || quiet(b.component)) continue;
+    tally(b.component).extra += b.images.length;
+    for (const run of b.runs) leftHere.push({ run, owner: b });
+  }
+  // What didn't pair inside its block pairs across the page where its text is on each side once: a block drawn under
+  // another id, or text moved to another block. It is placed on the page, not in its block.
+  const once = (list: { run: CollectedRun }[]) => {
+    const counts = new Map<string, number>();
+    for (const { run } of list) counts.set(run.text, (counts.get(run.text) ?? 0) + 1);
+    return counts;
+  };
+  const liveOnce = once(leftLive);
+  const hereOnce = once(leftHere);
+  const hereByText = new Map(leftHere.filter(({ run }) => hereOnce.get(run.text) === 1).map((entry) => [entry.run.text, entry]));
+  const matchedHere = new Set<CollectedRun>();
+  for (const { run, owner } of leftLive) {
+    const other = liveOnce.get(run.text) === 1 ? hereByText.get(run.text) : undefined;
+    if (other) {
+      matchedHere.add(other.run);
+      checkRun(owner.component, run, other.run, [null, null], [undefined, undefined]);
+      tally(owner.component).presence[0]++;
+    }
+  }
+  for (const { run, owner } of leftHere) if (!matchedHere.has(run) && !owner.flagged && !hereOnlyAllowed(run) && !quiet(owner.component)) tally(owner.component).extra++;
+  return result;
+}
+
+function gap(result: PageScore, component: string, live: Collected, a: number, here: Collected, b: number) {
+  const around = (side: Collected, index: number): [number | null, number | null] => {
+    const block = side.blocks[index]!;
+    const siblings = side.blocks.filter((other) => other.parent === block.parent && other.part === block.part);
+    const at = siblings.indexOf(block);
+    const previous = siblings[at - 1];
+    const next = siblings[at + 1];
+    return [previous ? Math.round(block.box[1] - (previous.box[1] + previous.box[3])) : null, next ? Math.round(next.box[1] - (block.box[1] + block.box[3])) : null];
+  };
+  const [liveAbove, liveBelow] = around(live, a);
+  const [hereAbove, hereBelow] = around(here, b);
+  (result.gaps[component] ??= []).push({ above: [liveAbove, hereAbove], below: [liveBelow, hereBelow], height: [Math.round(live.blocks[a]!.box[3]), Math.round(here.blocks[b]!.box[3])] });
+}
+
+/** A share as a score from 0 to 100; nothing to score is 100. */
+export const percent = ([ok, of]: [number, number]) => (of === 0 ? 100 : Math.round((1000 * ok) / of) / 10);
+
+export function addTally(into: Tally, from: Tally) {
+  for (const key of ["type", "color", "layout", "presence"] as const) {
+    into[key][0] += from[key][0];
+    into[key][1] += from[key][1];
+  }
+  into.extra += from.extra;
+  into.instances += from.instances;
+}
+
+export const emptyTally = empty;

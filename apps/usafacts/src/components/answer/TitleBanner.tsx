@@ -4,6 +4,7 @@ import { For, Show } from "solid-js";
 import { tokenValue } from "../../design/token-value";
 import { useShell } from "./shell";
 import { publicHref } from "../../links";
+import { part } from "../../fidelity";
 
 const THEMES = new Set(["indigo", "green", "purple", "lavender", "blue", "dark-magenta", "brand-content"]);
 
@@ -36,7 +37,7 @@ export default function TitleBanner(props: { pageBanner?: PageBanner; children: 
         </h1>
       }
     >
-      <div class="uf-banner" data-theme={themed()}>
+      <div class="uf-banner" data-theme={themed()} {...part("banner")}>
         <div class="uf-banner-inner">
           <div class="uf-banner-text">
             <Show when={shell.trail.length > 0}>

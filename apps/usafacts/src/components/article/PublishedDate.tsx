@@ -2,6 +2,7 @@ import { editable } from "@cms/solid/edit";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { Match, Switch } from "solid-js";
 import { Icon } from "../../icons/Icon";
+import { part } from "../../fidelity";
 
 const short = (date: unknown): string | undefined => {
   if (typeof date !== "string" && typeof date !== "number") return undefined;
@@ -35,7 +36,7 @@ export function bylineOf(format: string, byline: RichTextValue | undefined, auth
 export default function PublishedDate(props: { published?: unknown; updated?: unknown; format: string; byline?: RichTextValue; author?: { name?: string; surname?: string } }) {
   const by = () => bylineOf(props.format, props.byline, props.author);
   return (
-    <div class="uf-published">
+    <div class="uf-published" {...part("byline")}>
       <span class="uf-published-icon" aria-hidden="true">
         <Icon name="published" />
       </span>

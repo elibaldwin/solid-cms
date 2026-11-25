@@ -8,6 +8,7 @@ import { ArticleContext } from "./context";
 import PageBanner, { type Crumb } from "./PageBanner";
 import PublishedDate from "./PublishedDate";
 import VizBanner, { type VizBannerFields } from "./VizBanner";
+import { part } from "../../fidelity";
 
 interface Category {
   name?: string;
@@ -58,7 +59,7 @@ export default function ArticleShell(props: { fields: Record<string, unknown>; q
           <VizBanner title={text("title") ?? ""} description={text("description")} viz={props.fields.vizBanner as VizBannerFields | undefined} />
         </Show>
         <div class="uf-article-grid">
-          <div class="uf-article-aside">
+          <div class="uf-article-aside" {...part("date-rail")}>
             <PublishedDate
               published={props.fields.publishedTimestamp}
               updated={props.fields.updatedTimestamp}
@@ -70,7 +71,7 @@ export default function ArticleShell(props: { fields: Record<string, unknown>; q
           <div class="uf-article-body">
             {props.children}
             <Show when={related().length > 0}>
-              <section class="uf-related uf-article-related" aria-label={relatedTitle()}>
+              <section class="uf-related uf-article-related" aria-label={relatedTitle()} {...part("related")}>
                 <h2 class="uf-related-title">{relatedTitle()}</h2>
                 <RelatedCards cards={related()} />
               </section>

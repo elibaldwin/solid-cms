@@ -3,6 +3,7 @@ import type { ImageAsset } from "@cms/solid/image";
 import { For, Show } from "solid-js";
 import { bannerTheme } from "./theme";
 import { publicHref } from "../../links";
+import { part } from "../../fidelity";
 
 export interface Crumb {
   title: string;
@@ -15,7 +16,7 @@ export interface Crumb {
  */
 export default function PageBanner(props: { title: string; description?: string; theme?: string; icon?: ImageAsset; trail: readonly Crumb[] }) {
   return (
-    <div class="uf-banner uf-article-banner" data-theme={bannerTheme(props.theme)}>
+    <div class="uf-banner uf-article-banner" data-theme={bannerTheme(props.theme)} {...part("banner")}>
       <div class="uf-banner-inner">
         <div class="uf-banner-text">
           <Show when={props.trail.length > 0}>
