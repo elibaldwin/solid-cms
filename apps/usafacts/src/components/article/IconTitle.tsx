@@ -1,6 +1,7 @@
 import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
-import { RichText, type RichTextValue } from "@cms/solid/richtext";
+import type { RichTextValue } from "@cms/solid/richtext";
+import { Dynamic } from "@solidjs/web";
 import { Show } from "solid-js";
 import { scaleOf } from "./theme";
 import { Icon } from "../../icons/Icon";
@@ -18,9 +19,40 @@ const styleOf = (doc: RichTextValue | undefined): string => {
   return level === 1 ? "display-1" : level <= 3 ? "display-2" : level === 4 ? "display-3" : "display-4";
 };
 
+interface TextNode {
+  type?: string;
+  text?: string;
+  attrs?: { level?: number };
+  content?: TextNode[];
+}
+const textOf = (node: TextNode | undefined): string => (node?.text ?? "") + (node?.content ?? []).map(textOf).join("");
+
+/** The first size the text is set in, as live puts its classes on the whole title: a size, or a display style. */
+const sizeOf = (node: TextNode | undefined): string | undefined => {
+  for (const mark of (node as { marks?: { type: string; attrs?: { token?: string } }[] } | undefined)?.marks ?? []) {
+    const token = mark.type === "textSize" ? mark.attrs?.token : undefined;
+    if (token) return token.replace(/^text\./, "");
+  }
+  for (const child of node?.content ?? []) {
+    const found = sizeOf(child);
+    if (found) return found;
+  }
+  return undefined;
+};
+const SIZE_STYLE: Readonly<Record<string, string>> = { huge: "body-lg", large: "body", small: "body-sm" };
+
+/** As live (icon-title.tsx): the first heading's words, or all of them, as plain text, and its tag. */
+const titleOf = (doc: RichTextValue | undefined): { text: string; tag?: string } => {
+  const content = (doc as { content?: TextNode[] } | undefined)?.content ?? [];
+  const heading = content.find((node) => node.type === "heading");
+  if (heading) return { text: textOf(heading), tag: `h${Math.min(5, Math.max(1, heading.attrs?.level ?? 2))}` };
+  return { text: content.map(textOf).join("") };
+};
+
 /**
- * A title with an icon before it and a badge after it, the badge on the line of the title's last word. A library icon
- * is drawn from the icon set by its stored name (ICON-4).
+ * A title with an icon before it and a badge after it, as live draws it (icon-title.tsx): its words as plain text in its
+ * heading's display style, the last word and the badge kept together on one line. A library icon is drawn from the
+ * icon set by its stored name (ICON-4).
  */
 export default function IconTitle(props: {
   text?: RichTextValue;
@@ -35,24 +67,45 @@ export default function IconTitle(props: {
   class?: string;
 }) {
   const libraryIcon = () => (props.icon === "library" ? props.iconName?.trim() : undefined);
+  const title = () => titleOf(props.text);
+  // live's splitLastWord: a one-word title has no last word apart, and so no badge.
+  const words = () => {
+    const text = title().text.trim();
+    const at = text.lastIndexOf(" ");
+    return at < 0 ? { leading: text, last: "" } : { leading: text.slice(0, at), last: text.slice(at + 1) };
+  };
   return (
-    <div id={props.id} class={["uf-icon-title", props.class]} data-style={styleOf(props.text)}>
+    <div
+      id={props.id}
+      class={["uf-icon-title", props.class]}
+      data-style={(() => {
+        const size = sizeOf(props.text as TextNode | undefined);
+        return size ? (SIZE_STYLE[size] ?? size) : styleOf(props.text);
+      })()}
+      data-badge-cap={["display-4", "body"].includes(styleOf(props.text)) ? "12" : "14"}
+    >
       <Show when={libraryIcon()}>{(name) => <Icon name={name()} class="uf-icon-title-icon" />}</Show>
       <Show when={props.icon === "upload" && props.iconImage?.url}>
         <Image asset={props.iconImage} alt="" class="uf-icon-title-icon" sizes="3rem" />
       </Show>
       <div class="uf-icon-title-line">
-        <div class="uf-icon-title-text uf-rich-text" data-cms-edit={editable("text")}>
-          <RichText doc={props.text} />
-        </div>
-        <Show when={props.badge === "text" && props.badgeText?.trim()}>
-          <span class="uf-icon-title-badge" data-scale={scaleOf(props.badgeColor) ?? "yellow"}>
-            {props.badgeText}
-          </span>
-        </Show>
-        <Show when={props.badge === "upload" && props.badgeImage?.url}>
-          <Image asset={props.badgeImage} alt="" class="uf-icon-title-badge-image" sizes="3rem" />
-        </Show>
+        <Dynamic component={title().tag ?? "span"} class="uf-icon-title-text" data-cms-edit={editable("text")}>
+          {words().leading}
+          <Show when={words().last}>
+            {" "}
+            <span class="uf-icon-title-last">
+              <span>{words().last}</span>
+              <Show when={props.badge === "text" && props.badgeText?.trim()}>
+                <span class="uf-icon-title-badge" data-scale={scaleOf(props.badgeColor) ?? "yellow"}>
+                  {props.badgeText}
+                </span>
+              </Show>
+              <Show when={props.badge === "upload" && props.badgeImage?.url}>
+                <Image asset={props.badgeImage} alt="" class="uf-icon-title-badge-image" sizes="3rem" />
+              </Show>
+            </span>
+          </Show>
+        </Dynamic>
       </div>
     </div>
   );

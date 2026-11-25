@@ -33,6 +33,13 @@
 .uf-btn:active {
   background: var(--btn-active-bg);
 }
+/* As live's button-disabled: a light ground, grey text, at half strength, taking no pointer. */
+.uf-btn:disabled {
+  background: var(--color-button-light);
+  color: var(--color-secondary-on-white);
+  opacity: 0.5;
+  pointer-events: none;
+}
 .uf-btn:focus-visible {
   outline: var(--focus-outline-width) dashed var(--color-button-dark);
   outline-offset: var(--focus-outline-offset);

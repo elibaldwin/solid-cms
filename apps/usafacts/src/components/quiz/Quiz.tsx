@@ -22,6 +22,8 @@ function withAnswer(doc: RichTextValue, answer: string): RichTextValue {
  */
 export default function Quiz(props: { question?: RichTextValue; options?: string[]; answer?: string; successText?: RichTextValue; errorText?: RichTextValue; id?: string; class?: string }) {
   const [result, setResult] = createSignal<"right" | "wrong">();
+  // As live: Submit waits for an answer.
+  const [chosen, setChosen] = createSignal(false);
   return (
     <div id={props.id} class={["uf-quiz", props.class]}>
       <a class="uf-quiz-link" href="/weekly-fact-quiz">
@@ -45,13 +47,13 @@ export default function Quiz(props: { question?: RichTextValue; options?: string
             <For each={props.options ?? []}>
               {(option) => (
                 <label class="uf-quiz-option">
-                  <input type="radio" name="answer" value={option} required />
+                  <input type="radio" name="answer" value={option} required onChange={() => setChosen(true)} />
                   <span>{option}</span>
                 </label>
               )}
             </For>
           </fieldset>
-          <button type="submit" class="uf-btn" data-size="small">
+          <button type="submit" class="uf-btn" data-size="small" disabled={!chosen()}>
             Submit
           </button>
         </form>

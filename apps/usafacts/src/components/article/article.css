@@ -310,6 +310,17 @@
   line-height: var(--type-body-md-line-height);
   letter-spacing: var(--type-body-md-letter-spacing);
 }
+.uf-icon-title[data-style="body-lg"] {
+  font-size: var(--type-body-lg-font-size);
+  font-weight: var(--type-body-lg-font-weight);
+  line-height: var(--type-body-lg-line-height);
+  letter-spacing: var(--type-body-lg-letter-spacing);
+}
+.uf-icon-title[data-style="body-sm"] {
+  font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
+  line-height: var(--type-body-sm-line-height);
+}
 .uf-icon-title[data-style="display-1"] {
   font-size: var(--type-display-1-font-size);
   font-weight: var(--type-display-1-font-weight);
@@ -343,28 +354,44 @@
 .uf-icon-title-line {
   min-width: 0;
 }
-.uf-icon-title-text,
-.uf-icon-title-text :where(p, h1, h2, h3, h4, h5, h6) {
-  display: inline;
+.uf-icon-title-text {
   margin: 0;
   font: inherit;
   letter-spacing: inherit;
   color: inherit;
 }
+.uf-icon-title-last {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--spacing-base-L);
+  vertical-align: baseline;
+}
 .uf-icon-title-badge {
   --scale-bg: var(--palette-yellow-300);
   display: inline-flex;
+  flex: none;
   align-items: center;
-  margin-left: var(--spacing-base-L);
+  align-self: center;
   padding: var(--spacing-base-S) var(--spacing-base-M);
   border-radius: var(--radius-xs);
   background: var(--scale-bg);
   color: var(--color-primary-on-white);
-  vertical-align: middle;
+  font-family: var(--type-badge-text-font-family);
+  font-weight: var(--type-badge-text-font-weight);
+  line-height: var(--type-badge-text-line-height);
+  text-transform: var(--type-badge-text-text-transform);
   font-size: var(--type-badge-text-cap-14-font-size);
-  font-weight: var(--type-badge-text-cap-14-font-weight);
-  line-height: var(--type-badge-text-cap-14-line-height);
+  translate: 0 0.04em;
 }
+/* As live: 12 px under a display-4 or body title, 14 px under the larger ones, each nudged to sit on the line. */
+.uf-icon-title[data-badge-cap="12"] .uf-icon-title-badge {
+  font-size: var(--type-badge-text-cap-12-font-size);
+}
+.uf-icon-title[data-style="display-1"] .uf-icon-title-badge { translate: 0 0.147em; }
+.uf-icon-title[data-style="display-2"] .uf-icon-title-badge { translate: 0 0.24em; }
+.uf-icon-title[data-style="display-3"] .uf-icon-title-badge { translate: 0 0.15em; }
+.uf-icon-title[data-style="display-4"] .uf-icon-title-badge { translate: 0 0.05em; }
 .uf-icon-title-badge[data-scale="magenta"] { --scale-bg: var(--palette-magenta-300); }
 .uf-icon-title-badge[data-scale="green"] { --scale-bg: var(--palette-green-300); }
 .uf-icon-title-badge[data-scale="purple"] { --scale-bg: var(--palette-purple-300); }
@@ -377,10 +404,11 @@
 .uf-icon-title-badge[data-scale="blue"] { --scale-bg: var(--palette-blue-300); }
 .uf-icon-title-badge[data-scale="lavender"] { --scale-bg: var(--palette-lavender-300); }
 .uf-icon-title-badge-image {
+  flex: none;
+  align-self: center;
   height: 1em;
   width: auto;
-  margin-left: var(--spacing-base-L);
-  vertical-align: middle;
+  object-fit: contain;
 }
 
 /* Rich text set inline, or as an inline block, its background cloned across lines when the block says so. */
