@@ -40,6 +40,8 @@ export const videoHosts = ["www.youtube-nocookie.com", "www.youtube.com", "playe
 
 /** Where a remote chart's JSON is: the server reads it (CHART-8), and the page never asks for it. */
 export const chartDataHosts = ["staticweb.usafacts.org"] as const;
+/** Where a remote chart's JSON is kept, and the address on this origin it is served at (DECISIONS 0139, 0144). */
+export const CHART_DATA = { dir: ".data/flourish", servedAt: "/chart-data" } as const;
 
 export const allowedHosts: readonly AllowedHost[] = [
   ...remoteHosts.map((host): AllowedHost => ({ host, use: "images" })),

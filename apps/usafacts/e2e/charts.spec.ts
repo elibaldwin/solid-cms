@@ -2,10 +2,9 @@ import { execFileSync } from "node:child_process";
 import { keptFile } from "@cms/host/remote";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { basename, dirname } from "node:path";
-import { CHART_DATA } from "../src/server/cms";
 import type { Page, Route } from "@playwright/test";
 import { e2eDatabase, expect, test } from "@cms/e2e";
-import { pageHosts } from "../src/hosts";
+import { CHART_DATA, pageHosts } from "../src/hosts";
 
 // CHART-2, CHART-3, QUIET-1 and QUIET-2 on invented content. The servers run without the Flourish key, as verify does.
 const PATH = "/answers/harbor-tides/port-wren";

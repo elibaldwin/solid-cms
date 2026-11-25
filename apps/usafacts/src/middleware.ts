@@ -6,7 +6,7 @@ import { previewSecret } from "@cms/host/secret";
 import type { StartMiddleware } from "@solidjs/vite-plugin";
 import { fontResponse } from "./design/fonts";
 import { tokensPage } from "./design/tokens-page";
-import { CHART_DATA } from "./server/cms";
+import { CHART_DATA } from "./hosts";
 
 // The licensed fonts, from .data/fonts on this machine (BASE-4): the site's own assets.
 const fontsRoute: StartMiddleware = async (event, next) => (await fontResponse(new URL(event.request.url).pathname)) ?? next();
