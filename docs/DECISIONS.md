@@ -2194,3 +2194,18 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **Nested states** (a picker's folding group, a sources panel with several agencies) aren't on any recorded page. Pages that have them are added to the sample in M46, under FID-6's rule.
 - **FID-15:** on every run, the live controls that say they open something (`aria-expanded`, `aria-haspopup`, a tab, a `summary`) are listed with the state that covers each. The report's "Controls with no state" is empty.
 
+## 0159 — Hover and focus, read and scored (FID-14)
+
+**Status:** active. 2026-11-25.
+
+- **When:** at 1280 only, after a page is collected and before its states are opened, with transitions and animations off.
+- **Which controls:** links, buttons, summaries, fields and `role="button"`. One of each kind is read per block or shell part; a second whose resting styles (color, ground, weight, decoration, border, radius, size) match one already read is skipped.
+- **How:**
+  - at rest with the pointer away;
+  - under the real pointer;
+  - with focus given after a key press, so `:focus-visible` applies.
+- **What is read,** on the control and on what it holds: color, ground, border colors (where a border has width), decoration (where there is a line), outline (where it has a style), shadow, opacity, transform, and an icon's fill and stroke. A change is each property that moved, where it is (the control or inside it), and the value it moved to.
+- **Pairing and the score:** a control pairs with the one with its text or label in the same block or part, whatever its element (the live "More" is a button, ours a summary). Interaction is the share of paired controls whose hover change and focus change both equal the live one's, with colors compared resolved.
+- **The browser's own ring:** where the live control falls back to it (`outline-style: auto`), any ring drawn here passes.
+- **The standard:** Interaction is the fifth score, with a standard of 95, and a row meets FID-10 at 1280 only with it. At 390 it is a dash.
+

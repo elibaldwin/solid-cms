@@ -4,6 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { collect, type CollectOptions } from "./fidelity/collect";
+import { measureInteractions } from "./fidelity/interact";
 import { measureStates, type OpenedState } from "./fidelity/opened";
 import { record, replayContext, walk } from "./fidelity/record";
 import { rowScores } from "./fidelity/report";
@@ -210,5 +211,40 @@ test("FID-9 and FID-8: a difference planted inside an opened state is reported, 
   ]);
   expect(score.components["state:sources"]!.layout).toEqual([5, 5]);
   expect(score.components["state:menu"]!.presence).toEqual([0, 1]);
+});
+
+test("FID-14 and FID-8: one wrong hover color and one missing focus ring are reported, and nothing else", async () => {
+  const controls = (side: "live" | "here", hover: string, buttonRing: string) => `<!doctype html><html><head><style>
+    body { margin: 0; font: 400 16px/24px sans-serif; }
+    header { padding: 16px 40px; }
+    a { color: rgb(0, 0, 0); text-decoration: none; }
+    a:hover { color: ${hover}; }
+    a:focus-visible { outline: 1px dashed rgb(78, 78, 78); outline-offset: 1px; }
+    button { border: 0; background: rgb(225, 25, 122); color: #fff; }
+    button:hover { background: rgb(199, 21, 107); }
+    button:focus-visible { outline: ${buttonRing}; }
+  </style></head><body>
+    <header ${side === "here" ? 'data-fid-part="header"' : ""}><a href="/economy">Economy</a> <button type="button">Subscribe</button></header>
+  </body></html>`;
+  const measured = async (html: string, options: CollectOptions) => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    try {
+      const tab = await context.newPage();
+      await tab.setContent(html);
+      const into = await tab.evaluate(collect, options);
+      into.interactions = await measureInteractions(tab, options);
+      return into;
+    } finally {
+      await context.close();
+    }
+  };
+  const live = await measured(controls("live", "rgb(225, 25, 122)", "1px dashed rgb(0, 0, 0)"), LIVE);
+  expect(scorePage(live, await measured(controls("here", "rgb(225, 25, 122)", "1px dashed rgb(0, 0, 0)"), HERE), types).components["shell:header"]!.interaction).toEqual([2, 2]);
+  const score = scorePage(live, await measured(controls("here", "rgb(0, 0, 255)", "none"), HERE), types);
+  expect(score.mismatches.filter((each) => each.kind === "hover" || each.kind === "focus").map(({ kind, text }) => ({ kind, text }))).toEqual([
+    { kind: "hover", text: "Economy" },
+    { kind: "focus", text: "Subscribe" },
+  ]);
+  expect(score.components["shell:header"]!.interaction).toEqual([0, 2]);
 });
 

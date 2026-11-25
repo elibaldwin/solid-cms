@@ -1220,3 +1220,11 @@ What a state's opening needed that its recording lacked: agency logos on two pag
 
 The live site reopens a panel it remembers as open, so each state starts from a fresh load with the page's storage cleared. Without that, one open panel blocked every state after it on the page.
 
+## v8 — M45: hover and focus (FID-14)
+
+Interaction at 1280 is 16 at the baseline (`M45-start`). Reading every page takes about 90 s more per full run (292 s against 204 s). The commonest differences, all in the shells and shared controls:
+- **Focus:** the live ring is a 1 px black dashed outline at 1 px off (78, 78, 78 on links); ours is white on light grounds. The live magenta button also darkens to 199, 21, 107 on focus, not only on hover.
+- **Hover on links:** the live links change color and never underline. On dark grounds the link stays white; in the header and its menus it turns magenta 225, 25, 122 along with its icon. Ours underline.
+- **Hover on the sign-up arrows and the header search:** the live sign-up arrow doesn't change on hover, and the live search button fills magenta with a white icon. Ours do the opposite of each.
+- **Focus on the title picker's place:** the live one turns magenta and draws a 78, 78, 78 border top and bottom. Ours draws the ring.
+

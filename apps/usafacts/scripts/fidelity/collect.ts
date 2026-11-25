@@ -47,6 +47,8 @@ export interface Collected {
   /** FID-9: the states opened on this page at this width, and FID-15: the live controls that open something. */
   states?: import("./opened").StateResult[];
   controls?: ReturnType<typeof import("./opened").listControls>;
+  /** FID-14: what the page's controls do under the pointer and with focus, at 1280. */
+  interactions?: import("./interact").ControlChange[];
   url: string;
   width: number;
   height: number;

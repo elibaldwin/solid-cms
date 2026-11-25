@@ -3,7 +3,7 @@ import type { Box, Collected, CollectedImage, CollectedRun } from "./collect";
 // FID-3 and FID-4: pairs what the live site drew with what this one drew, and scores each component on type, color,
 // layout and presence. Pure: it reads two collections and says what differs.
 
-export type Kind = "missing" | "extra" | "smoothing" | "family" | "size" | "weight" | "line-height" | "letter-spacing" | "case" | "color" | "background" | "border" | "radius" | "across" | "order" | "width" | "left" | "surface" | "behind";
+export type Kind = "missing" | "extra" | "smoothing" | "family" | "size" | "weight" | "line-height" | "letter-spacing" | "case" | "color" | "background" | "border" | "radius" | "across" | "order" | "width" | "left" | "surface" | "behind" | "hover" | "focus";
 
 export interface Mismatch {
   component: string;
@@ -20,6 +20,8 @@ export interface Tally {
   color: [ok: number, of: number];
   layout: [ok: number, of: number];
   presence: [found: number, of: number];
+  /** FID-14: paired controls whose hover change and focus change both equal the live one's. */
+  interaction: [ok: number, of: number];
   extra: number;
   instances: number;
 }
@@ -169,7 +171,7 @@ function relation(item: Box, before: Box | undefined): string {
   return item[1] >= before[1] ? "below" : "above";
 }
 
-const empty = (): Tally => ({ type: [0, 0], color: [0, 0], layout: [0, 0], presence: [0, 0], extra: 0, instances: 0 });
+const empty = (): Tally => ({ type: [0, 0], color: [0, 0], layout: [0, 0], presence: [0, 0], interaction: [0, 0], extra: 0, instances: 0 });
 const px = (value: number) => `${value}px`;
 
 export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<string, string>, rules: readonly Rule[] = RULES): PageScore {
@@ -351,6 +353,24 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
     if (sameBehind) t.color[0]++;
     else result.mismatches.push({ component, kind: "behind", live: state.behind ? behind(state.behind) : "?", here: other.behind ? behind(other.behind) : "?" });
   }
+  // FID-14: a control pairs with the one with its text in the same block or part, whatever its element; its hover change and its focus
+  // change must both equal the live one's. Where the live site falls back to the browser's own focus ring, any ring
+  // drawn here passes (the design system's ring is drawn instead).
+  const hereControls = new Map((here.interactions ?? []).map((control) => [`${control.owner}|${words(control.text)}`, control]));
+  for (const control of live.interactions ?? []) {
+    const other = hereControls.get(`${control.owner}|${words(control.text)}`);
+    if (!other) continue;
+    const component = other.component ?? (control.owner.startsWith("p:") ? `shell:${control.owner.slice(2)}` : (types.get(control.owner.slice(2)) ?? "unknown"));
+    const t = tally(component);
+    const browserRing = control.focus.some((change) => change === "self outlineStyle → auto");
+    const hoverOk = sameChanges(control.hover, other.hover);
+    const focusOk = browserRing ? other.focus.some((change) => change.startsWith("self outlineStyle → ") && !change.endsWith("none")) : sameChanges(control.focus, other.focus);
+    t.interaction[1]++;
+    if (hoverOk && focusOk) t.interaction[0]++;
+    const label = control.text.slice(0, 60);
+    if (!hoverOk) result.mismatches.push({ component, kind: "hover", live: control.hover.join("; ") || "no change", here: other.hover.join("; ") || "no change", text: label });
+    if (!focusOk) result.mismatches.push({ component, kind: "focus", live: control.focus.join("; ") || "no change", here: other.focus.join("; ") || "no change", text: label });
+  }
   return result;
 }
 
@@ -369,12 +389,25 @@ function gap(result: PageScore, component: string, live: Collected, a: number, h
 }
 
 /** A share as a score from 0 to 100; nothing to score is 100. */
+/** Two lists of changes are the same where each property, in the same place, moved to the same value (colors resolved). */
+function sameChanges(live: readonly string[], here: readonly string[]): boolean {
+  const split = (list: readonly string[]) => new Map(list.map((change) => change.split(" → ") as [string, string]));
+  const [a, b] = [split(live), split(here)];
+  if (a.size !== b.size) return false;
+  for (const [key, value] of a) {
+    const other = b.get(key);
+    if (other === undefined) return false;
+    if (other !== value && !(/color|fill|stroke/i.test(key) && sameColor(value, other))) return false;
+  }
+  return true;
+}
+
 export const percent = ([ok, of]: [number, number]) => (of === 0 ? 100 : Math.round((1000 * ok) / of) / 10);
 
 export function addTally(into: Tally, from: Tally) {
-  for (const key of ["type", "color", "layout", "presence"] as const) {
-    into[key][0] += from[key][0];
-    into[key][1] += from[key][1];
+  for (const key of ["type", "color", "layout", "presence", "interaction"] as const) {
+    into[key][0] += from[key][0] ?? 0;
+    into[key][1] += from[key][1] ?? 0;
   }
   into.extra += from.extra;
   into.instances += from.instances;

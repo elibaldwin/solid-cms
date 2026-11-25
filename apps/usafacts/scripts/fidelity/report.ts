@@ -24,11 +24,11 @@ export interface PageResult {
 }
 
 /** FID-10: what "matches" means at the end of a component's milestone. */
-export const STANDARD: Record<number, { type: number; color: number; layout: number; presence: number }> = {
-  1280: { type: 98, color: 98, layout: 90, presence: 95 },
-  390: { type: 98, color: 98, layout: 85, presence: 95 },
+export const STANDARD: Record<number, { type: number; color: number; layout: number; presence: number; interaction: number }> = {
+  1280: { type: 98, color: 98, layout: 90, presence: 95, interaction: 95 },
+  390: { type: 98, color: 98, layout: 85, presence: 95, interaction: 95 },
 };
-const SCORES = ["type", "color", "layout", "presence"] as const;
+const SCORES = ["type", "color", "layout", "presence", "interaction"] as const;
 
 /** FID-9's section: each state, where it was opened, and how it went on each side. */
 function statesSection(results: readonly PageResult[]): string[] {
@@ -91,8 +91,8 @@ export function rowScores(byWidth: ReadonlyMap<number, Tally>) {
   for (const width of WIDTHS) {
     const tally = byWidth.get(width) ?? emptyTally();
     const of = (pair: [number, number]) => (pair[1] === 0 ? null : percent(pair));
-    const scores = { type: of(tally.type), color: of(tally.color), layout: of(tally.layout), presence: of(tally.presence) };
-    widths[width] = { ...scores, extra: tally.extra, runs: tally.presence[1], counts: { type: tally.type, color: tally.color, layout: tally.layout, presence: tally.presence } };
+    const scores = { type: of(tally.type), color: of(tally.color), layout: of(tally.layout), presence: of(tally.presence), interaction: of(tally.interaction ?? [0, 0]) };
+    widths[width] = { ...scores, extra: tally.extra, runs: tally.presence[1], counts: { type: tally.type, color: tally.color, layout: tally.layout, presence: tally.presence, interaction: tally.interaction ?? [0, 0] } };
     const compared = SCORES.filter((score) => scores[score] !== null);
     measured += compared.length;
     meets[width] = compared.length > 0 && compared.every((score) => scores[score]! >= STANDARD[width]![score]);
@@ -106,7 +106,7 @@ export interface Row {
   pages: number | null;
   instances: number;
   /** A score is null where nothing was compared (0 of 0): it is shown as a dash, and neither passes nor fails. */
-  widths: Record<number, { type: number | null; color: number | null; layout: number | null; presence: number | null; extra: number; runs: number; counts: Record<(typeof SCORES)[number], [number, number]> }>;
+  widths: Record<number, { type: number | null; color: number | null; layout: number | null; presence: number | null; interaction: number | null; extra: number; runs: number; counts: Record<(typeof SCORES)[number], [number, number]> }>;
   gap: number;
   /** Null where no score of the row was compared. */
   rank: number | null;
@@ -189,13 +189,13 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
   const lines = [
     "# Fidelity",
     "",
-    `Written ${new Date().toISOString()} by \`bun run fidelity\` (FID-5), from ${new Set(results.map((result) => result.path)).size} of the sample's ${options.sample.length} pages. Scores are type / color / layout / presence, each 0 to 100; a dash is a score with nothing to compare (0 of 0), which neither passes nor fails. ✓ meets FID-10 at that width on the scores that were compared. Rank is the gap to the standard times the pages that use it.`,
+    `Written ${new Date().toISOString()} by \`bun run fidelity\` (FID-5), from ${new Set(results.map((result) => result.path)).size} of the sample's ${options.sample.length} pages. Scores are type / color / layout / presence / interaction, each 0 to 100 (interaction, FID-14, at 1280 only: there is no pointer at 390); a dash is a score with nothing to compare (0 of 0), which neither passes nor fails. ✓ meets FID-10 at that width on the scores that were compared. Rank is the gap to the standard times the pages that use it.`,
     "",
     `Meeting FID-10 at 1280: ${compared.filter((row) => row.meets[1280]).length} of the ${compared.length} components and parts measured; at 390: ${compared.filter((row) => row.meets[390]).length}. ${notCompared.length} more had nothing to compare (below).`,
     "",
     "Layout is scored across and by order: an item within 8 px of where the live one sits across, from its block's or part's corner, and in the same place beside the item before it (left, right or below). How far down an item sits isn't scored (FID-4: spacing is reported, not scored), so a row that sits 68 px higher, with everything across in place, reads 100 for layout; the gaps above and below each block are on its sheet.",
     "",
-    `All components together: ${WIDTHS.map((width) => `${width}: ${SCORES.map((score) => percent(all[width]![score])).join(" / ")} over ${all[width]!.type[1]} paired runs`).join("; ")}.`,
+    `All components together: ${WIDTHS.map((width) => `${width}: ${SCORES.map((score) => (all[width]![score][1] === 0 ? "–" : percent(all[width]![score]))).join(" / ")} over ${all[width]!.type[1]} paired runs`).join("; ")}.`,
     "",
     "| Component | Pages | Instances | 1280 | | 390 | | Rank |",
     "|---|--:|--:|---|---|---|---|--:|",
@@ -243,7 +243,7 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
   ];
   await mkdir(join(outDir, "sheets/img"), { recursive: true });
   await writeFile(join(outDir, "report.md"), lines.join("\n"));
-  const table = { at: new Date().toISOString(), all: Object.fromEntries(WIDTHS.map((width) => [width, Object.fromEntries(SCORES.map((score) => [score, percent(all[width]![score])]))])), rows };
+  const table = { at: new Date().toISOString(), all: Object.fromEntries(WIDTHS.map((width) => [width, Object.fromEntries(SCORES.map((score) => [score, all[width]![score][1] === 0 ? null : percent(all[width]![score])]))])), rows };
   await writeFile(join(outDir, "table.json"), JSON.stringify(table, null, 2));
   await writeFile(join(outDir, "mismatches.json"), JSON.stringify(Object.fromEntries([...mismatches].map(([component, byWidth]) => [component, Object.fromEntries([...byWidth].map(([width, entries]) => [width, [...entries.values()]]))]))));
   if (options.save) await writeFile(join(savedDir, `${options.save}.json`), JSON.stringify({ ...table, name: options.save }, null, 2));
@@ -299,7 +299,7 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
 <style>body{font:14px/1.4 system-ui,sans-serif;margin:24px;max-width:1400px}.pair{display:flex;gap:16px;align-items:flex-start}figure{margin:0}img{display:block;border:1px solid #ccc;height:auto}.muted{opacity:.7}table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:4px 8px}</style>
 <p><a href="../report.md">Report</a></p>
 <h1>${escape(row.component)}</h1>
-<table><tr><th>Width</th><th>Type</th><th>Color</th><th>Layout</th><th>Presence</th><th>Extra here</th><th>Meets FID-10</th></tr>${WIDTHS.map((width) => `<tr><td>${width}</td>${SCORES.map((score) => `<td>${row.widths[width]![score] ?? "–"}</td>`).join("")}<td>${row.widths[width]!.extra}</td><td>${row.meets[width] ? "yes" : "no"}</td></tr>`).join("")}</table>
+<table><tr><th>Width</th><th>Type</th><th>Color</th><th>Layout</th><th>Presence</th><th>Interaction</th><th>Extra here</th><th>Meets FID-10</th></tr>${WIDTHS.map((width) => `<tr><td>${width}</td>${SCORES.map((score) => `<td>${row.widths[width]![score] ?? "–"}</td>`).join("")}<td>${row.widths[width]!.extra}</td><td>${row.meets[width] ? "yes" : "no"}</td></tr>`).join("")}</table>
 <p>Pages that use it: ${row.pages?.toLocaleString("en-US") ?? "?"}; instances measured: ${row.instances}.</p>
 ${crops.join("")}
 ${kinds.join("")}
