@@ -160,6 +160,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0152 — Addresses with a closing slash, and links checked in the sweep (PLAT-6, COVER-4)](#0152--addresses-with-a-closing-slash-and-links-checked-in-the-sweep-plat-6-cover-4) | active |
 | [0153 — Redirects are registered, to a page or an address (REDIR-1 to REDIR-5)](#0153--redirects-are-registered-to-a-page-or-an-address-redir-1-to-redir-5) | active |
 | [0154 — The live site's icons, as committed files, drawn by name (ICON-1 to ICON-4)](#0154--the-live-sites-icons-as-committed-files-drawn-by-name-icon-1-to-icon-4) | active. Replaces 0148's stand-ins for the logo and the social icons (REQUIREMENTS-v8 section 2, row 3) |
+| [0155 — How fidelity is measured (FID-1 to FID-8, FID-13)](#0155--how-fidelity-is-measured-fid-1-to-fid-8-fid-13) | active |
 
 <!-- /index -->
 
@@ -2143,4 +2144,15 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **Each stand-in was replaced by the icon the live component uses,** read from its source: the header's logo, search, More chevron and menu; the footer's logo and social buttons; the update status; every hand-drawn arrow, chevron, close, play and download; the banners' waves. Not from the set: the headline's countdown ring (an animated stroke), and How We Can Help's magnifier, whose file isn't among the 158 (`search-64` is drawn).
 - **`check` fails on a drawn shape** (`path`, `circle`, `rect` …) in the app's components outside the icons folder (`scripts/inline-svg.ts`).
 - **A stored icon name** draws its icon; a button's size-free name takes its `-16` or `-22` file. A name the set lacks draws nothing, is marked `data-icon-missing`, and the sweep lists it.
+
+## 0155 — How fidelity is measured (FID-1 to FID-8, FID-13)
+
+**Status:** active.
+
+- **The measurement mode is off for readers.** `setBlockMarks` in @cms/solid puts `data-fid-id` and `data-fid-c` on each published block's first element (written into the server's output, so no wrapper changes the layout), and `part()` puts `data-fid-part` on the shell's parts. The usafacts server turns it on only with `CMS_FIDELITY_MARKS=1`, which the tool's own build sets. Leaving it on would cost every page its ids, so it isn't.
+- **The live site is a HAR archive per page** under `.data/fidelity/live`, replayed with every request outside it refused and the held-back hosts refused again. One recorder at a time (a lock); a page is recorded again only with `--refresh-live <path>`. The side-by-side shoots usafacts.org from the same archives.
+- **This site's side** is the production build in the measurement mode. It still loads Flourish's frames from Flourish, as readers' pages do (v7's exception for charts); only usafacts.org and its pages' hosts are never asked.
+- **What is scored, from FID-4:** a run of text is neighbouring text in one style, one block and one line container. Type equal is family, size (±0.25 px), weight, line height (±0.5 px), letter spacing (±0.1 px) and case. Color equal is within 2 per channel and 0.02 alpha. A block's ground (background, border, radius) is read from its root or the one child that fills it. Layout is within 8 px across from the block's corner and the same place beside the run before it (left, right or below). Text hidden for the eye (clipped, or in a one-pixel box) isn't measured.
+- **Left out by decision (FID-3):** related lists count only what pairs (REL-1); the rotating headline's line; blocks inside an A/B test that the live site hides; the inert parts' notes (QUIET-3).
+- **The baseline** is the first run of the whole sample, kept as `.data/fidelity/saved/baseline.json`; `--save <name>` keeps a milestone's table, and the report marks a component that fell below a standard it met (FID-12).
 

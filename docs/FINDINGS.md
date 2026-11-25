@@ -1093,3 +1093,35 @@ The 51 left, none of them a page in the import under any type or stage:
 - **Articles and answers the export doesn't have (22):** 17 articles (for example `/articles/what-gdp-and-why-it-such-important-number`, `/articles/which-generation-has-the-most-wealth`) and 5 answer pages (for example `/answers/how-much-does-medicare-cost-the-federal-government`, `/answers/state/washington-dc`), linked from content: removed or renamed on the live site, or never in Builder.
 - **Broken in the content itself (4):** text pasted as an address (`…/country/New callout: https://usafacts.org/…`, `…/do-you-qualify/National, State, and County Housing Unit Totals: 2020-2024`), `Shape` written as an address (`/signup/Shape`), and a relative address (`articles/what-happens-during-government-shutdown-furlough/`) that resolves under the page that has it (the one redirect).
 - **Also found in the content:** 4 links whose address the export stores as `[object Object]`, broken on the live site too; they now draw their text.
+
+## v8 — M43: the fidelity baseline, redirects, icons
+
+**The baseline (FID-7), 2026-11-25.** `bun run fidelity` on 119 of the sample's 120 pages; `/page/c2f0…` answers 404 on the live site and isn't measured. Every component together, type / color / layout / presence: 1280 42.5 / 85.8 / 80 / 80.2 over 10,089 paired runs; 390 47.8 / 84.4 / 78.2 / 78.9 over 9,010. 27 of 104 components and shell parts meet FID-10 at 1280, most of them drawing little or no text. The table by component is in PROGRESS.
+
+**The pilot's four causes, confirmed** (the commonest mismatches over every component, at 1280):
+
+| Live → here | Runs |
+|---|--:|
+| weight 500 → 400 | 4,671 |
+| color rgba(255, 255, 255, 0.9) → rgb(255, 255, 255) | 2,261 |
+| size 14px → 16px | 380 |
+| color rgb(84, 85, 91) → rgb(78, 78, 78) | 313 |
+| line height 20.3px → 23.2px (the 14 px text's) | 238 |
+| size 30px → 16px (the sources' headings) | 144 |
+
+The pilot's 16 → 14 direction (charts' text) is gone from the top once text hidden for the eye is left out: it was the charts' screen-reader tables. Furthest from the live site, by rank: the footer (type 3.6, color 32.1), the sources (16 / 55.8), the header (type 0 at 1280: every nav item's weight), the chart wrapper (layout 14.5 at 390), the banner, the date rail and BigNumber.
+
+**The tool.**
+- Pairing by `builder-id` works: the import kept every block's id, and the live site's blocks carry it. Text pairs by its words in order inside a block pair, then across the page where its text is on each side once, so a twin never pairs with the wrong twin.
+- Colors are compared resolved (canvas), so `#222` and `rgb(34, 34, 34)` are one color.
+- The shell's parts are named here in the measurement mode and found on the live site by seven selectors; basic pages have none but the header and footer.
+- A run of the whole sample takes 16 minutes, four pages at a time; `--score-only` rescores in five seconds.
+
+**The recordings (FID-13).** 120 pages, 330 MB, each a HAR archive of everything the page fetched at both widths, analytics and consent held back. A replay matches the recording pixel for pixel at 1280 (0.08% of pixels differ at 390, a carousel's moment). One page redirects to an address with a query, which Playwright's replay never finishes navigating to: replays go to the address the recording ended on.
+
+**A mistake to report: 19 pages were asked of usafacts.org twice.** A trial measuring run, started while the recorder was still working through the sample, recorded every page that had no recording yet. For 19 pages (from `/` to `/articles/how-many-americans-have-been-impeached`) both runs asked the live site within seconds of each other, before the trial was stopped. Every recording is whole and none was asked for again. Since then a recorder takes a lock, so a second one stops, and a measuring run records only the pages it measures.
+
+**Redirects (REDIR-5).** After the import loaded `redirects.csv`, the sweep's link check reads: 32,644 distinct links to this site, 32,593 answer 200, 34 are redirected to a page that answers 200, and 17 fail. Those 17 are LIST-1's topic listings (8, with their filters) and the 9 missing on the live site too, as REDIR-5 asks.
+
+**The sweep and the gates.** The sweep: 386 pages, 0 failures, every host on the list, no icon name the set lacks. The side-by-side was redone with usafacts.org's shots from the recordings, nothing asked of it: 30 pages, every shot 200. `verify` passed in 254 s.
+

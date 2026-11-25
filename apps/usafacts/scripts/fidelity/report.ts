@@ -126,6 +126,19 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
     "|---|--:|--:|---|---|---|---|--:|",
     ...rows.map((row) => `| [${row.component}](sheets/${fileName(row.component)}.html) | ${row.pages?.toLocaleString("en-US") ?? "?"} | ${row.instances} | ${cell(row, 1280)} | ${row.meets[1280] ? "✓" : ""} | ${cell(row, 390)} | ${row.meets[390] ? "✓" : ""} | ${row.rank.toLocaleString("en-US")} |`),
     "",
+    "## The commonest mismatches, every component together (MATCH-1)",
+    "",
+    "| Width | Kind | Live → here | Runs |",
+    "|---|---|---|--:|",
+    ...WIDTHS.flatMap((width) => {
+      const counts = new Map<string, number>();
+      for (const byWidth of mismatches.values()) for (const entry of byWidth.get(width)?.values() ?? []) if (["size", "weight", "color", "line-height", "letter-spacing", "family", "case"].includes(entry.kind)) counts.set(`${entry.kind}|${entry.live}|${entry.here}`, (counts.get(`${entry.kind}|${entry.live}|${entry.here}`) ?? 0) + entry.count);
+      return [...counts].sort((a, b) => b[1] - a[1]).slice(0, 12).map(([key, count]) => {
+        const [kind, live, here] = key.split("|");
+        return `| ${width} | ${kind} | ${live} → ${here} | ${count.toLocaleString("en-US")} |`;
+      });
+    }),
+    "",
     "## Since the baseline (FID-7, FID-12)",
     "",
     baseline ? `Baseline of ${baseline.at.slice(0, 10)}.${latest ? ` Last saved run: ${latest.name}, ${latest.at.slice(0, 10)}.` : ""}` : "This run is the baseline.",
