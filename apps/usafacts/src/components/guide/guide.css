@@ -141,7 +141,8 @@
   }
 }
 @media (--breakpoint-lg) {
-  .uf-guide-section-items > .uf-answer-card {
+  /* The card reaches out past the column, as live's does; its link stays the column's width. */
+  .uf-guide-section-items > .uf-answer-card .uf-answer-card-box {
     margin: 0 calc(-1 * var(--spacing-L));
   }
 }

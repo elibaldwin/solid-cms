@@ -290,8 +290,10 @@ div.uf-carousel-track > * {
   }
 }
 @media (--breakpoint-lg) {
+  /* The slides reach 3rem past the columns on each side, as live's (dot-carousel.tsx, lg:-mx-L). */
   .uf-dot-carousel-item {
     grid-column: var(--desktop-cols);
+    margin-inline: calc(-1 * var(--spacing-L));
   }
   .uf-dot-carousel-item > .uf-carousel-track {
     margin-inline-end: 0;

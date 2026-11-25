@@ -1,5 +1,4 @@
 /* Cards that point at a page (REL-3): the answer card and the callout. */
-.uf-answer-card,
 .uf-callout {
   display: flex;
   align-items: center;
@@ -10,72 +9,131 @@
   color: var(--color-primary-on-white);
   text-decoration: none;
 }
-.uf-answer-card[data-background="white"] {
-  background: var(--color-background-light);
-}
+/*
+ * The answer card (page-card.tsx): a link around a rounded box on grey or white. A large card is its text and
+ * "Learn more" beside a 298 by 239 picture, its shadow coming in under the pointer; a small one is its text and a round
+ * arrow, with its picture first from md up, its ground turning light under the pointer.
+ */
 .uf-answer-card {
+  display: block;
+  color: var(--color-primary-on-white);
+  text-decoration: none;
+}
+.uf-answer-card:focus {
+  outline: none;
+}
+.uf-answer-card-box {
+  display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: space-between;
+  height: 100%;
   padding: var(--spacing-L) var(--spacing-S);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-medium);
   transition: box-shadow 0.3s ease-out;
 }
-.uf-answer-card:hover {
+.uf-answer-card-box[data-background="white"] {
+  background: var(--color-background-light);
+}
+.uf-answer-card:hover .uf-answer-card-box,
+.uf-answer-card:focus-visible .uf-answer-card-box {
   box-shadow: var(--shadow-app);
 }
-.uf-answer-card[data-size="small"],
-.uf-answer-card[data-size="aside"] {
-  padding: var(--spacing-L) var(--spacing-XS);
+.uf-answer-card:focus-visible .uf-answer-card-box {
+  outline: var(--focus-outline-width) dashed var(--palette-black);
+  outline-offset: var(--spacing-base-M);
 }
-.uf-answer-card[data-size="small"]:hover,
-.uf-answer-card[data-size="aside"]:hover {
-  box-shadow: none;
-  background: var(--color-button-extra-light);
+.uf-answer-card-main {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
 }
-.uf-answer-card-text,
-.uf-callout-text {
+.uf-answer-card-text {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-XXS);
   min-width: 0;
+  margin-bottom: var(--spacing-base-L);
 }
-.uf-answer-card-pre {
-  color: var(--color-primary-magenta);
-  font-size: var(--type-badge-text-font-size);
+.uf-answer-card-pre,
+.uf-answer-card-sources {
+  font-size: var(--type-body-sm-font-size);
   font-family: var(--type-badge-text-font-family);
   text-transform: var(--type-badge-text-text-transform);
   font-weight: var(--type-badge-text-font-weight);
   line-height: var(--type-badge-text-line-height);
 }
-.uf-answer-card[data-size="small"] .uf-answer-card-pre,
-.uf-answer-card[data-size="aside"] .uf-answer-card-pre {
+.uf-answer-card-pre {
+  color: var(--color-primary-magenta);
+}
+.uf-answer-card-sources,
+.uf-answer-card:not([data-size="large"]) .uf-answer-card-pre {
   color: var(--color-secondary-on-white);
 }
 .uf-answer-card-title {
-  font-size: var(--type-display-2-font-size);
-  letter-spacing: var(--type-display-2-letter-spacing);
-  font-weight: var(--type-display-2-font-weight);
-  line-height: var(--type-display-2-line-height);
-}
-.uf-answer-card[data-size="small"] .uf-answer-card-title,
-.uf-answer-card[data-size="aside"] .uf-answer-card-title,
-.uf-callout-title {
   font-size: var(--type-display-3-font-size);
   letter-spacing: var(--type-display-3-letter-spacing);
   font-weight: var(--type-display-3-font-weight);
   line-height: var(--type-display-3-line-height);
 }
-.uf-answer-card-sources {
-  color: var(--color-secondary-on-white);
-  font-size: var(--type-badge-text-font-size);
-  font-family: var(--type-badge-text-font-family);
-  text-transform: var(--type-badge-text-text-transform);
-  font-weight: var(--type-badge-text-font-weight);
-  line-height: var(--type-badge-text-line-height);
-}
-.uf-answer-card-image {
+.uf-answer-card-cta {
+  display: block;
   width: 100%;
-  max-width: 18.625rem;
+}
+.uf-answer-card-cta[data-from-md] {
+  display: none;
+  margin-top: auto;
+}
+.uf-answer-card-cta[data-below-md] .uf-answer-card-more {
+  margin-top: var(--spacing-base-L);
+}
+.uf-answer-card .uf-answer-card-more {
+  font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
+  line-height: var(--type-body-md-line-height);
+}
+.uf-answer-card:is(:hover, :focus-visible) .uf-btn {
+  border-color: var(--palette-magenta-500);
+}
+.uf-answer-card-media {
+  display: block;
+  flex: none;
+  width: 18.625rem;
+  max-width: 100%;
+  height: 14.9375rem;
+}
+.uf-answer-card-media img {
+  display: block;
+  max-width: 100%;
   height: auto;
+}
+
+/* Small and aside cards: the text and the round arrow, then "Read more" and the picture on a phone. */
+.uf-answer-card:not([data-size="large"]) .uf-answer-card-box {
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: var(--spacing-L) var(--spacing-XS);
+  transition: background-color 0.15s;
+}
+.uf-answer-card:not([data-size="large"]):is(:hover, :focus-visible) .uf-answer-card-box {
+  box-shadow: none;
+  background: var(--color-button-extra-light);
+}
+.uf-answer-card-row {
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+.uf-answer-card:not([data-size="large"]) .uf-answer-card-text {
+  margin-bottom: var(--spacing-XS);
+}
+.uf-answer-card[data-size="small"] .uf-answer-card-cta {
+  margin-bottom: var(--spacing-XS);
+}
+.uf-answer-card[data-size="small"] .uf-answer-card-media {
+  width: 100%;
 }
 .uf-round-arrow {
   display: none;
@@ -137,15 +195,49 @@
   border-radius: var(--radius-full);
   background: var(--palette-yellow-300);
 }
+@media (--breakpoint-xl) {
+  .uf-answer-card[data-size="large"] .uf-answer-card-box {
+    gap: var(--spacing-dXL);
+  }
+}
 @media (--breakpoint-md) {
-  .uf-answer-card {
+  .uf-answer-card-box {
     flex-direction: row;
-    align-items: center;
     padding: var(--spacing-dXL) var(--spacing-L);
   }
-  .uf-answer-card[data-size="small"],
-  .uf-answer-card[data-size="aside"] {
+  .uf-answer-card-main {
+    width: 55%;
+    gap: var(--spacing-M);
+  }
+  .uf-answer-card-text {
+    margin-bottom: 0;
+  }
+  .uf-answer-card-cta[data-from-md] {
+    display: block;
+  }
+  .uf-answer-card-cta[data-below-md] {
+    display: none;
+  }
+  .uf-answer-card:not([data-size="large"]) .uf-answer-card-box {
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--spacing-XS);
     padding: var(--spacing-L);
+  }
+  .uf-answer-card-row {
+    width: auto;
+    align-items: center;
+    gap: var(--spacing-L);
+  }
+  .uf-answer-card:not([data-size="large"]) .uf-answer-card-text {
+    margin-bottom: 0;
+  }
+  .uf-answer-card[data-size="small"] .uf-answer-card-media {
+    display: flex;
+    align-items: center;
+    width: 11.6875rem;
+    height: 9.375rem;
   }
   .uf-round-arrow {
     display: flex;
