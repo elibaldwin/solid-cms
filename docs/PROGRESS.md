@@ -10,7 +10,9 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
   - Part E is done: SAFE-11, SAFE-12, ONE-4, TEST-5, the full re-import and OWN-6 (0113 to 0116, 0118, 0119). Part F is done: DOCS-1 to DOCS-5 (0117, FINDINGS).
   - FINDINGS' "v4 — Quality pass (M30)" has the before and after numbers. No screen changed in M30's last parts, so the gallery stands.
 - M31: QA-1 to QA-6 are done (DECISIONS 0120): `packages/qa`, `qa/flows.json`, and the tool's checks in `verify`. How to run it is in `packages/qa/README.md`.
-- v7 (`docs/REQUIREMENTS-v7.md`), M39 to M42, is the current goal: drawing the USAFacts import with real components.
+- v8 (`docs/REQUIREMENTS-v8.md`), M43 to M46, is the current goal: raising the USAFacts rendering to the live site's layout, colors and type, component by component, measured (FID); redirects stored in the CMS (REDIR); the live site's icons (ICON).
+  - M43 (the measurement and its baseline, redirects, icons) is in progress.
+- v7 (`docs/REQUIREMENTS-v7.md`), M39 to M42, is done: drawing the USAFacts import with real components.
   - M39 (the base) is done: the schema ejected (BASE-1), the exclusions in `src/scope.ts` (BASE-2), the key and fonts kept out of git (BASE-3, BASE-4), the live site's tokens (TOK-1 to TOK-5; DECISIONS 0140), the header, footer and answer page's shell (SHELL-1, SHELL-2), coverage and the component table (COVER-1 to COVER-3), the sample and the side-by-side (SIDE-1, SIDE-2; 0141, 0142).
   - M40 (answer pages) is done: 35,730 of 36,148 answer pages are fully drawn (98.8%; COVER-5 asked 97%). Live charts and their fallbacks (CHART-1 to CHART-4, CHART-8), the host allowlist and stored HTML (QUIET-1 to QUIET-3), the location picker (PICK-1), related pages and the cards that read their pages (REL-1, REL-3), rich text in the site's styles (COMP-1 to COMP-3), and the render sweep (COVER-4). DECISIONS 0139, 0143; FINDINGS' "v7".
   - M41 (explainers and articles) is done: every explainer (313) and 680 of 682 articles (99.7%) fully drawn. The explainer pickers (SHELL-3, PICK-2), the article page (SHELL-4), Datawrapper as its image until its frame's hosts are allowed and Flourish by id (CHART-5, CHART-6). DECISIONS 0145, 0146.
@@ -30,7 +32,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Next step
 
-1. M41: SHELL-3, SHELL-4, PICK-2, CHART-5 and section 3.8's second list (Datawrapper, Flourish, Flourish Embed, ArticleNewsletterAsk, CollapsibleSection, Callout, AgencyPickerTitle, AnyPickerTitle, GeoPickerCard, Quiz, BasicCard, CardLockup, Button, HighlightQuote, UpdatedDate). Then the re-load the importer's fixes need (the answer sentence, and HOME-2's nested blocks), with M42.
+1. M43: the fidelity tool (FID-1 to FID-8, FID-13) and its baseline on about 120 pages; redirects (REDIR-1 to REDIR-5); the icons (ICON-1 to ICON-4). Then M44: the shared causes and the shells.
 
 ## How to run
 
@@ -50,6 +52,12 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
+- FID-1, FID-2, FID-3, FID-4, FID-5, FID-6, FID-7, FID-8, FID-13: M43, in progress.
+- REDIR-1, REDIR-2, REDIR-3, REDIR-4, REDIR-5: M43, in progress.
+- ICON-1, ICON-2, ICON-3, ICON-4: M43, in progress.
+- FID-10, FID-11, FID-12, MATCH-1, MATCH-2, MATCH-3: M44.
+- MATCH-4, MATCH-5, MATCH-7: M45.
+- FID-9, MATCH-6, REDIR-6, REDIR-7, ICON-5, LIST-1: M46.
 - v7, waiting on the owner: the logo and the social icons as files, which the live site keeps in its code (DECISIONS 0148), and whether they may be copied into an untracked folder as the fonts were (the peer is asking); the contact form's new "off" message.
 - AUTHOR-2: the editor is ready on the largest answer page in 499 ms (3,185 places in its picker), against 364 ms with placeholders and the 500-place cap; the article and basic page are as fast. The drawn components and the full picker cost it.
 - PERF-1: answer pages read in 80.6 ms at the median since the picker lists every place (FINDINGS' "The long tail"). An index for list fields, the publish date on each type's table, a total counted only when shown, and the sibling query's per-place lookup are for after v7.
