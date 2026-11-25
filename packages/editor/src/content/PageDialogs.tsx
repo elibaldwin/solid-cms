@@ -166,6 +166,8 @@ export function DeletePageDialog(props: { page: { id: string; title: string } | 
   const env = useEnv();
   const [state, setState] = createStore<{ issues: Issue[]; busy: boolean }>({ issues: [], busy: false });
   const loaded = createMemo(() => (props.page ? env.api.loadEntry(props.page.id) : null));
+  // The redirects that lead to a page go with it (REDIR-4): the dialog says which.
+  const leading = createMemo(() => (props.page && noun() === "page" ? env.api.pageRedirects(props.page.id) : null));
   const close = () => {
     setState((draft) => {
       draft.issues = [];
@@ -200,6 +202,14 @@ export function DeletePageDialog(props: { page: { id: string; title: string } | 
                       : "This can't be deleted while it's in use. Remove it from these places first."}
                 </Callout>
                 <UsageList usages={loaded()?.usages ?? []} label="Where used" />
+              </Show>
+              <Show when={leading()?.rows.length}>
+                {(count) => (
+                  <p>
+                    {count() === 1 ? "Another address leads to this page" : `${count()} other addresses lead to this page`}: <span class="cms-mono">{leading()!.rows.map((row) => row.path).join(", ")}</span>. Deleting
+                    the page removes {count() === 1 ? "that redirect" : "those redirects"} too.
+                  </p>
+                )}
               </Show>
               <Show when={state.issues.length > 0}>
                 <Callout tone="danger" title="Not deleted" role="alert">

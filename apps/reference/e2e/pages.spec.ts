@@ -147,6 +147,7 @@ test("PLAT-6: deleting a page says what links to it, and is refused while anythi
   await expect(outline(page).getByRole("treeitem").first()).toBeVisible();
   await page.getByRole("button", { name: "More actions" }).click();
   await page.getByRole("menuitem", { name: "Delete page…" }).click();
+  await expect(dialog).toContainText("Another address leads to this page: /spring-sale. Deleting the page removes that redirect too.");
   await dialog.getByRole("button", { name: "Delete page" }).click();
   await expect(page).toHaveURL(/\/admin$/);
   await expect(row(page, "Spring Sale 2026!")).toHaveCount(0);

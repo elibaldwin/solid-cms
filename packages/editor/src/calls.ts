@@ -43,6 +43,10 @@ export const EDITOR_CALLS = {
   loadAsset: true,
   updateAsset: true,
   deleteAsset: true,
+  listRedirects: true,
+  pageRedirects: true,
+  addRedirect: true,
+  removeRedirect: true,
 } as const satisfies Record<EditorCall, true>;
 
 export const isEditorCall = (name: string): name is EditorCall => Object.hasOwn(EDITOR_CALLS, name);

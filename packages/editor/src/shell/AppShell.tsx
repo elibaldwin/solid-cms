@@ -7,11 +7,11 @@ import type { PageSummary } from "../api";
 import { CommandPalette, ShortcutsDialog, type Command } from "./CommandPalette";
 import { useEnv } from "./env";
 import { editorKeys, keysOf } from "./keys";
-import { navItems, SCHEDULED } from "./frame";
+import { navItems, REDIRECTS, SCHEDULED } from "./frame";
 import { typeListLabel } from "./labels";
 import { editRegionLabel, regionUrl } from "./regions";
 
-export { SCHEDULED };
+export { REDIRECTS, SCHEDULED };
 
 /** The host's mark and name, or the default ones. */
 export function Brand() {
@@ -45,6 +45,7 @@ export function AppShell(props: { current: string | null; children: JSX.Element 
       go("All pages", env.basePath),
       go("Assets", `${env.basePath}/assets`),
       go("Scheduled", `${env.basePath}/scheduled`),
+      go("Redirects", `${env.basePath}/redirects`, "old addresses moved pages"),
       ...structured().map((def) => go(typeListLabel(env.config, def.name), `${env.basePath}/content/${def.name}`, "list content")),
       ...pages().map((page) => go(page.title || "Untitled", `${env.basePath}/pages/${encodeURIComponent(page.id)}`, page.path)),
       // A layout region is selected on the page last opened that draws it, or else the home page (REGION-4).

@@ -725,6 +725,7 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
                   canvasRich={canvasRich}
                   context={editorContext}
                   isFragment={isFragment()}
+                  id={props.id}
                   onEditFragment={isFragment() ? undefined : editInPlace}
                   onOpenFragment={openFragment}
                 />

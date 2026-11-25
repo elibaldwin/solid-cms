@@ -3,10 +3,11 @@ import { EmptyState, Skeleton, ToastProvider, applyTheme, type EditorTheme, type
 import { render } from "@solidjs/web";
 import { Loading, Match, Show, Switch, createEffect, createMemo, createSignal, lazy, onSettled, untrack } from "solid-js";
 import type { EditorApi, EditorSession } from "./api";
-import { AppShell, SCHEDULED } from "./shell/AppShell";
+import { AppShell, REDIRECTS, SCHEDULED } from "./shell/AppShell";
 import { AssetDetail, AssetLibrary } from "./content/assets/AssetLibrary";
 import { ContentList } from "./content/ContentList";
 import { ScheduledList } from "./content/ScheduledList";
+import { RedirectList } from "./content/RedirectList";
 // The design system's stylesheet first, then this package's layout on top of it.
 import "@cms/ui/styles.css";
 import "./editor.css";
@@ -41,6 +42,7 @@ type Route =
   | { view: "fragment"; id: string; within?: { page: string; instance: string } }
   | { view: "assets" }
   | { view: "scheduled" }
+  | { view: "redirects" }
   | { view: "asset"; id: string }
   | { view: "list"; type: string }
   | { view: "entry"; type: string; id: string | null };
@@ -50,6 +52,7 @@ function parse(path: string): Route {
   if (path === "/layout") return { view: "layout" };
   if (path === "/assets") return { view: "assets" };
   if (path === "/scheduled") return { view: "scheduled" };
+  if (path === "/redirects") return { view: "redirects" };
   const asset = /^\/assets\/([^/]+)$/.exec(path);
   if (asset) return { view: "asset", id: decodeURIComponent(asset[1]!) };
   const placed = /^\/pages\/([^/]+)\/fragments\/([^/]+)\/([^/]+)$/.exec(path);
@@ -133,10 +136,13 @@ export function Editor(props: EditorOptions & { api: EditorApi }) {
             {(_key) => (
               <Switch
                 fallback={
-                  <AppShell current={view("scheduled") ? SCHEDULED : view("assets") || view("asset") ? ASSET_TYPE : (view("list")?.type ?? view("entry")?.type ?? null)}>
+                  <AppShell current={view("scheduled") ? SCHEDULED : view("redirects") ? REDIRECTS : view("assets") || view("asset") ? ASSET_TYPE : (view("list")?.type ?? view("entry")?.type ?? null)}>
                     <Switch fallback={<PageList />}>
                       <Match when={view("scheduled")}>
                         <ScheduledList />
+                      </Match>
+                      <Match when={view("redirects")}>
+                        <RedirectList />
                       </Match>
                       <Match when={view("assets")}>
                         <AssetLibrary />

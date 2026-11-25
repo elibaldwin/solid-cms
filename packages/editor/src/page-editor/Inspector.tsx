@@ -10,6 +10,7 @@ import { componentLabel } from "../shell/labels";
 import { useEnv } from "../shell/env";
 import { AnchorField } from "./AnchorField";
 import { FragmentParams, InstancePanel } from "./FragmentPanel";
+import { PageRedirects } from "./PageRedirects";
 import { PropsPanel } from "./PropsPanel";
 import type { Session } from "./session";
 import { StylePanel } from "./style/StylePanel";
@@ -37,6 +38,8 @@ export function Inspector(props: {
   canvasRich: Accessor<{ block: string | null; prop: string; editor: RichEditor } | null>;
   context: EditorContext;
   isFragment: boolean;
+  /** The entry being edited. */
+  id: string;
   /** "Edit fragment" in place. Inside a fragment there is no page to leave on the canvas. */
   onEditFragment: ((instance: Block) => void) | undefined;
   onOpenFragment: (instance: Block) => void;
@@ -120,6 +123,9 @@ export function Inspector(props: {
           </div>
           <Show when={props.isFragment}>
             <FragmentParams session={session} config={env.config} />
+          </Show>
+          <Show when={!props.isFragment && env.config.pages.has(state.doc?.type ?? "")}>
+            <PageRedirects page={props.id} label={String(state.doc?.fields.title ?? "") || "Untitled"} />
           </Show>
           <For each={props.isFragment ? [] : extensionsOf(env.config).panels}>
             {(panel) => (

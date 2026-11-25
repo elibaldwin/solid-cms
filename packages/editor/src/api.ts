@@ -143,6 +143,29 @@ export interface ScheduledChange {
   error: string | null;
 }
 
+/** A redirect as the editor lists it (REDIR-2): from a path, to a page or an address. */
+export interface RedirectRow {
+  path: string;
+  /** Where it leads now. Null when it leads to a page that isn't published. */
+  to: string | null;
+  /** The page it leads to, which it follows when the page moves. */
+  page?: { id: string; label: string };
+  /** The address it leads to, as registered: another site, or a path with a query. */
+  url?: string;
+  /** "move" for one a page left when it moved, "import" for one from a file. */
+  madeBy: "person" | "import" | "move";
+  createdBy: string | null;
+  createdAt: string;
+}
+
+/** Redirects, and whether the signed-in user may add and remove them (the right to publish). */
+export interface RedirectList {
+  rows: RedirectRow[];
+  canChange: boolean;
+}
+
+export type AddRedirectResult = { ok: true; redirect: RedirectRow } | { ok: false; issues: Issue[] };
+
 /** What a change to several entries did: those it was done to, and those it wasn't, with why. */
 export interface BulkResult {
   done: string[];
@@ -228,4 +251,11 @@ export interface EditorApi {
   updateAsset(id: string, values: Record<string, unknown>): Promise<SaveResult>;
   /** Refused, with where it is used, while anything references the asset. */
   deleteAsset(id: string): Promise<SaveResult>;
+  /** Every redirect, by path; with a search, those whose path or destination contain it. */
+  listRedirects(search?: string): Promise<RedirectList>;
+  /** The other addresses that lead to a page. */
+  pageRedirects(id: string): Promise<RedirectList>;
+  /** Registers a redirect from a path to a page's or another address, or to a page by id. Refused, with why, when it can't work. */
+  addRedirect(from: string, to: string | { page: string }): Promise<AddRedirectResult>;
+  removeRedirect(path: string): Promise<SaveResult>;
 }

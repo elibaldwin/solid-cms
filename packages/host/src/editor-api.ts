@@ -1,7 +1,7 @@
 import { FRAGMENT_TYPE, fragmentRoots, instantiateTemplate, isRef, isValidationError, regionInstance, regionsOf, type Block, type CmsConfig, type CmsUser, type Issue, type ResolvedContent, type ResolvedFragment } from "@cms/core";
 import type { AssetLibrary } from "@cms/core/assets";
-import { createPreviewToken, summarize, type Cms, type StoredEntry, type Usage, type PublishBlockedError, type ReferencedError, type RestoreError } from "@cms/core/server";
-import type { AssetQuery, AssetRow, CreateResult, DiscardedDraft, EditorApi, EditorSession, EntryQuery, EntryRow, EntrySummary, FragmentSummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult, ScheduledChange, ScheduleMark, BulkResult } from "@cms/editor";
+import { createPreviewToken, summarize, type Cms, type Redirect, type StoredEntry, type Usage, type PublishBlockedError, type ReferencedError, type RestoreError } from "@cms/core/server";
+import type { AddRedirectResult, RedirectList, RedirectRow, AssetQuery, AssetRow, CreateResult, DiscardedDraft, EditorApi, EditorSession, EntryQuery, EntryRow, EntrySummary, FragmentSummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult, ScheduledChange, ScheduleMark, BulkResult } from "@cms/editor";
 
 export interface EditorApiOptions {
   config: CmsConfig;
@@ -459,10 +459,58 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     return result;
   }
 
+  /** Redirects with what the pages they lead to are called. */
+  async function redirectRows(store: Awaited<ReturnType<typeof editorCms>>, found: Redirect[]): Promise<RedirectRow[]> {
+    const labels = new Map<string, string>();
+    for (const id of new Set(found.map((row) => row.target).filter((id) => id !== null))) {
+      labels.set(id, await store.get(id, "draft").then((entry) => (entry ? entryLabel(entry) : "Untitled"), () => "Untitled"));
+    }
+    return found.map((row) => ({
+      path: row.path,
+      to: row.to,
+      ...(row.target ? { page: { id: row.target, label: labels.get(row.target) ?? "Untitled" } } : {}),
+      ...(row.url ? { url: row.url } : {}),
+      madeBy: row.madeBy,
+      createdBy: row.createdBy,
+      createdAt: row.createdAt,
+    }));
+  }
+
+  async function listRedirects(search?: string | null): Promise<RedirectList> {
+    const store = await editorCms();
+    const [found, canChange] = await Promise.all([store.redirects.list(search ? { search } : {}), store.redirects.mayChange()]);
+    return { rows: await redirectRows(store, found), canChange };
+  }
+
+  async function pageRedirects(id: string): Promise<RedirectList> {
+    const store = await editorCms();
+    const [found, canChange] = await Promise.all([store.redirects.leadingTo(id), store.redirects.mayChange()]);
+    return { rows: await redirectRows(store, found), canChange };
+  }
+
+  async function addRedirect(from: string, to: string | { page: string }): Promise<AddRedirectResult> {
+    try {
+      const store = await editorCms();
+      const added = await store.redirects.add(from, to);
+      return added.ok ? { ok: true, redirect: (await redirectRows(store, [added.redirect]))[0]! } : { ok: false, issues: [{ path: "", message: added.problem }] };
+    } catch (error) {
+      return refusal(error);
+    }
+  }
+
+  async function removeRedirect(path: string): Promise<SaveResult> {
+    try {
+      await (await editorCms()).redirects.remove(path);
+      return { ok: true };
+    } catch (error) {
+      return refusal(error);
+    }
+  }
+
   const publishEntries = (ids: string[]) => eachEntry(ids, (store, id) => store.publish(id));
   const unpublishEntries = (ids: string[]) => eachEntry(ids, (store, id) => store.unpublish(id));
 
-  const calls: ServerEditorApi = { publishEntries, unpublishEntries, scheduleChange, unscheduleChange, rescheduleChange, runScheduledNow, undoDiscard, listScheduled, loadSession, savePreference, listPages, loadPage, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, summarizeEntries, resolveContent, listAssets, assetFolders, loadAsset, updateAsset, deleteAsset, createPage, duplicateEntry };
+  const calls: ServerEditorApi = { publishEntries, unpublishEntries, scheduleChange, unscheduleChange, rescheduleChange, runScheduledNow, undoDiscard, listScheduled, loadSession, savePreference, listPages, loadPage, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, summarizeEntries, resolveContent, listAssets, assetFolders, loadAsset, updateAsset, deleteAsset, createPage, duplicateEntry, listRedirects, pageRedirects, addRedirect, removeRedirect };
   // ACCESS-2: before anything else a call does, there must be a session. Each call also acts as its user.
   return Object.fromEntries(
     Object.entries(calls).map(([name, call]) => [

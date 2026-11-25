@@ -1,11 +1,13 @@
 import { ASSET_TYPE, type CmsConfig } from "@cms/core";
 import type { IconNode } from "@cms/ui";
-import { CalendarClock, Database, FileText, Images, LayoutTemplate, PanelsTopLeft, Settings2 } from "@cms/ui/icons";
+import { CalendarClock, Database, FileText, Images, LayoutTemplate, PanelsTopLeft, Settings2, Signpost } from "@cms/ui/icons";
 import { typeIcon } from "./icons";
 import { typeListLabel } from "./labels";
 
 /** The `current` of the Scheduled screen, which lists no one type. */
 export const SCHEDULED = "#scheduled";
+/** The `current` of the Redirects screen. */
+export const REDIRECTS = "#redirects";
 /** The `current` of the Layout item, which is never a screen of its own. */
 export const LAYOUT = "#layout";
 
@@ -26,6 +28,7 @@ export function navItems(config: CmsConfig, basePath: string): NavItem[] {
     ...(config.regions.size > 0 ? [{ href: `${basePath}/layout`, label: "Layout", icon: PanelsTopLeft, current: LAYOUT }] : []),
     { href: `${basePath}/assets`, label: "Assets", icon: Images, current: ASSET_TYPE },
     { href: `${basePath}/scheduled`, label: "Scheduled", icon: CalendarClock, current: SCHEDULED },
+    { href: `${basePath}/redirects`, label: "Redirects", icon: Signpost, current: REDIRECTS },
     ...structured.map((def) => ({ href: `${basePath}/content/${def.name}`, label: typeListLabel(config, def.name), icon: typeIcon(config, def.name) ?? (def.singleton ? Settings2 : Database), current: def.name })),
   ];
 }
@@ -49,7 +52,7 @@ export function frameHtml(config: CmsConfig, basePath: string, path: string): st
     return `<div class="cms-ui cms-app" data-cms-frame=""><div class="cms-editor"><header class="cms-topbar"><div class="cms-topbar-start">${brand}</div></header><div class="cms-workspace"></div></div></div>`;
   }
   const type = /^\/content\/([^/]+)/.exec(rest)?.[1];
-  const current = rest.startsWith("/scheduled") ? SCHEDULED : rest.startsWith("/assets") ? ASSET_TYPE : type ? decodeURIComponent(type) : rest === "" || rest === "/" ? null : undefined;
+  const current = rest.startsWith("/scheduled") ? SCHEDULED : rest.startsWith("/redirects") ? REDIRECTS : rest.startsWith("/assets") ? ASSET_TYPE : type ? decodeURIComponent(type) : rest === "" || rest === "/" ? null : undefined;
   const links = navItems(config, basePath)
     .map((item) => `<a class="cms-nav-link" href="${escape(item.href)}"${item.current === current ? ' aria-current="page"' : ""}>${iconHtml(item.icon)}${escape(item.label)}</a>`)
     .join("");
