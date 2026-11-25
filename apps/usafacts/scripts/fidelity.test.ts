@@ -98,6 +98,16 @@ test("FID-3: a block inside a fragment pairs with the live block of its own id",
   expect(score.mismatches).toEqual([]);
 });
 
+test("FID-3: a fragment placed several times pairs each place with the live block of its id in page order", async () => {
+  const cards = (attributes: (index: number) => string) => `<!doctype html><html><body>${[0, 1, 2].map((index) => `<section ${attributes(index)} style="padding: 20px"><p style="font: 16px/24px sans-serif">Card ${index}.</p></section>`).join("")}</body></html>`;
+  const live = await collected(cards(() => 'builder-id="builder-c3"'), LIVE);
+  const here = await collected(cards((index) => `data-fid-id="builder-use${index}__builder-c3" data-fid-c="Card"`), HERE);
+  const score = scorePage(live, here, new Map([["builder-c3", "Card"]]));
+  expect(score.components["Card"]!.presence).toEqual([3, 3]);
+  expect(score.components["Card"]!.instances).toBe(3);
+  expect(score.mismatches).toEqual([]);
+});
+
 test("FID-3: a block that names an inner box is measured by it, as the live block that carries its attributes there", async () => {
   const band = (outer: string, inner: string) => `<!doctype html><html><body style="margin: 0"><section ${outer} style="background: #fff; padding: 0 80px"><div ${inner}><p style="font: 16px/24px sans-serif">A row of videos.</p></div></section></body></html>`;
   const live = await collected(band("", 'builder-id="builder-v1"'), LIVE);

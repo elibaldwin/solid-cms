@@ -382,7 +382,7 @@ try {
     for (const result of results) for (const [name, tally] of Object.entries(result.score.components)) if ((tally.presence[1] > 0 || tally.instances > 0) && !index[name]?.includes(result.path)) (index[name] ??= []).push(result.path);
     await writeFile(indexFile, JSON.stringify(index));
     await timed("scoring and report", async () => writeReport({ outDir, pagesDir, results, recordings, asked, tokens: await tokenIndex(browser!), rules: RULES, sample: fidelitySample.map((page) => page.path), save: args.save, whole, excluded }));
-    await reportTimes(runBegan, whole ? (args.save || args.shots ? "full run with shots" : "quick full run") : "partial run");
+    await reportTimes(runBegan, args["score-only"] ? "scoring only" : whole ? (args.save || args.shots ? "full run with shots" : "quick full run") : "partial run");
     log(`Wrote ${join(outDir, "report.md")}.`);
   }
 } finally {
