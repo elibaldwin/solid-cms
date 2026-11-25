@@ -1,6 +1,6 @@
 # Code-First Visual CMS — v8 Requirements: Fidelity, Component by Component
 
-Status: v8.9 (2026-11-25). v8.9: the topic listings are a MUST, early in M46 (section 2, row 17; LIST-1). v8.8: frames from the site's own blob store are allowed (section 2, row 16). v8.7: long runs happen at a milestone's end, not after each change (section 2, row 15; FID-17). v8.6: the link paths that lead nowhere here are looked up as redirects, so REDIR-6 is a MUST and takes LINK-4's list (section 2, row 14). v8.5: links to the site itself are stored as internal links or paths, not as `https://usafacts.org/…` (section 2, row 13; LINK-1 to LINK-4). v8.4: Datawrapper charts are embedded (section 2, row 11; CHART-9), and a difference kept by the owner's decision is scored apart (row 12; FID-11). v8.3 adds site search on the CMS's own text search (SEARCH, section 3.7). v8.1 made opened states a MUST (FID-9). v8.2 replaces its short list with the inventory in appendix B, asks that what opens be the same kind of surface opened the same way (MATCH-8), and measures hover and focus (FID-14). Builds on v1 to v7 ([REQUIREMENTS-v7.md](REQUIREMENTS-v7.md)). v7 drew every published page of the USAFacts import with real components. The owner's look at the side-by-side found that many components have a different layout, or different font weights and sizes, from the live site's. v8 measures that, component by component, and raises it. It also registers the live site's redirects and brings in its icons. Four milestones:
+Status: v8.10 (2026-11-25). v8.10: the side-by-side is redone at v8's end or when the owner asks, not at each milestone (section 2, row 18). v8.9: the topic listings are a MUST, early in M46 (section 2, row 17; LIST-1). v8.8: frames from the site's own blob store are allowed (section 2, row 16). v8.7: long runs happen at a milestone's end, not after each change (section 2, row 15; FID-17). v8.6: the link paths that lead nowhere here are looked up as redirects, so REDIR-6 is a MUST and takes LINK-4's list (section 2, row 14). v8.5: links to the site itself are stored as internal links or paths, not as `https://usafacts.org/…` (section 2, row 13; LINK-1 to LINK-4). v8.4: Datawrapper charts are embedded (section 2, row 11; CHART-9), and a difference kept by the owner's decision is scored apart (row 12; FID-11). v8.3 adds site search on the CMS's own text search (SEARCH, section 3.7). v8.1 made opened states a MUST (FID-9). v8.2 replaces its short list with the inventory in appendix B, asks that what opens be the same kind of surface opened the same way (MATCH-8), and measures hover and focus (FID-14). Builds on v1 to v7 ([REQUIREMENTS-v7.md](REQUIREMENTS-v7.md)). v7 drew every published page of the USAFacts import with real components. The owner's look at the side-by-side found that many components have a different layout, or different font weights and sizes, from the live site's. v8 measures that, component by component, and raises it. It also registers the live site's redirects and brings in its icons. Four milestones:
 
 - **M43:** the fidelity measurement and its baseline; redirects; icons;
 - **M44:** the causes every component shares, and the shells;
@@ -50,6 +50,7 @@ Status: v8.9 (2026-11-25). v8.9: the topic listings are a MUST, early in M46 (se
 | 15 | **Long, exhaustive checks are slowing the work, and that trend isn't sustainable** (2026-11-25). Work is checked by the quickest run that can show the change; the full run, the named save and `verify` are for a milestone's end. The build session runs its own imports. | The habit, through M45, of a full saved run after each batch and each import |
 | 16 | **Frames from the site's own blob store are allowed** (2026-11-25): `usafactsstatic.blob.core.windows.net`, which stored HTML embeds. QUIET-1's allowlist gains that host for frames, and the stored HTML itself is still not run as stored (QUIET-2). | v7's QUIET-1, where the only frame host beside the chart hosts was the video host |
 | 17 | **The topic listings are drawn** (2026-11-25). The owner found `/crime/index` and the others answering "not found" on the dev server; the content links to them. | LIST-1 as a SHOULD |
+| 18 | **The side-by-side waits for v8's end, unless the owner asks for it** (2026-11-25, said to the build session): "I haven't been finding them super valuable as progress along the way, we could probably put off running it until the end of v8 unless I request it to save time". | MATCH-7 and section 6, where each milestone ended with it; v7's SIDE-3 |
 
 ---
 
@@ -116,7 +117,8 @@ Status: v8.9 (2026-11-25). v8.9: the topic listings are a MUST, early in M46 (se
   - Say in FINDINGS what a full run and a one-component run take before and after.
 - **FID-17 (MUST, v8.7): how often, and how long.** On 2026-11-25 the run with shots went from about 5 minutes to 16 as states, hover and focus were added, and it was run eight times in a day.
   - **While working:** the touched components (`--component`, `--part`, `--page`), and before a batch is called done, the quick full run: no shots, the live side kept. Its falls are the batch's falls list.
-  - **At a milestone's end only:** the full run with shots, the named save, the side-by-side and `verify`. Not after an import, and not after each batch.
+  - **At a milestone's end only:** the full run with shots, the named save, the sweep and `verify`. Not after an import, and not after each batch.
+  - **At v8's end, or when the owner asks:** the side-by-side (section 2, row 18).
   - **The live side's shots are kept as its measures are** (FID-16), by the same hash, so the milestone run takes them again only for a page whose recording changed.
   - **Changes to the tool are batched.** Each one measures the live side again, so they land together, and only when a score can't be trusted without them, not to gain a last point.
   - **Every run says where its time went:** seconds per phase (build, the live side, this site's side, states, hover and focus, shots, scoring) in the report, and one line in FINDINGS per milestone. A run a quarter slower than the last recorded one says so.
@@ -154,7 +156,7 @@ Status: v8.9 (2026-11-25). v8.9: the topic listings are a MUST, early in M46 (se
   - M46: the rest, and whatever is under the standard at 390.
 - **MATCH-5 (MUST): variants.** A component meets the standard in every variant the content uses, not only its commonest.
 - **MATCH-6 (SHOULD): spacing.** Once a component meets FID-10, the gaps FID-4 reports are brought to the spacing tokens the source names. Not scored. The shell parts' gaps are done in M45, since every page draws them.
-- **MATCH-7 (MUST): each milestone ends** with the fidelity table, the side-by-side redone, and the list of exceptions added.
+- **MATCH-7 (MUST): each milestone ends** with the fidelity table and the list of exceptions added. The side-by-side is redone at v8's end, or when the owner asks (section 2, row 18).
 - **MATCH-8 (MUST, M45 and M46): what opens is the same kind of thing, opened the same way.**
   - **Kind.** A state is the surface appendix B names at each width: a panel from the same side, a sheet from the bottom, a full-screen overlay, a dropdown, or in place. v7's simplifications that drew a dialog as a list or section opening in place are replaced: the title pickers and picker cards, the page sources' methodology and AI notes, the sources of a chart, a big-number group and a table, a chart's description, and the downloads (a menu, not links under the chart). Their notes in `states.ts` go when they no longer hold.
   - **Trigger.** It opens on what opens it on the live site. The header's "More" opens on hover and on click.
@@ -263,7 +265,7 @@ A rough version of FID-2 to FID-4 was run on six pages (home, a topic page, an a
 
 ## 6. Milestones
 
-Each ends with `bun run verify` passing, the fidelity table in PROGRESS, and the side-by-side redone.
+Each ends with `bun run verify` passing and the fidelity table in PROGRESS. The side-by-side is redone at v8's end, or when the owner asks.
 
 - **M43:** FID-1 to FID-8 and FID-13, REDIR-1 to REDIR-5, ICON-1 to ICON-4. Done when the baseline is recorded, appendix A's links work, and no stand-in icon is left.
 - **M44:** MATCH-1 to MATCH-3, on the shared causes and the shells. Done when every shell part meets FID-10 at 1280, and the baseline has been measured again to show what the shared fixes moved.
