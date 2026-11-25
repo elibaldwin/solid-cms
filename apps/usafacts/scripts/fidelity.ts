@@ -10,7 +10,7 @@ import { fidelitySample } from "../src/fidelity-sample";
 import type { SamplePage } from "../src/sample";
 import { collect, type Collected, type CollectOptions } from "./fidelity/collect";
 import { measureInteractions } from "./fidelity/interact";
-import { LEFT_OUT, STATES, listControls, measureStates } from "./fidelity/opened";
+import { LEFT_OUT, STATES, listControls, measureStates, stateShotOf } from "./fidelity/opened";
 import { liveRoot, recordMissing } from "./fidelity/live";
 import { contextOptions, finalUrl, hasRecording, HELD_BACK, HELD_BACK_PATHS, HIDE_CONSENT, LIVE, readMeta, recordingDir, replayable, replayContext, slug, walk, WIDTHS, type RecordingMeta } from "./fidelity/record";
 import { writeReport, type PageResult } from "./fidelity/report";
@@ -33,7 +33,7 @@ import { openReadOnly, readFragments, table } from "./stored";
 //   bun run fidelity --save M45                       a milestone's run: shoots every page and keeps its table (FID-12)
 //   bun run fidelity --shots                          shoots the measured pages again for the sheets
 //   bun run fidelity --refresh-here                   records again what this site's pages fetch from other hosts
-//   bun run fidelity --refresh-live <path>            asks usafacts.org for that page again (repeatable)
+//   bun run fidelity --refresh-live <path> --why <reason>   asks usafacts.org for that page again (repeatable), and says why
 
 const { values: args } = parseArgs({
   options: {
@@ -52,11 +52,13 @@ const { values: args } = parseArgs({
     url: { type: "string" },
     workers: { type: "string", default: "4" },
     "refresh-live": { type: "string", multiple: true, default: [] },
+    why: { type: "string" },
   },
 });
 const app = resolve(import.meta.dir, "..");
 const outDir = join(app, ".data/fidelity");
 const pagesDir = args["pages-dir"] ? resolve(args["pages-dir"]) : join(outDir, "pages");
+if ((args["refresh-live"]?.length ?? 0) > 0 && !args.why) throw new Error("Say why a page is asked for again: --why <reason>.");
 const hereHostsDir = join(outDir, "here-hosts");
 const indexFile = join(outDir, "index.json");
 /** How long a page is waited on before the side is counted as not loaded (FID-16). */
@@ -139,8 +141,9 @@ async function measureSide(context: BrowserContext, url: string, side: "live" | 
           const full = await page.screenshot({ fullPage: true, type: "png", timeout: 60_000 });
           await writeFile(fileOf(path, side, width, "jpg"), await sharp(full).composite([{ input: top, left: 0, top: 0 }]).jpeg({ quality: 70 }).toBuffer());
         }
-        if (width === 1280) collected.interactions = await measureInteractions(page, collectOptions);
-        collected.states = await measureStates(page, { path, side, width, collectOptions, into: collected, reload, refusedSince: () => refused.length, refusedList: () => refused });
+        if (width === 1280) collected.interactions = await measureInteractions(page, collectOptions, options.shots ? (name, image) => writeFile(join(pagesDir, slug(path), `${side}-1280.${name}.jpg`), image) : undefined);
+        const stateShot = options.shots ? async (state: string) => writeFile(stateShotOf(pagesDir, path, side, width, state), await page.screenshot({ type: "jpeg", quality: 70 })) : undefined;
+        collected.states = await measureStates(page, { path, side, width, collectOptions, into: collected, reload, refusedSince: () => refused.length, refusedList: () => refused, shot: stateShot });
         await writeFile(fileOf(path, side, width, "json"), JSON.stringify(collected));
       },
       { hideConsent: side === "live", limitMs: LIMIT_MS, dwellMs: options.dwellMs, quietMs: options.dwellMs < 400 ? 100 : 300 },
@@ -258,7 +261,7 @@ try {
   await mkdir(hereHostsDir, { recursive: true });
   const measured = measuredPages();
   const whole = measured.length === fidelitySample.length;
-  const asked = args["no-record"] ? [] : await recordMissing(measured.map((page) => page.path), args["refresh-live"] ?? [], log);
+  const asked = args["no-record"] ? [] : await recordMissing(measured.map((page) => page.path), args["refresh-live"] ?? [], log, args.why);
   browser = await chromium.launch({ headless: true });
   if (!args["score-only"]) {
     if (args["refresh-here"]) for (const page of measured) await rm(join(hereHostsDir, `${slug(page.path)}.har.zip`), { force: true });

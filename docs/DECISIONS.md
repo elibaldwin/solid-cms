@@ -2191,7 +2191,8 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **Each state starts as a first visit.** After each state the page's storage is cleared and the page is loaded again: the live site reopens a panel it remembers as open, and a section unfolded in place doesn't close. While recording, the recorder opens the states and closes each with Escape instead, so the page is asked for once.
 - **A state's text pairs only inside the state.** Its text found elsewhere on the page isn't the state drawn. A state that opens live and not here costs every item it holds, plus its surface and backdrop.
 - **What a recording lacks.** Calls that only report what the reader did (YouTube's logging, Builder's and Cloudflare's tracking) and frames' own pages (a frame is measured by its box) don't count as missing. Three pages were retaken for their states: two whose sources "See all" shows agency logos, and `/mcp`, whose accordion uses an italic face. The recorder doesn't open the video states or the brand articles sheet: their player and their list aren't measured.
-- **Nested states** (a picker's folding group, a sources panel with several agencies) aren't on any recorded page. Pages that have them are added to the sample in M46, under FID-6's rule.
+- **Nested states:** the live title picker's folding groups are measured; their headers are spans with a chevron. A sources panel with several agencies isn't on any recorded page, so a page with one is added to the sample in M46, under FID-6's rule.
+- **Shots:** on `--shots` runs each state is shot as it stands open, and its sheet shows those two screens. A shell part's controls are shot at rest, hovered and focused.
 - **FID-15:** on every run, the live controls that say they open something (`aria-expanded`, `aria-haspopup`, a tab, a `summary`) are listed with the state that covers each. The report's "Controls with no state" is empty.
 
 ## 0159 — Hover and focus, read and scored (FID-14)

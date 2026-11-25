@@ -96,7 +96,14 @@ export function changes(rest: Record<string, string[]>, after: Record<string, st
   return [...out].sort();
 }
 
-export async function measureInteractions(page: Page, options: InteractOptions): Promise<ControlChange[]> {
+/** The name a shell control's shots are kept under. */
+export const controlShotName = (owner: string, text: string, stage: "rest" | "hover" | "focus") => `ctl-${owner.slice(2)}-${text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30) || "control"}-${stage}`;
+
+/**
+ * Reads each control at rest, under the pointer and with focus. With `shot`, a shell part's controls are also shot in
+ * each of the three, for the sheet's side-by-side.
+ */
+export async function measureInteractions(page: Page, options: InteractOptions, shot?: (name: string, image: Buffer) => Promise<void>): Promise<ControlChange[]> {
   const style = await page.addStyleTag({ content: NO_MOTION });
   const out: ControlChange[] = [];
   try {
@@ -109,18 +116,25 @@ export async function measureInteractions(page: Page, options: InteractOptions):
         if (inHeader) scrollTo(0, 0);
         else element.scrollIntoView({ block: "center" });
         const rect = element.getBoundingClientRect();
-        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, w: rect.width, h: rect.height };
       }, control);
       if (!box) continue;
+      const snap = shot && control.owner.startsWith("p:") ? async (stage: "rest" | "hover" | "focus") => {
+        const clip = { x: Math.max(0, box.x - box.w / 2 - 12), y: Math.max(0, box.y - box.h / 2 - 12), width: box.w + 24, height: box.h + 24 };
+        await shot(controlShotName(control.owner, control.text, stage), await page.screenshot({ type: "jpeg", quality: 80, clip })).catch(() => {});
+      } : async () => {};
       await page.mouse.move(1, 1);
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur?.());
       const rest = await page.evaluate(readStyles, { index: control.index, props: PROPS });
+      await snap("rest");
       await page.mouse.move(box.x, box.y);
       const hovered = await page.evaluate(readStyles, { index: control.index, props: PROPS });
+      await snap("hover");
       await page.mouse.move(1, 1);
       await page.keyboard.press("Shift");
       await page.evaluate((index) => (document.querySelector(`[data-fid-ctl="${index}"]`) as HTMLElement | null)?.focus({ preventScroll: true }), control.index);
       const focused = await page.evaluate(readStyles, { index: control.index, props: PROPS });
+      await snap("focus");
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur?.());
       out.push({ owner: control.owner, component: control.component, tag: control.tag, text: control.text, hover: changes(rest, hovered), focus: changes(rest, focused) });
     }

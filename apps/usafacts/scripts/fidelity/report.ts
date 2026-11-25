@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import type { Collected } from "./collect";
-import { LEFT_OUT, STATES, type StateResult } from "./opened";
+import { LEFT_OUT, STATES, stateShotOf, type StateResult } from "./opened";
 import { copyFile, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
@@ -29,6 +29,14 @@ export const STANDARD: Record<number, { type: number; color: number; layout: num
   390: { type: 98, color: 98, layout: 85, presence: 95, interaction: 95 },
 };
 const SCORES = ["type", "color", "layout", "presence", "interaction"] as const;
+
+/** The pages record.log says were asked for again, with why. */
+function retakes(): string[] {
+  const file = join(import.meta.dir, "../../.data/fidelity/record.log");
+  if (!existsSync(file)) return ["- none"];
+  const lines = readFileSync(file, "utf8").split("\n").filter((line) => /^\d{4}-.* again \(recorded/.test(line));
+  return lines.length ? lines.map((line) => `- ${line}`) : ["- none"];
+}
 
 /** FID-9's section: each state, where it was opened, and how it went on each side. */
 function statesSection(results: readonly PageResult[]): string[] {
@@ -240,6 +248,10 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
     "",
     ...Object.values(options.recordings).map((meta) => `- ${meta.path}: ${meta.at.slice(0, 16).replace("T", " ")}, ${meta.status ?? meta.error}${meta.status === 200 ? "" : " (not measured: the live site doesn't have it)"}`),
     "",
+    "Pages asked for again, with when and why, are in `.data/fidelity/record.log`:",
+    "",
+    ...retakes(),
+    "",
   ];
   await mkdir(join(outDir, "sheets/img"), { recursive: true });
   await writeFile(join(outDir, "report.md"), lines.join("\n"));
@@ -249,11 +261,61 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
   if (options.save) await writeFile(join(savedDir, `${options.save}.json`), JSON.stringify({ ...table, name: options.save }, null, 2));
   if (!baseline && options.whole && new Set(results.map((result) => result.path)).size === options.sample.length - Object.values(options.recordings).filter((meta) => meta.status !== 200).length) await copyFile(join(outDir, "table.json"), join(savedDir, "baseline.json"));
 
+  /** A state's sheet shows the screen as it stands open on each side, from the first page that has a shot of it. */
+  async function stateCrops(state: string, name: string): Promise<string[]> {
+    const out: string[] = [];
+    for (const width of WIDTHS) {
+      const shown = results.find((result) => result.width === width && existsSync(stateShotOf(pagesDir, result.path, "live", width, state)));
+      if (!shown) continue;
+      const pair: string[] = [];
+      for (const side of ["live", "here"] as const) {
+        const source = stateShotOf(pagesDir, shown.path, side, width, state);
+        const opened = shown.states?.[side].find((each) => each.name === state);
+        if (!existsSync(source) || !opened?.opened) {
+          pair.push(`<figure><figcaption>${side === "live" ? "usafacts.org" : "This build"}</figcaption><p>Doesn't open: ${escape(opened?.why ?? "not measured")}</p></figure>`);
+          continue;
+        }
+        const file = `img/${name}-${width}-${side}.jpg`;
+        await copyFile(source, join(outDir, "sheets", file));
+        pair.push(`<figure><figcaption>${side === "live" ? "usafacts.org" : "This build"}, open</figcaption><img src="${file}" width="${Math.min(width, 640)}"></figure>`);
+      }
+      out.push(`<h2>${width} wide, open on <a href="https://usafacts.org${escape(shown.path)}">${escape(shown.path)}</a></h2><div class="pair">${pair.join("")}</div>`);
+    }
+    return out;
+  }
+
+  /** A shell part's controls at rest, hovered and focused, on each side (FID-14), from the first page that has the shots. */
+  async function controlCrops(part: string, name: string): Promise<string[]> {
+    const shown = results.find((result) => result.width === 1280 && existsSync(join(pagesDir, slug(result.path))) && readdirSync(join(pagesDir, slug(result.path))).some((file) => file.startsWith(`live-1280.ctl-${part}-`)));
+    if (!shown) return [];
+    const dir = join(pagesDir, slug(shown.path));
+    const controls = [...new Set(readdirSync(dir).filter((file) => file.startsWith(`live-1280.ctl-${part}-`) && file.endsWith("-rest.jpg")).map((file) => file.slice("live-1280.".length, -"-rest.jpg".length)))];
+    const rowsOut: string[] = [];
+    for (const control of controls) {
+      const cells: string[] = [];
+      for (const side of ["live", "here"] as const)
+        for (const stage of ["rest", "hover", "focus"] as const) {
+          const source = join(dir, `${side}-1280.${control}-${stage}.jpg`);
+          if (!existsSync(source)) {
+            cells.push("<td>—</td>");
+            continue;
+          }
+          const file = `img/${name}-${control}-${side}-${stage}.jpg`;
+          await copyFile(source, join(outDir, "sheets", file));
+          cells.push(`<td><img src="${file}"></td>`);
+        }
+      rowsOut.push(`<tr><th>${escape(control.slice(`ctl-${part}-`.length))}</th>${cells.join("")}</tr>`);
+    }
+    return [`<h2>Controls at 1280, from ${escape(shown.path)} (FID-14)</h2><table><tr><th></th><th>usafacts.org at rest</th><th>hovered</th><th>focused</th><th>This build at rest</th><th>hovered</th><th>focused</th></tr>${rowsOut.join("")}</table>`];
+  }
+
   // A sheet for each component.
   for (const row of rows) {
     const name = fileName(row.component);
-    const crops: string[] = [];
+    const crops: string[] = row.component.startsWith("state:") ? await stateCrops(row.component.slice("state:".length), name) : [];
+    if (row.component.startsWith("shell:")) crops.push(...(await controlCrops(row.component.slice("shell:".length), name)));
     for (const width of WIDTHS) {
+      if (row.component.startsWith("state:")) break;
       const shown = results.find((result) => result.width === width && result.score.showcases[row.component]);
       if (!shown) continue;
       const showcase = shown.score.showcases[row.component]!;

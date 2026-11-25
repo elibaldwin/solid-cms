@@ -1228,3 +1228,7 @@ Interaction at 1280 is 16 at the baseline (`M45-start`). Reading every page take
 - **Hover on the sign-up arrows and the header search:** the live sign-up arrow doesn't change on hover, and the live search button fills magenta with a white icon. Ours do the opposite of each.
 - **Focus on the title picker's place:** the live one turns magenta and draws a 78, 78, 78 border top and bottom. Ours draws the ring.
 
+**Crops of what opens.** A state's crop used to be cut from the page at rest, so it showed what lay under the surface. On `--shots` runs each state is now shot as it stands open, on both sides, and its sheet shows the two screens: the surface, its place and what lies behind it. The shell parts' controls are also shot at rest, hovered and focused, with the six crops in a row on the part's sheet (FID-14). A `--shots` run takes 342 s, against 292 s without shots.
+
+The live title picker's groups ("All", the kind of place) fold from headers that are spans with a chevron, not buttons, which is why the nested state found nothing before. Ours has no groups that fold. Each page asked for again is now written to `record.log` with when and why (`--why` is required with `--refresh-live`), and the report lists them under Recordings.
+

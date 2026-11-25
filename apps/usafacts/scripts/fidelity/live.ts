@@ -1,5 +1,5 @@
 import { chromium } from "@playwright/test";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fidelitySample } from "../../src/fidelity-sample";
 import type { Collected } from "./collect";
@@ -12,6 +12,7 @@ import { hasRecording, LIVE, readMeta, record, recordingDir } from "./record";
 const RECORD_OPTIONS = { idAttribute: "builder-id", nameAttribute: null, partAttribute: null, partSelectors: {}, ignore: "" };
 
 export const liveRoot = resolve(import.meta.dir, "../../.data/fidelity/live");
+const recordLog = resolve(liveRoot, "../record.log");
 
 /**
  * One recorder at a time: two runs that each record what is missing would ask the live site for the same pages. A run
@@ -34,7 +35,7 @@ function lock(): () => void {
 }
 
 /** Records what is missing among `paths`, and what is named. Returns the paths it asked the live site for. */
-export async function recordMissing(paths: readonly string[], refresh: readonly string[], log: (line: string) => void): Promise<string[]> {
+export async function recordMissing(paths: readonly string[], refresh: readonly string[], log: (line: string) => void, reason?: string): Promise<string[]> {
   for (const path of refresh) if (!fidelitySample.some((page) => page.path === path)) throw new Error(`${path} isn't in the fidelity sample (src/fidelity-sample.ts).`);
   const wanted = fidelitySample.filter((page) => refresh.includes(page.path) || (paths.includes(page.path) && !hasRecording(recordingDir(liveRoot, page.path))));
   if (wanted.length === 0) return [];
@@ -44,7 +45,10 @@ export async function recordMissing(paths: readonly string[], refresh: readonly 
     for (const [index, page] of wanted.entries()) {
       const dir = recordingDir(liveRoot, page.path);
       const why = refresh.includes(page.path) && hasRecording(dir) ? `again (recorded ${(await readMeta(dir)).at})` : "for the first time";
-      log(`usafacts.org ${index + 1} of ${wanted.length}: ${page.path}, ${why}`);
+      const line = `usafacts.org ${index + 1} of ${wanted.length}: ${page.path}, ${why}`;
+      log(line);
+      // FID-13: every page asked of the live site is kept in record.log, with when and why.
+      appendFileSync(recordLog, `${new Date().toISOString()} ${line}${reason && refresh.includes(page.path) ? `: ${reason}` : ""}\n`);
       // FID-9: the recorder opens the page's states too, so what they fetch is in the recording. Each closes with Escape
       // rather than a fresh load, so the page is asked for once.
       const meta = await record(browser, LIVE, page.path, dir, async (tab, width) => {
@@ -56,7 +60,9 @@ export async function recordMissing(paths: readonly string[], refresh: readonly 
         };
         await measureStates(tab, { path: page.path, side: "live", width, collectOptions: RECORD_OPTIONS, into, reload: close, refusedSince: () => 0, states: STATES.filter((state) => !state.unrecorded) });
       });
-      log(`  ${meta.status ?? meta.error}, ${meta.requests} requests${meta.heldBack.length ? `, held back: ${meta.heldBack.join(", ")}` : ""}`);
+      const result = `  ${meta.status ?? meta.error}, ${meta.requests} requests${meta.heldBack.length ? `, held back: ${meta.heldBack.join(", ")}` : ""}`;
+      log(result);
+      appendFileSync(recordLog, `${result}\n`);
     }
   } finally {
     await browser.close();
@@ -68,7 +74,12 @@ export async function recordMissing(paths: readonly string[], refresh: readonly 
 if (import.meta.main) {
   const refresh: string[] = [];
   const args = process.argv.slice(2);
-  for (let at = 0; at < args.length; at++) if (args[at] === "--refresh-live") refresh.push(args[++at]!);
-  const asked = await recordMissing(fidelitySample.map((page) => page.path), refresh, (line) => console.error(line));
+  let reason: string | undefined;
+  for (let at = 0; at < args.length; at++) {
+    if (args[at] === "--refresh-live") refresh.push(args[++at]!);
+    if (args[at] === "--why") reason = args[++at];
+  }
+  if (refresh.length && !reason) throw new Error("Say why a page is asked for again: --why <reason>.");
+  const asked = await recordMissing(fidelitySample.map((page) => page.path), refresh, (line) => console.error(line), reason);
   console.error(`Asked usafacts.org for ${asked.length} page${asked.length === 1 ? "" : "s"}.`);
 }

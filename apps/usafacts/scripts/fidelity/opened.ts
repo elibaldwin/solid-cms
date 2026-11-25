@@ -1,5 +1,10 @@
 import type { Page } from "@playwright/test";
+import { join } from "node:path";
 import { collect, type Box, type Collected, type CollectOptions } from "./collect";
+import { slug } from "./record";
+
+/** Where the shot of a state, as it stands open, is kept. */
+export const stateShotOf = (pagesDir: string, path: string, side: string, width: number, state: string) => join(pagesDir, slug(path), `${side}-${width}.state-${state.replace("/", "--")}.jpg`);
 
 // FID-9: what a reader sees only after acting. Each state is opened the way the live site opens it, on both sides, on
 // two sample pages that have it (appendix B), and collected as a part of its own, `state:<name>`. FID-15: the live
@@ -44,7 +49,8 @@ export const STATES: readonly OpenedState[] = [
     live: { css: "h1 [role='button'][aria-haspopup='dialog']" },
     here: { css: "main h1 [aria-haspopup='dialog']" },
     pages: ["/explainers/what-is-a-visa/visa-category/a-1","/answers/what-percentage-of-public-school-funding-comes-from-the-federal-government/state/connecticut"],
-    nested: { name: "group", live: { css: "[aria-expanded='false']" }, here: { css: "details:not([open]) > summary" } },
+    // The live group headers are spans with a chevron, not buttons.
+    nested: { name: "group", live: { css: "span[class*='hover:cursor-pointer']:has(> svg)" }, here: { css: "details > summary" } },
   },
   { name: "picker-card", about: "Picker card", how: "click", widths: BOTH, live: { css: "button[aria-haspopup='dialog']", text: "^Find new" }, here: { css: anyDetails("main .uf-picker-card-picker") }, pages: ["/answers/what-is-the-income-of-a-us-household/county/suffolk-city-va","/answers/what-is-the-income-of-a-us-household/county/williamsburg-city-va"] },
   { name: "sources-methodology", about: "Sources: methodology", how: "click", widths: BOTH, live: { css: "button[aria-haspopup='dialog']", text: "^Methodology for this page" }, here: { css: "main :is(summary, button)", text: "^Methodology for this page" }, pages: ["/answers/how-many-people-live-in-subsidized-housing/county/carlton-county-mn","/explainers/what-does-the-us-government-do/agency/us-department-of-education"] },
@@ -60,7 +66,7 @@ export const STATES: readonly OpenedState[] = [
     live: { css: "button[aria-label='open sources panel']" },
     here: { css: anyDetails("main details.uf-sources") },
     pages: ["/answers/what-percentage-of-public-school-funding-comes-from-the-federal-government/state/connecticut","/articles/how-many-americans-have-been-impeached"],
-    nested: { name: "agency", live: { css: "[aria-expanded='false']" }, here: { css: "details:not([open]) > summary" } },
+    nested: { name: "agency", live: { css: "button[aria-expanded]" }, here: { css: "details > summary" } },
   },
   { name: "chart-downloads", about: "Chart downloads", how: "click", widths: BOTH, live: { css: "button[aria-label='download']" }, here: { css: anyDetails("main .uf-chart-download") }, pages: ["/answers/what-percentage-of-public-school-funding-comes-from-the-federal-government/state/connecticut","/articles/how-many-americans-have-been-impeached"] },
   { name: "chart-described", about: '"This chart described"', how: "click", widths: BOTH, live: { css: "button[aria-expanded]", text: "^This chart described$" }, here: { css: anyDetails("main .uf-chart-text") }, pages: ["/answers/what-is-the-income-of-a-us-household/county/suffolk-city-va","/articles/ask-an-analyst/bls-revisions"] },
@@ -205,6 +211,19 @@ function markSurface(args: { within: string | null }): { screen: Box; view: [num
   return { screen, view: [innerWidth, innerHeight], behind };
 }
 
+/** Playwright's reason a press failed, in a few words. */
+function plainReason(error: string): string {
+  // Playwright colours its log for a terminal; the escapes go.
+  const text = error.replace(new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g"), "");
+  if (/intercepts pointer events/.test(text)) return "something else covers it";
+  if (/not visible/.test(text)) return "it isn't visible";
+  if (/not stable/.test(text)) return "it keeps moving";
+  if (/disabled/.test(text)) return "it's disabled";
+  if (/detached/.test(text)) return "it left the page";
+  if (/Timeout/.test(text)) return "it didn't take the press in 3 s";
+  return text.split("\n")[0]!.slice(0, 80);
+}
+
 function clearMarks() {
   for (const element of document.querySelectorAll("[data-fid-opener], [data-fid-surface], [data-fid-outer]")) for (const name of ["data-fid-opener", "data-fid-surface", "data-fid-outer"]) element.removeAttribute(name);
 }
@@ -220,7 +239,7 @@ function onlyPart(collected: Collected, name: string): Pick<Collected, "runs" | 
 }
 
 /** Opens each state the page has at this width, collects it as its part and adds it to `into`, then loads the page again. */
-export async function measureStates(page: Page, options: { path: string; side: "live" | "here"; width: number; collectOptions: CollectOptions; into: Collected; reload: () => Promise<void>; refusedSince: () => number; refusedList?: () => readonly string[]; states?: readonly OpenedState[] }): Promise<StateResult[]> {
+export async function measureStates(page: Page, options: { path: string; side: "live" | "here"; width: number; collectOptions: CollectOptions; into: Collected; reload: () => Promise<void>; refusedSince: () => number; refusedList?: () => readonly string[]; states?: readonly OpenedState[]; shot?: (state: string) => Promise<void> }): Promise<StateResult[]> {
   const results: StateResult[] = [];
   for (const state of options.states ?? STATES) {
     if (!state.pages.includes(options.path) || !state.widths.includes(options.width)) continue;
@@ -244,7 +263,7 @@ export async function measureStates(page: Page, options: { path: string; side: "
   return results;
 }
 
-async function openOne(page: Page, name: string, how: "click" | "hover", opener: Opener, within: string | null, options: { width: number; collectOptions: CollectOptions; into: Collected }): Promise<Omit<StateResult, "name" | "refused"> & { clicked?: boolean }> {
+async function openOne(page: Page, name: string, how: "click" | "hover", opener: Opener, within: string | null, options: { width: number; collectOptions: CollectOptions; into: Collected; shot?: (state: string) => Promise<void> }): Promise<Omit<StateResult, "name" | "refused"> & { clicked?: boolean }> {
   const part = `state:${name}`;
   const found = await page.evaluate(markOpener, { opener, within }).catch(() => false);
   if (!found) return { opened: false, why: "no control for it here at this width" };
@@ -258,7 +277,7 @@ async function openOne(page: Page, name: string, how: "click" | "hover", opener:
     if (how === "hover") await target.hover({ timeout: 3000 });
     else await target.click({ timeout: 3000 });
   } catch (error) {
-    return { opened: false, why: `couldn't ${how} its control: ${(String(error).split("\n").filter((line) => /intercepts|not visible|not stable|detached|outside|disabled/.test(line)).at(-1) ?? String(error).split("\n")[0] ?? "").trim().slice(0, 160)}` };
+    return { opened: false, why: `couldn't ${how} its control: ${plainReason(String(error))}` };
   }
   await page.waitForTimeout(how === "hover" ? 600 : 300);
   await settleMotion(page);
@@ -270,6 +289,8 @@ async function openOne(page: Page, name: string, how: "click" | "hover", opener:
   options.into.runs.push(...own.runs);
   options.into.images.push(...own.images);
   options.into.parts.push(...own.parts);
+  // The screen as it stands open, for the sheet's side-by-side (MATCH-3): the surface, its place and what lies behind.
+  await options.shot?.(name).catch(() => {});
   // A nested state is looked for inside this one, under another mark, so it is collected as its own part.
   if (within === null)
     await page
