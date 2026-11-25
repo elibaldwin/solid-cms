@@ -120,6 +120,8 @@ Status: v8.3 (2026-11-24). v8.3 adds site search on the CMS's own text search (S
   | Presence | 95 | 95 |
   | Interaction (FID-14) | 95 | not measured |
 
+  A score with nothing compared is not a pass. It prints as a dash, its component or part isn't marked as meeting the standard, and the report's count reads "N of the M measured". Each such component is either paired or listed under FID-3's left-out rules with its reason.
+
 - **FID-11 (MUST): an exception is written down,** in the component table (COVER-2), with its reason and what it costs in points: a live value that is off the design system (TOK-4), an inert part (QUIET-3), a decision (REL-1). An exception is never "it was hard".
 - **FID-12 (MUST): nothing gets worse.** A component that met the standard at one milestone meets it at the next. The report marks any score that fell.
 
@@ -136,7 +138,7 @@ Status: v8.3 (2026-11-24). v8.3 adds site search on the CMS's own text search (S
   - M45: every component on 1,000 pages or more, then every component on HOME-1's pages, by rank.
   - M46: the rest, and whatever is under the standard at 390.
 - **MATCH-5 (MUST): variants.** A component meets the standard in every variant the content uses, not only its commonest.
-- **MATCH-6 (SHOULD): spacing.** Once a component meets FID-10, the gaps FID-4 reports are brought to the spacing tokens the source names. Not scored.
+- **MATCH-6 (SHOULD): spacing.** Once a component meets FID-10, the gaps FID-4 reports are brought to the spacing tokens the source names. Not scored. The shell parts' gaps are done in M45, since every page draws them.
 - **MATCH-7 (MUST): each milestone ends** with the fidelity table, the side-by-side redone, and the list of exceptions added.
 - **MATCH-8 (MUST, M45 and M46): what opens is the same kind of thing, opened the same way.**
   - **Kind.** A state is the surface appendix B names at each width: a panel from the same side, a sheet from the bottom, a full-screen overlay, a dropdown, or in place. v7's simplifications that drew a dialog as a list or section opening in place are replaced: the title pickers and picker cards, the page sources' methodology and AI notes, the sources of a chart, a big-number group and a table, a chart's description, and the downloads (a menu, not links under the chart). Their notes in `states.ts` go when they no longer hold.
