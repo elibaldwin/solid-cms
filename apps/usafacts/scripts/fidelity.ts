@@ -47,10 +47,10 @@ const pagesDir = join(outDir, "pages");
 export const LIVE_PARTS: Record<string, string> = {
   header: "body header",
   footer: "footer#site-footer",
-  banner: "main > div.w-full.overflow-hidden:has(h1), main > section.bg-cover:has(h1)",
-  "date-rail": "main > div[class*='layout-grid_gridWrapper']:not([class*='bg-background-medium']) > div > div[class*='layout-grid_gridItem']:first-child:not(:only-child)",
+  banner: "main > :has(h1):not(:has(.date-updated)):not([class*='bg-background-medium'])",
+  "date-rail": "main div[class*='layout-grid_gridItem']:has(.date-updated)",
   sources: "main > div[class*='bg-background-medium'] section:has(h2)",
-  byline: "main .date-updated span:has(> a)",
+  byline: "main .date-updated > div > span.text-secondary-on-white",
   related: "main div[class*='articleContent'] > section:has(> h2)",
   "parent-guides": "main div[class*='gridWrapper'] nav:has(> h2)",
 };

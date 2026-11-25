@@ -64,8 +64,11 @@ export default function GuideShell(props: { fields: Record<string, unknown>; que
               <nav class="uf-trail" data-separator="dot" aria-label="Breadcrumb">
                 <ol>
                   <For each={trail()}>
-                    {(link) => (
+                    {(link, index) => (
                       <li>
+                        <Show when={index() > 0}>
+                          <Icon name="dot" class="uf-trail-dot" />
+                        </Show>
                         <a href={publicHref(link.url)}>{link.title}</a>
                       </li>
                     )}

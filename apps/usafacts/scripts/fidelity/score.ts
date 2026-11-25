@@ -57,7 +57,7 @@ export interface Rule {
 }
 
 export const RULES: readonly Rule[] = [
-  { name: "related lists", reason: "REL-1: a query chooses the related pages here; the live site's editors chose theirs.", components: ["shell:related", "RelatedPages", "RelatedContent", "RelatedArticles"] },
+  { name: "related lists", reason: "REL-1: a query chooses the related pages here, and the live site's search chose its own, so what only one side lists, and where a page both list sits in the list, aren't scored. Their type, color and boxes are.", components: ["shell:related", "RelatedPages", "RelatedContent", "RelatedArticles"] },
   { name: "the rotating headline", reason: "The line showing depends on when the page was looked at.", components: ["AnimatedHeadlineRotation"] },
   { name: "entries behind a flag", reason: "The live site shows one branch of a test; this one draws its control.", hiddenInside: ["ABTestWrapper"] },
   { name: "inert parts", reason: "QUIET-3: what this site says in place of a form that would send something.", hereOnlyText: /^(Sign-up is off in this demo\.|The contact form is off in this demo\. Nothing was sent\.)$/ },
@@ -121,7 +121,9 @@ function align<T>(live: readonly T[], here: readonly T[], same: (a: T, b: T) => 
   }
   return pairs;
 }
-const alignByText = (live: readonly CollectedRun[], here: readonly CollectedRun[]) => align(live, here, (a, b) => a.text === b.text);
+/** Text compared without its spaces: a run that merged across a space-only text node can lose the space on one side. */
+const words = (text: string) => text.replace(/\s+/g, "");
+const alignByText = (live: readonly CollectedRun[], here: readonly CollectedRun[]) => align(live, here, (a, b) => words(a.text) === words(b.text));
 /**
  * Images have no text. They pair first with one of their sort and about their size, in order, so one that only one
  * side has doesn't shift the rest; then what is left pairs with what is left of its sort, in order, so a frame drawn at
@@ -195,6 +197,8 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
     checkPlace(component, a.box, b.box, origin, before, a.text);
   };
   const checkPlace = (component: string, a: Box, b: Box, origin: [Box | null, Box | null], before: [Box | undefined, Box | undefined], text?: string) => {
+    // A list chosen differently by decision (REL-1) puts a page it shares with the live one in another place.
+    if (quiet(component)) return;
     const t = tally(component);
     const dx = a[0] - (origin[0]?.[0] ?? 0) - (b[0] - (origin[1]?.[0] ?? 0));
     const across = Math.abs(dx) <= 8;
@@ -268,15 +272,15 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
   // another id, or text moved to another block. It is placed on the page, not in its block.
   const once = (list: { run: CollectedRun }[]) => {
     const counts = new Map<string, number>();
-    for (const { run } of list) counts.set(run.text, (counts.get(run.text) ?? 0) + 1);
+    for (const { run } of list) counts.set(words(run.text), (counts.get(words(run.text)) ?? 0) + 1);
     return counts;
   };
   const liveOnce = once(leftLive);
   const hereOnce = once(leftHere);
-  const hereByText = new Map(leftHere.filter(({ run }) => hereOnce.get(run.text) === 1).map((entry) => [entry.run.text, entry]));
+  const hereByText = new Map(leftHere.filter(({ run }) => hereOnce.get(words(run.text)) === 1).map((entry) => [words(entry.run.text), entry]));
   const matchedHere = new Set<CollectedRun>();
   for (const { run, owner } of leftLive) {
-    const other = liveOnce.get(run.text) === 1 ? hereByText.get(run.text) : undefined;
+    const other = liveOnce.get(words(run.text)) === 1 ? hereByText.get(words(run.text)) : undefined;
     if (other) {
       matchedHere.add(other.run);
       checkRun(owner.component, run, other.run, [null, null], [undefined, undefined]);

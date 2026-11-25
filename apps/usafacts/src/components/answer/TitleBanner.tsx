@@ -9,6 +9,23 @@ import { Icon } from "../../icons/Icon";
 
 const THEMES = new Set(["indigo", "green", "purple", "lavender", "blue", "dark-magenta", "brand-content"]);
 
+/** A banner's icon in its theme: its own black lines stay, and what it draws in currentColor takes the theme's icon color. */
+export function bannerIconUrl(theme: string, url: string): string {
+  const color = tokenValue(`banner.${theme}.icon`)?.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)?.[1];
+  return color && /\.svg(?:$|\?)/i.test(url) && !url.includes("?") ? `${url}?color=${color}` : url;
+}
+
+/** The wave across a banner, in its theme's wave color: one drawing for a phone, one from md, the large one from lg up. */
+export function BannerWaves() {
+  return (
+    <>
+      <Icon name="banner-wave" class="uf-banner-wave" />
+      <Icon name="banner-wave-medium" class="uf-banner-wave" />
+      <Icon name="banner-wave-large" class="uf-banner-wave" />
+    </>
+  );
+}
+
 export interface PageBanner {
   pageBannerIcon?: ImageAsset;
   pageBannerTheme?: string;
@@ -23,11 +40,7 @@ export default function TitleBanner(props: { pageBanner?: PageBanner; children: 
   const shell = useShell();
   const theme = () => props.pageBanner?.pageBannerTheme?.toLowerCase().replaceAll("_", "-");
   const themed = () => (THEMES.has(theme() ?? "") ? theme()! : "indigo");
-  // The icon's own black lines stay; what it draws in currentColor takes the theme's icon color, as inline.
-  const iconUrl = (url: string) => {
-    const color = tokenValue(`banner.${themed()}.icon`)?.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)?.[1];
-    return color && /\.svg(?:$|\?)/i.test(url) && !url.includes("?") ? `${url}?color=${color}` : url;
-  };
+  const iconUrl = (url: string) => bannerIconUrl(themed(), url);
   const banner = () => Boolean(props.pageBanner && (props.pageBanner.pageBannerTheme || props.pageBanner.pageBannerIcon));
   return (
     <Show
@@ -39,10 +52,7 @@ export default function TitleBanner(props: { pageBanner?: PageBanner; children: 
       }
     >
       <div class="uf-banner" data-theme={themed()} {...part("banner")}>
-        {/* The wave, in the theme's wave color: one drawing for a phone, one from md, and the large one from lg up. */}
-        <Icon name="banner-wave" class="uf-banner-wave" />
-        <Icon name="banner-wave-medium" class="uf-banner-wave" />
-        <Icon name="banner-wave-large" class="uf-banner-wave" />
+        <BannerWaves />
         <div class="uf-banner-inner">
           <div class="uf-banner-text">
             <Show when={shell.trail.length > 0}>

@@ -4,6 +4,7 @@ import { For, Show } from "solid-js";
 import { bannerTheme } from "./theme";
 import { publicHref } from "../../links";
 import { part } from "../../fidelity";
+import { BannerWaves, bannerIconUrl } from "../answer/TitleBanner";
 
 export interface Crumb {
   title: string;
@@ -17,6 +18,7 @@ export interface Crumb {
 export default function PageBanner(props: { title: string; description?: string; theme?: string; icon?: ImageAsset; trail: readonly Crumb[] }) {
   return (
     <div class="uf-banner uf-article-banner" data-theme={bannerTheme(props.theme)} {...part("banner")}>
+      <BannerWaves />
       <div class="uf-banner-inner">
         <div class="uf-banner-text">
           <Show when={props.trail.length > 0}>
@@ -41,7 +43,7 @@ export default function PageBanner(props: { title: string; description?: string;
             </p>
           </Show>
         </div>
-        <Show when={props.icon?.url}>{(url) => <span class="uf-banner-icon" style={{ "--icon": `url("${url()}")` }} aria-hidden="true" />}</Show>
+        <Show when={props.icon?.url}>{(url) => <img class="uf-banner-icon" src={bannerIconUrl(bannerTheme(props.theme) ?? "indigo", url())} alt="" />}</Show>
       </div>
     </div>
   );

@@ -12,6 +12,7 @@
   --cols: 4;
   --col: calc((min(100%, var(--size-container) + 2 * var(--margin)) - 2 * var(--margin) - (var(--cols) - 1) * var(--gap)) / var(--cols));
 }
+.uf-grid,
 .uf-answer-grid,
 .uf-sources-band {
   display: grid;
