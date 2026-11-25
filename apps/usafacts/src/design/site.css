@@ -61,15 +61,15 @@ a {
   font-weight: var(--type-body-sm-font-weight);
   line-height: var(--type-body-sm-line-height);
 }
-/* The site's primary button: magenta, full radius. */
+/* The site's primary button (the live .button and .button-primary): magenta, radius lg, cta-text at the button's line height. */
 .uf-button {
   display: inline-block;
   padding: var(--spacing-XXS) var(--spacing-S);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-lg);
   background: var(--color-button-branded);
   color: var(--palette-white);
-  font-size: var(--type-body-md-font-size);
-  font-weight: 500;
+  font-size: var(--type-cta-text-font-size);
+  font-weight: var(--type-cta-text-font-weight);
   line-height: var(--button-line-height);
   text-decoration: none;
 }

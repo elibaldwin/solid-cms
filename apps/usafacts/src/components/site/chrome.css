@@ -160,27 +160,30 @@
     align-items: center;
     gap: var(--spacing-base-M);
   }
-  /* Subscribe is the header's one button: magenta, full radius. */
+  /* Subscribe is the header's one button (subscribe.tsx): button-primary, radius lg, px-XXS, in cta-text at the button's
+     line height. Its 5.5 px top and bottom are off the spacing tokens (TOK-4): base-M here. */
   .uf-subscribe summary {
-    padding: var(--spacing-base-M) var(--spacing-XS);
-    border-radius: var(--radius-full);
+    padding: var(--spacing-base-M) var(--spacing-XXS);
+    border-radius: var(--radius-lg);
     background: var(--color-button-branded);
     color: var(--palette-white);
-    font-weight: 500;
+    font-size: var(--type-cta-text-font-size);
+    font-weight: var(--type-cta-text-font-weight);
     line-height: var(--button-line-height);
   }
   .uf-subscribe summary:hover {
     background: var(--palette-magenta-600);
     text-decoration: none;
   }
+  /* About, a rule, Subscribe and search, gap XXS apart (header.tsx); the rule is About's border, a gap after it. */
   .uf-header-end {
     display: flex;
     align-items: center;
-    gap: var(--spacing-XS);
+    gap: var(--spacing-XXS);
     margin-left: auto;
   }
   .uf-header-about {
-    padding-right: var(--spacing-XS);
+    padding-right: var(--spacing-XXS);
     border-right: 1px solid var(--color-hairline-on-white);
   }
   .uf-subscribe .uf-popover {
@@ -254,6 +257,13 @@
   flex-direction: column;
   gap: var(--spacing-XXS);
 }
+/* The menus' links are white at 90% (footer.tsx's text-white/90), white on hover. */
+.uf-footer-list ul {
+  color: color-mix(in srgb, var(--palette-white) 90%, transparent);
+}
+.uf-footer-list a {
+  color: inherit;
+}
 .uf-footer-subscribe {
   grid-column: 1 / -1;
 }
@@ -293,6 +303,7 @@
   grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--spacing-base-L) var(--spacing-S);
   color: color-mix(in srgb, var(--palette-white) 60%, transparent);
 }
@@ -324,6 +335,6 @@
   }
   .uf-footer-legal {
     grid-column: 6 / -1;
-    justify-content: flex-end;
+    column-gap: var(--spacing-M);
   }
 }
