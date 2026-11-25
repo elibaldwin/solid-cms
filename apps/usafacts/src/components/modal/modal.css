@@ -113,6 +113,12 @@
   .uf-modal[data-size="panel"] {
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   }
+  /* A panel that wraps its content (wrapContent) is a sheet from the foot, as tall as what it holds. */
+  .uf-modal[data-size="panel"][data-fit] {
+    inset: auto 0 0;
+    height: auto;
+    max-height: 100dvh;
+  }
 }
 @media (--breakpoint-md) {
   .uf-modal[data-size="panel"] {

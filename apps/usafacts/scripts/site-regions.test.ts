@@ -38,5 +38,13 @@ test("SHELL-1: the header's subscribe description comes over from the editor's H
     content: [{ type: "paragraph", content: [{ type: "text", text: "Read the " }, { type: "text", text: "old letters", marks: [{ type: "link", attrs: { href: "/archive/" } }] }, { type: "text", text: " & more." }] }],
   });
   expect(paragraphsOf("")).toBeUndefined();
+  // A methodology's list comes over as a list.
+  expect(paragraphsOf("<ul> <li>First</li> <li>Second &lt;b&gt;</li></ul><p>After.</p>")).toEqual({
+    type: "doc",
+    content: [
+      { type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "First" }] }] }, { type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Second <b>" }] }] }] },
+      { type: "paragraph", content: [{ type: "text", text: "After." }] },
+    ],
+  });
 });
 

@@ -1,6 +1,8 @@
 import { Image, type ImageAsset } from "@cms/solid/image";
-import { For, Show } from "solid-js";
+import { createUniqueId, For, Show } from "solid-js";
+import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { Icon } from "../../icons/Icon";
+import { htmlDoc } from "../text/html-doc";
 import { publicHref } from "../../links";
 import { part } from "../../fidelity";
 
@@ -58,18 +60,38 @@ const AI_NOTE = [
   "All content is reviewed by USAFacts for accuracy and relevance before publication. Once the content is published, any revisions are conducted by USAFacts analysts using AI only as described in this policy.",
 ];
 
-/** A note that opens in place under its link: the methodology, the approach to AI. */
-function Disclosure(props: { title: string; paragraphs: readonly string[] }) {
+/**
+ * A note in a panel from the right (sources-on-footer-methodology.tsx): the methodology, the approach to AI. Its badge,
+ * its title and its text, opened from its link.
+ */
+function Disclosure(props: { title: string; paragraphs?: readonly string[]; html?: string; badge: "methodology-48" | "ai" }) {
+  const id = `uf-note-${createUniqueId()}`;
   return (
-    <details class="uf-sources-disclosure">
-      <summary>
+    <>
+      <button type="button" class="uf-sources-disclosure" command="show-modal" commandfor={id} aria-haspopup="dialog">
         <span>{props.title}</span>
         <Icon name="arrow-right-inline" />
-      </summary>
-      <div class="uf-sources-disclosure-body">
-        <For each={props.paragraphs}>{(paragraph) => <p>{paragraph}</p>}</For>
-      </div>
-    </details>
+      </button>
+      <dialog id={id} class="uf-modal uf-note-sheet" data-side="right" data-size="panel" data-fit="" closedby="any" aria-labelledby={`${id}-title`}>
+        <div class="uf-modal-head">
+          <span />
+          <button type="button" class="uf-modal-close" data-look="ring" command="close" commandfor={id} aria-label="Close">
+            <Icon name="close-16" />
+          </button>
+        </div>
+        <div class="uf-note-body">
+          <Icon name={props.badge} class={props.badge === "ai" ? "uf-note-badge uf-note-badge-ai" : "uf-note-badge"} />
+          <div class="uf-note-text">
+            <h4 id={`${id}-title`}>{props.title}</h4>
+            <div class="uf-sources-disclosure-body uf-rich-text">
+              <Show when={htmlDoc(props.html)} fallback={<For each={props.paragraphs}>{(paragraph) => <p>{paragraph}</p>}</For>}>
+                {(doc) => <RichText doc={doc() as unknown as RichTextValue} />}
+              </Show>
+            </div>
+          </div>
+        </div>
+      </dialog>
+    </>
   );
 }
 
@@ -124,9 +146,9 @@ export default function PageSources(props: { datasets?: unknown; sources?: unkno
             <div class="uf-sources-part">
               <h2>Methodology</h2>
               <p class="uf-sources-description">USAFacts standardizes data, in areas such as time and demographics, to make it easier to understand and compare.</p>
-              <Show when={props.methodology?.trim()}>{(text) => <Disclosure title="Methodology for this page" paragraphs={[text()]} />}</Show>
+              <Show when={props.methodology?.trim()}>{(text) => <Disclosure title="Methodology for this page" html={text()} badge="methodology-48" />}</Show>
               <Show when={props.ai}>
-                <Disclosure title="Our approach to AI for this analysis" paragraphs={AI_NOTE} />
+                <Disclosure title="Our approach to AI for this analysis" paragraphs={AI_NOTE} badge="ai" />
               </Show>
             </div>
           </Show>

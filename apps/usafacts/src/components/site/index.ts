@@ -1,5 +1,6 @@
 import { f, type RegionInitial } from "@cms/core";
 import { component, deferred } from "@cms/solid";
+import { htmlDoc } from "../text/html-doc";
 import { menuLink } from "./links";
 
 const list = (label: string, help?: string) => f.array(menuLink, { label, default: [], ...(help ? { help } : {}) });
@@ -58,32 +59,8 @@ export const siteFooter = component(
 );
 
 type Menu = { menuTitle?: string; menuItems?: unknown[] } | undefined;
-type Inline = { type: "text"; text: string; marks?: { type: "link"; attrs: { href: string } }[] };
-
-const entities = (text: string) => text.replace(/&nbsp;/g, " ").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
-/**
- * The header entry's subscribe description, stored as the editor's HTML, as a rich text document: its paragraphs and
- * links. Spans' colors are the text's own and go.
- */
-export function paragraphsOf(html: unknown): { type: "doc"; content: { type: "paragraph"; content: Inline[] }[] } | undefined {
-  if (typeof html !== "string" || !html.trim()) return undefined;
-  const paragraphs = html.split(/<\/p>/i).map((part) => part.replace(/<p[^>]*>/gi, "")).filter((part) => part.replace(/<[^>]+>/g, "").trim());
-  const content = paragraphs.map((part) => {
-    const inline: Inline[] = [];
-    let rest = part;
-    for (let link = /<a\s[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/i.exec(rest); link; link = /<a\s[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/i.exec(rest)) {
-      const before = entities(rest.slice(0, link.index).replace(/<[^>]+>/g, ""));
-      if (before) inline.push({ type: "text", text: before });
-      const text = entities(link[2]!.replace(/<[^>]+>/g, ""));
-      if (text) inline.push({ type: "text", text, marks: [{ type: "link", attrs: { href: entities(link[1]!) } }] });
-      rest = rest.slice(link.index + link[0].length);
-    }
-    const after = entities(rest.replace(/<[^>]+>/g, ""));
-    if (after) inline.push({ type: "text", text: after });
-    return { type: "paragraph" as const, content: inline };
-  });
-  return content.length ? { type: "doc", content } : undefined;
-}
+/** The header entry's subscribe description, stored as the editor's HTML, as a rich text document. */
+export const paragraphsOf = htmlDoc;
 const first = async (read: Parameters<RegionInitial>[0], type: string) => (await read.find(type, { limit: 1 }))[0] ?? {};
 
 /** The header region's first props: the imported header entry's menus and text (SHELL-1). */

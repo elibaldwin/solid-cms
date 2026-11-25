@@ -498,36 +498,70 @@
   letter-spacing: var(--type-body-lg-letter-spacing);
 }
 /* A note's link: body-sm, in the secondary color, magenta on hover, an inline arrow after it; the note opens under it. */
-.uf-sources-disclosure > summary {
+.uf-sources-disclosure {
   display: flex;
   align-items: center;
   width: fit-content;
   margin-top: var(--spacing-XXS);
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--color-secondary-on-white);
+  font-family: inherit;
   font-size: var(--type-body-sm-font-size);
   font-weight: var(--type-body-sm-font-weight);
   line-height: var(--type-body-sm-line-height);
-  list-style: none;
+  text-align: left;
   cursor: pointer;
 }
-/* The live disclosure's ring is the nav one, 2 px off. */
-.uf-sources-disclosure > summary:focus-visible {
+.uf-sources-disclosure:focus-visible {
   outline-color: var(--color-secondary-on-white);
   outline-offset: var(--spacing-base-S);
 }
-.uf-sources-disclosure > summary::-webkit-details-marker {
-  display: none;
-}
-.uf-sources-disclosure > summary:is(:hover, :focus-visible) {
+.uf-sources-disclosure:is(:hover, :focus-visible) {
   color: var(--color-primary-magenta);
 }
-.uf-sources-disclosure > summary > svg {
+.uf-sources-disclosure > svg {
   flex: none;
+}
+/* The note's panel: its badge, then its title and text, XS in (64 px from md), dXL from the foot. */
+.uf-note-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-M);
+  padding: 0 var(--spacing-XS) var(--spacing-dXL);
+  color: var(--color-primary-on-white);
+}
+.uf-note-badge {
+  color: var(--color-text-highlight);
+}
+.uf-note-badge-ai {
+  width: var(--spacing-L);
+  height: var(--spacing-L);
+}
+.uf-note-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-XXS);
+}
+.uf-note-text h4 {
+  margin: 0;
+  font-size: var(--type-display-3-font-size);
+  font-weight: var(--type-display-3-font-weight);
+  line-height: var(--type-display-3-line-height);
+  letter-spacing: var(--type-display-3-letter-spacing);
+}
+@media (--breakpoint-md) {
+  .uf-note-body {
+    padding: var(--spacing-M) calc(var(--spacing-M) * 2) var(--spacing-dXL);
+  }
+  .uf-note-text {
+    gap: var(--spacing-S);
+  }
 }
 .uf-sources-disclosure-body {
   display: grid;
   gap: var(--spacing-S);
-  padding-top: var(--spacing-XXS);
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-md-font-size);
   font-weight: var(--type-body-md-font-weight);

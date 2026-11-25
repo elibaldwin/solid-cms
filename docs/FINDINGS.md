@@ -1256,3 +1256,7 @@ Side by side at 1280 and 390, the two open sheets now match the live ones.
 - **Search** waits for SEARCH-1 in M46.
 - **A regression on the way:** the phone menu's button showed on wide screens for one run, because its rule came after the rule that hides it. The header's layout fell to 25 until the order was fixed.
 
+**The page sources' notes (MATCH-8).** "Methodology for this page" and "Our approach to AI" open the live right panel (sources-on-footer-methodology.tsx). It wraps its content, so on a phone it is a sheet as tall as what it holds. It has the close ring, the badge (48 px for AI), the title in display-3 and the text in secondary body-md. Both meet FID-10 at both widths.
+
+The methodology is stored as the editor's HTML. Before, it printed as raw tags ("<ul> <li>…"), both when it unfolded in place and in the first panel. Now the header's converter, moved to `components/text/html-doc.ts`, turns paragraphs, lists and links into a rich text document.
+
