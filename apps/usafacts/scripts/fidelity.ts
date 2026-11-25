@@ -107,6 +107,17 @@ async function liveHash(dir: string): Promise<string> {
 
 type Load = { status: number | null; timedOut: boolean; refused?: number };
 
+/** FID-17: seconds per phase, summed over the pages (measured several at a time), for the report. */
+const phases = new Map<string, number>();
+async function timed<T>(name: string, work: () => Promise<T>): Promise<T> {
+  const began = performance.now();
+  try {
+    return await work();
+  } finally {
+    phases.set(name, (phases.get(name) ?? 0) + (performance.now() - began) / 1000);
+  }
+}
+
 async function measureSide(context: BrowserContext, url: string, side: "live" | "here", path: string, options: { dwellMs: number; shots: boolean }): Promise<Load> {
   const page: Page = await context.newPage();
   const refused: string[] = [];
@@ -138,24 +149,24 @@ async function measureSide(context: BrowserContext, url: string, side: "live" | 
       page,
       url,
       async (width) => {
-        const collected: Collected = await page.evaluate(collect, collectOptions);
+        const collected: Collected = await timed(`${side}: collect`, () => page.evaluate(collect, collectOptions));
         if (side === "live") collected.controls = await page.evaluate(listControls, { states: STATES.map(({ name, live }) => ({ name, live })), leftOut: LEFT_OUT.map(({ name, live }) => ({ name, live })) });
-        if (options.shots || !existsSync(fileOf(path, side, width, "jpg"))) {
+        if (options.shots || !existsSync(fileOf(path, side, width, "jpg"))) await timed(`${side}: shots`, async () => {
           // The full-page capture can set off a page's own scroll handlers (the live header hides itself), so the first
           // screen is taken as it was collected and laid over the top.
           const top = await page.screenshot({ type: "png" });
           const full = await page.screenshot({ fullPage: true, type: "png", timeout: 60_000 });
           await writeFile(fileOf(path, side, width, "jpg"), await sharp(full).composite([{ input: top, left: 0, top: 0 }]).jpeg({ quality: 70 }).toBuffer());
-        }
-        if (options.shots) {
+        });
+        if (options.shots) await timed(`${side}: shots`, async () => {
           const charts = await shootCharts(page, { prefix: `${side}-${width}`, save: (file, image) => writeFile(join(pagesDir, slug(path), file), image), refused: () => refusedAll });
           await writeFile(chartShotsFile(join(pagesDir, slug(path)), side, width), JSON.stringify(charts));
           await page.waitForTimeout(options.dwellMs);
-        }
+        });
         collected.headerScroll = await headerOnScroll(page);
-        if (width === 1280) collected.interactions = await measureInteractions(page, collectOptions, options.shots ? (name, image) => writeFile(join(pagesDir, slug(path), `${side}-1280.${name}.jpg`), image) : undefined);
+        if (width === 1280) collected.interactions = await timed(`${side}: hover and focus`, () => measureInteractions(page, collectOptions, options.shots ? (name, image) => writeFile(join(pagesDir, slug(path), `${side}-1280.${name}.jpg`), image) : undefined));
         const stateShot = options.shots ? async (state: string) => writeFile(stateShotOf(pagesDir, path, side, width, state), await page.screenshot({ type: "jpeg", quality: 70 })) : undefined;
-        collected.states = await measureStates(page, { path, side, width, collectOptions, into: collected, reload, refusedSince: () => refused.length, refusedList: () => refused, shot: stateShot });
+        collected.states = await timed(`${side}: states`, () => measureStates(page, { path, side, width, collectOptions, into: collected, reload, refusedSince: () => refused.length, refusedList: () => refused, shot: stateShot }));
         await writeFile(fileOf(path, side, width, "json"), JSON.stringify(collected));
       },
       { hideConsent: side === "live", limitMs: LIMIT_MS, dwellMs: options.dwellMs, quietMs: options.dwellMs < 400 ? 100 : 300 },
@@ -196,14 +207,19 @@ async function measurePage(browser: Browser, base: string, page: SamplePage, sho
   const hashFile = join(pagesDir, slug(page.path), "live.hash");
   const hash = await liveHash(dir);
   // Shots asked for are taken on both sides, so the two are of the same moment of the tool.
-  const keep = !shots && existsSync(hashFile) && readFileSync(hashFile, "utf8") === hash && WIDTHS.every((width) => existsSync(fileOf(page.path, "live", width, "json")));
+  // FID-17: the live side's shots are kept as its measures are, by the same hash: a run with shots takes them again only
+  // for a page whose recording changed, or whose shots were never taken.
+  const shotsFile = join(pagesDir, slug(page.path), "live.shots.hash");
+  const same = existsSync(hashFile) && readFileSync(hashFile, "utf8") === hash && WIDTHS.every((width) => existsSync(fileOf(page.path, "live", width, "json")));
+  const keep = same && (!shots || (existsSync(shotsFile) && readFileSync(shotsFile, "utf8") === hash));
   const liveContext = keep ? undefined : await replayContext(browser, dir);
   try {
     const [live, here] = await Promise.all([
-      keep ? Promise.resolve<Load>({ status: 200, timedOut: false }) : measureSide(liveContext!, finalUrl(dir, LIVE + page.path), "live", page.path, { dwellMs: 150, shots }),
-      measureHere(browser, base, page, shots),
+      keep ? Promise.resolve<Load>({ status: 200, timedOut: false }) : timed("live side", () => measureSide(liveContext!, finalUrl(dir, LIVE + page.path), "live", page.path, { dwellMs: 150, shots })),
+      timed("this site's side", () => measureHere(browser, base, page, shots)),
     ]);
     if (!keep && !live.timedOut) await writeFile(hashFile, hash);
+    if (!keep && !live.timedOut && shots) await writeFile(shotsFile, hash);
     return { live, here };
   } finally {
     await liveContext?.close();
@@ -266,6 +282,24 @@ async function tokenIndex(browser: Browser): Promise<TokenIndex> {
   }
 }
 
+/**
+ * FID-17: where the run's time went, at the foot of report.md, and the run kept in timings.json; a run a quarter slower
+ * than the last of its kind says so.
+ */
+async function reportTimes(began: number, kind: string) {
+  const total = (performance.now() - began) / 1000;
+  const file = join(outDir, "timings.json");
+  const past = existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as { kind: string; total: number; at: string }[]) : [];
+  const last = past.filter((run) => run.kind === kind).at(-1);
+  const order = ["recording live pages", "build and start", "live side", "this site's side", "live: collect", "here: collect", "live: shots", "here: shots", "live: hover and focus", "here: hover and focus", "live: states", "here: states", "scoring and report"];
+  const rows = order.filter((name) => phases.has(name)).map((name) => `- ${name}: ${Math.round(phases.get(name)!)} s`);
+  const slower = last && total > last.total * 1.25 ? [``, `This ${kind} took ${Math.round(total)} s, more than a quarter longer than the last one (${Math.round(last.total)} s, ${last.at}).`] : [];
+  const text = ["", "## Where the time went (FID-17)", "", `A ${kind}: ${Math.round(total)} s from start to report. The phases are summed over the pages, which are measured several at a time, and the sides' parts are within their side.`, "", ...rows, ...slower, ""].join("\n");
+  await writeFile(join(outDir, "report.md"), (await readFile(join(outDir, "report.md"), "utf8")) + text);
+  await writeFile(file, JSON.stringify([...past, { kind, total: Math.round(total), at: new Date().toISOString(), phases: Object.fromEntries([...phases].map(([name, seconds]) => [name, Math.round(seconds)])) }], null, 1));
+  log(`${kind}: ${Math.round(total)} s. ${rows.map((row) => row.slice(2)).join("; ")}`);
+}
+
 let production: Production | undefined;
 let browser: Browser | undefined;
 try {
@@ -273,11 +307,12 @@ try {
   await mkdir(hereHostsDir, { recursive: true });
   const measured = measuredPages();
   const whole = measured.length === fidelitySample.length;
-  const asked = args["no-record"] ? [] : await recordMissing(measured.map((page) => page.path), args["refresh-live"] ?? [], log, args.why);
+  const runBegan = performance.now();
+  const asked = args["no-record"] ? [] : await timed("recording live pages", () => recordMissing(measured.map((page) => page.path), args["refresh-live"] ?? [], log, args.why));
   browser = await chromium.launch({ headless: true });
   if (!args["score-only"]) {
     if (args["refresh-here"]) for (const page of measured) await rm(join(hereHostsDir, `${slug(page.path)}.har.zip`), { force: true });
-    production = args.url ? undefined : await startProduction({ name: "fidelity", port: toolPort(4652), build: !args["no-build"], env: { CMS_FIDELITY_MARKS: "1" } });
+    production = args.url ? undefined : await timed("build and start", () => startProduction({ name: "fidelity", port: toolPort(4652), build: !args["no-build"], env: { CMS_FIDELITY_MARKS: "1" } }));
     const base = (args.url ?? production!.url).replace(/\/+$/, "");
     const shots = Boolean(args.save || args.shots);
     const started = performance.now();
@@ -346,7 +381,8 @@ try {
     const index: Record<string, string[]> = {};
     for (const result of results) for (const [name, tally] of Object.entries(result.score.components)) if ((tally.presence[1] > 0 || tally.instances > 0) && !index[name]?.includes(result.path)) (index[name] ??= []).push(result.path);
     await writeFile(indexFile, JSON.stringify(index));
-    await writeReport({ outDir, pagesDir, results, recordings, asked, tokens: await tokenIndex(browser), rules: RULES, sample: fidelitySample.map((page) => page.path), save: args.save, whole, excluded });
+    await timed("scoring and report", async () => writeReport({ outDir, pagesDir, results, recordings, asked, tokens: await tokenIndex(browser!), rules: RULES, sample: fidelitySample.map((page) => page.path), save: args.save, whole, excluded }));
+    await reportTimes(runBegan, whole ? (args.save || args.shots ? "full run with shots" : "quick full run") : "partial run");
     log(`Wrote ${join(outDir, "report.md")}.`);
   }
 } finally {
