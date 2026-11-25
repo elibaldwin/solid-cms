@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { CLIENT_ENTRY, cmsEditor, type CmsEditorOptions } from "@cms/editor/vite";
 import solid from "@solidjs/vite-plugin";
-import type { Plugin, PluginOption } from "vite";
+import { loadEnv, type Plugin, type PluginOption } from "vite";
 
 const APP = "virtual:cms-app";
 const DEFAULTS = "node_modules/@cms/host/src/app";
@@ -52,9 +52,26 @@ export { default as PageView } from ${path("src/PageView.tsx")};
     }),
     // The editor and its preview, as two more entries of the same build.
     cmsEditor({ outDir: `${runDist()}/client`, ...(own("src/App.tsx") ? { layout: "src/App.tsx" } : {}), ...options.editor }),
+    serverEnv(),
     // Last, so it has the last word on where things go.
     runDirs(),
   ];
+}
+
+/**
+ * The server reads its settings and keys from process.env, which Bun fills from the app's .env for the production
+ * server. Vite doesn't, so in development the .env's values are put there for the server's render too, under what the
+ * shell already set. Nothing reaches the client this way: Vite gives the client only VITE_ values.
+ */
+export function serverEnv(): Plugin {
+  return {
+    name: "cms-host-server-env",
+    apply: "serve",
+    config(user, { mode }) {
+      const dir = resolve(user.root ?? process.cwd(), user.envDir || ".");
+      for (const [name, value] of Object.entries(loadEnv(mode, dir, ""))) if (process.env[name] === undefined) process.env[name] = value;
+    },
+  };
 }
 
 /** Where a run of verify builds and caches, so two runs on one machine don't overwrite each other's (TEST-2). */
