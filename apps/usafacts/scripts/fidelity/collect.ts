@@ -85,7 +85,23 @@ export function collect(options: CollectOptions): Collected {
     for (let at: Element | null = element; at; at = at.parentElement) if (ignored.has(at)) return true;
     return false;
   };
-  const shown = (element: Element) => element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+  const clippedCache = new Map<Element, boolean>();
+  /** Hidden for the eye and kept for a screen reader: clipped away, or in a box a pixel wide with its overflow hidden. */
+  const clipped = (element: Element | null): boolean => {
+    if (!element || element === document.body) return false;
+    const cached = clippedCache.get(element);
+    if (cached !== undefined) return cached;
+    const style = getComputedStyle(element);
+    const rect = element.getBoundingClientRect();
+    const own =
+      /rect\(0(px)?,? 0(px)?,? 0(px)?,? 0(px)?\)/.test(style.clip) ||
+      /inset\(50%/.test(style.clipPath) ||
+      (style.overflow !== "visible" && (rect.width <= 1 || rect.height <= 1));
+    const found = own || clipped(element.parentElement);
+    clippedCache.set(element, found);
+    return found;
+  };
+  const shown = (element: Element) => element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !clipped(element);
 
   // Parts of the shell.
   const partOf = new Map<Element, string>();

@@ -1,5 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
-import { mkdir, writeFile } from "node:fs/promises";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { copyFile, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
 import type { RecordingMeta } from "./record";
@@ -50,7 +50,7 @@ function pagesOf(component: string, partTypes: Map<string, Set<string>>): number
   return [...(partTypes.get(component) ?? [])].reduce((sum, type) => sum + (coverage.types[type]?.pages ?? 0), 0);
 }
 
-export async function writeReport(options: { outDir: string; pagesDir: string; results: PageResult[]; recordings: Record<string, RecordingMeta>; asked: string[]; tokens: TokenIndex; rules: readonly Rule[]; sample: string[] }) {
+export async function writeReport(options: { outDir: string; pagesDir: string; results: PageResult[]; recordings: Record<string, RecordingMeta>; asked: string[]; tokens: TokenIndex; rules: readonly Rule[]; sample: string[]; save?: string; whole: boolean }) {
   const { outDir, pagesDir, results, tokens } = options;
   const tallies = new Map<string, Map<number, Tally>>();
   const mismatches = new Map<string, Map<number, Map<string, { kind: Kind; live: string; here: string; count: number; text?: string; size?: number }>>>();
@@ -95,6 +95,26 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
   for (const byWidth of tallies.values()) for (const width of WIDTHS) if (byWidth.get(width)) addTally(all[width]!, byWidth.get(width)!);
 
   const cell = (row: Row, width: number) => SCORES.map((score) => String(row.widths[width]![score])).join(" / ");
+  // FID-7 and FID-12: the first full run is the baseline, kept; a run saved by name (a milestone's) is the last standard.
+  const savedDir = join(outDir, "saved");
+  await mkdir(savedDir, { recursive: true });
+  const saved = (name: string) => (existsSync(join(savedDir, `${name}.json`)) ? (JSON.parse(readFileSync(join(savedDir, `${name}.json`), "utf8")) as { rows: Row[]; name: string; at: string }) : undefined);
+  const baseline = saved("baseline");
+  const latest = readdirSync(savedDir)
+    .filter((file) => file.endsWith(".json") && file !== "baseline.json")
+    .map((file) => saved(file.replace(/\.json$/, ""))!)
+    .sort((a, b) => b.at.localeCompare(a.at))[0];
+  const moved: string[] = [];
+  const fell: string[] = [];
+  for (const row of rows) {
+    const before = baseline?.rows.find((each) => each.component === row.component);
+    const last = latest?.rows.find((each) => each.component === row.component);
+    for (const width of WIDTHS) {
+      const changes = SCORES.filter((score) => before && Math.abs(row.widths[width]![score] - before.widths[width]![score]) >= 0.5).map((score) => `${score} ${before!.widths[width]![score]} → ${row.widths[width]![score]}`);
+      if (changes.length) moved.push(`- ${row.component} at ${width}: ${changes.join(", ")}`);
+      if (last?.meets[width] && !row.meets[width]) fell.push(`- ${row.component} at ${width} met the standard in ${latest!.name} and doesn't now`);
+    }
+  }
   const lines = [
     "# Fidelity",
     "",
@@ -106,6 +126,13 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
     "|---|--:|--:|---|---|---|---|--:|",
     ...rows.map((row) => `| [${row.component}](sheets/${fileName(row.component)}.html) | ${row.pages?.toLocaleString("en-US") ?? "?"} | ${row.instances} | ${cell(row, 1280)} | ${row.meets[1280] ? "✓" : ""} | ${cell(row, 390)} | ${row.meets[390] ? "✓" : ""} | ${row.rank.toLocaleString("en-US")} |`),
     "",
+    "## Since the baseline (FID-7, FID-12)",
+    "",
+    baseline ? `Baseline of ${baseline.at.slice(0, 10)}.${latest ? ` Last saved run: ${latest.name}, ${latest.at.slice(0, 10)}.` : ""}` : "This run is the baseline.",
+    "",
+    ...(fell.length ? ["Fell below the standard they met:", "", ...fell, ""] : []),
+    ...(moved.length ? moved : baseline ? ["Nothing moved."] : []),
+    "",
     "## What is left out (FID-3)",
     "",
     ...options.rules.map((rule) => `- ${rule.name}: ${rule.reason}`),
@@ -114,12 +141,15 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
     "",
     `${options.asked.length === 0 ? "No page was asked of usafacts.org in this run." : `Asked usafacts.org in this run: ${options.asked.join(", ")}.`} Each page's recording, and when it was made:`,
     "",
-    ...Object.values(options.recordings).map((meta) => `- ${meta.path}: ${meta.at.slice(0, 16).replace("T", " ")}, ${meta.status ?? meta.error}`),
+    ...Object.values(options.recordings).map((meta) => `- ${meta.path}: ${meta.at.slice(0, 16).replace("T", " ")}, ${meta.status ?? meta.error}${meta.status === 200 ? "" : " (not measured: the live site doesn't have it)"}`),
     "",
   ];
   await mkdir(join(outDir, "sheets/img"), { recursive: true });
   await writeFile(join(outDir, "report.md"), lines.join("\n"));
-  await writeFile(join(outDir, "table.json"), JSON.stringify({ at: new Date().toISOString(), all: Object.fromEntries(WIDTHS.map((width) => [width, Object.fromEntries(SCORES.map((score) => [score, percent(all[width]![score])]))])), rows }, null, 2));
+  const table = { at: new Date().toISOString(), all: Object.fromEntries(WIDTHS.map((width) => [width, Object.fromEntries(SCORES.map((score) => [score, percent(all[width]![score])]))])), rows };
+  await writeFile(join(outDir, "table.json"), JSON.stringify(table, null, 2));
+  if (options.save) await writeFile(join(savedDir, `${options.save}.json`), JSON.stringify({ ...table, name: options.save }, null, 2));
+  if (!baseline && options.whole && new Set(results.map((result) => result.path)).size === options.sample.length - Object.values(options.recordings).filter((meta) => meta.status !== 200).length) await copyFile(join(outDir, "table.json"), join(savedDir, "baseline.json"));
 
   // A sheet for each component.
   for (const row of rows) {

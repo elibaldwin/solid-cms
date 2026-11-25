@@ -6,6 +6,7 @@ import { firstWord, imageOf, sectionAnchor } from "./anchor";
 import GuidesList, { type GuideLink } from "./GuidesList";
 import { publicHref } from "../../links";
 import { Icon } from "../../icons/Icon";
+import { part } from "../../fidelity";
 
 interface Block {
   id: string;
@@ -55,7 +56,7 @@ export default function GuideShell(props: { fields: Record<string, unknown>; que
   });
   return (
     <article class="uf-guide">
-      <header class="uf-guide-header">
+      <header class="uf-guide-header" {...part("banner")}>
         <Image class="uf-guide-header-image" asset={imageOf(props.fields.cardImage)} alt="" loading="eager" />
         <div class="uf-grid">
           <div class="uf-guide-header-card">
@@ -114,7 +115,7 @@ export default function GuideShell(props: { fields: Record<string, unknown>; que
       <Show when={related().length > 0}>
         <div class="uf-guide-related">
           <div class="uf-grid">
-            <GuidesList heading="Explore other guides" guides={related()} />
+            <GuidesList heading="Explore other guides" guides={related()} mark={part("parent-guides")} />
           </div>
         </div>
       </Show>

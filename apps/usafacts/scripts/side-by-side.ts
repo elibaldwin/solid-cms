@@ -5,15 +5,17 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import sharp, { type OverlayOptions } from "sharp";
 import { sample } from "../src/sample";
-import { hostOfUrl, settle, startProduction, toolPort, type Production } from "./production";
+import { liveRoot } from "./fidelity/live";
+import { finalUrl, hasRecording, readMeta, recordingDir, replayContext } from "./fidelity/record";
+import { settle, startProduction, toolPort, type Production } from "./production";
 
 // SIDE-2: full-page shots of the sample (src/sample.ts) here and on usafacts.org, at 1280 and 390 wide, and a page to
-// flip between them: .data/side-by-side/index.html. usafacts.org is asked for each page once; its shots are kept until
-// --refresh-live. Each page is loaded once and shot at both widths, here as there.
+// flip between them: .data/side-by-side/index.html. usafacts.org's shots are taken from the fidelity tool's recordings
+// (FID-13), with the network closed: the live site is never asked here. `bun run fidelity --refresh-live <path>` records
+// a page again. Each page is loaded once and shot at both widths, here as there.
 //   bun run side-by-side                               builds, serves the build on the import, and shoots
 //   bun run side-by-side --url http://localhost:4600   shoots a server that is already running
 //   bun run side-by-side --no-build --only /answers/   only the sample paths that contain the text
-//   bun run side-by-side --refresh-live                asks usafacts.org again
 //   bun run side-by-side --here-only                   leaves usafacts.org alone
 
 const { values: args } = parseArgs({
@@ -22,7 +24,6 @@ const { values: args } = parseArgs({
     "no-build": { type: "boolean", default: false },
     port: { type: "string" },
     only: { type: "string" },
-    "refresh-live": { type: "boolean", default: false },
     "here-only": { type: "boolean", default: false },
   },
 });
@@ -30,9 +31,6 @@ const LIVE = "https://usafacts.org";
 const WIDTHS = [1280, 390] as const;
 const app = resolve(import.meta.dir, "..");
 const outDir = join(app, ".data/side-by-side");
-// Services the live pages call that have nothing to do with how they look: analytics, telemetry, ads, sign-up, chat
-// and consent. They're never asked; what was held back is listed on the index page.
-const HELD_BACK = /(^|\.)(googletagmanager\.com|google-analytics\.com|analytics\.google\.com|doubleclick\.net|googlesyndication\.com|googleadservices\.com|posthog\.com|klaviyo\.com|kmail-lists\.com|termly\.io|datadoghq\.com|datadoghq\.eu|podscribe\.com|facebook\.com|facebook\.net|linkedin\.com|licdn\.com|ads-twitter\.com|analytics\.twitter\.com|hotjar\.com|clarity\.ms|bat\.bing\.com|segment\.com|segment\.io|tiktok\.com|ipapi\.co|ipinfo\.io|sentry\.io|newrelic\.com|nr-data\.net|vercel-insights\.com)$/i;
 // The consent banner is hidden for the shot, never answered.
 const HIDE_CONSENT = "#termly-code-snippet-support, [class*='termly-styles-root'], [id^='termly-'], [class^='termly-styles'] { display: none !important; }";
 
@@ -70,20 +68,10 @@ const readResults = async (side: string): Promise<Results> => {
 const paths = sample.filter((page) => !args.only || page.path.includes(args.only));
 const here = await readResults("here");
 const live = await readResults("live");
-const wantLive = paths.filter((page) => !args["here-only"] && (args["refresh-live"] || !live[page.path] || WIDTHS.some((width) => !live[page.path]!.shots[width])));
+const wantLive = args["here-only"] ? [] : paths;
 
-async function shoot(context: BrowserContext, side: "here" | "live", base: string, path: string): Promise<Taken> {
-  const heldBack = new Set<string>();
+async function shoot(context: BrowserContext, side: "here" | "live", url: string, path: string, heldBack: ReadonlySet<string> = new Set()): Promise<Taken> {
   const page = await context.newPage();
-  if (side === "live") {
-    await page.route("**/*", async (route) => {
-      const host = hostOfUrl(route.request().url());
-      if (host && HELD_BACK.test(host)) {
-        heldBack.add(host);
-        await route.abort("blockedbyclient");
-      } else await route.continue();
-    });
-  }
   const shots: Record<string, Shot> = {};
   let status: number | null = null;
   // PERF-2: each response's transferred size, by kind, until the shots are taken.
@@ -105,7 +93,7 @@ async function shoot(context: BrowserContext, side: "here" | "live", base: strin
   const started = performance.now();
   try {
     await page.setViewportSize({ width: WIDTHS[0], height: 900 });
-    const response = await page.goto(base + path, { waitUntil: "domcontentloaded", timeout: 45_000 });
+    const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45_000 });
     status = response?.status() ?? null;
     if (side === "live") await page.addStyleTag({ content: HIDE_CONSENT });
     for (const width of WIDTHS) {
@@ -170,8 +158,19 @@ try {
   queue.push(
     (async () => {
       for (const [index, page] of wantLive.entries()) {
-        console.error(`usafacts.org ${index + 1} of ${wantLive.length}: ${page.path}`);
-        live[page.path] = await shoot(context, "live", LIVE, page.path);
+        const dir = recordingDir(liveRoot, page.path);
+        if (!hasRecording(dir)) {
+          console.error(`usafacts.org ${index + 1} of ${wantLive.length}: ${page.path} has no recording; \`bun run fidelity\` makes it`);
+          continue;
+        }
+        console.error(`usafacts.org ${index + 1} of ${wantLive.length}: ${page.path}, from its recording`);
+        const meta = await readMeta(dir);
+        const replay = await replayContext(browser!, dir);
+        try {
+          live[page.path] = { ...(await shoot(replay, "live", finalUrl(dir, LIVE + page.path), page.path, new Set(meta.heldBack))), at: meta.at };
+        } finally {
+          await replay.close();
+        }
         await writeFile(join(outDir, "live/results.json"), `${JSON.stringify(live, null, 2)}\n`);
       }
     })(),
@@ -183,7 +182,7 @@ try {
         while (next < paths.length) {
           const page = paths[next++]!;
           console.error(`here: ${page.path}`);
-          here[page.path] = await shoot(context, "here", base, page.path);
+          here[page.path] = await shoot(context, "here", base + page.path, page.path);
         }
       })(),
     );
@@ -213,7 +212,7 @@ const weights = [
 ];
 await writeFile(join(outDir, "weights.md"), `Transferred KB at load, ${new Date().toISOString().slice(0, 10)} (PERF-2).\n\n${weights.join("\n")}\n`);
 console.log(
-  `Side by side: ${entries.length} pages at ${WIDTHS.join(" and ")} wide, ${wantLive.length} asked of usafacts.org this run. ${failures.length ? `${failures.length} shots failed or got a status other than 200:\n${failures.map((each) => `- ${each.side === "here" ? "this build" : "usafacts.org"}, ${each.width}: ${each.path}: ${each.shot?.error ?? (each.shot ? `status ${each.shot.status}` : "not taken")}`).join("\n")}` : "Every shot answered 200."}\nOpen ${join(outDir, "index.html")}`,
+  `Side by side: ${entries.length} pages at ${WIDTHS.join(" and ")} wide, usafacts.org from its recordings, with nothing asked of it. ${failures.length ? `${failures.length} shots failed or got a status other than 200:\n${failures.map((each) => `- ${each.side === "here" ? "this build" : "usafacts.org"}, ${each.width}: ${each.path}: ${each.shot?.error ?? (each.shot ? `status ${each.shot.status}` : "not taken")}`).join("\n")}` : "Every shot answered 200."}\nOpen ${join(outDir, "index.html")}`,
 );
 
 function indexPage(data: typeof entries): string {

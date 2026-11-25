@@ -7,7 +7,7 @@ import { parseArgs } from "node:util";
 import { fidelitySample } from "../src/fidelity-sample";
 import { collect, type Collected, type CollectOptions } from "./fidelity/collect";
 import { liveRoot, recordMissing } from "./fidelity/live";
-import { contextOptions, hasRecording, LIVE, readMeta, recordingDir, replayContext, slug, walk, WIDTHS, type RecordingMeta } from "./fidelity/record";
+import { contextOptions, finalUrl, hasRecording, LIVE, readMeta, recordingDir, replayContext, slug, walk, WIDTHS, type RecordingMeta } from "./fidelity/record";
 import { writeReport, type PageResult } from "./fidelity/report";
 import { RULES, scorePage } from "./fidelity/score";
 import { flatTokens, type TokenIndex } from "./fidelity/tokens";
@@ -21,12 +21,16 @@ import { openReadOnly, readFragments, table } from "./stored";
 //   bun run fidelity                                  records what is missing, builds, measures, reports
 //   bun run fidelity --no-build --only /articles/     measures the sample paths that contain the text
 //   bun run fidelity --score-only                     scores and reports what was collected last
+//   bun run fidelity --no-record                      measures only the pages already recorded
+//   bun run fidelity --save M44                       keeps this run's table, to compare later runs with (FID-12)
 //   bun run fidelity --refresh-live <path>            asks usafacts.org for that page again (repeat for more)
 
 const { values: args } = parseArgs({
   options: {
     "no-build": { type: "boolean", default: false },
     "score-only": { type: "boolean", default: false },
+    "no-record": { type: "boolean", default: false },
+    save: { type: "string" },
     only: { type: "string" },
     url: { type: "string" },
     workers: { type: "string", default: "3" },
@@ -41,9 +45,12 @@ const pagesDir = join(outDir, "pages");
 export const LIVE_PARTS: Record<string, string> = {
   header: "body header",
   footer: "footer#site-footer",
-  banner: "main > div.w-full.overflow-hidden:has(h1)",
+  banner: "main > div.w-full.overflow-hidden:has(h1), main > section.bg-cover:has(h1)",
   "date-rail": "main > div[class*='layout-grid_gridWrapper']:not([class*='bg-background-medium']) > div > div[class*='layout-grid_gridItem']:first-child:not(:only-child)",
   sources: "main > div[class*='bg-background-medium'] section:has(h2)",
+  byline: "main .date-updated span:has(> a)",
+  related: "main div[class*='articleContent'] > section:has(> h2)",
+  "parent-guides": "main div[class*='gridWrapper'] nav:has(> h2)",
 };
 const LIVE_OPTIONS: CollectOptions = { idAttribute: "builder-id", nameAttribute: null, partAttribute: null, partSelectors: LIVE_PARTS, ignore: "[id^='termly'], [class*='termly']" };
 const HERE_OPTIONS: CollectOptions = { idAttribute: "data-fid-id", nameAttribute: "data-fid-c", partAttribute: "data-fid-part", partSelectors: {}, ignore: ".uf-skip" };
@@ -130,7 +137,7 @@ let production: Production | undefined;
 let browser: Browser | undefined;
 try {
   await mkdir(pagesDir, { recursive: true });
-  const asked = await recordMissing(sample.map((page) => page.path), args["refresh-live"] ?? [], log);
+  const asked = args["no-record"] ? [] : await recordMissing(sample.map((page) => page.path), args["refresh-live"] ?? [], log);
   browser = await chromium.launch({ headless: true });
   if (!args["score-only"]) {
     production = args.url ? undefined : await startProduction({ name: "fidelity", port: toolPort(4652), build: !args["no-build"], env: { CMS_FIDELITY_MARKS: "1" } });
@@ -149,7 +156,7 @@ try {
         log(`${next} of ${sample.length}: ${page.path}`);
         const liveContext = await replayContext(browser!, dir);
         try {
-          const [live, here] = await Promise.all([measureSide(liveContext, LIVE + page.path, "live", page.path), measureSide(hereContext, base + page.path, "here", page.path)]);
+          const [live, here] = await Promise.all([measureSide(liveContext, finalUrl(dir, LIVE + page.path), "live", page.path), measureSide(hereContext, base + page.path, "here", page.path)]);
           await writeFile(join(pagesDir, slug(page.path), "loads.json"), JSON.stringify({ live, here }));
         } catch (error) {
           log(`  couldn't measure ${page.path}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
@@ -167,6 +174,8 @@ try {
   for (const page of sample) {
     const dir = recordingDir(liveRoot, page.path);
     if (hasRecording(dir)) recordings[page.path] = await readMeta(dir);
+    // A page the live site doesn't answer has nothing to compare with.
+    if (recordings[page.path]?.status !== 200) continue;
     for (const width of WIDTHS) {
       const [livePath, herePath] = [fileOf(page.path, "live", width, "json"), fileOf(page.path, "here", width, "json")];
       if (!existsSync(livePath) || !existsSync(herePath)) continue;
@@ -175,7 +184,7 @@ try {
       results.push({ path: page.path, type: page.type, width, score: scorePage(live, here, types.get(page.path) ?? new Map()) });
     }
   }
-  await writeReport({ outDir, pagesDir, results, recordings, asked, tokens: await tokenIndex(browser), rules: RULES, sample: sample.map((page) => page.path) });
+  await writeReport({ outDir, pagesDir, results, recordings, asked, tokens: await tokenIndex(browser), rules: RULES, sample: sample.map((page) => page.path), save: args.save, whole: !args.only });
   log(`Wrote ${join(outDir, "report.md")}.`);
 } finally {
   await browser?.close();

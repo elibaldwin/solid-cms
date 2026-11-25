@@ -234,8 +234,9 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
       checkPlace(component, a.images[index]!.box, b.images[index]!.box, [a.box, b.box], imageBefore);
       imageBefore = [a.images[index]!.box, b.images[index]!.box];
     }
+    // Content that differs by decision counts only what pairs.
     t.presence[0] += pairs.length + images;
-    t.presence[1] += counted(a);
+    t.presence[1] += quiet(component) ? pairs.length + images : counted(a);
     a.runs.forEach((run, index) => pairedLive.has(index) || leftLive.push({ run, owner: a }));
     b.runs.forEach((run, index) => pairedHere.has(index) || leftHere.push({ run, owner: b }));
     t.extra += Math.max(0, b.images.length - images);

@@ -36,13 +36,13 @@ export function bylineOf(format: string, byline: RichTextValue | undefined, auth
 export default function PublishedDate(props: { published?: unknown; updated?: unknown; format: string; byline?: RichTextValue; author?: { name?: string; surname?: string } }) {
   const by = () => bylineOf(props.format, props.byline, props.author);
   return (
-    <div class="uf-published" {...part("byline")}>
+    <div class="uf-published">
       <span class="uf-published-icon" aria-hidden="true">
         <Icon name="published" />
       </span>
       <p class="uf-published-text">
         <span class="uf-published-date">{publishedText(props.published, props.updated)}</span>
-        <span class="uf-published-by">
+        <span class="uf-published-by" {...part("byline")}>
           <Switch
             fallback={
               <>

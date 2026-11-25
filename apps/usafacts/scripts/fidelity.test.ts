@@ -85,9 +85,11 @@ test("FID-3 and FID-8: blocks pair by id across the two sites' markup, and one w
   expect(percent(score.components.Card!.presence)).toBe(100);
 });
 
-test("FID-4: one color written two ways is one color, and what only one side has is counted", async () => {
+test("FID-4: one color written two ways is one color, what only one side has is counted, and text hidden for the eye isn't measured", async () => {
   const live = await collected(page("live"), LIVE);
-  const here = await collected(page("here", { color: "#222222" }).replace("<p style=\"position", "<p hidden style=\"position"), HERE);
+  const hidden = '<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Only for a screen reader</span>';
+  const here = await collected(page("here", { color: "#222222" }).replace("<p style=\"position", "<p hidden style=\"position").replace("<h2 style", `${hidden}<h2 style`), HERE);
+  expect(here.runs.map((run) => run.text)).not.toContain("Only for a screen reader");
   const score = scorePage(live, here, types);
   expect(score.mismatches.filter((each) => each.kind === "color")).toEqual([]);
   expect(score.components.Card!.presence).toEqual([2, 3]);

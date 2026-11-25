@@ -103,6 +103,23 @@ export async function record(browser: Browser, base: string, path: string, dir: 
   return meta;
 }
 
+/**
+ * Where a recorded address ended after its redirects. A replay goes there directly: Playwright's replay of a redirect
+ * to an address with a query never finishes navigating.
+ */
+export function finalUrl(dir: string, url: string): string {
+  const unzip = Bun.spawnSync(["unzip", "-p", harOf(dir), "har.har"]);
+  if (unzip.exitCode !== 0) return url;
+  const entries = (JSON.parse(unzip.stdout.toString()) as { log: { entries: { request: { url: string }; response: { status: number; redirectURL?: string } }[] } }).log.entries;
+  let at = url;
+  for (let hops = 0; hops < 10; hops++) {
+    const entry = entries.find((each) => each.request.url === at && each.response.status >= 300 && each.response.status < 400 && each.response.redirectURL);
+    if (!entry) return at;
+    at = new URL(entry.response.redirectURL!, at).href;
+  }
+  return at;
+}
+
 /** A context that answers every request from a recording, and refuses whatever isn't in it: the network stays closed. */
 export async function replayContext(browser: Browser, dir: string): Promise<BrowserContext> {
   const context = await browser.newContext(contextOptions(browser));
