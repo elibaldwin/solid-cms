@@ -1,10 +1,9 @@
 import { Image } from "@cms/solid/image";
+import { DownloadMenu } from "./DownloadMenu";
 import { isServer } from "@solidjs/web";
 import { For, NoHydration, Show, createEffect } from "solid-js";
-import { fileName, toCsv, useChart } from "./chart";
+import { toCsv, useChart } from "./chart";
 import { chartHref, chartJson, chartRows, liveState, skeletonHeights, type FlourishJson, type SkeletonHeight } from "./flourish";
-import { publicHref } from "../../links";
-import { Icon } from "../../icons/Icon";
 
 /** How near the viewport a chart is when it starts, and how long it has to draw before its fallback stays. */
 const NEAR = "600px 0px";
@@ -127,29 +126,7 @@ export default function FlourishLive(props: { json?: unknown; remoteJsonUrl?: un
         {/* The data in words, for a reader who can't see the chart, and to download (CHART-4). */}
         <Show when={rows() && (chart.image?.url || live())}>{table(chart.title ? `${chart.title}: the data` : "The chart's data", true)}</Show>
         {/* The live site's round download button, at the card's top right: it opens to the image and the data. */}
-        <Show when={chart.image?.url || csv()}>
-          <details class="uf-chart-download">
-            <summary aria-label="Download">
-              <Icon name="download-16" />
-            </summary>
-            <p class="uf-chart-downloads">
-            <Show when={chart.image?.url}>
-              {(href) => (
-                <a href={publicHref(href())} download={fileName(chart.title, "image.png")}>
-                  Download image
-                </a>
-              )}
-            </Show>
-            <Show when={csv()}>
-              {(href) => (
-                <a href={publicHref(href())} download={fileName(chart.title, "data.csv")}>
-                  Download CSV
-                </a>
-              )}
-            </Show>
-            </p>
-          </details>
-        </Show>
+        <DownloadMenu image={chart.image?.url} csv={csv()} title={chart.title} />
       </NoHydration>
     </>
   );

@@ -87,7 +87,7 @@ test("CHART-4: a chart offers its image and its data to download, and its data a
   await page.goto(PATH);
   const [image, table] = [page.locator(".uf-chart").nth(0), page.locator(".uf-chart").nth(1)];
   // The round button at the card's top right opens to the downloads.
-  await image.getByLabel("Download", { exact: true }).click();
+  await image.getByLabel("download", { exact: true }).filter({ visible: true }).click();
   await expect(image.getByRole("link", { name: "Download image" })).toHaveAttribute("href", "https://cdn.usafacts.org/invented/tide-heights.png");
   const csv = await image.getByRole("link", { name: "Download CSV" }).getAttribute("href");
   expect(decodeURIComponent(csv!.replace(/^data:text\/csv;charset=utf-8,/, ""))).toBe("Month,Height\nJanuary,4.1\nFebruary,3.8\nMarch,4.4");

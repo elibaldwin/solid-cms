@@ -57,12 +57,17 @@
 .uf-chart {
   position: relative;
 }
+/* The downloads (download-menu.tsx): a 32 px magenta button at the head's right; its menu, 13 rem of white rows with
+   hairlines between, opens under it against its right edge. */
 .uf-chart:has(.uf-chart-download) .uf-chart-head {
-  padding-right: calc(var(--spacing-L) + var(--spacing-XXS));
+  padding-right: calc(var(--spacing-M) + var(--spacing-XXS));
+}
+.uf-chart:has(.uf-flourish) .uf-chart-download[data-from="wrapper"] {
+  display: none;
 }
 .uf-chart-download {
   position: absolute;
-  top: var(--spacing-L);
+  top: calc(var(--spacing-L) + var(--spacing-base-M));
   right: var(--spacing-XS);
   z-index: 2;
 }
@@ -74,10 +79,11 @@
 .uf-chart-download summary {
   display: grid;
   place-items: center;
-  width: var(--spacing-L);
-  height: var(--spacing-L);
+  width: var(--spacing-M);
+  height: var(--spacing-M);
   border-radius: var(--radius-full);
-  background: var(--color-background-light);
+  background: var(--palette-magenta-500);
+  color: var(--color-primary-on-dark);
   cursor: pointer;
   list-style: none;
 }
@@ -85,31 +91,37 @@
   display: none;
 }
 .uf-chart-download summary:hover {
-  background: var(--color-button-extra-light);
-}
-.uf-chart-download svg {
-  width: var(--spacing-S);
-  height: var(--spacing-S);
+  background: var(--palette-magenta-600);
 }
 .uf-chart-downloads {
   position: absolute;
   right: 0;
-  top: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-XXS);
-  min-width: 12rem;
-  margin: var(--spacing-base-L) 0 0;
-  padding: var(--spacing-XS);
+  top: calc(100% + var(--spacing-base-L));
+  z-index: 60;
+  width: 13rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: clip;
   border-radius: var(--radius-sm);
   background: var(--color-background-light);
   box-shadow: var(--shadow-app);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
+}
+.uf-chart-downloads li + li {
+  border-top: 1px solid var(--color-hairline-on-white);
 }
 .uf-chart-downloads a {
+  display: block;
+  margin: 1px;
+  padding: var(--spacing-XXS) var(--spacing-XS);
   color: inherit;
+  text-decoration: none;
+  font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
+  line-height: var(--type-body-md-line-height);
+}
+.uf-chart-downloads a:is(:hover, :focus-visible) {
+  background: var(--color-background-medium);
 }
 
 /* The chart's footer: its sources, and the site's mark at the right, as on the live site. */

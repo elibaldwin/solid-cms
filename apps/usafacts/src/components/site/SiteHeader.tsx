@@ -40,11 +40,11 @@ function AskTheData(props: { id: string }) {
 }
 
 /**
- * MATCH-8: an open "More" closes as the live one does, on Escape (focus back on "More") and on a press outside it. A
- * details element does neither by itself. Written with no "<" or "&", which a text child would escape.
+ * MATCH-8: an open dropdown ("More", a chart's downloads) closes as the live ones do, on Escape (focus back on what
+ * opened it) and on a press outside it. A details element does neither by itself. Written with no "<" or "&", which a text child would escape.
  */
 const DISMISS = `(function () {
-  function open() { return document.querySelector("details.uf-nav-more[open]"); }
+  function open() { return document.querySelector("details[data-dismiss][open]"); }
   document.addEventListener("keydown", function (event) {
     var more = open();
     if (event.key !== "Escape" || !more) return;
@@ -100,7 +100,7 @@ export default function SiteHeader(props: SiteHeaderProps) {
               )}
             </For>
           </ul>
-          <details class="uf-nav-more">
+          <details class="uf-nav-more" data-dismiss="">
             <summary>
               More
               <Icon name="arrow-down-inline" />

@@ -5,6 +5,7 @@ import { RichText } from "@cms/solid/richtext";
 import { Dynamic } from "@solidjs/web";
 import { Show } from "solid-js";
 import { ChartContext } from "./chart";
+import { DownloadMenu } from "./DownloadMenu";
 import Sources, { uniqueSources } from "./Sources";
 
 const WIDTHS: Readonly<Record<string, string>> = {
@@ -53,6 +54,8 @@ export default function ChartWrapper(props: {
         }}
       >
         <div class="uf-chart-inner">
+          {/* The wrapper's own downloads, unless a chart inside offers its own (a Flourish chart's data). */}
+          <DownloadMenu image={props.image?.url} csv={props.csv?.url} title={props.title} from="wrapper" />
           <Show when={props.title || props.subtitle}>
             <div class="uf-chart-head">
               <Show when={props.title}>
