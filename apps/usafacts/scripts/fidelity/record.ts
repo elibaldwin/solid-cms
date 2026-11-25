@@ -67,6 +67,19 @@ export async function walk(page: Page, url: string, each: (width: number) => Pro
     // A page fetched over the network dwells at each screenful until it is quiet; one replayed has nothing to wait for.
     const settled = await settle(page, options.limitMs ?? 40_000, { dwellMs: options.dwellMs ?? 400, quietMs: options.quietMs });
     timedOut ||= settled.timedOut;
+    // Collected at the top of the page, once what moves there has stopped: the live header slides away as the page
+    // scrolls and back at the top, and caught mid-way it is measured out of place. A carousel that turns for ever isn't
+    // waited for.
+    await page.evaluate(() => scrollTo(0, 0));
+    await page
+      .waitForFunction(
+        () =>
+          [...document.querySelectorAll("header")].every((header) => !header.checkVisibility() || header.getBoundingClientRect().height === 0 || header.getBoundingClientRect().top >= -1) &&
+          document.getAnimations().every((animation) => animation.playState !== "running" || animation.effect?.getComputedTiming().iterations === Infinity),
+        undefined,
+        { timeout: 3000 },
+      )
+      .catch(() => {});
     await each(width);
   }
   return { status: response?.status() ?? null, timedOut };

@@ -53,7 +53,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
-- FID-16, FID-9, FID-14, FID-15, MATCH-4, MATCH-5, MATCH-7, MATCH-8: M45 (opened states, hover and focus, and the controls no state covers, measured first, before restyling, from the recordings; a retake only for what doesn't open in them).
+- FID-9, FID-14, FID-15, MATCH-4, MATCH-5, MATCH-7, MATCH-8: M45 (opened states, hover and focus, and the controls no state covers, measured first, before restyling, from the recordings; a retake only for what doesn't open in them).
 - MATCH-6, REDIR-6, REDIR-7, ICON-5, LIST-1, SEARCH-1, SEARCH-2, SEARCH-3, SEARCH-4, SEARCH-5, SEARCH-6: M46.
 - v7, waiting on the owner: the contact form's new "off" message. (The logo and social icons are the live site's files since ICON-1, DECISIONS 0154.)
 - AUTHOR-2: the editor is ready on the largest answer page in 499 ms (3,185 places in its picker), against 364 ms with placeholders and the 500-place cap; the article and basic page are as fast. The drawn components and the full picker cost it.
@@ -232,6 +232,7 @@ Visual polish, judged in the gallery's before and after and in the owner's QA ro
 - COVER-5: `bun run coverage` after each milestone, the table in this file's "v7 measurements" and FINDINGS.
 - AUTHOR-2, PERF-1, PERF-2: measured outside `verify` (the editor measurement, `bun run reads`, the side-by-side's `weights.md`), recorded in FINDINGS' "M41 and M42".
 - FID-2, FID-5, FID-6, FID-7: `bun run fidelity` in apps/usafacts, run by hand: the sample in `src/fidelity-sample.ts` (by `scripts/fidelity/pick.ts`), the report and sheets under `.data/fidelity`, the baseline kept in `.data/fidelity/saved/baseline.json`; the table below.
+- FID-16: a full run's time in FINDINGS' "The tool's speed", and `bun run fidelity:workers <n> <m>`, which measures the same pages at two counts of workers and fails if what they collect differs or a side reaches the limit (4 kept: 8 was 15% faster and collected one page differently).
 - FID-10, FID-12: the fidelity report (`bun run fidelity`), which marks each component against the standard and any that fell below one it met at the last saved milestone; the table below.
 - FID-11: the exceptions in `src/states.ts`, printed in docs/usafacts-components.md.
 - MATCH-2, MATCH-3: the shells' rows in the table below, and the style notes read from the live source in each M44 commit's message.

@@ -24,7 +24,8 @@
     "side-by-side": "bun scripts/side-by-side.ts",
     "sweep": "bun scripts/sweep.ts",
     "reads": "bun scripts/reads.ts",
-    "fidelity": "bun scripts/fidelity.ts"
+    "fidelity": "bun scripts/fidelity.ts",
+    "fidelity:workers": "bun scripts/fidelity/workers-check.ts"
   },
   "dependencies": {
     "@cms/blocks": "workspace:*",

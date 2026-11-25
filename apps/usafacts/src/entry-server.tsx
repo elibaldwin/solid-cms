@@ -7,8 +7,12 @@ import manifest from "virtual:solid-manifest";
 import App, { layoutBlocks } from "./App";
 import { fonts, siteCss } from "./design/css";
 
-// FID-1: the fidelity tool's server marks each block and each part of the shell; readers' servers don't.
-if (process.env.CMS_FIDELITY_MARKS === "1") setBlockMarks(true);
+// FID-1: the fidelity tool's server marks each block and each part of the shell; readers' servers don't. It loads every
+// component first: a component's first render before its code has loaded comes out in a form the mark can't be put on.
+if (process.env.CMS_FIDELITY_MARKS === "1") {
+  setBlockMarks(true);
+  await Promise.all([...config.components.values()].map((def) => (def.impl as { preload?: () => Promise<unknown> } | undefined)?.preload?.()));
+}
 
 export const render = createRenderer({
   config,
