@@ -117,6 +117,8 @@ interface Visit {
   links: string[];
   /** Icons it names that the set lacks, drawn as nothing (ICON-4). */
   missingIcons: string[];
+  /** Images that loaded to nothing, or whose address still holds a placeholder the import kept. */
+  brokenImages: string[];
 }
 
 // The server this starts reads the key from .env, as the app does: Flourish's hosts are on the list only with it.
@@ -162,7 +164,7 @@ try {
     }
   };
   const visit = async (context: Awaited<ReturnType<Browser["newContext"]>>, group: SetGroup): Promise<Visit> => {
-    const result: Visit = { type: group.type, path: group.path, components: group.components, pagesWithThisSet: group.pages, status: null, ms: 0, timedOut: false, unsettled: false, consoleErrors: [], serverErrors: [], writes: [], hosts: [], outside: [], frameErrors: [], tracked: [], links: [], missingIcons: [] };
+    const result: Visit = { type: group.type, path: group.path, components: group.components, pagesWithThisSet: group.pages, status: null, ms: 0, timedOut: false, unsettled: false, consoleErrors: [], serverErrors: [], writes: [], hosts: [], outside: [], frameErrors: [], tracked: [], links: [], missingIcons: [], brokenImages: [] };
     const hosts = new Set<string>();
     const page = await context.newPage();
     page.on("request", (request) => {
@@ -198,6 +200,13 @@ try {
       result.unsettled = (await settle(page, 10_000)).timedOut;
       result.tracked = (await page.locator("a[href]").evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""))).filter(isTrackingHref);
       result.missingIcons = [...new Set(await page.locator("[data-icon-missing]").evaluateAll((marked) => marked.map((each) => each.getAttribute("data-icon-missing") ?? "")))].sort();
+      result.brokenImages = [
+        ...new Set(
+          await page.locator("img").evaluateAll((images) =>
+            (images as HTMLImageElement[]).filter((image) => image.getAttribute("src") && ((image.complete && image.naturalWidth === 0) || /screenshot_type/.test(image.src + image.srcset))).map((image) => image.src.replace(/[?#].*/, "")),
+          ),
+        ),
+      ].sort();
       result.links = await page.locator("a[href]").evaluateAll((links, here) => {
         const found = new Set<string>();
         for (const link of links) {
@@ -267,6 +276,7 @@ const failures = {
   writes: visits.filter((visit) => visit.writes.length > 0),
   outside: visits.filter((visit) => visit.outside.length > 0),
   tracked: visits.filter((visit) => visit.tracked.length > 0),
+  images: visits.filter((visit) => visit.brokenImages.length > 0),
 };
 const linkList = [...linkStatus].map(([link, answer]) => ({ link, ...answer, pages: linkPages.get(link)!.length, firstPage: [...linkPages.get(link)!].sort()[0]! }));
 const redirectedLinks = linkList.filter((each) => each.status !== 200 && (each.end === 200 || each.end === "elsewhere"));
@@ -317,6 +327,7 @@ const summary = [
   `- requests that would write, stopped: ${failures.writes.length}`,
   `- pages that requested a host not on the list (QUIET-1): ${failures.outside.length}${failures.outside.length ? ` (${[...new Set(failures.outside.flatMap((visit) => visit.outside))].join(", ")})` : ""}`,
   `- pages that link to a wrapping or click-tracking address: ${failures.tracked.length}`,
+  `- pages with an image that loaded to nothing or keeps a placeholder: ${failures.images.length}${failures.images.length ? ` (first: ${failures.images[0]!.path}: ${failures.images[0]!.brokenImages[0]})` : ""}`,
   `- links to this site: ${linkList.length} distinct, ${linkList.length - brokenLinks.length - redirectedLinks.length} answer 200, ${redirectedLinks.filter((each) => each.end === 200).length} redirected to a page that answers 200${redirectedLinks.some((each) => each.end === "elsewhere") ? `, ${redirectedLinks.filter((each) => each.end === "elsewhere").length} redirected to another site (not followed)` : ""}; not working: ${brokenLinks.filter((each) => each.status >= 300 && each.status < 400).length} redirect to what doesn't answer 200, ${brokenLinks.filter((each) => each.status === 404).length} answer 404, ${brokenLinks.filter((each) => each.status !== 404 && (each.status < 300 || each.status >= 400)).length} answer otherwise`,
   ...brokenLinks.slice(0, 40).map((each) => `  - ${each.link}: ${each.status}${each.location ? ` to ${each.location}${each.end === undefined ? "" : `, which answers ${each.end}`}` : ""}, on ${each.pages} page${each.pages === 1 ? "" : "s"} (${each.firstPage})`),
   ...(brokenLinks.length > 40 ? [`  - and ${brokenLinks.length - 40} more, in result.json`] : []),
