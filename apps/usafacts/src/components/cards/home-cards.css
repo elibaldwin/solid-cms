@@ -290,10 +290,11 @@
   margin-left: var(--spacing-base-M);
   vertical-align: baseline;
 }
+/* As live's (rich text with overrideBodyStyle): the page's own type, 16/24 at 400. */
 .uf-mention-quote {
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
+  font-size: var(--type-body-md-font-size);
+  font-weight: 400;
+  line-height: var(--type-body-md-line-height);
 }
 .uf-mention-cta {
   margin-top: auto;
