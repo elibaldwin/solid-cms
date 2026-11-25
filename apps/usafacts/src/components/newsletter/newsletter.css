@@ -23,9 +23,17 @@
   background: var(--palette-magenta-100);
   vertical-align: middle;
 }
+/* The envelope: 16 px in the inline ask (20 from md), 12 px in the aside (inline-newsletter.tsx, InlineEnvelopeIcon). */
 .uf-nl-badge svg {
-  width: 0.875rem;
-  height: 0.875rem;
+  width: 1rem;
+  height: 1rem;
+}
+.uf-nl-inline .uf-nl-badge {
+  margin-right: calc(var(--spacing-base-L) + var(--spacing-base-M));
+}
+.uf-nl-aside .uf-nl-badge svg {
+  width: 0.75rem;
+  height: 0.75rem;
 }
 .uf-nl-description {
   margin: 0;
@@ -53,7 +61,7 @@
   display: flex;
   align-items: center;
   min-height: 3.375rem;
-  padding: var(--spacing-base-L) var(--spacing-base-L) var(--spacing-base-L) var(--spacing-XS);
+  padding: var(--spacing-base-L) var(--spacing-XS);
   border: 1px solid transparent;
   border-radius: var(--radius-full);
   background: var(--color-background-medium);
@@ -150,6 +158,10 @@
   .uf-nl-inline .uf-nl-badge {
     width: 1.5625rem;
     height: 1.5625rem;
+  }
+  .uf-nl-inline .uf-nl-badge svg {
+    width: 1.25rem;
+    height: 1.25rem;
   }
   .uf-nl-inline .uf-nl-description {
     font-size: var(--type-body-md-font-size);
