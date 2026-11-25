@@ -44,7 +44,6 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
     - RelatedPagesByCategory (presence 37.8): live lists pages by its search service at render, other pages in another order.
     - AnimatedHeadlineRotation (interaction 50): the pause control's hover ground, #d5d5cf, is off the design system (TOK-4).
     - ABTestWrapper: the live site shows one branch of a test, with nothing of the wrapper's own to compare.
-    - RawHtml (presence 80): one frame from usafactsstatic.blob.core.windows.net stays a link; whether it loads is with the owner.
   - Real gaps, open for M46:
     - GridItem: answer pages' update cadence in related cards (the status as a page field, an importer change); "Sign the petition", ContentModal's sticky trigger, at 20.3 against live's 21.
     - ArrowCarousel (interaction 50): its outline buttons turn their border magenta on focus where live's draw only the outline; one track is wider.
@@ -54,7 +53,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
     - MediaMentionCard (layout 79.5, presence 65.3): the outlets' logo sizes, and 28 runs live doesn't have.
     - FeaturetteV2 (interaction 0): the hover ground is on the wrapper live and on the link here.
     - Datawrapper (layout 66.7): CHART-9.
-    - Answer Card (interaction 91.7): the hover reading that flips between runs in a carousel (looked at in M45's end batch).
+    - RawHtml (presence 80, layout 90): both frames now load (YouTube, and the blob store by the owner's choice of v8.8); one live item still doesn't pair, and one block is 380 wide where live's is 420.
   - The import keeps a bold that sets a color since 6a46748; the stored pages keep the lost bold until the next import, which resets the shared database and waits for the owner.
   - To M46: the rest of appendix B's states (collapsible, brand articles, asset list, How we can help, related by place, More topics, jump-to, annotations), MediaMentionCard (paired since the fragment pairing, its type 37.8), and the Columns gutter. Rich text since (saved run M45-richtext-1): a bold line in one of Quill's sizes stays bold, a link's color is the link's own, and the trust card's text is body-md. Waiting on the next import, with tests in place: the site's own Quill display sizes, annotations (notes on words, opened in a side panel with no script), symbol parameters bound in Builder's compiled form (the Just the Facts carousel's cards), and linked boxes. 59 components meet at 1280 and 64 at 390 (57 and 62 after the import).
 

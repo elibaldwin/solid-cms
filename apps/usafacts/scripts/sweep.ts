@@ -216,6 +216,8 @@ try {
       result.links = await page.locator("a[href]").evaluateAll((links, here) => {
         const found = new Set<string>();
         for (const link of links) {
+          // An address that isn't one (a source's url that is its dataset's name, as live draws it) leads nowhere here.
+          if (!URL.canParse((link as HTMLAnchorElement).href)) continue;
           const to = new URL((link as HTMLAnchorElement).href);
           if (to.origin === here) found.add(to.pathname + to.search);
         }
