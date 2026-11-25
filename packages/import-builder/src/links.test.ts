@@ -127,6 +127,14 @@ test("LINK-1: a link to a page not loaded yet waits for it, as a reference does,
   expect(second!.props.to).toEqual({ type: "internal", ref: "page-sotu" });
 });
 
+test("LINK-1: a text field that holds HTML has its links' hrefs as the site's paths, and its text as it is", () => {
+  const types = defineConfig({ types: [{ name: "explainer", fields: { methodology: f.multiline() } } as never] });
+  const ctx = { config: types, mapping: { models: { explainer: "explainer" }, renamed: {} }, available: () => true, exists: () => true, assets: new Set(), palette: new Map(), dangling: "null", inlineAssets: false, notes: { add: () => {} }, site: site() } as unknown as TransformContext;
+  const methodology = '<p>See <a href="https://usafacts.org/methodology/" target="_blank">https://usafacts.org/methodology/</a>.</p>';
+  const done = transformEntry({ name: "explainer" } as never, { id: "x1", data: { methodology } } as never, ctx);
+  expect(done!.entry.data.methodology).toBe('<p>See <a href="/methodology/" target="_blank">https://usafacts.org/methodology/</a>.</p>');
+});
+
 test("LINK-1: an entry's menu items are the site's paths, and importing it twice gives the same entry and the same counts", () => {
   const types = defineConfig({ types: [{ name: "header", fields: { menuItems: f.array(f.object({ title: f.text(), url: f.text() })) } } as never] });
   const links = site();

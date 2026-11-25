@@ -160,7 +160,8 @@ export function makeConverter(ctx: TransformContext, scope: Scope) {
     switch (field.kind) {
       case "text":
         // LINK-1: a text field that holds an address, as the site's path where it is on the site's hosts.
-        if (typeof raw === "string") return ctx.site && holdsAddress(path) ? ctx.site.path(raw) : raw;
+        // A text field that holds HTML (an explainer's methodology) has its links' hrefs so too.
+        if (typeof raw === "string") return !ctx.site ? raw : holdsAddress(path) ? ctx.site.path(raw) : /<a\b/i.test(raw) ? ctx.site.html(raw) : raw;
         if (typeof raw === "number" || typeof raw === "boolean") return String(raw);
         return void lose("value.not-text", "values that aren't text in text fields, left out", path);
       case "number": {
