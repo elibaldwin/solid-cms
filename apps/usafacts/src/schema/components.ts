@@ -5,21 +5,36 @@ import { rawHtmlHosts } from "../hosts";
 import { islands } from "../islands";
 import { placeholder } from "../placeholder";
 
-const starter = starterBlocks({
-  richText: {
-    headings: [1, 2, 3, 4, 5, 6],
-    colors: "palette",
-    highlights: "highlight",
-    sizes: "text",
-    tables: true,
-    indent: true,
+const richText = {
+  headings: [1, 2, 3, 4, 5, 6],
+  colors: "palette",
+  highlights: "highlight",
+  sizes: "text",
+  tables: true,
+  indent: true,
+} as const;
+const starter = starterBlocks({ richText, remoteImages: true });
+
+/** The starter's rich text, with Builder's notes on words in it (annotations). */
+const richTextBlock = component(deferred(() => import("../components/text/RichTextBlock")), {
+  name: "RichText",
+  mode: "static",
+  group: "Content",
+  props: {
+    body: f.richText({ required: true, ...richText }),
+    annotations: f.array(
+      f.object({
+        target: f.text({ label: "Words to explain", help: "The first place these words appear in the text is marked." }),
+        content: f.richText({ label: "Note", ...richText }),
+      }),
+      { label: "Notes on words" },
+    ),
   },
-  remoteImages: true,
 });
 
 /** Builder's built-ins that are blocks here, and the raw HTML block for its custom code and embeds. */
 // Stored markup runs and loads only from the hosts the site allows (QUIET-2).
-export const builtInBlocks = [starter.Box, starter.Columns, starter.Image, starter.RichText, rawHtmlBlock({ allowRawHtml: rawHtmlHosts })];
+export const builtInBlocks = [starter.Box, starter.Columns, starter.Image, richTextBlock, rawHtmlBlock({ allowRawHtml: rawHtmlHosts })];
 
 /** The site's own components, from Builder: placeholders that show their props, until each has a view of its own. */
 export const imported = [

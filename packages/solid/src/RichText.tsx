@@ -1,6 +1,6 @@
 import { designMarkCss, safeHref } from "@cms/core/richtext";
 import type { JSX } from "@solidjs/web";
-import { For, Match, Show, Switch } from "solid-js";
+import { createMemo, createUniqueId, For, Match, Show, Switch } from "solid-js";
 import { useEmbed } from "./embeds";
 import { ruledHref } from "./links";
 import { Image, type ImageAsset } from "./Image";
@@ -14,12 +14,50 @@ interface RichTextNode {
   attrs?: Record<string, unknown>;
   content?: RichTextNode[];
   text?: string;
-  marks?: { type: string; attrs?: { href?: string; ref?: string; token?: string; legacy?: string; theme?: string } }[];
+  marks?: { type: string; attrs?: { href?: string; ref?: string; token?: string; legacy?: string; theme?: string; note?: string } }[];
 }
 
-function Text(props: { node: RichTextNode; depth: number; skip?: number }): JSX.Element {
+/** A note on words in the text: the first place they appear opens it. */
+export interface RichTextAnnotation {
+  target?: string;
+  content?: RichTextValue;
+}
+/** What a site draws in an annotation: after the marked words, in the note's close button, and at the note's top. */
+export interface AnnotationParts {
+  trigger?: () => JSX.Element;
+  close?: () => JSX.Element;
+  badge?: () => JSX.Element;
+}
+
+/** The text with each annotation's words marked where they first appear, in order, and the annotations that were placed. */
+export function annotate(content: RichTextNode[], annotations: readonly RichTextAnnotation[], prefix: string) {
+  const placed: { id: string; target: string; content?: RichTextValue }[] = [];
+  let nodes = content;
+  for (const [index, annotation] of annotations.entries()) {
+    const target = annotation.target;
+    if (!target || target.trim() === "") continue;
+    const id = `${prefix}-annotation-${index}`;
+    let done = false;
+    const visit = (list: RichTextNode[]): RichTextNode[] =>
+      list.flatMap((node) => {
+        if (done) return [node];
+        if (node.type === "text" && node.text?.includes(target) && !node.marks?.some((mark) => mark.type === "annotation")) {
+          done = true;
+          const at = node.text.indexOf(target);
+          const piece = (text: string, marks = node.marks) => (text === "" ? [] : [{ ...node, text, ...(marks ? { marks } : {}) }]);
+          return [...piece(node.text.slice(0, at)), ...piece(target, [{ type: "annotation", attrs: { note: id } }, ...(node.marks ?? [])]), ...piece(node.text.slice(at + target.length))];
+        }
+        return node.content ? [{ ...node, content: visit(node.content) }] : [node];
+      });
+    nodes = visit(nodes);
+    if (done) placed.push({ id, target, content: annotation.content });
+  }
+  return { content: nodes, placed };
+}
+
+function Text(props: { node: RichTextNode; depth: number; skip?: number; parts?: AnnotationParts }): JSX.Element {
   const mark = () => (props.depth === props.skip ? { type: "skipped" } : props.node.marks?.[props.depth]);
-  const rest = () => <Text node={props.node} depth={props.depth + 1} skip={props.skip} />;
+  const rest = () => <Text node={props.node} depth={props.depth + 1} skip={props.skip} parts={props.parts} />;
   // A link's text color is the link's own, as Quill writes it (<a style="color: …">): the link changes color on hover
   // and focus itself, and draws its underline in it.
   const linkColor = () => {
@@ -35,6 +73,12 @@ function Text(props: { node: RichTextNode; depth: number; skip?: number }): JSX.
   return (
     <Switch fallback={rest()}>
       <Match when={!mark()}>{props.node.text}</Match>
+      <Match when={mark()?.type === "annotation" && mark()?.attrs?.note}>
+        <button type="button" class="cms-annotation" popovertarget={mark()!.attrs!.note} aria-haspopup="dialog">
+          <span class="cms-annotation-text">{rest()}</span>
+          {props.parts?.trigger?.()}
+        </button>
+      </Match>
       <Match when={mark()?.type === "bold"}>
         <strong>{rest()}</strong>
       </Match>
@@ -49,7 +93,7 @@ function Text(props: { node: RichTextNode; depth: number; skip?: number }): JSX.
       </Match>
       <Match when={mark()?.type === "link" && href() && linkColor() >= 0}>
         <a href={href()} style={designMarkCss(props.node.marks![linkColor()]!)} data-legacy={props.node.marks![linkColor()]!.attrs?.legacy ? "" : undefined}>
-          <Text node={props.node} depth={props.depth + 1} skip={linkColor()} />
+          <Text node={props.node} depth={props.depth + 1} skip={linkColor()} parts={props.parts} />
         </a>
       </Match>
       <Match when={mark()?.type === "link" && href()}>
@@ -79,19 +123,19 @@ function Text(props: { node: RichTextNode; depth: number; skip?: number }): JSX.
   );
 }
 
-function Nodes(props: { content: RichTextNode[] | undefined; sizes?: string }): JSX.Element {
+function Nodes(props: { content: RichTextNode[] | undefined; sizes?: string; parts?: AnnotationParts }): JSX.Element {
   // By position, so text that changes while it is edited updates the elements that are there.
   return (
     <For each={props.content ?? []} keyed={false}>
-      {(node) => <Node node={node()} sizes={props.sizes} />}
+      {(node) => <Node node={node()} sizes={props.sizes} parts={props.parts} />}
     </For>
   );
 }
 
-function Node(props: { node: RichTextNode; sizes?: string }): JSX.Element {
+function Node(props: { node: RichTextNode; sizes?: string; parts?: AnnotationParts }): JSX.Element {
   const embed = useEmbed();
   const is = (type: string, level?: number) => props.node.type === type && (level === undefined || (props.node.attrs?.level ?? 2) === level);
-  const inner = () => <Nodes content={props.node.content} sizes={props.sizes} />;
+  const inner = () => <Nodes content={props.node.content} sizes={props.sizes} parts={props.parts} />;
   const asset = () => {
     const value = props.node.attrs?.asset;
     return typeof value === "object" && value !== null ? (value as ImageAsset) : undefined;
@@ -109,7 +153,7 @@ function Node(props: { node: RichTextNode; sizes?: string }): JSX.Element {
   return (
     <Switch>
       <Match when={is("text")}>
-        <Text node={props.node} depth={0} />
+        <Text node={props.node} depth={0} parts={props.parts} />
       </Match>
       <Match when={is("paragraph")}>
         <p {...indented()}>{inner()}</p>
@@ -198,10 +242,31 @@ export function RichText(props: {
   doc: RichTextValue | undefined;
   /** How wide the text's images are shown, as an `<img>`'s `sizes` has it. */
   sizes?: string;
+  /**
+   * Notes on words in the text. Each note follows the text, closed, and the first place its words appear opens it, with
+   * no script (a popover). With notes the text must be inside an element that may hold blocks, such as a `<div>`.
+   */
+  annotations?: readonly RichTextAnnotation[];
+  annotationParts?: AnnotationParts;
 }): JSX.Element {
+  const prefix = createUniqueId();
+  const annotated = createMemo(() => annotate(props.doc?.content ?? [], props.annotations ?? [], prefix));
   return (
     <Show when={props.doc}>
-      <Nodes content={props.doc?.content} sizes={props.sizes} />
+        <Nodes content={annotated().content} sizes={props.sizes} parts={props.annotationParts} />
+        <For each={annotated().placed}>
+          {(note) => (
+            <div id={note.id} class="cms-annotation-note" popover="auto" role="dialog" aria-label={note.target}>
+              <button type="button" class="cms-annotation-close" popovertarget={note.id} popovertargetaction="hide" aria-label="Close">
+                {props.annotationParts?.close?.()}
+              </button>
+              {props.annotationParts?.badge?.()}
+              <div class="cms-annotation-body">
+                <Nodes content={note.content?.content} sizes={props.sizes} />
+              </div>
+            </div>
+          )}
+        </For>
     </Show>
   );
 }

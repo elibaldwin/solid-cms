@@ -38,7 +38,7 @@ const UNSAFE = /[;{}<>]/;
 const SIZES = ["small", "medium", "large"] as const;
 /** The props of Builder's built-ins as the blocks they become name them. */
 export const BUILT_IN_PROPS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-  Text: { text: "body" },
+  Text: { text: "body", annotations: "annotations" },
   Image: { image: "image" },
   "Core:Button": { text: "label", link: "to", openLinkInNewTab: "newTab" },
   "Custom Code": { code: "html" },
@@ -196,7 +196,7 @@ function blockOf(given: unknown, ctx: BlockContext): Block | undefined {
   // TEST-5: what no prop or slot took goes, as it was, in the Legacy prop where the component has one.
   const kept: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(options)) {
-    const used = builtIn ? key in builtIn || (name === "Columns" && key === "columns") : consumed.has(key) || key in def.slots;
+    const used = builtIn ? (key in builtIn && builtIn[key]! in def.props) || (name === "Columns" && key === "columns") : consumed.has(key) || key in def.slots;
     if (used || !filled(value)) continue;
     if (legacy) kept[key] = value;
     ctx.notes.add(`option.${legacy ? "legacy" : "dropped"}.${name}`, "legacy", legacy ? `options of ${name} its inputs don't declare, kept in its Legacy prop` : `options of ${name} the schema has no prop for, dropped`, `${at}: ${key}`, legacy ? undefined : where(`${id}.${key}`));

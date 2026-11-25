@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { defineConfig, type Block, type CmsConfig, f } from "@cms/core";
+import { defineConfig, type Block, type CmsConfig, type ComponentDef, f, type FieldMap } from "@cms/core";
 import { createAssetLibrary, fileStorage, sharpTransformer } from "@cms/core/assets";
 import { createCms, type Cms } from "@cms/core/server";
 import { syncSchema } from "@cms/core/sync";
@@ -9,7 +9,9 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { ASSETS, IDS, writeFixtureExport } from "../fixtures/export";
 import { analyze } from "./analyze";
-import { stylesOf } from "./blocks";
+import { blocksOf, stylesOf, type BlockContext } from "./blocks";
+import { htmlToDoc } from "./richtext";
+import { makeConverter, newScope, type TransformContext } from "./transform";
 import { generate } from "./generate";
 import { emptyState, load, type LoadReport } from "./load";
 import { openExport } from "./source";
@@ -157,4 +159,33 @@ test("HOME-2, MATCH-4: Columns keeps each column's blocks and the space between 
   expect(report.issues["blocks.nested-dropped"]?.samples.some((sample) => sample.endsWith(": columns"))).toBe(false);
   // Its space between the columns is kept, in pixels, and Builder's default 20 where the block has none.
   expect((await blocksOfPage(IDS.howTo)).filter((block) => block.type === "Columns").map((block) => block.props.space)).toEqual([52, 20]);
+});
+
+test("MAP-4: a Text block's notes on words come with it, each note's HTML a document, where its component takes them; elsewhere they are said", () => {
+  const richText = f.richText({ headings: [1, 2] });
+  const def = (props: FieldMap): ComponentDef => ({ name: "RichText", mode: "static", props, slots: {}, impl: null });
+  const withNotes = def({ body: richText, annotations: f.array(f.object({ target: f.text(), content: richText })) });
+  const plain = def({ body: richText });
+  const element = {
+    "@type": "@builder.io/sdk:Element",
+    id: "builder-notes",
+    component: { name: "Text", options: { text: "<p>All participating schools.</p>", annotations: [{ target: "participating schools", content: "<p>Schools that take part.</p>" }] } },
+  };
+  const run = (def: typeof withNotes) => {
+    const said: string[] = [];
+    const config = defineConfig({ components: [def] });
+    const notes = { add: (key: string) => said.push(key) } as unknown as BlockContext["notes"];
+    const doc = (html: string) => htmlToDoc(html, { styles: { headings: [1, 2] }, tokens: {}, rules: config.richText, themes: new Set(), assets: new Set(), leftover: () => {} });
+    const mapping = { components: { Text: "RichText" }, renamed: {} } as unknown as BlockContext["mapping"];
+    const transform = { config, mapping, available: () => true, exists: () => true, assets: new Set(), palette: new Map(), dangling: "null", inlineAssets: false, notes, richText: (html: string) => doc(html) } as TransformContext;
+    const scope = newScope("page", "page");
+    const blocks = blocksOf([element], { config, mapping, convert: makeConverter(transform, scope), notes, palette: new Map(), symbol: () => undefined, richText: (html) => doc(html), at: "page", entry: "page" });
+    return { block: blocks[0]!, said };
+  };
+  const kept = run(withNotes);
+  expect(kept.block.props.annotations).toEqual([{ target: "participating schools", content: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Schools that take part." }] }] } }]);
+  expect(kept.said).not.toContain("option.dropped.Text");
+  const dropped = run(plain);
+  expect(dropped.block.props.annotations).toBeUndefined();
+  expect(dropped.said).toContain("option.dropped.Text");
 });

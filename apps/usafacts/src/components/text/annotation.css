@@ -1,0 +1,105 @@
+/*
+ * A note on words in rich text (rich-text.module.css): the words dotted underneath with a raised book after them,
+ * magenta under the pointer, and the note in a panel from the side (seo-modal, position right): a sheet from the foot
+ * on a phone, 520 px wide from md up.
+ */
+.cms-annotation {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+.cms-annotation:focus-visible {
+  outline: var(--focus-outline-width) dashed var(--palette-grey-400);
+}
+.cms-annotation-text {
+  background-image: linear-gradient(to right, currentColor 33%, transparent 0%);
+  background-position: 0 100%;
+  background-size: 6px 2px;
+  background-repeat: repeat-x;
+}
+.cms-annotation:is(:hover, :focus-visible) .cms-annotation-text {
+  background-image: linear-gradient(to right, var(--palette-magenta-600) 100%, transparent);
+}
+.cms-annotation-icon {
+  display: inline;
+  margin-left: calc(var(--spacing-base-S) / 2);
+  padding-top: var(--spacing-base-S);
+  vertical-align: super;
+}
+.cms-annotation:is(:hover, :focus-visible) .cms-annotation-icon {
+  color: var(--palette-magenta-500);
+}
+
+.cms-annotation-note {
+  inset: auto 0 0;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  max-height: calc(100dvh - var(--spacing-L));
+  margin: 0;
+  padding: 0 var(--spacing-XS) var(--spacing-dXL);
+  border: 0;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: var(--color-background-light);
+  color: var(--color-primary-on-white);
+  overflow-y: auto;
+  overflow-wrap: break-word;
+  white-space: normal;
+}
+.cms-annotation-note:popover-open {
+  display: flex;
+}
+.cms-annotation-note::backdrop {
+  background: var(--color-shim);
+}
+.cms-annotation-close {
+  display: grid;
+  place-items: center;
+  align-self: flex-end;
+  width: var(--spacing-L);
+  height: var(--spacing-L);
+  margin: var(--spacing-S) 0 var(--spacing-base-L);
+  padding: 0;
+  border: 1px solid var(--color-button-light);
+  border-radius: var(--radius-full);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.cms-annotation-close:is(:hover, :focus-visible) {
+  border-color: var(--palette-magenta-500);
+}
+.cms-annotation-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--spacing-dXL);
+  height: var(--spacing-dXL);
+  margin-bottom: var(--spacing-M);
+  border-radius: var(--radius-full);
+  background: var(--color-hairline-on-white);
+  color: var(--color-primary-on-white);
+}
+.cms-annotation-body {
+  color: var(--color-secondary-on-white);
+}
+@media (--breakpoint-md) {
+  .cms-annotation-note {
+    inset: 0 0 0 auto;
+    width: 32.5rem;
+    height: 100dvh;
+    max-height: none;
+    padding-inline: calc(2 * var(--spacing-M));
+    border-radius: 0;
+  }
+  .cms-annotation-close {
+    margin-top: var(--spacing-M);
+    margin-right: calc(var(--spacing-XS) - 2 * var(--spacing-M));
+  }
+}
