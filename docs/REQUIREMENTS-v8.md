@@ -1,10 +1,10 @@
 # Code-First Visual CMS — v8 Requirements: Fidelity, Component by Component
 
-Status: v8.0 (2026-11-24). Builds on v1 to v7 ([REQUIREMENTS-v7.md](REQUIREMENTS-v7.md)). v7 drew every published page of the USAFacts import with real components. The owner's look at the side-by-side found that many components have a different layout, or different font weights and sizes, from the live site's. v8 measures that, component by component, and raises it. It also registers the live site's redirects and brings in its icons. Four milestones:
+Status: v8.1 (2026-11-24; v8.1 makes opened states a MUST, FID-9). Builds on v1 to v7 ([REQUIREMENTS-v7.md](REQUIREMENTS-v7.md)). v7 drew every published page of the USAFacts import with real components. The owner's look at the side-by-side found that many components have a different layout, or different font weights and sizes, from the live site's. v8 measures that, component by component, and raises it. It also registers the live site's redirects and brings in its icons. Four milestones:
 
 - **M43:** the fidelity measurement and its baseline; redirects; icons;
 - **M44:** the causes every component shares, and the shells;
-- **M45:** components, most-seen first;
+- **M45:** components, most-seen first, and what opens on a click;
 - **M46:** the rest, and phone width.
 
 ---
@@ -39,6 +39,7 @@ Status: v8.0 (2026-11-24). Builds on v1 to v7 ([REQUIREMENTS-v7.md](REQUIREMENTS
 | 4 | **Redirects are stored in this CMS, in a way that is easy to add to.** How the live system serves its redirects is not this project's concern. | — |
 | 5 | **To restyle a component, the build reads the live component's source for which token each element uses and how it lays out at each breakpoint, and writes that down as notes. The component is still written new. | Makes explicit what v7's row 7 allowed ("only token values") |
 | 6 | **The fidelity sample is about 120 pages. What usafacts.org answers is cached,** so the live site isn't fetched over and over: a page is asked for once and measured from the kept copy from then on. | v7's SIDE-1 (30 pages) stays for the side-by-side; v7's SIDE-2 rule on retakes |
+| 7 | **What opens on a click is measured too:** the header's menus, the location picker, a chart's sources, an accordion, a table's tabs and the video modal. The pages that show them, about ten, may be asked of usafacts.org once more so the recorder can open them. | v8.0's FID-9 as a SHOULD in M46; row 6's "asked for once", for those pages only |
 
 ---
 
@@ -73,10 +74,27 @@ Status: v8.0 (2026-11-24). Builds on v1 to v7 ([REQUIREMENTS-v7.md](REQUIREMENTS
 - **FID-8 (MUST): the tool is checked against itself.** A page measured against itself scores 100 everywhere; a test on invented content plants one wrong size, one wrong color and one moved element, and the tool reports exactly those. This test is in `verify`. The measurement of the real sites is run by hand, as the sweep is.
 - **FID-13 (MUST): the live site is recorded once and replayed.** The first time a sample page is needed, the tool loads it from usafacts.org and keeps everything the page fetched (the document, styles, scripts, fonts, images, at both widths) under `.data`, for example as a recording the browser can replay. Every later measurement, with any version of the collector, loads the page from that recording with the network closed.
   - A run that finds a recording makes no request to usafacts.org or the hosts its pages use. A test in `verify` checks this on a stand-in site.
-  - A page is asked for again only by naming it (`--refresh-live <path>`), and each retake is noted in the milestone report with its reason. There is no "refresh all".
+  - A page is asked for again only by naming it (`--refresh-live <path>`), and each retake is noted in the milestone report with its reason. There is no "refresh all". FID-9's one retake of its state pages is the only planned one.
   - The side-by-side's live shots and REDIR-6's lookups use the same kept copies and the same rule. This replaces v7's "retaken when the tool's way of shooting changes".
   - The report says, for each page, when its recording was made, since the live site moves on.
-- **FID-9 (SHOULD): states.** The header's open menu, the open location picker, an open accordion, an open modal and a table's second tab are measured at 1280, each opened the same way on both sides.
+- **FID-9 (MUST, M45): opened states.** What a reader sees only after a click is measured too. Each state below is a named part, as a shell part is (FID-1), since what opens often sits outside its block's markup. It is opened the same way on both sides (the same control, then the same wait), then collected, paired and scored as FID-2 to FID-4 say, with its own row and sheet in the report.
+
+  | State | Widths |
+  |---|---|
+  | The header's "More" menu | 1280 |
+  | The header's menu on a phone | 390 |
+  | The location picker, open | 1280, 390 |
+  | A chart's sources, open | 1280, 390 |
+  | An accordion's entry, open | 1280, 390 |
+  | A table's second tab | 1280, 390 |
+  | The video modal | 1280, 390 |
+
+  - Each state is measured on two sample pages where the content has them. The pages are named in the tool.
+  - **Recording.** The recorder opens each state while it records, at each width, so what the live site fetches on opening is kept and replays with the network closed. The pages chosen for states are retaken once for this (section 2, row 7): about ten pages, in one pass, under the recorder's lock, each listed in the milestone report. No other page is asked for again, and FID-13 holds for these pages afterwards.
+  - The video modal is measured for its own frame, title and controls. The player inside it is not measured.
+  - FID-10 applies to each state: at 1280 by the end of M45, at 390 by the end of M46. A state drawn differently by decision (an inert part, QUIET-3) is scored on what is drawn, with its exception written down (FID-11).
+  - FID-8's test plants a difference inside an opened state on invented content, and the tool reports it.
+  - A state that can't be opened here without a service this project doesn't call is left out, with its reason, and the owner is told.
 
 ### 3.2 The standard (FID-10 to FID-12)
 
@@ -174,8 +192,8 @@ Each ends with `bun run verify` passing, the fidelity table in PROGRESS, and the
 
 - **M43:** FID-1 to FID-8 and FID-13, REDIR-1 to REDIR-5, ICON-1 to ICON-4. Done when the baseline is recorded, appendix A's links work, and no stand-in icon is left.
 - **M44:** MATCH-1 to MATCH-3, on the shared causes and the shells. Done when every shell part meets FID-10 at 1280, and the baseline has been measured again to show what the shared fixes moved.
-- **M45:** MATCH-4's first list, MATCH-5. Done when every component on 1,000 pages or more, and every component on HOME-1's pages, meets FID-10 at 1280.
-- **M46:** the rest; FID-10 at 390 for all; FID-9, LIST-1, MATCH-6, REDIR-6, REDIR-7, ICON-5.
+- **M45:** MATCH-4's first list, MATCH-5, FID-9. Done when every component on 1,000 pages or more, every component on HOME-1's pages, and every opened state meets FID-10 at 1280.
+- **M46:** the rest; FID-10 at 390 for all, opened states among them; LIST-1, MATCH-6, REDIR-6, REDIR-7, ICON-5.
 
 ---
 
