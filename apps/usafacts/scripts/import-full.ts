@@ -31,6 +31,8 @@ if (process.argv.includes("--reset")) {
   await run(["rm", "-f", ".import/load-state.json"]);
 }
 phases.load = await run(["bunx", "cms", "import", "builder", "load", exported, ...(assets ? ["--assets", assets] : []), "--app", "."]);
+// After the load, so the pages they lead to are there (REDIR-5). A line whose page is missing is reported, not fatal.
+phases.redirects = await run(["bunx", "cms", "redirects", "import", "redirects.csv"]);
 
 const report = (await Bun.file(join(app, ".import/load-report.json")).json()) as { phases: Record<string, { ms: number }>; load?: { models: Record<string, unknown>; timings?: Record<string, number>; peakRss?: number; roundTrip: unknown } };
 const db = createPostgresDb(url, { max: 1 });

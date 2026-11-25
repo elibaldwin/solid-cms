@@ -16,6 +16,7 @@
     "import:generate": "cms import builder generate",
     "db:seed": "bun scripts/seed.ts",
     "import:full": "bun scripts/import-full.ts",
+    "redirects:load": "cms redirects import redirects.csv",
     "measure": "bun scripts/measure.ts && bunx playwright test -c playwright.measure.config.ts",
     "coverage": "bun scripts/coverage.ts",
     "components": "bun scripts/components-table.ts",

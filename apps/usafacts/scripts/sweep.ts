@@ -112,7 +112,8 @@ let production: Production | undefined;
 let browser: Browser | undefined;
 const visits: Visit[] = [];
 const linkPages = new Map<string, string[]>();
-const linkStatus = new Map<string, { status: number; location?: string }>();
+/** A link's answer; for a redirect on this site, what its end answered (REDIR-5: a redirect that ends at a page works). */
+const linkStatus = new Map<string, { status: number; location?: string; end?: number | "elsewhere" }>();
 const loose: LogLine[] = [];
 try {
   production = args.url ? undefined : await startProduction({ name: "sweep", port: args.port ? Number(args.port) : toolPort(4650), build: !args["no-build"] });
@@ -215,8 +216,20 @@ try {
         const link = queue.pop()!;
         try {
           const response = await fetch(base + link, { redirect: "manual" });
-          linkStatus.set(link, { status: response.status, location: response.headers.get("location") ?? undefined });
+          const location = response.headers.get("location") ?? undefined;
           await response.body?.cancel();
+          let end: number | "elsewhere" | undefined;
+          if (response.status >= 300 && response.status < 400 && location) {
+            // Followed once, never off this site: a redirect to another one is listed, not asked.
+            const next = new URL(location, base + link);
+            if (next.origin !== new URL(base).origin) end = "elsewhere";
+            else {
+              const ended = await fetch(next, { redirect: "manual" });
+              end = ended.status;
+              await ended.body?.cancel();
+            }
+          }
+          linkStatus.set(link, { status: response.status, location, ...(end === undefined ? {} : { end }) });
         } catch (error) {
           linkStatus.set(link, { status: 0, location: error instanceof Error ? error.message : String(error) });
         }
@@ -240,7 +253,8 @@ const failures = {
   tracked: visits.filter((visit) => visit.tracked.length > 0),
 };
 const linkList = [...linkStatus].map(([link, answer]) => ({ link, ...answer, pages: linkPages.get(link)!.length, firstPage: [...linkPages.get(link)!].sort()[0]! }));
-const brokenLinks = linkList.filter((each) => each.status !== 200).sort((a, b) => b.pages - a.pages || (a.link < b.link ? -1 : 1));
+const redirectedLinks = linkList.filter((each) => each.status !== 200 && (each.end === 200 || each.end === "elsewhere"));
+const brokenLinks = linkList.filter((each) => each.status !== 200 && !redirectedLinks.includes(each)).sort((a, b) => b.pages - a.pages || (a.link < b.link ? -1 : 1));
 const failed = visits.filter((visit) => Object.values(failures).some((list) => list.includes(visit)));
 const requested = new Map<string, { pages: number; firstPath: string }>();
 for (const visit of visits) {
@@ -268,7 +282,7 @@ const result = {
   hostsRequested: byPages(requested).map(([host, entry]) => ({ host, ...entry, onList: host === serverHost || allowed.has(host) })),
   // Stored markup runs a script or a frame only from a host on the list; anything else isn't run here (QUIET-2).
   hostsInStoredHtml: byPages(storedHosts).map(([host, entry]) => ({ host, kinds: [...entry.kinds].sort(), pages: entry.pages, firstPath: entry.firstPath, runs: rawHtmlHosts.code.includes(host) })),
-  internalLinks: { distinct: linkList.length, ok: linkList.length - brokenLinks.length, notOk: brokenLinks },
+  internalLinks: { distinct: linkList.length, ok: linkList.length - brokenLinks.length - redirectedLinks.length, redirected: redirectedLinks, notOk: brokenLinks },
   pages: visits.sort((a, b) => (a.type === b.type ? b.pagesWithThisSet - a.pagesWithThisSet : a.type < b.type ? -1 : 1)),
 };
 const first = (list: string[]) => (list[0] ?? "").replace(/\s+/g, " ").slice(0, 160);
@@ -285,8 +299,8 @@ const summary = [
   `- requests that would write, stopped: ${failures.writes.length}`,
   `- pages that requested a host not on the list (QUIET-1): ${failures.outside.length}${failures.outside.length ? ` (${[...new Set(failures.outside.flatMap((visit) => visit.outside))].join(", ")})` : ""}`,
   `- pages that link to a wrapping or click-tracking address: ${failures.tracked.length}`,
-  `- links to this site: ${linkList.length} distinct, ${linkList.length - brokenLinks.length} answer 200; ${brokenLinks.filter((each) => each.status >= 300 && each.status < 400).length} redirect, ${brokenLinks.filter((each) => each.status === 404).length} answer 404, ${brokenLinks.filter((each) => each.status !== 404 && (each.status < 300 || each.status >= 400)).length} answer otherwise`,
-  ...brokenLinks.slice(0, 40).map((each) => `  - ${each.link}: ${each.status}${each.location ? ` to ${each.location}` : ""}, on ${each.pages} page${each.pages === 1 ? "" : "s"} (${each.firstPage})`),
+  `- links to this site: ${linkList.length} distinct, ${linkList.length - brokenLinks.length - redirectedLinks.length} answer 200, ${redirectedLinks.filter((each) => each.end === 200).length} redirected to a page that answers 200${redirectedLinks.some((each) => each.end === "elsewhere") ? `, ${redirectedLinks.filter((each) => each.end === "elsewhere").length} redirected to another site (not followed)` : ""}; not working: ${brokenLinks.filter((each) => each.status >= 300 && each.status < 400).length} redirect to what doesn't answer 200, ${brokenLinks.filter((each) => each.status === 404).length} answer 404, ${brokenLinks.filter((each) => each.status !== 404 && (each.status < 300 || each.status >= 400)).length} answer otherwise`,
+  ...brokenLinks.slice(0, 40).map((each) => `  - ${each.link}: ${each.status}${each.location ? ` to ${each.location}${each.end === undefined ? "" : `, which answers ${each.end}`}` : ""}, on ${each.pages} page${each.pages === 1 ? "" : "s"} (${each.firstPage})`),
   ...(brokenLinks.length > 40 ? [`  - and ${brokenLinks.length - 40} more, in result.json`] : []),
   ...(loose.length ? [`- server log errors between pages: ${loose.length}`] : []),
   `Not settled 10 s after loading (not a failure): ${visits.filter((visit) => visit.unsettled).length}.`,

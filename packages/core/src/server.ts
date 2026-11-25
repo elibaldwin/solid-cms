@@ -457,6 +457,6 @@ export type { PageResult } from "./fetch/page";
 export { externalTag, type ExternalSource, type ExternalSources } from "./fetch/external";
 export { ConflictError, NotFoundError, PublishBlockedError, ReferencedError, RestoreError, summarize, type ImportEntry, type StoredEntry, type Usage } from "./storage/store";
 export { tableName } from "./schema/names";
-export type { Redirect } from "./storage/redirects";
+export { parseRedirectFile, redirectPath, type Redirect } from "./storage/redirects";
 export { createPreviewToken, verifyPreviewToken } from "./preview-token";
 export { readSignedValue, signValue } from "./signing";
