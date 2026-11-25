@@ -144,8 +144,10 @@ function blockOf(given: unknown, ctx: BlockContext): Block | undefined {
     if (key === undefined) continue;
     consumed.add(key);
     let raw = inJson[prop] ? referencesIn(options[key]) : options[key];
-    if (name === "Core:Button" && prop === "to") raw = typeof raw === "string" && raw !== "" ? { type: "external", url: raw } : undefined;
-    if (field.kind === "link" && isRecord(raw)) props[prop] = raw;
+    if (field.kind === "link" && (isRecord(raw) || (typeof raw === "string" && raw.trim() !== ""))) {
+      const value = ctx.convert.value(field, raw, `${id}.${key}`);
+      if (value !== undefined) props[prop] = value;
+    }
     else if (field.kind === "richText" && typeof raw === "string") {
       const doc = ctx.richText(raw, field, `${id}.${key}`);
       if (doc !== undefined) props[prop] = doc;
@@ -154,6 +156,8 @@ function blockOf(given: unknown, ctx: BlockContext): Block | undefined {
       if (value !== undefined) props[prop] = value;
     }
   }
+  // LINK-1: a link's href inside stored HTML, as the site's path.
+  if ((name === "Custom Code" || name === "Embed") && typeof props.html === "string") props.html = ctx.convert.html(props.html);
   // Blocks inside an option that isn't a slot have no place here (generate reports the field, SAFE-12): each is said,
   // with every block inside it, so the round trip finds a note for it (TEST-5).
   for (const [key, raw] of Object.entries(options)) {
@@ -233,7 +237,10 @@ function blockOf(given: unknown, ctx: BlockContext): Block | undefined {
   const href = element.linkUrl || (typeof properties.href === "string" && properties.href ? properties.href : undefined);
   if (Object.keys(properties).some((key) => key !== "id" && !(key === "href" && linkProp))) lose("block.properties", "HTML attributes on blocks (other than an id, or a link's href), dropped");
   if (href) {
-    if (linkProp && props[linkProp] === undefined) props[linkProp] = { type: "external", url: href };
+    if (linkProp && props[linkProp] === undefined) {
+      const value = ctx.convert.value(def.props[linkProp]!, href, `${id}.href`);
+      if (value !== undefined) props[linkProp] = value;
+    }
     else lose("block.link", "links on blocks whose component has no link, dropped");
   }
   const styles = stylesOf(element.responsiveStyles, { ...ctx, at });

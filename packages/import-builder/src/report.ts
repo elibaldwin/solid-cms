@@ -105,6 +105,19 @@ export function summarize(report: ImportReport): string {
           "",
         ]
       : []),
+    ...(report.load?.links
+      ? [
+          "## Links to the site itself",
+          "",
+          `- ${n(report.load.links.toEntry)} links became links to their pages' entries, and ${n(report.load.links.toPath)} became the site's paths.`,
+          `- ${report.load.links.nowhere.length} paths, behind ${n(report.load.links.nowhere.reduce((sum, each) => sum + each.links, 0))} links, lead to neither a page nor a redirect here (REDIR-6 looks them up):`,
+          ...report.load.links.nowhere.map((each) => `  - ${each.path}: ${each.links}`),
+          ...(report.load.links.preview.length > 0
+            ? [`- Links to Builder's preview hosts, an editing mistake on the live site, rewritten as the site's:`, ...report.load.links.preview.map((each) => `  - ${each.path}: ${each.links}`)]
+            : []),
+          "",
+        ]
+      : []),
     "## Issues",
     "",
     ...Object.entries(report.issues).map(([key, issue]) => `- **${key}** (${issue.kind}): ${n(issue.count)} ${issue.about}${issue.samples.length > 0 ? `. For example: ${issue.samples.slice(0, 3).join(", ")}` : ""}`),

@@ -31,6 +31,12 @@ export interface ImportConfig {
    * generated config exports them for the app's `richText.colorAliases`, so imported text and pastes use the successor.
    */
   colorAliases?: Readonly<Record<string, string>>;
+  /**
+   * LINK-1 to LINK-3: the site's own hosts, whose links the load stores as the site's paths or as links to their
+   * entries; Builder's preview hosts, treated as the site and listed; and the redirects file the import registers,
+   * whose redirects are followed to a link's page (a path from the app).
+   */
+  site?: { hosts: readonly string[]; previewHosts?: readonly string[]; redirects?: string };
   /** What the site reads, per page type and per component (NEEDS-1): the generated schema declares it. */
   needs?: {
     pages?: Readonly<Record<string, PageNeeds>>;

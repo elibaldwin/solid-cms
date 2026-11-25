@@ -10,7 +10,7 @@ import type { Analysis, IndexEntry } from "./analyze";
 import type { ExportSource } from "./source";
 
 /** Opens the app the way its server does (its config, database, migrations and media folder), and loads into it. */
-async function loadIntoApp(app: string, mapping: GeneratedMapping, source: ExportSource, assets: ExportSource | undefined, analysis: Analysis, index: IndexEntry[], options: { models?: string[]; dangling: "null" | "stub"; overwriteEdits?: boolean }, out: string): Promise<LoadReport> {
+async function loadIntoApp(app: string, mapping: GeneratedMapping, source: ExportSource, assets: ExportSource | undefined, analysis: Analysis, index: IndexEntry[], options: { models?: string[]; dangling: "null" | "stub"; overwriteEdits?: boolean; site?: import("./links").SiteOptions }, out: string): Promise<LoadReport> {
   const { createCms } = await import("@cms/core/server");
   const { migrate } = await import("@cms/core/migrate");
   const { createAssetLibrary, fileStorage, sharpTransformer } = await import("@cms/core/assets");
@@ -44,6 +44,7 @@ async function configOf(app: string): Promise<{ config: ImportConfig; hash: stri
   return { config: ((await import(file)) as { default: ImportConfig }).default, hash: new Bun.CryptoHasher("sha256").update(text).digest("hex").slice(0, 16) };
 }
 import { MissingExportError, openExport } from "./source";
+import { parseRedirects } from "./links";
 
 /** The mapping an app loads by: the one eject left beside its schema, or the generated one. */
 const mappingFile = (app: string) => (existsSync(join(app, EJECTED_MAPPING)) ? EJECTED_MAPPING : GENERATED_MAPPING);
@@ -192,7 +193,11 @@ export async function run(args: readonly string[]): Promise<number> {
       }
       if (mapping.stamp?.ejected && mapping.stamp.exportedAt !== exportedAt) console.log(`The schema was ejected from the export of ${mapping.stamp.exportedAt ?? "an undated export"}: what this one has that it doesn't is reported.`);
       const analyzed = performance.now();
-      const loaded = await loadIntoApp(app, mapping, source, assets, analysis, index, { ...(flag("models") ? { models: flag("models")!.split(",").map((name) => name.trim()).filter(Boolean) } : {}), dangling: flag("dangling") === "stub" ? "stub" : "null", ...(args.includes("--overwrite-edits") ? { overwriteEdits: true } : {}) }, out);
+      // LINK-3: the site's hosts, and the redirects it registers, from the app's import settings.
+      const site = config.site
+        ? { hosts: config.site.hosts, previewHosts: config.site.previewHosts ?? [], redirects: config.site.redirects && existsSync(join(app, config.site.redirects)) ? parseRedirects(await Bun.file(join(app, config.site.redirects)).text()) : new Map<string, string>() }
+        : undefined;
+      const loaded = await loadIntoApp(app, mapping, source, assets, analysis, index, { ...(site ? { site } : {}), ...(flag("models") ? { models: flag("models")!.split(",").map((name) => name.trim()).filter(Boolean) } : {}), dangling: flag("dangling") === "stub" ? "stub" : "null", ...(args.includes("--overwrite-edits") ? { overwriteEdits: true } : {}) }, out);
       const report = { ...reportFromAnalysis(analysis, analyzed - started), load: loaded };
       report.phases.load = { ms: Math.round(performance.now() - analyzed) };
       for (const [name, counts] of Object.entries(loaded.models)) report.models[name] = { kind: report.models[name]?.kind ?? "", read: counts.read, loaded: counts.loaded + counts.unchanged, skipped: counts.skipped };

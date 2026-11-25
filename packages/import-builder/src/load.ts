@@ -12,6 +12,7 @@ import { colorKey } from "./palette";
 import { htmlToDoc } from "./richtext";
 import { compareWithSource } from "./roundtrip";
 import { makeConverter, newScope, transformEntry, type InlineAsset, type Notes, type Scope, type TransformContext, type Transformed } from "./transform";
+import { siteLinks, type LinkReport, type SiteOptions } from "./links";
 
 /**
  * What a load leaves for the next: the references still waiting for their targets, and what was loaded when. What
@@ -48,6 +49,8 @@ export interface LoadOptions {
   /** IMP-4 and TEST-5: how many entries per model to compare with their source. */
   sample?: number;
   log?: (line: string) => void;
+  /** LINK-1 to LINK-4: the site's own hosts, whose links become its paths, and the redirects the import registers. */
+  site?: SiteOptions;
 }
 
 export interface LoadReport {
@@ -59,6 +62,8 @@ export interface LoadReport {
   /** TEST-5: the sampled entries, and their source's leaves: carried, covered by a note, or neither. */
   roundTrip: { entries: number; leaves: number; carried: number; covered: number; differences: number };
   issues: Record<string, Issue>;
+  /** LINK-4: what was rewritten to the site's own paths and entries, and the paths that lead nowhere here. */
+  links?: LinkReport;
 }
 
 /** What a stub holds for a required field: a stand-in of the field's kind, or nothing where none can stand in (a reference, a file). */
@@ -280,7 +285,9 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   const finalPaths = await renumberPaths(cms, options.analysis, options.index);
   const byPath = new Map(options.index.filter((entry) => entry.path !== undefined).map((entry) => [finalPaths.get(entry.id) ?? entry.path!, { id: entry.id, model: entry.model }]));
   const modelById = new Map(options.index.map((entry) => [entry.id, entry.model]));
+  const site = options.site ? siteLinks(options.site, (path) => byPath.get(path)) : undefined;
   const context: TransformContext = {
+    ...(site ? { site } : {}),
     config,
     mapping,
     available: (id) => inLoad.has(id) || loadedIds.has(id),
@@ -298,6 +305,7 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
     htmlToDoc(html, {
       styles: (field as AnyField & { styles?: import("@cms/core").RichTextStyleOptions }).styles ?? {},
       tokens: config.tokens as Record<string, string | number>,
+      ...(site ? { link: site.path } : {}),
       rules: config.richText,
       themes,
       assets,
@@ -515,7 +523,7 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   for (const [id, { model, entry, type }] of samples) {
     if (skippedById.has(id) || conflicted.has(id)) continue;
     const stored = await cms.get(id, entry.published === "published" ? "published" : "draft");
-    const compared = compareWithSource(model, entry, stored?.data, { config, mapping, palette, symbol: (each) => symbols.get(each), noted: noted.get(id) ?? new Set(), waiting: new Set(waiting[id]?.targets ?? []) });
+    const compared = compareWithSource(model, entry, stored?.data, { config, mapping, palette, symbol: (each) => symbols.get(each), noted: noted.get(id) ?? new Set(), waiting: new Set(waiting[id]?.targets ?? []), ...(site ? { site } : {}) });
     report.roundTrip.entries++;
     report.roundTrip.leaves += compared.leaves;
     report.roundTrip.carried += compared.carried;
@@ -524,6 +532,7 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
     for (const difference of compared.differences) notes.add(`roundtrip.${type}`, "lossy", `values in ${model} entries that are neither where the mapping puts them nor covered by a note`, `${id} ${difference}`);
   }
   marks.roundTrip = performance.now() - roundTripStarted;
+  if (site) report.links = site.report();
   for (const [name, ms] of Object.entries(modelMs)) if (report.models[name]) report.models[name].ms = Math.round(ms);
   report.timings = { ...Object.fromEntries(Object.entries(marks).map(([key, ms]) => [key, Math.round(ms)])), total: Math.round(performance.now() - began) } as NonNullable<LoadReport["timings"]>;
   report.peakRss = Math.max(peak, process.memoryUsage().rss);

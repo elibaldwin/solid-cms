@@ -1,6 +1,7 @@
 import { fieldsOf, isFileField, isImageField, isRef, itemOf, type AnyField, type CmsConfig } from "@cms/core";
 import type { ImportEntry } from "@cms/core/server";
 import { isCssColor } from "@cms/core/color";
+import type { SiteLinks } from "./links";
 import { ASSET_URL, isElement, isRecord, isReference, LOCALIZED, REFERENCE, normalizePath, urlPathOf, type BuilderEntry, type BuilderModel, referencesIn } from "./builder";
 import type { GeneratedMapping } from "./generate";
 import { colorKey } from "./palette";
@@ -24,6 +25,8 @@ export interface InlineAsset {
 }
 
 export interface TransformContext {
+  /** LINK-1: the site's own hosts, whose links become the site's paths, or links to their entries. */
+  site?: SiteLinks;
   config: CmsConfig;
   mapping: GeneratedMapping;
   /** Whether an entry can be referenced now: it is loaded, or is in this load. */
@@ -86,6 +89,16 @@ export interface Scope {
 }
 export const newScope = (entry: string, model: string): Scope => ({ entry, model, waiting: new Set(), stubs: [], inlineAssets: [] });
 
+/**
+ * Whether a text field holds an address to rewrite (LINK-1, LINK-2): a field named for a link ("url", "ctaUrl",
+ * "linkHref"), not one for an image, a file, a video, an embed or share metadata, and not a page's own address.
+ */
+export function holdsAddress(path: string): boolean {
+  if (path === "url") return false;
+  const name = path.split(/[./]/).pop()!.replace(/\[\d+\]$/, "");
+  return /(^|[a-z])(url|link|href)$/i.test(name) && !/canonical|^og|share|image|img|thumbnail|logo|icon|src|video|file|asset|embed|remote|json/i.test(name);
+}
+
 /** MAP-1's rules for one value, for an entry's fields and a block's props alike. */
 export function makeConverter(ctx: TransformContext, scope: Scope) {
   const { waiting, stubs, inlineAssets } = scope;
@@ -93,6 +106,17 @@ export function makeConverter(ctx: TransformContext, scope: Scope) {
   const where = (path: string): NoteAt => ({ entry: scope.entry, path });
   const lose = (key: string, about: string, path: string) => ctx.notes.add(key, "lossy", about, at(path), where(path));
 
+  /** A link field's address: an internal link to its page's entry, or its path, where it is on the site's hosts (LINK-1). */
+  const link = (address: string): unknown => {
+    const rewritten = ctx.site?.link(address);
+    if (!rewritten) return { type: "external", url: address.trim() };
+    if (rewritten.type === "internal" && !ctx.available(rewritten.ref)) {
+      // Its page isn't loaded yet: the link waits for it, as a reference does.
+      if (ctx.exists(rewritten.ref)) waiting.add(rewritten.ref);
+      return undefined;
+    }
+    return rewritten;
+  };
   const value = (field: AnyField, given: unknown, path: string): unknown => {
     const raw = unwrap(given);
     if (raw === undefined || raw === null || raw === "") return undefined;
@@ -135,7 +159,8 @@ export function makeConverter(ctx: TransformContext, scope: Scope) {
     if (isImageField(field) || isFileField(field)) return media(raw, path);
     switch (field.kind) {
       case "text":
-        if (typeof raw === "string") return raw;
+        // LINK-1: a text field that holds an address, as the site's path where it is on the site's hosts.
+        if (typeof raw === "string") return ctx.site && holdsAddress(path) ? ctx.site.path(raw) : raw;
         if (typeof raw === "number" || typeof raw === "boolean") return String(raw);
         return void lose("value.not-text", "values that aren't text in text fields, left out", path);
       case "number": {
@@ -171,8 +196,9 @@ export function makeConverter(ctx: TransformContext, scope: Scope) {
       }
       case "link":
         // A link Builder kept as its address, as Builder's own button does.
-        if (typeof raw === "string") return { type: "external", url: raw.trim() };
-        return isRecord(raw) && (raw.type === "external" || raw.type === "internal") ? raw : void lose("value.not-a-link", "values that aren't links in link fields, left out", path);
+        if (typeof raw === "string") return link(raw);
+        if (isRecord(raw) && raw.type === "external" && typeof raw.url === "string") return link(raw.url);
+        return isRecord(raw) && raw.type === "internal" ? raw : void lose("value.not-a-link", "values that aren't links in link fields, left out", path);
       case "json":
         return cleanJson(raw);
       case "richText":
@@ -226,7 +252,9 @@ export function makeConverter(ctx: TransformContext, scope: Scope) {
     return void lose("value.not-a-file", "values that aren't files in file fields, left out", path);
   };
 
-  return { value, media, lose };
+  /** Stored HTML with each link's href on the site's hosts as the site's path (LINK-1). */
+  const html = (text: string) => (ctx.site ? ctx.site.html(text) : text);
+  return { value, media, lose, html };
 }
 export type Converter = ReturnType<typeof makeConverter>;
 
@@ -243,6 +271,7 @@ export function transformEntry(model: BuilderModel, entry: BuilderEntry, ctx: Tr
     return undefined;
   }
   const scope = newScope(entry.id, model.name);
+  ctx.site?.begin(entry.id);
   const { value } = makeConverter(ctx, scope);
   const { waiting, stubs, inlineAssets } = scope;
   const at = (path: string) => `${entry.id} ${model.name}.${path}`;

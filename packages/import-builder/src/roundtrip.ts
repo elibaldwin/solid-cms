@@ -4,6 +4,7 @@ import { BUILT_IN_PROPS, blockId, type SymbolParams } from "./blocks";
 import { ASSET_URL, isElement, isRecord, isReference, LOCALIZED, type BuilderElement, type BuilderEntry } from "./builder";
 import type { GeneratedMapping } from "./generate";
 import { colorKey } from "./palette";
+import type { SiteLinks } from "./links";
 
 export interface RoundTripContext {
   config: CmsConfig;
@@ -15,6 +16,8 @@ export interface RoundTripContext {
   noted: ReadonlySet<string>;
   /** The entries its references wait for, which a note says. */
   waiting: ReadonlySet<string>;
+  /** LINK-1: the site's own hosts, whose addresses are stored as its paths or entries. */
+  site?: SiteLinks;
 }
 
 export interface RoundTrip {
@@ -54,9 +57,15 @@ function names(source: unknown, stored: Record<string, unknown>): boolean {
  * or yes-or-no as text, a date as ISO, an asset's address to the image or file that names it, HTML to a document with
  * the same text, a color to its token, and an address to a link.
  */
-function same(source: unknown, stored: unknown, palette: ReadonlyMap<string, string>): boolean {
+function same(source: unknown, stored: unknown, palette: ReadonlyMap<string, string>, site?: SiteLinks): boolean {
   if (isReference(source)) return typeof source.id === "string" && (stored === source.id || (isRecord(stored) && stored.id === source.id));
   if (source === stored) return true;
+  // LINK-1: an address on the site's own hosts is stored as its path, or as a link to its page's entry; HTML with its links' hrefs so.
+  if (site && typeof source === "string") {
+    const expected = site.expected(source);
+    if (expected && (stored === expected.path || (isRecord(stored) && ((stored.type === "external" && stored.url === expected.path) || (stored.type === "internal" && stored.ref === expected.ref))))) return true;
+    if (typeof stored === "string" && source.includes("<a") && site.expectedHtml(source) === stored) return true;
+  }
   if (typeof source !== "string" && typeof source !== "number") return typeof source === "boolean" && String(source) === stored;
   if (typeof stored === "string" || typeof stored === "number" || typeof stored === "boolean") {
     if (String(source) === String(stored) || (typeof stored === "number" && String(source).trim() !== "" && Number(source) === stored)) return true;
@@ -112,7 +121,7 @@ export function compareWithSource(model: string, entry: BuilderEntry, stored: Re
     if (Array.isArray(source)) {
       // A list's items by place; a plain value or a reference anywhere in the list, which may have dropped or reordered some.
       for (const [index, item] of source.entries()) {
-        const at = Array.isArray(got) ? (isRecord(item) && !isReference(item)) || Array.isArray(item) ? got[index] : (got.find((each) => same(item, each, ctx.palette)) ?? got[index]) : undefined;
+        const at = Array.isArray(got) ? (isRecord(item) && !isReference(item)) || Array.isArray(item) ? got[index] : (got.find((each) => same(item, each, ctx.palette, ctx.site)) ?? got[index]) : undefined;
         compare(item, at, `${path}[${index}]`, covered);
       }
       return;
@@ -123,7 +132,7 @@ export function compareWithSource(model: string, entry: BuilderEntry, stored: Re
       return;
     }
     const reference = isReference(source) ? source.id : undefined;
-    leaf(path, same(source, got, ctx.palette), covered || (typeof reference === "string" && ctx.waiting.has(reference)), reference ?? source, got);
+    leaf(path, same(source, got, ctx.palette, ctx.site), covered || (typeof reference === "string" && ctx.waiting.has(reference)), reference ?? source, got);
   };
   const block = (element: BuilderElement, inherited: boolean): void => {
     const id = blockId(element);

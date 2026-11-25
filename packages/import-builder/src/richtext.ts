@@ -20,6 +20,8 @@ export interface RichTextOptions {
   styles: RichTextStyleOptions;
   /** The site's tokens, flattened: "palette.blue.100" to its value. */
   tokens: Readonly<Record<string, string | number>>;
+  /** A link's address as it is stored: the site's path for an address on the site's own hosts (LINK-1). */
+  link?: (href: string) => string;
   rules?: ColorRules;
   /** The highlight themes the site defines. */
   themes: ReadonlySet<string>;
@@ -70,7 +72,9 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
     if (tag === "sup") next = add({ type: "superscript" });
     if (tag === "sub") next = add({ type: "subscript" });
     if (tag === "a") {
-      const href = attr(node, "href");
+      const given = attr(node, "href");
+      // LINK-1: a link to the site's own hosts is the site's path.
+      const href = given && options.link ? options.link(given) : given;
       if (href && safeHref(href)) next = add({ type: "link", attrs: { href } });
       else if (href) options.leftover("unsafe or empty link");
     }
