@@ -127,6 +127,13 @@ test("FID-11: a difference the owner's decision keeps is counted apart, only whe
   expect(row.meets[1280]).toBe(false);
 });
 
+test("FID-2: a link's underline counts for the text drawn inside it, whatever element holds the text", async () => {
+  const para = (inner: string) => `<!doctype html><html><body><section builder-id="builder-l1" data-fid-id="builder-l1" data-fid-c="Text"><p style="font: 16px/24px sans-serif">Requests, which the ${inner} reviews.</p></section></body></html>`;
+  const live = await collected(para('<a href="/omb" style="color: rgb(84, 85, 91)">Office of Management and Budget</a>'), LIVE);
+  const here = await collected(para('<a href="/omb"><span style="color: rgb(84, 85, 91)">Office of Management and Budget</span></a>'), HERE);
+  for (const side of [live, here]) expect(side.runs.find((run) => run.text === "Office of Management and Budget")?.deco).toBe("underline");
+});
+
 test("FID-4: one color written two ways is one color, what only one side has is counted, and text hidden for the eye isn't measured", async () => {
   const live = await collected(page("live"), LIVE);
   const hidden = '<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Only for a screen reader</span>';

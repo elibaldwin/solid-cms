@@ -150,6 +150,15 @@ export function collect(options: CollectOptions): Collected {
     return found;
   };
   const transparent = (value: string) => color(value) === "transparent";
+  /** The nearest text decoration on the text's element or an inline ancestor of it. */
+  const decorationOf = (from: Element) => {
+    for (let at: Element | null = from; at && at !== document.body; at = at.parentElement) {
+      const style = getComputedStyle(at);
+      if (style.textDecorationLine !== "none") return style.textDecorationLine;
+      if (!style.display.startsWith("inline")) break;
+    }
+    return "none";
+  };
   /** Where a block's ground is drawn: its root, or the one child that fills it. */
   const groundOf = (root: Element) => {
     const rootBox = root.getBoundingClientRect();
@@ -274,7 +283,8 @@ export function collect(options: CollectOptions): Collected {
       case: style.textTransform,
       style: style.fontStyle,
       color: color(style.color),
-      deco: style.textDecorationLine,
+      // The decoration the text is drawn with: a link's underline reaches the spans inside it, which don't say so.
+      deco: decorationOf(element),
       smooth: style.getPropertyValue("-webkit-font-smoothing") || "auto",
       ...(element.closest(".cms-rich-text, .uf-rich-text") ? { rich: true } : {}),
     };
