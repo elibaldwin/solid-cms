@@ -18,3 +18,23 @@ test("RT-6: an indented paragraph or heading says how far, for the site's styles
   expect(html).toMatch(/<h3 data-indent="1" style="--cms-indent: ?1;?">In one<\/h3>/);
   expect(html).toContain("<p>Flush</p>");
 });
+
+test("a link's text color is drawn on the link itself, as Quill writes it, and only once", () => {
+  const html = renderToString(() => (
+    <RichText
+      doc={{
+        content: [
+          {
+            type: "paragraph",
+            content: [
+              { type: "text", text: "the ", marks: [{ type: "textColor", attrs: { token: "palette.grey.700" } }] },
+              { type: "text", text: "OMB", marks: [{ type: "link", attrs: { href: "/omb" } }, { type: "bold" }, { type: "textColor", attrs: { token: "palette.grey.700" } }] },
+            ],
+          },
+        ],
+      }}
+    />
+  )).replace(/<!--.*?-->/g, "");
+  expect(html).toMatch(/<a href="\/omb" style="color: ?var\(--palette-grey-700\);?"><strong>OMB<\/strong><\/a>/);
+  expect(html).toMatch(/<span style="color: ?var\(--palette-grey-700\);?">the <\/span>/);
+});

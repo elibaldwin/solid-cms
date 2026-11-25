@@ -94,16 +94,17 @@
 :where(.cms-rich-text, .uf-rich-text) :where(a:hover, a:focus-visible) {
   color: var(--color-text-highlight);
 }
-/* Above the site's own link color: the live .link turns magenta whatever color the text was given. */
+/* Above the site's own link color, and the stored one a link carries on itself: the live .link turns magenta under the
+   pointer and on focus whatever color the text was given (rich-text.module.css, !important). */
 :is(.cms-rich-text, .uf-rich-text) a:is(:hover, :focus-visible) {
-  color: var(--color-text-highlight);
+  color: var(--color-text-highlight) !important;
 }
 :is(.cms-rich-text, .uf-rich-text) a:focus-visible {
   border-color: var(--color-secondary-on-white);
   outline: none;
 }
-:where(.cms-rich-text, .uf-rich-text) :where(a:active) {
-  color: var(--palette-magenta-800);
+:is(.cms-rich-text, .uf-rich-text) a:active {
+  color: var(--palette-magenta-800) !important;
   text-decoration-color: var(--palette-magenta-800);
 }
 /* Quill wrapped pasted links in an underline, which doubles the link's own. */

@@ -17,9 +17,15 @@ interface RichTextNode {
   marks?: { type: string; attrs?: { href?: string; ref?: string; token?: string; legacy?: string; theme?: string } }[];
 }
 
-function Text(props: { node: RichTextNode; depth: number }): JSX.Element {
-  const mark = () => props.node.marks?.[props.depth];
-  const rest = () => <Text node={props.node} depth={props.depth + 1} />;
+function Text(props: { node: RichTextNode; depth: number; skip?: number }): JSX.Element {
+  const mark = () => (props.depth === props.skip ? { type: "skipped" } : props.node.marks?.[props.depth]);
+  const rest = () => <Text node={props.node} depth={props.depth + 1} skip={props.skip} />;
+  // A link's text color is the link's own, as Quill writes it (<a style="color: …">): the link changes color on hover
+  // and focus itself, and draws its underline in it.
+  const linkColor = () => {
+    const at = props.node.marks?.findIndex((each, index) => index > props.depth && each.type === "textColor") ?? -1;
+    return at >= 0 && designMarkCss(props.node.marks![at]!) ? at : -1;
+  };
   // A link to a page that can't be read, or to somewhere unsafe, is shown as plain text.
   const href = () => {
     const to = mark()?.attrs?.href;
@@ -40,6 +46,11 @@ function Text(props: { node: RichTextNode; depth: number }): JSX.Element {
       </Match>
       <Match when={mark()?.type === "strike"}>
         <s>{rest()}</s>
+      </Match>
+      <Match when={mark()?.type === "link" && href() && linkColor() >= 0}>
+        <a href={href()} style={designMarkCss(props.node.marks![linkColor()]!)} data-legacy={props.node.marks![linkColor()]!.attrs?.legacy ? "" : undefined}>
+          <Text node={props.node} depth={props.depth + 1} skip={linkColor()} />
+        </a>
       </Match>
       <Match when={mark()?.type === "link" && href()}>
         <a href={href()}>{rest()}</a>
