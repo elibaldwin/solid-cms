@@ -39,7 +39,7 @@ test("REL-3: an answer card reads its page through its reference: the page's car
   await expect(card.locator(".uf-answer-card-pre")).toHaveText("Flow");
 });
 
-test("QUIET-3: a newsletter ask says what its configuration says; submitting says sign-up is off and sends nothing", async ({ page }, testInfo) => {
+test("QUIET-3, MATCH-8: a newsletter ask says what its configuration says; submitting says sign-up is off and sends nothing; the collapsed one's panel closes on Escape", async ({ page }, testInfo) => {
   ready(testInfo.project.name);
   await page.goto(PATH);
   const ask = page.locator(".uf-nl-inline");
@@ -66,6 +66,10 @@ test("QUIET-3: a newsletter ask says what its configuration says; submitting say
   await sheet.getByRole("button", { name: "Sign up for newsletter" }).click();
   await expect(sheet.getByRole("status")).toHaveText("Sign-up is off in this demo. Nothing was sent.");
   expect(sent).toEqual([]);
+  // MATCH-8: it is the side panel the header's subscribe opens, and closes as it does.
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("button", { name: "Get the river letter" })).toBeFocused();
 });
 
 test("QUIET-3: a video shows YouTube's thumbnail and asks its player's host for nothing until the reader presses play, then shows the host's own player", async ({ page }, testInfo) => {

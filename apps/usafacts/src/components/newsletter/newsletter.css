@@ -240,71 +240,27 @@
   }
 }
 
-/* The sheet: from the bottom on a phone, from the right from md up. */
-.uf-nl-sheet {
-  width: 100%;
-  max-width: 100%;
-  min-height: 75dvh;
-  max-height: 75dvh;
-  margin: auto 0 0;
-  padding: var(--spacing-M) var(--spacing-XS) var(--spacing-mXXL);
-  border: 0;
-  border-radius: var(--radius-md) var(--radius-md) 0 0;
-  background: var(--color-background-light);
-  color: var(--color-primary-on-white);
-  box-shadow: var(--shadow-app);
+/* The collapsed ask's panel (inline-newsletter-collapsed.tsx): the subscribe sheet's frame and body, three quarters
+   of the screen tall on a phone, its lines in body-lg and the form M under them. */
+@media not (--breakpoint-md) {
+  .uf-modal.uf-nl-panel {
+    min-height: 75dvh;
+    max-height: 75dvh;
+  }
 }
-.uf-nl-sheet::backdrop {
-  background: color-mix(in srgb, var(--palette-black) 40%, transparent);
-}
-.uf-nl-close {
-  display: flex;
-  justify-content: flex-end;
-  margin: 0 0 var(--spacing-S);
-}
-.uf-nl-close button {
-  display: flex;
-  padding: var(--spacing-base-L);
-  border: 0;
-  border-radius: var(--radius-full);
-  background: var(--color-background-medium);
-  color: inherit;
-  cursor: pointer;
-}
-.uf-nl-close svg {
-  width: 1rem;
-  height: 1rem;
-}
-.uf-nl-sheet-title {
-  margin: var(--spacing-M) 0 0;
-  font-size: var(--type-display-2-font-size);
-  letter-spacing: var(--type-display-2-letter-spacing);
-  font-weight: var(--type-display-2-font-weight);
-  line-height: var(--type-display-2-line-height);
-}
-.uf-nl-sheet-text {
-  margin: var(--spacing-S) 0 0;
+.uf-nl-panel-text {
+  margin: 0;
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-lg-font-size);
   letter-spacing: var(--type-body-lg-letter-spacing);
   font-weight: var(--type-body-lg-font-weight);
   line-height: var(--type-body-lg-line-height);
 }
-.uf-nl-sheet .uf-signup {
-  margin-top: var(--spacing-M);
+.uf-subscribe-text.uf-nl-panel-text {
+  margin-top: var(--spacing-S);
 }
-@media (--breakpoint-md) {
-  .uf-nl-sheet {
-    width: 36rem;
-    min-height: 100dvh;
-    max-height: 100dvh;
-    margin: 0 0 0 auto;
-    padding: var(--spacing-M) var(--spacing-mXL);
-    border-radius: 0;
-  }
-  .uf-nl-close {
-    margin-bottom: var(--spacing-mXL);
-  }
+.uf-nl-panel .uf-subscribe-form {
+  margin-top: var(--spacing-M);
 }
 
 /* Highlight: the large letter, the title, and the form beside it from lg up. */

@@ -1,6 +1,7 @@
 import { editable } from "@cms/solid/edit";
-import { createSignal, Show } from "solid-js";
+import { createSignal, createUniqueId, Show } from "solid-js";
 import { Icon } from "../../icons/Icon";
+import { Panel } from "../modal/Panel";
 
 /** A newsletter's configuration, as the block's list reads it: what it says, in place of the block's own words. */
 interface ListConfig {
@@ -149,51 +150,42 @@ export function AsideView(props: { title: Shown; description: Shown; id?: string
   );
 }
 
-/** One line that opens the ask in a sheet: from the right from md up, from the bottom on a phone. */
+/** One line that opens the ask in the side panel (from the bottom on a phone), as the header's subscribe does. */
 export function CollapsedView(props: { look: "clear" | "fill"; grey?: boolean; toggle: Shown; title: Shown; description: Shown; disclaimer?: string; id?: string; class?: string }) {
-  let sheet: HTMLDialogElement | undefined;
+  const own = createUniqueId();
+  const sheet = () => `${props.id ?? own}-sheet`;
   return (
     <div id={props.id} class={["uf-nl-collapsed", props.class]}>
-      <button type="button" class="uf-nl-trigger" data-look={props.look} data-grey={props.grey ? "" : undefined} aria-haspopup="dialog" onClick={() => sheet?.showModal()}>
+      <button type="button" class="uf-nl-trigger" data-look={props.look} data-grey={props.grey ? "" : undefined} aria-haspopup="dialog" command="show-modal" commandfor={sheet()}>
         <Envelope class="uf-nl-trigger-icon" name="envelope" />
         <span class="uf-nl-trigger-text" data-cms-edit={edit(props.toggle)}>
           {props.toggle.text}
         </span>
         <Arrow />
       </button>
-      <dialog
-        ref={(element) => {
-          sheet = element;
-        }}
-        class="uf-nl-sheet"
-        aria-label={props.title.text || "Newsletter signup"}
-        onClick={(event) => {
-          if (event.target === sheet) sheet.close();
-        }}
-      >
-        <form method="dialog" class="uf-nl-close">
-          <button type="submit" aria-label="Close">
-            <Icon name="close-16" />
-          </button>
-        </form>
-        <Letter />
-        <Show when={props.title.text}>
-          <h3 class="uf-nl-sheet-title" data-cms-edit={edit(props.title)}>
-            {props.title.text}
-          </h3>
-        </Show>
-        <Show when={props.description.text}>
-          <p class="uf-nl-sheet-text" data-cms-edit={edit(props.description)}>
-            {props.description.text}
-          </p>
-        </Show>
-        <Show when={props.disclaimer}>
-          <p class="uf-nl-sheet-text" data-cms-edit={editable("subscribeDisclaimer")}>
-            {props.disclaimer}
-          </p>
-        </Show>
-        <SignUp look="raised" />
-      </dialog>
+      <Panel id={sheet()} side="right" fit class="uf-subscribe-sheet uf-nl-panel" label={props.title.text || "Newsletter signup"}>
+        <div class="uf-subscribe-body">
+          <Icon name="letter-80" class="uf-subscribe-letter" />
+          <Show when={props.title.text}>
+            <h3 class="uf-subscribe-title" data-cms-edit={edit(props.title)}>
+              {props.title.text}
+            </h3>
+          </Show>
+          <Show when={props.description.text}>
+            <p class="uf-subscribe-text uf-nl-panel-text" data-cms-edit={edit(props.description)}>
+              {props.description.text}
+            </p>
+          </Show>
+          <Show when={props.disclaimer}>
+            <p class="uf-nl-panel-text" data-cms-edit={editable("subscribeDisclaimer")}>
+              {props.disclaimer}
+            </p>
+          </Show>
+        </div>
+        <div class="uf-subscribe-form">
+          <SignUp look="raised" />
+        </div>
+      </Panel>
     </div>
   );
 }
