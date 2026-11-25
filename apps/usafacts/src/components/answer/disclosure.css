@@ -52,13 +52,13 @@
   color: var(--color-primary-on-white);
   transform: none;
 }
+/* As live, the answer is as wide as the row's hover, its text XS in from each side. */
 .uf-dropdown-body {
-  margin: 0 var(--spacing-XS);
-  padding: var(--spacing-XXS) 0 var(--spacing-L);
+  padding: var(--spacing-XXS) var(--spacing-XS) var(--spacing-L);
   color: var(--color-secondary-on-white);
 }
 .uf-dropdown:last-child[open] .uf-dropdown-body {
-  border-bottom: 1px solid var(--color-hairline-on-white);
+  background: linear-gradient(var(--color-hairline-on-white), var(--color-hairline-on-white)) center bottom / calc(100% - 2 * var(--spacing-XS)) 1px no-repeat;
 }
 @media (--breakpoint-md) {
   .uf-dropdown summary:is(:hover, :focus-visible) {

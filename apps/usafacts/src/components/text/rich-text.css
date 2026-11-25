@@ -16,6 +16,10 @@
 :where(.cms-rich-text, .uf-rich-text) :where(h1, h2, h3, h4, h5, h6) {
   color: var(--color-primary-on-white);
 }
+/* An empty paragraph is a blank line, as the live editor's <p><br></p> is. */
+:where(.cms-rich-text, .uf-rich-text) :where(p:empty) {
+  min-height: 1lh;
+}
 :where(.cms-rich-text, .uf-rich-text) :where(strong) {
   font-weight: 600;
 }
