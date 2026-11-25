@@ -113,8 +113,10 @@ export async function measureInteractions(page: Page, options: InteractOptions, 
       const box = await page.evaluate(({ index, inHeader }) => {
         const element = document.querySelector(`[data-fid-ctl="${index}"]`) as HTMLElement | null;
         if (!element) return null;
+        // The page scrolls to the control, and nothing inside it does: scrollIntoView would also scroll a carousel's
+        // track to a later slide, and leave it there for the controls measured after.
         if (inHeader) scrollTo(0, 0);
-        else element.scrollIntoView({ block: "center" });
+        else scrollTo(scrollX, scrollY + element.getBoundingClientRect().top - innerHeight / 2 + element.getBoundingClientRect().height / 2);
         const rect = element.getBoundingClientRect();
         return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, w: rect.width, h: rect.height };
       }, control);
