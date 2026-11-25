@@ -15,6 +15,8 @@ export default function SectionIntro(props: { preHeading?: string; title?: strin
   const background = () => (BACKGROUNDS.has(props.backgroundBannerConfig ?? "") ? props.backgroundBannerConfig!.slice(-1) : String((hashed(props.title ?? "") % 3) + 1));
   return (
     <section id={props.id} class={["uf-section-intro", props.class]} data-background={background()}>
+      {/* As live (section-intro.tsx): the ground is a layer behind the content, not the section's own. */}
+      <span class="uf-section-intro-ground" aria-hidden="true" />
       <div class="uf-layout">
         <div class="uf-layout-grid">
           <div class="uf-section-intro-inner">

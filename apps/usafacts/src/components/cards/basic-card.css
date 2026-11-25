@@ -164,7 +164,8 @@ a.uf-basic-card[data-type="highlighted"]:is(:hover, :focus-visible) {
   background: var(--color-button-extra-light);
 }
 .uf-basic-card[data-type="highlighted"] .uf-basic-card-title {
-  font-size: var(--type-badge-text-font-size);
+  /* As live's "text-sm badge-text": badge-text has no size of its own. */
+  font-size: var(--type-body-sm-font-size);
   font-family: var(--type-badge-text-font-family);
   text-transform: var(--type-badge-text-text-transform);
   font-weight: var(--type-badge-text-font-weight);

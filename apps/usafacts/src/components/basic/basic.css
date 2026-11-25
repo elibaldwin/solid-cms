@@ -225,9 +225,15 @@
 .uf-section-intro {
   --intro-edge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40V22h30V8h26v14h40V0h34v18h44V6h30v20h40V12h36v16h34V4h38v24h48V40Z'/%3E%3C/svg%3E");
   position: relative;
+  isolation: isolate;
   padding-block: calc(var(--spacing-dXXL) - var(--spacing-L)) var(--spacing-dXXL);
-  background: var(--palette-magenta-500);
   color: var(--color-primary-on-dark);
+}
+.uf-section-intro-ground {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--palette-magenta-500);
 }
 .uf-section-intro::before,
 .uf-section-intro::after {
