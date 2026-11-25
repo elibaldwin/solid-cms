@@ -32,7 +32,10 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Next step
 
-1. M43: the fidelity tool (FID-1 to FID-8, FID-13) and its baseline on about 120 pages; redirects (REDIR-1 to REDIR-5); the icons (ICON-1 to ICON-4). Then M44: the shared causes and the shells.
+1. M43, where it stands (2026-11-25):
+   - Redirects (REDIR-1 to REDIR-5, d434640 to 90c6950) and icons (ICON-1 to ICON-4, cdb7c80) are committed; `check` passes. Still to do: `cms migrate` and `bun run redirects:load` on the real `cms_usafacts`, the sweep, `verify`, their DECISIONS entries, and moving their ids out of Open.
+   - The fidelity tool is in progress, not committed yet: the sample (`src/fidelity-sample.ts`, 120 pages, by `scripts/fidelity/pick.ts`), the collector (`scripts/fidelity/collect.ts`) and record and replay (`scripts/fidelity/record.ts`). One page is recorded under `.data/fidelity/live` (the Oklahoma Medicaid answer page) and replays the same as recorded. Next: block marks here (`data-fid-id`, `data-fid-c`, `data-fid-part`), pairing and scores, the report, the FID-8 and FID-13 tests, then recording the other 119 pages once and the baseline.
+2. Then M44: the shared causes and the shells.
 
 ## How to run
 
