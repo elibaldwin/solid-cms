@@ -278,6 +278,8 @@ async function openOne(page: Page, name: string, how: "click" | "hover", opener:
     await page.mouse.wheel(0, 12);
   }
   await page.waitForTimeout(400);
+  // What the scroll set moving (a section that fades in as it comes into view) settles before what shows is noted.
+  await settleMotion(page);
   await page.evaluate(noteShown);
   try {
     // Pressed where it stands, as a reader would: Playwright's own press scrolls the control first, and a scroll up
