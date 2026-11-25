@@ -163,6 +163,5 @@ Where a component or a part of the shell stays short of FID-10, and why. The sco
 | Part | Kind | Why | Cost |
 |---|---|---|---|
 | RichText | decision | OWN-4: a color the content stores from the retired palette is drawn as the current palette's: #54555b, the old grey 800, as grey.700 (#4E4E4E). The live site draws the stored value. | 6.7 points of color (276 of 4,143 runs, M44). |
-| shell:footer | QUIET-3 | The live footer's Consent Preferences button opens the consent service, which isn't called here; it isn't drawn. | 2.6 points of presence. |
 | shell:parent-guides | content | A guide card counts the guide's Answer Cards that name a page. Two of the immigration guide's eight name pages the export doesn't have, so it reads 6 articles here and 8 there, on each guide page that lists it. | 25 points of presence on the three guide pages. |
 | shell:sources | content | The live site lists an answer page's agencies in the order its content service returns their datasets; here they are in the page's own order, so a page with several agencies can list them in another order. | 3.3 points of presence over the sample (7.5 on the explainers); the part meets FID-10. |

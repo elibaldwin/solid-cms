@@ -200,12 +200,6 @@ export const fidelityExceptions: readonly FidelityException[] = [
     cost: "6.7 points of color (276 of 4,143 runs, M44).",
   },
   {
-    part: "shell:footer",
-    kind: "QUIET-3",
-    reason: "The live footer's Consent Preferences button opens the consent service, which isn't called here; it isn't drawn.",
-    cost: "2.6 points of presence.",
-  },
-  {
     part: "shell:parent-guides",
     kind: "content",
     reason: "A guide card counts the guide's Answer Cards that name a page. Two of the immigration guide's eight name pages the export doesn't have, so it reads 6 articles here and 8 there, on each guide page that lists it.",

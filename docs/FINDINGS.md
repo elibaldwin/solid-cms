@@ -1167,3 +1167,21 @@ Two components fell against the baseline on the tool's account, not the drawing'
 
 **The gates.** The side-by-side was redone, usafacts.org's shots from the recordings, every shot 200. `verify` passes. A full fidelity run takes about 16 minutes (FID-16 is M45's first item).
 
+### M44, measured again after a look at the crops
+
+The peer looked at M44's footer crops beside the live ones and found two differences its 100 / 100 / 100 / 97.4 missed: text drawn heavier at the same weight (the live body sets `antialiased`; this site set no smoothing), and a note where the live footer draws its email field and arrow, which the collector didn't see. The collector now reads each run's font smoothing with its type, and collects form fields; the site smooths its glyphs, and the header and footer draw the live sign-up forms, inert (QUIET-3). Measured in two steps, so what moved because of the tool is told apart from what moved because of the drawing:
+
+| | Type | Color | Layout | Presence |
+|---|---|---|---|---|
+| M44 as first saved, 1280 | 93.8 | 97.2 | 92.9 | 82.9 |
+| The new collector, old drawing | 0 | 97.1 | 92.6 | 81.6 |
+| The new drawing (M44 now) | 93.9 | 97.2 | 92.8 | 83.7 |
+
+The tool alone took type to 0 on every component, since smoothing differed on every run, and the footer's presence from 97.4 to 92.6 (its field and arrow). The drawing brought type back and took the footer and the header to 100 / 100 / 100 / 100 at both widths. Two exceptions changed: the footer's "Consent Preferences" was never counted (the collector leaves the consent service's elements out), so its missing points were the form all along, and that exception is gone. BigNumberGroup's presence, 90 at the baseline and 88 at the first M44, is 90 again: one of its pages had been measured at the time limit. Its ten missing items are its "Source: …" lines, which M45's MATCH-8 brings.
+
+**MATCH-3 gets a habit:** once a part reaches the standard, its two crops are looked at side by side before it is called done.
+
+### The tool's speed (FID-16)
+
+A full run of the 120 pages took 16 to 20 minutes, with 31 of its 240 sides at the 40 s limit, all on this site's side. Two causes held a page at the limit on every run: lazy images in closed parts (a hidden tab's icons) or outside the viewport across (a carousel's other slides), which never load and were waited for; and requests a recording kept with no answer (an image its host never answered), which Playwright's replay holds open for ever. Neither changed what was drawn, so the scores of the pages that waited stand. With both fixed, this site's other hosts replayed and the scroll's waits cut to what a replay needs: a full run takes 141 s, a page that waited 160 s takes 3 s, and none reaches the limit. The side-by-side and the sweep share the image wait, so they gain too.
+
