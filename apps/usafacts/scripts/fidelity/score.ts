@@ -3,7 +3,7 @@ import type { Box, Collected, CollectedImage, CollectedRun } from "./collect";
 // FID-3 and FID-4: pairs what the live site drew with what this one drew, and scores each component on type, color,
 // layout and presence. Pure: it reads two collections and says what differs.
 
-export type Kind = "missing" | "extra" | "smoothing" | "family" | "size" | "weight" | "line-height" | "letter-spacing" | "case" | "color" | "background" | "border" | "radius" | "across" | "order" | "width" | "left";
+export type Kind = "missing" | "extra" | "smoothing" | "family" | "size" | "weight" | "line-height" | "letter-spacing" | "case" | "color" | "background" | "border" | "radius" | "across" | "order" | "width" | "left" | "surface" | "behind";
 
 export interface Mismatch {
   component: string;
@@ -96,7 +96,7 @@ function owners(side: Collected, types: ReadonlyMap<string, string>, rules: read
     for (let at = block.parent; at !== null; at = side.blocks[at]!.parent) if (hiddenInside.has(nameOf(at)) || branches.has(nameOf(at))) flagged = true;
     if (block.part === null && !DRAW_NOTHING.has(nameOf(index))) out.set(key, { key, component: nameOf(index), box: block.box, ground: block.ground, block: index, runs: [], images: [], flagged });
   });
-  for (const part of side.parts) if (!out.has(`p:${part.name}`)) out.set(`p:${part.name}`, { key: `p:${part.name}`, component: `shell:${part.name}`, box: part.box, runs: [], images: [], flagged: false });
+  for (const part of side.parts) if (!out.has(`p:${part.name}`)) out.set(`p:${part.name}`, { key: `p:${part.name}`, component: part.name.startsWith("state:") ? part.name : `shell:${part.name}`, box: part.box, runs: [], images: [], flagged: false });
   /** The owner of an item: its part, else its nearest block that draws something of its own. */
   const ownerOf = (part: string | null, block: number | null) => {
     if (part !== null) return out.get(`p:${part}`);
@@ -302,10 +302,12 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
   };
   const liveOnce = once(leftLive);
   const hereOnce = once(leftHere);
-  const hereByText = new Map(leftHere.filter(({ run }) => hereOnce.get(words(run.text)) === 1).map((entry) => [words(entry.run.text), entry]));
+  // What an opened state holds pairs only inside the state: its text found elsewhere on the page isn't the state drawn.
+  const inState = (owner: Owner) => owner.component.startsWith("state:");
+  const hereByText = new Map(leftHere.filter(({ run, owner }) => !inState(owner) && hereOnce.get(words(run.text)) === 1).map((entry) => [words(entry.run.text), entry]));
   const matchedHere = new Set<CollectedRun>();
   for (const { run, owner } of leftLive) {
-    const other = liveOnce.get(words(run.text)) === 1 ? hereByText.get(words(run.text)) : undefined;
+    const other = !inState(owner) && liveOnce.get(words(run.text)) === 1 ? hereByText.get(words(run.text)) : undefined;
     // A pair found across the page counts for this site's component, which knows its name; the live block it sits in
     // can be another one's (a component drawn inside its parent's markup).
     const component = other ? other.owner.component : owner.component;
@@ -321,6 +323,33 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
     if (matchedHere.has(run) || owner.flagged || hereOnlyAllowed(run) || quiet(owner.component)) continue;
     tally(owner.component).extra++;
     result.mismatches.push({ component: owner.component, kind: "extra", live: "", here: run.text.slice(0, 80) });
+  }
+  // FID-9: an opened state's surface against the screen (its left and top edges, width and height, within 8 px or 2%),
+  // and what lies behind it.
+  const hereStates = new Map((here.states ?? []).map((state) => [state.name, state]));
+  for (const state of live.states ?? []) {
+    if (!state.opened || !state.screen || !state.view) continue;
+    const component = `state:${state.name}`;
+    const t = tally(component);
+    const other = hereStates.get(state.name);
+    if (!other?.opened || !other.screen) {
+      result.mismatches.push({ component, kind: "missing", live: "opens", here: other?.why ?? "not measured" });
+      t.layout[1] += 4;
+      t.color[1]++;
+      continue;
+    }
+    const names = ["left", "top", "width", "height"];
+    state.screen.forEach((value, at) => {
+      const extent = state.view![at % 2]!;
+      t.layout[1]++;
+      if (Math.abs(value - other.screen![at]!) <= Math.max(8, extent * 0.02)) t.layout[0]++;
+      else result.mismatches.push({ component, kind: "surface", live: `${names[at]} ${value}`, here: `${names[at]} ${other.screen![at]}` });
+    });
+    const behind = (side: { color: string; filter: string }) => `${side.color} ${side.filter}`;
+    const sameBehind = state.behind && other.behind && (state.behind.color === other.behind.color || (state.behind.color.startsWith("rgb") || state.behind.color.startsWith("color") ? sameColor(state.behind.color, other.behind.color) : false)) && state.behind.filter === other.behind.filter;
+    t.color[1]++;
+    if (sameBehind) t.color[0]++;
+    else result.mismatches.push({ component, kind: "behind", live: state.behind ? behind(state.behind) : "?", here: other.behind ? behind(other.behind) : "?" });
   }
   return result;
 }

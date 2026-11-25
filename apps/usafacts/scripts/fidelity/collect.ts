@@ -44,6 +44,9 @@ export interface CollectedImage {
 }
 
 export interface Collected {
+  /** FID-9: the states opened on this page at this width, and FID-15: the live controls that open something. */
+  states?: import("./opened").StateResult[];
+  controls?: ReturnType<typeof import("./opened").listControls>;
   url: string;
   width: number;
   height: number;

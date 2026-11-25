@@ -2177,3 +2177,20 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **The shells' parts in the measurement are named here and found there by selectors** that hold across the answer, article, viz lab and guide layouts; a live selector that fit only one layout was a tool fault, fixed and re-collected from the recordings.
 - **An exception is data in `src/states.ts`** (`fidelityExceptions`), printed by `bun run components` with its kind, reason and cost.
 
+## 0158 — How the fidelity tool opens a state (FID-9, FID-15)
+
+**Status:** active. 2026-11-25.
+
+- **The list is in the tool.** `scripts/fidelity/opened.ts` names each state from appendix B with:
+  - the control that opens it on each side (a selector, and the control's text or label where needed);
+  - click or hover;
+  - its widths;
+  - the two sample pages it is measured on, picked from the live pages' controls, of two kinds where the sample has both.
+  The live selectors aren't tied to `main`: some live pages have none.
+- **The surface is found, not named.** Before the control is pressed, the tool notes what shows. After, the surface is the nearest container of what newly shows and holds something; a scrim holds nothing, so it isn't the surface. What is laid out but clipped to nothing by a folded container counts as not showing, so a table row's details are found. The surface is collected as the part `state:<name>`, its box is compared against the screen within 8 px or 2%, and what lies behind it is compared too: a modal dialog's backdrop, or a fixed layer covering the screen.
+- **Each state starts as a first visit.** After each state the page's storage is cleared and the page is loaded again: the live site reopens a panel it remembers as open, and a section unfolded in place doesn't close. While recording, the recorder opens the states and closes each with Escape instead, so the page is asked for once.
+- **A state's text pairs only inside the state.** Its text found elsewhere on the page isn't the state drawn. A state that opens live and not here costs every item it holds, plus its surface and backdrop.
+- **What a recording lacks.** Calls that only report what the reader did (YouTube's logging, Builder's and Cloudflare's tracking) and frames' own pages (a frame is measured by its box) don't count as missing. Three pages were retaken for their states: two whose sources "See all" shows agency logos, and `/mcp`, whose accordion uses an italic face. The recorder doesn't open the video states or the brand articles sheet: their player and their list aren't measured.
+- **Nested states** (a picker's folding group, a sources panel with several agencies) aren't on any recorded page. Pages that have them are added to the sample in M46, under FID-6's rule.
+- **FID-15:** on every run, the live controls that say they open something (`aria-expanded`, `aria-haspopup`, a tab, a `summary`) are listed with the state that covers each. The report's "Controls with no state" is empty.
+

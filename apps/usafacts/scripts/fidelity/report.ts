@@ -1,4 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import type { Collected } from "./collect";
+import { LEFT_OUT, STATES, type StateResult } from "./opened";
 import { copyFile, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
@@ -16,6 +18,9 @@ export interface PageResult {
   type: string;
   width: number;
   score: PageScore;
+  /** FID-9: the states opened on each side; FID-15: the live page's controls that open something. */
+  states?: { live: StateResult[]; here: StateResult[] };
+  controls?: NonNullable<Collected["controls"]>;
 }
 
 /** FID-10: what "matches" means at the end of a component's milestone. */
@@ -24,6 +29,47 @@ export const STANDARD: Record<number, { type: number; color: number; layout: num
   390: { type: 98, color: 98, layout: 85, presence: 95 },
 };
 const SCORES = ["type", "color", "layout", "presence"] as const;
+
+/** FID-9's section: each state, where it was opened, and how it went on each side. */
+function statesSection(results: readonly PageResult[]): string[] {
+  const lines = ["## Opened states (FID-9)", "", "Each state is opened as the live site opens it, on the pages named in `scripts/fidelity/opened.ts`, and scored as its part `state:<name>` in the table above. Its surface is compared against the screen (left, top, width and height, within 8 px or 2%) and so is what lies behind it.", "", "| State | Page | Width | Live | Here | Refused |", "|---|---|--:|---|---|--:|"];
+  const show = (state: StateResult | undefined) => (!state ? "not measured" : state.opened ? `opens: ${state.screen!.map(Math.round).join(", ")}${state.behind && state.behind.color !== "none" ? `; behind ${state.behind.color}${state.behind.filter !== "none" ? ` ${state.behind.filter}` : ""}` : ""}` : state.why ?? "doesn't open");
+  for (const state of STATES) {
+    for (const result of results) {
+      if (!result.states) continue;
+      for (const name of [state.name, ...(state.nested ? [`${state.name}/${state.nested.name}`] : [])]) {
+        const live = result.states.live.find((each) => each.name === name);
+        const here = result.states.here.find((each) => each.name === name);
+        if (!live && !here) continue;
+        lines.push(`| ${name} | ${result.path} | ${result.width} | ${show(live)} | ${show(here)} | ${live?.refused ?? 0} |`);
+      }
+    }
+  }
+  const unrecorded = new Set(STATES.filter((state) => state.unrecorded).map((state) => state.name));
+  const retake = results.filter((result) => result.states?.live.some((state) => state.refused > 0 && !unrecorded.has(state.name)));
+  lines.push(
+    "",
+    retake.length ? `Opening a state asked for something a recording lacks on ${new Set(retake.map((result) => result.path)).size} pages: ${[...new Set(retake.map((result) => result.path))].join(", ")}. Retake each with \`--refresh-live <path>\`; the recorder opens the states (FID-9).` : "No state asked for anything its recording lacks.",
+    `The recorder doesn't open ${[...unrecorded].join(", ")}: what they fetch (a video's player, a list a service fills) isn't measured, so their Refused count stays.`,
+    "",
+  );
+  lines.push("Left out, each with its reason:", "", ...LEFT_OUT.map((entry) => `- ${entry.name}: ${entry.reason}`), "");
+  return lines;
+}
+
+/** FID-15: the live controls that open or switch something, that no state covers. */
+function controlsSection(results: readonly PageResult[]): string[] {
+  const uncovered = new Map<string, Set<string>>();
+  for (const result of results) for (const control of result.controls ?? []) if (!control.covered) (uncovered.get(`${control.part} | ${control.tag} | ${control.text}`) ?? uncovered.set(`${control.part} | ${control.tag} | ${control.text}`, new Set()).get(`${control.part} | ${control.tag} | ${control.text}`)!).add(result.path);
+  const lines = ["## Controls with no state (FID-15)", "", "Controls on the recorded live pages that say they open or switch something (aria-expanded, aria-haspopup, a tab, a summary) and that no state, and no entry left out, covers.", ""];
+  if (!uncovered.size) return [...lines, "None.", ""];
+  lines.push("| Where | Control | Text | Pages |", "|---|---|---|--:|");
+  for (const [key, pages] of [...uncovered].sort((a, b) => b[1].size - a[1].size)) {
+    const [part, tag, text] = key.split(" | ");
+    lines.push(`| ${part} | ${tag} | ${(text ?? "").replaceAll("|", "\\|") || "(no text)"} | ${pages.size} |`);
+  }
+  return [...lines, ""];
+}
 
 /** Why a component has nothing to compare, where that is known. */
 export const NOT_COMPARED: Readonly<Record<string, string>> = {
@@ -161,6 +207,8 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
     "",
     ...notCompared.map((row) => `- ${row.component}: ${NOT_COMPARED[row.component] ?? "no element of it on the live pages of the sample, and nothing of it paired across the page."}`),
     "",
+    ...statesSection(results),
+    ...controlsSection(results),
     "## The commonest mismatches, every component together (MATCH-1)",
     "",
     "| Width | Kind | Live → here | Runs |",

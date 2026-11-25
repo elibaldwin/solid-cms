@@ -2,10 +2,14 @@ import { chromium } from "@playwright/test";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fidelitySample } from "../../src/fidelity-sample";
+import type { Collected } from "./collect";
+import { measureStates, STATES } from "./opened";
 import { hasRecording, LIVE, readMeta, record, recordingDir } from "./record";
 
 // FID-13: records each sample page that has no recording yet, one at a time, asking the live site once. A page that
 // has one is recorded again only when it is named with --refresh-live; there is no way to refresh them all.
+
+const RECORD_OPTIONS = { idAttribute: "builder-id", nameAttribute: null, partAttribute: null, partSelectors: {}, ignore: "" };
 
 export const liveRoot = resolve(import.meta.dir, "../../.data/fidelity/live");
 
@@ -41,7 +45,17 @@ export async function recordMissing(paths: readonly string[], refresh: readonly 
       const dir = recordingDir(liveRoot, page.path);
       const why = refresh.includes(page.path) && hasRecording(dir) ? `again (recorded ${(await readMeta(dir)).at})` : "for the first time";
       log(`usafacts.org ${index + 1} of ${wanted.length}: ${page.path}, ${why}`);
-      const meta = await record(browser, LIVE, page.path, dir);
+      // FID-9: the recorder opens the page's states too, so what they fetch is in the recording. Each closes with Escape
+      // rather than a fresh load, so the page is asked for once.
+      const meta = await record(browser, LIVE, page.path, dir, async (tab, width) => {
+        const into = { runs: [], images: [], parts: [] } as unknown as Collected;
+        const close = async () => {
+          await tab.keyboard.press("Escape").catch(() => {});
+          await tab.mouse.move(0, 0).catch(() => {});
+          await tab.waitForTimeout(400);
+        };
+        await measureStates(tab, { path: page.path, side: "live", width, collectOptions: RECORD_OPTIONS, into, reload: close, refusedSince: () => 0, states: STATES.filter((state) => !state.unrecorded) });
+      });
       log(`  ${meta.status ?? meta.error}, ${meta.requests} requests${meta.heldBack.length ? `, held back: ${meta.heldBack.join(", ")}` : ""}`);
     }
   } finally {

@@ -15,6 +15,8 @@ export const WIDTHS = [1280, 390] as const;
 // Services the live pages call that have nothing to do with how they look: analytics, telemetry, ads, sign-up, chat
 // and consent. They're never asked, so they aren't in a recording either.
 export const HELD_BACK = /(^|\.)(googletagmanager\.com|google-analytics\.com|analytics\.google\.com|doubleclick\.net|googlesyndication\.com|googleadservices\.com|posthog\.com|klaviyo\.com|kmail-lists\.com|termly\.io|datadoghq\.com|datadoghq\.eu|podscribe\.com|facebook\.com|facebook\.net|linkedin\.com|licdn\.com|ads-twitter\.com|analytics\.twitter\.com|hotjar\.com|clarity\.ms|bat\.bing\.com|segment\.com|segment\.io|tiktok\.com|ipapi\.co|ipinfo\.io|sentry\.io|newrelic\.com|nr-data\.net|vercel-insights\.com)$/i;
+/** Calls on hosts a page needs that only report what the reader did: refused like the services above, and not counted. */
+export const HELD_BACK_PATHS = /^https:\/\/(cdn\.builder\.io\/api\/v1\/track|usafacts\.org\/cdn-cgi\/rum|www\.youtube\.com\/(youtubei\/v1\/(log_event|att\/)|generate_204)|jnn-pa\.googleapis\.com\/)/;
 /** The consent banner is hidden, never answered. */
 export const HIDE_CONSENT = "#termly-code-snippet-support, [class*='termly-styles-root'], [id^='termly-'], [class^='termly-styles'] { display: none !important; }";
 

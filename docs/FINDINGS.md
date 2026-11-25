@@ -1202,3 +1202,21 @@ Layout is scored across and by order: an item counts when it is within 8 px acro
 - the header's search is 32 px; on a phone the menu and search are bare icons in L squares;
 - the 390 statement hyphenates as the live one does.
 
+## v8 — M45: opened states (FID-9, FID-15)
+
+The tool opens 27 states on two sample pages each, as the live site opens them, on both sides. The baseline (2026-11-25):
+- 67 openings open on both sides, and 23 open live but not here:
+  - header "More" opens on hover live, and here only on a click;
+  - search is inert until SEARCH-1 in M46;
+  - sources "See all", annotations, the "How we can help" dialog, related by place and "More topics" have no counterpart drawn;
+  - chart downloads and table rows have no counterpart on the pages measured.
+- Where both open, the commonest difference is the surface:
+  - The live panels are 520 px wide, from the left (the title picker) or the right (sources, methodology, AI, subscribe, the collapsed newsletter), over a 20% black scrim.
+  - Here the picker and subscribe sheets are 1080 px wide from the right.
+  - The sources panels here unfold in place, which FID-9 counts as failing on layout.
+- No state meets FID-10 yet. That is MATCH-8's work.
+
+What a state's opening needed that its recording lacked: agency logos on two pages, and an italic face on `/mcp`. Those three pages were retaken, with the recorder opening their states. YouTube's player and logging, frames' own pages and the brand articles list aren't measured, so they weren't retaken.
+
+The live site reopens a panel it remembers as open, so each state starts from a fresh load with the page's storage cleared. Without that, one open panel blocked every state after it on the page.
+

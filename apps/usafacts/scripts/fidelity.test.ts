@@ -4,6 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { collect, type CollectOptions } from "./fidelity/collect";
+import { measureStates, type OpenedState } from "./fidelity/opened";
 import { record, replayContext, walk } from "./fidelity/record";
 import { rowScores } from "./fidelity/report";
 import { emptyTally, percent, scorePage } from "./fidelity/score";
@@ -166,5 +167,48 @@ test("FID-10: a score with nothing compared is no pass, and a row is ticked only
   expect(partial.meets[1280]).toBe(true);
   expect(partial.meets[390]).toBe(false);
   expect(partial.measured).toBe(8);
+});
+
+test("FID-9 and FID-8: a difference planted inside an opened state is reported, and a state that doesn't open here scores nothing present", async () => {
+  const sheet = (side: "live" | "here", color: string, menuOpens: boolean) => `<!doctype html><html><head><style>
+    body { margin: 0; font: 400 16px/24px sans-serif; color: rgb(34, 34, 34); }
+    .panel { position: fixed; top: 0; right: 0; width: 520px; height: 100vh; background: #fff; display: none; }
+    .panel.open { display: block; }
+    .panel p { color: ${color}; margin: 24px; }
+  </style></head><body>
+    <header ${side === "here" ? 'data-fid-part="header"' : ""}>
+      <button id="sources" onclick="document.getElementById('a').classList.add('open')">Sources</button>
+      <button id="menu" ${menuOpens ? "onclick=\"document.getElementById('b').classList.add('open')\"" : ""}>Menu</button>
+    </header>
+    <div class="panel" id="a"><p>Where the numbers come from</p></div>
+    <div class="panel" id="b"><p>Every topic</p></div>
+  </body></html>`;
+  const states: OpenedState[] = [
+    { name: "sources", about: "a panel", how: "click", widths: [1280], live: { css: "#sources" }, here: { css: "#sources" }, pages: ["/page"] },
+    { name: "menu", about: "a menu", how: "click", widths: [1280], live: { css: "#menu" }, here: { css: "#menu" }, pages: ["/page"] },
+  ];
+  const measured = async (html: string, side: "live" | "here", options: CollectOptions) => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    try {
+      const tab = await context.newPage();
+      await tab.setContent(html);
+      const into = await tab.evaluate(collect, options);
+      into.states = await measureStates(tab, { path: "/page", side, width: 1280, collectOptions: options, into, reload: () => tab.setContent(html), refusedSince: () => 0, states });
+      return into;
+    } finally {
+      await context.close();
+    }
+  };
+  const live = await measured(sheet("live", "rgb(84, 85, 91)", true), "live", LIVE);
+  expect(live.states!.map((state) => state.opened)).toEqual([true, true]);
+  const here = await measured(sheet("here", "rgb(0, 0, 0)", false), "here", HERE);
+  const score = scorePage(live, here, types);
+  expect(score.mismatches.filter((each) => each.component.startsWith("state:")).map(({ component, kind, live, here }) => ({ component, kind, live, here }))).toEqual([
+    { component: "state:sources", kind: "color", live: "rgb(84, 85, 91)", here: "rgb(0, 0, 0)" },
+    { component: "state:menu", kind: "missing", live: "Every topic", here: "" },
+    { component: "state:menu", kind: "missing", live: "opens", here: "nothing showed" },
+  ]);
+  expect(score.components["state:sources"]!.layout).toEqual([5, 5]);
+  expect(score.components["state:menu"]!.presence).toEqual([0, 1]);
 });
 
