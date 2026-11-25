@@ -1,6 +1,6 @@
 # Code-First Visual CMS — v8 Requirements: Fidelity, Component by Component
 
-Status: **draft for the owner's review** (2026-11-24). Not started. Builds on v1 to v7 ([REQUIREMENTS-v7.md](REQUIREMENTS-v7.md)). v7 drew every published page of the USAFacts import with real components. The owner's look at the side-by-side found that many components have a different layout, or different font weights and sizes, from the live site's. v8 measures that, component by component, and raises it. It also registers the live site's redirects and brings in its icons. Four milestones:
+Status: v8.0 (2026-11-24). Builds on v1 to v7 ([REQUIREMENTS-v7.md](REQUIREMENTS-v7.md)). v7 drew every published page of the USAFacts import with real components. The owner's look at the side-by-side found that many components have a different layout, or different font weights and sizes, from the live site's. v8 measures that, component by component, and raises it. It also registers the live site's redirects and brings in its icons. Four milestones:
 
 - **M43:** the fidelity measurement and its baseline; redirects; icons;
 - **M44:** the causes every component shares, and the shells;
@@ -16,7 +16,7 @@ Status: **draft for the owner's review** (2026-11-24). Not started. Builds on v1
 - **Shared causes before components** (MATCH-1). Section 5's pilot found that four causes account for most of the mismatches it saw.
 - **The owner still judges the look.** The measurement orders the work and shows what changed. It doesn't replace the side-by-side (SIDE-3).
 - **Nothing made from the real content goes into git,** as in v7: the measurements, the crops and the sheets live under `.data`. A table of numbers per component isn't content, and goes in PROGRESS.
-- **The live site is asked politely:** each page once for each version of the tool, one at a time, headless, with analytics and consent hosts held back, and what it answered is kept (v7's SIDE-2).
+- **The live site is asked once, and what it answered is kept** (FID-13): one page at a time, headless, with analytics and consent hosts held back. Changing the tool is never a reason to ask again.
 
 ---
 
@@ -37,8 +37,8 @@ Status: **draft for the owner's review** (2026-11-24). Not started. Builds on v1
 | 2 | **Fidelity is compared component by component,** and the baseline is raised from that comparison. | v7's SIDE-3 as the only evidence of the look |
 | 3 | **The icons, the logo among them, are migrated as committed SVG files,** kept as the source repository keeps them. | v7 section 2, row 7, for icons only. Component code is still not ported, and the fonts stay out of git. |
 | 4 | **Redirects are stored in this CMS, in a way that is easy to add to.** How the live system serves its redirects is not this project's concern. | — |
-| 5 | **Proposed, for the owner to confirm:** to restyle a component, the build reads the live component's source for which token each element uses and how it lays out at each breakpoint, and writes that down as notes. The component is still written new. | Makes explicit what v7's row 7 allowed ("only token values") |
-| 6 | **Proposed, for the owner to confirm:** the fidelity sample is about 120 pages, each asked of usafacts.org once per version of the tool. | v7's SIDE-1 (30 pages) stays for the side-by-side |
+| 5 | **To restyle a component, the build reads the live component's source for which token each element uses and how it lays out at each breakpoint, and writes that down as notes. The component is still written new. | Makes explicit what v7's row 7 allowed ("only token values") |
+| 6 | **The fidelity sample is about 120 pages. What usafacts.org answers is cached,** so the live site isn't fetched over and over: a page is asked for once and measured from the kept copy from then on. | v7's SIDE-1 (30 pages) stays for the side-by-side; v7's SIDE-2 rule on retakes |
 
 ---
 
@@ -55,7 +55,7 @@ Status: **draft for the owner's review** (2026-11-24). Not started. Builds on v1
   - for each marked element: its box, background, border, radius, shadow, and how it lays out its children (direction, columns, gap);
   - for each run of text: the text, its box, and its family, size, weight, line height, letter spacing, case, color and decoration;
   - for each image, icon and frame: its box.
-  It writes one file per page, side and width under `apps/usafacts/.data/fidelity/`.
+  It writes one file per page, side and width under `apps/usafacts/.data/fidelity/`. The live side is read from its recording (FID-13).
 - **FID-3 (MUST): pairing.** Blocks pair by id; shell parts by name; inside a pair, text runs pair by their text, in order, and images by order. What only one side has is counted (FID-4's presence). Content that differs by decision is left out by a rule listed in the tool, each with its reason: related lists (REL-1), the rotating headline's current line, entries the live site hides behind a flag, the inert states of QUIET-3.
 - **FID-4 (MUST): four scores for each component,** each 0 to 100, over every instance in the sample, at each width:
   - **Type:** the share of paired runs equal in family, size, weight, line height, letter spacing and case.
@@ -68,9 +68,14 @@ Status: **draft for the owner's review** (2026-11-24). Not started. Builds on v1
   - a sheet for each component: the same instance cropped from both sites, side by side at both widths, and under it each mismatch as "live value → value here", grouped by kind;
   - for each mismatched value, the token whose value the live one equals, or "no token" (a TOK-4 case: the live site off its own design system). The fix is then "use this token", not a number.
   The table of numbers goes in PROGRESS at the end of each milestone.
-- **FID-6 (MUST): the fidelity sample.** Every drawn component is in at least three pages of it where the content has that many, and each look-changing choice of a component (a variant, a size, a background) at least once. It is chosen by query, as the side-by-side's sample was, and kept in the app. About 120 pages.
+- **FID-6 (MUST): the fidelity sample.** Every drawn component is in at least three pages of it where the content has that many, and each look-changing choice of a component (a variant, a size, a background) at least once. It is chosen by query, as the side-by-side's sample was, and kept in the app. About 120 pages, the side-by-side's 30 among them; say so before going far past that.
 - **FID-7 (MUST): the baseline** is measured and recorded before any restyling, for the whole sample, and kept, so the end of v8 can be set beside it.
 - **FID-8 (MUST): the tool is checked against itself.** A page measured against itself scores 100 everywhere; a test on invented content plants one wrong size, one wrong color and one moved element, and the tool reports exactly those. This test is in `verify`. The measurement of the real sites is run by hand, as the sweep is.
+- **FID-13 (MUST): the live site is recorded once and replayed.** The first time a sample page is needed, the tool loads it from usafacts.org and keeps everything the page fetched (the document, styles, scripts, fonts, images, at both widths) under `.data`, for example as a recording the browser can replay. Every later measurement, with any version of the collector, loads the page from that recording with the network closed.
+  - A run that finds a recording makes no request to usafacts.org or the hosts its pages use. A test in `verify` checks this on a stand-in site.
+  - A page is asked for again only by naming it (`--refresh-live <path>`), and each retake is noted in the milestone report with its reason. There is no "refresh all".
+  - The side-by-side's live shots and REDIR-6's lookups use the same kept copies and the same rule. This replaces v7's "retaken when the tool's way of shooting changes".
+  - The report says, for each page, when its recording was made, since the live site moves on.
 - **FID-9 (SHOULD): states.** The header's open menu, the open location picker, an open accordion, an open modal and a table's second tab are measured at 1280, each opened the same way on both sides.
 
 ### 3.2 The standard (FID-10 to FID-12)
@@ -167,7 +172,7 @@ A rough version of FID-2 to FID-4 was run on six pages (home, a topic page, an a
 
 Each ends with `bun run verify` passing, the fidelity table in PROGRESS, and the side-by-side redone.
 
-- **M43:** FID-1 to FID-8, REDIR-1 to REDIR-5, ICON-1 to ICON-4. Done when the baseline is recorded, appendix A's links work, and no stand-in icon is left.
+- **M43:** FID-1 to FID-8 and FID-13, REDIR-1 to REDIR-5, ICON-1 to ICON-4. Done when the baseline is recorded, appendix A's links work, and no stand-in icon is left.
 - **M44:** MATCH-1 to MATCH-3, on the shared causes and the shells. Done when every shell part meets FID-10 at 1280, and the baseline has been measured again to show what the shared fixes moved.
 - **M45:** MATCH-4's first list, MATCH-5. Done when every component on 1,000 pages or more, and every component on HOME-1's pages, meets FID-10 at 1280.
 - **M46:** the rest; FID-10 at 390 for all; FID-9, LIST-1, MATCH-6, REDIR-6, REDIR-7, ICON-5.
