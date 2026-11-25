@@ -180,6 +180,8 @@ function blockOf(given: unknown, ctx: BlockContext): Block | undefined {
   if (name === "Columns" && Array.isArray(options.columns)) {
     const columns = options.columns as { blocks?: unknown[] }[];
     props.columns = columns.length;
+    // Builder's columns are 20 px apart unless the block says otherwise.
+    if (props.space === undefined && "space" in def.props) props.space = 20;
     slots.children = columns.map((column, index) => ({ id: `${id}-${index}`, type: BOX, props: {}, slots: { children: blocksOf(column.blocks ?? [], ctx) } }));
     for (const [index, column] of columns.entries()) for (const [key, value] of Object.entries(column)) if (key !== "blocks" && filled(value)) ctx.notes.add("option.dropped.Columns", "legacy", "options of Columns the schema has no prop for, dropped", `${at}: columns[${index}].${key}`, where(`${id}.columns[${index}].${key}`));
   } else {

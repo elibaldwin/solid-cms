@@ -13,6 +13,8 @@ export interface Mismatch {
   text?: string;
   /** The live run's size, for a line height. */
   size?: number;
+  /** FID-11: the owner's decision that keeps this difference. */
+  kept?: string;
 }
 
 export interface Tally {
@@ -24,6 +26,8 @@ export interface Tally {
   interaction: [ok: number, of: number];
   extra: number;
   instances: number;
+  /** FID-11: color items that differ only as an owner's decision keeps them, counted apart. */
+  kept?: number;
 }
 
 export interface Gap {
@@ -58,6 +62,13 @@ export interface Rule {
   hiddenInside?: readonly string[];
   /** Leaves out these components themselves: the live site draws them on one branch of a test the recordings can't show. */
   branches?: readonly string[];
+  /**
+   * FID-11: a difference the owner's decision keeps, named exactly: this live color against this one here, in text
+   * inside stored rich text. It is still listed and scored; the table shows the score without it too.
+   */
+  keptColor?: { live: string; here: string; inRichText: true };
+  /** Applies only on these sample pages. */
+  paths?: readonly string[];
 }
 
 export const RULES: readonly Rule[] = [
@@ -65,6 +76,8 @@ export const RULES: readonly Rule[] = [
   { name: "the rotating headline", reason: "The line showing depends on when the page was looked at.", components: ["AnimatedHeadlineRotation"] },
   { name: "entries behind a flag", reason: "The live site shows one branch of a test; this one draws its control. The recordings hold PostHog back, so the live side shows neither branch.", hiddenInside: ["ABTestWrapper"], branches: ["PCMEntry"] },
   { name: "inert parts", reason: "QUIET-3: what this site says in place of a form that would send something.", hereOnlyText: /^(Sign-up is off in this demo\.|The contact form is off in this demo\. Nothing was sent\.)$/ },
+  { name: "newer live content", reason: "FID-3: /mcp's live list of changes has entries newer than the export, so what only one side lists isn't scored on that page; its type, color and boxes are. The page stays in the sample for ContentModal and DividerBlock.", components: ["Accordion List"], paths: ["/mcp"] },
+  { name: "OWN-4's retired grey", reason: "Owner's decision (v8 section 2, row 12): rich text stores the retired grey #54555b; the live site draws it, this build draws grey 700.", keptColor: { live: "rgb(84, 85, 91)", here: "rgb(78, 78, 78)", inRichText: true } },
 ];
 /** Components that draw nothing of their own. */
 const DRAW_NOTHING = new Set(["Fragment", "Symbol", "@builder.io/sdk:Symbol"]);
@@ -207,7 +220,9 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
     t.type[0] += result.mismatches.length === found ? 1 : 0;
     t.type[1]++;
     const colorOk = sameColor(a.color, b.color);
-    if (!colorOk) miss("color", a.color, b.color);
+    const keptBy = colorOk ? undefined : rules.find((rule) => rule.keptColor && b.rich && sameColor(a.color, rule.keptColor.live) && sameColor(b.color, rule.keptColor.here));
+    if (!colorOk) result.mismatches.push({ component, kind: "color", live: a.color, here: b.color, text: a.text.slice(0, 60), ...(keptBy ? { kept: keptBy.name } : {}) });
+    if (keptBy) t.kept = (t.kept ?? 0) + 1;
     t.color[0] += colorOk ? 1 : 0;
     t.color[1]++;
     checkPlace(component, a.box, b.box, origin, before, a.text);
@@ -429,6 +444,7 @@ export function addTally(into: Tally, from: Tally) {
   }
   into.extra += from.extra;
   into.instances += from.instances;
+  into.kept = (into.kept ?? 0) + (from.kept ?? 0);
 }
 
 export const emptyTally = empty;

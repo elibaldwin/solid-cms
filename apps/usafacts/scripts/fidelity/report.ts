@@ -23,6 +23,8 @@ export interface PageResult {
   states?: { live: StateResult[]; here: StateResult[] };
   controls?: NonNullable<Collected["controls"]>;
   headerScroll?: { live: Collected["headerScroll"]; here: Collected["headerScroll"] };
+  /** Components here measured by an inner box they name (data-fid-box), listed so none redefines a block unseen. */
+  innerBoxes?: string[];
 }
 
 /** FID-10: what "matches" means at the end of a component's milestone. */
@@ -41,6 +43,34 @@ function retakes(): string[] {
 }
 
 /** FID-9's section: each state, where it was opened, and how it went on each side. */
+/** FID-11: the differences the owner's decisions keep, each exactly what it covers; and the blocks measured by an inner box. */
+function keptSection(results: readonly PageResult[], rules: readonly Rule[]): string[] {
+  const kept = rules.filter((rule) => rule.keptColor);
+  const counts = new Map<string, Map<string, number>>();
+  for (const result of results)
+    for (const mismatch of result.score.mismatches) {
+      if (!mismatch.kept) continue;
+      const byComponent = counts.get(mismatch.kept) ?? counts.set(mismatch.kept, new Map()).get(mismatch.kept)!;
+      byComponent.set(`${mismatch.component} at ${result.width}`, (byComponent.get(`${mismatch.component} at ${result.width}`) ?? 0) + 1);
+    }
+  const inner = new Map<string, Set<string>>();
+  for (const result of results) for (const name of result.innerBoxes ?? []) (inner.get(name) ?? inner.set(name, new Set()).get(name)!).add(result.path);
+  return [
+    "## Kept by the owner's decision (FID-11)",
+    "",
+    "A difference an owner's decision keeps is still listed and scored. The table shows color with it, and in brackets without it; FID-10 is judged without it. Each covers exactly what it names, and nothing else.",
+    "",
+    ...kept.map((rule) => `- ${rule.name}: live ${rule.keptColor!.live} against ${rule.keptColor!.here} here, in text inside stored rich text. ${rule.reason} Runs kept: ${[...(counts.get(rule.name) ?? new Map()).entries()].map(([where, count]) => `${where}: ${count}`).join(", ") || "none"}.`),
+    "",
+    "## Blocks measured by an inner box",
+    "",
+    "A component whose live block carries its attributes on an inner element names its own (data-fid-box); its box, ground and flow are that element's.",
+    "",
+    ...(inner.size ? [...inner].map(([name, paths]) => `- ${name}: ${paths.size} pages`) : ["None."]),
+    "",
+  ];
+}
+
 function statesSection(results: readonly PageResult[]): string[] {
   const lines = ["## Opened states (FID-9)", "", "Each state is opened as the live site opens it, on the pages named in `scripts/fidelity/opened.ts`, and scored as its part `state:<name>` in the table above. Its surface is compared against the screen (left, top, width and height, within 8 px or 2%) and so is what lies behind it.", "", "| State | Page | Width | Live | Here | Refused |", "|---|---|--:|---|---|--:|"];
   const show = (state: StateResult | undefined) => (!state ? "not measured" : state.opened ? `opens: ${state.screen!.map(Math.round).join(", ")}${state.behind && state.behind.color !== "none" ? `; behind ${state.behind.color}${state.behind.filter !== "none" ? ` ${state.behind.filter}` : ""}` : ""}` : state.why ?? "doesn't open");
@@ -113,11 +143,15 @@ export function rowScores(byWidth: ReadonlyMap<number, Tally>) {
     const tally = byWidth.get(width) ?? emptyTally();
     const of = (pair: [number, number]) => (pair[1] === 0 ? null : percent(pair));
     const scores = { type: of(tally.type), color: of(tally.color), layout: of(tally.layout), presence: of(tally.presence), interaction: of(tally.interaction ?? [0, 0]) };
-    widths[width] = { ...scores, extra: tally.extra, runs: tally.presence[1], counts: { type: tally.type, color: tally.color, layout: tally.layout, presence: tally.presence, interaction: tally.interaction ?? [0, 0] } };
-    const compared = SCORES.filter((score) => scores[score] !== null);
+    // FID-11: color without the differences an owner's decision keeps; the standard is judged on it.
+    const kept = tally.kept ?? 0;
+    const colorWithout = kept > 0 ? of([tally.color[0] + kept, tally.color[1]]) : null;
+    const judged = { ...scores, color: colorWithout ?? scores.color };
+    widths[width] = { ...scores, ...(colorWithout !== null ? { colorWithout } : {}), extra: tally.extra, runs: tally.presence[1], counts: { type: tally.type, color: tally.color, layout: tally.layout, presence: tally.presence, interaction: tally.interaction ?? [0, 0], kept } };
+    const compared = SCORES.filter((score) => judged[score] !== null);
     measured += compared.length;
-    meets[width] = compared.length > 0 && compared.every((score) => scores[score]! >= STANDARD[width]![score]);
-    for (const score of compared) gap += Math.max(0, STANDARD[width]![score] - scores[score]!);
+    meets[width] = compared.length > 0 && compared.every((score) => judged[score]! >= STANDARD[width]![score]);
+    for (const score of compared) gap += Math.max(0, STANDARD[width]![score] - judged[score]!);
   }
   return { widths, meets, gap: Math.round(gap * 10) / 10, measured };
 }
@@ -127,7 +161,7 @@ export interface Row {
   pages: number | null;
   instances: number;
   /** A score is null where nothing was compared (0 of 0): it is shown as a dash, and neither passes nor fails. */
-  widths: Record<number, { type: number | null; color: number | null; layout: number | null; presence: number | null; interaction: number | null; extra: number; runs: number; counts: Record<(typeof SCORES)[number], [number, number]> }>;
+  widths: Record<number, { type: number | null; color: number | null; layout: number | null; presence: number | null; interaction: number | null; colorWithout?: number | null; extra: number; runs: number; counts: Record<(typeof SCORES)[number], [number, number]> & { kept?: number } }>;
   gap: number;
   /** Null where no score of the row was compared. */
   rank: number | null;
@@ -186,7 +220,13 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
   const all = Object.fromEntries(WIDTHS.map((width) => [width, emptyTally()]));
   for (const byWidth of tallies.values()) for (const width of WIDTHS) if (byWidth.get(width)) addTally(all[width]!, byWidth.get(width)!);
 
-  const cell = (row: Row, width: number) => SCORES.map((score) => (row.widths[width]![score] === null ? "–" : String(row.widths[width]![score]))).join(" / ");
+  const cell = (row: Row, width: number) =>
+    SCORES.map((score) => {
+      const value = row.widths[width]![score];
+      if (value === null) return "–";
+      const without = score === "color" ? row.widths[width]!.colorWithout : undefined;
+      return without === undefined ? String(value) : `${value} (${without})`;
+    }).join(" / ");
   // FID-7 and FID-12: the first full run is the baseline, kept; a run saved by name (a milestone's) is the last standard.
   const savedDir = join(outDir, "saved");
   await mkdir(savedDir, { recursive: true });
@@ -228,6 +268,7 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
     "",
     ...notCompared.map((row) => `- ${row.component}: ${NOT_COMPARED[row.component] ?? "no element of it on the live pages of the sample, and nothing of it paired across the page."}`),
     "",
+    ...keptSection(results, options.rules),
     ...statesSection(results),
     ...controlsSection(results),
     "## The commonest mismatches, every component together (MATCH-1)",

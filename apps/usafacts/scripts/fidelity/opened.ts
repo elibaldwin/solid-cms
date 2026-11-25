@@ -194,7 +194,11 @@ function markSurface(args: { within: string | null }): { screen: Box; view: [num
     const [x, y] = points[0]!;
     const hit = document.elementFromPoint(x!, y!);
     const dialog = surface.closest("dialog");
-    if (dialog && dialog.matches(":modal") && hit && (hit === dialog || dialog.contains(hit))) {
+    // A modal dialog answers for its backdrop too: the point is the backdrop only when it lies outside the dialog's box.
+    const box = dialog?.getBoundingClientRect();
+    const covers = box ? box.width >= innerWidth - 1 && box.height >= innerHeight - 1 : false;
+    const onBackdrop = box ? covers || x! < box.left || x! > box.right || y! < box.top || y! > box.bottom : false;
+    if (dialog && dialog.matches(":modal") && hit && onBackdrop && (hit === dialog || dialog.contains(hit))) {
       const style = getComputedStyle(dialog, "::backdrop");
       behind = { color: style.backgroundColor, filter: style.backdropFilter };
     } else {

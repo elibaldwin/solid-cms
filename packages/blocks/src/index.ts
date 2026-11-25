@@ -64,6 +64,7 @@ export function starterBlocks(
           columns: f.number({ default: 2, help: "Maximum number of columns." }),
           minWidth: f.text({ label: "Narrowest column", default: "14rem" }),
           gap: f.token("spacing"),
+          space: f.number({ label: "Space between columns", help: "In pixels. Used when no gap is chosen." }),
         },
         slots: { children: {} },
       },

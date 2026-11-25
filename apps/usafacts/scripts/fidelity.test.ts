@@ -108,6 +108,25 @@ test("FID-3: a block that names an inner box is measured by it, as the live bloc
   expect(score.mismatches).toEqual([]);
 });
 
+test("FID-11: a difference the owner's decision keeps is counted apart, only where it names, and the standard is judged without it", async () => {
+  const text = (rich: string, plain: string) => `<p style="font: 16px/24px sans-serif; color: ${rich}">Stored rich text, in the retired grey.</p><p style="font: 16px/24px sans-serif; color: ${plain}">Plain text in the same grey.</p>`;
+  const live = await collected(`<!doctype html><html><body><section builder-id="builder-r1">${text("rgb(84, 85, 91)", "rgb(84, 85, 91)")}</section></body></html>`, LIVE);
+  const here = await collected(
+    `<!doctype html><html><body><section data-fid-id="builder-r1" data-fid-c="Text"><div class="cms-rich-text"><p style="font: 16px/24px sans-serif; color: rgb(78, 78, 78)">Stored rich text, in the retired grey.</p></div><p style="font: 16px/24px sans-serif; color: rgb(78, 78, 78)">Plain text in the same grey.</p></section></body></html>`,
+    HERE,
+  );
+  const score = scorePage(live, here, new Map([["builder-r1", "Text"]]));
+  expect(score.mismatches.map(({ kind, text, kept }) => ({ kind, text: text?.slice(0, 11), kept }))).toEqual([
+    { kind: "color", text: "Stored rich", kept: "OWN-4's retired grey" },
+    { kind: "color", text: "Plain text ", kept: undefined },
+  ]);
+  const row = rowScores(new Map([[1280, score.components["Text"]!]]));
+  // The block's ground counts three items of color too: 3 of 5 with the kept run, 4 of 5 without it.
+  expect(row.widths[1280]!.color).toBe(60);
+  expect(row.widths[1280]!.colorWithout).toBe(80);
+  expect(row.meets[1280]).toBe(false);
+});
+
 test("FID-4: one color written two ways is one color, what only one side has is counted, and text hidden for the eye isn't measured", async () => {
   const live = await collected(page("live"), LIVE);
   const hidden = '<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Only for a screen reader</span>';

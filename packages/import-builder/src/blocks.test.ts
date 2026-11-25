@@ -150,9 +150,11 @@ test("SAFE-12: references that name no model, to one model or several, and a JSO
   expect(report.issues["blocks.nested-dropped"]).toMatchObject({ kind: "lossy", count: 1 });
 });
 
-test("HOME-2: Columns keeps each column's blocks, and doesn't report them dropped", async () => {
+test("HOME-2, MATCH-4: Columns keeps each column's blocks and the space between them, and doesn't report them dropped", async () => {
   const columns = (await blocksOfPage(IDS.howTo)).find((block) => block.type === "Columns")!;
   const texts = (columns.slots?.children ?? []).map((box) => (box.slots?.children ?? []).map((inner) => JSON.stringify(inner.props.body)));
   expect(texts).toEqual([[expect.stringContaining("Left column")], [expect.stringContaining("Right column")]]);
   expect(report.issues["blocks.nested-dropped"]?.samples.some((sample) => sample.endsWith(": columns"))).toBe(false);
+  // Its space between the columns is kept, in pixels, and Builder's default 20 where the block has none.
+  expect((await blocksOfPage(IDS.howTo)).filter((block) => block.type === "Columns").map((block) => block.props.space)).toEqual([52, 20]);
 });

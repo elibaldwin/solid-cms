@@ -41,6 +41,7 @@ test("PLAT-5: layout blocks take their gaps and sizes from tokens, as custom pro
   expect(render(block("Columns", { columns: 3, gap: "var(--spacing-8)" }, [block("Text", { text: "a" })]))).toBe(
     '<div class="cms-columns" style="--cms-columns:3;--cms-min:14rem;--cms-gap:var(--spacing-8)"><p>a</p></div>',
   );
+  expect(render(block("Columns", { columns: 2, space: 52 }, []))).toBe('<div class="cms-columns" style="--cms-columns:2;--cms-min:14rem;--cms-gap:52px"></div>');
   expect(render(block("Grid", { columns: 4 }, []))).toBe('<div class="cms-grid" style="--cms-columns:4"></div>');
   expect(render(block("Spacer", { size: "var(--spacing-8)" }), block("Divider"))).toBe('<div class="cms-spacer" style="--cms-size:var(--spacing-8)" aria-hidden="true"></div><hr class="cms-divider">');
   // A styled block carries its generated class beside the block's own.

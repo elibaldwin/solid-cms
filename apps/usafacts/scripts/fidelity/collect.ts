@@ -13,6 +13,8 @@ export interface CollectedBlock {
   box: Box;
   ground: { bg: string; border: string; radius: string; shadow: string };
   flow: { display: string; direction: string; columns: number; gap: string };
+  /** Measured by an inner box the component names (data-fid-box), as its live block carries its attributes there. */
+  inner?: true;
 }
 
 export interface CollectedRun {
@@ -31,6 +33,8 @@ export interface CollectedRun {
   deco: string;
   /** How its glyphs are smoothed (-webkit-font-smoothing): unsmoothed text looks heavier at the same weight. */
   smooth: string;
+  /** Inside stored rich text (this site's side): where an owner's decision on rich text applies (FID-11). */
+  rich?: boolean;
 }
 
 export interface CollectedImage {
@@ -185,6 +189,7 @@ export function collect(options: CollectOptions): Collected {
     const flow = getComputedStyle(flowOf(boxed));
     blockIndex.set(element, blocks.length);
     blocks.push({
+      ...(boxed !== element ? { inner: true } : {}),
       id,
       name: options.nameAttribute ? element.getAttribute(options.nameAttribute) : null,
       parent: null,
@@ -271,6 +276,7 @@ export function collect(options: CollectOptions): Collected {
       color: color(style.color),
       deco: style.textDecorationLine,
       smooth: style.getPropertyValue("-webkit-font-smoothing") || "auto",
+      ...(element.closest(".cms-rich-text, .uf-rich-text") ? { rich: true } : {}),
     };
     const container = containerOf(element);
     const key = [run.block, run.part, run.family, run.size, run.weight, run.lh, run.ls, run.case, run.style, run.color, run.deco, run.smooth].join("|");

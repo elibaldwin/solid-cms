@@ -3,8 +3,9 @@ import type { ImageAsset } from "@cms/solid/image";
 import { editable } from "@cms/solid/edit";
 import { RichText } from "@cms/solid/richtext";
 import { Dynamic } from "@solidjs/web";
-import { createUniqueId, Show } from "solid-js";
+import { createUniqueId, For, Show } from "solid-js";
 import { Icon } from "../../icons/Icon";
+import { htmlDoc } from "../text/html-doc";
 import { ChartContext, screenshot } from "./chart";
 import { DownloadMenu } from "./DownloadMenu";
 import Sources, { uniqueSources } from "./Sources";
@@ -37,7 +38,15 @@ function CloseHead(props: { id: string; class: string }) {
  * chat entry are left out (COMP-3). A chart that can't be drawn shows the wrapper's image
  * (CHART-3).
  */
+/** A section under a chart's description (explain-this-chart.tsx): what kind of chart it is, or its context. */
+type InfoSection = { header?: string; text?: string };
+const filledSection = (section: unknown): InfoSection | undefined => {
+  const value = section as InfoSection | undefined;
+  return value?.header?.trim() && value.text?.trim() ? value : undefined;
+};
+
 export default function ChartWrapper(props: {
+  legacy?: unknown;
   title?: string;
   subtitle?: string;
   chartText?: RichTextValue;
@@ -56,6 +65,11 @@ export default function ChartWrapper(props: {
   const image = () => (props.image?.url ? { ...props.image, url: screenshot(props.image.url)! } : props.image);
   const trigger = () => props.chartExplanationTriggerText || "This chart described";
   const described = `uf-described-${createUniqueId()}`;
+  // The kept options hold what kind of chart it is and its context, as live shows them under the description.
+  const sections = () => {
+    const legacy = props.legacy as { chartDefinition?: unknown; chartContext?: unknown } | undefined;
+    return [filledSection(legacy?.chartDefinition), filledSection(legacy?.chartContext)].filter((section): section is InfoSection => section !== undefined);
+  };
   return (
     // The block is as wide as its column, as the live builder-block is; the card inside reaches past it.
     <div class="uf-chart-block">
@@ -137,6 +151,20 @@ export default function ChartWrapper(props: {
                             <div class="uf-rich-text uf-described-copy">
                               <RichText doc={props.chartText} />
                             </div>
+                            <Show when={sections().length > 0}>
+                              <div class="uf-described-sections">
+                                <For each={sections()}>
+                                  {(section) => (
+                                    <div>
+                                      <p class="uf-described-section-head">{section.header}</p>
+                                      <div class="uf-rich-text uf-described-copy">
+                                        <RichText doc={htmlDoc(section.text) as RichTextValue} />
+                                      </div>
+                                    </div>
+                                  )}
+                                </For>
+                              </div>
+                            </Show>
                           </div>
                         </div>
                       </div>
