@@ -659,7 +659,16 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
           const before = was[0]?.path;
           await tx.query(`delete from ${REDIRECTS} where path = $1`, [data.path]);
           if (before !== undefined && before !== data.path) {
-            await tx.query(`insert into ${REDIRECTS} (path, target_id) values ($1, $2) on conflict (path) do update set target_id = excluded.target_id, created_at = now()`, [before, id]);
+            await tx.query(
+              `insert into ${REDIRECTS} (path, target_id, made_by) values ($1, $2, 'move')
+               on conflict (path) do update set target_id = excluded.target_id, to_url = null, made_by = 'move', created_by = null, created_at = now()`,
+              [before, id],
+            );
+            // An address that led to where it was, with a query, leads to where it is now: no chain (REDIR-4).
+            await tx.query(
+              `update ${REDIRECTS} set to_url = $2 || substr(to_url, length($1) + 1) where to_url = $1 or left(to_url, length($1) + 1) in ($1 || '?', $1 || '#')`,
+              [before, data.path],
+            );
           }
         }
         await tx.query(`delete from ${table} where entry_id = $1 and stage = 'published'`, [id]);
@@ -751,9 +760,14 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
 
     delete(id) {
       return db.transaction(async (tx) => {
-        await entryType(tx, id);
+        const def = await entryType(tx, id);
         const used = await usages(tx, id);
         if (used.length > 0) throw new ReferencedError("delete", id, used);
+        // The redirects to the page go with it (by the foreign key), and so do the addresses that end at its path (REDIR-4).
+        if (config.pages.has(def.name)) {
+          const { rows } = await tx.query<{ path: string }>(`select path from ${quote(tableName(def.name))} where entry_id = $1 and stage = 'published'`, [id]);
+          if (rows[0]) await tx.query(`delete from ${REDIRECTS} where to_url = $1 or left(to_url, length($1) + 1) in ($1 || '?', $1 || '#')`, [rows[0].path]);
+        }
         await tx.query(`delete from ${REFS} where source_id = $1`, [id]);
         await tx.query(`delete from ${ENTRIES} where id = $1`, [id]);
       });

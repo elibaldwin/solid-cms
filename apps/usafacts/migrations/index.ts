@@ -7,5 +7,6 @@ import m5 from "./0006_json_references";
 import m6 from "./0007_version_kinds";
 import m7 from "./0008_design_tokens";
 import m8 from "./0009_site_regions";
+import m9 from "./0010_registered_redirects";
 
-export default [m0, m1, m2, m3, m4, m5, m6, m7, m8];
+export default [m0, m1, m2, m3, m4, m5, m6, m7, m8, m9];

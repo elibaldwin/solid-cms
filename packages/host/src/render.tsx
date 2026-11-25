@@ -295,9 +295,12 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
       return renderToStream(() => <NoHydration>{path === "/admin/preview" ? <PreviewShell /> : <Shell path={path} />}</NoHydration>, renderOptions);
     }
     // A page's path never ends in a slash (core refuses one), but pasted and imported links often do: they reach the
-    // page, with their query. One slash leads the address, so it can't name another site.
+    // page, with their query. One slash leads the address, so it can't name another site. A redirect there is answered
+    // with its end at once, not with a second hop (REDIR-4).
     if (path.length > 1 && path.endsWith("/")) {
-      return new Response(null, { status: 301, headers: { location: `/${path.replace(/^\/+|\/+$/g, "")}${url.search}` } });
+      const bare = `/${path.replace(/^\/+|\/+$/g, "")}`;
+      const onward = url.searchParams.has("preview") ? null : await (await options.site.cms).redirects.resolve(bare, url.search);
+      return new Response(null, { status: 301, headers: { location: onward ?? `${bare}${url.search}` } });
     }
 
     // Draft previews are never cached. Published pages are, until something they were built from is published again.
@@ -318,9 +321,9 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
       await renderToStream(() => <NoHydration><Page result={result} clientEntry={context.clientEntry} scheme={scheme} origin={url.origin} /></NoHydration>, renderOptions),
     )}`;
     if (!result.page) {
-      // Nothing is published here. If a page used to be, send the visitor to where it is now.
-      const moved = preview ? null : await (await options.site.cms).redirects.resolve(path);
-      if (moved) return new Response(null, { status: 301, headers: { location: `${moved}${url.search}` } });
+      // Nothing is published here. A redirect registered here, or left by a page that moved, sends the visitor on.
+      const moved = preview ? null : await (await options.site.cms).redirects.resolve(path, url.search);
+      if (moved) return new Response(null, { status: 301, headers: { location: moved } });
       return respond(html, result.deps, "bypass", 404);
     }
     if (!preview) options.site.pageCache.set(key, { html, deps: result.deps }, result.deps);

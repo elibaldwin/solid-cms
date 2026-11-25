@@ -1,6 +1,6 @@
 import { generateDrizzleJson, generateMigration } from "drizzle-kit/api";
 import type { CmsConfig } from "../schema/config";
-import { ENTRIES, REFS, literal, quote, columnName, tableName } from "../schema/names";
+import { ENTRIES, REDIRECTS, REFS, literal, quote, columnName, tableName } from "../schema/names";
 import { buildTables, fkName, indexName, pkName } from "./tables";
 import { searchStatements } from "./search";
 import { modelsOf, sameSnapshot, snapshotOf, type FieldSnapshot, type Snapshot } from "./snapshot";
@@ -143,6 +143,8 @@ export async function planMigration(
     generateDrizzleJson(buildTables(modelsOf(current), current.system)),
   );
   sql.push(...ddl.map((statement) => statement.trim().replace(/;$/, "")));
+  // Every redirect before version 10 was left by a page that moved.
+  if (before.system >= 3 && before.system < 10 && current.system >= 10) sql.push(`UPDATE ${REDIRECTS} SET made_by = 'move'`);
 
   for (const [type, existing] of Object.entries(before.types)) {
     for (const [field, after] of Object.entries(current.types[type]?.fields ?? {})) {

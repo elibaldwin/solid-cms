@@ -1,4 +1,5 @@
-import { boolean, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, type PgColumnBuilderBase } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { boolean, check, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, type PgColumnBuilderBase } from "drizzle-orm/pg-core";
 import { ENTRIES, PREFS, PROVENANCE, REDIRECTS, REFS, SCHEDULE, VERSIONS, type ColumnType, type TableModel } from "../schema/names";
 
 /** Constraint and index names, as drizzle-kit derives them. Renames have to move these by hand. */
@@ -13,7 +14,8 @@ export const indexName = (table: string, column: string) => `${table}_${column}_
  * column to content tables, which the migration planner writes itself (see `searchStatements`). 6 marked a version
  * that an import wrote (`origin`). 7 drops that, since an import writes no versions, and adds import provenance. 8 adds
  * the time a scheduled change was claimed, so that one whose publish never finished is tried again. 9 adds a version's
- * kind: a discarded draft, or a draft a restore replaced, is kept as a version too (UNDO-2, UNDO-3).
+ * kind: a discarded draft, or a draft a restore replaced, is kept as a version too (UNDO-2, UNDO-3). 10 lets a person
+ * register a redirect (REDIR-1): to a page or to an address, with who or what made it.
  */
 export function buildTables(models: readonly TableModel[], system: number): Record<string, unknown> {
   if (system < 1) return {};
@@ -77,11 +79,27 @@ export function buildTables(models: readonly TableModel[], system: number): Reco
   }
   if (system >= 3) {
     // Where a page used to be published. It points at the page, not at a path, so it follows the page wherever it goes next.
-    tables.redirects = pgTable(REDIRECTS, {
-      path: text("path").primaryKey(),
-      targetId: text("target_id").notNull().references(() => entries.id, { onDelete: "cascade" }),
-      createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-    });
+    if (system < 10) {
+      tables.redirects = pgTable(REDIRECTS, {
+        path: text("path").primaryKey(),
+        targetId: text("target_id").notNull().references(() => entries.id, { onDelete: "cascade" }),
+        createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+      });
+    } else {
+      // To a page (target_id) or to an address (to_url), never both. made_by is "person", "import" or "move".
+      tables.redirects = pgTable(
+        REDIRECTS,
+        {
+          path: text("path").primaryKey(),
+          targetId: text("target_id").references(() => entries.id, { onDelete: "cascade" }),
+          toUrl: text("to_url"),
+          madeBy: text("made_by").notNull().default("person"),
+          createdBy: text("created_by"),
+          createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+        },
+        (table) => [index(`${REDIRECTS}_target_idx`).on(table.targetId), check(`${REDIRECTS}_one_target`, sql`(${table.targetId} is null) <> (${table.toUrl} is null)`)],
+      );
+    }
   }
   if (system >= 4) {
     // Publish and unpublish at a set time, run by the host's scheduler. A failed one stays, with why, until removed.

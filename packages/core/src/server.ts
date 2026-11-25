@@ -15,15 +15,25 @@ import { NotFoundError, createStore, type Store } from "./storage/store";
 import type { Stage } from "./schema/names";
 import { styleRuleIssues } from "./style/sections";
 
-interface CmsApi extends Store, PageFetcher, Finder, ScheduleApi {}
+/** The name redirects' access rules go under, beside the content types': its `publish` rule says who may change them. */
+const REDIRECT_RULES = "redirects";
+
+/** Redirects as a user may change them: like publishing, by the `publish` rule of `access.redirects`, or else of `*`. */
+interface UserRedirects extends Redirects {
+  /** Whether this user may add, change and remove redirects. */
+  mayChange(): Promise<boolean>;
+}
+
+interface CmsApi extends Store, PageFetcher, Finder, ScheduleApi {
+  /** Where published pages used to be, and the addresses people registered (REDIR-1). */
+  readonly redirects: UserRedirects;
+}
 
 export interface Cms extends CmsApi {
   readonly config: CmsConfig;
   readonly db: Db;
   /** Each editor user's own settings. Not content: no drafts, versions or access rules. */
   readonly preferences: Preferences;
-  /** Where published pages used to be, for a host to answer a missing path with a redirect. */
-  readonly redirects: Redirects;
   /** Registers a listener for publish and unpublish. Returns a function that removes it. */
   onInvalidate(listener: InvalidationListener): () => void;
   /** Resolves once other processes' invalidations are being heard (at once, unless `shareInvalidations` is on). */
@@ -117,6 +127,7 @@ export function createCms(options: {
   const reads = { ...createPageFetcher(config, db, options.sources), ...createFinder(config, db) };
   const listeners = new Set<InvalidationListener>(options.onInvalidate);
   const schedule = createScheduleStore(db);
+  const redirects = createRedirects(config, db);
   // Other processes' invalidations, as NOTIFY payloads tagged with the process they came from.
   const origin = crypto.randomUUID();
   const sharing = options.shareInvalidations && db.listen;
@@ -191,9 +202,29 @@ export function createCms(options: {
       if (problem) throw new ValidationError([{ path: "blocks", message: problem }]);
     };
 
+    const mayChange = () => allow("publish", REDIRECT_RULES).then(() => true, () => false);
+    const changeRedirects = () => allow("publish", REDIRECT_RULES);
+    const userRedirects: UserRedirects = {
+      ...redirects,
+      mayChange,
+      async add(from, to, options = {}) {
+        await changeRedirects();
+        return redirects.add(from, to, { ...options, user: enforce ? (user?.id ?? null) : (options.user ?? null) });
+      },
+      async remove(path) {
+        await changeRedirects();
+        return redirects.remove(path);
+      },
+      async importLines(lines, options = {}) {
+        await changeRedirects();
+        return redirects.importLines(lines, { user: enforce ? (user?.id ?? null) : (options.user ?? null) });
+      },
+    };
+
     return {
       ...store,
       ...reads,
+      redirects: userRedirects,
       async create(type, data, createOptions = {}) {
         await allow("create", type, undefined, data);
         checkStyles(type, data, undefined);
@@ -392,7 +423,6 @@ export function createCms(options: {
     db,
     listening,
     preferences: createPreferences(db),
-    redirects: createRedirects(config, db),
     onInvalidate(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
