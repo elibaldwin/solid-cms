@@ -45,6 +45,7 @@
   }
 }
 
+/* The live side panel (modal.tsx): full width on a phone, 520 px from md up. The content modal is three quarters wide. */
 .uf-modal {
   inset: 0 0 0 auto;
   width: 100%;
@@ -106,6 +107,31 @@
 }
 .uf-modal-links a:is(:hover, :focus-visible) {
   color: var(--palette-magenta-500);
+}
+/* On a phone the live panel is a sheet with rounded top corners; from md up, 520 px against the side. */
+@media not (--breakpoint-md) {
+  .uf-modal[data-size="panel"] {
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  }
+}
+@media (--breakpoint-md) {
+  .uf-modal[data-size="panel"] {
+    max-width: 32.5rem;
+  }
+}
+/* The live panels' close (button-icon): a 48 px ring in the light button color, magenta under the pointer. */
+.uf-modal-close[data-look="ring"] {
+  display: grid;
+  place-items: center;
+  width: var(--spacing-L);
+  height: var(--spacing-L);
+  padding: 0;
+  border: 1px solid var(--color-button-light);
+  background: none;
+}
+.uf-modal-close[data-look="ring"]:is(:hover, :focus-visible) {
+  border-color: var(--palette-magenta-500);
+  background: none;
 }
 .uf-modal-close {
   display: flex;

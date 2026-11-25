@@ -1,4 +1,5 @@
 import { For, Show } from "solid-js";
+import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { linksOf } from "./links";
 import { publicHref } from "../../links";
 import { Icon } from "../../icons/Icon";
@@ -7,6 +8,7 @@ import { InertSignUp } from "../newsletter/newsletter";
 
 export interface SiteHeaderProps {
   newsletterText?: string;
+  newsletterSecondaryText?: RichTextValue;
   topics?: unknown;
   more?: unknown;
   mobileTopicsTitle?: string;
@@ -71,10 +73,10 @@ export default function SiteHeader(props: SiteHeaderProps) {
           <button type="button" class="uf-subscribe" command="show-modal" commandfor="uf-subscribe-sheet" aria-haspopup="dialog">
             Subscribe
           </button>
-          <dialog id="uf-subscribe-sheet" class="uf-modal uf-subscribe-sheet" data-side="right" closedby="any" aria-label="Subscribe">
+          <dialog id="uf-subscribe-sheet" class="uf-modal uf-subscribe-sheet" data-side="right" data-size="panel" closedby="any" aria-label="Subscribe">
             <div class="uf-modal-head">
               <span />
-              <button type="button" class="uf-modal-close" command="close" commandfor="uf-subscribe-sheet" aria-label="Close">
+              <button type="button" class="uf-modal-close" data-look="ring" command="close" commandfor="uf-subscribe-sheet" aria-label="Close">
                 <Icon name="close-16" />
               </button>
             </div>
@@ -83,6 +85,13 @@ export default function SiteHeader(props: SiteHeaderProps) {
               <Show when={props.newsletterText}>
                 <h3 class="uf-subscribe-title">{props.newsletterText}</h3>
               </Show>
+              <Show when={props.newsletterSecondaryText}>
+                <div class="uf-rich-text uf-subscribe-text">
+                  <RichText doc={props.newsletterSecondaryText} />
+                </div>
+              </Show>
+            </div>
+            <div class="uf-subscribe-form">
               <InertSignUp id="uf-header-signup" look="raised" />
             </div>
           </dialog>

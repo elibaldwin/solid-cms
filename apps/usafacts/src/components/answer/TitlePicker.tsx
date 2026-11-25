@@ -15,25 +15,33 @@ export function titleParts(titleHtml: string | undefined): { before: string; pic
 }
 
 /** A picker's list, each item a link to its page, under its group's heading. */
-export function PickerPanel(props: { groups: readonly PickGroup[]; label: string }): JSX.Element {
+export function PickerPanel(props: { groups: readonly PickGroup[]; label: string; current?: string }): JSX.Element {
+  // The live picker (picker-search-modal.tsx): each group a section that folds under its name, each choice a row over a
+  // hairline, the current one checked and the others showing an arrow under the pointer.
   return (
     <nav class="uf-picker-panel" aria-label={props.label}>
       <For each={props.groups}>
         {(group) => (
-          <section>
-            <Show when={group.kind}>
-              <h2 class="uf-picker-kind">{group.kind}</h2>
-            </Show>
+          <details class="uf-picker-group" open>
+            <summary class="uf-picker-kind">
+              {group.kind || "All"}
+              <Icon name="arrow-up-inline" class="uf-picker-fold" />
+            </summary>
             <ul>
               <For each={group.items}>
                 {(item) => (
                   <li>
-                    <a href={item.path}>{item.name}</a>
+                    <a href={item.path} aria-current={item.name === props.current ? "page" : undefined}>
+                      <span>{item.name}</span>
+                      <Show when={item.name === props.current} fallback={<Icon name="arrow-right-16" class="uf-picker-go" />}>
+                        <Icon name="checkmark-16" />
+                      </Show>
+                    </a>
                   </li>
                 )}
               </For>
             </ul>
-          </section>
+          </details>
         )}
       </For>
     </nav>
@@ -67,22 +75,37 @@ export default function TitlePicker(props: { titleHtml?: string; title?: string;
         <span class="uf-picker-underline">{words().at(-1)}</span>
         <Icon name="arrow-up-22" class="uf-picker-chevron" />
       </button>
-      <dialog id={sheet} class="uf-modal uf-picker-sheet" data-side="right" closedby="any" aria-label={props.label}>
-        <div class="uf-modal-head">
+      <dialog id={sheet} class="uf-modal uf-picker-sheet" data-side="left" data-size="panel" closedby="any" aria-label={props.label}>
+        <div class="uf-modal-head uf-picker-head">
           <span />
-          <button type="button" class="uf-modal-close" command="close" commandfor={sheet} aria-label="Close">
+          <button type="button" class="uf-modal-close" data-look="ring" command="close" commandfor={sheet} aria-label="Close">
             <Icon name="close-16" />
           </button>
         </div>
+        <div class="uf-picker-top">
+          <button type="button" class="uf-picker-back" command="close" commandfor={sheet} aria-label="Back">
+            <Icon name="arrow-left-22" />
+          </button>
+          <label class="uf-picker-search">
+            <Icon name="search-22" />
+            <input type="text" size={1} placeholder={searchHint(props.groups)} aria-label="Search" />
+          </label>
+        </div>
         <div class="uf-modal-main">
-          <div class="uf-modal-body">
-            <PickerPanel groups={props.groups} label={props.label} />
+          <div class="uf-modal-body uf-picker-body">
+            <PickerPanel groups={props.groups} label={props.label} current={parts()!.picked.trim()} />
           </div>
         </div>
       </dialog>
       {parts()!.after}
     </Show>
   );
+}
+
+/** What the search field asks for: the kind of choice the list holds, as the live field's placeholder names it. */
+function searchHint(groups: readonly PickGroup[]): string {
+  const kind = groups.findLast((group) => group.kind && group.kind !== "Top locations")?.kind;
+  return kind ? kind[0]!.toUpperCase() + kind.slice(1) : "Search";
 }
 
 /** The few entities a stored title uses, as text. */

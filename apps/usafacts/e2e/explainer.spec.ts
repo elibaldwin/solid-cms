@@ -48,7 +48,7 @@ test("PICK-2: an explainer's other picker groups its pages by type, in counting 
   await expect(title).toHaveAccessibleName("What is the 2nd Article?");
   await title.getByRole("button", { name: /^Choose/ }).click();
   const list = title.getByRole("navigation", { name: "Choose an article" });
-  await expect(list.getByRole("heading")).toHaveText(["All", "Article"]);
+  await expect(list.locator("summary")).toHaveText(["All", "Article"]);
   await expect(list.getByRole("link")).toHaveText(["All articles", "1st Article", "2nd Article", "10th Article"]);
   await list.getByRole("link", { name: "10th Article" }).click();
   await expect(page).toHaveURL(/\/explainers\/harbor-article\/10$/);

@@ -64,7 +64,7 @@ test("PICK-1: the place in an answer page's title lists the other places the que
   const title = page.getByRole("heading", { level: 1 });
   await title.getByRole("button", { name: /^Choose/ }).click();
   const places = title.getByRole("navigation", { name: "Choose a location" });
-  await expect(places.getByRole("heading", { name: "States" })).toBeVisible();
+  await expect(places.locator("summary", { hasText: /^State$/ })).toBeVisible();
   await expect(places.getByRole("link")).toHaveText(["Gull Bay", "Port Wren"]);
   await places.getByRole("link", { name: "Gull Bay" }).click();
   await expect(page).toHaveURL(/\/answers\/tide\/gull-bay$/);

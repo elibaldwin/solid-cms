@@ -312,25 +312,50 @@
   font-weight: var(--type-body-md-font-weight);
   line-height: var(--type-body-md-line-height);
 }
-/* The sign-up sheet (subscribe.tsx): the letter, the header's subscribe text in display-2, then the form. */
+/* The sign-up sheet (subscribe.tsx): its close in the corner, the letter, the subscribe text in display-2 and the
+   description under it, then the form, mXXL from the foot. */
+.uf-subscribe-sheet .uf-modal-head {
+  padding: var(--spacing-S) var(--spacing-XS) var(--spacing-base-L);
+}
 .uf-subscribe-body {
   display: flex;
   flex-direction: column;
-  padding: 0 var(--spacing-XS) var(--spacing-mXXL);
+  padding: 0 var(--spacing-XS);
   color: var(--color-primary-on-white);
 }
 .uf-subscribe-letter {
   color: var(--palette-black);
 }
 .uf-subscribe-title {
-  margin: var(--spacing-M) 0 var(--spacing-S);
+  margin: var(--spacing-M) 0 0;
   font-size: var(--type-display-2-font-size);
   font-weight: var(--type-display-2-font-weight);
   line-height: var(--type-display-2-line-height);
   letter-spacing: var(--type-display-2-letter-spacing);
 }
+.uf-subscribe-text {
+  margin-top: var(--spacing-S);
+  color: var(--color-secondary-on-white);
+}
+/* The header's own links don't underline; the description's link keeps the rich text's. */
+.uf-header .uf-subscribe-text a {
+  color: var(--color-secondary-on-white);
+  text-decoration-line: underline;
+}
+.uf-subscribe-form {
+  margin-top: var(--spacing-S);
+  padding: 0 var(--spacing-XS) var(--spacing-mXXL);
+}
 @media (--breakpoint-md) {
+  .uf-subscribe-sheet .uf-modal-head {
+    margin-bottom: var(--spacing-mXL);
+    padding-top: var(--spacing-M);
+  }
   .uf-subscribe-body {
+    margin-inline: var(--spacing-mXL);
+    padding-inline: var(--spacing-base-M);
+  }
+  .uf-subscribe-form {
     padding-inline: var(--spacing-mXL);
   }
 }

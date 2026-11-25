@@ -1240,3 +1240,11 @@ The live title picker's groups ("All", the kind of place) fold from headers that
 - **Button cards:** a card's inner button no longer follows the card's hover, as the live one doesn't.
 - **The measurement:** an identity transform compares equal to none.
 
+**The header's subscribe sheet and the title picker (MATCH-8).** Both are now the live side panel (modal.tsx):
+- **Size:** 520 px against the side from md up, over the shim. On a phone, a sheet with rounded top corners. The close is the 48 px ring (`button-icon`).
+- **The subscribe sheet:** the letter, the subscribe text in display-2, and under it the description the imported header has always held (in its "Legacy" field) with its archive link, then the form. The header region gained the field. Its first props read it from the import, and this database's region was given it through the CMS, as an editor would.
+- **The title picker:** from the left, as on the live site. A search field is on top, with a back arrow on a phone. Each group folds under its kind's own singular name. The choices are rows over hairlines, the current one checked and the others showing an arrow under the pointer.
+- **Search:** the field doesn't filter yet; that needs a script on the page (MATCH-8 allows one) and comes with the picker card's change to the same panel.
+
+Side by side at 1280 and 390, the two open sheets now match the live ones.
+

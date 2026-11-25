@@ -8,7 +8,8 @@ export interface Place {
 type Query = { items?: Place[] } | undefined;
 
 const ORDER = ["Countries", "Country", "State", "Metropolitan Statistical Area", "County"];
-const KIND: Readonly<Record<string, string>> = { Countries: "Countries", Country: "Country", State: "States", "Metropolitan Statistical Area": "Metro areas", County: "Counties" };
+// The live picker names each group by its kind of place, in the singular, as the place's own type says it.
+const KIND: Readonly<Record<string, string>> = { Countries: "Countries", Country: "Country", State: "State", "Metropolitan Statistical Area": "Metro area", County: "County" };
 const nameOf = (place: Place) => place.geoLocation?.displayName || place.geoLocation?.name || place.path || "";
 const listed = (query: unknown) => ((query as Query)?.items ?? []).filter((place): place is Place & { path: string } => Boolean(place.path));
 
@@ -24,7 +25,7 @@ export function placeGroups(siblings: unknown, top: unknown): PickGroup[] {
   const rank = (type: string) => (ORDER.includes(type) ? ORDER.indexOf(type) : ORDER.length);
   const groups = [...byKind]
     .sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
-    .map(([type, places]) => ({ kind: KIND[type] ?? type, items: places.sort((a, b) => a.name.localeCompare(b.name)) }));
+    .map(([type, places]) => ({ kind: listed(siblings).find((place) => place.geoLocation?.type === type)?.geoLocation?.typeDisplayName || KIND[type] || type, items: places.sort((a, b) => a.name.localeCompare(b.name)) }));
   const topPlaces = listed(top).map((place) => ({ name: nameOf(place), path: place.path }));
   return topPlaces.length > 0 ? [{ kind: "Top locations", items: topPlaces }, ...groups] : groups;
 }

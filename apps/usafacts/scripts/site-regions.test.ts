@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { footerFromImport, headerFromImport } from "../src/components/site";
+import { footerFromImport, headerFromImport, paragraphsOf } from "../src/components/site";
 
 const reader = (entries: Record<string, Record<string, unknown>>) => ({ find: async (type: string) => (entries[type] ? [entries[type]!] : []) });
 
@@ -19,6 +19,7 @@ test("SHELL-1: the header and footer regions start from the imported header and 
     topics: [{ title: "Rivers", url: "/rivers/" }],
     more: [{ title: "Field notes", url: "/notes/" }],
     newsletterText: "Facts, weekly.",
+    newsletterSecondaryText: undefined,
     mobileTopicsTitle: "Subjects",
     mobileTopics: [{ title: "Rivers", url: "/rivers/" }],
     mobileMore: [{ title: "About", url: "/about/" }],
@@ -30,3 +31,12 @@ test("SHELL-1: the header and footer regions start from the imported header and 
   // A site with no header entry starts with empty lists.
   expect(await headerFromImport(reader({}))).toMatchObject({ topics: [], more: [], mobileTopics: [] });
 });
+
+test("SHELL-1: the header's subscribe description comes over from the editor's HTML as paragraphs and links", () => {
+  expect(paragraphsOf('<p><span style="color: rgb(1, 2, 3);">Read the </span><a href="/archive/">old letters</a><span> &amp; more.</span></p>')).toEqual({
+    type: "doc",
+    content: [{ type: "paragraph", content: [{ type: "text", text: "Read the " }, { type: "text", text: "old letters", marks: [{ type: "link", attrs: { href: "/archive/" } }] }, { type: "text", text: " & more." }] }],
+  });
+  expect(paragraphsOf("")).toBeUndefined();
+});
+

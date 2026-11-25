@@ -58,7 +58,9 @@
   max-height: none;
   margin: 0;
   padding: 0;
+  border-radius: 0;
   box-shadow: none;
+  background: none;
 }
 .uf-picker-panel {
   position: absolute;
@@ -79,32 +81,133 @@
   line-height: var(--type-body-md-line-height);
   letter-spacing: normal;
 }
-.uf-picker-panel section + section {
-  margin-top: var(--spacing-S);
+/* The live picker (picker-search-modal.tsx): the close, from md up; under it the search field, with a back arrow on a
+   phone; then each group, which folds under its name, and its choices as rows over hairlines. */
+.uf-picker-sheet .uf-picker-head {
+  display: none;
 }
-.uf-picker-kind {
-  margin: 0 0 var(--spacing-XXS);
-  font-size: var(--type-eyebrow-font-size);
-  font-weight: var(--type-eyebrow-font-weight);
-  font-family: var(--type-eyebrow-font-family);
-  text-transform: var(--type-eyebrow-text-transform);
-  line-height: var(--type-eyebrow-line-height);
+.uf-picker-top {
+  display: flex;
+  flex: none;
+  gap: var(--spacing-base-L);
+  padding: calc(var(--spacing-L) + var(--spacing-base-M)) var(--spacing-XS) var(--spacing-XXS);
+}
+.uf-picker-back {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.uf-picker-search {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--spacing-base-L);
+  padding: var(--spacing-XXS);
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  background: var(--color-background-medium);
+  cursor: text;
+}
+.uf-picker-search:focus-within {
+  border-color: var(--color-button-dark);
+}
+.uf-picker-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-primary-on-white);
+  font: inherit;
+  font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
+  line-height: var(--type-body-md-line-height);
+  outline: none;
+}
+.uf-picker-search input::placeholder {
   color: var(--color-secondary-on-white);
 }
+.uf-picker-sheet .uf-picker-body {
+  padding: 0 var(--spacing-XS);
+}
+.uf-picker-group {
+  margin: var(--spacing-L) 0;
+}
+.uf-picker-group:first-child {
+  margin-top: var(--spacing-M);
+}
+.uf-picker-kind {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-base-S);
+  list-style: none;
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
+  line-height: var(--type-body-md-line-height);
+  cursor: pointer;
+}
+.uf-picker-kind::-webkit-details-marker {
+  display: none;
+}
+.uf-picker-kind:hover {
+  color: var(--color-primary-on-white);
+}
+.uf-picker-fold {
+  width: var(--spacing-XXS);
+  height: var(--spacing-XXS);
+}
+.uf-picker-group:not([open]) .uf-picker-fold {
+  rotate: 180deg;
+}
 .uf-picker-panel ul {
+  display: flex;
+  flex-direction: column;
   list-style: none;
   margin: 0;
   padding: 0;
-  columns: 2;
-  gap: var(--spacing-S);
+  color: var(--color-primary-on-white);
+}
+.uf-picker-panel li {
+  display: flex;
+  border-bottom: 1px solid var(--color-hairline-on-white);
 }
 .uf-picker-panel a {
-  display: block;
-  padding: var(--spacing-base-M) 0;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--spacing-S) 0;
+  color: inherit;
   text-decoration: none;
 }
-.uf-picker-panel a:hover {
-  text-decoration: underline;
+.uf-picker-go {
+  visibility: hidden;
+}
+@media (--breakpoint-md) {
+  .uf-picker-sheet .uf-picker-head {
+    display: flex;
+    padding: var(--spacing-M) var(--spacing-XS) var(--spacing-base-L);
+  }
+  .uf-picker-back {
+    display: none;
+  }
+  .uf-picker-top {
+    padding: var(--spacing-L) calc(var(--spacing-M) * 2) var(--spacing-XXS);
+  }
+  .uf-picker-sheet .uf-picker-body {
+    padding: 0 calc(var(--spacing-M) * 2);
+  }
+  .uf-picker-panel li:hover {
+    border-color: var(--palette-black);
+  }
+  .uf-picker-panel li:hover .uf-picker-go {
+    visibility: visible;
+  }
 }
 
 /* The location picker as a card (GeoPickerCard): the question, and a button that opens the list. */
