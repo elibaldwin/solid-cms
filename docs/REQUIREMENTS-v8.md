@@ -59,6 +59,8 @@ Status: v8.3 (2026-11-24). v8.3 adds site search on the CMS's own text search (S
   - for each marked element: its box, background, border, radius, shadow, and how it lays out its children (direction, columns, gap);
   - for each run of text: the text, its box, and its family, size, weight, line height, letter spacing, case, color and decoration;
   - for each image, icon and frame: its box.
+  - for each form field (input, select, text area): its box, background, border and radius, and its placeholder or value as a run of text. A field the live site draws and this one doesn't is missing (presence), as a missing image or icon is;
+  - for each run of text, how its glyphs are smoothed (`-webkit-font-smoothing`), counted with its type: the live site sets `antialiased` on its body, and text drawn without it looks heavier at the same weight. (Both found at M44 by eye, where the footer scored 100 for type with heavier text and 97.4 for presence without its email field.)
   It writes one file per page, side and width under `apps/usafacts/.data/fidelity/`. The live side is read from its recording (FID-13).
 - **FID-3 (MUST): pairing.** Blocks pair by id; shell parts by name; inside a pair, text runs pair by their text, in order, and images by order. What only one side has is counted (FID-4's presence). Content that differs by decision is left out by a rule listed in the tool, each with its reason: related lists (REL-1), the rotating headline's current line, entries the live site hides behind a flag, the inert states of QUIET-3.
 - **FID-4 (MUST): four scores for each component,** each 0 to 100, over every instance in the sample, at each width:
