@@ -26,7 +26,7 @@ test("SHELL-3: an explainer has its banner and trail, its title, and its sources
   await expect(banner.getByRole("heading", { level: 1 })).toHaveAccessibleName("What does the Tide Office (TO) do?");
   await expect(banner.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link")).toHaveText(["Harbors"]);
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  const sources = page.getByRole("region", { name: "Sources and methodology" });
+  const sources = page.getByRole("region", { name: "Sources", exact: true });
   await expect(sources.getByRole("link", { name: "Harbor Board" })).toHaveAttribute("href", "https://harbors.example.org");
 });
 

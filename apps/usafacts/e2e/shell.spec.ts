@@ -23,7 +23,7 @@ test("SHELL-2: an answer page has its banner and trail, its update status beside
   await expect(page.locator('.uf-spacer[data-size="XL"]')).toBeHidden();
   await expect(page.locator(".uf-big-number-value")).toHaveText("4.2m");
 
-  const sources = page.getByRole("region", { name: "Sources and methodology" });
+  const sources = page.getByRole("region", { name: "Sources", exact: true });
   await expect(sources.getByRole("link", { name: "Bureau of Tides" })).toHaveAttribute("href", "https://tides.example.org");
   await expect(sources).toContainText("Harbor gauges");
   await expect(sources).toContainText("Gauge readings, averaged by day.");

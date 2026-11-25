@@ -60,7 +60,7 @@ test("SHELL-4: an article has its banner in its theme, its trail, its date and b
 
   const related = page.getByRole("region", { name: "Get more Analyst Notes" });
   await expect(related.getByRole("link")).toHaveText([/Where the beams reach$/, /Which lighthouse is the tallest\?$/]);
-  const sources = page.getByRole("region", { name: "Sources and methodology" });
+  const sources = page.getByRole("region", { name: "Sources", exact: true });
   await expect(sources.getByRole("heading", { name: "Page sources" })).toBeVisible();
   await expect(sources.getByRole("link", { name: "Coast Light Board" })).toHaveAttribute("href", "https://lights.example.org");
   await expect(sources).toContainText("Beacon logs");

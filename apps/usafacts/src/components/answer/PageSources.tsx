@@ -1,5 +1,6 @@
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { For, Show } from "solid-js";
+import { Icon } from "../../icons/Icon";
 import { publicHref } from "../../links";
 import { part } from "../../fidelity";
 
@@ -20,13 +21,13 @@ interface Agency {
 }
 
 interface Dataset {
-  dataset?: { name?: string; lastRetrieved?: string; agency?: { name?: string; url?: string }; source?: { name?: string } };
+  dataset?: { name?: string; lastRetrieved?: string; agency?: { name?: string; url?: string; image?: ImageAsset | { asset?: ImageAsset } }; source?: { name?: string } };
 }
 
-/** An image as an article's nested field gives it, `{ asset }`, or the asset itself. */
+/** An image as a nested field gives it, `{ asset }`, or the asset itself. */
 const logoOf = (value: InlineSource["agencyLogo"]): ImageAsset | undefined => {
   const asset = value && "asset" in value ? value.asset : (value as ImageAsset | undefined);
-  return asset?.url ? asset : undefined;
+  return asset && typeof asset === "object" && asset.url ? asset : undefined;
 };
 
 /** Each agency once, with its sources: from an answer page's datasets, or an article's own list. */
@@ -35,60 +36,125 @@ function agenciesOf(datasets: unknown, sources: unknown): Agency[] {
   const add = (name: string | undefined, url: string | undefined, logo: ImageAsset | undefined, source: string | undefined) => {
     if (!name) return;
     const found = byAgency.get(name) ?? { url, logo, sources: new Set<string>() };
+    found.logo ??= logo;
     if (source) found.sources.add(source);
     byAgency.set(name, found);
   };
-  for (const entry of Array.isArray(datasets) ? (datasets as Dataset[]) : []) add(entry?.dataset?.agency?.name, entry?.dataset?.agency?.url, undefined, entry?.dataset?.source?.name ?? entry?.dataset?.name);
+  for (const entry of Array.isArray(datasets) ? (datasets as Dataset[]) : []) add(entry?.dataset?.agency?.name, entry?.dataset?.agency?.url, logoOf(entry?.dataset?.agency?.image), entry?.dataset?.source?.name ?? entry?.dataset?.name);
   for (const entry of Array.isArray(sources) ? (sources as InlineSource[]) : []) add(entry?.agencyName, entry?.url, logoOf(entry?.agencyLogo), entry?.sourceName);
   return [...byAgency].map(([name, each]) => ({ name, url: each.url, logo: each.logo, sources: [...each.sources] }));
 }
 
-/**
- * "Page sources" and "Methodology" under a page: each agency once, with its sources. An answer page's come from its
- * datasets (SHELL-2); an article's from its own list, without the paragraph about agencies (SHELL-4).
- */
-export default function PageSources(props: { datasets?: unknown; sources?: unknown; methodology?: string; brief?: boolean }) {
-  const agencies = () => agenciesOf(props.datasets, props.sources);
+/** An agency's sources in a line: one, two joined by "and", or the first and how many others. */
+export const sourcesLine = (sources: readonly string[]) => (sources.length <= 2 ? sources.join(" and ") : `${sources[0]} and ${sources.length - 1} others`);
+
+const AI_NOTE = [
+  "USAFacts content starts with a person. Our human analysts conduct data analysis, identify findings, and write them up. We use AI-generated and reviewed software code to enable presentations of data variations and updates based on the team’s original text.",
+  "For analyses that cover many states or regions, a team member writes the main text, provides it as a template to AI, and AI generates variations using the pre-analyzed data our team prepared. Because the AI receives specific, pre-selected data points rather than raw data, it isn’t drawing its own conclusions — it’s describing what our analysts already found. For example, AI takes the written template and, based on the data, inputs the correct state or region name and adjusts the descriptions to reflect the data of that state or region.",
+  "When the data updates, our team confirms the analysis is still correct and our AI tools ensure the grammar and descriptions are updated as appropriate. This may include things like changing the word “decreased” to “increased”.",
+  "All content is reviewed by USAFacts for accuracy and relevance before publication. Once the content is published, any revisions are conducted by USAFacts analysts using AI only as described in this policy.",
+];
+
+/** A note that opens in place under its link: the methodology, the approach to AI. */
+function Disclosure(props: { title: string; paragraphs: readonly string[] }) {
   return (
-    <Show when={agencies().length > 0 || props.methodology}>
-      <section class="uf-page-sources" aria-label="Sources and methodology" {...part("sources")}>
-        <Show when={props.methodology}>
-          <div class="uf-page-sources-part">
-            <h2>Methodology</h2>
-            <p>USAFacts standardizes data, in areas such as time and demographics, to make it easier to understand and compare.</p>
-            <details>
-              <summary>Methodology for this page</summary>
-              <p>{props.methodology}</p>
-            </details>
-          </div>
+    <details class="uf-sources-disclosure">
+      <summary>
+        <span>{props.title}</span>
+        <Icon name="arrow-right-inline" />
+      </summary>
+      <div class="uf-sources-disclosure-body">
+        <For each={props.paragraphs}>{(paragraph) => <p>{paragraph}</p>}</For>
+      </div>
+    </details>
+  );
+}
+
+function AgencyItem(props: { agency: Agency }) {
+  const content = () => (
+    <>
+      <div class="uf-agency-text">
+        <h3>{props.agency.name}</h3>
+        <Show when={props.agency.sources.length > 0}>
+          <p>{sourcesLine(props.agency.sources)}</p>
         </Show>
-        <Show when={agencies().length > 0}>
-          <div class="uf-page-sources-part">
-            <h2>Page sources</h2>
-            <Show when={!props.brief}>
-              <p>
-              USAFacts endeavors to share the most up-to-date information available. We sourced the data on this page directly from government agencies; however, the intervals at which agencies
-              publish updated data vary.
-              </p>
-            </Show>
-            <ul class="uf-agencies">
-              <For each={agencies()}>
-                {(agency) => (
-                  <li>
-                    <Show when={agency.logo}>{(logo) => <Image asset={logo()} alt="" class="uf-agency-logo" sizes="7.5rem" />}</Show>
-                    <Show when={agency.url} fallback={<p class="uf-agency-name">{agency.name}</p>}>
-                      <a class="uf-agency-name" href={publicHref(agency.url)} rel="noopener">
-                        {agency.name}
-                      </a>
-                    </Show>
-                    <For each={agency.sources}>{(source) => <p class="uf-note">{source}</p>}</For>
-                  </li>
-                )}
-              </For>
-            </ul>
-          </div>
-        </Show>
-      </section>
+      </div>
+      <Show
+        when={props.agency.logo}
+        fallback={
+          <span class="uf-agency-logo uf-agency-logo-empty" aria-hidden="true">
+            <Icon name="book-32" />
+          </span>
+        }
+      >
+        {(logo) => <Image asset={logo()} alt={`${props.agency.name} logo`} class="uf-agency-logo" sizes="7.5rem" />}
+      </Show>
+    </>
+  );
+  return (
+    <li>
+      <Show when={props.agency.url} fallback={<div class="uf-agency">{content()}</div>}>
+        {(url) => (
+          <a class="uf-agency" href={publicHref(url())} rel="noopener noreferrer">
+            {content()}
+          </a>
+        )}
+      </Show>
+    </li>
+  );
+}
+
+/**
+ * "Methodology" and "Page sources" under a page, in a grey band of their own (SHELL-2, SHELL-4), as the live site
+ * draws them: each agency once, with its sources in a line, its logo or a book in its place; the first two, and See all
+ * for the rest. An answer page's agencies come from its datasets; an article's from its own list, without the
+ * methodology and the paragraph about agencies (`brief`).
+ */
+export default function PageSources(props: { datasets?: unknown; sources?: unknown; methodology?: string; ai?: boolean; brief?: boolean; wide?: boolean }) {
+  const agencies = () => agenciesOf(props.datasets, props.sources);
+  const notes = () => Boolean(props.methodology?.trim()) || Boolean(props.ai);
+  return (
+    <Show when={agencies().length > 0 || !props.brief}>
+      <div class="uf-sources-band" data-wide={props.wide ? "" : undefined}>
+        <section class="uf-page-sources" aria-label="Sources" {...part("sources")}>
+          <Show when={!props.brief}>
+            <div class="uf-sources-part">
+              <h2>Methodology</h2>
+              <p class="uf-sources-description">USAFacts standardizes data, in areas such as time and demographics, to make it easier to understand and compare.</p>
+              <Show when={props.methodology?.trim()}>{(text) => <Disclosure title="Methodology for this page" paragraphs={[text()]} />}</Show>
+              <Show when={props.ai}>
+                <Disclosure title="Our approach to AI for this analysis" paragraphs={AI_NOTE} />
+              </Show>
+            </div>
+          </Show>
+          <Show when={agencies().length > 0}>
+            <div class="uf-sources-part" data-after-notes={!props.brief && notes() ? "" : undefined}>
+              <h2>Page sources</h2>
+              <Show when={!props.brief}>
+                <p class="uf-sources-description">
+                  USAFacts endeavors to share the most up-to-date information available. We sourced the data on this page directly from government agencies; however, the intervals at which agencies publish
+                  updated data vary.
+                </p>
+              </Show>
+              <div class="uf-agency-list">
+                <ul>
+                  <For each={agencies().slice(0, 2)}>{(agency) => <AgencyItem agency={agency} />}</For>
+                </ul>
+                <Show when={agencies().length > 2}>
+                  <details class="uf-agency-more">
+                    <summary class="uf-btn" data-look="outline-on-grey">
+                      See all
+                    </summary>
+                    <ul>
+                      <For each={agencies().slice(2)}>{(agency) => <AgencyItem agency={agency} />}</For>
+                    </ul>
+                  </details>
+                </Show>
+              </div>
+            </div>
+          </Show>
+        </section>
+      </div>
     </Show>
   );
 }

@@ -66,11 +66,9 @@ export default function AnswerShell(props: { fields: Record<string, unknown>; qu
             <h1 class="uf-answer-title">{shell.title}</h1>
           </Show>
           {props.children}
-        </div>
-        <div class="uf-answer-after">
-          <PageSources datasets={props.fields.datasets} methodology={typeof props.fields.methodology === "string" ? props.fields.methodology : undefined} />
           <AppearsIn guides={props.queries?.parents} />
         </div>
+        <PageSources datasets={props.fields.datasets} methodology={typeof props.fields.methodology === "string" ? props.fields.methodology : undefined} ai={props.fields.hasLlmGeneratedContent === true} />
       </article>
     </ShellContext>
   );

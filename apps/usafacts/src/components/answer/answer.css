@@ -5,7 +5,7 @@
  */
 .uf-grid,
 .uf-answer-grid,
-.uf-answer-after,
+.uf-sources-band,
 .uf-layout {
   --margin: var(--spacing-XS);
   --gap: var(--spacing-XS);
@@ -13,7 +13,7 @@
   --col: calc((min(100%, var(--size-container) + 2 * var(--margin)) - 2 * var(--margin) - (var(--cols) - 1) * var(--gap)) / var(--cols));
 }
 .uf-answer-grid,
-.uf-answer-after {
+.uf-sources-band {
   display: grid;
   grid-template-columns: [full-start] minmax(calc(var(--margin) - var(--gap)), 1fr) repeat(var(--cols), [col] var(--col)) [content-end] minmax(calc(var(--margin) - var(--gap)), 1fr) [full-end];
   column-gap: var(--gap);
@@ -26,7 +26,7 @@
 }
 .uf-answer-grid > *,
 .uf-answer-grid > .cms-box > *,
-.uf-answer-after > * {
+.uf-sources-band > * {
   grid-column: col 1 / content-end;
   min-width: 0;
 }
@@ -47,7 +47,7 @@
 @media (--breakpoint-md) {
   .uf-grid,
   .uf-answer-grid,
-  .uf-answer-after,
+  .uf-sources-band,
   .uf-layout {
     --margin: var(--spacing-dXL);
     --gap: var(--spacing-S);
@@ -57,7 +57,7 @@
 @media (--breakpoint-lg) {
   .uf-grid,
   .uf-answer-grid,
-  .uf-answer-after,
+  .uf-sources-band,
   .uf-layout {
     /* The live grid's 28px gap is between its spacing tokens (TOK-4). */
     --gap: calc(var(--spacing-S) + var(--spacing-base-M));
@@ -65,7 +65,7 @@
   }
   .uf-answer-grid > *,
   .uf-answer-grid > .cms-box > *,
-  .uf-answer-after > * {
+  .uf-sources-band > * {
     grid-column: col 3 / col 11;
   }
   .uf-answer-grid .uf-banner {
@@ -404,38 +404,184 @@
   font-weight: 600;
 }
 
-/* Under the page: its sources and methodology, and the guides that include it. */
-.uf-answer-after {
-  padding: var(--spacing-mXXL) 0;
-  border-top: 1px solid var(--color-hairline-on-grey);
-  row-gap: var(--spacing-mXL);
-}
-.uf-page-sources {
-  display: grid;
-  gap: var(--spacing-L);
+/* Under the page's column: the guides that include it, a spacer's height below the blocks (the live Spacer XL). */
+.uf-answer-grid > .uf-appears-in {
+  margin-top: var(--spacing-mXL);
 }
 @media (--breakpoint-md) {
-  .uf-page-sources:has(> :nth-child(2)) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .uf-answer-grid > .uf-appears-in {
+    margin-top: var(--spacing-dXL);
   }
 }
-.uf-page-sources h2 {
-  margin: 0 0 var(--spacing-XS);
-  font-size: var(--type-headlines-md-font-size);
-  font-weight: var(--type-headlines-md-font-weight);
-  line-height: var(--type-headlines-md-line-height);
+
+/*
+ * Sources and methodology (footer-sources.tsx): a grey band on the layout grid, one column (3 to 11 from lg up, 4 to 10
+ * for a wide article), its parts a gap L apart. A part is a display-3 title and a grey-600 body-lg description, pt-S.
+ */
+.uf-sources-band {
+  padding-block: var(--spacing-mXL);
+  background: var(--color-background-medium);
 }
-.uf-agencies {
-  list-style: none;
-  margin: var(--spacing-S) 0 0;
-  padding: 0;
+@media (--breakpoint-md) {
+  .uf-sources-band {
+    padding-block: var(--spacing-dXXL);
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-sources-band[data-wide] > * {
+    grid-column: col 4 / col 10;
+  }
+}
+.uf-page-sources {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-XS);
+  gap: var(--spacing-L);
 }
-.uf-agencies p {
+.uf-sources-part[data-after-notes] {
+  padding-top: var(--spacing-XXS);
+}
+.uf-sources-part h2 {
+  margin: 0;
+  font-size: var(--type-display-3-font-size);
+  font-weight: var(--type-display-3-font-weight);
+  line-height: var(--type-display-3-line-height);
+  letter-spacing: var(--type-display-3-letter-spacing);
+}
+.uf-sources-description {
+  margin: 0;
+  padding-top: var(--spacing-S);
+  color: var(--palette-grey-600);
+  font-size: var(--type-body-lg-font-size);
+  font-weight: var(--type-body-lg-font-weight);
+  line-height: var(--type-body-lg-line-height);
+  letter-spacing: var(--type-body-lg-letter-spacing);
+}
+/* A note's link: body-sm, in the secondary color, magenta on hover, an inline arrow after it; the note opens under it. */
+.uf-sources-disclosure > summary {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  margin-top: var(--spacing-XXS);
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
+  line-height: var(--type-body-sm-line-height);
+  list-style: none;
+  cursor: pointer;
+}
+.uf-sources-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.uf-sources-disclosure > summary:is(:hover, :focus-visible) {
+  color: var(--color-primary-magenta);
+}
+.uf-sources-disclosure > summary > svg {
+  flex: none;
+}
+.uf-sources-disclosure-body {
+  display: grid;
+  gap: var(--spacing-S);
+  padding-top: var(--spacing-XXS);
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
+  line-height: var(--type-body-md-line-height);
+}
+.uf-sources-disclosure-body p {
   margin: 0;
 }
-.uf-agency-name {
-  font-weight: 600;
+/* The agencies (agency-list.tsx): a row each, a hairline under it, py-M (dXL from md); its name in display-3 and its
+   sources in a grey-600 body-lg line, the logo (120 px) or a book on a circle beside them from md up, above them below. */
+.uf-agency-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-base-L);
+  padding-top: var(--spacing-S);
+}
+.uf-agency-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.uf-agency-list li {
+  position: relative;
+  overflow: hidden;
+  padding-block: var(--spacing-M);
+  border-bottom: 1px solid var(--color-hairline-on-grey);
+}
+.uf-agency-list > ul > li:last-child,
+.uf-agency-more ul > li:last-child {
+  border-bottom-color: transparent;
+}
+.uf-agency-more[open] ~ * li:last-child,
+.uf-agency-list:has(.uf-agency-more[open]) > ul > li:last-child {
+  border-bottom-color: var(--color-hairline-on-grey);
+}
+.uf-agency-list li:has(a.uf-agency):hover {
+  border-bottom-color: var(--color-button-dark);
+}
+@media (--breakpoint-md) {
+  .uf-agency-list li {
+    padding-block: var(--spacing-dXL);
+  }
+}
+.uf-agency {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-M);
+  width: 100%;
+  color: inherit;
+  text-decoration: none;
+}
+@media (--breakpoint-md) {
+  .uf-agency {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+.uf-agency-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-base-M);
+}
+.uf-agency-text h3 {
+  margin: 0;
+  font-size: var(--type-display-3-font-size);
+  font-weight: var(--type-display-3-font-weight);
+  line-height: var(--type-display-3-line-height);
+  letter-spacing: var(--type-display-3-letter-spacing);
+}
+.uf-agency-text p {
+  margin: 0;
+  color: var(--palette-grey-600);
+  font-size: var(--type-body-lg-font-size);
+  font-weight: var(--type-body-lg-font-weight);
+  line-height: var(--type-body-lg-line-height);
+  letter-spacing: var(--type-body-lg-letter-spacing);
+}
+/* 120 px, the live logo's size, is spacing dXXL's value. */
+.uf-agency-logo {
+  flex: none;
+  width: var(--spacing-dXXL);
+  height: var(--spacing-dXXL);
+  object-fit: contain;
+}
+.uf-agency-logo-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-full);
+  background: var(--color-hairline-on-white);
+  color: var(--color-secondary-on-white);
+}
+.uf-agency-more > summary {
+  list-style: none;
+}
+.uf-agency-more > summary::-webkit-details-marker {
+  display: none;
+}
+.uf-agency-more[open] > summary {
+  display: none;
 }

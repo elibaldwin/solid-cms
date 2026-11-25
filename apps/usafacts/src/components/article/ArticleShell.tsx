@@ -78,9 +78,7 @@ export default function ArticleShell(props: { fields: Record<string, unknown>; q
             </Show>
           </div>
         </div>
-        <div class="uf-article-after">
-          <PageSources sources={props.fields.sources} brief />
-        </div>
+        <PageSources sources={props.fields.sources} brief wide={text("variant") === "wide"} />
       </article>
     </ArticleContext>
   );
