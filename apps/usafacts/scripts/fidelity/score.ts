@@ -341,11 +341,17 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
       continue;
     }
     const names = ["left", "top", "width", "height"];
+    // A surface that moves with the page (a dropdown, a section that unfolds) is placed against the control that opened
+    // it: where each page comes to rest after scrolling to the control differs by tens of pixels. One pinned to the
+    // screen's edges (a panel, an overlay) is placed against the screen.
+    const pinned = (screen: Box, view: [number, number]) => screen[1] <= 1 || Math.abs(screen[1] + screen[3] - view[1]) <= 1;
+    const shift = state.control && other.control && !pinned(state.screen, state.view) ? [state.control[0] - other.control[0], state.control[1] - other.control[1]] : [0, 0];
     state.screen.forEach((value, at) => {
       const extent = state.view![at % 2]!;
+      const theirs = other.screen![at]! + (at < 2 ? shift[at]! : 0);
       t.layout[1]++;
-      if (Math.abs(value - other.screen![at]!) <= Math.max(8, extent * 0.02)) t.layout[0]++;
-      else result.mismatches.push({ component, kind: "surface", live: `${names[at]} ${value}`, here: `${names[at]} ${other.screen![at]}` });
+      if (Math.abs(value - theirs) <= Math.max(8, extent * 0.02)) t.layout[0]++;
+      else result.mismatches.push({ component, kind: "surface", live: `${names[at]} ${value}`, here: `${names[at]} ${Math.round(theirs * 10) / 10}` });
     });
     const behind = (side: { color: string; filter: string }) => `${side.color} ${side.filter}`;
     const sameBehind = state.behind && other.behind && (state.behind.color === other.behind.color || (state.behind.color.startsWith("rgb") || state.behind.color.startsWith("color") ? sameColor(state.behind.color, other.behind.color) : false)) && state.behind.filter === other.behind.filter;

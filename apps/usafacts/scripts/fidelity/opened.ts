@@ -101,6 +101,8 @@ export interface StateResult {
   view?: [number, number];
   /** What lies behind the surface: a scrim's color and filter, or "none" where the page shows through. */
   behind?: { color: string; filter: string };
+  /** Where its control stood on the screen when it was pressed. */
+  control?: Box;
   /** Requests the opening asked for that the recording lacks (FID-9: a page is retaken only for these), and what they were. */
   refused: number;
   refusedUrls?: string[];
@@ -281,10 +283,12 @@ async function openOne(page: Page, name: string, how: "click" | "hover", opener:
   // What the scroll set moving (a section that fades in as it comes into view) settles before what shows is noted.
   await settleMotion(page);
   await page.evaluate(noteShown);
+  let pressedAt: Box | undefined;
   try {
     // Pressed where it stands, as a reader would: Playwright's own press scrolls the control first, and a scroll up
     // brings back a header that hides on scroll.
     const box = await target.boundingBox();
+    pressedAt = box ? ([box.x, box.y, box.width, box.height].map((value) => Math.round(value)) as Box) : undefined;
     const onScreen = box && box.width > 0 && box.y >= 0 && box.y + box.height <= (page.viewportSize()?.height ?? 0);
     const covered = onScreen ? await target.evaluate((element, [x, y]) => { const hit = document.elementFromPoint(x!, y!); return !hit || !(element === hit || element.contains(hit)); }, [box!.x + box!.width / 2, box!.y + box!.height / 2]) : true;
     if (onScreen && !covered) {
@@ -320,7 +324,7 @@ async function openOne(page: Page, name: string, how: "click" | "hover", opener:
         element?.setAttribute("data-fid-outer", "");
       })
       .catch(() => {});
-  return { opened: true, screen: surface.screen, view: surface.view, behind: surface.behind };
+  return { opened: true, screen: surface.screen, view: surface.view, behind: surface.behind, control: pressedAt };
 }
 
 /**
