@@ -92,7 +92,9 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
       else options.leftover("highlight theme the site doesn't define");
     }
     for (const name of classes(node)) {
-      if (QUILL_SIZES[name] && styles.sizes) next = add({ type: "textSize", attrs: { token: `${styles.sizes}.${QUILL_SIZES[name]}` } });
+      // Quill's own sizes, and a site's sizes of its own where it has a size token of that name.
+      const size = name.startsWith("ql-size-") ? (QUILL_SIZES[name] ?? name.slice("ql-size-".length)) : undefined;
+      if (size && styles.sizes && (QUILL_SIZES[name] || `${styles.sizes}.${size}` in options.tokens)) next = add({ type: "textSize", attrs: { token: `${styles.sizes}.${size}` } });
       else if (name.startsWith("ql-font-")) options.leftover("font family");
       // A class that names one of the site's highlight themes is that theme: USAFacts marks a page's answer sentence so.
       else if (styles.highlights && options.themes.has(name.toUpperCase())) next = add({ type: "highlightTheme", attrs: { theme: name.toUpperCase() } });

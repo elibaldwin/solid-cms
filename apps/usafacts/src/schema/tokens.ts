@@ -394,6 +394,12 @@ export const tokens = {
     small: { $value: "{type.body-sm.font-size}" },
     large: { $value: "{type.body-md.font-size}" },
     huge: { $value: "{type.body-lg.font-size}" },
+    // The site's own Quill sizes (rich-text.module.css): the display styles.
+    "display-0": { $value: "{type.display-0.font-size}" },
+    "display-1": { $value: "{type.display-1.font-size}" },
+    "display-2": { $value: "{type.display-2.font-size}" },
+    "display-3": { $value: "{type.display-3.font-size}" },
+    "display-4": { $value: "{type.display-4.font-size}" },
   },
   // tailwind.config.ts, spacing.
   spacing: {

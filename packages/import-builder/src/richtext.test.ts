@@ -80,3 +80,19 @@ test("MAP-4: an element's own marks all hold: a bold that sets a color stays bol
   const { doc } = convert('<p><strong style="color: #6d28d9;"><u>Data summary</u></strong></p>');
   expect(doc!.content[0]!.content).toEqual([{ type: "text", text: "Data summary", marks: [{ type: "bold" }, { type: "textColor", attrs: { token: "palette.purple.600" } }, { type: "underline" }] }]);
 });
+
+test("MAP-4: a site's own Quill size is its size token, where the site has one", () => {
+  const doc = htmlToDoc('<p><span class="ql-size-display-4">Featured</span> and <span class="ql-size-display-9">odd</span></p>', {
+    styles: { headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true },
+    tokens: { ...tokens, "text.display-4": "1.25rem" },
+    rules: { bodyColor: "#111827" },
+    themes: new Set(),
+    assets: new Set(),
+    leftover: () => {},
+  });
+  expect(doc!.content[0]!.content).toEqual([
+    { type: "text", text: "Featured", marks: [{ type: "textSize", attrs: { token: "text.display-4" } }] },
+    { type: "text", text: " and " },
+    { type: "text", text: "odd" },
+  ]);
+});

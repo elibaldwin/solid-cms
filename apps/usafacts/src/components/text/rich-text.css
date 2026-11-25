@@ -33,6 +33,44 @@
   font-weight: var(--type-body-sm-font-weight);
   line-height: var(--type-body-sm-line-height);
 }
+/* The site's own sizes are the display styles (rich-text.module.css, ql-size-display-0 to 4). */
+:where(.cms-rich-text, .uf-rich-text) :where(span[style*="--text-display-0"]) {
+  font-size: var(--type-display-0-font-size);
+  font-weight: var(--type-display-0-font-weight);
+  line-height: var(--type-display-0-line-height);
+  letter-spacing: var(--type-display-0-letter-spacing);
+}
+:where(.cms-rich-text, .uf-rich-text) :where(span[style*="--text-display-1"]) {
+  font-size: var(--type-display-1-font-size);
+  font-weight: var(--type-display-1-font-weight);
+  line-height: var(--type-display-1-line-height);
+  letter-spacing: var(--type-display-1-letter-spacing);
+}
+:where(.cms-rich-text, .uf-rich-text) :where(span[style*="--text-display-2"]) {
+  font-size: var(--type-display-2-font-size);
+  font-weight: var(--type-display-2-font-weight);
+  line-height: var(--type-display-2-line-height);
+  letter-spacing: var(--type-display-2-letter-spacing);
+}
+:where(.cms-rich-text, .uf-rich-text) :where(span[style*="--text-display-3"]) {
+  font-size: var(--type-display-3-font-size);
+  font-weight: var(--type-display-3-font-weight);
+  line-height: var(--type-display-3-line-height);
+  letter-spacing: var(--type-display-3-letter-spacing);
+}
+:where(.cms-rich-text, .uf-rich-text) :where(span[style*="--text-display-4"]) {
+  font-size: var(--type-display-4-font-size);
+  font-weight: var(--type-display-4-font-weight);
+  line-height: var(--type-display-4-line-height);
+  letter-spacing: var(--type-display-4-letter-spacing);
+}
+/* A heading that holds a size takes it from the size, as live (rich-text.module.css). */
+:is(.cms-rich-text, .uf-rich-text) :is(h1, h2, h3, h4, h5, h6):is(:has(span[style*="--text-"])) {
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+}
 /* An empty paragraph is a blank line, as the live editor's <p><br></p> is. */
 :where(.cms-rich-text, .uf-rich-text) :where(p:empty) {
   min-height: 1lh;
