@@ -1275,3 +1275,8 @@ The methodology is stored as the editor's HTML. Before, it printed as raw tags (
 - **A name that links and doesn't open** is the live `.link`: grey, underlined in magenta, a dashed border on focus, and base-L under the line, which makes those rows 6 px taller.
 - **Tabs and "See all"** take body-sm and body-md line heights, as live.
 - The opened row and "See all" meet FID-10 at both widths, and Table is at 98 / 98.2 / 99.2 / 96.5 / 85 at 1280. What is left is content: the live Puerto Rico table has September's figures and ours August's.
+
+**Charts on the screen (fidelity sheets).** The page's shot is taken all at once, before an embed below the fold has drawn, so the chart area was blank on both sides of the crops. With `--shots`, the tool now brings each chart embed into view (Flourish's and Datawrapper's on the live side; `.uf-flourish` and `.uf-embed` here) and waits up to 8 s for it to draw. A chart counts as drawn when it has marks in its own page, its frames or a shadow root, or when two looks in a row find more than 2% of it clearly colored. It is then shot where it stands, and the Flourish, FlourishLive and Datawrapper sheets show those shots. Thumbnails in cards are left out.
+- On the 9 sampled chart pages, every live chart draws in the replay, at both widths.
+- Here, every Flourish and FlourishLive chart draws.
+- Every Datawrapper chart here shows its still image, as the owner chose (hosts.ts, DECISIONS 0145, 0149). Two consequences show on the sheets. The image carries the chart's own title and subtitle, which the live script embed leaves to the Chart wrapper, so the title shows twice. And a Datawrapper table is its full-length image (1,864 px on the impeachment page), not the live table with its search and pages.

@@ -9,6 +9,7 @@ import { parseArgs } from "node:util";
 import { fidelitySample } from "../src/fidelity-sample";
 import type { SamplePage } from "../src/sample";
 import { collect, type Collected, type CollectOptions } from "./fidelity/collect";
+import { chartShotsFile, shootCharts } from "./fidelity/charts";
 import { measureInteractions } from "./fidelity/interact";
 import { headerOnScroll, LEFT_OUT, STATES, listControls, measureStates, stateShotOf } from "./fidelity/opened";
 import { liveRoot, recordMissing } from "./fidelity/live";
@@ -98,7 +99,7 @@ function measuredPages(): readonly SamplePage[] {
 }
 
 /** What the live side's measure depends on: the collector, the walk, its options, and the recording. Unchanged, it stands. */
-const collectorSource = ["fidelity/collect.ts", "fidelity/record.ts", "fidelity/opened.ts", "fidelity/interact.ts"].map((name) => readFileSync(join(import.meta.dir, name), "utf8")).join("\n");
+const collectorSource = ["fidelity/collect.ts", "fidelity/record.ts", "fidelity/opened.ts", "fidelity/interact.ts", "fidelity/charts.ts"].map((name) => readFileSync(join(import.meta.dir, name), "utf8")).join("\n");
 async function liveHash(dir: string): Promise<string> {
   const meta = await readMeta(dir);
   return createHash("sha256").update(collectorSource).update(JSON.stringify(LIVE_OPTIONS)).update(meta.at).update(String(statSync(join(dir, "page.har.zip")).size)).digest("hex");
@@ -109,7 +110,10 @@ type Load = { status: number | null; timedOut: boolean; refused?: number };
 async function measureSide(context: BrowserContext, url: string, side: "live" | "here", path: string, options: { dwellMs: number; shots: boolean }): Promise<Load> {
   const page: Page = await context.newPage();
   const refused: string[] = [];
+  // Every refused request, a frame's own page too: what a chart that didn't draw was missing.
+  const refusedAll: string[] = [];
   page.on("requestfailed", (request) => {
+    refusedAll.push(`${request.resourceType()} ${request.url().replace(/[?#].*/, "").slice(0, 160)}`);
     // A frame's own page isn't measured (a frame is, by its box), so a frame that can't load isn't a gap in the recording.
     const frameDocument = request.resourceType() === "document" && request.frame() !== page.mainFrame();
     if (!frameDocument && !HELD_BACK.test(new URL(request.url()).hostname) && !HELD_BACK_PATHS.test(request.url())) refused.push(`${request.resourceType()} ${request.url().replace(/[?#].*/, "").slice(0, 120)}`);
@@ -142,6 +146,11 @@ async function measureSide(context: BrowserContext, url: string, side: "live" | 
           const top = await page.screenshot({ type: "png" });
           const full = await page.screenshot({ fullPage: true, type: "png", timeout: 60_000 });
           await writeFile(fileOf(path, side, width, "jpg"), await sharp(full).composite([{ input: top, left: 0, top: 0 }]).jpeg({ quality: 70 }).toBuffer());
+        }
+        if (options.shots) {
+          const charts = await shootCharts(page, { prefix: `${side}-${width}`, save: (file, image) => writeFile(join(pagesDir, slug(path), file), image), refused: () => refusedAll });
+          await writeFile(chartShotsFile(join(pagesDir, slug(path)), side, width), JSON.stringify(charts));
+          await page.waitForTimeout(options.dwellMs);
         }
         collected.headerScroll = await headerOnScroll(page);
         if (width === 1280) collected.interactions = await measureInteractions(page, collectOptions, options.shots ? (name, image) => writeFile(join(pagesDir, slug(path), `${side}-1280.${name}.jpg`), image) : undefined);

@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import type { Collected } from "./collect";
 import { LEFT_OUT, STATES, stateShotOf, type StateResult } from "./opened";
+import { CHART_COMPONENTS, readChartShots, shotFor, type Box } from "./charts";
 import { copyFile, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
@@ -333,6 +334,16 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
       const showcase = shown.score.showcases[row.component]!;
       const pair: string[] = [];
       for (const [side, box] of [["live", showcase.live], ["here", showcase.here]] as const) {
+        // A chart: its shot on the screen once it drew, when there is one (charts.ts).
+        const onScreen = CHART_COMPONENTS.has(row.component) ? shotFor(readChartShots(join(pagesDir, slug(shown.path)), side, width), box as Box) : undefined;
+        if (onScreen && existsSync(join(pagesDir, slug(shown.path), onScreen.file))) {
+          const file = `img/${name}-${width}-${side}.jpg`;
+          const meta = await sharp(join(pagesDir, slug(shown.path), onScreen.file)).metadata();
+          await sharp(join(pagesDir, slug(shown.path), onScreen.file)).jpeg({ quality: 75 }).toFile(join(outDir, "sheets", file));
+          const note = onScreen.drawn === "chart" ? "" : onScreen.drawn === "image" ? ` (its image, not the chart: ${onScreen.why})` : ` (nothing drew: ${onScreen.why})`;
+          pair.push(`<figure><figcaption>${side === "live" ? "usafacts.org" : "This build"}, on the screen${escape(note)}</figcaption><img src="${file}" width="${Math.min(meta.width!, 640)}"></figure>`);
+          continue;
+        }
         const source = join(pagesDir, slug(shown.path), `${side}-${width}.jpg`);
         if (!existsSync(source)) continue;
         const meta = await sharp(source).metadata();
