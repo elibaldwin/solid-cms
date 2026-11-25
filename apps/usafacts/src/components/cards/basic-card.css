@@ -235,3 +235,8 @@ a.uf-basic-card[data-type="colorful"]:is(:hover, :focus-visible) {
     padding: var(--spacing-L);
   }
 }
+
+/* In a page's flow (not a row of cards) a card is as tall as what it holds: 100% there is the whole body. */
+.uf-article-body > .uf-basic-card {
+  height: auto;
+}
