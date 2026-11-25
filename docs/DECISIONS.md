@@ -161,6 +161,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0153 — Redirects are registered, to a page or an address (REDIR-1 to REDIR-5)](#0153--redirects-are-registered-to-a-page-or-an-address-redir-1-to-redir-5) | active |
 | [0154 — The live site's icons, as committed files, drawn by name (ICON-1 to ICON-4)](#0154--the-live-sites-icons-as-committed-files-drawn-by-name-icon-1-to-icon-4) | active. Replaces 0148's stand-ins for the logo and the social icons (REQUIREMENTS-v8 section 2, row 3) |
 | [0155 — How fidelity is measured (FID-1 to FID-8, FID-13)](#0155--how-fidelity-is-measured-fid-1-to-fid-8-fid-13) | active |
+| [0156 — What production hides behind a flag is hidden here, behind a setting (SHELL-2, FID-3)](#0156--what-production-hides-behind-a-flag-is-hidden-here-behind-a-setting-shell-2-fid-3) | active. Replaces SHELL-2's default for the guides that include an answer page. The spec author's ruling, 2026-11-25, after the owner's rule on the picker (a difference from the live site "would make the comparison with the live site less equivalent") |
 
 <!-- /index -->
 
@@ -2155,4 +2156,12 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **What is scored, from FID-4:** a run of text is neighbouring text in one style, one block and one line container. Type equal is family, size (±0.25 px), weight, line height (±0.5 px), letter spacing (±0.1 px) and case. Color equal is within 2 per channel and 0.02 alpha. A block's ground (background, border, radius) is read from its root or the one child that fills it. Layout is within 8 px across from the block's corner and the same place beside the run before it (left, right or below). Text hidden for the eye (clipped, or in a one-pixel box) isn't measured.
 - **Left out by decision (FID-3):** related lists count only what pairs (REL-1); the rotating headline's line; blocks inside an A/B test that the live site hides; the inert parts' notes (QUIET-3).
 - **The baseline** is the first run of the whole sample, kept as `.data/fidelity/saved/baseline.json`; `--save <name>` keeps a milestone's table, and the report marks a component that fell below a standard it met (FID-12).
+
+## 0156 — What production hides behind a flag is hidden here, behind a setting (SHELL-2, FID-3)
+
+**Status:** active. Replaces SHELL-2's default for the guides that include an answer page. The spec author's ruling, 2026-11-25, after the owner's rule on the picker (a difference from the live site "would make the comparison with the live site less equivalent").
+
+- **This site shows what production shows.** Where the live site keeps a part behind a flag that production has off, it isn't drawn here by default; its code stays, behind a named setting in `src/settings.ts`, read from the server's environment.
+- **The parent guides** (an answer page's "Appears in" list and the guide in its trail) are behind the live site's `PARENT_GUIDES_ENABLED`, off in production: no answer page in the fidelity recordings draws either. Here they are on with `USAFACTS_PARENT_GUIDES=on`. The test server runs with it on, so SHELL-2's drawing is still tested; a test on the production build checks that nothing is drawn with it off.
+- Each part found this way is listed in the milestone's report.
 

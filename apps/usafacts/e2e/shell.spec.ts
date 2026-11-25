@@ -30,6 +30,14 @@ test("SHELL-2: an answer page has its banner and trail, its update status beside
   await expect(page.getByRole("navigation", { name: "Appears in" }).getByRole("link")).toContainText("A guide to the coast");
 });
 
+test("SHELL-2: with the parent guides setting off, as the live site has its flag, an answer page draws no Appears in and no guide in its trail @prod", async ({ page }, testInfo) => {
+  execFileSync("bun", ["e2e/shell-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
+  await page.goto("/answers/tide/port-wren");
+  await expect(page.locator(".uf-banner").getByRole("navigation", { name: "Breadcrumb" }).getByRole("link")).toHaveText(["Tides"]);
+  await expect(page.getByRole("region", { name: "Sources", exact: true })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Appears in" })).toHaveCount(0);
+});
+
 test("PICK-1: the place in an answer page's title lists the other places the question is answered for, by kind, and goes to the one chosen", async ({ page }, testInfo) => {
   execFileSync("bun", ["e2e/shell-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
   await page.goto("/answers/tide/port-wren");

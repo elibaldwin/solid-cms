@@ -3,6 +3,7 @@ import { createMemo, Show } from "solid-js";
 import AppearsIn from "./AppearsIn";
 import PageSources from "./PageSources";
 import { ShellContext, type PageLink, type Shell } from "./shell";
+import { settings } from "../../settings";
 
 /** A page's block as stored: its id, its component and the blocks in its slots. */
 interface Block {
@@ -40,7 +41,7 @@ type Guides = { items?: { title?: string; shortTitle?: string; path?: string }[]
  */
 export default function AnswerShell(props: { fields: Record<string, unknown>; queries?: Readonly<Record<string, unknown>>; blocks?: readonly Block[]; children: JSX.Element }) {
   const trail = createMemo(() => {
-    const guide = ((props.queries?.parents as Guides)?.items ?? []).find((each) => each.shortTitle && each.path);
+    const guide = settings.parentGuides() ? ((props.queries?.parents as Guides)?.items ?? []).find((each) => each.shortTitle && each.path) : undefined;
     return [link(props.fields.category), guide ? { title: guide.shortTitle!, url: guide.path! } : undefined].filter((each): each is PageLink => each !== undefined);
   });
   const shell: Shell = {
@@ -66,7 +67,9 @@ export default function AnswerShell(props: { fields: Record<string, unknown>; qu
             <h1 class="uf-answer-title">{shell.title}</h1>
           </Show>
           {props.children}
-          <AppearsIn guides={props.queries?.parents} />
+          <Show when={settings.parentGuides()}>
+            <AppearsIn guides={props.queries?.parents} />
+          </Show>
         </div>
         <PageSources datasets={props.fields.datasets} methodology={typeof props.fields.methodology === "string" ? props.fields.methodology : undefined} ai={props.fields.hasLlmGeneratedContent === true} />
       </article>
