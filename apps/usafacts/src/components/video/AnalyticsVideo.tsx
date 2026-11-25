@@ -99,8 +99,10 @@ export default function AnalyticsVideo(props: { url?: string; title?: string; th
               <Icon name="close-16" />
             </button>
           </form>
-          <div class="uf-video-frame">
-            <Show when={playing()}>{player()}</Show>
+          <div class="uf-video-stage">
+            <div class="uf-video-screen">
+              <Show when={playing()}>{player()}</Show>
+            </div>
           </div>
         </dialog>
       </Show>

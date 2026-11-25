@@ -72,20 +72,36 @@ test("QUIET-3, MATCH-8: a newsletter ask says what its configuration says; submi
   await expect(page.getByRole("button", { name: "Get the river letter" })).toBeFocused();
 });
 
-test("QUIET-3: a video shows YouTube's thumbnail and asks its player's host for nothing until the reader presses play, then shows the host's own player", async ({ page }, testInfo) => {
+test("QUIET-3, MATCH-8: a video shows YouTube's thumbnail and asks its player's host for nothing until the reader presses play, then shows the host's own player, in place or over the whole screen", async ({ page }, testInfo) => {
   ready(testInfo.project.name);
   const sent = requests(page);
-  await page.route(/youtube/, (route) => route.fulfill({ contentType: "text/html", body: "<p>player</p>" }));
+  await page.route(/youtube|vimeo/, (route) => route.fulfill({ contentType: "text/html", body: "<p>player</p>" }));
   await page.goto(PATH);
   await page.waitForLoadState("networkidle");
   await expect(page.locator(".uf-video .uf-video-poster")).toHaveAttribute("src", "https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg");
   // Before play, the only YouTube host asked is its image host (QUIET-1).
   expect(sent.filter((address) => /youtube|vimeo/.test(address))).toEqual([]);
   expect(sent.filter((address) => /ytimg/.test(address))).toEqual(["https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg"]);
-  const video = page.locator(".uf-video");
+  const video = page.locator(".uf-video").first();
   await expect(async () => {
     await video.getByRole("button", { name: "Play video: Rivers in a minute" }).click({ timeout: 1000 });
     await expect(video.locator("iframe")).toBeVisible({ timeout: 1000 });
   }).toPass();
   await expect(video.locator("iframe")).toHaveAttribute("src", /^https:\/\/www\.youtube-nocookie\.com\/embed\/abcdefghijk\?autoplay=1/);
+
+  // MATCH-8: as live, a lightbox covers the screen, and closing it stops the player and gives focus back.
+  const boxed = page.locator(".uf-video").nth(1);
+  const lightbox = boxed.locator("dialog");
+  const play = boxed.getByRole("button", { name: "Play video: Rivers at length" });
+  await expect(async () => {
+    await play.click({ timeout: 1000 });
+    await expect(lightbox).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await expect(lightbox.locator("iframe")).toHaveAttribute("src", "https://player.vimeo.com/video/123456?autoplay=1&dnt=1");
+  const viewport = page.viewportSize()!;
+  expect(await lightbox.boundingBox()).toEqual({ x: 0, y: 0, width: viewport.width, height: viewport.height });
+  await page.keyboard.press("Escape");
+  await expect(lightbox).toBeHidden();
+  await expect(lightbox.locator("iframe")).toHaveCount(0);
+  await expect(play).toBeFocused();
 });

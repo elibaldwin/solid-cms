@@ -40,6 +40,7 @@ await answer(20, "/answers/flow/ashford-today", "How fast is the river in Ashfor
     { id: "ask", type: "InlineNewsletter", props: { emailList: { listKey: "rivers", reference: id(8) } } },
     { id: "collapsed", type: "InlineNewsletterCollapsed", props: { variant: "Fill", toggleText: "Get the river letter", listId: "rivers" } },
     { id: "video", type: "AnalyticsVideo", props: { url: "https://www.youtube.com/watch?v=abcdefghijk", title: "Rivers in a minute", isLightboxHidden: true } },
+    { id: "video-box", type: "AnalyticsVideo", props: { url: "https://vimeo.com/123456", title: "Rivers at length" } },
     { id: "card", type: "Answer Card", props: { answerPage: id(10), size: "small", openInSameWindow: true } },
     { id: "related", type: "RelatedPages", props: { titleText: "Keep exploring", pageTypes: ["answer-page", "article-page", "basic-page", "explanser-page"] } },
   ],

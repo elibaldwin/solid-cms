@@ -81,32 +81,92 @@
   line-height: var(--type-body-sm-line-height);
   text-underline-offset: var(--link-underline-offset);
 }
+/* The lightbox (video-modal.tsx): black over the whole screen, at once. Its head row holds the filled close, M from the
+   top, S from the side (M from md), at least 101 px tall; the player is centred under it: square on a phone, 16:9 from
+   md, and from lg as tall as fits 80% of the screen or 73% of its width. */
 .uf-video-lightbox {
-  width: min(64rem, 100% - 2 * var(--spacing-XS));
+  --uf-video-head: 6.3125rem;
+  width: 100%;
+  height: 100%;
   max-width: none;
+  max-height: none;
+  margin: 0;
   padding: 0;
   border: 0;
-  background: transparent;
-  overflow: visible;
+  background: var(--palette-black);
+  overflow: hidden;
+}
+.uf-video-lightbox[open] {
+  display: flex;
+  flex-direction: column;
 }
 .uf-video-lightbox::backdrop {
-  background: color-mix(in srgb, var(--palette-black) 80%, transparent);
+  background: transparent;
 }
 .uf-video-close {
   display: flex;
+  flex: none;
+  align-items: center;
   justify-content: flex-end;
-  margin: 0 0 var(--spacing-XXS);
+  min-height: var(--uf-video-head);
+  margin: 0;
+  padding: var(--spacing-M) var(--spacing-S) var(--spacing-XXS);
 }
 .uf-video-close button {
-  display: flex;
-  padding: var(--spacing-base-L);
+  display: grid;
+  place-content: center;
+  width: var(--spacing-L);
+  height: var(--spacing-L);
+  padding: 0;
   border: 0;
   border-radius: var(--radius-full);
-  background: var(--palette-white);
-  color: var(--palette-black);
+  background: var(--color-button-grey);
+  color: var(--color-primary-on-dark);
   cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+.uf-video-close button:is(:hover, :focus-visible) {
+  background: var(--color-button-branded);
+  color: var(--palette-white);
+}
+.uf-video-close button:focus-visible {
+  outline: var(--focus-outline-width) dashed var(--palette-white);
+  outline-offset: var(--spacing-base-M);
 }
 .uf-video-close svg {
   width: 1rem;
   height: 1rem;
+}
+.uf-video-stage {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+  margin: 0 auto var(--spacing-M);
+}
+.uf-video-screen {
+  position: relative;
+  width: 100%;
+  min-height: 10dvh;
+  aspect-ratio: 1;
+}
+@media (--breakpoint-md) {
+  .uf-video-close {
+    padding-inline: var(--spacing-M);
+  }
+  .uf-video-screen {
+    aspect-ratio: 16 / 9;
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-video-stage {
+    max-width: 73%;
+  }
+  .uf-video-screen {
+    width: auto;
+    height: min(80dvh, 73vw * 9 / 16);
+  }
 }
