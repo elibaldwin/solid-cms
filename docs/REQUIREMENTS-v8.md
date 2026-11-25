@@ -1,6 +1,6 @@
 # Code-First Visual CMS — v8 Requirements: Fidelity, Component by Component
 
-Status: v8.5 (2026-11-25). v8.5: links to the site itself are stored as internal links or paths, not as `https://usafacts.org/…` (section 2, row 13; LINK-1 to LINK-4). v8.4: Datawrapper charts are embedded (section 2, row 11; CHART-9), and a difference kept by the owner's decision is scored apart (row 12; FID-11). v8.3 adds site search on the CMS's own text search (SEARCH, section 3.7). v8.1 made opened states a MUST (FID-9). v8.2 replaces its short list with the inventory in appendix B, asks that what opens be the same kind of surface opened the same way (MATCH-8), and measures hover and focus (FID-14). Builds on v1 to v7 ([REQUIREMENTS-v7.md](REQUIREMENTS-v7.md)). v7 drew every published page of the USAFacts import with real components. The owner's look at the side-by-side found that many components have a different layout, or different font weights and sizes, from the live site's. v8 measures that, component by component, and raises it. It also registers the live site's redirects and brings in its icons. Four milestones:
+Status: v8.6 (2026-11-25). v8.6: the link paths that lead nowhere here are looked up as redirects, so REDIR-6 is a MUST and takes LINK-4's list (section 2, row 14). v8.5: links to the site itself are stored as internal links or paths, not as `https://usafacts.org/…` (section 2, row 13; LINK-1 to LINK-4). v8.4: Datawrapper charts are embedded (section 2, row 11; CHART-9), and a difference kept by the owner's decision is scored apart (row 12; FID-11). v8.3 adds site search on the CMS's own text search (SEARCH, section 3.7). v8.1 made opened states a MUST (FID-9). v8.2 replaces its short list with the inventory in appendix B, asks that what opens be the same kind of surface opened the same way (MATCH-8), and measures hover and focus (FID-14). Builds on v1 to v7 ([REQUIREMENTS-v7.md](REQUIREMENTS-v7.md)). v7 drew every published page of the USAFacts import with real components. The owner's look at the side-by-side found that many components have a different layout, or different font weights and sizes, from the live site's. v8 measures that, component by component, and raises it. It also registers the live site's redirects and brings in its icons. Four milestones:
 
 - **M43:** the fidelity measurement and its baseline; redirects; icons;
 - **M44:** the causes every component shares, and the shells;
@@ -46,6 +46,7 @@ Status: v8.5 (2026-11-25). v8.5: links to the site itself are stored as internal
 | 11 | **Datawrapper charts are embedded, as on the live site** (2026-11-25). That the embed also calls Datawrapper's view counter is accepted. | v7 section 2, row 10 (shown as their images); DECISIONS 0149 |
 | 12 | **Rich text's retired grey stays as it is, recorded as an exception** (2026-11-25). The live site draws the stored `#54555b`; this build draws it as grey 700 (OWN-4). | — |
 | 13 | **A link to the site itself isn't stored with its host** (2026-11-25). The owner saw `/guides-and-reports` link its reports as `https://usafacts.org/…`; the import rewrites such links. | — |
+| 14 | **The links that lead to no page here are redirects not yet included** (2026-11-25). Each such path is asked of usafacts.org once, and what redirects to a page here is registered. | REDIR-6 as a SHOULD |
 
 ---
 
@@ -166,7 +167,10 @@ Status: v8.5 (2026-11-25). v8.5: links to the site itself are stored as internal
   - Removing a page removes or reports the redirects that led to it.
   - A redirect to another site is only ever one a person registered: a request can't make one up.
 - **REDIR-5 (MUST): usafacts.** `apps/usafacts/redirects.csv`, tracked (it holds addresses, not content), starts as appendix A, and the app's database is loaded from it as part of its set-up. After it, the sweep's link check lists only what is missing on the live site too, and LIST-1's eight.
-- **REDIR-6 (SHOULD): finding more.** `bun run redirects:find` in the app takes the link check's failures, asks usafacts.org where each leads (once each, kept), and proposes lines for the file. A person reads them before they are added.
+- **REDIR-6 (MUST, v8.6): finding more.** `bun run redirects:find` in the app takes the link check's failures and LINK-4's list (152 paths behind 327 links when counted on 2026-11-25), asks usafacts.org where each leads, and proposes lines for the file.
+  - Each path is asked once, for its headers only, a few a second at most, and the answer is kept (the path, the status, where it ends), so a later run asks nothing again. No page's content is fetched.
+  - What it proposes, by what the live site answers: a redirect to a page in the import becomes a line to that page; a redirect to another site or to a path the import lacks is listed with its end, and added only when read and accepted; a path the live site serves itself (a page the export lacks) and a path it doesn't have are listed apart, and get no redirect.
+  - The lines are read before they are added to `redirects.csv`, and the report says how many links each one mends.
 - **REDIR-7 (SHOULD): a link to a redirected path is drawn to its end,** where the app's link rule can know it without a query per link.
 
 ### 3.5 Icons (ICON, M43)
@@ -210,7 +214,7 @@ What the content holds (counted 2026-11-25): about 1,640 addresses on `usafacts.
   - It applies wherever a link is stored: link fields, menu items, text props that hold an address, rich text links, linked boxes, and an `href` inside stored HTML.
 - **LINK-2 (MUST): nothing else is rewritten.** The site's other hosts stay as they are (`cdn.`, `media.`, `static.`, `staticweb.`, `newsletter.`, `annualreport.`, `data.mcp.`), and so do image and file addresses, the canonical address and the share metadata, and an address that is a link's visible text.
 - **LINK-3 (MUST): the site's hosts are declared once,** in the app's import settings. Builder's preview hosts (`builder.usafacts.org`, `builder.qa.usafacts.org`; 7 links) count as the site: a link to them is an editing mistake on the live site, so it is rewritten and listed in the report.
-- **LINK-4 (MUST): the import report counts what it rewrote,** by kind (to an entry, to a path), and lists each rewritten path that is neither a page nor a redirect in the import (`/signup`, `/search`, `/data`, `/topics` and others), with how many links lead there. Those links stay as paths; they aren't dropped or left with their host.
+- **LINK-4 (MUST): the import report counts what it rewrote,** by kind (to an entry, to a path), and lists each rewritten path that is neither a page nor a redirect in the import (`/signup`, `/search`, `/data`, `/topics` and others), with how many links lead there. Those links stay as paths; they aren't dropped or left with their host. That list is what REDIR-6 looks up: the owner expects most of them to be redirects the import doesn't have yet.
 - A component that marks a link as leaving the site (an icon, a new tab, `rel`) treats a rewritten link as staying on it.
 - Tests in the importer cover each place a link is stored and each rule above. Importing twice gives the same result.
 
