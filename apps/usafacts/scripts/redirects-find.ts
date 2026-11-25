@@ -2,15 +2,14 @@
 // are neither a page nor a redirect here, from the last load's report) and the sweep's links that don't answer, asks
 // usafacts.org where each path leads, headers only, and proposes lines for redirects.csv. Each path is asked once: the
 // answers are kept in .data/redirects/answers.json, and a later run asks only what is new. It never edits
-// redirects.csv: the proposal is read first (.data/redirects/proposal.md).
+// redirects.csv: the proposal is read first (.data/redirects/proposal.md). It asks every path on its list, however
+// many: headers only, a few a second.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { openReadOnly, publicPageTypes, table } from "./stored";
 
 export const LIVE_ORIGIN = "https://usafacts.org";
-/** Past this many paths not asked before, a run stops and says so, unless --max allows more. */
-export const ASK_LIMIT = 160;
 const GAP_MS = 400;
 const HOPS = 5;
 
@@ -107,7 +106,7 @@ export function wantedPaths(loadReport: unknown, sweep: unknown, registered: Rea
 const listed = (title: string, rows: string[]) => (rows.length ? [`## ${title} (${rows.length})`, "", ...rows, ""] : []);
 
 if (import.meta.main) {
-  const { values: args } = parseArgs({ options: { why: { type: "string" }, max: { type: "string" } } });
+  const { values: args } = parseArgs({ options: { why: { type: "string" } } });
   const app = resolve(import.meta.dir, "..");
   const dir = join(app, ".data/redirects");
   const answersFile = join(dir, "answers.json");
@@ -118,11 +117,6 @@ if (import.meta.main) {
   const wanted = wantedPaths(read(join(app, ".import/load-report.json")), read(join(app, ".data/sweep/result.json")), registered);
   const answers = new Map(((read(answersFile) as Answer[] | undefined) ?? []).map((answer) => [answer.path, answer]));
   const fresh = wanted.filter((each) => !answers.has(each.path));
-  const limit = Number(args.max ?? ASK_LIMIT);
-  if (fresh.length > limit) {
-    console.error(`${fresh.length} paths haven't been asked yet, more than ${limit}: nothing was asked. Check the list, then run again with --max ${fresh.length}.`);
-    process.exit(1);
-  }
   if (fresh.length > 0) {
     if (!args.why) {
       console.error(`${fresh.length} paths haven't been asked yet: say why with --why "<reason>", which goes in record.log.`);
