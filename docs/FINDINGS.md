@@ -1127,3 +1127,43 @@ The pilot's 16 → 14 direction (charts' text) is gone from the top once text hi
 
 **The sweep and the gates.** The sweep: 386 pages, 0 failures, every host on the list, no icon name the set lacks. The side-by-side was redone with usafacts.org's shots from the recordings, nothing asked of it: 30 pages, every shot 200. `verify` passed in 254 s.
 
+## v8 — M44: the shared causes and the shells
+
+**What moved, every component together** (type / color / layout / presence): at 1280 from 42.5 / 85.8 / 86.6 / 79.9 to 93.8 / 97.2 / 92.9 / 82.9; at 390 from 47.8 / 84.4 / 87.3 / 78.6 to 93 / 96.4 / 88.5 / 81.8. 39 components and parts meet FID-10 at 1280, from 27.
+
+**The shared causes (MATCH-1).**
+- *Weight 500 drawn as 400* (4,671 runs at 1280 in the baseline) came from one habit, not one place: 107 CSS rules took a type style's size and line height but not its weight, so their text fell back to the body's 400. Each now takes the whole style (`scripts/type-use.ts`, and a test). Type went from 42.5 to 88.2 at 1280 with this alone; weight 500 → 400 now counts 89 runs.
+- *White at 90% drawn solid* was the footer's menus only (`text-white/90`): fixed there.
+- *14 px drawn as 16* was the site's primary button and the header's Subscribe, which took body-md where the live `.button` takes cta-text.
+- *The body grey* (`rgb(84, 85, 91)` there, `rgb(78, 78, 78)` here) is rich text's stored color `#54555b`, the retired palette's grey 800, which OWN-4's aliases draw as grey.700. Kept by decision; an exception (FID-11), 6.7 points of RichText's color.
+
+**The shells (MATCH-2), at 1280 before and after, and at 390 now:**
+
+| Part | Baseline 1280 | M44 1280 | M44 390 |
+|---|---|---|---|
+| parent-guides | 100 / 100 / 69.4 / 75 | 100 / 100 / 100 / 75 | 100 / 100 / 100 / 75 |
+| banner | 100 / 99.1 / 84 / 60.8 | 100 / 100 / 98.7 / 98.7 | 100 / 100 / 100 / 97.5 |
+| byline | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
+| date-rail | 55.3 / 100 / 100 / 94.3 | 100 / 100 / 100 / 98.9 | 100 / 100 / 100 / 98.9 |
+| footer | 3.6 / 32.1 / 91.9 / 97.4 | 100 / 100 / 100 / 97.4 | 100 / 100 / 100 / 97.4 |
+| header | 0 / 100 / 66.7 / 100 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
+| related | 100 / 100 / 84.2 / 100 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 |
+| sources | 16 / 55.8 / 67.3 / 57.2 | 100 / 100 / 99.4 / 96.7 | 100 / 100 / 99.4 / 96.7 |
+
+What it took, each from the live source's notes: the sources band and agency rows; the header's end row; the footer's menus and legal line; the banner's three waves and icon (the article banner had drawn neither: its CSS mask had gone), and a title picker that wraps with the title and opens in a sheet; the explainer's status lines in body-sm; the byline's markup (its rich text had closed the date's paragraph); a guide's dot separator. Two faults were older than v8: `.uf-grid` was never a grid, so the guide page, the report and the tag index had laid out at full width; and an article's sources grouped by agency alone where the live site groups by agency and address.
+
+**Exceptions (FID-11),** in docs/usafacts-components.md: rich text's OWN-4 grey (decision); the footer's Consent Preferences (QUIET-3); a guide card's count where the export lacks two of a guide's references (content; the guides list's presence of 75 on the three guide pages); the order the live site lists an answer page's agencies in (content).
+
+**Settings for what production hides (DECISIONS 0156).** The live site's parent guides are behind a flag that is off in production; here they are behind `USAFACTS_PARENT_GUIDES`, off.
+
+**The tool, corrected along the way,** each before anything it measured was restyled, or with both sides collected again from the recordings:
+- images pair by sort and size, so an image only one side has doesn't shift the rest (the peer's catch in the footer);
+- text pairs without its spaces;
+- the live banner, date rail and byline selectors hold across the answer, article, viz lab and guide layouts;
+- where a related list puts a page both sites list isn't scored (REL-1);
+- the report lists text only one side draws.
+
+Two components fell against the baseline on the tool's account, not the drawing's: LinkedGuideTile, whose article count now pairs and shows a real difference (a white badge here, a dark one there), and PhotoBanner, where runs split differently once weights matched. Neither met the standard; both are in M45 and M46's lists.
+
+**The gates.** The side-by-side was redone, usafacts.org's shots from the recordings, every shot 200. `verify` passes. A full fidelity run takes about 16 minutes (FID-16 is M45's first item).
+

@@ -12,6 +12,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 - M31: QA-1 to QA-6 are done (DECISIONS 0120): `packages/qa`, `qa/flows.json`, and the tool's checks in `verify`. How to run it is in `packages/qa/README.md`.
 - v8 (`docs/REQUIREMENTS-v8.md`), M43 to M46, is the current goal: raising the USAFacts rendering to the live site's layout, colors and type, component by component, measured (FID); redirects stored in the CMS (REDIR); the live site's icons (ICON).
   - M43 is done (DECISIONS 0153 to 0155; FINDINGS' "M43"): the fidelity tool and its baseline on 119 pages (FID-1 to FID-8, FID-13), redirects stored in the CMS with appendix A's loaded (REDIR-1 to REDIR-5), the live site's icons (ICON-1 to ICON-4). The table is below.
+  - M44 is done (DECISIONS 0156, 0157; FINDINGS' "M44"): the shared causes fixed at their source (MATCH-1: a type style is taken whole; type 42.5 → 93.8 at 1280 over every component), and the shells restyled from the live source's notes (MATCH-2, MATCH-3): every shell part meets FID-10 at 1280 and 390 but the guides list on the guide pages, a content exception (FID-11). The table is below; the parent guides are behind a setting, off as production has them.
 - v7 (`docs/REQUIREMENTS-v7.md`), M39 to M42, is done: drawing the USAFacts import with real components.
   - M39 (the base) is done: the schema ejected (BASE-1), the exclusions in `src/scope.ts` (BASE-2), the key and fonts kept out of git (BASE-3, BASE-4), the live site's tokens (TOK-1 to TOK-5; DECISIONS 0140), the header, footer and answer page's shell (SHELL-1, SHELL-2), coverage and the component table (COVER-1 to COVER-3), the sample and the side-by-side (SIDE-1, SIDE-2; 0141, 0142).
   - M40 (answer pages) is done: 35,730 of 36,148 answer pages are fully drawn (98.8%; COVER-5 asked 97%). Live charts and their fallbacks (CHART-1 to CHART-4, CHART-8), the host allowlist and stored HTML (QUIET-1 to QUIET-3), the location picker (PICK-1), related pages and the cards that read their pages (REL-1, REL-3), rich text in the site's styles (COMP-1 to COMP-3), and the render sweep (COVER-4). DECISIONS 0139, 0143; FINDINGS' "v7".
@@ -32,7 +33,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Next step
 
-1. M44: MATCH-1, the shared causes the baseline confirmed (weight 500 drawn as 400, white at 90% drawn solid, 14 px drawn as 16, the body grey), found at their source and fixed there, then measured again; then MATCH-2, the shells (footer, sources, header, banner, date rail, parent guides), each to FID-10 at 1280, with style notes read from the live source (MATCH-3).
+1. M45, in this order: FID-16 (the fidelity tool quick to work with: per component and part runs, the live side kept by hash, this site's other hosts recorded and replayed, a side at the limit measured again, shots only where a sheet needs them, more workers where shown safe); then FID-9, FID-14 and FID-15 measured before any restyling (opened states from the recordings, hover and focus, the controls no state covers); then MATCH-4's first list and MATCH-8.
 
 ## How to run
 
@@ -52,99 +53,90 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
-- FID-10, FID-11, FID-12, MATCH-1, MATCH-2, MATCH-3: M44.
-- FID-9, MATCH-4, MATCH-5, MATCH-7: M45 (FID-9, opened states, a MUST since v8.1: recorded and measured at the start of M45, before restyling, with one retake of their pages).
-- MATCH-6, REDIR-6, REDIR-7, ICON-5, LIST-1: M46.
-- v7, waiting on the owner: the logo and the social icons as files, which the live site keeps in its code (DECISIONS 0148), and whether they may be copied into an untracked folder as the fonts were (the peer is asking); the contact form's new "off" message.
+- FID-16, FID-9, FID-14, FID-15, MATCH-4, MATCH-5, MATCH-7, MATCH-8: M45 (opened states, hover and focus, and the controls no state covers, measured first, before restyling, from the recordings; a retake only for what doesn't open in them).
+- MATCH-6, REDIR-6, REDIR-7, ICON-5, LIST-1, SEARCH-1, SEARCH-2, SEARCH-3, SEARCH-4, SEARCH-5, SEARCH-6: M46.
+- v7, waiting on the owner: the contact form's new "off" message. (The logo and social icons are the live site's files since ICON-1, DECISIONS 0154.)
 - AUTHOR-2: the editor is ready on the largest answer page in 499 ms (3,185 places in its picker), against 364 ms with placeholders and the 500-place cap; the article and basic page are as fast. The drawn components and the full picker cost it.
 - PERF-1: answer pages read in 80.6 ms at the median since the picker lists every place (FINDINGS' "The long tail"). An index for list fields, the publish date on each type's table, a total counted only when shown, and the sibling query's per-place lookup are for after v7.
 - PERF-2: this server doesn't compress, and inlines the site's CSS into every page (173 KB of the home page's 200).
 - Nothing in v6.
 
-## v8 fidelity (FID-5), the M43 baseline (2026-11-25)
+## v8 fidelity (FID-5), at the end of M44 (2026-11-25)
 
-`bun run fidelity`: 119 of the sample's 120 pages (the one left out answers 404 on the live site), at 1280 and 390. Scores are type / color / layout / presence, 0 to 100; FID-10 asks 98 / 98 / 90 / 95 at 1280 and 98 / 98 / 85 / 95 at 390. Every component together: 1280 42.5 / 85.8 / 86.6 / 79.9; 390 47.8 / 84.4 / 87.3 / 78.6. 27 of 104 components and parts meet the standard at 1280, most of them with little or no text. Rows are in rank order (the gap to the standard times the pages that use it). Scored with images paired by sort and size (the first scoring paired them by order alone, and an icon only one side had shifted the rest; FINDINGS' "M43").
+`bun run fidelity`, saved as `M44`: 119 of the sample's 120 pages (one answers 404 on the live site), at 1280 and 390. Scores are type / color / layout / presence, 0 to 100; FID-10 asks 98 / 98 / 90 / 95 at 1280 and 98 / 98 / 85 / 95 at 390. Every component together: 1280 93.8 / 97.2 / 92.9 / 82.9 (the baseline: 42.5 / 85.8 / 86.6 / 79.9); 390 93 / 96.4 / 88.5 / 81.8 (47.8 / 84.4 / 87.3 / 78.6). 39 of 104 components and parts meet the standard at 1280 (27 at the baseline), 45 at 390. Rows are in rank order (the gap to the standard times the pages that use it). The exceptions are in docs/usafacts-components.md.
 
 | Component | Pages | 1280 | 390 | Meets |
 |---|--:|---|---|---|
-| shell:sources | 37,143 | 16 / 55.8 / 67.3 / 57.2 | 16 / 55.8 / 88.7 / 57.2 |  |
-| shell:footer | 37,249 | 3.6 / 32.1 / 91.9 / 97.4 | 3.6 / 32.1 / 100 / 97.4 |  |
-| Chart wrapper | 35,479 | 63.8 / 98.7 / 79.7 / 72.9 | 63.8 / 83.2 / 14.5 / 72.9 |  |
-| shell:header | 37,249 | 0 / 100 / 66.7 / 100 | 100 / 100 / 100 / 100 |  ✓390 |
-| shell:banner | 37,148 | 100 / 99.1 / 84 / 60.8 | 89.1 / 99.2 / 74.7 / 62.5 |  |
-| shell:date-rail | 37,143 | 55.3 / 100 / 100 / 94.3 | 55.3 / 100 / 100 / 91.4 |  |
-| BigNumber | 35,241 | 57.9 / 100 / 98.9 / 97.6 | 57.9 / 100 / 98.9 / 97.6 |  |
-| shell:parent-guides | 36,153 | 100 / 100 / 69.4 / 75 | 100 / 100 / 69.4 / 75 |  |
-| RichText | 37,234 | 91.3 / 91.8 / 95.5 / 72.4 | 91.4 / 92 / 97.6 / 72.1 |  |
-| InlineNewsletter | 21,237 | 50 / 100 / 60.5 / 95.9 | 100 / 100 / 80.2 / 95.9 |  |
+| Chart wrapper | 35,479 | 97.4 / 98.7 / 79.8 / 74.5 | 97.4 / 83.2 / 14.5 / 74.5 |  |
+| RichText | 37,234 | 91.2 / 91.8 / 95.6 / 73.1 | 91.3 / 92 / 97.6 / 72.8 |  |
 | AnalyticsVideo | 12,045 | 100 / 43.6 / 96.2 / 86.7 | 100 / 44 / 100 / 86.2 |  |
 | Table | 11,774 | 92.5 / 94.2 / 98.9 / 59.4 | 92.5 / 94.2 / 98.9 / 59.4 |  |
 | FlourishLive | 34,909 | 100 / 100 / 60 / 100 | 100 / 100 / 100 / 100 |  ✓390 |
 | InlineNewsletterCollapsed | 13,846 | 100 / 100 / 54.8 / 86.5 | 100 / 100 / 76.2 / 86.5 |  |
-| BigNumberGroup | 35,189 | 100 / 98.4 / 100 / 90 | 100 / 98.4 / 100 / 90 |  |
+| InlineNewsletter | 21,237 | 100 / 100 / 60.4 / 98.6 | 100 / 100 / 80.2 / 98.6 |  |
+| BigNumberGroup | 35,189 | 100 / 98.4 / 100 / 88 | 100 / 98.4 / 100 / 88 |  |
 | Accordion List | 3,283 | 100 / 100 / 100 / 52 | 100 / 100 / 100 / 52 |  |
-| Answer Card | 264 | 0 / 88.4 / 51.9 / 57.1 | 0 / 98.7 / 90.1 / 55.6 |  |
-| Callout | 257 | 26.3 / 95.7 / 89.2 / 71.8 | 19.2 / 100 / 94.6 / 71.8 |  |
-| ArticleNewsletterAsk | 367 | 60 / 100 / 60 / 83.3 | 100 / 100 / 80 / 83.3 |  |
+| Answer Card | 264 | 1.4 / 88.4 / 51.9 / 57.1 | 1.4 / 98.7 / 98 / 55.6 |  |
 | RawHtml | 154 | 100 / 100 / 60 / 0 | 100 / 100 / 100 / 0 |  |
 | Datawrapper | 506 | 100 / 100 / 55.6 / 100 | 100 / 100 / 72.2 / 100 |  |
+| ArticleNewsletterAsk | 367 | 100 / 100 / 60 / 83.3 | 100 / 100 / 80 / 83.3 |  |
 | CollapsibleSection | 307 | 66.7 / 100 / 91.2 / 88.5 | 80 / 100 / 92.9 / 86.4 |  |
-| GridItem | 106 | 67.3 / 98.1 / 93.3 / 43.3 | 67.3 / 98.1 / 97.4 / 43.7 |  |
+| Callout | 257 | 100 / 95.7 / 89.2 / 71.8 | 73.1 / 100 / 94.6 / 71.8 |  |
+| GridItem | 106 | 94.2 / 98.1 / 93.4 / 43.3 | 94.2 / 98.1 / 97.4 / 43.7 |  |
 | Button | 55 | 0 / 100 / 100 / 100 | 0 / 100 / 100 / 100 |  |
 | UpdatedDate | 45 | 100 / 100 / 100 / 0 | 100 / 100 / 100 / 0 |  |
 | GeoPickerCard | 49 | 100 / 60 / 0 / 100 | 100 / 100 / 100 / 100 |  ✓390 |
-| BasicCard | 73 | 63 / 92.1 / 98 / 94 | 61.9 / 92.1 / 95.4 / 94 |  |
+| BasicCard | 73 | 67.4 / 92.1 / 98 / 94 | 66.3 / 92.1 / 95.4 / 94 |  |
 | Image | 85 | 100 / 100 / 81.4 / 69.1 | 100 / 100 / 100 / 68.2 |  |
 | IconTitle | 17 | 10 / 100 / 100 / 50 | 10 / 100 / 100 / 50 |  |
-| VideoSeries | 17 | 65.6 / 99.1 / 35.3 / 56.2 | 65.6 / 99.1 / 35.6 / 57.6 |  |
-| shell:related | 682 | 100 / 100 / 84.2 / 100 | 100 / 100 / 100 / 100 |  ✓390 |
 | SpotlightArticle | 12 | 90 / 82.9 / 0 / 50.9 | 86.7 / 100 / 0 / 46.5 |  |
-| RelatedPagesByCategory | 18 | 80.5 / 100 / 77.1 / 27.9 | 81.4 / 100 / 87.8 / 28.5 |  |
+| VideoSeries | 17 | 81.9 / 99.1 / 35.3 / 56.2 | 81.9 / 99.1 / 35.6 / 57.6 |  |
+| RelatedPagesByCategory | 18 | 92.7 / 100 / 77.1 / 27.9 | 93 / 100 / 87.8 / 28.5 |  |
 | HighlightQuote | 24 | 100 / 100 / 66.7 / 50 | 100 / 100 / 100 / 50 |  |
 | ArrowCarousel | 12 | 0 / 100 / 85.7 / 81 | 0 / 100 / 76.9 / 100 |  |
 | FeaturedVideo | 5 | 60 / 87.5 / 0 / 37.5 | 60 / 87.5 / 0 / 37.5 |  |
-| InlineNewsletterHighlight | 21 | 60 / 100 / 76.8 / 73.3 | 100 / 100 / 76.8 / 91.7 |  |
 | FeaturedVisualization | 9 | 0 / 100 / 100 / 100 | 0 / 100 / 100 / 100 |  |
 | JumpToButton | 4 | 0 / 25 / 55.6 / 100 | 0 / 25 / 55.6 / 100 |  |
-| ButtonCard | 10 | 25.9 / 100 / 78.6 / 100 | 25.9 / 100 / 100 / 100 |  |
-| LinkedGuideTile | 8 | 75 / 100 / 55.6 / 70 | 100 / 100 / 75.8 / 67.6 |  |
-| PhotoBanner | 8 | 77.8 / 94.4 / 100 / 63 | 77.8 / 94.4 / 100 / 63 |  |
+| LinkedGuideTile | 8 | 75 / 90 / 60 / 80 | 69.2 / 89.2 / 94.6 / 78.4 |  |
+| PhotoBanner | 8 | 85.7 / 92.3 / 100 / 48.1 | 85.7 / 92.3 / 100 / 48.1 |  |
+| ButtonCard | 10 | 51.9 / 100 / 78.6 / 100 | 51.9 / 100 / 100 / 100 |  |
+| InlineNewsletterHighlight | 21 | 100 / 100 / 76.8 / 73.3 | 100 / 100 / 76.8 / 91.7 |  |
 | ContactForm | 6 | 83.3 / 77.8 / 64.3 / 80 | 83.3 / 77.8 / 92.9 / 80 |  |
-| BasicInlineNewsletter | 2 | 50 / 80 / 20 / 50 | 50 / 80 / 20 / 50 |  |
 | CustomStyledText | 9 | 66.7 / 91.7 / 100 / 100 | 66.7 / 91.7 / 100 / 100 |  |
 | MediaMentionCard | 2 | 66.7 / 100 / 57.1 / 21.4 | 66.7 / 100 / 57.1 / 21.4 |  |
+| BasicInlineNewsletter | 2 | 100 / 80 / 20 / 50 | 100 / 80 / 20 / 50 |  |
 | Breadcrumb | 22 | 100 / 100 / 100 / 83.3 | 100 / 100 / 100 / 83.3 |  |
-| Interactive Inflation Calculator | 1 | 0 / 83.3 / 25 / 12.5 | 0 / 83.3 / 25 / 12.5 |  |
 | ScrollyTelling | 2 | 14.8 / 63.9 / 100 / 90.9 | 14.8 / 63.9 / 100 / 90.9 |  |
 | AnchorScrollButton | 1 | 0 / 50 / 0 / 100 | 0 / 50 / 0 / 100 |  |
 | VideoSeriesArticle | 1 | 3.8 / 61.5 / 34.6 / 70.3 | 3.8 / 61.5 / 3.8 / 74.3 |  |
-| BasicPageNewsletterAsk | 3 | 50 / 86.7 / 53.3 / 100 | 66.7 / 86.7 / 80 / 100 |  |
-| VideoPlayerCTA | 2 | 0 / 100 / 80 / 100 | 0 / 100 / 100 / 100 |  |
 | Flourish | 93 | 100 / 100 / 85.7 / 100 | 100 / 100 / 95.2 / 100 |  ✓390 |
+| Interactive Inflation Calculator | 1 | 66.7 / 83.3 / 25 / 12.5 | 66.7 / 83.3 / 25 / 12.5 |  |
 | BasicHeader | 32 | 100 / 100 / 100 / 89.7 | 100 / 100 / 100 / 89.7 |  |
 | Flourish Embed | 31 | 100 / 100 / 80 / 100 | 100 / 100 / 100 / 100 |  ✓390 |
 | DotCarousel | 5 | 100 / 100 / 33.3 / 100 | 100 / 100 / 100 / 100 |  ✓390 |
 | FeaturetteV2 | 4 | 66.7 / 100 / 100 / 100 | 66.7 / 100 / 100 / 100 |  |
-| FancyCard | 3 | 66.7 / 100 / 100 / 84.9 | 66.7 / 100 / 100 / 84.9 |  |
-| CustomGuideTile | 2 | 100 / 100 / 50 / 100 | 100 / 100 / 50 / 50 |  |
 | AssetList | 1 | 33.3 / 98.6 / 50 / 84.6 | 33.3 / 100 / 49 / 84.6 |  |
 | Archive | 3 | 100 / 97.2 / 100 / 97.4 | 100 / 97.2 / 15.4 / 100 |  |
-| GuideSectionWrapper | 5 | 100 / 100 / 66.7 / 100 | 100 / 100 / 66.7 / 100 |  |
-| GuideTileGrid | 7 | 100 / 83.3 / 100 / 100 | 100 / 83.3 / 100 / 100 |  |
-| AnimatedHeadlineRotation | 1 | 50 / 100 / 83.3 / 100 | 0 / 100 / 40 / 100 |  |
+| shell:parent-guides | 5 | 100 / 100 / 100 / 75 | 100 / 100 / 100 / 75 |  |
+| BasicPageNewsletterAsk | 3 | 100 / 86.7 / 53.3 / 100 | 100 / 86.7 / 80 / 100 |  |
 | unknown | ? | 100 / 100 / 100 / 0.5 | 100 / 100 / 100 / 0.5 |  |
 | AutoplayCarousel | 6 | 100 / 100 / 77.8 / 100 | 100 / 100 / 66.7 / 100 |  |
-| RelatedPagesBrandArticles | 2 | 65 / 100 / 85.7 / 86.7 | 65 / 100 / 92.9 / 86.7 |  |
+| CustomGuideTile | 2 | 100 / 100 / 100 / 100 | 100 / 100 / 50 / 50 | ✓ |
+| AnimatedHeadlineRotation | 1 | 50 / 100 / 100 / 100 | 0 / 100 / 100 / 100 |  |
 | VideoBanner | 3 | 100 / 100 / 100 / 73.9 | 100 / 100 / 100 / 73.9 |  |
-| ArticleListing | 1 | 50 / 100 / 100 / 100 | 50 / 100 / 100 / 100 |  |
 | Wide Callout Card | 1 | 50 / 100 / 100 / 100 | 50 / 100 / 100 / 100 |  |
-| SectionIntro | 1 | 66.7 / 83.3 / 100 / 100 | 66.7 / 83.3 / 100 / 100 |  |
+| RelatedPagesBrandArticles | 2 | 90 / 100 / 85.7 / 86.7 | 90 / 100 / 92.9 / 86.7 |  |
 | Featurette | 1 | 66.7 / 100 / 100 / 100 | 66.7 / 100 / 100 / 100 |  |
 | TrustModule | 1 | 66.7 / 100 / 100 / 100 | 66.7 / 100 / 100 / 100 |  |
-| AnswerCarousel | 1 | 80 / 100 / 100 / 100 | 66.7 / 100 / 100 / 100 |  |
+| FancyCard | 3 | 100 / 100 / 100 / 84.9 | 100 / 100 / 100 / 84.9 |  |
+| SectionIntro | 1 | 100 / 83.3 / 100 / 100 | 100 / 83.3 / 100 / 100 |  |
 | PeakabooCollapse | 1 | 85.7 / 100 / 93.8 / 100 | 86.7 / 100 / 100 / 100 |  |
+| VideoPlayerCTA | 2 | 100 / 100 / 80 / 100 | 100 / 100 / 100 / 100 |  ✓390 |
 | HowWeCanHelp | 1 | 100 / 100 / 100 / 92.9 | 100 / 100 / 100 / 100 |  ✓390 |
 | ABTestWrapper | 3,487 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
+| AnswerCarousel | 1 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
+| ArticleListing | 1 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
+| BigNumber | 35,241 | 100 / 100 / 98.9 / 97.6 | 100 / 100 / 98.9 / 97.6 | ✓ ✓390 |
 | Box | 36,481 | 100 / 100 / 94.7 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
 | BrandRefreshWrapper | 1 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
 | CardLockup | 60 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
@@ -153,7 +145,9 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 | ContentModal | 3 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
 | DataUpdateStatus | 32,059 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
 | GeoRelevantRelatedContent | 2 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| Group | 8,343 | 100 / 100 / 95.5 / 100 | 100 / 100 / 95.5 / 100 | ✓ ✓390 |
+| Group | 8,343 | 100 / 100 / 95.7 / 100 | 100 / 100 / 95.7 / 100 | ✓ ✓390 |
+| GuideSectionWrapper | 5 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
+| GuideTileGrid | 7 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
 | LandingHeader | 5 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
 | LayoutGrid | 97 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
 | LinkedTile | 4 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
@@ -163,10 +157,16 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 | Missing symbol | 1 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
 | PCMEntry | 22,285 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
 | Quiz | 156 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| RelatedPages | 33,275 | 100 / 100 / 98.1 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
+| RelatedPages | 33,275 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
+| shell:banner | 37,149 | 100 / 100 / 98.7 / 98.7 | 100 / 100 / 100 / 97.5 | ✓ ✓390 |
 | shell:byline | 682 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
+| shell:date-rail | 37,143 | 100 / 100 / 100 / 98.9 | 100 / 100 / 100 / 98.9 | ✓ ✓390 |
+| shell:footer | 37,249 | 100 / 100 / 100 / 97.4 | 100 / 100 / 100 / 97.4 | ✓ ✓390 |
+| shell:header | 37,249 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
+| shell:related | 682 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
+| shell:sources | 37,143 | 100 / 100 / 99.4 / 96.7 | 100 / 100 / 99.4 / 96.7 | ✓ ✓390 |
 | SourcesOnFooter | 16 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| Spacer | 36,599 | 100 / 100 / 96.9 / 100 | 100 / 100 / 99.3 / 100 | ✓ ✓390 |
+| Spacer | 36,599 | 100 / 100 / 97.1 / 100 | 100 / 100 / 99.5 / 100 | ✓ ✓390 |
 | SwooshyHeader | 4 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
 | SymbolSkeleton | 13 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
 | VideoPlayerModal | 3 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
@@ -232,4 +232,7 @@ Visual polish, judged in the gallery's before and after and in the owner's QA ro
 - COVER-5: `bun run coverage` after each milestone, the table in this file's "v7 measurements" and FINDINGS.
 - AUTHOR-2, PERF-1, PERF-2: measured outside `verify` (the editor measurement, `bun run reads`, the side-by-side's `weights.md`), recorded in FINDINGS' "M41 and M42".
 - FID-2, FID-5, FID-6, FID-7: `bun run fidelity` in apps/usafacts, run by hand: the sample in `src/fidelity-sample.ts` (by `scripts/fidelity/pick.ts`), the report and sheets under `.data/fidelity`, the baseline kept in `.data/fidelity/saved/baseline.json`; the table below.
+- FID-10, FID-12: the fidelity report (`bun run fidelity`), which marks each component against the standard and any that fell below one it met at the last saved milestone; the table below.
+- FID-11: the exceptions in `src/states.ts`, printed in docs/usafacts-components.md.
+- MATCH-2, MATCH-3: the shells' rows in the table below, and the style notes read from the live source in each M44 commit's message.
 - SIDE-1, SIDE-2, SIDE-3: the fixed sample (src/sample.ts) and `bun run side-by-side`, redone at each milestone; never in git.
