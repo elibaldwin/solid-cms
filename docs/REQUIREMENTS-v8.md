@@ -1,6 +1,6 @@
 # Code-First Visual CMS — v8 Requirements: Fidelity, Component by Component
 
-Status: v8.2 (2026-11-24). v8.1 made opened states a MUST (FID-9). v8.2 replaces its short list with the inventory in appendix B, asks that what opens be the same kind of surface opened the same way (MATCH-8), and measures hover and focus (FID-14). Builds on v1 to v7 ([REQUIREMENTS-v7.md](REQUIREMENTS-v7.md)). v7 drew every published page of the USAFacts import with real components. The owner's look at the side-by-side found that many components have a different layout, or different font weights and sizes, from the live site's. v8 measures that, component by component, and raises it. It also registers the live site's redirects and brings in its icons. Four milestones:
+Status: v8.3 (2026-11-24). v8.3 adds site search on the CMS's own text search (SEARCH, section 3.7). v8.1 made opened states a MUST (FID-9). v8.2 replaces its short list with the inventory in appendix B, asks that what opens be the same kind of surface opened the same way (MATCH-8), and measures hover and focus (FID-14). Builds on v1 to v7 ([REQUIREMENTS-v7.md](REQUIREMENTS-v7.md)). v7 drew every published page of the USAFacts import with real components. The owner's look at the side-by-side found that many components have a different layout, or different font weights and sizes, from the live site's. v8 measures that, component by component, and raises it. It also registers the live site's redirects and brings in its icons. Four milestones:
 
 - **M43:** the fidelity measurement and its baseline; redirects; icons;
 - **M44:** the causes every component shares, and the shells;
@@ -42,6 +42,7 @@ Status: v8.2 (2026-11-24). v8.1 made opened states a MUST (FID-9). v8.2 replaces
 | 7 | **What opens on a click is measured too:** the header's menus, the location picker, a chart's sources, an accordion, a table's tabs and the video modal. The pages that show them, about ten, may be asked of usafacts.org once more so the recorder can open them. | v8.0's FID-9 as a SHOULD in M46; row 6's "asked for once", for those pages only |
 | 8 | **Every part with an open or closed, shown or collapsed state is covered,** found by a search of the live source and of the recorded pages, not by a hand-made list. A part that is a dialog, a side panel, a sheet or a dropdown on the live site is that here, opened the same way: the header's "More" opens on hover, the sources' methodology note is a panel and not a section that unfolds. | v8.1's list of seven; v7's "opens in place" for the pickers, the sources and the chart's parts |
 | 9 | **Hover and focus are part of the match:** a link, button or field changes on hover and on keyboard focus as the live one does. | — |
+| 10 | **Site search is drawn, on this CMS's own text search.** The search control and the results page are there so their design can be matched; which results come back doesn't have to match. No search service is called. Three live search pages may be recorded for the comparison. | v7's exclusion of `/search` (`scope.ts`); appendix B's "left out" for the search page |
 
 ---
 
@@ -76,7 +77,7 @@ Status: v8.2 (2026-11-24). v8.1 made opened states a MUST (FID-9). v8.2 replaces
 - **FID-8 (MUST): the tool is checked against itself.** A page measured against itself scores 100 everywhere; a test on invented content plants one wrong size, one wrong color and one moved element, and the tool reports exactly those. This test is in `verify`. The measurement of the real sites is run by hand, as the sweep is.
 - **FID-13 (MUST): the live site is recorded once and replayed.** The first time a sample page is needed, the tool loads it from usafacts.org and keeps everything the page fetched (the document, styles, scripts, fonts, images, at both widths) under `.data`, for example as a recording the browser can replay. Every later measurement, with any version of the collector, loads the page from that recording with the network closed.
   - A run that finds a recording makes no request to usafacts.org or the hosts its pages use. A test in `verify` checks this on a stand-in site.
-  - A page is asked for again only by naming it (`--refresh-live <path>`), and each retake is noted in the milestone report with its reason. There is no "refresh all". FID-9's one retake of its state pages is the only planned one.
+  - A page is asked for again only by naming it (`--refresh-live <path>`), and each retake is noted in the milestone report with its reason. There is no "refresh all". FID-9's one retake of its state pages is the only planned one. SEARCH-5's three pages are new to the sample, each asked for once.
   - The side-by-side's live shots and REDIR-6's lookups use the same kept copies and the same rule. This replaces v7's "retaken when the tool's way of shooting changes".
   - The report says, for each page, when its recording was made, since the live site moves on.
 - **FID-9 (MUST, M45 and M46): opened states.** What a reader sees only after acting is measured too. Appendix B lists every state found, where it is met, what opens it and what kind of surface it is. Each state measured is a named part (`state:<name>`), as a shell part is (FID-1), since what opens often sits outside its block's markup.
@@ -167,6 +168,17 @@ Status: v8.2 (2026-11-24). v8.1 made opened states a MUST (FID-9). v8.2 replaces
 
 - **LIST-1 (SHOULD, M46): the topic listings** (`/economy/index` and seven like it, with their `filter`). On the live site a search index fills them. Here each is a query on the pages of that topic, as the tag index pages are (SHELL-7), drawn in the same shell.
 
+### 3.7 Site search (SEARCH, M46)
+
+The platform already has what this needs: each type's stored, indexed search column, and a query prop that takes its words from the address (`search: { url }`), pages by a parameter and counts its total, inside the page's one statement. The news demo's search page uses it. On the real content, a search of the 36,148 answer pages by title returns ranked rows in 1 to 3 ms.
+
+- **SEARCH-1 (MUST): the page.** `/search`, with the live site's parameter (`query`). With no words: the form, focused, and the trending cards. With words: the form holding them, the results as the live site's cards, and more results as the live site offers them (its paging or "load more"). With words nothing matches: the live site's no-results state and its suggested searches. `/search` leaves `scope.ts`'s excluded routes.
+- **SEARCH-2 (MUST): the search.** One query prop, over the published answer, article, explainer, basic and guide pages the content marks as searchable, with its words from the address, ranked as the platform ranks. It runs in the page's statement. No service is called, and the results need not be the live site's.
+- **SEARCH-3 (MUST): the ways in.** The header's search overlay, the search card and the home headline's "Explore" send their words to `/search`. The overlay's trending cards and the rotating examples come from the imported `search-examples` entries; if those don't hold what the cards need, say what was used.
+- **SEARCH-4 (MUST): left out.** The AI overview, its sources panel and "ask a follow-up": the AI service isn't called. `/gov/search` and `/press/search`: say whether they are the same page with a filter; if so draw them, if not leave them.
+- **SEARCH-5 (MUST): measured.** Three live pages are recorded once (section 2, row 10) and join the fidelity sample: a search with results, a search with none, and the page with no words. The words are chosen so this site has results too. Since the entries differ by decision, result cards pair by their place in the list, and inside a card by order, for the first five: the card's type, color and layout are scored though its words differ. The AI overview is left out of the measurement by a rule in the tool. FID-10 applies to the page's frame, the form, the card and the no-results state.
+- **SEARCH-6 (SHOULD): known limits, written down, not fixed:** a page's body text isn't in its search document (titles, methodology and address are), there is no tolerance for a misspelt word, and nothing ranks a national page above a county's. Say in FINDINGS what a search page read costs beside PERF-1's numbers.
+
 ---
 
 ## 4. Out of scope (FUTURE)
@@ -202,7 +214,7 @@ Each ends with `bun run verify` passing, the fidelity table in PROGRESS, and the
 - **M43:** FID-1 to FID-8 and FID-13, REDIR-1 to REDIR-5, ICON-1 to ICON-4. Done when the baseline is recorded, appendix A's links work, and no stand-in icon is left.
 - **M44:** MATCH-1 to MATCH-3, on the shared causes and the shells. Done when every shell part meets FID-10 at 1280, and the baseline has been measured again to show what the shared fixes moved.
 - **M45:** FID-9, FID-14 and FID-15 first, so states, hover and focus have a baseline before restyling; then MATCH-4's first list, MATCH-5, and MATCH-8's first list. Done when every component on 1,000 pages or more, every component on HOME-1's pages, every shell part and every state on MATCH-8's first list meets FID-10 at 1280, Interaction included, and FID-15's list is empty.
-- **M46:** the rest, the rest of appendix B among it; FID-10 at 390 for all, opened states among them; LIST-1, MATCH-6, REDIR-6, REDIR-7, ICON-5.
+- **M46:** the rest, the rest of appendix B among it; FID-10 at 390 for all, opened states among them; SEARCH-1 to SEARCH-6, LIST-1, MATCH-6, REDIR-6, REDIR-7, ICON-5.
 
 ---
 
@@ -264,7 +276,7 @@ Found two ways: a read of the live source for every part a reader can switch (ab
 | Header "More" (1025 px and up) | hover or click on "More" | a dropdown under the bar; which links it holds depends on the width, up to 1220 px | 120 | |
 | Header menu (under 1025 px) | click on "Menu" | a full-screen panel from the left | 120 | the newsletter form |
 | Header subscribe (wide header) | click on "Subscribe" | a panel from the right, as tall as its content on a phone | 120 | the newsletter form |
-| Header search | click on the search button | phone: a full-screen white sheet with "Cancel"; wide: a blurred page with a centered search box and a round close button | 120 | trending cards (the search service: left out) |
+| Header search | click on the search button | phone: a full-screen white sheet with "Cancel"; wide: a blurred page with a centered search box and a round close button | 120 | trending cards, from the imported examples (SEARCH-3) |
 | Header on scroll | scrolling down past 80 px, then up | the fixed header slides away and comes back | 120 | reported, not scored |
 
 ### Answer, explainer and article pages
@@ -329,7 +341,7 @@ Found two ways: a read of the live source for every part a reader can switch (ab
 | State | Reason |
 |---|---|
 | The AI chat: its panel, the "Ask" buttons on a chart, the floating button | the chat service isn't called; the live site shows the buttons by a feature flag |
-| The search page, its AI overview and its sources panel | the search service isn't called |
+| The search page's AI overview and its sources panel | the AI service isn't called. The page itself is drawn (SEARCH) |
 | The consent banner and its preferences | a third party's script |
 | The promotion bar fixed to the bottom | drawn in the browser from a model the import doesn't hold; say if it turns out to |
 | A quiz's results chart | it asks the live site's own service |
