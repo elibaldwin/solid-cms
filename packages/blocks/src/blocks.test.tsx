@@ -167,3 +167,13 @@ test("QUIET-2: with a list of hosts, stored markup keeps only what runs or loads
   expect(dropped).not.toContain("<iframe");
   rawHtmlBlock();
 });
+
+test("QUIET-2: a host listed for frames only keeps its frames as they are, and still runs no script", async () => {
+  const listed = rawHtmlBlock({ allowRawHtml: { code: [], media: [], frames: ["www.youtube.com"] } });
+  await (listed.impl as unknown as { preload(): Promise<unknown> }).preload();
+  const rawConfig = defineConfig({ components: [listed] });
+  const html = renderToString(() => <PublishedBlocks config={rawConfig} blocks={[{ id: "r1", type: "RawHtml", props: { html: '<iframe width="560" height="315" src="https://www.youtube.com/embed/abc123" title="A film"></iframe><script src="https://www.youtube.com/iframe_api"></script>' } }]} />).replace(/<!--.*?-->/g, "");
+  expect(html).toContain('<iframe width="560" height="315" src="https://www.youtube.com/embed/abc123" title="A film"></iframe>');
+  expect(html).not.toContain("<script");
+  rawHtmlBlock();
+});

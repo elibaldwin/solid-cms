@@ -4,6 +4,8 @@ export interface RawHtmlHosts {
   code: readonly string[];
   /** Hosts it may load images, video, audio and stylesheets from. */
   media: readonly string[];
+  /** Hosts whose frames load as they are, though their scripts may not run on the page (a video player's). */
+  frames?: readonly string[];
 }
 
 /** Whether raw HTML blocks render their markup in production, and from which hosts. Set by `rawHtmlBlock`, from the host's choice. */
@@ -95,7 +97,7 @@ export function sanitizeHtml(html: string, hosts: RawHtmlHosts): string {
     .on("iframe, frame, embed, object, portal", {
       element(element) {
         const src = element.getAttribute(element.tagName.toLowerCase() === "object" ? "data" : "src") ?? "";
-        if (onList(src, hosts.code)) return;
+        if (onList(src, hosts.code) || onList(src, hosts.frames ?? [])) return;
         const host = hostOf(src);
         if (!host) return element.remove();
         const title = element.getAttribute("title")?.trim();

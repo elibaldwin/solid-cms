@@ -43,13 +43,20 @@ export const chartDataHosts = ["staticweb.usafacts.org"] as const;
 /** Where a remote chart's JSON is kept, and the address on this origin it is served at (DECISIONS 0139, 0144). */
 export const CHART_DATA = { dir: ".data/flourish", servedAt: "/chart-data" } as const;
 
+/**
+ * YouTube's players in stored markup load as they are, as on the live site: the owner's exception to QUIET-3
+ * (2026-11-25). What the player's own page then loads is YouTube's, inside its frame.
+ */
+export const markupVideoFrames = ["www.youtube.com", "www.youtube-nocookie.com"] as const;
+
 export const allowedHosts: readonly AllowedHost[] = [
   ...remoteHosts.map((host): AllowedHost => ({ host, use: "images" })),
   ...videoImageHosts.map((host): AllowedHost => ({ host, use: "images" })),
   ...flourishHosts.map((host): AllowedHost => ({ host, use: "charts", when: "key" })),
   ...datawrapperHosts.map((host): AllowedHost => ({ host, use: "embeds" })),
   ...flourishEmbedHosts.map((host): AllowedHost => ({ host, use: "charts" })),
-  ...videoHosts.map((host): AllowedHost => ({ host, use: "video", when: "play" })),
+  ...videoHosts.filter((host) => !(markupVideoFrames as readonly string[]).includes(host)).map((host): AllowedHost => ({ host, use: "video", when: "play" })),
+  ...markupVideoFrames.map((host): AllowedHost => ({ host, use: "embeds" })),
 ];
 
 /**
@@ -60,5 +67,5 @@ export function pageHosts(options: { flourishKey: boolean; played?: boolean }): 
   return new Set(allowedHosts.filter((entry) => (entry.when === "key" ? options.flourishKey : entry.when === "play" ? options.played === true : true)).map((entry) => entry.host));
 }
 
-/** What stored markup may run or load (QUIET-2): scripts and frames from the embed hosts, images from the image hosts. */
-export const rawHtmlHosts: { code: readonly string[]; media: readonly string[] } = { code: [...datawrapperHosts], media: [...remoteHosts] };
+/** What stored markup may run or load (QUIET-2): scripts and frames from the embed hosts, YouTube's players, images from the image hosts. */
+export const rawHtmlHosts: { code: readonly string[]; media: readonly string[]; frames: readonly string[] } = { code: [...datawrapperHosts], media: [...remoteHosts], frames: [...markupVideoFrames] };

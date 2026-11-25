@@ -44,9 +44,10 @@ test("QUIET-1, QUIET-2: a page with a chart, an image and an embed asks only thi
   await expect(page.locator(".uf-chart-image")).toHaveJSProperty("complete", true);
   const allowed = pageHosts({ flourishKey: false });
   expect(hosts.filter((host) => !allowed.has(host))).toEqual([]);
-  expect(new Set(hosts)).toEqual(new Set(["cdn.usafacts.org", "datawrapper.dwcdn.net"]));
-  // The video's frame is a link until someone follows it, and the stored scripts never ran.
-  await expect(page.getByRole("link", { name: "A film about the harbor" })).toHaveAttribute("href", "https://www.youtube.com/embed/abcdefghijk");
+  // YouTube's player in stored markup loads as it is, as on the live site (the owner's exception, 2026-11-25).
+  expect(new Set(hosts)).toEqual(new Set(["cdn.usafacts.org", "datawrapper.dwcdn.net", "www.youtube.com"]));
+  await expect(page.locator('iframe[title="A film about the harbor"]')).toHaveAttribute("src", "https://www.youtube.com/embed/abcdefghijk");
+  // The stored scripts never ran.
   expect(await page.evaluate(() => (window as { ranStored?: boolean }).ranStored)).toBeUndefined();
 });
 

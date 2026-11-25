@@ -2212,3 +2212,8 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **The browser's own ring:** where the live control falls back to it (`outline-style: auto`), any ring drawn here passes.
 - **The standard:** Interaction is the fifth score, with a standard of 95, and a row meets FID-10 at 1280 only with it. At 390 it is a dash.
 
+## 0160 — YouTube's players in stored markup load as they are
+
+- **Context:** stored HTML (Custom Code, Embed) may load frames only from the hosts on its list (QUIET-2), and a video plays only once the reader asks (QUIET-3). So a YouTube iframe in stored markup was drawn as a link reading "Open the embed on www.youtube.com", where the live page shows the player. RawHtml's presence was 0 at 1280 from these links.
+- **Decision:** the owner made an exception (2026-11-25): YouTube's iframes in stored markup load as they are. RawHtml's host list has a third kind, `frames`: hosts whose frames load though their scripts may not run on the page. The app lists www.youtube.com and www.youtube-nocookie.com there, and on the list of hosts a page may ask (QUIET-1). What the player's own page then loads is YouTube's, inside its frame, and the sweep doesn't count it against the list; the frame itself is counted.
+- **Not changed:** the video components' players (AnalyticsVideo and the rest) still load only when the reader presses play; other frames in stored markup are still links.
