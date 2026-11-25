@@ -3,7 +3,7 @@ import type { Box, Collected, CollectedImage, CollectedRun } from "./collect";
 // FID-3 and FID-4: pairs what the live site drew with what this one drew, and scores each component on type, color,
 // layout and presence. Pure: it reads two collections and says what differs.
 
-export type Kind = "family" | "size" | "weight" | "line-height" | "letter-spacing" | "case" | "color" | "background" | "border" | "radius" | "across" | "order" | "width" | "left";
+export type Kind = "missing" | "extra" | "family" | "size" | "weight" | "line-height" | "letter-spacing" | "case" | "color" | "background" | "border" | "radius" | "across" | "order" | "width" | "left";
 
 export interface Mismatch {
   component: string;
@@ -281,9 +281,13 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
       matchedHere.add(other.run);
       checkRun(owner.component, run, other.run, [null, null], [undefined, undefined]);
       tally(owner.component).presence[0]++;
-    }
+    } else result.mismatches.push({ component: owner.component, kind: "missing", live: run.text.slice(0, 80), here: "" });
   }
-  for (const { run, owner } of leftHere) if (!matchedHere.has(run) && !owner.flagged && !hereOnlyAllowed(run) && !quiet(owner.component)) tally(owner.component).extra++;
+  for (const { run, owner } of leftHere) {
+    if (matchedHere.has(run) || owner.flagged || hereOnlyAllowed(run) || quiet(owner.component)) continue;
+    tally(owner.component).extra++;
+    result.mismatches.push({ component: owner.component, kind: "extra", live: "", here: run.text.slice(0, 80) });
+  }
   return result;
 }
 

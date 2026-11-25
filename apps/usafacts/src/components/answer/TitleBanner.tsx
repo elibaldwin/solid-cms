@@ -5,6 +5,7 @@ import { tokenValue } from "../../design/token-value";
 import { useShell } from "./shell";
 import { publicHref } from "../../links";
 import { part } from "../../fidelity";
+import { Icon } from "../../icons/Icon";
 
 const THEMES = new Set(["indigo", "green", "purple", "lavender", "blue", "dark-magenta", "brand-content"]);
 
@@ -38,6 +39,10 @@ export default function TitleBanner(props: { pageBanner?: PageBanner; children: 
       }
     >
       <div class="uf-banner" data-theme={themed()} {...part("banner")}>
+        {/* The wave, in the theme's wave color: one drawing for a phone, one from md, and the large one from lg up. */}
+        <Icon name="banner-wave" class="uf-banner-wave" />
+        <Icon name="banner-wave-medium" class="uf-banner-wave" />
+        <Icon name="banner-wave-large" class="uf-banner-wave" />
         <div class="uf-banner-inner">
           <div class="uf-banner-text">
             <Show when={shell.trail.length > 0}>

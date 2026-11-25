@@ -198,7 +198,7 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
         const top = entries.sort((a, b) => b.count - a.count).slice(0, 12);
         const items = top.map((entry) => {
           const named = tokensFor(tokens, kind, entry.live, width, entry.size, sameColor);
-          const token = ["across", "order", "width", "left", "border", "family", "case"].includes(kind) ? "" : ` · ${named.length ? `token: ${named.slice(0, 4).join(", ")}` : "no token"}`;
+          const token = ["across", "order", "width", "left", "border", "family", "case", "missing", "extra"].includes(kind) ? "" : ` · ${named.length ? `token: ${named.slice(0, 4).join(", ")}` : "no token"}`;
           return `<li>${escape(entry.live)} → ${escape(entry.here)} <span class="muted">(${entry.count}${entry.text ? `, e.g. “${escape(entry.text)}”` : ""})${token}</span></li>`;
         });
         return `<h4>${kind} (${entries.reduce((sum, entry) => sum + entry.count, 0)})</h4><ul>${items.join("")}</ul>`;

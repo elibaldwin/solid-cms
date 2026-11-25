@@ -1,37 +1,64 @@
 /* The location picker in a title (PICK-1). */
+/*
+ * The picker in a title (picker-title.constants.ts): its shade a band behind the text, 90% of the line tall (82% from
+ * md) and 40% down; its underline a 2 px band 1 px from the bottom (6 px from md). The words before the last wrap as the
+ * title does; the last word and the chevron stay together. Each piece is padded base-M across.
+ */
 .uf-picker {
-  display: inline-block;
-  position: relative;
-}
-.uf-picker summary {
-  display: inline;
+  --picker-shade: var(--banner-picker, var(--color-shim));
+  margin-inline: var(--spacing-base-M);
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  text-align: inherit;
+  line-height: 1.1;
   cursor: pointer;
-  list-style: none;
-  text-decoration: underline;
-  text-decoration-thickness: var(--link-underline-thickness);
-  text-underline-offset: var(--link-underline-offset);
-  border-radius: var(--radius-xs);
-  padding: 0 var(--spacing-base-L);
-  background: var(--color-shim);
+  background: linear-gradient(to right, var(--picker-shade) 100%, transparent 0%) 0 40% / auto 90% repeat-x;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
-.uf-banner .uf-picker summary {
-  background: var(--banner-picker, var(--color-shim));
+.uf-picker:is(:hover, :focus-visible),
+.uf-picker-words:has(+ .uf-picker-last:is(:hover, :focus-visible)),
+.uf-picker-words:hover + .uf-picker-last {
+  --picker-shade: var(--banner-picker-hover, var(--color-shim));
 }
-.uf-banner .uf-picker summary:hover {
-  background: var(--banner-picker-hover, var(--color-shim));
+.uf-picker-words {
+  margin-right: 0;
 }
-.uf-picker summary::-webkit-details-marker {
-  display: none;
+.uf-picker-last {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-base-S);
+  white-space: nowrap;
 }
-.uf-picker-caret {
-  display: inline-block;
-  width: 0.35em;
-  height: 0.35em;
-  margin-left: var(--spacing-base-L);
-  border: solid currentColor;
-  border-width: 0 0.08em 0.08em 0;
-  transform: rotate(45deg);
-  vertical-align: middle;
+.uf-picker-underline {
+  background: linear-gradient(to right, currentColor 100%, transparent 0%) 0 calc(100% - 1px) / auto var(--spacing-base-S) repeat-x;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.uf-picker-chevron {
+  flex: none;
+  rotate: 180deg;
+}
+@media (--breakpoint-md) {
+  .uf-picker {
+    background-size: auto 82%;
+  }
+  .uf-picker-underline {
+    background-position: 0 calc(100% - var(--spacing-base-M) - var(--spacing-base-S));
+  }
+}
+/* In the sheet the list is the sheet's body. */
+.uf-picker-sheet .uf-picker-panel {
+  position: static;
+  width: auto;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  box-shadow: none;
 }
 .uf-picker-panel {
   position: absolute;

@@ -34,7 +34,7 @@ test("PICK-1: the place in an answer page's title lists the other places the que
   execFileSync("bun", ["e2e/shell-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
   await page.goto("/answers/tide/port-wren");
   const title = page.getByRole("heading", { level: 1 });
-  await title.locator("summary").click();
+  await title.getByRole("button", { name: /^Choose/ }).click();
   const places = title.getByRole("navigation", { name: "Choose a location" });
   await expect(places.getByRole("heading", { name: "States" })).toBeVisible();
   await expect(places.getByRole("link")).toHaveText(["Gull Bay", "Port Wren"]);

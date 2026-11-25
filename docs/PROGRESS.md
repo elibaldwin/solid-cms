@@ -53,8 +53,8 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 ## Open
 
 - FID-10, FID-11, FID-12, MATCH-1, MATCH-2, MATCH-3: M44.
-- MATCH-4, MATCH-5, MATCH-7: M45.
-- FID-9, MATCH-6, REDIR-6, REDIR-7, ICON-5, LIST-1: M46.
+- FID-9, MATCH-4, MATCH-5, MATCH-7: M45 (FID-9, opened states, a MUST since v8.1: recorded and measured at the start of M45, before restyling, with one retake of their pages).
+- MATCH-6, REDIR-6, REDIR-7, ICON-5, LIST-1: M46.
 - v7, waiting on the owner: the logo and the social icons as files, which the live site keeps in its code (DECISIONS 0148), and whether they may be copied into an untracked folder as the fonts were (the peer is asking); the contact form's new "off" message.
 - AUTHOR-2: the editor is ready on the largest answer page in 499 ms (3,185 places in its picker), against 364 ms with placeholders and the 500-place cap; the article and basic page are as fast. The drawn components and the full picker cost it.
 - PERF-1: answer pages read in 80.6 ms at the median since the picker lists every place (FINDINGS' "The long tail"). An index for list fields, the publish date on each type's table, a total counted only when shown, and the sibling query's per-place lookup are for after v7.

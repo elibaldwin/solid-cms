@@ -102,16 +102,20 @@
 .uf-banner[data-theme="blue"] { --banner-bg: var(--banner-blue-background); --banner-wave: var(--banner-blue-wave); --banner-text: var(--banner-blue-text); --banner-picker: var(--banner-blue-picker); --banner-picker-hover: var(--banner-blue-picker-hover); }
 .uf-banner[data-theme="dark-magenta"] { --banner-bg: var(--banner-dark-magenta-background); --banner-wave: var(--banner-dark-magenta-wave); --banner-text: var(--banner-dark-magenta-text); --banner-picker: var(--banner-dark-magenta-picker); --banner-picker-hover: var(--banner-dark-magenta-picker-hover); }
 .uf-banner[data-theme="brand-content"] { --banner-bg: var(--banner-brand-content-background); --banner-wave: var(--banner-brand-content-wave); --banner-text: var(--banner-brand-content-text); --banner-picker: var(--banner-brand-content-picker); --banner-picker-hover: var(--banner-brand-content-picker-hover); }
-/* The wave, in the wave color, from the icon set: across the top on a phone and from md, and sweeping up to the top
-   right corner from lg up. */
-.uf-banner::before {
-  content: "";
+/* The wave, in the wave color, from the icon set (page-banner.tsx): across the top, 188 px tall, on a phone and from md,
+   and the large one, 761 by 568, sweeping up to the bottom right corner from lg up. */
+.uf-banner-wave {
   position: absolute;
-  inset: 0 0 auto 0;
+  top: 0;
+  left: 0;
+  width: 100%;
   height: 11.75rem;
-  background: var(--banner-wave);
-  mask: url("../../icons/svg/banner-wave.svg") 0 0 / 100% 100% no-repeat;
+  color: var(--banner-wave);
 }
+.uf-banner-wave:is([data-icon="banner-wave-medium"], [data-icon="banner-wave-large"]) {
+  display: none;
+}
+/* The icon above the text below lg, at the start with no padding; the text padded XS across (dXL from md). */
 .uf-banner-inner {
   position: relative;
   display: flex;
@@ -119,7 +123,10 @@
   gap: var(--spacing-XXS);
   max-width: var(--size-container);
   margin: 0 auto;
-  padding: var(--spacing-S) var(--spacing-XS) var(--spacing-mXL);
+  padding: var(--spacing-S) 0 var(--spacing-mXL);
+}
+.uf-banner-text {
+  padding-inline: var(--spacing-XS);
 }
 .uf-banner-title {
   margin: 0;
@@ -158,32 +165,47 @@
   text-decoration: underline;
 }
 @media (--breakpoint-md) {
-  .uf-banner::before {
-    mask-image: url("../../icons/svg/banner-wave-medium.svg");
+  .uf-banner-wave[data-icon="banner-wave"] {
+    display: none;
+  }
+  .uf-banner-wave[data-icon="banner-wave-medium"] {
+    display: block;
   }
   .uf-banner-inner {
-    padding: var(--spacing-M) var(--spacing-dXL) var(--spacing-dXXL);
+    gap: var(--spacing-S);
+    padding: var(--spacing-M) 0 var(--spacing-dXXL);
+  }
+  .uf-banner-text {
+    padding-inline: var(--spacing-dXL);
   }
   .uf-banner-icon {
     width: 19.1875rem;
   }
 }
 @media (--breakpoint-lg) {
-  .uf-banner::before {
-    inset: auto 0 0 auto;
-    width: 47.5rem;
-    height: 100%;
-    mask-image: url("../../icons/svg/banner-wave-large.svg");
+  .uf-banner-wave[data-icon="banner-wave-medium"] {
+    display: none;
+  }
+  .uf-banner-wave[data-icon="banner-wave-large"] {
+    display: block;
+    top: auto;
+    left: auto;
+    right: 0;
+    bottom: 0;
+    width: 47.5625rem;
+    height: 35.5rem;
   }
   .uf-banner-inner {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
+    gap: var(--spacing-base-L);
     min-height: 35.5rem;
     padding: var(--spacing-dXL);
   }
   .uf-banner-text {
     max-width: 50rem;
+    padding-inline: 0;
   }
   .uf-banner-icon {
     width: 25.5rem;

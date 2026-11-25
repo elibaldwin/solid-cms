@@ -34,7 +34,7 @@ test("PICK-2: an explainer's agency lists the agencies its question is answered 
   ready(testInfo.project.name);
   await page.goto("/explainers/harbor-office/agency/tide-office");
   const title = page.getByRole("heading", { level: 1 });
-  await title.locator("summary").click();
+  await title.getByRole("button", { name: /^Choose/ }).click();
   const agencies = title.getByRole("navigation", { name: "Choose an agency" });
   await expect(agencies.getByRole("link")).toHaveText(["Buoy Bureau (BB)", "Lighthouse Service (LS)", "Tide Office (TO)"]);
   await agencies.getByRole("link", { name: "Lighthouse Service (LS)" }).click();
@@ -46,7 +46,7 @@ test("PICK-2: an explainer's other picker groups its pages by type, in counting 
   await page.goto("/explainers/harbor-article/2");
   const title = page.getByRole("heading", { level: 1 });
   await expect(title).toHaveAccessibleName("What is the 2nd Article?");
-  await title.locator("summary").click();
+  await title.getByRole("button", { name: /^Choose/ }).click();
   const list = title.getByRole("navigation", { name: "Choose an article" });
   await expect(list.getByRole("heading")).toHaveText(["All", "Article"]);
   await expect(list.getByRole("link")).toHaveText(["All articles", "1st Article", "2nd Article", "10th Article"]);
