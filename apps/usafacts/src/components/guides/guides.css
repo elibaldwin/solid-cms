@@ -43,11 +43,12 @@
   left: var(--spacing-XS);
   padding: var(--spacing-base-M) var(--spacing-base-L);
   border-radius: var(--radius-xl);
-  background: var(--color-button-extra-light);
-  color: var(--color-primary-on-white);
-  font-size: var(--type-body-xs-font-size);
-  font-weight: var(--type-body-xs-font-weight);
-  line-height: var(--type-body-xs-line-height);
+  /* As live's (article-count-badge.deprecated.tsx): on black at 60%, in body-sm. */
+  background: color-mix(in srgb, var(--palette-black) 60%, transparent);
+  color: var(--color-primary-on-dark);
+  font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
+  line-height: var(--type-body-sm-line-height);
 }
 .uf-guide-tile-content {
   position: relative;
@@ -64,6 +65,9 @@
   flex-direction: column;
 }
 .uf-guide-tile-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-base-L);
   margin-bottom: var(--spacing-base-L);
   font-family: var(--type-eyebrow-font-family);
   font-size: var(--type-eyebrow-font-size);
@@ -151,7 +155,14 @@
     -webkit-line-clamp: 3;
     overflow: hidden;
   }
-  .uf-guide-tile:hover .uf-guide-tile-image {
+  /* As live (guide-tile-scaffolding.tsx): the image rests zoomed in, and settles to its size under the pointer. */
+  .uf-guide-tile .uf-guide-tile-image {
+    transform: scale(1.1);
+  }
+  .uf-guide-tile:is([data-size="double"], [data-size="full"]) .uf-guide-tile-image {
     transform: scale(1.05);
+  }
+  .uf-guide-tile:hover .uf-guide-tile-image {
+    transform: none;
   }
 }

@@ -238,13 +238,28 @@
   padding: 0;
   list-style: none;
 }
+/* As live's list-item-link: a hairline underneath that turns black under the pointer and on focus (the last one's
+   clear at rest), the arrow stepping on, and a grey dashed outline on focus. */
 .uf-guide-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--spacing-S);
+  border-bottom: 1px solid var(--color-hairline-on-white);
   color: var(--color-primary-on-white);
   text-decoration: none;
+  transition: border-color 0.3s ease-in-out;
+}
+li:last-of-type > .uf-guide-card {
+  border-bottom-color: transparent;
+}
+.uf-guide-card:is(:hover, :focus-visible),
+li:last-of-type > .uf-guide-card:hover {
+  border-bottom-color: var(--palette-black);
+}
+.uf-guide-card:focus-visible {
+  outline: var(--focus-outline-width) dashed var(--color-secondary-on-white);
+  outline-offset: var(--focus-outline-offset);
 }
 .uf-guide-card-image {
   flex: none;
@@ -301,13 +316,10 @@
   flex: none;
   width: var(--spacing-S);
   height: var(--spacing-S);
-  transition: transform 0.2s ease-out;
+  transition: transform 0.3s ease-in-out;
 }
 .uf-guide-card:hover .uf-guide-card-arrow {
-  transform: translateX(var(--spacing-XS));
-}
-.uf-guide-card:hover .uf-guide-card-title {
-  color: var(--color-text-highlight);
+  transform: translateX(calc(var(--spacing-base-L) + var(--spacing-base-M)));
 }
 @media not (--breakpoint-md) {
   .uf-guide-card {
@@ -414,7 +426,7 @@
   .uf-guide-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .uf-guide-tiles > [data-size="3/3"] {
+  .uf-guide-tiles > :is([data-size="3/3"], [data-size="full"]) {
     grid-column: 1 / -1;
   }
 }
@@ -422,7 +434,7 @@
   .uf-guide-tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .uf-guide-tiles > [data-size="2/3"] {
+  .uf-guide-tiles > :is([data-size="2/3"], [data-size="double"]) {
     grid-column: span 2;
   }
 }

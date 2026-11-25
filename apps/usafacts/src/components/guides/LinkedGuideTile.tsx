@@ -38,9 +38,10 @@ export default function LinkedGuideTile(props: {
 }) {
   const guide = () => (isGuide(props.guideUrl) ? props.guideUrl : isGuide(props.guide) ? props.guide : undefined);
   const scale = () => scaleOf(props.color?.["500"]) ?? scaleOf(guide()?.highlightColorRefs?.[0]?.["500"]) ?? "grey";
-  const size = () => (props.size === "2/3" ? "double" : props.size === "3/3" ? "full" : "single");
+  // As live (guide-tile-scaffolding.tsx): a third, two thirds, and the whole row for anything else.
+  const size = () => (props.size === "1/3" ? "single" : props.size === "2/3" ? "double" : "full");
   const image = () => assetOf(guide()?.cardImage) ?? assetOf(guide()?.thumbnail);
-  const eyebrow = () => [firstWord(props.primaryCategory?.name), firstWord(props.secondaryCategory?.name)].filter(Boolean).join(" · ");
+  const eyebrow = () => [firstWord(props.primaryCategory?.name), firstWord(props.secondaryCategory?.name)].filter((word): word is string => Boolean(word));
   return (
     <Show when={guide()}>
       {(found) => (
@@ -51,16 +52,24 @@ export default function LinkedGuideTile(props: {
             </Show>
             <Show when={found().answerBlocks}>
               {(count) => (
-                <span class="uf-guide-tile-count">
-                  {count()} {count() === 1 ? "article" : "articles"}
-                </span>
+                <span class="uf-guide-tile-count">{`${count()} ${count() === 1 ? "article" : "articles"}`}</span>
               )}
             </Show>
           </span>
           <span class="uf-guide-tile-content">
             <span class="uf-guide-tile-text">
-              <Show when={eyebrow()}>
-                <span class="uf-guide-tile-eyebrow">{eyebrow()}</span>
+              {/* As live (guide-tile-eyebrow.tsx): the categories' first words, a dot between them. */}
+              <Show when={eyebrow().length > 0}>
+                <span class="uf-guide-tile-eyebrow">
+                  {eyebrow()[0]}
+                  <Show when={eyebrow()[1]}>
+                    {(second) => (
+                      <>
+                        <Icon name="dot" class="uf-guide-tile-dot" /> {second()}
+                      </>
+                    )}
+                  </Show>
+                </span>
               </Show>
               <span class="uf-guide-tile-title">{found().title}</span>
               <Show when={found().description}>
