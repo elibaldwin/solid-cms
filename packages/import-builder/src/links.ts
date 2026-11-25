@@ -1,5 +1,8 @@
 import { normalizePath } from "./builder";
 
+/** A host written without its scheme, at the start of an address: "www.bea.gov/data", "usafacts.org/methodology/". */
+const DOMAIN = /^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(\/|\?|#|:|$)/i;
+
 /** LINK-3: the site's own hosts, declared once in the app's import settings, and the redirects the import registers. */
 export interface SiteOptions {
   /** The site's hosts: a link to them is a link within the site ("usafacts.org", "www.usafacts.org"). */
@@ -60,14 +63,17 @@ export function siteLinks(options: SiteOptions, pageAt: (path: string) => { id: 
    */
   const fromRoot = (address: string): string => {
     const trimmed = address.trim();
-    if (!pagePath || trimmed === "" || /^([a-z][a-z0-9+.-]*:|\/|#|\?)/i.test(trimmed)) return address;
+    // Not a path: a scheme, the root, an anchor or a query; a host written without its scheme ("www.bea.gov/…"); or
+    // text with spaces in it, which is no address at all.
+    if (!pagePath || trimmed === "" || /^([a-z][a-z0-9+.-]*:|\/|#|\?)/i.test(trimmed) || DOMAIN.test(trimmed) || /\s/.test(trimmed)) return address;
     const url = new URL(trimmed, `https://site.invalid${pagePath === "/" ? "/" : `${pagePath}/`}`);
     return url.pathname + url.search + url.hash;
   };
 
   /** The path an address on the site's hosts leads to, its query and fragment kept; undefined for any other address. */
   const pathOf = (address: string): { path: string; pathname: string; preview: boolean } | undefined => {
-    const trimmed = address.trim();
+    // An address written without its scheme ("usafacts.org/methodology/") is one all the same.
+    const trimmed = DOMAIN.test(address.trim()) ? `https://${address.trim()}` : address.trim();
     if (!/^(https?:)?\/\/\S+$/i.test(trimmed)) return undefined;
     let url: URL;
     try {

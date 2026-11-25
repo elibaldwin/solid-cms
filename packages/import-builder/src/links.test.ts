@@ -154,7 +154,14 @@ test("LINK-1: a relative address in a page's content leads where it does on the 
   expect(links.path("articles/what-happens/")).toBe("/answers/how-many-jobs/country/united-states/articles/what-happens/");
   expect(links.link("../../state/texas")).toEqual({ type: "external", url: "/answers/how-many-jobs/state/texas" });
   for (const kept of ["/already/rooted", "#section", "?q=1", "mailto:a@b.org", "https://example.org/x"]) expect(links.path(kept)).toBe(kept);
+  // Not paths: another site's address without its scheme, and text with spaces; the site's own without its scheme is its path.
+  expect(links.path("www.bea.gov/data/intl-trade")).toBe("www.bea.gov/data/intl-trade");
+  expect(links.path("Just the Facts About US Immigration: Steve Ballmer")).toBe("Just the Facts About US Immigration: Steve Ballmer");
+  expect(links.path("National, State, and County Housing Unit Totals: 2020-2024")).toBe("National, State, and County Housing Unit Totals: 2020-2024");
+  expect(links.path("usafacts.org/methodology/")).toBe("/methodology/");
   links.begin("fragment-1");
   expect(links.path("../../state/washington-dc")).toBe("../../state/washington-dc");
-  expect(links.report().toPath).toBe(0);
+  // Only the site's own address counts as rewritten: relative paths aren't the site's host.
+  expect(links.report().toPath).toBe(1);
 });
+
