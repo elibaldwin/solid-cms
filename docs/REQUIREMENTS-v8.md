@@ -1,6 +1,6 @@
 # Code-First Visual CMS — v8 Requirements: Fidelity, Component by Component
 
-Status: v8.4 (2026-11-25). v8.4: Datawrapper charts are embedded (section 2, row 11; CHART-9), and a difference kept by the owner's decision is scored apart (row 12; FID-11). v8.3 adds site search on the CMS's own text search (SEARCH, section 3.7). v8.1 made opened states a MUST (FID-9). v8.2 replaces its short list with the inventory in appendix B, asks that what opens be the same kind of surface opened the same way (MATCH-8), and measures hover and focus (FID-14). Builds on v1 to v7 ([REQUIREMENTS-v7.md](REQUIREMENTS-v7.md)). v7 drew every published page of the USAFacts import with real components. The owner's look at the side-by-side found that many components have a different layout, or different font weights and sizes, from the live site's. v8 measures that, component by component, and raises it. It also registers the live site's redirects and brings in its icons. Four milestones:
+Status: v8.5 (2026-11-25). v8.5: links to the site itself are stored as internal links or paths, not as `https://usafacts.org/…` (section 2, row 13; LINK-1 to LINK-4). v8.4: Datawrapper charts are embedded (section 2, row 11; CHART-9), and a difference kept by the owner's decision is scored apart (row 12; FID-11). v8.3 adds site search on the CMS's own text search (SEARCH, section 3.7). v8.1 made opened states a MUST (FID-9). v8.2 replaces its short list with the inventory in appendix B, asks that what opens be the same kind of surface opened the same way (MATCH-8), and measures hover and focus (FID-14). Builds on v1 to v7 ([REQUIREMENTS-v7.md](REQUIREMENTS-v7.md)). v7 drew every published page of the USAFacts import with real components. The owner's look at the side-by-side found that many components have a different layout, or different font weights and sizes, from the live site's. v8 measures that, component by component, and raises it. It also registers the live site's redirects and brings in its icons. Four milestones:
 
 - **M43:** the fidelity measurement and its baseline; redirects; icons;
 - **M44:** the causes every component shares, and the shells;
@@ -45,6 +45,7 @@ Status: v8.4 (2026-11-25). v8.4: Datawrapper charts are embedded (section 2, row
 | 10 | **Site search is drawn, on this CMS's own text search.** The search control and the results page are there so their design can be matched; which results come back doesn't have to match. No search service is called. Three live search pages may be recorded for the comparison. | v7's exclusion of `/search` (`scope.ts`); appendix B's "left out" for the search page |
 | 11 | **Datawrapper charts are embedded, as on the live site** (2026-11-25). That the embed also calls Datawrapper's view counter is accepted. | v7 section 2, row 10 (shown as their images); DECISIONS 0149 |
 | 12 | **Rich text's retired grey stays as it is, recorded as an exception** (2026-11-25). The live site draws the stored `#54555b`; this build draws it as grey 700 (OWN-4). | — |
+| 13 | **A link to the site itself isn't stored with its host** (2026-11-25). The owner saw `/guides-and-reports` link its reports as `https://usafacts.org/…`; the import rewrites such links. | — |
 
 ---
 
@@ -199,6 +200,20 @@ The platform already has what this needs: each type's stored, indexed search col
   - QUIET-1's allowlist gains the hosts the frame requests, Datawrapper's view counter among them, and no others. The sweep lists them.
   - The fidelity tool keeps what the frame answered, as it does for Flourish, so a run doesn't ask Datawrapper again.
 
+### 3.9 Links to the site itself (LINK, v8.5)
+
+What the content holds (counted 2026-11-25): about 1,640 addresses on `usafacts.org` itself in 736 basic pages, articles, explainers, guides and fragments, and at least one in 5,009 answer pages. They sit in link fields, in text props that hold an address (`LinkedTile.url`), in rich text links and in linked boxes.
+
+- **LINK-1 (MUST): the import rewrites a link to the site's own host.** An address on `usafacts.org` or `www.usafacts.org`, with `http` or `https`, becomes:
+  - an internal link to the entry, where the field is a link field and the path is a page in the import, after the import's redirects are followed, so a renamed page keeps its links;
+  - the path from the root otherwise, with its query and fragment kept (`/reports/state-of-the-union/`).
+  - It applies wherever a link is stored: link fields, menu items, text props that hold an address, rich text links, linked boxes, and an `href` inside stored HTML.
+- **LINK-2 (MUST): nothing else is rewritten.** The site's other hosts stay as they are (`cdn.`, `media.`, `static.`, `staticweb.`, `newsletter.`, `annualreport.`, `data.mcp.`), and so do image and file addresses, the canonical address and the share metadata, and an address that is a link's visible text.
+- **LINK-3 (MUST): the site's hosts are declared once,** in the app's import settings. Builder's preview hosts (`builder.usafacts.org`, `builder.qa.usafacts.org`; 7 links) count as the site: a link to them is an editing mistake on the live site, so it is rewritten and listed in the report.
+- **LINK-4 (MUST): the import report counts what it rewrote,** by kind (to an entry, to a path), and lists each rewritten path that is neither a page nor a redirect in the import (`/signup`, `/search`, `/data`, `/topics` and others), with how many links lead there. Those links stay as paths; they aren't dropped or left with their host.
+- A component that marks a link as leaving the site (an icon, a new tab, `rel`) treats a rewritten link as staying on it.
+- Tests in the importer cover each place a link is stored and each rule above. Importing twice gives the same result.
+
 ---
 
 ## 4. Out of scope (FUTURE)
@@ -235,7 +250,7 @@ Each ends with `bun run verify` passing, the fidelity table in PROGRESS, and the
 - **M43:** FID-1 to FID-8 and FID-13, REDIR-1 to REDIR-5, ICON-1 to ICON-4. Done when the baseline is recorded, appendix A's links work, and no stand-in icon is left.
 - **M44:** MATCH-1 to MATCH-3, on the shared causes and the shells. Done when every shell part meets FID-10 at 1280, and the baseline has been measured again to show what the shared fixes moved.
 - **M45:** FID-16, then FID-9, FID-14 and FID-15, so states, hover and focus have a baseline before restyling; then MATCH-4's first list, MATCH-5, and MATCH-8's first list. Done when every component on 1,000 pages or more, every component on HOME-1's pages, every shell part and every state on MATCH-8's first list meets FID-10 at 1280, Interaction included, and FID-15's list is empty.
-- **M46:** the rest, the rest of appendix B among it; FID-10 at 390 for all, opened states among them; SEARCH-1 to SEARCH-6, LIST-1, MATCH-6, REDIR-6, REDIR-7, ICON-5. CHART-9.
+- **M46:** the rest, the rest of appendix B among it; FID-10 at 390 for all, opened states among them; SEARCH-1 to SEARCH-6, LIST-1, MATCH-6, REDIR-6, REDIR-7, ICON-5. CHART-9. LINK-1 to LINK-4, with the next batch of importer changes.
 
 ---
 
