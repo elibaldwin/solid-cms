@@ -132,3 +132,8 @@
 .uf-btn[data-look="outline-on-color"]:focus-visible {
   outline-color: var(--palette-white);
 }
+/* As live's button-secondary-on-color: focus also draws its border dashed and black, fully rounded. */
+.uf-btn[data-look="outline-on-color"]:focus-visible {
+  border: var(--focus-outline-width) dashed var(--palette-black);
+  border-radius: var(--radius-full);
+}
