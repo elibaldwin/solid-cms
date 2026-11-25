@@ -1,6 +1,7 @@
 import { Image } from "@cms/solid/image";
 import { For, Show } from "solid-js";
 import { articleCount, imageOf } from "./anchor";
+import { Icon } from "../../icons/Icon";
 
 export interface GuideLink {
   title?: string;
@@ -32,9 +33,7 @@ export default function GuidesList(props: { heading: string; guides: readonly Gu
                     <h3 class="uf-guide-card-title">{guide.title}</h3>
                     <Show when={articleCount(guide.answerBlocks)}>{(count) => <span class="uf-count">{count()}</span>}</Show>
                   </span>
-                  <svg class="uf-guide-card-arrow" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M3 12h17M14 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                  </svg>
+                  <Icon name="arrow-right-64" class="uf-guide-card-arrow" />
                 </a>
               </li>
             )}

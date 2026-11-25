@@ -3,6 +3,7 @@ import { Image, type ImageAsset } from "@cms/solid/image";
 import { createSignal, Show } from "solid-js";
 import { youtubeThumbnail } from "./player";
 import { publicHref } from "../../links";
+import { Icon } from "../../icons/Icon";
 
 interface VideoConfig {
   videoId?: string;
@@ -63,9 +64,7 @@ export default function AnalyticsVideo(props: { url?: string; title?: string; th
                 {(image) => <Image asset={image()} alt="" class="uf-video-poster" sizes="(min-width: 64rem) 50rem, 100vw" />}
               </Show>
               <span class="uf-video-play" aria-hidden="true">
-                <svg viewBox="0 0 20 20">
-                  <path d="M6 4l10 6-10 6z" fill="currentColor" />
-                </svg>
+                <Icon name="play" />
               </span>
             </button>
           }
@@ -97,9 +96,7 @@ export default function AnalyticsVideo(props: { url?: string; title?: string; th
         >
           <form method="dialog" class="uf-video-close">
             <button type="submit" aria-label="Close video">
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M3 3l10 10M13 3 3 13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
-              </svg>
+              <Icon name="close-16" />
             </button>
           </form>
           <div class="uf-video-frame">

@@ -491,8 +491,11 @@
 .uf-jump-to summary::-webkit-details-marker {
   display: none;
 }
-.uf-jump-to summary::after {
-  content: "\25BE";
+.uf-jump-to summary {
+  align-items: center;
+}
+.uf-jump-to[open] .uf-jump-to-caret {
+  rotate: 180deg;
 }
 .uf-jump-to ul {
   position: absolute;

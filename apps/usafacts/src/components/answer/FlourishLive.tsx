@@ -4,6 +4,7 @@ import { For, NoHydration, Show, createEffect } from "solid-js";
 import { fileName, toCsv, useChart } from "./chart";
 import { chartHref, chartJson, chartRows, liveState, skeletonHeights, type FlourishJson, type SkeletonHeight } from "./flourish";
 import { publicHref } from "../../links";
+import { Icon } from "../../icons/Icon";
 
 /** How near the viewport a chart is when it starts, and how long it has to draw before its fallback stays. */
 const NEAR = "600px 0px";
@@ -129,9 +130,7 @@ export default function FlourishLive(props: { json?: unknown; remoteJsonUrl?: un
         <Show when={chart.image?.url || csv()}>
           <details class="uf-chart-download">
             <summary aria-label="Download">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 4v11m-5-5 5 5 5-5M5 19h14" />
-              </svg>
+              <Icon name="download-16" />
             </summary>
             <p class="uf-chart-downloads">
             <Show when={chart.image?.url}>

@@ -2,8 +2,8 @@ import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
-import { ButtonIcon } from "../button/look";
 import { publicHref } from "../../links";
+import { Icon } from "../../icons/Icon";
 
 const firstWords = (...values: (string | undefined)[]) => values.map((value) => value?.trim()).find(Boolean);
 
@@ -26,7 +26,7 @@ export default function FeaturedVisualization(props: { image?: ImageAsset; url?:
       <Show when={href()}>
         <span class="uf-btn uf-featured-viz-button" data-look="black" data-full="" data-place="below">
           <span data-cms-edit={editable("buttonText")}>{label()}</span>
-          <ButtonIcon name="arrow-right-full" />
+          <Icon name="arrow-right-full" class="uf-btn-icon" />
         </span>
       </Show>
     </div>
@@ -44,7 +44,7 @@ export default function FeaturedVisualization(props: { image?: ImageAsset; url?:
         {card()}
         <span class="uf-btn uf-featured-viz-button" data-look="black" data-place="corner" aria-hidden="true">
           {label()}
-          <ButtonIcon name="arrow-right-full" />
+          <Icon name="arrow-right-full" class="uf-btn-icon" />
         </span>
       </a>
     </Show>

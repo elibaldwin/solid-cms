@@ -102,14 +102,15 @@
 .uf-banner[data-theme="blue"] { --banner-bg: var(--banner-blue-background); --banner-wave: var(--banner-blue-wave); --banner-text: var(--banner-blue-text); --banner-picker: var(--banner-blue-picker); --banner-picker-hover: var(--banner-blue-picker-hover); }
 .uf-banner[data-theme="dark-magenta"] { --banner-bg: var(--banner-dark-magenta-background); --banner-wave: var(--banner-dark-magenta-wave); --banner-text: var(--banner-dark-magenta-text); --banner-picker: var(--banner-dark-magenta-picker); --banner-picker-hover: var(--banner-dark-magenta-picker-hover); }
 .uf-banner[data-theme="brand-content"] { --banner-bg: var(--banner-brand-content-background); --banner-wave: var(--banner-brand-content-wave); --banner-text: var(--banner-brand-content-text); --banner-picker: var(--banner-brand-content-picker); --banner-picker-hover: var(--banner-brand-content-picker-hover); }
-/* The wave, in the wave color: across the top on a phone, and sweeping up to the top right corner from lg up. */
+/* The wave, in the wave color, from the icon set: across the top on a phone and from md, and sweeping up to the top
+   right corner from lg up. */
 .uf-banner::before {
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
   height: 11.75rem;
   background: var(--banner-wave);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 188' preserveAspectRatio='none'%3E%3Cpath d='M0 0H390V96C320 150 250 168 170 150C110 137 60 150 0 188Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  mask: url("../../icons/svg/banner-wave.svg") 0 0 / 100% 100% no-repeat;
 }
 .uf-banner-inner {
   position: relative;
@@ -157,6 +158,9 @@
   text-decoration: underline;
 }
 @media (--breakpoint-md) {
+  .uf-banner::before {
+    mask-image: url("../../icons/svg/banner-wave-medium.svg");
+  }
   .uf-banner-inner {
     padding: var(--spacing-M) var(--spacing-dXL) var(--spacing-dXXL);
   }
@@ -169,7 +173,7 @@
     inset: auto 0 0 auto;
     width: 47.5rem;
     height: 100%;
-    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 760 568' preserveAspectRatio='none'%3E%3Cpath d='M0 568C190 548 330 470 420 340C500 225 560 80 760 0V568Z'/%3E%3C/svg%3E");
+    mask-image: url("../../icons/svg/banner-wave-large.svg");
   }
   .uf-banner-inner {
     flex-direction: row;
@@ -207,14 +211,6 @@
 .uf-update-icon svg {
   width: var(--spacing-S);
   height: var(--spacing-S);
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.uf-update-status[data-stopped] .uf-update-icon svg {
-  stroke: var(--color-alert-on-light);
 }
 .uf-update-text {
   display: flex;
@@ -368,7 +364,7 @@
 }
 
 /* Sources: a disclosure that lists each source. */
-/* Closed, the sources read as the live line does: "Source: the agencies →". */
+/* Closed, the sources read as the live line does: "Source: the agencies", and an arrow. */
 .uf-sources summary {
   cursor: pointer;
   list-style: none;
@@ -381,6 +377,12 @@
 }
 .uf-sources summary:hover {
   color: var(--color-text-highlight);
+}
+.uf-sources-arrow {
+  width: 1rem;
+  height: 1rem;
+  margin-left: var(--spacing-base-M);
+  vertical-align: middle;
 }
 .uf-sources ul {
   list-style: none;

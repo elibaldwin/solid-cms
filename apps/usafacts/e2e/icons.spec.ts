@@ -1,0 +1,80 @@
+import { execFileSync } from "node:child_process";
+import { e2eDatabase, expect, test } from "@cms/e2e";
+import type { Locator } from "@playwright/test";
+
+// ICON-2 to ICON-4: icons come from the set, by name, in the text's color and at the size the name carries.
+test.describe.configure({ mode: "serial" });
+const fixture = (project: string) => execFileSync("bun", ["e2e/icons-fixture.ts", e2eDatabase("usafacts", project)], { cwd: process.cwd(), stdio: "pipe" });
+
+/** The color each of an icon's drawn shapes is filled or stroked in, beside the icon's own text color. */
+const paint = (icon: Locator) =>
+  icon.evaluate((svg) => {
+    const color = getComputedStyle(svg).color;
+    const shapes = [...svg.querySelectorAll("path, circle, rect")].map((shape) => {
+      const style = getComputedStyle(shape);
+      return style.fill !== "none" ? style.fill : style.stroke;
+    });
+    return { color, shapes };
+  });
+
+test("ICON-2: an icon is drawn by name from the set, in the current text color, at the size its name carries", async ({ page }, testInfo) => {
+  fixture(testInfo.project.name);
+  await page.goto("/harbor/signals");
+  const table = page.getByRole("link", { name: "Get the tide table" });
+  const download = table.locator('svg[data-icon="download-16"]');
+  await expect(download).toHaveAttribute("width", "16");
+  await expect(download).toHaveAttribute("height", "17");
+  await expect(download).toHaveAttribute("viewBox", "0 0 16 17");
+  await expect(download).toHaveAttribute("aria-hidden", "true");
+  const drawn = await paint(download);
+  expect(drawn.shapes.length).toBeGreaterThan(0);
+  for (const shape of drawn.shapes) expect(shape).toBe(drawn.color);
+  // A larger button draws the same name's larger file.
+  await expect(page.getByRole("link", { name: "Open the sea chart" }).locator('svg[data-icon="external-22"]')).toHaveAttribute("width", "22");
+});
+
+test("ICON-3: the header and footer draw the logo and the social links from the set", { tag: "@smoke" }, async ({ page }, testInfo) => {
+  fixture(testInfo.project.name);
+  await page.goto("/harbor/signals");
+  const home = page.locator("header").getByRole("link", { name: "USAFacts home" });
+  await expect(home.locator('svg[data-icon="usafacts-logo-basic"] :is(path, rect, circle)').first()).toBeAttached();
+  await expect(home).not.toContainText("USAFacts");
+  const footer = page.locator("footer#site-footer");
+  await expect(footer.locator('svg[data-icon="usafacts-logo"]')).toBeVisible();
+  const social = footer.getByRole("navigation", { name: "USAFacts elsewhere" });
+  await expect(social.getByRole("link", { name: "Instagram" }).locator('svg[data-icon="instagram"]')).toBeVisible();
+  await expect(social.getByRole("link", { name: "X", exact: true }).locator('svg[data-icon="twitter"]')).toBeVisible();
+  await expect(social.getByRole("link", { name: "Reddit" }).locator('svg[data-icon="reddit"]')).toBeVisible();
+  await expect(page.locator("header").getByRole("button", { name: "Search" }).first().locator("svg[data-icon]")).toHaveAttribute("data-icon", /^search-/);
+});
+
+test("ICON-4: a stored icon name draws its icon, and a name the set lacks draws nothing and is marked for the sweep", async ({ page }, testInfo) => {
+  fixture(testInfo.project.name);
+  await page.goto("/harbor/signals");
+  const tap = page.locator(".uf-icon-title", { hasText: "Tap a buoy" });
+  await expect(tap.locator('svg[data-icon="hand-tap-64"]')).toBeVisible();
+  await expect(tap.locator('svg[data-icon="hand-tap-64"] :is(path, rect, circle)').first()).toBeAttached();
+  const lighthouse = page.locator(".uf-icon-title", { hasText: "Find the lighthouse" });
+  await expect(lighthouse.getByRole("heading", { name: "Find the lighthouse" })).toBeVisible();
+  await expect(lighthouse.locator('[data-icon-missing="lighthouse-64"]')).toBeHidden();
+  // A button whose icon the set lacks shows its words instead.
+  const kelp = page.getByRole("link", { name: "Count the kelp" });
+  await expect(kelp).toContainText("Count the kelp");
+  await expect(kelp.locator('[data-icon-missing="kelp"]')).toBeHidden();
+  expect(await page.locator("[data-icon-missing]").evaluateAll((marked) => marked.map((each) => each.getAttribute("data-icon-missing")))).toEqual(["lighthouse-64", "kelp"]);
+});
+
+test("ICON-2: an interactive block keeps the icons it was drawn with, and draws the ones it shows later", { tag: "@smoke" }, async ({ page }, testInfo) => {
+  fixture(testInfo.project.name);
+  await page.goto("/harbor/signals");
+  const rotation = page.locator(".uf-headline");
+  await expect(rotation.locator('a svg[data-icon="arrow-right-16"] :is(path, rect, circle)').first()).toBeAttached();
+  const pause = rotation.getByRole("button", { name: "Pause rotation" });
+  await expect(pause.locator('svg[data-icon="pause-16"] :is(path, rect, circle)').first()).toBeAttached();
+  await pause.click();
+  const resume = rotation.getByRole("button", { name: "Resume rotation" });
+  await expect(resume.locator('svg[data-icon="play-16"] :is(path, rect, circle)').first()).toBeAttached();
+  await expect(resume.locator('svg[data-icon="play-16"]')).toHaveAttribute("width", "16");
+  await expect(rotation.getByRole("button", { name: "Previous headline" }).locator('svg[data-icon="arrow-left-16"] :is(path, rect, circle)').first()).toBeAttached();
+  await expect(rotation.getByRole("button", { name: "Next headline" }).locator('svg[data-icon="arrow-right-16"] :is(path, rect, circle)').first()).toBeAttached();
+});

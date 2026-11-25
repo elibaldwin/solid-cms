@@ -1,7 +1,7 @@
 import { editable } from "@cms/solid/edit";
 import { Show } from "solid-js";
-import { ButtonIcon } from "../button/look";
 import { publicHref } from "../../links";
+import { Icon } from "../../icons/Icon";
 
 interface Props {
   text?: string;
@@ -23,7 +23,7 @@ function Content(props: { card: Props; link: boolean }) {
         <Show when={props.link}>
           <span class="uf-btn" data-look="white">
             <span data-cms-edit={editable("buttonText")}>{props.card.buttonText}</span>
-            <ButtonIcon name="arrow-right-full" />
+            <Icon name="arrow-right-full" class="uf-btn-icon" />
           </span>
         </Show>
       </span>

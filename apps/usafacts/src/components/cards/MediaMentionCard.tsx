@@ -2,8 +2,8 @@ import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { Show } from "solid-js";
-import { ButtonIcon } from "../button/look";
 import { publicHref } from "../../links";
+import { Icon } from "../../icons/Icon";
 
 /**
  * A news story that cited USAFacts (HOME-1): the outlet, its headline linking to the story, the quote with what it
@@ -24,7 +24,7 @@ export default function MediaMentionCard(props: { newsOutletName?: string; newsO
         <h3 class="uf-mention-headline">
           <a href={publicHref(props.newsArticleUrl)} target="_blank" rel="noreferrer">
             <span data-cms-edit={editable("headline")}>{props.headline}</span>
-            <ButtonIcon name="open-external" />
+            <Icon name="open-external" class="uf-btn-icon" />
           </a>
         </h3>
         <Show when={props.quote}>

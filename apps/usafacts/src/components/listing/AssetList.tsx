@@ -1,9 +1,9 @@
 import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { For, Show } from "solid-js";
-import { ButtonIcon } from "../button/look";
 import { youtubeThumbnail } from "../video/player";
 import { publicHref } from "../../links";
+import { Icon } from "../../icons/Icon";
 
 interface AssetOption {
   label?: string;
@@ -90,7 +90,7 @@ export default function AssetList(props: Props) {
               <a href={publicHref(href())} target={props.titleOpenInNewWindow ? "_blank" : undefined} rel={props.titleOpenInNewWindow ? "noopener" : undefined}>
                 <span class="uf-asset-list-number">{number()}</span> <span data-cms-edit={editable("title")}>{props.title}</span>
                 <span class="uf-asset-list-arrow" aria-hidden="true">
-                  <ButtonIcon name="arrow-right" />
+                  <Icon name="arrow-right-bold" class="uf-btn-icon" />
                 </span>
               </a>
             )}
@@ -104,7 +104,7 @@ export default function AssetList(props: Props) {
                   <details class="uf-asset-menu">
                     <summary class="uf-btn uf-asset-list-button" data-look="outline" data-size="small">
                       {button.label}
-                      <ButtonIcon name="arrow-down-full" />
+                      <Icon name="arrow-down-16" class="uf-btn-icon" />
                     </summary>
                     <ul class="uf-asset-menu-list">
                       <For each={button.options}>
@@ -137,7 +137,7 @@ export default function AssetList(props: Props) {
               <Show when={props.showWatchButton !== false}>
                 <span class="uf-asset-list-watch" aria-hidden="true">
                   {props.watchButtonLabel?.trim() || "Watch"}
-                  <ButtonIcon name="external" />
+                  <Icon name="arrow-up-right-full" class="uf-btn-icon" />
                 </span>
               </Show>
             </a>

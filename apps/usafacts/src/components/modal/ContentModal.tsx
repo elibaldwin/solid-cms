@@ -1,6 +1,7 @@
 import { editable, isEditing } from "@cms/solid/edit";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, createUniqueId, For, Show } from "solid-js";
+import { Icon } from "../../icons/Icon";
 
 interface JumpLink {
   text?: string;
@@ -91,9 +92,7 @@ export default function ContentModal(props: {
               </nav>
             </Show>
             <button type="button" class="uf-modal-close" command="close" commandfor={sheet()} aria-label="Close">
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M3 3l10 10M13 3 3 13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
-          </svg>
+              <Icon name="close-16" />
             </button>
           </div>
           <div class="uf-modal-main">

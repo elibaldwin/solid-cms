@@ -3,6 +3,7 @@ import { Image, type ImageAsset } from "@cms/solid/image";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { Show } from "solid-js";
 import { scaleOf } from "./theme";
+import { Icon } from "../../icons/Icon";
 
 interface Node {
   type?: string;
@@ -19,7 +20,7 @@ const styleOf = (doc: RichTextValue | undefined): string => {
 
 /**
  * A title with an icon before it and a badge after it, the badge on the line of the title's last word. A library icon
- * is drawn when it is one of the icons here (the trending line); the live site's icon library isn't ported.
+ * is drawn from the icon set by its stored name (ICON-4).
  */
 export default function IconTitle(props: {
   text?: RichTextValue;
@@ -33,15 +34,10 @@ export default function IconTitle(props: {
   id?: string;
   class?: string;
 }) {
-  const libraryIcon = () => (props.icon === "library" && props.iconName?.startsWith("trending") ? "trending" : undefined);
+  const libraryIcon = () => (props.icon === "library" ? props.iconName?.trim() : undefined);
   return (
     <div id={props.id} class={["uf-icon-title", props.class]} data-style={styleOf(props.text)}>
-      <Show when={libraryIcon()}>
-        <svg class="uf-icon-title-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M3 17l6-6 4 4 8-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-          <path d="M15 7h6v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-      </Show>
+      <Show when={libraryIcon()}>{(name) => <Icon name={name()} class="uf-icon-title-icon" />}</Show>
       <Show when={props.icon === "upload" && props.iconImage?.url}>
         <Image asset={props.iconImage} alt="" class="uf-icon-title-icon" sizes="3rem" />
       </Show>

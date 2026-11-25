@@ -17,16 +17,20 @@
   margin: 0 auto;
   padding: 0 var(--spacing-XS);
 }
-.uf-wordmark {
-  font-weight: 600;
-  font-size: var(--type-headlines-md-font-size);
-  line-height: 1;
-  letter-spacing: -0.02em;
-  text-decoration: none;
-  white-space: nowrap;
+/* The logo, from the icon set (ICON-3): 120 by 16 on a phone, 146 wide from lg up. */
+.uf-logo {
+  display: inline-flex;
+  color: inherit;
 }
-.uf-wordmark-large {
-  font-size: var(--type-display-3-font-size);
+.uf-logo svg {
+  display: block;
+  width: 7.5rem;
+  height: 1rem;
+}
+.uf-footer-logo {
+  display: block;
+  width: var(--spacing-mXXL);
+  height: 3.25rem;
   margin: 0 0 var(--spacing-L);
 }
 .uf-header ul {
@@ -80,14 +84,7 @@
   color: inherit;
   cursor: not-allowed;
 }
-.uf-search svg {
-  width: 100%;
-  height: 100%;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.75;
-}
-/* On a phone, the menu: a button at the start, the wordmark in the middle, search at the end. */
+/* On a phone, the menu: a button at the start, the logo in the middle, search at the end. */
 .uf-menu {
   order: -1;
 }
@@ -97,28 +94,9 @@
   width: var(--spacing-M);
   height: var(--spacing-M);
 }
-.uf-menu-bars,
-.uf-menu-bars::before,
-.uf-menu-bars::after {
-  display: block;
-  width: 1.25rem;
-  height: 2px;
-  background: currentColor;
-}
-.uf-menu-bars {
-  position: relative;
-}
-.uf-menu-bars::before,
-.uf-menu-bars::after {
-  content: "";
-  position: absolute;
-  left: 0;
-}
-.uf-menu-bars::before {
-  top: calc(-1 * var(--spacing-base-L));
-}
-.uf-menu-bars::after {
-  top: var(--spacing-base-L);
+.uf-menu[open] .uf-menu-open,
+.uf-menu:not([open]) .uf-menu-close {
+  display: none;
 }
 .uf-menu-panel {
   position: fixed;
@@ -145,7 +123,7 @@
   border-top: 1px solid var(--color-hairline-on-white);
   padding-top: var(--spacing-M) !important;
 }
-.uf-header-bar > .uf-wordmark {
+.uf-header-bar > .uf-logo {
   margin: 0 auto;
 }
 @media (--breakpoint-lg) {
@@ -156,8 +134,12 @@
   .uf-header-bar {
     padding: 0 var(--spacing-dXL);
   }
-  .uf-header-bar > .uf-wordmark {
+  .uf-header-bar > .uf-logo {
     margin: 0;
+  }
+  .uf-logo svg {
+    width: 9.125rem;
+    height: auto;
   }
   .uf-nav {
     display: flex;
@@ -186,14 +168,6 @@
   .uf-subscribe summary:hover {
     background: var(--palette-magenta-600);
     text-decoration: none;
-  }
-  .uf-nav-more summary::after {
-    content: "";
-    width: 0.4em;
-    height: 0.4em;
-    border: solid currentColor;
-    border-width: 0 1.5px 1.5px 0;
-    transform: translateY(-25%) rotate(45deg);
   }
   .uf-header-end {
     display: flex;
@@ -291,7 +265,22 @@
 .uf-footer-social ul {
   flex-direction: row;
   flex-wrap: wrap;
-  gap: var(--spacing-XS);
+  gap: var(--spacing-base-L);
+}
+/* Each social link is a round button around its site's icon. */
+.uf-footer-social-link {
+  display: grid;
+  place-content: center;
+  width: var(--spacing-L);
+  height: var(--spacing-L);
+  border: 1px solid var(--color-hairline-on-dark);
+  border-radius: var(--radius-full);
+  color: inherit;
+  transition: border-color 0.1s;
+}
+.uf-footer-social-link:is(:hover, :focus-visible) {
+  border-color: var(--palette-magenta-500);
+  color: var(--palette-white);
 }
 .uf-footer-legal {
   grid-column: 1 / -1;

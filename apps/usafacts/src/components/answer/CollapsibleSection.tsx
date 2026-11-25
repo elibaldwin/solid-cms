@@ -1,6 +1,7 @@
 import { editable, isEditing } from "@cms/solid/edit";
 import type { JSX } from "@solidjs/web";
-import { ButtonIcon, lookOf } from "../button/look";
+import { lookOf } from "../button/look";
+import { Icon } from "../../icons/Icon";
 
 /**
  * Blocks hidden until the reader asks for them, the toggle under them saying which way it goes: a disclosure element,
@@ -32,7 +33,7 @@ export default function CollapsibleSection(props: {
         <span class="uf-collapsible-collapse" data-cms-edit={editable("collapseText")}>
           {props.collapseText}
         </span>
-        <ButtonIcon name="arrow-down-full" />
+        <Icon name="arrow-down-full" class="uf-btn-icon" />
       </summary>
       <div class="uf-collapsible-body">{props.children}</div>
     </details>

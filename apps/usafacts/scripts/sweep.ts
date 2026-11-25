@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { componentsOf, fragmentsPlaced, groupBySet, hostsInHtml, propStrings, type HostKind, type PageSet, type SetGroup } from "./component-sets";
 import { hostOfUrl, isServerError, settle, startProduction, toolPort, type LogLine, type Production } from "./production";
+import { iconSet, missingIconNames } from "./icons";
 import { openReadOnly, publicPageTypes, publishedPages, readFragments } from "./stored";
 import { pageHosts, rawHtmlHosts } from "../src/hosts";
 import { isTrackingHref } from "../src/links";
@@ -17,6 +18,7 @@ import { isTrackingHref } from "../src/links";
 //   bun run sweep --url http://localhost:4600   sweeps a server that is already running (its log isn't read)
 //   bun run sweep --no-build --concurrency 2 --type answer-page --limit 20
 //   bun run sweep --no-build --path /economy --path /       just these pages, to look again at a failure
+// It also lists the icon names the content stores, and the pages draw, that the icon set lacks (ICON-4).
 // Results: .data/sweep/result.json and summary.md (partial.json and partial-summary.md for a run over some pages).
 
 const { values: args } = parseArgs({
@@ -45,6 +47,10 @@ const fragments = await readFragments(db);
 const fragmentHosts = new Map<string, { host: string; kind: HostKind }[]>();
 for (const [id, blocks] of fragments) fragmentHosts.set(id, scan(blocks));
 const storedHosts = new Map<string, { kinds: Set<HostKind>; pages: number; firstPath: string }>();
+const icons = iconSet();
+const fragmentIcons = new Map<string, string[]>();
+for (const [id, blocks] of fragments) fragmentIcons.set(id, missingIconNames(blocks, (name) => icons.has(name)));
+const storedIcons = new Map<string, { pages: number; firstPath: string }>();
 const sets: PageSet[] = [];
 const published: Record<string, number> = {};
 for (const type of types) {
@@ -55,6 +61,13 @@ for (const type of types) {
     const hosts = new Map<string, Set<HostKind>>();
     for (const found of [...scan(page.blocks), ...[...fragmentsPlaced(page.blocks, fragments)].flatMap((id) => fragmentHosts.get(id) ?? [])]) {
       hosts.set(found.host, (hosts.get(found.host) ?? new Set()).add(found.kind));
+    }
+    const iconNames = new Set([...missingIconNames(page.blocks, (name) => icons.has(name)), ...[...fragmentsPlaced(page.blocks, fragments)].flatMap((id) => fragmentIcons.get(id) ?? [])]);
+    for (const name of iconNames) {
+      const entry = storedIcons.get(name) ?? { pages: 0, firstPath: page.path };
+      entry.pages++;
+      if (page.path < entry.firstPath) entry.firstPath = page.path;
+      storedIcons.set(name, entry);
     }
     for (const [host, kinds] of hosts) {
       const entry = storedHosts.get(host) ?? { kinds: new Set(), pages: 0, firstPath: page.path };
@@ -102,6 +115,8 @@ interface Visit {
   tracked: string[];
   /** Its links to this site, by path and query, each asked for once after the pages are swept. */
   links: string[];
+  /** Icons it names that the set lacks, drawn as nothing (ICON-4). */
+  missingIcons: string[];
 }
 
 // The server this starts reads the key from .env, as the app does: Flourish's hosts are on the list only with it.
@@ -147,7 +162,7 @@ try {
     }
   };
   const visit = async (context: Awaited<ReturnType<Browser["newContext"]>>, group: SetGroup): Promise<Visit> => {
-    const result: Visit = { type: group.type, path: group.path, components: group.components, pagesWithThisSet: group.pages, status: null, ms: 0, timedOut: false, unsettled: false, consoleErrors: [], serverErrors: [], writes: [], hosts: [], outside: [], frameErrors: [], tracked: [], links: [] };
+    const result: Visit = { type: group.type, path: group.path, components: group.components, pagesWithThisSet: group.pages, status: null, ms: 0, timedOut: false, unsettled: false, consoleErrors: [], serverErrors: [], writes: [], hosts: [], outside: [], frameErrors: [], tracked: [], links: [], missingIcons: [] };
     const hosts = new Set<string>();
     const page = await context.newPage();
     page.on("request", (request) => {
@@ -182,6 +197,7 @@ try {
       result.status = response?.status() ?? null;
       result.unsettled = (await settle(page, 10_000)).timedOut;
       result.tracked = (await page.locator("a[href]").evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""))).filter(isTrackingHref);
+      result.missingIcons = [...new Set(await page.locator("[data-icon-missing]").evaluateAll((marked) => marked.map((each) => each.getAttribute("data-icon-missing") ?? "")))].sort();
       result.links = await page.locator("a[href]").evaluateAll((links, here) => {
         const found = new Set<string>();
         for (const link of links) {
@@ -265,6 +281,7 @@ for (const visit of visits) {
     requested.set(host, entry);
   }
 }
+const drawnIcons = [...new Set(visits.flatMap((visit) => visit.missingIcons))].sort().map((name) => ({ name, pages: visits.filter((visit) => visit.missingIcons.includes(name)).map((visit) => visit.path) }));
 const byPages = <T extends { pages: number }>(entries: Map<string, T>) => [...entries].sort((a, b) => b[1].pages - a[1].pages || (a[0] < b[0] ? -1 : 1));
 const result = {
   startedAt: startedAt.toISOString(),
@@ -283,6 +300,7 @@ const result = {
   // Stored markup runs a script or a frame only from a host on the list; anything else isn't run here (QUIET-2).
   hostsInStoredHtml: byPages(storedHosts).map(([host, entry]) => ({ host, kinds: [...entry.kinds].sort(), pages: entry.pages, firstPath: entry.firstPath, runs: rawHtmlHosts.code.includes(host) })),
   internalLinks: { distinct: linkList.length, ok: linkList.length - brokenLinks.length - redirectedLinks.length, redirected: redirectedLinks, notOk: brokenLinks },
+  iconsMissing: { stored: byPages(storedIcons).map(([name, entry]) => ({ name, ...entry })), drawn: drawnIcons },
   pages: visits.sort((a, b) => (a.type === b.type ? b.pagesWithThisSet - a.pagesWithThisSet : a.type < b.type ? -1 : 1)),
 };
 const first = (list: string[]) => (list[0] ?? "").replace(/\s+/g, " ").slice(0, 160);
@@ -304,6 +322,7 @@ const summary = [
   ...(brokenLinks.length > 40 ? [`  - and ${brokenLinks.length - 40} more, in result.json`] : []),
   ...(loose.length ? [`- server log errors between pages: ${loose.length}`] : []),
   `Not settled 10 s after loading (not a failure): ${visits.filter((visit) => visit.unsettled).length}.`,
+  `Icon names the set lacks, drawn as nothing (ICON-4, not a failure): stored on published pages: ${result.iconsMissing.stored.map((entry) => `${entry.name} (${entry.pages}, ${entry.firstPath})`).join(", ") || "none"}; on the swept pages: ${drawnIcons.map((entry) => `${entry.name} (${entry.pages.length})`).join(", ") || "none"}.`,
   "",
   `Hosts the pages requested (QUIET-1), by pages, with the Flourish key ${flourishKey ? "set" : "not set"}: ${result.hostsRequested.map((entry) => `${entry.host} (${entry.pages}${entry.host === serverHost ? ", this app" : entry.onList ? "" : ", NOT ON THE LIST"})`).join(", ") || "none"}.`,
   `Console errors from other sites' frames (not failures): ${visits.filter((visit) => visit.frameErrors.length > 0).length} pages${visits.some((visit) => visit.frameErrors.length > 0) ? `, from ${[...new Set(visits.flatMap((visit) => visit.frameErrors.map((line) => line.split(":")[0])))].join(", ")}` : ""}.`,

@@ -1,7 +1,8 @@
 import { editable } from "@cms/solid/edit";
 import { Match, Switch } from "solid-js";
 import { publicHref } from "../../links";
-import { ButtonIcon, knownIcon, lookOf } from "./look";
+import { Show } from "solid-js";
+import { ButtonIcon, buttonIcon, lookOf } from "./look";
 
 /** A path on this site, where a download link can name the file it saves. */
 const onThisSite = (url: string | undefined) => Boolean(url && url.startsWith("/") && !url.startsWith("//"));
@@ -26,7 +27,7 @@ export default function Button(props: {
   id?: string;
   class?: string;
 }) {
-  const icon = () => (props.iconPosition && props.iconPosition !== "None" && knownIcon(props.iconName) ? props.iconPosition : undefined);
+  const icon = () => (props.iconPosition && props.iconPosition !== "None" && buttonIcon(props.iconName, props.size) ? props.iconPosition : undefined);
   const download = () => (props.linkType === "Download" && onThisSite(publicHref(props.url)) ? (props.downloadFileName?.replace(/^.*\//, "") ?? "") : undefined);
   return (
     <a
@@ -43,18 +44,21 @@ export default function Button(props: {
     >
       <Switch fallback={<span data-cms-edit={editable("title")}>{props.title}</span>}>
         <Match when={icon() === "Alone"}>
-          <ButtonIcon name={props.iconName} />
+          <ButtonIcon name={props.iconName} size={props.size} />
           <span class="uf-visually-hidden">{props.title}</span>
         </Match>
         <Match when={icon() === "Left"}>
-          <ButtonIcon name={props.iconName} />
+          <ButtonIcon name={props.iconName} size={props.size} />
           <span data-cms-edit={editable("title")}>{props.title}</span>
         </Match>
         <Match when={icon() === "Right"}>
           <span data-cms-edit={editable("title")}>{props.title}</span>
-          <ButtonIcon name={props.iconName} />
+          <ButtonIcon name={props.iconName} size={props.size} />
         </Match>
       </Switch>
+      <Show when={props.iconPosition && props.iconPosition !== "None" && props.iconName && !icon()}>
+        <ButtonIcon name={props.iconName} />
+      </Show>
     </a>
   );
 }

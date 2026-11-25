@@ -2,6 +2,7 @@ import { editable, isEditing } from "@cms/solid/edit";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { For, Show } from "solid-js";
 import { publicHref } from "../../links";
+import { Icon } from "../../icons/Icon";
 
 interface Card {
   title?: string;
@@ -38,9 +39,7 @@ const opener = (yes: boolean | undefined) => (yes ? "noopener" : undefined);
 function Caret() {
   return (
     <span class="uf-trust-caret" aria-hidden="true">
-      <svg viewBox="0 0 16 16">
-        <path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
-      </svg>
+      <Icon name="arrow-down-16" />
     </span>
   );
 }

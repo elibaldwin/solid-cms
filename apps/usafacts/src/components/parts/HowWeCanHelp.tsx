@@ -2,9 +2,9 @@ import { editable, isEditing } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { For, Show } from "solid-js";
-import { ButtonIcon } from "../button/look";
 import { Arrow } from "../newsletter/newsletter";
 import { publicHref } from "../../links";
+import { Icon } from "../../icons/Icon";
 
 interface Card {
   kind?: string;
@@ -48,10 +48,7 @@ function SearchCard(props: { card: Card; path: string }) {
   };
   return (
     <div class="uf-help-search">
-      <svg class="uf-help-search-glass" viewBox="0 0 80 80" aria-hidden="true">
-        <circle cx="34" cy="34" r="22" fill="none" stroke="currentColor" stroke-width="5" />
-        <path d="M50 50l20 20" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" />
-      </svg>
+      <Icon name="search-64" class="uf-help-search-glass" />
       <div class="uf-help-search-text">
         <p class="uf-help-search-heading" data-cms-edit={editable(`${props.path}.heading`)}>
           {props.card.heading?.trim() || "Find the data you need for your work"}
@@ -66,7 +63,7 @@ function SearchCard(props: { card: Card; path: string }) {
         <span class="uf-help-search-examples" data-count={examples().length}>
           <For each={examples()}>{(example) => <span class="uf-help-search-example">{example}</span>}</For>
         </span>
-        <ButtonIcon name="search" />
+        <Icon name="search-22" class="uf-btn-icon" />
       </div>
     </div>
   );

@@ -1,6 +1,8 @@
 import { For, Show } from "solid-js";
 import { linksOf } from "./links";
 import { publicHref } from "../../links";
+import { Icon } from "../../icons/Icon";
+import { socialIconName } from "../../icons/set";
 
 export interface SiteFooterProps {
   statement?: string;
@@ -15,16 +17,14 @@ export interface SiteFooterProps {
 }
 
 /**
- * The site's footer (SHELL-1): the statement and its button, the newsletter's text, two lists of links, the social
- * links and the legal ones. Signing up is off in this demo (QUIET-3), so the form isn't drawn: its text says so.
+ * The site's footer (SHELL-1): the logo, the statement and its button, the newsletter's text, two lists of links, the social
+ * links, each drawn as its site's icon, and the legal ones. Signing up is off in this demo (QUIET-3), so the form isn't drawn: its text says so.
  */
 export default function SiteFooter(props: SiteFooterProps) {
   return (
     <footer id="site-footer" class="uf-footer">
       <section class="uf-footer-lead">
-        <p class="uf-wordmark uf-wordmark-large" aria-hidden="true">
-          USAFacts
-        </p>
+        <Icon name="usafacts-logo" class="uf-footer-logo" />
         <h2 class="uf-footer-statement">{props.statement}</h2>
         <Show when={props.button?.title && props.button.url}>
           <a class="uf-button" href={publicHref(props.button!.url)}>
@@ -67,9 +67,21 @@ export default function SiteFooter(props: SiteFooterProps) {
             <For each={linksOf(props.social)}>
               {(link) => (
                 <li>
-                  <a href={publicHref(link.url)} rel="noopener">
-                    {link.title}
-                  </a>
+                  <Show
+                    when={socialIconName(link.url)}
+                    fallback={
+                      <a href={publicHref(link.url)} rel="noopener">
+                        {link.title}
+                      </a>
+                    }
+                  >
+                    {(name) => (
+                      <a class="uf-footer-social-link" href={publicHref(link.url)} rel="noopener">
+                        <Icon name={name()} />
+                        <span class="uf-visually-hidden">{link.title}</span>
+                      </a>
+                    )}
+                  </Show>
                 </li>
               )}
             </For>

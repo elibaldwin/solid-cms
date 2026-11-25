@@ -1,5 +1,6 @@
 import { editable } from "@cms/solid/edit";
 import { createSignal, Show } from "solid-js";
+import { Icon } from "../../icons/Icon";
 
 /** A newsletter's configuration, as the block's list reads it: what it says, in place of the block's own words. */
 interface ListConfig {
@@ -34,30 +35,17 @@ export const DEFAULT_TOGGLE = "Subscribe for weekly, data-driven insights. No sp
 export const HIGHLIGHT_TITLE = "Our government is complex. Our data doesn’t have to be.";
 export const HIGHLIGHT_DESCRIPTION = "Subscribe to our weekly newsletter to get data-backed answers to today’s most debated issues.";
 
-export function Envelope(props: { class?: string }) {
-  return (
-    <svg class={props.class} viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M3 6h18v12H3z M3 6l9 7 9-7" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" />
-    </svg>
-  );
+export function Envelope(props: { class?: string; name?: "envelope" | "envelope-20" }) {
+  return <Icon name={props.name ?? "envelope-20"} class={props.class} />;
 }
 
 /** The large letter the asks lead with. */
 export function Letter(props: { class?: string }) {
-  return (
-    <svg class={["uf-nl-letter", props.class]} viewBox="0 0 80 80" aria-hidden="true">
-      <path d="M10 30 40 10l30 20v40H10z M10 30l30 22 30-22" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" />
-      <path d="M22 26h36M22 34h36M28 42h24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
-    </svg>
-  );
+  return <Icon name="letter-80" class={["uf-nl-letter", props.class]} />;
 }
 
 export function Arrow(props: { class?: string }) {
-  return (
-    <svg class={["uf-nl-arrow", props.class]} viewBox="0 0 16 16" aria-hidden="true">
-      <path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
-    </svg>
-  );
+  return <Icon name="arrow-right-full" class={["uf-nl-arrow", props.class]} />;
 }
 
 /**
@@ -146,7 +134,7 @@ export function CollapsedView(props: { look: "clear" | "fill"; grey?: boolean; t
   return (
     <div id={props.id} class={["uf-nl-collapsed", props.class]}>
       <button type="button" class="uf-nl-trigger" data-look={props.look} data-grey={props.grey ? "" : undefined} aria-haspopup="dialog" onClick={() => sheet?.showModal()}>
-        <Envelope class="uf-nl-trigger-icon" />
+        <Envelope class="uf-nl-trigger-icon" name="envelope" />
         <span class="uf-nl-trigger-text" data-cms-edit={edit(props.toggle)}>
           {props.toggle.text}
         </span>
@@ -164,9 +152,7 @@ export function CollapsedView(props: { look: "clear" | "fill"; grey?: boolean; t
       >
         <form method="dialog" class="uf-nl-close">
           <button type="submit" aria-label="Close">
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M3 3l10 10M13 3 3 13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
-            </svg>
+            <Icon name="close-16" />
           </button>
         </form>
         <Letter />

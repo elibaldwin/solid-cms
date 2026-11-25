@@ -1,6 +1,7 @@
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { Show } from "solid-js";
 import { youtubeThumbnail } from "./player";
+import { Icon } from "../../icons/Icon";
 
 /** A video's still: its own thumbnail when it has one, else YouTube's for its video, else a dark frame with a play mark. */
 export function VideoStill(props: { image?: ImageAsset; video?: string; duration?: string; sizes?: string; dim?: boolean }) {
@@ -13,9 +14,7 @@ export function VideoStill(props: { image?: ImageAsset; video?: string; duration
             when={youtubeThumbnail(props.video)}
             fallback={
               <span class="uf-video-still-blank" aria-hidden="true">
-                <svg viewBox="0 0 20 20">
-                  <path d="M6 4l10 6-10 6z" fill="currentColor" />
-                </svg>
+                <Icon name="play" />
               </span>
             }
           >

@@ -3,6 +3,7 @@ import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import { publicHref } from "../../links";
 import { Arrow } from "../newsletter/newsletter";
+import { Icon } from "../../icons/Icon";
 
 interface Item {
   title?: string;
@@ -26,9 +27,7 @@ function Title(props: { title?: string; caret: boolean }) {
   return (
     <h2 class="uf-archive-title">
       <Show when={props.caret}>
-        <svg class="uf-archive-caret" viewBox="0 0 22 22" aria-hidden="true">
-          <path d="M11 18V4M5 10l6-6 6 6" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
+        <Icon name="arrow-up-22" class="uf-archive-caret" />
       </Show>
       <span data-cms-edit={editable("title")}>{props.title}</span>
     </h2>

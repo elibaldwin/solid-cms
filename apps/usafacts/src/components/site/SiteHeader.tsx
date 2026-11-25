@@ -1,6 +1,7 @@
 import { For, Show } from "solid-js";
 import { linksOf } from "./links";
 import { publicHref } from "../../links";
+import { Icon } from "../../icons/Icon";
 
 export interface SiteHeaderProps {
   newsletterText?: string;
@@ -12,7 +13,7 @@ export interface SiteHeaderProps {
 }
 
 /**
- * The site's header (SHELL-1): the wordmark, the topics with the rest under "More", About, Subscribe and Search. On a
+ * The site's header (SHELL-1): the logo, the topics with the rest under "More", About, Subscribe and Search. On a
  * phone, a menu with the topics and the other links. No script: the menus are disclosure elements. Subscribe shows
  * its text and says sign-up is off here, and Search opens nothing (QUIET-3).
  */
@@ -22,8 +23,8 @@ export default function SiteHeader(props: SiteHeaderProps) {
   return (
     <header class="uf-header">
       <div class="uf-header-bar">
-        <a class="uf-wordmark" href="/" aria-label="USAFacts home">
-          USAFacts
+        <a class="uf-logo" href="/" aria-label="USAFacts home">
+          <Icon name="usafacts-logo-basic" />
         </a>
         <nav class="uf-nav" aria-label="Topics">
           <ul class="uf-nav-topics">
@@ -36,7 +37,10 @@ export default function SiteHeader(props: SiteHeaderProps) {
             </For>
           </ul>
           <details class="uf-nav-more">
-            <summary>More</summary>
+            <summary>
+              More
+              <Icon name="arrow-down-inline" />
+            </summary>
             <ul class="uf-popover">
               <For each={topics()}>
                 {(link) => (
@@ -70,21 +74,16 @@ export default function SiteHeader(props: SiteHeaderProps) {
             </div>
           </details>
           <button type="button" class="uf-search" aria-label="Search" title="Search isn't available in this demo." aria-disabled="true">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="11" cy="11" r="6.5" />
-              <path d="m16 16 4.5 4.5" />
-            </svg>
+            <Icon name="search-16" />
           </button>
         </div>
         <button type="button" class="uf-search uf-search-phone" aria-label="Search" title="Search isn't available in this demo." aria-disabled="true">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="11" cy="11" r="6.5" />
-            <path d="m16 16 4.5 4.5" />
-          </svg>
+          <Icon name="search-22" />
         </button>
         <details class="uf-menu">
           <summary aria-label="Menu">
-            <span class="uf-menu-bars" aria-hidden="true" />
+            <Icon name="menu-22" class="uf-menu-open" />
+            <Icon name="close-16" class="uf-menu-close" />
           </summary>
           <nav class="uf-menu-panel" aria-label="Menu">
             <Show when={props.mobileTopicsTitle}>

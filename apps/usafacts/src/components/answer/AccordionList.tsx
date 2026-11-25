@@ -1,6 +1,7 @@
 import { editable, isEditing } from "@cms/solid/edit";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { For, Show } from "solid-js";
+import { Icon } from "../../icons/Icon";
 
 interface Item {
   title?: string;
@@ -20,9 +21,7 @@ export default function AccordionList(props: { items?: Item[]; id?: string }) {
                   <span class="uf-dropdown-title" data-cms-edit={editable(`items.${index()}.title`)}>
                     {item.title}
                   </span>
-                  <svg class="uf-dropdown-caret" viewBox="0 0 16 16" aria-hidden="true">
-                    <path d="M3 10l5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.5" />
-                  </svg>
+                  <Icon name="arrow-up-16" class="uf-dropdown-caret" />
                 </span>
               </summary>
               <div class="uf-dropdown-body uf-rich-text" data-cms-edit={editable(`items.${index()}.content`)}>

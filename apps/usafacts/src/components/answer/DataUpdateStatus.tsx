@@ -1,5 +1,6 @@
 import { Show } from "solid-js";
 import { isoDate, updatedText } from "./dates";
+import { Icon } from "../../icons/Icon";
 
 export const STATUS: Readonly<Record<string, string>> = {
   UPDATING_WEEKLY: "Refreshed weekly",
@@ -19,18 +20,7 @@ export function UpdateStatus(props: { dataUpdateStatusKey?: string; dateUpdated?
     <Show when={message()}>
       <div class="uf-update-status" data-stopped={stopped() ? "" : undefined}>
         <span class="uf-update-icon" aria-hidden="true">
-          <Show
-            when={stopped()}
-            fallback={
-              <svg viewBox="0 0 24 24">
-                <path d="M19 12a7 7 0 1 1-2.05-4.95M19 4.5V8h-3.5" />
-              </svg>
-            }
-          >
-            <svg viewBox="0 0 24 24">
-              <path d="M12 4 21 20H3Z M12 10v4.5 M12 17v.5" />
-            </svg>
-          </Show>
+          <Icon name={stopped() ? "alert" : "refreshed-data"} />
         </span>
         <span class="uf-update-text">
           <Show when={updatedText(props.dateUpdated)} fallback={<span>{message()}</span>}>

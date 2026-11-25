@@ -2,6 +2,7 @@ import { Image } from "@cms/solid/image";
 import { Show } from "solid-js";
 import { assetOf } from "../article/asset";
 import { scaleOf } from "../article/theme";
+import { Icon } from "../../icons/Icon";
 
 interface ThemeColor {
   "500"?: unknown;
@@ -67,9 +68,7 @@ export default function LinkedGuideTile(props: {
               </Show>
             </span>
             <span class="uf-guide-tile-arrow" aria-hidden="true">
-              <svg viewBox="0 0 16 16">
-                <path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
+              <Icon name="arrow-right-full" />
             </span>
           </span>
         </a>

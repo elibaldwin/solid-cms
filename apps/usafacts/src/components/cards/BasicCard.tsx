@@ -3,9 +3,9 @@ import { Image, type ImageAsset } from "@cms/solid/image";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import type { JSX } from "@solidjs/web";
 import { Match, Show, Switch } from "solid-js";
-import { ButtonIcon } from "../button/look";
 import { Arrow } from "../newsletter/newsletter";
 import { publicHref } from "../../links";
+import { Icon } from "../../icons/Icon";
 
 interface Props {
   type?: string;
@@ -150,7 +150,7 @@ export default function BasicCard(props: Props) {
           </div>
           <a class="uf-btn" data-look="primary" data-full="" href={publicHref(props.ctaUrl?.trim() || "https://claude.ai/directory/connectors/usafacts-connector")} target="_blank" rel="noopener">
             <span data-cms-edit={editable("ctaText")}>{props.ctaText?.trim() || "Add USAFacts to Claude"}</span>
-            <ButtonIcon name="open-external" />
+            <Icon name="open-external" class="uf-btn-icon" />
           </a>
         </Match>
       </Switch>

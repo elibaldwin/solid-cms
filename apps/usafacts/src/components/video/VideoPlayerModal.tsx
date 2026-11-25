@@ -1,6 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { Show, createSignal } from "solid-js";
 import { youtubeId, youtubePlayer } from "./player";
+import { Icon } from "../../icons/Icon";
 
 /**
  * A video that opens over the page (HOME-1) from the button in it (Video Player CTA): YouTube's no-cookie player, only
@@ -42,9 +43,7 @@ export default function VideoPlayerModal(props: { youtubeId?: string; heading?: 
       >
         <form method="dialog" class="uf-video-close">
           <button type="submit" aria-label="Close video">
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M3 3l10 10M13 3 3 13" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" />
-            </svg>
+            <Icon name="close-16" />
           </button>
         </form>
         <div class="uf-video-frame">

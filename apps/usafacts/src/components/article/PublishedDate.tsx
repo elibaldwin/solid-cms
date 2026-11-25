@@ -1,6 +1,7 @@
 import { editable } from "@cms/solid/edit";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { Match, Switch } from "solid-js";
+import { Icon } from "../../icons/Icon";
 
 const short = (date: unknown): string | undefined => {
   if (typeof date !== "string" && typeof date !== "number") return undefined;
@@ -36,11 +37,7 @@ export default function PublishedDate(props: { published?: unknown; updated?: un
   return (
     <div class="uf-published">
       <span class="uf-published-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24">
-          <rect x="4" y="5.5" width="16" height="14" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5" />
-          <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" fill="none" stroke="currentColor" stroke-width="1.5" />
-          <path d="M8 13.5h1.5M11.25 13.5h1.5M14.5 13.5H16M8 16.5h1.5M11.25 16.5h1.5" stroke="currentColor" stroke-width="1.5" />
-        </svg>
+        <Icon name="published" />
       </span>
       <p class="uf-published-text">
         <span class="uf-published-date">{publishedText(props.published, props.updated)}</span>

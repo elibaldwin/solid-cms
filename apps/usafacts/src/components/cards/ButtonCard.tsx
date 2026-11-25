@@ -4,7 +4,7 @@ import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import Button from "../button/Button";
-import { ButtonIcon, knownIcon, lookOf } from "../button/look";
+import { ButtonIcon, buttonIcon, lookOf } from "../button/look";
 import { publicHref } from "../../links";
 
 interface CardButton {
@@ -39,16 +39,19 @@ const onThisSite = (url: string | undefined) => Boolean(url && url.startsWith("/
 
 /** The button's look and words as a span: the card is already the link. */
 function ButtonFace(props: { button: CardButton; prop: string }) {
-  const icon = () => (props.button.iconPosition && props.button.iconPosition !== "None" && knownIcon(props.button.iconName) ? props.button.iconPosition : undefined);
+  const icon = () => (props.button.iconPosition && props.button.iconPosition !== "None" && buttonIcon(props.button.iconName, "Small") ? props.button.iconPosition : undefined);
   return (
     <span class="uf-btn uf-button-card-btn" data-look={lookOf(props.button)} data-size="small" data-icon={icon() === "Alone" ? "alone" : undefined}>
       <Show when={icon() === "Left" || icon() === "Alone"}>
-        <ButtonIcon name={props.button.iconName} />
+        <ButtonIcon name={props.button.iconName} size="Small" />
       </Show>
       <Show when={icon() === "Alone"} fallback={<span data-cms-edit={editable(`${props.prop}.title`)}>{props.button.title}</span>}>
         <span class="uf-visually-hidden">{props.button.title}</span>
       </Show>
       <Show when={icon() === "Right"}>
+        <ButtonIcon name={props.button.iconName} size="Small" />
+      </Show>
+      <Show when={props.button.iconPosition && props.button.iconPosition !== "None" && props.button.iconName && !icon()}>
         <ButtonIcon name={props.button.iconName} />
       </Show>
     </span>

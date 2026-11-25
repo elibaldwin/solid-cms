@@ -3,6 +3,7 @@ import { Image, type ImageAsset } from "@cms/solid/image";
 import { For, Show } from "solid-js";
 import AnalyticsVideo from "./AnalyticsVideo";
 import { publicHref } from "../../links";
+import { Icon } from "../../icons/Icon";
 
 interface Crumb {
   title?: string;
@@ -85,9 +86,7 @@ export default function VideoBanner(props: {
                     {(person, index) => (
                       <>
                         <Show when={index() > 0}>
-                          <svg class="uf-vbanner-times" viewBox="0 0 14 14" aria-hidden="true">
-                            <path d="M3 3l8 8M11 3l-8 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                          </svg>
+                          <Icon name="close-14" class="uf-vbanner-times" />
                         </Show>
                         <span class="uf-vbanner-person">
                           <Show when={person.avatar}>{(avatar) => <Image class="uf-vbanner-avatar" asset={avatar()} alt="" sizes="1.5rem" />}</Show>
@@ -108,9 +107,7 @@ export default function VideoBanner(props: {
           <Show when={anchor()}>
             <a class="uf-vbanner-jump" href={`#${encodeURIComponent(anchor()!)}`}>
               <span data-cms-edit={editable("jumpLinkText")}>{props.jumpLinkText?.trim() || "Jump to class materials"}</span>
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M8 2v11M4 9l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
+              <Icon name="arrow-down-full" />
             </a>
           </Show>
         </div>

@@ -1,5 +1,6 @@
 import { createSignal, onSettled } from "solid-js";
 import { lookOf } from "../button/look";
+import { Icon } from "../../icons/Icon";
 
 /** Whether the reader asked for less motion: then nothing moves by itself, and scrolling jumps. */
 const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -70,9 +71,7 @@ export function ArrowButton(props: { direction: "left" | "right" | "up" | "down"
   const look = () => (props.color ? lookOf({ color: props.color, fill: props.fill }) : (props.look ?? "secondary"));
   return (
     <button type="button" class={["uf-arrow", props.class]} data-look={look()} data-size={props.size === "Small" || props.size === "small" ? "small" : props.size === "medium" ? "medium" : "large"} data-direction={props.direction} aria-label={props.label} disabled={props.disabled} onClick={() => props.onClick()}>
-      <svg viewBox="0 0 16 16" aria-hidden="true">
-        <path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-      </svg>
+      <Icon name="arrow-right-full" />
     </button>
   );
 }

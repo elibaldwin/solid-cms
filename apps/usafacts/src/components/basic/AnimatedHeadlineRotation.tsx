@@ -1,5 +1,6 @@
-import { publicHref } from "../../links";
 import { For, Show, createEffect, createSignal, onSettled } from "solid-js";
+import { publicHref } from "../../links";
+import { Icon } from "../../icons/Icon";
 
 interface Headline {
   line1Prefix?: string;
@@ -89,9 +90,7 @@ export default function AnimatedHeadlineRotation(props: { groups?: { headlines?:
               fallback={
                 <button type="button" class="uf-headline-explore" aria-disabled="true" title="Search isn't available in this demo.">
                   Explore
-                  <svg viewBox="0 0 16 16" aria-hidden="true">
-                    <path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                  </svg>
+                  <Icon name="arrow-right-16" />
                 </button>
               }
             >
@@ -99,9 +98,7 @@ export default function AnimatedHeadlineRotation(props: { groups?: { headlines?:
                 {(url) => (
                   <a class="uf-headline-explore" href={publicHref(url())}>
                     Explore
-                    <svg viewBox="0 0 16 16" aria-hidden="true">
-                      <path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
+                    <Icon name="arrow-right-16" />
                   </a>
                 )}
               </Show>
@@ -110,14 +107,10 @@ export default function AnimatedHeadlineRotation(props: { groups?: { headlines?:
           <div class="uf-headline-controls">
             <Show when={paused()}>
               <button type="button" class="uf-headline-control" aria-label="Previous headline" onClick={() => step(-1)}>
-                <svg viewBox="0 0 16 16" aria-hidden="true">
-                  <path d="M14 8H3M7 4 3 8l4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
+                <Icon name="arrow-left-16" />
               </button>
               <button type="button" class="uf-headline-control" aria-label="Next headline" onClick={() => step(1)}>
-                <svg viewBox="0 0 16 16" aria-hidden="true">
-                  <path d="M2 8h11M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
+                <Icon name="arrow-right-16" />
               </button>
             </Show>
             <button type="button" class="uf-headline-control uf-headline-pause" aria-label={paused() ? "Resume rotation" : "Pause rotation"} onClick={() => setPaused((now) => !now)}>
@@ -130,11 +123,7 @@ export default function AnimatedHeadlineRotation(props: { groups?: { headlines?:
                   )}
                 </For>
               </Show>
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <Show when={paused()} fallback={<path d="M5 3v10M11 3v10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />}>
-                  <path d="M5 3l8 5-8 5z" fill="currentColor" />
-                </Show>
-              </svg>
+              <Icon name={paused() ? "play-16" : "pause-16"} />
             </button>
           </div>
         </div>

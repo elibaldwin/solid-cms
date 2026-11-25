@@ -1,5 +1,6 @@
 import { publicHref } from "../../links";
 import { For, Show } from "solid-js";
+import { Icon } from "../../icons/Icon";
 
 export interface SourceEntry {
   agencyName?: string;
@@ -28,7 +29,7 @@ export const uniqueSources = (value: unknown): SourceEntry[] => {
 const listed = (names: string[]) => (names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
 
 /**
- * A chart's or a group of numbers' sources: one line, "Source: the agencies →", as on the live site, which opens to
+ * A chart's or a group of numbers' sources: one line, "Source: the agencies", and an arrow, as on the live site, which opens to
  * each source. The live site opens a dialog; here they open in place, with no script.
  */
 export default function Sources(props: { sources: SourceEntry[] }) {
@@ -38,9 +39,7 @@ export default function Sources(props: { sources: SourceEntry[] }) {
       <details class="uf-sources">
         <summary>
           Source: {listed(agencies())}
-          <span class="uf-sources-arrow" aria-hidden="true">
-            {" →"}
-          </span>
+          <Icon name="arrow-right-full" class="uf-sources-arrow" />
         </summary>
         <ul>
           <For each={props.sources}>

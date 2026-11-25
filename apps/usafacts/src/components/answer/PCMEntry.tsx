@@ -1,6 +1,7 @@
 import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { Show } from "solid-js";
+import { Icon } from "../../icons/Icon";
 
 const DESCRIPTION = "We use AI to summarize the data, charts, and analysis we have on USAFacts";
 const QUESTION = "Where do my tax dollars go?";
@@ -10,9 +11,7 @@ function Mark(props: { image?: ImageAsset }) {
     <Show
       when={props.image?.url}
       fallback={
-        <svg class="uf-pcm-icon" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M10 3l1.8 5.2L17 10l-5.2 1.8L10 17l-1.8-5.2L3 10l5.2-1.8z M18 14l.9 2.1L21 17l-2.1.9L18 20l-.9-2.1L15 17l2.1-.9z" fill="currentColor" />
-        </svg>
+        <Icon name="ai" class="uf-pcm-icon" />
       }
     >
       <Image asset={props.image} alt="" class="uf-pcm-image" />
@@ -49,9 +48,7 @@ export default function PCMEntry(props: { variant?: string; title?: string; desc
           {props.question || QUESTION}
         </textarea>
         <button type="button" class="uf-pcm-send" aria-disabled="true" title="The chat is off in this demo">
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" />
-          </svg>
+          <Icon name="arrow-right-full" />
           <span class="uf-visually-hidden">Ask (the chat is off in this demo)</span>
         </button>
       </div>

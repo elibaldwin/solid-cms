@@ -1,4 +1,5 @@
 import { createEffect, createSignal, For, Show } from "solid-js";
+import { Icon } from "../../icons/Icon";
 
 interface Heading {
   id: string;
@@ -27,7 +28,10 @@ export default function JumpToButton(props: { includeH2?: boolean; includeH3?: b
   });
   return (
     <details ref={root} id={props.id} class={["uf-jump-to", props.class]}>
-      <summary>Jump to</summary>
+      <summary>
+        Jump to
+        <Icon name="arrow-down-16" class="uf-jump-to-caret" />
+      </summary>
       <Show when={headings().length > 0}>
         <ul>
           <For each={headings()}>

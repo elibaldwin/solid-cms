@@ -1,6 +1,7 @@
 import { editable, isEditing } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { For, Show } from "solid-js";
+import { Icon } from "../../icons/Icon";
 
 interface Agency {
   logo?: ImageAsset | { asset?: ImageAsset };
@@ -38,9 +39,7 @@ function Row(props: { agency: Agency; index: number }) {
         when={logoOf(props.agency.logo)}
         fallback={
           <span class="uf-sources-footer-book" aria-hidden="true">
-            <svg viewBox="0 0 32 32">
-              <path d="M6 6.5h8a2 2 0 0 1 2 2V26a2 2 0 0 0-2-2H6zM26 6.5h-8a2 2 0 0 0-2 2V26a2 2 0 0 1 2-2h8z" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" />
-            </svg>
+            <Icon name="book-32" />
           </span>
         }
       >

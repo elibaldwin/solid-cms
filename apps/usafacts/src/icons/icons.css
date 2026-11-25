@@ -1,0 +1,4 @@
+/* ICON-4: a name the set lacks draws nothing. */
+.uf-icon[data-icon-missing] {
+  display: none;
+}

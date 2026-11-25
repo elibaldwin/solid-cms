@@ -2,9 +2,8 @@ import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { For, Show } from "solid-js";
-import { ButtonIcon } from "../button/look";
-import { Logo } from "./logo";
 import { publicHref } from "../../links";
+import { Icon } from "../../icons/Icon";
 
 interface Link {
   linkText?: string;
@@ -37,7 +36,7 @@ export default function PhotoBanner(props: { title?: RichTextValue; description?
       <Image class="uf-photo-banner-image" asset={props.image} alt="" loading={props.priorityLoading ? "eager" : "lazy"} />
       <div class="uf-layout-grid">
         <div class="uf-photo-banner-card">
-          <Logo class="uf-photo-banner-logo" />
+          <Icon name="usafacts-logo" class="uf-photo-banner-logo" />
           <h1 class="uf-photo-banner-title" data-cms-edit={editable("title")}>
             <RichText doc={props.title} />
           </h1>
@@ -50,7 +49,7 @@ export default function PhotoBanner(props: { title?: RichTextValue; description?
             {(link) => (
               <a class="uf-btn uf-photo-banner-jump" data-look="outline" href={`#${link().anchor}`}>
                 {link().text}
-                <ButtonIcon name="arrow-down-full" />
+                <Icon name="arrow-down-full" class="uf-btn-icon" />
               </a>
             )}
           </Show>
@@ -62,7 +61,7 @@ export default function PhotoBanner(props: { title?: RichTextValue; description?
                     <a href={publicHref(link.linkUrl)} target={link.openInNewWindow ? "_blank" : undefined} rel={link.openInNewWindow ? "noreferrer" : undefined}>
                       {link.linkText}
                     </a>
-                    <ButtonIcon name="arrow-right-full" />
+                    <Icon name="arrow-right-full" class="uf-btn-icon" />
                   </li>
                 )}
               </For>
