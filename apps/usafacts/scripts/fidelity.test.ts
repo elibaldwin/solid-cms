@@ -95,6 +95,15 @@ test("FID-4: one color written two ways is one color, what only one side has is 
   expect(score.components.Card!.presence).toEqual([2, 3]);
 });
 
+test("FID-3: an image only one side draws doesn't shift the pairing of the images after it", async () => {
+  const icons = (extra: boolean) => page("live").replace("<img alt", `${extra ? '<svg style="position:absolute" width="16" height="16"></svg>' : ""}<svg width="24" height="24"></svg><svg width="24" height="24"></svg><img alt`);
+  const live = await collected(icons(true), LIVE);
+  const here = await collected(icons(false).replace(/builder-id="([^"]+)"/g, (_, id: string) => `data-fid-id="${id}" data-fid-c="${types.get(id)}"`).replace("<header", '<header data-fid-part="header"'), HERE);
+  const score = scorePage(live, here, types);
+  expect(score.mismatches).toEqual([]);
+  expect(score.components.Card!.presence).toEqual([5, 6]);
+});
+
 test("FID-13: a recorded page replays with nothing asked of the site, and what isn't in the recording is refused", async () => {
   const asked: string[] = [];
   const server = Bun.serve({

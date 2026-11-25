@@ -63,30 +63,30 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## v8 fidelity (FID-5), the M43 baseline (2026-11-25)
 
-`bun run fidelity`: 119 of the sample's 120 pages (the one left out answers 404 on the live site), at 1280 and 390. Scores are type / color / layout / presence, 0 to 100; FID-10 asks 98 / 98 / 90 / 95 at 1280 and 98 / 98 / 85 / 95 at 390. Every component together: 1280 42.5 / 85.8 / 80 / 80.2 (10,089 paired runs); 390 47.8 / 84.4 / 78.2 / 78.9. 27 of 104 components and parts meet the standard at 1280, most of them with little or no text. Rows are in rank order (the gap to the standard times the pages that use it).
+`bun run fidelity`: 119 of the sample's 120 pages (the one left out answers 404 on the live site), at 1280 and 390. Scores are type / color / layout / presence, 0 to 100; FID-10 asks 98 / 98 / 90 / 95 at 1280 and 98 / 98 / 85 / 95 at 390. Every component together: 1280 42.5 / 85.8 / 86.6 / 79.9; 390 47.8 / 84.4 / 87.3 / 78.6. 27 of 104 components and parts meet the standard at 1280, most of them with little or no text. Rows are in rank order (the gap to the standard times the pages that use it). Scored with images paired by sort and size (the first scoring paired them by order alone, and an icon only one side had shifted the rest; FINDINGS' "M43").
 
 | Component | Pages | 1280 | 390 | Meets |
 |---|--:|---|---|---|
-| shell:footer | 37,249 | 3.6 / 32.1 / 70.3 / 97.4 | 3.6 / 32.1 / 78.4 / 97.4 |  |
 | shell:sources | 37,143 | 16 / 55.8 / 67.3 / 57.2 | 16 / 55.8 / 88.7 / 57.2 |  |
-| shell:header | 37,249 | 0 / 100 / 66.7 / 100 | 100 / 100 / 0 / 100 |  |
-| Chart wrapper | 35,479 | 63.8 / 98.7 / 78.3 / 72.9 | 63.8 / 83.2 / 14.5 / 72.9 |  |
-| shell:banner | 37,148 | 100 / 99.1 / 66 / 60.8 | 89.1 / 99.2 / 74.7 / 62.5 |  |
-| shell:date-rail | 37,143 | 55.3 / 100 / 100 / 94.3 | 55.3 / 100 / 98.3 / 91.4 |  |
+| shell:footer | 37,249 | 3.6 / 32.1 / 91.9 / 97.4 | 3.6 / 32.1 / 100 / 97.4 |  |
+| Chart wrapper | 35,479 | 63.8 / 98.7 / 79.7 / 72.9 | 63.8 / 83.2 / 14.5 / 72.9 |  |
+| shell:header | 37,249 | 0 / 100 / 66.7 / 100 | 100 / 100 / 100 / 100 |  ✓390 |
+| shell:banner | 37,148 | 100 / 99.1 / 84 / 60.8 | 89.1 / 99.2 / 74.7 / 62.5 |  |
+| shell:date-rail | 37,143 | 55.3 / 100 / 100 / 94.3 | 55.3 / 100 / 100 / 91.4 |  |
 | BigNumber | 35,241 | 57.9 / 100 / 98.9 / 97.6 | 57.9 / 100 / 98.9 / 97.6 |  |
 | shell:parent-guides | 36,153 | 100 / 100 / 69.4 / 75 | 100 / 100 / 69.4 / 75 |  |
 | RichText | 37,234 | 91.3 / 91.8 / 95.5 / 72.4 | 91.4 / 92 / 97.6 / 72.1 |  |
-| AnalyticsVideo | 12,045 | 100 / 43.6 / 47.2 / 90 | 100 / 44 / 49 / 89.7 |  |
-| InlineNewsletter | 21,237 | 50 / 100 / 80.2 / 95.9 | 100 / 100 / 80.2 / 95.9 |  |
+| InlineNewsletter | 21,237 | 50 / 100 / 60.5 / 95.9 | 100 / 100 / 80.2 / 95.9 |  |
+| AnalyticsVideo | 12,045 | 100 / 43.6 / 96.2 / 86.7 | 100 / 44 / 100 / 86.2 |  |
 | Table | 11,774 | 92.5 / 94.2 / 98.9 / 59.4 | 92.5 / 94.2 / 98.9 / 59.4 |  |
 | FlourishLive | 34,909 | 100 / 100 / 60 / 100 | 100 / 100 / 100 / 100 |  ✓390 |
 | InlineNewsletterCollapsed | 13,846 | 100 / 100 / 54.8 / 86.5 | 100 / 100 / 76.2 / 86.5 |  |
 | BigNumberGroup | 35,189 | 100 / 98.4 / 100 / 90 | 100 / 98.4 / 100 / 90 |  |
 | Accordion List | 3,283 | 100 / 100 / 100 / 52 | 100 / 100 / 100 / 52 |  |
-| Answer Card | 264 | 0 / 88.4 / 44.3 / 72.2 | 0 / 98.7 / 80.2 / 70.7 |  |
+| Answer Card | 264 | 0 / 88.4 / 51.9 / 57.1 | 0 / 98.7 / 90.1 / 55.6 |  |
 | Callout | 257 | 26.3 / 95.7 / 89.2 / 71.8 | 19.2 / 100 / 94.6 / 71.8 |  |
+| ArticleNewsletterAsk | 367 | 60 / 100 / 60 / 83.3 | 100 / 100 / 80 / 83.3 |  |
 | RawHtml | 154 | 100 / 100 / 60 / 0 | 100 / 100 / 100 / 0 |  |
-| ArticleNewsletterAsk | 367 | 60 / 100 / 76 / 83.3 | 100 / 100 / 80 / 83.3 |  |
 | Datawrapper | 506 | 100 / 100 / 55.6 / 100 | 100 / 100 / 72.2 / 100 |  |
 | CollapsibleSection | 307 | 66.7 / 100 / 91.2 / 88.5 | 80 / 100 / 92.9 / 86.4 |  |
 | GridItem | 106 | 67.3 / 98.1 / 93.3 / 43.3 | 67.3 / 98.1 / 97.4 / 43.7 |  |
@@ -99,15 +99,15 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 | VideoSeries | 17 | 65.6 / 99.1 / 35.3 / 56.2 | 65.6 / 99.1 / 35.6 / 57.6 |  |
 | shell:related | 682 | 100 / 100 / 84.2 / 100 | 100 / 100 / 100 / 100 |  ✓390 |
 | SpotlightArticle | 12 | 90 / 82.9 / 0 / 50.9 | 86.7 / 100 / 0 / 46.5 |  |
-| RelatedPagesByCategory | 18 | 80.5 / 100 / 63.5 / 27.9 | 81.4 / 100 / 85.7 / 28.5 |  |
+| RelatedPagesByCategory | 18 | 80.5 / 100 / 77.1 / 27.9 | 81.4 / 100 / 87.8 / 28.5 |  |
 | HighlightQuote | 24 | 100 / 100 / 66.7 / 50 | 100 / 100 / 100 / 50 |  |
 | ArrowCarousel | 12 | 0 / 100 / 85.7 / 81 | 0 / 100 / 76.9 / 100 |  |
-| InlineNewsletterHighlight | 21 | 60 / 100 / 55.4 / 73.3 | 100 / 100 / 76.8 / 91.7 |  |
 | FeaturedVideo | 5 | 60 / 87.5 / 0 / 37.5 | 60 / 87.5 / 0 / 37.5 |  |
+| InlineNewsletterHighlight | 21 | 60 / 100 / 76.8 / 73.3 | 100 / 100 / 76.8 / 91.7 |  |
 | FeaturedVisualization | 9 | 0 / 100 / 100 / 100 | 0 / 100 / 100 / 100 |  |
 | JumpToButton | 4 | 0 / 25 / 55.6 / 100 | 0 / 25 / 55.6 / 100 |  |
 | ButtonCard | 10 | 25.9 / 100 / 78.6 / 100 | 25.9 / 100 / 100 / 100 |  |
-| LinkedGuideTile | 8 | 75 / 100 / 50 / 70 | 100 / 100 / 69.7 / 67.6 |  |
+| LinkedGuideTile | 8 | 75 / 100 / 55.6 / 70 | 100 / 100 / 75.8 / 67.6 |  |
 | PhotoBanner | 8 | 77.8 / 94.4 / 100 / 63 | 77.8 / 94.4 / 100 / 63 |  |
 | ContactForm | 6 | 83.3 / 77.8 / 64.3 / 80 | 83.3 / 77.8 / 92.9 / 80 |  |
 | BasicInlineNewsletter | 2 | 50 / 80 / 20 / 50 | 50 / 80 / 20 / 50 |  |
@@ -121,13 +121,13 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 | BasicPageNewsletterAsk | 3 | 50 / 86.7 / 53.3 / 100 | 66.7 / 86.7 / 80 / 100 |  |
 | VideoPlayerCTA | 2 | 0 / 100 / 80 / 100 | 0 / 100 / 100 / 100 |  |
 | Flourish | 93 | 100 / 100 / 85.7 / 100 | 100 / 100 / 95.2 / 100 |  ✓390 |
-| FancyCard | 3 | 66.7 / 100 / 70.4 / 84.9 | 66.7 / 100 / 70.4 / 84.9 |  |
 | BasicHeader | 32 | 100 / 100 / 100 / 89.7 | 100 / 100 / 100 / 89.7 |  |
 | Flourish Embed | 31 | 100 / 100 / 80 / 100 | 100 / 100 / 100 / 100 |  ✓390 |
 | DotCarousel | 5 | 100 / 100 / 33.3 / 100 | 100 / 100 / 100 / 100 |  ✓390 |
-| AssetList | 1 | 33.3 / 98.6 / 33.3 / 84.6 | 33.3 / 100 / 32.3 / 84.6 |  |
 | FeaturetteV2 | 4 | 66.7 / 100 / 100 / 100 | 66.7 / 100 / 100 / 100 |  |
+| FancyCard | 3 | 66.7 / 100 / 100 / 84.9 | 66.7 / 100 / 100 / 84.9 |  |
 | CustomGuideTile | 2 | 100 / 100 / 50 / 100 | 100 / 100 / 50 / 50 |  |
+| AssetList | 1 | 33.3 / 98.6 / 50 / 84.6 | 33.3 / 100 / 49 / 84.6 |  |
 | Archive | 3 | 100 / 97.2 / 100 / 97.4 | 100 / 97.2 / 15.4 / 100 |  |
 | GuideSectionWrapper | 5 | 100 / 100 / 66.7 / 100 | 100 / 100 / 66.7 / 100 |  |
 | GuideTileGrid | 7 | 100 / 83.3 / 100 / 100 | 100 / 83.3 / 100 / 100 |  |
@@ -135,7 +135,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 | unknown | ? | 100 / 100 / 100 / 0.5 | 100 / 100 / 100 / 0.5 |  |
 | AutoplayCarousel | 6 | 100 / 100 / 77.8 / 100 | 100 / 100 / 66.7 / 100 |  |
 | RelatedPagesBrandArticles | 2 | 65 / 100 / 85.7 / 86.7 | 65 / 100 / 92.9 / 86.7 |  |
-| VideoBanner | 3 | 100 / 100 / 73.9 / 87 | 100 / 100 / 73.9 / 87 |  |
+| VideoBanner | 3 | 100 / 100 / 100 / 73.9 | 100 / 100 / 100 / 73.9 |  |
 | ArticleListing | 1 | 50 / 100 / 100 / 100 | 50 / 100 / 100 / 100 |  |
 | Wide Callout Card | 1 | 50 / 100 / 100 / 100 | 50 / 100 / 100 / 100 |  |
 | SectionIntro | 1 | 66.7 / 83.3 / 100 / 100 | 66.7 / 83.3 / 100 / 100 |  |

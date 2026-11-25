@@ -1096,7 +1096,7 @@ The 51 left, none of them a page in the import under any type or stage:
 
 ## v8 — M43: the fidelity baseline, redirects, icons
 
-**The baseline (FID-7), 2026-11-25.** `bun run fidelity` on 119 of the sample's 120 pages; `/page/c2f0…` answers 404 on the live site and isn't measured. Every component together, type / color / layout / presence: 1280 42.5 / 85.8 / 80 / 80.2 over 10,089 paired runs; 390 47.8 / 84.4 / 78.2 / 78.9 over 9,010. 27 of 104 components and shell parts meet FID-10 at 1280, most of them drawing little or no text. The table by component is in PROGRESS.
+**The baseline (FID-7), 2026-11-25.** `bun run fidelity` on 119 of the sample's 120 pages; `/page/c2f0…` answers 404 on the live site and isn't measured. Every component together, type / color / layout / presence: 1280 42.5 / 85.8 / 86.6 / 79.9 over 10,089 paired runs; 390 47.8 / 84.4 / 87.3 / 78.6 over 9,010. 27 of 104 components and shell parts meet FID-10 at 1280, most of them drawing little or no text. The table by component is in PROGRESS.
 
 **The pilot's four causes, confirmed** (the commonest mismatches over every component, at 1280):
 
@@ -1116,6 +1116,8 @@ The pilot's 16 → 14 direction (charts' text) is gone from the top once text hi
 - Colors are compared resolved (canvas), so `#222` and `rgb(34, 34, 34)` are one color.
 - The shell's parts are named here in the measurement mode and found on the live site by seven selectors; basic pages have none but the header and footer.
 - A run of the whole sample takes 16 minutes, four pages at a time; `--score-only` rescores in five seconds.
+
+**Images pair by sort and size, then in order (rescored before any restyling).** The first scoring paired a block's images by order alone, so an image only one side draws shifted every image after it: the live footer's subscribe arrow, which this footer doesn't draw, put each social icon beside its neighbour (the peer's catch). Images now pair first with one of their sort (a picture, however drawn, or a frame) and about their size, in order, then what is left by sort. The same collection, rescored: layout 80 → 86.6 at 1280 and 78.2 → 87.3 at 390 over every component; the footer's layout 70.3 → 91.9 (1280) and 78.4 → 100 (390), the header's at 390 0 → 100, the banner's 66 → 84, AnalyticsVideo's 47.2 → 96.2, FancyCard's and VideoBanner's 70.4 and 73.9 → 100. Where a live frame is a picture here (VideoBanner, AnalyticsVideo, Answer Card) the two no longer pair, so presence fell (87 → 73.9 for VideoBanner). The first scoring is kept as `saved/baseline-first-pairing.json`.
 
 **The recordings (FID-13).** 120 pages, 330 MB, each a HAR archive of everything the page fetched at both widths, analytics and consent held back. A replay matches the recording pixel for pixel at 1280 (0.08% of pixels differ at 390, a carousel's moment). One page redirects to an address with a query, which Playwright's replay never finishes navigating to: replays go to the address the recording ended on.
 

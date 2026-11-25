@@ -107,19 +107,35 @@ function owners(side: Collected, types: ReadonlyMap<string, string>): Map<string
   return out;
 }
 
-/** The longest run of equal texts, in order, on both sides: which live run pairs with which run here. */
-function alignByText(live: readonly CollectedRun[], here: readonly CollectedRun[]): [number, number][] {
+/** The longest run of equal items, in order, on both sides: which live item pairs with which item here. */
+function align<T>(live: readonly T[], here: readonly T[], same: (a: T, b: T) => boolean): [number, number][] {
   const n = live.length;
   const m = here.length;
   const table = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
-  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) table[i]![j] = live[i]!.text === here[j]!.text ? table[i + 1]![j + 1]! + 1 : Math.max(table[i + 1]![j]!, table[i]![j + 1]!);
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) table[i]![j] = same(live[i]!, here[j]!) ? table[i + 1]![j + 1]! + 1 : Math.max(table[i + 1]![j]!, table[i]![j + 1]!);
   const pairs: [number, number][] = [];
   for (let i = 0, j = 0; i < n && j < m; ) {
-    if (live[i]!.text === here[j]!.text) pairs.push([i++, j++]);
+    if (same(live[i]!, here[j]!)) pairs.push([i++, j++]);
     else if (table[i + 1]![j]! >= table[i]![j + 1]!) i++;
     else j++;
   }
   return pairs;
+}
+const alignByText = (live: readonly CollectedRun[], here: readonly CollectedRun[]) => align(live, here, (a, b) => a.text === b.text);
+/**
+ * Images have no text. They pair first with one of their sort and about their size, in order, so one that only one
+ * side has doesn't shift the rest; then what is left pairs with what is left of its sort, in order, so a frame drawn at
+ * another size, or an icon in another place, is present and judged on where it is.
+ */
+function alignImages(live: readonly CollectedImage[], here: readonly CollectedImage[]): [number, number][] {
+  // A picture is a picture however it is drawn (an image, an inline SVG, a canvas, a video); a frame is a frame.
+  const sort = (image: CollectedImage) => (image.kind === "iframe" ? "frame" : "picture");
+  const close = (a: number, b: number) => Math.abs(a - b) <= Math.max(4, a * 0.25);
+  const pairs = align(live, here, (a, b) => sort(a) === sort(b) && close(a.box[2], b.box[2]) && close(a.box[3], b.box[3]));
+  const leftLive = live.map((image, at) => ({ image, at })).filter(({ at }) => !pairs.some(([i]) => i === at));
+  const leftHere = here.map((image, at) => ({ image, at })).filter(({ at }) => !pairs.some(([, j]) => j === at));
+  for (const [x, y] of align(leftLive, leftHere, (a, b) => sort(a.image) === sort(b.image))) pairs.push([leftLive[x]!.at, leftHere[y]!.at]);
+  return pairs.sort((a, b) => a[0] - b[0]);
 }
 
 const rgba = (value: string) => {
@@ -228,11 +244,12 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
       checkRun(component, a.runs[i]!, b.runs[j]!, [a.box, b.box], before);
       before = [a.runs[i]!.box, b.runs[j]!.box];
     }
-    const images = Math.min(a.images.length, b.images.length);
+    const imagePairs = alignImages(a.images, b.images);
+    const images = imagePairs.length;
     let imageBefore: [Box | undefined, Box | undefined] = [undefined, undefined];
-    for (let index = 0; index < images; index++) {
-      checkPlace(component, a.images[index]!.box, b.images[index]!.box, [a.box, b.box], imageBefore);
-      imageBefore = [a.images[index]!.box, b.images[index]!.box];
+    for (const [i, j] of imagePairs) {
+      checkPlace(component, a.images[i]!.box, b.images[j]!.box, [a.box, b.box], imageBefore);
+      imageBefore = [a.images[i]!.box, b.images[j]!.box];
     }
     // Content that differs by decision counts only what pairs.
     t.presence[0] += pairs.length + images;

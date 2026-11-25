@@ -161,6 +161,7 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
   await writeFile(join(outDir, "report.md"), lines.join("\n"));
   const table = { at: new Date().toISOString(), all: Object.fromEntries(WIDTHS.map((width) => [width, Object.fromEntries(SCORES.map((score) => [score, percent(all[width]![score])]))])), rows };
   await writeFile(join(outDir, "table.json"), JSON.stringify(table, null, 2));
+  await writeFile(join(outDir, "mismatches.json"), JSON.stringify(Object.fromEntries([...mismatches].map(([component, byWidth]) => [component, Object.fromEntries([...byWidth].map(([width, entries]) => [width, [...entries.values()]]))]))));
   if (options.save) await writeFile(join(savedDir, `${options.save}.json`), JSON.stringify({ ...table, name: options.save }, null, 2));
   if (!baseline && options.whole && new Set(results.map((result) => result.path)).size === options.sample.length - Object.values(options.recordings).filter((meta) => meta.status !== 200).length) await copyFile(join(outDir, "table.json"), join(savedDir, "baseline.json"));
 
