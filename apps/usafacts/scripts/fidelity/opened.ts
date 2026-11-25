@@ -280,8 +280,22 @@ async function openOne(page: Page, name: string, how: "click" | "hover", opener:
     await page.mouse.wheel(0, 12);
   }
   await page.waitForTimeout(400);
-  // What the scroll set moving (a section that fades in as it comes into view) settles before what shows is noted.
+  // What the scroll set moving (a section that fades in as it comes into view) settles before what shows is noted, and
+  // what shows has stopped changing.
   await settleMotion(page);
+  await page
+    .waitForFunction(
+      () => {
+        const count = [...document.querySelectorAll("body *")].filter((element) => element.checkVisibility({ opacityProperty: true, visibilityProperty: true })).length;
+        const state = window as unknown as { fidCount?: number; fidSame?: number };
+        state.fidSame = state.fidCount === count ? (state.fidSame ?? 0) + 1 : 0;
+        state.fidCount = count;
+        return state.fidSame >= 3;
+      },
+      undefined,
+      { timeout: 4000, polling: 150 },
+    )
+    .catch(() => {});
   await page.evaluate(noteShown);
   let pressedAt: Box | undefined;
   try {

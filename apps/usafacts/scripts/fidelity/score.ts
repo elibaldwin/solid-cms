@@ -345,7 +345,8 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
     // it: where each page comes to rest after scrolling to the control differs by tens of pixels. One pinned to the
     // screen's edges (a panel, an overlay) is placed against the screen.
     const pinned = (screen: Box, view: [number, number]) => screen[1] <= 1 || Math.abs(screen[1] + screen[3] - view[1]) <= 1;
-    const shift = state.control && other.control && !pinned(state.screen, state.view) ? [state.control[0] - other.control[0], state.control[1] - other.control[1]] : [0, 0];
+    // Only down: a page scrolls up and down, so across the surface is still placed against the screen.
+    const shift = state.control && other.control && !pinned(state.screen, state.view) ? [0, state.control[1] - other.control[1]] : [0, 0];
     state.screen.forEach((value, at) => {
       const extent = state.view![at % 2]!;
       const theirs = other.screen![at]! + (at < 2 ? shift[at]! : 0);
