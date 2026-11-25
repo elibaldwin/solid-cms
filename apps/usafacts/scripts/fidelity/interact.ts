@@ -118,7 +118,13 @@ export async function measureInteractions(page: Page, options: InteractOptions, 
         if (inHeader) scrollTo(0, 0);
         else scrollTo(scrollX, scrollY + element.getBoundingClientRect().top - innerHeight / 2 + element.getBoundingClientRect().height / 2);
         const rect = element.getBoundingClientRect();
-        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, w: rect.width, h: rect.height };
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        // A control a reader can't reach where it stands (a carousel's slide beside the screen, or clipped by its
+        // track) isn't read: which slide shows depends on what was pressed before it, so it would flip between runs.
+        const hit = x >= 0 && x < innerWidth && y >= 0 && y < innerHeight ? document.elementFromPoint(x, y) : null;
+        if (!hit || !(hit === element || element.contains(hit) || hit.contains(element))) return null;
+        return { x, y, w: rect.width, h: rect.height };
       }, control);
       if (!box) continue;
       const snap = shot && control.owner.startsWith("p:") ? async (stage: "rest" | "hover" | "focus") => {

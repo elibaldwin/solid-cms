@@ -191,7 +191,7 @@ async function measureHere(browser: Browser, base: string, page: SamplePage, sho
     context.on("requestfailed", (request) => void (others.test(request.url()) && refused++));
   } else await context.routeFromHAR(har, { url: others, update: true, updateContent: "attach" });
   try {
-    return { ...(await measureSide(context, base + page.path, "here", page.path, { dwellMs: replaying ? 150 : 400, shots })), refused };
+    return { ...(await measureSide(context, base + page.path, "here", page.path, { dwellMs: replaying ? 0 : 400, shots })), refused };
   } finally {
     await context.close();
   }

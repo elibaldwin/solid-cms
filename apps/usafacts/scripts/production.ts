@@ -114,7 +114,9 @@ export async function settle(page: Page, limitMs: number, options: { dwellMs?: n
     const dwell = options.dwellMs ?? 0;
     await within(async () => {
       const height = await page.evaluate(() => document.documentElement.scrollHeight);
-      const step = await page.evaluate(() => Math.max(200, Math.round(innerHeight * 0.8)));
+      // With no dwell (a replayed page, which has nothing to wait for), a screen at a time; else four fifths, so what
+      // loads at an edge is seen loading.
+      const step = await page.evaluate((whole) => Math.max(200, Math.round(innerHeight * (whole ? 1 : 0.8))), dwell === 0);
       for (let y = 0; y < height && left() > 0; y += step) {
         await page.evaluate((top) => scrollTo(0, top), y);
         await Bun.sleep(dwell > 0 ? dwell : 120);
