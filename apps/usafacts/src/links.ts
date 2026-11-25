@@ -41,6 +41,12 @@ export function publicHref(href: string | undefined): string | undefined {
   return TRACKING.some((host) => host.test(url.hostname)) ? undefined : given;
 }
 
+/**
+ * An agency's address as the live site writes it (ensureHttps): one with no scheme is on another site, never a path on
+ * this one. A path stays a path (the import writes the site's own addresses so).
+ */
+export const withScheme = (url: string): string => (/^(https?:\/\/|\/)/i.test(url.trim()) ? url.trim() : `https://${url.trim()}`);
+
 /** Whether an address is one a public page never links to: a wrapping or click-tracking one. */
 export const isTrackingHref = (href: string): boolean => {
   const kept = publicHref(href);

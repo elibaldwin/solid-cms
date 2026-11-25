@@ -4,7 +4,7 @@ import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { Icon } from "../../icons/Icon";
 import { Panel } from "../modal/Panel";
 import { htmlDoc } from "../text/html-doc";
-import { publicHref } from "../../links";
+import { publicHref, withScheme } from "../../links";
 import { part } from "../../fidelity";
 
 /** An article's own sources, as it stores them: no references (SHELL-4). */
@@ -115,7 +115,7 @@ function AgencyItem(props: { agency: Agency }) {
     <li>
       <Show when={props.agency.url} fallback={<div class="uf-agency">{content()}</div>}>
         {(url) => (
-          <a class="uf-agency" href={publicHref(url())} rel="noopener noreferrer">
+          <a class="uf-agency" href={publicHref(withScheme(url()))} rel="noopener noreferrer">
             {content()}
           </a>
         )}

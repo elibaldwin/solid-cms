@@ -272,7 +272,8 @@ export function transformEntry(model: BuilderModel, entry: BuilderEntry, ctx: Tr
     return undefined;
   }
   const scope = newScope(entry.id, model.name);
-  ctx.site?.begin(entry.id);
+  const pageAddress = ctx.config.pages.has(type) ? urlPathOf(entry) ?? (typeof entry.data?.url === "string" && entry.data.url.startsWith("/") ? entry.data.url : undefined) : undefined;
+  ctx.site?.begin(entry.id, pageAddress === undefined ? undefined : normalizePath(pageAddress));
   const { value } = makeConverter(ctx, scope);
   const { waiting, stubs, inlineAssets } = scope;
   const at = (path: string) => `${entry.id} ${model.name}.${path}`;

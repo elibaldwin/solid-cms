@@ -146,3 +146,15 @@ test("LINK-1: an entry's menu items are the site's paths, and importing it twice
   expect(twice!.entry.data).toEqual(once!.entry.data);
   expect(links.report().toPath).toBe(1);
 });
+
+test("LINK-1: a relative address in a page's content leads where it does on the live site, whose addresses end with a slash; elsewhere it stays", () => {
+  const links = site();
+  links.begin("p1", "/answers/how-many-jobs/country/united-states");
+  expect(links.path("../../state/washington-dc")).toBe("/answers/how-many-jobs/state/washington-dc");
+  expect(links.path("articles/what-happens/")).toBe("/answers/how-many-jobs/country/united-states/articles/what-happens/");
+  expect(links.link("../../state/texas")).toEqual({ type: "external", url: "/answers/how-many-jobs/state/texas" });
+  for (const kept of ["/already/rooted", "#section", "?q=1", "mailto:a@b.org", "https://example.org/x"]) expect(links.path(kept)).toBe(kept);
+  links.begin("fragment-1");
+  expect(links.path("../../state/washington-dc")).toBe("../../state/washington-dc");
+  expect(links.report().toPath).toBe(0);
+});

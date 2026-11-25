@@ -51,6 +51,19 @@ export function siteLinks(options: SiteOptions, pageAt: (path: string) => { id: 
   const redirects = options.redirects ?? new Map<string, string>();
   const byEntry = new Map<string, Rewrite[]>();
   let current: Rewrite[] | undefined;
+  let pagePath: string | undefined;
+
+  /**
+   * A relative address in a page's content, as the live site resolves it: against the page's address, which there ends
+   * with a slash ("../../state/washington-dc" on /answers/q/country/us is /answers/q/state/washington-dc). Here a
+   * page's path has none, so it is written from the root. Elsewhere (a fragment's, a data entry's) it stays as it is.
+   */
+  const fromRoot = (address: string): string => {
+    const trimmed = address.trim();
+    if (!pagePath || trimmed === "" || /^([a-z][a-z0-9+.-]*:|\/|#|\?)/i.test(trimmed)) return address;
+    const url = new URL(trimmed, `https://site.invalid${pagePath === "/" ? "/" : `${pagePath}/`}`);
+    return url.pathname + url.search + url.hash;
+  };
 
   /** The path an address on the site's hosts leads to, its query and fragment kept; undefined for any other address. */
   const pathOf = (address: string): { path: string; pathname: string; preview: boolean } | undefined => {
@@ -90,22 +103,26 @@ export function siteLinks(options: SiteOptions, pageAt: (path: string) => { id: 
   /** An address as a path, where it is on the site's hosts; otherwise as it was. */
   const asPath = (address: string): string => {
     const found = pathOf(address);
-    if (!found) return address;
+    if (!found) return fromRoot(address);
     note("path", found.pathname, resolve(found.pathname), found.preview);
     return found.path;
   };
 
   return {
     /** An entry's transform begins: what it rewrote before is forgotten. */
-    begin(entry: string) {
+    begin(entry: string, page?: string) {
       current = [];
       byEntry.set(entry, current);
+      pagePath = page;
     },
     path: asPath,
     /** An address in a link field: the page's entry where it leads to one (with no query or fragment), the path otherwise. */
     link(address: string): { type: "internal"; ref: string } | { type: "external"; url: string } | undefined {
       const found = pathOf(address);
-      if (!found) return undefined;
+      if (!found) {
+        const rooted = fromRoot(address);
+        return rooted === address ? undefined : { type: "external", url: rooted };
+      }
       const resolved = resolve(found.pathname);
       if (resolved.page && found.path === found.pathname) {
         note("entry", found.pathname, resolved, found.preview);
@@ -121,7 +138,10 @@ export function siteLinks(options: SiteOptions, pageAt: (path: string) => { id: 
     /** What an address is stored as, with nothing counted (TEST-5's round trip): its path, and its page's entry. */
     expected(address: string): { path: string; ref?: string } | undefined {
       const found = pathOf(address);
-      if (!found) return undefined;
+      if (!found) {
+        const rooted = fromRoot(address);
+        return rooted === address ? undefined : { path: rooted };
+      }
       const page = resolve(found.pathname).page;
       return { path: found.path, ...(page && found.path === found.pathname ? { ref: page.id } : {}) };
     },
