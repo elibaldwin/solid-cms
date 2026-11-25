@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { ASSETS, IDS, writeFixtureExport } from "../fixtures/export";
 import { analyze } from "./analyze";
-import { blocksOf, stylesOf, type BlockContext } from "./blocks";
+import { blocksOf, stateKey, stylesOf, type BlockContext } from "./blocks";
 import { htmlToDoc } from "./richtext";
 import { makeConverter, newScope, type TransformContext } from "./transform";
 import { generate } from "./generate";
@@ -188,4 +188,14 @@ test("MAP-4: a Text block's notes on words come with it, each note's HTML a docu
   const dropped = run(plain);
   expect(dropped.block.props.annotations).toBeUndefined();
   expect(dropped.said).toContain("option.dropped.Text");
+});
+
+test("MAP-5: a symbol's parameter is read from a binding as Builder wrote it or as it compiled it; other expressions aren't parameters", () => {
+  expect(stateKey("state.title")).toBe("title");
+  expect(stateKey(" state.title; ")).toBe("title");
+  expect(stateKey("var _virtual_index=state.title;return _virtual_index")).toBe("title");
+  expect(stateKey("var _virtual_index = state.image; return _virtual_index;")).toBe("image");
+  expect(stateKey("var _virtual_index=state.item.link;return _virtual_index")).toBeUndefined();
+  expect(stateKey("var a=state.title;return b")).toBeUndefined();
+  expect(stateKey("'<h4>' + state.title + '</h4>'")).toBeUndefined();
 });

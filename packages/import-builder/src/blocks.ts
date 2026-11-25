@@ -88,6 +88,14 @@ export function stylesOf(responsive: Record<string, Record<string, unknown>> | u
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
+/**
+ * The plain state key a binding reads, as Builder writes it (`state.title`) or as it compiled it
+ * (`var _virtual_index=state.title;return _virtual_index`); undefined for any other expression.
+ */
+export function stateKey(expression: string): string | undefined {
+  return (/^\s*state\.([\w$]+)\s*;?\s*$/.exec(expression) ?? /^\s*var\s+([\w$]+)\s*=\s*state\.([\w$]+)\s*;\s*return\s+\1\s*;?\s*$/.exec(expression)?.slice(1))?.at(-1);
+}
+
 /** MAP-2: Builder's elements as blocks, ids kept. The tracking pixel goes. */
 export function blocksOf(elements: readonly unknown[], ctx: BlockContext): Block[] {
   return elements.map((element) => blockOf(element, ctx)).filter((block): block is Block => block !== undefined);
@@ -164,7 +172,7 @@ function blockOf(given: unknown, ctx: BlockContext): Block | undefined {
   }
   // MAP-5: inside a symbol, a prop bound to plain state is one of its parameters; any other binding is said.
   for (const [path, expression] of Object.entries(isRecord(element.bindings) ? element.bindings : {})) {
-    const state = typeof expression === "string" ? /^\s*state\.([\w$]+)\s*;?\s*$/.exec(expression)?.[1] : undefined;
+    const state = typeof expression === "string" ? stateKey(expression) : undefined;
     const option = path.startsWith("component.options.") ? path.slice("component.options.".length) : undefined;
     const prop = option ? (builtIn?.[option] ?? Object.entries(ctx.mapping.renamed[name] ?? {}).find(([builder]) => builder === option)?.[1] ?? option) : undefined;
     if (ctx.bindings && state && prop && prop in def.props) ctx.bindings.params.push({ block: id, prop, label: state });
