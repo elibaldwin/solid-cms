@@ -8,6 +8,7 @@ import { DestructiveChangeError, generateMigration, renderIndex } from "./migrat
 import { check, checkContent, migrate, migrationStatus, type Migration } from "./migrate/index";
 import type { CmsConfig } from "./schema/config";
 import { createCms, ensureRegions } from "./server";
+import { parseRedirectFile, redirectFileLine } from "./storage/redirects";
 
 /** Makes the layout regions' fragments a migration or a seed left missing (LAYOUT-1). */
 async function regions(db: Db, config: CmsConfig): Promise<void> {
@@ -24,6 +25,8 @@ Commands
   regions                          Make the layout regions' fragments that are missing: empty and published
   check                            Validate every stored entry, block and version against the config
   check --content                  Count the rich text values that are in no design token, by entry
+  redirects import <file>          Register the redirects in a file of "from, to" lines (CSV). The same file twice changes nothing
+  redirects export [file]          Write every redirect as "from, to" lines, to the file or to the screen
   import builder <command> …       Import a Builder.io export (needs @cms/import-builder in the app; "cms import builder --help")
   db:prepare                       Create the app's database if it is missing, migrate it, and seed it if it is empty
   db:reset                         Drop and create the app's database, migrate it and seed it
@@ -116,6 +119,7 @@ async function main(): Promise<number> {
       console.log(total === 0 ? "No legacy values: every color and size is a design token." : `${total} legacy values in ${counts.length} entries.`);
       return 0;
     }
+    if (command === "redirects") return await redirects(db, config);
     if (command === "check") {
       const issues = await check(db, config, migrations);
       for (const issue of issues) console.log(`${issue.type} "${issue.entry}" (${issue.where}) ${issue.path}: ${issue.message}`);
@@ -126,6 +130,44 @@ async function main(): Promise<number> {
     await db.close();
   }
   console.error(`Unknown command "${command}".\n\n${usage}`);
+  return 1;
+}
+
+/** REDIR-3: many redirects at once, from a file of "from, to" lines, and back to one. */
+async function redirects(db: Db, config: CmsConfig): Promise<number> {
+  const store = createCms({ config, db }).redirects;
+  const [action, file] = [args[1], args[2] && !args[2].startsWith("--") ? args[2] : undefined];
+  if (action === "import") {
+    if (!file) {
+      console.error('Name the file to import: "cms redirects import <file>".');
+      return 1;
+    }
+    const source = Bun.file(resolve(file));
+    if (!(await source.exists())) {
+      console.error(`Couldn't find ${file}.`);
+      return 1;
+    }
+    const { lines, problems } = parseRedirectFile(await source.text());
+    const result = await store.importLines(lines);
+    const skipped = [...problems.map((problem) => ({ line: problem.line, text: problem.text, reason: problem.reason })), ...result.skipped.map((line) => ({ line: line.line, text: `${line.from} → ${line.to}`, reason: line.reason }))].sort((a, b) => a.line - b.line);
+    console.log(`Added ${result.added.length}, changed ${result.changed.length}, already there ${result.unchanged.length}.`);
+    if (skipped.length > 0) {
+      console.log(`Left out ${skipped.length}:`);
+      for (const each of skipped) console.log(`  line ${each.line}: ${each.text}: ${each.reason.replace(/\.$/, "")}`);
+    }
+    return 0;
+  }
+  if (action === "export") {
+    const { lines, skipped } = await store.exportLines();
+    const text = ["from,to", ...lines.map((line) => redirectFileLine(line.from, line.to))].join("\n") + "\n";
+    if (file) {
+      await writeFile(resolve(file), text);
+      console.log(`Wrote ${lines.length} redirects to ${file}.`);
+    } else process.stdout.write(text);
+    for (const each of skipped) console.error(`Left out ${each.from}: ${each.reason}.`);
+    return 0;
+  }
+  console.error('Use "cms redirects import <file>" or "cms redirects export [file]".');
   return 1;
 }
 

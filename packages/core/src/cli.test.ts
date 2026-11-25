@@ -62,3 +62,57 @@ test("PG-5: generate writes a migration file, migrate applies it, and status and
   expect(refused.out).toContain("--allow-destructive");
   expect((await cms("migrate:generate", "--name", "drop text", "--allow-destructive")).out).toContain("loses data");
 }, 120_000);
+
+test.skipIf(usingPglite)("REDIR-3: cms redirects import reads a file of lines, twice without change, reports what it leaves out, and export writes them back", async () => {
+  const site = await mkdtemp(join(import.meta.dir, "..", ".tmp-cli-redirects-"));
+  const db = await createTestDb();
+  try {
+    const config = `
+import { defineConfig, f, page } from "@cms/core";
+const Text = { name: "Text", mode: "static", props: { body: f.text() }, slots: {}, impl: null } as const;
+export default defineConfig({ pages: [page("landing", { route: "/*path", fields: { title: f.text({ required: true }) }, allow: [Text] })], components: [Text] });
+`;
+    await writeFile(join(site, "cms.config.ts"), config);
+    await writeFile(join(site, "cms.db.ts"), `import { createPostgresDb } from "@cms/core/postgres";\nexport default () => createPostgresDb(${JSON.stringify(db.url)});\n`);
+    const run = async (...args: string[]) => {
+      const child = Bun.spawn(["bun", cli, ...args], { cwd: site, stdout: "pipe", stderr: "pipe" });
+      const [out, err, code] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
+      return { out, err, code };
+    };
+    expect((await run("migrate:generate", "--name", "init")).code).toBe(0);
+    expect((await run("migrate")).code).toBe(0);
+    const { createCms } = await import("./server");
+    const { defineConfig } = await import("./config/define");
+    const { page } = await import("./schema/config");
+    const { f } = await import("./schema/fields");
+    const Text = { name: "Text", mode: "static" as const, props: { body: f.text() }, slots: {}, impl: null };
+    const cms = createCms({ config: defineConfig({ pages: [page("landing", { route: "/*path", fields: { title: f.text({ required: true }) }, allow: [Text] })], components: [Text] }), db });
+    for (const path of ["/guide", "/home-page"]) await cms.publish(await cms.create("landing", { title: path, path, blocks: [] }));
+
+    await writeFile(join(site, "redirects.csv"), ["from,to", "/old-guide,/guide", "/old-guide-2/,/old-guide", "/away,https://example.org/a", "/home-page,/guide", "/gone,/not-a-page", "just one value"].join("\n"));
+    const first = await run("redirects", "import", "redirects.csv");
+    expect(first.code).toBe(0);
+    expect(first.out).toBe(
+      [
+        "Added 3, changed 0, already there 0.",
+        "Left out 3:",
+        "  line 5: /home-page → /guide: /home-page is the address of a published page, which always comes first",
+        "  line 6: /gone → /not-a-page: Nothing is published at /not-a-page",
+        "  line 7: just one value: isn't two values, from and to",
+        "",
+      ].join("\n"),
+    );
+    expect((await run("redirects", "import", "redirects.csv")).out).toStartWith("Added 0, changed 0, already there 3.");
+    expect(await cms.redirects.resolve("/old-guide-2")).toBe("/guide");
+
+    const exported = await run("redirects", "export");
+    expect(exported.out).toBe("from,to\n/away,https://example.org/a\n/old-guide,/guide\n/old-guide-2,/guide\n");
+    expect((await run("redirects", "export", "out.csv")).out).toBe("Wrote 3 redirects to out.csv.\n");
+    expect((await run("redirects", "import", "out.csv")).out).toStartWith("Added 0, changed 0, already there 3.");
+    const missing = await run("redirects", "import", "nothing-here.csv");
+    expect(missing).toMatchObject({ code: 1, err: "Couldn't find nothing-here.csv.\n" });
+  } finally {
+    await db.close();
+    await rm(site, { recursive: true, force: true });
+  }
+}, 120_000);
