@@ -108,6 +108,8 @@
   flex-direction: column;
   gap: var(--spacing-M);
   font-size: var(--type-headlines-xs-font-size);
+  font-weight: var(--type-headlines-xs-font-weight);
+  line-height: var(--type-headlines-xs-line-height);
 }
 .uf-menu-panel ul {
   display: flex;
@@ -118,6 +120,8 @@
   margin: 0;
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
+  line-height: var(--type-body-sm-line-height);
 }
 .uf-menu-more {
   border-top: 1px solid var(--color-hairline-on-white);
@@ -235,6 +239,7 @@
   padding-top: var(--spacing-mXL);
   padding-bottom: var(--spacing-L);
   font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
   line-height: var(--type-body-sm-line-height);
 }
 .uf-footer-grid h3 {
@@ -255,6 +260,8 @@
 .uf-footer-subscribe p {
   margin: 0 0 var(--spacing-XXS);
   font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
+  line-height: var(--type-body-md-line-height);
 }
 .uf-footer .uf-note {
   color: var(--color-secondary-on-dark);

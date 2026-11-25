@@ -18,6 +18,7 @@
 body {
   margin: 0;
   font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
   line-height: var(--type-body-md-line-height);
 }
 a {
@@ -57,6 +58,7 @@ a {
 .uf-note {
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
   line-height: var(--type-body-sm-line-height);
 }
 /* The site's primary button: magenta, full radius. */
@@ -89,6 +91,9 @@ a {
   padding: var(--spacing-base-L) var(--spacing-XS);
   margin: var(--spacing-base-L) 0;
   font: var(--type-body-sm-font-weight) var(--type-body-sm-font-size) / var(--type-body-sm-line-height) var(--font-sans);
+
+  font-weight: var(--type-body-sm-font-weight);
+  line-height: var(--type-body-sm-line-height);
 }
 .cms-placeholder-name {
   margin: 0 0 var(--spacing-base-M);

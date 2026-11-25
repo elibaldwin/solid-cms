@@ -53,6 +53,7 @@ a.uf-basic-card:is(:hover, :focus-visible) {
 .uf-basic-card-number {
   color: var(--color-secondary-on-white);
   font-size: var(--type-display-4-font-size);
+  letter-spacing: var(--type-display-4-letter-spacing);
   font-weight: var(--type-display-4-font-weight);
   line-height: var(--type-display-4-line-height);
 }
@@ -66,6 +67,7 @@ a.uf-basic-card:is(:hover, :focus-visible) {
 .uf-basic-card-local {
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
   line-height: var(--type-body-sm-line-height);
 }
 .uf-basic-card-foot {
@@ -121,6 +123,7 @@ a.uf-basic-card:is(:hover, :focus-visible) {
 }
 .uf-basic-card[data-type="numberlarge"] .uf-basic-card-description {
   font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
   line-height: var(--type-body-md-line-height);
 }
 /* Stripe: white, with a magenta stripe down its left edge, and its button at the foot. */
@@ -138,6 +141,7 @@ a.uf-basic-card[data-type="stripe"]:is(:hover, :focus-visible) {
 .uf-basic-card[data-type="stripe"] .uf-basic-card-description {
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
   line-height: var(--type-body-md-line-height);
 }
 .uf-basic-card-button {
@@ -157,6 +161,8 @@ a.uf-basic-card[data-type="highlighted"]:is(:hover, :focus-visible) {
 }
 .uf-basic-card[data-type="highlighted"] .uf-basic-card-title {
   font-size: var(--type-badge-text-font-size);
+  font-family: var(--type-badge-text-font-family);
+  text-transform: var(--type-badge-text-text-transform);
   font-weight: var(--type-badge-text-font-weight);
   line-height: var(--type-badge-text-line-height);
 }
@@ -182,6 +188,7 @@ a.uf-basic-card[data-type="colorful"]:is(:hover, :focus-visible) {
 .uf-basic-card-eyebrow,
 .uf-basic-card-detail {
   font-size: var(--type-eyebrow-font-size);
+  font-family: var(--type-eyebrow-font-family);
   font-weight: var(--type-eyebrow-font-weight);
   line-height: var(--type-eyebrow-line-height);
   text-transform: var(--type-eyebrow-text-transform);
@@ -205,6 +212,7 @@ a.uf-basic-card[data-type="colorful"]:is(:hover, :focus-visible) {
   background: var(--color-background-medium);
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
   line-height: var(--type-body-sm-line-height);
   white-space: pre-line;
 }

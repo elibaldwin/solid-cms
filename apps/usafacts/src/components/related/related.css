@@ -7,6 +7,7 @@
 .uf-related-title {
   margin: 0;
   font-size: var(--type-display-2-font-size);
+  letter-spacing: var(--type-display-2-letter-spacing);
   font-weight: var(--type-display-2-font-weight);
   line-height: var(--type-display-2-line-height);
 }
@@ -51,6 +52,8 @@
 .uf-card-mark {
   color: var(--color-text-highlight);
   font-size: var(--type-badge-text-font-size);
+  font-family: var(--type-badge-text-font-family);
+  text-transform: var(--type-badge-text-text-transform);
   font-weight: var(--type-badge-text-font-weight);
   line-height: var(--type-badge-text-line-height);
 }
@@ -61,6 +64,7 @@
   overflow: hidden;
   overflow-wrap: anywhere;
   font-size: var(--type-display-4-font-size);
+  letter-spacing: var(--type-display-4-letter-spacing);
   font-weight: var(--type-display-4-font-weight);
   line-height: var(--type-display-4-line-height);
 }

@@ -46,6 +46,7 @@
   background: var(--color-button-extra-light);
   color: var(--color-primary-on-white);
   font-size: var(--type-body-xs-font-size);
+  font-weight: var(--type-body-xs-font-weight);
   line-height: var(--type-body-xs-line-height);
 }
 .uf-guide-tile-content {
@@ -66,6 +67,7 @@
   margin-bottom: var(--spacing-base-L);
   font-family: var(--type-eyebrow-font-family);
   font-size: var(--type-eyebrow-font-size);
+  font-weight: var(--type-eyebrow-font-weight);
   line-height: var(--type-eyebrow-line-height);
   text-transform: uppercase;
 }
@@ -83,6 +85,7 @@
   display: none;
   margin-top: var(--spacing-XXS);
   font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
   line-height: var(--type-body-sm-line-height);
 }
 .uf-guide-tile-arrow {

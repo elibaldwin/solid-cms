@@ -10,6 +10,7 @@
   margin: 0 0 var(--spacing-L);
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-lg-font-size);
+  letter-spacing: var(--type-body-lg-letter-spacing);
   font-weight: var(--type-body-lg-font-weight);
   line-height: var(--type-body-lg-line-height);
 }
@@ -73,6 +74,9 @@
   width: 100%;
   border-collapse: collapse;
   font-size: var(--type-body-lg-font-size);
+  font-weight: var(--type-body-lg-font-weight);
+  line-height: var(--type-body-lg-line-height);
+  letter-spacing: var(--type-body-lg-letter-spacing);
 }
 .uf-table-panel {
   --cells: 2fr 1fr;

@@ -22,6 +22,7 @@
   padding-top: var(--spacing-S);
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-lg-font-size);
+  letter-spacing: var(--type-body-lg-letter-spacing);
   font-weight: var(--type-body-lg-font-weight);
   line-height: var(--type-body-lg-line-height);
 }
@@ -87,6 +88,7 @@
 .uf-swooshy-subheading {
   margin: 0;
   font-size: var(--type-body-lg-font-size);
+  letter-spacing: var(--type-body-lg-letter-spacing);
   font-weight: var(--type-body-lg-font-weight);
   line-height: var(--type-body-lg-line-height);
 }

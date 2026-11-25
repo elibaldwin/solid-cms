@@ -105,6 +105,7 @@
   background: var(--color-background-light);
   box-shadow: var(--shadow-app);
   font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
   line-height: var(--type-body-sm-line-height);
 }
 .uf-chart-downloads a {
@@ -122,5 +123,6 @@
   flex: none;
   font-weight: 600;
   font-size: var(--type-body-sm-font-size);
+  line-height: var(--type-body-sm-line-height);
   color: var(--color-secondary-on-white);
 }

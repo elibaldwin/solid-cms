@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { Glob } from "bun";
 import { join } from "node:path";
+import { cssFiles, partialUses } from "./type-use";
 
 // TOK-3: every style in the app is a design token. The tokens live in src/schema/tokens.ts; everything else that
 // styles (the .css files under src, and inline styles in its components) names them, as custom properties.
@@ -77,4 +78,12 @@ test("TOK-3: a written-out color, font size, family, spacing, radius, shadow or 
     ),
   ).toEqual([]);
   expect(literalIssues(inlineStyles('<div style={{ color: "#fff", padding: "var(--spacing-M)" }} /><p style="margin:12px" />'))).toHaveLength(2);
+});
+
+test("MATCH-1: a rule that sets a type style's size takes the whole style (its weight, line height, spacing, case), unless it sets the property itself", async () => {
+  expect(partialUses(".a { font-size: var(--type-body-md-font-size); line-height: var(--type-body-md-line-height); }").map((use) => use.lacks)).toEqual([["font-weight"]]);
+  expect(partialUses(".a { font-size: var(--type-body-md-font-size); font-weight: 700; line-height: 1; }")).toEqual([]);
+  const partial: string[] = [];
+  for (const path of cssFiles(SRC)) for (const use of partialUses(await Bun.file(path).text())) partial.push(`${path.slice(SRC.length + 1)}: ${use.selector} (${use.style}) lacks ${use.lacks.join(", ")}`);
+  expect(partial).toEqual([]);
 });

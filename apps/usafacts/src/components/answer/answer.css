@@ -217,6 +217,7 @@
   flex-direction: column;
   gap: var(--spacing-base-S);
   font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
   line-height: var(--type-body-sm-line-height);
 }
 .uf-update-cadence {
@@ -233,6 +234,7 @@
   margin-bottom: var(--spacing-S);
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
   line-height: var(--type-body-md-line-height);
 }
 .uf-updated-date .uf-update-icon {
@@ -333,6 +335,7 @@
   margin: 0 0 var(--spacing-XS);
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
   line-height: var(--type-body-sm-line-height);
 }
 .uf-chart-image {
@@ -347,6 +350,8 @@
   width: 100%;
   border-collapse: collapse;
   font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
+  line-height: var(--type-body-sm-line-height);
 }
 .uf-data-table th,
 .uf-data-table td {

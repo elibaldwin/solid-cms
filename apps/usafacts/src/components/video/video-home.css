@@ -215,6 +215,7 @@
 .uf-video-card-date {
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
   line-height: var(--type-body-sm-line-height);
 }
 .uf-video-card-episode {
@@ -276,6 +277,7 @@
   color: color-mix(in srgb, var(--palette-white) 80%, transparent);
   font: inherit;
   font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
   line-height: var(--type-body-md-line-height);
   cursor: pointer;
   transition: color 0.2s;
@@ -328,6 +330,7 @@
 }
 .uf-video-modal-heading {
   font-size: var(--type-display-3-font-size);
+  letter-spacing: var(--type-display-3-letter-spacing);
   font-weight: var(--type-display-3-font-weight);
   line-height: var(--type-display-3-line-height);
 }

@@ -76,6 +76,7 @@
   padding: var(--spacing-base-S) var(--spacing-base-L);
   border-radius: var(--radius-xs);
   font-size: var(--type-body-xs-font-size);
+  font-weight: var(--type-body-xs-font-weight);
   line-height: var(--type-body-xs-line-height);
 }
 .uf-series-duration {
@@ -101,5 +102,6 @@
 .uf-series-meta {
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
   line-height: var(--type-body-sm-line-height);
 }

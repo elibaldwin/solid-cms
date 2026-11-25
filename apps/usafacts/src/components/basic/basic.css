@@ -40,6 +40,8 @@
   margin: 0;
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-lg-font-size);
+  font-weight: var(--type-body-lg-font-weight);
+  letter-spacing: var(--type-body-lg-letter-spacing);
   line-height: var(--type-body-lg-line-height);
 }
 @media (--breakpoint-md) {
@@ -118,6 +120,8 @@
   margin: 0;
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-lg-font-size);
+  font-weight: var(--type-body-lg-font-weight);
+  letter-spacing: var(--type-body-lg-letter-spacing);
   line-height: var(--type-body-lg-line-height);
 }
 .uf-photo-banner-jump {
@@ -265,6 +269,7 @@
   margin: 0 0 var(--spacing-base-L);
   text-transform: uppercase;
   font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
   line-height: var(--type-body-sm-line-height);
 }
 .uf-section-intro-title {
@@ -278,6 +283,8 @@
 .uf-section-intro-description {
   margin: 0;
   font-size: var(--type-body-lg-font-size);
+  font-weight: var(--type-body-lg-font-weight);
+  letter-spacing: var(--type-body-lg-letter-spacing);
   line-height: 1.4;
 }
 .uf-section-intro-image {

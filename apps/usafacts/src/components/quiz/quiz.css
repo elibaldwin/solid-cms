@@ -7,6 +7,7 @@
 .uf-quiz-link {
   color: var(--color-text-highlight);
   font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
   line-height: var(--type-body-sm-line-height);
 }
 .uf-quiz-question {
@@ -36,6 +37,7 @@
   border-top: 1px solid var(--color-hairline-on-grey);
   cursor: pointer;
   font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
   line-height: var(--type-body-md-line-height);
 }
 .uf-quiz-option input {

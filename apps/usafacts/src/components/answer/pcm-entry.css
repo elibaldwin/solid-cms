@@ -46,6 +46,7 @@
 }
 .uf-pcm-title {
   font-size: var(--type-display-4-font-size);
+  letter-spacing: var(--type-display-4-letter-spacing);
   font-weight: var(--type-display-4-font-weight);
   line-height: var(--type-display-4-line-height);
 }
@@ -54,6 +55,7 @@
   border: 1px solid currentColor;
   border-radius: var(--radius-xs);
   font-size: var(--type-body-xs-font-size);
+  font-weight: var(--type-body-xs-font-weight);
   line-height: var(--type-display-4-line-height);
   text-transform: uppercase;
 }
@@ -88,6 +90,8 @@
   border-radius: var(--radius-md);
   background: var(--color-background-light);
   font-size: var(--type-body-lg-font-size);
+  font-weight: var(--type-body-lg-font-weight);
+  letter-spacing: var(--type-body-lg-letter-spacing);
   line-height: var(--type-body-lg-line-height);
 }
 @media (--breakpoint-md) {
@@ -152,6 +156,7 @@
 .uf-pcm[data-variant="aside"] .uf-pcm-question {
   padding: var(--spacing-XXS);
   font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
   line-height: var(--type-headlines-md-line-height);
 }
 .uf-pcm[data-variant="aside"] .uf-pcm-send {
@@ -160,5 +165,6 @@
 .uf-pcm[data-variant="aside"] .uf-pcm-description {
   padding: 0 var(--spacing-base-L);
   font-size: var(--type-body-xs-font-size);
+  font-weight: var(--type-body-xs-font-weight);
   line-height: var(--type-body-xs-line-height);
 }

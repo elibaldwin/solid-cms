@@ -54,6 +54,7 @@
   color: var(--color-primary-on-white);
   font-family: var(--type-eyebrow-sm-font-family);
   font-size: var(--type-eyebrow-sm-font-size);
+  font-style: var(--type-eyebrow-sm-font-style);
   font-weight: var(--type-eyebrow-sm-font-weight);
   line-height: var(--type-eyebrow-sm-line-height);
   text-transform: var(--type-eyebrow-sm-text-transform);
@@ -109,6 +110,7 @@
   margin: 0;
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-lg-font-size);
+  letter-spacing: var(--type-body-lg-letter-spacing);
   font-weight: var(--type-body-lg-font-weight);
   line-height: var(--type-body-lg-line-height);
 }

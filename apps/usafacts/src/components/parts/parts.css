@@ -21,6 +21,7 @@
   margin: var(--spacing-XXS) 0 var(--spacing-M);
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-lg-font-size);
+  letter-spacing: var(--type-body-lg-letter-spacing);
   font-weight: var(--type-body-lg-font-weight);
   line-height: var(--type-body-lg-line-height);
 }
@@ -61,6 +62,7 @@
   margin: 0;
   color: var(--palette-grey-600);
   font-size: var(--type-body-lg-font-size);
+  letter-spacing: var(--type-body-lg-letter-spacing);
   font-weight: var(--type-body-lg-font-weight);
   line-height: var(--type-body-lg-line-height);
 }
@@ -130,6 +132,8 @@
   background: var(--color-background-light);
   color: var(--color-primary-on-white);
   font-size: var(--type-display-4-font-size);
+  font-weight: var(--type-display-4-font-weight);
+  letter-spacing: var(--type-display-4-letter-spacing);
   line-height: var(--type-display-4-line-height);
   cursor: pointer;
 }
@@ -140,6 +144,7 @@
   min-width: var(--spacing-L);
   text-align: center;
   font-size: var(--type-display-2-font-size);
+  letter-spacing: var(--type-display-2-letter-spacing);
   font-weight: var(--type-display-2-font-weight);
   line-height: var(--type-display-2-line-height);
   font-variant-numeric: tabular-nums;
@@ -630,6 +635,7 @@ span.uf-archive-item .uf-archive-arrow {
 .uf-help-search-description {
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-lg-font-size);
+  letter-spacing: var(--type-body-lg-letter-spacing);
   font-weight: var(--type-body-lg-font-weight);
   line-height: var(--type-body-lg-line-height);
 }
@@ -656,6 +662,7 @@ span.uf-archive-item .uf-archive-arrow {
   min-width: 0;
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-lg-font-size);
+  letter-spacing: var(--type-body-lg-letter-spacing);
   font-weight: var(--type-body-lg-font-weight);
   line-height: var(--type-body-lg-line-height);
 }
@@ -726,6 +733,7 @@ span.uf-archive-item .uf-archive-arrow {
   text-align: center;
   cursor: pointer;
   font-size: var(--type-display-4-font-size);
+  letter-spacing: var(--type-display-4-letter-spacing);
   font-weight: var(--type-display-4-font-weight);
   line-height: var(--type-display-4-line-height);
   transition: background-color 0.3s, color 0.3s;

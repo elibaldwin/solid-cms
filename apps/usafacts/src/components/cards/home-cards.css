@@ -98,6 +98,7 @@
 }
 .uf-fancy-card-description {
   font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
   line-height: var(--type-body-md-line-height);
 }
 .uf-fancy-card-arrow,
@@ -122,6 +123,7 @@
 .uf-fancy-card-button {
   padding-inline: var(--spacing-XS);
   font-size: var(--type-cta-text-font-size);
+  line-height: var(--type-cta-text-line-height);
   font-weight: var(--type-cta-text-font-weight);
 }
 @media (--breakpoint-md) {
@@ -197,6 +199,8 @@
   margin-top: var(--spacing-XXS);
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-lg-font-size);
+  font-weight: var(--type-body-lg-font-weight);
+  letter-spacing: var(--type-body-lg-letter-spacing);
   line-height: var(--type-body-lg-line-height);
 }
 .uf-featurette-button {
@@ -288,6 +292,7 @@
 }
 .uf-mention-quote {
   font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
   line-height: var(--type-body-sm-line-height);
 }
 .uf-mention-cta {
@@ -332,6 +337,8 @@
   -webkit-line-clamp: 3;
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-lg-font-size);
+  font-weight: var(--type-body-lg-font-weight);
+  letter-spacing: var(--type-body-lg-letter-spacing);
   line-height: var(--type-body-lg-line-height);
 }
 .uf-spotlight-arrow {
@@ -457,6 +464,8 @@
 .uf-featurette-old-subtitle {
   max-width: 41rem;
   font-size: var(--type-body-lg-font-size);
+  font-weight: var(--type-body-lg-font-weight);
+  letter-spacing: var(--type-body-lg-letter-spacing);
   line-height: var(--type-body-lg-line-height);
 }
 .uf-featurette-old-button {

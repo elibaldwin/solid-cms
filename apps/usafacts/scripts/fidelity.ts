@@ -22,6 +22,7 @@ import { openReadOnly, readFragments, table } from "./stored";
 //   bun run fidelity --no-build --only /articles/     measures the sample paths that contain the text
 //   bun run fidelity --score-only                     scores and reports what was collected last
 //   bun run fidelity --no-record                      measures only the pages already recorded
+//   bun run fidelity --keep-live                      measures this site again and keeps the live side's last measure
 //   bun run fidelity --save M44                       keeps this run's table, to compare later runs with (FID-12)
 //   bun run fidelity --refresh-live <path>            asks usafacts.org for that page again (repeat for more)
 
@@ -31,6 +32,7 @@ const { values: args } = parseArgs({
     "score-only": { type: "boolean", default: false },
     "no-record": { type: "boolean", default: false },
     save: { type: "string" },
+    "keep-live": { type: "boolean", default: false },
     only: { type: "string" },
     url: { type: "string" },
     workers: { type: "string", default: "3" },
@@ -156,7 +158,9 @@ try {
         log(`${next} of ${sample.length}: ${page.path}`);
         const liveContext = await replayContext(browser!, dir);
         try {
-          const [live, here] = await Promise.all([measureSide(liveContext, finalUrl(dir, LIVE + page.path), "live", page.path), measureSide(hereContext, base + page.path, "here", page.path)]);
+          // The live side replays the same recording every time, so its last measure stands unless the collector changed.
+          const keep = args["keep-live"] && WIDTHS.every((width) => existsSync(fileOf(page.path, "live", width, "json")));
+          const [live, here] = await Promise.all([keep ? Promise.resolve({ status: 200, timedOut: false }) : measureSide(liveContext, finalUrl(dir, LIVE + page.path), "live", page.path), measureSide(hereContext, base + page.path, "here", page.path)]);
           await writeFile(join(pagesDir, slug(page.path), "loads.json"), JSON.stringify({ live, here }));
         } catch (error) {
           log(`  couldn't measure ${page.path}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);

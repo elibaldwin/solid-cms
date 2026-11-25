@@ -20,6 +20,7 @@
   gap: var(--spacing-XXS);
   margin-top: var(--spacing-XXS);
   font-size: var(--type-body-bold-lg-font-size);
+  letter-spacing: var(--type-body-bold-lg-letter-spacing);
   font-weight: var(--type-body-bold-lg-font-weight);
   line-height: var(--type-body-bold-lg-line-height);
 }

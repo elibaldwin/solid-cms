@@ -77,6 +77,7 @@
   align-self: flex-start;
   color: var(--color-primary-on-white);
   font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
   line-height: var(--type-body-sm-line-height);
   text-underline-offset: var(--link-underline-offset);
 }

@@ -82,6 +82,7 @@
 }
 .uf-signup[data-look="raised"] input {
   font-size: var(--type-body-lg-font-size);
+  letter-spacing: var(--type-body-lg-letter-spacing);
   font-weight: var(--type-body-lg-font-weight);
   line-height: var(--type-body-lg-line-height);
 }
@@ -137,6 +138,7 @@
   }
   .uf-nl-inline .uf-nl-title {
     font-size: var(--type-display-4-font-size);
+    letter-spacing: var(--type-display-4-letter-spacing);
   font-weight: var(--type-display-4-font-weight);
   line-height: var(--type-display-4-line-height);
   }
@@ -185,6 +187,7 @@
   text-align: left;
   cursor: pointer;
   font-size: var(--type-body-bold-lg-font-size);
+  letter-spacing: var(--type-body-bold-lg-letter-spacing);
   font-weight: var(--type-body-bold-lg-font-weight);
   line-height: var(--type-body-bold-lg-line-height);
 }
@@ -270,6 +273,7 @@
 .uf-nl-sheet-title {
   margin: var(--spacing-M) 0 0;
   font-size: var(--type-display-2-font-size);
+  letter-spacing: var(--type-display-2-letter-spacing);
   font-weight: var(--type-display-2-font-weight);
   line-height: var(--type-display-2-line-height);
 }
@@ -277,6 +281,7 @@
   margin: var(--spacing-S) 0 0;
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-lg-font-size);
+  letter-spacing: var(--type-body-lg-letter-spacing);
   font-weight: var(--type-body-lg-font-weight);
   line-height: var(--type-body-lg-line-height);
 }
@@ -313,6 +318,7 @@
 .uf-nl-highlight-title {
   margin: 0;
   font-size: var(--type-display-2-font-size);
+  letter-spacing: var(--type-display-2-letter-spacing);
   font-weight: var(--type-display-2-font-weight);
   line-height: var(--type-display-2-line-height);
 }
@@ -320,6 +326,7 @@
   margin: 0;
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-lg-font-size);
+  letter-spacing: var(--type-body-lg-letter-spacing);
   font-weight: var(--type-body-lg-font-weight);
   line-height: var(--type-body-lg-line-height);
 }
@@ -362,6 +369,7 @@
 .uf-nl-basic-title {
   margin: 0;
   font-size: var(--type-display-4-font-size);
+  letter-spacing: var(--type-display-4-letter-spacing);
   font-weight: var(--type-display-4-font-weight);
   line-height: var(--type-display-4-line-height);
 }

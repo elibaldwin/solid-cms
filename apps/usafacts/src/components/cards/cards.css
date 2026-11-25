@@ -41,6 +41,8 @@
 .uf-answer-card-pre {
   color: var(--color-primary-magenta);
   font-size: var(--type-badge-text-font-size);
+  font-family: var(--type-badge-text-font-family);
+  text-transform: var(--type-badge-text-text-transform);
   font-weight: var(--type-badge-text-font-weight);
   line-height: var(--type-badge-text-line-height);
 }
@@ -50,6 +52,7 @@
 }
 .uf-answer-card-title {
   font-size: var(--type-display-2-font-size);
+  letter-spacing: var(--type-display-2-letter-spacing);
   font-weight: var(--type-display-2-font-weight);
   line-height: var(--type-display-2-line-height);
 }
@@ -57,12 +60,15 @@
 .uf-answer-card[data-size="aside"] .uf-answer-card-title,
 .uf-callout-title {
   font-size: var(--type-display-3-font-size);
+  letter-spacing: var(--type-display-3-letter-spacing);
   font-weight: var(--type-display-3-font-weight);
   line-height: var(--type-display-3-line-height);
 }
 .uf-answer-card-sources {
   color: var(--color-secondary-on-white);
   font-size: var(--type-badge-text-font-size);
+  font-family: var(--type-badge-text-font-family);
+  text-transform: var(--type-badge-text-text-transform);
   font-weight: var(--type-badge-text-font-weight);
   line-height: var(--type-badge-text-line-height);
 }

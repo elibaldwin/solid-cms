@@ -25,6 +25,7 @@
   margin: 0;
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-lg-font-size);
+  letter-spacing: var(--type-body-lg-letter-spacing);
   font-weight: var(--type-body-lg-font-weight);
   line-height: var(--type-body-lg-line-height);
 }
@@ -156,6 +157,7 @@
 .uf-article-date {
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
   line-height: var(--type-body-sm-line-height);
 }
 /* On a phone, a list that asks for it is three rows that scroll sideways. */
@@ -257,6 +259,7 @@
   overflow: hidden;
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
   line-height: var(--type-body-md-line-height);
 }
 .uf-page-item-meta {
@@ -265,6 +268,7 @@
   color: var(--color-secondary-on-white);
   font-family: var(--type-eyebrow-font-family);
   font-size: var(--type-eyebrow-font-size);
+  font-weight: var(--type-eyebrow-font-weight);
   line-height: var(--type-eyebrow-line-height);
   text-transform: var(--type-eyebrow-text-transform);
 }
@@ -310,6 +314,7 @@
   margin: 0;
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-lg-font-size);
+  letter-spacing: var(--type-body-lg-letter-spacing);
   font-weight: var(--type-body-lg-font-weight);
   line-height: var(--type-body-lg-line-height);
 }
@@ -326,6 +331,7 @@
 .uf-pager-at {
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
   line-height: var(--type-body-sm-line-height);
 }
 @media (--breakpoint-md) {
@@ -385,6 +391,7 @@
   color: var(--color-secondary-on-white);
   font-family: var(--type-eyebrow-font-family);
   font-size: var(--type-eyebrow-font-size);
+  font-weight: var(--type-eyebrow-font-weight);
   line-height: var(--type-eyebrow-line-height);
   text-transform: var(--type-eyebrow-text-transform);
 }
@@ -416,6 +423,7 @@
   margin-top: var(--spacing-XXS);
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
   line-height: var(--type-body-md-line-height);
 }
 .uf-brand-card-arrow {

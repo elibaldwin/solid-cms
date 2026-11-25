@@ -58,6 +58,7 @@
 .uf-picker-kind {
   margin: 0 0 var(--spacing-XXS);
   font-size: var(--type-eyebrow-font-size);
+  font-weight: var(--type-eyebrow-font-weight);
   font-family: var(--type-eyebrow-font-family);
   text-transform: var(--type-eyebrow-text-transform);
   line-height: var(--type-eyebrow-line-height);
@@ -107,6 +108,7 @@
 }
 .uf-picker-card-picker summary span {
   font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
   line-height: var(--type-body-md-line-height);
 }
 @media (--breakpoint-md) {

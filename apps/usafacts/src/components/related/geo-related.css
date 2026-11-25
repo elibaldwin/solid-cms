@@ -27,6 +27,7 @@
   background: var(--palette-white);
   color: var(--color-primary-on-white);
   font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
   line-height: var(--type-body-sm-line-height);
   cursor: pointer;
   transition: background-color 0.15s, border-color 0.15s, color 0.15s;

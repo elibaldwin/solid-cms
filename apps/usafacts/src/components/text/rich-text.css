@@ -79,6 +79,7 @@
   width: 100%;
   border-collapse: collapse;
   font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
   line-height: var(--type-body-sm-line-height);
 }
 :where(.cms-rich-text, .uf-rich-text) :where(th, td) {

@@ -157,6 +157,7 @@
   list-style: none;
   cursor: pointer;
   font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
   line-height: var(--type-body-md-line-height);
 }
 .uf-jump summary::-webkit-details-marker {
@@ -363,6 +364,7 @@
   margin: 0;
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-lg-font-size);
+  letter-spacing: var(--type-body-lg-letter-spacing);
   font-weight: var(--type-body-lg-font-weight);
   line-height: var(--type-body-lg-line-height);
 }
@@ -452,6 +454,7 @@
   gap: var(--spacing-base-L);
   padding-bottom: var(--spacing-base-M);
   font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
   line-height: var(--type-body-sm-line-height);
 }
 .uf-custom-tile[data-variant="outline"] .uf-custom-tile-eyebrow {
@@ -480,6 +483,8 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   font-size: var(--type-body-lg-font-size);
+  font-weight: var(--type-body-lg-font-weight);
+  letter-spacing: var(--type-body-lg-letter-spacing);
   line-height: var(--type-body-lg-line-height);
 }
 .uf-custom-tile-button {

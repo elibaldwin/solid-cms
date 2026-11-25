@@ -19,6 +19,8 @@ body {
 .tokens-value {
   font-family: var(--font-mono);
   font-size: var(--type-body-xs-font-size);
+  font-weight: var(--type-body-xs-font-weight);
+  line-height: var(--type-body-xs-line-height);
   overflow-wrap: anywhere;
 }
 .tokens-swatches {
