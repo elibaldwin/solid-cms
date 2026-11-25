@@ -199,3 +199,25 @@ test("MAP-5: a symbol's parameter is read from a binding as Builder wrote it or 
   expect(stateKey("var a=state.title;return b")).toBeUndefined();
   expect(stateKey("'<h4>' + state.title + '</h4>'")).toBeUndefined();
 });
+
+test("MAP-5 and MAP-2: a box drawn as a link is a linked box, its href bound to the symbol's state a parameter, and a use's address its link", () => {
+  const def = (name: string, props: FieldMap, slots = {}): ComponentDef => ({ name, mode: "static", props, slots, impl: null });
+  const config = defineConfig({ components: [def("Box", { to: f.link() }, { children: {} }), def("RichText", { body: f.richText() })] });
+  const said: string[] = [];
+  const notes = { add: (key: string) => said.push(key) } as unknown as BlockContext["notes"];
+  const mapping = { components: { "": "Box", Text: "RichText" }, renamed: {} } as unknown as BlockContext["mapping"];
+  const transform = { config, mapping, available: () => true, exists: () => true, assets: new Set(), palette: new Map(), dangling: "null", inlineAssets: false, notes } as unknown as TransformContext;
+  const convert = makeConverter(transform, newScope("card", "symbol"));
+  const ctx = (bindings?: BlockContext["bindings"]): BlockContext => ({ config, mapping, convert, notes, palette: new Map(), symbol: () => ({ byState: new Map([["url", [{ block: "builder-box", type: "Box", prop: "to" }]]]) }) as never, richText: () => undefined, at: "card", entry: "card", ...(bindings ? { bindings } : {}) });
+  const params: { block: string; prop: string; label: string }[] = [];
+  const [box] = blocksOf([{ "@type": "@builder.io/sdk:Element", id: "builder-box", tagName: "a", bindings: { href: "var _virtual_index=state.url;return _virtual_index" } }], ctx({ params }));
+  expect(params).toEqual([{ block: "builder-box", prop: "to", label: "url" }]);
+  expect(box!.props.element).toBeUndefined();
+  const [plainLink] = blocksOf([{ "@type": "@builder.io/sdk:Element", id: "builder-a", tagName: "a", properties: { href: "/budget/" } }], ctx());
+  expect(plainLink!.props.to).toEqual({ type: "external", url: "/budget/" });
+  const [use] = blocksOf([{ "@type": "@builder.io/sdk:Element", id: "builder-use", component: { name: "Symbol", options: { symbol: { entry: "card", data: { url: "/just-the-facts/budget/" } } } } }], ctx());
+  expect(use!.props.overrides).toEqual({ "builder-box": { type: "Box", props: { to: { type: "external", url: "/just-the-facts/budget/" } } } });
+  expect(said).not.toContain("block.tag");
+  expect(said).not.toContain("block.properties");
+  expect(said).not.toContain("binding.expression");
+});

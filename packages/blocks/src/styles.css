@@ -32,6 +32,11 @@
   align-content: start;
   gap: var(--cms-box-gap, var(--spacing-4, 1rem));
 }
+/* A linked box is drawn as its content, not as a link. */
+:where(a.cms-box) {
+  color: inherit;
+  text-decoration: none;
+}
 :where(.cms-box) > :where(*) {
   margin-block: 0;
 }

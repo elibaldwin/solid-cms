@@ -170,11 +170,13 @@ function blockOf(given: unknown, ctx: BlockContext): Block | undefined {
       if (typeof options.height === "number") image.height = options.height;
     }
   }
-  // MAP-5: inside a symbol, a prop bound to plain state is one of its parameters; any other binding is said.
+  const linkProp = Object.entries(def.props).find(([, field]) => field.kind === "link")?.[0];
+  // MAP-5: inside a symbol, a prop bound to plain state is one of its parameters; any other binding is said. An element's
+  // own link (its href) is its component's link.
   for (const [path, expression] of Object.entries(isRecord(element.bindings) ? element.bindings : {})) {
     const state = typeof expression === "string" ? stateKey(expression) : undefined;
     const option = path.startsWith("component.options.") ? path.slice("component.options.".length) : undefined;
-    const prop = option ? (builtIn?.[option] ?? Object.entries(ctx.mapping.renamed[name] ?? {}).find(([builder]) => builder === option)?.[1] ?? option) : undefined;
+    const prop = option ? (builtIn?.[option] ?? Object.entries(ctx.mapping.renamed[name] ?? {}).find(([builder]) => builder === option)?.[1] ?? option) : path === "href" || path === "linkUrl" ? linkProp : undefined;
     if (ctx.bindings && state && prop && prop in def.props) ctx.bindings.params.push({ block: id, prop, label: state });
     else lose("binding.expression", "bindings to anything but a symbol's plain state, dropped");
   }
@@ -216,7 +218,8 @@ function blockOf(given: unknown, ctx: BlockContext): Block | undefined {
   // The element it is drawn as, where the component offers a choice; and its anchor.
   if (element.tagName && element.tagName !== "div") {
     if (def.elements?.includes(element.tagName)) props.element = element.tagName;
-    else lose("block.tag", "elements drawn as a tag their component doesn't offer, drawn as its own");
+    // A link is drawn as one where the component has a link.
+    else if (element.tagName !== "a" || !linkProp) lose("block.tag", "elements drawn as a tag their component doesn't offer, drawn as its own");
   }
   const properties = isRecord(element.properties) ? element.properties : {};
   if (typeof properties.id === "string" && properties.id) {
@@ -227,10 +230,10 @@ function blockOf(given: unknown, ctx: BlockContext): Block | undefined {
       ctx.anchors?.add(properties.id);
     }
   }
-  if (Object.keys(properties).some((key) => key !== "id")) lose("block.properties", "HTML attributes on blocks (other than an id), dropped");
-  if (element.linkUrl) {
-    const link = Object.entries(def.props).find(([, field]) => field.kind === "link");
-    if (link && props[link[0]] === undefined) props[link[0]] = { type: "external", url: element.linkUrl };
+  const href = element.linkUrl || (typeof properties.href === "string" && properties.href ? properties.href : undefined);
+  if (Object.keys(properties).some((key) => key !== "id" && !(key === "href" && linkProp))) lose("block.properties", "HTML attributes on blocks (other than an id, or a link's href), dropped");
+  if (href) {
+    if (linkProp && props[linkProp] === undefined) props[linkProp] = { type: "external", url: href };
     else lose("block.link", "links on blocks whose component has no link, dropped");
   }
   const styles = stylesOf(element.responsiveStyles, { ...ctx, at });

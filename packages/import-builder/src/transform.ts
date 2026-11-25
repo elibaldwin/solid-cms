@@ -169,6 +169,10 @@ export function makeConverter(ctx: TransformContext, scope: Scope) {
         if (token) return { token };
         return isCssColor(raw.trim()) ? { raw: raw.trim() } : void lose("value.not-a-color", "values that aren't colors in color fields, left out", path);
       }
+      case "link":
+        // A link Builder kept as its address, as Builder's own button does.
+        if (typeof raw === "string") return { type: "external", url: raw.trim() };
+        return isRecord(raw) && (raw.type === "external" || raw.type === "internal") ? raw : void lose("value.not-a-link", "values that aren't links in link fields, left out", path);
       case "json":
         return cleanJson(raw);
       case "richText":

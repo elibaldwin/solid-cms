@@ -32,7 +32,7 @@ export function starterBlocks(
         mode: "static",
         group: "Layout",
         icon: Square,
-        props: {},
+        props: { to: f.link({ label: "Link", help: "The whole box goes there." }) },
         elements: ["div", "section", "article", "aside", "header", "footer", "nav"],
         slots: { children: {} },
       },
