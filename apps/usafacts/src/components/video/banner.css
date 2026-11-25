@@ -140,7 +140,3 @@
   width: 1.25rem;
   height: 1.25rem;
 }
-/* What the jump link goes to stops below the header. */
-.uf-basic :target {
-  scroll-margin-top: var(--size-header-height);
-}

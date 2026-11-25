@@ -20,8 +20,9 @@
 :where(.cms-rich-text, .uf-rich-text) :where(p:empty) {
   min-height: 1lh;
 }
+/* The browser's bold, as live; with faces up to 600 it is drawn with the semibold one. */
 :where(.cms-rich-text, .uf-rich-text) :where(strong) {
-  font-weight: 600;
+  font-weight: 700;
 }
 :where(.cms-rich-text, .uf-rich-text) :where(a) {
   color: var(--color-secondary-on-white);
@@ -54,11 +55,16 @@
 :where(.cms-rich-text, .uf-rich-text) :where(u:has(a)) {
   text-decoration: none;
 }
+/* As live (rich-text.module.css): the stored spaces are kept, two after a full stop included. */
+:where(.cms-rich-text, .uf-rich-text) {
+  white-space: pre-wrap;
+}
+/* Lists are 30 px in, their bullet centred in the first 24. */
 :where(.cms-rich-text, .uf-rich-text) :where(ul, ol) {
   display: flex;
   flex-direction: column;
   row-gap: var(--spacing-XS);
-  padding-left: calc(var(--spacing-S) + var(--spacing-base-M));
+  padding-left: calc(var(--spacing-S) + var(--spacing-base-M) + var(--spacing-base-S));
 }
 :where(.cms-rich-text, .uf-rich-text) :where(ul) {
   list-style: none;
@@ -69,7 +75,7 @@
 :where(.cms-rich-text, .uf-rich-text) :where(ul > li)::before {
   content: "•";
   position: absolute;
-  left: calc(-1 * (var(--spacing-S) + var(--spacing-base-M)));
+  left: calc(-1 * (var(--spacing-S) + var(--spacing-base-M) + var(--spacing-base-S)));
   width: var(--spacing-S);
   text-align: center;
 }

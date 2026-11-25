@@ -10,6 +10,11 @@
   font-family: var(--font-sans);
   -webkit-text-size-adjust: 100%;
 }
+/* As live (layout.tsx, scroll-pt-28): what the page scrolls to, an anchor or a jump link's section, stops 112 px down,
+   below the header. */
+html {
+  scroll-padding-top: calc(var(--spacing-mXXL) + var(--spacing-M));
+}
 *,
 *::before,
 *::after {

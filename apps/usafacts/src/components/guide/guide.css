@@ -118,9 +118,6 @@
   flex-direction: column;
   gap: var(--spacing-mXXL);
 }
-.uf-guide-section {
-  scroll-margin-top: var(--size-header-height);
-}
 .uf-guide-section-description {
   margin-bottom: var(--spacing-L);
 }
