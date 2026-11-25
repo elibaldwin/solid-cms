@@ -1,6 +1,6 @@
 # Code-First Visual CMS — v8 Requirements: Fidelity, Component by Component
 
-Status: v8.3 (2026-11-24). v8.3 adds site search on the CMS's own text search (SEARCH, section 3.7). v8.1 made opened states a MUST (FID-9). v8.2 replaces its short list with the inventory in appendix B, asks that what opens be the same kind of surface opened the same way (MATCH-8), and measures hover and focus (FID-14). Builds on v1 to v7 ([REQUIREMENTS-v7.md](REQUIREMENTS-v7.md)). v7 drew every published page of the USAFacts import with real components. The owner's look at the side-by-side found that many components have a different layout, or different font weights and sizes, from the live site's. v8 measures that, component by component, and raises it. It also registers the live site's redirects and brings in its icons. Four milestones:
+Status: v8.4 (2026-11-25). v8.4: Datawrapper charts are embedded (section 2, row 11; CHART-9), and a difference kept by the owner's decision is scored apart (row 12; FID-11). v8.3 adds site search on the CMS's own text search (SEARCH, section 3.7). v8.1 made opened states a MUST (FID-9). v8.2 replaces its short list with the inventory in appendix B, asks that what opens be the same kind of surface opened the same way (MATCH-8), and measures hover and focus (FID-14). Builds on v1 to v7 ([REQUIREMENTS-v7.md](REQUIREMENTS-v7.md)). v7 drew every published page of the USAFacts import with real components. The owner's look at the side-by-side found that many components have a different layout, or different font weights and sizes, from the live site's. v8 measures that, component by component, and raises it. It also registers the live site's redirects and brings in its icons. Four milestones:
 
 - **M43:** the fidelity measurement and its baseline; redirects; icons;
 - **M44:** the causes every component shares, and the shells;
@@ -43,6 +43,8 @@ Status: v8.3 (2026-11-24). v8.3 adds site search on the CMS's own text search (S
 | 8 | **Every part with an open or closed, shown or collapsed state is covered,** found by a search of the live source and of the recorded pages, not by a hand-made list. A part that is a dialog, a side panel, a sheet or a dropdown on the live site is that here, opened the same way: the header's "More" opens on hover, the sources' methodology note is a panel and not a section that unfolds. | v8.1's list of seven; v7's "opens in place" for the pickers, the sources and the chart's parts |
 | 9 | **Hover and focus are part of the match:** a link, button or field changes on hover and on keyboard focus as the live one does. | — |
 | 10 | **Site search is drawn, on this CMS's own text search.** The search control and the results page are there so their design can be matched; which results come back doesn't have to match. No search service is called. Three live search pages may be recorded for the comparison. | v7's exclusion of `/search` (`scope.ts`); appendix B's "left out" for the search page |
+| 11 | **Datawrapper charts are embedded, as on the live site** (2026-11-25). That the embed also calls Datawrapper's view counter is accepted. | v7 section 2, row 10 (shown as their images); DECISIONS 0149 |
+| 12 | **Rich text's retired grey stays as it is, recorded as an exception** (2026-11-25). The live site draws the stored `#54555b`; this build draws it as grey 700 (OWN-4). | — |
 
 ---
 
@@ -122,7 +124,7 @@ Status: v8.3 (2026-11-24). v8.3 adds site search on the CMS's own text search (S
 
   A score with nothing compared is not a pass. It prints as a dash, its component or part isn't marked as meeting the standard, and the report's count reads "N of the M measured". Each such component is either paired or listed under FID-3's left-out rules with its reason.
 
-- **FID-11 (MUST): an exception is written down,** in the component table (COVER-2), with its reason and what it costs in points: a live value that is off the design system (TOK-4), an inert part (QUIET-3), a decision (REL-1). An exception is never "it was hard".
+- **FID-11 (MUST): an exception is written down,** in the component table (COVER-2), with its reason and what it costs in points: a live value that is off the design system (TOK-4), an inert part (QUIET-3), a decision (REL-1). An exception is never "it was hard". A mismatch kept by the owner's decision is counted apart: the table shows the score with and without it, and FID-10 is judged without it. Such an exception names exactly what it covers (a pair of values, a part), so the tool applies it and it covers nothing else. Nothing else is taken out of a score: an inert part is scored on what is drawn (FID-9), and a page whose live content is newer than the export is swapped for one that isn't, or left out with its reason (FID-3).
 - **FID-12 (MUST): nothing gets worse.** A component that met the standard at one milestone meets it at the next. The report marks any score that fell.
 
 ### 3.3 Raising it (MATCH, M44 to M46)
@@ -191,6 +193,12 @@ The platform already has what this needs: each type's stored, indexed search col
 - **SEARCH-5 (MUST): measured.** Three live pages are recorded once (section 2, row 10) and join the fidelity sample: a search with results, a search with none, and the page with no words. The words are chosen so this site has results too. Since the entries differ by decision, result cards pair by their place in the list, and inside a card by order, for the first five: the card's type, color and layout are scored though its words differ. The AI overview is left out of the measurement by a rule in the tool. FID-10 applies to the page's frame, the form, the card and the no-results state.
 - **SEARCH-6 (SHOULD): known limits, written down, not fixed:** a page's body text isn't in its search document (titles, methodology and address are), there is no tolerance for a misspelt word, and nothing ranks a national page above a county's. Say in FINDINGS what a search page read costs beside PERF-1's numbers.
 
+### 3.8 Datawrapper (v8.4)
+
+- **CHART-9 (MUST, M46): Datawrapper charts are embedded.** The chart's id is read from the stored code and the chart is drawn in Datawrapper's own frame, as v7's CHART-5 first asked; the stored code is still not run (QUIET-2). The frame is as wide as the live one and takes its chart's height. The still image shows until the frame has drawn, and stays if it fails.
+  - QUIET-1's allowlist gains the hosts the frame requests, Datawrapper's view counter among them, and no others. The sweep lists them.
+  - The fidelity tool keeps what the frame answered, as it does for Flourish, so a run doesn't ask Datawrapper again.
+
 ---
 
 ## 4. Out of scope (FUTURE)
@@ -227,7 +235,7 @@ Each ends with `bun run verify` passing, the fidelity table in PROGRESS, and the
 - **M43:** FID-1 to FID-8 and FID-13, REDIR-1 to REDIR-5, ICON-1 to ICON-4. Done when the baseline is recorded, appendix A's links work, and no stand-in icon is left.
 - **M44:** MATCH-1 to MATCH-3, on the shared causes and the shells. Done when every shell part meets FID-10 at 1280, and the baseline has been measured again to show what the shared fixes moved.
 - **M45:** FID-16, then FID-9, FID-14 and FID-15, so states, hover and focus have a baseline before restyling; then MATCH-4's first list, MATCH-5, and MATCH-8's first list. Done when every component on 1,000 pages or more, every component on HOME-1's pages, every shell part and every state on MATCH-8's first list meets FID-10 at 1280, Interaction included, and FID-15's list is empty.
-- **M46:** the rest, the rest of appendix B among it; FID-10 at 390 for all, opened states among them; SEARCH-1 to SEARCH-6, LIST-1, MATCH-6, REDIR-6, REDIR-7, ICON-5.
+- **M46:** the rest, the rest of appendix B among it; FID-10 at 390 for all, opened states among them; SEARCH-1 to SEARCH-6, LIST-1, MATCH-6, REDIR-6, REDIR-7, ICON-5. CHART-9.
 
 ---
 
