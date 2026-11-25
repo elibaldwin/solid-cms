@@ -57,7 +57,8 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
 
   /** The marks an element adds to the text inside it. */
   const marksOf = (node: HtmlNode, marks: Mark[]): Mark[] => {
-    const add = (mark: Mark) => [...marks.filter((each) => each.type !== mark.type), mark];
+    // Each mark joins those the element has added so far.
+    const add = (mark: Mark) => [...next.filter((each) => each.type !== mark.type), mark];
     let next = marks;
     const tag = node.tagName ?? "";
     const css = styleOf(node);

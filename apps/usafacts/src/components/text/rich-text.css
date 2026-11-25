@@ -16,6 +16,23 @@
 :where(.cms-rich-text, .uf-rich-text) :where(h1, h2, h3, h4, h5, h6) {
   color: var(--color-primary-on-white);
 }
+/* Quill's sizes are whole type styles, as live (rich-text.module.css): huge is body-lg, large body-md, small body-sm. */
+:where(.cms-rich-text, .uf-rich-text) :where(span[style*="--text-huge"]) {
+  font-size: var(--type-body-lg-font-size);
+  letter-spacing: var(--type-body-lg-letter-spacing);
+  font-weight: var(--type-body-lg-font-weight);
+  line-height: var(--type-body-lg-line-height);
+}
+:where(.cms-rich-text, .uf-rich-text) :where(span[style*="--text-large"]) {
+  font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
+  line-height: var(--type-body-md-line-height);
+}
+:where(.cms-rich-text, .uf-rich-text) :where(span[style*="--text-small"]) {
+  font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
+  line-height: var(--type-body-sm-line-height);
+}
 /* An empty paragraph is a blank line, as the live editor's <p><br></p> is. */
 :where(.cms-rich-text, .uf-rich-text) :where(p:empty) {
   min-height: 1lh;

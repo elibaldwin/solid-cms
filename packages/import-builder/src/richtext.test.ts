@@ -75,3 +75,8 @@ test("OWN-4: a retired palette's color in imported text becomes its successor's 
   expect(marksOf({ bodyColor: "#111827" })).toEqual([["retired grey", [{ type: "textColor", attrs: { legacy: "rgb(84, 85, 91)" } }]], ["rose", [{ type: "textColor", attrs: { legacy: "#e11d48" } }]]]);
   expect(marksOf({ bodyColor: "#111827", colorAliases: { "#54555b": "palette.grey.700" } })).toEqual([["retired grey", [{ type: "textColor", attrs: { token: "palette.grey.700" } }]], ["rose", [{ type: "textColor", attrs: { legacy: "#e11d48" } }]]]);
 });
+
+test("MAP-4: an element's own marks all hold: a bold that sets a color stays bold", () => {
+  const { doc } = convert('<p><strong style="color: #6d28d9;"><u>Data summary</u></strong></p>');
+  expect(doc!.content[0]!.content).toEqual([{ type: "text", text: "Data summary", marks: [{ type: "bold" }, { type: "textColor", attrs: { token: "palette.purple.600" } }, { type: "underline" }] }]);
+});
