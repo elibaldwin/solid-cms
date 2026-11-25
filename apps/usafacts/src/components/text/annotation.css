@@ -4,19 +4,23 @@
  * on a phone, 520 px wide from md up.
  */
 .cms-annotation {
+  cursor: pointer;
+}
+.cms-annotation:has(:focus-visible) {
+  outline: var(--focus-outline-width) dashed var(--palette-grey-400);
+  outline-offset: 0;
+}
+.cms-annotation-open {
   display: inline;
   padding: 0;
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
-  letter-spacing: inherit;
-  text-align: inherit;
   cursor: pointer;
 }
-.cms-annotation:focus-visible {
-  outline: var(--focus-outline-width) dashed var(--palette-grey-400);
-  outline-offset: 0;
+.cms-annotation-open:focus-visible {
+  outline: none;
 }
 .cms-annotation-text {
   background-image: linear-gradient(to right, currentColor 33%, transparent 0%);
@@ -24,7 +28,7 @@
   background-size: 6px 2px;
   background-repeat: repeat-x;
 }
-.cms-annotation:is(:hover, :focus-visible) .cms-annotation-text {
+.cms-annotation:is(:hover, :has(:focus-visible)) .cms-annotation-text {
   background-image: linear-gradient(to right, var(--palette-magenta-600) 100%, transparent);
 }
 .cms-annotation-icon {
@@ -33,7 +37,7 @@
   padding-top: var(--spacing-base-S);
   vertical-align: super;
 }
-.cms-annotation:is(:hover, :focus-visible) .cms-annotation-icon {
+.cms-annotation:is(:hover, :has(:focus-visible)) .cms-annotation-icon {
   color: var(--palette-magenta-500);
 }
 

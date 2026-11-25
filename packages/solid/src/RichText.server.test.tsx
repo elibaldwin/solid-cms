@@ -51,7 +51,7 @@ test("an annotation marks the first place its words appear, and its note follows
   )).replace(/<!--.*?-->/g, "");
   const id = /popovertarget="([^"]+)"/.exec(html)?.[1];
   expect(id).toMatch(/-annotation-0$/);
-  expect(html).toContain(`<p>All <button type="button" class="cms-annotation" popovertarget="${id}" aria-haspopup="dialog"><span class="cms-annotation-text">participating schools</span></button>, and participating schools again.</p>`);
+  expect(html).toContain(`<p>All <label class="cms-annotation" for="${id}-open"><span class="cms-annotation-text">participating schools</span><button type="button" id="${id}-open" class="cms-annotation-open" popovertarget="${id}" aria-haspopup="dialog"></button></label>, and participating schools again.</p>`);
   expect(html).toContain(`<div id="${id}" class="cms-annotation-note" popover="auto" role="dialog" aria-label="participating schools">`);
   expect(html).toContain("<p>Schools that take part.</p>");
   expect(html).not.toContain("-annotation-1");

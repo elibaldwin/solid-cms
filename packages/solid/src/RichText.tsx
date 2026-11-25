@@ -73,11 +73,14 @@ function Text(props: { node: RichTextNode; depth: number; skip?: number; parts?:
   return (
     <Switch fallback={rest()}>
       <Match when={!mark()}>{props.node.text}</Match>
+      {/* The words stay in the line, wrapping as text does; pressing them presses the note's button, through the label. */}
       <Match when={mark()?.type === "annotation" && mark()?.attrs?.note}>
-        <button type="button" class="cms-annotation" popovertarget={mark()!.attrs!.note} aria-haspopup="dialog">
+        <label class="cms-annotation" for={`${mark()!.attrs!.note}-open`}>
           <span class="cms-annotation-text">{rest()}</span>
-          {props.parts?.trigger?.()}
-        </button>
+          <button type="button" id={`${mark()!.attrs!.note}-open`} class="cms-annotation-open" popovertarget={mark()!.attrs!.note} aria-haspopup="dialog">
+            {props.parts?.trigger?.()}
+          </button>
+        </label>
       </Match>
       <Match when={mark()?.type === "bold"}>
         <strong>{rest()}</strong>
