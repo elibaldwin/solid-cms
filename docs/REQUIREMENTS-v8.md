@@ -1,6 +1,6 @@
 # Code-First Visual CMS — v8 Requirements: Fidelity, Component by Component
 
-Status: v8.6 (2026-11-25). v8.6: the link paths that lead nowhere here are looked up as redirects, so REDIR-6 is a MUST and takes LINK-4's list (section 2, row 14). v8.5: links to the site itself are stored as internal links or paths, not as `https://usafacts.org/…` (section 2, row 13; LINK-1 to LINK-4). v8.4: Datawrapper charts are embedded (section 2, row 11; CHART-9), and a difference kept by the owner's decision is scored apart (row 12; FID-11). v8.3 adds site search on the CMS's own text search (SEARCH, section 3.7). v8.1 made opened states a MUST (FID-9). v8.2 replaces its short list with the inventory in appendix B, asks that what opens be the same kind of surface opened the same way (MATCH-8), and measures hover and focus (FID-14). Builds on v1 to v7 ([REQUIREMENTS-v7.md](REQUIREMENTS-v7.md)). v7 drew every published page of the USAFacts import with real components. The owner's look at the side-by-side found that many components have a different layout, or different font weights and sizes, from the live site's. v8 measures that, component by component, and raises it. It also registers the live site's redirects and brings in its icons. Four milestones:
+Status: v8.7 (2026-11-25). v8.7: long runs happen at a milestone's end, not after each change (section 2, row 15; FID-17). v8.6: the link paths that lead nowhere here are looked up as redirects, so REDIR-6 is a MUST and takes LINK-4's list (section 2, row 14). v8.5: links to the site itself are stored as internal links or paths, not as `https://usafacts.org/…` (section 2, row 13; LINK-1 to LINK-4). v8.4: Datawrapper charts are embedded (section 2, row 11; CHART-9), and a difference kept by the owner's decision is scored apart (row 12; FID-11). v8.3 adds site search on the CMS's own text search (SEARCH, section 3.7). v8.1 made opened states a MUST (FID-9). v8.2 replaces its short list with the inventory in appendix B, asks that what opens be the same kind of surface opened the same way (MATCH-8), and measures hover and focus (FID-14). Builds on v1 to v7 ([REQUIREMENTS-v7.md](REQUIREMENTS-v7.md)). v7 drew every published page of the USAFacts import with real components. The owner's look at the side-by-side found that many components have a different layout, or different font weights and sizes, from the live site's. v8 measures that, component by component, and raises it. It also registers the live site's redirects and brings in its icons. Four milestones:
 
 - **M43:** the fidelity measurement and its baseline; redirects; icons;
 - **M44:** the causes every component shares, and the shells;
@@ -47,6 +47,7 @@ Status: v8.6 (2026-11-25). v8.6: the link paths that lead nowhere here are looke
 | 12 | **Rich text's retired grey stays as it is, recorded as an exception** (2026-11-25). The live site draws the stored `#54555b`; this build draws it as grey 700 (OWN-4). | — |
 | 13 | **A link to the site itself isn't stored with its host** (2026-11-25). The owner saw `/guides-and-reports` link its reports as `https://usafacts.org/…`; the import rewrites such links. | — |
 | 14 | **The links that lead to no page here are redirects not yet included** (2026-11-25). Each such path is asked of usafacts.org once, and what redirects to a page here is registered. | REDIR-6 as a SHOULD |
+| 15 | **Long, exhaustive checks are slowing the work, and that trend isn't sustainable** (2026-11-25). Work is checked by the quickest run that can show the change; the full run, the named save and `verify` are for a milestone's end. The build session runs its own imports. | The habit, through M45, of a full saved run after each batch and each import |
 
 ---
 
@@ -111,6 +112,14 @@ Status: v8.6 (2026-11-25). v8.6: the link paths that lead nowhere here are looke
   - **Shots only where they are used:** the pages a sheet shows, or a milestone run.
   - **More workers only when shown safe.** The same pages measured at the present count and at a higher one give the same collected data, with no side at the limit; the count is raised to the highest that holds, and the check is kept as a command. The machine has 8 cores (4 fast) and 16 GB.
   - Say in FINDINGS what a full run and a one-component run take before and after.
+- **FID-17 (MUST, v8.7): how often, and how long.** On 2026-11-25 the run with shots went from about 5 minutes to 16 as states, hover and focus were added, and it was run eight times in a day.
+  - **While working:** the touched components (`--component`, `--part`, `--page`), and before a batch is called done, the quick full run: no shots, the live side kept. Its falls are the batch's falls list.
+  - **At a milestone's end only:** the full run with shots, the named save, the side-by-side and `verify`. Not after an import, and not after each batch.
+  - **The live side's shots are kept as its measures are** (FID-16), by the same hash, so the milestone run takes them again only for a page whose recording changed.
+  - **Changes to the tool are batched.** Each one measures the live side again, so they land together, and only when a score can't be trusted without them, not to gain a last point.
+  - **Every run says where its time went:** seconds per phase (build, the live side, this site's side, states, hover and focus, shots, scoring) in the report, and one line in FINDINGS per milestone. A run a quarter slower than the last recorded one says so.
+  - **The last point is time-boxed.** A component within a point of FID-10 whose cause is known (content, the tool, a kept difference) is written down in PROGRESS with that cause, and the work moves on. It is picked up again at the milestone's end if it still misses.
+  - **Imports:** the build session runs its own, once per batch of importer changes, where the owner has allowed the command in that session. Before one it checks that every stored version is the import's own; after one, that the counts per type, the redirects and the regions' links are as before, and then the quick run.
 
 ### 3.2 The standard (FID-10 to FID-12)
 

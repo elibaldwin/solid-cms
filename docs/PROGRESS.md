@@ -56,6 +56,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
+- FID-17: v8.7. The time per phase in each run and the kept live shots are to build; the rest is how the work is paced from now on.
 - MATCH-4, MATCH-5, MATCH-7, MATCH-8: M46 for the rest (see M45's line above). MATCH-7 holds at each milestone's end: M45's table is saved, M46's is to come.
 - MATCH-6, REDIR-6, REDIR-7, ICON-5, LIST-1, SEARCH-1, SEARCH-2, SEARCH-3, SEARCH-4, SEARCH-5, SEARCH-6, CHART-9: M46.
   - REDIR-6 (2026-11-25): `redirects:find` asked usafacts.org where 164 paths lead (headers only, once). 138 redirect to a page here and are in redirects.csv (172 lines), mending 310 links; 15 aren't on the live site either, and stay listed in the import report (two are the content's own malformed paths).
