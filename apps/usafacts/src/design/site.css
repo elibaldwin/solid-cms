@@ -76,11 +76,12 @@ a {
   line-height: var(--button-line-height);
   text-decoration: none;
 }
-.uf-button:hover {
+.uf-button:is(:hover, :focus-visible) {
   background: var(--palette-magenta-600);
 }
+/* The live buttons' ring (tailwind .button): dashed, in the dark button color. Parts on other grounds set their own. */
 :focus-visible {
-  outline: var(--focus-outline-width) dashed currentColor;
+  outline: var(--focus-outline-width) dashed var(--color-button-dark);
   outline-offset: var(--focus-outline-offset);
 }
 ::selection {

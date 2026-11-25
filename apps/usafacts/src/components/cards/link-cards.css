@@ -86,12 +86,6 @@ a.uf-button-card:focus-visible {
     width: fit-content;
   }
 }
-/* The single button is the card's look, not a link of its own: it follows the card's hover. */
-a.uf-button-card:is(:hover, :focus-visible) .uf-button-card-btn {
-  background: var(--btn-hover-bg);
-  border-color: var(--btn-hover-border);
-  color: var(--btn-hover-text);
-}
 
 /* The featured visualization: its image on grey as a link, with its button below on a phone and in the corner from md. */
 .uf-featured-viz {

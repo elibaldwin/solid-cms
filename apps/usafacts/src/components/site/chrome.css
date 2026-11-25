@@ -41,10 +41,13 @@
 .uf-header a {
   text-decoration: none;
 }
-.uf-header a:hover,
-.uf-header summary:hover {
-  text-decoration: underline;
-  text-underline-offset: var(--link-underline-offset);
+/* The live nav-item-link: magenta under the pointer and with focus, its icon too; the ring in the secondary color. */
+.uf-header :is(a:not(.uf-logo), summary):is(:hover, :focus-visible) {
+  color: var(--color-text-highlight);
+  text-decoration: none;
+}
+.uf-header :is(a, summary):focus-visible {
+  outline-color: var(--color-secondary-on-white);
 }
 .uf-nav,
 .uf-header-end {
@@ -84,6 +87,11 @@
   background: var(--color-background-medium);
   color: inherit;
   cursor: not-allowed;
+}
+/* The live search (button-fill-light-grey) fills magenta under the pointer. */
+.uf-search:not(.uf-search-phone):hover {
+  background: var(--palette-magenta-500);
+  color: var(--palette-white);
 }
 .uf-search-phone {
   width: var(--spacing-L);
@@ -182,7 +190,7 @@
     font-weight: var(--type-cta-text-font-weight);
     line-height: var(--button-line-height);
   }
-  .uf-subscribe:hover {
+  .uf-subscribe:is(:hover, :focus-visible) {
     background: var(--palette-magenta-600);
     text-decoration: none;
   }
@@ -220,9 +228,19 @@
 .uf-footer a {
   text-decoration: none;
 }
-.uf-footer a:hover {
+/* The live footer's links turn white under the pointer and with focus, ringed in the extra-light button color. */
+.uf-footer a:not(.uf-button):is(:hover, :focus-visible) {
   color: var(--palette-white);
-  text-decoration: underline;
+  text-decoration: none;
+}
+.uf-footer :is(a:not(.uf-button), .uf-footer-consent):focus-visible {
+  outline-color: var(--color-button-extra-light);
+}
+.uf-footer-list a:focus-visible {
+  outline-offset: var(--spacing-base-M);
+}
+.uf-footer-consent:focus-visible {
+  outline-offset: 0;
 }
 .uf-footer-lead,
 .uf-footer-grid {

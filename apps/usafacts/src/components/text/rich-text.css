@@ -26,9 +26,21 @@
   text-underline-offset: var(--link-underline-offset);
   text-underline-position: from-font;
   border-radius: var(--radius-xs);
+  /* The live .link draws its focus as a dashed border, kept clear until then; its padding is taken back by its margin. */
+  border: var(--focus-outline-width) dashed transparent;
+  padding: 0 var(--spacing-base-M) var(--spacing-base-L);
+  margin: 0 calc(-1 * var(--spacing-base-M));
 }
 :where(.cms-rich-text, .uf-rich-text) :where(a:hover, a:focus-visible) {
   color: var(--color-text-highlight);
+}
+/* Above the site's own link color: the live .link turns magenta whatever color the text was given. */
+:is(.cms-rich-text, .uf-rich-text) a:is(:hover, :focus-visible) {
+  color: var(--color-text-highlight);
+}
+:is(.cms-rich-text, .uf-rich-text) a:focus-visible {
+  border-color: var(--color-secondary-on-white);
+  outline: none;
 }
 :where(.cms-rich-text, .uf-rich-text) :where(a:active) {
   color: var(--palette-magenta-800);

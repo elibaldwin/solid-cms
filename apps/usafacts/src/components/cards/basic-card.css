@@ -35,6 +35,10 @@
 a.uf-basic-card:is(:hover, :focus-visible) {
   background: var(--color-button-semi-light);
 }
+/* The live card's ring is the outline-focus one: 4 px off. */
+a.uf-basic-card:focus-visible {
+  outline-offset: var(--spacing-base-M);
+}
 .uf-basic-card-text {
   display: flex;
   flex-direction: column;

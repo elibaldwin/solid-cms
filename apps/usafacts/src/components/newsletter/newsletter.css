@@ -61,6 +61,13 @@
 .uf-signup-form:focus-within {
   border-color: var(--palette-grey-500);
 }
+/* The inline ask's field (inline-newsletter.tsx) is secondary until it has focus, then primary. */
+.uf-signup[data-look="plain"] .uf-signup-form input {
+  color: var(--color-secondary-on-white);
+}
+.uf-signup[data-look="plain"] .uf-signup-form input:focus {
+  color: var(--color-primary-on-white);
+}
 /* The live form's px-M, both sides, for every look but the inline and aside ones (newsletter-form.tsx). */
 .uf-signup[data-look="raised"] .uf-signup-form {
   min-height: 4.5rem;
@@ -104,9 +111,6 @@
   background: var(--color-text-highlight);
   color: var(--palette-white);
   cursor: pointer;
-}
-.uf-signup-submit:hover {
-  background: var(--palette-magenta-600);
 }
 .uf-signup-off {
   margin: var(--spacing-base-L) 0 0;
@@ -384,4 +388,8 @@
     grid-template-columns: auto minmax(0, 5fr) minmax(0, 6fr);
     gap: var(--spacing-L);
   }
+}
+/* The live collapsed ask's ring is the outline-focus one: 4 px off. */
+.uf-nl-trigger:focus-visible {
+  outline-offset: var(--spacing-base-M);
 }

@@ -107,6 +107,9 @@
   --btn-hover-border: var(--palette-magenta-500);
   --btn-active-bg: transparent;
 }
+.uf-btn[data-look^="outline"]:is(:hover, :focus-visible) {
+  border-color: var(--btn-hover-border);
+}
 .uf-btn[data-look^="outline"]:active {
   border-color: var(--palette-magenta-600);
 }

@@ -391,7 +391,9 @@ function gap(result: PageScore, component: string, live: Collected, a: number, h
 /** A share as a score from 0 to 100; nothing to score is 100. */
 /** Two lists of changes are the same where each property, in the same place, moved to the same value (colors resolved). */
 function sameChanges(live: readonly string[], here: readonly string[]): boolean {
-  const split = (list: readonly string[]) => new Map(list.map((change) => change.split(" → ") as [string, string]));
+  // The identity transform is no transform, however it is written.
+  const plain = (value: string) => (value === "matrix(1, 0, 0, 1, 0, 0)" ? "none" : value);
+  const split = (list: readonly string[]) => new Map(list.map((change) => change.split(" → ")).map(([key, value]) => [key!, plain(value!)] as [string, string]));
   const [a, b] = [split(live), split(here)];
   if (a.size !== b.size) return false;
   for (const [key, value] of a) {

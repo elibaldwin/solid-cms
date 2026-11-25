@@ -1232,3 +1232,11 @@ Interaction at 1280 is 16 at the baseline (`M45-start`). Reading every page take
 
 The live title picker's groups ("All", the kind of place) fold from headers that are spans with a chevron, not buttons, which is why the nested state found nothing before. Ours has no groups that fold. Each page asked for again is now written to `record.log` with when and why (`--why` is required with `--refresh-live`), and the report lists them under Recordings.
 
+**Hover and focus, the shared rules (MATCH-1, FID-14).** Interaction at 1280 went from 16 to 88.8, and meeting FID-10 at 1280 from 23 to 31 of the measured, with these rules read from the live classes:
+- **Rings:** the default ring is the live buttons' dashed dark one, not the text's color. Navigation links and disclosures use 78, 78, 78. The footer uses the extra-light button color. The ring sits 4 px off where the live control has `outline-focus` (eyebrows, cards, the collapsed newsletter, the footer lists).
+- **Links:** they change color and never underline. Header links turn magenta, footer links white, and eyebrows grey on the dark banners and secondary on the light ones.
+- **Rich-text links:** they turn magenta above the site's own link color, and focus draws the live dashed border instead of a ring.
+- **Buttons:** a primary button darkens on focus as on hover, an outline button's border turns magenta, search fills magenta, and a sign-up arrow doesn't change.
+- **Button cards:** a card's inner button no longer follows the card's hover, as the live one doesn't.
+- **The measurement:** an identity transform compares equal to none.
+
