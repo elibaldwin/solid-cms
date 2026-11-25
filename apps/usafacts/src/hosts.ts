@@ -49,6 +49,9 @@ export const CHART_DATA = { dir: ".data/flourish", servedAt: "/chart-data" } as 
  */
 export const markupVideoFrames = ["www.youtube.com", "www.youtube-nocookie.com"] as const;
 
+/** Frames stored markup may load besides the players: USAFacts' own static file host (the owner's choice, 2026-11-25). */
+export const markupFrames = [...markupVideoFrames, "usafactsstatic.blob.core.windows.net"] as const;
+
 export const allowedHosts: readonly AllowedHost[] = [
   ...remoteHosts.map((host): AllowedHost => ({ host, use: "images" })),
   ...videoImageHosts.map((host): AllowedHost => ({ host, use: "images" })),
@@ -56,7 +59,7 @@ export const allowedHosts: readonly AllowedHost[] = [
   ...datawrapperHosts.map((host): AllowedHost => ({ host, use: "embeds" })),
   ...flourishEmbedHosts.map((host): AllowedHost => ({ host, use: "charts" })),
   ...videoHosts.filter((host) => !(markupVideoFrames as readonly string[]).includes(host)).map((host): AllowedHost => ({ host, use: "video", when: "play" })),
-  ...markupVideoFrames.map((host): AllowedHost => ({ host, use: "embeds" })),
+  ...markupFrames.map((host): AllowedHost => ({ host, use: "embeds" })),
 ];
 
 /**
@@ -68,4 +71,4 @@ export function pageHosts(options: { flourishKey: boolean; played?: boolean }): 
 }
 
 /** What stored markup may run or load (QUIET-2): scripts and frames from the embed hosts, YouTube's players, images from the image hosts. */
-export const rawHtmlHosts: { code: readonly string[]; media: readonly string[]; frames: readonly string[] } = { code: [...datawrapperHosts], media: [...remoteHosts], frames: [...markupVideoFrames] };
+export const rawHtmlHosts: { code: readonly string[]; media: readonly string[]; frames: readonly string[] } = { code: [...datawrapperHosts], media: [...remoteHosts], frames: [...markupFrames] };

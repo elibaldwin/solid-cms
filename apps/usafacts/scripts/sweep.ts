@@ -6,7 +6,7 @@ import { componentsOf, fragmentsPlaced, groupBySet, hostsInHtml, propStrings, ty
 import { hostOfUrl, isServerError, settle, startProduction, toolPort, type LogLine, type Production } from "./production";
 import { iconSet, missingIconNames } from "./icons";
 import { openReadOnly, publicPageTypes, publishedPages, readFragments, table } from "./stored";
-import { markupVideoFrames, pageHosts, rawHtmlHosts } from "../src/hosts";
+import { markupFrames, pageHosts, rawHtmlHosts } from "../src/hosts";
 import { isTrackingHref } from "../src/links";
 
 // COVER-4: the render sweep, run by hand. One page for each distinct set of components a page type uses, requested
@@ -172,9 +172,9 @@ try {
     const page = await context.newPage();
     page.on("request", (request) => {
       const host = hostOfUrl(request.url());
-      // What an allowed video player's own page loads is YouTube's, inside its frame; the frame itself is counted.
+      // What an allowed frame's own page loads is that page's, inside its frame; the frame itself is counted.
       const frame = request.frame();
-      const inPlayer = frame !== page.mainFrame() && (markupVideoFrames as readonly string[]).includes(hostOfUrl(frame.url()) ?? "") && request.resourceType() !== "document";
+      const inPlayer = frame !== page.mainFrame() && (markupFrames as readonly string[]).includes(hostOfUrl(frame.url()) ?? "") && request.resourceType() !== "document";
       if (host && !inPlayer) hosts.add(host);
     });
     page.on("console", (message) => {
