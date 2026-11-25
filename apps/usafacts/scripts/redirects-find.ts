@@ -79,7 +79,12 @@ export function propose(wanted: readonly Wanted[], answers: ReadonlyMap<string, 
     const end = answer.end;
     if ("error" in end) out.other.push({ ...each, why: end.error });
     else if ("elsewhere" in end) out.elsewhere.push({ ...each, to: end.elsewhere });
-    else if (answer.chain.length > 0 && end.status === 200) (isPage(normal(end.path)) ? out.lines : out.missingHere).push({ ...each, to: normal(end.path) });
+    // The live site's own closing slash is no redirect: a path that only gains one is the path itself.
+    else if (answer.chain.length > 0 && normal(end.path) === normal(each.path)) {
+      if (end.status === 200) out.livePages.push(each);
+      else if (end.status === 404 || end.status === 410) out.notFound.push({ ...each, status: end.status });
+      else out.other.push({ ...each, why: `answers ${end.status}` });
+    } else if (answer.chain.length > 0 && end.status === 200) (isPage(normal(end.path)) ? out.lines : out.missingHere).push({ ...each, to: normal(end.path) });
     else if (answer.chain.length > 0) out.other.push({ ...each, why: `redirects to ${end.path}, which answers ${end.status}` });
     else if (end.status === 200) out.livePages.push(each);
     else if (end.status === 404 || end.status === 410) out.notFound.push({ ...each, status: end.status });

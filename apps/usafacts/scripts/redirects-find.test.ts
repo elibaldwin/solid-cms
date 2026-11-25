@@ -49,3 +49,15 @@ test("REDIR-6: only a redirect that ends at a page here is a line; the others ar
   expect(proposal.notFound).toEqual([{ path: "/gone", links: 5, status: 404 }]);
   expect(proposal.other).toEqual([{ path: "/broken", links: 6, why: "timed out" }]);
 });
+
+test("REDIR-6: the live site's own closing slash is no redirect: the path is served by it, or missing there too", () => {
+  const wanted = [{ path: "/search", links: 5 }, { path: "/data-projects/x", links: 1 }];
+  const answers = new Map([
+    ["/search", answer("/search", 301, ["/search/"], { path: "/search/", status: 200 })],
+    ["/data-projects/x", answer("/data-projects/x", 301, ["/data-projects/x/"], { path: "/data-projects/x/", status: 404 })],
+  ]);
+  const proposal = propose(wanted, answers, () => false);
+  expect(proposal.livePages).toEqual([{ path: "/search", links: 5 }]);
+  expect(proposal.notFound).toEqual([{ path: "/data-projects/x", links: 1, status: 404 }]);
+  expect(proposal.missingHere).toEqual([]);
+});
