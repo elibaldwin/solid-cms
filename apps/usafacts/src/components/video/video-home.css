@@ -223,10 +223,11 @@
   padding: var(--spacing-base-M) var(--spacing-base-L);
   border-radius: var(--radius-sm);
   background: var(--palette-grey-50);
+  /* eyebrow-sm: the eyebrow at 12 px on a 120% line. */
   font-family: var(--type-eyebrow-font-family);
-  font-size: var(--type-eyebrow-font-size);
+  font-size: var(--type-body-xs-font-size);
   font-weight: var(--type-eyebrow-font-weight);
-  line-height: var(--type-eyebrow-line-height);
+  line-height: 1.2;
   text-transform: var(--type-eyebrow-text-transform);
 }
 @media (--breakpoint-md) {

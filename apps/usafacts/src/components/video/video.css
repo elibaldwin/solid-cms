@@ -5,12 +5,16 @@
   gap: var(--spacing-XXS);
   width: 100%;
 }
+/* The frame clips its thumbnail; only a video with no thumbnail shows a dark ground, for its title. */
 .uf-video-frame {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: var(--radius-sm);
+}
+.uf-video-start:has(.uf-video-blank),
+.uf-video-frame:has(> .uf-video-player) {
   background: var(--color-background-dark);
 }
 .uf-video-start {

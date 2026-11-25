@@ -109,7 +109,7 @@ export default function VideoSeries(props: {
   return (
     <section id={props.id} class={["uf-video-series uf-layout", props.class]} data-background={props.background === "gray" ? "grey" : undefined} data-padded={props.bottomPadding === false ? undefined : ""}>
       <div class="uf-layout-grid">
-        <div class="uf-video-series-inner">
+        <div class="uf-video-series-inner" data-fid-box="">
           <Show when={!top()}>{head()}</Show>
           <Show
             when={props.layout === "grid"}

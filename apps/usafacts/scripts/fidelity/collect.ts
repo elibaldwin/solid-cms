@@ -176,10 +176,13 @@ export function collect(options: CollectOptions): Collected {
     let outer = element.parentElement?.closest(`[${options.idAttribute}]`);
     while (outer && outer.getAttribute(options.idAttribute) !== id) outer = outer.parentElement?.closest(`[${options.idAttribute}]`) ?? null;
     if (outer) continue;
-    const rect = element.getBoundingClientRect();
+    // A block whose live counterpart carries its attributes on an inner box (a grid item inside a full-width band)
+    // names its own: that box is the block's box, ground and flow.
+    const boxed = [...element.querySelectorAll("[data-fid-box]")].find((inner) => inner.closest(`[${options.idAttribute}]`) === element) ?? element;
+    const rect = boxed.getBoundingClientRect();
     if (rect.width < 1 || rect.height < 1) continue;
-    const ground = getComputedStyle(groundOf(element));
-    const flow = getComputedStyle(flowOf(element));
+    const ground = getComputedStyle(groundOf(boxed));
+    const flow = getComputedStyle(flowOf(boxed));
     blockIndex.set(element, blocks.length);
     blocks.push({
       id,

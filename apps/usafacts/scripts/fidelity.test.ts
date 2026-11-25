@@ -98,6 +98,16 @@ test("FID-3: a block inside a fragment pairs with the live block of its own id",
   expect(score.mismatches).toEqual([]);
 });
 
+test("FID-3: a block that names an inner box is measured by it, as the live block that carries its attributes there", async () => {
+  const band = (outer: string, inner: string) => `<!doctype html><html><body style="margin: 0"><section ${outer} style="background: #fff; padding: 0 80px"><div ${inner}><p style="font: 16px/24px sans-serif">A row of videos.</p></div></section></body></html>`;
+  const live = await collected(band("", 'builder-id="builder-v1"'), LIVE);
+  const here = await collected(band('data-fid-id="builder-v1" data-fid-c="Series"', "data-fid-box"), HERE);
+  expect(here.blocks[0]!.box).toEqual(live.blocks[0]!.box);
+  expect(here.blocks[0]!.ground.bg).toBe(live.blocks[0]!.ground.bg);
+  const score = scorePage(live, here, new Map([["builder-v1", "Series"]]));
+  expect(score.mismatches).toEqual([]);
+});
+
 test("FID-4: one color written two ways is one color, what only one side has is counted, and text hidden for the eye isn't measured", async () => {
   const live = await collected(page("live"), LIVE);
   const hidden = '<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Only for a screen reader</span>';
