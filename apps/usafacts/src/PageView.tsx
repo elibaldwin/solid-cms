@@ -19,7 +19,7 @@ export default function PageView(props: { type: string; fields: Record<string, u
       }
     >
       <Match when={props.type === "answer-page" || props.type === "explanser-page"}>
-        <AnswerShell fields={props.fields} queries={props.queries} blocks={props.blocks}>
+        <AnswerShell fields={props.fields} queries={props.queries} blocks={props.blocks} explainer={props.type === "explanser-page"}>
           {props.children}
         </AnswerShell>
       </Match>

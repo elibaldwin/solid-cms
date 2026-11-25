@@ -29,7 +29,7 @@ export interface Row {
   component: string;
   pages: number | null;
   instances: number;
-  widths: Record<number, { type: number; color: number; layout: number; presence: number; extra: number; runs: number }>;
+  widths: Record<number, { type: number; color: number; layout: number; presence: number; extra: number; runs: number; counts: Record<(typeof SCORES)[number], [number, number]> }>;
   gap: number;
   rank: number;
   meets: Record<number, boolean>;
@@ -81,7 +81,7 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
     for (const width of WIDTHS) {
       const tally = byWidth.get(width) ?? emptyTally();
       const scores = { type: percent(tally.type), color: percent(tally.color), layout: percent(tally.layout), presence: percent(tally.presence) };
-      widths[width] = { ...scores, extra: tally.extra, runs: tally.presence[1] };
+      widths[width] = { ...scores, extra: tally.extra, runs: tally.presence[1], counts: { type: tally.type, color: tally.color, layout: tally.layout, presence: tally.presence } };
       meets[width] = SCORES.every((score) => scores[score] >= STANDARD[width]![score]);
       for (const score of SCORES) gap += Math.max(0, STANDARD[width]![score] - scores[score]);
     }

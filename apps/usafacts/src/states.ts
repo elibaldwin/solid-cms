@@ -11,7 +11,7 @@ const signUpOff = "Drawn in full, in its newsletter configuration's words when i
 const contactOff = "Drawn in full. The name, email and message must be filled, and submitting then says the form is off in this demo and sends nothing (QUIET-3), so the destination email, the confirmation message and the form's name aren't used. The live site's magenta background isn't one of the choices here.";
 
 export const states: Readonly<Record<string, ComponentState>> = {
-  GeoPickerTitle: { state: "simplified", note: "The location picker is a list that opens in place, with no script; the live site's search in it is left out. The banner's icon is one color: the live site keeps its black lines too." },
+  GeoPickerTitle: { state: "simplified", note: "The location picker opens in a sheet from the right, with no script; the live site's search in it is left out." },
   BigNumberGroup: { state: "simplified", note: "Its sources open in place rather than in a dialog." },
   Table: { state: "simplified", note: "Sorting by a column is left out. Its sources open in place rather than in a dialog." },
   Group: { state: "simplified", note: "The analytics tag it adds to link clicks isn't sent (QUIET-2)." },
@@ -182,3 +182,39 @@ export const states: Readonly<Record<string, ComponentState>> = {
     note: "Its files as buttons, a menu of them opening in place with no script. Left out: the button that downloads every file as one zip (it builds the zip with a script that fetches each file), the row that turns into a stack when the buttons don't fit (they wrap instead), and the analytics events.",
   },
 };
+
+/** FID-11: where a component or shell part stays short of FID-10, and why: never "it was hard". Costs are at 1280. */
+export interface FidelityException {
+  part: string;
+  /** What kind of reason: the live value is off the design system, an inert part, a decision, or the content itself. */
+  kind: "TOK-4" | "QUIET-3" | "decision" | "content";
+  reason: string;
+  cost: string;
+}
+
+export const fidelityExceptions: readonly FidelityException[] = [
+  {
+    part: "RichText",
+    kind: "decision",
+    reason: "OWN-4: a color the content stores from the retired palette is drawn as the current palette's: #54555b, the old grey 800, as grey.700 (#4E4E4E). The live site draws the stored value.",
+    cost: "6.7 points of color (276 of 4,143 runs, M44).",
+  },
+  {
+    part: "shell:footer",
+    kind: "QUIET-3",
+    reason: "The live footer's Consent Preferences button opens the consent service, which isn't called here; it isn't drawn.",
+    cost: "2.6 points of presence.",
+  },
+  {
+    part: "shell:parent-guides",
+    kind: "content",
+    reason: "A guide card counts the guide's Answer Cards that name a page. Two of the immigration guide's eight name pages the export doesn't have, so it reads 6 articles here and 8 there, on each guide page that lists it.",
+    cost: "25 points of presence on the three guide pages.",
+  },
+  {
+    part: "shell:sources",
+    kind: "content",
+    reason: "The live site lists an answer page's agencies in the order its content service returns their datasets; here they are in the page's own order, so a page with several agencies can list them in another order.",
+    cost: "3.3 points of presence over the sample (7.5 on the explainers); the part meets FID-10.",
+  },
+];

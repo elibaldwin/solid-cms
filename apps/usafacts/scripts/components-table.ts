@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import config from "../cms.config";
 import { placeholders } from "../src/placeholder";
 import { isExcludedComponent } from "../src/scope";
-import { states } from "../src/states";
+import { fidelityExceptions, states } from "../src/states";
 
 const app = resolve(import.meta.dir, "..");
 const doc = resolve(app, "../../docs/usafacts-components.md");
@@ -34,6 +34,14 @@ const text = [
   "| Component | State | Undrawn on | Left out, and why |",
   "|---|---|--:|---|",
   ...rows.map((row) => `| ${row.name}${row.label !== row.name ? ` (${row.label})` : ""} | ${row.state} | ${row.state === "not yet" && row.pages ? row.pages.toLocaleString("en-US") : ""} | ${row.note} |`),
+  "",
+  "## Fidelity exceptions (FID-11)",
+  "",
+  "Where a component or a part of the shell stays short of FID-10, and why. The scores are in docs/PROGRESS.md.",
+  "",
+  "| Part | Kind | Why | Cost |",
+  "|---|---|---|---|",
+  ...fidelityExceptions.map((each) => `| ${each.part} | ${each.kind} | ${each.reason} | ${each.cost} |`),
   "",
 ].join("\n");
 await Bun.write(doc, text);

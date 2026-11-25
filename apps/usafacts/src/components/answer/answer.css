@@ -162,6 +162,10 @@
 .uf-trail a {
   text-decoration: none;
 }
+/* The trail is the theme's breadcrumb color, black on a light theme, not its text color: brand content's title is magenta. */
+.uf-banner[data-theme="brand-content"] .uf-trail {
+  color: var(--color-primary-on-white);
+}
 .uf-trail a:hover {
   text-decoration: underline;
 }
@@ -248,6 +252,12 @@
   font-size: var(--type-headlines-s-font-size);
   font-weight: var(--type-headlines-s-font-weight);
   line-height: var(--type-headlines-s-line-height);
+}
+/* On an explainer the live page sets every line of the status in body-sm (explanser.module.css). */
+.uf-answer[data-explainer] .uf-update-text :is(time, span) {
+  font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
+  line-height: var(--type-body-sm-line-height);
 }
 /* The date the data was last updated, in a line of its own. */
 .uf-updated-date {

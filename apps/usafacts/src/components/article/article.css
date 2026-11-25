@@ -175,6 +175,8 @@
   font-size: var(--type-eyebrow-font-size);
   font-weight: var(--type-eyebrow-font-weight);
   line-height: var(--type-eyebrow-line-height);
+  /* The live tag's -0.56 px is off the type scale (TOK-4). */
+  letter-spacing: -0.035rem;
   text-transform: uppercase;
   text-decoration: none;
 }

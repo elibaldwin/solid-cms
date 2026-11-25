@@ -39,7 +39,7 @@ type Guides = { items?: { title?: string; shortTitle?: string; path?: string }[]
  * status beside it from lg up, then the page's sources and the guides that include it. It follows the page as it is
  * edited.
  */
-export default function AnswerShell(props: { fields: Record<string, unknown>; queries?: Readonly<Record<string, unknown>>; blocks?: readonly Block[]; children: JSX.Element }) {
+export default function AnswerShell(props: { fields: Record<string, unknown>; queries?: Readonly<Record<string, unknown>>; blocks?: readonly Block[]; explainer?: boolean; children: JSX.Element }) {
   const trail = createMemo(() => {
     const guide = settings.parentGuides() ? ((props.queries?.parents as Guides)?.items ?? []).find((each) => each.shortTitle && each.path) : undefined;
     return [link(props.fields.category), guide ? { title: guide.shortTitle!, url: guide.path! } : undefined].filter((each): each is PageLink => each !== undefined);
@@ -60,7 +60,7 @@ export default function AnswerShell(props: { fields: Record<string, unknown>; qu
   };
   return (
     <ShellContext value={shell}>
-      <article class="uf-answer">
+      <article class="uf-answer" data-explainer={props.explainer ? "" : undefined}>
         <div class="uf-answer-grid">
           {/* A page with no title block still has its heading. */}
           <Show when={!hasTitle(props.blocks ?? [])}>

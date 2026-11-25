@@ -30,19 +30,22 @@ const logoOf = (value: InlineSource["agencyLogo"]): ImageAsset | undefined => {
   return asset && typeof asset === "object" && asset.url ? asset : undefined;
 };
 
-/** Each agency once, with its sources: from an answer page's datasets, or an article's own list. */
+/**
+ * Each agency once, with its sources: from an answer page's datasets, by agency; or an article's own list, by agency
+ * and address together, as the live site groups them (footer-sources-utils.ts), so one agency at two addresses is two rows.
+ */
 function agenciesOf(datasets: unknown, sources: unknown): Agency[] {
-  const byAgency = new Map<string, { url?: string; logo?: ImageAsset; sources: Set<string> }>();
-  const add = (name: string | undefined, url: string | undefined, logo: ImageAsset | undefined, source: string | undefined) => {
+  const byAgency = new Map<string, { name: string; url?: string; logo?: ImageAsset; sources: Set<string> }>();
+  const add = (key: string, name: string | undefined, url: string | undefined, logo: ImageAsset | undefined, source: string | undefined) => {
     if (!name) return;
-    const found = byAgency.get(name) ?? { url, logo, sources: new Set<string>() };
+    const found = byAgency.get(key) ?? { name, url, logo, sources: new Set<string>() };
     found.logo ??= logo;
     if (source) found.sources.add(source);
-    byAgency.set(name, found);
+    byAgency.set(key, found);
   };
-  for (const entry of Array.isArray(datasets) ? (datasets as Dataset[]) : []) add(entry?.dataset?.agency?.name, entry?.dataset?.agency?.url, logoOf(entry?.dataset?.agency?.image), entry?.dataset?.source?.name ?? entry?.dataset?.name);
-  for (const entry of Array.isArray(sources) ? (sources as InlineSource[]) : []) add(entry?.agencyName, entry?.url, logoOf(entry?.agencyLogo), entry?.sourceName);
-  return [...byAgency].map(([name, each]) => ({ name, url: each.url, logo: each.logo, sources: [...each.sources] }));
+  for (const entry of Array.isArray(datasets) ? (datasets as Dataset[]) : []) add(entry?.dataset?.agency?.name ?? "", entry?.dataset?.agency?.name, entry?.dataset?.agency?.url, logoOf(entry?.dataset?.agency?.image), entry?.dataset?.source?.name ?? entry?.dataset?.name);
+  for (const entry of Array.isArray(sources) ? (sources as InlineSource[]) : []) add(`${entry?.agencyName ?? ""}::${entry?.url ?? ""}`, entry?.agencyName, entry?.url, logoOf(entry?.agencyLogo), entry?.sourceName);
+  return [...byAgency.values()].map((each) => ({ name: each.name, url: each.url, logo: each.logo, sources: [...each.sources] }));
 }
 
 /** An agency's sources in a line: one, two joined by "and", or the first and how many others. */
