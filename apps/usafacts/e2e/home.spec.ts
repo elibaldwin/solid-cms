@@ -152,8 +152,19 @@ test("QUIET-3: a video that opens over the page asks its host for nothing until 
     await page.getByRole("button", { name: "Watch the lagoon" }).click({ timeout: 1000 });
     await expect(film).toBeVisible({ timeout: 1000 });
   }).toPass();
-  await expect(film.locator("iframe")).toHaveAttribute("src", /^https:\/\/www\.youtube-nocookie\.com\/embed\/abcdefghijk\?autoplay=1/);
+  // MATCH-8: as live, it opens on the video's splash; the player is asked for only once play is pressed.
   await expect(film).toContainText("How the water moves.");
+  expect(sent.filter((address) => /youtube(-nocookie)?\.com/.test(address))).toEqual([]);
+  await film.getByRole("button", { name: "Play video: A lagoon in a minute" }).click();
+  await expect(film.locator("iframe")).toHaveAttribute("src", /^https:\/\/www\.youtube-nocookie\.com\/embed\/abcdefghijk\?autoplay=1/);
+  await film.getByRole("button", { name: "Close video" }).click();
+  await expect(film.locator("iframe")).toHaveCount(0);
+  await expect(film).toBeVisible();
+  // A press outside the card closes it, as live; so does Escape.
+  await page.mouse.click(4, 4);
+  await expect(film).toBeHidden();
+  await page.getByRole("button", { name: "Watch the lagoon" }).click();
+  await expect(film).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(film).toBeHidden();
   await expect(film.locator("iframe")).toHaveCount(0);
