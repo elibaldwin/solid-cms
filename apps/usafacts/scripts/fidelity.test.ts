@@ -8,7 +8,7 @@ import { measureInteractions } from "./fidelity/interact";
 import { listControls, measureStates, type OpenedState } from "./fidelity/opened";
 import { record, replayContext, walk } from "./fidelity/record";
 import { rowScores } from "./fidelity/report";
-import { emptyTally, percent, scorePage } from "./fidelity/score";
+import { emptyTally, percent, sameChanges, scorePage } from "./fidelity/score";
 
 // The fidelity tool, checked against itself on invented pages (FID-8), and its recordings against a stand-in site
 // (FID-13).
@@ -320,4 +320,11 @@ test("FID-15: a control that says it opens something is listed with the state th
   } finally {
     await context.close();
   }
+});
+
+test("FID-14: a shadow's empty layers draw nothing, so a shadow written with them is the same change; a real difference still counts", () => {
+  const live = ["inside boxShadow → rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.15) 0px 4px 64px 0px"];
+  expect(sameChanges(live, ["inside boxShadow → rgba(0, 0, 0, 0.15) 0px 4px 64px 0px"])).toBe(true);
+  expect(sameChanges(live, ["inside boxShadow → rgba(0, 0, 0, 0.3) 0px 4px 64px 0px"])).toBe(false);
+  expect(sameChanges(["self boxShadow → rgba(0, 0, 0, 0) 0px 0px 0px 0px"], ["self boxShadow → none"])).toBe(true);
 });

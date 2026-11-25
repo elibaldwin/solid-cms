@@ -87,8 +87,8 @@ function whyNot(drawn: ChartShot["drawn"], refused: readonly string[]): string {
 /** Shoots each chart on the page once it has drawn (or the wait is over), and puts the page back at the top. */
 export async function shootCharts(page: Page, options: { prefix: string; save: (file: string, image: Buffer) => Promise<void>; refused: () => readonly string[] }): Promise<ChartShot[]> {
   const count = await page.evaluate((selector) => {
-    // A chart, not a thumbnail of one in a card.
-    const shown = [...document.querySelectorAll(selector)].filter((element) => element.getBoundingClientRect().width >= 120 && element.getBoundingClientRect().height >= 80 && !element.closest("a"));
+    // A chart, a card's included (an answer card draws its own, live).
+    const shown = [...document.querySelectorAll(selector)].filter((element) => element.getBoundingClientRect().width >= 120 && element.getBoundingClientRect().height >= 80);
     const outer = shown.filter((element) => !shown.some((other) => other !== element && other.contains(element)));
     outer.forEach((element, at) => element.setAttribute("data-fid-chart", String(at)));
     return outer.length;

@@ -421,9 +421,15 @@ function gap(result: PageScore, component: string, live: Collected, a: number, h
 
 /** A share as a score from 0 to 100; nothing to score is 100. */
 /** Two lists of changes are the same where each property, in the same place, moved to the same value (colors resolved). */
-function sameChanges(live: readonly string[], here: readonly string[]): boolean {
-  // The identity transform is no transform, however it is written.
-  const plain = (value: string) => (value === "matrix(1, 0, 0, 1, 0, 0)" ? "none" : value);
+export function sameChanges(live: readonly string[], here: readonly string[]): boolean {
+  // The identity transform is no transform, however it is written; a shadow's empty layers (Tailwind's rings, unset:
+  // transparent and of no size) draw nothing.
+  const plain = (value: string) => {
+    if (value === "matrix(1, 0, 0, 1, 0, 0)") return "none";
+    if (!value.includes("rgba(0, 0, 0, 0) 0px 0px 0px 0px")) return value;
+    const layers = value.split(/,\s*(?![^()]*\))/).filter((layer) => layer.trim() !== "rgba(0, 0, 0, 0) 0px 0px 0px 0px");
+    return layers.length ? layers.join(", ") : "none";
+  };
   const split = (list: readonly string[]) => new Map(list.map((change) => change.split(" → ")).map(([key, value]) => [key!, plain(value!)] as [string, string]));
   const [a, b] = [split(live), split(here)];
   if (a.size !== b.size) return false;

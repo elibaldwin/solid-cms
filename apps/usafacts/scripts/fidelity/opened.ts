@@ -178,6 +178,13 @@ function markSurface(args: { within: string | null }): { screen: Box; view: [num
     if (holds(element)) fresh.push(element);
   }
   if (!fresh.length) return null;
+  // What a press opens shows where the reader is; a lazy image or chart that loads further down the page meanwhile
+  // isn't part of it, and would widen the surface to the page.
+  const near = fresh.filter((element) => {
+    const rect = element.getBoundingClientRect();
+    return rect.top < innerHeight * 1.25 && rect.bottom > -innerHeight * 0.25;
+  });
+  if (near.length) fresh.splice(0, fresh.length, ...near);
   let surface: Element = fresh[0]!;
   for (const other of fresh.slice(1)) while (!surface.contains(other) && surface.parentElement) surface = surface.parentElement;
   surface.setAttribute("data-fid-surface", "");
