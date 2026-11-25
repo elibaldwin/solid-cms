@@ -33,7 +33,10 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Next step
 
-1. M45, in this order: FID-16's last item (more workers, where a check shows them safe: `--component`, `--part`, the live side kept by hash, this site's other hosts replayed, sides at the limit measured again and left out, and shots only on saved runs are done); then FID-9, FID-14 and FID-15 measured before any restyling (opened states from the recordings, hover and focus, the controls no state covers); then MATCH-4's first list and MATCH-8.
+1. M45 (2026-11-25): FID-9, FID-14, FID-15 and FID-16 are done. MATCH-8 is done for what M45 asks: the header's states (its search comes with SEARCH-3 in M46) and every state of a component on 1,000 pages or more, each with a browser test for its closing. "Controls with no state" is empty. The M45 save (`.data/fidelity/saved/M45.json`, 964 s with 4 workers) has All at 1280 96.1 / 97.2 / 95.7 / 91.5 / 93.4 (type / color / layout / presence / interaction) and at 390 95.6 / 97.3 / 96.1 / 90.4. Meeting FID-10: 52 of 125 at 1280 and 60 at 390 (40 and 48 at M45's start). `verify` passes alone in 201 s.
+  - Of the components on 1,000 pages or more, these miss FID-10, each for a stated reason: RichText (color: OWN-4's retired grey, with the owner; presence: rich-text annotations, which the import doesn't bring in yet, about 315 pages, M46), FlourishLive at 1280 (its two sample pages put it in a Columns block whose gutter, Builder's `space`, the import drops: Columns are on 36 pages, M46), Accordion List (presence: /mcp's live list is newer than the stored page). ABTestWrapper, DataUpdateStatus and PCMEntry draw nothing to compare.
+  - The import keeps a bold that sets a color since 6a46748; the stored pages keep the lost bold until the next import, which resets the shared database and waits for the owner.
+  - To M46: the rest of appendix B's states (collapsible, brand articles, asset list, How we can help, related by place, More topics, jump-to, annotations), MediaMentionCard (paired since the fragment pairing, its type 37.8), and the Columns gutter.
 
 ## How to run
 
@@ -53,7 +56,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
-- MATCH-4, MATCH-5, MATCH-7, MATCH-8: M45 (opened states, hover and focus, and the controls no state covers, measured first, before restyling, from the recordings; a retake only for what doesn't open in them).
+- MATCH-4, MATCH-5, MATCH-8: M46 for the rest (see M45's line above). MATCH-7's M45 table is saved.
 - MATCH-6, REDIR-6, REDIR-7, ICON-5, LIST-1, SEARCH-1, SEARCH-2, SEARCH-3, SEARCH-4, SEARCH-5, SEARCH-6: M46.
 - v7, waiting on the owner: the contact form's new "off" message. (The logo and social icons are the live site's files since ICON-1, DECISIONS 0154.)
 - AUTHOR-2: the editor is ready on the largest answer page in 499 ms (3,185 places in its picker), against 364 ms with placeholders and the 500-place cap; the article and basic page are as fast. The drawn components and the full picker cost it.

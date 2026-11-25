@@ -63,7 +63,10 @@
 @media (--breakpoint-md) {
   .uf-dropdown summary:is(:hover, :focus-visible) {
     background: var(--palette-grey-20);
-    outline-offset: 0;
+    outline-offset: var(--spacing-base-M);
+  }
+  .uf-dropdown:last-child summary:is(:hover, :focus-visible) .uf-dropdown-row {
+    border-bottom-color: transparent;
   }
   .uf-dropdown summary:is(:hover, :focus-visible) .uf-dropdown-row,
   .uf-dropdown:has(summary:is(:hover, :focus-visible)) + .uf-dropdown .uf-dropdown-row {
