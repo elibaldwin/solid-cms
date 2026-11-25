@@ -188,6 +188,7 @@ The platform already has what this needs: each type's stored, indexed search col
 - Pressed (`:active`), visited and disabled styles, and what a control does on touch-and-hold.
 - Everything v7 left out (its section 4), and v7's open speed items (the editor's largest page, read times, compression and inlined CSS), unless the owner asks for them.
 - Reproducing how the live system stores or serves its redirects.
+- Searching the text inside a page's blocks, as a general feature of the CMS (SEARCH-6 names the limit). The simple form works on the real content: the rich-text extraction applied to `blocks`, about 0.7 ms a page to build. What needs thought before it is general: which block props count as text (from the component registry, most simply on save), text held in fragments and referenced entries, weighting against titles, and near-duplicate pages. The owner wants to come back to how it could be generalized without adding much complexity.
 
 ---
 
