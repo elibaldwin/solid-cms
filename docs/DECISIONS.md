@@ -163,6 +163,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0155 — How fidelity is measured (FID-1 to FID-8, FID-13)](#0155--how-fidelity-is-measured-fid-1-to-fid-8-fid-13) | active |
 | [0156 — What production hides behind a flag is hidden here, behind a setting (SHELL-2, FID-3)](#0156--what-production-hides-behind-a-flag-is-hidden-here-behind-a-setting-shell-2-fid-3) | active. Replaces SHELL-2's default for the guides that include an answer page. The spec author's ruling, 2026-11-25, after the owner's rule on the picker (a difference from the live site "would make the comparison with the live site less equivalent") |
 | [0157 — M44: shared causes at their source, the shells from the live source's notes (MATCH-1 to MATCH-3)](#0157--m44-shared-causes-at-their-source-the-shells-from-the-live-sources-notes-match-1-to-match-3) | active |
+| [0158 — How the fidelity tool opens a state (FID-9, FID-15)](#0158--how-the-fidelity-tool-opens-a-state-fid-9-fid-15) | active. 2026-11-25 |
+| [0159 — Hover and focus, read and scored (FID-14)](#0159--hover-and-focus-read-and-scored-fid-14) | active. 2026-11-25 |
 
 <!-- /index -->
 

@@ -177,12 +177,11 @@
   }
 }
 
-/* Collapsed: one line that opens the sheet. */
+/* Collapsed (inline-newsletter-collapsed-trigger.tsx): the pink letter, then the line in bold body-lg with its arrow,
+   stacked on a phone and in a row from md. "clear" keeps the arrow after the words and turns them magenta under the
+   pointer; "fill" puts the arrow at the end (22 px from md) and shades the row instead. */
 .uf-nl-trigger {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: var(--spacing-XXS) var(--spacing-base-L);
+  display: block;
   width: 100%;
   padding: 0;
   border: 0;
@@ -196,46 +195,65 @@
   font-weight: var(--type-body-bold-lg-font-weight);
   line-height: var(--type-body-bold-lg-line-height);
 }
+.uf-nl-trigger-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-XXS);
+}
 .uf-nl-trigger-icon {
-  grid-column: 1 / -1;
+  flex: none;
   width: 2.5rem;
   height: 2.5rem;
   color: var(--color-text-highlight);
 }
-.uf-nl-trigger .uf-nl-arrow {
-  margin-bottom: var(--spacing-base-M);
+.uf-nl-trigger-text {
+  flex: 1;
+  transition: color 0.15s;
 }
-.uf-nl-trigger[data-look="fill"] {
+.uf-nl-trigger-arrow {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+.uf-nl-trigger[data-look="fill"] .uf-nl-trigger-row {
   padding: var(--spacing-M) 0;
   border-radius: var(--radius-sm);
+  transition: background-color 0.15s;
 }
-.uf-nl-trigger[data-grey] {
+.uf-nl-trigger[data-grey] .uf-nl-trigger-row {
   padding: var(--spacing-M);
   background: var(--palette-grey-20);
 }
-.uf-nl-trigger[data-grey]:hover {
+.uf-nl-trigger[data-grey]:hover .uf-nl-trigger-row {
   background: var(--palette-grey-50);
 }
 @media (--breakpoint-md) {
-  .uf-nl-trigger {
-    grid-template-columns: auto minmax(0, 1fr) auto;
+  .uf-nl-trigger-row {
+    flex-direction: row;
     align-items: center;
   }
-  .uf-nl-trigger-icon {
-    grid-column: auto;
+  .uf-nl-trigger-text {
+    display: inline-flex;
+    gap: var(--spacing-base-M);
   }
-  .uf-nl-trigger .uf-nl-arrow {
-    margin-bottom: 0;
-  }
-  .uf-nl-trigger:hover .uf-nl-trigger-text {
+  .uf-nl-trigger[data-look="clear"]:hover .uf-nl-trigger-text {
     color: var(--color-text-highlight);
   }
-  .uf-nl-trigger[data-look="fill"]:not([data-grey]) {
+  .uf-nl-trigger[data-look="fill"] .uf-nl-trigger-text {
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-base-S);
+  }
+  .uf-nl-trigger[data-look="fill"] .uf-nl-arrow {
+    width: var(--spacing-icon-md);
+    height: var(--spacing-icon-md);
+  }
+  .uf-nl-trigger[data-look="fill"]:not([data-grey]) .uf-nl-trigger-row {
     margin: 0 calc(-1 * var(--spacing-XS));
     padding: var(--spacing-M) var(--spacing-XS);
-    width: calc(100% + 2 * var(--spacing-XS));
   }
-  .uf-nl-trigger[data-look="fill"]:not([data-grey]):hover {
+  .uf-nl-trigger[data-look="fill"]:not([data-grey]):hover .uf-nl-trigger-row {
     background: var(--color-background-medium);
   }
 }

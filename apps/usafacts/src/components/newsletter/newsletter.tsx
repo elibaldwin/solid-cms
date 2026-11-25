@@ -157,11 +157,15 @@ export function CollapsedView(props: { look: "clear" | "fill"; grey?: boolean; t
   return (
     <div id={props.id} class={["uf-nl-collapsed", props.class]}>
       <button type="button" class="uf-nl-trigger" data-look={props.look} data-grey={props.grey ? "" : undefined} aria-haspopup="dialog" command="show-modal" commandfor={sheet()}>
-        <Envelope class="uf-nl-trigger-icon" name="envelope" />
-        <span class="uf-nl-trigger-text" data-cms-edit={edit(props.toggle)}>
-          {props.toggle.text}
+        <span class="uf-nl-trigger-row">
+          <Icon name="letter-40" class="uf-nl-trigger-icon" />
+          <span class="uf-nl-trigger-text">
+            <span data-cms-edit={edit(props.toggle)}>{props.toggle.text}</span>{" "}
+            <span class="uf-nl-trigger-arrow">
+              <Arrow />
+            </span>
+          </span>
         </span>
-        <Arrow />
       </button>
       <Panel id={sheet()} side="right" fit class="uf-subscribe-sheet uf-nl-panel" label={props.title.text || "Newsletter signup"}>
         <div class="uf-subscribe-body">

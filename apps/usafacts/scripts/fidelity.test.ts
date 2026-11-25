@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { collect, type CollectOptions } from "./fidelity/collect";
 import { measureInteractions } from "./fidelity/interact";
-import { measureStates, type OpenedState } from "./fidelity/opened";
+import { listControls, measureStates, type OpenedState } from "./fidelity/opened";
 import { record, replayContext, walk } from "./fidelity/record";
 import { rowScores } from "./fidelity/report";
 import { emptyTally, percent, scorePage } from "./fidelity/score";
@@ -248,3 +248,30 @@ test("FID-14 and FID-8: one wrong hover color and one missing focus ring are rep
   expect(score.components["shell:header"]!.interaction).toEqual([0, 2]);
 });
 
+
+test("FID-15: a control that says it opens something is listed with the state that covers it, or the entry that leaves it out, or none", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  try {
+    const tab = await context.newPage();
+    await tab.setContent(`<!doctype html><html><body>
+      <header><button aria-haspopup="dialog">Subscribe</button></header>
+      <main>
+        <button aria-expanded="false">Methodology</button>
+        <details><summary>See all</summary><p>More</p></details>
+        <button>Plain</button>
+        <button aria-expanded="false" style="display: none">Hidden</button>
+      </main>
+    </body></html>`);
+    const listed = await tab.evaluate(listControls, {
+      states: [{ name: "header-subscribe", live: { css: "header button[aria-haspopup='dialog']" } }],
+      leftOut: [{ name: "methodology", live: { css: "button[aria-expanded]", text: "^Methodology$" } }],
+    });
+    expect(listed).toEqual([
+      { text: "Subscribe", tag: "button", part: "header", covered: "header-subscribe" },
+      { text: "Methodology", tag: "button", part: "main", covered: "methodology" },
+      { text: "See all", tag: "summary", part: "main", covered: null },
+    ]);
+  } finally {
+    await context.close();
+  }
+});
