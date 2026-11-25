@@ -5,13 +5,13 @@ import { e2eDatabase, expect, openEditor, test } from "@cms/e2e";
 test.describe.configure({ mode: "serial" });
 test.use({ javaScriptEnabled: false });
 
-test("PICK-1, COMP-2: a table's tabs and See all work with no script, a row opens to its details, and a row naming another place links to its page", async ({ page }, testInfo) => {
+test("PICK-1, COMP-2, MATCH-8: a table's tabs and See all work with no script, a press anywhere on a row opens it to its details, and a row naming another place links to its page", async ({ page }, testInfo) => {
   execFileSync("bun", ["e2e/components-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
   await page.goto("/answers/reef/coral-point");
   const most = page.getByRole("table", { name: "Fish counted, by place: Most" });
   const fewest = page.getByRole("table", { name: "Fish counted, by place: Fewest" });
   await expect(page.getByText("Counted in spring")).toBeVisible();
-  await expect(most.getByRole("row")).toHaveText([/Place\s*Fish/, /Kelp Cove.*1,200/, /Coral Point\s*900/]);
+  await expect(most.getByRole("row")).toHaveText([/Place\s*Fish/, /Kelp\sCove.*1,200/, /Coral\sPoint\s*900/]);
   await expect(most.getByRole("row", { name: /Shell Isle/ })).toBeHidden();
   await expect(fewest).toBeHidden();
 
@@ -21,8 +21,12 @@ test("PICK-1, COMP-2: a table's tabs and See all work with no script, a row open
   await expect(most.getByRole("row", { name: /Shell Isle/ })).toBeHidden();
 
   await expect(page.getByText("Counted from boats")).toBeHidden();
-  await most.locator(".uf-table-caret").click();
+  const opens = most.locator("tr:has(.uf-table-caret)");
+  const right = async () => ({ x: (await opens.boundingBox())!.width - 8, y: 8 });
+  await opens.click({ position: await right() });
   await expect(page.getByText("Counted from boats")).toBeVisible();
+  await opens.click({ position: await right() });
+  await expect(page.getByText("Counted from boats")).toBeHidden();
 
   await expect(most.getByRole("link", { name: "Kelp Cove" })).toHaveAttribute("href", "/answers/reef/kelp-cove");
   await expect(most.getByRole("link", { name: "Shell Isle" })).toHaveCount(0);

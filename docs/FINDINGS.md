@@ -1266,3 +1266,12 @@ The methodology is stored as the editor's HTML. Before, it printed as raw tags (
 - **The header on scroll:** it slides away as the reader scrolls down past 80 px, inert while hidden, and comes back on the way up (header-scroll-observer.tsx, header-container.tsx). A browser test checks down, up and the top. The fidelity report lists it under "Opened states": after scrolling down 600 px and back up 300, it slides away and comes back on all 238 page widths on both sides. It is reported, not scored.
 - **The tool presses a control where it stands,** after a reader's last few pixels of scrolling. Playwright's own press scrolled the page up a little and brought our header back. The live header's listener attaches only once the page hydrates, so it missed a single jump. The open-state shots now show both headers away.
 
+**Charts' images, and a social image (CHART-3).** A stored chart image address holds the import's `{%screenshot_type%}` token. Every address drawn from it is filled with "download", as screenshots.ts fills it: the fallback image, "Download image" and the overlay's copy. 95 published answer pages hold the token, and the render sweep now fails a page with an image that loaded to nothing or keeps the token; the 95 pass. A gap for later: the live pages have a social image (og:image, the chart's "share" screenshot), and packages/seo writes none.
+
+**The table (MATCH-8).**
+- **Rows** are as tall as live (61.2 px): the live cells keep the browser's 1 px above and below.
+- **A row opens from anywhere on it,** as live, and a title that links keeps its own press. The summary's box is stretched over the row (no script), so the fidelity tool now presses the row on both sides.
+- **A name** is split before its last word, as splitLastWord does, also inside a link and for one word. It breaks anywhere only when what comes before its last word is one word. Before, our names broke inside a word at 390.
+- **A name that links and doesn't open** is the live `.link`: grey, underlined in magenta, a dashed border on focus, and base-L under the line, which makes those rows 6 px taller.
+- **Tabs and "See all"** take body-sm and body-md line heights, as live.
+- The opened row and "See all" meet FID-10 at both widths, and Table is at 98 / 98.2 / 99.2 / 96.5 / 85 at 1280. What is left is content: the live Puerto Rico table has September's figures and ours August's.

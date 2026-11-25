@@ -34,7 +34,7 @@
   cursor: pointer;
   font-size: var(--type-body-sm-font-size);
   font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--button-line-height);
+  line-height: var(--type-body-sm-line-height);
   transition: background-color 0.15s, border-color 0.15s;
 }
 .uf-table-tab:hover {
@@ -113,6 +113,17 @@
   font-weight: inherit;
   overflow-wrap: anywhere;
 }
+/* A name breaks between words, and anywhere when what comes before its last word is one word, as live. */
+tbody .uf-table-name {
+  overflow-wrap: break-word;
+}
+tbody .uf-table-name[data-one-word] {
+  word-break: break-all;
+}
+/* The browser's own 1 px above and below a cell, which the live table keeps. */
+tbody .uf-table-row :is(th, td) {
+  padding-block: calc(var(--spacing-base-S) / 2);
+}
 thead .uf-table-row {
   align-items: end;
   padding-bottom: var(--spacing-XS);
@@ -135,6 +146,31 @@ tbody .uf-table-row {
 .uf-table-row a:hover {
   color: var(--color-text-highlight);
 }
+/* A name that links and doesn't open is the live .link: grey, its dashed border clear until focus, base-L under the
+   line, taken back but for the border. */
+.uf-table-name > a {
+  display: block;
+  width: fit-content;
+  color: var(--color-secondary-on-white);
+  text-decoration-skip-ink: none;
+  text-underline-position: from-font;
+  border: var(--focus-outline-width) dashed transparent;
+  border-radius: var(--radius-xs);
+  padding: 0 var(--spacing-base-M) var(--spacing-base-L);
+  margin: 0 calc(-1 * var(--spacing-base-M)) calc(-1 * var(--spacing-base-M));
+  transition: all 0.2s ease-in-out;
+}
+.uf-table-name > a:is(:hover, :focus-visible) {
+  color: var(--color-text-highlight);
+}
+.uf-table-name > a:focus-visible {
+  border-color: var(--color-secondary-on-white);
+  outline: none;
+}
+.uf-table-name > a:active {
+  color: var(--palette-magenta-800);
+  text-decoration-color: var(--palette-magenta-800);
+}
 
 /* A row's details: under its name, opened from it. */
 /* The name sits in a line, as the live <p> does: the no-wrap span on its baseline gives the row its height. */
@@ -147,8 +183,27 @@ tbody .uf-table-row {
 .uf-table-details summary::-webkit-details-marker {
   display: none;
 }
+/* As live, a press anywhere on the row opens it; a title that links keeps its own press. */
+.uf-table-row:has(.uf-table-details) {
+  position: relative;
+}
+.uf-table-details summary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.uf-table-details summary a {
+  position: relative;
+  z-index: 1;
+}
 .uf-table-details summary:hover {
   color: var(--color-text-highlight);
+}
+/* From md, hovering anywhere on a row that opens highlights its title, unless the title is a link. */
+@media (--breakpoint-md) {
+  .uf-table-row:hover .uf-table-details:not(:has(summary a)) summary {
+    color: var(--color-text-highlight);
+  }
 }
 /* The last word stays with the chevron (inline-flex flex-nowrap), and the chevron is the 16 px icon, turned when open. */
 .uf-table-last,
@@ -173,6 +228,7 @@ tbody .uf-table-row {
   color: var(--color-text-highlight);
 }
 .uf-table-details p {
+  width: fit-content;
   margin: var(--spacing-base-L) 0 0;
   color: var(--color-secondary-on-white);
   font-size: var(--type-body-xs-font-size);
@@ -198,7 +254,7 @@ tbody .uf-table-row {
   cursor: pointer;
   font-size: var(--type-body-md-font-size);
   font-weight: var(--type-body-md-font-weight);
-  line-height: var(--button-line-height);
+  line-height: var(--type-body-md-line-height);
   transition: border-color 0.15s;
 }
 .uf-table-more:hover {

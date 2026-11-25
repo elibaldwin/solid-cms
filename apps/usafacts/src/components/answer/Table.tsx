@@ -73,13 +73,18 @@ export default function Table(props: { tableContent?: unknown; maxRows?: number;
   // A row's name as the live table draws it (table.tsx, splitLastWord): its last word kept with what follows it.
   const named = (text: Cell | null | undefined) => {
     const words = typeof text === "string" ? text.trim().split(/\s+/) : [];
-    if (linkOf(text) || words.length < 2) return cell(text);
-    return (
+    if (words.length === 0) return cell(text);
+    const split = (
       <>
-        {words.slice(0, -1).join(" ")}
+        {words.length > 1 ? words.slice(0, -1).join(" ") : words[0]}
         {"\xa0"}
-        <span class="uf-table-last">{words.at(-1)}</span>
+        <span class="uf-table-last">{words.length > 1 ? words.at(-1) : ""}</span>
       </>
+    );
+    return (
+      <Show when={linkOf(text)} fallback={split}>
+        {(href) => <a href={publicHref(href())}>{split}</a>}
+      </Show>
     );
   };
   return (
@@ -143,7 +148,7 @@ export default function Table(props: { tableContent?: unknown; maxRows?: number;
                           <Show when={numbered()}>
                             <td class="uf-table-rank">{at() + 1}.</td>
                           </Show>
-                          <th scope="row" class="uf-table-name">
+                          <th scope="row" class="uf-table-name" data-one-word={typeof row.title === "string" && row.title.trim().split(/\s+/).length <= 2 ? "" : undefined}>
                             <Show when={row.details?.trim()} fallback={named(row.title)}>
                               <details class="uf-table-details">
                                 <summary>
