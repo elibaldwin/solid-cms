@@ -16,7 +16,7 @@ export const states: Readonly<Record<string, ComponentState>> = {
   Table: { state: "simplified", note: "Sorting by a column is left out. Its sources open in place rather than in a dialog." },
   Group: { state: "simplified", note: "The analytics tag it adds to link clicks isn't sent (QUIET-2)." },
   ABTestWrapper: { state: "inert", note: "The control is drawn and the variant isn't: no A/B test service is called (QUIET-3). The editor shows the variant under a note." },
-  PCMEntry: { state: "inert", note: "Drawn with its question, which can't be changed or sent: the AI chat isn't called (QUIET-3). The live site hides it behind a feature flag." },
+  PCMEntry: { state: "inert", note: "Drawn with its question, which can't be changed or sent: the AI chat isn't called (QUIET-3). The live site draws it on one branch of a running test (PostHog's PCM-Entry-Chart flag false); the recordings can't show either branch." },
   "Chart wrapper": {
     state: "simplified",
     note: "The chart's text and the sources open in place instead of in a dialog; the downloads are links under the chart. Left out: the AI disclaimer, sharing, the chat entry (QUIET-3), and the sources from a CSV file (sourcesCSV), which aren't read.",

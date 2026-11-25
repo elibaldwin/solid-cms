@@ -54,12 +54,14 @@ export interface Rule {
   hereOnlyText?: RegExp;
   /** Leaves out the blocks this site draws inside these components that the live site hides behind a flag. */
   hiddenInside?: readonly string[];
+  /** Leaves out these components themselves: the live site draws them on one branch of a test the recordings can't show. */
+  branches?: readonly string[];
 }
 
 export const RULES: readonly Rule[] = [
   { name: "related lists", reason: "REL-1: a query chooses the related pages here, and the live site's search chose its own, so what only one side lists, and where a page both list sits in the list, aren't scored. Their type, color and boxes are.", components: ["shell:related", "RelatedPages", "RelatedContent", "RelatedArticles"] },
   { name: "the rotating headline", reason: "The line showing depends on when the page was looked at.", components: ["AnimatedHeadlineRotation"] },
-  { name: "entries behind a flag", reason: "The live site shows one branch of a test; this one draws its control.", hiddenInside: ["ABTestWrapper"] },
+  { name: "entries behind a flag", reason: "The live site shows one branch of a test; this one draws its control. The recordings hold PostHog back, so the live side shows neither branch.", hiddenInside: ["ABTestWrapper"], branches: ["PCMEntry"] },
   { name: "inert parts", reason: "QUIET-3: what this site says in place of a form that would send something.", hereOnlyText: /^(Sign-up is off in this demo\.|The contact form is off in this demo\. Nothing was sent\.)$/ },
 ];
 /** Components that draw nothing of their own. */
@@ -78,7 +80,9 @@ interface Owner {
 }
 
 /** Each side's owners of text and images: the shell's parts by name, then blocks by id and occurrence. */
-function owners(side: Collected, types: ReadonlyMap<string, string>): Map<string, Owner> {
+function owners(side: Collected, types: ReadonlyMap<string, string>, rules: readonly Rule[]): Map<string, Owner> {
+  const hiddenInside = new Set(rules.flatMap((rule) => rule.hiddenInside ?? []));
+  const branches = new Set(rules.flatMap((rule) => rule.branches ?? []));
   const out = new Map<string, Owner>();
   const seen = new Map<string, number>();
   const blockKey: string[] = [];
@@ -88,8 +92,8 @@ function owners(side: Collected, types: ReadonlyMap<string, string>): Map<string
     seen.set(block.id, occurrence + 1);
     const key = `b:${block.id}#${occurrence}`;
     blockKey.push(key);
-    let flagged = false;
-    for (let at = block.parent; at !== null; at = side.blocks[at]!.parent) if (nameOf(at) === "ABTestWrapper") flagged = true;
+    let flagged = branches.has(nameOf(index));
+    for (let at = block.parent; at !== null; at = side.blocks[at]!.parent) if (hiddenInside.has(nameOf(at)) || branches.has(nameOf(at))) flagged = true;
     if (block.part === null && !DRAW_NOTHING.has(nameOf(index))) out.set(key, { key, component: nameOf(index), box: block.box, ground: block.ground, block: index, runs: [], images: [], flagged });
   });
   for (const part of side.parts) if (!out.has(`p:${part.name}`)) out.set(`p:${part.name}`, { key: `p:${part.name}`, component: `shell:${part.name}`, box: part.box, runs: [], images: [], flagged: false });
@@ -173,8 +177,8 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
   const tally = (component: string) => (result.components[component] ??= empty());
   const quiet = (component: string) => rules.some((rule) => rule.components?.includes(component));
   const hereOnlyAllowed = (run: CollectedRun) => rules.some((rule) => rule.hereOnlyText?.test(run.text));
-  const liveOwners = owners(live, types);
-  const hereOwners = owners(here, types);
+  const liveOwners = owners(live, types, rules);
+  const hereOwners = owners(here, types, rules);
   const leftLive: { run: CollectedRun; owner: Owner }[] = [];
   const leftHere: { run: CollectedRun; owner: Owner }[] = [];
 
@@ -281,7 +285,10 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
   const owned = new Set<CollectedRun>([...liveOwners.values()].flatMap((owner) => owner.runs));
   const unowned: Owner = { key: "page", component: "page", box: null, runs: live.runs.filter((run) => !owned.has(run)), images: [], flagged: false };
   for (const run of unowned.runs) leftLive.push({ run, owner: unowned });
+  const branchNames = new Set(rules.flatMap((rule) => rule.branches ?? []));
   for (const [key, b] of hereOwners) {
+    // A test's branch has its row, with nothing compared, so the report says why.
+    if (b.flagged && branchNames.has(b.component)) tally(b.component).instances++;
     if (liveOwners.has(key) || b.flagged || quiet(b.component)) continue;
     tally(b.component).extra += b.images.length;
     for (const run of b.runs) leftHere.push({ run, owner: b });

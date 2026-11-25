@@ -63,7 +63,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## v8 fidelity (FID-5), at the end of M44 (2026-11-25, measured again after the peer's look at the crops)
 
-`bun run fidelity`, saved as `M44` again after the peer's second look (the 0-of-0 dashes, the header collected at the top, the footer's and header's gaps): 119 of the sample's 120 pages (one answers 404 on the live site), at 1280 and 390, none left out at the time limit. Scores are type / color / layout / presence, 0 to 100; FID-10 asks 98 / 98 / 90 / 95 at 1280 and 98 / 98 / 85 / 95 at 390. A score with nothing to compare (0 of 0) is a dash and neither passes nor fails; a row's tick is on the scores it has. Meeting FID-10: 33 of the 97 components and parts measured at 1280 and 40 at 390; at the baseline the same 97 met it 20 and 28 times (an upper bound: the baseline kept no counts, so its 0-of-0 scores read 100). Six more have nothing to compare, each with its reason in the report's "Nothing compared". Every component together: 1280 93.9 / 97.2 / 92.8 / 83.7 (the baseline: 42.5 / 85.8 / 86.6 / 79.9); 390 93.1 / 96.4 / 89 / 82.7 (47.8 / 84.4 / 87.3 / 78.6). 40 of 104 components and parts meet the standard at 1280 (27 at the baseline), 46 at 390. The type and color of every run now include its font smoothing, and form fields are measured. Rows are in rank order. The exceptions are in docs/usafacts-components.md.
+`bun run fidelity`, saved as `M44` again after the peer's second look (the 0-of-0 dashes, the header collected at the top, the footer's and header's gaps): 119 of the sample's 120 pages (one answers 404 on the live site), at 1280 and 390, none left out at the time limit. Scores are type / color / layout / presence, 0 to 100; FID-10 asks 98 / 98 / 90 / 95 at 1280 and 98 / 98 / 85 / 95 at 390. A score with nothing to compare (0 of 0) is a dash and neither passes nor fails; a row's tick is on the scores it has. Meeting FID-10: 33 of the 97 components and parts measured at 1280 and 40 at 390; at the baseline the same 97 met it 20 and 28 times (an upper bound: the baseline kept no counts, so its 0-of-0 scores read 100). Seven more have nothing to compare, each with its reason in the report's "Nothing compared" (PCMEntry among them: one branch of a running test, which the recordings can't show). Every component together: 1280 93.9 / 97.2 / 92.8 / 83.7 (the baseline: 42.5 / 85.8 / 86.6 / 79.9); 390 93.1 / 96.4 / 89 / 82.7 (47.8 / 84.4 / 87.3 / 78.6). 40 of 104 components and parts meet the standard at 1280 (27 at the baseline), 46 at 390. The type and color of every run now include its font smoothing, and form fields are measured. Rows are in rank order. The exceptions are in docs/usafacts-components.md.
 
 | Component | Pages | 1280 | 390 | Meets |
 |---|--:|---|---|---|
@@ -155,7 +155,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 | LogoContainer | 3 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
 | ManualRelatedCards | 2 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
 | Missing symbol | 1 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| PCMEntry | 22,285 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
+| PCMEntry | 22,285 | – / – / – / – | – / – / – / – | not compared |
 | Quiz | 156 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
 | RelatedPages | 33,275 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
 | shell:banner | 37,149 | 100 / 100 / 98.7 / 98.7 | 100 / 100 / 100 / 97.5 | ✓ ✓390 |

@@ -1189,7 +1189,8 @@ A full run of the 120 pages took 16 to 20 minutes, with 31 of its 240 sides at t
 
 **Nothing compared, and the second look (M44 again).** Eleven components scored 0 of 0, which read as a pass. Now a score with nothing compared is a dash, gets no tick and no rank, and the report counts "N of the M measured". Of the eleven:
 - Five are now compared. Their text sits on the live page outside any block with an id (ManualRelatedCards and GeoRelevantRelatedContent drawn inside their parent's markup, Quiz, SwooshyHeader), and the second pass now pairs live text that no block owns, crediting this site's component.
-- PCMEntry draws nothing on the live site unless a PostHog flag answers false, so it is now behind a setting that is off (DECISIONS 0156).
+- PCMEntry is one branch of a running PostHog test, which the recordings can't show because they hold PostHog back. It stays drawn, costs no presence, and is listed under "Nothing compared" (DECISIONS 0156).
+- Hiding PCMEntry moved no score: presence counts what the live side has, and PCMEntry's 238 items at 1280 were extras. Presence at 1280 rose from 83.7 to 87.5 because of the second pass and the header and footer work.
 - Six remain, each with its reason in the report: two wrappers that draw nothing of their own, the carousel's frame (no id live), DataUpdateStatus (measured as the date rail), Missing symbol and SymbolSkeleton.
 
 The live header hides itself on scroll. Its data is now collected at the top, and its shots are the first screen laid over the full-page capture, because the capture itself sets the hiding off. The live side is measured again when the walk changes, not only the collector.

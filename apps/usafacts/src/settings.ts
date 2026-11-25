@@ -8,10 +8,4 @@ export const settings = {
    * site's parent guides are behind PARENT_GUIDES_ENABLED, off in production. On with VITE_USAFACTS_PARENT_GUIDES=on.
    */
   parentGuides: () => import.meta.env.VITE_USAFACTS_PARENT_GUIDES === "on",
-  /**
-   * The chart's "Ask the data" entry (PCMEntry). The live site draws it only where its PostHog flag
-   * PCM_ENTRY_CHART_FEATURE_FLAG is set to false for the reader; with no flag service answering, as for every reader
-   * here, it draws nothing. On with VITE_USAFACTS_PCM_ENTRY=on.
-   */
-  pcmEntry: () => import.meta.env.VITE_USAFACTS_PCM_ENTRY === "on",
 };
