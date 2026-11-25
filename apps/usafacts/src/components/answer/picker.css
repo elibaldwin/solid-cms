@@ -134,6 +134,24 @@
 .uf-picker-sheet .uf-picker-body {
   padding: 0 var(--spacing-XS);
 }
+/* The list fades out under the search and at the foot of the panel (picker-search-modal.tsx). */
+.uf-picker-sheet .uf-modal-main::before,
+.uf-picker-sheet .uf-modal-main::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  z-index: 1;
+  height: var(--spacing-S);
+  pointer-events: none;
+}
+.uf-picker-sheet .uf-modal-main::before {
+  top: 0;
+  background: linear-gradient(to top, transparent, var(--palette-white));
+}
+.uf-picker-sheet .uf-modal-main::after {
+  bottom: 0;
+  background: linear-gradient(to bottom, transparent, var(--palette-white));
+}
 .uf-picker-group {
   margin: var(--spacing-L) 0;
 }

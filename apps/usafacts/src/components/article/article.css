@@ -65,6 +65,11 @@
   }
 }
 
+/* As live (client-page.tsx), an article's main has a hairline frame, but for the viz lab's. */
+.uf-main:has(.uf-article:not([data-format="viz-lab-page"])) {
+  border: 1px solid var(--color-hairline-on-grey);
+}
+
 /* The body: each block a step from the next, and rich text in the article's measure and spacing. */
 .uf-article-body {
   min-width: 0;
