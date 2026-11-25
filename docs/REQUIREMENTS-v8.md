@@ -1,0 +1,220 @@
+# Code-First Visual CMS — v8 Requirements: Fidelity, Component by Component
+
+Status: **draft for the owner's review** (2026-11-24). Not started. Builds on v1 to v7 ([REQUIREMENTS-v7.md](REQUIREMENTS-v7.md)). v7 drew every published page of the USAFacts import with real components. The owner's look at the side-by-side found that many components have a different layout, or different font weights and sizes, from the live site's. v8 measures that, component by component, and raises it. It also registers the live site's redirects and brings in its icons. Four milestones:
+
+- **M43:** the fidelity measurement and its baseline; redirects; icons;
+- **M44:** the causes every component shares, and the shells;
+- **M45:** components, most-seen first;
+- **M46:** the rest, and phone width.
+
+---
+
+## 0. How to use this document
+
+- **v1 to v7 still apply,** except where section 2 replaces them. v7's rules on the key, the fonts, real content in git, and the services that aren't called all hold.
+- **Measure, then fix.** No component is restyled before FID-7's baseline exists, and each fix is followed by a new measurement. A fix that doesn't move its number is looked at again.
+- **Shared causes before components** (MATCH-1). Section 5's pilot found that four causes account for most of the mismatches it saw.
+- **The owner still judges the look.** The measurement orders the work and shows what changed. It doesn't replace the side-by-side (SIDE-3).
+- **Nothing made from the real content goes into git,** as in v7: the measurements, the crops and the sheets live under `.data`. A table of numbers per component isn't content, and goes in PROGRESS.
+- **The live site is asked politely:** each page once for each version of the tool, one at a time, headless, with analytics and consent hosts held back, and what it answered is kept (v7's SIDE-2).
+
+---
+
+## 1. Goals
+
+1. **Every component matches the live one in layout, color and typography,** at desktop and phone widths.
+2. **How close each component is, is a number,** from the same pages on both sites, and the work is ordered by it.
+3. **A link that the live site redirects, works here,** and redirects are easy to add in this CMS, one at a time or many.
+4. **The icons and the logo are the real ones.**
+
+---
+
+## 2. Owner decisions (2026-11-24)
+
+| # | Decision | Replaces |
+|---|---|---|
+| 1 | **The bar is higher than "at a glance".** A component matches the live one's layout, colors and type styles. Exact spacing, and how a layout behaves between screen sizes, may come later. | v7 section 2, row 1 |
+| 2 | **Fidelity is compared component by component,** and the baseline is raised from that comparison. | v7's SIDE-3 as the only evidence of the look |
+| 3 | **The icons, the logo among them, are migrated as committed SVG files,** kept as the source repository keeps them. | v7 section 2, row 7, for icons only. Component code is still not ported, and the fonts stay out of git. |
+| 4 | **Redirects are stored in this CMS, in a way that is easy to add to.** How the live system serves its redirects is not this project's concern. | — |
+| 5 | **Proposed, for the owner to confirm:** to restyle a component, the build reads the live component's source for which token each element uses and how it lays out at each breakpoint, and writes that down as notes. The component is still written new. | Makes explicit what v7's row 7 allowed ("only token values") |
+| 6 | **Proposed, for the owner to confirm:** the fidelity sample is about 120 pages, each asked of usafacts.org once per version of the tool. | v7's SIDE-1 (30 pages) stays for the side-by-side |
+
+---
+
+## 3. Requirements
+
+### 3.1 Measuring fidelity (FID, M43)
+
+**The idea.** Both sites draw the same content, block for block. Builder's markup on the live site carries each block's id (`builder-id`), and the import kept those ids. So a block here and the same block there can be paired exactly, and so can the text inside them. For each pair the browser can say where it is and how it is styled. Comparing those answers, over every instance of a component in a sample of pages, gives the component a score for each thing the owner named: layout, color, type.
+
+- **FID-1 (MUST): blocks can be found on both sides.**
+  - Here: in a measurement mode, each block's root element carries its stored id and its component's name, and each part of a shell carries a name (header, footer, banner, byline, date rail, sources, related, parent guides). The mode is off for readers unless the build finds it costs nothing to leave on; record which.
+  - There: blocks carry `builder-id`. Shell parts, which aren't blocks, are found by a short list of selectors kept in the tool.
+- **FID-2 (MUST): the collector.** For each sample page, on both sides, at 1280 and 390 wide, with fonts loaded and lazy content scrolled into view once:
+  - for each marked element: its box, background, border, radius, shadow, and how it lays out its children (direction, columns, gap);
+  - for each run of text: the text, its box, and its family, size, weight, line height, letter spacing, case, color and decoration;
+  - for each image, icon and frame: its box.
+  It writes one file per page, side and width under `apps/usafacts/.data/fidelity/`.
+- **FID-3 (MUST): pairing.** Blocks pair by id; shell parts by name; inside a pair, text runs pair by their text, in order, and images by order. What only one side has is counted (FID-4's presence). Content that differs by decision is left out by a rule listed in the tool, each with its reason: related lists (REL-1), the rotating headline's current line, entries the live site hides behind a flag, the inert states of QUIET-3.
+- **FID-4 (MUST): four scores for each component,** each 0 to 100, over every instance in the sample, at each width:
+  - **Type:** the share of paired runs equal in family, size, weight, line height, letter spacing and case.
+  - **Color:** the share of paired runs equal in color, with the pair's background, border and radius counted as runs of their own. Colors are compared as resolved values, alpha included, so one color written two ways is equal.
+  - **Layout:** the share of paired runs and images that sit where the live ones do, measured from their block's own corner: within 8 px across, and in the same order down and across (the same rows and columns). The block itself counts too: its width within 2%, and its left edge within 4 px of the live one's, measured from the page's content edge.
+  - **Presence:** the share of the live block's runs and images that exist here, and the count of extra ones here.
+  - **Reported, not scored:** the gaps above and below each block, and each block's height, beside the live ones. Spacing is the part the owner expects to take longer (section 2, row 1).
+- **FID-5 (MUST): the report.** `bun run fidelity` in the app writes, under `.data/fidelity/`:
+  - a table of every drawn component and shell part: its four scores at each width, the pages that use it (COVER-1's count), and a rank by the gap times the pages;
+  - a sheet for each component: the same instance cropped from both sites, side by side at both widths, and under it each mismatch as "live value → value here", grouped by kind;
+  - for each mismatched value, the token whose value the live one equals, or "no token" (a TOK-4 case: the live site off its own design system). The fix is then "use this token", not a number.
+  The table of numbers goes in PROGRESS at the end of each milestone.
+- **FID-6 (MUST): the fidelity sample.** Every drawn component is in at least three pages of it where the content has that many, and each look-changing choice of a component (a variant, a size, a background) at least once. It is chosen by query, as the side-by-side's sample was, and kept in the app. About 120 pages.
+- **FID-7 (MUST): the baseline** is measured and recorded before any restyling, for the whole sample, and kept, so the end of v8 can be set beside it.
+- **FID-8 (MUST): the tool is checked against itself.** A page measured against itself scores 100 everywhere; a test on invented content plants one wrong size, one wrong color and one moved element, and the tool reports exactly those. This test is in `verify`. The measurement of the real sites is run by hand, as the sweep is.
+- **FID-9 (SHOULD): states.** The header's open menu, the open location picker, an open accordion, an open modal and a table's second tab are measured at 1280, each opened the same way on both sides.
+
+### 3.2 The standard (FID-10 to FID-12)
+
+- **FID-10 (MUST): what "matches" means,** for a component or shell part at the end of its milestone:
+
+  | Score | At 1280 | At 390 |
+  |---|---|---|
+  | Type | 98 | 98 |
+  | Color | 98 | 98 |
+  | Layout | 90 | 85 |
+  | Presence | 95 | 95 |
+
+- **FID-11 (MUST): an exception is written down,** in the component table (COVER-2), with its reason and what it costs in points: a live value that is off the design system (TOK-4), an inert part (QUIET-3), a decision (REL-1). An exception is never "it was hard".
+- **FID-12 (MUST): nothing gets worse.** A component that met the standard at one milestone meets it at the next. The report marks any score that fell.
+
+### 3.3 Raising it (MATCH, M44 to M46)
+
+- **MATCH-1 (MUST, M44): shared causes first.** Find where each of the pilot's causes (section 5) comes from, fix it there, and measure again before any component is touched: the weight of small text, the two body sizes, the greys of body text, the white of text on color. Expect them in the type styles' use, the base text color, and the rich text color aliases (OWN-4), but find the real source.
+- **MATCH-2 (MUST, M44): the shells,** since every page has them: the header and its menu, the footer, the banners, the date rail and byline, the sources, the parent guides, and the page grid they sit on.
+- **MATCH-3 (MUST): how a component is brought up.**
+  1. Read its sheet (FID-5).
+  2. Read the live component's source for which token each element uses, and how it lays out at each breakpoint: columns, order, alignment, what wraps (section 2, row 5). Write that into the component table as style notes, element by element.
+  3. Restyle from the notes, in tokens (TOK-3). No code is carried across.
+  4. Measure again. Where the live page's measured value disagrees with the source's token, the content or an override is the cause: follow TOK-4 and record it.
+- **MATCH-4 (MUST): the order.**
+  - M45: every component on 1,000 pages or more, then every component on HOME-1's pages, by rank.
+  - M46: the rest, and whatever is under the standard at 390.
+- **MATCH-5 (MUST): variants.** A component meets the standard in every variant the content uses, not only its commonest.
+- **MATCH-6 (SHOULD): spacing.** Once a component meets FID-10, the gaps FID-4 reports are brought to the spacing tokens the source names. Not scored.
+- **MATCH-7 (MUST): each milestone ends** with the fidelity table, the side-by-side redone, and the list of exceptions added.
+
+### 3.4 Redirects (REDIR, M43)
+
+**What exists.** The platform keeps a table of old paths, each pointing at an entry, and fills it when a page's path changes. A missing path that is in the table answers with a redirect. Nothing can be added to it by hand, and it can't point anywhere but an entry.
+
+**What was found.** Of the 51 internal links v7's sweep found failing, the live site redirects 34, and all 34 lead to a page this import has (appendix A). Eight are the topic "See all" listings (LIST-1). Nine fail on the live site too.
+
+- **REDIR-1 (MUST): a redirect is something a person registers.** From a path, to either a page (it follows the page when its path changes) or an address (another site, or a path with a query). The platform's own entries for moved pages are the same kind of thing, marked as made by a move.
+- **REDIR-2 (MUST): in the editor.** A Redirects screen lists them, searches them, adds one and removes one. A page's panel lists the other addresses that lead to it, and adds one there. Built from `@cms/ui`, in the copy voice.
+- **REDIR-3 (MUST): many at once.** `cms redirects import <file>` reads lines of "from, to" (CSV), and `cms redirects export` writes them. Importing the same file twice changes nothing. It reports, and leaves out, a line whose from is a published page, whose target is missing, or that would make a loop; a chain is stored as its end.
+- **REDIR-4 (MUST): the rules, each with a test in `verify`.**
+  - A published page always wins over a redirect at the same path.
+  - A redirect matches with or without a closing slash, and keeps the request's query.
+  - A redirect never answers with a redirect to another redirect.
+  - Removing a page removes or reports the redirects that led to it.
+  - A redirect to another site is only ever one a person registered: a request can't make one up.
+- **REDIR-5 (MUST): usafacts.** `apps/usafacts/redirects.csv`, tracked (it holds addresses, not content), starts as appendix A, and the app's database is loaded from it as part of its set-up. After it, the sweep's link check lists only what is missing on the live site too, and LIST-1's eight.
+- **REDIR-6 (SHOULD): finding more.** `bun run redirects:find` in the app takes the link check's failures, asks usafacts.org where each leads (once each, kept), and proposes lines for the file. A person reads them before they are added.
+- **REDIR-7 (SHOULD): a link to a redirected path is drawn to its end,** where the app's link rule can know it without a query per link.
+
+### 3.5 Icons (ICON, M43)
+
+**The source.** `cms-application` keeps 158 SVG files in `src/components/icon/svg`, the logo among them, and one component that draws an icon by name.
+
+- **ICON-1 (MUST): the files are copied as they are,** names kept, into the app, and committed.
+- **ICON-2 (MUST): one icon component draws by name,** in the current text color, at the sizes the source's names carry. Every icon in the app's components goes through it.
+- **ICON-3 (MUST): every stand-in is replaced:** the logo in the header and footer, the footer's social links, the update status's icon, and any arrow, chevron, search, download, play or close drawn by hand. A check in `check` fails on an inline SVG path in the app's components outside the icons folder.
+- **ICON-4 (MUST): a stored icon name draws its icon.** Components whose content names an icon (a button's, an icon title's) use the set, and a name the set lacks is listed by the sweep.
+- **ICON-5 (SHOULD): the editor's field for an icon** is a picker of the set, by name and picture.
+
+### 3.6 Listings the export lacks (LIST)
+
+- **LIST-1 (SHOULD, M46): the topic listings** (`/economy/index` and seven like it, with their `filter`). On the live site a search index fills them. Here each is a query on the pages of that topic, as the tag index pages are (SHELL-7), drawn in the same shell.
+
+---
+
+## 4. Out of scope (FUTURE)
+
+- A pixel-level match, and matching how a layout moves between 390 and 1280.
+- Animation and motion.
+- Everything v7 left out (its section 4), and v7's open speed items (the editor's largest page, read times, compression and inlined CSS), unless the owner asks for them.
+- Reproducing how the live system stores or serves its redirects.
+
+---
+
+## 5. The pilot (2026-11-24)
+
+A rough version of FID-2 to FID-4 was run on six pages (home, a topic page, an answer page, an article, an explainer, a guide) at 1280 wide, pairing text by its words alone and reading blocks' ids on the live side only. It is evidence that the method works and where the gap is, not the baseline.
+
+- 1,100 text runs on the live pages; 826 (75%) found here with the same words.
+- Of those 826: the same size 71%, the same weight 62%, the same color 70%, the same line height 95%, the same family 98%. **All of them the same: 33%.** Within 8 px across of the live position: 54%.
+- Four causes cover most of it:
+  - weight: the live site draws 500 where this one draws 400, in 294 of 826 runs;
+  - size: 16 and 14 are swapped, in 209 runs (124 one way, 85 the other);
+  - color: body text is `rgb(84, 85, 91)` there and `rgb(78, 78, 78)` here (54 runs), or black here (31);
+  - color: text on a colored ground is white at 90% there and solid white here (62 runs), or black here (52).
+- By component, the furthest from the live site were: Answer Card, the footer, LinkedGuideTile, the header, GuideSectionWrapper, Chart wrapper and MediaMentionCard. Answer Card, LinkedGuideTile and GuideSectionWrapper sat 190 to 270 px from the live position at the median, which is a different layout, not a spacing difference. RichText, BigNumberGroup, InlineNewsletter and the carousels were already close on type.
+- What the pilot got wrong, and FID must not: text that appears twice on a page paired with the wrong twin; one color written two ways counted as different; nothing was measured at 390; shell parts weren't told apart.
+
+---
+
+## 6. Milestones
+
+Each ends with `bun run verify` passing, the fidelity table in PROGRESS, and the side-by-side redone.
+
+- **M43:** FID-1 to FID-8, REDIR-1 to REDIR-5, ICON-1 to ICON-4. Done when the baseline is recorded, appendix A's links work, and no stand-in icon is left.
+- **M44:** MATCH-1 to MATCH-3, on the shared causes and the shells. Done when every shell part meets FID-10 at 1280, and the baseline has been measured again to show what the shared fixes moved.
+- **M45:** MATCH-4's first list, MATCH-5. Done when every component on 1,000 pages or more, and every component on HOME-1's pages, meets FID-10 at 1280.
+- **M46:** the rest; FID-10 at 390 for all; FID-9, LIST-1, MATCH-6, REDIR-6, REDIR-7, ICON-5.
+
+---
+
+## Appendix A: redirects found on the live site (2026-11-24)
+
+Each failing link was asked of usafacts.org once. Every target below is a published page in the import.
+
+| From | To |
+|---|---|
+| `/answers/how-many-people-are-on-medicaid/country/united-states` | `/answers/how-many-people-are-on-medicaid-in-the-us/country/united-states` |
+| `/answers/how-many-refugees-come-to-the-us/country/united-states` | `/answers/how-many-refugees-come-to-the-us-each-year/country/united-states` |
+| `/answers/how-much-does-medicare-cost-the-federal-government` | `/answers/how-much-does-medicare-cost-the-federal-government/country/united-states` |
+| `/answers/what-percent-of-jobs-in-the-us-are-held-by-immigrants/state/california` | `/answers/what-percent-of-the-workforce-in-the-us-are-immigrants/state/california` |
+| `/articles/anonymously-reported-sexual-assaults-at-military-academies-reached-a-14-year-high-in-202122` | `/articles/sexual-assault-reports-increased-28-at-us-military-academies-in-2022` |
+| `/articles/detailed-methodology-rape-kit-backlog-data` | `/articles/how-many-rape-kits-are-awaiting-testing-in-the-us-see-the-data-by-state` |
+| `/articles/green-card-defnition` | `/articles/green-card-definition` |
+| `/articles/how-are-hurricanes-predicted` | `/answers/how-active-is-the-latest-hurricane-season/country/united-states` |
+| `/articles/how-black-population-changed-in-the-last-census` | `/articles/where-has-diversity-changed-in-recent-years` |
+| `/articles/how-have-abortion-laws-changed-since-the-dobbs-ruling` | `/articles/which-states-ban-the-abortion-pill` |
+| `/articles/how-many-us-children-receive-a-free-or-reduced-price-school-lunch` | `/answers/how-many-us-children-receive-free-or-reduced-price-school-lunches` |
+| `/articles/how-will-the-obbba-impact-medicaid` | `/articles/how-will-the-obbb-impact-medicaid` |
+| `/articles/internet-access-students-at-home` | `/articles/how-many-americans-have-broadband-internet-access` |
+| `/articles/meat-industry-2020-covid-19-outbreak` | `/` |
+| `/articles/money-matters-charter-schools-with-education-department-grants-are-more-likely-to-succeed` | `/articles/which-states-have-the-most-students-enrolled-in-charter-schools` |
+| `/articles/what-are-the-biggest-mental-health-issues-facing-young-americans` | `/articles/the-cdc-says-teen-mental-health-is-in-crisis-who-is-most-at-risk` |
+| `/articles/what-gdp-and-why-it-such-important-number` | `/answers/what-is-the-gross-domestic-product-gdp/country/united-states` |
+| `/articles/what-is-the-women-infants-and-children-wic-program` | `/explainers/what-is-the-wic-program` |
+| `/articles/whats-the-financial-situation-of-the-us-postal-service` | `/articles/how-does-the-us-postal-service-serve-rural-americans` |
+| `/articles/which-generation-has-the-most-wealth` | `/articles/how-has-wealth-distribution-in-the-us-changed-over-time` |
+| `/articles/women-congress-senate-house-history` | `/articles/is-congress-representative-of-the-american-people` |
+| `/data/topics/people-society/population-and-demographics/our-changing-population` | `/answers/how-many-people-live-in-the-us/country/united-states` |
+| `/data/topics/people-society/poverty/poverty-measures/persons-in-poverty` | `/population` |
+| `/data/topics/security-safety/crime-and-justice/jail-and-prisons/correctional-population` | `/crime` |
+| `/editorial-guidelines` | `/our-data` |
+| `/methodology` | `/our-data` |
+| `/reports/america-in-facts` | `/research-and-initiatives/reports/america-in-facts` |
+| `/reports/state-of-the-union` | `/reports/state-of-the-union/home` |
+| `/state-of-the-union/immigration` | `/guides/immigration-authorized-unauthorized` |
+| `/topics/crime-justice` | `/crime` |
+| `/topics/elections` | `/articles/how-many-americans-voted-in-2024` |
+| `/visualizations/agency-spending` | `/articles/agency-spending` |
+| `/visualizations/obbb-timeline` | `/articles/obbb-timeline` |
+| `/visualizations/weekly-unemployment-claims` | `/answers/what-is-the-unemployment-rate/country/united-states` |
+
+**The topic listings (LIST-1),** which exist on the live site and aren't in the export: `/crime/index`, `/defense-and-security/index`, `/economy/index`, `/education/index`, `/environment/index`, `/government-spending/index` (also with `?filter=elections`), `/health/index?filter=healthcare`.
+
+**Missing on the live site too:** `/government-programs`, `/answers/state/washington-dc`, `/documents/154/USAFacts_AIF_2023_Recommendations.pdf`, `/metrics/25823`, `/oral-college/results`, `/signup/Shape`, a relative link that resolves to `/articles/articles/…`, and two addresses with text pasted into them.
