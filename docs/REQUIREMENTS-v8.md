@@ -1,10 +1,10 @@
 # Code-First Visual CMS — v8 Requirements: Fidelity, Component by Component
 
-Status: v8.1 (2026-11-24; v8.1 makes opened states a MUST, FID-9). Builds on v1 to v7 ([REQUIREMENTS-v7.md](REQUIREMENTS-v7.md)). v7 drew every published page of the USAFacts import with real components. The owner's look at the side-by-side found that many components have a different layout, or different font weights and sizes, from the live site's. v8 measures that, component by component, and raises it. It also registers the live site's redirects and brings in its icons. Four milestones:
+Status: v8.2 (2026-11-24). v8.1 made opened states a MUST (FID-9). v8.2 replaces its short list with the inventory in appendix B, asks that what opens be the same kind of surface opened the same way (MATCH-8), and measures hover and focus (FID-14). Builds on v1 to v7 ([REQUIREMENTS-v7.md](REQUIREMENTS-v7.md)). v7 drew every published page of the USAFacts import with real components. The owner's look at the side-by-side found that many components have a different layout, or different font weights and sizes, from the live site's. v8 measures that, component by component, and raises it. It also registers the live site's redirects and brings in its icons. Four milestones:
 
 - **M43:** the fidelity measurement and its baseline; redirects; icons;
 - **M44:** the causes every component shares, and the shells;
-- **M45:** components, most-seen first, and what opens on a click;
+- **M45:** states, hover and focus measured; then components, most-seen first, and what they open;
 - **M46:** the rest, and phone width.
 
 ---
@@ -40,6 +40,8 @@ Status: v8.1 (2026-11-24; v8.1 makes opened states a MUST, FID-9). Builds on v1 
 | 5 | **To restyle a component, the build reads the live component's source for which token each element uses and how it lays out at each breakpoint, and writes that down as notes. The component is still written new. | Makes explicit what v7's row 7 allowed ("only token values") |
 | 6 | **The fidelity sample is about 120 pages. What usafacts.org answers is cached,** so the live site isn't fetched over and over: a page is asked for once and measured from the kept copy from then on. | v7's SIDE-1 (30 pages) stays for the side-by-side; v7's SIDE-2 rule on retakes |
 | 7 | **What opens on a click is measured too:** the header's menus, the location picker, a chart's sources, an accordion, a table's tabs and the video modal. The pages that show them, about ten, may be asked of usafacts.org once more so the recorder can open them. | v8.0's FID-9 as a SHOULD in M46; row 6's "asked for once", for those pages only |
+| 8 | **Every part with an open or closed, shown or collapsed state is covered,** found by a search of the live source and of the recorded pages, not by a hand-made list. A part that is a dialog, a side panel, a sheet or a dropdown on the live site is that here, opened the same way: the header's "More" opens on hover, the sources' methodology note is a panel and not a section that unfolds. | v8.1's list of seven; v7's "opens in place" for the pickers, the sources and the chart's parts |
+| 9 | **Hover and focus are part of the match:** a link, button or field changes on hover and on keyboard focus as the live one does. | — |
 
 ---
 
@@ -77,24 +79,23 @@ Status: v8.1 (2026-11-24; v8.1 makes opened states a MUST, FID-9). Builds on v1 
   - A page is asked for again only by naming it (`--refresh-live <path>`), and each retake is noted in the milestone report with its reason. There is no "refresh all". FID-9's one retake of its state pages is the only planned one.
   - The side-by-side's live shots and REDIR-6's lookups use the same kept copies and the same rule. This replaces v7's "retaken when the tool's way of shooting changes".
   - The report says, for each page, when its recording was made, since the live site moves on.
-- **FID-9 (MUST, M45): opened states.** What a reader sees only after a click is measured too. Each state below is a named part, as a shell part is (FID-1), since what opens often sits outside its block's markup. It is opened the same way on both sides (the same control, then the same wait), then collected, paired and scored as FID-2 to FID-4 say, with its own row and sheet in the report.
-
-  | State | Widths |
-  |---|---|
-  | The header's "More" menu | 1280 |
-  | The header's menu on a phone | 390 |
-  | The location picker, open | 1280, 390 |
-  | A chart's sources, open | 1280, 390 |
-  | An accordion's entry, open | 1280, 390 |
-  | A table's second tab | 1280, 390 |
-  | The video modal | 1280, 390 |
-
-  - Each state is measured on two sample pages where the content has them. The pages are named in the tool.
-  - **Recording.** The recorder opens each state while it records, at each width, so what the live site fetches on opening is kept and replays with the network closed. The pages chosen for states are retaken once for this (section 2, row 7): about ten pages, in one pass, under the recorder's lock, each listed in the milestone report. No other page is asked for again, and FID-13 holds for these pages afterwards.
-  - The video modal is measured for its own frame, title and controls. The player inside it is not measured.
-  - FID-10 applies to each state: at 1280 by the end of M45, at 390 by the end of M46. A state drawn differently by decision (an inert part, QUIET-3) is scored on what is drawn, with its exception written down (FID-11).
-  - FID-8's test plants a difference inside an opened state on invented content, and the tool reports it.
-  - A state that can't be opened here without a service this project doesn't call is left out, with its reason, and the owner is told.
+- **FID-9 (MUST, M45 and M46): opened states.** What a reader sees only after acting is measured too. Appendix B lists every state found, where it is met, what opens it and what kind of surface it is. Each state measured is a named part (`state:<name>`), as a shell part is (FID-1), since what opens often sits outside its block's markup.
+  - **Opening.** The tool opens a state as appendix B says the live site does (click, hover or keyboard), the same way on both sides, waits for it to settle (a hover menu has a delay), then collects, pairs and scores it as FID-2 to FID-4 say. A state that doesn't open here by the live site's trigger scores 0 for presence.
+  - **The surface counts.** The opened surface's own box is compared with the live one's against the screen: its left and top edges and its width and height, within 8 px or 2%. So does what lies behind it (the scrim's color, a blurred or dimmed page). A panel drawn as a section that unfolds fails on layout.
+  - **Nested states** (appendix B's last column) are measured one level deep: an agency's entry inside the sources panel, a group inside the location picker.
+  - **Sample.** Each state is measured on two sample pages where the content has them, named in the tool. A state appendix B marks as not in the sample gets a page added to the sample if the import has one (FID-6's rule on going past 120 applies).
+  - **Recording.** The tool first opens each state from the existing recording with the network closed. A trial on one answer page opened seven states this way (the "More" menu, subscribe, search, the location picker, a chart's sources and downloads, the AI note) with nothing refused but two tracking calls. A page is retaken only when opening a state asks for something its recording lacks, with the recorder doing the opening (section 2, row 7); each retake is listed in the milestone report, and the owner is told before the count passes ten.
+  - **Left out, each with its reason in the tool:** what needs a service this project doesn't call (appendix B's last table), the player inside a video overlay, and lists the search service fills (REL-1), where the frame and its controls are measured and the entries aren't.
+  - FID-10 applies to each state. A state drawn differently by decision (an inert part, QUIET-3) is scored on what is drawn, with its exception written down (FID-11).
+  - FID-8's test plants a difference inside an opened state on invented content, and one state that fails to open, and the tool reports both.
+- **FID-14 (MUST, M45): hover and focus.** At 1280, for each link, button, summary and field, the tool reads its styles at rest, under the pointer, and with keyboard focus, on both sides, with transitions switched off.
+  - **What is read,** on the control and what is inside it (an icon, an underline): color, background, border (when it has a width), text decoration, outline (when it has a style: its style, width, offset and color), shadow, opacity and transform. Colors are compared as resolved values (FID-4).
+  - **Pairing.** Controls pair as text runs do, by their text or label inside their block or shell part. One control of each kind in a block is enough on a page: the tool skips a second whose resting styles are the same.
+  - **A fifth score, Interaction:** the share of paired controls whose hover change and whose focus change both equal the live one's. The sheet lists each mismatch as "live change → change here". Not measured at 390, where there is no pointer.
+  - Hover and focus need only the styles a recording already holds: no page is asked for again.
+  - Where the live site falls back to the browser's own focus ring (some card links do), the design system's ring is drawn and the exception written down (TOK-4, FID-11).
+  - FID-8's test plants one wrong hover color and one missing focus ring, and the tool reports exactly those.
+- **FID-15 (MUST, M45): no state goes unlisted.** On every run the tool lists each control in the recorded live pages that says it opens or switches something (`aria-expanded`, `aria-haspopup`, a tab, a `summary`, a control whose press adds a dialog or a menu) and that no state in the tool's list covers. The report shows them under "Controls with no state". M45 ends with that list empty, each control either given a state or left out with its reason. This is what keeps the list from being hand-made again.
 
 ### 3.2 The standard (FID-10 to FID-12)
 
@@ -106,6 +107,7 @@ Status: v8.1 (2026-11-24; v8.1 makes opened states a MUST, FID-9). Builds on v1 
   | Color | 98 | 98 |
   | Layout | 90 | 85 |
   | Presence | 95 | 95 |
+  | Interaction (FID-14) | 95 | not measured |
 
 - **FID-11 (MUST): an exception is written down,** in the component table (COVER-2), with its reason and what it costs in points: a live value that is off the design system (TOK-4), an inert part (QUIET-3), a decision (REL-1). An exception is never "it was hard".
 - **FID-12 (MUST): nothing gets worse.** A component that met the standard at one milestone meets it at the next. The report marks any score that fell.
@@ -125,6 +127,12 @@ Status: v8.1 (2026-11-24; v8.1 makes opened states a MUST, FID-9). Builds on v1 
 - **MATCH-5 (MUST): variants.** A component meets the standard in every variant the content uses, not only its commonest.
 - **MATCH-6 (SHOULD): spacing.** Once a component meets FID-10, the gaps FID-4 reports are brought to the spacing tokens the source names. Not scored.
 - **MATCH-7 (MUST): each milestone ends** with the fidelity table, the side-by-side redone, and the list of exceptions added.
+- **MATCH-8 (MUST, M45 and M46): what opens is the same kind of thing, opened the same way.**
+  - **Kind.** A state is the surface appendix B names at each width: a panel from the same side, a sheet from the bottom, a full-screen overlay, a dropdown, or in place. v7's simplifications that drew a dialog as a list or section opening in place are replaced: the title pickers and picker cards, the page sources' methodology and AI notes, the sources of a chart, a big-number group and a table, a chart's description, and the downloads (a menu, not links under the chart). Their notes in `states.ts` go when they no longer hold.
+  - **Trigger.** It opens on what opens it on the live site. The header's "More" opens on hover and on click.
+  - **Closing.** It closes as the live one does: Escape, a press outside, its close button, and focus returns to what opened it. A browser test for each kind of surface checks this; it is behavior, not scored.
+  - **How.** The platform's own dialog and popover where they do the job, a script where they don't. A page may carry a script for this.
+  - **Order.** M45: the header's states, and every state of a component on 1,000 pages or more. M46: the rest of appendix B.
 
 ### 3.4 Redirects (REDIR, M43)
 
@@ -164,7 +172,8 @@ Status: v8.1 (2026-11-24; v8.1 makes opened states a MUST, FID-9). Builds on v1 
 ## 4. Out of scope (FUTURE)
 
 - A pixel-level match, and matching how a layout moves between 390 and 1280.
-- Animation and motion.
+- Animation and motion: how a panel slides in, a crossfade, a transition's timing. Where a state ends up is measured; how it gets there isn't.
+- Pressed (`:active`), visited and disabled styles, and what a control does on touch-and-hold.
 - Everything v7 left out (its section 4), and v7's open speed items (the editor's largest page, read times, compression and inlined CSS), unless the owner asks for them.
 - Reproducing how the live system stores or serves its redirects.
 
@@ -192,8 +201,8 @@ Each ends with `bun run verify` passing, the fidelity table in PROGRESS, and the
 
 - **M43:** FID-1 to FID-8 and FID-13, REDIR-1 to REDIR-5, ICON-1 to ICON-4. Done when the baseline is recorded, appendix A's links work, and no stand-in icon is left.
 - **M44:** MATCH-1 to MATCH-3, on the shared causes and the shells. Done when every shell part meets FID-10 at 1280, and the baseline has been measured again to show what the shared fixes moved.
-- **M45:** MATCH-4's first list, MATCH-5, FID-9. Done when every component on 1,000 pages or more, every component on HOME-1's pages, and every opened state meets FID-10 at 1280.
-- **M46:** the rest; FID-10 at 390 for all, opened states among them; LIST-1, MATCH-6, REDIR-6, REDIR-7, ICON-5.
+- **M45:** FID-9, FID-14 and FID-15 first, so states, hover and focus have a baseline before restyling; then MATCH-4's first list, MATCH-5, and MATCH-8's first list. Done when every component on 1,000 pages or more, every component on HOME-1's pages, every shell part and every state on MATCH-8's first list meets FID-10 at 1280, Interaction included, and FID-15's list is empty.
+- **M46:** the rest, the rest of appendix B among it; FID-10 at 390 for all, opened states among them; LIST-1, MATCH-6, REDIR-6, REDIR-7, ICON-5.
 
 ---
 
@@ -241,3 +250,90 @@ Each failing link was asked of usafacts.org once. Every target below is a publis
 **The topic listings (LIST-1),** which exist on the live site and aren't in the export: `/crime/index`, `/defense-and-security/index`, `/economy/index`, `/education/index`, `/environment/index`, `/government-spending/index` (also with `?filter=elections`), `/health/index?filter=healthcare`.
 
 **Missing on the live site too:** `/government-programs`, `/answers/state/washington-dc`, `/documents/154/USAFacts_AIF_2023_Recommendations.pdf`, `/metrics/25823`, `/oral-college/results`, `/signup/Shape`, a relative link that resolves to `/articles/articles/…`, and two addresses with text pasted into them.
+
+---
+
+## Appendix B: states found (2026-11-24)
+
+Found two ways: a read of the live source for every part a reader can switch (about 70 rows, with the dead code and what no visitor reaches removed here), and a replay of the 120 recorded pages, with the network closed, listing every control that says it opens or switches something. "Pages" is how many of the 120 recorded pages carry the control; "—" means none does. Widths: "phone" is under 768 px and "wide" is 768 px and up, unless a row says otherwise. Panels are 520 px wide unless a row says otherwise.
+
+### The shell
+
+| State | Opened by | What it is | Pages | Inside it |
+|---|---|---|--:|---|
+| Header "More" (1025 px and up) | hover or click on "More" | a dropdown under the bar; which links it holds depends on the width, up to 1220 px | 120 | |
+| Header menu (under 1025 px) | click on "Menu" | a full-screen panel from the left | 120 | the newsletter form |
+| Header subscribe (wide header) | click on "Subscribe" | a panel from the right, as tall as its content on a phone | 120 | the newsletter form |
+| Header search | click on the search button | phone: a full-screen white sheet with "Cancel"; wide: a blurred page with a centered search box and a round close button | 120 | trending cards (the search service: left out) |
+| Header on scroll | scrolling down past 80 px, then up | the fixed header slides away and comes back | 120 | reported, not scored |
+
+### Answer, explainer and article pages
+
+| State | Opened by | What it is | Pages | Inside it |
+|---|---|---|--:|---|
+| Title picker (location, agency, or other explainers) | click on the underlined end of the title | phone: a full-height sheet with a back arrow; wide: a panel from the left | 46 | groups that fold; typing swaps the list for results |
+| Picker card ("Find new location", "Find new agency") | click | the same panel | 3 | the same |
+| Sources: methodology | click on "Methodology for this page" | phone: a full-height sheet; wide: a panel from the right | 23 | |
+| Sources: "Our approach to AI" | click | the same | 49 | |
+| Sources: agencies "See all" | click | the other agencies unfold in place; the button goes | 11 | |
+| Guide "Jump to" | click | a dropdown that scrolls, at most 250 px tall | 6 | |
+| Rich text annotation | click on an annotated phrase | phone: a sheet from the bottom; wide: a panel from the right | 7 | |
+
+### Charts and tables
+
+| State | Opened by | What it is | Pages | Inside it |
+|---|---|---|--:|---|
+| Chart sources (also on a big-number group and a table) | click on "Source: …" | phone: full screen; wide: a panel from the right | 68 | with several agencies, each is an entry that unfolds |
+| Chart downloads | click on the round download button | a dropdown, 13 rem wide | 67 | |
+| "This chart described" | click | a full-screen overlay: the chart again beside its text from 1025 px, stacked below that | 5 | |
+| Interactive chart: location in its title | click | a dropdown, 16 rem wide | 4 | a helper bubble shows on a first visit (left out: it depends on stored state) |
+| Interactive chart: steps | "Next", "Back", "Restart", the dots | the next slide and its text | to be confirmed | |
+| Chart cards | click on a card ("See details" on a phone) | phone: a sheet from the bottom; wide: a panel from the right, 1142 px, with the chart | — | the chart's own states |
+| Table: "See all (N)" | click | the other rows, in place | 13 | |
+| Table: a row | click | its details unfold under it | 5 | |
+| Table: tabs, and sorting by a column | click | the other tab's rows; the rows in order | — | |
+
+### Other components
+
+| State | Opened by | What it is | Pages | Inside it |
+|---|---|---|--:|---|
+| Collapsed newsletter | click on its row | phone: a sheet 75% of the screen tall; wide: a panel from the right | 33 | the newsletter form |
+| Collapsible section | click on its button | unfolds in place | 11 | |
+| Accordion list | click on an entry | unfolds in place | 5 | |
+| Sheet (content modal) | click on its button, or its bar fixed to the bottom | phone: full height; wide: a side panel three quarters of the screen wide | 1 | jump links; whatever blocks it holds |
+| Peekaboo | "Show more" (under 1025 px) | opens the sheet it names | 1 | |
+| Archive | its heading; previous and next arrows | folds; scrolls its row of cards | 3 | |
+| Trust module | click on a card | the card's text unfolds | 1 | |
+| "How we can help" | its tabs; its button | the other panel; a dialog | 1 | |
+| Related by place | the place in its heading; its tabs | a dropdown; the other list | 1 | lists (REL-1: left out) |
+| Related pages index | "More topics"; the filter pills; the search button | a panel from the right; the list filtered; a filter field | 9 | lists (REL-1: left out) |
+| Brand articles "See all" | click | a side panel three quarters wide, with groups that fold | 2 | lists it asks for on opening (left out) |
+| Asset list | click on a button with an arrow | a dropdown of downloads | 1 | |
+| Carousels (dots, arrows, autoplay, answers) | next, previous, a dot | the next slide; arrows show from 768 or 1025 px by kind | 21 | measured on slide 2 |
+| Home headline | the pause ring; previous and next when paused | stops the rotation; the other headline | 1 | |
+| Newsletter hero | click on a newsletter's card | the card is chosen and the form unfolds | to be confirmed | |
+| Forms (newsletter, contact) | sending with a bad or empty field | the field's error | 120 | sending itself is off (QUIET-3) |
+| Inflation calculator | its date fields; "Add items" | a month picker; a list in place | 1 | |
+| Copy buttons | click | the label changes for a few seconds | 3 | |
+
+### Video
+
+| State | Opened by | What it is | Pages | Inside it |
+|---|---|---|--:|---|
+| Video lightbox | click on the thumbnail | a full-screen black overlay | 28 | the player (not measured) |
+| Video in place, "Watch full screen" | after play starts | the same overlay | to be confirmed | |
+| Video call to action and its dialog | click on its bar; its close button | phone: a sheet from the bottom; wide: a centered box | 2 | the player (not measured) |
+
+### Left out, with the reason
+
+| State | Reason |
+|---|---|
+| The AI chat: its panel, the "Ask" buttons on a chart, the floating button | the chat service isn't called; the live site shows the buttons by a feature flag |
+| The search page, its AI overview and its sources panel | the search service isn't called |
+| The consent banner and its preferences | a third party's script |
+| The promotion bar fixed to the bottom | drawn in the browser from a model the import doesn't hold; say if it turns out to |
+| A quiz's results chart | it asks the live site's own service |
+| What a form shows after it is sent | sign-up and contact are off (QUIET-3) |
+| A video's annotations and share toast | fetched when opened; only while a video plays |
+| Buttons that fade near the footer, the story that steps as it scrolls, rows that scroll sideways on a phone | driven by scrolling, not by a control; reported where they change a collected page |
+
