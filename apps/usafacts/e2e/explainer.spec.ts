@@ -81,13 +81,20 @@ test("QUIET-3: a quiz says whether the answer is right from the stored answer, a
   }).toPass();
 });
 
-test("PICK-1: the location picker as a card lists the other places the question is answered for, and goes to the one chosen", async ({ page }, testInfo) => {
+test("PICK-1, MATCH-8: the location picker as a card opens the title picker's panel, lists the other places the question is answered for, and goes to the one chosen", async ({ page }, testInfo) => {
   ready(testInfo.project.name);
   await page.goto("/answers/moorings/port-wren");
   await expect(page.locator(".uf-updated-date")).toHaveText("Data updated May 9, 2026");
   const card = page.locator(".uf-picker-card");
   await expect(card.getByRole("heading")).toHaveText("Change location to see this data for another county.");
-  await card.getByText("Find new location").click();
+  const open = card.getByRole("button", { name: "Find new location" });
+  await open.click();
+  // MATCH-8: the title picker's panel, which closes as it does.
+  await expect(card.getByRole("dialog", { name: "Choose a location" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(card.getByRole("dialog")).toBeHidden();
+  await expect(open).toBeFocused();
+  await open.click();
   const places = card.getByRole("navigation", { name: "Choose a location" });
   await expect(places.getByRole("link")).toHaveText(["Gull Bay", "Port Wren"]);
   await places.getByRole("link", { name: "Gull Bay" }).click();

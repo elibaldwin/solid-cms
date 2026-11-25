@@ -49,6 +49,37 @@ export function PickerPanel(props: { groups: readonly PickGroup[]; label: string
 }
 
 /**
+ * The live picker's dialog (picker-search-modal.tsx): the left panel, its close ring, back and search, and the list.
+ * The title's picker and the location card open the same one.
+ */
+export function PickerSheet(props: { id: string; groups: readonly PickGroup[]; label: string; current?: string; hint?: string }): JSX.Element {
+  return (
+    <dialog id={props.id} class="uf-modal uf-picker-sheet" data-side="left" data-size="panel" closedby="any" aria-label={props.label}>
+      <div class="uf-modal-head uf-picker-head">
+        <span />
+        <button type="button" class="uf-modal-close" data-look="ring" command="close" commandfor={props.id} aria-label="Close">
+          <Icon name="close-16" />
+        </button>
+      </div>
+      <div class="uf-picker-top">
+        <button type="button" class="uf-picker-back" command="close" commandfor={props.id} aria-label="Back">
+          <Icon name="arrow-left-22" />
+        </button>
+        <label class="uf-picker-search">
+          <Icon name="search-22" />
+          <input type="text" size={1} placeholder={props.hint || searchHint(props.groups)} aria-label="Search" />
+        </label>
+      </div>
+      <div class="uf-modal-main">
+        <div class="uf-modal-body uf-picker-body">
+          <PickerPanel groups={props.groups} label={props.label} current={props.current} />
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
+/**
  * A title with its picked part as a picker (PICK-1, PICK-2): the part opens a list of the pages that answer the same
  * question for something else, and each goes to its page. No script: a button that opens the list in a sheet from the
  * right, as the live title opens its dialog, so the title stays one run of text. With no list, the title.
@@ -75,28 +106,7 @@ export default function TitlePicker(props: { titleHtml?: string; title?: string;
         <span class="uf-picker-underline">{words().at(-1)}</span>
         <Icon name="arrow-up-22" class="uf-picker-chevron" />
       </button>
-      <dialog id={sheet} class="uf-modal uf-picker-sheet" data-side="left" data-size="panel" closedby="any" aria-label={props.label}>
-        <div class="uf-modal-head uf-picker-head">
-          <span />
-          <button type="button" class="uf-modal-close" data-look="ring" command="close" commandfor={sheet} aria-label="Close">
-            <Icon name="close-16" />
-          </button>
-        </div>
-        <div class="uf-picker-top">
-          <button type="button" class="uf-picker-back" command="close" commandfor={sheet} aria-label="Back">
-            <Icon name="arrow-left-22" />
-          </button>
-          <label class="uf-picker-search">
-            <Icon name="search-22" />
-            <input type="text" size={1} placeholder={searchHint(props.groups)} aria-label="Search" />
-          </label>
-        </div>
-        <div class="uf-modal-main">
-          <div class="uf-modal-body uf-picker-body">
-            <PickerPanel groups={props.groups} label={props.label} current={parts()!.picked.trim()} />
-          </div>
-        </div>
-      </dialog>
+      <PickerSheet id={sheet} groups={props.groups} label={props.label} current={parts()!.picked.trim()} />
       {parts()!.after}
     </Show>
   );

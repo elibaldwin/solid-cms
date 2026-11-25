@@ -227,16 +227,7 @@
   margin: 0 0 var(--spacing-S);
   color: var(--color-primary-on-white);
 }
-.uf-picker-card-picker {
-  position: relative;
-}
-.uf-picker-card-picker summary {
-  list-style: none;
-}
-.uf-picker-card-picker summary::-webkit-details-marker {
-  display: none;
-}
-.uf-picker-card-picker summary span {
+.uf-picker-card-open span {
   font-size: var(--type-body-md-font-size);
   font-weight: var(--type-body-md-font-weight);
   line-height: var(--type-body-md-line-height);
