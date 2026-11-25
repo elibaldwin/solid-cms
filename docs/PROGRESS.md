@@ -55,9 +55,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
-- FID-1, FID-2, FID-3, FID-4, FID-5, FID-6, FID-7, FID-8, FID-13: M43, in progress.
-- REDIR-1, REDIR-2, REDIR-3, REDIR-4, REDIR-5: M43, in progress.
-- ICON-1, ICON-2, ICON-3, ICON-4: M43, in progress.
+- FID-2, FID-5, FID-6, FID-7: M43, in progress: the tool runs; the baseline waits for the last live recordings.
 - FID-10, FID-11, FID-12, MATCH-1, MATCH-2, MATCH-3: M44.
 - MATCH-4, MATCH-5, MATCH-7: M45.
 - FID-9, MATCH-6, REDIR-6, REDIR-7, ICON-5, LIST-1: M46.

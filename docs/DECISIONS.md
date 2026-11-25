@@ -158,6 +158,8 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0150 — The long tail: what the last 26 components draw (COMP-1, COMP-2, HOME-3, QUIET-1)](#0150--the-long-tail-what-the-last-26-components-draw-comp-1-comp-2-home-3-quiet-1) | active |
 | [0151 — Stored links to click-tracking addresses (QUIET-1, REQUIREMENTS-v7 section 2, row 4)](#0151--stored-links-to-click-tracking-addresses-quiet-1-requirements-v7-section-2-row-4) | active. The spec author's ruling, 2026-11-23 |
 | [0152 — Addresses with a closing slash, and links checked in the sweep (PLAT-6, COVER-4)](#0152--addresses-with-a-closing-slash-and-links-checked-in-the-sweep-plat-6-cover-4) | active |
+| [0153 — Redirects are registered, to a page or an address (REDIR-1 to REDIR-5)](#0153--redirects-are-registered-to-a-page-or-an-address-redir-1-to-redir-5) | active |
+| [0154 — The live site's icons, as committed files, drawn by name (ICON-1 to ICON-4)](#0154--the-live-sites-icons-as-committed-files-drawn-by-name-icon-1-to-icon-4) | active. Replaces 0148's stand-ins for the logo and the social icons (REQUIREMENTS-v8 section 2, row 3) |
 
 <!-- /index -->
 
@@ -2121,3 +2123,24 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **The host sends a page path ending in a slash to the path without it** (301, its query kept). Core refuses a stored path with a closing slash, so the redirect hides no page; the root, `/admin` and the media route are left alone, and the address it sends to starts with a single slash, so it can't name another site. Any site on the CMS gets links written this way: the live site ran with trailing slashes, and pasted links have them.
 - **The usafacts app draws every stored address through `publicHref`:** an address on this site in its page's stored form (no closing slash; query and anchor kept), so a reader isn't redirected; an address on another site written without its scheme (`www.bls.gov/cpi/`) gets `https://`, where the browser would have read it as a path here; an address the export broke (`[object Object]`) draws its text. The app's own literal links were corrected.
 - **The sweep asks for every distinct link to this site** on the swept pages, without following a redirect, and lists those that don't answer 200 with the pages they're on (`internalLinks` in result.json).
+
+## 0153 — Redirects are registered, to a page or an address (REDIR-1 to REDIR-5)
+
+**Status:** active.
+
+- **`cms_redirects` holds a page by id or an address,** and who made it ("person", "import" or "move"). A redirect to a page follows it when it moves; one made by a move is the same kind of row. Migration 0010 (usafacts; the next number in each app) marks the old rows "move".
+- **The rules (REDIR-4):** a published page always wins, and a page published at a path removes the redirect there. Chains are stored as their end and followed when read, so the site never answers with a redirect to another redirect, and a loop is refused. A redirect matches with or without a closing slash, in one 301, keeping the request's query. A from-path is cleaned as the browser reads it, so `//host`, backslashes and encoded slashes can't name another site: only a registered address leads off the site. Deleting a page removes the redirects that end at it, and the dialog names them.
+- **Who may change them:** whoever passes the `publish` rule of `access.redirects`, else of `*`. Everyone signed in can see them.
+- **In the editor:** a Redirects screen (list, search, add, remove with Undo) and "Other addresses" in a page's panel. **Many at once:** `cms redirects import <file>` and `export`, over "from, to" CSV; a line that can't work is reported and left out.
+- **usafacts:** `redirects.csv` (appendix A's 34) is loaded by `bun run redirects:load`, which `import:full` runs after the load. The sweep counts a link to a redirect whose end answers 200 as working.
+
+## 0154 — The live site's icons, as committed files, drawn by name (ICON-1 to ICON-4)
+
+**Status:** active. Replaces 0148's stand-ins for the logo and the social icons (REQUIREMENTS-v8 section 2, row 3).
+
+- **The 158 files** are in `apps/usafacts/src/icons/svg`, unchanged and named as in the source. `Icon` draws one by name, at the width its name carries in the file's proportions, or at the file's own size. The files already draw in `currentColor`, except the logo's black wordmark and `location-pin`, which the live site uses as a mask; no color is rewritten.
+- **Readers don't get the set:** the server reads it once at start; in the browser each file is a chunk of its own, and an island reuses the icons the server drew, loading only one it shows later (play after pause). The editor's preview loads an icon when it first draws it.
+- **Each stand-in was replaced by the icon the live component uses,** read from its source: the header's logo, search, More chevron and menu; the footer's logo and social buttons; the update status; every hand-drawn arrow, chevron, close, play and download; the banners' waves. Not from the set: the headline's countdown ring (an animated stroke), and How We Can Help's magnifier, whose file isn't among the 158 (`search-64` is drawn).
+- **`check` fails on a drawn shape** (`path`, `circle`, `rect` …) in the app's components outside the icons folder (`scripts/inline-svg.ts`).
+- **A stored icon name** draws its icon; a button's size-free name takes its `-16` or `-22` file. A name the set lacks draws nothing, is marked `data-icon-missing`, and the sweep lists it.
+
