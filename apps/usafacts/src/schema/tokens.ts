@@ -449,9 +449,8 @@ export const tokens = {
     "underline-offset": { $value: "20%" },
   },
   button: {
-    // The live site's buttons draw 150% (the recorded pages); cms-application's source says 145% (CORE-1516), a change
-    // the live site doesn't have yet. The live site is what is matched.
-    "line-height": { $value: "150%" },
+    // .button's own 145% (CORE-1516). A button that also carries cta-text draws that class's 150% (button.css).
+    "line-height": { $value: "145%" },
   },
   // globals.css: the header's height.
   size: {

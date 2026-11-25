@@ -61,3 +61,10 @@
     padding: var(--spacing-L);
   }
 }
+
+/* As live's Submit ("button ... body-sm"): body-sm's type. */
+.uf-btn.uf-quiz-submit {
+  font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
+  line-height: var(--type-body-sm-line-height);
+}

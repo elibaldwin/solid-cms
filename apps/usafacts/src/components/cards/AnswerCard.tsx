@@ -78,7 +78,7 @@ export default function AnswerCard(props: { answerPage?: unknown; openInSameWind
                 </span>
                 <Show when={size() === "small"}>
                   <span class="uf-answer-card-cta" data-below-md="">
-                    <span class="uf-btn" data-look="outline" data-size="small">
+                    <span class="uf-btn uf-btn-cta" data-look="outline" data-size="small">
                       Read more
                     </span>
                   </span>

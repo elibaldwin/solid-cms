@@ -53,7 +53,7 @@ export default function Quiz(props: { question?: RichTextValue; options?: string
               )}
             </For>
           </fieldset>
-          <button type="submit" class="uf-btn" data-size="small" disabled={!chosen()}>
+          <button type="submit" class="uf-btn uf-quiz-submit" data-size="small" disabled={!chosen()}>
             Submit
           </button>
         </form>
