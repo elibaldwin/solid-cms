@@ -50,7 +50,7 @@ function pagesOf(component: string, partTypes: Map<string, Set<string>>): number
   return [...(partTypes.get(component) ?? [])].reduce((sum, type) => sum + (coverage.types[type]?.pages ?? 0), 0);
 }
 
-export async function writeReport(options: { outDir: string; pagesDir: string; results: PageResult[]; recordings: Record<string, RecordingMeta>; asked: string[]; tokens: TokenIndex; rules: readonly Rule[]; sample: string[]; save?: string; whole: boolean }) {
+export async function writeReport(options: { outDir: string; pagesDir: string; results: PageResult[]; recordings: Record<string, RecordingMeta>; asked: string[]; tokens: TokenIndex; rules: readonly Rule[]; sample: string[]; save?: string; whole: boolean; excluded?: string[] }) {
   const { outDir, pagesDir, results, tokens } = options;
   const tallies = new Map<string, Map<number, Tally>>();
   const mismatches = new Map<string, Map<number, Map<string, { kind: Kind; live: string; here: string; count: number; text?: string; size?: number }>>>();
@@ -150,6 +150,7 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
     "",
     ...options.rules.map((rule) => `- ${rule.name}: ${rule.reason}`),
     "",
+    ...(options.excluded?.length ? ["## Left out: not loaded within the limit (FID-16)", "", ...options.excluded.map((path) => `- ${path}`), ""] : []),
     "## Recordings (FID-13)",
     "",
     `${options.asked.length === 0 ? "No page was asked of usafacts.org in this run." : `Asked usafacts.org in this run: ${options.asked.join(", ")}.`} Each page's recording, and when it was made:`,

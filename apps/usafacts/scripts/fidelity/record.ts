@@ -1,5 +1,6 @@
 import type { Browser, BrowserContext, Page } from "@playwright/test";
-import { existsSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { hostOfUrl, settle } from "../production";
@@ -56,14 +57,15 @@ export const readMeta = async (dir: string): Promise<RecordingMeta> => JSON.pars
  * The page's walk, the same when it is recorded and when it is replayed, so a replay asks for what the recording got:
  * loaded at the first width and scrolled through, then at each other width.
  */
-export async function walk(page: Page, url: string, each: (width: number) => Promise<void>, options: { limitMs?: number; hideConsent?: boolean } = {}): Promise<{ status: number | null; timedOut: boolean }> {
+export async function walk(page: Page, url: string, each: (width: number) => Promise<void>, options: { limitMs?: number; hideConsent?: boolean; dwellMs?: number; quietMs?: number } = {}): Promise<{ status: number | null; timedOut: boolean }> {
   const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 45_000 });
   if (options.hideConsent) await page.addStyleTag({ content: HIDE_CONSENT });
   let timedOut = false;
   for (const width of WIDTHS) {
     if (width !== WIDTHS[0]) await page.setViewportSize({ width, height: 844 });
     else await page.setViewportSize({ width, height: 900 });
-    const settled = await settle(page, options.limitMs ?? 40_000, { dwellMs: 400 });
+    // A page fetched over the network dwells at each screenful until it is quiet; one replayed has nothing to wait for.
+    const settled = await settle(page, options.limitMs ?? 40_000, { dwellMs: options.dwellMs ?? 400, quietMs: options.quietMs });
     timedOut ||= settled.timedOut;
     await each(width);
   }
@@ -120,10 +122,34 @@ export function finalUrl(dir: string, url: string): string {
   return at;
 }
 
+/**
+ * The archive a replay reads: a copy of the recording without the requests that got no answer while it was made (an
+ * image the host never answered, a request cut off as the page closed). Playwright's replay holds such a request open
+ * for ever; without it, the request is refused at once, as a failed one is. The recording itself is kept as it is.
+ */
+export function replayable(har: string): string {
+  const copy = har.replace(/\.har\.zip$/, ".replay.har.zip");
+  if (existsSync(copy) && statSync(copy).mtimeMs >= statSync(har).mtimeMs) return copy;
+  const unzip = Bun.spawnSync(["unzip", "-p", har, "har.har"]);
+  if (unzip.exitCode !== 0) return har;
+  const parsed = JSON.parse(unzip.stdout.toString()) as { log: { entries: { response: { status: number } }[] } };
+  parsed.log.entries = parsed.log.entries.filter((entry) => entry.response.status > 0);
+  const scratch = mkdtempSync(join(tmpdir(), "fidelity-har-"));
+  try {
+    writeFileSync(join(scratch, "har.har"), JSON.stringify(parsed));
+    copyFileSync(har, `${copy}.part`);
+    if (Bun.spawnSync(["zip", "-q", "-j", `${copy}.part`, join(scratch, "har.har")]).exitCode !== 0) return har;
+    renameSync(`${copy}.part`, copy);
+    return copy;
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
 /** A context that answers every request from a recording, and refuses whatever isn't in it: the network stays closed. */
 export async function replayContext(browser: Browser, dir: string): Promise<BrowserContext> {
   const context = await browser.newContext(contextOptions(browser));
-  await context.routeFromHAR(harOf(dir), { notFound: "abort" });
+  await context.routeFromHAR(replayable(harOf(dir)), { notFound: "abort" });
   // What was held back when the page was recorded is held back again: the archive keeps it as a request with no answer.
   await context.route((url) => HELD_BACK.test(url.hostname), (route) => route.abort("blockedbyclient"));
   return context;

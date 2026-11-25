@@ -84,7 +84,7 @@ export const toolPort = (base: number) => base + Number(process.env.CMS_PORT_OFF
  * what draws only in view (a chart in a frame of its own) has drawn. Ends back at the top. Says whether the limit was
  * reached.
  */
-export async function settle(page: Page, limitMs: number, options: { dwellMs?: number } = {}): Promise<{ timedOut: boolean }> {
+export async function settle(page: Page, limitMs: number, options: { dwellMs?: number; quietMs?: number } = {}): Promise<{ timedOut: boolean }> {
   const deadline = Date.now() + limitMs;
   const left = () => Math.max(0, deadline - Date.now());
   let timedOut = false;
@@ -118,11 +118,24 @@ export async function settle(page: Page, limitMs: number, options: { dwellMs?: n
       for (let y = 0; y < height && left() > 0; y += step) {
         await page.evaluate((top) => scrollTo(0, top), y);
         await Bun.sleep(dwell > 0 ? dwell : 120);
-        if (dwell > 0) await quiet(300, 3000);
+        if (dwell > 0) await quiet(options.quietMs ?? 300, 3000);
       }
       await page.evaluate(() => scrollTo(0, 0));
     });
-    await within((ms) => page.waitForFunction(() => [...document.images].every((image) => image.complete) && document.fonts.status === "loaded", undefined, { timeout: ms }));
+    // An image that isn't shown (a lazy one in a closed part), or that lies outside the viewport across (a carousel's
+    // other slides), never loads, and is nothing to wait for.
+    await within((ms) =>
+      page.waitForFunction(
+        () =>
+          [...document.images].every((image) => {
+            if (image.complete || !image.checkVisibility()) return true;
+            const rect = image.getBoundingClientRect();
+            return rect.right <= 0 || rect.left >= innerWidth;
+          }) && document.fonts.status === "loaded",
+        undefined,
+        { timeout: ms },
+      ),
+    );
     await quiet(500, 5000);
     await page.evaluate(() => scrollTo(0, 0)).catch(() => {});
     if (left() === 0) timedOut = true;

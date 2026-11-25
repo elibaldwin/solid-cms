@@ -1,47 +1,63 @@
 import { FRAGMENT, walkBlocks, type Block } from "@cms/core";
 import { chromium, type Browser, type BrowserContext, type Page } from "@playwright/test";
-import { existsSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { fidelitySample } from "../src/fidelity-sample";
+import type { SamplePage } from "../src/sample";
 import { collect, type Collected, type CollectOptions } from "./fidelity/collect";
 import { liveRoot, recordMissing } from "./fidelity/live";
-import { contextOptions, finalUrl, hasRecording, LIVE, readMeta, recordingDir, replayContext, slug, walk, WIDTHS, type RecordingMeta } from "./fidelity/record";
+import { contextOptions, finalUrl, hasRecording, LIVE, readMeta, recordingDir, replayable, replayContext, slug, walk, WIDTHS, type RecordingMeta } from "./fidelity/record";
 import { writeReport, type PageResult } from "./fidelity/report";
 import { RULES, scorePage } from "./fidelity/score";
 import { flatTokens, type TokenIndex } from "./fidelity/tokens";
 import { startProduction, toolPort, type Production } from "./production";
 import { openReadOnly, readFragments, table } from "./stored";
 
-// FID-2 to FID-7 and FID-13: measures how close each component is to the live site's, on the fidelity sample
+// FID-2 to FID-7, FID-13 and FID-16: measures how close each component is to the live site's, on the fidelity sample
 // (src/fidelity-sample.ts), at 1280 and 390 wide. The live pages come from their recordings (FID-13), made the first
-// time a page is needed; this app from its production build in the measurement mode (FID-1). Writes
-// .data/fidelity/report.md, table.json and a sheet per component.
-//   bun run fidelity                                  records what is missing, builds, measures, reports
+// time a page is needed; this app from its production build in the measurement mode (FID-1), with what its pages fetch
+// from other hosts recorded once and replayed too. Whatever is measured, the whole sample is scored, so a run on a few
+// pages merges into the last full table. Writes .data/fidelity/report.md, table.json and a sheet per component.
+//   bun run fidelity                                  records what is missing, builds, measures every page, reports
+//   bun run fidelity --component RichText             measures the sample pages that hold a component (repeatable)
+//   bun run fidelity --part header                    the same for a part of the shell
 //   bun run fidelity --no-build --only /articles/     measures the sample paths that contain the text
+//   bun run fidelity --page /economy                  measures a page by its path (repeatable)
 //   bun run fidelity --score-only                     scores and reports what was collected last
-//   bun run fidelity --no-record                      measures only the pages already recorded
-//   bun run fidelity --keep-live                      measures this site again and keeps the live side's last measure
-//   bun run fidelity --save M44                       keeps this run's table, to compare later runs with (FID-12)
-//   bun run fidelity --refresh-live <path>            asks usafacts.org for that page again (repeat for more)
+//   bun run fidelity --save M45                       a milestone's run: shoots every page and keeps its table (FID-12)
+//   bun run fidelity --shots                          shoots the measured pages again for the sheets
+//   bun run fidelity --refresh-here                   records again what this site's pages fetch from other hosts
+//   bun run fidelity --refresh-live <path>            asks usafacts.org for that page again (repeatable)
 
 const { values: args } = parseArgs({
   options: {
     "no-build": { type: "boolean", default: false },
     "score-only": { type: "boolean", default: false },
     "no-record": { type: "boolean", default: false },
+    "no-score": { type: "boolean", default: false },
     save: { type: "string" },
-    "keep-live": { type: "boolean", default: false },
+    shots: { type: "boolean", default: false },
     only: { type: "string" },
+    component: { type: "string", multiple: true, default: [] },
+    part: { type: "string", multiple: true, default: [] },
+    page: { type: "string", multiple: true, default: [] },
+    "pages-dir": { type: "string" },
+    "refresh-here": { type: "boolean", default: false },
     url: { type: "string" },
-    workers: { type: "string", default: "3" },
+    workers: { type: "string", default: "4" },
     "refresh-live": { type: "string", multiple: true, default: [] },
   },
 });
 const app = resolve(import.meta.dir, "..");
 const outDir = join(app, ".data/fidelity");
-const pagesDir = join(outDir, "pages");
+const pagesDir = args["pages-dir"] ? resolve(args["pages-dir"]) : join(outDir, "pages");
+const hereHostsDir = join(outDir, "here-hosts");
+const indexFile = join(outDir, "index.json");
+/** How long a page is waited on before the side is counted as not loaded (FID-16). */
+const LIMIT_MS = 40_000;
 
 /** The live site's shell parts, which aren't blocks, found by a short list of selectors (FID-1). */
 export const LIVE_PARTS: Record<string, string> = {
@@ -58,10 +74,34 @@ const LIVE_OPTIONS: CollectOptions = { idAttribute: "builder-id", nameAttribute:
 const HERE_OPTIONS: CollectOptions = { idAttribute: "data-fid-id", nameAttribute: "data-fid-c", partAttribute: "data-fid-part", partSelectors: {}, ignore: ".uf-skip" };
 
 const log = (line: string) => console.error(line);
-const sample = fidelitySample.filter((page) => !args.only || page.path.includes(args.only));
 const fileOf = (path: string, side: string, width: number, ext: string) => join(pagesDir, slug(path), `${side}-${width}.${ext}`);
 
-async function measureSide(context: BrowserContext, url: string, side: "live" | "here", path: string): Promise<{ status: number | null; timedOut: boolean }> {
+/** The pages a run measures: all of them, or those that hold a named component or part, or match a path. */
+function measuredPages(): readonly SamplePage[] {
+  let pages = fidelitySample;
+  if (args.only) pages = pages.filter((page) => page.path.includes(args.only!));
+  if (args.page!.length) pages = pages.filter((page) => args.page!.includes(page.path));
+  const names = [...args.component!, ...args.part!.map((name) => `shell:${name}`)];
+  if (names.length > 0) {
+    if (!existsSync(indexFile)) throw new Error("No index of which pages hold which component yet: run a full measure first.");
+    const index = JSON.parse(readFileSync(indexFile, "utf8")) as Record<string, string[]>;
+    const paths = new Set(names.flatMap((name) => index[name] ?? []));
+    for (const name of names) if (!index[name]) log(`no sample page holds ${name}`);
+    pages = pages.filter((page) => paths.has(page.path));
+  }
+  return pages;
+}
+
+/** What the live side's measure depends on: the collector, its options, and the recording. Unchanged, it stands. */
+const collectorSource = readFileSync(join(import.meta.dir, "fidelity/collect.ts"), "utf8");
+async function liveHash(dir: string): Promise<string> {
+  const meta = await readMeta(dir);
+  return createHash("sha256").update(collectorSource).update(JSON.stringify(LIVE_OPTIONS)).update(meta.at).update(String(statSync(join(dir, "page.har.zip")).size)).digest("hex");
+}
+
+type Load = { status: number | null; timedOut: boolean; refused?: number };
+
+async function measureSide(context: BrowserContext, url: string, side: "live" | "here", path: string, options: { dwellMs: number; shots: boolean }): Promise<Load> {
   const page: Page = await context.newPage();
   try {
     return await walk(
@@ -70,12 +110,56 @@ async function measureSide(context: BrowserContext, url: string, side: "live" | 
       async (width) => {
         const collected: Collected = await page.evaluate(collect, side === "live" ? LIVE_OPTIONS : HERE_OPTIONS);
         await writeFile(fileOf(path, side, width, "json"), JSON.stringify(collected));
-        await writeFile(fileOf(path, side, width, "jpg"), await page.screenshot({ fullPage: true, type: "jpeg", quality: 70, timeout: 60_000 }));
+        if (options.shots || !existsSync(fileOf(path, side, width, "jpg"))) await writeFile(fileOf(path, side, width, "jpg"), await page.screenshot({ fullPage: true, type: "jpeg", quality: 70, timeout: 60_000 }));
       },
-      { hideConsent: side === "live", limitMs: 40_000 },
+      { hideConsent: side === "live", limitMs: LIMIT_MS, dwellMs: options.dwellMs, quietMs: options.dwellMs < 400 ? 100 : 300 },
     );
   } finally {
     await page.close().catch(() => {});
+  }
+}
+
+/**
+ * This site's side: what a page fetches from other hosts (charts' frames, thumbnails, fonts) is recorded the first time
+ * and replayed after, with what isn't in it refused, so a run waits on nothing but this site.
+ */
+async function measureHere(browser: Browser, base: string, page: SamplePage, shots: boolean): Promise<Load> {
+  const har = join(hereHostsDir, `${slug(page.path)}.har.zip`);
+  const replaying = existsSync(har);
+  const context = await browser.newContext(contextOptions(browser));
+  const others = new RegExp(`^https?://(?!${base.replace(/^https?:\/\//, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`);
+  let refused = 0;
+  if (replaying) {
+    await context.routeFromHAR(replayable(har), { url: others, notFound: "abort" });
+    context.on("requestfailed", (request) => void (others.test(request.url()) && refused++));
+  } else await context.routeFromHAR(har, { url: others, update: true, updateContent: "attach" });
+  try {
+    return { ...(await measureSide(context, base + page.path, "here", page.path, { dwellMs: replaying ? 150 : 400, shots })), refused };
+  } finally {
+    await context.close();
+  }
+}
+
+async function measurePage(browser: Browser, base: string, page: SamplePage, shots: boolean): Promise<{ live: Load; here: Load } | undefined> {
+  const dir = recordingDir(liveRoot, page.path);
+  if (!hasRecording(dir)) {
+    log(`no recording: ${page.path}`);
+    return undefined;
+  }
+  await mkdir(join(pagesDir, slug(page.path)), { recursive: true });
+  const hashFile = join(pagesDir, slug(page.path), "live.hash");
+  const hash = await liveHash(dir);
+  const keep = existsSync(hashFile) && readFileSync(hashFile, "utf8") === hash && WIDTHS.every((width) => existsSync(fileOf(page.path, "live", width, "json")));
+  const liveContext = keep ? undefined : await replayContext(browser, dir);
+  try {
+    const [live, here] = await Promise.all([
+      keep ? Promise.resolve<Load>({ status: 200, timedOut: false }) : measureSide(liveContext!, finalUrl(dir, LIVE + page.path), "live", page.path, { dwellMs: 150, shots }),
+      measureHere(browser, base, page, shots),
+    ]);
+    if (!keep && !live.timedOut) await writeFile(hashFile, hash);
+    return { live, here };
+  } finally {
+    await liveContext?.close();
   }
 }
 
@@ -85,7 +169,7 @@ async function storedTypes(): Promise<Map<string, Map<string, string>>> {
   try {
     const fragments = await readFragments(db);
     const out = new Map<string, Map<string, string>>();
-    for (const page of sample) {
+    for (const page of fidelitySample) {
       const { rows } = await db.query<{ blocks: Block[] | null }>(`select blocks from ${table(page.type)} where stage = 'published' and path = $1`, [page.path]);
       const types = new Map<string, string>();
       const seen = new Set<string>();
@@ -139,57 +223,85 @@ let production: Production | undefined;
 let browser: Browser | undefined;
 try {
   await mkdir(pagesDir, { recursive: true });
-  const asked = args["no-record"] ? [] : await recordMissing(sample.map((page) => page.path), args["refresh-live"] ?? [], log);
+  await mkdir(hereHostsDir, { recursive: true });
+  const measured = measuredPages();
+  const whole = measured.length === fidelitySample.length;
+  const asked = args["no-record"] ? [] : await recordMissing(measured.map((page) => page.path), args["refresh-live"] ?? [], log);
   browser = await chromium.launch({ headless: true });
   if (!args["score-only"]) {
+    if (args["refresh-here"]) for (const page of measured) await rm(join(hereHostsDir, `${slug(page.path)}.har.zip`), { force: true });
     production = args.url ? undefined : await startProduction({ name: "fidelity", port: toolPort(4652), build: !args["no-build"], env: { CMS_FIDELITY_MARKS: "1" } });
     const base = (args.url ?? production!.url).replace(/\/+$/, "");
-    const hereContext = await browser.newContext(contextOptions(browser));
-    let next = 0;
-    const workers = Array.from({ length: Number(args.workers) }, async () => {
-      while (next < sample.length) {
-        const page = sample[next++]!;
-        const dir = recordingDir(liveRoot, page.path);
-        if (!hasRecording(dir)) {
-          log(`no recording: ${page.path}`);
-          continue;
-        }
-        await mkdir(join(pagesDir, slug(page.path)), { recursive: true });
-        log(`${next} of ${sample.length}: ${page.path}`);
-        const liveContext = await replayContext(browser!, dir);
-        try {
-          // The live side replays the same recording every time, so its last measure stands unless the collector changed.
-          const keep = args["keep-live"] && WIDTHS.every((width) => existsSync(fileOf(page.path, "live", width, "json")));
-          const [live, here] = await Promise.all([keep ? Promise.resolve({ status: 200, timedOut: false }) : measureSide(liveContext, finalUrl(dir, LIVE + page.path), "live", page.path), measureSide(hereContext, base + page.path, "here", page.path)]);
-          await writeFile(join(pagesDir, slug(page.path), "loads.json"), JSON.stringify({ live, here }));
-        } catch (error) {
-          log(`  couldn't measure ${page.path}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
-        } finally {
-          await liveContext.close();
-        }
-      }
-    });
-    await Promise.all(workers);
-    await hereContext.close();
-  }
-  const types = await storedTypes();
-  const results: PageResult[] = [];
-  const recordings: Record<string, RecordingMeta> = {};
-  for (const page of sample) {
-    const dir = recordingDir(liveRoot, page.path);
-    if (hasRecording(dir)) recordings[page.path] = await readMeta(dir);
-    // A page the live site doesn't answer has nothing to compare with.
-    if (recordings[page.path]?.status !== 200) continue;
-    for (const width of WIDTHS) {
-      const [livePath, herePath] = [fileOf(page.path, "live", width, "json"), fileOf(page.path, "here", width, "json")];
-      if (!existsSync(livePath) || !existsSync(herePath)) continue;
-      const live = JSON.parse(await readFile(livePath, "utf8")) as Collected;
-      const here = JSON.parse(await readFile(herePath, "utf8")) as Collected;
-      results.push({ path: page.path, type: page.type, width, score: scorePage(live, here, types.get(page.path) ?? new Map()) });
+    const shots = Boolean(args.save || args.shots);
+    const started = performance.now();
+    const loads = new Map<string, { live: Load; here: Load }>();
+    const run = async (pages: readonly SamplePage[], workers: number) => {
+      let next = 0;
+      await Promise.all(
+        Array.from({ length: workers }, async () => {
+          while (next < pages.length) {
+            const page = pages[next++]!;
+            log(`${next} of ${pages.length}: ${page.path}`);
+            try {
+              const began = performance.now();
+              const load = await measurePage(browser!, base, page, shots);
+              if (load) loads.set(page.path, load);
+              const late = load ? (["live", "here"] as const).filter((side) => load[side].timedOut) : [];
+              if (late.length) log(`  ${page.path}: ${late.join(" and ")} reached the limit (${Math.round((performance.now() - began) / 1000)} s)`);
+            } catch (error) {
+              log(`  couldn't measure ${page.path}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
+            }
+          }
+        }),
+      );
+    };
+    await run(measured, Number(args.workers));
+    // A side that reached the limit is measured again, alone; if it still does, it isn't scored half-loaded.
+    const slow = measured.filter((page) => loads.get(page.path)?.here.timedOut || loads.get(page.path)?.live.timedOut);
+    if (slow.length > 0) {
+      log(`again, alone: ${slow.length} page${slow.length === 1 ? "" : "s"} that reached the limit`);
+      await run(slow, 1);
     }
+    for (const page of measured) {
+      const load = loads.get(page.path);
+      if (!load) continue;
+      const excluded = load.here.timedOut || load.live.timedOut;
+      if (excluded) log(`  left out, not loaded within ${LIMIT_MS / 1000} s: ${page.path}`);
+      if ((load.here.refused ?? 0) > 0) log(`  ${page.path}: ${load.here.refused} requests to other hosts were refused: not answered when it was recorded, or not in its recording (--refresh-here records it again)`);
+      await writeFile(join(pagesDir, slug(page.path), "loads.json"), JSON.stringify({ ...load, excluded }));
+    }
+    log(`Measured ${measured.length} page${measured.length === 1 ? "" : "s"} in ${Math.round((performance.now() - started) / 1000)} s, ${args.workers} at a time.`);
   }
-  await writeReport({ outDir, pagesDir, results, recordings, asked, tokens: await tokenIndex(browser), rules: RULES, sample: sample.map((page) => page.path), save: args.save, whole: !args.only });
-  log(`Wrote ${join(outDir, "report.md")}.`);
+  if (!args["no-score"]) {
+    const types = await storedTypes();
+    const results: PageResult[] = [];
+    const recordings: Record<string, RecordingMeta> = {};
+    const excluded: string[] = [];
+    for (const page of fidelitySample) {
+      const dir = recordingDir(liveRoot, page.path);
+      if (hasRecording(dir)) recordings[page.path] = await readMeta(dir);
+      // A page the live site doesn't answer has nothing to compare with; one that didn't load isn't scored half-loaded.
+      if (recordings[page.path]?.status !== 200) continue;
+      const loadsFile = join(pagesDir, slug(page.path), "loads.json");
+      if (existsSync(loadsFile) && (JSON.parse(await readFile(loadsFile, "utf8")) as { excluded?: boolean }).excluded) {
+        excluded.push(page.path);
+        continue;
+      }
+      for (const width of WIDTHS) {
+        const [livePath, herePath] = [fileOf(page.path, "live", width, "json"), fileOf(page.path, "here", width, "json")];
+        if (!existsSync(livePath) || !existsSync(herePath)) continue;
+        const live = JSON.parse(await readFile(livePath, "utf8")) as Collected;
+        const here = JSON.parse(await readFile(herePath, "utf8")) as Collected;
+        results.push({ path: page.path, type: page.type, width, score: scorePage(live, here, types.get(page.path) ?? new Map()) });
+      }
+    }
+    // Which sample pages hold each component and part, for --component and --part.
+    const index: Record<string, string[]> = {};
+    for (const result of results) for (const [name, tally] of Object.entries(result.score.components)) if ((tally.presence[1] > 0 || tally.instances > 0) && !index[name]?.includes(result.path)) (index[name] ??= []).push(result.path);
+    await writeFile(indexFile, JSON.stringify(index));
+    await writeReport({ outDir, pagesDir, results, recordings, asked, tokens: await tokenIndex(browser), rules: RULES, sample: fidelitySample.map((page) => page.path), save: args.save, whole, excluded });
+    log(`Wrote ${join(outDir, "report.md")}.`);
+  }
 } finally {
   await browser?.close();
   await production?.stop();
