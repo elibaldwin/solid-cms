@@ -16,6 +16,7 @@
 }
 .cms-annotation:focus-visible {
   outline: var(--focus-outline-width) dashed var(--palette-grey-400);
+  outline-offset: 0;
 }
 .cms-annotation-text {
   background-image: linear-gradient(to right, currentColor 33%, transparent 0%);

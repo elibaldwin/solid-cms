@@ -17,7 +17,13 @@ const CSV_CHARS = 100_000;
  * what the server rendered, which is also what a reader without script sees (CHART-3): the wrapper's image; with no
  * image, a plain table of the chart's data; and last, a line saying the chart isn't available.
  */
-export default function FlourishLive(props: { json?: unknown; remoteJsonUrl?: unknown; skeletonHeight?: SkeletonHeight }) {
+export default function FlourishLive(props: {
+  json?: unknown;
+  remoteJsonUrl?: unknown;
+  skeletonHeight?: SkeletonHeight;
+  /** A chart that is part of a card: no download menu and no data table, and its picture shown until it has drawn. */
+  card?: { image?: string; alt?: string };
+}) {
   const chart = useChart();
   // The key is read on the server only, and handed to the page with the chart that needs it.
   const key = isServer ? process.env.FLOURISH_API_KEY || undefined : undefined;
@@ -89,6 +95,18 @@ export default function FlourishLive(props: { json?: unknown; remoteJsonUrl?: un
       const title = figure.closest("figure")?.querySelector(".uf-chart-title")?.textContent;
       if (title) live.iframe?.setAttribute("title", title);
     };
+    // A card's chart starts with the card, as live's does: a carousel's slides beside the screen draw too.
+    if (props.card) {
+      start().catch(() => {
+        stopped = true;
+        clearTimeout(failed);
+        figure.dataset.state = "failed";
+      });
+      return () => {
+        stopped = true;
+        clearTimeout(failed);
+      };
+    }
     const near = new IntersectionObserver(
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return;
@@ -116,17 +134,24 @@ export default function FlourishLive(props: { json?: unknown; remoteJsonUrl?: un
         <div ref={box} class="uf-flourish-live" />
         <NoHydration>
           <div class="uf-flourish-fallback" data-flourish-key={live() ? key : undefined}>
-            <Show when={chart.image?.url} fallback={<Show when={rows()} fallback={<p class="uf-note">This chart isn't available here.</p>}>{table(chart.title ?? "Chart data", false)}</Show>}>
-              <Image asset={chart.image} alt={chart.title ?? ""} class="uf-chart-image" />
+            <Show
+              when={!props.card}
+              fallback={<Show when={props.card?.image}>{(image) => <img src={image()} alt={props.card?.alt ?? ""} width="298" height="239" loading="lazy" />}</Show>}
+            >
+              <Show when={chart.image?.url} fallback={<Show when={rows()} fallback={<p class="uf-note">This chart isn't available here.</p>}>{table(chart.title ?? "Chart data", false)}</Show>}>
+                <Image asset={chart.image} alt={chart.title ?? ""} class="uf-chart-image" />
+              </Show>
             </Show>
           </div>
         </NoHydration>
       </div>
       <NoHydration>
+        <Show when={!props.card}>
         {/* The data in words, for a reader who can't see the chart, and to download (CHART-4). */}
         <Show when={rows() && (chart.image?.url || live())}>{table(chart.title ? `${chart.title}: the data` : "The chart's data", true)}</Show>
         {/* The live site's round download button, at the card's top right: it opens to the image and the data. */}
         <DownloadMenu image={chart.image?.url} csv={csv()} title={chart.title} />
+        </Show>
       </NoHydration>
     </>
   );

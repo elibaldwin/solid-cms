@@ -1282,3 +1282,25 @@ The methodology is stored as the editor's HTML. Before, it printed as raw tags (
 - Every Datawrapper chart here shows its still image, as the owner chose (hosts.ts, DECISIONS 0145, 0149). Two consequences show on the sheets. The image carries the chart's own title and subtitle, which the live script embed leaves to the Chart wrapper, so the title shows twice. And a Datawrapper table is its full-length image (1,864 px on the impeachment page), not the live table with its search and pages.
 - **The still's pale edge** is the image's own white ground and margin: inside our element the PNG is white (255, 255, 255) from its first pixel. The card's ground around it is 247, 248, 243. We add no padding or background. Blending the image into the card (mix-blend-mode: multiply) would hide the edge without touching the chart; it's left for the owner's answer on Datawrapper.
 - **A chart-only still** (Datawrapper's plain.png, without the title, subtitle and footer) is untested. Asking Datawrapper's image host for it was refused here, so whether it exists is open.
+
+## v8 — M45: the answer card's chart
+
+How the live card draws its chart (page-card.tsx's MediaDisplay, flourish-live.tsx, page-card.module.css, dot-carousel.tsx):
+
+- **The template** is the card's own: the stored chart JSON is handed to Flourish's Live API whole, with its own
+  `base_visualisation_id`. The sampled cards use 21834980, a `big_number` chart. No id is set over it. The state turns
+  the chart's backgrounds off (`layout.background_color_enabled: false`, `color_background` transparent,
+  `chart_bg.background_color_enabled: false`). There is no skeleton, and the chart starts when the card mounts.
+- **The frame's size:** a large card's box is 298 by 239, the frame 100% wide and 239 tall (`!important`). A small card's
+  box is 239 tall on a phone and 187 by 150 from md up, the frame 239 and then 150 tall. An aside card's box is 74 by 59,
+  with `state.simplified: true`.
+- **The image:** the card's image stays in the box but is hidden whenever there is a chart. It shows only when the card
+  has no chart.
+- **Pointer events** reach the frame, except in DotCarousel, which sets `pointer-events: none` and `touch-action: none`
+  on an answer card's iframe so a swipe moves the slides.
+
+Here, at first, the card showed its image of the chart in place of the chart. The concern was structural, not about what
+the chart does: an island can't sit inside a static component, so a live chart meant making the whole card an island.
+The owner said the cards' template draws no controls. So the card is now an island and draws its chart as live does,
+with the card's picture as the fallback while the chart draws, when the key is unset, and when the frame fails. Its
+FlourishLive has no download menu or data table. In DotCarousel the frame takes no pointer.

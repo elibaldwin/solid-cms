@@ -192,9 +192,9 @@ export const imported = [
       ),
     },
   }),
-  component(deferred(() => import("../components/cards/AnswerCard")), {
+  component(islands["Answer Card"], {
     name: "Answer Card",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
       answerPage: f.ref("answer-page", { select: { title: true, path: true, answerCard: true, question: {} } }),
