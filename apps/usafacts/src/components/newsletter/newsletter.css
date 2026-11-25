@@ -201,10 +201,11 @@
   align-items: flex-start;
   gap: var(--spacing-XXS);
 }
+/* The letter at its own size (41 x 28). */
 .uf-nl-trigger-icon {
   flex: none;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: auto;
+  height: auto;
   color: var(--color-text-highlight);
 }
 .uf-nl-trigger-text {
@@ -231,6 +232,8 @@
 @media (--breakpoint-md) {
   .uf-nl-trigger-row {
     flex-direction: row;
+  }
+  .uf-nl-trigger[data-look="clear"] .uf-nl-trigger-row {
     align-items: center;
   }
   .uf-nl-trigger-text {

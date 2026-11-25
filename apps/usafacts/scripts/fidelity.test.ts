@@ -88,6 +88,16 @@ test("FID-3 and FID-8: blocks pair by id across the two sites' markup, and one w
   expect(percent(score.components.Card!.presence)).toBe(100);
 });
 
+test("FID-3: a block inside a fragment pairs with the live block of its own id", async () => {
+  const card = (attributes: string) => `<!doctype html><html><body><section ${attributes} style="padding: 20px"><p style="font: 16px/24px sans-serif">The card's line.</p><img alt="" width="40" height="40" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'/%3E"></section></body></html>`;
+  const live = await collected(card('builder-id="builder-c3"'), LIVE);
+  const here = await collected(card('data-fid-id="builder-f9__builder-c3" data-fid-c="Card"'), HERE);
+  const score = scorePage(live, here, new Map([["builder-c3", "Card"]]));
+  expect(score.components["Card"]!.presence).toEqual([2, 2]);
+  expect(score.components["Card"]!.instances).toBe(1);
+  expect(score.mismatches).toEqual([]);
+});
+
 test("FID-4: one color written two ways is one color, what only one side has is counted, and text hidden for the eye isn't measured", async () => {
   const live = await collected(page("live"), LIVE);
   const hidden = '<span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">Only for a screen reader</span>';

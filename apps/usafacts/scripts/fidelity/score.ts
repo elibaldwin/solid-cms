@@ -181,6 +181,15 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
   const hereOnlyAllowed = (run: CollectedRun) => rules.some((rule) => rule.hereOnlyText?.test(run.text));
   const liveOwners = owners(live, types, rules);
   const hereOwners = owners(here, types, rules);
+  // A block inside a fragment is "<instance>__<block>" here; the live page names it by the block's own id.
+  for (const [key, owner] of hereOwners) {
+    const inFragment = key.match(/^b:[^#]*__([^#]+)#(\d+)$/);
+    if (!inFragment || liveOwners.has(key)) continue;
+    const own = `b:${inFragment[1]}#${inFragment[2]}`;
+    if (!liveOwners.has(own) || hereOwners.has(own)) continue;
+    hereOwners.delete(key);
+    hereOwners.set(own, { ...owner, key: own });
+  }
   const leftLive: { run: CollectedRun; owner: Owner }[] = [];
   const leftHere: { run: CollectedRun; owner: Owner }[] = [];
 
