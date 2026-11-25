@@ -409,40 +409,122 @@
   white-space: nowrap;
 }
 
-/* Sources: a disclosure that lists each source. */
-/* Closed, the sources read as the live line does: "Source: the agencies", and an arrow. */
-.uf-sources summary {
+/* Sources (sources-modal.tsx): the line "Source: the first agency", in cta-text with its arrow, opens a panel from
+   the right (the whole screen on a phone): "Source" or "Sources" in display-3, then each agency's fields, label in
+   display-4 over its value in secondary body-md. With more than one agency, each folds. */
+.uf-sources {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  font-size: var(--type-cta-text-font-size);
+  font-weight: var(--type-cta-text-font-weight);
+  line-height: var(--type-cta-text-line-height);
+  text-align: left;
   cursor: pointer;
-  list-style: none;
-  font-size: var(--type-body-sm-font-size);
-  line-height: var(--type-body-sm-line-height);
-  font-weight: 500;
 }
-.uf-sources summary::-webkit-details-marker {
-  display: none;
-}
-.uf-sources summary:hover {
+/* Under the pointer the line turns magenta, not the button (cta-text hover:text-text-highlight on its inner line). */
+.uf-sources:hover .uf-sources-line {
   color: var(--color-text-highlight);
 }
 .uf-sources-arrow {
-  width: 1rem;
-  height: 1rem;
+  display: inline-flex;
+  width: var(--spacing-XXS);
+  height: var(--spacing-XXS);
   margin-left: var(--spacing-base-M);
   vertical-align: middle;
 }
-.uf-sources ul {
-  list-style: none;
-  margin: var(--spacing-XS) 0 0;
-  padding: 0;
+.uf-sources-body {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-S);
+  gap: var(--spacing-M);
+  padding: var(--spacing-S) var(--spacing-XS) var(--spacing-L);
+  overflow-y: auto;
+  color: var(--color-primary-on-white);
 }
-.uf-sources p {
+.uf-sources-title {
   margin: 0;
+  font-size: var(--type-display-3-font-size);
+  font-weight: var(--type-display-3-font-weight);
+  line-height: var(--type-display-3-line-height);
+  letter-spacing: var(--type-display-3-letter-spacing);
 }
-.uf-sources-agency {
-  font-weight: 600;
+.uf-sources-agencies,
+.uf-sources-agency,
+.uf-sources-entry {
+  display: flex;
+  flex-direction: column;
+}
+.uf-sources-list {
+  display: flex;
+  flex-direction: column;
+  padding-top: var(--spacing-M);
+}
+.uf-sources-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-base-M);
+}
+.uf-sources-field h3 {
+  margin: 0;
+  font-size: var(--type-display-4-font-size);
+  font-weight: var(--type-display-4-font-weight);
+  line-height: var(--type-display-4-line-height);
+  letter-spacing: var(--type-display-4-letter-spacing);
+}
+.uf-sources-field :is(p, a, li),
+.uf-sources-explanation {
+  margin: 0;
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
+  line-height: var(--type-body-md-line-height);
+}
+.uf-sources-field a {
+  text-decoration: underline solid var(--color-text-highlight) var(--link-underline-thickness);
+  text-underline-offset: var(--link-underline-offset);
+}
+.uf-sources-field a:is(:hover, :focus-visible) {
+  color: var(--color-text-highlight);
+}
+.uf-sources-field ul {
+  margin: 0;
+  padding-left: var(--spacing-XS);
+  list-style: disc outside;
+}
+.uf-sources-explanation {
+  margin-top: var(--spacing-XXS);
+}
+.uf-sources-after {
+  margin-top: var(--spacing-M);
+}
+.uf-sources-last {
+  margin-bottom: var(--spacing-L);
+}
+.uf-sources-fold {
+  border-bottom: 1px solid var(--color-hairline-on-white);
+}
+.uf-sources-fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-S);
+  padding: var(--spacing-S) 0;
+  list-style: none;
+  cursor: pointer;
+}
+.uf-sources-fold > summary::-webkit-details-marker {
+  display: none;
+}
+.uf-sources-fold[open] .uf-sources-chevron {
+  rotate: 180deg;
+}
+@media (--breakpoint-md) {
+  .uf-sources-body {
+    padding: var(--spacing-M) var(--spacing-mXL) var(--spacing-L);
+  }
 }
 
 /* Under the page's column: the guides that include it, a spacer's height below the blocks (the live Spacer XL). */

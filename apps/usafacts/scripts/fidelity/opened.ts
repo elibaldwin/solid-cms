@@ -64,7 +64,7 @@ export const STATES: readonly OpenedState[] = [
     how: "click",
     widths: BOTH,
     live: { css: "button[aria-label='open sources panel']" },
-    here: { css: anyDetails("main details.uf-sources") },
+    here: { css: "main button.uf-sources" },
     pages: ["/answers/what-percentage-of-public-school-funding-comes-from-the-federal-government/state/connecticut","/articles/how-many-americans-have-been-impeached"],
     nested: { name: "agency", live: { css: "button[aria-expanded]" }, here: { css: "details > summary" } },
   },
@@ -270,11 +270,25 @@ async function openOne(page: Page, name: string, how: "click" | "hover", opener:
   const target = page.locator("[data-fid-opener]").last();
   const inHeader = await target.evaluate((element) => element.closest("header") !== null).catch(() => false);
   if (inHeader) await page.evaluate(() => scrollTo(0, 0));
-  else await target.evaluate((element) => element.scrollIntoView({ block: "center" })).catch(() => {});
-  await page.waitForTimeout(150);
+  else {
+    await target.evaluate((element) => element.scrollIntoView({ block: "center" })).catch(() => {});
+    // A reader's last few pixels of scrolling, which a header that hides on scroll sees on both sides once their pages
+    // are listening.
+    await page.waitForTimeout(250);
+    await page.mouse.wheel(0, 12);
+  }
+  await page.waitForTimeout(400);
   await page.evaluate(noteShown);
   try {
-    if (how === "hover") await target.hover({ timeout: 3000 });
+    // Pressed where it stands, as a reader would: Playwright's own press scrolls the control first, and a scroll up
+    // brings back a header that hides on scroll.
+    const box = await target.boundingBox();
+    const onScreen = box && box.width > 0 && box.y >= 0 && box.y + box.height <= (page.viewportSize()?.height ?? 0);
+    const covered = onScreen ? await target.evaluate((element, [x, y]) => { const hit = document.elementFromPoint(x!, y!); return !hit || !(element === hit || element.contains(hit)); }, [box!.x + box!.width / 2, box!.y + box!.height / 2]) : true;
+    if (onScreen && !covered) {
+      if (how === "hover") await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+      else await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
+    } else if (how === "hover") await target.hover({ timeout: 3000 });
     else await target.click({ timeout: 3000 });
   } catch (error) {
     return { opened: false, why: `couldn't ${how} its control: ${plainReason(String(error))}` };
@@ -319,4 +333,26 @@ export function listControls(args: { states: { name: string; live: Opener }[]; l
     out.push({ text: label.slice(0, 60), tag: element.tagName.toLowerCase(), part: element.closest("header") ? "header" : element.closest("footer") ? "footer" : "main", covered });
   }
   return out;
+}
+
+/**
+ * Appendix B's "Header on scroll", reported and not scored: where the header's top is after scrolling down 600 px, and
+ * after scrolling back up 300.
+ */
+export async function headerOnScroll(page: Page): Promise<{ down: number; up: number } | null> {
+  const top = () => page.evaluate(() => {
+    const header = [...document.querySelectorAll("header")].find((each) => each.getBoundingClientRect().height > 0);
+    return header ? Math.round(header.getBoundingClientRect().top) : null;
+  });
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.waitForTimeout(150);
+  await page.evaluate(() => scrollTo(0, 600));
+  await page.waitForTimeout(700);
+  const down = await top();
+  await page.evaluate(() => scrollTo(0, 300));
+  await page.waitForTimeout(700);
+  const up = await top();
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.waitForTimeout(400);
+  return down === null || up === null ? null : { down, up };
 }

@@ -21,6 +21,7 @@ export interface PageResult {
   /** FID-9: the states opened on each side; FID-15: the live page's controls that open something. */
   states?: { live: StateResult[]; here: StateResult[] };
   controls?: NonNullable<Collected["controls"]>;
+  headerScroll?: { live: Collected["headerScroll"]; here: Collected["headerScroll"] };
 }
 
 /** FID-10: what "matches" means at the end of a component's milestone. */
@@ -59,6 +60,17 @@ function statesSection(results: readonly PageResult[]): string[] {
     "",
     retake.length ? `Opening a state asked for something a recording lacks on ${new Set(retake.map((result) => result.path)).size} pages: ${[...new Set(retake.map((result) => result.path))].join(", ")}. Retake each with \`--refresh-live <path>\`; the recorder opens the states (FID-9).` : "No state asked for anything its recording lacks.",
     `The recorder doesn't open ${[...unrecorded].join(", ")}: what they fetch (a video's player, a list a service fills) isn't measured, so their Refused count stays.`,
+    "",
+  );
+  // Appendix B's header on scroll: reported, not scored. Hidden is a top above the screen; back is a top at 0.
+  const scrolled = results.filter((result) => result.headerScroll?.live && result.headerScroll.here);
+  const agrees = (side: "live" | "here", result: PageResult) => {
+    const at = result.headerScroll![side]!;
+    return at.down < 0 && at.up >= -1;
+  };
+  lines.push(
+    "Header on scroll (reported, not scored): after scrolling down 600 px the header has slid away, and after scrolling back up 300 it is back:",
+    `live on ${scrolled.filter((result) => agrees("live", result)).length} of ${scrolled.length} page widths, here on ${scrolled.filter((result) => agrees("here", result)).length}.`,
     "",
   );
   lines.push("Left out, each with its reason:", "", ...LEFT_OUT.map((entry) => `- ${entry.name}: ${entry.reason}`), "");

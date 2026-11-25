@@ -3,10 +3,15 @@
   position: sticky;
   top: 0;
   z-index: 50;
+  transition: translate 300ms ease-in-out;
   height: var(--size-header-height);
   border-top: var(--spacing-base-L) solid var(--palette-magenta-500);
   background: var(--color-background-light);
   border-bottom: 1px solid var(--color-hairline-on-white);
+}
+/* Slid away while the reader scrolls down (header-container.tsx: -translate-y-full). */
+.uf-header[data-hidden] {
+  translate: 0 -100%;
 }
 .uf-header-bar {
   display: flex;
@@ -305,9 +310,6 @@
 }
 /* The sign-up sheet (subscribe.tsx): its close in the corner, the letter, the subscribe text in display-2 and the
    description under it, then the form, mXXL from the foot. */
-.uf-subscribe-sheet .uf-modal-head {
-  padding: var(--spacing-S) var(--spacing-XS) var(--spacing-base-L);
-}
 .uf-subscribe-body {
   display: flex;
   flex-direction: column;
@@ -338,9 +340,8 @@
   padding: 0 var(--spacing-XS) var(--spacing-mXXL);
 }
 @media (--breakpoint-md) {
-  .uf-subscribe-sheet .uf-modal-head {
+  .uf-subscribe-sheet .uf-panel-head {
     margin-bottom: var(--spacing-mXL);
-    padding-top: var(--spacing-M);
   }
   .uf-subscribe-body {
     margin-inline: var(--spacing-mXL);

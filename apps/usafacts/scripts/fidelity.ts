@@ -10,7 +10,7 @@ import { fidelitySample } from "../src/fidelity-sample";
 import type { SamplePage } from "../src/sample";
 import { collect, type Collected, type CollectOptions } from "./fidelity/collect";
 import { measureInteractions } from "./fidelity/interact";
-import { LEFT_OUT, STATES, listControls, measureStates, stateShotOf } from "./fidelity/opened";
+import { headerOnScroll, LEFT_OUT, STATES, listControls, measureStates, stateShotOf } from "./fidelity/opened";
 import { liveRoot, recordMissing } from "./fidelity/live";
 import { contextOptions, finalUrl, hasRecording, HELD_BACK, HELD_BACK_PATHS, HIDE_CONSENT, LIVE, readMeta, recordingDir, replayable, replayContext, slug, walk, WIDTHS, type RecordingMeta } from "./fidelity/record";
 import { writeReport, type PageResult } from "./fidelity/report";
@@ -124,6 +124,8 @@ async function measureSide(context: BrowserContext, url: string, side: "live" | 
     const loaded = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 20_000 }).then(() => true, () => false);
     if (!loaded) log(`  ${path} (${side}): couldn't load the page again after opening a state`);
     await page.waitForLoadState("load", { timeout: 5_000 }).catch(() => {});
+    // From the top, as a first visit: the browser would put the page back where it was.
+    await page.evaluate(() => scrollTo(0, 0)).catch(() => {});
     if (side === "live") await page.addStyleTag({ content: HIDE_CONSENT }).catch(() => {});
     await page.waitForTimeout(options.dwellMs * 2);
   };
@@ -141,6 +143,7 @@ async function measureSide(context: BrowserContext, url: string, side: "live" | 
           const full = await page.screenshot({ fullPage: true, type: "png", timeout: 60_000 });
           await writeFile(fileOf(path, side, width, "jpg"), await sharp(full).composite([{ input: top, left: 0, top: 0 }]).jpeg({ quality: 70 }).toBuffer());
         }
+        collected.headerScroll = await headerOnScroll(page);
         if (width === 1280) collected.interactions = await measureInteractions(page, collectOptions, options.shots ? (name, image) => writeFile(join(pagesDir, slug(path), `${side}-1280.${name}.jpg`), image) : undefined);
         const stateShot = options.shots ? async (state: string) => writeFile(stateShotOf(pagesDir, path, side, width, state), await page.screenshot({ type: "jpeg", quality: 70 })) : undefined;
         collected.states = await measureStates(page, { path, side, width, collectOptions, into: collected, reload, refusedSince: () => refused.length, refusedList: () => refused, shot: stateShot });
@@ -327,7 +330,7 @@ try {
         if (!existsSync(livePath) || !existsSync(herePath)) continue;
         const live = JSON.parse(await readFile(livePath, "utf8")) as Collected;
         const here = JSON.parse(await readFile(herePath, "utf8")) as Collected;
-        results.push({ path: page.path, type: page.type, width, score: scorePage(live, here, types.get(page.path) ?? new Map()), states: { live: live.states ?? [], here: here.states ?? [] }, controls: live.controls ?? [] });
+        results.push({ path: page.path, type: page.type, width, score: scorePage(live, here, types.get(page.path) ?? new Map()), states: { live: live.states ?? [], here: here.states ?? [] }, controls: live.controls ?? [], headerScroll: { live: live.headerScroll ?? null, here: here.headerScroll ?? null } });
       }
     }
     // Which sample pages hold each component and part, for --component and --part.

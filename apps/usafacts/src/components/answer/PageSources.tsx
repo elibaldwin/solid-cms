@@ -2,6 +2,7 @@ import { Image, type ImageAsset } from "@cms/solid/image";
 import { createUniqueId, For, Show } from "solid-js";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { Icon } from "../../icons/Icon";
+import { Panel } from "../modal/Panel";
 import { htmlDoc } from "../text/html-doc";
 import { publicHref } from "../../links";
 import { part } from "../../fidelity";
@@ -72,13 +73,7 @@ function Disclosure(props: { title: string; paragraphs?: readonly string[]; html
         <span>{props.title}</span>
         <Icon name="arrow-right-inline" />
       </button>
-      <dialog id={id} class="uf-modal uf-note-sheet" data-side="right" data-size="panel" data-fit="" closedby="any" aria-labelledby={`${id}-title`}>
-        <div class="uf-modal-head">
-          <span />
-          <button type="button" class="uf-modal-close" data-look="ring" command="close" commandfor={id} aria-label="Close">
-            <Icon name="close-16" />
-          </button>
-        </div>
+      <Panel id={id} side="right" fit class="uf-note-sheet" labelledby={`${id}-title`}>
         <div class="uf-note-body">
           <Icon name={props.badge} class={props.badge === "ai" ? "uf-note-badge uf-note-badge-ai" : "uf-note-badge"} />
           <div class="uf-note-text">
@@ -90,7 +85,7 @@ function Disclosure(props: { title: string; paragraphs?: readonly string[]; html
             </div>
           </div>
         </div>
-      </dialog>
+      </Panel>
     </>
   );
 }

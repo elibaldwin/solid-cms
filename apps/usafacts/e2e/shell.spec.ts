@@ -49,6 +49,8 @@ test("QUIET-3: the footer's and the header's sign-up forms are drawn as the live
   await footer.getByRole("button", { name: "Sign up for newsletter" }).click();
   await expect(footer.getByText("Sign-up is off in this demo. Nothing was sent.")).toBeVisible();
   await page.keyboard.press("Escape");
+  // Down at the footer the header has slid away, as the live one does; scrolling up brings it back.
+  await page.mouse.wheel(0, -300);
   await page.locator("header").getByRole("button", { name: "Subscribe" }).click();
   const sheet = page.getByRole("dialog", { name: "Subscribe" });
   await expect(sheet.getByRole("textbox", { name: "Email" })).toBeVisible();
@@ -131,5 +133,28 @@ test("MATCH-8: what the header and the title open closes as the live ones do: Es
   await menu.click();
   await sheetMenu.getByRole("button", { name: "Close" }).click();
   await expect(sheetMenu).toBeHidden();
+});
+
+test("MATCH-8: the header slides away as the reader scrolls down past 80 px, and comes back on the way up and at the top", async ({ page }, testInfo) => {
+  execFileSync("bun", ["e2e/shell-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/answers/tide/port-wren");
+  // Room to scroll on an invented page with little on it.
+  await page.addStyleTag({ content: "body { min-height: 4000px; }" });
+  const header = page.locator("header.uf-header");
+  const top = () => header.evaluate((element) => Math.round(element.getBoundingClientRect().top));
+  await page.mouse.wheel(0, 60);
+  await expect(header).not.toHaveAttribute("data-hidden");
+  await page.mouse.wheel(0, 600);
+  await expect(header).toHaveAttribute("data-hidden", "");
+  await expect.poll(top).toBeLessThan(0);
+  expect(await header.evaluate((element) => (element as HTMLElement).inert)).toBe(true);
+  await page.mouse.wheel(0, -200);
+  await expect(header).not.toHaveAttribute("data-hidden");
+  await expect.poll(top).toBe(0);
+  await page.mouse.wheel(0, 800);
+  await expect(header).toHaveAttribute("data-hidden", "");
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(header).not.toHaveAttribute("data-hidden");
 });
 

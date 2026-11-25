@@ -1,6 +1,7 @@
 import { publicHref } from "../../links";
-import { For, Show } from "solid-js";
+import { createUniqueId, For, Show } from "solid-js";
 import { Icon } from "../../icons/Icon";
+import { Panel } from "../modal/Panel";
 
 export interface SourceEntry {
   agencyName?: string;
@@ -25,51 +26,116 @@ export const uniqueSources = (value: unknown): SourceEntry[] => {
   });
 };
 
-/** Names in a sentence: "A", "A and B", "A, B and C". */
-const listed = (names: string[]) => (names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
+/** The sources of one agency, each source once with its datasets (sources.utils.ts mergeDuplicateSources). */
+function byAgency(sources: readonly SourceEntry[]) {
+  const agencies = new Map<string, Map<string, { name: string; url?: string; explanation?: string; datasets: string[] }>>();
+  for (const source of sources) {
+    const agency = agencies.get(source.agencyName!) ?? agencies.set(source.agencyName!, new Map()).get(source.agencyName!)!;
+    const name = source.sourceName ?? "";
+    const entry = agency.get(name) ?? agency.set(name, { name, url: source.sourceDisplayUrl ?? source.url, explanation: source.sourceExplanation, datasets: [] }).get(name)!;
+    const dataset = source.datasetName?.trim();
+    if (dataset && !entry.datasets.includes(dataset)) entry.datasets.push(dataset);
+  }
+  return [...agencies].map(([name, entries]) => ({ name, sources: [...entries.values()] }));
+}
+
+function AgencyTitle(props: { name: string }) {
+  return (
+    <span class="uf-sources-field">
+      <h3>Agency</h3>
+      <p>{props.name}</p>
+    </span>
+  );
+}
+
+function AgencySources(props: { sources: ReturnType<typeof byAgency>[number]["sources"] }) {
+  return (
+    <For each={props.sources}>
+      {(source) => (
+        <div class="uf-sources-entry">
+          <div class="uf-sources-field">
+            <h3>Source</h3>
+            <Show when={source.url} fallback={<p>{source.name}</p>}>
+              {(href) => (
+                <a href={publicHref(href())} target="_blank" rel="noopener noreferrer">
+                  {source.name}
+                </a>
+              )}
+            </Show>
+          </div>
+          <Show when={source.explanation}>
+            <p class="uf-sources-explanation">{source.explanation}</p>
+          </Show>
+          <Show when={source.datasets.length > 0}>
+            <div class="uf-sources-field uf-sources-after">
+              <h3>Details</h3>
+              <Show when={source.datasets.length > 1} fallback={<p>{source.datasets[0]}</p>}>
+                <ul>
+                  <For each={source.datasets}>{(dataset) => <li>{dataset}</li>}</For>
+                </ul>
+              </Show>
+            </div>
+          </Show>
+          <div class="uf-sources-field uf-sources-after uf-sources-last">
+            <h3>Additional Contributors</h3>
+            <p>Data analysis and processing by USAFacts</p>
+          </div>
+        </div>
+      )}
+    </For>
+  );
+}
 
 /**
- * A chart's or a group of numbers' sources: one line, "Source: the agencies", and an arrow, as on the live site, which opens to
- * each source. The live site opens a dialog; here they open in place, with no script.
+ * A chart's, a group of numbers' or a table's sources (sources-modal.tsx): one line, "Source:" and the first agency,
+ * that opens a panel from the right (the whole screen on a phone) with each agency's sources. With more than one
+ * agency, each folds.
  */
 export default function Sources(props: { sources: SourceEntry[] }) {
-  const agencies = () => [...new Set(props.sources.map((source) => source.agencyName!))];
+  const agencies = () => byAgency(props.sources);
+  const more = () => (agencies().length === 2 ? ` and ${agencies()[1]!.name}` : agencies().length > 2 ? ` & ${agencies().length - 1} more` : "");
+  const id = `uf-sources-${createUniqueId()}`;
   return (
     <Show when={props.sources.length > 0}>
-      <details class="uf-sources">
-        <summary>
-          Source: {listed(agencies())}
+      <button type="button" class="uf-sources" command="show-modal" commandfor={id} aria-label="open sources panel">
+        <span class="uf-sources-line">
+          Source: {agencies()[0]?.name}
+          {more()}
           <Icon name="arrow-right-full" class="uf-sources-arrow" />
-        </summary>
-        <ul>
-          <For each={props.sources}>
-            {(source) => (
-              <li>
-                <p class="uf-sources-agency">{source.agencyName}</p>
-                <Show when={source.sourceName}>
-                  <p>{source.sourceName}</p>
-                </Show>
-                <Show when={source.datasetName}>
-                  <p class="uf-sources-dataset">{source.datasetName}</p>
-                </Show>
-                <Show when={source.sourceExplanation}>
-                  <p class="uf-note">{source.sourceExplanation}</p>
-                </Show>
-                <Show when={source.sourceDisplayUrl ?? source.url}>
-                  {(href) => (
-                    <a href={publicHref(href())} rel="noopener">
-                      {source.urlDisplayText || href()}
-                    </a>
-                  )}
-                </Show>
-                <Show when={source.dateOfRetrieval}>
-                  <p class="uf-note">Retrieved {source.dateOfRetrieval}</p>
-                </Show>
-              </li>
-            )}
-          </For>
-        </ul>
-      </details>
+        </span>
+      </button>
+      <Panel id={id} side="right" phoneFull class="uf-sources-sheet" labelledby={`${id}-title`}>
+        <div class="uf-sources-body">
+          <h2 class="uf-sources-title" id={`${id}-title`}>
+            {agencies().length === 1 ? "Source" : "Sources"}
+          </h2>
+          <div class="uf-sources-agencies">
+            <Show
+              when={agencies().length > 1}
+              fallback={
+                <div class="uf-sources-agency">
+                  <AgencyTitle name={agencies()[0]!.name} />
+                  <div class="uf-sources-list">
+                    <AgencySources sources={agencies()[0]!.sources} />
+                  </div>
+                </div>
+              }
+            >
+              <For each={agencies()}>
+                {(agency) => (
+                  <details class="uf-sources-fold">
+                    <summary>
+                      <AgencyTitle name={agency.name} />
+                      <Icon name="arrow-down-inline" class="uf-sources-chevron" />
+                    </summary>
+                    <AgencySources sources={agency.sources} />
+                  </details>
+                )}
+              </For>
+            </Show>
+          </div>
+        </div>
+      </Panel>
     </Show>
   );
 }

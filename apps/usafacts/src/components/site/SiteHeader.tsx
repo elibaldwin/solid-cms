@@ -3,6 +3,7 @@ import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { linksOf } from "./links";
 import { publicHref } from "../../links";
 import { Icon } from "../../icons/Icon";
+import { Panel } from "../modal/Panel";
 import { part } from "../../fidelity";
 import { InertSignUp } from "../newsletter/newsletter";
 
@@ -57,6 +58,29 @@ const DISMISS = `(function () {
   });
 })();`;
 
+/**
+ * MATCH-8, appendix B's "Header on scroll" (header-scroll-observer.tsx): scrolling down past 80 px slides the header
+ * away, inert while hidden; scrolling up brings it back. No "<" or "&", which a text child would escape.
+ */
+const SLIDE = `(function () {
+  var header = document.querySelector("header.uf-header");
+  if (!header) return;
+  var last = window.scrollY;
+  window.addEventListener("scroll", function () {
+    var y = window.scrollY;
+    if (y > last + 5) {
+      if (y > 80) {
+        header.setAttribute("data-hidden", "");
+        header.inert = true;
+      }
+    } else if (last - 5 > y) {
+      header.removeAttribute("data-hidden");
+      header.inert = false;
+    }
+    last = y;
+  }, { passive: true });
+})();`;
+
 export default function SiteHeader(props: SiteHeaderProps) {
   // "About" has a link of its own beside the menu.
   const topics = () => linksOf(props.topics).filter((link) => !/about/i.test(link.title));
@@ -105,6 +129,7 @@ export default function SiteHeader(props: SiteHeaderProps) {
             </ul>
           </details>
           <script>{DISMISS}</script>
+          <script>{SLIDE}</script>
         </nav>
         <div class="uf-header-end">
           <a class="uf-header-about" href="/about-usafacts">
@@ -113,13 +138,7 @@ export default function SiteHeader(props: SiteHeaderProps) {
           <button type="button" class="uf-subscribe" command="show-modal" commandfor="uf-subscribe-sheet" aria-haspopup="dialog">
             Subscribe
           </button>
-          <dialog id="uf-subscribe-sheet" class="uf-modal uf-subscribe-sheet" data-side="right" data-size="panel" closedby="any" aria-label="Subscribe">
-            <div class="uf-modal-head">
-              <span />
-              <button type="button" class="uf-modal-close" data-look="ring" command="close" commandfor="uf-subscribe-sheet" aria-label="Close">
-                <Icon name="close-16" />
-              </button>
-            </div>
+          <Panel id="uf-subscribe-sheet" side="right" fit class="uf-subscribe-sheet" label="Subscribe">
             <div class="uf-subscribe-body">
               <Icon name="letter-80" class="uf-subscribe-letter" />
               <Show when={props.newsletterText}>
@@ -134,7 +153,7 @@ export default function SiteHeader(props: SiteHeaderProps) {
             <div class="uf-subscribe-form">
               <InertSignUp id="uf-header-signup" look="raised" />
             </div>
-          </dialog>
+          </Panel>
           <button type="button" class="uf-search" aria-label="Search" title="Search isn't available in this demo." aria-disabled="true">
             <Icon name="search-16" />
           </button>

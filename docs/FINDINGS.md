@@ -1260,3 +1260,9 @@ Side by side at 1280 and 390, the two open sheets now match the live ones.
 
 The methodology is stored as the editor's HTML. Before, it printed as raw tags ("<ul> <li>…"), both when it unfolded in place and in the first panel. Now the header's converter, moved to `components/text/html-doc.ts`, turns paragraphs, lists and links into a rich text document.
 
+**One panel, and the header on scroll (MATCH-8).**
+- **One frame:** every side panel is now one component (`components/modal/Panel.tsx`): the subscribe sheet, the page sources' notes and the chart sources. The close header is S above (M from md), XS from the side and base-L below, as ModalCloseHeader. Before, the notes' close sat 12 px left of the subscribe sheet's and everything under it sat 24 px lower.
+- **The chart sources** (Chart wrapper, BigNumberGroup, Table: 35,000 pages) open the live right panel, full screen on a phone: "Source" or "Sources", and each agency's fields. Several agencies fold. The line reads "Source: the first agency", with " and the second" or " & n more", and its inner line turns magenta under the pointer, as live. The state meets FID-10 at both widths.
+- **The header on scroll:** it slides away as the reader scrolls down past 80 px, inert while hidden, and comes back on the way up (header-scroll-observer.tsx, header-container.tsx). A browser test checks down, up and the top. The fidelity report lists it under "Opened states": after scrolling down 600 px and back up 300, it slides away and comes back on all 238 page widths on both sides. It is reported, not scored.
+- **The tool presses a control where it stands,** after a reader's last few pixels of scrolling. Playwright's own press scrolled the page up a little and brought our header back. The live header's listener attaches only once the page hydrates, so it missed a single jump. The open-state shots now show both headers away.
+

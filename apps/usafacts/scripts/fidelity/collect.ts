@@ -49,6 +49,8 @@ export interface Collected {
   controls?: ReturnType<typeof import("./opened").listControls>;
   /** FID-14: what the page's controls do under the pointer and with focus, at 1280. */
   interactions?: import("./interact").ControlChange[];
+  /** Appendix B's header on scroll: its top after scrolling down, and after scrolling back up. */
+  headerScroll?: { down: number; up: number } | null;
   url: string;
   width: number;
   height: number;
