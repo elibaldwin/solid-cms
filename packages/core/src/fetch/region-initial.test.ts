@@ -4,6 +4,7 @@ import { region } from "../schema/config";
 import { f } from "../schema/fields";
 import { fragmentType, type } from "../schema/types";
 import { ensureRegions } from "../server";
+import { refillRegions } from "../regions-refill";
 import { comp, setup } from "../test/fixture";
 
 // SHELL-1: a site that brings its header as content fills the header region from it, once, when the region is made.
@@ -44,4 +45,8 @@ test("SHELL-1: a component region is filled from the site's content when it is f
   await cms.publish(made);
   expect(await ensureRegions(cms, config)).toEqual([]);
   expect((await cms.get("region-header", "published"))?.data.blocks).toMatchObject([{ props: { heading: "Topics" } }]);
+
+  // After an import into a reset database, the regions are filled from the content again.
+  expect(await refillRegions(cms, config)).toEqual(["region-header"]);
+  expect((await cms.get("region-header", "published"))?.data.blocks).toEqual([{ id: "header", type: "Bar", props: { heading: "Changed", items: [] } }]);
 });

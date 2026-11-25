@@ -31,6 +31,9 @@ if (process.argv.includes("--reset")) {
   await run(["rm", "-f", ".import/load-state.json"]);
 }
 phases.load = await run(["bunx", "cms", "import", "builder", "load", exported, ...(assets ? ["--assets", assets] : []), "--app", "."]);
+// After a reset the layout's regions were made before the header and footer entries they read were loaded: fill them
+// again from what was just loaded.
+if (process.argv.includes("--reset")) phases.regions = await run(["bunx", "cms", "regions", "--refill"]);
 // After the load, so the pages they lead to are there (REDIR-5). A line whose page is missing is reported, not fatal.
 phases.redirects = await run(["bunx", "cms", "redirects", "import", "redirects.csv"]);
 

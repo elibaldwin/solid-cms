@@ -7,11 +7,17 @@ import type { Db } from "./db/types";
 import { DestructiveChangeError, generateMigration, renderIndex } from "./migrate/generate";
 import { check, checkContent, migrate, migrationStatus, type Migration } from "./migrate/index";
 import type { CmsConfig } from "./schema/config";
+import { refillRegions } from "./regions-refill";
 import { createCms, ensureRegions } from "./server";
 import { parseRedirectFile, redirectFileLine } from "./storage/redirects";
 
 /** Makes the layout regions' fragments a migration or a seed left missing (LAYOUT-1). */
-async function regions(db: Db, config: CmsConfig): Promise<void> {
+async function regions(db: Db, config: CmsConfig, refill = false): Promise<void> {
+  if (refill) {
+    const filled = await refillRegions(createCms({ config, db }), config);
+    if (filled.length > 0) console.log(`Filled the layout's ${filled.join(", ")} again from the content.`);
+    return;
+  }
   const made = await ensureRegions(createCms({ config, db }), config);
   if (made.length > 0) console.log(`Made the layout's ${made.join(", ")}.`);
 }
@@ -22,7 +28,8 @@ Commands
   migrate:generate --name <name>   Diff cms.config.ts against the last migration and write the next one
   migrate                          Apply pending migrations, then rewrite stored content to match the config
   migrate:status                   Show applied and pending migrations
-  regions                          Make the layout regions' fragments that are missing: empty and published
+  regions [--refill]               Make the layout regions' fragments that are missing: empty and published.
+                                   --refill fills each region from the content again, after an import
   check                            Validate every stored entry, block and version against the config
   check --content                  Count the rich text values that are in no design token, by entry
   redirects import <file>          Register the redirects in a file of "from, to" lines (CSV). The same file twice changes nothing
@@ -102,7 +109,7 @@ async function main(): Promise<number> {
       return 0;
     }
     if (command === "regions") {
-      await regions(db, config);
+      await regions(db, config, args.includes("--refill"));
       return 0;
     }
     if (command === "migrate:status") {
