@@ -96,3 +96,9 @@ test("MAP-4: a site's own Quill size is its size token, where the site has one",
     { type: "text", text: "odd" },
   ]);
 });
+
+test("FID-19: the default highlight theme with a stored color is that color, as the live site draws it", () => {
+  const { doc, left } = convert('<p><span data-highlight-theme="DEFAULT" style="background-color: #fef08a;">data</span></p>');
+  expect(left).toEqual([]);
+  expect(doc!.content[0]).toEqual({ type: "paragraph", content: [{ type: "text", text: "data", marks: [{ type: "highlight", attrs: { token: "highlight.yellow" } }] }] });
+});
