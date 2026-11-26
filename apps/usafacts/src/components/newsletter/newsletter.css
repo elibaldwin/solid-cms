@@ -323,6 +323,10 @@
   gap: var(--spacing-M);
   margin-top: var(--spacing-S);
 }
+/* Live's copy is mt-XXS under its title (inline-newsletter-highlight.tsx). */
+.uf-nl-highlight-body .uf-nl-text {
+  gap: var(--spacing-XXS);
+}
 .uf-nl-highlight-title {
   margin: 0;
   font-size: var(--type-display-2-font-size);

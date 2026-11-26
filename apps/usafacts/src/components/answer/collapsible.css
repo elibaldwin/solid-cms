@@ -4,6 +4,13 @@
   flex-direction: column-reverse;
   align-items: flex-start;
 }
+/* Closed, its toggle's space above is outside it, as live's button margin runs out of its block. */
+.uf-collapsible:not([open]):has(> .uf-collapsible-toggle:not(.uf-btn)) {
+  margin-top: var(--spacing-XXS);
+}
+.uf-collapsible:not([open]) > .uf-collapsible-toggle:not(.uf-btn) {
+  margin-top: 0;
+}
 .uf-collapsible::details-content {
   align-self: stretch;
 }

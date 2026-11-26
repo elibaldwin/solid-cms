@@ -146,10 +146,14 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
     let run: HtmlNode[] = [];
     const flush = () => {
       if (run.length === 0) return;
+      // Bare text after a block that starts on a new line: live's rich text is pre-wrap, so that newline is a blank line.
+      const blank = out.length > 0 && run[0]!.nodeName === "#text" && /^[ \t]*\n/.test(run[0]!.value ?? "");
       const content: Inline[] = [];
       inline(run, [], content);
       run = [];
-      if (content.some((each) => each.type !== "text" || each.text.trim() !== "")) out.push(paragraph(content));
+      if (!content.some((each) => each.type !== "text" || each.text.trim() !== "")) return;
+      if (blank) out.push({ type: "paragraph" });
+      out.push(paragraph(content));
     };
     /** An image of the export's own assets is an image block; one on another host can't be kept. */
     const image = (node: HtmlNode) => {

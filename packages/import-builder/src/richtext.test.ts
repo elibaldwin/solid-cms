@@ -96,3 +96,10 @@ test("MAP-4: a site's own Quill size is its size token, where the site has one",
     { type: "text", text: "odd" },
   ]);
 });
+
+test("FID-19: bare text after a heading that starts on a new line keeps the blank line live's pre-wrap text draws", () => {
+  const { doc } = convert("<h2>Weights</h2>\nThe weight of each.");
+  expect(doc!.content.map((block) => block.type)).toEqual(["heading", "paragraph", "paragraph"]);
+  expect(doc!.content[1]).toEqual({ type: "paragraph" });
+  expect(convert("<h2>Weights</h2>The weight of each.").doc!.content.map((block) => block.type)).toEqual(["heading", "paragraph"]);
+});
