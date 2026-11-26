@@ -173,16 +173,18 @@
 .uf-asset-menu[open] > summary .uf-btn-icon {
   transform: rotate(180deg);
 }
+/* As live's menu: 8 px under its button's start, at least 200 px wide, its items 16 by 20 px in body-md, black. */
 .uf-asset-menu-list {
   position: absolute;
   z-index: 2;
-  top: calc(100% + var(--spacing-base-M));
+  top: calc(100% + var(--spacing-base-L));
   left: 0;
   display: flex;
   flex-direction: column;
-  min-width: 100%;
+  min-width: 12.5rem;
   margin: 0;
-  padding: var(--spacing-base-L);
+  padding: 0;
+  overflow: clip;
   border-radius: var(--radius-sm);
   background: var(--palette-white);
   box-shadow: var(--shadow-app);
@@ -190,12 +192,12 @@
 }
 .uf-asset-menu-item {
   display: block;
-  padding: var(--spacing-base-L) var(--spacing-XXS);
-  border-radius: var(--radius-xs);
-  color: var(--color-primary-on-white);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
+  padding: var(--spacing-XXS) var(--spacing-XS);
+  color: var(--palette-black);
+  font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
+  line-height: var(--type-body-md-line-height);
+  letter-spacing: var(--type-body-md-letter-spacing);
   text-decoration: none;
   white-space: nowrap;
 }
