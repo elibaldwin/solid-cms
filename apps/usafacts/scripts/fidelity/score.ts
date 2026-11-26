@@ -182,7 +182,7 @@ export function alignByPlace(live: readonly CollectedRun[], here: readonly Colle
  */
 function alignImages(live: readonly CollectedImage[], here: readonly CollectedImage[]): [number, number][] {
   // A picture is a picture however it is drawn (an image, an inline SVG, a canvas, a video); a frame is a frame.
-  const sort = (image: CollectedImage) => (image.kind === "iframe" ? "frame" : image.kind === "field" ? "field" : "picture");
+  const sort = (image: CollectedImage) => (image.kind === "iframe" ? "frame" : image.kind === "field" ? "field" : image.kind === "stand-in" ? "stand-in" : "picture");
   const close = (a: number, b: number) => Math.abs(a - b) <= Math.max(4, a * 0.25);
   const pairs = align(live, here, (a, b) => sort(a) === sort(b) && close(a.box[2], b.box[2]) && close(a.box[3], b.box[3]));
   const leftLive = live.map((image, at) => ({ image, at })).filter(({ at }) => !pairs.some(([i]) => i === at));
@@ -337,12 +337,16 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
         }
       }
     }
-    // Content that differs by decision counts only what pairs.
+    // Content that differs by decision counts only what pairs; but a card that draws the mark where live draws its
+    // image is missing that image, whatever the list holds.
+    const standIns = b.images.filter((image) => image.kind === "stand-in").length;
+    const drawnAsMark = quiet(component) ? Math.min(Math.max(0, a.images.length - images), standIns) : 0;
+    if (Math.min(Math.max(0, a.images.length - images), standIns) > 0) result.mismatches.push({ component, kind: "missing", live: `${Math.min(Math.max(0, a.images.length - images), standIns)} images`, here: "the mark in their place" });
     t.presence[0] += pairs.length + images;
-    t.presence[1] += quiet(component) ? pairs.length + images : counted(a);
+    t.presence[1] += quiet(component) ? pairs.length + images + drawnAsMark : counted(a);
     a.runs.forEach((run, index) => pairedLive.has(index) || leftLive.push({ run, owner: a }));
     b.runs.forEach((run, index) => pairedHere.has(index) || leftHere.push({ run, owner: b }));
-    t.extra += Math.max(0, b.images.length - images);
+    t.extra += Math.max(0, b.images.length - standIns - images);
     if (a.box && b.box && (!result.showcases[component] || pairs.length > result.showcases[component]!.pairs)) result.showcases[component] = { component, live: a.box, here: b.box, pairs: pairs.length };
   }
   // Live text that sits under no block or part (drawn by the live page around its content) can pair across the page too.
@@ -354,7 +358,7 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
     // A test's branch has its row, with nothing compared, so the report says why.
     if (b.flagged && branchNames.has(b.component)) tally(b.component).instances++;
     if (liveOwners.has(key) || b.flagged || quiet(b.component)) continue;
-    tally(b.component).extra += b.images.length;
+    tally(b.component).extra += b.images.filter((image) => image.kind !== "stand-in").length;
     for (const run of b.runs) leftHere.push({ run, owner: b });
   }
   // What didn't pair inside its block pairs across the page where its text is on each side once: a block drawn under

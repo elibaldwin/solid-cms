@@ -90,7 +90,7 @@ const LIVE_ITEMS = "a[data-testid='page-listing-link'], section[aria-label='Tren
 /** SEARCH-4: the live search's AI overview, its text, sources and follow-up, isn't measured (the AI service isn't called). */
 const LIVE_AI = "main div[class*='min-h-'] > div:has(> h2.display-3):has(+ h2.display-3), [data-testid='overview-mixed-content'], #overview-content-full-text, #overview-content-full-text ~ div:has(> button[aria-haspopup='dialog'])";
 const LIVE_OPTIONS: CollectOptions = { idAttribute: "builder-id", nameAttribute: null, partAttribute: null, partSelectors: LIVE_PARTS, ignore: `#termly-code-snippet-support, [class*='termly-styles-root'], [id^='termly-'], [class^='termly-styles'], ${LIVE_AI}`, items: LIVE_ITEMS };
-const HERE_OPTIONS: CollectOptions = { idAttribute: "data-fid-id", nameAttribute: "data-fid-c", partAttribute: "data-fid-part", partSelectors: {}, ignore: ".uf-skip, .uf-card-mark", items: ".uf-page-item, .uf-trending-item" };
+const HERE_OPTIONS: CollectOptions = { idAttribute: "data-fid-id", nameAttribute: "data-fid-c", partAttribute: "data-fid-part", partSelectors: {}, ignore: ".uf-skip, .uf-card-mark", items: ".uf-page-item, .uf-trending-item", standIns: ".uf-card-mark" };
 
 const log = (line: string) => console.error(line);
 const fileOf = (path: string, side: string, width: number, ext: string) => join(pagesDir, slug(path), `${side}-${width}.${ext}`);

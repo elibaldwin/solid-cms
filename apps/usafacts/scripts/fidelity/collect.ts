@@ -40,7 +40,7 @@ export interface CollectedRun {
 }
 
 export interface CollectedImage {
-  /** img, svg, iframe, video, canvas, or field: an input, a select or a text area. */
+  /** img, svg, iframe, video, canvas, field (an input, a select or a text area), or stand-in (the mark drawn for a missing image). */
   kind: string;
   box: Box;
   block: number | null;
@@ -77,6 +77,8 @@ export interface CollectOptions {
   ignore: string;
   /** The items of a list whose entries differ by decision (SEARCH-5): each run says which one, in page order, it is in. */
   items?: string;
+  /** What this site draws where a card's image is missing (its mark): collected as a stand-in, which a picture never pairs with. */
+  standIns?: string;
 }
 
 export function collect(options: CollectOptions): Collected {
@@ -325,6 +327,12 @@ export function collect(options: CollectOptions): Collected {
     const rect = element.getBoundingClientRect();
     if (rect.width < 1 || rect.height < 1) continue;
     images.push({ kind: element.tagName.toLowerCase(), box: boxOf(rect), block: blockAt(element), part: partAt(element) });
+  }
+  for (const element of options.standIns ? document.querySelectorAll(options.standIns) : []) {
+    if (!shown(element)) continue;
+    const rect = element.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) continue;
+    images.push({ kind: "stand-in", box: boxOf(rect), block: blockAt(element), part: partAt(element) });
   }
   // Form fields: each one's box and ground, and its placeholder or value as a run of text in the field's own style.
   for (const element of document.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("input, select, textarea")) {

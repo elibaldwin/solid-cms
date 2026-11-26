@@ -116,6 +116,17 @@ test("FID-3: a list chosen by decision counts a row it pairs elsewhere on the pa
   expect(listing.presence).toEqual([3, 3]);
 });
 
+test("FID-3: a card that draws the mark where live draws its image is missing that image, in a list chosen by decision too", async () => {
+  const rows = (cards: string[], attribute: string) => `<!doctype html><html><body><section ${attribute}>${cards.map((card) => `<p style="font: 16px/24px sans-serif">${card === "mark" ? '<span class="mark" style="display: inline-block; width: 40px; height: 40px">USAFacts</span>' : '<img style="width: 40px; height: 40px" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">'} A page</p>`).join("")}</section></body></html>`;
+  const live = await collected(rows(["image", "image", "image"], "data-list"), { ...LIVE, partSelectors: { listing: "[data-list]" } });
+  const here = await collected(rows(["image", "mark", "mark"], 'data-fid-part="listing"'), { ...HERE, ignore: ".mark", standIns: ".mark" });
+  const score = scorePage(live, here, new Map(), RULES);
+  // Three titles paired, one image paired, two drawn as the mark: 4 of 6.
+  expect(score.components["shell:listing"]!.presence).toEqual([4, 6]);
+  expect(score.components["shell:listing"]!.extra).toBe(0);
+  expect(score.mismatches).toContainEqual(expect.objectContaining({ component: "shell:listing", kind: "missing", live: "2 images" }));
+});
+
 test("SEARCH-5: lists that differ by decision pair their first items by place, and the runs inside an item by order", () => {
   const run = (text: string, item?: number) => ({ text, item }) as Parameters<typeof alignByPlace>[0][number];
   const live = [run("Search results"), run("Unemployment in the US", 0), run("Updates monthly", 0), run("The Fed", 1), run("Oct 28", 1), run("Third", 2)];
