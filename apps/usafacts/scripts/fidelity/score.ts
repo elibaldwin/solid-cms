@@ -1,4 +1,5 @@
 import type { Box, Collected, CollectedImage, CollectedRun } from "./collect";
+import { offsetsInParent, type Offset } from "./offsets";
 
 // FID-3 and FID-4: pairs what the live site drew with what this one drew, and scores each component on type, color,
 // layout and presence. Pure: it reads two collections and says what differs.
@@ -50,6 +51,8 @@ export interface PageScore {
   showcases: Record<string, Showcase>;
   /** MATCH-9: drawings here that show past their block's or part's box, by how far, where live's don't. */
   spills?: { component: string; kind: string; by: number }[];
+  /** Blocks that sit higher or lower in their parent than live's, where the shift starts (reported, not scored). */
+  offsets?: Offset[];
 }
 
 /** How far a drawing shows past a box, on any side: what its clipping parents let show, not its whole box. */
@@ -461,6 +464,7 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
     if (!hoverOk) result.mismatches.push({ component, kind: "hover", live: control.hover.join("; ") || "no change", here: other.hover.join("; ") || "no change", text: label });
     if (!focusOk) result.mismatches.push({ component, kind: "focus", live: control.focus.join("; ") || "no change", here: other.focus.join("; ") || "no change", text: label });
   }
+  result.offsets = offsetsInParent(live, here, types);
   return result;
 }
 

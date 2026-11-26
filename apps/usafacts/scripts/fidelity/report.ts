@@ -47,6 +47,23 @@ export function spillLines(results: readonly PageResult[]): { summary: string; l
   return { summary, lines };
 }
 
+/** Beside MATCH-9: blocks that sit higher or lower in their parent than live's, where the shift starts. Reported, not scored. */
+export function offsetLines(results: readonly PageResult[]): { summary: string; lines: string[] } {
+  const found = results.flatMap((result) => (result.score.offsets ?? []).map((offset) => ({ ...offset, path: result.path, width: result.width })));
+  const pages = new Set(found.map((offset) => offset.path));
+  const summary = `Blocks placed differently in their parent: ${found.length} on ${pages.size} pages.`;
+  const shown = [...found].sort((a, b) => Math.abs(b.top) + Math.abs(b.left) - (Math.abs(a.top) + Math.abs(a.left))).slice(0, 300);
+  const lines = [
+    "## Blocks placed differently in their parent (reported, not scored)",
+    "",
+    "A block both sides have, against the nearest block above it that both have: how much lower (top) and further right (left) it starts here than live's. Only where the difference starts is listed, not each sibling a taller block pushes down by the same amount. The largest 300.",
+    "",
+    ...(shown.length ? ["| Page | Width | Component | In | Top | Left |", "|---|--:|---|---|--:|--:|", ...shown.map((offset) => `| ${offset.path} | ${offset.width} | ${offset.component} | ${offset.parent} | ${offset.top} px | ${offset.left} px |`)] : ["None."]),
+    "",
+  ];
+  return { summary, lines };
+}
+
 /** MATCH-9: the pages this site draws wider than a 390 px screen, with live's reading beside each. */
 export function sidewaysLines(results: readonly PageResult[]): { summary: string; lines: string[] } {
   const read = results.filter((result) => result.width === 390 && result.sideways?.here);
@@ -317,7 +334,7 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
     "",
     `Meeting FID-10 at 1280: ${compared.filter((row) => row.meets[1280]).length} of the ${compared.length} components and parts measured; at 390: ${compared.filter((row) => row.meets[390]).length}. ${notCompared.length} more had nothing to compare (below).`,
     "",
-    `${sidewaysLines(results).summary} ${spillLines(results).summary}`,
+    `${sidewaysLines(results).summary} ${spillLines(results).summary} ${offsetLines(results).summary}`,
     "",
     "Layout is scored across and by order: an item within 8 px of where the live one sits across, from its block's or part's corner, and in the same place beside the item before it (left, right or below). How far down an item sits isn't scored (FID-4: spacing is reported, not scored), so a row that sits 68 px higher, with everything across in place, reads 100 for layout; the gaps above and below each block are on its sheet.",
     "",
@@ -329,6 +346,7 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
     "",
     ...sidewaysLines(results).lines,
     ...spillLines(results).lines,
+    ...offsetLines(results).lines,
     "## Nothing compared",
     "",
     "Components drawn here with nothing on the live page to compare them with, and why.",
