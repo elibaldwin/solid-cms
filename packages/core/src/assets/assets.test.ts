@@ -102,6 +102,23 @@ describe("PLAT-2: the asset library", () => {
     expect((await get(`/media/${csv}/rainfall.csv`)).headers.get("content-type")).toBe("text/csv");
   });
 
+  test("FILES-5: a Word document is kept as a file to save: served as an attachment, never opened as a page", async () => {
+    const zip = new Uint8Array([0x50, 0x4b, 0x03, 0x04, ...new TextEncoder().encode("word/document.xml")]);
+    const id = await library.upload({ name: "Data Brief.docx", data: zip });
+    expect((await ctx.cms.get(id))?.data).toMatchObject({ mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", url: `/media/${id}/data-brief.docx` });
+    const served = await get(`/media/${id}/data-brief.docx`);
+    expect(served.headers.get("content-type")).toBe("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+    expect(served.headers.get("content-disposition")).toBe("attachment");
+    expect(served.headers.get("content-security-policy")).toContain("sandbox");
+    expect(new Uint8Array(await served.arrayBuffer())).toEqual(zip);
+    // Calling a file a Word document doesn't make it one.
+    const before = await ctx.cms.count("asset");
+    await expect(library.upload({ name: "letter.docx", data: new TextEncoder().encode("<html><script>alert(1)</script>") })).rejects.toThrow(/isn't a Word document/);
+    // No other office kind comes with it.
+    await expect(library.upload({ name: "old.doc", data: zip })).rejects.toThrow(/can't be uploaded/);
+    expect(await ctx.cms.count("asset")).toBe(before);
+  });
+
   test("an SVG is served sandboxed, so a script in it can't act as the site", async () => {
     const svg = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><script>alert(1)</script><rect width="40" height="20"/></svg>');
     const id = await library.upload({ name: "mark.svg", data: svg });

@@ -24,7 +24,13 @@ export const UPLOAD_TYPES: Readonly<Record<string, string>> = {
   webm: "video/webm",
   mp3: "audio/mpeg",
   woff2: "font/woff2",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 };
+
+/** Kinds only ever saved, never opened in the browser or drawn in a page (FILES-5): served as an attachment. */
+const DOWNLOAD_ONLY: ReadonlySet<string> = new Set([UPLOAD_TYPES.docx!]);
+/** A Word document is a zip archive, so it starts with a zip's local file header. */
+const ZIP_SIGNATURE = [0x50, 0x4b, 0x03, 0x04];
 
 const IMAGE_EXTENSIONS: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -95,6 +101,10 @@ export function createAssetLibrary(options: {
     };
     // An SVG is a document that can hold script. Served sandboxed, it can be shown but can't act as this site.
     if (mime === "image/svg+xml") base["content-security-policy"] = "sandbox; default-src 'none'; style-src 'unsafe-inline'";
+    if (DOWNLOAD_ONLY.has(mime)) {
+      base["content-disposition"] = "attachment";
+      base["content-security-policy"] = "sandbox; default-src 'none'";
+    }
     return base;
   };
   const answer = (data: Uint8Array, mime: string) => new Response(data as ConstructorParameters<typeof Response>[0], { headers: { ...headers(mime), "content-length": String(data.byteLength) } });
@@ -145,7 +155,8 @@ export function createAssetLibrary(options: {
       const named = dot > 0 ? file.name.slice(dot + 1).toLowerCase() : "";
       const extension = image ? IMAGE_EXTENSIONS[image.mime] : named in UPLOAD_TYPES ? named : undefined;
       const mime = image ? image.mime : UPLOAD_TYPES[named];
-      if (!extension || !mime) throw new UploadError(`${named ? `.${named} files` : "Files of this kind"} can't be uploaded. Images, PDF, CSV, MP4, WebM, MP3 and WOFF2 can.`);
+      if (!extension || !mime) throw new UploadError(`${named ? `.${named} files` : "Files of this kind"} can't be uploaded. Images, PDF, CSV, MP4, WebM, MP3, WOFF2 and Word documents can.`);
+      if (extension === "docx" && !ZIP_SIGNATURE.every((byte, at) => file.data[at] === byte)) throw new UploadError("This file isn't a Word document.");
 
       const key = `${id}/${slug(dot > 0 ? file.name.slice(0, dot) : file.name) || "file"}.${extension}`;
       await storage.put(key, file.data);
