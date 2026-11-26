@@ -386,9 +386,18 @@
   grid-template-columns: repeat(var(--cols), 1fr);
   align-items: center;
 }
+/* As live's (basic-inline-newsletter.tsx): the letter mb-[24px] on a phone, the copy mt-XXS under the title. */
 .uf-nl-basic-letter {
   grid-column: 1 / 2;
-  margin-bottom: var(--spacing-XS);
+  margin-bottom: var(--spacing-S);
+}
+.uf-nl-basic-text.uf-nl-text,
+.uf-nl-short-text.uf-nl-text {
+  gap: var(--spacing-XXS);
+}
+/* The basic and short asks' form is live's 72 px pill. */
+:is(.uf-nl-basic-form, .uf-nl-short-form) .uf-signup-form {
+  min-height: 4.5rem;
 }
 .uf-nl-basic-text,
 .uf-nl-basic-form {
@@ -468,7 +477,7 @@
 }
 .uf-nl-short-letter {
   flex: none;
-  margin-bottom: var(--spacing-XS);
+  margin-bottom: var(--spacing-S);
 }
 .uf-nl-short-body {
   display: flex;
