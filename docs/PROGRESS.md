@@ -101,10 +101,9 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
-Left in M46, in order: the rest of MATCH-4, MATCH-5 and MATCH-8; FILES-4's report; then the sweep, `verify` and MATCH-7's table at the milestone's end. Done in M46, each with its test in the requirement table: MATCH-6, ANIM-1, ANIM-2, ANIM-3, ANIM-4, PLACES-1, PLACES-2, PLACES-4, PLACES-6, REDIR-6, REDIR-7, ICON-5, LIST-1, SEARCH-1 to SEARCH-6, CHART-9, FILES-1 to FILES-3 and FILES-5, LINK-1 to LINK-4, MATCH-9, FID-17. Done but for a named remainder: FILES-4 (its report), the topic page's "More topics" sheet (a gap not built, above), the listings' search box (SEARCH).
+Left in M46, in order: the rest of MATCH-4, MATCH-5 and MATCH-8; then the sweep, `verify` and MATCH-7's table at the milestone's end. Done in M46, each with its test in the requirement table: MATCH-6, ANIM-1, ANIM-2, ANIM-3, ANIM-4, PLACES-1, PLACES-2, PLACES-4, PLACES-6, REDIR-6, REDIR-7, ICON-5, LIST-1, SEARCH-1 to SEARCH-6, CHART-9, FILES-1 to FILES-5, LINK-1 to LINK-4, MATCH-9, FID-17. Done but for a named remainder: the topic page's "More topics" sheet (a gap not built, above), the listings' search box (SEARCH).
 
 - MATCH-4, MATCH-5, MATCH-7, MATCH-8: M46 for the rest (see M45's line above). MATCH-7 holds at each milestone's end: M45's table is saved, M46's is to come.
-- FILES-4: M46 (v8.12), its report.
 - PLACES-3, PLACES-5: held by the owner (v8.16). A performance target comes first.
 - SEO-1, SEO-2, SEO-3, SEO-4, SEO-5, SEO-6, SEO-7: M47, after M46 (v8.11).
 - v7, waiting on the owner: the contact form's new "off" message. (The logo and social icons are the live site's files since ICON-1, DECISIONS 0154.)
@@ -286,6 +285,7 @@ Visual polish, judged in the gallery's before and after and in the owner's QA ro
 - SEARCH-6: FINDINGS' "v8 — M46: what a search costs, and its known limits (SEARCH-6)".
 - MATCH-6: the gap tables on each component's sheet (FID-4), reported, not scored; FINDINGS' "v8 — M46: spacing (MATCH-6)".
 - ANIM-4: the fidelity report's "Motion (ANIM-4)", from `scripts/fidelity/motion.ts`; its last reading in FINDINGS' "v8 — M46: modal surfaces' motion (ANIM)".
+- FILES-4: FINDINGS' "v8 — M46: the Builder files (FILES)", what it mended: the images and data files now assets, the sweep's three pages, and a chart wrapper's CSV traced.
 - FILES-1, FILES-2: FINDINGS' "v8 — M46: the Builder files (FILES)": the sample of twenty, then each file asked once and its answer kept in record.log.
 - TOK-5: the tokens page at /admin/tokens, for signed-in users.
 - SHELL-6: `bun run reads` in apps/usafacts: one statement per page for every type (this file's "v7 measurements").

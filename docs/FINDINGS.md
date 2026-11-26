@@ -1346,6 +1346,12 @@ The fetch (the peer's session, at the owner's word) asked 290 files once: 250 im
 - **The hurricane answer's image** (93647c59…) came (42 KB). It is the chart wrapper's `shareImage`, an option Builder's registration doesn't declare, so the import kept it in the Legacy prop, untouched, and the load report didn't count it. Neither side draws it. It is now the library's address.
 - **The housing card's image** (do-you-qualify/housing) is in a closed Transcript section and isn't requested while that's closed. /newsletter-quiz, do-you-qualify/food and the export-tariff article have no recording: unverified.
 
+**What it mended (FILES-4), 2026-11-26, on the stored import:**
+- **Images (248 named):** the fetch got 12 of them (11 and a GIF; 250 answered 404). All 12 are library assets now, and 10 are referenced by the content (one, the subsidized-housing image, by 4,846 entries; the food, healthcare and education images by 58, 111 and 55). The hurricane answer's image is named by its library address inside a Legacy prop, and the metadata logo by nothing. No entry names any of the 12 by its Builder address. 257 image addresses on `cdn.builder.io` stay in published content, on 330 pages: the 250 that answered 404 and the other space's stock picture (above).
+- **Data files (735 named):** none was asked of Builder: they came with the export's own archive. The library holds 715 CSV files, 706 of them referenced by 207 published pages, and no data file is named by a Builder address any more. The one non-image address left is the Word document Builder refused (403).
+- **The sweep's three pages** (/articles/export-tariff-definition, /newsletter-quiz, /newsletter-signup): each image is one Builder answered 404, so none of the three can draw it. Live's /newsletter-signup asks for its image and the request fails; the other two have no recording.
+- **A chart wrapper's CSV, traced** on /articles/semiquincentennial-snapshot-the-us-at-250-years, production build: its five chart wrappers' download menus link their library CSVs (`/media/…/solo-living-data.csv` among them), and the first answers 200 as `text/csv`, 117 lines from "Year,General Fertility Rate". Here, as on live, a wrapper's CSV is its data to download; the chart is the embed.
+
 **Seen while tracing:** a guide's search document holds its thumbnails' addresses as words, from the text fields that hold them.
 
 ## v8 — M46: what a change to the redirects costs (REDIR-7)
