@@ -36,8 +36,12 @@ export interface SiteRendererOptions<Globals> {
   PageView?: PageView;
   /** Every block the layout draws: the page's own, and those of fragments it shows (a header, a footer). Their styles and islands are the page's. */
   blocks?(result: PageResult<Globals>): Block[];
-  /** The site's own stylesheet, small enough to travel in every page. */
-  baseCss: string;
+  /**
+   * The site's own stylesheet, small enough to travel in every page. A function is asked on each request (in
+   * development, so an edit shows on the next one), and its stylesheet keys the page cache, so a changed one isn't hidden
+   * behind a page cached with the old.
+   */
+  baseCss: string | (() => string | Promise<string>);
   /** The color schemes the site supports, as the color-scheme meta tag says them. */
   schemes?: string;
   /**
@@ -178,7 +182,7 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
         openGraph={meta().openGraph}
         css={pageCss(config, props.result.page?.blocks ?? [])}
         layoutCss={blocksCss(config, layoutBlocks(props.result))}
-        baseCss={options.baseCss}
+        baseCss={baseCss}
         colorSchemes={options.rememberScheme && schemeSwitch ? undefined : options.schemes}
         colorSchemesFallback={options.rememberScheme && schemeSwitch ? options.schemes : undefined}
         complete
@@ -202,7 +206,7 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
    */
   function PreviewShell() {
     return (
-      <Document title="Preview" clientEntry={admin().preview} baseCss={options.baseCss} colorSchemes={options.schemes} preload={options.preload}>
+      <Document title="Preview" clientEntry={admin().preview} baseCss={baseCss} colorSchemes={options.schemes} preload={options.preload}>
         <main id="cms-root" />
       </Document>
     );
@@ -269,7 +273,15 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
     );
   }
 
+  // The site's stylesheet as it stands for this request: asked again each time when the app gives a function.
+  let baseCss = typeof options.baseCss === "string" ? options.baseCss : "";
+  const cssKey = (css: string) => {
+    let hash = 0;
+    for (let at = 0; at < css.length; at++) hash = (Math.imul(hash, 31) + css.charCodeAt(at)) | 0;
+    return (hash >>> 0).toString(36);
+  };
   return async function render(request: Request, context: StartServerRenderContext): Promise<Response | string | JSX.Element> {
+    if (typeof options.baseCss === "function") baseCss = await options.baseCss();
     const url = new URL(request.url);
     const path = url.pathname;
     const renderOptions = { manifest: options.manifest, nonce: context.nonce ?? undefined };
@@ -307,7 +319,9 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
     const preview = url.searchParams.get("preview");
     // A page with a list on it is a different page for each page of the list, so the cache key holds what its queries read.
     const params = options.site.queryParams(url);
-    const key = Object.keys(params).length > 0 ? `${path}?${new URLSearchParams(params)}` : path;
+    const keyed = Object.keys(params).length > 0 ? `${path}?${new URLSearchParams(params)}` : path;
+    // A stylesheet asked for each time keys the cache too: a page cached with the old one isn't served with it.
+    const key = typeof options.baseCss === "function" ? `${cssKey(baseCss)}:${keyed}` : keyed;
     const cached = preview ? undefined : options.site.pageCache.get(key);
     if (cached) return respond(cached.html, cached.deps, "hit");
 

@@ -23,6 +23,7 @@ export const render = createRenderer({
   PageView,
   // The header and footer are regions the layout draws: their styles and islands are the page's too.
   blocks: (result) => [...layoutBlocks(result, "header"), ...(result.page?.blocks ?? []), ...layoutBlocks(result, "footer")],
-  baseCss: blocksCss + siteCss(),
+  // In development the stylesheet is imported afresh for each request, so a CSS edit shows on the next one.
+  baseCss: import.meta.env.DEV ? async () => blocksCss + (await import("./design/css")).siteCss() : blocksCss + siteCss(),
   preload: fonts(),
 });
