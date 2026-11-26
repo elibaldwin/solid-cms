@@ -8,7 +8,7 @@ import { measureInteractions } from "./fidelity/interact";
 import { listControls, measureStates, type OpenedState } from "./fidelity/opened";
 import { record, replayContext, walk } from "./fidelity/record";
 import { rowScores } from "./fidelity/report";
-import { emptyTally, percent, sameChanges, scorePage } from "./fidelity/score";
+import { emptyTally, percent, RULES, sameChanges, scorePage } from "./fidelity/score";
 
 // The fidelity tool, checked against itself on invented pages (FID-8), and its recordings against a stand-in site
 // (FID-13).
@@ -106,6 +106,14 @@ test("FID-3: a fragment placed several times pairs each place with the live bloc
   expect(score.components["Card"]!.presence).toEqual([3, 3]);
   expect(score.components["Card"]!.instances).toBe(3);
   expect(score.mismatches).toEqual([]);
+});
+
+test("FID-3: a list chosen by decision counts a row it pairs elsewhere on the page once, found and of, so presence stays within 100", async () => {
+  const rows = (order: string[], attribute: string) => `<!doctype html><html><body><section ${attribute}>${order.map((title) => `<p style="font: 16px/24px sans-serif">${title}</p>`).join("")}</section></body></html>`;
+  const live = await collected(rows(["Tides turn", "Storm surges", "Sand bars"], "data-list"), { ...LIVE, partSelectors: { listing: "[data-list]" } });
+  const here = await collected(rows(["Sand bars", "Tides turn", "Storm surges"], 'data-fid-part="listing"'), HERE);
+  const listing = scorePage(live, here, new Map(), RULES).components["shell:listing"]!;
+  expect(listing.presence).toEqual([3, 3]);
 });
 
 test("FID-3: a block that names an inner box is measured by it, as the live block that carries its attributes there", async () => {

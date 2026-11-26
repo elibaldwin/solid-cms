@@ -346,8 +346,10 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
       matchedHere.add(other.run);
       checkRun(component, run, other.run, [null, null], [undefined, undefined]);
       tally(component).presence[0]++;
-      if (owner === unowned || component !== owner.component) tally(component).presence[1]++;
-      if (owner !== unowned && component !== owner.component) tally(owner.component).presence[1]--;
+      // A list chosen by decision counted only what paired in it, so a run of it that pairs here wasn't counted yet.
+      const uncounted = owner !== unowned && quiet(owner.component);
+      if (owner === unowned || component !== owner.component || uncounted) tally(component).presence[1]++;
+      if (owner !== unowned && component !== owner.component && !uncounted) tally(owner.component).presence[1]--;
     } else if (owner !== unowned) result.mismatches.push({ component: owner.component, kind: "missing", live: run.text.slice(0, 80), here: "" });
   }
   for (const { run, owner } of leftHere) {
