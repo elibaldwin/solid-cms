@@ -194,6 +194,12 @@ export interface FidelityException {
 
 export const fidelityExceptions: readonly FidelityException[] = [
   {
+    part: "CustomGuideTile",
+    kind: "decision",
+    reason: "GuideTileGrid's useHorizontalMobileLayout on /newsletter-signup is stored as the string \"false\" (live's registration defaults it to that string), which live reads as true and so puts the tile in a row that scrolls sideways on a phone, 90% wide. The editor's choice, false, is kept here: a plain grid (decided 2026-11-26 and passed to the owner, standing unless the owner says otherwise).",
+    cost: "At 390 only: 33.3 points of layout (the tile's width, 310 against 279) on /newsletter-signup. It meets FID-10 at 1280.",
+  },
+  {
     part: "state:header-subscribe",
     kind: "decision",
     reason: "OWN-4: the header's subscribe description stores the retired grey #54555b on its spans; it is drawn as grey.700 (#4E4E4E), the secondary text color. The live site draws the stored value.",
