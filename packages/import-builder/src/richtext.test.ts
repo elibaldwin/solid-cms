@@ -108,3 +108,10 @@ test("FID-19: bare text that ends in a blank line before a list keeps it, as liv
   expect(convert("Three factors:\n\n<ul><li>Births</li></ul>").doc!.content.map((block) => block.type)).toEqual(["paragraph", "paragraph", "bulletList"]);
   expect(convert("Three factors:\n<ul><li>Births</li></ul>").doc!.content.map((block) => block.type)).toEqual(["paragraph", "bulletList"]);
 });
+
+test("FID-19: a newline between two blocks is a blank line, as live's pre-wrap text draws it, and not inside a list", () => {
+  expect(convert("<h2>Who leads it?</h2>\n<p>An administrator.</p>").doc!.content.map((block) => block.type)).toEqual(["heading", "paragraph", "paragraph"]);
+  expect(convert("<h2>Who leads it?</h2><p>An administrator.</p>").doc!.content.map((block) => block.type)).toEqual(["heading", "paragraph"]);
+  expect(convert("<p>One.</p>\n").doc!.content.map((block) => block.type)).toEqual(["paragraph"]);
+  expect((convert("<ul>\n<li>One</li>\n<li>Two</li></ul>").doc!.content[0]!.content as unknown[]).length).toBe(2);
+});

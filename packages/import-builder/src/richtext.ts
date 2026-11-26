@@ -141,12 +141,19 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
     }
   };
 
-  const blocks = (nodes: readonly HtmlNode[]): Block[] => {
+  const blocks = (nodes: readonly HtmlNode[], top = false): Block[] => {
     const out: Block[] = [];
     let run: HtmlNode[] = [];
     let closing = 0;
-    const flush = () => {
+    const flush = (beforeBlock = false) => {
       if (run.length === 0) return;
+      // Only newlines between two of the text's own blocks: each is a blank line in live's pre-wrap text.
+      if (top && beforeBlock && out.length > 0 && run.every((node) => node.nodeName === "#text" && /^\s*$/.test(node.value ?? ""))) {
+        const lines = run.map((node) => node.value ?? "").join("").match(/\n/g)?.length ?? 0;
+        run = [];
+        for (let n = 0; n < lines; n++) out.push({ type: "paragraph" });
+        return;
+      }
       // Bare text in live's pre-wrap rich text: newlines that open it after a block are blank lines, and newlines that
       // close it before a block are too, less the one that ends its last line.
       const first = run[0]!, last = run[run.length - 1]!;
@@ -173,7 +180,7 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
         run.push(node);
         continue;
       }
-      flush();
+      flush(true);
       // A block after bare text that ended in blank lines: they stand between them.
       for (; closing > 0; closing--) out.push({ type: "paragraph" });
       blockNotes(node);
@@ -289,6 +296,6 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
     };
   };
 
-  const content = blocks(root.childNodes ?? []);
+  const content = blocks(root.childNodes ?? [], true);
   return content.length > 0 ? { type: "doc", content } : undefined;
 }
