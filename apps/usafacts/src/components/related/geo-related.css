@@ -7,6 +7,10 @@
 }
 .uf-geo-related-title {
   margin: 0;
+  font-size: var(--type-display-1-font-size);
+  font-weight: var(--type-display-1-font-weight);
+  line-height: var(--type-display-1-line-height);
+  letter-spacing: var(--type-display-1-letter-spacing);
 }
 .uf-geo-related-place {
   color: var(--color-location);

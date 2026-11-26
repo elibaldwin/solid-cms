@@ -95,7 +95,7 @@ export default function VideoSeriesArticle(props: {
         </For>
       </ul>
       <Show when={props.seeAllUrl}>
-        <a class="uf-jump" data-style="secondary" href={publicHref(props.seeAllUrl)}>
+        <a class="uf-btn uf-btn-cta" data-look="outline-black" href={publicHref(props.seeAllUrl)}>
           {props.seeAllText || "See all videos"}
         </a>
       </Show>

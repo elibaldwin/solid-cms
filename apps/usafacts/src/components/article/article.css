@@ -431,30 +431,12 @@
 }
 
 /* A button to a section of the page. A floating one stays at the bottom of the screen. */
-.uf-jump {
-  display: inline-block;
-  padding: var(--spacing-XXS) var(--spacing-S);
-  border: 1px solid var(--color-button-branded);
-  border-radius: var(--radius-full);
-  background: var(--color-button-branded);
-  color: var(--color-primary-on-dark);
-  font-size: var(--type-cta-text-font-size);
-  font-weight: var(--type-cta-text-font-weight);
-  line-height: var(--button-line-height);
-  text-decoration: none;
+/* AnchorScrollButton: live's button-primary, or its outline; in the page's flow it fills its column, as live's does. */
+.uf-anchor-jump:not([data-floating]) {
+  width: 100%;
+  text-align: center;
 }
-.uf-jump:hover {
-  background: var(--palette-magenta-600);
-}
-.uf-jump[data-style="secondary"] {
-  border-color: var(--color-primary-on-white);
-  background: transparent;
-  color: var(--color-primary-on-white);
-}
-.uf-jump[data-style="secondary"]:hover {
-  background: var(--color-button-extra-light);
-}
-.uf-jump[data-floating] {
+.uf-anchor-jump[data-floating] {
   position: sticky;
   bottom: var(--spacing-M);
   z-index: 5;
