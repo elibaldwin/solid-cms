@@ -65,9 +65,6 @@
   background: none;
   color: inherit;
   font-family: inherit;
-  font-size: var(--type-cta-text-font-size);
-  font-weight: var(--type-cta-text-font-weight);
-  line-height: var(--type-cta-text-line-height);
   text-align: left;
   cursor: pointer;
 }
@@ -133,9 +130,6 @@
 .uf-described-ai {
   display: flex;
   margin: var(--spacing-base-L) 0 0;
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
 }
 .uf-described-ai svg {
   width: var(--spacing-XXS);
@@ -150,9 +144,6 @@
 }
 .uf-described-copy {
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
 }
 @media (--breakpoint-md) {
   .uf-described-chart {
@@ -319,10 +310,6 @@
 }
 .uf-described-section-head {
   margin: 0 0 var(--spacing-base-L);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
-  letter-spacing: var(--type-body-sm-letter-spacing);
 }
 @media (--breakpoint-md) {
   .uf-described-sections {

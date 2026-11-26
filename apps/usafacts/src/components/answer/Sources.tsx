@@ -97,7 +97,7 @@ export default function Sources(props: { sources: SourceEntry[] }) {
   const id = `uf-sources-${createUniqueId()}`;
   return (
     <Show when={props.sources.length > 0}>
-      <button type="button" class="uf-sources" command="show-modal" commandfor={id} aria-label="open sources panel">
+      <button type="button" class="uf-sources cta-text" command="show-modal" commandfor={id} aria-label="open sources panel">
         <span class="uf-sources-line">
           Source: {agencies()[0]?.name}
           {more()}
@@ -106,7 +106,7 @@ export default function Sources(props: { sources: SourceEntry[] }) {
       </button>
       <Panel id={id} side="right" phoneFull class="uf-sources-sheet" labelledby={`${id}-title`}>
         <div class="uf-sources-body">
-          <h2 class="uf-sources-title" id={`${id}-title`}>
+          <h2 class="uf-sources-title display-3" id={`${id}-title`}>
             {agencies().length === 1 ? "Source" : "Sources"}
           </h2>
           <div class="uf-sources-agencies">
@@ -160,7 +160,7 @@ export function SourcesInline(props: { sources: readonly SourceEntry[] }) {
     );
   return (
     <Show when={agencies().length > 0}>
-      <p class="uf-sources-inline">
+      <p class="uf-sources-inline body-md">
         Source: {named(agencies()[0]!)}
         <Show when={agencies().length === 2}> and {named(agencies()[1]!)}</Show>
         <Show when={agencies().length > 2}>{` and ${agencies().length - 1} others`}</Show>

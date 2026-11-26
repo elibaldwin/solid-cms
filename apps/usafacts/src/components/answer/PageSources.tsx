@@ -71,7 +71,7 @@ function Disclosure(props: { title: string; paragraphs?: readonly string[]; html
   const id = `uf-note-${createUniqueId()}`;
   return (
     <>
-      <button type="button" class="uf-sources-disclosure" command="show-modal" commandfor={id} aria-haspopup="dialog">
+      <button type="button" class="uf-sources-disclosure body-sm" command="show-modal" commandfor={id} aria-haspopup="dialog">
         <span>{props.title}</span>
         <Icon name="arrow-right-inline" />
       </button>
@@ -80,7 +80,7 @@ function Disclosure(props: { title: string; paragraphs?: readonly string[]; html
           <Icon name={props.badge} class={props.badge === "ai" ? "uf-note-badge uf-note-badge-ai" : "uf-note-badge"} />
           <div class="uf-note-text">
             <h4 id={`${id}-title`}>{props.title}</h4>
-            <div class="uf-sources-disclosure-body uf-rich-text">
+            <div class="uf-sources-disclosure-body body-md uf-rich-text">
               <Show when={htmlDoc(props.html)} fallback={<For each={props.paragraphs}>{(paragraph) => <p>{paragraph}</p>}</For>}>
                 {(doc) => <RichText doc={doc() as unknown as RichTextValue} />}
               </Show>
@@ -142,7 +142,7 @@ export default function PageSources(props: { datasets?: unknown; sources?: unkno
           <Show when={!props.brief}>
             <div class="uf-sources-part">
               <h2>Methodology</h2>
-              <p class="uf-sources-description">USAFacts standardizes data, in areas such as time and demographics, to make it easier to understand and compare.</p>
+              <p class="uf-sources-description body-lg">USAFacts standardizes data, in areas such as time and demographics, to make it easier to understand and compare.</p>
               <Show when={props.methodology?.trim()}>{(text) => <Disclosure title="Methodology for this page" html={text()} badge="methodology-48" />}</Show>
               <Show when={props.ai}>
                 <Disclosure title="Our approach to AI for this analysis" paragraphs={AI_NOTE} badge="ai" />
@@ -153,7 +153,7 @@ export default function PageSources(props: { datasets?: unknown; sources?: unkno
             <div class="uf-sources-part" data-after-notes={!props.brief && notes() ? "" : undefined}>
               <h2>Page sources</h2>
               <Show when={!props.brief}>
-                <p class="uf-sources-description">
+                <p class="uf-sources-description body-lg">
                   USAFacts endeavors to share the most up-to-date information available. We sourced the data on this page directly from government agencies; however, the intervals at which agencies publish
                   updated data vary.
                 </p>

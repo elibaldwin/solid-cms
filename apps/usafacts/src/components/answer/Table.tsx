@@ -97,14 +97,14 @@ export default function Table(props: { tableContent?: unknown; maxRows?: number;
       }
     >
       <div id={props.id} class={["uf-table", props.class]} style={{ "--digits": digits() }}>
-        <h2 class="uf-table-title">{content()!.title}</h2>
+        <h2 class="uf-table-title display-3">{content()!.title}</h2>
         <Show when={content()!.subtitle}>
-          <p class="uf-table-intro">{content()!.subtitle}</p>
+          <p class="uf-table-intro body-lg">{content()!.subtitle}</p>
         </Show>
         <For each={tabs()}>
           {(tab, index) => (
             <Show when={tab.tabDescription?.trim()}>
-              <p class="uf-table-intro" data-tab={index()}>
+              <p class="uf-table-intro body-lg" data-tab={index()}>
                 {tab.tabDescription}
               </p>
             </Show>
@@ -114,7 +114,7 @@ export default function Table(props: { tableContent?: unknown; maxRows?: number;
           <div class="uf-table-tabs" role="radiogroup" aria-label={`${content()!.title}: show`}>
             <For each={tabs()}>
               {(tab, index) => (
-                <label class="uf-table-tab">
+                <label class="uf-table-tab body-sm">
                   <input type="radio" name={group} value={String(index())} checked={index() === 0} class="uf-visually-hidden" />
                   {tab.tabTitle}
                 </label>
@@ -132,11 +132,11 @@ export default function Table(props: { tableContent?: unknown; maxRows?: number;
             const drawn = createMemo(() => (opened() || !isEditing() ? tab.rows : tab.rows.slice(0, maxRows())));
             return (
               <div class="uf-table-panel" data-tab={tabs().length > 1 ? index() : undefined} data-numbered={numbered() ? "" : undefined} data-wide={columns() > 2 ? "" : undefined} style={{ "--extra": columns() - 2, "--columns": columns() }}>
-                <table class="uf-table-grid">
+                <table class="uf-table-grid body-lg">
                   <caption class="uf-visually-hidden">{tabs().length > 1 ? `${content()!.title}: ${tab.tabTitle}` : content()!.title}</caption>
                   <Show when={tab.headers?.some((header) => header?.trim())}>
                     <thead>
-                      <tr class="uf-table-row">
+                      <tr class="uf-table-row headlines-s">
                         <For each={Array.from({ length: columns() }, (_, at) => at)}>{(at) => <th scope="col">{tab.headers?.[at] ?? ""}</th>}</For>
                       </tr>
                     </thead>
@@ -144,7 +144,7 @@ export default function Table(props: { tableContent?: unknown; maxRows?: number;
                   <tbody>
                     <For each={drawn()}>
                       {(row, at) => (
-                        <tr class="uf-table-row" data-more={at() >= maxRows() ? "" : undefined}>
+                        <tr class="uf-table-row headlines-s" data-more={at() >= maxRows() ? "" : undefined}>
                           <Show when={numbered()}>
                             <td class="uf-table-rank">{at() + 1}.</td>
                           </Show>
@@ -174,7 +174,7 @@ export default function Table(props: { tableContent?: unknown; maxRows?: number;
                   </div>
                 </Show>
                 <Show when={tab.rows.length > maxRows()}>
-                  <label class="uf-table-more">
+                  <label class="uf-table-more body-md">
                     <input type="checkbox" class="uf-visually-hidden" onChange={() => setOpened(true)} />
                     <span class="uf-table-more-all">See all ({tab.rows.length})</span>
                     <span class="uf-table-more-less">See less</span>

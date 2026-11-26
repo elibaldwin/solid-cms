@@ -56,7 +56,7 @@ export default function VizBanner(props: { title: string; description?: string; 
                   <Show when={viz().title || viz().subtitle}>
                     <div class="uf-chart-head">
                       <Show when={viz().title}>
-                        <h2 class="uf-chart-title" data-cms-edit={editable("vizBanner.heroViz.title")}>
+                        <h2 class="uf-chart-title display-3" data-cms-edit={editable("vizBanner.heroViz.title")}>
                           {viz().title}
                         </h2>
                       </Show>
@@ -72,7 +72,7 @@ export default function VizBanner(props: { title: string; description?: string; 
                   </div>
                   <figcaption class="uf-chart-foot">
                     <Show when={viz().footnote}>
-                      <p class="uf-chart-footnote" data-cms-edit={editable("vizBanner.heroViz.footnote")}>
+                      <p class="uf-chart-footnote body-sm" data-cms-edit={editable("vizBanner.heroViz.footnote")}>
                         {viz().footnote}
                       </p>
                     </Show>

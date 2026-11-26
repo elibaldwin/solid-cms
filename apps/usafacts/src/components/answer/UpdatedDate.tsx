@@ -13,7 +13,7 @@ export default function UpdatedDate(props: { showIcon?: boolean; id?: string; cl
   return (
     <Show when={longDate(shell.updated)}>
       {(text) => (
-        <div id={props.id} class={["uf-updated-date", props.class]}>
+        <div id={props.id} class={["uf-updated-date body-md", props.class]}>
           <Show when={props.showIcon}>
             <span class="uf-update-icon" aria-hidden="true" />
           </Show>

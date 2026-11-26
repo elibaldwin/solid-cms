@@ -221,15 +221,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-base-S);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
 }
 .uf-update-cadence {
   color: var(--color-secondary-on-white);
-  font-size: var(--type-headlines-s-font-size);
-  font-weight: var(--type-headlines-s-font-weight);
-  line-height: var(--type-headlines-s-line-height);
 }
 /* On an explainer the live page sets every line of the status in body-sm (explanser.module.css). */
 .uf-answer[data-explainer] .uf-update-text :is(time, span) {
@@ -244,9 +238,6 @@
   gap: var(--spacing-XXS);
   margin-bottom: var(--spacing-S);
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
 }
 .uf-updated-date .uf-update-icon {
   width: 2.5rem;
@@ -293,17 +284,9 @@
 .uf-big-number-value {
   margin: 0;
   white-space: nowrap;
-  font-size: var(--type-display-0-font-size);
-  font-weight: var(--type-display-0-font-weight);
-  line-height: var(--type-display-0-line-height);
-  letter-spacing: var(--type-display-0-letter-spacing);
 }
 .uf-big-number-unit {
   padding-left: var(--spacing-base-L);
-  font-size: var(--type-display-2-font-size);
-  font-weight: var(--type-display-2-font-weight);
-  line-height: var(--type-display-2-line-height);
-  letter-spacing: var(--type-display-2-letter-spacing);
 }
 .uf-big-number-sentence {
   padding-top: var(--spacing-base-L);
@@ -420,12 +403,6 @@
 .uf-chart-subtitle {
   margin: 0;
 }
-.uf-chart-title {
-  font-size: var(--type-display-3-font-size);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
-  letter-spacing: var(--type-display-3-letter-spacing);
-}
 /* The footer (chart-footer-wrapper): M under the chart, L from md. */
 .uf-chart-foot {
   margin-top: var(--spacing-M);
@@ -438,9 +415,6 @@
 .uf-chart-footnote {
   margin: 0 0 var(--spacing-XS);
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
 }
 .uf-chart-image {
   display: block;
@@ -453,9 +427,6 @@
 .uf-data-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
 }
 .uf-data-table th,
 .uf-data-table td {
@@ -482,9 +453,6 @@
   background: none;
   color: inherit;
   font-family: inherit;
-  font-size: var(--type-cta-text-font-size);
-  font-weight: var(--type-cta-text-font-weight);
-  line-height: var(--type-cta-text-line-height);
   text-align: left;
   cursor: pointer;
 }
@@ -496,10 +464,6 @@
 .uf-sources-inline {
   margin: 0;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
-  letter-spacing: var(--type-body-md-letter-spacing);
 }
 .uf-sources-inline-link {
   color: inherit;
@@ -527,10 +491,6 @@
 }
 .uf-sources-title {
   margin: 0;
-  font-size: var(--type-display-3-font-size);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
-  letter-spacing: var(--type-display-3-letter-spacing);
 }
 .uf-sources-agencies,
 .uf-sources-agency,
@@ -660,10 +620,6 @@
   margin: 0;
   padding-top: var(--spacing-S);
   color: var(--palette-grey-600);
-  font-size: var(--type-body-lg-font-size);
-  font-weight: var(--type-body-lg-font-weight);
-  line-height: var(--type-body-lg-line-height);
-  letter-spacing: var(--type-body-lg-letter-spacing);
 }
 /* A note's link: body-sm, in the secondary color, magenta on hover, an inline arrow after it; the note opens under it. */
 .uf-sources-disclosure {
@@ -676,9 +632,6 @@
   background: none;
   color: var(--color-secondary-on-white);
   font-family: inherit;
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
   text-align: left;
   cursor: pointer;
 }
@@ -731,9 +684,6 @@
   display: grid;
   gap: var(--spacing-S);
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
 }
 .uf-sources-disclosure-body p {
   margin: 0;

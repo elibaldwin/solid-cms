@@ -18,7 +18,7 @@ export default function AccordionList(props: { items?: Item[]; id?: string; clas
             <details class="uf-dropdown" open={isEditing() || undefined}>
               <summary onClick={(event) => isEditing() && event.preventDefault()}>
                 <span class="uf-dropdown-row">
-                  <span class="uf-dropdown-title" data-cms-edit={editable(`items.${index()}.title`)}>
+                  <span class="uf-dropdown-title body-lg" data-cms-edit={editable(`items.${index()}.title`)}>
                     {item.title}
                   </span>
                   <Icon name="arrow-up-16" class="uf-dropdown-caret" />

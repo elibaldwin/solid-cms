@@ -38,7 +38,7 @@ function PickRow(props: { item: PickItem; current?: string }): JSX.Element {
         <span class="uf-picker-name">
           <span class="uf-picker-label">{props.item.name}</span>
           <Show when={props.item.sub}>
-            <span class="uf-picker-sub">{props.item.sub}</span>
+            <span class="uf-picker-sub body-sm">{props.item.sub}</span>
           </Show>
         </span>
         <Show when={here()} fallback={<Icon name="arrow-right-16" class="uf-picker-go" />}>
@@ -57,11 +57,11 @@ export function PickerPanel(props: { groups: readonly PickGroup[]; label: string
   // The live picker (picker-search-modal.tsx): each group a section that folds under its name, each choice a row over a
   // hairline, the current one checked and the others showing an arrow under the pointer.
   return (
-    <nav class="uf-picker-panel" aria-label={props.label}>
+    <nav class="uf-picker-panel body-md" aria-label={props.label}>
       <For each={props.groups}>
         {(group) => (
           <details class="uf-picker-group" open={group.open ?? true}>
-            <summary class="uf-picker-kind">
+            <summary class="uf-picker-kind body-md">
               {capital(group.kind || "All")}
               <Icon name="arrow-up-inline" class="uf-picker-fold" />
             </summary>
@@ -69,7 +69,7 @@ export function PickerPanel(props: { groups: readonly PickGroup[]; label: string
               <For each={group.items}>{(item) => <PickRow item={item} current={props.current} />}</For>
             </ul>
             <Show when={(group.total ?? 0) > group.items.length}>
-              <p class="uf-picker-note" data-script-only hidden>
+              <p class="uf-picker-note body-sm" data-script-only hidden>
                 <span class="uf-picker-note-lead">Looking for another {group.kind}? </span>
                 We have {group.total} {group.kind} pages—use the search bar to find yours!
               </p>
@@ -118,11 +118,11 @@ export function PickerSheet(props: { id: string; groups: readonly PickGroup[]; l
         <div class="uf-modal-body uf-picker-body">
           <PickerPanel groups={props.groups} label={props.label} current={props.current} />
           <div class="uf-picker-results" hidden>
-            <nav class="uf-picker-panel" aria-label="Matches">
+            <nav class="uf-picker-panel body-md" aria-label="Matches">
               <ul />
             </nav>
-            <p class="uf-picker-overflow" data-rest=" more match. Type more of the name to narrow the list." hidden />
-            <p class="uf-picker-none" hidden>
+            <p class="uf-picker-overflow body-sm" data-rest=" more match. Type more of the name to narrow the list." hidden />
+            <p class="uf-picker-none body-sm" hidden>
               <Icon name="globe-16" />
               <span>
                 <span class="uf-picker-note-lead">{missing().lead}</span>
@@ -135,7 +135,7 @@ export function PickerSheet(props: { id: string; groups: readonly PickGroup[]; l
               <a href={props.groups[0]?.items[0]?.path ?? "/"}>
                 <span class="uf-picker-name">
                   <span class="uf-picker-label" />
-                  <span class="uf-picker-sub" />
+                  <span class="uf-picker-sub body-sm" />
                 </span>
                 <Icon name="arrow-right-16" class="uf-picker-go" />
               </a>

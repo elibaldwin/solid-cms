@@ -23,12 +23,12 @@ export function UpdateStatus(props: { dataUpdateStatusKey?: string; dateUpdated?
         <span class="uf-update-icon" aria-hidden="true">
           <Icon name={stopped() ? "alert" : "refreshed-data"} />
         </span>
-        <span class="uf-update-text">
+        <span class="uf-update-text body-sm">
           <Show when={updatedText(props.dateUpdated)} fallback={<span>{message()}</span>}>
             {(text) => (
               <>
                 <time datetime={isoDate(props.dateUpdated)}>{text()}</time>
-                <span class="uf-update-cadence">{message()}</span>
+                <span class="uf-update-cadence headlines-s">{message()}</span>
               </>
             )}
           </Show>

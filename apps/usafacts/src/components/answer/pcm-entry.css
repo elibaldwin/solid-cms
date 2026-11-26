@@ -44,12 +44,6 @@
   height: var(--spacing-icon-md);
   object-fit: contain;
 }
-.uf-pcm-title {
-  font-size: var(--type-display-4-font-size);
-  letter-spacing: var(--type-display-4-letter-spacing);
-  font-weight: var(--type-display-4-font-weight);
-  line-height: var(--type-display-4-line-height);
-}
 .uf-pcm-beta {
   padding: var(--spacing-base-S) var(--spacing-base-M);
   border: 1px solid currentColor;
@@ -62,9 +56,6 @@
 .uf-pcm-description {
   margin: 0;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
 }
 .uf-pcm-ask {
   position: relative;

@@ -32,13 +32,13 @@ export default function PCMEntry(props: { variant?: string; title?: string; desc
           <span class="uf-pcm-mark">
             <Mark image={props.image} />
           </span>
-          <span class="uf-pcm-title" data-cms-edit={editable("title")}>
+          <span class="uf-pcm-title display-4" data-cms-edit={editable("title")}>
             {props.title || "Ask the data"}
           </span>
           <span class="uf-pcm-beta">Beta</span>
         </div>
         <Show when={!aside()}>
-          <p class="uf-pcm-description" data-cms-edit={editable("description")}>
+          <p class="uf-pcm-description body-md" data-cms-edit={editable("description")}>
             {props.description || DESCRIPTION}
           </p>
         </Show>
@@ -53,7 +53,7 @@ export default function PCMEntry(props: { variant?: string; title?: string; desc
         </button>
       </div>
       <Show when={aside()}>
-        <p class="uf-pcm-description" data-cms-edit={editable("description")}>
+        <p class="uf-pcm-description body-md" data-cms-edit={editable("description")}>
           {props.description || DESCRIPTION}
         </p>
       </Show>

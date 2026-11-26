@@ -41,7 +41,7 @@ export default function FlourishLive(props: {
   };
   const table = (caption: string, hidden: boolean) => (
     <div class={hidden ? "uf-visually-hidden" : "uf-table-scroll"}>
-      <table class="uf-data-table">
+      <table class="uf-data-table body-sm">
         <caption class="uf-visually-hidden">{caption}</caption>
         <thead>
           <tr>

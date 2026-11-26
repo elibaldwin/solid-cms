@@ -89,9 +89,6 @@
   background: var(--color-background-light);
   color: var(--color-primary-on-white);
   box-shadow: var(--shadow-app);
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
   letter-spacing: normal;
 }
 /* The live picker (picker-search-modal.tsx): the close, from md up; under it the search field, with a back arrow on a
@@ -177,9 +174,6 @@
   gap: var(--spacing-base-S);
   list-style: none;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
   cursor: pointer;
 }
 .uf-picker-kind::-webkit-details-marker {
@@ -226,18 +220,12 @@
 .uf-picker-sub {
   display: block;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
 }
 .uf-picker-note,
 .uf-picker-overflow,
 .uf-picker-none {
   margin: var(--spacing-M) 0 0;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
 }
 .uf-picker-none:not([hidden]) {
   display: flex;

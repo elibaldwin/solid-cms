@@ -2,6 +2,7 @@ import { withBreakpoints } from "@cms/core";
 import config from "../../cms.config";
 import { headings, tokens } from "../schema/tokens";
 import { fontFaceCss, preloadFonts } from "./fonts";
+import { typeUses } from "./type-uses";
 import answer from "../components/answer/answer.css?inline";
 import picker from "../components/answer/picker.css?inline";
 import table from "../components/answer/table.css?inline";
@@ -47,17 +48,22 @@ import interactiveCharts from "../components/charts/interactive.css?inline";
 import icons from "../icons/icons.css?inline";
 import css from "./site.css?inline";
 
-/** Each type style as a class, `.type-display-1`, and the headings in theirs: every value is the style's own token. */
-export const typeCss = Object.entries(tokens.type)
-  .map(([style, properties]) => {
-    const tags = Object.entries(headings).flatMap(([tag, of]) => (of === style ? [`:where(${tag})`] : []));
-    const declarations = Object.keys(properties).map((property) => `${property}:var(--type-${style}-${property})`);
-    return `${[...tags, `.type-${style}`].join(",")}{${declarations.join(";")}}`;
-  })
-  .join("");
+/**
+ * The type styles (SHARE-1), as live's classes: `.display-2`, `.body-sm`, each carrying its whole style and its changes
+ * by width, and `.md:display-4` for a style taken from md up (and lg). This is the one stylesheet that reads the type
+ * tokens: the headings take theirs here, and an element that can't take a class (rich text's own, listed in
+ * type-uses.ts) is listed beside its style.
+ */
+const typeRule = (style: string, selectors: readonly string[]) =>
+  `${selectors.join(",")}{${Object.keys((tokens.type as Record<string, object>)[style]!).map((property) => `${property}:var(--type-${style}-${property})`).join(";")}}`;
+export const typeCss =
+  Object.keys(tokens.type)
+    .map((style) => typeRule(style, [...Object.entries(headings).flatMap(([tag, of]) => (of === style ? [`:where(${tag})`] : [])), ...(typeUses[style] ?? []), `.${style}`]))
+    .join("") +
+  (["md", "lg"] as const).map((width) => `@media (--breakpoint-${width}){${Object.keys(tokens.type).map((style) => typeRule(style, [`.${width}\\:${style}`])).join("")}}`).join("");
 
 /** The site's own stylesheet, after the starter blocks': the faces that are here, the type styles, then site.css. */
-export const siteCss = () => fontFaceCss() + typeCss + withBreakpoints(css + chrome + answer + picker + richText + annotation + table + disclosure + pcmEntry + layout + charts + cards + newsletter + related + video + button + collapsible + basicCard + quiz + article + embeds + guides + grid + carousels + basic + home + homeCards + videoHome + guide + lists + search + calculator + modal + videoBanner + scrolly + parts + headers + forms + linkCards + listing + geoRelated + interactiveCharts + icons + motion, config);
+export const siteCss = () => fontFaceCss() + withBreakpoints(typeCss + css + chrome + answer + picker + richText + annotation + table + disclosure + pcmEntry + layout + charts + cards + newsletter + related + video + button + collapsible + basicCard + quiz + article + embeds + guides + grid + carousels + basic + home + homeCards + videoHome + guide + lists + search + calculator + modal + videoBanner + scrolly + parts + headers + forms + linkCards + listing + geoRelated + interactiveCharts + icons + motion, config);
 
 /** The faces the first screen needs, when they are here. */
 export const fonts = () => preloadFonts();

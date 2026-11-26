@@ -69,13 +69,13 @@ export default function InteractiveChartWrapper(props: Props) {
                 when={picker()}
                 fallback={
                   <Show when={props.title}>
-                    <Dynamic component={props.headingLevel === "h3" ? "h3" : "h2"} class="uf-chart-title" data-cms-edit={editable("title")}>
+                    <Dynamic component={props.headingLevel === "h3" ? "h3" : "h2"} class="uf-chart-title display-3" data-cms-edit={editable("title")}>
                       {props.title}
                     </Dynamic>
                   </Show>
                 }
               >
-                <Dynamic component={props.headingLevel === "h3" ? "h3" : "h2"} class="uf-chart-title">
+                <Dynamic component={props.headingLevel === "h3" ? "h3" : "h2"} class="uf-chart-title display-3">
                   {placeText(props.prePickerTitle, place()).trim()} <span class="uf-icw-place">{place()}</span>
                   {placeText(props.postPickerTitle, place())}
                 </Dynamic>

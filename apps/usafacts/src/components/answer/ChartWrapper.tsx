@@ -97,7 +97,7 @@ export default function ChartWrapper(props: {
           <Show when={props.title || props.subtitle}>
             <div class="uf-chart-head">
               <Show when={props.title}>
-                <Dynamic component={props.headingLevel === "h3" ? "h3" : "h2"} class="uf-chart-title" data-cms-edit={editable("title")}>
+                <Dynamic component={props.headingLevel === "h3" ? "h3" : "h2"} class="uf-chart-title display-3" data-cms-edit={editable("title")}>
                   {props.title}
                 </Dynamic>
               </Show>
@@ -111,7 +111,7 @@ export default function ChartWrapper(props: {
           <div class="uf-chart-body">{props.children}</div>
           <figcaption class="uf-chart-foot">
             <Show when={props.footnote}>
-              <p class="uf-chart-footnote" data-cms-edit={editable("footnote")}>
+              <p class="uf-chart-footnote body-sm" data-cms-edit={editable("footnote")}>
                 {props.footnote}
               </p>
             </Show>
@@ -119,7 +119,7 @@ export default function ChartWrapper(props: {
             <div class="uf-chart-foot-row">
               <div class="uf-chart-actions">
                 <Show when={hasText()}>
-                  <button type="button" class="uf-chart-described" command="show-modal" commandfor={described} aria-haspopup="dialog">
+                  <button type="button" class="uf-chart-described cta-text" command="show-modal" commandfor={described} aria-haspopup="dialog">
                     <span class="uf-sources-line">
                       {trigger()}
                       <Icon name="arrow-right-full" class="uf-sources-arrow" />
@@ -146,13 +146,13 @@ export default function ChartWrapper(props: {
                             <div class="uf-described-heading">
                               <h3 id={`${described}-title`}>{trigger()}</h3>
                               <Show when={props.shouldHideAiDisclaimer !== true}>
-                                <p class="uf-described-ai">
+                                <p class="uf-described-ai body-sm">
                                   <Icon name="ai" />
                                   <span>summarized by AI</span>
                                 </p>
                               </Show>
                             </div>
-                            <div class="uf-rich-text uf-described-copy">
+                            <div class="uf-rich-text uf-described-copy body-md">
                               <RichText doc={props.chartText} />
                             </div>
                             <Show when={sections().length > 0}>
@@ -160,8 +160,8 @@ export default function ChartWrapper(props: {
                                 <For each={sections()}>
                                   {(section) => (
                                     <div>
-                                      <p class="uf-described-section-head">{section.header}</p>
-                                      <div class="uf-rich-text uf-described-copy">
+                                      <p class="uf-described-section-head body-sm">{section.header}</p>
+                                      <div class="uf-rich-text uf-described-copy body-md">
                                         <RichText doc={htmlDoc(section.text) as RichTextValue} />
                                       </div>
                                     </div>

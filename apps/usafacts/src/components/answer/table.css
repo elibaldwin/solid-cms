@@ -1,18 +1,10 @@
 /* A ranked table: its rows are grids, a rank, the name, the value and any more values. */
 .uf-table-title {
   margin: 0 0 var(--spacing-XS);
-  font-size: var(--type-display-3-font-size);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
-  letter-spacing: var(--type-display-3-letter-spacing);
 }
 .uf-table-intro {
   margin: 0 0 var(--spacing-L);
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-lg-font-size);
-  letter-spacing: var(--type-body-lg-letter-spacing);
-  font-weight: var(--type-body-lg-font-weight);
-  line-height: var(--type-body-lg-line-height);
 }
 
 /* The tabs: a radio group drawn as the site's buttons, the chosen one filled. */
@@ -33,9 +25,6 @@
   border-radius: var(--radius-lg);
   white-space: nowrap;
   cursor: pointer;
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
   transition: background-color 0.15s, border-color 0.15s;
 }
 .uf-table-tab:hover {
@@ -74,10 +63,6 @@
 .uf-table-grid {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--type-body-lg-font-size);
-  font-weight: var(--type-body-lg-font-weight);
-  line-height: var(--type-body-lg-line-height);
-  letter-spacing: var(--type-body-lg-letter-spacing);
 }
 .uf-table-panel {
   --cells: 2fr 1fr;
@@ -98,9 +83,6 @@
   grid-template-columns: var(--cells);
   align-items: baseline;
   column-gap: var(--spacing-base-L);
-  font-size: var(--type-headlines-s-font-size);
-  font-weight: var(--type-headlines-s-font-weight);
-  line-height: var(--type-headlines-s-line-height);
 }
 .uf-table-panel[data-numbered] .uf-table-row {
   grid-template-columns: calc((var(--digits) + 1) * 1ch) var(--cells);
@@ -253,9 +235,6 @@ tbody .uf-table-row {
   border: 1px solid var(--color-button-light);
   border-radius: var(--radius-lg);
   cursor: pointer;
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
   transition: border-color 0.15s;
 }
 .uf-table-more:hover {

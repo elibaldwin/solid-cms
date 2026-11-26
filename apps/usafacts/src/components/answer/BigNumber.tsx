@@ -11,10 +11,10 @@ export default function BigNumber(props: { context?: string; value?: string; uni
       <Show when={props.context}>
         <div class="uf-big-number-context">{props.context}</div>
       </Show>
-      <p class="uf-big-number-value">
+      <p class="uf-big-number-value display-0">
         {props.value}
         <Show when={props.unit}>
-          <span class="uf-big-number-unit">{props.unit}</span>
+          <span class="uf-big-number-unit display-2">{props.unit}</span>
         </Show>
       </p>
       <Show when={props.sentence}>
