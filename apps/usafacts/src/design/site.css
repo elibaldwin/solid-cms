@@ -28,6 +28,12 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* A Builder row's column is a flex column (.builder-column), so a block in it that asks for auto margins is centred in
+   the row's height, as live's is. */
+.cms-columns[data-widths] > .cms-box {
+  display: flex;
+  flex-direction: column;
+}
 /* As live (layout.tsx, scroll-pt-28): what the page scrolls to, an anchor or a jump link's section, stops 112 px down,
    below the header. */
 html {
