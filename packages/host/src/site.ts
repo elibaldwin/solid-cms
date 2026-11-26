@@ -1,7 +1,7 @@
 import { queryUrlParams, type CmsConfig, type Db } from "@cms/core";
 import { createAssetLibrary, fileStorage, sharpTransformer, type AssetLibrary } from "@cms/core/assets";
 import { assertInSync, migrate } from "@cms/core/migrate";
-import { createCms, createTaggedCache, ensureRegions, externalTag, type Cms, type ExternalSources, type TaggedCache } from "@cms/core/server";
+import { createCms, createRedirectMap, createTaggedCache, ensureRegions, externalTag, type Cms, type ExternalSources, type RedirectMap, type TaggedCache } from "@cms/core/server";
 
 type Migrations = Parameters<typeof migrate>[2];
 
@@ -16,9 +16,16 @@ export interface Site {
   cms: Promise<Cms>;
   assets: Promise<AssetLibrary>;
   pageCache: TaggedCache<CachedPage>;
+  /** Where each redirect ends, for drawing links straight there (REDIR-7). A change to it drops every cached page. */
+  redirectEnds?: Promise<RedirectMap>;
   /** The part of a query string that decides what a page shows: the parameters its queries read. Everything else is ignored. */
   queryParams(url: URL): Record<string, string>;
 }
+
+/** The tag every cached page carries, since any page's links may lead through a redirect (REDIR-7). */
+export const REDIRECTS_TAG = "redirects";
+/** How often the redirects are reread, for changes another process made: CMS_REDIRECTS_REREAD_MS, or 60 seconds. */
+export const REDIRECTS_REREAD_MS = Number(process.env.CMS_REDIRECTS_REREAD_MS ?? 60_000);
 
 /** How much rendered HTML a process keeps by default: CMS_PAGE_CACHE_BYTES, or 64 MB. */
 export const PAGE_CACHE_BYTES = Number(process.env.CMS_PAGE_CACHE_BYTES ?? 64 * 1024 * 1024);
@@ -102,12 +109,18 @@ export function createSite(options: {
       await ensureRegions(cms, options.config);
     }
     startScheduler(cms, options.schedulerMs ?? Number(process.env.CMS_SCHEDULER_MS ?? 30_000));
-    return { cms, assets };
+    // A change to the redirects, here or in another process, or a page that moved, drops every cached page once.
+    const redirectEnds = createRedirectMap(() => cms.redirects.ends(), { everyMs: REDIRECTS_REREAD_MS, onChange: () => void pageCache.invalidate([REDIRECTS_TAG]) });
+    cms.onRedirectsChange(() => void redirectEnds.refresh());
+    cms.onInvalidate(() => void redirectEnds.refresh());
+    await redirectEnds.ready;
+    return { cms, assets, redirectEnds };
   })();
   const read = queryUrlParams(options.config);
   return (holder.__cmsSite = {
     cms: started.then((site) => site.cms),
     assets: started.then((site) => site.assets),
+    redirectEnds: started.then((site) => site.redirectEnds),
     pageCache,
     queryParams(url) {
       const params: Record<string, string> = {};

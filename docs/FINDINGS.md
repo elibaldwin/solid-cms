@@ -1347,3 +1347,15 @@ The fetch (the peer's session, at the owner's word) asked 290 files once: 250 im
 - **The housing card's image** (do-you-qualify/housing) is in a closed Transcript section and isn't requested while that's closed. /newsletter-quiz, do-you-qualify/food and the export-tariff article have no recording: unverified.
 
 **Seen while tracing:** a guide's search document holds its thumbnails' addresses as words, from the text fields that hold them.
+
+## v8 — M46: what a change to the redirects costs (REDIR-7)
+
+A link to a redirected path is drawn to where the redirect ends. Each server process keeps the redirects' ends in memory (one query), rereads them after a change made in that process, after any publish (a page that moved changes where its redirects end), and every 60 seconds for changes another process made (`cms redirects import`, a second server). No LISTEN/NOTIFY is added for it. When a reread finds a difference, every cached page is dropped, once: an import of many lines is one change. The stored link, the editor's fields and the import's round trip keep the stored path, and the redirect still answers a request for it with a 301.
+
+What one change costs here, measured on a production build over the full import (37,265 public pages, 36,148 of them answers), on an 80-page sample:
+
+- **How many cached pages:** the cache holds 64 MB of rendered pages, counted at two bytes a character. An answer page is about 4 MB of HTML (median 4.06 MB, p90 4.66 MB), so about 8 MB in the cache: it holds about 8 answer pages at once, or about 65 pages of an article's size (the home page is 476 KB). A change drops at most that many pages.
+- **How they come back:** each is drawn again on its next request, at about 110 ms (median 107 to 111 ms, p90 122 to 131 ms, slowest 168 to 196 ms over two runs), against 4 ms from the cache (p90 7 to 9 ms). Nothing is drawn ahead of a request.
+- A page drawn while the map changed under it is served but not cached, so no page with the old ends stays in the cache.
+
+What makes an answer page that large: the title picker's list. A county answer lists every county, about 3,200 links, each with its own inline arrow icon (`uf-picker-go`): 3.2 MB of the page's 4.0 MB is those icons. The stylesheet is 269 KB of each page (PERF-2). That, not redirects, is what keeps the cache small: about 8 answer pages fit in it.

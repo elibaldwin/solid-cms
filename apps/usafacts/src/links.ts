@@ -1,4 +1,4 @@
-import { setLinkRule } from "@cms/solid/links";
+import { followRedirect, setLinkRule } from "@cms/solid/links";
 
 /** Addresses that wrap the one they lead to, in a parameter: Outlook's safe links. */
 const WRAPPERS: readonly { host: RegExp; param: string }[] = [{ host: /(^|\.)safelinks\.protection\.outlook\.com$/i, param: "url" }];
@@ -21,7 +21,8 @@ function storedForm(href: string): string {
 /**
  * Where a stored link goes on a public page (REQUIREMENTS-v7 section 2, row 4): a wrapped address leads to the one it
  * wraps, and a click-tracking address that doesn't say where it leads draws no link. An address on this site is
- * written as its page's path is stored, so a reader isn't redirected.
+ * written as its page's path is stored, and one a redirect answers is drawn to where it ends (REDIR-7), so a reader
+ * isn't redirected.
  */
 export function publicHref(href: string | undefined): string | undefined {
   const given = href?.trim();
@@ -34,7 +35,7 @@ export function publicHref(href: string | undefined): string | undefined {
     // An address on another site written without its scheme ("www.bls.gov/cpi/"), which a browser would read as a
     // path on this one.
     if (/^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)*\.(gov|com|org|edu|net|us|mil|int|io)(\/|\?|#|$)/i.test(given)) return publicHref(`https://${given}`);
-    return storedForm(given);
+    return followRedirect(storedForm(given));
   }
   const wrapper = WRAPPERS.find((each) => each.host.test(url.hostname));
   if (wrapper) return publicHref(url.searchParams.get(wrapper.param) ?? undefined);

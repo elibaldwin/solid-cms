@@ -36,6 +36,8 @@ export interface Cms extends CmsApi {
   readonly preferences: Preferences;
   /** Registers a listener for publish and unpublish. Returns a function that removes it. */
   onInvalidate(listener: InvalidationListener): () => void;
+  /** Registers a listener called once after each change to the redirects made in this process (a whole import is one). */
+  onRedirectsChange(listener: () => void): () => void;
   /** Resolves once other processes' invalidations are being heard (at once, unless `shareInvalidations` is on). */
   readonly listening: Promise<void>;
   /**
@@ -127,7 +129,10 @@ export function createCms(options: {
   const reads = { ...createPageFetcher(config, db, options.sources), ...createFinder(config, db) };
   const listeners = new Set<InvalidationListener>(options.onInvalidate);
   const schedule = createScheduleStore(db);
-  const redirects = createRedirects(config, db);
+  const redirectListeners = new Set<() => void>();
+  const redirects = createRedirects(config, db, () => {
+    for (const listener of redirectListeners) listener();
+  });
   // Other processes' invalidations, as NOTIFY payloads tagged with the process they came from.
   const origin = crypto.randomUUID();
   const sharing = options.shareInvalidations && db.listen;
@@ -427,6 +432,10 @@ export function createCms(options: {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    onRedirectsChange(listener) {
+      redirectListeners.add(listener);
+      return () => redirectListeners.delete(listener);
+    },
     async runScheduled(now = new Date()) {
       const system = api(null, false);
       const done: (Scheduled & { ok: boolean })[] = [];
@@ -451,6 +460,7 @@ export function createCms(options: {
 }
 
 export { cacheTagHeaders, createTaggedCache, type TaggedCache } from "./cache/tags";
+export { createRedirectMap, type RedirectMap } from "./cache/redirect-map";
 export { type GlobalSelect } from "./fetch/plan";
 export { type Where } from "./fetch/find";
 export type { PageResult } from "./fetch/page";

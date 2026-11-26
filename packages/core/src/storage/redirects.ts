@@ -58,6 +58,11 @@ export interface Redirects {
   importLines(lines: readonly RedirectLine[], options?: { user?: string | null }): Promise<RedirectImport>;
   /** Every redirect as a line of "from, to"; those to a page that isn't published are left out, and listed. */
   exportLines(): Promise<{ lines: { from: string; to: string }[]; skipped: { from: string; reason: string }[] }>;
+  /**
+   * Where each redirect that answers requests ends, by its path, in one read: those under a published page, or to a
+   * page that isn't published, are left out. For drawing links to the end (REDIR-7); a request is still answered by `resolve`.
+   */
+  ends(): Promise<Map<string, string>>;
 }
 
 const BASE = "http://cms.invalid";
@@ -162,7 +167,8 @@ export function parseRedirectFile(text: string): { lines: RedirectLine[]; proble
 /** One line of a redirects file: quoted where a value holds a comma or a quote. */
 export const redirectFileLine = (from: string, to: string) => [from, to].map((value) => (/[",]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value)).join(",");
 
-export function createRedirects(config: Pick<CmsConfig, "pages">, db: Db): Redirects {
+/** `onChange` is called once after each call that changed any redirect: once for a whole import. */
+export function createRedirects(config: Pick<CmsConfig, "pages">, db: Db, onChange?: () => void): Redirects {
   const pageTables = [...config.pages.keys()].map((name) => quote(tableName(name)));
   // A redirect names the page, so it leads to wherever that page is published now, however often it has moved.
   const pathOf = (id: string) => (pageTables.length > 0 ? `coalesce(${pageTables.map((table) => `(select p.path from ${table} p where p.entry_id = ${id} and p.stage = 'published')`).join(", ")})` : "null");
@@ -288,14 +294,19 @@ export function createRedirects(config: Pick<CmsConfig, "pages">, db: Db): Redir
       );
       return found.map(toRedirect);
     },
-    add: (from, to, options = {}) => db.transaction((tx) => add(tx, from, to, options.user ?? null, options.madeBy ?? "person")),
+    async add(from, to, options = {}) {
+      const result = await db.transaction((tx) => add(tx, from, to, options.user ?? null, options.madeBy ?? "person"));
+      if (result.ok && result.changed) onChange?.();
+      return result;
+    },
     async remove(path) {
       const from = redirectPath(path) ?? path;
       const { rows } = await db.query(`delete from ${REDIRECTS} where path = $1 returning path`, [from]);
+      if (rows.length > 0) onChange?.();
       return rows.length > 0;
     },
-    importLines(lines, options = {}) {
-      return db.transaction(async (tx) => {
+    async importLines(lines, options = {}) {
+      const done = await db.transaction(async (tx) => {
         const result: RedirectImport = { added: [], changed: [], unchanged: [], skipped: [] };
         // A line whose destination is another line's address goes to that line's end, whatever order they come in.
         const byFrom = new Map<string, RedirectLine>();
@@ -337,6 +348,14 @@ export function createRedirects(config: Pick<CmsConfig, "pages">, db: Db): Redir
         }
         return result;
       });
+      if (done.added.length + done.changed.length > 0) onChange?.();
+      return done;
+    },
+    async ends() {
+      const { rows } = await db.query<{ path: string; to: string | null }>(
+        `select r.path, case when r.target_id is null then r.to_url else ${pathOf("r.target_id")} end as "to" from ${REDIRECTS} r where not ${pageAt("r.path")}`,
+      );
+      return new Map(rows.flatMap((row) => (row.to === null ? [] : [[row.path, row.to] as const])));
     },
     async exportLines() {
       const { rows } = await db.query<Row>(`select ${columns} from ${REDIRECTS} r order by r.path`);

@@ -6,6 +6,7 @@ import { page } from "../schema/config";
 import { f } from "../schema/fields";
 import { AccessDeniedError } from "../server";
 import { comp, setup } from "../test/fixture";
+import { createRedirectMap } from "../cache/redirect-map";
 import { parseRedirectFile, redirectFileLine, redirectPath } from "./redirects";
 
 const landing = page("landing", { route: "/*path", fields: { title: f.text({ required: true }) }, allow: [comp("Text", { body: f.text() })] });
@@ -254,5 +255,63 @@ describe("REDIR-4: the rules", () => {
       const result = await ctx.cms.redirects.add("/r4e-made-up", to);
       expect(result.ok).toBe(false);
     }
+  });
+});
+
+describe("REDIR-7: where redirects end, for drawing links", () => {
+  test("REDIR-7: ends gives each redirect's end, following a page that moved, and leaves out one under a published page or to an unpublished page", async () => {
+    const id = await publish("/r7-harbor");
+    await added("/r7-old-harbor", { page: id });
+    await added("/r7-elsewhere", "https://example.org/r7?x=1");
+    const gone = await publish("/r7-gone");
+    await added("/r7-to-gone", { page: gone });
+    await ctx.cms.unpublish(gone);
+    await moveTo(id, "/r7-harbor-new");
+    const ends = await ctx.cms.redirects.ends();
+    expect(ends.get("/r7-old-harbor")).toBe("/r7-harbor-new");
+    expect(ends.get("/r7-harbor")).toBe("/r7-harbor-new");
+    expect(ends.get("/r7-elsewhere")).toBe("https://example.org/r7?x=1");
+    expect(ends.has("/r7-to-gone")).toBe(false);
+    // A page published at a redirect's path takes its place.
+    await publish("/r7-old-harbor");
+    expect((await ctx.cms.redirects.ends()).has("/r7-old-harbor")).toBe(false);
+  });
+
+  test("REDIR-7: a change to the redirects is signalled once, an import of many lines once, and nothing for a change that changes nothing", async () => {
+    await publish("/r7-signal");
+    let heard = 0;
+    const stop = ctx.cms.onRedirectsChange(() => heard++);
+    try {
+      await added("/r7-signal-a", "/r7-signal");
+      expect(heard).toBe(1);
+      await ctx.cms.redirects.importLines(Array.from({ length: 12 }, (_, at) => ({ line: at + 1, from: `/r7-many-${at}`, to: "/r7-signal" })));
+      expect(heard).toBe(2);
+      await ctx.cms.redirects.importLines([{ line: 1, from: "/r7-many-0", to: "/r7-signal" }]);
+      await added("/r7-signal-a", "/r7-signal");
+      expect(heard).toBe(2);
+      await ctx.cms.redirects.remove("/r7-signal-a");
+      expect(heard).toBe(3);
+    } finally {
+      stop();
+    }
+  });
+
+  test("REDIR-7: the map of ends counts a change once, however many redirects it changed, and a reread that finds none counts nothing", async () => {
+    await publish("/r7-map");
+    const changes: number[] = [];
+    const map = createRedirectMap(() => ctx.cms.redirects.ends(), { onChange: (version) => changes.push(version) });
+    await map.ready;
+    expect(map.lookup("/r7-map-old")).toBeUndefined();
+    await ctx.cms.redirects.importLines([
+      { line: 1, from: "/r7-map-old", to: "/r7-map" },
+      { line: 2, from: "/r7-map-older", to: "/r7-map-old" },
+    ]);
+    expect(await map.refresh()).toBe(true);
+    expect(map.lookup("/r7-map-old")).toBe("/r7-map");
+    expect(map.lookup("/r7-map-older")).toBe("/r7-map");
+    expect(await map.refresh()).toBe(false);
+    expect(changes).toEqual([1]);
+    expect(map.version).toBe(1);
+    map.stop();
   });
 });

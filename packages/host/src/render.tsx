@@ -12,7 +12,8 @@ import { renderToStream, type JSX } from "@solidjs/web";
 import { NoHydration, Show, type Component } from "solid-js";
 import Document from "./Document";
 import { previewSecret } from "./secret";
-import type { Site } from "./site";
+import { setRedirectLookup } from "@cms/solid/links";
+import { REDIRECTS_TAG, type Site } from "./site";
 
 type RenderOptions = NonNullable<Parameters<typeof renderToStream>[1]>;
 
@@ -282,6 +283,9 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
   };
   return async function render(request: Request, context: StartServerRenderContext): Promise<Response | string | JSX.Element> {
     if (typeof options.baseCss === "function") baseCss = await options.baseCss();
+    // Links to a redirected path are drawn to its end (REDIR-7), from the site's map of the redirects.
+    const ends = await options.site.redirectEnds;
+    if (ends) setRedirectLookup(ends.lookup);
     const url = new URL(request.url);
     const path = url.pathname;
     const renderOptions = { manifest: options.manifest, nonce: context.nonce ?? undefined };
@@ -325,6 +329,8 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
     const cached = preview ? undefined : options.site.pageCache.get(key);
     if (cached) return respond(cached.html, cached.deps, "hit");
 
+    // A page drawn while the redirects changed may have links to their old ends: it is served, not cached.
+    const drawnWith = ends?.version;
     const result = await getPage(path, preview, params);
     // A draft link from the editor can ask for the scheme the editor was previewing in (VIEW-9).
     const asked = url.searchParams.get("scheme");
@@ -340,7 +346,7 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
       if (moved) return new Response(null, { status: 301, headers: { location: moved } });
       return respond(html, result.deps, "bypass", 404);
     }
-    if (!preview) options.site.pageCache.set(key, { html, deps: result.deps }, result.deps);
+    if (!preview && ends?.version === drawnWith) options.site.pageCache.set(key, { html, deps: result.deps }, ends ? [...result.deps, REDIRECTS_TAG] : result.deps);
     return respond(html, result.deps, preview ? "bypass" : "miss");
   };
 }
