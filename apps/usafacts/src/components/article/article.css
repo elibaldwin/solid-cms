@@ -223,9 +223,6 @@
   display: none;
   margin-bottom: var(--spacing-M);
 }
-.uf-viz-banner .uf-chart {
-  margin-bottom: var(--spacing-mXL);
-}
 @media not (--breakpoint-lg) {
   .uf-viz-banner-divider[data-phone] {
     display: block;

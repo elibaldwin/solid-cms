@@ -13,7 +13,7 @@ export type GridItemProps = JSX.HTMLAttributes<HTMLElement> & {
   mobile?: Position;
   tablet?: Position;
   desktop?: Position;
-  as?: "div" | "section" | "aside";
+  as?: "div" | "section" | "aside" | "nav";
 };
 
 /**

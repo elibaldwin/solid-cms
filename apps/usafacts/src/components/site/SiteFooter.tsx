@@ -5,6 +5,8 @@ import { Icon } from "../../icons/Icon";
 import { socialIconName } from "../../icons/set";
 import { part } from "../../fidelity";
 import { InertSignUp } from "../newsletter/newsletter";
+import { GridItem } from "../layout/GridItem";
+import { LayoutGrid } from "../layout/LayoutGrid";
 
 export interface SiteFooterProps {
   statement?: string;
@@ -25,22 +27,24 @@ export interface SiteFooterProps {
 export default function SiteFooter(props: SiteFooterProps) {
   return (
     <footer id="site-footer" class="uf-footer" {...part("footer")}>
-      <section class="uf-footer-lead">
-        <Icon name="usafacts-logo" class="uf-footer-logo" />
-        <h2 class="uf-footer-statement">{props.statement}</h2>
-        <Show when={props.button?.title && props.button.url}>
-          <a class="uf-button" href={publicHref(props.button!.url)}>
-            {props.button!.title}
-          </a>
-        </Show>
-      </section>
-      <div class="uf-footer-grid">
-        <section class="uf-footer-subscribe" aria-labelledby="uf-footer-subscribe">
+      <LayoutGrid>
+        <GridItem as="section" class="uf-footer-lead">
+          <Icon name="usafacts-logo" class="uf-footer-logo" />
+          <h2 class="uf-footer-statement">{props.statement}</h2>
+          <Show when={props.button?.title && props.button.url}>
+            <a class="uf-button" href={publicHref(props.button!.url)}>
+              {props.button!.title}
+            </a>
+          </Show>
+        </GridItem>
+      </LayoutGrid>
+      <LayoutGrid class="uf-footer-bottom" gridClass="uf-footer-grid">
+        <GridItem as="section" class="uf-footer-subscribe" tablet={{ col: "1 / 4" }} desktop={{ col: "1 / 5" }} aria-labelledby="uf-footer-subscribe">
           <h3 id="uf-footer-subscribe">Subscribe</h3>
           <p>{props.newsletterText}</p>
           <InertSignUp id="uf-footer-signup" look="raised" />
-        </section>
-        <nav class="uf-footer-list" aria-label={props.browseTitle ?? "Browse"}>
+        </GridItem>
+        <GridItem as="nav" class="uf-footer-list" mobile={{ col: "1 / 3" }} tablet={{ col: "5 / 7" }} desktop={{ col: "8 / 10" }} aria-label={props.browseTitle ?? "Browse"}>
           <h3>{props.browseTitle}</h3>
           <ul>
             <For each={linksOf(props.browse)}>
@@ -51,8 +55,8 @@ export default function SiteFooter(props: SiteFooterProps) {
               )}
             </For>
           </ul>
-        </nav>
-        <nav class="uf-footer-list" aria-label={props.moreTitle ?? "More"}>
+        </GridItem>
+        <GridItem as="nav" class="uf-footer-list" mobile={{ col: "3 / -1" }} tablet={{ col: "7 / -1" }} desktop={{ col: "10 / -2" }} aria-label={props.moreTitle ?? "More"}>
           <h3>{props.moreTitle}</h3>
           <ul>
             <For each={linksOf(props.more)}>
@@ -63,8 +67,8 @@ export default function SiteFooter(props: SiteFooterProps) {
               )}
             </For>
           </ul>
-        </nav>
-        <nav class="uf-footer-social" aria-label="USAFacts elsewhere">
+        </GridItem>
+        <GridItem as="nav" class="uf-footer-social" desktop={{ col: "1 / 6" }} aria-label="USAFacts elsewhere">
           <ul>
             <For each={linksOf(props.social)}>
               {(link) => (
@@ -88,8 +92,8 @@ export default function SiteFooter(props: SiteFooterProps) {
               )}
             </For>
           </ul>
-        </nav>
-        <div class="uf-footer-legal">
+        </GridItem>
+        <GridItem class="uf-footer-legal" desktop={{ col: "6 / -1" }}>
           <span>© {new Date().getFullYear()} USAFacts. All rights reserved.</span>
           <For each={linksOf(props.legal)}>{(link) => <a href={publicHref(link.url)}>{link.title}</a>}</For>
           <button type="button" class="uf-footer-consent" command="show-popover" commandfor="uf-footer-consent-note">
@@ -98,8 +102,8 @@ export default function SiteFooter(props: SiteFooterProps) {
           <p class="uf-signup-note" id="uf-footer-consent-note" popover="auto" role="status">
             This demo doesn't set cookies, so there's nothing to choose.
           </p>
-        </div>
-      </div>
+        </GridItem>
+      </LayoutGrid>
     </footer>
   );
 }

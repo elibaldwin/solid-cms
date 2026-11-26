@@ -89,10 +89,7 @@ a {
   min-height: 50vh;
 }
 .uf-not-found {
-  box-sizing: content-box;
-  max-width: var(--size-container);
-  margin: 0 auto;
-  padding: var(--spacing-dXL) var(--spacing-XS);
+  padding-block: var(--spacing-dXL);
 }
 .uf-note {
   color: var(--color-secondary-on-white);

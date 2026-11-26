@@ -244,24 +244,10 @@ html:has(.uf-viz-banner[data-grey]) .uf-header:not([data-viz-away]) {
   outline-offset: 0;
 }
 /* As live's layout grids: the container holds the content, the margins are outside it. */
-.uf-footer-lead,
-.uf-footer-grid {
-  box-sizing: content-box;
-  max-width: var(--size-container);
-  margin: 0 auto;
-  padding: var(--spacing-mXXL) var(--spacing-XS);
-}
-/* The rule under the statement is the grid item's (footer.tsx), so it runs inside the footer's margins. */
+/* On the layout grid, as live's (footer.tsx): the lead a grid item with its rule under it, then the subscribe, the two
+   lists, the social links and the legal line as items of the second grid. */
 .uf-footer-lead {
-  --footer-margin: var(--spacing-XS);
-  position: relative;
-}
-.uf-footer-lead::after {
-  content: "";
-  position: absolute;
-  left: var(--footer-margin);
-  right: var(--footer-margin);
-  bottom: 0;
+  padding-block: var(--spacing-mXXL);
   border-bottom: 1px solid var(--color-hairline-on-dark);
 }
 .uf-footer-statement {
@@ -273,13 +259,11 @@ html:has(.uf-viz-banner[data-grey]) .uf-header:not([data-viz-away]) {
   letter-spacing: var(--type-display-2-letter-spacing);
   text-wrap: pretty;
 }
+.uf-footer-bottom {
+  padding-block: var(--spacing-mXL) var(--spacing-L);
+}
 /* No row gap: each part keeps the live margins of its own (footer.tsx). */
 .uf-footer-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0 var(--spacing-S);
-  padding-top: var(--spacing-mXL);
-  padding-bottom: var(--spacing-L);
   font-size: var(--type-body-sm-font-size);
   font-weight: var(--type-body-sm-font-weight);
   line-height: var(--type-body-sm-line-height);
@@ -302,9 +286,6 @@ html:has(.uf-viz-banner[data-grey]) .uf-header:not([data-viz-away]) {
 }
 .uf-footer-list a {
   color: inherit;
-}
-.uf-footer-subscribe {
-  grid-column: 1 / -1;
 }
 .uf-footer-subscribe h3 {
   margin-bottom: var(--spacing-base-L);
@@ -391,7 +372,6 @@ html:has(.uf-viz-banner[data-grey]) .uf-header:not([data-viz-away]) {
   margin-top: var(--spacing-mXL);
 }
 .uf-footer-social {
-  grid-column: 1 / -1;
   margin-top: var(--spacing-dXL);
 }
 .uf-footer-social ul {
@@ -415,7 +395,6 @@ html:has(.uf-viz-banner[data-grey]) .uf-header:not([data-viz-away]) {
   color: var(--palette-white);
 }
 .uf-footer-legal {
-  grid-column: 1 / -1;
   margin-top: var(--spacing-M);
   display: flex;
   flex-wrap: wrap;
@@ -424,15 +403,8 @@ html:has(.uf-viz-banner[data-grey]) .uf-header:not([data-viz-away]) {
   color: color-mix(in srgb, var(--palette-white) 60%, transparent);
 }
 @media (--breakpoint-md) {
-  .uf-footer-lead,
-  .uf-footer-grid {
-    padding-left: var(--spacing-dXL);
-    padding-right: var(--spacing-dXL);
-  }
   .uf-footer-lead {
-    --footer-margin: var(--spacing-dXL);
-    padding-top: var(--spacing-dXXL);
-    padding-bottom: var(--spacing-dXXL);
+    padding-block: var(--spacing-dXXL);
   }
   .uf-footer-list {
     margin-top: 0;
@@ -440,24 +412,10 @@ html:has(.uf-viz-banner[data-grey]) .uf-header:not([data-viz-away]) {
   .uf-footer-list h3 {
     margin-bottom: var(--spacing-M);
   }
-  .uf-footer-grid {
-    grid-template-columns: repeat(12, 1fr);
+  .uf-footer-bottom {
     padding-top: var(--spacing-dXL);
   }
-  .uf-footer-subscribe {
-    grid-column: 1 / 5;
-  }
-  .uf-footer-list:nth-of-type(1) {
-    grid-column: 8 / 10;
-  }
-  .uf-footer-list:nth-of-type(2) {
-    grid-column: 10 / 13;
-  }
-  .uf-footer-social {
-    grid-column: 1 / 6;
-  }
   .uf-footer-legal {
-    grid-column: 6 / -1;
     margin-top: var(--spacing-S);
     column-gap: var(--spacing-M);
   }

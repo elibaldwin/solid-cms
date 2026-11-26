@@ -5,6 +5,8 @@ import Sources, { uniqueSources } from "../answer/Sources";
 import FlourishFrame from "../charts/FlourishFrame";
 import { part } from "../../fidelity";
 import { VIZ_HEADER_SCRIPT } from "./viz-header";
+import { GridItem } from "../layout/GridItem";
+import { LayoutGrid } from "../layout/LayoutGrid";
 
 export interface VizBannerFields {
   header?: { backgroundColor?: string; bottomDivider?: { showOnMobileTablet?: boolean; showOnDesktop?: boolean; desktopWidth?: string } };
@@ -20,62 +22,66 @@ export default function VizBanner(props: { title: string; description?: string; 
   const divider = () => props.viz?.header?.bottomDivider;
   return (
     <div class="uf-viz-banner" {...part("banner")} data-grey={hero() || props.viz?.header?.backgroundColor === "grey" ? "" : undefined}>
-      <div class="uf-container uf-viz-banner-head">
-        <a class="uf-viz-lab-tag" href="/the-viz-lab">
-          THE VIZ LAB
-        </a>
-        <h1 class="uf-viz-banner-title" data-cms-edit={editable("title")}>
-          {props.title}
-        </h1>
-        <Show when={props.description}>
-          <p class="uf-viz-banner-summary" data-cms-edit={editable("description")}>
-            {props.description}
-          </p>
-        </Show>
-      </div>
+      <LayoutGrid>
+        <GridItem class="uf-viz-banner-head">
+          <a class="uf-viz-lab-tag" href="/the-viz-lab">
+            THE VIZ LAB
+          </a>
+          <h1 class="uf-viz-banner-title" data-cms-edit={editable("title")}>
+            {props.title}
+          </h1>
+          <Show when={props.description}>
+            <p class="uf-viz-banner-summary" data-cms-edit={editable("description")}>
+              {props.description}
+            </p>
+          </Show>
+        </GridItem>
+      </LayoutGrid>
       <Show when={hero() || props.viz?.header?.backgroundColor === "grey"}>
         {/* oxlint-disable-next-line solid/no-innerhtml -- the app's own script, as the header's (ANIM-3). */}
         <script innerHTML={VIZ_HEADER_SCRIPT} />
       </Show>
       <Show when={hero()}>
         {(viz) => (
-          <div class="uf-container">
-            <hr
-              class="uf-divider uf-viz-banner-divider"
-              data-phone={divider()?.showOnMobileTablet ? "" : undefined}
-              data-desktop={divider()?.showOnDesktop ? "" : undefined}
-              data-width={divider()?.desktopWidth === "8 columns" ? "8" : "12"}
-            />
-            <figure class="uf-chart" data-width={viz().fitEightColumnsWide === false ? "full-12" : "full-8"}>
-              <div class="uf-chart-inner">
-                <Show when={viz().title || viz().subtitle}>
-                  <div class="uf-chart-head">
-                    <Show when={viz().title}>
-                      <h2 class="uf-chart-title" data-cms-edit={editable("vizBanner.heroViz.title")}>
-                        {viz().title}
-                      </h2>
-                    </Show>
-                    <Show when={viz().subtitle}>
-                      <p class="uf-chart-subtitle" data-cms-edit={editable("vizBanner.heroViz.subtitle")}>
-                        {viz().subtitle}
+          <LayoutGrid>
+            <GridItem>
+              <hr
+                class="uf-divider uf-viz-banner-divider"
+                data-phone={divider()?.showOnMobileTablet ? "" : undefined}
+                data-desktop={divider()?.showOnDesktop ? "" : undefined}
+                data-width={divider()?.desktopWidth === "8 columns" ? "8" : "12"}
+              />
+              <figure class="uf-chart" data-width={viz().fitEightColumnsWide === false ? "full-12" : "full-8"}>
+                <div class="uf-chart-inner">
+                  <Show when={viz().title || viz().subtitle}>
+                    <div class="uf-chart-head">
+                      <Show when={viz().title}>
+                        <h2 class="uf-chart-title" data-cms-edit={editable("vizBanner.heroViz.title")}>
+                          {viz().title}
+                        </h2>
+                      </Show>
+                      <Show when={viz().subtitle}>
+                        <p class="uf-chart-subtitle" data-cms-edit={editable("vizBanner.heroViz.subtitle")}>
+                          {viz().subtitle}
+                        </p>
+                      </Show>
+                    </div>
+                  </Show>
+                  <div class="uf-chart-body">
+                    <FlourishFrame flourishId={viz().flourishId} skeletonHeight={viz().skeletonHeight} title={viz().title || props.title} started />
+                  </div>
+                  <figcaption class="uf-chart-foot">
+                    <Show when={viz().footnote}>
+                      <p class="uf-chart-footnote" data-cms-edit={editable("vizBanner.heroViz.footnote")}>
+                        {viz().footnote}
                       </p>
                     </Show>
-                  </div>
-                </Show>
-                <div class="uf-chart-body">
-                  <FlourishFrame flourishId={viz().flourishId} skeletonHeight={viz().skeletonHeight} title={viz().title || props.title} started />
+                    <Sources sources={uniqueSources(viz().sources)} />
+                  </figcaption>
                 </div>
-                <figcaption class="uf-chart-foot">
-                  <Show when={viz().footnote}>
-                    <p class="uf-chart-footnote" data-cms-edit={editable("vizBanner.heroViz.footnote")}>
-                      {viz().footnote}
-                    </p>
-                  </Show>
-                  <Sources sources={uniqueSources(viz().sources)} />
-                </figcaption>
-              </div>
-            </figure>
-          </div>
+              </figure>
+            </GridItem>
+          </LayoutGrid>
         )}
       </Show>
     </div>
