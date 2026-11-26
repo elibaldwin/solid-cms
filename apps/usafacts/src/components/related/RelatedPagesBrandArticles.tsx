@@ -1,6 +1,7 @@
 import { editable, isEditing } from "@cms/solid/edit";
 import { createMemo, createUniqueId, For, Show } from "solid-js";
 import { Arrow } from "../newsletter/newsletter";
+import { Icon } from "../../icons/Icon";
 import { listingDate, PageCards, shown, type PageCard } from "./cards";
 
 const pathOf = (url: string | undefined) =>
@@ -70,14 +71,22 @@ export default function RelatedPagesBrandArticles(props: {
             {props.seeAllButton?.text?.trim() || "See all"}
           </button>
           <div id={sheet} popover="auto" class="uf-sheet" aria-label={props.sheetTitle?.trim() || props.headline?.trim() || "Brand content"}>
-            <div class="uf-sheet-head">
-              <h2 class="uf-sheet-title">{props.sheetTitle?.trim() || props.headline?.trim() || "Brand content"}</h2>
-              <button type="button" class="uf-sheet-close" popovertarget={sheet} popovertargetaction="hide">
-                Close
+            <div class="uf-sheet-bar">
+              <button type="button" class="uf-modal-close" popovertarget={sheet} popovertargetaction="hide" aria-label="Close">
+                <Icon name="close-16" />
               </button>
             </div>
-            <p class="uf-sheet-description">{props.sheetDescription?.trim() || "Browse our latest brand content."}</p>
-            <PageCards cards={all()} tile="Standard" />
+            <div class="uf-sheet-body">
+              <h2 class="uf-sheet-title">{props.sheetTitle?.trim() || props.headline?.trim() || "Brand content"}</h2>
+              <p class="uf-sheet-description">{props.sheetDescription?.trim() || "Browse our latest brand content."}</p>
+              <details class="uf-sheet-section" open>
+                <summary>
+                  All articles
+                  <Icon name="arrow-down-16" class="uf-sheet-section-caret" />
+                </summary>
+                <PageCards cards={all()} tile="Standard" />
+              </details>
+            </div>
           </div>
         </Show>
       </section>

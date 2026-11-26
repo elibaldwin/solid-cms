@@ -395,10 +395,21 @@
   line-height: var(--type-eyebrow-line-height);
   text-transform: var(--type-eyebrow-text-transform);
 }
+/* As live's: eyebrow-sm. */
 .uf-brand-card-pill {
   padding: var(--spacing-base-M) var(--spacing-base-L);
   border-radius: var(--radius-full);
   background: var(--color-background-light);
+  font-family: var(--type-eyebrow-sm-font-family);
+  font-size: var(--type-eyebrow-sm-font-size);
+  font-weight: var(--type-eyebrow-sm-font-weight);
+  line-height: var(--type-eyebrow-sm-line-height);
+  letter-spacing: var(--type-eyebrow-sm-letter-spacing);
+  text-transform: var(--type-eyebrow-sm-text-transform);
+  font-style: var(--type-eyebrow-sm-font-style);
+}
+.uf-brand-card:focus-visible {
+  outline-offset: var(--focus-outline-offset-wide);
 }
 .uf-brand-card[data-white] .uf-brand-card-pill {
   background: var(--color-background-medium);
@@ -449,51 +460,95 @@
 }
 
 /* A sheet over the page, from the right: a popover, so it opens and closes with no script. */
+/* The brand articles' sheet, as live's: from the right, three quarters wide from md, its close in a bar above, the title,
+   the line under it and "All articles" with the cards, in wide margins. */
 .uf-sheet {
   inset: 0 0 0 auto;
-  width: min(36rem, 100vw);
-  height: 100vh;
+  flex-direction: column;
+  width: 100vw;
+  height: 100dvh;
   max-height: none;
   margin: 0;
-  padding: var(--spacing-L) var(--spacing-M);
+  padding: 0;
   border: 0;
   background: var(--color-background-light);
   color: var(--color-primary-on-white);
   box-shadow: var(--shadow-app);
-  overflow-y: auto;
+}
+.uf-sheet:popover-open {
+  display: flex;
 }
 .uf-sheet::backdrop {
   background: var(--color-shim);
 }
-.uf-sheet-head {
+.uf-sheet-bar {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--spacing-S);
+  flex: none;
+  justify-content: flex-end;
+  padding: var(--spacing-S) var(--spacing-XS);
+}
+.uf-sheet-body {
+  flex: 1;
+  min-height: 0;
+  padding: 0 var(--spacing-XS) var(--spacing-L);
+  overflow-y: auto;
 }
 .uf-sheet-title {
   margin: 0;
-  font-size: var(--type-display-3-font-size);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
-  letter-spacing: var(--type-display-3-letter-spacing);
-}
-.uf-sheet-close {
-  flex: none;
-  padding: var(--spacing-base-L) var(--spacing-XS);
-  border: 1px solid var(--color-button-light);
-  border-radius: var(--radius-lg);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.uf-sheet-close:hover {
-  border-color: var(--color-button-dark);
+  font-size: var(--type-display-2-font-size);
+  font-weight: var(--type-display-2-font-weight);
+  line-height: var(--type-display-2-line-height);
+  letter-spacing: var(--type-display-2-letter-spacing);
 }
 .uf-sheet-description {
-  margin: var(--spacing-XXS) 0 var(--spacing-M);
+  margin: var(--spacing-M) 0 0;
   color: var(--color-secondary-on-white);
+  font-size: var(--type-body-lg-font-size);
+  font-weight: var(--type-body-lg-font-weight);
+  line-height: var(--type-body-lg-line-height);
+  letter-spacing: var(--type-body-lg-letter-spacing);
+}
+.uf-sheet-section {
+  margin-top: var(--spacing-L);
+  padding-block: var(--spacing-mXL);
+  border-bottom: 1px solid var(--color-hairline-on-white);
+}
+.uf-sheet-section > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-S);
+  list-style: none;
+  cursor: pointer;
+  font-size: var(--type-display-4-font-size);
+  font-weight: var(--type-display-4-font-weight);
+  line-height: var(--type-display-4-line-height);
+  letter-spacing: var(--type-display-4-letter-spacing);
+}
+.uf-sheet-section > summary::-webkit-details-marker {
+  display: none;
+}
+.uf-sheet-section[open] > summary {
+  margin-bottom: var(--spacing-M);
+}
+.uf-sheet-section[open] .uf-sheet-section-caret {
+  rotate: 180deg;
+}
+@media (--breakpoint-md) {
+  .uf-sheet {
+    width: 75%;
+  }
+  .uf-sheet-bar {
+    padding: var(--spacing-M);
+  }
+  .uf-sheet-body {
+    padding-inline: var(--spacing-mXL);
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-sheet-body {
+    padding-inline: calc(var(--spacing-dXL) + var(--spacing-mXXL) + var(--spacing-base-M));
+  }
 }
 
 /* A topic's listing (LIST-1), as the live site's category index: one column, at most 842 px wide from lg, the category
