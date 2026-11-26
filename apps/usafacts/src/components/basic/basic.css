@@ -141,10 +141,16 @@
   align-items: center;
   gap: var(--spacing-base-M);
 }
+/* As live's link class: grey with the highlight's underline, the highlight's color under the pointer. */
 .uf-photo-banner-links a {
+  color: var(--color-secondary-on-white);
   text-decoration: underline;
   text-decoration-color: var(--color-text-highlight);
   text-underline-offset: var(--spacing-base-M);
+  transition: color 0.15s;
+}
+.uf-photo-banner-links a:hover {
+  color: var(--color-text-highlight);
 }
 .uf-photo-banner-links .uf-btn-icon {
   width: var(--spacing-XXS);

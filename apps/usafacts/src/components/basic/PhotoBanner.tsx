@@ -47,7 +47,7 @@ export default function PhotoBanner(props: { title?: RichTextValue; description?
           </Show>
           <Show when={jump()}>
             {(link) => (
-              <a class="uf-btn uf-photo-banner-jump" data-look="outline" href={`#${link().anchor}`}>
+              <a class="uf-btn uf-btn-cta uf-photo-banner-jump" data-look="outline" href={`#${link().anchor}`}>
                 {link().text}
                 <Icon name="arrow-down-full" class="uf-btn-icon" />
               </a>

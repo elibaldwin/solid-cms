@@ -21,7 +21,7 @@ function Content(props: { card: Props; link: boolean }) {
           {props.card.text}
         </span>
         <Show when={props.link}>
-          <span class="uf-btn" data-look="white">
+          <span class="uf-btn uf-btn-cta" data-look="white">
             <span data-cms-edit={editable("buttonText")}>{props.card.buttonText}</span>
             <Icon name="arrow-right-full" class="uf-btn-icon" />
           </span>

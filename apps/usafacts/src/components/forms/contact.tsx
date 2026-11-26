@@ -73,7 +73,7 @@ export function ContactView(props: ContactProps & { layout: "basic" | "article" 
               </For>
             </div>
             <div class="uf-contact-send">
-              <button type="submit" class="uf-btn" data-look="primary">
+              <button type="submit" class="uf-btn uf-btn-cta" data-look="primary">
                 <span data-cms-edit={editable("buttonText")}>{props.buttonText?.trim() || "Send"}</span>
               </button>
               <p class="uf-contact-off" role="status">
