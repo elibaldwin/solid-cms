@@ -66,7 +66,7 @@ export function checkQueries(config: Config): void {
     for (const name of Object.keys(query.byType)) if (!query.targets.includes(name)) fail(`has conditions for "${name}", which it doesn't read`);
     for (const name of Object.keys(query.selectByType ?? {})) if (!query.targets.includes(name)) fail(`selects fields of "${name}", which it doesn't read`);
     if (query.types) checkValue(query.types);
-    if (query.targets.length > 1 && (query.search || query.sort)) fail("reads several types, so it can't search or take its order from the URL");
+    if (query.targets.length > 1 && query.sort) fail("reads several types, so it can't take its order from the URL");
     const sortTypes = new Map<string, string>();
     for (const name of query.targets) {
       const target = config.types.get(name);
@@ -84,12 +84,11 @@ export function checkQueries(config: Config): void {
       for (const field of Object.keys(query.orderBy)) sortable(field);
       for (const order of Object.values(query.sort?.options ?? {})) for (const field of Object.keys(order)) sortable(field);
     }
-    const target = config.types.get(query.target)!;
     if (query.sort && !(query.sort.default in query.sort.options)) throw new ConfigError(`${where} sorts by "${query.sort.default}" by default, which is not one of its orders.`);
     if (typeof query.limit === "object" && props[query.limit.prop]?.kind !== "number") throw new ConfigError(`${where} takes its limit from "${query.limit.prop}", which is not a number prop.`);
     if (query.search) {
       checkValue(query.search);
-      if (!searchable(target.fields)) throw new ConfigError(`${where} searches "${query.target}", which has no text to search.`);
+      for (const name of query.targets) if (!searchable(config.types.get(name)!.fields)) throw new ConfigError(`${where} searches "${name}", which has no text to search.`);
     }
   }
 }

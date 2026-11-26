@@ -7,9 +7,15 @@ import { block, comp, setup } from "../test/fixture";
 
 const story = type("story", { title: f.text({ required: true }), dek: f.text(), body: f.richText(), byline: f.text(), words: f.number() });
 const counter = type("counter", { total: f.number() });
-const components = [comp("Search", { stories: f.query(story, { select: { title: true }, orderBy: { title: "asc" }, limit: 20, search: { url: "q" } }) })];
+const note = type("note", { title: f.text({ required: true }), summary: f.text() });
+const components = [
+  comp("Search", { stories: f.query(story, { select: { title: true }, orderBy: { title: "asc" }, limit: 20, search: { url: "q" } }) }),
+  // SEARCH-2: one search over several types, best matches first.
+  comp("SearchAll", { found: f.queryAny(["story", "note"], { select: { title: true }, limit: 20, search: { url: "q" } }) }),
+  comp("SearchNeeded", { found: f.queryAny(["story", "note"], { select: { title: true }, limit: 20, search: { url: "q", needed: true } }) }),
+];
 const listing = page("listing", { route: "/*path", fields: { title: f.text({ required: true }) }, allow: components });
-const config = defineConfig({ types: [story, counter], pages: [listing], components });
+const config = defineConfig({ types: [story, counter, note], pages: [listing], components });
 
 let ctx: Awaited<ReturnType<typeof setup>>;
 const paragraph = (text: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] });
@@ -25,7 +31,11 @@ beforeAll(async () => {
   ];
   for (const each of stories) await cms.publish(await cms.create("story", each));
   await cms.create("story", { title: "Draft about the ferry timetable" });
+  await cms.publish(await cms.create("note", { title: "Sailing club notes", summary: "Where the club sails on Sundays" }));
+  await cms.publish(await cms.create("note", { title: "Bake sale" }));
   await cms.publish(await cms.create("listing", { title: "Search", path: "/search", blocks: [block("Search")] }));
+  await cms.publish(await cms.create("listing", { title: "Everything", path: "/everything", blocks: [block("SearchAll")] }));
+  await cms.publish(await cms.create("listing", { title: "Needed", path: "/needed", blocks: [block("SearchNeeded")] }));
 });
 afterAll(() => ctx.raw.close());
 
@@ -61,4 +71,23 @@ test("PG-7: a query prop searches with words from the address, in the page's one
   // A query can only search a type that has text.
   const bad = [comp("Bad", { list: f.query(counter, { select: { total: true }, limit: 5, search: { url: "q" } }) })];
   expect(() => defineConfig({ types: [counter], pages: [page("p", { route: "/*path", fields: {}, allow: bad })], components: bad })).toThrow(ConfigError);
+});
+
+test("SEARCH-2: a query over several types searches each with the words from the address, best matches first, in one statement", async () => {
+  const { cms, log } = ctx;
+  const found = async (q?: string) => (await cms.fetchPage("/everything", { url: q === undefined ? {} : { q } })).page!.blocks[0]!.props.found as QueryList<{ title: string; type?: string }>;
+  log.reset();
+  const sailing = await found("sailing");
+  expect(log.count).toBe(1);
+  // Two titles hold the word, one body does: the body's match ranks last.
+  expect(sailing.items.map((item) => item.title).sort()).toEqual(["Ferry sailings cut for winter", "Harbor dredging starts", "Sailing club notes"]);
+  expect(sailing.items.at(-1)!.title).toBe("Harbor dredging starts");
+  expect(sailing.total).toBe(3);
+  expect((await found("zeppelin")).total).toBe(0);
+  // No words: everything published, of both types; unless the words are needed, when nothing.
+  expect((await found()).total).toBe(5);
+  const needed = async (q?: string) => ((await cms.fetchPage("/needed", { url: q === undefined ? {} : { q } })).page!.blocks[0]!.props.found as QueryList<unknown>).total;
+  expect([await needed(), await needed("  "), await needed("sailing")]).toEqual([0, 0, 3]);
+  const bad = [comp("Bad", { list: f.queryAny(["story", "counter"], { select: {}, selectByType: { story: { title: true }, counter: { total: true } }, limit: 5, search: { url: "q" } }) })];
+  expect(() => defineConfig({ types: [story, counter], pages: [page("p", { route: "/*path", fields: {}, allow: bad })], components: bad })).toThrow('searches "counter", which has no text to search');
 });

@@ -405,7 +405,7 @@ export interface QueryShape {
   /** Orders a reader can choose by a URL parameter, by name, before `orderBy`. */
   sort: { param: string; options: Readonly<Record<string, Readonly<Record<string, "asc" | "desc">>>>; default: string } | undefined;
   /** Where the words a full-text search looks for come from. Without them, the query doesn't filter by words. */
-  search?: { url: string } | { prop: string } | undefined;
+  search?: { url: string; needed?: boolean } | { prop: string } | undefined;
   /** More URL parameters the component reads beside its list (a form's other fields): in the list's params, and the page is cached by them. */
   params?: readonly string[];
 }
@@ -586,7 +586,7 @@ export const f = {
       /** Orders a reader chooses with a URL parameter (`?sort=newest`), by name. An unknown or missing value means `default`. */
       sort?: { url: string; options: Record<string, Target extends RefTarget ? { [K in keyof Target["fields"] | "id"]?: "asc" | "desc" } : Record<string, "asc" | "desc">>; default: string };
       /** Words to find in the entries' text, with full-text search (as `cms.find`'s `search`): from the URL (`?q=`) or a prop. */
-      search?: { url: string } | { prop: string };
+      search?: { url: string; needed?: boolean } | { prop: string };
       tiers?: readonly QueryWhere[];
       /** More URL parameters the component reads beside the list, such as a form's other fields. The page is cached by them. */
       params?: readonly string[];
@@ -632,6 +632,8 @@ export const f = {
       limit: number | { prop: string; default: number; max: number };
       /** The URL parameter that carries the page number; `more` makes the pages add up ("load more"). */
       page?: { url: string; more?: boolean };
+      /** Words to find in the entries' text (`?query=`), in every type it reads; with no order, best matches first. */
+      search?: { url: string; needed?: boolean } | { prop: string };
     },
   ): QueryField<string, S> {
     return {
@@ -651,6 +653,7 @@ export const f = {
         pageParam: options.page?.url,
         ...(options.page?.more ? { pageMore: true } : {}),
         sort: undefined,
+        search: options.search,
       },
     };
   },

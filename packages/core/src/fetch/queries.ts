@@ -116,12 +116,25 @@ function whereSql(cx: Compile, config: Config, site: QuerySite, alias: string, s
     parts.push(`(${list} is null or ${literal(target)} = any(${list}))`);
   }
   if (site.query.search) {
-    // The words a reader typed: empty or missing means no word filter, as for any other filter from the URL.
+    // The words a reader typed: empty or missing means no word filter, as for any other filter from the URL, unless
+    // the words are needed, when it means nothing listed (a search page with no words lists nothing it would read).
     const { sql } = valueSql(site.query.search, props, inputs);
-    const document = searchDocument(config.types.get(site.query.target)!.fields, alias)!;
-    parts.push(`(coalesce(${sql}, '') = '' or ${document} @@ ${searchQuery(sql)})`);
+    const document = searchDocument(config.types.get(target)!.fields, alias)!;
+    const needed = "url" in site.query.search && site.query.search.needed === true;
+    parts.push(needed ? `(coalesce(${sql}, '') <> '' and ${document} @@ ${searchQuery(sql)})` : `(coalesce(${sql}, '') = '' or ${document} @@ ${searchQuery(sql)})`);
   }
   return parts.join(" and ");
+}
+
+/**
+ * How well an entry matches the words a reader typed, for a search with no order of its own: what it is ranked by,
+ * best first, as `cms.find` ranks. Undefined when the query has an order, or doesn't search.
+ */
+function rankSql(config: Config, site: QuerySite, alias: string, inputs: QueryInputs, target: string): string | undefined {
+  const { query } = site;
+  if (!query.search || Object.keys(query.orderBy).length > 0) return undefined;
+  const { sql } = valueSql(query.search, propsOf(config, site.component), inputs);
+  return `(case when coalesce(${sql}, '') = '' then 0 else ts_rank(${searchDocument(config.types.get(target)!.fields, alias)!}, ${searchQuery(sql)}) end)`;
 }
 
 /** A column to sort by, under `alias`: a field's, the id, or when the entry was last published. */
@@ -150,8 +163,9 @@ function orderSql(cx: Compile, config: Config, site: QuerySite, alias: string, s
         );
       })()
     : [];
+  const rank = rankSql(config, site, alias, inputs, site.query.target);
   // The id breaks ties, so paging through equal sort values is stable.
-  return [...(tier ? [`${tier} asc`] : []), ...chosen, ...order, `${alias}.entry_id asc`].join(", ");
+  return [...(tier ? [`${tier} asc`] : []), ...chosen, ...order, ...(rank ? [`${rank} desc`] : []), `${alias}.entry_id asc`].join(", ");
 }
 
 /**
@@ -177,9 +191,12 @@ function resultSql(cx: Compile, config: Config, site: QuerySite, stage: Stage, i
     const columns = [`${literal(target)}::text as type`, `${row}.entry_id as id`, `${row}.stage as stage`];
     if (tiered) columns.push(`${tierSql(cx, config, site, target, row, stage, inputs)} as tier`);
     keys.forEach(([name], index) => columns.push(`${sortColumn(cx, row, name)} as k${index}`));
+    const rank = rankSql(config, site, row, inputs, target);
+    if (rank) columns.push(`${rank} as rk`);
     return `select ${columns.join(", ")} from ${quote(tableName(target))} ${row} where ${whereSql(cx, config, site, row, stage, inputs, target)}`;
   });
-  const order = [...(tiered ? ["u.tier asc"] : []), ...keys.map(([, given], index) => `u.k${index} ${direction(given)} nulls last`), "u.id asc"].join(", ");
+  const ranked = Boolean(query.search) && keys.length === 0;
+  const order = [...(tiered ? ["u.tier asc"] : []), ...keys.map(([, given], index) => `u.k${index} ${direction(given)} nulls last`), ...(ranked ? ["u.rk desc"] : []), "u.id asc"].join(", ");
   const projected = query.targets.map((target) => {
     const row = cx.alias();
     return `when ${literal(target)} then (select ${projectionObject(cx, projectionOf(target), row, stage)} from ${quote(tableName(target))} ${row} where ${row}.entry_id = x.id and ${row}.stage = x.stage)`;
