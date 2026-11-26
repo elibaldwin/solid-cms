@@ -861,13 +861,40 @@ export const pages = [
       url: f.text({ group: "Legacy" }),
     },
   }),
+  // SEARCH-1, SEARCH-2: the site's search, /search?query=…. One query over the published answer, article, explainer,
+  // basic and guide pages the content marks as searchable, with its words from the address, best matches first, ten as
+  // the live site asks for; and the search examples, which give the page with no words its cards. Made by
+  // "bun run site-pages".
+  page("search-page", {
+    label: "Search",
+    route: "/*path",
+    allow: [],
+    fields: {
+      title: f.text({ help: "The page's title in search results and the browser's tab" }),
+    },
+    queries: {
+      results: f.queryAny(["answer-page", "article-page", "explanser-page", "basic-page", "guide-page"], {
+        select: { title: true, path: true },
+        selectByType: {
+          "answer-page": { articleCardImage: true },
+          "explanser-page": { articleCardImage: true },
+          "article-page": { articleCardImage: true, publishedTimestamp: true, description: true },
+          "basic-page": { articleCardImage: true, description: true },
+        },
+        where: { $or: [{ searchable: true }, { searchable: null }] },
+        search: { url: "query", needed: true },
+        limit: 10,
+      }),
+      examples: f.query("search-examples", { select: { searchTerms: true }, orderBy: { id: "asc" }, limit: 20 }),
+    },
+  }),
   // LIST-1: a topic's listing, /<category>/index, one for each category with an address. The live site builds it in its
   // app from the category entry and a search service; here it is a page that names its category, made for each one by
-  // "bun run listings", and the category gives what it shows. Its list is a query on the published pages of the topic,
+  // "bun run site-pages", and the category gives what it shows. Its list is a query on the published pages of the topic,
   // narrowed by a tag in the address (?filter=), twenty to a page.
   page("category-index-page", {
     label: "Topic listing",
-    // Every page type's route is open-ended (GEN-1); "bun run listings" gives each listing its /<category>/index.
+    // Every page type's route is open-ended (GEN-1); "bun run site-pages" gives each listing its /<category>/index.
     route: "/*path",
     allow: [],
     fields: {

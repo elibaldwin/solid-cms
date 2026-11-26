@@ -5,7 +5,7 @@
 import { createCms } from "@cms/core/server";
 import { createPostgresDb } from "@cms/core/postgres";
 import config from "../cms.config";
-import { makeListings } from "../scripts/listings";
+import { makeListings, makeSearchPage } from "../scripts/site-pages";
 
 const [url] = process.argv.slice(2);
 const db = createPostgresDb(url!, { max: 2 });
@@ -83,5 +83,8 @@ await put("answer-page", 122, { title: "Boats in Gull Bay", path: "/answers/harb
 await article(123, "A dock at dawn", { category: id(2), secondaryCategory: id(7), tags: ["docks"] });
 await put("basic-page", 124, { title: "Harbor landing", path: "/harbor-landing", category: id(7), contentFormat: "landing-page", indexable: true, searchable: true });
 await put("basic-page", 125, { title: "Harbor notes", path: "/harbor-notes", category: id(7), contentFormat: "basic-page", indexable: true, searchable: true });
+// SEARCH-1: the examples the search page offers with no words, or when nothing matches.
+await put("search-examples", 126, { searchTerms: [{ searchTerm: "moon" }, { searchTerm: "storm surges" }, { searchTerm: "Moon" }, { searchTerm: "harbor" }, { searchTerm: "boats" }] });
 await makeListings(cms);
+await makeSearchPage(cms);
 await db.close();

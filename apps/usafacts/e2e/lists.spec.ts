@@ -1,8 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { e2eDatabase, expect, test } from "@cms/e2e";
 
-// REL-2, SHELL-7, QUIET-4: the related lists, a tag's index and the inflation calculator are queries in the page's
-// statement, and their buttons, sheet and form work with no script at all.
+// REL-2, SHELL-7, QUIET-4, LIST-1, SEARCH-1, SEARCH-2: the related lists, a tag's index, the inflation calculator, the
+// topic listings and the site's search are queries in the page's statement, and their buttons, sheet and forms work
+// with no script at all. One file, as they share one fixture.
 test.describe.configure({ mode: "serial" });
 test.use({ javaScriptEnabled: false });
 
@@ -118,4 +119,40 @@ test("QUIET-4: the inflation calculator answers its form from the price index, w
   await expect(calculator.locator(".uf-big-number-value")).toHaveText(["$10.00", "$15.00"]);
   await expect(calculator).toContainText("in January 2000");
   await expect(calculator).toContainText("The price of Eggs changed by +100% over the same months.");
+});
+
+test("SEARCH-1: with no words the form is focused and the trending cards are searches; words show the pages that match, best first", async ({ page }, testInfo) => {
+  make(testInfo.project.name);
+  await page.goto("/search");
+  const field = page.getByRole("textbox", { name: "Search USAFacts content" });
+  await expect(field).toBeFocused();
+  await expect(field).toHaveAttribute("placeholder", "Ask a question or search");
+  const trending = page.getByRole("region", { name: "Trending" });
+  // The examples' terms, each once, the first four.
+  await expect(trending.getByRole("heading", { level: 3 })).toHaveText(["moon", "storm surges", "harbor", "boats"]);
+  await expect(trending.getByRole("link").first()).toHaveAttribute("href", "/search?query=moon");
+  await expect(page.getByRole("heading", { name: "Search results" })).toHaveCount(0);
+
+  await field.fill("storm");
+  await page.getByRole("button", { name: "Submit search" }).click();
+  await expect(page).toHaveURL(/\/search\?query=storm$/);
+  await expect(field).toHaveValue("storm");
+  await expect(page.getByRole("heading", { name: "Search results", level: 2 })).toBeVisible();
+  const titles = page.locator(".uf-page-item-title");
+  // "Storm surges" holds the word in its title; "A storm diary" too. Both are listed, and nothing else.
+  await expect(titles).toHaveCount(2);
+  await expect(titles).toContainText(["Storm"]);
+  await expect(page.getByRole("region", { name: "Trending" })).toHaveCount(0);
+});
+
+test("SEARCH-1: words nothing matches show the no-results state and its recommended searches", async ({ page }, testInfo) => {
+  make(testInfo.project.name);
+  await page.goto("/search?query=zeppelin");
+  await expect(page.getByRole("heading", { name: "No results found", level: 2 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Recommended searches", level: 3 })).toBeVisible();
+  const cards = page.locator(".uf-search-suggested .uf-basic-card");
+  await expect(cards).toHaveCount(4);
+  await expect(cards.first()).toHaveAttribute("href", "/search?query=moon");
+  await cards.first().click();
+  await expect(page.getByRole("heading", { name: "Search results" })).toBeVisible();
 });
