@@ -147,10 +147,19 @@
   text-decoration: underline;
   text-decoration-color: var(--color-text-highlight);
   text-underline-offset: var(--spacing-base-M);
+  /* The live .link draws its focus as a dashed border, kept clear until then; its padding is taken back by its margin. */
+  border: var(--focus-outline-width) dashed transparent;
+  border-radius: var(--radius-xs);
+  padding: 0 var(--spacing-base-M) var(--spacing-base-L);
+  margin: 0 calc(-1 * var(--spacing-base-M));
   transition: color 0.15s;
 }
-.uf-photo-banner-links a:hover {
+.uf-photo-banner-links a:is(:hover, :focus-visible) {
   color: var(--color-text-highlight);
+}
+.uf-photo-banner-links a:focus-visible {
+  border-color: var(--color-secondary-on-white);
+  outline: none;
 }
 .uf-photo-banner-links .uf-btn-icon {
   width: var(--spacing-XXS);
