@@ -299,7 +299,8 @@ export function collect(options: CollectOptions): Collected {
     let words = "";
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
     for (let node = walker.nextNode(); node && words.length < 80; node = walker.nextNode()) {
-      if (node.parentElement?.closest("script, style, noscript, template")) continue;
+      const parent = node.parentElement;
+      if (!parent || parent.closest("script, style, noscript, template, select, option") || !parent.checkVisibility()) continue;
       words += (node.textContent ?? "").replace(/\s+/g, "");
     }
     return words.slice(0, 80);
@@ -370,7 +371,18 @@ export function collect(options: CollectOptions): Collected {
       while (at && !wordsOf(at) && at !== document.body) at = at.parentElement;
       key = `in:${at ? wordsOf(at) : ""}`;
     }
-    looks.push({ key, box: boxOf(rect), block, part, bg, border: sides, radius: style.borderTopLeftRadius, behind: written(behindOf(element)), ...(scored.has(element) ? { root: true as const } : {}) });
+    // Over a picture, what is behind is the picture: the ground is compared as written (a count over a tile's image).
+    const overPicture = (() => {
+      const parent = element.parentElement;
+      if (!parent) return false;
+      const [x, y] = [rect.left + rect.width / 2, rect.top + rect.height / 2];
+      return [...parent.querySelectorAll("img, picture, video")].some((media) => {
+        if (element.contains(media)) return false;
+        const box = media.getBoundingClientRect();
+        return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+      });
+    })();
+    looks.push({ key, box: boxOf(rect), block, part, bg, border: sides, radius: style.borderTopLeftRadius, behind: overPicture ? "picture" : written(behindOf(element)), ...(scored.has(element) ? { root: true as const } : {}) });
   }
 
   // Runs of text: neighbouring text in one line box's container, one style and one block, is one run.

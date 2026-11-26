@@ -113,6 +113,12 @@ div.uf-carousel-track > * {
 .uf-arrow[data-look="outline-on-grey"] {
   --arrow-border: var(--color-button-dark);
 }
+/* Live's disabled button-outline-black isn't faded: its border turns light and its arrow grey. */
+.uf-arrow[data-look^="outline"]:disabled {
+  opacity: 1;
+  border-color: var(--color-button-light);
+  color: var(--palette-grey-500);
+}
 
 /* ArrowCarousel: most of a slide on a phone, with the next peeking in; two from md; three from lg. */
 /* A grid item (a Box is a grid) no wider than its column, whatever its slides add up to. */

@@ -204,7 +204,8 @@
   align-self: flex-start;
   margin-top: var(--spacing-XS);
   padding: var(--spacing-base-S) var(--spacing-XXS);
-  border: 1px solid var(--color-primary-on-white);
+  /* Live's button-secondary: the light border. */
+  border: 1px solid var(--color-button-light);
   border-radius: var(--radius-full);
   font-size: var(--type-cta-text-font-size);
   font-weight: var(--type-cta-text-font-weight);
