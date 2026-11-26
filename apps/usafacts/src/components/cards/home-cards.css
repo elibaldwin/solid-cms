@@ -30,24 +30,28 @@
   background: var(--fancy-art);
 }
 /* The wave, an element as live's is: from md up it is a little larger at rest and settles on hover. */
+/* Live's wave keeps its drawn proportions (fancy-card.tsx): 350 by 205 on a phone, 390 by 219 from md. */
 .uf-fancy-card-wave {
   position: absolute;
   inset: auto 0 0;
-  height: 62%;
+  height: auto;
+  aspect-ratio: 350 / 205;
   display: block;
   width: 100%;
   color: var(--fancy-bg);
   transform-origin: bottom;
   transition: transform 0.3s ease-in-out;
 }
+/* Live's: bottom-[7%] right-[5%] of the art, 36% wide. */
 .uf-fancy-card-icon {
+  --uf-fancy-icon-right: 5%;
+  --uf-fancy-icon-bottom: 7%;
   position: absolute;
-  right: 0;
-  bottom: 0;
+  right: var(--uf-fancy-icon-right);
+  bottom: var(--uf-fancy-icon-bottom);
   width: 36%;
   height: auto;
   object-fit: contain;
-  translate: -14% -20%;
   transition: transform 0.3s ease-in-out;
 }
 .uf-fancy-card-pictures img {
@@ -142,6 +146,7 @@
     transform: scale(1);
   }
   .uf-fancy-card-wave {
+    aspect-ratio: 390 / 219;
     transform: scale(1.1);
   }
   .uf-fancy-card:is(:hover, :focus-visible) .uf-fancy-card-wave {

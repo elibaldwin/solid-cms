@@ -278,12 +278,22 @@
   border-radius: var(--radius-lg);
   background: var(--color-background-medium);
 }
+/* Live's 48 px icon is centred in a 56 px box (picker-card.tsx, m-auto), and the text starts XS below it, S from md. */
 .uf-picker-card-icon {
   display: block;
-  width: 3.5rem;
-  height: 3.5rem;
-  margin-bottom: var(--spacing-XS);
+  width: var(--spacing-L);
+  height: var(--spacing-L);
+  margin: var(--spacing-base-M) var(--spacing-base-M) calc(var(--spacing-base-M) + var(--spacing-XS));
   color: var(--color-location);
+}
+@media (--breakpoint-md) {
+  .uf-picker-card-icon {
+    margin-bottom: calc(var(--spacing-base-M) + var(--spacing-S));
+  }
+}
+.uf-picker-card-open .uf-btn-icon {
+  width: var(--spacing-icon-md);
+  height: var(--spacing-icon-md);
 }
 .uf-picker-card-text {
   margin: 0 0 var(--spacing-S);
