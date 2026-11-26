@@ -26,10 +26,15 @@ export function Trending(props: { terms: readonly string[]; wide?: boolean }) {
       </h2>
       <ul class="uf-trending-list">
         <For each={props.terms.slice(0, 4)}>
-          {(term) => (
+          {(term, at) => (
             <li class="uf-trending-item">
               <a href={searchHref(term)}>
-                <h3 class="uf-trending-title">{term}</h3>
+                <span class="uf-trending-text">
+                  <span class="uf-trending-rank" aria-hidden="true">
+                    {at() + 1}
+                  </span>
+                  <h3 class="uf-trending-title">{term}</h3>
+                </span>
                 <span class="uf-trending-arrow" aria-hidden="true">
                   <Icon name="arrow-right-full" />
                 </span>

@@ -8,7 +8,7 @@ import { measureInteractions } from "./fidelity/interact";
 import { listControls, measureStates, type OpenedState } from "./fidelity/opened";
 import { record, replayContext, walk } from "./fidelity/record";
 import { rowScores } from "./fidelity/report";
-import { emptyTally, percent, RULES, sameChanges, scorePage } from "./fidelity/score";
+import { alignByPlace, emptyTally, percent, RULES, sameChanges, scorePage } from "./fidelity/score";
 
 // The fidelity tool, checked against itself on invented pages (FID-8), and its recordings against a stand-in site
 // (FID-13).
@@ -114,6 +114,14 @@ test("FID-3: a list chosen by decision counts a row it pairs elsewhere on the pa
   const here = await collected(rows(["Sand bars", "Tides turn", "Storm surges"], 'data-fid-part="listing"'), HERE);
   const listing = scorePage(live, here, new Map(), RULES).components["shell:listing"]!;
   expect(listing.presence).toEqual([3, 3]);
+});
+
+test("SEARCH-5: lists that differ by decision pair their first items by place, and the runs inside an item by order", () => {
+  const run = (text: string, item?: number) => ({ text, item }) as Parameters<typeof alignByPlace>[0][number];
+  const live = [run("Search results"), run("Unemployment in the US", 0), run("Updates monthly", 0), run("The Fed", 1), run("Oct 28", 1), run("Third", 2)];
+  const here = [run("Search results"), run("Unemployment in Missouri", 7), run("A storm diary", 9), run("Mar 2", 9), run("Third here", 12)];
+  // The headings pair by text; item 0 with 7 (one run each pairs), 1 with 9, and only the first two items are asked for.
+  expect(alignByPlace(live, here, 2)).toEqual([[0, 0], [1, 1], [3, 2], [4, 3]]);
 });
 
 test("FID-3: a block that names an inner box is measured by it, as the live block that carries its attributes there", async () => {

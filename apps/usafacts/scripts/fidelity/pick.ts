@@ -7,6 +7,12 @@ import { openReadOnly, publicPageTypes, publishedPages, readFragments, table } f
 
 /** LIST-1: the live listings the sample holds: a plain one, a long one, and one with a filter in its address. */
 export const LISTINGS = ["/crime/index", "/economy/index", "/government-spending/index?filter=elections"] as const;
+/** SEARCH-5: the live search page with no words, a search with results, and one with none. */
+export const SEARCHES = [
+  ["/search", "the live search page with no words (SEARCH-5)"],
+  ["/search?query=unemployment%20rate", "a live search with results (SEARCH-5)"],
+  ["/search?query=qzxvbnm", "a live search with no results (SEARCH-5)"],
+] as const;
 
 // FID-6: how the fidelity sample in src/fidelity-sample.ts is chosen, from the import. Every drawn component is on at
 // least three of its pages where the content has that many, and each look-changing choice of a component (a select
@@ -125,6 +131,7 @@ if (import.meta.main) {
   }
   // LIST-1: three live topic listings, one with a filter, recorded once each (the owner, 2026-11-25).
   for (const path of LISTINGS) chosen.push({ type: "category-index-page", path, note: "a live topic listing (LIST-1)" });
+  for (const [path, note] of SEARCHES) chosen.push({ type: "search-page", path, note });
   const short = [...want].filter(([need, count]) => (met.get(need) ?? 0) < count);
   console.log(`${chosen.length} pages: ${sample.length} from the side-by-side, ${covered - sample.length} for the needs, ${chosen.length - covered} topping up. ${want.size} needs (${[...want.keys()].filter((need) => need.startsWith("c:")).length} components, ${[...want.keys()].filter((need) => need.startsWith("v:")).length} look choices); unmet: ${short.length}.`);
   const byType = Map.groupBy(chosen, (page) => page.type);

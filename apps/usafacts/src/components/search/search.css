@@ -11,6 +11,7 @@
   min-width: 0;
 }
 .uf-search-form {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -57,6 +58,7 @@
   cursor: pointer;
   transition: background-color 0.15s;
 }
+/* Its hover is the light grey; its focus is the browser's own ring, as live's. */
 .uf-search-submit:hover {
   background: var(--palette-grey-50);
 }
@@ -108,12 +110,26 @@
   text-decoration: none;
   outline: none;
 }
+.uf-trending-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--spacing-base-M);
+  min-width: 0;
+}
+.uf-trending-rank {
+  display: none;
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-headlines-s-font-size);
+  font-weight: var(--type-headlines-s-font-weight);
+  line-height: var(--type-headlines-s-line-height);
+}
 .uf-trending-title {
   margin: 0;
   color: var(--color-primary-on-white);
   font-size: var(--type-body-md-font-size);
   font-weight: var(--type-body-md-font-weight);
-  line-height: 130%;
+  line-height: var(--type-body-md-line-height);
 }
 .uf-trending-arrow {
   display: none;
@@ -215,8 +231,12 @@
     justify-content: space-between;
     align-self: stretch;
   }
-  .uf-trending-title {
-    line-height: normal;
+  .uf-trending-text {
+    flex: initial;
+    gap: var(--spacing-base-L);
+  }
+  .uf-trending-rank {
+    display: block;
   }
   .uf-trending-arrow {
     display: flex;
@@ -229,8 +249,10 @@
   .uf-search-page {
     padding-bottom: var(--spacing-dXXL);
   }
+  /* 842 px in all, with no margins of its own, as live's grid there. */
   .uf-search-grid {
     --cols: 1;
+    --margin: 0px;
     max-width: 52.625rem;
     margin: 0 auto;
   }
@@ -264,9 +286,29 @@
 }
 .uf-search-dialog-body {
   width: 100%;
-  max-width: var(--size-container);
-  margin: 0 auto;
-  padding: var(--spacing-S) var(--spacing-XS);
+  padding-top: var(--spacing-S);
+}
+.uf-search-dialog-inner {
+  grid-column: col 1 / content-end;
+  min-width: 0;
+}
+.uf-search-dialog-row {
+  display: flex;
+  align-items: center;
+}
+.uf-search-dialog-cancel {
+  flex-shrink: 0;
+  margin-left: var(--spacing-XXS);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary-on-white);
+  font: inherit;
+  font-size: var(--type-headlines-s-font-size);
+  font-weight: var(--type-headlines-s-font-weight);
+  line-height: var(--type-headlines-s-line-height);
+  text-align: center;
+  cursor: pointer;
 }
 .uf-search-dialog-form {
   display: flex;
@@ -294,7 +336,7 @@
 .uf-search-dialog-input::placeholder {
   color: var(--color-secondary-on-white);
 }
-.uf-search-dialog-form .uf-search-submit:focus-visible {
+.uf-search-dialog-form .uf-search-submit:is(:hover, :focus-visible) {
   background: var(--palette-grey-50);
   outline: 1.5px dashed var(--palette-black);
   outline-offset: 4px;
@@ -335,7 +377,10 @@
     outline-offset: 4px;
   }
   .uf-search-dialog-body {
-    padding: 0 var(--spacing-dXL);
+    padding-top: 0;
+  }
+  .uf-search-dialog-cancel {
+    display: none;
   }
   .uf-search-dialog-form {
     justify-content: space-between;
@@ -357,6 +402,9 @@
   }
 }
 @media (--breakpoint-lg) {
+  .uf-search-dialog-inner {
+    grid-column: col 2 / col 12;
+  }
   .uf-trending:not([data-wide]) .uf-trending-list {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }

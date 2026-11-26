@@ -79,9 +79,18 @@ export const LIVE_PARTS: Record<string, string> = {
   // LIST-1: a topic's listing, which is no stored page live: its title, and its list of pages.
   "listing-header": "main > div[class*='gridWrapper'] > div > div[class*='layout-grid_gridItem']:has(> h1):has(~ div > [data-testid='related-pages-index'])",
   listing: "main > div[class*='gridWrapper'] > div > div[class*='layout-grid_gridItem'] > [data-testid='related-pages-index']",
+  // SEARCH-5: the search page's form, its trending cards with no words, and the results or the no-results state.
+  "search-form": "main > div[class*='gridWrapper'] > div > div[class*='layout-grid_gridItem'] > div > form[action^='/search']",
+  trending: "main section[aria-label='Trending']",
+  "search-results": "main > div[class*='gridWrapper'] > div > div[class*='layout-grid_gridItem'][class*='min-h-']",
 };
-const LIVE_OPTIONS: CollectOptions = { idAttribute: "builder-id", nameAttribute: null, partAttribute: null, partSelectors: LIVE_PARTS, ignore: "#termly-code-snippet-support, [class*='termly-styles-root'], [id^='termly-'], [class^='termly-styles']" };
-const HERE_OPTIONS: CollectOptions = { idAttribute: "data-fid-id", nameAttribute: "data-fid-c", partAttribute: "data-fid-part", partSelectors: {}, ignore: ".uf-skip" };
+// This site's ".uf-card-mark" stands in for a page's missing card image: its letters are an image's, not text.
+/** SEARCH-5: the items of the lists that pair by place, the search results' rows and the trending cards. */
+const LIVE_ITEMS = "a[data-testid='page-listing-link'], section[aria-label='Trending'] li";
+/** SEARCH-4: the live search's AI overview, its text, sources and follow-up, isn't measured (the AI service isn't called). */
+const LIVE_AI = "div:has(> h2.display-3):has(+ h2.display-3), [data-testid='overview-mixed-content'], #overview-content-full-text, div:has(> button[aria-haspopup='dialog'])";
+const LIVE_OPTIONS: CollectOptions = { idAttribute: "builder-id", nameAttribute: null, partAttribute: null, partSelectors: LIVE_PARTS, ignore: `#termly-code-snippet-support, [class*='termly-styles-root'], [id^='termly-'], [class^='termly-styles'], ${LIVE_AI}`, items: LIVE_ITEMS };
+const HERE_OPTIONS: CollectOptions = { idAttribute: "data-fid-id", nameAttribute: "data-fid-c", partAttribute: "data-fid-part", partSelectors: {}, ignore: ".uf-skip, .uf-card-mark", items: ".uf-page-item, .uf-trending-item" };
 
 const log = (line: string) => console.error(line);
 const fileOf = (path: string, side: string, width: number, ext: string) => join(pagesDir, slug(path), `${side}-${width}.${ext}`);

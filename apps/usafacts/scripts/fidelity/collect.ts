@@ -33,6 +33,8 @@ export interface CollectedRun {
   deco: string;
   /** How its glyphs are smoothed (-webkit-font-smoothing): unsmoothed text looks heavier at the same weight. */
   smooth: string;
+  /** Which item of a list (options.items) it is in, counted in page order, so lists that differ can pair by place. */
+  item?: number;
   /** Inside stored rich text (this site's side): where an owner's decision on rich text applies (FID-11). */
   rich?: boolean;
 }
@@ -73,11 +75,19 @@ export interface CollectOptions {
   partSelectors: Record<string, string>;
   /** Elements whose content isn't measured: a consent banner, the tools' own marks. */
   ignore: string;
+  /** The items of a list whose entries differ by decision (SEARCH-5): each run says which one, in page order, it is in. */
+  items?: string;
 }
 
 export function collect(options: CollectOptions): Collected {
   const round = (value: number) => Math.round(value * 10) / 10;
   const boxOf = (rect: DOMRect): Box => [round(rect.left + scrollX), round(rect.top + scrollY), round(rect.width), round(rect.height)];
+  const itemList = options.items ? [...document.querySelectorAll(options.items)] : [];
+  const itemOf = (element: Element): number | undefined => {
+    if (!options.items) return undefined;
+    const item = element.closest(options.items);
+    return item ? itemList.indexOf(item) : undefined;
+  };
   const canvas = document.createElement("canvas");
   canvas.width = 1;
   canvas.height = 1;
@@ -287,9 +297,10 @@ export function collect(options: CollectOptions): Collected {
       deco: decorationOf(element),
       smooth: style.getPropertyValue("-webkit-font-smoothing") || "auto",
       ...(element.closest(".cms-rich-text, .uf-rich-text") ? { rich: true } : {}),
+      ...(itemOf(element) !== undefined ? { item: itemOf(element)! } : {}),
     };
     const container = containerOf(element);
-    const key = [run.block, run.part, run.family, run.size, run.weight, run.lh, run.ls, run.case, run.style, run.color, run.deco, run.smooth].join("|");
+    const key = [run.block, run.part, run.item, run.family, run.size, run.weight, run.lh, run.ls, run.case, run.style, run.color, run.deco, run.smooth].join("|");
     if (last && last.key === key && last.container === container) {
       last.run.text += raw;
       const merged = last.rect;

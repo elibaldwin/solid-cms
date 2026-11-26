@@ -12,15 +12,22 @@ export function SearchDialog(props: { terms: readonly string[] }) {
       <button type="button" class="uf-search-dialog-close" command="close" commandfor={SEARCH_DIALOG} aria-label="Close search">
         <Icon name="close-16" />
       </button>
-      <div class="uf-search-dialog-body">
+      <div class="uf-grid uf-search-dialog-body">
+        <div class="uf-search-dialog-inner">
+        <div class="uf-search-dialog-row">
         <form class="uf-search-dialog-form" action="/search" method="get" role="search">
           <input class="uf-search-dialog-input" name="query" type="text" inputmode="search" enterkeyhint="search" placeholder="Ask a question or search" aria-label="Ask a question or search" />
           <button type="submit" class="uf-search-submit" aria-label="Submit search">
             <Icon name="search-22" />
           </button>
         </form>
+        <button type="button" class="uf-search-dialog-cancel" command="close" commandfor={SEARCH_DIALOG}>
+          Cancel
+        </button>
+        </div>
         <div class="uf-search-dialog-trending">
           <Trending terms={props.terms} />
+        </div>
         </div>
       </div>
     </dialog>

@@ -589,8 +589,10 @@
   .uf-topic {
     padding-bottom: var(--spacing-dXXL);
   }
+  /* 842 px in all, with no margins of its own, as live's grid there. */
   .uf-topic-grid {
     --cols: 1;
+    --margin: 0px;
     max-width: 52.625rem;
     margin: 0 auto;
   }

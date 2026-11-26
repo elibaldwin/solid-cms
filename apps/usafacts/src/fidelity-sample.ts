@@ -126,4 +126,7 @@ export const fidelitySample: readonly SamplePage[] = [
   { type: "category-index-page", path: "/crime/index", note: "a live topic listing (LIST-1)" },
   { type: "category-index-page", path: "/economy/index", note: "a live topic listing (LIST-1)" },
   { type: "category-index-page", path: "/government-spending/index?filter=elections", note: "a live topic listing (LIST-1)" },
+  { type: "search-page", path: "/search", note: "the live search page with no words (SEARCH-5)" },
+  { type: "search-page", path: "/search?query=unemployment%20rate", note: "a live search with results (SEARCH-5)" },
+  { type: "search-page", path: "/search?query=qzxvbnm", note: "a live search with no results (SEARCH-5)" },
 ];

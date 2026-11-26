@@ -67,11 +67,18 @@ export interface Rule {
    * inside stored rich text. It is still listed and scored; the table shows the score without it too.
    */
   keptColor?: { live: string; here: string; inRichText: true };
+  /**
+   * Pairs the items of these components' lists by their place, for the first so many, and the runs inside an item by
+   * their order (SEARCH-5): results whose entries differ by decision are compared as cards, though their words differ.
+   * What doesn't pair this way isn't counted, as for `components`.
+   */
+  byPlace?: { components: readonly string[]; first: number };
   /** Applies only on these sample pages. */
   paths?: readonly string[];
 }
 
 export const RULES: readonly Rule[] = [
+  { name: "search results", reason: "SEARCH-5: the search here is the site's own query and the live site's is its search service, so the results differ by decision; the first five results, and the trending cards, pair by their place, and inside a card by order, so their type, color and boxes are scored though their words differ.", byPlace: { components: ["shell:search-results", "shell:trending", "state:header-search"], first: 5 } },
   { name: "related lists", reason: "REL-1: a query chooses the related pages here, and the live site's search chose its own, so what only one side lists, and where a page both list sits in the list, aren't scored. Their type, color and boxes are.", components: ["shell:related", "shell:listing", "RelatedPages", "RelatedContent", "RelatedArticles"] },
   { name: "the rotating headline", reason: "The line showing depends on when the page was looked at.", components: ["AnimatedHeadlineRotation"] },
   { name: "entries behind a flag", reason: "The live site shows one branch of a test; this one draws its control. The recordings hold PostHog back, so the live side shows neither branch.", hiddenInside: ["ABTestWrapper"], branches: ["PCMEntry"] },
@@ -144,6 +151,30 @@ function align<T>(live: readonly T[], here: readonly T[], same: (a: T, b: T) => 
 /** Text compared without its spaces: a run that merged across a space-only text node can lose the space on one side. */
 const words = (text: string) => text.replace(/\s+/g, "");
 const alignByText = (live: readonly CollectedRun[], here: readonly CollectedRun[]) => align(live, here, (a, b) => words(a.text) === words(b.text));
+
+/**
+ * Pairs two lists' runs by place (SEARCH-5): the k-th item with the k-th, for the first `first` items, and inside a pair
+ * of items the i-th run with the i-th. Runs in no item pair by text, as anywhere else.
+ */
+export function alignByPlace(live: readonly CollectedRun[], here: readonly CollectedRun[], first: number): [number, number][] {
+  const itemsOf = (runs: readonly CollectedRun[]) => {
+    const order: number[] = [];
+    const byItem = new Map<number, number[]>();
+    runs.forEach((run, index) => {
+      if (run.item === undefined) return;
+      if (!byItem.has(run.item)) order.push(run.item);
+      (byItem.get(run.item) ?? byItem.set(run.item, []).get(run.item)!).push(index);
+    });
+    return order.slice(0, first).map((item) => byItem.get(item)!);
+  };
+  const [a, b] = [itemsOf(live), itemsOf(here)];
+  const pairs: [number, number][] = [];
+  for (let k = 0; k < Math.min(a.length, b.length); k++) for (let i = 0; i < Math.min(a[k]!.length, b[k]!.length); i++) pairs.push([a[k]![i]!, b[k]![i]!]);
+  const loose = (runs: readonly CollectedRun[]) => runs.flatMap((run, index) => (run.item === undefined ? [index] : []));
+  const [la, lb] = [loose(live), loose(here)];
+  for (const [i, j] of alignByText(la.map((index) => live[index]!), lb.map((index) => here[index]!))) pairs.push([la[i]!, lb[j]!]);
+  return pairs.sort((x, y) => x[0] - y[0]);
+}
 /**
  * Images have no text. They pair first with one of their sort and about their size, in order, so one that only one
  * side has doesn't shift the rest; then what is left pairs with what is left of its sort, in order, so a frame drawn at
@@ -191,7 +222,8 @@ const px = (value: number) => `${value}px`;
 export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<string, string>, rules: readonly Rule[] = RULES): PageScore {
   const result: PageScore = { components: {}, mismatches: [], gaps: {}, showcases: {} };
   const tally = (component: string) => (result.components[component] ??= empty());
-  const quiet = (component: string) => rules.some((rule) => rule.components?.includes(component));
+  const byPlaceOf = (component: string) => rules.find((rule) => rule.byPlace?.components.includes(component))?.byPlace;
+  const quiet = (component: string) => rules.some((rule) => rule.components?.includes(component) || rule.byPlace?.components.includes(component));
   const hereOnlyAllowed = (run: CollectedRun) => rules.some((rule) => rule.hereOnlyText?.test(run.text));
   const liveOwners = owners(live, types, rules);
   const hereOwners = owners(here, types, rules);
@@ -276,7 +308,8 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
       }
       gap(result, component, live, a.block, here, b.block);
     }
-    const pairs = alignByText(a.runs, b.runs);
+    const byPlace = byPlaceOf(component);
+    const pairs = byPlace ? alignByPlace(a.runs, b.runs, byPlace.first) : alignByText(a.runs, b.runs);
     const pairedLive = new Set(pairs.map(([i]) => i));
     const pairedHere = new Set(pairs.map(([, j]) => j));
     let before: [Box | undefined, Box | undefined] = [undefined, undefined];
