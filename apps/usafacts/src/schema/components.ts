@@ -2879,7 +2879,7 @@ export const imported = [
       // REL-1: pages in this page's category, then its secondary one, newest first. The live site ranks them by meaning.
       pages: f.queryAny(["answer-page", "article-page", "basic-page", "explanser-page"], {
         select: { title: true, path: true, articleCardImage: true },
-        selectByType: { "answer-page": { updateStatus: true }, "explanser-page": { updateStatus: true } },
+        selectByType: { "article-page": { publishedTimestamp: true }, "answer-page": { updateStatus: true }, "explanser-page": { updateStatus: true } },
         where: { id: { ne: { page: "id" } }, $or: [{ isHiddenFromKeepExploring: null }, { isHiddenFromKeepExploring: false }] },
         byType: {
           // An answer page for another place isn't related: only this page's place, the country's, or none.

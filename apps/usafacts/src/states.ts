@@ -41,7 +41,7 @@ export const states: Readonly<Record<string, ComponentState>> = {
   },
   RelatedPages: {
     state: "simplified",
-    note: "A query in the page's statement (REL-1): pages of the chosen types in this page's category, then in its secondary category, newest first, without this page, answer pages for other places, glossary articles and hub pages. The live site ranks them by meaning with a search service. Left out: the search bar (QUIET-3) and the date or refresh cadence under each title.",
+    note: "A query in the page's statement (REL-1): pages of the chosen types in this page's category, then in its secondary category, newest first, without this page, answer pages for other places, glossary articles and hub pages. The live site ranks them by meaning with a search service. Under each title, an article's date or an answer's update cadence, as live's. Left out: the search bar (QUIET-3).",
   },
   AgencyPickerTitle: { state: "simplified", note: "The title, in its banner when it has one, its agency a list of the agencies the question is answered for, from the page type's pickerOptions query, in a sheet that opens with no script (PICK-2); with script its search field narrows the list (PLACES-2)." },
   AnyPickerTitle: { state: "simplified", note: "The title, in its banner when it has one, what it is about a list of the other explainers of its question, grouped by type, from the page type's pickerOptions query, in a sheet that opens with no script (PICK-2); with script its search field narrows the list (PLACES-2)." },

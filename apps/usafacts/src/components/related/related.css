@@ -29,7 +29,7 @@
   text-decoration: none;
 }
 .uf-card:hover {
-  background: var(--color-background-medium);
+  background: var(--color-button-semi-light);
 }
 .uf-card-thumb {
   flex: none;
@@ -56,6 +56,19 @@
   text-transform: var(--type-badge-text-text-transform);
   font-weight: var(--type-badge-text-font-weight);
   line-height: var(--type-badge-text-line-height);
+}
+.uf-card-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--spacing-base-L);
+  min-width: 0;
+}
+.uf-card-line {
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
+  line-height: var(--type-body-sm-line-height);
 }
 .uf-card-title {
   display: -webkit-box;

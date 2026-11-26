@@ -69,6 +69,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
     - LinkedGuideTile and shell:parent-guides (presence 90 and 75): live counts a guide's articles from its content API as the page loads.
     - InlineNewsletterHighlight (presence 81): live's newsletter text is newer than the export.
     - RelatedPagesByCategory (presence 37.8): live lists pages by its search service at render, other pages in another order.
+    - RelatedPages (presence 88.9): the same, for "Keep exploring": live ranks the pages by meaning with its search service; ours are the category's newest. Each card's line under its title (an article's date, an answer's cadence) is as live's since M46.
     - AnimatedHeadlineRotation (interaction 50): the pause control's hover ground, #d5d5cf, is off the design system (TOK-4).
     - ABTestWrapper: the live site shows one branch of a test, with nothing of the wrapper's own to compare.
     - UpdatedDate (presence 0): the date is content. Both sides take the custom timestamp, else the newest dataset's lastRetrieved; the import's datasets for the sampled pages were retrieved on 2026-04-27 (Williamsburg's income answer: "Data updated April 27, 2026"), where live's say February 19, 2025.

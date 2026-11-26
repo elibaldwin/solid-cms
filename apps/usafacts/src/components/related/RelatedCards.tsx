@@ -1,14 +1,11 @@
-import { For } from "solid-js";
-import { Thumb } from "./cards";
+import { For, Show } from "solid-js";
+import { cardLine, Thumb, type PageCard } from "./cards";
 
-export interface Card {
+export interface Card extends PageCard {
   id: string;
-  title?: string;
-  path?: string;
-  articleCardImage?: unknown;
 }
 
-/** Each related page as a card: its image and title. */
+/** Each related page as a card: its image, its title, and under it an article's date or an answer's cadence, as live's. */
 export default function RelatedCards(props: { cards: readonly Card[] }) {
   return (
     <ul class="uf-cards">
@@ -17,7 +14,10 @@ export default function RelatedCards(props: { cards: readonly Card[] }) {
           <li>
             <a class="uf-card" href={card.path}>
               <Thumb card={card} class="uf-card-thumb" sizes="6.25rem" imageClass="uf-card-image" />
-              <span class="uf-card-title">{card.title}</span>
+              <span class="uf-card-text">
+                <span class="uf-card-title">{card.title}</span>
+                <Show when={cardLine(card)}>{(line) => <span class="uf-card-line">{line()}</span>}</Show>
+              </span>
             </a>
           </li>
         )}
