@@ -3,8 +3,23 @@
   padding-block: var(--spacing-mXXL);
   background: var(--color-background-light);
 }
+/* On a basic page the band runs the screen's width wherever the block is, as live's (it breaks out of a grid item). */
+.uf-contact[data-layout="basic"] {
+  --contact-bleed: calc(50% - 50vw);
+  margin-inline: var(--contact-bleed);
+}
 .uf-contact[data-background="grey"] {
   background: var(--color-background-medium);
+}
+/* On magenta (live's on-brand form): the words white, the fields' borders clear until the pointer or focus. */
+.uf-contact[data-background="magenta"] {
+  background: var(--palette-magenta-500);
+}
+.uf-contact[data-background="magenta"] :is(.uf-contact-headline, .uf-contact-description, .uf-contact-off) {
+  color: var(--color-primary-on-dark);
+}
+.uf-contact[data-background="magenta"] .uf-field {
+  border-color: transparent;
 }
 .uf-contact-inner {
   grid-column: 1 / -1;
@@ -40,21 +55,19 @@
   flex-direction: column;
   gap: var(--spacing-XXS);
 }
+/* As live's field: a grey-500 border, black under the pointer and with focus. */
 .uf-field {
   position: relative;
   display: block;
   width: 100%;
-  border: 1px solid var(--palette-grey-300);
+  border: 1px solid var(--palette-grey-500);
   border-radius: var(--radius-md);
   background: var(--palette-white);
   cursor: text;
   transition: border-color 0.15s;
 }
-.uf-field:hover {
-  border-color: var(--palette-grey-500);
-}
-.uf-field:focus-within {
-  border-color: var(--color-button-dark);
+.uf-contact .uf-field:is(:hover, :focus-within) {
+  border-color: var(--palette-black);
 }
 .uf-field-control {
   display: block;
@@ -62,7 +75,7 @@
   min-height: 5.25rem;
   padding: calc(var(--spacing-M) + var(--spacing-base-L)) var(--spacing-S) var(--spacing-XS);
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: 0;
   outline: none;
   background: transparent;
   color: var(--color-primary-on-white);

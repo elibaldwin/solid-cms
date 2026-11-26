@@ -43,7 +43,7 @@ export function ContactView(props: ContactProps & { layout: "basic" | "article" 
   const [sent, setSent] = createSignal(false);
   const fields = () => (props.additionalFields ?? []).slice(0, MAX_FIELDS);
   return (
-    <section id={props.id} class={["uf-contact uf-layout", props.class]} data-background={props.background === "grey" ? "grey" : undefined} data-layout={props.layout}>
+    <section id={props.id} class={["uf-contact uf-layout", props.class]} data-background={props.background === "grey" || props.background === "magenta" ? props.background : undefined} data-layout={props.layout}>
       <div class="uf-layout-grid">
         <div class="uf-contact-inner">
           <div class="uf-contact-text">
@@ -73,7 +73,7 @@ export function ContactView(props: ContactProps & { layout: "basic" | "article" 
               </For>
             </div>
             <div class="uf-contact-send">
-              <button type="submit" class="uf-btn uf-btn-cta" data-look="primary">
+              <button type="submit" class="uf-btn uf-btn-cta" data-look={props.background === "magenta" ? "white-on-brand" : "primary"}>
                 <span data-cms-edit={editable("buttonText")}>{props.buttonText?.trim() || "Send"}</span>
               </button>
               <p class="uf-contact-off" role="status">
