@@ -510,12 +510,17 @@ li:last-of-type > .uf-guide-card:hover {
 .uf-custom-tile-button {
   margin-top: var(--spacing-XS);
 }
+/* As live's: the tile's width less a margin each side, wider from md on the narrower tiles, none beside the text. */
 .uf-custom-tile-image {
-  align-self: center;
+  align-self: stretch;
   max-width: 100%;
   height: auto;
+  margin-inline: var(--spacing-XXS);
   aspect-ratio: 1;
   object-fit: contain;
+}
+.uf-custom-tile:focus-visible {
+  outline-offset: var(--focus-outline-offset-wide);
 }
 @media (--breakpoint-md) {
   .uf-custom-tile {
@@ -542,9 +547,13 @@ li:last-of-type > .uf-guide-card:hover {
   .uf-custom-tile[data-size="3/3"] .uf-custom-tile-button {
     display: inline-flex;
   }
+  .uf-custom-tile-image {
+    margin-inline: var(--spacing-XS);
+  }
   .uf-custom-tile[data-size="3/3"] .uf-custom-tile-image {
     flex: none;
     width: 31.5%;
+    margin-inline: 0;
   }
 }
 @media (--breakpoint-lg) {
@@ -579,5 +588,6 @@ li:last-of-type > .uf-guide-card:hover {
   .uf-custom-tile[data-size="2/3"] .uf-custom-tile-image {
     flex: none;
     width: 37.5%;
+    margin-inline: 0;
   }
 }
