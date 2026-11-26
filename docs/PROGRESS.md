@@ -97,7 +97,8 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
-- PLACES-1, PLACES-2, PLACES-3, PLACES-4, PLACES-5: held by the owner (v8.16); not in M46. A performance target comes first.
+- PLACES-1, PLACES-2, PLACES-4: M46 (v8.17), the simple way: the first list and the search over the rows already in the page.
+- PLACES-3, PLACES-5: held by the owner (v8.16). A performance target comes first.
 - MATCH-9: M46 (v8.14), no page scrolls sideways at phone width; the fidelity run and the sweep check it.
 - FID-17: v8.7. The time per phase in each run and the kept live shots are to build; the rest is how the work is paced from now on.
 - MATCH-4, MATCH-5, MATCH-7, MATCH-8: M46 for the rest (see M45's line above). MATCH-7 holds at each milestone's end: M45's table is saved, M46's is to come.
