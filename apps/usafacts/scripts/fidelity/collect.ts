@@ -359,7 +359,12 @@ export function collect(options: CollectOptions): Collected {
         return inner.width * inner.height >= box.width * box.height * 0.95 && inner.left <= box.left + 1 && inner.top <= box.top + 1;
       });
     })();
-    const bg = covered ? "transparent" : color(style.backgroundColor);
+    // Nor one a child of the same box paints over with its own (a highlight's stored tint under its theme's).
+    const overpainted = [...element.children].some((child) => {
+      const box = child.getBoundingClientRect(), own = element.getBoundingClientRect();
+      return Math.abs(box.width - own.width) <= 1 && Math.abs(box.height - own.height) <= 1 && Math.abs(box.left - own.left) <= 1 && Math.abs(box.top - own.top) <= 1 && rgbaOf(color(getComputedStyle(child).backgroundColor))[3]! >= 0.99;
+    });
+    const bg = covered || overpainted ? "transparent" : color(style.backgroundColor);
     const rounded = parseFloat(style.borderTopLeftRadius) > 0 || parseFloat(style.borderBottomRightRadius) > 0;
     const draws = bg !== "transparent" || sides.some((side) => side !== "none") || (rounded && style.overflow !== "visible");
     if (!draws || isIgnored(element) || !shown(element)) continue;
