@@ -165,6 +165,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0157 — M44: shared causes at their source, the shells from the live source's notes (MATCH-1 to MATCH-3)](#0157--m44-shared-causes-at-their-source-the-shells-from-the-live-sources-notes-match-1-to-match-3) | active |
 | [0158 — How the fidelity tool opens a state (FID-9, FID-15)](#0158--how-the-fidelity-tool-opens-a-state-fid-9-fid-15) | active. 2026-11-25 |
 | [0159 — Hover and focus, read and scored (FID-14)](#0159--hover-and-focus-read-and-scored-fid-14) | active. 2026-11-25 |
+| [0160 — YouTube's players in stored markup load as they are](#0160--youtubes-players-in-stored-markup-load-as-they-are) |  |
 
 <!-- /index -->
 
