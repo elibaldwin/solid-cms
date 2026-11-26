@@ -16,11 +16,21 @@ test("MATCH-4: hidden at a narrower width, a rich text shown by a stored flex is
   expect(liveWrapperStyles(block("CollapsibleSection", styles))).toBe(styles);
 });
 
+test("MATCH-4: a stored column that stretches on a component live wraps fills the width, which for the root is nothing; another alignment, or a component not yet measured, is left as stored", () => {
+  const column = { "": { display: raw("flex"), "flex-direction": raw("column"), "align-items": raw("stretch"), "margin-top": raw("20px") } };
+  expect(liveWrapperStyles(block("Columns", column))).toEqual({ "": { "margin-top": raw("20px") } });
+  const centred = { "": { display: raw("flex"), "flex-direction": raw("column"), "align-items": raw("center") } };
+  expect(liveWrapperStyles(block("Columns", centred))).toBe(centred);
+  const padded = { "": { display: raw("flex"), "flex-direction": raw("column"), "padding-top": raw("20px") } };
+  expect(liveWrapperStyles(block("Columns", padded))).toBe(padded);
+  expect(liveWrapperStyles(block("RichText", column))).toBe(column);
+});
+
 test("MATCH-4: what live doesn't wrap, a stored direction, or what live draws on the wrapper's box is left as stored", () => {
   const flex = { "": { display: raw("flex") } };
   expect(liveWrapperStyles(block("Spacer", flex))).toBe(flex);
   expect(liveWrapperStyles(block("Box", flex))).toBe(flex);
-  const directed = { "": { display: raw("flex"), "flex-direction": raw("column") } };
+  const directed = { "": { display: raw("flex"), "flex-direction": raw("row") } };
   expect(liveWrapperStyles(block("RichText", directed))).toBe(directed);
   const bordered = { "": { display: raw("flex"), "border-top": raw("1px solid #DEDED8"), "padding-top": raw("48px") } };
   expect(liveWrapperStyles(block("RichText", bordered))).toBe(bordered);
