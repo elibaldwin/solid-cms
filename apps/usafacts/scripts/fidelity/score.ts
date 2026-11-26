@@ -391,8 +391,13 @@ function innerGaps(result: PageScore, component: string, boxes: [Box | null, Box
     (result.inner ??= []).push({ component, kind: "gap", live: `${Math.round(live)} px`, here: `${Math.round(here)} px`, at: at.slice(0, 60) });
     result.mismatches.push({ component, kind: "gap", live: `${Math.round(live)} px`, here: `${Math.round(here)} px`, text: at.slice(0, 60) });
   };
+  // A block stretched far past what it holds on both sides (a rail down a page's grid) has no edge gap to speak of: one
+  // larger than its parts' own height, on both sides, is the page's length, not the component's.
+  const extent = (side: 0 | 1) => Math.max(...sorted.map((item) => bottom(item[side]))) - Math.min(...sorted.map((item) => item[side][1]));
+  const stretched = (live: number, here: number) => Math.min(live, here) > Math.max(extent(0), extent(1));
+  const edge = (live: number, here: number, at: string) => (stretched(live, here) ? undefined : compare(live, here, at));
   const first = sorted[0]!;
-  if (!between(0, outerLive[1], first[0][1]) && !between(1, outerHere[1], first[1][1])) compare(first[0][1] - outerLive[1], first[1][1] - outerHere[1], `top, to "${first[2]}"`);
+  if (!between(0, outerLive[1], first[0][1]) && !between(1, outerHere[1], first[1][1])) edge(first[0][1] - outerLive[1], first[1][1] - outerHere[1], `top, to "${first[2]}"`);
   for (let i = 1; i < sorted.length; i++) {
     const [prev, next] = [sorted[i - 1]!, sorted[i]!];
     // Only the next part down on both sides: parts side by side, or in other columns, have no gap down between them.
@@ -401,7 +406,7 @@ function innerGaps(result: PageScore, component: string, boxes: [Box | null, Box
     compare(next[0][1] - bottom(prev[0]), next[1][1] - bottom(prev[1]), `above "${next[2]}"`);
   }
   const last = (side: 0 | 1) => Math.max(...sorted.map((item) => bottom(item[side])));
-  if (!between(0, last(0), bottom(outerLive)) && !between(1, last(1), bottom(outerHere))) compare(bottom(outerLive) - last(0), bottom(outerHere) - last(1), "bottom");
+  if (!between(0, last(0), bottom(outerLive)) && !between(1, last(1), bottom(outerHere))) edge(bottom(outerLive) - last(0), bottom(outerHere) - last(1), "bottom");
 }
 
 export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<string, string>, rules: readonly Rule[] = RULES): PageScore {

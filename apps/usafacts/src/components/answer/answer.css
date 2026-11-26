@@ -73,10 +73,10 @@
     grid-column: full;
     margin-bottom: var(--spacing-dXL);
   }
+  /* It runs down the rows it spans, as live's grid item does; nothing is drawn below the date. */
   .uf-answer-grid:has(.uf-banner) .uf-status:nth-child(1 of .uf-status) {
     grid-column: col 1 / col 3;
     grid-row: 2 / span 40;
-    align-self: start;
     padding: 0;
   }
 }

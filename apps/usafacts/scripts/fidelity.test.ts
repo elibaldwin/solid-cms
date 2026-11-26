@@ -326,8 +326,8 @@ test("FID-9 and FID-8: a difference planted inside an opened state is reported, 
     { component: "state:menu", kind: "missing", live: "Every topic", here: "" },
     { component: "state:menu", kind: "missing", live: "opens", here: "nothing showed" },
   ]);
-  // FID-19: its two gaps down count with its layout, and match.
-  expect(score.components["state:sources"]!.layout).toEqual([7, 7]);
+  // FID-19: a panel far taller than what it holds has no edge gaps to compare, so its layout is as before.
+  expect(score.components["state:sources"]!.layout).toEqual([5, 5]);
   expect(score.components["state:menu"]!.presence).toEqual([0, 1]);
 });
 

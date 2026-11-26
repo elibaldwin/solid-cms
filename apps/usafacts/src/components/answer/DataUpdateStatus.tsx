@@ -19,7 +19,7 @@ export function UpdateStatus(props: { dataUpdateStatusKey?: string; dateUpdated?
   const stopped = () => props.dataUpdateStatusKey?.startsWith("NOT_UPDATING");
   return (
     <Show when={message()}>
-      <div class="uf-update-status" data-stopped={stopped() ? "" : undefined} {...part("date-rail")}>
+      <div class="uf-update-status" data-stopped={stopped() ? "" : undefined}>
         <span class="uf-update-icon" aria-hidden="true">
           <Icon name={stopped() ? "alert" : "refreshed-data"} />
         </span>
@@ -41,7 +41,8 @@ export function UpdateStatus(props: { dataUpdateStatusKey?: string; dateUpdated?
 /** On a page with a banner, the first update status stands beside the page from lg up (SHELL-2, answer.css). */
 export default function DataUpdateStatus(props: { dataUpdateStatusKey?: string; dateUpdated?: string; id?: string; class?: string }) {
   return (
-    <div id={props.id} class={["uf-status", props.class]}>
+    // The date rail is the grid item, as live's part is (its padding, and beside the page from lg its rows).
+    <div id={props.id} class={["uf-status", props.class]} {...part("date-rail")}>
       <UpdateStatus dataUpdateStatusKey={props.dataUpdateStatusKey} dateUpdated={props.dateUpdated} />
     </div>
   );
