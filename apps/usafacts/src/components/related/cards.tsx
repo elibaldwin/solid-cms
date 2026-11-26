@@ -15,6 +15,24 @@ export interface PageCard {
   publishedTimestamp?: string;
   tags?: readonly string[] | null;
   categoryTags?: readonly string[] | null;
+  /** An answer's or explainer's update status key (UPDATING_MONTHLY), from its update status block. */
+  updateStatus?: string;
+}
+
+/** How a list says an answer's or explainer's data is updated (live's DATA_UPDATE_STATUS_MAP); one that isn't, says nothing. */
+const CADENCE: Readonly<Record<string, string>> = {
+  UPDATING_WEEKLY: "Updates weekly",
+  UPDATING_MONTHLY: "Updates monthly",
+  UPDATING_QUARTERLY: "Updates quarterly",
+  UPDATING_ANNUALLY: "Updates annually",
+  UPDATING_INTERMITTENTLY: "Updates intermittently",
+};
+
+/** A card's line under its title, as live's lists draw it: an article's date, an answer's or explainer's cadence, else either. */
+export function cardLine(card: PageCard): string | undefined {
+  const cadence = CADENCE[card.updateStatus ?? ""];
+  if (card.type === "answer-page" || card.type === "explanser-page") return cadence;
+  return listingDate(card.publishedTimestamp) ?? cadence;
 }
 
 export type Tile = "ArticleCard" | "ArrowCard" | "Standard";
@@ -66,7 +84,7 @@ export function PageCards(props: { cards: readonly PageCard[]; tile: Tile; carou
                   <Thumb card={card} class="uf-article-thumb" sizes="6.25rem" />
                   <span class="uf-article-text">
                     <span class="uf-article-title">{card.title}</span>
-                    <Show when={card.type === "article-page" && listingDate(card.publishedTimestamp)}>{(date) => <span class="uf-article-date">{date()}</span>}</Show>
+                    <Show when={cardLine(card)}>{(line) => <span class="uf-article-date">{line()}</span>}</Show>
                   </span>
                 </a>
               </li>
@@ -117,7 +135,7 @@ export function PageCards(props: { cards: readonly PageCard[]; tile: Tile; carou
                         </span>
                       }
                     >
-                      <Show when={card.type === "article-page" && listingDate(card.publishedTimestamp)}>{(date) => <span class="uf-page-item-date">{date()}</span>}</Show>
+                      <Show when={cardLine(card)}>{(line) => <span class="uf-page-item-date">{line()}</span>}</Show>
                     </Show>
                   </span>
                 </a>

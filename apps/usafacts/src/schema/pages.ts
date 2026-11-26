@@ -29,6 +29,8 @@ export const pages = [
         help: "Taxonomical secondary category for this page",
       }),
       categoryTags: f.array(f.text(), { label: "Tags" }),
+      // REL-1: how often its data is updated, as the page's lists show it ("Updates monthly"), from its update status block.
+      updateStatus: f.text({ label: "Update status", help: "Filled from the page's Data update status block when it is imported." }),
       highlightColor: f.ref("theme-color", { select: { name: true }, help: "Accent color for page styling" }),
       geoLocation: f.ref("geo-location", {
         select: {
@@ -408,6 +410,7 @@ export const pages = [
       // SHELL-4 and REL-1: "Keep exploring" under an article, as RelatedPages lists them. The live site ranks by meaning.
       related: f.queryAny(["answer-page", "article-page", "basic-page", "explanser-page"], {
         select: { title: true, path: true, articleCardImage: true },
+        selectByType: { "answer-page": { updateStatus: true }, "explanser-page": { updateStatus: true } },
         where: { id: { ne: { page: "id" } }, $or: [{ isHiddenFromKeepExploring: null }, { isHiddenFromKeepExploring: false }] },
         byType: {
           "answer-page": { $or: [{ geoLocation: null }, { "geoLocation.slug": "united-states" }] },
@@ -552,6 +555,8 @@ export const pages = [
       category: f.ref("category", { select: { name: true, url: true }, required: true }),
       secondaryCategory: f.ref("category", { select: { name: true, url: true } }),
       categoryTags: f.array(f.text(), { label: "Tags" }),
+      // REL-1: how often its data is updated, as the page's lists show it ("Updates monthly"), from its update status block.
+      updateStatus: f.text({ label: "Update status", help: "Filled from the page's Data update status block when it is imported." }),
       highlightColor: f.ref("theme-color", { select: { name: true }, help: "Accent color for page styling" }),
       datasets: f.array(
         f.object({
@@ -876,8 +881,8 @@ export const pages = [
       results: f.queryAny(["answer-page", "article-page", "explanser-page", "basic-page", "guide-page"], {
         select: { title: true, path: true },
         selectByType: {
-          "answer-page": { articleCardImage: true },
-          "explanser-page": { articleCardImage: true },
+          "answer-page": { articleCardImage: true, updateStatus: true },
+          "explanser-page": { articleCardImage: true, updateStatus: true },
           "article-page": { articleCardImage: true, publishedTimestamp: true, description: true },
           "basic-page": { articleCardImage: true, description: true },
         },
@@ -904,7 +909,7 @@ export const pages = [
     queries: {
       listed: f.queryAny(["article-page", "answer-page", "explanser-page", "basic-page"], {
         select: { title: true, path: true, articleCardImage: true },
-        selectByType: { "article-page": { publishedTimestamp: true, description: true, tags: true }, "basic-page": { description: true, categoryTags: true }, "answer-page": { categoryTags: true }, "explanser-page": { categoryTags: true } },
+        selectByType: { "article-page": { publishedTimestamp: true, description: true, tags: true }, "basic-page": { description: true, categoryTags: true }, "answer-page": { categoryTags: true, updateStatus: true }, "explanser-page": { categoryTags: true, updateStatus: true } },
         where: { $or: [{ category: { page: "category" } }, { secondaryCategory: { page: "category" } }] },
         byType: {
           // As the live listing asks its search service: articles and the video and landing pages among the basic ones,
@@ -941,7 +946,7 @@ export const pages = [
       // SHELL-7: the pages tagged with this page's tag, newest first, a page of them at a time.
       tagged: f.queryAny(["article-page", "answer-page", "explanser-page", "basic-page"], {
         select: { title: true, path: true, articleCardImage: true },
-        selectByType: { "article-page": { publishedTimestamp: true, description: true }, "basic-page": { description: true } },
+        selectByType: { "article-page": { publishedTimestamp: true, description: true }, "basic-page": { description: true }, "answer-page": { updateStatus: true }, "explanser-page": { updateStatus: true } },
         byType: {
           "article-page": { tags: { hasAny: { page: "categoryTag" } } },
           "answer-page": { categoryTags: { hasAny: { page: "categoryTag" } } },

@@ -85,6 +85,8 @@ test("LIST-1: a topic's listing is made from its category, narrows by a topic in
   await expect(page).toHaveURL(/\/harbors\/index\?page=2$/);
   await expect(titles).toHaveCount(24);
   await expect(titles.last()).toHaveText("Boat fact 01");
+  // An answer's row says how often its data is updated, as live's lists do (REL-1).
+  await expect(page.locator(".uf-page-item").last()).toContainText("Updates monthly");
   await expect(more).toHaveCount(0);
 
   await filters.filter({ hasText: "Docks" }).click();
