@@ -9,6 +9,8 @@ export interface Offset {
   top: number;
   /** The same across: positive is further right here. */
   left: number;
+  /** The block before it in the same parent, whose height is often the cause. */
+  after?: string;
 }
 
 const named = (block: Collected["blocks"][number], types: ReadonlyMap<string, string>) => block.name ?? types.get(block.id) ?? "unknown";
@@ -25,7 +27,7 @@ export function offsetsInParent(live: Collected, here: Collected, types: Readonl
     return false;
   };
   const seen = (box: readonly number[]) => box[2]! > 0 && box[3]! > 0;
-  const last = new Map<number, { top: number; left: number }>();
+  const last = new Map<number, { top: number; left: number; name: string }>();
   const out: Offset[] = [];
   for (const block of here.blocks) {
     const li = liveAt.get(block.id);
@@ -46,10 +48,10 @@ export function offsetsInParent(live: Collected, here: Collected, types: Readonl
     const top = Math.round(block.box[1] - hp[1] - (other.box[1] - lp[1]));
     const left = Math.round(block.box[0] - hp[0] - (other.box[0] - lp[0]));
     const before = last.get(parent);
-    last.set(parent, { top, left });
+    last.set(parent, { top, left, name: named(block, types) });
     if (Math.abs(top) <= tolerance && Math.abs(left) <= tolerance) continue;
     if (before && Math.abs(before.top - top) <= tolerance && Math.abs(before.left - left) <= tolerance) continue;
-    out.push({ component: named(block, types), parent: named(here.blocks[parent]!, types), top, left });
+    out.push({ component: named(block, types), parent: named(here.blocks[parent]!, types), top, left, ...(before ? { after: before.name } : {}) });
   }
   return out;
 }

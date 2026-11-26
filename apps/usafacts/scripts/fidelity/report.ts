@@ -58,7 +58,7 @@ export function offsetLines(results: readonly PageResult[]): { summary: string; 
     "",
     "A block both sides have, against the nearest block above it that both have: how much lower (top) and further right (left) it starts here than live's. Only where the difference starts is listed, not each sibling a taller block pushes down by the same amount. The largest 300.",
     "",
-    ...(shown.length ? ["| Page | Width | Component | In | Top | Left |", "|---|--:|---|---|--:|--:|", ...shown.map((offset) => `| ${offset.path} | ${offset.width} | ${offset.component} | ${offset.parent} | ${offset.top} px | ${offset.left} px |`)] : ["None."]),
+    ...(shown.length ? ["| Page | Width | Component | In | After | Top | Left |", "|---|--:|---|---|---|--:|--:|", ...shown.map((offset) => `| ${offset.path} | ${offset.width} | ${offset.component} | ${offset.parent} | ${offset.after ?? "–"} | ${offset.top} px | ${offset.left} px |`)] : ["None."]),
     "",
   ];
   return { summary, lines };
