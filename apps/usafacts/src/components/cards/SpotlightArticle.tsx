@@ -32,7 +32,8 @@ export default function SpotlightArticle(props: { page?: unknown; chart?: unknow
   return (
     <div id={props.id} class={["uf-spotlight uf-layout", props.class]}>
       <div class="uf-layout-grid">
-        <a class="uf-spotlight-link" href={page()?.path || undefined}>
+        {/* The block is measured by its link, where live's attributes are (FID-3). */}
+        <a class="uf-spotlight-link" href={page()?.path || undefined} data-fid-box="">
           <span class="uf-spotlight-text">
             <span class="uf-spotlight-words">
               <Show when={title()}>
