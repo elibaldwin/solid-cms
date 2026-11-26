@@ -1,5 +1,7 @@
 /* The basic card, in each type, and the lockup that sets cards side by side. */
 .uf-card-lockup {
+  /* Live's md:gap-x-7: Tailwind's fixed 1.75rem, not a spacing token, so it doesn't grow at xl. */
+  --uf-lockup-column-gap: 1.75rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--spacing-XS);
@@ -8,7 +10,7 @@
   .uf-card-lockup {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-auto-rows: 1fr;
-    gap: var(--spacing-S) var(--spacing-M);
+    gap: var(--spacing-S) var(--uf-lockup-column-gap);
   }
 }
 @media (--breakpoint-lg) {
