@@ -113,10 +113,11 @@
   line-height: var(--type-body-lg-line-height);
   letter-spacing: var(--type-body-lg-letter-spacing);
 }
+/* Live's list of sections holds the guide's content as one child, so its gap never falls between them: the content's
+   own spacers space them (MATCH-6). */
 .uf-guide-sections {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-mXXL);
 }
 .uf-guide-section-description {
   margin-bottom: var(--spacing-L);
@@ -132,9 +133,6 @@
   }
   .uf-guide-intro {
     margin-bottom: var(--spacing-dXXL);
-  }
-  .uf-guide-sections {
-    gap: var(--spacing-dXXL);
   }
   .uf-guide-section-title {
     margin-bottom: var(--spacing-XXS);

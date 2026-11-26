@@ -1397,3 +1397,13 @@ The fidelity tool's motion read (ANIM-4), on the sample's pages with a modal sta
 - A chart's download menu closing (4): it is a details element here and closes at once; live's menu fades out in 0.2 s.
 
 Browser tests (motion.spec, dev and prod): for the title's picker, the location card's panel at both widths, the phone menu, the search and the brand articles' sheet, each opens and closes with its motion and ends closed, by CSS and with the closing script forced on; the script holds Escape, the close button and a press outside and gives focus back; reduced motion gives none.
+
+## v8 — M46: spacing (MATCH-6)
+
+The gaps above and below each block (FID-4, on each component's sheet), for the components that meet FID-10. Before: of the sheets' gap pairs, 237 matched live and 24 were exactly 16 px more here; inside a box, every gap was 16 px more than live's (467 of 467 in the sample's captures). The box gap is now none, as a Builder box's (DECISIONS 0165): 262 pairs match, and no score moved (91 components meet FID-10 at 1280, 97 at 390). The guide page's sections were 120 px apart on each side of their spacer (80 on a phone), where live's are flush with it: its list of sections no longer has a gap, and they now match at both widths.
+
+Left, each the same drawing or not a gap:
+
+- CollapsibleSection: live's 16 px is a margin outside the block, ours is inside it (the same place on the page).
+- BasicInlineNewsletter and VideoSeries on /just-the-facts: the second series carries 48 px inside it on live and outside here (the same place); the first series is 32 px taller here (its own height, not a gap).
+- BasicCard: cards side by side, whose height differs by 13 px (not a gap).

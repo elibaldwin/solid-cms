@@ -9,6 +9,9 @@
   background: var(--color-background-light);
   font-family: var(--font-sans);
   -webkit-text-size-adjust: 100%;
+  /* MATCH-6: a Builder box stacks its children with no gap; the space between them is their own margins and spacers.
+     Inside a box, every gap here was 16 px more than live's (467 of 467 in the sample). */
+  --cms-box-gap: 0;
 }
 /* As live (layout.tsx, scroll-pt-28): what the page scrolls to, an anchor or a jump link's section, stops 112 px down,
    below the header. */
