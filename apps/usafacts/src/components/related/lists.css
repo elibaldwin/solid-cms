@@ -386,11 +386,15 @@
   text-decoration: none;
   transition: background-color 0.15s;
 }
+/* As live's surfaces: the card and its pill take a deeper ground under the pointer and with focus. */
 .uf-brand-card[data-white] {
-  background: var(--color-background-light);
+  background: var(--palette-white);
 }
-.uf-brand-card:hover {
+.uf-brand-card:is(:hover, :focus-visible) {
   background: var(--color-button-semi-light);
+}
+.uf-brand-card[data-white]:is(:hover, :focus-visible) {
+  background: var(--color-background-medium);
 }
 .uf-brand-card-meta {
   display: flex;
@@ -408,7 +412,8 @@
 .uf-brand-card-pill {
   padding: var(--spacing-base-M) var(--spacing-base-L);
   border-radius: var(--radius-full);
-  background: var(--color-background-light);
+  background: var(--palette-grey-50);
+  transition: background-color 0.15s;
   font-family: var(--type-eyebrow-sm-font-family);
   font-size: var(--type-eyebrow-sm-font-size);
   font-weight: var(--type-eyebrow-sm-font-weight);
@@ -420,8 +425,14 @@
 .uf-brand-card:focus-visible {
   outline-offset: var(--focus-outline-offset-wide);
 }
+.uf-brand-card:is(:hover, :focus-visible) .uf-brand-card-pill {
+  background: var(--palette-grey-100);
+}
 .uf-brand-card[data-white] .uf-brand-card-pill {
-  background: var(--color-background-medium);
+  background: var(--palette-grey-20);
+}
+.uf-brand-card[data-white]:is(:hover, :focus-visible) .uf-brand-card-pill {
+  background: var(--palette-grey-50);
 }
 .uf-brand-card-title {
   display: -webkit-box;
