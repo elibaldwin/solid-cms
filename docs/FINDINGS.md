@@ -1334,3 +1334,16 @@ Known limits, written down and not fixed:
 - A page's body text isn't in its search document; its title, methodology and address are. "medicaid spending by state" finds one page.
 - A misspelt word finds nothing: there's no tolerance for typos ("unemploymnet" finds nothing).
 - Nothing ranks a national page above a county's. "unemployment rate" lists state pages first, since a title that repeats the words ranks as well as the country's.
+
+## v8 — M46: the Builder files (FILES)
+
+The fetch (the peer's session, at the owner's word) asked 290 files once: 250 images answered 404, 11 images and a GIF came, 27 Word documents came, and one Word document answered 403. Builder refuses that one with JSON; its address carries an access token. After the library took Word documents (FILES-5) and the import swapped every whole-value address (FILES-3), all 27 documents are library files and no link names them on `cdn.builder.io`.
+
+**What live draws, checked against the recordings (126 pages):** a Builder 404 alone doesn't say a picture is broken on live. Only a recorded request does.
+- **/newsletter-signup's tile image** (87109b27…): live requests it, and the request fails. It is the only one of these files any recording asks for.
+- **The Crash Course pages' image** isn't one of the 250. It names another Builder space (`YJIGb4i01jvw0SRdL5Bt`, not 32 hex), so the fetch's address pattern never matched it, and nothing asked for it. It is Builder's stock picture: Builder's script bundles carry it as the Image block's default, which is why about 59 recordings contain it. On the Crash Course pages it is the image of three chart cards, in a block that is `display: none` on live and here alike. Both sides draw a lazy `<img>` that is never loaded, and neither recording requests it.
+- **The guides' thumbnails** (border security, federal finance, immigration, drug abuse and mental health, housing affordability) are in live pages' data but never requested. Live's guide tile draws `cardImage ?? thumbnail`, and all five guides have a card image, in the library here. Our LinkedGuideTile picks the same way.
+- **The hurricane answer's image** (93647c59…) came (42 KB). It is the chart wrapper's `shareImage`, an option Builder's registration doesn't declare, so the import kept it in the Legacy prop, untouched, and the load report didn't count it. Neither side draws it. It is now the library's address.
+- **The housing card's image** (do-you-qualify/housing) is in a closed Transcript section and isn't requested while that's closed. /newsletter-quiz, do-you-qualify/food and the export-tariff article have no recording: unverified.
+
+**Seen while tracing:** a guide's search document holds its thumbnails' addresses as words, from the text fields that hold them.
