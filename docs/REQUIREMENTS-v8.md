@@ -1,11 +1,12 @@
 # Code-First Visual CMS — v8 Requirements: Fidelity, Component by Component
 
-Status: v8.10 (2026-11-25). v8.10: the side-by-side is redone at v8's end or when the owner asks, not at each milestone (section 2, row 18). v8.9: the topic listings are a MUST, early in M46 (section 2, row 17; LIST-1). v8.8: frames from the site's own blob store are allowed (section 2, row 16). v8.7: long runs happen at a milestone's end, not after each change (section 2, row 15; FID-17). v8.6: the link paths that lead nowhere here are looked up as redirects, so REDIR-6 is a MUST and takes LINK-4's list (section 2, row 14). v8.5: links to the site itself are stored as internal links or paths, not as `https://usafacts.org/…` (section 2, row 13; LINK-1 to LINK-4). v8.4: Datawrapper charts are embedded (section 2, row 11; CHART-9), and a difference kept by the owner's decision is scored apart (row 12; FID-11). v8.3 adds site search on the CMS's own text search (SEARCH, section 3.7). v8.1 made opened states a MUST (FID-9). v8.2 replaces its short list with the inventory in appendix B, asks that what opens be the same kind of surface opened the same way (MATCH-8), and measures hover and focus (FID-14). Builds on v1 to v7 ([REQUIREMENTS-v7.md](REQUIREMENTS-v7.md)). v7 drew every published page of the USAFacts import with real components. The owner's look at the side-by-side found that many components have a different layout, or different font weights and sizes, from the live site's. v8 measures that, component by component, and raises it. It also registers the live site's redirects and brings in its icons. Four milestones:
+Status: v8.11 (2026-11-25). v8.11 adds M47: SEO metadata as the SEO plugin's fields, not as an imported model (section 2, row 19; SEO-1 to SEO-7). v8.10: the side-by-side is redone at v8's end or when the owner asks, not at each milestone (section 2, row 18). v8.9: the topic listings are a MUST, early in M46 (section 2, row 17; LIST-1). v8.8: frames from the site's own blob store are allowed (section 2, row 16). v8.7: long runs happen at a milestone's end, not after each change (section 2, row 15; FID-17). v8.6: the link paths that lead nowhere here are looked up as redirects, so REDIR-6 is a MUST and takes LINK-4's list (section 2, row 14). v8.5: links to the site itself are stored as internal links or paths, not as `https://usafacts.org/…` (section 2, row 13; LINK-1 to LINK-4). v8.4: Datawrapper charts are embedded (section 2, row 11; CHART-9), and a difference kept by the owner's decision is scored apart (row 12; FID-11). v8.3 adds site search on the CMS's own text search (SEARCH, section 3.7). v8.1 made opened states a MUST (FID-9). v8.2 replaces its short list with the inventory in appendix B, asks that what opens be the same kind of surface opened the same way (MATCH-8), and measures hover and focus (FID-14). Builds on v1 to v7 ([REQUIREMENTS-v7.md](REQUIREMENTS-v7.md)). v7 drew every published page of the USAFacts import with real components. The owner's look at the side-by-side found that many components have a different layout, or different font weights and sizes, from the live site's. v8 measures that, component by component, and raises it. It also registers the live site's redirects and brings in its icons. Four milestones:
 
 - **M43:** the fidelity measurement and its baseline; redirects; icons;
 - **M44:** the causes every component shares, and the shells;
 - **M45:** states, hover and focus measured; then components, most-seen first, and what they open;
 - **M46:** the rest, and phone width.
+- **M47:** SEO metadata as the SEO plugin's fields.
 
 ---
 
@@ -51,6 +52,7 @@ Status: v8.10 (2026-11-25). v8.10: the side-by-side is redone at v8's end or whe
 | 16 | **Frames from the site's own blob store are allowed** (2026-11-25): `usafactsstatic.blob.core.windows.net`, which stored HTML embeds. QUIET-1's allowlist gains that host for frames, and the stored HTML itself is still not run as stored (QUIET-2). | v7's QUIET-1, where the only frame host beside the chart hosts was the video host |
 | 17 | **The topic listings are drawn** (2026-11-25). The owner found `/crime/index` and the others answering "not found" on the dev server; the content links to them. | LIST-1 as a SHOULD |
 | 18 | **The side-by-side waits for v8's end, unless the owner asks for it** (2026-11-25, said to the build session): "I haven't been finding them super valuable as progress along the way, we could probably put off running it until the end of v8 unless I request it to save time". | MATCH-7 and section 6, where each milestone ended with it; v7's SIDE-3 |
+| 19 | **"SEO metadata" is not a data model.** In Builder it was a model with no entries, made so several page types could repeat the same fields. Here its values become the SEO plugin's fields, and what else the page types duplicate (the basic page's share fields, a guide's browser title, `indexable`) is unified under the same fields (2026-11-25). A milestone after M46. | The import of `seo-metadata` as a type, and of `seoMetadata` as an object on five page types |
 
 ---
 
@@ -234,6 +236,22 @@ What the content holds (counted 2026-11-25): about 1,640 addresses on `usafacts.
 - A component that marks a link as leaving the site (an icon, a new tab, `rel`) treats a rewritten link as staying on it.
 - Tests in the importer cover each place a link is stored and each rule above. Importing twice gives the same result.
 
+### 3.10 SEO metadata (SEO, M47)
+
+**What the import holds** (counted 2026-11-25). The `seo-metadata` type has no entries and nothing refers to it. The same fields are an object, `seoMetadata`, on five page types: title, description, image, canonical address, structured data (`ldSchema`), and Open Graph and Twitter overrides. Of 37,248 pages, 731 set the title, 754 the description, 68 the image, 6 the canonical address and 13 structured data; none sets an Open Graph or Twitter override. Nothing in the app reads any of it yet, so no page's head carries a description, a canonical address or share tags.
+
+**What overlaps it.** The basic page also has `shareImage` (14 pages) and `shareDescription` (11), hidden in Builder; all 11 descriptions and 12 of the images sit beside an SEO value, and 5 descriptions are the same text. A guide has `browserTitle` (4 of 5), which the live site uses as the title tag. Every page type has `indexable` (74 answer pages and 4 basic pages are off). `searchable` is about site search and stays as it is.
+
+**How the live site builds a head** (read for the rules, section 2 row 5): the site's defaults, then what the page type computes from its own fields (an article's description and image, a guide's browser title, an answer's chart image), then the SEO metadata over both.
+
+- **SEO-1 (MUST): a model that is only a field group isn't imported as a type.** The app's import settings name it (`seo-metadata`). No type, no table and no editor screen is made for it, and a data migration removes the empty table. The import report lists any other model with no entries whose fields repeat as an object on other models, as a candidate; it doesn't decide for them.
+- **SEO-2 (MUST): the SEO plugin holds what a site sets by hand,** on every page type: title, description, canonical address, "hide from search engines", and two it gains: a share image, and structured data as a list of JSON-LD items. The search preview panel shows the image. The demo apps keep working unchanged.
+- **SEO-3 (MUST): the import maps into those fields.** `seoMetadata.title`, `description`, `image`, `canonicalUrl` and `ldSchema` go to the plugin's fields, and `indexable: false` becomes "hide from search engines". The Open Graph and Twitter overrides have no field: the import report counts any it meets (none today). The page types lose `seoMetadata` and `indexable`.
+- **SEO-4 (MUST): the duplicates are folded in, and the report says how.** A basic page's `shareDescription` and `shareImage` fill the SEO description and image only where those are empty; where both are set the SEO value is kept, and each page whose two values differ is listed. A guide's `browserTitle` fills the SEO title where it is empty. The three fields then leave the schema.
+- **SEO-5 (MUST): the head is written,** by the plugin's `seoMeta`, with the page type's own values as its fallback, as the live site computes them: an article's description and image, an answer's and an explainer's chart share image (CHART-3's `share` kind), the page's title otherwise. Title, description, canonical address, robots, Open Graph and Twitter tags with the image, and the JSON-LD items. A browser test checks one page of each type against the recorded live page's head, tag by tag, with the differences that remain written down.
+- **SEO-6 (MUST): the sitemap and robots routes** of the plugin are on for the app, and leave out pages hidden from search. The live site's video sitemap is FUTURE.
+- **SEO-7 (MUST): nothing is lost.** The import's round trip counts every stored SEO value as carried, mapped or reported, and the counts above are met again after the import: 731 titles, 754 descriptions, 68 images plus those folded in, 6 canonical addresses, 13 pages with structured data, 78 pages hidden from search.
+
 ---
 
 ## 4. Out of scope (FUTURE)
@@ -271,6 +289,7 @@ Each ends with `bun run verify` passing and the fidelity table in PROGRESS. The 
 - **M44:** MATCH-1 to MATCH-3, on the shared causes and the shells. Done when every shell part meets FID-10 at 1280, and the baseline has been measured again to show what the shared fixes moved.
 - **M45:** FID-16, then FID-9, FID-14 and FID-15, so states, hover and focus have a baseline before restyling; then MATCH-4's first list, MATCH-5, and MATCH-8's first list. Done when every component on 1,000 pages or more, every component on HOME-1's pages, every shell part and every state on MATCH-8's first list meets FID-10 at 1280, Interaction included, and FID-15's list is empty.
 - **M46:** the rest, the rest of appendix B among it; FID-10 at 390 for all, opened states among them; SEARCH-1 to SEARCH-6, LIST-1, MATCH-6, REDIR-6, REDIR-7, ICON-5. CHART-9. LINK-1 to LINK-4, with the next batch of importer changes.
+- **M47:** SEO-1 to SEO-7, with one import. Done when the empty type is gone, the five page types share the plugin's fields, a page of each type has the live page's head, and SEO-7's counts hold.
 
 ---
 
