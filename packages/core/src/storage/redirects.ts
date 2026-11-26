@@ -52,6 +52,11 @@ export interface Redirects {
   leadingTo(page: string): Promise<Redirect[]>;
   /** Registers a redirect, or changes the one at the same path. Refused, with why, when it can't work. */
   add(from: string, to: RedirectTarget, options?: { user?: string | null; madeBy?: Exclude<RedirectMaker, "move"> }): Promise<RedirectResult>;
+  /**
+   * Changes the redirect at `path` (REDIR-8): its address, its destination or both, by adding's rules. It keeps who made
+   * it and when, writes nothing when nothing changed, and leaves nothing at the old address when the address changes.
+   */
+  edit(path: string, from: string, to: RedirectTarget): Promise<RedirectResult>;
   /** True when there was one at the path. */
   remove(path: string): Promise<boolean>;
   /** Registers many at once (REDIR-3). The same lines twice change nothing. A chain is stored as its end. */
@@ -267,6 +272,9 @@ export function createRedirects(config: Pick<CmsConfig, "pages">, db: Db, onChan
     return { ok: true, redirect: toRedirect((await rowAt(tx, from))!), changed };
   }
 
+  /** Thrown inside an edit's transaction to undo what it did, and caught as the edit's answer. */
+  class Refused extends Error {}
+
   return {
     async resolve(path, search = "") {
       const from = stripSlash(path);
@@ -296,6 +304,36 @@ export function createRedirects(config: Pick<CmsConfig, "pages">, db: Db, onChan
     },
     async add(from, to, options = {}) {
       const result = await db.transaction((tx) => add(tx, from, to, options.user ?? null, options.madeBy ?? "person"));
+      if (result.ok && result.changed) onChange?.();
+      return result;
+    },
+    async edit(path, input, to) {
+      let result: RedirectResult;
+      try {
+        result = await db.transaction(async (tx): Promise<RedirectResult> => {
+          const before = await rowAt(tx, redirectPath(path) ?? path);
+          if (!before) return { ok: false, problem: "This redirect was removed. Add it again instead." };
+          const from = redirectPath(input);
+          if (!from) return { ok: false, problem: "Enter a path on this site that starts with /, such as /old-page." };
+          const moved = from !== before.path;
+          if (moved && (await rowAt(tx, from))) return { ok: false, problem: `${from} is redirected already. Change that redirect, or remove it first.` };
+          if (await published(tx, from)) return { ok: false, problem: `${from} is the address of a published page, which always comes first.` };
+          // A new address replaces the old one: the old one leads nowhere from now on, so a loop through it isn't one.
+          if (moved) await tx.query(`delete from ${REDIRECTS} where path = $1`, [before.path]);
+          const next = await destination(tx, from, to);
+          if ("problem" in next) throw new Refused(next.problem);
+          const changed = moved || before.target !== next.target || before.url !== next.url;
+          if (!changed) return { ok: true, redirect: toRedirect(before), changed };
+          if (moved) {
+            await tx.query(`insert into ${REDIRECTS} (path, target_id, to_url, made_by, created_by, created_at) values ($1, $2, $3, $4, $5, $6)`, [from, next.target, next.url, before.made_by, before.created_by, before.created_at]);
+          } else await tx.query(`update ${REDIRECTS} set target_id = $2, to_url = $3 where path = $1`, [from, next.target, next.url]);
+          await relink(tx, from);
+          return { ok: true, redirect: toRedirect((await rowAt(tx, from))!), changed };
+        });
+      } catch (error) {
+        if (error instanceof Refused) return { ok: false, problem: error.message };
+        throw error;
+      }
       if (result.ok && result.changed) onChange?.();
       return result;
     },

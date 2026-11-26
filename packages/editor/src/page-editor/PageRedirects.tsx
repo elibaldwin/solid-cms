@@ -4,6 +4,7 @@ import { For, Loading, Show, createMemo, createSignal } from "solid-js";
 import { AddRedirectDialog, removeRedirect } from "../content/RedirectDialog";
 import { madeByLabel } from "../content/RedirectList";
 import { useEnv } from "../shell/env";
+import type { RedirectRow } from "../api";
 
 /** The other addresses that lead to this page, in its panel, with a way to add one there (REDIR-2). */
 export function PageRedirects(props: { page: string; label: string }) {
@@ -11,6 +12,7 @@ export function PageRedirects(props: { page: string; label: string }) {
   const toast = useToast();
   const [version, setVersion] = createSignal(0);
   const [adding, setAdding] = createSignal(false);
+  const [editing, setEditing] = createSignal<RedirectRow>();
   const reload = () => setVersion((count) => count + 1);
   const list = createMemo(() => (version(), env.api.pageRedirects(props.page)));
   return (
@@ -25,6 +27,9 @@ export function PageRedirects(props: { page: string; label: string }) {
                   <span class="cms-mono">{row.path}</span> <span class="cms-muted">· {madeByLabel(row)}</span>
                 </span>
                 <Show when={list().canChange}>
+                  <Button size="sm" variant="ghost" aria-label={`Edit the redirect from ${row.path}`} onClick={() => setEditing(row)}>
+                    Edit
+                  </Button>
                   <Button size="sm" variant="ghost" aria-label={`Remove the redirect from ${row.path}`} onClick={() => void removeRedirect(env.api, toast, row, reload)}>
                     Remove
                   </Button>
@@ -40,6 +45,16 @@ export function PageRedirects(props: { page: string; label: string }) {
         </Show>
         </Loading>
       </div>
+      <AddRedirectDialog
+        open={editing() !== undefined}
+        page={{ id: props.page, label: props.label }}
+        editing={editing()}
+        onClose={() => setEditing(undefined)}
+        onAdded={(row) => {
+          toast?.show({ title: "Redirect saved", description: `${row.path} now leads to ${row.to ?? row.url ?? ""}.`, tone: "success" });
+          reload();
+        }}
+      />
       <AddRedirectDialog
         open={adding()}
         page={{ id: props.page, label: props.label }}

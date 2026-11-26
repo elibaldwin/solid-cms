@@ -46,6 +46,7 @@ export const EDITOR_CALLS = {
   listRedirects: true,
   pageRedirects: true,
   addRedirect: true,
+  editRedirect: true,
   removeRedirect: true,
 } as const satisfies Record<EditorCall, true>;
 

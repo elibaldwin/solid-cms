@@ -16,6 +16,7 @@ export function RedirectList() {
   const [search, setSearch] = createSignal("");
   const [version, setVersion] = createSignal(0);
   const [adding, setAdding] = createSignal(false);
+  const [editing, setEditing] = createSignal<RedirectRow>();
   const reload = () => setVersion((count) => count + 1);
   const list = createMemo(() => (version(), env.api.listRedirects()));
   // Searched here: the list is short, and a search that waits on the server would hold back the typing.
@@ -98,9 +99,14 @@ export function RedirectList() {
                     </td>
                     <td data-fit="">
                       <Show when={list().canChange}>
-                        <Button size="sm" variant="ghost" aria-label={`Remove the redirect from ${row.path}`} onClick={() => void removeRedirect(env.api, toast, row, reload)}>
-                          Remove
-                        </Button>
+                        <div class="cms-row-actions">
+                          <Button size="sm" variant="ghost" aria-label={`Edit the redirect from ${row.path}`} onClick={() => setEditing(row)}>
+                            Edit
+                          </Button>
+                          <Button size="sm" variant="ghost" aria-label={`Remove the redirect from ${row.path}`} onClick={() => void removeRedirect(env.api, toast, row, reload)}>
+                            Remove
+                          </Button>
+                        </div>
                       </Show>
                     </td>
                   </tr>
@@ -110,6 +116,15 @@ export function RedirectList() {
           </table>
         </Loading>
       </div>
+      <AddRedirectDialog
+        open={editing() !== undefined}
+        editing={editing()}
+        onClose={() => setEditing(undefined)}
+        onAdded={(row) => {
+          toast?.show({ title: "Redirect saved", description: `${row.path} now leads to ${row.to ?? row.url ?? ""}.`, tone: "success" });
+          reload();
+        }}
+      />
       <AddRedirectDialog
         open={adding()}
         onClose={() => setAdding(false)}

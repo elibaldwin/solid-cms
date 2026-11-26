@@ -216,6 +216,10 @@ export function createCms(options: {
         await changeRedirects();
         return redirects.add(from, to, { ...options, user: enforce ? (user?.id ?? null) : (options.user ?? null) });
       },
+      async edit(path, from, to) {
+        await changeRedirects();
+        return redirects.edit(path, from, to);
+      },
       async remove(path) {
         await changeRedirects();
         return redirects.remove(path);

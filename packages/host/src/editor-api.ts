@@ -498,6 +498,16 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     }
   }
 
+  async function editRedirect(path: string, from: string, to: string | { page: string }): Promise<AddRedirectResult> {
+    try {
+      const store = await editorCms();
+      const edited = await store.redirects.edit(path, from, to);
+      return edited.ok ? { ok: true, redirect: (await redirectRows(store, [edited.redirect]))[0]! } : { ok: false, issues: [{ path: "", message: edited.problem }] };
+    } catch (error) {
+      return refusal(error);
+    }
+  }
+
   async function removeRedirect(path: string): Promise<SaveResult> {
     try {
       await (await editorCms()).redirects.remove(path);
@@ -510,7 +520,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
   const publishEntries = (ids: string[]) => eachEntry(ids, (store, id) => store.publish(id));
   const unpublishEntries = (ids: string[]) => eachEntry(ids, (store, id) => store.unpublish(id));
 
-  const calls: ServerEditorApi = { publishEntries, unpublishEntries, scheduleChange, unscheduleChange, rescheduleChange, runScheduledNow, undoDiscard, listScheduled, loadSession, savePreference, listPages, loadPage, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, summarizeEntries, resolveContent, listAssets, assetFolders, loadAsset, updateAsset, deleteAsset, createPage, duplicateEntry, listRedirects, pageRedirects, addRedirect, removeRedirect };
+  const calls: ServerEditorApi = { publishEntries, unpublishEntries, scheduleChange, unscheduleChange, rescheduleChange, runScheduledNow, undoDiscard, listScheduled, loadSession, savePreference, listPages, loadPage, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, summarizeEntries, resolveContent, listAssets, assetFolders, loadAsset, updateAsset, deleteAsset, createPage, duplicateEntry, listRedirects, pageRedirects, addRedirect, editRedirect, removeRedirect };
   // ACCESS-2: before anything else a call does, there must be a session. Each call also acts as its user.
   return Object.fromEntries(
     Object.entries(calls).map(([name, call]) => [

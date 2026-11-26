@@ -315,3 +315,23 @@ describe("REDIR-7: where redirects end, for drawing links", () => {
     map.stop();
   });
 });
+
+test("REDIR-8: an edit applies adding's rules, keeps who made it, changes nothing when nothing changed, and replaces the old address", async () => {
+  const id = await publish("/r8-page");
+  await publish("/r8-taken");
+  const made = await ctx.cms.redirects.add("/r8-old", "/r8-page", { madeBy: "import" });
+  if (!made.ok) throw new Error(made.problem);
+  await added("/r8-other", "https://example.org/o");
+
+  expect(await ctx.cms.redirects.edit("/r8-old", "/r8-old", { page: id })).toMatchObject({ ok: true, changed: false });
+  expect(await ctx.cms.redirects.edit("/r8-old", "/r8-taken", "/r8-page")).toEqual({ ok: false, problem: "/r8-taken is the address of a published page, which always comes first." });
+  expect(await ctx.cms.redirects.edit("/r8-old", "/r8-other", "/r8-page")).toMatchObject({ ok: false });
+  expect(await ctx.cms.redirects.edit("/r8-old", "/r8-old", "/r8-nowhere")).toEqual({ ok: false, problem: "Nothing is published at /r8-nowhere." });
+  expect(await ctx.cms.redirects.edit("/r8-old", "/r8-old", "/r8-old")).toEqual({ ok: false, problem: "A redirect can't lead to its own address." });
+  // A refused edit leaves the redirect as it was.
+  expect(await ctx.cms.redirects.resolve("/r8-old")).toBe("/r8-page");
+
+  const moved = await ctx.cms.redirects.edit("/r8-old", "/r8-new", "https://example.org/n");
+  expect(moved).toMatchObject({ ok: true, changed: true, redirect: { path: "/r8-new", url: "https://example.org/n", madeBy: "import", createdAt: made.redirect.createdAt } });
+  expect(await ctx.cms.redirects.resolve("/r8-old")).toBeNull();
+});

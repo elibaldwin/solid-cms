@@ -29,8 +29,14 @@ export async function removeRedirect(api: Pick<EditorApi, "removeRedirect" | "ad
   });
 }
 
-/** Adds a redirect (REDIR-2): from a path on this site to a page's address or another address, or, given `page`, to that page. */
-export function AddRedirectDialog(props: { open: boolean; page?: { id: string; label: string } | undefined; onClose: () => void; onAdded: (redirect: RedirectRow) => void }) {
+/** Where a redirect's form starts its To field: the page's address, or the address it leads to. */
+const toText = (row: RedirectRow) => (row.page ? (row.to ?? "") : (row.url ?? row.to ?? ""));
+
+/**
+ * Adds a redirect (REDIR-2): from a path on this site to a page's address or another address, or, given `page`, to that
+ * page. Given `editing`, changes that redirect instead, its fields filled in (REDIR-8).
+ */
+export function AddRedirectDialog(props: { open: boolean; page?: { id: string; label: string } | undefined; editing?: RedirectRow | undefined; onClose: () => void; onAdded: (redirect: RedirectRow) => void }) {
   const env = useEnv();
   const [from, setFrom] = createSignal("");
   const [to, setTo] = createSignal("");
@@ -40,14 +46,21 @@ export function AddRedirectDialog(props: { open: boolean; page?: { id: string; l
     () => props.open,
     (open) => {
       if (!open) return;
-      setFrom("");
-      setTo("");
+      setFrom(props.editing?.path ?? "");
+      setTo(props.editing ? toText(props.editing) : "");
       setProblem(undefined);
     },
   );
+  const showTo = () => !props.page || Boolean(props.editing);
+  // A redirect to a page keeps following the page while its To is left as it was, published or not.
+  const target = (): string | { page: string } => {
+    const row = props.editing;
+    if (row) return row.page && to() === toText(row) ? { page: row.page.id } : to();
+    return props.page ? { page: props.page.id } : to();
+  };
   const add = async () => {
     setBusy(true);
-    const result = await env.api.addRedirect(from(), props.page ? { page: props.page.id } : to());
+    const result = props.editing ? await env.api.editRedirect(props.editing.path, from(), target()) : await env.api.addRedirect(from(), target());
     setBusy(false);
     if (!result.ok) return setProblem(result.issues.map((issue) => issue.message).join(" "));
     props.onAdded(result.redirect);
@@ -57,9 +70,9 @@ export function AddRedirectDialog(props: { open: boolean; page?: { id: string; l
     <Dialog
       open={props.open}
       onClose={props.onClose}
-      title="Add a redirect"
+      title={props.editing ? "Edit redirect" : "Add a redirect"}
       size="sm"
-      description={props.page ? `Visitors who go to this address are sent to “${props.page.label}”.` : "Visitors who go to the first address are sent to the second."}
+      description={props.page && !props.editing ? `Visitors who go to this address are sent to “${props.page.label}”.` : "Visitors who go to the first address are sent to the second."}
     >
       <form
         class="cms-fields"
@@ -71,14 +84,14 @@ export function AddRedirectDialog(props: { open: boolean; page?: { id: string; l
         <Field label="From" required help="A path on this site, such as /old-page.">
           <Input value={from()} placeholder="/old-page" autocomplete="off" onInput={(event) => setFrom(event.currentTarget.value)} />
         </Field>
-        <Show when={!props.page}>
+        <Show when={showTo()}>
           <Field label="To" required help="A page's address, such as /about, or a full web address.">
             <Input value={to()} placeholder="/about" autocomplete="off" onInput={(event) => setTo(event.currentTarget.value)} />
           </Field>
         </Show>
         <Show when={problem()}>
           {(text) => (
-            <Callout tone="danger" role="alert" title="Couldn't add the redirect">
+            <Callout tone="danger" role="alert" title={props.editing ? "Couldn't save the redirect" : "Couldn't add the redirect"}>
               {text()}
             </Callout>
           )}
@@ -87,8 +100,8 @@ export function AddRedirectDialog(props: { open: boolean; page?: { id: string; l
           <Button variant="ghost" onClick={() => props.onClose()}>
             Cancel
           </Button>
-          <Button type="submit" variant="primary" loading={busy()} disabled={busy() || from().trim() === "" || (!props.page && to().trim() === "")}>
-            Add redirect
+          <Button type="submit" variant="primary" loading={busy()} disabled={busy() || from().trim() === "" || (showTo() && to().trim() === "")}>
+            {props.editing ? "Save" : "Add redirect"}
           </Button>
         </div>
       </form>

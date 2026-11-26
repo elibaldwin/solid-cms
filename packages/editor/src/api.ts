@@ -257,5 +257,7 @@ export interface EditorApi {
   pageRedirects(id: string): Promise<RedirectList>;
   /** Registers a redirect from a path to a page's or another address, or to a page by id. Refused, with why, when it can't work. */
   addRedirect(from: string, to: string | { page: string }): Promise<AddRedirectResult>;
+  /** Changes a redirect's address or destination by adding's rules (REDIR-8). */
+  editRedirect(path: string, from: string, to: string | { page: string }): Promise<AddRedirectResult>;
   removeRedirect(path: string): Promise<SaveResult>;
 }
