@@ -241,8 +241,16 @@
   --intro-edge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 40' preserveAspectRatio='none'%3E%3Cpath d='M0 40V22h30V8h26v14h40V0h34v18h44V6h30v20h40V12h36v16h34V4h38v24h48V40Z'/%3E%3C/svg%3E");
   position: relative;
   isolation: isolate;
-  padding-block: calc(var(--spacing-dXXL) - var(--spacing-L)) var(--spacing-dXXL);
+  /* Live's written lengths (section-intro.tsx): pt-120 pb-180, pb-200 from md, pt-180 from lg. */
+  --uf-intro-top: 7.5rem;
+  --uf-intro-bottom: 11.25rem;
+  padding-block: var(--uf-intro-top) var(--uf-intro-bottom);
   color: var(--color-primary-on-dark);
+}
+@media (--breakpoint-md) {
+  .uf-section-intro {
+    --uf-intro-bottom: 12.5rem;
+  }
 }
 .uf-section-intro-ground {
   position: absolute;
@@ -324,7 +332,7 @@
 }
 @media (--breakpoint-lg) {
   .uf-section-intro {
-    padding-block: calc(var(--spacing-dXXL) + var(--spacing-mXL)) var(--spacing-dXXL);
+    --uf-intro-top: 11.25rem;
   }
   .uf-section-intro-inner {
     grid-column: 3 / -1;

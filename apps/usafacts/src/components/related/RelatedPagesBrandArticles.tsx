@@ -74,7 +74,7 @@ export default function RelatedPagesBrandArticles(props: {
           </button>
           <div id={sheet} popover="auto" class="uf-sheet" aria-label={props.sheetTitle?.trim() || props.headline?.trim() || "Brand content"}>
             <div class="uf-sheet-bar">
-              <button type="button" class="uf-modal-close" popovertarget={sheet} popovertargetaction="hide" aria-label="Close">
+              <button type="button" class="uf-modal-close" data-look="ring" popovertarget={sheet} popovertargetaction="hide" aria-label="Close">
                 <Icon name="close-16" />
               </button>
             </div>
