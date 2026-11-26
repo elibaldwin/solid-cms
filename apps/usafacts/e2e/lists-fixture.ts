@@ -11,7 +11,11 @@ const [url] = process.argv.slice(2);
 const db = createPostgresDb(url!, { max: 2 });
 const cms = createCms({ config, db });
 const id = (n: number) => `k${String(n).padStart(31, "0")}`;
+// A page already published as written is left alone, so a second run (another spec's, at the same time) doesn't make
+// an earlier page the newer one while the first is read.
 const put = async (type: string, n: number, data: Record<string, unknown>) => {
+  const published = await cms.get(id(n), "published");
+  if (published && Object.entries(data).every(([key, value]) => JSON.stringify(published.data[key]) === JSON.stringify(value))) return;
   if (await cms.get(id(n))) await cms.save(id(n), data);
   else await cms.create(type, data, { id: id(n) });
   await cms.publish(id(n));
