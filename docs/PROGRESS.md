@@ -96,6 +96,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
   - Links that wait on LIST-1, by the live site's answers: /government-spending/index (4 links), /education/index (2), /crime/index, /defense-and-security/index, /economy/index, /environment/index, /health/index (1 each), served by the live site; and /articles/category/economy, /articles/category/healthcare, /articles/category/population (1 each), which redirect to /economy/index, /health/index and /population/index.
   - Links that wait on SEARCH: /search (5 links), served by the live site.
 - FILES-1, FILES-2, FILES-3, FILES-4: M46 (v8.12).
+- FILES-5: M46 (v8.13), the library takes Word documents.
 - SEO-1, SEO-2, SEO-3, SEO-4, SEO-5, SEO-6, SEO-7: M47, after M46 (v8.11).
 - LINK-1, LINK-2, LINK-3, LINK-4: with the next batch of importer changes (v8.5).
 - v7, waiting on the owner: the contact form's new "off" message. (The logo and social icons are the live site's files since ICON-1, DECISIONS 0154.)
