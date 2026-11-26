@@ -1,0 +1,54 @@
+import { defineConfig, f } from "@cms/core";
+import { expect, test } from "bun:test";
+import { fieldGroupCandidates } from "./analyze";
+import { transformEntry, type TransformContext } from "./transform";
+
+const config = defineConfig({
+  types: [{ name: "basic", fields: { title: f.text(), seoTitle: f.text(), seoDescription: f.text(), seoNoindex: f.boolean({ default: false }), seoJsonLd: f.array(f.json()) } } as never],
+});
+const fold = {
+  basic: {
+    fields: {
+      seoTitle: { from: ["seoMetadata.title", "browserTitle"] },
+      seoDescription: { from: ["seoMetadata.description", "shareDescription"] },
+      seoNoindex: { from: ["indexable"], not: true },
+      seoJsonLd: { from: ["seoMetadata.ldSchema"], each: "ldSchemaItem" },
+    },
+    counted: ["seoMetadata.openGraph.title", "seoMetadata.twitter.title"],
+  },
+};
+const run = (data: Record<string, unknown>, fieldGroups: string[] = []) => {
+  const notes: { key: string; sample: string }[] = [];
+  const ctx = { config, mapping: { models: { basic: "basic" }, renamed: {} }, available: () => true, exists: () => true, assets: new Set(), palette: new Map(), dangling: "null", inlineAssets: false, notes: { add: (key: string, _kind: string, _about: string, sample: string) => notes.push({ key, sample }) }, fold, fieldGroups } as unknown as TransformContext;
+  return { done: transformEntry({ name: "basic" } as never, { id: "p1", data } as never, ctx), notes };
+};
+
+test("SEO-3: an object's fields and a switch's opposite fill the plugin's fields, and a value no field keeps is counted", () => {
+  const { done, notes } = run({ title: "Tides", indexable: false, seoMetadata: { title: "Tide tables", ldSchema: [{ ldSchemaItem: { "@type": "Dataset" } }], openGraph: { title: "Shared" } } });
+  expect(done!.entry.data).toMatchObject({ seoTitle: "Tide tables", seoNoindex: true, seoJsonLd: [{ "@type": "Dataset" }] });
+  expect(notes.map((note) => note.key)).toContain("fold.counted.basic.seoMetadata.openGraph.title");
+  expect(notes.map((note) => note.key)).not.toContain("field.dropped.basic.seoMetadata");
+});
+
+test("SEO-4: a duplicate fills a field only where the first source is empty, and a page whose two values differ is listed", () => {
+  expect(run({ shareDescription: "From the share field." }).done!.entry.data.seoDescription).toBe("From the share field.");
+  const { done, notes } = run({ seoMetadata: { description: "The SEO one." }, shareDescription: "Another." });
+  expect(done!.entry.data.seoDescription).toBe("The SEO one.");
+  expect(notes.find((note) => note.key === "fold.differs.basic.seoDescription.shareDescription")?.sample).toContain("p1");
+  expect(run({ seoMetadata: { description: "Same." }, shareDescription: "Same." }).notes.map((note) => note.key)).toContain("fold.same.basic.seoDescription.shareDescription");
+  // A page left indexable stores no change and notes nothing.
+  expect(run({ indexable: true }).notes.filter((note) => note.key.startsWith("fold.basic.seoNoindex"))).toEqual([]);
+});
+
+test("SEO-1: an entry of a model that is only a field group isn't loaded, and is said", () => {
+  const { done, notes } = run({ title: "x" }, ["basic"]);
+  expect(done).toBeUndefined();
+  expect(notes[0]!.key).toBe("model.field-group.basic");
+});
+
+test("SEO-1: an empty model whose fields are an object's on other models is reported as a candidate field group", () => {
+  const seo = { id: "s", name: "seo-metadata", kind: "data", fields: [{ name: "title", type: "text" }, { name: "image", type: "file" }] };
+  const page = { id: "p", name: "page", kind: "page", fields: [{ name: "seoMetadata", type: "object", subFields: [{ name: "title", type: "text" }, { name: "image", type: "file" }, { name: "canonicalUrl", type: "text" }] }] };
+  const other = { id: "o", name: "empty", kind: "data", fields: [{ name: "colour", type: "text" }] };
+  expect(fieldGroupCandidates([seo, page, other], (name) => (name === "page" ? 3 : 0))).toEqual([{ model: "seo-metadata", foundOn: ["page.seoMetadata"] }]);
+});

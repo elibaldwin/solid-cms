@@ -20,6 +20,17 @@ export interface FromBlock {
   prop: string;
 }
 
+/**
+ * A field the load fills from other fields of the entry (SEO-3, SEO-4): the first of its sources that holds a value,
+ * each a path into the entry's data ("seoMetadata.title"). `not` stores a boolean's opposite (indexable: false →
+ * hidden), `each` takes one property of each item of a list.
+ */
+export interface Fold {
+  from: readonly string[];
+  not?: boolean;
+  each?: string;
+}
+
 export interface ImportConfig {
   /** Undeclared keys held by more than this share of a model's entries become fields in a "Legacy" group. Default 0.05. */
   legacyShare?: number;
@@ -49,6 +60,16 @@ export interface ImportConfig {
    * (an answer page's update status, REL-1).
    */
   fromBlocks?: Readonly<Record<string, Readonly<Record<string, FromBlock>>>>;
+  /**
+   * SEO-1: models that are only a group of fields, kept as an object on other models: no type is made for them, and
+   * an entry of one is reported, not loaded.
+   */
+  fieldGroups?: readonly string[];
+  /**
+   * SEO-3, SEO-4: by model, fields the load fills from others (`fields`), and paths with no field whose values are
+   * counted in the report (`counted`). Where a later source holds a value too, the report says whether it's the same.
+   */
+  fold?: Readonly<Record<string, { fields: Readonly<Record<string, Fold>>; counted?: readonly string[] }>>;
   /** What the site reads, per page type and per component (NEEDS-1): the generated schema declares it. */
   needs?: {
     pages?: Readonly<Record<string, PageNeeds>>;

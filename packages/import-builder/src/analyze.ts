@@ -32,6 +32,8 @@ export interface Analysis {
   export: { location: string; generatedAt?: string };
   models: Record<string, { id: string; kind: string; entries: number; fields: number }>;
   totals: { models: number; emptyModels: number; entries: number; pages: number; byKind: Record<string, number> };
+  /** SEO-1: models with no entries whose fields are all an object's on other models: candidates for a field group. */
+  fieldGroupCandidates?: { model: string; foundOn: string[] }[];
   /** Blocks of layouts (pages and component models), the tracking pixel left out of the per-layout figures. */
   blocks: { total: number; layouts: number; perPage: { median: number; p99: number; max: number }; maxDepth: number; trackingPixels: number };
   components: { registered: number; registeredUsed: number; uses: number; unregistered: Record<string, number>; builtIns: Record<string, number> };
@@ -369,6 +371,8 @@ export async function analyze(source: ExportSource, options: AnalyzeOptions = {}
     if (Object.keys(undeclared).length > 0) analysis.undeclared[model.name] = undeclared;
     options.onModel?.(model.name, entries);
   }
+  const candidates = fieldGroupCandidates(models, (name) => analysis.models[name]?.entries ?? 0);
+  if (candidates.length > 0) analysis.fieldGroupCandidates = candidates;
 
   const missingTargets = new Set<string>();
   for (const ref of refs) {
@@ -413,4 +417,13 @@ export async function analyze(source: ExportSource, options: AnalyzeOptions = {}
 
   for (const [path, ids] of [...paths].sort(([a], [b]) => (a < b ? -1 : 1))) if (ids.length > 1) analysis.duplicatePaths[path] = ids.toSorted();
   return { analysis, index };
+}
+
+/** SEO-1: the models with no entries whose fields are all an object's on another model, and where that object is. */
+export function fieldGroupCandidates(models: readonly BuilderModel[], entries: (model: string) => number): { model: string; foundOn: string[] }[] {
+  const objects = models.flatMap((model) => model.fields.filter((field) => field.type === "object" && field.subFields?.length).map((field) => ({ on: `${model.name}.${field.name}`, model: model.name, names: new Set(field.subFields!.map((sub) => sub.name)) })));
+  return models
+    .filter((model) => entries(model.name) === 0 && model.fields.length > 0)
+    .map((model) => ({ model: model.name, foundOn: objects.filter((object) => object.model !== model.name && model.fields.every((field) => object.names.has(field.name))).map((object) => object.on) }))
+    .filter((candidate) => candidate.foundOn.length > 0);
 }

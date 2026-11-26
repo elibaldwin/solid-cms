@@ -10,7 +10,7 @@ import type { Analysis, IndexEntry } from "./analyze";
 import type { ExportSource } from "./source";
 
 /** Opens the app the way its server does (its config, database, migrations and media folder), and loads into it. */
-async function loadIntoApp(app: string, mapping: GeneratedMapping, source: ExportSource, assets: ExportSource | undefined, more: readonly ExportSource[], analysis: Analysis, index: IndexEntry[], options: { models?: string[]; dangling: "null" | "stub"; overwriteEdits?: boolean; site?: import("./links").SiteOptions; fromBlocks?: import("./config").ImportConfig["fromBlocks"] }, out: string): Promise<LoadReport> {
+async function loadIntoApp(app: string, mapping: GeneratedMapping, source: ExportSource, assets: ExportSource | undefined, more: readonly ExportSource[], analysis: Analysis, index: IndexEntry[], options: { models?: string[]; dangling: "null" | "stub"; overwriteEdits?: boolean; site?: import("./links").SiteOptions; fromBlocks?: import("./config").ImportConfig["fromBlocks"]; fieldGroups?: import("./config").ImportConfig["fieldGroups"]; fold?: import("./config").ImportConfig["fold"] }, out: string): Promise<LoadReport> {
   const { createCms } = await import("@cms/core/server");
   const { migrate } = await import("@cms/core/migrate");
   const { createAssetLibrary, fileStorage, sharpTransformer } = await import("@cms/core/assets");
@@ -199,7 +199,7 @@ export async function run(args: readonly string[]): Promise<number> {
       const site = config.site
         ? { hosts: config.site.hosts, previewHosts: config.site.previewHosts ?? [], redirects: config.site.redirects && existsSync(join(app, config.site.redirects)) ? parseRedirects(await Bun.file(join(app, config.site.redirects)).text()) : new Map<string, string>() }
         : undefined;
-      const loaded = await loadIntoApp(app, mapping, source, assets, more, analysis, index, { ...(site ? { site } : {}), ...(config.fromBlocks ? { fromBlocks: config.fromBlocks } : {}), ...(flag("models") ? { models: flag("models")!.split(",").map((name) => name.trim()).filter(Boolean) } : {}), dangling: flag("dangling") === "stub" ? "stub" : "null", ...(args.includes("--overwrite-edits") ? { overwriteEdits: true } : {}) }, out);
+      const loaded = await loadIntoApp(app, mapping, source, assets, more, analysis, index, { ...(site ? { site } : {}), ...(config.fromBlocks ? { fromBlocks: config.fromBlocks } : {}), ...(config.fieldGroups ? { fieldGroups: config.fieldGroups } : {}), ...(config.fold ? { fold: config.fold } : {}), ...(flag("models") ? { models: flag("models")!.split(",").map((name) => name.trim()).filter(Boolean) } : {}), dangling: flag("dangling") === "stub" ? "stub" : "null", ...(args.includes("--overwrite-edits") ? { overwriteEdits: true } : {}) }, out);
       const report = { ...reportFromAnalysis(analysis, analyzed - started), load: loaded };
       report.phases.load = { ms: Math.round(performance.now() - analyzed) };
       for (const [name, counts] of Object.entries(loaded.models)) report.models[name] = { kind: report.models[name]?.kind ?? "", read: counts.read, loaded: counts.loaded + counts.unchanged, skipped: counts.skipped };

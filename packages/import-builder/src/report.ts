@@ -4,7 +4,7 @@ import type { Analysis, Tally } from "./analyze";
 import type { GenerateReport } from "./generate";
 
 /** The kinds of things an import can't carry over exactly. Every one is counted, with sample entry ids (IMP-3). */
-export type IssueKind = "lossy" | "dangling" | "asset" | "path" | "unmapped" | "legacy" | "conflict" | "config";
+export type IssueKind = "lossy" | "dangling" | "asset" | "path" | "unmapped" | "legacy" | "conflict" | "config" | "folded";
 
 export interface Issue extends Tally {
   kind: IssueKind;
@@ -82,6 +82,7 @@ export function summarize(report: ImportReport): string {
     "## Inventory",
     "",
     `- ${n(a.totals.entries)} entries in ${a.totals.models} models (${a.totals.emptyModels} empty): ${Object.entries(a.totals.byKind).map(([kind, count]) => `${n(count)} ${kind}`).join(", ")}.`,
+    ...(a.fieldGroupCandidates ?? []).map((candidate) => `- "${candidate.model}" has no entries and its fields are an object on ${candidate.foundOn.join(", ")}: a field group, if import.config.ts names it in fieldGroups (SEO-1).`),
     `- ${n(a.blocks.total)} blocks in ${n(a.blocks.layouts)} layouts: median ${a.blocks.perPage.median}, p99 ${a.blocks.perPage.p99}, at most ${a.blocks.perPage.max} per layout and ${a.blocks.maxDepth} deep; ${n(a.blocks.trackingPixels)} tracking pixels.`,
     `- ${a.components.registered} registered components, ${a.components.registeredUsed} of them used; ${Object.keys(a.components.unregistered).length} used but not registered.`,
     `- ${n(a.references.stored)} stored references (${n(a.references.includingSnapshots)} counting Builder's snapshots), to ${a.references.dangling.targets} missing entries from ${n(a.references.dangling.count)} places; ${a.references.cycles.groups} reference cycles; chains up to ${a.references.longestChain} steps.`,

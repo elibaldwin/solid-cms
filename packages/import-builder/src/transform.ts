@@ -25,6 +25,10 @@ export interface InlineAsset {
 }
 
 export interface TransformContext {
+  /** SEO-1: models that are only a field group (ImportConfig's fieldGroups). */
+  fieldGroups?: readonly string[];
+  /** SEO-3, SEO-4: fields filled from others (ImportConfig's fold). */
+  fold?: import("./config").ImportConfig["fold"];
   /** LINK-1: the site's own hosts, whose links become the site's paths, or links to their entries. */
   site?: SiteLinks;
   config: CmsConfig;
@@ -302,7 +306,15 @@ export type Converter = ReturnType<typeof makeConverter>;
  * ids, with nothing Builder copied into them; asset URLs become library assets when the file came, and addresses when
  * it didn't; dates become dates. What doesn't fit is left out, and said.
  */
+const holds = (value: unknown) => value !== undefined && value !== null && value !== "" && !(Array.isArray(value) && value.length === 0);
+/** A value at a dotted path in an entry's data. */
+const valueAt = (data: Record<string, unknown>, path: string) => path.split(".").reduce<unknown>((value, key) => (value && typeof value === "object" ? (value as Record<string, unknown>)[key] : undefined), data);
+
 export function transformEntry(model: BuilderModel, entry: BuilderEntry, ctx: TransformContext): Transformed | undefined {
+  if (ctx.fieldGroups?.includes(model.name)) {
+    ctx.notes.add(`model.field-group.${model.name}`, "unmapped", `entries of "${model.name}", a model that is only a field group, not loaded`, entry.id);
+    return undefined;
+  }
   const type = ctx.mapping.models[model.name];
   const def = type ? ctx.config.types.get(type) : undefined;
   if (!type || !def) {
@@ -320,7 +332,9 @@ export function transformEntry(model: BuilderModel, entry: BuilderEntry, ctx: Tr
   const data: Record<string, unknown> = {};
   const source = entry.data ?? {};
   const used = new Set<string>(["blocks"]);
+  const fold = ctx.fold?.[model.name];
   for (const [name, field] of Object.entries(def.fields)) {
+    if (fold?.fields[name]) continue;
     if (isPage && name === "path") {
       const given = urlPathOf(entry) ?? (typeof source.url === "string" && source.url.startsWith("/") ? source.url : undefined);
       // An address with a trailing slash or an empty part is the same page without them; a page with none gets one of its own.
@@ -336,6 +350,38 @@ export function transformEntry(model: BuilderModel, entry: BuilderEntry, ctx: Tr
     used.add(key);
     const next = value(field, inJson ? referencesIn(source[key]) : source[key], key);
     if (next !== undefined) data[name] = next;
+  }
+  // SEO-3, SEO-4: a field filled from others, the first source that holds a value; the rest said as the same or not.
+  for (const [name, rule] of Object.entries(fold?.fields ?? {})) {
+    const field = def.fields[name];
+    for (const from of rule.from) used.add(from.split(".")[0]!);
+    if (!field) continue;
+    const held: { from: string; raw: unknown }[] = [];
+    for (const from of rule.from) {
+      let raw = valueAt(source, from);
+      if (rule.each && Array.isArray(raw)) raw = raw.map((item) => (item && typeof item === "object" ? (item as Record<string, unknown>)[rule.each!] : undefined)).filter(holds);
+      if (rule.not && typeof raw === "boolean") raw = !raw;
+      if (holds(raw)) held.push({ from, raw });
+    }
+    const first = held[0];
+    if (!first) continue;
+    const next = value(field, first.raw, first.from);
+    if (next !== undefined) data[name] = next;
+    // A switch left at its default isn't a value carried.
+    if (!(typeof first.raw === "boolean" && first.raw === false)) ctx.notes.add(`fold.${model.name}.${name}.${first.from}`, "folded", `values of "${model.name}.${first.from}", stored as ${name}`, entry.id, { entry: entry.id, path: first.from });
+    for (const other of held.slice(1)) {
+      const same = JSON.stringify(other.raw) === JSON.stringify(first.raw);
+      ctx.notes.add(
+        `fold.${same ? "same" : "differs"}.${model.name}.${name}.${other.from}`,
+        "folded",
+        same ? `values of "${model.name}.${other.from}" the same as ${first.from}'s, which ${name} keeps` : `values of "${model.name}.${other.from}" that differ from ${first.from}'s, which ${name} keeps`,
+        same ? entry.id : `${entry.id}${pageAddress ? ` ${pageAddress}` : ""}: kept ${JSON.stringify(first.raw).slice(0, 80)} over ${JSON.stringify(other.raw).slice(0, 80)}`,
+        { entry: entry.id, path: other.from },
+      );
+    }
+  }
+  for (const path of fold?.counted ?? []) {
+    if (holds(valueAt(source, path))) ctx.notes.add(`fold.counted.${model.name}.${path}`, "lossy", `values of "${model.name}.${path}", which no field keeps`, entry.id, { entry: entry.id, path });
   }
   // A field the page's lists read, kept in a block of the page: taken from the first such block (fromBlocks).
   for (const [name, from] of Object.entries(ctx.fromBlocks?.[type] ?? {})) {
