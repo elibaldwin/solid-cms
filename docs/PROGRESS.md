@@ -116,8 +116,6 @@ M47's end (2026-11-26): SEO-1 to SEO-7 done (DECISIONS 0167, FINDINGS "v8 — M4
 
 - MATCH-4, MATCH-5, MATCH-7, MATCH-8: done at M46's end (see its line above); M46's table is saved. The side-by-side is redone at v8's end, or when the owner asks.
 - PLACES-3, PLACES-5: held by the owner (v8.16). A performance target comes first.
-- SEO-1, SEO-2, SEO-3, SEO-4, SEO-5, SEO-6: done in M47 (DECISIONS 0167, FINDINGS): the plugin's share image and structured data, the importer's field groups and fold, migration 0016 on the shared database, the head, and the sitemap and robots routes.
-- SEO-7: done in M47. The counts after the import are the counts after migration 0016, and the lists read the same pages (FINDINGS).
 - AUTHOR-2: the editor is ready on the largest answer page in 499 ms (3,185 places in its picker), against 364 ms with placeholders and the 500-place cap; the article and basic page are as fast. The drawn components and the full picker cost it.
 - PERF-1: answer pages read in 80.6 ms at the median since the picker lists every place (FINDINGS' "The long tail"). An index for list fields, the publish date on each type's table, a total counted only when shown, and the sibling query's per-place lookup are for after v7.
 - PERF-2: this server doesn't compress, and inlines the site's CSS into every page (173 KB of the home page's 200).
@@ -314,3 +312,4 @@ Visual polish, judged in the gallery's before and after and in the owner's QA ro
 - FID-11: the exceptions in `src/states.ts`, printed in docs/usafacts-components.md.
 - MATCH-2, MATCH-3: the shells' rows in the table below, and the style notes read from the live source in each M44 commit's message.
 - SIDE-1, SIDE-2, SIDE-3: the fixed sample (src/sample.ts) and `bun run side-by-side`, redone at each milestone; never in git.
+- SEO-7: FINDINGS' "v8 — M47: SEO metadata (2026-11-26)": the counts on the shared database before and after migration 0016 and after the import, the lists' counts, and the import report's fold notes.
