@@ -85,18 +85,13 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
       else if ("legacy" in outcome) next = add({ type: "textColor", attrs: { legacy: outcome.legacy } });
     }
     const background = css["background-color"] ?? css.background;
-    let colored = false;
     if (background && styles.highlights) {
       const outcome = classifyColor(background, "background", highlights, options.rules);
       if ("token" in outcome) next = add({ type: "highlight", attrs: { token: outcome.token } });
       else if ("legacy" in outcome) next = add({ type: "highlight", attrs: { legacy: outcome.legacy } });
-      colored = "token" in outcome || "legacy" in outcome;
     }
     const theme = attr(node, "data-highlight-theme");
-    // The default theme with a color of its own is that color, as the live site draws it (the stored background).
-    if (theme === "DEFAULT" && colored) {
-      // nothing more: the color is the highlight
-    } else if (theme) {
+    if (theme) {
       if (options.themes.has(theme) && styles.highlights) next = add({ type: "highlightTheme", attrs: { theme } });
       else options.leftover("highlight theme the site doesn't define");
     }
