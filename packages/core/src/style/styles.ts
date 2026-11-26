@@ -25,7 +25,7 @@ export const DARK_STATE = "dark";
 const CONDITION_STATES: readonly string[] = [...STYLE_STATES, DARK_STATE];
 const BREAKPOINT_GROUP = "breakpoint.";
 
-type Config = Pick<CmsConfig, "tokens"> & Partial<Pick<CmsConfig, "darkTokens" | "tokensAt" | "editor" | "components" | "richText">>;
+type Config = Pick<CmsConfig, "tokens"> & Partial<Pick<CmsConfig, "darkTokens" | "tokensAt" | "editor" | "components" | "richText" | "styleOutput">>;
 
 /** The custom property a highlight theme is drawn with. The host's config says which token each theme is (RT-5). */
 export const highlightThemeVar = (theme: string) => `--highlight-theme-${theme.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
@@ -192,7 +192,8 @@ export function blocksCss(config: Config, blocks: readonly Block[]): string {
     const variant = variantOf(def, block);
     const selector = variant ? `.${variantClass(block.type, variant)}` : "";
     if (variant && !variants.has(selector)) variants.set(selector, { selector, styles: def!.variants![variant]!.styles });
-    if (block.styles) own.push({ selector: `.${blockClass(block.id)}`, styles: block.styles });
+    const styles = config.styleOutput ? config.styleOutput(block) : block.styles;
+    if (styles) own.push({ selector: `.${blockClass(block.id)}`, styles });
   }
   return compileTargets(config, [...variants.values()]) + compileTargets(config, own);
 }

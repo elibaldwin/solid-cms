@@ -3,6 +3,7 @@ import { colorAliases, components, highlightThemes, pages, remoteHosts, tokenAli
 import { footerFromImport, headerFromImport, siteFooter, siteHeader } from "./src/components/site";
 import { privatePageTypes } from "./src/scope";
 import { iconInput } from "./src/editor/icon-input";
+import { liveWrapperStyles } from "./src/design/wrapper";
 
 // The schema is source kept by hand (src/schema), ejected from the Builder import (BASE-1, DECISIONS 0118). A change to it
 // needs a migration.
@@ -19,6 +20,7 @@ export default defineConfig({
   // The previous palette's colors are the new palette's tokens (OWN-4).
   richText: { highlightThemes, bodyColor: "#1d1c1d", colorAliases },
   remoteHosts,
+  styleOutput: liveWrapperStyles,
   // ICON-5: an icon field is chosen from the set, by name and picture.
   plugins: [iconInput()],
 });

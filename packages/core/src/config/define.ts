@@ -207,6 +207,7 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
     editor: input.editor ?? {},
     richText: input.richText ?? {},
     ...(input.remoteHosts ? { remoteHosts: input.remoteHosts } : {}),
+    ...(input.styleOutput ? { styleOutput: input.styleOutput } : {}),
     regions,
     stylesFor: (context) => resolveStyleRules(components.get(context.component)?.styleSections, input.styleRules?.(context)),
     hooksFor: (type) => [input.hooks, ...plugins.map((plugin) => plugin.hooks)].flatMap((hooks) => [hooks?.["*"], hooks?.[type]]).filter((hooks) => hooks !== undefined),

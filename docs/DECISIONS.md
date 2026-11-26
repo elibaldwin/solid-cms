@@ -168,6 +168,10 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0160 — YouTube's players in stored markup load as they are](#0160--youtubes-players-in-stored-markup-load-as-they-are) | active. 2026-11-25 |
 | [0161 — Topic listings are pages made from their categories](#0161--topic-listings-are-pages-made-from-their-categories) | active. 2026-11-26 |
 | [0162 — Site search is a page with one ranked query](#0162--site-search-is-a-page-with-one-ranked-query) | active. 2026-11-26 |
+| [0163 — The place picker draws its first list and searches its question's places as data](#0163--the-place-picker-draws-its-first-list-and-searches-its-questions-places-as-data) | active. 2026-11-26 |
+| [0164 — Modal surfaces move by CSS, with a script to hold the close where CSS can't](#0164--modal-surfaces-move-by-css-with-a-script-to-hold-the-close-where-css-cant) | active. 2026-11-26 |
+| [0165 — A box here stacks its children with no gap, as a Builder box does](#0165--a-box-here-stacks-its-children-with-no-gap-as-a-builder-box-does) | active. 2026-11-26 |
+| [0166 — A stand-in for live's block wrapper, in the USAFacts site only](#0166--a-stand-in-for-lives-block-wrapper-in-the-usafacts-site-only) | active. 2026-11-26 |
 
 <!-- /index -->
 
@@ -2246,12 +2250,16 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 
 ## 0163 — The place picker draws its first list and searches its question's places as data
 
+**Status:** active. 2026-11-26.
+
 - **Context:** v8.18 (PLACES-1, PLACES-2, PLACES-4, PLACES-6). An answer page drew a link for every place its question has, about 3,700 on the largest; the panel's search field did nothing.
 - **Decision:** the panel draws live's first list as links on the server: for each kind in live's order, the question's top places of that kind (the `top` query's ten counties and ten metro areas) where it has any, else all of them, by name, with the kind's total; the states and a section of one place start open. Every place the question has is one JSON block in the page: per kind its slug and name, per place its name and only what can't be derived (a path that isn't the question's path, the kind's slug and the slug of the name its row shows; display names that differ; the subtitle; other names). A small inline script, the site's first outside the header, parses the block on the first keystroke, ranks with a matcher written here (folded case, accents and punctuation; a word's start, then inside a word, then a near miss of one letter, two from eight letters; names above the subtitle and other names) and draws a row for each match from a hidden model row, up to 50 with the count beyond. The agency and any-pickers search their own rows the same way. A page carries the block and the script once (`data-once`, kept first by the finished page). Without script the field and the "We have N … pages" notes aren't offered.
 - **Left out:** an answer page whose place doesn't resolve (93 pages in 4 questions) has no name to show or search, so the picker leaves it out, as live's fetchers drop such an answer. They are older pages whose place was renamed (the import has alexandria-independent-city-va and yakutat-city-and-borough-ak; the pages are at …/county/alexandria-city-va and …/county/yakutat-borough-ak); live serves them too (the sample recorded the Williamsburg city income page) and doesn't list them either. The US is searchable, where live leaves it out of its search: PLACES-2 asks for every place.
 - **Why:** the owner's words in v8.18; no new dependency; the matcher's source is the script the page runs, and its unit test evaluates that source.
 
 ## 0164 — Modal surfaces move by CSS, with a script to hold the close where CSS can't
+
+**Status:** active. 2026-11-26.
 
 - **Context:** v8.20 (ANIM-1 to ANIM-4). Live's surfaces open and close in 0.3 s; Radix keeps a closing one drawn by script.
 - **Decision:** one stylesheet (`components/modal/motion.css`) gives every modal surface its motion from a few custom properties, with live's values (its Tailwind config, `modal.utils.ts`, `seo-modal.tsx`, `floating-modal`): a side panel from the foot on a phone and across its width from md up; the phone menu across at every width; explain-this-chart up and, from lg, a 140 px rise while fading; the floating video player and the search fading in place from lg; a video's lightbox still; every backdrop fading. What live draws with its SEO modal (the title's pickers, the chart sources, explain-this-chart, annotations) also fades, in Tailwind's easings (`cubic-bezier(0, 0, 0.2, 1)` in, `cubic-bezier(0.4, 0, 1, 1)` out). Opening is `@starting-style`; closing is a transition of `display` and `overlay` with `transition-behavior: allow-discrete` as its own declaration. Where `overlay` isn't supported, a small script in the site header (ANIM-3) holds a dialog's close (its close command, Escape or a press outside, a dialog form) for the surface's own computed transition time, with the closed pose as `data-closing`. The search's trending list rises in after it, the download menu drops in, and the agencies past the first two come down, as live's do. Reduced motion: none.
@@ -2261,6 +2269,18 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 
 ## 0165 — A box here stacks its children with no gap, as a Builder box does
 
+**Status:** active. 2026-11-26.
+
 - **Context:** MATCH-6. The blocks package gives a box's children a gap from the spacing scale (`--cms-box-gap`, 16 px by default), so a heading never touches what follows it in content written here. The USAFacts content is Builder's, where a box has no gap: its children's own margins and the content's spacers space them.
 - **Decision:** the USAFacts site sets `--cms-box-gap: 0` (design/site.css). The package's default stays for other sites. The guide page's list of sections has no gap either: live's holds the guide's content as one child, so its gap never falls between sections.
 - **Why:** in the sample, every gap inside a box was 16 px more than live's (467 of 467); with none, 262 of the sheets' gap pairs match against 237 before, and no score moved.
+
+## 0166 — A stand-in for live's block wrapper, in the USAFacts site only
+
+**Status:** active. 2026-11-26.
+
+- **Context:** MATCH-4, the owner's report of the featured video on /crash-course. Builder draws most components inside a `.builder-block` that takes the block's stored styles, with the component as its one child; a component registered `noWrap` takes them on its own root. A stored `display: flex` with no direction makes that wrapper a row, so the component inside is sized to its content. Here a block's stored styles are on the component's root, so the same declaration made the component's own parts a row: a rich text's paragraphs side by side on three Crash Course episode pages, a big number's figure beside its text on /education/school-stats. Live's recordings set no block defaults (no direction, no alignment) on `.builder-block`.
+- **Decision:** core gained `styleOutput`, a host's say in what a block's class compiles to; the stored styles and the editor are unchanged. The USAFacts site (`design/wrapper.ts`) uses it for the components live wraps, read from the recordings' markup (a block whose `builder-id` element carries only Builder's classes; Builder's own containers and its Image aren't among them). For such a block whose stored styles set a flex display and no direction, the flex is dropped and the root is `width: fit-content`, what it would be as the wrapper's one item, keeping its own display. Where a flex at a wider width undoes a `none` at a narrower one, the root's own display stands in (a rich text's `block`); a component whose own display isn't known there is left as stored.
+- **Left as stored:** a block that also stores something live draws on the wrapper's box, where shrinking the root would shrink it too: padding, a border, a background, a shadow, a width or min-width, an alignment (a value that draws nothing, such as `border-style: none`, doesn't count). Margins and a max-width are the same on the root as on the wrapper, and were measured so. In the content: 71 blocks take the stand-in and 18 are left (9 rich texts with a top border and padding, 4 collapsible sections, 3 layout grids, 2 autoplay carousels), listed in FINDINGS. Spacer and PCMEntry are `noWrap` on live, so the rule doesn't reach them.
+- **Not taken:** a wrapper element for those blocks. It is the most faithful, but the markup, the block marks and the canvas's selection would then depend on whether a block happens to store a display.
+- **Measured:** the 66 recorded blocks with a flex and no direction (Spacer and PCMEntry aside), at 930, 1280 and 390, the root's width (the child's, where the stand-in applies) and its children's direction on both sides, before and after (FINDINGS).

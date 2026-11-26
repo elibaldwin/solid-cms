@@ -55,6 +55,14 @@ test("STYLE-4: block styles compile to static CSS on a class derived from the bl
   );
 });
 
+test("STYLE-4: a host's styleOutput changes what a block's class compiles to, and the stored styles stay", () => {
+  const block: Block = { id: "a", type: "Card", props: {}, styles: { "": { display: { raw: "flex" } } } };
+  const config = { ...make(), styleOutput: (each: Block) => (each.id === "a" ? { "": { width: { raw: "fit-content" } } } : each.styles) };
+  expect(blocksCss(config, [block])).toBe(".c-a{width:fit-content}");
+  expect(block.styles).toEqual({ "": { display: { raw: "flex" } } });
+  expect(blocksCss(make(), [block])).toBe(".c-a{display:flex}");
+});
+
 test("declaration order does not depend on the order styles were stored in", () => {
   const styles = (entries: [string, string][]): Block[] => [
     { id: "a", type: "Box", props: {}, styles: { "": Object.fromEntries(entries.map(([property, raw]) => [property, { raw }])) } },

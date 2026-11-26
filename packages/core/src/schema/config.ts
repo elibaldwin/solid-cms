@@ -159,6 +159,11 @@ export interface CmsConfigInput<Impl> {
    * For example: `({ user }) => (user?.role === "admin" ? undefined : { raw: false })` keeps editors to design tokens.
    */
   styleRules?: (context: { user: CmsUser | null; type: string; component: string }) => StyleRules | undefined;
+  /**
+   * The styles a block's stored styles are drawn with: return others to change what its class compiles to (the stored
+   * styles, and what the editor shows, stay as they are). Left out, a block is drawn with its stored styles.
+   */
+  styleOutput?: (block: Block) => Block["styles"];
   /** How pasted and imported text colors are judged: what is residue, and how close counts as a token (RT-3). */
   richText?: ColorRules & {
     /** Semantic highlight themes (an import's `data-highlight-theme`), each drawn with a token (RT-5). */
@@ -378,6 +383,8 @@ export interface CmsConfig<Impl = unknown> {
   readonly editor: EditorSettings;
   readonly richText: ColorRules & { highlightThemes?: Readonly<Record<string, string>> };
   readonly remoteHosts?: readonly string[];
+  /** The styles a block is drawn with, where the host rewrites its stored styles for output. */
+  readonly styleOutput?: (block: Block) => Block["styles"];
   /** The layout's regions, by name (LAYOUT-1). Empty for a site whose layout is code. */
   readonly regions: ReadonlyMap<string, RegionDef>;
   /** What a user may style on a component of a page type: the component's own sections, narrowed by the host's rule. */

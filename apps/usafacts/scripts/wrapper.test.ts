@@ -1,0 +1,29 @@
+import type { Block } from "@cms/core";
+import { expect, test } from "bun:test";
+import { liveWrapperStyles } from "../src/design/wrapper";
+
+const raw = (value: string) => ({ raw: value });
+const block = (type: string, styles: Block["styles"]): Block => ({ id: "b", type, props: {}, styles });
+
+test("MATCH-4: a stored flex on a component live wraps sizes its root as the wrapper's one item, and keeps the root's own display", () => {
+  const styles = { "": { display: raw("flex"), "margin-bottom": raw("3rem") }, md: { display: raw("none") } };
+  expect(liveWrapperStyles(block("RichText", styles))).toEqual({ "": { "margin-bottom": raw("3rem"), width: raw("fit-content") }, md: { display: raw("none") } });
+});
+
+test("MATCH-4: hidden at a narrower width, a rich text shown by a stored flex is a block again, its own display", () => {
+  const styles = { "": { display: raw("none") }, lg: { display: raw("flex") } };
+  expect(liveWrapperStyles(block("RichText", styles))).toEqual({ "": { display: raw("none") }, lg: { display: raw("block"), width: raw("fit-content") } });
+  expect(liveWrapperStyles(block("CollapsibleSection", styles))).toBe(styles);
+});
+
+test("MATCH-4: what live doesn't wrap, a stored direction, or what live draws on the wrapper's box is left as stored", () => {
+  const flex = { "": { display: raw("flex") } };
+  expect(liveWrapperStyles(block("Spacer", flex))).toBe(flex);
+  expect(liveWrapperStyles(block("Box", flex))).toBe(flex);
+  const directed = { "": { display: raw("flex"), "flex-direction": raw("column") } };
+  expect(liveWrapperStyles(block("RichText", directed))).toBe(directed);
+  const bordered = { "": { display: raw("flex"), "border-top": raw("1px solid #DEDED8"), "padding-top": raw("48px") } };
+  expect(liveWrapperStyles(block("RichText", bordered))).toBe(bordered);
+  const noBorder = { "": { display: raw("flex"), "border-style": raw("none") } };
+  expect(liveWrapperStyles(block("BigNumber", noBorder))).toEqual({ "": { "border-style": raw("none"), width: raw("fit-content") } });
+});
