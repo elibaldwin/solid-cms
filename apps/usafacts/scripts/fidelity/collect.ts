@@ -47,6 +47,8 @@ export interface CollectedImage {
   part: string | null;
   /** A field's ground. */
   ground?: { bg: string; border: string; radius: string };
+  /** What of it shows, where a parent that hides its overflow cuts it (MATCH-9's spills); absent when all of it shows. */
+  visible?: Box;
 }
 
 export interface Collected {
@@ -86,6 +88,23 @@ export interface CollectOptions {
 export function collect(options: CollectOptions): Collected {
   const round = (value: number) => Math.round(value * 10) / 10;
   const boxOf = (rect: DOMRect): Box => [round(rect.left + scrollX), round(rect.top + scrollY), round(rect.width), round(rect.height)];
+  // The part of a drawing its clipping parents let show: an absolute one escapes a parent that doesn't place it.
+  const visibleOf = (element: Element, rect: DOMRect): { visible?: Box } => {
+    let [left, top, right, bottom] = [rect.left, rect.top, rect.right, rect.bottom];
+    let absolute = getComputedStyle(element).position === "absolute";
+    for (let at = element.parentElement; at && at !== document.body; at = at.parentElement) {
+      const style = getComputedStyle(at);
+      // An absolute drawing is cut from its containing block (the first positioned parent) outward.
+      const placesIt = absolute && style.position !== "static";
+      if ((style.overflowX !== "visible" || style.overflowY !== "visible") && (!absolute || placesIt)) {
+        const clip = at.getBoundingClientRect();
+        [left, top, right, bottom] = [Math.max(left, clip.left), Math.max(top, clip.top), Math.min(right, clip.right), Math.min(bottom, clip.bottom)];
+      }
+      if (placesIt) absolute = style.position === "absolute";
+    }
+    if (left === rect.left && top === rect.top && right === rect.right && bottom === rect.bottom) return {};
+    return { visible: [round(left + scrollX), round(top + scrollY), round(Math.max(0, right - left)), round(Math.max(0, bottom - top))] };
+  };
   const itemList = options.items ? [...document.querySelectorAll(options.items)] : [];
   const itemOf = (element: Element): number | undefined => {
     if (!options.items) return undefined;
@@ -328,13 +347,13 @@ export function collect(options: CollectOptions): Collected {
     if (!shown(element) || isIgnored(element)) continue;
     const rect = element.getBoundingClientRect();
     if (rect.width < 1 || rect.height < 1) continue;
-    images.push({ kind: element.tagName.toLowerCase(), box: boxOf(rect), block: blockAt(element), part: partAt(element) });
+    images.push({ kind: element.tagName.toLowerCase(), box: boxOf(rect), block: blockAt(element), part: partAt(element), ...visibleOf(element, rect) });
   }
   for (const element of options.standIns ? document.querySelectorAll(options.standIns) : []) {
     if (!shown(element)) continue;
     const rect = element.getBoundingClientRect();
     if (rect.width < 1 || rect.height < 1) continue;
-    images.push({ kind: "stand-in", box: boxOf(rect), block: blockAt(element), part: partAt(element) });
+    images.push({ kind: "stand-in", box: boxOf(rect), block: blockAt(element), part: partAt(element), ...visibleOf(element, rect) });
   }
   // Form fields: each one's box and ground, and its placeholder or value as a run of text in the field's own style.
   for (const element of document.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("input, select, textarea")) {

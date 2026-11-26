@@ -141,6 +141,14 @@ test("MATCH-9: a page wider than the screen says by how much and names the outer
   }
 });
 
+test("MATCH-9: a drawing that shows past its part's box where live's is cut at it is listed, by how far", async () => {
+  const banner = (attribute: string, clip: boolean) => `<!doctype html><html><body style="margin: 0"><section ${attribute} style="position: relative; height: 162px; ${clip ? "overflow: hidden;" : ""}"><svg style="position: absolute; top: 0; left: 0; width: 100%; height: 188px"><rect width="10" height="10" /></svg><h1 style="position: relative; margin: 0; font: 32px/40px sans-serif">A title</h1></section><p>Below</p></body></html>`;
+  const live = await collected(banner("data-banner", true), { ...LIVE, partSelectors: { banner: "[data-banner]" } });
+  const spilling = scorePage(live, await collected(banner('data-fid-part="banner"', false), HERE), types);
+  expect(spilling.spills).toEqual([{ component: "shell:banner", kind: "svg", by: 26 }]);
+  expect(scorePage(live, await collected(banner('data-fid-part="banner"', true), HERE), types).spills).toBeUndefined();
+});
+
 test("SEARCH-5: lists that differ by decision pair their first items by place, and the runs inside an item by order", () => {
   const run = (text: string, item?: number) => ({ text, item }) as Parameters<typeof alignByPlace>[0][number];
   const live = [run("Search results"), run("Unemployment in the US", 0), run("Updates monthly", 0), run("The Fed", 1), run("Oct 28", 1), run("Third", 2)];

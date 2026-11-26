@@ -19,8 +19,10 @@ export function readSideways(): Sideways {
     let absolute = getComputedStyle(element).position === "absolute";
     for (let at = element.parentElement; at && at !== document.body && at !== root; at = at.parentElement) {
       const style = getComputedStyle(at);
-      if (style.overflowX !== "visible" && !absolute) return true;
-      if (absolute && style.position !== "static") absolute = style.position === "absolute";
+      // An absolute element is cut from its containing block (the first positioned parent) outward.
+      const placesIt = absolute && style.position !== "static";
+      if (style.overflowX !== "visible" && (!absolute || placesIt)) return true;
+      if (placesIt) absolute = style.position === "absolute";
     }
     return false;
   };

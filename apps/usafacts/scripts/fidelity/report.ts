@@ -30,6 +30,22 @@ export interface PageResult {
   sideways?: { live?: Sideways; here?: Sideways };
 }
 
+/** MATCH-9: drawings that show past their block's or part's box here, where live's are cut at it or stay inside it. */
+export function spillLines(results: readonly PageResult[]): { summary: string; lines: string[] } {
+  const found = results.flatMap((result) => (result.score.spills ?? []).map((spill) => ({ ...spill, path: result.path, width: result.width })));
+  const pages = new Set(found.map((spill) => spill.path));
+  const summary = `Drawings past their block (MATCH-9): ${found.length} on ${pages.size} pages.`;
+  const lines = [
+    "## Drawings past their block (MATCH-9)",
+    "",
+    "A picture or drawing here that shows past its block's or part's box, where live's is cut at it or stays inside it (a wave below a short banner): what shows, not its whole box.",
+    "",
+    ...(found.length ? ["| Page | Width | Component | Drawing | Past by |", "|---|--:|---|---|--:|", ...found.map((spill) => `| ${spill.path} | ${spill.width} | ${spill.component} | ${spill.kind} | ${spill.by} px |`)] : ["None."]),
+    "",
+  ];
+  return { summary, lines };
+}
+
 /** MATCH-9: the pages this site draws wider than a 390 px screen, with live's reading beside each. */
 export function sidewaysLines(results: readonly PageResult[]): { summary: string; lines: string[] } {
   const read = results.filter((result) => result.width === 390 && result.sideways?.here);
@@ -276,7 +292,7 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
     "",
     `Meeting FID-10 at 1280: ${compared.filter((row) => row.meets[1280]).length} of the ${compared.length} components and parts measured; at 390: ${compared.filter((row) => row.meets[390]).length}. ${notCompared.length} more had nothing to compare (below).`,
     "",
-    sidewaysLines(results).summary,
+    `${sidewaysLines(results).summary} ${spillLines(results).summary}`,
     "",
     "Layout is scored across and by order: an item within 8 px of where the live one sits across, from its block's or part's corner, and in the same place beside the item before it (left, right or below). How far down an item sits isn't scored (FID-4: spacing is reported, not scored), so a row that sits 68 px higher, with everything across in place, reads 100 for layout; the gaps above and below each block are on its sheet.",
     "",
@@ -287,6 +303,7 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
     ...compared.map((row) => `| [${row.component}](sheets/${fileName(row.component)}.html) | ${row.pages?.toLocaleString("en-US") ?? "?"} | ${row.instances} | ${cell(row, 1280)} | ${row.meets[1280] ? "✓" : ""} | ${cell(row, 390)} | ${row.meets[390] ? "✓" : ""} | ${row.rank!.toLocaleString("en-US")} |`),
     "",
     ...sidewaysLines(results).lines,
+    ...spillLines(results).lines,
     "## Nothing compared",
     "",
     "Components drawn here with nothing on the live page to compare them with, and why.",

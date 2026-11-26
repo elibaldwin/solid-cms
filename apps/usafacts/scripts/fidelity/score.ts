@@ -48,6 +48,16 @@ export interface PageScore {
   mismatches: Mismatch[];
   gaps: Record<string, Gap[]>;
   showcases: Record<string, Showcase>;
+  /** MATCH-9: drawings here that show past their block's or part's box, by how far, where live's don't. */
+  spills?: { component: string; kind: string; by: number }[];
+}
+
+/** How far a drawing shows past a box, on any side: what its clipping parents let show, not its whole box. */
+export function pastBox(image: CollectedImage, box: Box | null): number {
+  if (!box) return 0;
+  const seen = image.visible ?? image.box;
+  if (seen[2] <= 0 || seen[3] <= 0) return 0;
+  return Math.max(0, box[0] - seen[0], seen[0] + seen[2] - (box[0] + box[2]), box[1] - seen[1], seen[1] + seen[3] - (box[1] + box[3]));
 }
 
 /** Content that differs by decision, left out of presence (FID-3), each with its reason. */
@@ -319,6 +329,11 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
     }
     const imagePairs = alignImages(a.images, b.images);
     const images = imagePairs.length;
+    // MATCH-9: drawings that show past their block's or part's box, beyond as many as live's same block shows past its own
+    // (a wave a short banner should cut; a row of cards that runs to the screen's edge on both sides isn't one).
+    const pastHere = b.images.map((image) => ({ image, by: pastBox(image, b.box) })).filter(({ by }) => by > 4);
+    const pastLive = a.images.filter((image) => pastBox(image, a.box) > 4).length;
+    for (const { image, by } of pastHere.sort((x, y) => y.by - x.by).slice(0, Math.max(0, pastHere.length - pastLive))) (result.spills ??= []).push({ component, kind: image.kind, by: Math.round(by) });
     let imageBefore: [Box | undefined, Box | undefined] = [undefined, undefined];
     for (const [i, j] of imagePairs) {
       checkPlace(component, a.images[i]!.box, b.images[j]!.box, [a.box, b.box], imageBefore);
