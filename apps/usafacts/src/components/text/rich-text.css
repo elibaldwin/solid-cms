@@ -163,7 +163,7 @@
 }
 /* Live styles the answer sentence on answer pages only (app/answers' text-styles.module.css); on any other page it is
    plain text. The tint is the mark's own inline style, hence the weight of the rule. */
-body:not(:has(.uf-answer-grid)) :is(.cms-rich-text, .uf-rich-text) mark[data-highlight-theme="ANSWER"] {
+body:not(:has(.uf-answer:not([data-explainer]))) :is(.cms-rich-text, .uf-rich-text) mark[data-highlight-theme="ANSWER"] {
   padding: 0;
   background: transparent !important;
   color: inherit;
