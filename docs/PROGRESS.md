@@ -129,7 +129,7 @@ M48 (FID-19), the inner looks (2026-11-26): 838 looks in the list after the read
 
 - MATCH-4, MATCH-5, MATCH-7, MATCH-8: done at M46's end (see its line above); M46's table is saved. The side-by-side is redone at v8's end, or when the owner asks.
 - FID-19: new in v8.24 (2026-11-26), M48. What FID-18 lists is scored; not started.
-- GRID-1, GRID-2, GRID-3, GRID-4: new in v8.25 (2026-11-26), M48, before the remaining gaps. One layout grid component, as the live site's; not started.
+- GRID-1, GRID-2, GRID-3, GRID-4, GRID-5: new in v8.25 (2026-11-26), M48, before the remaining gaps. One layout grid component, as the live site's; not started.
 - PLACES-3, PLACES-5: held by the owner (v8.16). A performance target comes first.
 - AUTHOR-2: the editor is ready on the largest answer page in 499 ms (3,185 places in its picker), against 364 ms with placeholders and the 500-place cap; the article and basic page are as fast. The drawn components and the full picker cost it.
 - PERF-1: answer pages read in 80.6 ms at the median since the picker lists every place (FINDINGS' "The long tail"). An index for list fields, the publish date on each type's table, a total counted only when shown, and the sibling query's per-place lookup are for after v7.
