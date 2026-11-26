@@ -32,6 +32,8 @@ test("SEO-2, SEO-5: a share image, Twitter's card when asked for, and structured
   expect(own.openGraph?.["og:image"]).toBe("https://cdn.example/tides.png");
   expect(own.twitter).toEqual({ "twitter:card": "summary_large_image", "twitter:title": "Tides", "twitter:image": "https://cdn.example/tides.png" });
   expect(own.jsonLd).toEqual([{ "@type": "Article" }]);
+  // As a page reads an image field: the asset, with its address.
+  expect(meta(page({ title: "Tides", seoImage: { asset: { id: "a1", url: "/media/a1/tides.png" } } }), request).openGraph?.["og:image"]).toBe("http://localhost:4000/media/a1/tides.png");
   const fallback = meta(page({ title: "Tides" }), request);
   expect(fallback.openGraph?.["og:image"]).toBe("http://localhost:4000/charts/share.png");
   expect(fallback.jsonLd).toBeUndefined();

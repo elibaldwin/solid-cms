@@ -28,18 +28,20 @@ export interface SeoRoutes {
   sitemap?: boolean;
   /** Serve /robots.txt. On by default. */
   robots?: boolean;
+  /** A page's address in the sitemap, from its path, shaped as its canonical address is: with a closing slash, say. */
+  canonical?: (path: string) => string;
   feeds?: readonly FeedDef[];
 }
 
 const xml = (body: string, type: string) => new Response(body, { headers: { "content-type": `${type}; charset=utf-8` } });
 
 /** The addresses of every published page of every public page type, except those hidden from search engines. */
-export async function publishedUrls(cms: Cms, origin: string): Promise<string[]> {
+export async function publishedUrls(cms: Cms, origin: string, canonical: (path: string) => string = (path) => path): Promise<string[]> {
   const lists = await Promise.all(
     [...cms.config.pages.values()].filter((def) => def.public !== false).map(async (def) => {
       const hidable = def.fields.seoNoindex?.kind === "boolean";
       const pages = await cms.find(def.name, { select: hidable ? { path: true, seoNoindex: true } : { path: true }, orderBy: { path: "asc" } });
-      return pages.filter((page) => page.seoNoindex !== true).map((page) => absoluteUrl(String(page.path), origin));
+      return pages.filter((page) => page.seoNoindex !== true).map((page) => absoluteUrl(canonical(String(page.path)), origin));
     }),
   );
   return lists.flat();
@@ -70,7 +72,7 @@ export function seoRoutes(site: { cms: Promise<Cms> }, options: SeoRoutes = {}):
     const url = new URL(event.request.url);
     const origin = (options.origin ?? url.origin).replace(/\/$/, "");
     const sitemap = options.sitemap !== false;
-    if (url.pathname === "/sitemap.xml" && sitemap) return xml(sitemapXml(await publishedUrls(await site.cms, origin)), "application/xml");
+    if (url.pathname === "/sitemap.xml" && sitemap) return xml(sitemapXml(await publishedUrls(await site.cms, origin, options.canonical)), "application/xml");
     if (url.pathname === "/robots.txt" && options.robots !== false) return new Response(robotsTxt(sitemap ? `${origin}/sitemap.xml` : undefined), { headers: { "content-type": "text/plain; charset=utf-8" } });
     const feed = feeds.get(url.pathname);
     if (!feed) return next();

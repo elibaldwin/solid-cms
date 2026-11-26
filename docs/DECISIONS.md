@@ -172,6 +172,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0164 — Modal surfaces move by CSS, with a script to hold the close where CSS can't](#0164--modal-surfaces-move-by-css-with-a-script-to-hold-the-close-where-css-cant) | active. 2026-11-26 |
 | [0165 — A box here stacks its children with no gap, as a Builder box does](#0165--a-box-here-stacks-its-children-with-no-gap-as-a-builder-box-does) | active. 2026-11-26 |
 | [0166 — A stand-in for live's block wrapper, in the USAFacts site only](#0166--a-stand-in-for-lives-block-wrapper-in-the-usafacts-site-only) | active. 2026-11-26 |
+| [0167 — SEO metadata is the SEO plugin's fields, folded in by the import and by a migration that moves values](#0167--seo-metadata-is-the-seo-plugins-fields-folded-in-by-the-import-and-by-a-migration-that-moves-values) | active. 2026-11-26 |
 
 <!-- /index -->
 
@@ -2286,3 +2287,13 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **Also from live's markup (2026-11-26):** two components set their own class over the block's on live, so their stored styles never draw there; in every recorded page none of their blocks' elements carries its stored-style class (LogoContainer 2, Callout 2), while every other noWrap component's styled blocks do (Spacer 85, GridItem 167, BasicCard 7, Button 5 and others). Their stored styles compile to nothing here (a logo band's stored 2 rem padding put its content 32 px lower than live's).
 - **Not taken:** a wrapper element for those blocks. It is the most faithful, but the markup, the block marks and the canvas's selection would then depend on whether a block happens to store a display.
 - **Measured:** the 66 recorded blocks with a flex and no direction (Spacer and PCMEntry aside), at 930, 1280 and 390, the root's width (the child's, where the stand-in applies) and its children's direction on both sides, before and after (FINDINGS).
+
+## 0167 — SEO metadata is the SEO plugin's fields, folded in by the import and by a migration that moves values
+
+**Status:** active. 2026-11-26.
+
+- **Context:** M47 (SEO-1 to SEO-7). The export's `seo-metadata` model has no entries; its fields are an object on five page types, beside a basic page's share fields, a guide's browser title and every type's `indexable`. Nothing read any of it.
+- **Decision:** the SEO plugin gains a share image and structured data (a list of JSON-LD items) and holds what a site sets by hand, on every page type. The importer takes two settings any app can use: `fieldGroups` (a model that is only a group of fields is reported, not loaded, and empty models whose fields are an object elsewhere are listed as candidates) and `fold` (a field filled from the first of its sources that holds a value; a boolean's opposite; one property of each list item; a later source that also holds a value noted as the same or listed as differing; paths no field keeps counted). usafacts folds the SEO object first, then the duplicates.
+- **The migration moves values, then drops columns.** Core's generator drops a removed field's column before it adds the new ones; 0016 was reordered so the stored values move into the plugin's fields with the fold's precedence first, so the shared database keeps every value whether or not the import runs again. Its test runs it on sample rows.
+- **The head (SEO-5)** is the plugin's `seoMeta` with the live site's merge: the site's defaults (live's layout.tsx: its title, description and share image), then what each page type computes (an answer's first text and chart share image, an explainer's chart share image, an article's description and image, a guide's description and thumbnail), then the SEO fields; titles in "%s | USAFacts", canonical addresses with a closing slash, Twitter's card with @USAFacts. `seoMeta` gained the title template, the canonical shape and Twitter's handles as options; a site that gives none writes the head it wrote before. The sitemap and robots routes are on, the sitemap at the canonical addresses.
+- **Left as differences:** the share image's address is this site's library (/media/…), the same asset live serves from Builder's CDN; the JSON-LD live writes from its code (a news article's, a dataset's, the site's) isn't written: the head carries the stored items only.

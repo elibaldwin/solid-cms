@@ -66,7 +66,7 @@ test("SHELL-7: a tag's index lists the pages tagged with it, newest first, twent
 test("LIST-1: a topic's listing is made from its category, narrows by a topic in the address, and loads more with no script", async ({ page }, testInfo) => {
   make(testInfo.project.name);
   await page.goto("/harbors/index");
-  await expect(page).toHaveTitle("US Harbors articles");
+  await expect(page).toHaveTitle("US Harbors articles | USAFacts");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Harbors articles");
   await expect(page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link")).toHaveAttribute("href", "/harbors");
   const filters = page.getByRole("navigation", { name: "Content filters" }).getByRole("link");

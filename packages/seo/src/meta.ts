@@ -19,8 +19,13 @@ interface PageLike {
 }
 
 const text = (value: unknown) => (typeof value === "string" && value.trim() !== "" ? value.trim() : undefined);
-/** An image field's address, or an address as written. */
-const imageUrl = (value: unknown) => (typeof value === "string" ? text(value) : value && typeof value === "object" && "url" in value ? text((value as { url: unknown }).url) : undefined);
+/** An image field's address, as a page reads it ({ asset: { url } }) or as written, or an address. */
+const imageUrl = (value: unknown): string | undefined => {
+  if (typeof value === "string") return text(value);
+  if (!value || typeof value !== "object") return undefined;
+  if ("url" in value) return text((value as { url: unknown }).url);
+  return "asset" in value ? imageUrl((value as { asset: unknown }).asset) : undefined;
+};
 const jsonItems = (value: unknown) => (Array.isArray(value) ? value.filter((item) => item !== null && typeof item === "object") : []);
 
 /** An address as written in a field ("/about", "https://…") made absolute against the site's origin. */

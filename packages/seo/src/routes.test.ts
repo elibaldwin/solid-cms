@@ -14,11 +14,12 @@ const config = defineConfig({ types: [note], pages: [story, landing], plugins: [
 
 let db: TestDb;
 let cms: Cms;
-const call = async (path: string) => {
+const call = async (path: string, canonical?: (path: string) => string) => {
   const route = seoRoutes(
     { cms: Promise.resolve(cms) },
     {
       origin: "https://example.com",
+      ...(canonical ? { canonical } : {}),
       feeds: [
         { path: "/stories.xml", type: "story", title: "Stories", fields: { title: "title", date: "publishedAt" }, limit: 2 },
         { path: "/notes.xml", type: "note", format: "atom", title: "Notes", fields: { title: "title", date: "postedOn", summary: "summary" }, select: ["slug"], link: (entry) => `/notes/${String(entry.slug)}` },
@@ -50,6 +51,11 @@ test("PLAT-10: the sitemap lists every published page of every page type, but no
   const urls = [...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]).sort();
   expect(urls).toEqual(["https://example.com/", "https://example.com/stories/a", "https://example.com/stories/b", "https://example.com/stories/c"]);
   expect((await call("/robots.txt")).body).toContain("Sitemap: https://example.com/sitemap.xml");
+});
+
+test("SEO-6: the sitemap's addresses take the shape a site gives its canonical addresses", async () => {
+  const { body } = await call("/sitemap.xml", (path) => (path === "/" ? "/" : `${path}/`));
+  expect([...body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]).sort()).toEqual(["https://example.com/", "https://example.com/stories/a/", "https://example.com/stories/b/", "https://example.com/stories/c/"]);
 });
 
 test("PLAT-10: a feed of any type, page type or not, newest first, in RSS or Atom", async () => {

@@ -114,7 +114,8 @@ M46's end (2026-11-26): MATCH-4, MATCH-5 and MATCH-8 are done but for their writ
 
 - MATCH-4, MATCH-5, MATCH-7, MATCH-8: done at M46's end (see its line above); M46's table is saved. The side-by-side is redone at v8's end, or when the owner asks.
 - PLACES-3, PLACES-5: held by the owner (v8.16). A performance target comes first.
-- SEO-1, SEO-2, SEO-3, SEO-4, SEO-5, SEO-6, SEO-7: M47, after M46 (v8.11).
+- SEO-1, SEO-2, SEO-3, SEO-4, SEO-5, SEO-6: done in M47 (DECISIONS 0167, FINDINGS): the plugin's share image and structured data, the importer's field groups and fold, migration 0016 on the shared database, the head, and the sitemap and robots routes.
+- SEO-7: M47, at its import. The counts already hold after migration 0016 (FINDINGS); the import counts them again.
 - AUTHOR-2: the editor is ready on the largest answer page in 499 ms (3,185 places in its picker), against 364 ms with placeholders and the 500-place cap; the article and basic page are as fast. The drawn components and the full picker cost it.
 - PERF-1: answer pages read in 80.6 ms at the median since the picker lists every place (FINDINGS' "The long tail"). An index for list fields, the publish date on each type's table, a total counted only when shown, and the sibling query's per-place lookup are for after v7.
 - PERF-2: this server doesn't compress, and inlines the site's CSS into every page (173 KB of the home page's 200).
