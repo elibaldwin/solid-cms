@@ -143,7 +143,14 @@
 .uf-btn[data-look="outline-on-color"]:focus-visible {
   outline-color: var(--palette-white);
 }
-/* As live's button-secondary-on-color: focus also draws its border dashed and black, fully rounded. */
+/* As live's button-secondary-on-color, button-outline-black and button-outline-dark-grey: focus draws the border dashed
+   and black, fully rounded, instead of magenta; pressed, the black and dark grey ones turn magenta 700. */
+.uf-btn[data-look="outline-black"]:active,
+.uf-btn[data-look="outline-dark-grey"]:active {
+  border-color: var(--palette-magenta-700);
+}
+.uf-btn[data-look="outline-black"]:focus-visible,
+.uf-btn[data-look="outline-dark-grey"]:focus-visible,
 .uf-btn[data-look="outline-on-color"]:focus-visible {
   border: var(--focus-outline-width) dashed var(--palette-black);
   border-radius: var(--radius-full);

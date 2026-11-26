@@ -61,8 +61,9 @@ export default function ContentModal(props: {
     },
   );
 
-  const trigger = (look: string) => (
-    <button type="button" class="uf-btn uf-modal-trigger" data-look={look} command="show-modal" commandfor={sheet()} aria-haspopup="dialog">
+  // The sticky trigger is live's Button component, whose text is cta-text; the inline one is a plain button.
+  const trigger = (look: string, cta = false) => (
+    <button type="button" class={["uf-btn uf-modal-trigger", cta && "uf-btn-cta"]} data-look={look} command="show-modal" commandfor={sheet()} aria-haspopup="dialog">
       <span data-cms-edit={editable("triggerLabel")}>{props.triggerLabel}</span>
     </button>
   );
@@ -72,7 +73,7 @@ export default function ContentModal(props: {
     <div id={props.id} class={["uf-modal-block", props.class]}>
       <Show when={sticky() && !isEditing()} fallback={trigger(look())}>
         <div class="uf-modal-sticky" data-banner={banner() ? "" : undefined} data-hidden={covered() ? "" : undefined}>
-          {trigger(look())}
+          {trigger(look(), true)}
         </div>
       </Show>
       <Show
