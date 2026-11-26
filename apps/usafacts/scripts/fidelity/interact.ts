@@ -46,6 +46,10 @@ function markControls(options: InteractOptions): { index: number; owner: string;
     const rect = element.getBoundingClientRect();
     if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) || rect.width < 2 || rect.height < 2) return;
     if (element.closest("dialog:not([open]), [popover]:not(:popover-open)")) return;
+    // A control inside the label that names it is read as that label: the words a split trigger shows and its whole
+    // box, as one control (a title picker's phrase, whose button is its chevron).
+    const label = (element as HTMLButtonElement).labels?.[0];
+    const reader = label && label.contains(element) ? label : element;
     const part = partOf(element);
     const block = element.closest(`[${options.idAttribute}]`);
     const owner = part ? `p:${part}` : block ? `b:${block.getAttribute(options.idAttribute)}` : "page";
@@ -53,11 +57,12 @@ function markControls(options: InteractOptions): { index: number; owner: string;
     const tag = element.tagName.toLowerCase();
     const kind = `${owner}|${tag === "a" ? "a" : tag === "summary" || tag === "button" || element.getAttribute("role") === "button" ? "button" : "field"}`;
     const styles = seen.get(kind) ?? seen.set(kind, new Set()).get(kind)!;
-    const key = resting(element);
+    const key = resting(reader);
     if (styles.has(key)) return;
     styles.add(key);
     element.setAttribute("data-fid-ctl", String(index));
-    const text = (element.getAttribute("aria-label") || (element as HTMLElement).innerText || element.getAttribute("placeholder") || "").replace(/\s+/g, " ").trim().slice(0, 60);
+    reader.setAttribute("data-fid-read", String(index));
+    const text = ((reader !== element ? (reader as HTMLElement).innerText : "") || element.getAttribute("aria-label") || (element as HTMLElement).innerText || element.getAttribute("placeholder") || "").replace(/\s+/g, " ").trim().slice(0, 60);
     out.push({ index, owner, component, tag, text, inHeader: element.closest("header") !== null });
   });
   return out;
@@ -67,7 +72,7 @@ const PROPS = ["color", "backgroundColor", "borderTopColor", "borderBottomColor"
 
 /** The control's styles and those of what it holds, as the values each property has, by where it is. */
 function readStyles(args: { index: number; props: readonly string[] }): Record<string, string[]> {
-  const root = document.querySelector(`[data-fid-ctl="${args.index}"]`);
+  const root = document.querySelector(`[data-fid-read="${args.index}"]`) ?? document.querySelector(`[data-fid-ctl="${args.index}"]`);
   if (!root) return {};
   const out: Record<string, string[]> = {};
   const nodes = [root, ...[...root.querySelectorAll("*")].slice(0, 16)];
@@ -111,7 +116,7 @@ export async function measureInteractions(page: Page, options: InteractOptions, 
     const controls = await page.evaluate(markControls, options);
     for (const control of controls) {
       const box = await page.evaluate(({ index, inHeader }) => {
-        const element = document.querySelector(`[data-fid-ctl="${index}"]`) as HTMLElement | null;
+        const element = (document.querySelector(`[data-fid-read="${index}"]`) ?? document.querySelector(`[data-fid-ctl="${index}"]`)) as HTMLElement | null;
         if (!element) return null;
         // The page scrolls to the control, and nothing inside it does: scrollIntoView would also scroll a carousel's
         // track to a later slide, and leave it there for the controls measured after.
@@ -149,6 +154,7 @@ export async function measureInteractions(page: Page, options: InteractOptions, 
   } finally {
     await page.evaluate(() => {
       for (const element of document.querySelectorAll("[data-fid-ctl]")) element.removeAttribute("data-fid-ctl");
+      for (const element of document.querySelectorAll("[data-fid-read]")) element.removeAttribute("data-fid-read");
     });
     await style.evaluate((element) => (element as Element).remove()).catch(() => {});
     await page.evaluate(() => scrollTo(0, 0));

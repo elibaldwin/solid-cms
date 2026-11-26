@@ -310,6 +310,23 @@ test("FID-9 and FID-8: a difference planted inside an opened state is reported, 
   expect(score.components["state:menu"]!.presence).toEqual([0, 1]);
 });
 
+test("FID-14: a button inside the label that names it is read as that label: its words, its box and its ground", async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  try {
+    const tab = await context.newPage();
+    await tab.setContent(`<!doctype html><html><head><style>
+      body { margin: 0; font: 400 32px/40px sans-serif; }
+      label { background: rgb(0, 0, 0); color: #fff; }
+      label:hover { background: rgb(50, 50, 50); }
+      button { border: 0; padding: 0; background: none; color: inherit; }
+    </style></head><body><header data-fid-part="header"><h1>What is the <label for="open">Third <span>Amendment<button id="open" type="button" aria-label="Choose an amendment">v</button></span></label>?</h1></header></body></html>`);
+    const [control] = await measureInteractions(tab, HERE);
+    expect(control).toMatchObject({ text: "Third Amendmentv", hover: ["self backgroundColor → rgb(50, 50, 50)"] });
+  } finally {
+    await context.close();
+  }
+});
+
 test("FID-14 and FID-8: one wrong hover color and one missing focus ring are reported, and nothing else", async () => {
   const controls = (side: "live" | "here", hover: string, buttonRing: string) => `<!doctype html><html><head><style>
     body { margin: 0; font: 400 16px/24px sans-serif; }
