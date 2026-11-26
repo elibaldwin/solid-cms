@@ -167,6 +167,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0159 — Hover and focus, read and scored (FID-14)](#0159--hover-and-focus-read-and-scored-fid-14) | active. 2026-11-25 |
 | [0160 — YouTube's players in stored markup load as they are](#0160--youtubes-players-in-stored-markup-load-as-they-are) | active. 2026-11-25 |
 | [0161 — Topic listings are pages made from their categories](#0161--topic-listings-are-pages-made-from-their-categories) | active. 2026-11-26 |
+| [0162 — Site search is a page with one ranked query](#0162--site-search-is-a-page-with-one-ranked-query) | active. 2026-11-26 |
 
 <!-- /index -->
 
@@ -2231,3 +2232,14 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **Decision:** a page type, `category-index-page`, whose entry holds only its title, its path and a reference to its category; the category gives the name, the address and the topics it shows. `bun run site-pages` makes one for each category whose address is one segment (`/crime/`), as the live site answers only those, and none for the internal category. It brings each one up to date and publishes it. `import:full` runs it after the load. The list is a query in the page's statement on the published pages of the category, of the types and formats the live listing asks for.
 - **Core:** a list condition (`hasAny`, `hasAll`, `in`) can take its value from a parameter of the address, `{ url: "filter" }`, which a topic's link sets; an address without it doesn't filter. A paged query can add up its pages (`page: { url, more: true }`): page N holds pages 1 to N, up to 50 pages, which is what live's "Load More" link shows when it is followed with no script. A page type's own queries now report the address parameters they read, as a block's do.
 - **Not done:** live's search box inside the list and its "More topics" menu. The rows' summaries for answers and explainers, and their update cadence, come from live's search service. Which pages are listed, and in what order, needn't match live's.
+
+## 0162 — Site search is a page with one ranked query
+
+**Status:** active. 2026-11-26.
+
+- **Context:** the live site's search (/search?query=…) is drawn in the browser from its search service, with an AI overview streamed beside the results (SEARCH-1 to SEARCH-6). No service is called here, and no AI.
+- **Decision:** `search-page`, made at /search by `bun run site-pages`. Its one query reads the published answer, article, explainer, basic and guide pages the content marks searchable. It takes its words from the address and ranks best matches first. It returns ten, as live asks for, and lists nothing with no words. It rides in the page's one statement. Core gained what this needed: `search` on a query over several types, ranking when no order is given, and `needed` words.
+- **The ways in:** the header draws the search as a dialog, live's floating search: a form and the trending cards. The header's Search, the home headline's brand Explore and the search cards open it, with no script.
+- **What stands in for live's services:** the trending cards and the recommended searches are the imported search examples' terms, each a search; the examples hold terms, not pages. The search card's rotating examples are its own props, or live's defaults, as live's are.
+- **Left out (SEARCH-4):** the AI overview, its sources panel and "ask a follow-up". /gov/search and /press/search aren't a filter: live draws them as the same search, unfiltered, with their stored basic page's content above the results. So they're left as their basic pages.
+- **Measured (SEARCH-5):** three live searches, recorded once each: no words, "unemployment rate", and "qzxvbnm". In the tool, results and trending cards pair by place for the first five, and inside a card by order (a rule), and live's AI overview is left out of what is collected.

@@ -1314,3 +1314,23 @@ Seconds per phase, summed across 4 workers, with the wall-clock time first:
 Shots are two thirds of a full run, which is why FID-17 keeps them for a milestone's end.
 - **Sweep:** 286 s for 386 pages.
 - **verify:** 190 s.
+
+## v8 — M46: what a search costs, and its known limits (SEARCH-6)
+
+A read of /search, warm, seven times each (the page, its header and footer regions, the examples and the search, in one statement):
+
+| Words | Matches | p50 | max |
+|---|---|---|---|
+| none | 0 | 25 ms | 29 ms |
+| unemployment rate | 3,734 | 35 ms | 46 ms |
+| inflation | 241 | 31 ms | 35 ms |
+| how many people live in the us | 4 | 27 ms | 29 ms |
+| medicaid spending by state | 1 | 26 ms | 30 ms |
+| qzxvbnm | 0 | 25 ms | 29 ms |
+
+PERF-1's page reads (`.data/reads.json`, 2026-11-23) are 21 to 27 ms at p50 for articles, basic pages, explainers and guides, and 81 ms for answer pages. So a search adds 1 to 10 ms over the page around it.
+
+Known limits, written down and not fixed:
+- A page's body text isn't in its search document; its title, methodology and address are. "medicaid spending by state" finds one page.
+- A misspelt word finds nothing: there's no tolerance for typos ("unemploymnet" finds nothing).
+- Nothing ranks a national page above a county's. "unemployment rate" lists state pages first, since a title that repeats the words ranks as well as the country's.
