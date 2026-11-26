@@ -266,8 +266,10 @@
   }
 }
 
-/* Archive: on grey, its title, then a card for each month or year in a row that scrolls. */
-.uf-archive {
+/* Archive: on grey, its title, then a card for each month or year in a row that scrolls. The grey is on the title's
+   band and the cards' band, as live's. */
+.uf-archive-head,
+.uf-archive-body {
   background: var(--color-background-medium);
 }
 .uf-archive-head {
@@ -325,11 +327,23 @@ summary.uf-archive-head:hover .uf-archive-title > span {
   flex: none;
   display: flex;
   flex-direction: column;
-  width: 85%;
+  width: 90%;
   padding: var(--spacing-M);
   border-radius: var(--radius-sm);
   background: var(--color-background-light);
   scroll-snap-align: start;
+}
+/* On a phone the row runs to the screen's edges and each card is 90% of it, centred as it snaps, as live's. */
+@media not (--breakpoint-md) {
+  .uf-archive-body {
+    padding-inline: 0;
+  }
+  .uf-archive-row {
+    padding-inline: var(--spacing-XS);
+  }
+  .uf-archive-card {
+    scroll-snap-align: center;
+  }
 }
 .uf-archive-headline {
   margin: 0 0 var(--spacing-M);
@@ -350,8 +364,16 @@ summary.uf-archive-head:hover .uf-archive-title > span {
   line-height: var(--type-body-md-line-height);
   text-decoration: none;
 }
-a.uf-archive-item:hover {
-  color: var(--palette-magenta-500);
+/* As live's list-item-link: the rule above turns black under the pointer or focus, with the arrow showing. */
+a.uf-archive-item {
+  transition: border-color 0.3s ease-in-out;
+}
+a.uf-archive-item:is(:hover, :focus-visible) {
+  border-top-color: var(--palette-black);
+}
+a.uf-archive-item:focus-visible {
+  outline: var(--focus-outline-width) dashed var(--color-secondary-on-white);
+  outline-offset: var(--focus-outline-offset);
 }
 .uf-archive-date {
   margin-bottom: var(--spacing-base-M);
