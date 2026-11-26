@@ -1,6 +1,7 @@
 import { For, Show, createEffect, createSignal, onSettled } from "solid-js";
 import { publicHref } from "../../links";
 import { Icon } from "../../icons/Icon";
+import { SEARCH_DIALOG } from "../search/SearchCard";
 
 interface Headline {
   line1Prefix?: string;
@@ -47,7 +48,7 @@ function Line(props: { prefix?: string; highlight?: string; suffix?: string; col
  * The home page's rotating headline (HOME-1): a topic in two highlighted lines every few seconds, with "Explore"
  * under it, and the brand's own line after each group of three. It can be paused, and stepped through while paused;
  * it doesn't move by itself for a reader who asked for less motion, or while the reader is on its button. The brand
- * line's "Explore" opens site search, which isn't built (QUIET-3). The groups come in their stored order, where the
+ * line's "Explore" opens the header's search dialog (SEARCH-3). The groups come in their stored order, where the
  * live site shuffles them.
  */
 export default function AnimatedHeadlineRotation(props: { groups?: { headlines?: Headline[] }[]; id?: string; class?: string }) {
@@ -88,7 +89,7 @@ export default function AnimatedHeadlineRotation(props: { groups?: { headlines?:
             <Show
               when={!current()?.brand}
               fallback={
-                <button type="button" class="uf-headline-explore" aria-disabled="true" title="Search isn't available in this demo.">
+                <button type="button" class="uf-headline-explore" command="show-modal" commandfor={SEARCH_DIALOG}>
                   Explore
                   <Icon name="arrow-right-16" />
                 </button>

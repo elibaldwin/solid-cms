@@ -21,6 +21,8 @@ export const siteHeader = component(
       mobileTopicsTitle: f.text({ label: "Phone menu heading", default: "Topics" }),
       mobileTopics: list("Phone menu topics"),
       mobileMore: list("Phone menu links"),
+      // SEARCH-3: the search dialog's trending cards are the imported search examples' terms.
+      examples: f.query("search-examples", { select: { searchTerms: true }, orderBy: { id: "asc" }, limit: 20 }),
     },
   },
 );

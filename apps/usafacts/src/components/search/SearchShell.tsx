@@ -3,6 +3,7 @@ import { part } from "../../fidelity";
 import { Icon } from "../../icons/Icon";
 import BasicCard from "../cards/BasicCard";
 import { PageCards, shown } from "../related/cards";
+import { Trending, exampleTerms, searchHref } from "./Trending";
 
 interface Listed {
   total?: number;
@@ -10,15 +11,6 @@ interface Listed {
 }
 
 const doc = (text: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] });
-const searchHref = (term: string) => `/search?query=${encodeURIComponent(term)}`;
-
-/** The imported search examples' terms, each once, in their order: what the cards with no results to show offer. */
-export function exampleTerms(examples: unknown): string[] {
-  const items = ((examples as { items?: { searchTerms?: unknown }[] } | undefined)?.items ?? []).flatMap((item) => (Array.isArray(item.searchTerms) ? item.searchTerms : []));
-  const terms = items.map((each) => (typeof each === "object" && each !== null && typeof (each as { searchTerm?: unknown }).searchTerm === "string" ? (each as { searchTerm: string }).searchTerm.trim() : "")).filter(Boolean);
-  const seen = new Set<string>();
-  return terms.filter((term) => !seen.has(term.toLowerCase()) && seen.add(term.toLowerCase()));
-}
 
 /**
  * The site's search (SEARCH-1): the form, which sends its words to this page as ?query=; with no words, the trending
@@ -42,28 +34,7 @@ export default function SearchShell(props: { fields: Record<string, unknown>; qu
         </form>
         <Show
           when={query()}
-          fallback={
-            <section class="uf-trending" aria-label="Trending" {...part("trending")}>
-              <h2 class="uf-trending-heading">
-                <Icon name="trending-16" />
-                Trending
-              </h2>
-              <ul class="uf-trending-list">
-                <For each={terms().slice(0, 4)}>
-                  {(term) => (
-                    <li class="uf-trending-item">
-                      <a href={searchHref(term)}>
-                        <h3 class="uf-trending-title">{term}</h3>
-                        <span class="uf-trending-arrow" aria-hidden="true">
-                          <Icon name="arrow-right-full" />
-                        </span>
-                      </a>
-                    </li>
-                  )}
-                </For>
-              </ul>
-            </section>
-          }
+          fallback={<Trending terms={terms()} wide />}
         >
           <div class="uf-search-results" {...part("search-results")}>
             <Show

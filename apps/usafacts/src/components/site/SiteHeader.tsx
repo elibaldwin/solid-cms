@@ -6,6 +6,9 @@ import { Icon } from "../../icons/Icon";
 import { Panel } from "../modal/Panel";
 import { part } from "../../fidelity";
 import { InertSignUp } from "../newsletter/newsletter";
+import { SEARCH_DIALOG } from "../search/SearchCard";
+import { SearchDialog } from "../search/SearchDialog";
+import { exampleTerms } from "../search/Trending";
 
 export interface SiteHeaderProps {
   newsletterText?: string;
@@ -15,12 +18,14 @@ export interface SiteHeaderProps {
   mobileTopicsTitle?: string;
   mobileTopics?: unknown;
   mobileMore?: unknown;
+  /** The imported search examples, whose terms the search dialog offers (SEARCH-3). */
+  examples?: unknown;
 }
 
 /**
  * The site's header (SHELL-1): the logo, the topics with the rest under "More", About, Subscribe and Search. On a
  * phone, a menu with the topics and the other links. No script: the menus are disclosure elements. Subscribe opens
- * a sheet with the sign-up form, inert as the footer's (QUIET-3), and Search opens nothing.
+ * a sheet with the sign-up form, inert as the footer's (QUIET-3), and Search opens the search dialog (SEARCH-3).
  */
 /**
  * The live menus end with "Ask the data", a link to the AI chat (ask-data-link.tsx). The chat isn't called here
@@ -154,11 +159,11 @@ export default function SiteHeader(props: SiteHeaderProps) {
               <InertSignUp id="uf-header-signup" look="raised" />
             </div>
           </Panel>
-          <button type="button" class="uf-search" aria-label="Search" title="Search isn't available in this demo." aria-disabled="true">
+          <button type="button" class="uf-search" aria-label="Search" command="show-modal" commandfor={SEARCH_DIALOG}>
             <Icon name="search-16" />
           </button>
         </div>
-        <button type="button" class="uf-search uf-search-phone" aria-label="Search" title="Search isn't available in this demo." aria-disabled="true">
+        <button type="button" class="uf-search uf-search-phone" aria-label="Search" command="show-modal" commandfor={SEARCH_DIALOG}>
           <Icon name="search-22" />
         </button>
         <button type="button" class="uf-menu-button" command="show-modal" commandfor="uf-menu-sheet" aria-haspopup="dialog" aria-label="Menu">
@@ -208,6 +213,7 @@ export default function SiteHeader(props: SiteHeaderProps) {
             </Show>
           </nav>
         </dialog>
+        <SearchDialog terms={exampleTerms(props.examples)} />
       </div>
     </header>
   );

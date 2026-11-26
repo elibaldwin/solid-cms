@@ -91,7 +91,7 @@ export const states: Readonly<Record<string, ComponentState>> = {
   SectionIntro: { state: "simplified", note: "Its three backgrounds are drawn here as edges of bars on magenta, not the live site's artwork. Automatic picks one from the title, where the live site uses the page's address." },
   AnimatedHeadlineRotation: {
     state: "simplified",
-    note: "An island (COMP-2). The groups come in their stored order, where the live site shuffles them, and a headline fades in rather than springing. The brand line's Explore would open site search, which isn't built (QUIET-3). No analytics.",
+    note: "An island (COMP-2). The groups come in their stored order, where the live site shuffles them, and a headline fades in rather than springing. The brand line's Explore opens the header's search dialog (SEARCH-3). No analytics.",
   },
   FancyCard: { state: "simplified", note: "The chat (PCM) variant's link to the AI chat isn't made: a card without an address of its own isn't a link (QUIET-3). Its analytics event isn't sent." },
   SpotlightArticle: {
@@ -158,7 +158,7 @@ export const states: Readonly<Record<string, ComponentState>> = {
   Archive: { state: "simplified", note: "With its arrow, the title folds the cards away and opens them again, with no script. The live site's arrows that step through the cards are left out: the row scrolls and snaps. Clicks aren't tracked (QUIET-2)." },
   HowWeCanHelp: {
     state: "simplified",
-    note: "The search card is drawn and opens nothing (QUIET-3); its examples take turns, fading, with no script. With more than one group, which no page has, the groups are options chosen with no script, and the band takes the chosen group's color. A basic card's number, number color and arrow alignment aren't drawn: no card sets them.",
+    note: "The search card opens the site's search dialog (SEARCH-3); its examples take turns, fading, with no script. With more than one group, which no page has, the groups are options chosen with no script, and the band takes the chosen group's color. A basic card's number, number color and arrow alignment aren't drawn: no card sets them.",
   },
   TrustModule: { state: "simplified", note: "The cards are disclosure elements, so no script: with one open at a time, opening one closes the others. They open without the live site's sliding." },
   StickyButton: { state: "simplified", note: "A link to its page or to its section's anchor, so no script, held at the bottom of the screen. The live site's hiding it once the section or the footer shows is left out." },

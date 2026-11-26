@@ -3138,7 +3138,7 @@ export const imported = [
       ),
     },
   }),
-  component(placeholder("Search Card", []), {
+  component(deferred(() => import("../components/search/SearchCard")), {
     name: "SearchCard",
     label: "Search Card",
     mode: "static",

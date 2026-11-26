@@ -156,3 +156,20 @@ test("SEARCH-1: words nothing matches show the no-results state and its recommen
   await cards.first().click();
   await expect(page.getByRole("heading", { name: "Search results" })).toBeVisible();
 });
+
+test("SEARCH-3: the header's Search opens the search dialog, with the trending searches, and its words go to /search", async ({ page }, testInfo) => {
+  make(testInfo.project.name);
+  await page.goto("/all-about-tides");
+  const dialog = page.getByRole("dialog", { name: "Search USAFacts" });
+  await expect(dialog).toBeHidden();
+  await page.locator("header").getByRole("button", { name: "Search" }).first().click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("region", { name: "Trending" }).getByRole("heading", { level: 3 })).toHaveText(["moon", "storm surges", "harbor", "boats"]);
+  await dialog.getByRole("button", { name: "Close search" }).click();
+  await expect(dialog).toBeHidden();
+  await page.locator("header").getByRole("button", { name: "Search" }).first().click();
+  await dialog.getByRole("textbox", { name: "Ask a question or search" }).fill("storm");
+  await dialog.getByRole("textbox", { name: "Ask a question or search" }).press("Enter");
+  await expect(page).toHaveURL(/\/search\?query=storm$/);
+  await expect(page.getByRole("heading", { name: "Search results" })).toBeVisible();
+});

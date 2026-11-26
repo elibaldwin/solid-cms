@@ -4,7 +4,7 @@ import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { For, Show } from "solid-js";
 import { Arrow } from "../newsletter/newsletter";
 import { publicHref } from "../../links";
-import { Icon } from "../../icons/Icon";
+import { SearchCardButton } from "../search/SearchCard";
 
 interface Card {
   kind?: string;
@@ -30,7 +30,6 @@ interface Group {
 
 const MAX = 3;
 const COLORS = new Set(["Indigo", "Green", "Yellow", "Blue", "Olive", "Purple"]);
-const EXAMPLES = ["How much does the federal government spend?", "New Jersey minimum wage", "US population by state"];
 
 const colorOf = (group: Group | undefined) => (COLORS.has(group?.color ?? "") ? group!.color!.toLowerCase() : "indigo");
 const imageOf = (value: Card["image"]): ImageAsset | undefined => {
@@ -39,35 +38,6 @@ const imageOf = (value: Card["image"]): ImageAsset | undefined => {
 };
 /** The kinds drawn here: a basic card, or the search card. Another kind isn't shown, as on the live site. */
 const drawn = (card: Card) => !card.kind || card.kind === "Basic" || card.kind === "Search";
-
-/** The search card: what to look for, and the search bar cycling through its examples. Search is off, so it opens nothing (QUIET-3). */
-function SearchCard(props: { card: Card; path: string }) {
-  const examples = () => {
-    const own = [props.card.example1, props.card.example2, props.card.example3].filter((example): example is string => Boolean(example?.trim()));
-    return own.length > 0 ? own : EXAMPLES;
-  };
-  return (
-    <div class="uf-help-search">
-      <Icon name="search-64" class="uf-help-search-glass" />
-      <div class="uf-help-search-text">
-        <p class="uf-help-search-heading" data-cms-edit={editable(`${props.path}.heading`)}>
-          {props.card.heading?.trim() || "Find the data you need for your work"}
-        </p>
-        <Show when={props.card.searchDescription?.trim()}>
-          <p class="uf-help-search-description" data-cms-edit={editable(`${props.path}.searchDescription`)}>
-            {props.card.searchDescription}
-          </p>
-        </Show>
-      </div>
-      <div class="uf-help-search-bar" aria-hidden="true">
-        <span class="uf-help-search-examples" data-count={examples().length}>
-          <For each={examples()}>{(example) => <span class="uf-help-search-example">{example}</span>}</For>
-        </span>
-        <Icon name="search-22" class="uf-btn-icon" />
-      </div>
-    </div>
-  );
-}
 
 /** A basic card, small or large, its words typed into on the canvas under the card's own path (AUTHOR-1). */
 function BasicCard(props: { card: Card; path: string }) {
@@ -124,7 +94,12 @@ function Cards(props: { group: Group; at: number }) {
         {(each) => (
           <div class="uf-help-slot">
             <Show when={each.card.kind === "Search"} fallback={<BasicCard card={each.card} path={`groups.${props.at}.cards.${each.index}`} />}>
-              <SearchCard card={each.card} path={`groups.${props.at}.cards.${each.index}`} />
+              <SearchCardButton
+                heading={each.card.heading}
+                description={each.card.searchDescription}
+                examples={[each.card.example1, each.card.example2, each.card.example3]}
+                edit={{ heading: `groups.${props.at}.cards.${each.index}.heading`, description: `groups.${props.at}.cards.${each.index}.searchDescription` }}
+              />
             </Show>
           </div>
         )}

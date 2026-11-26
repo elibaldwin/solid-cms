@@ -610,12 +610,31 @@ span.uf-archive-item .uf-archive-arrow {
 }
 .uf-help-search {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--spacing-XXS);
+  min-width: 0;
   padding: var(--spacing-M);
+  border: 0;
   border-radius: var(--radius-sm);
   background: var(--color-background-light);
   color: var(--color-primary-on-white);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: box-shadow 0.3s ease-out;
+}
+/* Pressed, it opens the search dialog (SEARCH-3); under the pointer or focused it lifts, as live's. */
+.uf-help-search:is(:hover, :focus-visible) {
+  box-shadow: var(--shadow-app);
+}
+.uf-help-search:focus-visible {
+  outline: var(--focus-outline-width) dashed var(--color-button-dark);
+  outline-offset: var(--focus-outline-offset);
+}
+.uf-help-search-heading,
+.uf-help-search-description {
+  display: block;
 }
 .uf-help-search-glass {
   flex: none;
