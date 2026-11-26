@@ -195,16 +195,25 @@ export function CollapsedView(props: { look: "clear" | "fill"; grey?: boolean; t
 }
 
 /** The highlight: the large letter, a large title and its line, and the form beside them from lg up. */
-export function HighlightView(props: { title: Shown; description: Shown; topSpacing?: boolean; bottomSpacing?: boolean; id?: string; class?: string }) {
+/**
+ * The highlighted ask, as live's (inline-newsletter-highlight.tsx): the letter, the title and the form, and from lg up
+ * the swoosh behind them at the bottom right, with room under them for it (unless `hideGraphShape`).
+ */
+export function HighlightView(props: { title: Shown; description: Shown; topSpacing?: boolean; bottomSpacing?: boolean; hideGraphShape?: boolean; id?: string; class?: string }) {
   return (
     <div id={props.id} class={["uf-nl-highlight", props.class]} data-top={props.topSpacing === false ? undefined : ""} data-bottom={props.bottomSpacing === false ? undefined : ""}>
-      <Letter />
-      <div class="uf-nl-highlight-body">
-        <div class="uf-nl-text">
-          <Title class="uf-nl-highlight-title" shown={props.title} />
-          <Line class="uf-nl-highlight-description" shown={props.description} />
+      <div class="uf-nl-highlight-inner" data-swoosh={props.hideGraphShape ? undefined : ""}>
+        <Show when={!props.hideGraphShape}>
+          <Icon name="newsletter-swoosh" class="uf-nl-swoosh" />
+        </Show>
+        <Letter />
+        <div class="uf-nl-highlight-body">
+          <div class="uf-nl-text">
+            <Title class="uf-nl-highlight-title" shown={props.title} />
+            <Line class="uf-nl-highlight-description" shown={props.description} />
+          </div>
+          <SignUp look="raised" />
         </div>
-        <SignUp look="raised" />
       </div>
     </div>
   );

@@ -644,6 +644,7 @@ export const imported = [
       }),
       topSpacing: f.boolean({ default: true, showIf: { field: "variant", equals: "Tall" } }),
       bottomSpacing: f.boolean({ default: true, showIf: { field: "variant", equals: "Tall" } }),
+      hideGraphShape: f.boolean({ label: "Hide the swoosh", default: false, showIf: { field: "variant", equals: "Tall" } }),
       topHairline: f.boolean({ label: "Top hairline", default: false, showIf: { field: "variant", equals: "Short" } }),
       bottomHairline: f.boolean({
         label: "Bottom hairline",
@@ -2302,6 +2303,7 @@ export const imported = [
       }),
       topSpacing: f.boolean({ default: true }),
       bottomSpacing: f.boolean({ default: true }),
+      hideGraphShape: f.boolean({ label: "Hide the swoosh", default: false }),
       successMessage: f.text({
         help: "Success message to display after subscribing",
         default: "Thanks! You're signed up for our weekly newsletter.",

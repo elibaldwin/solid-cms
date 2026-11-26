@@ -303,6 +303,18 @@
 .uf-nl-highlight[data-bottom] {
   padding-bottom: var(--spacing-mXL);
 }
+/* The swoosh sits behind the ask at its bottom right from lg up, with room left under the ask for it. */
+.uf-nl-highlight-inner {
+  position: relative;
+  isolation: isolate;
+}
+.uf-nl-swoosh {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: -1;
+  display: none;
+}
 .uf-nl-highlight-body {
   display: flex;
   flex-direction: column;
@@ -335,6 +347,16 @@
   }
 }
 @media (--breakpoint-lg) {
+  .uf-nl-highlight-inner {
+    --uf-swoosh-room: 8.8125rem;
+    padding-bottom: var(--spacing-dXXL);
+  }
+  .uf-nl-highlight-inner[data-swoosh] {
+    padding-bottom: var(--uf-swoosh-room);
+  }
+  .uf-nl-swoosh {
+    display: block;
+  }
   .uf-nl-highlight-body {
     flex-direction: row;
     align-items: flex-start;
