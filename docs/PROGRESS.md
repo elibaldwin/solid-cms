@@ -69,6 +69,10 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
     - LinkedGuideTile and shell:parent-guides (presence 90 and 75): live counts a guide's articles from its content API as the page loads.
     - InlineNewsletterHighlight (presence 81): live's newsletter text is newer than the export.
     - RelatedPagesByCategory (presence 37.8): live lists pages by its search service at render, other pages in another order.
+    - VideoBanner (presence 73.9) and FeaturedVideo (presence 68.8): a video's duration, which live reads from the video's host (QUIET-1); FeaturedVideo's also has live's newer descriptions, and its grey text is the nearest token to a stored #54555B, off the design system (TOK-4).
+    - SpotlightArticle (presence 73.6): live's spotlighted pages carry newer descriptions than the export.
+    - AssetList (layout 50): live measures with a script whether its row fits, and stacks it (thumbnail first, no divider) where it doesn't; ours keeps the row and lets the buttons wrap (states.ts).
+    - RawHtml (presence 80): every embedded frame is in place on both sides; one live item of five isn't traced.
     - RelatedPages (presence 88.9): the same, for "Keep exploring": live ranks the pages by meaning with its search service; ours are the category's newest. Each card's line under its title (an article's date, an answer's cadence) is as live's since M46.
     - AnimatedHeadlineRotation (interaction 50): the pause control's hover ground, #d5d5cf, is off the design system (TOK-4).
     - ABTestWrapper: the live site shows one branch of a test, with nothing of the wrapper's own to compare.
