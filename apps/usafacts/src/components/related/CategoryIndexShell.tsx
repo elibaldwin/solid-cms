@@ -4,6 +4,7 @@ import { part } from "../../fidelity";
 import { Icon } from "../../icons/Icon";
 import { publicHref } from "../../links";
 import { PageCards, shown } from "./cards";
+import { LayoutGrid } from "../layout/LayoutGrid";
 
 interface Category {
   name?: string;
@@ -51,7 +52,7 @@ export default function CategoryIndexShell(props: { fields: Record<string, unkno
   const more = () => (list().page ?? 1) < (list().pages ?? 1);
   return (
     <article class="uf-topic">
-      <div class="uf-grid uf-topic-grid">
+      <LayoutGrid class="uf-topic-layout" gridClass="uf-topic-grid">
         <header class="uf-topic-header" {...part("listing-header")}>
           <Show when={category().url}>
             {(url) => (
@@ -106,7 +107,7 @@ export default function CategoryIndexShell(props: { fields: Record<string, unkno
             </a>
           </Show>
         </div>
-      </div>
+      </LayoutGrid>
     </article>
   );
 }

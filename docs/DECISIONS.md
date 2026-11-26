@@ -173,6 +173,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0165 — A box here stacks its children with no gap, as a Builder box does](#0165--a-box-here-stacks-its-children-with-no-gap-as-a-builder-box-does) | active. 2026-11-26 |
 | [0166 — A stand-in for live's block wrapper, in the USAFacts site only](#0166--a-stand-in-for-lives-block-wrapper-in-the-usafacts-site-only) | active. 2026-11-26 |
 | [0167 — SEO metadata is the SEO plugin's fields, folded in by the import and by a migration that moves values](#0167--seo-metadata-is-the-seo-plugins-fields-folded-in-by-the-import-and-by-a-migration-that-moves-values) | active. 2026-11-26 |
+| [0168 — One LayoutGrid; its margins are the wrapper's inline padding](#0168--one-layoutgrid-its-margins-are-the-wrappers-inline-padding) | active. 2026-11-26 |
 
 <!-- /index -->
 
@@ -2297,3 +2298,11 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **The migration moves values, then drops columns.** Core's generator drops a removed field's column before it adds the new ones; 0016 was reordered so the stored values move into the plugin's fields with the fold's precedence first, so the shared database keeps every value whether or not the import runs again. Its test runs it on sample rows.
 - **The head (SEO-5)** is the plugin's `seoMeta` with the live site's merge: the site's defaults (live's layout.tsx: its title, description and share image), then what each page type computes (an answer's first text and chart share image, an explainer's chart share image, an article's description and image, a guide's description and thumbnail), then the SEO fields; titles in "%s | USAFacts", canonical addresses with a closing slash, Twitter's card with @USAFacts. `seoMeta` gained the title template, the canonical shape and Twitter's handles as options; a site that gives none writes the head it wrote before. The sitemap and robots routes are on, the sitemap at the canonical addresses.
 - **Left as differences:** the share image's address is this site's library (/media/…), the same asset live serves from Builder's CDN; the JSON-LD live writes from its code (a news article's, a dataset's, the site's) isn't written: the head carries the stored items only.
+
+## 0168 — One LayoutGrid; its margins are the wrapper's inline padding
+
+**Status:** active. 2026-11-26.
+
+- **Context:** GRID-1 to GRID-4. Live has one `LayoutGrid` (a wrapper whose outer grid tracks are the page's margins, the grid of 4, 8 or 12 columns inside it) and `GridItem`. This build had a copy nothing imported, eighteen parts that wrote its two wrappers by hand, a second grid built from named lines (`uf-grid`, `uf-answer-grid`, `uf-sources-band`), and hand-written containers.
+- **Decision:** `LayoutGrid` and `GridItem` (`components/layout`) are the one grid. They take `class` and `gridClass` as live's `className` and `layoutGridClassName`, and the wrapper's element when a part is a section, a header or a summary; their variables (`--uf-grid-*`) are set in `grid.css` only. The margins are the wrapper's inline padding, not live's outer tracks: both draw the same boxes, and a quick full run with the tracks found parts that set their own display on the wrapper (Archive's summary) losing their margins, while the padding left every score as it was. So a part pads its wrapper only in the block axis; a page that drops the margins (the topic listing and search at 842 px, as live's `lg:!grid-cols-1`) sets `padding-inline: 0` on its wrapper class. A wide article's blocks are the grid's own items through `display: contents`, as live's article stylesheet does.
+- **Consequences:** every shell but the answer page's is on the component; the answer and explainer shell moves with GRID-6 (the banner from page fields). Columns are `1fr` as live's, and a `GridItem` keeps `min-width: 0`.

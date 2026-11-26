@@ -1,17 +1,4 @@
-/* A guide page and the report (SHELL-5), on the live layout grid (.uf-grid, answer.css): an item takes the whole width on
- * a phone, and columns 3 to 10 from lg. */
-.uf-guide .uf-grid > *,
-.uf-report-banner .uf-grid > * {
-  grid-column: col 1 / content-end;
-  min-width: 0;
-}
-@media (--breakpoint-lg) {
-  .uf-guide .uf-grid > *,
-  .uf-report-banner .uf-grid > * {
-    grid-column: col 3 / col 11;
-  }
-}
-
+/* A guide page and the report (SHELL-5), on the layout grid: their parts are GridItems in columns 3 to 10 from lg, as live's. */
 /* The header: the guide's card image behind a white card with the trail, the line above the title, and the title. */
 .uf-guide-header,
 .uf-report-banner {
@@ -29,8 +16,8 @@
   height: 100%;
   object-fit: cover;
 }
-.uf-guide-header > .uf-grid {
-  padding: var(--spacing-mXL) 0;
+.uf-guide-header-grid {
+  padding-block: var(--spacing-mXL);
 }
 .uf-guide-header-card {
   padding: var(--spacing-L) var(--spacing-XS);
@@ -75,22 +62,22 @@
   letter-spacing: var(--type-display-1-letter-spacing);
 }
 @media (--breakpoint-md) {
-  .uf-guide-header > .uf-grid {
-    padding: var(--spacing-dXL) 0;
+  .uf-guide-header-grid {
+    padding-block: var(--spacing-dXL);
   }
   .uf-guide-header-card {
     padding: var(--spacing-dXL);
   }
 }
 @media (--breakpoint-lg) {
-  .uf-guide-header .uf-grid > .uf-guide-header-card {
-    margin: 0 calc(-1 * var(--spacing-dXL));
+  .uf-guide-header-card {
+    margin-inline: calc(-1 * var(--spacing-dXL));
   }
 }
 
 /* The intro and the sections, on grey. */
 .uf-guide-body {
-  padding: var(--spacing-mXXL) 0;
+  padding-block: var(--spacing-mXXL);
   background: var(--color-background-medium);
 }
 .uf-guide-intro {
@@ -129,7 +116,7 @@
 }
 @media (--breakpoint-md) {
   .uf-guide-body {
-    padding: var(--spacing-dXXL) 0;
+    padding-block: var(--spacing-dXXL);
   }
   .uf-guide-intro {
     margin-bottom: var(--spacing-dXXL);
@@ -216,7 +203,7 @@
 
 /* The related guides, on white. */
 .uf-guide-related {
-  padding: var(--spacing-mXXL) 0;
+  padding-block: var(--spacing-mXXL);
 }
 .uf-guide {
   padding-bottom: var(--spacing-mXXL);
@@ -384,8 +371,8 @@ li:last-of-type > .uf-guide-card:hover {
     display: block;
   }
 }
-.uf-report-banner > .uf-grid {
-  padding: var(--spacing-mXXL) 0;
+.uf-report-grid {
+  padding-block: var(--spacing-mXXL);
 }
 .uf-report-panel {
   padding: var(--spacing-M) var(--spacing-XS);
@@ -409,8 +396,8 @@ li:last-of-type > .uf-guide-card:hover {
   line-height: var(--type-body-lg-line-height);
 }
 @media (--breakpoint-md) {
-  .uf-report-banner > .uf-grid {
-    padding: var(--spacing-dXXL) 0;
+  .uf-report-grid {
+    padding-block: var(--spacing-dXXL);
   }
   .uf-report-panel {
     padding: var(--spacing-L);
@@ -421,10 +408,6 @@ li:last-of-type > .uf-guide-card:hover {
 }
 
 /* Guide tiles (GuideTileGrid, CustomGuideTile). */
-.uf-guide-tile-grid > * {
-  grid-column: col 1 / content-end;
-  min-width: 0;
-}
 .uf-guide-tiles {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

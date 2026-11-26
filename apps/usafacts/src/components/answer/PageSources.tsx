@@ -6,6 +6,8 @@ import { Panel } from "../modal/Panel";
 import { htmlDoc } from "../text/html-doc";
 import { publicHref, withScheme } from "../../links";
 import { part } from "../../fidelity";
+import { GridItem } from "../layout/GridItem";
+import { LayoutGrid } from "../layout/LayoutGrid";
 
 /** An article's own sources, as it stores them: no references (SHELL-4). */
 interface InlineSource {
@@ -135,8 +137,8 @@ export default function PageSources(props: { datasets?: unknown; sources?: unkno
   const notes = () => Boolean(props.methodology?.trim()) || Boolean(props.ai);
   return (
     <Show when={agencies().length > 0 || !props.brief}>
-      <div class="uf-sources-band" data-wide={props.wide ? "" : undefined}>
-        <section class="uf-page-sources" aria-label="Sources" {...part("sources")}>
+      <LayoutGrid class="uf-sources-band">
+        <GridItem as="section" class="uf-page-sources" desktop={{ col: props.wide ? "4 / 10" : "3 / 11" }} aria-label="Sources" {...part("sources")}>
           <Show when={!props.brief}>
             <div class="uf-sources-part">
               <h2>Methodology</h2>
@@ -173,8 +175,8 @@ export default function PageSources(props: { datasets?: unknown; sources?: unkno
               </div>
             </div>
           </Show>
-        </section>
-      </div>
+        </GridItem>
+      </LayoutGrid>
     </Show>
   );
 }

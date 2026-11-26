@@ -4,6 +4,7 @@ import { Icon } from "../../icons/Icon";
 import BasicCard from "../cards/BasicCard";
 import { PageCards, shown } from "../related/cards";
 import { Trending, exampleTerms, searchHref } from "./Trending";
+import { LayoutGrid } from "../layout/LayoutGrid";
 
 interface Listed {
   total?: number;
@@ -25,7 +26,7 @@ export default function SearchShell(props: { fields: Record<string, unknown>; qu
   const terms = createMemo(() => exampleTerms(props.queries?.examples));
   return (
     <article class="uf-search-page">
-      <div class="uf-grid uf-search-grid">
+      <LayoutGrid class="uf-search-layout" gridClass="uf-search-grid">
         <form class="uf-search-form" action="/search" method="get" role="search" {...part("search-form")}>
           <input id="search-field" class="uf-search-input" name="query" type="text" aria-label="Search USAFacts content" placeholder="Ask a question or search" enterkeyhint="go" value={query()} autofocus={!query()} />
           <button type="submit" class="uf-search-submit" aria-label="Submit search">
@@ -64,7 +65,7 @@ export default function SearchShell(props: { fields: Record<string, unknown>; qu
             </Show>
           </div>
         </Show>
-      </div>
+      </LayoutGrid>
     </article>
   );
 }

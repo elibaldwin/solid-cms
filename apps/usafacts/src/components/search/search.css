@@ -7,7 +7,7 @@
   row-gap: var(--spacing-L);
 }
 .uf-search-grid > * {
-  grid-column: col 1 / content-end;
+  grid-column: 1 / -1;
   min-width: 0;
 }
 .uf-search-form {
@@ -249,12 +249,11 @@
   .uf-search-page {
     padding-bottom: var(--spacing-dXXL);
   }
-  /* 842 px in all, with no margins of its own, as live's grid there. */
-  .uf-search-grid {
-    --uf-grid-cols: 1;
-    --uf-grid-margin: 0px;
+  /* 842 px in all, with no margins of their own: live's wrapper is lg:max-w-[842px] lg:!grid-cols-1. */
+  .uf-search-layout {
+    padding-inline: 0;
     max-width: 52.625rem;
-    margin: 0 auto;
+    margin-inline: auto;
   }
 }
 
@@ -289,10 +288,6 @@
 .uf-search-dialog-body {
   width: 100%;
   padding-top: var(--spacing-S);
-}
-.uf-search-dialog-inner {
-  grid-column: col 1 / content-end;
-  min-width: 0;
 }
 .uf-search-dialog-row {
   display: flex;
@@ -404,9 +399,6 @@
   }
 }
 @media (--breakpoint-lg) {
-  .uf-search-dialog-inner {
-    grid-column: col 2 / col 12;
-  }
   .uf-trending:not([data-wide]) .uf-trending-list {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }

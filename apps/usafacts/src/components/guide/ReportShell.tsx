@@ -3,6 +3,8 @@ import { Image } from "@cms/solid/image";
 import { imageOf } from "./anchor";
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
+import { GridItem } from "../layout/GridItem";
+import { LayoutGrid } from "../layout/LayoutGrid";
 
 /**
  * A report (SHELL-5): its banner, the title and the line under it on a white panel over the report's image (its
@@ -17,8 +19,8 @@ export default function ReportShell(props: { fields: Record<string, unknown>; ch
       <header class="uf-report-banner">
         <Image class={phone() ? "uf-report-image uf-report-image-wide" : "uf-report-image"} asset={image()} alt="" loading="eager" />
         <Image class="uf-report-image uf-report-image-phone" asset={phone()} alt="" loading="eager" />
-        <div class="uf-grid">
-          <div class="uf-report-panel">
+        <LayoutGrid class="uf-report-grid">
+          <GridItem class="uf-report-panel" desktop={{ col: "3 / 11" }}>
             <h1 class="uf-report-title" data-cms-edit={editable("title")}>
               {text("title")}
             </h1>
@@ -27,8 +29,8 @@ export default function ReportShell(props: { fields: Record<string, unknown>; ch
                 {text("description")}
               </p>
             </Show>
-          </div>
-        </div>
+          </GridItem>
+        </LayoutGrid>
       </header>
       {props.children}
     </article>

@@ -2,6 +2,7 @@ import { editable } from "@cms/solid/edit";
 import { createMemo, Show } from "solid-js";
 import { PageCards, shown } from "./cards";
 import { publicHref } from "../../links";
+import { LayoutGrid } from "../layout/LayoutGrid";
 
 interface Category {
   name?: string;
@@ -46,7 +47,7 @@ export default function TagIndexShell(props: { fields: Record<string, unknown>; 
   const pages = () => list().pages ?? 1;
   return (
     <article class="uf-tag-index">
-      <div class="uf-grid">
+      <LayoutGrid gridClass="uf-tag-index-grid">
         <header class="uf-tag-index-header">
           <Show when={category()}>
             {(value) => (
@@ -86,7 +87,7 @@ export default function TagIndexShell(props: { fields: Record<string, unknown>; 
             </nav>
           </Show>
         </div>
-      </div>
+      </LayoutGrid>
     </article>
   );
 }

@@ -297,8 +297,8 @@
 }
 
 /* A tag's index (SHELL-7) on the layout grid: the title and description, then the rows and the pages of them. */
-.uf-tag-index .uf-grid > * {
-  grid-column: col 1 / content-end;
+.uf-tag-index-grid > * {
+  grid-column: 1 / -1;
   min-width: 0;
 }
 .uf-tag-index-header {
@@ -580,7 +580,7 @@
   row-gap: var(--spacing-mXL);
 }
 .uf-topic-grid > * {
-  grid-column: col 1 / content-end;
+  grid-column: 1 / -1;
   min-width: 0;
 }
 .uf-topic-header {
@@ -664,11 +664,10 @@
   .uf-topic {
     padding-bottom: var(--spacing-dXXL);
   }
-  /* 842 px in all, with no margins of its own, as live's grid there. */
-  .uf-topic-grid {
-    --uf-grid-cols: 1;
-    --uf-grid-margin: 0px;
+  /* 842 px in all, with no margins of their own: live's wrapper is lg:max-w-[842px] lg:!grid-cols-1. */
+  .uf-topic-layout {
+    padding-inline: 0;
     max-width: 52.625rem;
-    margin: 0 auto;
+    margin-inline: auto;
   }
 }

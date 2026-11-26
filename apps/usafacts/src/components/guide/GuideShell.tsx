@@ -7,6 +7,8 @@ import GuidesList, { type GuideLink } from "./GuidesList";
 import { publicHref } from "../../links";
 import { Icon } from "../../icons/Icon";
 import { part } from "../../fidelity";
+import { GridItem } from "../layout/GridItem";
+import { LayoutGrid } from "../layout/LayoutGrid";
 
 interface Block {
   id: string;
@@ -58,8 +60,8 @@ export default function GuideShell(props: { fields: Record<string, unknown>; que
     <article class="uf-guide">
       <header class="uf-guide-header" {...part("banner")}>
         <Image class="uf-guide-header-image" asset={imageOf(props.fields.cardImage)} alt="" loading="eager" />
-        <div class="uf-grid">
-          <div class="uf-guide-header-card">
+        <LayoutGrid class="uf-guide-header-grid">
+          <GridItem class="uf-guide-header-card" desktop={{ col: "3 / 11" }}>
             <Show when={trail().length > 0}>
               <nav class="uf-trail" data-separator="dot" aria-label="Breadcrumb">
                 <ol>
@@ -84,43 +86,43 @@ export default function GuideShell(props: { fields: Record<string, unknown>; que
             <h1 class="uf-guide-title" data-cms-edit={editable("title")}>
               {text("title")}
             </h1>
-          </div>
-        </div>
+          </GridItem>
+        </LayoutGrid>
       </header>
-      <div class="uf-guide-body">
-        <div class="uf-grid">
-          <div class="uf-guide-intro">
-            <h2>Intro</h2>
-            <p class="uf-guide-description" data-cms-edit={editable("description")}>
-              {text("description")}
-            </p>
-            <Show when={sections().length > 0}>
-              <details class="uf-jump">
-                <summary>
-                  Jump to
-                  <Icon name="arrow-down-16" class="uf-jump-caret" />
-                </summary>
-                <ul>
-                  <For each={sections()}>
-                    {(section) => (
-                      <li>
-                        <a href={`#${section.anchor}`}>{section.title}</a>
-                      </li>
-                    )}
-                  </For>
-                </ul>
-              </details>
-            </Show>
-          </div>
-          <div class="uf-guide-sections">{props.children}</div>
-        </div>
-      </div>
+      <LayoutGrid class="uf-guide-body">
+        <GridItem class="uf-guide-intro" desktop={{ col: "3 / 11" }}>
+          <h2>Intro</h2>
+          <p class="uf-guide-description" data-cms-edit={editable("description")}>
+            {text("description")}
+          </p>
+          <Show when={sections().length > 0}>
+            <details class="uf-jump">
+              <summary>
+                Jump to
+                <Icon name="arrow-down-16" class="uf-jump-caret" />
+              </summary>
+              <ul>
+                <For each={sections()}>
+                  {(section) => (
+                    <li>
+                      <a href={`#${section.anchor}`}>{section.title}</a>
+                    </li>
+                  )}
+                </For>
+              </ul>
+            </details>
+          </Show>
+        </GridItem>
+        <GridItem class="uf-guide-sections" desktop={{ col: "3 / 11" }}>
+          {props.children}
+        </GridItem>
+      </LayoutGrid>
       <Show when={related().length > 0}>
-        <div class="uf-guide-related">
-          <div class="uf-grid">
+        <LayoutGrid class="uf-guide-related">
+          <GridItem desktop={{ col: "3 / 11" }}>
             <GuidesList heading="Explore other guides" guides={related()} mark={part("parent-guides")} />
-          </div>
-        </div>
+          </GridItem>
+        </LayoutGrid>
       </Show>
     </article>
   );
