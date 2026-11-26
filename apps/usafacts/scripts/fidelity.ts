@@ -269,7 +269,9 @@ async function storedTypes(): Promise<Map<string, Map<string, string>>> {
       const visit = (blocks: readonly Block[]) => {
         for (const block of walkBlocks(blocks)) {
           types.set(block.id, block.type);
-          if (liveWrapperStyles(block) !== block.styles) standIns.add(block.id);
+          // Styles live drops leave the block as it is: only styles the stand-in rule rewrote make it one.
+          const output = liveWrapperStyles(block);
+          if (output && output !== block.styles) standIns.add(block.id);
           const look = lookOf(block);
           if (look) looks.set(block.id, look);
           const id = block.type === FRAGMENT ? block.props.fragment : undefined;

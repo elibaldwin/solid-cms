@@ -36,8 +36,10 @@ test("SEO-4: a duplicate fills a field only where the first source is empty, and
   expect(done!.entry.data.seoDescription).toBe("The SEO one.");
   expect(notes.find((note) => note.key === "fold.differs.basic.seoDescription.shareDescription")?.sample).toContain("p1");
   expect(run({ seoMetadata: { description: "Same." }, shareDescription: "Same." }).notes.map((note) => note.key)).toContain("fold.same.basic.seoDescription.shareDescription");
-  // A page left indexable stores no change and notes nothing.
-  expect(run({ indexable: true }).notes.filter((note) => note.key.startsWith("fold.basic.seoNoindex"))).toEqual([]);
+  // A page left indexable isn't counted with the hidden ones, but its value is said, so the round trip finds it carried.
+  const shown = run({ indexable: true }).notes;
+  expect(shown.filter((note) => note.key.startsWith("fold.basic.seoNoindex"))).toEqual([]);
+  expect(shown.find((note) => note.key === "fold.default.basic.seoNoindex.indexable")).toMatchObject({ sample: "p1" });
 });
 
 test("SEO-1: an entry of a model that is only a field group isn't loaded, and is said", () => {

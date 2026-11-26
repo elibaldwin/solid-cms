@@ -367,8 +367,9 @@ export function transformEntry(model: BuilderModel, entry: BuilderEntry, ctx: Tr
     if (!first) continue;
     const next = value(field, first.raw, first.from);
     if (next !== undefined) data[name] = next;
-    // A switch left at its default isn't a value carried.
-    if (!(typeof first.raw === "boolean" && first.raw === false)) ctx.notes.add(`fold.${model.name}.${name}.${first.from}`, "folded", `values of "${model.name}.${first.from}", stored as ${name}`, entry.id, { entry: entry.id, path: first.from });
+    // A switch left at its default is said apart, so the count of values carried is the count set.
+    if (typeof first.raw === "boolean" && first.raw === false) ctx.notes.add(`fold.default.${model.name}.${name}.${first.from}`, "folded", `values of "${model.name}.${first.from}" that leave ${name} off`, entry.id, { entry: entry.id, path: first.from });
+    else ctx.notes.add(`fold.${model.name}.${name}.${first.from}`, "folded", `values of "${model.name}.${first.from}", stored as ${name}`, entry.id, { entry: entry.id, path: first.from });
     for (const other of held.slice(1)) {
       const same = JSON.stringify(other.raw) === JSON.stringify(first.raw);
       ctx.notes.add(

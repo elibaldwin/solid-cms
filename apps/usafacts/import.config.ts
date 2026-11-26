@@ -27,6 +27,7 @@ export default {
     "basic-page": seoFold({ description: ["shareDescription"], image: ["shareImage"] }),
     "explanser-page": seoFold(),
     "guide-page": seoFold({ title: ["browserTitle"] }),
+    "tag-index-page": seoFold(),
   },
   // REL-1: an answer's or explainer's update status, which its lists show ("Updates monthly"), lives in a block.
   fromBlocks: {
