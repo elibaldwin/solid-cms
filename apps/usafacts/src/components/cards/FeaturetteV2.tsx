@@ -6,7 +6,8 @@ import { publicHref } from "../../links";
 /** A wide link to a page (HOME-1): its title, a line about it and a button, with a picture beside them from lg up. */
 export default function FeaturetteV2(props: { title?: string; subtitle?: string; image?: ImageAsset; url?: string; buttonText?: string; openInNewWindow?: boolean; id?: string; class?: string }) {
   return (
-    <a id={props.id} class={["uf-featurette", props.class]} href={publicHref(props.url || undefined)} target={props.openInNewWindow ? "_blank" : undefined} rel={props.openInNewWindow ? "noreferrer" : undefined}>
+    <div id={props.id} class={["uf-featurette", props.class]}>
+    <a class="uf-featurette-link" href={publicHref(props.url || undefined)} target={props.openInNewWindow ? "_blank" : undefined} rel={props.openInNewWindow ? "noreferrer" : undefined}>
       <span class="uf-featurette-text">
         <span class="uf-featurette-title" data-cms-edit={editable("title")}>
           {props.title}
@@ -22,5 +23,6 @@ export default function FeaturetteV2(props: { title?: string; subtitle?: string;
       </span>
       <Image class="uf-featurette-image" asset={props.image} alt="" sizes="(min-width: 64rem) 41.75rem, 100vw" />
     </a>
+    </div>
   );
 }

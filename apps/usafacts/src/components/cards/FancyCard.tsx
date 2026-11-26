@@ -31,6 +31,9 @@ export default function FancyCard(props: {
         when={pictures()}
         fallback={
           <span class="uf-fancy-card-art">
+            <svg class="uf-fancy-card-wave" viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M0 40C60 0 110 0 160 30S250 70 300 10V120H0Z" fill="currentColor" />
+            </svg>
             <Image class="uf-fancy-card-icon" asset={props.icon} alt="" sizes="9rem" />
           </span>
         }

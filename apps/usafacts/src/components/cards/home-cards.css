@@ -29,14 +29,14 @@
   height: 15rem;
   background: var(--fancy-art);
 }
-.uf-fancy-card-art::before {
-  content: "";
+/* The wave, an element as live's is: from md up it is a little larger at rest and settles on hover. */
+.uf-fancy-card-wave {
   position: absolute;
   inset: auto 0 0;
   height: 62%;
-  background: var(--fancy-bg);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 120' preserveAspectRatio='none'%3E%3Cpath d='M0 40C60 0 110 0 160 30S250 70 300 10V120H0Z'/%3E%3C/svg%3E") center bottom / 100% 100% no-repeat;
-  transform: scale(1.1);
+  display: block;
+  width: 100%;
+  color: var(--fancy-bg);
   transform-origin: bottom;
   transition: transform 0.3s ease-in-out;
 }
@@ -57,9 +57,6 @@
 }
 .uf-fancy-card-pictures .uf-fancy-card-desktop {
   display: none;
-}
-.uf-fancy-card:is(:hover, :focus-visible) .uf-fancy-card-art::before {
-  transform: scale(1);
 }
 .uf-fancy-card:is(:hover, :focus-visible) .uf-fancy-card-icon {
   transform: scale(0.9);
@@ -144,6 +141,12 @@
   .uf-fancy-card:is(:hover, :focus-visible) .uf-fancy-card-desktop {
     transform: scale(1);
   }
+  .uf-fancy-card-wave {
+    transform: scale(1.1);
+  }
+  .uf-fancy-card:is(:hover, :focus-visible) .uf-fancy-card-wave {
+    transform: scale(1);
+  }
   .uf-fancy-card-title,
   .uf-fancy-card-description {
     display: -webkit-box;
@@ -162,19 +165,23 @@
   }
 }
 
-/* FeaturetteV2: a wide grey link, its words and button, and a picture beside them from lg up. */
+/* FeaturetteV2: a wide grey box holding its link, its words and button, and a picture beside them from lg up. The box
+   takes the hover's ground, as live's wrapper does; the link inside fills it. */
 .uf-featurette {
-  display: flex;
-  flex-direction: column;
   overflow: hidden;
   border-radius: var(--radius-sm);
   background: var(--color-background-medium);
-  color: var(--color-primary-on-white);
-  text-decoration: none;
   transition: background-color 0.3s;
 }
-.uf-featurette:is(:hover, :focus-visible) {
+.uf-featurette:has(.uf-featurette-link:is(:hover, :focus-visible)) {
   background: var(--palette-grey-50);
+}
+.uf-featurette-link {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  color: var(--color-primary-on-white);
+  text-decoration: none;
 }
 .uf-featurette-text {
   display: flex;
@@ -206,7 +213,7 @@
 .uf-featurette-button {
   margin-top: var(--spacing-XS);
 }
-.uf-featurette:is(:hover, :focus-visible) .uf-featurette-button {
+.uf-featurette-link:is(:hover, :focus-visible) .uf-featurette-button {
   border-color: var(--color-text-highlight);
 }
 .uf-featurette-image {
@@ -222,7 +229,7 @@
   }
 }
 @media (--breakpoint-lg) {
-  .uf-featurette {
+  .uf-featurette-link {
     flex-direction: row;
   }
   .uf-featurette-text {
