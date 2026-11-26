@@ -113,7 +113,7 @@ function measuredPages(): readonly SamplePage[] {
 }
 
 /** What the live side's measure depends on: the collector, the walk, its options, and the recording. Unchanged, it stands. */
-const collectorSource = ["fidelity/collect.ts", "fidelity/record.ts", "fidelity/opened.ts", "fidelity/interact.ts", "fidelity/charts.ts"].map((name) => readFileSync(join(import.meta.dir, name), "utf8")).join("\n");
+const collectorSource = ["fidelity/collect.ts", "fidelity/record.ts", "fidelity/opened.ts", "fidelity/interact.ts", "fidelity/charts.ts", "fidelity/motion.ts"].map((name) => readFileSync(join(import.meta.dir, name), "utf8")).join("\n");
 async function liveHash(dir: string): Promise<string> {
   const meta = await readMeta(dir);
   return createHash("sha256").update(collectorSource).update(JSON.stringify(LIVE_OPTIONS)).update(meta.at).update(String(statSync(join(dir, "page.har.zip")).size)).digest("hex");

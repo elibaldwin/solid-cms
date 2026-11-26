@@ -4,6 +4,7 @@ import { linksOf } from "./links";
 import { publicHref } from "../../links";
 import { Icon } from "../../icons/Icon";
 import { Panel } from "../modal/Panel";
+import { MOTION_SCRIPT } from "../modal/motion";
 import { part } from "../../fidelity";
 import { InertSignUp } from "../newsletter/newsletter";
 import { SEARCH_DIALOG } from "../search/SearchCard";
@@ -135,6 +136,8 @@ export default function SiteHeader(props: SiteHeaderProps) {
           </details>
           <script>{DISMISS}</script>
           <script>{SLIDE}</script>
+          {/* oxlint-disable-next-line solid/no-innerhtml -- the app's own script (ANIM-3). */}
+          <script innerHTML={MOTION_SCRIPT} />
         </nav>
         <div class="uf-header-end">
           <a class="uf-header-about" href="/about-usafacts">

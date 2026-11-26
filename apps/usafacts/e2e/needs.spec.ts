@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { e2eDatabase, expect, test } from "@cms/e2e";
+import { e2eDatabase, expect, openEditor, test } from "@cms/e2e";
 
 // NEEDS-3: a component shows the data a nested reference gave it, and shows it anew when the referenced entry is
 // published with a new value: on the published page, and in the editor. A reader sees no placeholder (COVER-3).
@@ -17,9 +17,7 @@ test("NEEDS-3: a published answer page and the editor's preview follow a newslet
   await expect.poll(async () => (await request.get("/answers/rain/cook")).text(), { timeout: 10_000 }).toContain("The storm letter");
 
   // The editor's preview shows the same.
-  await page.goto("/admin");
-  await page.getByRole("link", { name: /Rain in \/answers\/rain\/cook/ }).first().click();
-  const frame = () => page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
-  await expect.poll(() => page.frames().some((candidate) => candidate.url().includes("/admin/preview"))).toBe(true);
-  await expect(frame().locator(".uf-nl-inline .uf-nl-title")).toHaveText("The storm letter");
+  // Opened by its id: other specs' fixtures can push it off the dashboard's recent pages.
+  const frame = await openEditor(page, `e${"9".padStart(31, "0")}`);
+  await expect(frame.locator(".uf-nl-inline .uf-nl-title")).toHaveText("The storm letter");
 });

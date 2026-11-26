@@ -93,12 +93,12 @@ const hashOf = (text: string) => {
  * for each match, from the question's places (`places`) or, in a short list, from its own rows; without script the
  * field isn't offered (PLACES-4). A page carries the places and the script once.
  */
-export function PickerSheet(props: { id: string; groups: readonly PickGroup[]; label: string; current?: string; hint?: string; places?: PlaceBlock; missing?: PickMissing }): JSX.Element {
+export function PickerSheet(props: { id: string; groups: readonly PickGroup[]; label: string; current?: string; hint?: string; places?: PlaceBlock; missing?: PickMissing; motion?: "seo" }): JSX.Element {
   const data = () => (props.places ? scriptJson(props.places) : undefined);
   const dataId = () => (data() ? `uf-places-${hashOf(data()!)}` : undefined);
   const missing = () => props.missing ?? { lead: "Sorry, nothing in this list matches", rest: ". Try another name." };
   return (
-    <dialog id={props.id} class="uf-modal uf-picker-sheet" data-side="left" data-size="panel" closedby="any" aria-label={props.label} data-places={dataId()}>
+    <dialog id={props.id} class="uf-modal uf-picker-sheet" data-side="left" data-size="panel" closedby="any" aria-label={props.label} data-places={dataId()} data-motion={props.motion}>
       <div class="uf-modal-head uf-picker-head">
         <span />
         <button type="button" class="uf-modal-close" data-look="ring" command="close" commandfor={props.id} aria-label="Close">
@@ -182,7 +182,7 @@ export default function TitlePicker(props: { titleHtml?: string; title?: string;
           </button>
         </span>
       </label>
-      <PickerSheet id={sheet} groups={props.groups} label={props.label} current={parts()!.picked.trim()} hint={props.hint} places={props.places} missing={props.missing} />
+      <PickerSheet id={sheet} groups={props.groups} label={props.label} current={parts()!.picked.trim()} hint={props.hint} places={props.places} missing={props.missing} motion="seo" />
       {parts()!.after}
     </Show>
   );

@@ -1,0 +1,158 @@
+/*
+ * Motion (ANIM-1, ANIM-2): each modal surface opens and closes as the live one does, with the live site's values (its
+ * Tailwind config, modal.utils.ts and seo-modal.tsx, read for their values): 0.3 s, ease-out; a side panel from the foot
+ * on a phone and across its own width from md up, the phone menu across at every width, explain-this-chart up from the
+ * foot and, from lg, 140 px while fading, the floating video player and search fading in place from lg (the search's
+ * trending list rising after it), a video's lightbox still, and every backdrop fading. The
+ * surfaces live draws with its SEO modal fade as they move and ease in as they go. Opening is @starting-style; closing is
+ * a transition of display and overlay (Chrome and Edge today; elsewhere ANIM-3's script holds the close). A surface held
+ * open while it closes (data-closing) takes the closed pose, so the motion is defined once. None with reduced motion.
+ */
+:root {
+  --motion-time-surface: 0.3s;
+  --motion-time-rise: 0.25s;
+  --motion-rise: 8.75rem;
+  --motion-rise-small: 1.25rem;
+  --motion-drop: 0.625rem;
+  --motion-time-menu: 0.2s;
+  --motion-time-unfold: 0.5s;
+  /* Tailwind's ease-out and ease-in, which live's SEO modal names. */
+  --motion-ease-out-tw: cubic-bezier(0, 0, 0.2, 1);
+  --motion-ease-in-tw: cubic-bezier(0.4, 0, 1, 1);
+}
+:is(.uf-modal, .uf-video-float, .uf-video-lightbox, .uf-search-dialog, .uf-sheet, .cms-annotation-note) {
+  --motion-time: var(--motion-time-surface);
+  --motion-away: 0 100%;
+  --motion-fade: 1;
+  --motion-ease: ease-out;
+  --motion-close-ease: ease-out;
+  --motion-behind-ease: ease-out;
+  translate: 0 0;
+  opacity: 1;
+  transition:
+    translate var(--motion-time) var(--motion-ease),
+    opacity var(--motion-time) var(--motion-ease),
+    display var(--motion-time),
+    overlay var(--motion-time);
+  transition-behavior: allow-discrete;
+}
+:is(.uf-modal, .uf-video-float, .uf-video-lightbox, .uf-search-dialog):is(:not([open]), [data-closing]),
+:is(.uf-sheet, .cms-annotation-note):not(:popover-open) {
+  translate: var(--motion-away);
+  opacity: var(--motion-fade);
+  transition-timing-function: var(--motion-close-ease);
+}
+@starting-style {
+  :is(.uf-modal, .uf-video-float, .uf-video-lightbox, .uf-search-dialog)[open],
+  :is(.uf-sheet, .cms-annotation-note):popover-open {
+    translate: var(--motion-away);
+    opacity: var(--motion-fade);
+  }
+}
+:is(.uf-modal, .uf-video-float, .uf-video-lightbox, .uf-search-dialog, .uf-sheet, .cms-annotation-note)::backdrop {
+  opacity: 1;
+  transition:
+    opacity var(--motion-time, var(--motion-time-surface)) var(--motion-behind-ease, ease-out),
+    display var(--motion-time, var(--motion-time-surface)),
+    overlay var(--motion-time, var(--motion-time-surface));
+  transition-behavior: allow-discrete;
+}
+:is(.uf-modal, .uf-video-float, .uf-video-lightbox, .uf-search-dialog):is(:not([open]), [data-closing])::backdrop,
+:is(.uf-sheet, .cms-annotation-note):not(:popover-open)::backdrop {
+  opacity: 0;
+}
+@starting-style {
+  :is(.uf-modal, .uf-video-float, .uf-video-lightbox, .uf-search-dialog)[open]::backdrop,
+  :is(.uf-sheet, .cms-annotation-note):popover-open::backdrop {
+    opacity: 0;
+  }
+}
+
+/* Side panels and the brand articles' sheet (live's left and right): from the foot on a phone, across from md up. */
+@media (--breakpoint-md) {
+  :is(.uf-modal, .uf-sheet, .cms-annotation-note) {
+    --motion-away: 100% 0;
+  }
+  .uf-modal[data-side="left"] {
+    --motion-away: -100% 0;
+  }
+}
+/* The phone menu (full-left): across at every width. */
+.uf-modal.uf-menu-sheet {
+  --motion-away: -100% 0;
+}
+/* What live draws with its SEO modal: the title's pickers, the annotations and explain-this-chart fade as they move,
+   in Tailwind's easings, easing in as they go; their backdrop eases out both ways. */
+:is(.uf-modal[data-motion="seo"], .uf-modal.uf-described, .uf-modal.uf-sources-sheet, .cms-annotation-note) {
+  --motion-fade: 0;
+  --motion-ease: var(--motion-ease-out-tw);
+  --motion-close-ease: var(--motion-ease-in-tw);
+  --motion-behind-ease: var(--motion-ease-out-tw);
+}
+/* Explain this chart (full): from the foot, and from lg a short rise. */
+.uf-modal.uf-described {
+  --motion-away: 0 100%;
+}
+@media (--breakpoint-lg) {
+  .uf-modal.uf-described {
+    --motion-away: 0 var(--motion-rise);
+  }
+}
+/* A video's lightbox (live's video modal: full, its own motion at no time): only its backdrop fades. */
+.uf-video-lightbox {
+  --motion-away: 0 0;
+  --motion-fade: 0;
+  transition-duration: 0s, 0s, var(--motion-time), var(--motion-time);
+}
+/* The floating ones, the video player and the search: from the foot on a phone; from lg they fade in place. */
+@media (--breakpoint-lg) {
+  :is(.uf-video-float, .uf-search-dialog) {
+    --motion-away: 0 0;
+    --motion-fade: 0;
+  }
+}
+/* The search's trending heading and items rise into place once it has opened (trending-content.tsx). */
+@keyframes uf-rise-in {
+  from {
+    translate: 0 var(--motion-rise-small);
+    opacity: 0;
+  }
+  to {
+    translate: 0 0;
+    opacity: 1;
+  }
+}
+.uf-search-dialog[open] :is(.uf-trending-heading, .uf-trending-item) {
+  animation: uf-rise-in var(--motion-time-rise) ease-out var(--motion-time-rise) both;
+}
+/* What opens in place: a chart's download menu drops in (Radix's menu, 0.2 s), and the agencies past the first two come
+   down into place (collapse-inner-open, 0.5 s). A details element closes at once. */
+@keyframes uf-drop-in {
+  from {
+    translate: 0 calc(-1 * var(--uf-drop, var(--motion-drop)));
+    opacity: 0;
+  }
+  to {
+    translate: 0 0;
+    opacity: 1;
+  }
+}
+.uf-chart-download[open] > .uf-chart-downloads {
+  animation: uf-drop-in var(--motion-time-menu) ease-out both;
+}
+:is(.uf-sources-footer-more[open] > .uf-sources-footer-list, .uf-agency-more[open] > ul) {
+  --uf-drop: var(--motion-rise-small);
+  animation: uf-drop-in var(--motion-time-unfold) ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .uf-search-dialog[open] :is(.uf-trending-heading, .uf-trending-item),
+  .uf-chart-download[open] > .uf-chart-downloads,
+  .uf-sources-footer-more[open] > .uf-sources-footer-list,
+  .uf-agency-more[open] > ul {
+    animation: none;
+  }
+  :is(.uf-modal, .uf-video-float, .uf-video-lightbox, .uf-search-dialog, .uf-sheet, .cms-annotation-note),
+  :is(.uf-modal, .uf-video-float, .uf-video-lightbox, .uf-search-dialog, .uf-sheet, .cms-annotation-note)::backdrop {
+    transition: none;
+  }
+}

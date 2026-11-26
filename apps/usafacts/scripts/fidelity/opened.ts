@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { join } from "node:path";
 import { collect, type Box, type Collected, type CollectOptions } from "./collect";
 import { slug } from "./record";
+import { captureMotion, classifyMotion, type MotionRead } from "./motion";
 
 /** Where the shot of a state, as it stands open, is kept. */
 export const stateShotOf = (pagesDir: string, path: string, side: string, width: number, state: string) => join(pagesDir, slug(path), `${side}-${width}.state-${state.replace("/", "--")}.jpg`);
@@ -103,6 +104,8 @@ export interface StateResult {
   behind?: { color: string; filter: string };
   /** Where its control stood on the screen when it was pressed. */
   control?: Box;
+  /** ANIM-4: the surface's motion as it opened and as Escape closed it, as each side declares it. */
+  motion?: { open: MotionRead[]; close?: MotionRead[] };
   /** Requests the opening asked for that the recording lacks (FID-9: a page is retaken only for these), and what they were. */
   refused: number;
   refusedUrls?: string[];
@@ -267,11 +270,35 @@ export async function measureStates(page: Page, options: { path: string; side: "
     const { clicked: _clicked, ...result } = opened;
     const asked = options.refusedSince() - refusedBefore;
     results.push({ name: state.name, ...result, refused: asked, ...(asked && options.refusedList ? { refusedUrls: [...new Set(options.refusedList().slice(refusedBefore))] } : {}) });
+    const stateResult = results.at(-1)!;
     if (opened.opened && state.nested) {
       const inner = options.side === "live" ? state.nested.live : state.nested.here;
       const nested = await openOne(page, `${state.name}/${state.nested.name}`, "click", inner, "[data-fid-outer]", options);
       const { clicked: _nestedClicked, ...nestedResult } = nested;
       results.push({ name: `${state.name}/${state.nested.name}`, ...nestedResult, refused: 0 });
+    }
+    // ANIM-4: what closing it with Escape sets moving, read before the page is loaded again.
+    if (opened.opened && state.how === "click" && stateResult.motion) {
+      await page.keyboard.press("Escape").catch(() => {});
+      // Where Escape sets nothing moving (focus outside a surface that listens for it), its own close button is pressed.
+      const moving = await page.evaluate(captureMotion).catch(() => 0);
+      // It is looked for from the surface's fixed container, which holds the close where the surface is only its list.
+      const marked = moving
+        ? false
+        : await page
+            .evaluate(() => {
+              let box = document.querySelector("[data-fid-outer]");
+              while (box && box.parentElement && getComputedStyle(box).position !== "fixed" && box.tagName !== "DIALOG") box = box.parentElement;
+              const close = box?.querySelector(":is(button, [role='button']):is([aria-label*='close' i], :has([aria-label*='close' i]))");
+              close?.setAttribute("data-fid-close", "");
+              return Boolean(close);
+            })
+            .catch(() => false);
+      if (marked) {
+        await page.locator("[data-fid-close]").first().click({ timeout: 2000 }).catch(() => {});
+        await page.evaluate(captureMotion).catch(() => 0);
+      }
+      stateResult.motion.close = await page.evaluate(classifyMotion, { selector: "[data-fid-outer]", closing: true }).catch(() => []);
     }
     await page.evaluate(clearMarks).catch(() => {});
     await page.mouse.move(0, 0).catch(() => {});
@@ -329,6 +356,8 @@ async function openOne(page: Page, name: string, how: "click" | "hover", opener:
   } catch (error) {
     return { opened: false, why: `couldn't ${how} its control: ${plainReason(String(error))}` };
   }
+  // ANIM-4: what the press set moving, kept before it settles, and sorted once the surface is known.
+  await page.evaluate(captureMotion).catch(() => 0);
   await page.waitForTimeout(how === "hover" ? 600 : 300);
   await settleMotion(page);
   // Images in what just opened load once it shows (lazy in a closed dialog): they are waited for, on both sides.
@@ -338,6 +367,7 @@ async function openOne(page: Page, name: string, how: "click" | "hover", opener:
   const surface = await page.evaluate(markSurface, { within }).catch(() => null);
   await page.evaluate(() => document.querySelector("[data-fid-opener]")?.removeAttribute("data-fid-opener")).catch(() => {});
   if (!surface) return { opened: false, why: "nothing showed", clicked: true };
+  const opening = await page.evaluate(classifyMotion, { selector: "[data-fid-surface]", closing: false }).catch(() => [] as MotionRead[]);
   const collected: Collected = await page.evaluate(collect, { ...options.collectOptions, partAttribute: null, partSelectors: { [part]: "[data-fid-surface]" } });
   const own = onlyPart(collected, part);
   options.into.runs.push(...own.runs);
@@ -354,7 +384,7 @@ async function openOne(page: Page, name: string, how: "click" | "hover", opener:
         element?.setAttribute("data-fid-outer", "");
       })
       .catch(() => {});
-  return { opened: true, screen: surface.screen, view: surface.view, behind: surface.behind, control: pressedAt };
+  return { opened: true, screen: surface.screen, view: surface.view, behind: surface.behind, control: pressedAt, motion: { open: opening } };
 }
 
 /**

@@ -9,9 +9,15 @@ const [url] = process.argv.slice(2);
 const db = createPostgresDb(url!, { max: 4 });
 const cms = createCms({ config, db });
 const id = (n: number) => `y${String(n).padStart(31, "0")}`;
+// Two specs may make it at once (places and motion): an entry the other made first is saved instead.
 const put = async (type: string, n: number, data: Record<string, unknown>) => {
-  if (await cms.get(id(n))) await cms.save(id(n), data);
-  else await cms.create(type, data, { id: id(n) });
+  try {
+    if (await cms.get(id(n))) await cms.save(id(n), data);
+    else await cms.create(type, data, { id: id(n) });
+  } catch (error) {
+    if (!String(error).includes("duplicate key")) throw error;
+    await cms.save(id(n), data);
+  }
   await cms.publish(id(n));
 };
 const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");

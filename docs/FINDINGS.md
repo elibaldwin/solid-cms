@@ -1387,3 +1387,13 @@ On a production build of the full import, the largest question (3,733 places), C
 A place's slug follows from the name its row shows for 3,659 of the 3,688 with a place (98.2%); the 29 others carry theirs (names whose apostrophes and hyphens the address drops: O'Brien, Miami-Dade, St. Mary's). Typing, in headless Chrome on that page: each keystroke is searched and drawn in 0.6 to 10 ms (c 6.5, coun 10.1, county 5.1, seatle 6.9, king county wa 4.3), so typing is immediate. 93 answer pages in 4 questions have a place that doesn't resolve (older pages whose place was renamed) and are left out of the picker, as live leaves them out (DECISIONS 0163).
 
 Fidelity (quick run, then the card again): state:title-picker went from 98.7 to 100 presence at both widths, state:picker-card meets at both, and GeoPickerCard is as before (meets at 390; its 1280 layout miss predates this). Nothing else moved.
+
+## v8 — M46: modal surfaces' motion (ANIM)
+
+The fidelity tool's motion read (ANIM-4), on the sample's pages with a modal state (11 pages; the report's "Motion (ANIM-4)"): 34 state readings the same on both sides, opening and closing, and 10 different:
+
+- The title's picker closing (4): live's reads nothing as it closes: in the replay neither Escape nor its close sets anything moving, so its closing isn't measured. Its opening is the same as ours.
+- An annotation on a phone (2): live's reads no motion as it opens there (at 1280 the two are the same).
+- A chart's download menu closing (4): it is a details element here and closes at once; live's menu fades out in 0.2 s.
+
+Browser tests (motion.spec, dev and prod): for the title's picker, the location card's panel at both widths, the phone menu, the search and the brand articles' sheet, each opens and closes with its motion and ends closed, by CSS and with the closing script forced on; the script holds Escape, the close button and a press outside and gives focus back; reduced motion gives none.

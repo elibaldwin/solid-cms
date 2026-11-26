@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import type { Sideways } from "./sideways";
 import type { Collected } from "./collect";
 import { LEFT_OUT, STATES, stateShotOf, type StateResult } from "./opened";
+import { motionText } from "./motion";
 import { CHART_COMPONENTS, readChartShots, shotFor, type Box } from "./charts";
 import { copyFile, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -107,6 +108,30 @@ function keptSection(results: readonly PageResult[], rules: readonly Rule[]): st
     ...(inner.size ? [...inner].map(([name, paths]) => `- ${name}: ${paths.size} pages`) : ["None."]),
     "",
   ];
+}
+
+/**
+ * ANIM-4: each state's motion as each side declares it, as it opens and as Escape closes it: not scored. A state with no
+ * motion on either side is left out.
+ */
+function motionSection(results: readonly PageResult[]): string[] {
+  const lines = ["## Motion (ANIM-4)", "", "Each opened state's motion, read as it opens and as Escape closes it: the surface's and the backdrop's moves and fades, where they come from or go to, how long they take and their easing. Reported, not scored.", "", "| State | Page | Width | Opening, live | Opening, here | Closing, live | Closing, here | Same |", "|---|---|--:|---|---|---|---|---|"];
+  let same = 0;
+  let differ = 0;
+  for (const state of STATES) {
+    for (const result of results) {
+      const live = result.states?.live.find((each) => each.name === state.name)?.motion;
+      const here = result.states?.here.find((each) => each.name === state.name)?.motion;
+      if (!live && !here) continue;
+      if (!live?.open.length && !here?.open.length && !live?.close?.length && !here?.close?.length) continue;
+      const alike = JSON.stringify(live?.open) === JSON.stringify(here?.open) && JSON.stringify(live?.close ?? []) === JSON.stringify(here?.close ?? []);
+      if (alike) same++;
+      else differ++;
+      lines.push(`| ${state.name} | ${result.path} | ${result.width} | ${motionText(live?.open, false)} | ${motionText(here?.open, false)} | ${motionText(live?.close, true)} | ${motionText(here?.close, true)} | ${alike ? "✓" : ""} |`);
+    }
+  }
+  lines.push("", `${same} the same on both sides, ${differ} different.`, "");
+  return lines;
 }
 
 function statesSection(results: readonly PageResult[]): string[] {
@@ -312,6 +337,7 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
     "",
     ...keptSection(results, options.rules),
     ...statesSection(results),
+    ...motionSection(results),
     ...controlsSection(results),
     "## The commonest mismatches, every component together (MATCH-1)",
     "",
