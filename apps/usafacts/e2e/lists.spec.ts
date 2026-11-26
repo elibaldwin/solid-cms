@@ -78,7 +78,7 @@ test("LIST-1: a topic's listing is made from its category, narrows by a topic in
   await expect(page.getByText("Harbor notes")).toHaveCount(0);
   await expect(page.getByText("Boats in Gull Bay")).toHaveCount(0);
   // "Load More" names the page it asks for, as on the live site.
-  const more = page.locator(".uf-listing-more");
+  const more = page.locator(".uf-topic-more");
   await expect(more).toHaveText("Load More");
   await page.getByRole("link", { name: "Page 2" }).click();
   await expect(page).toHaveURL(/\/harbors\/index\?page=2$/);

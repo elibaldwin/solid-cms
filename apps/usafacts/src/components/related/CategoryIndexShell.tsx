@@ -50,9 +50,9 @@ export default function CategoryIndexShell(props: { fields: Record<string, unkno
   });
   const more = () => (list().page ?? 1) < (list().pages ?? 1);
   return (
-    <article class="uf-listing">
-      <div class="uf-grid uf-listing-grid">
-        <header class="uf-listing-header" {...part("listing-header")}>
+    <article class="uf-topic">
+      <div class="uf-grid uf-topic-grid">
+        <header class="uf-topic-header" {...part("listing-header")}>
           <Show when={category().url}>
             {(url) => (
               <nav class="uf-trail" aria-label="Breadcrumb">
@@ -64,11 +64,11 @@ export default function CategoryIndexShell(props: { fields: Record<string, unkno
               </nav>
             )}
           </Show>
-          <h1 class="uf-listing-title" data-cms-edit={editable("category")}>
+          <h1 class="uf-topic-title" data-cms-edit={editable("category")}>
             {name()} articles
           </h1>
         </header>
-        <div class="uf-index uf-listing-list" {...part("listing")}>
+        <div class="uf-index uf-topic-list" {...part("listing")}>
           <Show when={filters().length > 0}>
             <nav class="uf-filters" aria-label="Content filters">
               <Show when={filters().length > 1}>
@@ -101,7 +101,7 @@ export default function CategoryIndexShell(props: { fields: Record<string, unkno
             <PageCards cards={cards()} tile="Standard" dated />
           </Show>
           <Show when={more()}>
-            <a class="uf-btn uf-listing-more" data-look="outline" href={hrefWith(list().params, { page: String((list().page ?? 1) + 1) })} aria-label={`Page ${(list().page ?? 1) + 1}`}>
+            <a class="uf-btn uf-topic-more" data-look="outline" href={hrefWith(list().params, { page: String((list().page ?? 1) + 1) })} aria-label={`Page ${(list().page ?? 1) + 1}`}>
               Load More
             </a>
           </Show>

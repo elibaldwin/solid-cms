@@ -70,7 +70,7 @@ const LIMIT_MS = 40_000;
 export const LIVE_PARTS: Record<string, string> = {
   header: "body header",
   footer: "footer#site-footer",
-  banner: "main > :has(h1):not(:has(.date-updated)):not([class*='bg-background-medium']):not(:has([data-testid='related-pages-index']))",
+  banner: "main > :has(h1):not(:has(.date-updated)):not([class*='bg-background-medium']):not(:has(> div > div[class*='layout-grid_gridItem'] > [data-testid='related-pages-index']))",
   "date-rail": "main div[class*='layout-grid_gridItem']:has(.date-updated)",
   sources: "main > div[class*='bg-background-medium'] section:has(h2)",
   byline: "main .date-updated > div > span.text-secondary-on-white",

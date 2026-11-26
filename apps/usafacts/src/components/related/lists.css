@@ -498,57 +498,57 @@
 
 /* A topic's listing (LIST-1), as the live site's category index: one column, at most 842 px wide from lg, the category
    and title above the topics, the rows and "Load More". */
-.uf-listing {
+.uf-topic {
   padding: var(--spacing-L) 0;
 }
-.uf-listing-grid {
+.uf-topic-grid {
   row-gap: var(--spacing-mXL);
 }
-.uf-listing-grid > * {
+.uf-topic-grid > * {
   grid-column: col 1 / content-end;
   min-width: 0;
 }
-.uf-listing-header {
+.uf-topic-header {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-XXS);
 }
-.uf-listing-header .uf-trail ol {
+.uf-topic-header .uf-trail ol {
   margin: 0;
   color: var(--color-secondary-on-white);
 }
-.uf-listing-header .uf-trail a {
+.uf-topic-header .uf-trail a {
   transition: color 0.15s;
 }
-.uf-listing-header .uf-trail a:is(:hover, :focus-visible) {
+.uf-topic-header .uf-trail a:is(:hover, :focus-visible) {
   color: var(--color-text-highlight);
 }
-.uf-listing-title {
+.uf-topic-title {
   margin: 0;
   font-size: var(--type-display-1-font-size);
   font-weight: var(--type-display-1-font-weight);
   line-height: var(--type-display-1-line-height);
   letter-spacing: var(--type-display-1-letter-spacing);
 }
-.uf-listing .uf-filters {
+.uf-topic .uf-filters {
   align-items: center;
   margin: 0 0 var(--spacing-XXS);
   padding: 0;
 }
-.uf-listing .uf-filter {
+.uf-topic .uf-filter {
   min-height: 3.25rem;
   color: inherit;
   text-decoration: none;
 }
 /* The chosen topic is black inside the same border, which darkens on hover and turns magenta on focus, as live's. */
-.uf-listing .uf-filter[aria-current="true"] {
+.uf-topic .uf-filter[aria-current="true"] {
   background: var(--color-button-dark);
   color: var(--color-primary-on-dark);
 }
-.uf-listing .uf-filter:hover {
+.uf-topic .uf-filter:hover {
   border-color: var(--color-button-dark);
 }
-.uf-listing .uf-filter:focus-visible {
+.uf-topic .uf-filter:focus-visible {
   border-color: var(--palette-magenta-500);
   outline: var(--focus-outline-width) dashed var(--color-button-dark);
   outline-offset: var(--focus-outline-offset);
@@ -560,7 +560,7 @@
   font-weight: var(--type-body-sm-font-weight);
   line-height: var(--type-body-sm-line-height);
 }
-.uf-listing-more {
+.uf-topic-more {
   width: fit-content;
 }
 .uf-no-results {
@@ -581,15 +581,15 @@
   line-height: var(--type-body-md-line-height);
 }
 @media (--breakpoint-md) {
-  .uf-listing {
+  .uf-topic {
     padding-bottom: var(--spacing-dXL);
   }
 }
 @media (--breakpoint-lg) {
-  .uf-listing {
+  .uf-topic {
     padding-bottom: var(--spacing-dXXL);
   }
-  .uf-listing-grid {
+  .uf-topic-grid {
     --cols: 1;
     max-width: 52.625rem;
     margin: 0 auto;
