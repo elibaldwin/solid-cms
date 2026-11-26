@@ -19,11 +19,11 @@
   .uf-card-lockup[data-columns="6"] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 
+/* Live's card (basic-card.tsx) spaces its parts by their own margins; only the number cards have a gap. */
 .uf-basic-card {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: var(--spacing-XXS);
   height: 100%;
   padding: var(--spacing-S) var(--spacing-XS);
   border-radius: var(--radius-sm);
@@ -116,6 +116,9 @@ a.uf-basic-card:focus-visible {
   gap: var(--spacing-XXS);
 }
 /* Number: the number beside its title. NumberLarge: the number above, in its color. */
+.uf-basic-card:is([data-type="number"], [data-type="numberlarge"]) {
+  gap: var(--spacing-XXS);
+}
 .uf-basic-card[data-type="number"] {
   flex-direction: row;
   justify-content: flex-start;
