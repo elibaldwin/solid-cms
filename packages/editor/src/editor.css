@@ -66,9 +66,11 @@
   min-block-size: 0;
   overflow: auto;
 }
+/* A row is one line: a long type name is cut with an ellipsis, and the whole name shows on hover. */
 .cms-nav-link {
   display: flex;
   align-items: center;
+  min-inline-size: 0;
   gap: var(--cms-space-2);
   block-size: var(--cms-control-h);
   padding-inline: var(--cms-space-2);
@@ -1571,6 +1573,10 @@ button.cms-outline-region[aria-pressed="true"] {
 .cms-table[data-fit] [data-fill] {
   inline-size: 100%;
   max-inline-size: 0;
+}
+/* Two filling columns (a redirect's From and To) share what is left evenly. */
+.cms-table[data-fit]:has(th[data-fill] ~ th[data-fill]) [data-fill] {
+  inline-size: 50%;
 }
 .cms-table[data-fit] .cms-row-actions {
   flex-wrap: nowrap;

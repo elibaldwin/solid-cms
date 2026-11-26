@@ -1,5 +1,5 @@
 import { ASSET_TYPE } from "@cms/core";
-import { Button, Icon, Menu, type IconNode, type MenuItem } from "@cms/ui";
+import { Button, Icon, Menu, fullText, type IconNode, type MenuItem } from "@cms/ui";
 import type { JSX } from "@solidjs/web";
 import { ChevronsUpDown, LayoutTemplate, LogOut, Monitor, Moon, Palette, Sun } from "@cms/ui/icons";
 import { For, Show, createEffect, createSignal } from "solid-js";
@@ -79,7 +79,9 @@ export function AppShell(props: { current: string | null; children: JSX.Element 
   const link = (to: string, label: string, icon: IconNode, current: () => boolean) => (
     <a class="cms-nav-link" aria-current={current() ? "page" : undefined} {...env.router.link(to)}>
       <Icon icon={icon} />
-      {label}
+      <span class="cms-truncate" ref={fullText()}>
+        {label}
+      </span>
     </a>
   );
   const account = (): MenuItem[] => [
