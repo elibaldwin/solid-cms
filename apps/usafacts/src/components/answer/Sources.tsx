@@ -139,3 +139,32 @@ export default function Sources(props: { sources: SourceEntry[] }) {
     </Show>
   );
 }
+
+/**
+ * The sources in one line, as live's interactive charts give them (sources-inline.tsx): "Source:" and the agencies, the
+ * first two named, each a link to the agency where it has an address.
+ */
+export function SourcesInline(props: { sources: readonly SourceEntry[] }) {
+  const agencies = () => {
+    const seen = new Map<string, string | undefined>();
+    for (const source of props.sources) if (source.agencyName && !seen.has(source.agencyName)) seen.set(source.agencyName, source.url?.trim() || undefined);
+    return [...seen].map(([name, url]) => ({ name, url }));
+  };
+  const named = (agency: { name: string; url?: string }) =>
+    agency.url ? (
+      <a class="uf-sources-inline-link" href={publicHref(withScheme(agency.url))} target="_blank" rel="noopener noreferrer">
+        {agency.name}
+      </a>
+    ) : (
+      <span>{agency.name}</span>
+    );
+  return (
+    <Show when={agencies().length > 0}>
+      <p class="uf-sources-inline">
+        Source: {named(agencies()[0]!)}
+        <Show when={agencies().length === 2}> and {named(agencies()[1]!)}</Show>
+        <Show when={agencies().length > 2}>{` and ${agencies().length - 1} others`}</Show>
+      </p>
+    </Show>
+  );
+}

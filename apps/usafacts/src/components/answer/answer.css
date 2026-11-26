@@ -507,6 +507,24 @@
 .uf-sources:hover .uf-sources-line {
   color: var(--color-text-highlight);
 }
+/* An interactive chart's sources, in one line (sources-inline.tsx): body-md in the secondary color, an agency as a link. */
+.uf-sources-inline {
+  margin: 0;
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
+  line-height: var(--type-body-md-line-height);
+  letter-spacing: var(--type-body-md-letter-spacing);
+}
+.uf-sources-inline-link {
+  color: inherit;
+  text-decoration: underline solid var(--color-text-highlight) var(--link-underline-thickness);
+  text-underline-offset: var(--link-underline-offset);
+  transition: color 0.15s;
+}
+.uf-sources-inline-link:is(:hover, :focus-visible) {
+  color: var(--color-text-highlight);
+}
 .uf-sources-arrow {
   display: inline-flex;
   width: var(--spacing-XXS);

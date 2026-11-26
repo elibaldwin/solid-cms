@@ -5,7 +5,7 @@ import type { JSX } from "@solidjs/web";
 import { Dynamic } from "@solidjs/web";
 import { createSignal, For, Show } from "solid-js";
 import { ChartContext, screenshot } from "../answer/chart";
-import Sources, { uniqueSources } from "../answer/Sources";
+import { SourcesInline, uniqueSources } from "../answer/Sources";
 import { placeText } from "../related/place";
 import FlourishFrame from "./FlourishFrame";
 
@@ -135,7 +135,7 @@ export default function InteractiveChartWrapper(props: Props) {
               </details>
             </Show>
             <div class="uf-chart-foot-row">
-              <Sources sources={uniqueSources(props.sources)} />
+              <SourcesInline sources={uniqueSources(props.sources)} />
               <span class="uf-chart-mark" aria-hidden="true">
                 USAFacts
               </span>

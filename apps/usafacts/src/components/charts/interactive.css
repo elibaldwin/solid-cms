@@ -1,4 +1,8 @@
 /* The interactive chart wrapper: its charts, one at a time, and Back and Next with each chart's words between them. */
+/* An interactive chart's subtitle is in the secondary color, as live's; a plain chart's keeps the text's. */
+.uf-icw .uf-chart-subtitle {
+  color: var(--color-secondary-on-white);
+}
 .uf-icw-place {
   color: var(--color-location);
 }
