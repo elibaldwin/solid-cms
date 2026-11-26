@@ -125,10 +125,20 @@ a.uf-basic-card:focus-visible {
   justify-content: flex-start;
   padding: var(--spacing-M);
 }
+/* Its title and text are in the secondary grey, and the text in large body type, as live draws them (MATCH-5). */
+.uf-basic-card[data-type="numberlarge"] :is(.uf-basic-card-title, .uf-basic-card-description) {
+  color: var(--color-secondary-on-white);
+}
 .uf-basic-card[data-type="numberlarge"] .uf-basic-card-description {
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
+  font-size: var(--type-body-lg-font-size);
+  font-weight: var(--type-body-lg-font-weight);
+  line-height: var(--type-body-lg-line-height);
+  letter-spacing: var(--type-body-lg-letter-spacing);
+}
+@media (--breakpoint-lg) {
+  .uf-basic-card[data-type="numberlarge"] {
+    padding: var(--spacing-L);
+  }
 }
 /* Stripe: white, with a magenta stripe down its left edge, and its button at the foot. */
 .uf-basic-card:is([data-type="stripe"], [data-type="prompt"]) {
