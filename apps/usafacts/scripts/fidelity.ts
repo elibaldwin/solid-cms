@@ -19,6 +19,7 @@ import { contextOptions, finalUrl, hasRecording, HELD_BACK, HELD_BACK_PATHS, HID
 import { writeReport, type PageResult } from "./fidelity/report";
 import { RULES, scorePage } from "./fidelity/score";
 import { lookOf, variantScores } from "./fidelity/variants";
+import { liveWrapperStyles } from "../src/design/wrapper";
 import { flatTokens, type TokenIndex } from "./fidelity/tokens";
 import { startProduction, toolPort, type Production } from "./production";
 import { openReadOnly, readFragments, table } from "./stored";
@@ -92,7 +93,7 @@ const LIVE_ITEMS = "a[data-testid='page-listing-link'], section[aria-label='Tren
 /** SEARCH-4: the live search's AI overview, its text, sources and follow-up, isn't measured (the AI service isn't called). */
 const LIVE_AI = "main div[class*='min-h-'] > div:has(> h2.display-3):has(+ h2.display-3), [data-testid='overview-mixed-content'], #overview-content-full-text, #overview-content-full-text ~ div:has(> button[aria-haspopup='dialog'])";
 const LIVE_OPTIONS: CollectOptions = { idAttribute: "builder-id", nameAttribute: null, partAttribute: null, partSelectors: LIVE_PARTS, ignore: `#termly-code-snippet-support, [class*='termly-styles-root'], [id^='termly-'], [class^='termly-styles'], ${LIVE_AI}`, items: LIVE_ITEMS };
-const HERE_OPTIONS: CollectOptions = { idAttribute: "data-fid-id", nameAttribute: "data-fid-c", partAttribute: "data-fid-part", partSelectors: {}, ignore: ".uf-skip, .uf-card-mark", items: ".uf-page-item, .uf-trending-item", standIns: ".uf-card-mark" };
+const HERE_OPTIONS: CollectOptions = { idAttribute: "data-fid-id", nameAttribute: "data-fid-c", partAttribute: "data-fid-part", partSelectors: {}, ignore: ".uf-skip, .uf-card-mark", items: ".uf-page-item, .uf-trending-item, ul.uf-cards > li, ul.uf-article-cards > li", standIns: ".uf-card-mark" };
 
 const log = (line: string) => console.error(line);
 const fileOf = (path: string, side: string, width: number, ext: string) => join(pagesDir, slug(path), `${side}-${width}.${ext}`);
@@ -245,6 +246,14 @@ async function measurePage(browser: Browser, base: string, page: SamplePage, sho
 /** Each block's component, by id, from the stored page and the fragments it places: the live site's blocks don't say. */
 /** MATCH-5: each block's look, by page and id, filled with the types. */
 const storedLooks = new Map<string, Map<string, string>>();
+/** DECISIONS 0166: the blocks whose root stands in for live's component inside Builder's wrapper, by page. */
+const storedStandIns = new Map<string, Set<string>>();
+
+/** A live page with each stand-in block measured by its one child, the component our root stands for. */
+function asStandIns(live: Collected, ids: ReadonlySet<string> | undefined): Collected {
+  if (!ids?.size) return live;
+  return { ...live, blocks: live.blocks.map((block) => (ids.has(block.id) && block.only ? { ...block, box: block.only.box, ground: block.only.ground } : block)) };
+}
 
 async function storedTypes(): Promise<Map<string, Map<string, string>>> {
   const db = openReadOnly();
@@ -255,10 +264,12 @@ async function storedTypes(): Promise<Map<string, Map<string, string>>> {
       const { rows } = await db.query<{ blocks: Block[] | null }>(`select blocks from ${table(page.type)} where stage = 'published' and path = $1`, [page.path]);
       const types = new Map<string, string>();
       const looks = new Map<string, string>();
+      const standIns = new Set<string>();
       const seen = new Set<string>();
       const visit = (blocks: readonly Block[]) => {
         for (const block of walkBlocks(blocks)) {
           types.set(block.id, block.type);
+          if (liveWrapperStyles(block) !== block.styles) standIns.add(block.id);
           const look = lookOf(block);
           if (look) looks.set(block.id, look);
           const id = block.type === FRAGMENT ? block.props.fragment : undefined;
@@ -271,6 +282,7 @@ async function storedTypes(): Promise<Map<string, Map<string, string>>> {
       visit(rows[0]?.blocks ?? []);
       out.set(page.path, types);
       storedLooks.set(page.path, looks);
+      storedStandIns.set(page.path, standIns);
     }
     return out;
   } finally {
@@ -406,7 +418,7 @@ try {
         if (!existsSync(livePath) || !existsSync(herePath)) continue;
         const live = JSON.parse(await readFile(livePath, "utf8")) as Collected;
         const here = JSON.parse(await readFile(herePath, "utf8")) as Collected;
-        results.push({ path: page.path, type: page.type, width, innerBoxes: [...new Set(here.blocks.filter((block) => block.inner).map((block) => block.name ?? block.id))], score: scorePage(live, here, types.get(page.path) ?? new Map(), RULES.filter((rule) => !rule.paths || rule.paths.includes(page.path))), variants: variantScores(live, here, types.get(page.path) ?? new Map(), storedLooks.get(page.path) ?? new Map(), RULES.filter((rule) => !rule.paths || rule.paths.includes(page.path))), states: { live: live.states ?? [], here: here.states ?? [] }, controls: live.controls ?? [], headerScroll: { live: live.headerScroll ?? null, here: here.headerScroll ?? null }, ...(width === 390 ? { sideways: { live: live.sideways, here: here.sideways } } : {}) });
+        results.push({ path: page.path, type: page.type, width, innerBoxes: [...new Set(here.blocks.filter((block) => block.inner).map((block) => block.name ?? block.id))], score: scorePage(asStandIns(live, storedStandIns.get(page.path)), here, types.get(page.path) ?? new Map(), RULES.filter((rule) => !rule.paths || rule.paths.includes(page.path))), variants: variantScores(asStandIns(live, storedStandIns.get(page.path)), here, types.get(page.path) ?? new Map(), storedLooks.get(page.path) ?? new Map(), RULES.filter((rule) => !rule.paths || rule.paths.includes(page.path))), states: { live: live.states ?? [], here: here.states ?? [] }, controls: live.controls ?? [], headerScroll: { live: live.headerScroll ?? null, here: here.headerScroll ?? null }, ...(width === 390 ? { sideways: { live: live.sideways, here: here.sideways } } : {}) });
       }
     }
     // Which sample pages hold each component and part, for --component and --part.

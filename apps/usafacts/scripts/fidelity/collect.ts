@@ -15,6 +15,8 @@ export interface CollectedBlock {
   flow: { display: string; direction: string; columns: number; gap: string };
   /** Measured by an inner box the component names (data-fid-box), as its live block carries its attributes there. */
   inner?: true;
+  /** The box and ground of its one child, where it has one: live's component inside Builder's wrapper (DECISIONS 0166). */
+  only?: { box: Box; ground: { bg: string; border: string; radius: string; shadow: string } };
 }
 
 export interface CollectedRun {
@@ -49,6 +51,8 @@ export interface CollectedImage {
   ground?: { bg: string; border: string; radius: string };
   /** What of it shows, where a parent that hides its overflow cuts it (MATCH-9's spills); absent when all of it shows. */
   visible?: Box;
+  /** The list item it is in, as a run's: which card of a list it belongs to. */
+  item?: number;
 }
 
 export interface Collected {
@@ -229,6 +233,14 @@ export function collect(options: CollectOptions): Collected {
     if (rect.width < 1 || rect.height < 1) continue;
     const ground = getComputedStyle(groundOf(boxed));
     const flow = getComputedStyle(flowOf(boxed));
+    const groundIn = (style: CSSStyleDeclaration) => ({
+      bg: color(style.backgroundColor),
+      border: parseFloat(style.borderTopWidth) > 0 && style.borderTopStyle !== "none" ? `${style.borderTopWidth} ${style.borderTopStyle} ${color(style.borderTopColor)}` : "none",
+      radius: style.borderTopLeftRadius,
+      shadow: style.boxShadow === "none" ? "none" : "shadow",
+    });
+    const children = [...boxed.children].filter((child) => !["STYLE", "SCRIPT", "TEMPLATE"].includes(child.tagName) && shown(child));
+    const onlyRect = children.length === 1 ? children[0]!.getBoundingClientRect() : null;
     blockIndex.set(element, blocks.length);
     blocks.push({
       ...(boxed !== element ? { inner: true } : {}),
@@ -243,6 +255,7 @@ export function collect(options: CollectOptions): Collected {
         radius: ground.borderTopLeftRadius,
         shadow: ground.boxShadow === "none" ? "none" : "shadow",
       },
+      ...(onlyRect && onlyRect.width >= 1 && onlyRect.height >= 1 ? { only: { box: boxOf(onlyRect), ground: groundIn(getComputedStyle(groundOf(children[0]!))) } } : {}),
       flow: {
         display: flow.display,
         direction: flow.flexDirection,
@@ -347,13 +360,13 @@ export function collect(options: CollectOptions): Collected {
     if (!shown(element) || isIgnored(element)) continue;
     const rect = element.getBoundingClientRect();
     if (rect.width < 1 || rect.height < 1) continue;
-    images.push({ kind: element.tagName.toLowerCase(), box: boxOf(rect), block: blockAt(element), part: partAt(element), ...visibleOf(element, rect) });
+    images.push({ kind: element.tagName.toLowerCase(), box: boxOf(rect), block: blockAt(element), part: partAt(element), ...visibleOf(element, rect), ...(itemOf(element) !== undefined ? { item: itemOf(element)! } : {}) });
   }
   for (const element of options.standIns ? document.querySelectorAll(options.standIns) : []) {
     if (!shown(element)) continue;
     const rect = element.getBoundingClientRect();
     if (rect.width < 1 || rect.height < 1) continue;
-    images.push({ kind: "stand-in", box: boxOf(rect), block: blockAt(element), part: partAt(element), ...visibleOf(element, rect) });
+    images.push({ kind: "stand-in", box: boxOf(rect), block: blockAt(element), part: partAt(element), ...visibleOf(element, rect), ...(itemOf(element) !== undefined ? { item: itemOf(element)! } : {}) });
   }
   // Form fields: each one's box and ground, and its placeholder or value as a run of text in the field's own style.
   for (const element of document.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("input, select, textarea")) {

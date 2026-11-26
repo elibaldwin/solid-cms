@@ -130,6 +130,13 @@ function retakes(): string[] {
 
 /** FID-9's section: each state, where it was opened, and how it went on each side. */
 /** FID-11: the differences the owner's decisions keep, each exactly what it covers; and the blocks measured by an inner box. */
+/** FID-11: the related lists' pictures kept apart, by component and width. */
+function keptPictures(results: readonly PageResult[]): string {
+  const counts = new Map<string, number>();
+  for (const result of results) for (const [component, tally] of Object.entries(result.score.components)) if (tally.keptPresence) counts.set(`${component} at ${result.width}`, (counts.get(`${component} at ${result.width}`) ?? 0) + tally.keptPresence);
+  return [...counts].map(([where, count]) => `${where}: ${count}`).join(", ");
+}
+
 function keptSection(results: readonly PageResult[], rules: readonly Rule[]): string[] {
   const kept = rules.filter((rule) => rule.keptColor);
   const counts = new Map<string, Map<string, number>>();
@@ -144,8 +151,9 @@ function keptSection(results: readonly PageResult[], rules: readonly Rule[]): st
   return [
     "## Kept by the owner's decision (FID-11)",
     "",
-    "A difference an owner's decision keeps is still listed and scored. The table shows color with it, and in brackets without it; FID-10 is judged without it. Each covers exactly what it names, and nothing else.",
+    "A difference an owner's decision keeps is still listed and scored. The table shows color or presence with it, and in brackets without it; FID-10 is judged without it. Each covers exactly what it names, and nothing else.",
     "",
+    `- The related lists' cards: REL-1 chooses the related pages here, so a card here for a page live doesn't list draws the mark where live's card for another page has its picture. In the related-lists parts only, those pictures are kept apart from presence; a missing picture on a card both list stays counted. Pictures kept: ${keptPictures(results) || "none"}.`,
     ...kept.map((rule) => `- ${rule.name}: live ${rule.keptColor!.live} against ${rule.keptColor!.here} here, in text inside stored rich text. ${rule.reason} Runs kept: ${[...(counts.get(rule.name) ?? new Map()).entries()].map(([where, count]) => `${where}: ${count}`).join(", ") || "none"}.`),
     "",
     "## Blocks measured by an inner box",
@@ -256,8 +264,10 @@ export function rowScores(byWidth: ReadonlyMap<number, Tally>) {
     // FID-11: color without the differences an owner's decision keeps; the standard is judged on it.
     const kept = tally.kept ?? 0;
     const colorWithout = kept > 0 ? of([tally.color[0] + kept, tally.color[1]]) : null;
-    const judged = { ...scores, color: colorWithout ?? scores.color };
-    widths[width] = { ...scores, ...(colorWithout !== null ? { colorWithout } : {}), extra: tally.extra, runs: tally.presence[1], counts: { type: tally.type, color: tally.color, layout: tally.layout, presence: tally.presence, interaction: tally.interaction ?? [0, 0], kept } };
+    const keptPresence = tally.keptPresence ?? 0;
+    const presenceWithout = keptPresence > 0 ? of([tally.presence[0] + keptPresence, tally.presence[1]]) : null;
+    const judged = { ...scores, color: colorWithout ?? scores.color, presence: presenceWithout ?? scores.presence };
+    widths[width] = { ...scores, ...(colorWithout !== null ? { colorWithout } : {}), ...(presenceWithout !== null ? { presenceWithout } : {}), extra: tally.extra, runs: tally.presence[1], counts: { type: tally.type, color: tally.color, layout: tally.layout, presence: tally.presence, interaction: tally.interaction ?? [0, 0], kept } };
     const compared = SCORES.filter((score) => judged[score] !== null);
     measured += compared.length;
     meets[width] = compared.length > 0 && compared.every((score) => judged[score]! >= STANDARD[width]![score]);
@@ -271,7 +281,7 @@ export interface Row {
   pages: number | null;
   instances: number;
   /** A score is null where nothing was compared (0 of 0): it is shown as a dash, and neither passes nor fails. */
-  widths: Record<number, { type: number | null; color: number | null; layout: number | null; presence: number | null; interaction: number | null; colorWithout?: number | null; extra: number; runs: number; counts: Record<(typeof SCORES)[number], [number, number]> & { kept?: number } }>;
+  widths: Record<number, { type: number | null; color: number | null; layout: number | null; presence: number | null; interaction: number | null; colorWithout?: number | null; presenceWithout?: number | null; extra: number; runs: number; counts: Record<(typeof SCORES)[number], [number, number]> & { kept?: number } }>;
   gap: number;
   /** Null where no score of the row was compared. */
   rank: number | null;
@@ -334,7 +344,7 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
     SCORES.map((score) => {
       const value = row.widths[width]![score];
       if (value === null) return "–";
-      const without = score === "color" ? row.widths[width]!.colorWithout : undefined;
+      const without = score === "color" ? row.widths[width]!.colorWithout : score === "presence" ? row.widths[width]!.presenceWithout : undefined;
       return without === undefined ? String(value) : `${value} (${without})`;
     }).join(" / ");
   // FID-7 and FID-12: the first full run is the baseline, kept; a run saved by name (a milestone's) is the last standard.

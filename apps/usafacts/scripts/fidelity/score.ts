@@ -29,6 +29,11 @@ export interface Tally {
   instances: number;
   /** FID-11: color items that differ only as an owner's decision keeps them, counted apart. */
   kept?: number;
+  /**
+   * FID-11: in the related lists, the live images missing here on cards that pair with nothing, as the list is chosen
+   * differently (REL-1), counted apart from presence.
+   */
+  keptPresence?: number;
 }
 
 export interface Gap {
@@ -362,6 +367,11 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
     if (Math.min(Math.max(0, a.images.length - images), standIns) > 0) result.mismatches.push({ component, kind: "missing", live: `${Math.min(Math.max(0, a.images.length - images), standIns)} images`, here: "the mark in their place" });
     t.presence[0] += pairs.length + images;
     t.presence[1] += quiet(component) ? pairs.length + images + drawnAsMark : counted(a);
+    if (drawnAsMark > 0) {
+      const pairedItems = new Set(b.runs.filter((run, index) => pairedHere.has(index) && run.item !== undefined).map((run) => run.item));
+      const unlisted = b.images.filter((image) => image.kind === "stand-in" && image.item !== undefined && !pairedItems.has(image.item)).length;
+      if (unlisted > 0) t.keptPresence = (t.keptPresence ?? 0) + Math.min(drawnAsMark, unlisted);
+    }
     a.runs.forEach((run, index) => pairedLive.has(index) || leftLive.push({ run, owner: a }));
     b.runs.forEach((run, index) => pairedHere.has(index) || leftHere.push({ run, owner: b }));
     t.extra += Math.max(0, b.images.length - standIns - images);
@@ -514,6 +524,7 @@ export function addTally(into: Tally, from: Tally) {
   into.extra += from.extra;
   into.instances += from.instances;
   into.kept = (into.kept ?? 0) + (from.kept ?? 0);
+  into.keptPresence = (into.keptPresence ?? 0) + (from.keptPresence ?? 0);
 }
 
 export const emptyTally = empty;

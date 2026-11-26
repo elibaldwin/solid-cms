@@ -128,6 +128,17 @@ test("FID-3: a card that draws the mark where live draws its image is missing th
   expect(score.mismatches).toContainEqual(expect.objectContaining({ component: "shell:listing", kind: "missing", live: "2 images" }));
 });
 
+test("FID-11: a related card for a page live doesn't list draws the mark, and live's picture there is kept apart; a card both list still misses its picture", async () => {
+  const rows = (cards: [string, "image" | "mark"][], attribute: string) => `<!doctype html><html><body><section ${attribute}>${cards.map(([title, kind]) => `<p style="font: 16px/24px sans-serif">${kind === "mark" ? '<span class="mark" style="display: inline-block; width: 40px; height: 40px">USAFacts</span>' : '<img style="width: 40px; height: 40px" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">'} ${title}</p>`).join("")}</section></body></html>`;
+  const live = await collected(rows([["Tides turn", "image"], ["Storm surges", "image"], ["Sand bars", "image"]], "data-list"), { ...LIVE, items: "p", partSelectors: { listing: "[data-list]" } });
+  const other = await collected(rows([["Tides turn", "image"], ["Harbor lights", "mark"], ["Gull Bay", "mark"]], 'data-fid-part="listing"'), { ...HERE, items: "p", ignore: ".mark", standIns: ".mark" });
+  const chosen = scorePage(live, other, new Map(), RULES).components["shell:listing"]!;
+  expect(chosen.presence).toEqual([2, 4]);
+  expect(chosen.keptPresence).toBe(2);
+  const same = await collected(rows([["Tides turn", "image"], ["Storm surges", "mark"], ["Sand bars", "mark"]], 'data-fid-part="listing"'), { ...HERE, items: "p", ignore: ".mark", standIns: ".mark" });
+  expect(scorePage(live, same, new Map(), RULES).components["shell:listing"]!.keptPresence).toBeUndefined();
+});
+
 test("MATCH-9: a page wider than the screen says by how much and names the outermost element past the edge; one that scrolls inside its own box doesn't count", async () => {
   const at390 = await browser.newPage({ viewport: { width: 390, height: 844 } });
   try {
