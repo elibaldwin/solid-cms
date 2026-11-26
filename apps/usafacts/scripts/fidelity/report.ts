@@ -353,17 +353,23 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
   const saved = (name: string) => (existsSync(join(savedDir, `${name}.json`)) ? (JSON.parse(readFileSync(join(savedDir, `${name}.json`), "utf8")) as { rows: Row[]; name: string; at: string }) : undefined);
   const baseline = saved("baseline");
   const latest = readdirSync(savedDir)
-    .filter((file) => file.endsWith(".json") && file !== "baseline.json")
+    .filter((file) => file.endsWith(".json") && file !== "baseline.json" && file !== `${options.save}.json`)
     .map((file) => saved(file.replace(/\.json$/, ""))!)
     .sort((a, b) => b.at.localeCompare(a.at))[0];
   const moved: string[] = [];
   const fell: string[] = [];
+  /** Every score that fell since the last saved run, by half a point or more, with what it was. */
+  const fallen: string[] = [];
   for (const row of rows) {
     const before = baseline?.rows.find((each) => each.component === row.component);
     const last = latest?.rows.find((each) => each.component === row.component);
     for (const width of WIDTHS) {
       const changes = SCORES.filter((score) => before && Math.abs((row.widths[width]![score] ?? 0) - (before.widths[width]![score] ?? 0)) >= 0.5).map((score) => `${score} ${before!.widths[width]![score] ?? "–"} → ${row.widths[width]![score] ?? "–"}`);
       if (changes.length) moved.push(`- ${row.component} at ${width}: ${changes.join(", ")}`);
+      // As FID-10 judges them: without what an owner's decision keeps.
+      const judged = (widths: Row["widths"][number] | undefined, score: (typeof SCORES)[number]) => (score === "color" ? (widths?.colorWithout ?? widths?.color) : score === "presence" ? (widths?.presenceWithout ?? widths?.presence) : widths?.[score]) ?? null;
+      const drops = SCORES.filter((score) => { const before = judged(last?.widths[width], score); const now = judged(row.widths[width], score); return before !== null && now !== null && before - now >= 0.5; }).map((score) => `${score} ${judged(last!.widths[width], score)} → ${judged(row.widths[width], score)}`);
+      if (drops.length) fallen.push(`- ${row.component} at ${width}: ${drops.join(", ")}`);
       if (last?.meets[width] && !row.meets[width]) fell.push(`- ${row.component} at ${width} met the standard in ${latest!.name} and doesn't now`);
     }
   }
@@ -416,6 +422,7 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
     baseline ? `Baseline of ${baseline.at.slice(0, 10)}.${latest ? ` Last saved run: ${latest.name}, ${latest.at.slice(0, 10)}.` : ""}` : "This run is the baseline.",
     "",
     ...(fell.length ? ["Fell below the standard they met:", "", ...fell, ""] : []),
+    ...(latest ? [`Scores that fell since ${latest.name}, by half a point or more:`, "", ...(fallen.length ? fallen : ["None."]), ""] : []),
     ...(moved.length ? moved : baseline ? ["Nothing moved."] : []),
     "",
     "## What is left out (FID-3)",
