@@ -803,8 +803,7 @@
   overflow: hidden;
   padding-block: var(--spacing-M);
   border-bottom: 1px solid var(--color-hairline-on-grey);
-}
-.uf-agency-list > ul > li:last-child,
+}.uf-agency-list > ul > li:last-child,
 .uf-agency-more ul > li:last-child {
   border-bottom-color: transparent;
 }

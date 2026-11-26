@@ -19,7 +19,8 @@
 .uf-table-tabs {
   display: flex;
   gap: var(--spacing-base-L);
-  margin: 0 calc(-1 * var(--spacing-XS)) var(--spacing-S);
+  /* Live's -mx-XS -my-1 mb-S px-XS py-1 (table.tsx): the padding that keeps a ring in view is taken back above. */
+  margin: calc(-1 * var(--spacing-base-M)) calc(-1 * var(--spacing-XS)) var(--spacing-S);
   padding: var(--spacing-base-M) var(--spacing-XS);
   overflow-x: auto;
   scrollbar-width: none;

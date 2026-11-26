@@ -25,6 +25,10 @@
   font-weight: var(--type-body-lg-font-weight);
   line-height: var(--type-body-lg-line-height);
 }
+/* Live's list is pt-S under the description's pb-M (sources-on-footer.tsx, agency-list.tsx): with the column's gap, XXS more. */
+.uf-sources-footer-inner > .uf-sources-footer-list:first-of-type {
+  padding-top: var(--spacing-XXS);
+}
 .uf-sources-footer-list {
   margin: 0;
   padding: 0;
