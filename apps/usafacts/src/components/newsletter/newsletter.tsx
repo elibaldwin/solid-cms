@@ -210,6 +210,33 @@ export function HighlightView(props: { title: Shown; description: Shown; topSpac
   );
 }
 
+/**
+ * A basic page's short ask, in the page's column as live's: the letter, then the words and the form, side by side from
+ * md, all in one row from lg.
+ */
+export function ShortView(props: { title: Shown; description: Shown; topHairline?: boolean; bottomHairline?: boolean; bottomPadding?: boolean; id?: string; class?: string }) {
+  return (
+    <section
+      id={props.id}
+      class={["uf-nl-short", props.class]}
+      data-top-hairline={props.topHairline ? "" : undefined}
+      data-bottom-hairline={props.bottomHairline ? "" : undefined}
+      data-padded={props.bottomPadding === false ? undefined : ""}
+    >
+      <Letter class="uf-nl-short-letter" />
+      <div class="uf-nl-short-body">
+        <div class="uf-nl-text uf-nl-short-text">
+          <Title class="uf-nl-basic-title" shown={props.title} />
+          <Line class="uf-nl-description" shown={props.description} />
+        </div>
+        <div class="uf-nl-short-form">
+          <SignUp />
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /** The basic ask: the letter, the title and its line, and the form, between optional hairlines. */
 export function BasicView(props: { title: Shown; description: Shown; topHairline?: boolean; bottomHairline?: boolean; bottomPadding?: boolean; id?: string; class?: string }) {
   return (

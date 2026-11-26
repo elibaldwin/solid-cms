@@ -418,6 +418,77 @@
     grid-column: 7 / 13;
   }
 }
+/* A basic page's short ask, as live's (basic-page-newsletter-ask-short): a flex layout in the page's column. */
+.uf-nl-short {
+  display: flex;
+  flex-direction: column;
+  background: var(--palette-white);
+}
+.uf-nl-short[data-top-hairline] {
+  border-top: 1px solid var(--color-hairline-on-white);
+}
+.uf-nl-short[data-bottom-hairline] {
+  border-bottom: 1px solid var(--color-hairline-on-white);
+}
+.uf-nl-short[data-padded] {
+  padding-bottom: var(--spacing-mXL);
+}
+.uf-nl-short-letter {
+  flex: none;
+  margin-bottom: var(--spacing-XS);
+}
+.uf-nl-short-body {
+  display: flex;
+  flex-direction: column;
+}
+.uf-nl-short-text {
+  justify-content: center;
+}
+.uf-nl-short-text .uf-nl-basic-title {
+  max-width: 17.5rem;
+}
+.uf-nl-short-form {
+  width: 100%;
+  margin-top: var(--spacing-M);
+}
+@media (--breakpoint-md) {
+  .uf-nl-short {
+    row-gap: var(--spacing-XS);
+  }
+  .uf-nl-short[data-padded] {
+    padding-bottom: var(--spacing-dXL);
+  }
+  .uf-nl-short-letter {
+    margin-bottom: 0;
+  }
+  .uf-nl-short-body {
+    flex-direction: row;
+    align-items: center;
+    column-gap: var(--spacing-XS);
+  }
+  .uf-nl-short-text,
+  .uf-nl-short-form {
+    flex: 1;
+  }
+  .uf-nl-short-text .uf-nl-basic-title {
+    max-width: none;
+  }
+  .uf-nl-short-form {
+    margin-top: 0;
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-nl-short {
+    flex-direction: row;
+    align-items: center;
+    column-gap: var(--gap);
+  }
+  .uf-nl-short-body {
+    flex: 1;
+    column-gap: var(--gap);
+  }
+}
+
 /* The live collapsed ask's ring is the outline-focus one: 4 px off. */
 .uf-nl-trigger:focus-visible {
   outline-offset: var(--spacing-base-M);
