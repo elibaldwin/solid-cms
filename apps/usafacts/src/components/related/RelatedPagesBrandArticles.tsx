@@ -68,7 +68,7 @@ export default function RelatedPagesBrandArticles(props: {
           </For>
         </ul>
         <Show when={seeAll()}>
-          <button type="button" class="uf-btn uf-index-all" data-look="outline" popovertarget={sheet}>
+          <button type="button" class="uf-btn uf-index-all" data-look="white" popovertarget={sheet}>
             {props.seeAllButton?.text?.trim() || "See all"}
           </button>
           <div id={sheet} popover="auto" class="uf-sheet" aria-label={props.sheetTitle?.trim() || props.headline?.trim() || "Brand content"}>

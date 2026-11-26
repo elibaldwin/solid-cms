@@ -161,6 +161,14 @@
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
+/* Live styles the answer sentence on answer pages only (app/answers' text-styles.module.css); on any other page it is
+   plain text. The tint is the mark's own inline style, hence the weight of the rule. */
+body:not(:has(.uf-answer-grid)) :is(.cms-rich-text, .uf-rich-text) mark[data-highlight-theme="ANSWER"] {
+  padding: 0;
+  background: transparent !important;
+  color: inherit;
+  font-weight: inherit;
+}
 /* The answer sentence: the primary color, a touch heavier, padded all round. */
 :where(.cms-rich-text, .uf-rich-text) :where(mark[data-highlight-theme="ANSWER"]) {
   padding-block: var(--spacing-base-S);
