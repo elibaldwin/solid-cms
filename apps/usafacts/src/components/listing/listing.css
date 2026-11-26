@@ -111,7 +111,8 @@
   color: var(--palette-black);
   font-size: var(--type-cta-text-font-size);
   font-weight: var(--type-cta-text-font-weight);
-  line-height: var(--button-line-height);
+  /* Live's pill carries cta-text after its button class: 150%. */
+  line-height: var(--type-cta-text-line-height);
   transition: background-color 0.15s, color 0.15s;
 }
 .uf-asset-list-thumb:is(:hover, :focus-visible) .uf-asset-list-watch {

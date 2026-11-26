@@ -127,6 +127,13 @@
 .uf-video-series[data-padded] {
   padding-bottom: var(--spacing-mXL);
 }
+.uf-video-series[data-inline] {
+  background: none;
+}
+.uf-video-series[data-inline][data-background="grey"] {
+  padding-block: var(--spacing-dXL);
+  background: var(--color-background-medium);
+}
 .uf-video-series-inner {
   grid-column: 1 / -1;
   min-width: 0;

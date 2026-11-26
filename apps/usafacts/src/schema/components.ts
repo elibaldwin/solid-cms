@@ -3734,10 +3734,10 @@ export const imported = [
       bottomPadding: f.boolean({ label: "Bottom padding?", help: "Adds space below the video series.", default: true }),
     },
   }),
-  component(deferred(() => import("../components/video/VideoSeriesArticle")), {
+  component(islands.VideoSeriesArticle, {
     name: "VideoSeriesArticle",
     label: "Video Series (Article)",
-    mode: "static",
+    mode: "interactive",
     group: "Imported",
     props: {
       headline: f.text({ label: "Headline", help: "Optional. Leave blank to hide the headline." }),

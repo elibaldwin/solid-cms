@@ -491,8 +491,13 @@
   letter-spacing: var(--type-body-lg-letter-spacing);
   line-height: var(--type-body-lg-line-height);
 }
+/* As live's: an outline button set in body-md, not the buttons' cta-text. */
 .uf-featurette-old-button {
   margin-top: var(--spacing-S);
+  font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
+  line-height: var(--type-body-md-line-height);
+  letter-spacing: var(--type-body-md-letter-spacing);
 }
 @media (--breakpoint-md) {
   .uf-featurette-old {

@@ -77,7 +77,7 @@ export const states: Readonly<Record<string, ComponentState>> = {
   "Missing symbol": { state: "inert", note: "A Builder symbol the export didn't have: there is nothing to draw. The editor says so." },
   VideoSeriesArticle: {
     state: "simplified",
-    note: "A row of cards that scrolls sideways, or a grid; the carousel's arrows are left out. A card with no uploaded image shows its YouTube video's thumbnail.",
+    note: "Video Series in an article's column, without the page grid, as live's: the same cards, carousel and grid.",
   },
   LayoutGrid: { state: "simplified", note: "The live site's layout grid (HOME-3). Show Grid Overlay draws the columns in the editor only, never on a public page." },
   GridItem: { state: "simplified", note: "Its columns and rows per width, as stored. Its element is a div or a section, the two the content uses; article, aside and hr are drawn as a div." },

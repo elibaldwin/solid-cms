@@ -46,6 +46,8 @@ export default function VideoSeries(props: {
   seeAllUrl?: string;
   seeAllText?: string;
   bottomPadding?: boolean;
+  /** In an article's column, as VideoSeriesArticle: no page grid or padding of its own, the grey band padded inside it. */
+  inline?: boolean;
   id?: string;
   class?: string;
 }) {
@@ -106,9 +108,7 @@ export default function VideoSeries(props: {
       )}
     </For>
   );
-  return (
-    <section id={props.id} class={["uf-video-series uf-layout", props.class]} data-background={props.background === "gray" ? "grey" : undefined} data-padded={props.bottomPadding === false ? undefined : ""}>
-      <div class="uf-layout-grid">
+  const content = (): JSX.Element => (
         <div class="uf-video-series-inner" data-fid-box="">
           <Show when={!top()}>{head()}</Show>
           <Show
@@ -132,7 +132,19 @@ export default function VideoSeries(props: {
             <div class="uf-video-series-grid">{cards()}</div>
           </Show>
         </div>
-      </div>
-    </section>
+  );
+  return (
+    <Show
+      when={!props.inline}
+      fallback={
+        <div id={props.id} class={["uf-video-series", props.class]} data-inline="" data-background={props.background === "gray" ? "grey" : undefined}>
+          {content()}
+        </div>
+      }
+    >
+      <section id={props.id} class={["uf-video-series uf-layout", props.class]} data-background={props.background === "gray" ? "grey" : undefined} data-padded={props.bottomPadding === false ? undefined : ""}>
+        <div class="uf-layout-grid">{content()}</div>
+      </section>
+    </Show>
   );
 }

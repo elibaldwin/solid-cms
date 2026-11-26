@@ -23,7 +23,6 @@ import quiz from "../components/quiz/quiz.css?inline";
 import article from "../components/article/article.css?inline";
 import embeds from "../components/charts/embeds.css?inline";
 import guides from "../components/guides/guides.css?inline";
-import series from "../components/video/series.css?inline";
 import grid from "../components/layout/grid.css?inline";
 import carousels from "../components/layout/carousels.css?inline";
 import basic from "../components/basic/basic.css?inline";
@@ -57,7 +56,7 @@ export const typeCss = Object.entries(tokens.type)
   .join("");
 
 /** The site's own stylesheet, after the starter blocks': the faces that are here, the type styles, then site.css. */
-export const siteCss = () => fontFaceCss() + typeCss + withBreakpoints(css + chrome + answer + picker + richText + annotation + table + disclosure + pcmEntry + layout + charts + cards + newsletter + related + video + button + collapsible + basicCard + quiz + article + embeds + guides + series + grid + carousels + basic + home + homeCards + videoHome + guide + lists + search + calculator + modal + videoBanner + scrolly + parts + headers + forms + linkCards + listing + geoRelated + interactiveCharts + icons, config);
+export const siteCss = () => fontFaceCss() + typeCss + withBreakpoints(css + chrome + answer + picker + richText + annotation + table + disclosure + pcmEntry + layout + charts + cards + newsletter + related + video + button + collapsible + basicCard + quiz + article + embeds + guides + grid + carousels + basic + home + homeCards + videoHome + guide + lists + search + calculator + modal + videoBanner + scrolly + parts + headers + forms + linkCards + listing + geoRelated + interactiveCharts + icons, config);
 
 /** The faces the first screen needs, when they are here. */
 export const fonts = () => preloadFonts();

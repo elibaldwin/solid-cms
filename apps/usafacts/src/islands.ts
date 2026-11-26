@@ -25,6 +25,7 @@ export const islands = {
   "Answer Card": lazy(() => import("./components/cards/AnswerCard")),
   AnimatedHeadlineRotation: lazy(() => import("./components/basic/AnimatedHeadlineRotation")),
   VideoSeries: lazy(() => import("./components/video/VideoSeries")),
+  VideoSeriesArticle: lazy(() => import("./components/video/VideoSeriesArticle")),
   VideoPlayerModal: lazy(() => import("./components/video/VideoPlayerModal")),
   VideoBanner: lazy(() => import("./components/video/VideoBanner")),
   ContentModal: lazy(() => import("./components/modal/ContentModal")),
