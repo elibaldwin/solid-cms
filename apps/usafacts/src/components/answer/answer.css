@@ -94,6 +94,8 @@
   --banner-picker: var(--banner-indigo-picker);
   --banner-picker-hover: var(--banner-indigo-picker-hover);
   position: relative;
+  /* As live's: a banner shorter than its wave (no icon, a one-line title) cuts the wave at its edge. */
+  overflow: hidden;
   background: var(--banner-bg);
   color: var(--banner-text);
 }
