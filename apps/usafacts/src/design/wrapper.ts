@@ -51,6 +51,15 @@ export function liveWrapperStyles(block: Block): Block["styles"] {
   const styles = block.styles;
   if (!styles || !LIVE_WRAPPED.has(block.type)) return styles;
   const conditions = Object.values(styles);
+  // A stored block display is the wrapper's own, and never reaches the component: the root keeps its own display (a
+  // listing's row, its arrow beside its text). Where the block also hides at a width, it is left as stored.
+  if (conditions.some((map) => rawOf(map.display) === "block") && !conditions.some((map) => rawOf(map.display) === "none")) {
+    return Object.fromEntries(Object.entries(styles).map(([condition, map]) => {
+      const rest = { ...map };
+      if (rawOf(rest.display) === "block") delete rest.display;
+      return [condition, rest];
+    }));
+  }
   if (!conditions.some((map) => isFlex(map.display))) return styles;
   if (Object.keys(styles).some((condition) => !(condition in WIDTH_ORDER))) return styles;
   const directions = new Set(conditions.map((map) => rawOf(map["flex-direction"])).filter((direction) => direction !== undefined));

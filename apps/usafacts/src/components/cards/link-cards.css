@@ -175,7 +175,9 @@ a.uf-featured-viz:focus-visible {
   }
 }
 .uf-linked-tile-title {
-  margin: 0 0 var(--spacing-base-L);
+  /* Live's mb-[0.75rem], a written length rather than a spacing token. */
+  --uf-tile-title-gap: 0.75rem;
+  margin: 0 0 var(--uf-tile-title-gap);
   color: var(--color-primary-on-white);
   font-size: var(--type-display-3-font-size);
   font-weight: var(--type-display-3-font-weight);

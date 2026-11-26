@@ -41,3 +41,9 @@ test("MATCH-4: what live doesn't wrap, a stored direction, or what live draws on
   const noBorder = { "": { display: raw("flex"), "border-style": raw("none") } };
   expect(liveWrapperStyles(block("BigNumber", noBorder))).toEqual({ "": { "border-style": raw("none"), width: raw("fit-content") } });
 });
+
+test("MATCH-4: a stored block display on a component live wraps is the wrapper's, and the root keeps its own; a block that also hides is left as stored", () => {
+  expect(liveWrapperStyles(block("ArticleListing", { "": { display: raw("block"), "margin-top": raw("1rem") } }))).toEqual({ "": { "margin-top": raw("1rem") } });
+  const hidden = { "": { display: raw("none") }, md: { display: raw("block") } };
+  expect(liveWrapperStyles(block("ArticleListing", hidden))).toBe(hidden);
+});
