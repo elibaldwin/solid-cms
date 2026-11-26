@@ -2872,7 +2872,7 @@ export const imported = [
       ),
       showSearchBar: f.boolean({
         label: "Show search bar",
-        help: "Not shown here: site search is off in this demo.",
+        help: "Not shown here: the bar searched with the live site's search service.",
         default: false,
       }),
       legacy: f.json({ group: "Legacy" }),

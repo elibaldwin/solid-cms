@@ -11,7 +11,7 @@ const signUpOff = "Drawn in full, in its newsletter configuration's words when i
 const contactOff = "Drawn in full. The name, email and message must be filled, and submitting then says the form is off in this demo and sends nothing (QUIET-3), so the destination email, the confirmation message and the form's name aren't used. The live site's magenta background isn't one of the choices here.";
 
 export const states: Readonly<Record<string, ComponentState>> = {
-  GeoPickerTitle: { state: "simplified", note: "The location picker opens in a sheet from the right, with no script; the live site's search in it is left out." },
+  GeoPickerTitle: { state: "simplified", note: "The location picker opens in a sheet from the left with no script, and with script its search field narrows the list (PLACES-2)." },
   BigNumberGroup: { state: "simplified", note: "Its sources open in place rather than in a dialog." },
   Table: { state: "simplified", note: "Sorting by a column is left out. Its sources open in place rather than in a dialog." },
   Group: { state: "simplified", note: "The analytics tag it adds to link clicks isn't sent (QUIET-2)." },
@@ -31,7 +31,7 @@ export const states: Readonly<Record<string, ComponentState>> = {
   },
   InlineNewsletter: { state: "inert", note: signUpOff },
   InlineNewsletterCollapsed: { state: "inert", note: `${signUpOff} The sheet opens from the right, or from the bottom on a phone.` },
-  InlineNewsletterHighlight: { state: "inert", note: `${signUpOff} The swoosh drawn behind it on wide screens is left out.` },
+  InlineNewsletterHighlight: { state: "inert", note: signUpOff },
   BasicInlineNewsletter: { state: "inert", note: `${signUpOff} With no description set, it shows none, where the live site shows placeholder Latin.` },
   ArticleNewsletterAsk: { state: "inert", note: signUpOff },
   BasicPageNewsletterAsk: { state: "inert", note: `${signUpOff} The tall variant is drawn as the highlight, without its swoosh.` },
@@ -43,9 +43,9 @@ export const states: Readonly<Record<string, ComponentState>> = {
     state: "simplified",
     note: "A query in the page's statement (REL-1): pages of the chosen types in this page's category, then in its secondary category, newest first, without this page, answer pages for other places, glossary articles and hub pages. The live site ranks them by meaning with a search service. Left out: the search bar (QUIET-3) and the date or refresh cadence under each title.",
   },
-  AgencyPickerTitle: { state: "simplified", note: "The title, in its banner when it has one, its agency a list of the agencies the question is answered for, from the page type's pickerOptions query, that opens in place with no script (PICK-2). The live site's search in the list is left out." },
-  AnyPickerTitle: { state: "simplified", note: "The title, in its banner when it has one, what it is about a list of the other explainers of its question, grouped by type, from the page type's pickerOptions query; it opens in place with no script (PICK-2). The live site's search in the list is left out." },
-  GeoPickerCard: { state: "simplified", note: "Its button opens the list of places in place, with no script, instead of a dialog; the live site's search in the list is left out. The prompt it stored (legacy.promptText) isn't read: the card says which kinds of place there are, as on the live site." },
+  AgencyPickerTitle: { state: "simplified", note: "The title, in its banner when it has one, its agency a list of the agencies the question is answered for, from the page type's pickerOptions query, in a sheet that opens with no script (PICK-2); with script its search field narrows the list (PLACES-2)." },
+  AnyPickerTitle: { state: "simplified", note: "The title, in its banner when it has one, what it is about a list of the other explainers of its question, grouped by type, from the page type's pickerOptions query, in a sheet that opens with no script (PICK-2); with script its search field narrows the list (PLACES-2)." },
+  GeoPickerCard: { state: "simplified", note: "Its button opens the list of places in the picker's sheet with no script, and with script its search field narrows the list (PLACES-2). The prompt it stored (legacy.promptText) isn't read: the card says which kinds of place there are, as on the live site." },
   UpdatedDate: { state: "simplified", note: "The page's own update date, else its newest dataset's. The live site falls back to when the page was last saved, which a page view isn't given here." },
   Quiz: { state: "inert", note: "Answering says whether the answer is right, from the stored answer, and sends nothing (QUIET-3). Left out: the chart of how others answered (it asks the live site's analytics service), the line pointing to it, the TikTok video and link, and the analytics event." },
   BasicCard: { state: "simplified", note: "Every type the content uses is drawn. The prompt card's copy button is left out: it would be the only script on its page. The NumberLarge button and the large card's white background aren't props here, so they aren't drawn." },
@@ -63,7 +63,6 @@ export const states: Readonly<Record<string, ComponentState>> = {
     state: "simplified",
     note: "A visualisation or a story framed from Flourish's public embed by its id (CHART-6); the live site asks Flourish's oEmbed service for the frame first. No analytics events.",
   },
-  HighlightQuote: { state: "simplified", note: "The logo drawn behind the quote is left out. On a wide article it stays in the body column, where the live site reaches to the page's edge." },
   IconTitle: { state: "simplified", note: "A library icon is drawn only for the trending line, the one the content uses: the live site's icon library isn't ported." },
   LinkedGuideTile: {
     state: "simplified",

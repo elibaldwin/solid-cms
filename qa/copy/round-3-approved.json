@@ -1,0 +1,11 @@
+{
+  "note": "Owner-approved copy, round 3, 2026-11-26. New strings the owner approved as written: \"current\" and \"after\" are the same.",
+  "approved": [
+    {
+      "id": "f01",
+      "group": "Forms on the site",
+      "current": "The contact form is off in this demo. Nothing was sent.",
+      "after": "The contact form is off in this demo. Nothing was sent."
+    }
+  ]
+}

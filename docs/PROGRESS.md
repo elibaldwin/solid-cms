@@ -108,7 +108,6 @@ Left in M46, in order: the rest of MATCH-4, MATCH-5 and MATCH-8; then the sweep,
 - MATCH-4, MATCH-5, MATCH-7, MATCH-8: M46 for the rest (see M45's line above). MATCH-7 holds at each milestone's end: M45's table is saved, M46's is to come.
 - PLACES-3, PLACES-5: held by the owner (v8.16). A performance target comes first.
 - SEO-1, SEO-2, SEO-3, SEO-4, SEO-5, SEO-6, SEO-7: M47, after M46 (v8.11).
-- v7, waiting on the owner: the contact form's new "off" message. (The logo and social icons are the live site's files since ICON-1, DECISIONS 0154.)
 - AUTHOR-2: the editor is ready on the largest answer page in 499 ms (3,185 places in its picker), against 364 ms with placeholders and the 500-place cap; the article and basic page are as fast. The drawn components and the full picker cost it.
 - PERF-1: answer pages read in 80.6 ms at the median since the picker lists every place (FINDINGS' "The long tail"). An index for list fields, the publish date on each type's table, a total counted only when shown, and the sibling query's per-place lookup are for after v7.
 - PERF-2: this server doesn't compress, and inlines the site's CSS into every page (173 KB of the home page's 200).
