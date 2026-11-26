@@ -18,6 +18,7 @@ import { liveRoot, recordMissing } from "./fidelity/live";
 import { contextOptions, finalUrl, hasRecording, HELD_BACK, HELD_BACK_PATHS, HIDE_CONSENT, LIVE, readMeta, recordingDir, replayable, replayContext, slug, walk, WIDTHS, type RecordingMeta } from "./fidelity/record";
 import { writeReport, type PageResult } from "./fidelity/report";
 import { RULES, scorePage } from "./fidelity/score";
+import { lookOf, variantScores } from "./fidelity/variants";
 import { flatTokens, type TokenIndex } from "./fidelity/tokens";
 import { startProduction, toolPort, type Production } from "./production";
 import { openReadOnly, readFragments, table } from "./stored";
@@ -242,6 +243,9 @@ async function measurePage(browser: Browser, base: string, page: SamplePage, sho
 }
 
 /** Each block's component, by id, from the stored page and the fragments it places: the live site's blocks don't say. */
+/** MATCH-5: each block's look, by page and id, filled with the types. */
+const storedLooks = new Map<string, Map<string, string>>();
+
 async function storedTypes(): Promise<Map<string, Map<string, string>>> {
   const db = openReadOnly();
   try {
@@ -250,10 +254,13 @@ async function storedTypes(): Promise<Map<string, Map<string, string>>> {
     for (const page of fidelitySample) {
       const { rows } = await db.query<{ blocks: Block[] | null }>(`select blocks from ${table(page.type)} where stage = 'published' and path = $1`, [page.path]);
       const types = new Map<string, string>();
+      const looks = new Map<string, string>();
       const seen = new Set<string>();
       const visit = (blocks: readonly Block[]) => {
         for (const block of walkBlocks(blocks)) {
           types.set(block.id, block.type);
+          const look = lookOf(block);
+          if (look) looks.set(block.id, look);
           const id = block.type === FRAGMENT ? block.props.fragment : undefined;
           if (typeof id === "string" && !seen.has(id)) {
             seen.add(id);
@@ -263,6 +270,7 @@ async function storedTypes(): Promise<Map<string, Map<string, string>>> {
       };
       visit(rows[0]?.blocks ?? []);
       out.set(page.path, types);
+      storedLooks.set(page.path, looks);
     }
     return out;
   } finally {
@@ -398,7 +406,7 @@ try {
         if (!existsSync(livePath) || !existsSync(herePath)) continue;
         const live = JSON.parse(await readFile(livePath, "utf8")) as Collected;
         const here = JSON.parse(await readFile(herePath, "utf8")) as Collected;
-        results.push({ path: page.path, type: page.type, width, innerBoxes: [...new Set(here.blocks.filter((block) => block.inner).map((block) => block.name ?? block.id))], score: scorePage(live, here, types.get(page.path) ?? new Map(), RULES.filter((rule) => !rule.paths || rule.paths.includes(page.path))), states: { live: live.states ?? [], here: here.states ?? [] }, controls: live.controls ?? [], headerScroll: { live: live.headerScroll ?? null, here: here.headerScroll ?? null }, ...(width === 390 ? { sideways: { live: live.sideways, here: here.sideways } } : {}) });
+        results.push({ path: page.path, type: page.type, width, innerBoxes: [...new Set(here.blocks.filter((block) => block.inner).map((block) => block.name ?? block.id))], score: scorePage(live, here, types.get(page.path) ?? new Map(), RULES.filter((rule) => !rule.paths || rule.paths.includes(page.path))), variants: variantScores(live, here, types.get(page.path) ?? new Map(), storedLooks.get(page.path) ?? new Map(), RULES.filter((rule) => !rule.paths || rule.paths.includes(page.path))), states: { live: live.states ?? [], here: here.states ?? [] }, controls: live.controls ?? [], headerScroll: { live: live.headerScroll ?? null, here: here.headerScroll ?? null }, ...(width === 390 ? { sideways: { live: live.sideways, here: here.sideways } } : {}) });
       }
     }
     // Which sample pages hold each component and part, for --component and --part.

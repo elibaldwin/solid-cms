@@ -29,6 +29,36 @@ export interface PageResult {
   innerBoxes?: string[];
   /** MATCH-9, at 390: each side's reading of how far the page is wider than the screen. */
   sideways?: { live?: Sideways; here?: Sideways };
+  /** MATCH-5: the page's tallies by component and look. */
+  variants?: Record<string, Tally>;
+}
+
+/** MATCH-5: each component the sample draws in more than one look, a row per look, against FID-10. */
+export function variantLines(results: readonly PageResult[]): { summary: string; lines: string[] } {
+  const byVariant = new Map<string, Map<number, Tally>>();
+  for (const result of results) for (const [key, tally] of Object.entries(result.variants ?? {})) {
+    const byWidth = byVariant.get(key) ?? byVariant.set(key, new Map()).get(key)!;
+    addTally(byWidth.get(result.width) ?? byWidth.set(result.width, emptyTally()).get(result.width)!, tally);
+  }
+  const components = new Map<string, string[]>();
+  for (const key of byVariant.keys()) {
+    const [component] = key.split(" · ");
+    components.set(component!, [...(components.get(component!) ?? []), key]);
+  }
+  const several = [...components].filter(([, keys]) => keys.length > 1).sort((a, b) => a[0].localeCompare(b[0]));
+  const rows = several.flatMap(([, keys]) => keys.sort().map((key) => ({ key, ...rowScores(byVariant.get(key)!) })));
+  const failing = rows.filter((row) => row.measured > 0 && (!row.meets[1280] || !row.meets[390]));
+  const summary = `Variants (MATCH-5): ${several.length} components in more than one look, ${rows.length} looks, ${failing.length} short of FID-10 at a width.`;
+  const score = (row: (typeof rows)[number], width: number) => { const w = row.widths[width]; return w ? SCORES.map((name) => (w[name] === null ? "–" : String(w[name]))).join(" / ") : "–"; };
+  const lines = [
+    "## Variants (MATCH-5)",
+    "",
+    "Each component the sample draws in more than one look (its variant and look props), scored by look as the table scores components.",
+    "",
+    ...(rows.length ? ["| Component · look | 1280 | | 390 | |", "|---|---|---|---|---|", ...rows.map((row) => `| ${row.key} | ${score(row, 1280)} | ${row.meets[1280] ? "✓" : ""} | ${score(row, 390)} | ${row.meets[390] ? "✓" : ""} |`)] : ["None."]),
+    "",
+  ];
+  return { summary, lines };
 }
 
 /** MATCH-9: drawings that show past their block's or part's box here, where live's are cut at it or stay inside it. */
@@ -334,7 +364,7 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
     "",
     `Meeting FID-10 at 1280: ${compared.filter((row) => row.meets[1280]).length} of the ${compared.length} components and parts measured; at 390: ${compared.filter((row) => row.meets[390]).length}. ${notCompared.length} more had nothing to compare (below).`,
     "",
-    `${sidewaysLines(results).summary} ${spillLines(results).summary} ${offsetLines(results).summary}`,
+    `${sidewaysLines(results).summary} ${spillLines(results).summary} ${offsetLines(results).summary} ${variantLines(results).summary}`,
     "",
     "Layout is scored across and by order: an item within 8 px of where the live one sits across, from its block's or part's corner, and in the same place beside the item before it (left, right or below). How far down an item sits isn't scored (FID-4: spacing is reported, not scored), so a row that sits 68 px higher, with everything across in place, reads 100 for layout; the gaps above and below each block are on its sheet.",
     "",
@@ -347,6 +377,7 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
     ...sidewaysLines(results).lines,
     ...spillLines(results).lines,
     ...offsetLines(results).lines,
+    ...variantLines(results).lines,
     "## Nothing compared",
     "",
     "Components drawn here with nothing on the live page to compare them with, and why.",
