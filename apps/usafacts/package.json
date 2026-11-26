@@ -21,6 +21,7 @@
     "progress": "bun scripts/progress.ts",
     "site-pages": "bun scripts/site-pages.ts",
     "files:fetch": "bun scripts/files-fetch.ts",
+    "video:lengths": "bun scripts/video-lengths.ts",
     "measure": "bun scripts/measure.ts && bunx playwright test -c playwright.measure.config.ts",
     "coverage": "bun scripts/coverage.ts",
     "components": "bun scripts/components-table.ts",

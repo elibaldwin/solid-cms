@@ -29,6 +29,8 @@ export interface TransformContext {
   fieldGroups?: readonly string[];
   /** SEO-3, SEO-4: fields filled from others (ImportConfig's fold). */
   fold?: import("./config").ImportConfig["fold"];
+  /** DUR-1: what blocks leave empty, filled by the app (ImportConfig's fill). */
+  fill?: import("./config").ImportConfig["fill"];
   /** LINK-1: the site's own hosts, whose links become the site's paths, or links to their entries. */
   site?: SiteLinks;
   config: CmsConfig;
@@ -55,6 +57,20 @@ export interface TransformContext {
   richText?: (html: string, field: AnyField, at: { entry: string; model: string; path: string }) => unknown;
   /** Page fields filled from a block of the page, by page type (ImportConfig's fromBlocks). */
   fromBlocks?: Readonly<Record<string, Readonly<Record<string, { component: string; prop: string }>>>>;
+}
+
+/** Fills blocks, and the blocks in their slots, by component (ImportConfig's fill); says each path it filled. */
+export function fillBlocks(blocks: unknown, fill: NonNullable<TransformContext["fill"]>, filled: (component: string, path: string) => void): void {
+  for (const block of Array.isArray(blocks) ? blocks : []) {
+    if (!isRecord(block)) continue;
+    const fn = typeof block.type === "string" ? fill[block.type] : undefined;
+    const done = fn && isRecord(block.props) ? fn(block.props) : undefined;
+    if (done) {
+      block.props = done.props;
+      for (const path of done.filled) filled(block.type as string, path);
+    }
+    for (const children of Object.values(isRecord(block.slots) ? block.slots : {})) fillBlocks(children, fill, filled);
+  }
 }
 
 /** The first value of a component's prop among blocks, in reading order: a block's own, then those inside it. */
@@ -384,6 +400,8 @@ export function transformEntry(model: BuilderModel, entry: BuilderEntry, ctx: Tr
   for (const path of fold?.counted ?? []) {
     if (holds(valueAt(source, path))) ctx.notes.add(`fold.counted.${model.name}.${path}`, "lossy", `values of "${model.name}.${path}", which no field keeps`, entry.id, { entry: entry.id, path });
   }
+  // DUR-1: what a block leaves empty, filled by the app from what it keeps of another system.
+  if (ctx.fill) fillBlocks(data.blocks, ctx.fill, (component, path) => ctx.notes.add(`filled.${component}.${path}`, "filled", `${component} blocks whose "${path}" was empty, filled by the app`, entry.id));
   // A field the page's lists read, kept in a block of the page: taken from the first such block (fromBlocks).
   for (const [name, from] of Object.entries(ctx.fromBlocks?.[type] ?? {})) {
     if (!(name in def.fields) || data[name] !== undefined) continue;

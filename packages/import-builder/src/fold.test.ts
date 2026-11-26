@@ -1,7 +1,7 @@
 import { defineConfig, f } from "@cms/core";
 import { expect, test } from "bun:test";
 import { fieldGroupCandidates } from "./analyze";
-import { transformEntry, type TransformContext } from "./transform";
+import { fillBlocks, transformEntry, type TransformContext } from "./transform";
 
 const config = defineConfig({
   types: [{ name: "basic", fields: { title: f.text(), seoTitle: f.text(), seoDescription: f.text(), seoNoindex: f.boolean({ default: false }), seoJsonLd: f.array(f.json()) } } as never],
@@ -53,4 +53,18 @@ test("SEO-1: an empty model whose fields are an object's on other models is repo
   const page = { id: "p", name: "page", kind: "page", fields: [{ name: "seoMetadata", type: "object", subFields: [{ name: "title", type: "text" }, { name: "image", type: "file" }, { name: "canonicalUrl", type: "text" }] }] };
   const other = { id: "o", name: "empty", kind: "data", fields: [{ name: "colour", type: "text" }] };
   expect(fieldGroupCandidates([seo, page, other], (name) => (name === "page" ? 3 : 0))).toEqual([{ model: "seo-metadata", foundOn: ["page.seoMetadata"] }]);
+});
+
+test("DUR-1: a block's empty prop is filled by the app, in slots too, a stored one is left, and each filled prop is said", () => {
+  const notes: { key: string; sample: string }[] = [];
+  const fill = { Clip: (values: Readonly<Record<string, unknown>>) => (values.length ? undefined : { props: { ...values, length: "9:33" }, filled: ["length"] }) };
+  const blocks = [
+    { id: "a", type: "Clip", props: {} },
+    { id: "b", type: "Clip", props: { length: "1:00" } },
+    { id: "c", type: "Box", props: {}, slots: { children: [{ id: "d", type: "Clip", props: {} }] } },
+  ];
+  fillBlocks(blocks, fill, (component, path) => notes.push({ key: `filled.${component}.${path}`, sample: component }));
+  expect(blocks.map((block) => block.props)).toEqual([{ length: "9:33" }, { length: "1:00" }, {}]);
+  expect((blocks[2]!.slots!.children[0] as { props: unknown }).props).toEqual({ length: "9:33" });
+  expect(notes.map((note) => note.key)).toEqual(["filled.Clip.length", "filled.Clip.length"]);
 });

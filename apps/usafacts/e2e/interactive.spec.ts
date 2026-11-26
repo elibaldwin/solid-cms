@@ -93,6 +93,8 @@ test("QUIET-1, QUIET-3: a video banner draws its trail, episode, title and bylin
   await expect(trail.getByRole("link")).toHaveText(["Rivers", "All videos"]);
   await expect(trail.getByRole("link", { name: "All videos" })).toHaveAttribute("href", "/river-videos");
   await expect(banner.getByText("Episode 2")).toBeVisible();
+  // DUR-1: as live, the video's length on its still.
+  await expect(banner.locator(".uf-video-start .uf-video-duration")).toHaveText("9:33");
   await expect(banner.locator(".uf-vbanner-person")).toHaveText(["River Crew", "Valley Desk"]);
   await expect(banner.getByText("Short films about where the water goes.")).toBeVisible();
 

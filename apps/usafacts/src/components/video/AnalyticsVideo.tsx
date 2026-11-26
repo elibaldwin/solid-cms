@@ -32,7 +32,7 @@ export function playerUrl(url: string | undefined, config: VideoConfig | undefin
  * A video (QUIET-3): its thumbnail with a play button, and the host's player only once the reader presses play, in a
  * lightbox or, when the block says so, in place. Annotations, chapters, the playlist and tracking are left out.
  */
-export default function AnalyticsVideo(props: { url?: string; title?: string; thumbnail?: ImageAsset; isLightboxHidden?: boolean; videoConfig?: unknown; id?: string; class?: string }) {
+export default function AnalyticsVideo(props: { url?: string; title?: string; thumbnail?: ImageAsset; isLightboxHidden?: boolean; videoConfig?: unknown; duration?: string; id?: string; class?: string }) {
   const [playing, setPlaying] = createSignal<string>();
   let lightbox: HTMLDialogElement | undefined;
   const config = () => props.videoConfig as VideoConfig | undefined;
@@ -66,6 +66,10 @@ export default function AnalyticsVideo(props: { url?: string; title?: string; th
               <span class="uf-video-play" aria-hidden="true">
                 <Icon name="play" />
               </span>
+              {/* As live's splash screen with showDuration (the video banner): the length on the still. */}
+              <Show when={props.duration?.trim()}>
+                <span class="uf-video-duration">{props.duration}</span>
+              </Show>
             </button>
           }
         >

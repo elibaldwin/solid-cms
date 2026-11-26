@@ -3601,6 +3601,7 @@ export const imported = [
         label: "Video title",
         help: "Names the video for screen readers. Leave it empty to use the banner's title.",
       }),
+      videoDuration: f.text({ label: "Video length", help: "As 9:33." }),
       title: f.text({ help: "Main banner headline", required: true }),
       description: f.multiline(),
       currentPage: f.text({ help: "Optional. Current page label shown as the last breadcrumb item" }),

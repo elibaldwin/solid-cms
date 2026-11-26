@@ -4,7 +4,7 @@ import type { Analysis, Tally } from "./analyze";
 import type { GenerateReport } from "./generate";
 
 /** The kinds of things an import can't carry over exactly. Every one is counted, with sample entry ids (IMP-3). */
-export type IssueKind = "lossy" | "dangling" | "asset" | "path" | "unmapped" | "legacy" | "conflict" | "config" | "folded";
+export type IssueKind = "lossy" | "dangling" | "asset" | "path" | "unmapped" | "legacy" | "conflict" | "config" | "folded" | "filled";
 
 export interface Issue extends Tally {
   kind: IssueKind;

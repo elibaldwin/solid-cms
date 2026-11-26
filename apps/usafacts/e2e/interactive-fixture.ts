@@ -74,6 +74,7 @@ await put("basic-page", 3, {
         description: "Short films about where the water goes.",
         videoUrl: "https://www.youtube.com/watch?v=abcdefghijk",
         videoTitle: "Where rivers start",
+        videoDuration: "9:33",
         breadcrumbPages: [{ title: "Rivers", url: "/topics/rivers" }],
         currentPage: "All videos",
         currentPageUrl: "/river-videos",

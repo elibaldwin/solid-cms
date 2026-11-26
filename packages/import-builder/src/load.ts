@@ -57,6 +57,8 @@ export interface LoadOptions {
   /** SEO-1, SEO-3, SEO-4: field-group models, and fields filled from others (ImportConfig's fieldGroups and fold). */
   fieldGroups?: TransformContext["fieldGroups"];
   fold?: TransformContext["fold"];
+  /** DUR-1: what blocks leave empty, filled by the app (ImportConfig's fill). */
+  fill?: TransformContext["fill"];
 }
 
 export interface LoadReport {
@@ -304,6 +306,7 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
     ...(options.fromBlocks ? { fromBlocks: options.fromBlocks } : {}),
     ...(options.fieldGroups ? { fieldGroups: options.fieldGroups } : {}),
     ...(options.fold ? { fold: options.fold } : {}),
+    ...(options.fill ? { fill: options.fill } : {}),
     config,
     mapping,
     available: (id) => inLoad.has(id) || loadedIds.has(id),

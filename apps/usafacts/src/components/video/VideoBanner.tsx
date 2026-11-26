@@ -22,6 +22,7 @@ interface Person {
  */
 export default function VideoBanner(props: {
   videoUrl?: string;
+  videoDuration?: string;
   videoThumbnail?: ImageAsset;
   videoTitle?: string;
   title?: string;
@@ -113,7 +114,7 @@ export default function VideoBanner(props: {
         </div>
         <Show when={props.videoUrl?.trim()}>
           <div class="uf-vbanner-video">
-            <AnalyticsVideo url={props.videoUrl} title={props.videoTitle?.trim() || props.title} thumbnail={props.videoThumbnail} isLightboxHidden />
+            <AnalyticsVideo url={props.videoUrl} title={props.videoTitle?.trim() || props.title} thumbnail={props.videoThumbnail} duration={props.videoDuration} isLightboxHidden />
           </div>
         </Show>
       </div>

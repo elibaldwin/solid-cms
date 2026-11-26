@@ -70,12 +70,20 @@ export interface ImportConfig {
    * counted in the report (`counted`). Where a later source holds a value too, the report says whether it's the same.
    */
   fold?: Readonly<Record<string, { fields: Readonly<Record<string, Fold>>; counted?: readonly string[] }>>;
+  /**
+   * DUR-1: by component, what the load fills in a block from what the app keeps of another system (a video's length,
+   * from its host). The function gets the block's props and returns them with what it filled, and the paths it filled;
+   * it fills only what the block leaves empty. Each filled path is counted in the report.
+   */
+  fill?: Readonly<Record<string, Fill>>;
   /** What the site reads, per page type and per component (NEEDS-1): the generated schema declares it. */
   needs?: {
     pages?: Readonly<Record<string, PageNeeds>>;
     components?: Readonly<Record<string, ComponentNeeds>>;
   };
 }
+
+export type Fill = (props: Readonly<Record<string, unknown>>) => { props: Record<string, unknown>; filled: readonly string[] } | undefined;
 
 /** A query to declare, over a Builder model's entries, by the generated type's field names. */
 export interface QueryNeed {
