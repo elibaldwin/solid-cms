@@ -1,6 +1,8 @@
 import { Show } from "solid-js";
 import FlourishLive from "../answer/FlourishLive";
 import { Arrow } from "../newsletter/newsletter";
+import { Icon } from "../../icons/Icon";
+import { Bulb } from "./Callout";
 
 interface CardData {
   title?: string;
@@ -20,13 +22,14 @@ const sourcesLine = (sources: readonly string[] | undefined) =>
   sources && sources.length > 0 ? `Source: ${sources[0]}${sources.length > 1 ? ` & ${sources.length - 1} more` : ""}` : undefined;
 
 /** The box live keeps for a card's chart or picture, whether or not it has one. */
-const HEIGHTS = { large: { mobile: "239px", tablet: "239px", desktop: "239px" }, small: { mobile: "239px", tablet: "150px", desktop: "150px" } };
+const HEIGHTS = {
+  aside: { mobile: "59px", tablet: "59px", desktop: "59px" }, large: { mobile: "239px", tablet: "239px", desktop: "239px" }, small: { mobile: "239px", tablet: "150px", desktop: "150px" } };
 
 /**
  * The card's chart, drawn live in the template its content stores (page-card.tsx's MediaDisplay), with the card's
  * picture of it until it has drawn and whenever it can't be; with no chart, the picture.
  */
-function Media(props: { card: CardData | undefined; title: string; size: "large" | "small" }) {
+function Media(props: { card: CardData | undefined; title: string; size: "large" | "small" | "aside" }) {
   return (
     <span class="uf-answer-card-media">
       <Show when={props.card?.chart} fallback={<Show when={props.card?.image}>{(image) => <img src={image()} alt={props.title} width="298" height="239" loading="lazy" />}</Show>}>
@@ -55,8 +58,41 @@ export default function AnswerCard(props: { answerPage?: unknown; openInSameWind
       <span class="uf-answer-card-title">{title()}</span>
     </>
   );
+  const split = () => {
+    const words = (title() ?? "").trim().split(/\s+/);
+    return { leading: words.slice(0, -1).join(" "), last: words.at(-1) ?? "" };
+  };
   return (
     <Show when={page()?.path && title()}>
+      <Show
+        when={size() !== "aside"}
+        fallback={
+          // As live's aside page card: in the article's rail, its chart or picture small, then its title after a light
+          // bulb, as the aside callout draws it.
+          <aside id={props.id} class={["uf-callout-aside uf-answer-aside", props.class]}>
+            <a href={page()!.path} target={props.openInSameWindow ? undefined : "_blank"} rel={props.openInSameWindow ? undefined : "noopener"}>
+              <span class="uf-answer-aside-media">
+                <Media card={card()} title={title()!} size="aside" />
+              </span>
+              <span class="uf-answer-aside-text">
+                <span class="uf-callout-aside-whole">
+                  <Bulb />
+                  <span>{title()}</span>
+                </span>
+                <span class="uf-callout-aside-inline">
+                  <Bulb />
+                  <span>{split().leading} </span>
+                  <span class="uf-callout-aside-last">
+                    <span>{split().last}</span>
+                    <Icon name="arrow-right-full" class="uf-callout-aside-arrow" />
+                  </span>
+                </span>
+                <Icon name="arrow-right-full" class="uf-callout-aside-arrow uf-callout-aside-side" />
+              </span>
+            </a>
+          </aside>
+        }
+      >
       <a
         id={props.id}
         class={["uf-answer-card", props.class]}
@@ -107,6 +143,7 @@ export default function AnswerCard(props: { answerPage?: unknown; openInSameWind
           </Show>
         </span>
       </a>
+      </Show>
     </Show>
   );
 }

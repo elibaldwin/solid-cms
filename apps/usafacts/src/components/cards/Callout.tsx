@@ -86,7 +86,7 @@ export default function Callout(props: {
 }
 
 /** The aside's light bulb, in its yellow ring, as live's InlineLightbulbIcon. */
-function Bulb() {
+export function Bulb() {
   return (
     <span class="uf-callout-bulb" aria-hidden="true">
       <Icon name="lightbulb" />
