@@ -113,7 +113,7 @@
   border-radius: var(--radius-full);
   background: var(--color-background-medium);
   color: inherit;
-  cursor: not-allowed;
+  cursor: pointer;
 }
 /* The live search (button-fill-light-grey) fills magenta under the pointer. */
 .uf-search:not(.uf-search-phone):hover {

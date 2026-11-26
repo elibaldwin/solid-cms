@@ -81,12 +81,9 @@
   cursor: pointer;
   transition: background-color 0.15s, color 0.15s;
 }
-.uf-headline-explore:not([aria-disabled]):is(:hover, :focus-visible) {
+.uf-headline-explore:is(:hover, :focus-visible) {
   background: var(--color-button-dark);
   color: var(--palette-white);
-}
-.uf-headline-explore[aria-disabled] {
-  cursor: default;
 }
 .uf-headline-explore svg {
   width: var(--spacing-XXS);
