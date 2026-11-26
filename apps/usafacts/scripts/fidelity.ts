@@ -134,8 +134,15 @@ async function timed<T>(name: string, work: () => Promise<T>): Promise<T> {
   }
 }
 
+/**
+ * Both sides are measured with no scrollbar taking room, whatever the machine shows: with a mouse connected, macOS gives
+ * the browser classic scrollbars, and this site's kept gutter (scrollbar-gutter: stable) took 15 px off every width.
+ */
+const NO_SCROLLBAR = "html { scrollbar-width: none !important; }";
+
 async function measureSide(context: BrowserContext, url: string, side: "live" | "here", path: string, options: { dwellMs: number; shots: boolean }): Promise<Load> {
   const page: Page = await context.newPage();
+  page.on("domcontentloaded", () => void page.addStyleTag({ content: NO_SCROLLBAR }).catch(() => {}));
   const refused: string[] = [];
   // Every refused request, a frame's own page too: what a chart that didn't draw was missing.
   const refusedAll: string[] = [];

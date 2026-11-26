@@ -25,6 +25,7 @@
   gap: var(--spacing-S);
   padding: var(--spacing-S) var(--spacing-XS);
   border-radius: var(--radius-sm);
+  background: var(--color-background-medium);
   color: var(--color-primary-on-white);
   text-decoration: none;
 }
@@ -38,7 +39,7 @@
   justify-content: center;
   width: 3.5rem;
   height: 4.3125rem;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-sm);
   background: var(--color-background-light);
   box-shadow: var(--shadow-app);
   overflow: hidden;
@@ -47,7 +48,7 @@
   width: 3.5rem;
   height: 3.5rem;
   object-fit: cover;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-sm);
 }
 .uf-card-mark {
   color: var(--color-text-highlight);

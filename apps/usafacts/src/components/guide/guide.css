@@ -254,13 +254,21 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--spacing-S);
+  padding-bottom: var(--spacing-M);
   border-bottom: 1px solid var(--color-hairline-on-white);
   color: var(--color-primary-on-white);
   text-decoration: none;
   transition: border-color 0.3s ease-in-out;
 }
+/* Live's fenceposts (guide-card.module.css): the last card's space under it is pulled in, S, and XXS from md. */
 li:last-of-type > .uf-guide-card {
+  margin-bottom: calc(-1 * var(--spacing-S));
   border-bottom-color: transparent;
+}
+@media (--breakpoint-md) {
+  li:last-of-type > .uf-guide-card {
+    margin-bottom: calc(-1 * var(--spacing-XXS));
+  }
 }
 .uf-guide-card:is(:hover, :focus-visible),
 li:last-of-type > .uf-guide-card:hover {
@@ -292,7 +300,12 @@ li:last-of-type > .uf-guide-card:hover {
   flex: 1;
   min-width: 0;
 }
+/* Live's is an inline span in a block, so its line is the block's 24 px (body-md's), not the badge text's own. */
 .uf-guide-card-pre {
+  --uf-guide-pre-line: 1.5rem;
+  min-height: var(--uf-guide-pre-line);
+  display: flex;
+  align-items: center;
   color: var(--color-secondary-on-white);
   font-family: var(--type-badge-text-font-family);
   font-size: var(--type-body-sm-font-size);
