@@ -28,6 +28,12 @@ const rawOf = (value: unknown) => (typeof value === "object" && value !== null &
 const isFlex = (value: unknown) => typeof value === "object" && value !== null && "raw" in value && /^(inline-)?flex$/.test(String((value as { raw: unknown }).raw).trim());
 
 /**
+ * Components whose live markup sets its own class over the block's, so their stored styles never draw there: in every
+ * recorded page, none of these blocks' elements carries its stored-style class (a logo band's stored padding, 32 px).
+ */
+const LIVE_DROPS_STYLES = new Set(["LogoContainer", "Callout"]);
+
+/**
  * Where a stored column was measured to draw differently from live's (FINDINGS, MATCH-4); another component takes the
  * column case once it is measured to.
  */
@@ -41,6 +47,7 @@ const COLUMN_MEASURED = new Set(["Columns"]);
  * aligned any other way isn't decided, and is left as stored.
  */
 export function liveWrapperStyles(block: Block): Block["styles"] {
+  if (LIVE_DROPS_STYLES.has(block.type)) return undefined;
   const styles = block.styles;
   if (!styles || !LIVE_WRAPPED.has(block.type)) return styles;
   const conditions = Object.values(styles);

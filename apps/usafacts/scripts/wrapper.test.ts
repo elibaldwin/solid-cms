@@ -26,6 +26,10 @@ test("MATCH-4: a stored column that stretches on a component live wraps fills th
   expect(liveWrapperStyles(block("RichText", column))).toBe(column);
 });
 
+test("MATCH-4: a component whose live markup never takes its stored styles draws none of them", () => {
+  expect(liveWrapperStyles(block("LogoContainer", { "": { "padding-top": raw("2rem") } }))).toBeUndefined();
+});
+
 test("MATCH-4: what live doesn't wrap, a stored direction, or what live draws on the wrapper's box is left as stored", () => {
   const flex = { "": { display: raw("flex") } };
   expect(liveWrapperStyles(block("Spacer", flex))).toBe(flex);
