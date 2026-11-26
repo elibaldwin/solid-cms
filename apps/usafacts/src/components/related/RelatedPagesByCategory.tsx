@@ -36,6 +36,7 @@ export default function RelatedPagesByCategory(props: {
   seeAllButton?: { isButtonHidden?: boolean; text?: string; url?: string };
   pages?: unknown;
   id?: string;
+  class?: string;
 }) {
   const group = createUniqueId();
   const cards = createMemo(() => {
@@ -68,7 +69,7 @@ export default function RelatedPagesByCategory(props: {
         </Show>
       }
     >
-      <section id={props.id} class="uf-index">
+      <section id={props.id} class={["uf-index", props.class]}>
         <Show when={!props.isHeaderHidden && props.headline}>
           <div class="uf-index-header" data-gap={GAPS.has(props.headerSpacing ?? "") ? props.headerSpacing : undefined}>
             <div class="uf-index-headline uf-rich-text" data-cms-edit={editable("headline")}>

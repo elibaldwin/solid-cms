@@ -9,9 +9,9 @@ interface Item {
 }
 
 /** Questions that each open to their answer: a disclosure element per item, so no script. The editor keeps them open, so a title can be typed into. */
-export default function AccordionList(props: { items?: Item[]; id?: string }) {
+export default function AccordionList(props: { items?: Item[]; id?: string; class?: string }) {
   return (
-    <div id={props.id} class="uf-dropdowns">
+    <div id={props.id} class={["uf-dropdowns", props.class]}>
       <For each={props.items ?? []}>
         {(item, index) => (
           <Show when={item.title || item.content}>

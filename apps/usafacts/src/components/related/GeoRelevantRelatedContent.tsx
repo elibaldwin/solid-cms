@@ -29,7 +29,7 @@ const MOST_TOPICS = 12;
  * location (QUIET-3): the place is the US, so the cards link to the addresses as written, and the list of places from
  * the uploaded file isn't offered.
  */
-export default function GeoRelevantRelatedContent(props: { prePickerTitle?: string; postPickerTitle?: string; tabs?: readonly Tab[]; pages?: unknown; id?: string; children?: JSX.Element }) {
+export default function GeoRelevantRelatedContent(props: { prePickerTitle?: string; postPickerTitle?: string; tabs?: readonly Tab[]; pages?: unknown; id?: string; class?: string; children?: JSX.Element }) {
   const group = createUniqueId();
   const tabs = createMemo(() => {
     const found = shown(props.pages);
@@ -56,7 +56,7 @@ export default function GeoRelevantRelatedContent(props: { prePickerTitle?: stri
         </Show>
       }
     >
-      <section id={props.id} class="uf-geo-related">
+      <section id={props.id} class={["uf-geo-related", props.class]}>
         {/* Each list follows the topics in order, and shows the one at the checked topic's place (geo-related.css). */}
         <div class="uf-geo-related-leads">
           <For each={shownTabs()}>

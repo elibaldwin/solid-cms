@@ -59,6 +59,8 @@ export default function ChartWrapper(props: {
   csv?: { url?: string; asset?: { url?: string } };
   width?: string;
   shouldHideAiDisclaimer?: boolean;
+  id?: string;
+  class?: string;
   children?: JSX.Element;
 }) {
   const hasText = () => (props.chartText?.content?.length ?? 0) > 0;
@@ -74,7 +76,7 @@ export default function ChartWrapper(props: {
   };
   return (
     // The block is as wide as its column, as the live builder-block is; the card inside reaches past it.
-    <div class="uf-chart-block">
+    <div id={props.id} class={["uf-chart-block", props.class]}>
     <figure class="uf-chart" data-width={WIDTHS[props.width ?? ""] ?? "normal"}>
       <ChartContext
         value={{

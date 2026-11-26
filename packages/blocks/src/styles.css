@@ -55,6 +55,8 @@
 /* Columns of given widths: their shares of the row after the gaps, stacked below a tablet's width unless told otherwise. */
 :where(.cms-columns[data-widths]) {
   grid-template-columns: var(--cms-widths);
+  /* A Builder row's space is between columns side by side; stacked, they touch. */
+  row-gap: 0;
 }
 @media (max-width: 991px) {
   :where(.cms-columns[data-widths]:not([data-stack])) {

@@ -36,7 +36,7 @@ export interface PageBanner {
  * in its theme, with its icon and the trail above the title; without, the title alone. The heading carries the whole
  * title as its label, since a picker in it would otherwise be read in place of the title.
  */
-export default function TitleBanner(props: { pageBanner?: PageBanner; children: JSX.Element }) {
+export default function TitleBanner(props: { pageBanner?: PageBanner; children: JSX.Element; id?: string; class?: string }) {
   const shell = useShell();
   const theme = () => props.pageBanner?.pageBannerTheme?.toLowerCase().replaceAll("_", "-");
   const themed = () => (THEMES.has(theme() ?? "") ? theme()! : "indigo");
@@ -46,12 +46,12 @@ export default function TitleBanner(props: { pageBanner?: PageBanner; children: 
     <Show
       when={banner()}
       fallback={
-        <h1 class="uf-answer-title" aria-label={shell.title}>
+        <h1 id={props.id} class={["uf-answer-title", props.class]} aria-label={shell.title}>
           {props.children}
         </h1>
       }
     >
-      <div class="uf-banner" data-theme={themed()} {...part("banner")}>
+      <div id={props.id} class={["uf-banner", props.class]} data-theme={themed()} {...part("banner")}>
         <BannerWaves />
         <div class="uf-banner-inner">
           <div class="uf-banner-text">

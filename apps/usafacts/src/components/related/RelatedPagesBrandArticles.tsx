@@ -29,6 +29,7 @@ export default function RelatedPagesBrandArticles(props: {
   articles?: unknown;
   featured?: unknown;
   id?: string;
+  class?: string;
 }) {
   const sheet = createUniqueId();
   const count = () => Math.min(Math.max(Math.round(props.numberOfCards ?? 3) || 3, 1), 3);
@@ -55,7 +56,7 @@ export default function RelatedPagesBrandArticles(props: {
         </Show>
       }
     >
-      <section id={props.id} class="uf-index uf-brand">
+      <section id={props.id} class={["uf-index uf-brand", props.class]}>
         <Show when={props.headline?.trim()}>
           <h2 class="uf-index-title" data-cms-edit={editable("headline")}>
             {props.headline}

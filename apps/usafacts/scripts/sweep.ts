@@ -7,6 +7,8 @@ import { componentsOf, fragmentsPlaced, groupBySet, hostsInHtml, propStrings, ty
 import { hostOfUrl, isServerError, settle, startProduction, toolPort, type LogLine, type Production } from "./production";
 import { iconSet, missingIconNames } from "./icons";
 import { openReadOnly, publicPageTypes, publishedPages, readFragments, table } from "./stored";
+import { blockClasses, type Block } from "@cms/core";
+import config from "../cms.config";
 import { markupFrames, pageHosts, rawHtmlHosts } from "../src/hosts";
 import { isTrackingHref } from "../src/links";
 import { readSideways, type Sideways } from "./fidelity/sideways";
@@ -54,6 +56,16 @@ const fragmentIcons = new Map<string, string[]>();
 for (const [id, blocks] of fragments) fragmentIcons.set(id, missingIconNames(blocks, (name) => icons.has(name)));
 const storedIcons = new Map<string, { pages: number; firstPath: string }>();
 const sets: PageSet[] = [];
+// A block's stored styles reach the page only through its class: each page's own blocks that have one, by component.
+// The server marks each block's first drawn element (data-fid-id, FID-1), so a block that draws nothing isn't counted.
+const styledClasses = new Map<string, { id: string; cls: string; type: string }[]>();
+const styledOf = (blocks: readonly Block[], out: { id: string; cls: string; type: string }[] = []) => {
+  for (const block of blocks) {
+    if (block.styles && Object.keys(block.styles).length > 0) for (const cls of (blockClasses(config, block, block.id) ?? "").split(" ")) if (cls.startsWith("c-")) out.push({ id: block.id, cls, type: block.type });
+    for (const slot of Object.values(block.slots ?? {})) styledOf(slot as Block[], out);
+  }
+  return out;
+};
 const published: Record<string, number> = {};
 // Every published page's path, whatever is swept: a link to one of them answers without being asked (below).
 const pagePaths = new Set<string>();
@@ -63,6 +75,8 @@ for (const type of types) {
   for await (const page of publishedPages(db, type)) {
     count++;
     sets.push({ type, path: page.path, components: componentsOf(page.blocks, fragments) });
+    const styled = styledOf(page.blocks);
+    if (styled.length) styledClasses.set(page.path, styled);
     const hosts = new Map<string, Set<HostKind>>();
     for (const found of [...scan(page.blocks), ...[...fragmentsPlaced(page.blocks, fragments)].flatMap((id) => fragmentHosts.get(id) ?? [])]) {
       hosts.set(found.host, (hosts.get(found.host) ?? new Set()).add(found.kind));
@@ -84,6 +98,11 @@ for (const type of types) {
   }
   published[type] = count;
   console.error(`${elapsed()} read ${count.toLocaleString("en-US")} ${type} pages`);
+}
+// Pages named on the command line are checked for their stored styles too.
+if (args.path) for (const type of publicPageTypes()) for (const row of (await db.query<{ path: string; blocks: Block[] | null }>(`select path, blocks from ${table(type)} where stage = 'published' and path = any($1)`, [args.path])).rows) {
+  const styled = styledOf(row.blocks ?? []);
+  if (styled.length) styledClasses.set(row.path, styled);
 }
 await db.close();
 const groups = groupBySet(sets);
@@ -122,6 +141,8 @@ interface Visit {
   links: string[];
   /** Icons it names that the set lacks, drawn as nothing (ICON-4). */
   missingIcons: string[];
+  /** Components whose block has stored styles and was drawn without its class. */
+  droppedStyles: string[];
   /** Images that loaded to nothing, or whose address still holds a placeholder the import kept. */
   brokenImages: string[];
   /** MATCH-9: at 390, how far the page is wider than the screen, and the outermost element past its edge. */
@@ -140,7 +161,7 @@ const linkPages = new Map<string, string[]>();
 const linkStatus = new Map<string, { status: number; location?: string; end?: number | "elsewhere" }>();
 const loose: LogLine[] = [];
 try {
-  production = args.url ? undefined : await startProduction({ name: "sweep", port: args.port ? Number(args.port) : toolPort(4650), build: !args["no-build"] });
+  production = args.url ? undefined : await startProduction({ name: "sweep", port: args.port ? Number(args.port) : toolPort(4650), build: !args["no-build"], env: { CMS_FIDELITY_MARKS: "1" } });
   const base = (args.url ?? production!.url).replace(/\/+$/, "");
   const origin = new URL(base).host;
   serverHost = origin;
@@ -171,7 +192,7 @@ try {
     }
   };
   const visit = async (context: Awaited<ReturnType<Browser["newContext"]>>, group: SetGroup): Promise<Visit> => {
-    const result: Visit = { type: group.type, path: group.path, components: group.components, pagesWithThisSet: group.pages, status: null, ms: 0, timedOut: false, unsettled: false, consoleErrors: [], serverErrors: [], writes: [], hosts: [], outside: [], frameErrors: [], tracked: [], links: [], missingIcons: [], brokenImages: [] };
+    const result: Visit = { type: group.type, path: group.path, components: group.components, pagesWithThisSet: group.pages, status: null, ms: 0, timedOut: false, unsettled: false, consoleErrors: [], serverErrors: [], writes: [], hosts: [], outside: [], frameErrors: [], tracked: [], links: [], missingIcons: [], droppedStyles: [], brokenImages: [] };
     const hosts = new Set<string>();
     const page = await context.newPage();
     page.on("request", (request) => {
@@ -209,6 +230,9 @@ try {
       result.status = response?.status() ?? null;
       result.unsettled = (await settle(page, 10_000)).timedOut;
       result.tracked = (await page.locator("a[href]").evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""))).filter(isTrackingHref);
+      const expected = styledClasses.get(group.path) ?? [];
+      const dropped = await page.evaluate((list) => list.filter((each) => document.querySelector(`[data-fid-id="${CSS.escape(each.id)}"]`) && !document.querySelector(`.${CSS.escape(each.cls)}`)).map((each) => each.type), expected);
+      result.droppedStyles = [...new Set(dropped)].sort();
       result.missingIcons = [...new Set(await page.locator("[data-icon-missing]").evaluateAll((marked) => marked.map((each) => each.getAttribute("data-icon-missing") ?? "")))].sort();
       result.brokenImages = [
         ...new Set(
@@ -307,6 +331,7 @@ const failures = {
   tracked: visits.filter((visit) => visit.tracked.length > 0),
   sideways: visits.filter((visit) => (visit.sideways?.over ?? 0) > 0),
   images: visits.filter((visit) => visit.brokenImages.length > 0),
+  styles: visits.filter((visit) => visit.droppedStyles.length > 0),
 };
 const linkList = [...linkStatus].map(([link, answer]) => ({ link, ...answer, pages: linkPages.get(link)!.length, firstPage: [...linkPages.get(link)!].sort()[0]! }));
 const redirectedLinks = linkList.filter((each) => each.status !== 200 && (each.end === 200 || each.end === "elsewhere"));
@@ -358,6 +383,7 @@ const summary = [
   `- pages that requested a host not on the list (QUIET-1): ${failures.outside.length}${failures.outside.length ? ` (${[...new Set(failures.outside.flatMap((visit) => visit.outside))].join(", ")})` : ""}`,
   `- pages that link to a wrapping or click-tracking address: ${failures.tracked.length}`,
   `- pages wider than a 390 px screen (MATCH-9): ${failures.sideways.length}${failures.sideways.length ? ` (first: ${failures.sideways[0]!.path}: ${failures.sideways[0]!.sideways!.over} px, ${failures.sideways[0]!.sideways!.culprit ?? "nothing found past the edge"})` : ""}`,
+  `- pages whose blocks' stored styles weren't drawn (their class missing): ${failures.styles.length}${failures.styles.length ? ` (${[...new Set(failures.styles.flatMap((visit) => visit.droppedStyles))].join(", ")}; first: ${failures.styles[0]!.path})` : ""}`,
   `- pages with an image that loaded to nothing or keeps a placeholder: ${failures.images.length}${failures.images.length ? ` (first: ${failures.images[0]!.path}: ${failures.images[0]!.brokenImages[0]})` : ""}`,
   `- links to this site: ${linkList.length} distinct, ${linkList.length - brokenLinks.length - redirectedLinks.length} answer 200, ${redirectedLinks.filter((each) => each.end === 200).length} redirected to a page that answers 200${redirectedLinks.some((each) => each.end === "elsewhere") ? `, ${redirectedLinks.filter((each) => each.end === "elsewhere").length} redirected to another site (not followed)` : ""}; not working: ${brokenLinks.filter((each) => each.status >= 300 && each.status < 400).length} redirect to what doesn't answer 200, ${brokenLinks.filter((each) => each.status === 404).length} answer 404, ${brokenLinks.filter((each) => each.status !== 404 && (each.status < 300 || each.status >= 400)).length} answer otherwise`,
   ...brokenLinks.slice(0, 40).map((each) => `  - ${each.link}: ${each.status}${each.location ? ` to ${each.location}${each.end === undefined ? "" : `, which answers ${each.end}`}` : ""}, on ${each.pages} page${each.pages === 1 ? "" : "s"} (${each.firstPage})`),

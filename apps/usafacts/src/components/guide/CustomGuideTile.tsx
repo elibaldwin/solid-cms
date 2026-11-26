@@ -39,6 +39,7 @@ export default function CustomGuideTile(props: {
   openInNewWindow?: boolean;
   buttonText?: string;
   id?: string;
+  class?: string;
 }) {
   const scale = () => scaleOf(props.color);
   const categories = () => [props.primaryCategory?.name, props.secondaryCategory?.name].flatMap((name) => (typeof name === "string" && firstWord(name) ? [firstWord(name)!] : []));
@@ -50,7 +51,7 @@ export default function CustomGuideTile(props: {
   return (
     <a
       id={props.id}
-      class="uf-custom-tile"
+      class={["uf-custom-tile", props.class]}
       data-size={SIZES.has(props.size ?? "") ? props.size : "1/3"}
       data-variant={props.variant === "outline" ? "outline" : "filled"}
       style={colors()}

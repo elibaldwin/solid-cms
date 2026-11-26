@@ -23,10 +23,10 @@ function Mark(props: { image?: ImageAsset }) {
  * The entry to the AI chat ("Ask the data"), with its question ready to send. Drawn and inert (QUIET-3): the chat isn't
  * called, so the question can't be changed or sent. The aside variant is the narrow one for a sidebar.
  */
-export default function PCMEntry(props: { variant?: string; title?: string; description?: string; image?: ImageAsset; question?: string; id?: string }) {
+export default function PCMEntry(props: { variant?: string; title?: string; description?: string; image?: ImageAsset; question?: string; id?: string; class?: string }) {
   const aside = () => props.variant === "aside";
   return (
-    <div id={props.id} class="uf-pcm" data-variant={aside() ? "aside" : "default"}>
+    <div id={props.id} class={["uf-pcm", props.class]} data-variant={aside() ? "aside" : "default"}>
       <div class="uf-pcm-text">
         <div class="uf-pcm-head">
           <span class="uf-pcm-mark">

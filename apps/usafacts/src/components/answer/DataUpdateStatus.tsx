@@ -39,9 +39,9 @@ export function UpdateStatus(props: { dataUpdateStatusKey?: string; dateUpdated?
 }
 
 /** On a page with a banner, the first update status stands beside the page from lg up (SHELL-2, answer.css). */
-export default function DataUpdateStatus(props: { dataUpdateStatusKey?: string; dateUpdated?: string }) {
+export default function DataUpdateStatus(props: { dataUpdateStatusKey?: string; dateUpdated?: string; id?: string; class?: string }) {
   return (
-    <div class="uf-status">
+    <div id={props.id} class={["uf-status", props.class]}>
       <UpdateStatus dataUpdateStatusKey={props.dataUpdateStatusKey} dateUpdated={props.dateUpdated} />
     </div>
   );

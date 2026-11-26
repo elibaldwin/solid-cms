@@ -57,7 +57,7 @@ export function shownTabs(content: Content | undefined): (Tab & { rows: Row[] })
  * to its page. No script: the tabs are a radio group and "See all" a checkbox, which the stylesheet reads. Sorting by a
  * column is left out (COMP-3).
  */
-export default function Table(props: { tableContent?: unknown; maxRows?: number; siblings?: unknown; id?: string }) {
+export default function Table(props: { tableContent?: unknown; maxRows?: number; siblings?: unknown; id?: string; class?: string }) {
   const group = createUniqueId();
   const content = () => props.tableContent as Content | undefined;
   const tabs = createMemo(() => shownTabs(content()));
@@ -96,7 +96,7 @@ export default function Table(props: { tableContent?: unknown; maxRows?: number;
         </Show>
       }
     >
-      <div id={props.id} class="uf-table" style={{ "--digits": digits() }}>
+      <div id={props.id} class={["uf-table", props.class]} style={{ "--digits": digits() }}>
         <h2 class="uf-table-title">{content()!.title}</h2>
         <Show when={content()!.subtitle}>
           <p class="uf-table-intro">{content()!.subtitle}</p>
