@@ -133,6 +133,10 @@
 .uf-vbanner-jump:is(:hover, :focus-visible) {
   border-color: var(--palette-magenta-500);
 }
+/* Live's outline-focus: 4 px out. */
+.uf-vbanner-jump:focus-visible {
+  outline-offset: var(--focus-outline-offset-wide);
+}
 .uf-vbanner-jump:active {
   border-color: var(--palette-magenta-600);
 }
