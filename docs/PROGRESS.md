@@ -123,6 +123,9 @@ M48 (FID-19), the inner looks (2026-11-26): 838 looks in the list after the read
 - RichText on /mcp: a pasted code block's inline styles, which the import doesn't keep.
 - RelatedPagesByCategory on /elections: live's picture isn't in its recording, so live draws the grey placeholder.
 - AutoplayCarousel on one article: live's carousel had moved on a slide when it was read.
+- AnswerCarousel at 1280 (the home page): the faint facts above and below the current one. Live places them by script (desktop-answer-carousel-content.tsx, itemPositions) at offsets that follow each fact's height; this build steps them a fixed distance. The current fact, its arrows and its link sit where live's do.
+- HighlightQuote at 1280 (/articles/ask-an-analyst/the-clock-on-congressional-sessions-analyst-notes): live's logo keeps its natural 340 px height on that 304 px panel and is cropped; this build fits it to the panel, which on every other page is what live shows.
+- AnimatedHeadlineRotation at 390: the rotation's moment when read, as before.
 
 - MATCH-4, MATCH-5, MATCH-7, MATCH-8: done at M46's end (see its line above); M46's table is saved. The side-by-side is redone at v8's end, or when the owner asks.
 - FID-19: new in v8.24 (2026-11-26), M48. What FID-18 lists is scored; not started.

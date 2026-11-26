@@ -189,12 +189,13 @@
   min-width: 0;
   margin-bottom: var(--spacing-L);
 }
+/* Live's title is mb-L above its link (desktop-answer-carousel-content.tsx). */
 .uf-answer-carousel-slide {
   grid-area: 1 / 1;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--spacing-M);
+  gap: var(--spacing-L);
   transition: opacity 0.3s, translate 0.3s cubic-bezier(0.7, 0.13, 0.55, 1);
 }
 .uf-answer-carousel-slide[data-state="previous"],
@@ -225,16 +226,33 @@
   .uf-answer-carousel-heading {
     margin-bottom: var(--spacing-L);
   }
+  /* Live's buttons carry gap-base-L and gap-XXS (answer-carousel-buttons.tsx); its stylesheet draws them 8 px apart. */
   .uf-answer-carousel-arrows[data-at="side"] {
     display: flex;
     flex-direction: column;
-    gap: var(--spacing-XXS);
+    gap: var(--spacing-base-L);
   }
   .uf-answer-carousel-arrows[data-at="below"] {
     display: none;
   }
+  /* Live's row holds the fact's title alone, the arrows centred on it (md:items-center); its link hangs below, in
+     the row's 103 px of room (md:mb-[103px], desktop-answer-carousel-content.tsx). */
   .uf-answer-carousel-row {
-    margin-block: var(--spacing-dXL);
+    --uf-ac-link-room: 6.4375rem;
+    align-items: center;
+    margin-block: var(--spacing-dXL) var(--uf-ac-link-room);
+  }
+  .uf-answer-carousel-slide {
+    position: relative;
+  }
+  /* Only the current fact sizes the row, as live's dummy does: the others are laid over it. */
+  .uf-answer-carousel-slide:not([data-state="current"]) {
+    position: absolute;
+    inset-inline: 0;
+  }
+  .uf-answer-carousel-slide > .uf-btn {
+    position: absolute;
+    top: calc(100% + var(--spacing-L));
   }
   .uf-answer-carousel-stage {
     margin-bottom: 0;
