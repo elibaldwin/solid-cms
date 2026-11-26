@@ -63,6 +63,8 @@ test.describe("with script", () => {
     await field.fill("county");
     await expect(matches.getByRole("link")).toHaveCount(50);
     await expect(sheet.getByText("10 more match. Type more of the name to narrow the list.")).toBeVisible();
+    await field.fill("pine county");
+    await expect(sheet.locator(".uf-picker-overflow")).toHaveText("");
     await field.fill("zzzz");
     await expect(matches.getByRole("link")).toHaveCount(0);
     await expect(sheet.getByText("Sorry, that location isn't available in this particular dataset. Try searching for another state, county, or metro area.")).toBeVisible();

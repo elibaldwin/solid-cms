@@ -121,9 +121,7 @@ export function PickerSheet(props: { id: string; groups: readonly PickGroup[]; l
             <nav class="uf-picker-panel" aria-label="Matches">
               <ul />
             </nav>
-            <p class="uf-picker-overflow" hidden>
-              <span>0</span> more match. Type more of the name to narrow the list.
-            </p>
+            <p class="uf-picker-overflow" data-rest=" more match. Type more of the name to narrow the list." hidden />
             <p class="uf-picker-none" hidden>
               <Icon name="globe-16" />
               <span>

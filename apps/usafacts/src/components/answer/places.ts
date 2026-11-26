@@ -251,7 +251,7 @@ function search(sheet, input) {
     list.append(item);
   });
   more.hidden = found.length <= LIMIT;
-  more.firstChild.textContent = String(found.length - LIMIT);
+  more.textContent = found.length > LIMIT ? found.length - LIMIT + more.getAttribute("data-rest") : "";
   none.hidden = found.length > 0;
   results.hidden = false;
   panel.hidden = true;
