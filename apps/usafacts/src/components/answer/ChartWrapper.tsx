@@ -55,7 +55,8 @@ export default function ChartWrapper(props: {
   headingLevel?: string;
   sources?: unknown;
   image?: ImageAsset;
-  csv?: { url?: string };
+  /** Its data: an address, or a library asset (a Builder file the import brought in, FILES-3). */
+  csv?: { url?: string; asset?: { url?: string } };
   width?: string;
   shouldHideAiDisclaimer?: boolean;
   children?: JSX.Element;
@@ -63,6 +64,7 @@ export default function ChartWrapper(props: {
   const hasText = () => (props.chartText?.content?.length ?? 0) > 0;
   // The image the chart is drawn from when it can't be drawn, and offered for download, with its screenshot token filled.
   const image = () => (props.image?.url ? { ...props.image, url: screenshot(props.image.url)! } : props.image);
+  const csvUrl = () => props.csv?.asset?.url ?? props.csv?.url;
   const trigger = () => props.chartExplanationTriggerText || "This chart described";
   const described = `uf-described-${createUniqueId()}`;
   // The kept options hold what kind of chart it is and its context, as live shows them under the description.
@@ -83,13 +85,13 @@ export default function ChartWrapper(props: {
             return image();
           },
           get csv() {
-            return props.csv?.url;
+            return csvUrl();
           },
         }}
       >
         <div class="uf-chart-inner">
           {/* The wrapper's own downloads, unless a chart inside offers its own (a Flourish chart's data). */}
-          <DownloadMenu image={image()?.url} csv={props.csv?.url} title={props.title} from="wrapper" />
+          <DownloadMenu image={image()?.url} csv={csvUrl()} title={props.title} from="wrapper" />
           <Show when={props.title || props.subtitle}>
             <div class="uf-chart-head">
               <Show when={props.title}>
