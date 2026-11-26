@@ -67,10 +67,11 @@ function same(source: unknown, stored: unknown, palette: ReadonlyMap<string, str
     if (typeof stored === "string" && source.includes("<a") && site.expectedHtml(source) === stored) return true;
   }
   if (typeof source !== "string" && typeof source !== "number") return typeof source === "boolean" && String(source) === stored;
-  // FILES-3: a Builder file's address kept as text is stored as the file's address in the library.
-  if (typeof source === "string" && typeof stored === "string") {
+  // FILES-3: a Builder file's address kept as text, or as a link, is stored as the file's address in the library.
+  if (typeof source === "string") {
     const asset = WHOLE_ASSET_URL.exec(source.trim())?.[1];
-    if (asset && stored.startsWith("/") && stored.split("/").includes(asset)) return true;
+    const kept = typeof stored === "string" ? stored : isRecord(stored) && stored.type === "external" && typeof stored.url === "string" ? stored.url : undefined;
+    if (asset && kept?.startsWith("/") && kept.split("/").includes(asset)) return true;
   }
   if (typeof stored === "string" || typeof stored === "number" || typeof stored === "boolean") {
     if (String(source) === String(stored) || (typeof stored === "number" && String(source).trim() !== "" && Number(source) === stored)) return true;

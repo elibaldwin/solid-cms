@@ -230,12 +230,12 @@ test("MAP-5 and MAP-2: a box drawn as a link is a linked box, its href bound to 
   expect(said).not.toContain("binding.expression");
 });
 
-test("FILES-3, FILES-5: a Builder file's address in a JSON value is the file's address in the library where it came", () => {
+test("FILES-3, FILES-5: a Builder file's address in a JSON value, a text field or a link is the file's address in the library where it came", () => {
   const def = (name: string, props: FieldMap): ComponentDef => ({ name, mode: "static", props, slots: {}, impl: null });
-  const config = defineConfig({ components: [def("AssetList", { buttons: f.json() })] });
+  const config = defineConfig({ components: [def("AssetList", { buttons: f.json() }), def("ButtonCard", { button1: f.object({ url: f.text() }), to: f.link() })] });
   const said: string[] = [];
   const notes = { add: (key: string) => said.push(key) } as unknown as BlockContext["notes"];
-  const mapping = { components: { AssetList: "AssetList" }, renamed: {} } as unknown as BlockContext["mapping"];
+  const mapping = { components: { AssetList: "AssetList", ButtonCard: "ButtonCard" }, renamed: {} } as unknown as BlockContext["mapping"];
   const came = "d0000000000000000000000000000001";
   const lost = "d0000000000000000000000000000002";
   const transform = { config, mapping, available: () => true, exists: () => true, assets: new Set([came]), assetUrls: new Map([[came, `/media/${came}/lesson.docx`]]), palette: new Map(), dangling: "null", inlineAssets: false, notes } as unknown as TransformContext;
@@ -246,6 +246,10 @@ test("FILES-3, FILES-5: a Builder file's address in a JSON value is the file's a
   const [list] = blocksOf([{ "@type": "@builder.io/sdk:Element", id: "builder-list", component: { name: "AssetList", options: { buttons: [{ options }] } } }], ctx);
   expect(list!.props.buttons).toEqual([{ options: [{ label: "Download Word doc", document: `/media/${came}/lesson.docx` }, { label: "Old", document: word(lost) }, { label: `See ${word(came)}` }] }]);
   expect(said.filter((key) => key === "asset.kept-as-address")).toHaveLength(1);
+  // A text field or a link that holds the address, as a button's does.
+  const [card] = blocksOf([{ "@type": "@builder.io/sdk:Element", id: "builder-card", component: { name: "ButtonCard", options: { button1: { url: word(came) }, to: word(came) } } }], ctx);
+  expect(card!.props.button1).toEqual({ url: `/media/${came}/lesson.docx` });
+  expect(card!.props.to).toMatchObject({ url: `/media/${came}/lesson.docx` });
 });
 
 test("REL-1: a page field can come from the first block of a component on the page, in reading order, inside others too", () => {

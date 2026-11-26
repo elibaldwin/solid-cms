@@ -177,6 +177,8 @@ export function makeConverter(ctx: TransformContext, scope: Scope) {
     if (isImageField(field) || isFileField(field)) return media(raw, path);
     switch (field.kind) {
       case "text":
+        // FILES-3: a Builder file's address, as the file's address in the library where it came.
+        if (typeof raw === "string" && WHOLE_ASSET_URL.test(raw.trim())) return address(raw, path);
         // LINK-1: a text field that holds an address, as the site's path where it is on the site's hosts.
         // A text field that holds HTML (an explainer's methodology) has its links' hrefs so too.
         if (typeof raw === "string") return !ctx.site ? raw : holdsAddress(path) ? ctx.site.path(raw) : /<a\b/i.test(raw) ? ctx.site.html(raw) : raw;
@@ -214,8 +216,8 @@ export function makeConverter(ctx: TransformContext, scope: Scope) {
         return isCssColor(raw.trim()) ? { raw: raw.trim() } : void lose("value.not-a-color", "values that aren't colors in color fields, left out", path);
       }
       case "link":
-        // A link Builder kept as its address, as Builder's own button does.
-        if (typeof raw === "string") return link(raw);
+        // A link Builder kept as its address, as Builder's own button does; a Builder file's, as its library address.
+        if (typeof raw === "string") return link(WHOLE_ASSET_URL.test(raw.trim()) ? address(raw, path) : raw);
         if (isRecord(raw) && raw.type === "external" && typeof raw.url === "string") return link(raw.url);
         return isRecord(raw) && raw.type === "internal" ? raw : void lose("value.not-a-link", "values that aren't links in link fields, left out", path);
       case "json":
