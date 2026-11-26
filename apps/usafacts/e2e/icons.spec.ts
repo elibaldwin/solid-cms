@@ -95,3 +95,41 @@ test.describe("in the editor", () => {
     await expect(frame.getByRole("link", { name: "Get the tide table" }).locator("svg")).toHaveAttribute("data-icon", "arrow-right-full");
   });
 });
+
+test("ICON-2: an icon drawn more than once is defined once, before its first drawing, and each drawing looks as the icon drawn in full, in the text's color", { tag: "@smoke" }, async ({ page }, testInfo) => {
+  execFileSync("bun", ["e2e/shell-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
+  await page.goto("/answers/tide/port-wren");
+  const placed = await page.locator("svg[data-icon] use").evaluateAll((uses) =>
+    uses.map((use) => {
+      const id = use.getAttribute("href")!.slice(1);
+      const symbol = document.getElementById(id);
+      return { id, found: symbol?.tagName === "symbol", before: Boolean(symbol && symbol.compareDocumentPosition(use) & Node.DOCUMENT_POSITION_FOLLOWING), shapes: symbol?.querySelectorAll("path, circle, rect, polygon, line").length ?? 0 };
+    }),
+  );
+  expect(placed.length).toBeGreaterThan(1);
+  for (const each of placed) expect(each).toMatchObject({ found: true, before: true });
+  for (const each of placed) expect(each.shapes).toBeGreaterThan(0);
+
+  // One drawing, through its symbol and then with the symbol's shapes in place, in two colors: the same pixels each time.
+  const icon = page.locator("svg[data-icon]:has(use)").filter({ visible: true }).first();
+  await icon.evaluate((svg) => {
+    svg.id = "fid-icon-check";
+    (svg as SVGSVGElement).style.color = "rgb(20, 20, 20)";
+    (svg as SVGSVGElement).style.background = "white";
+  });
+  const shot = () => page.locator("#fid-icon-check").screenshot({ animations: "disabled" });
+  const inline = () => page.locator("#fid-icon-check").evaluate((svg) => {
+    const use = svg.querySelector("use")!;
+    svg.innerHTML = document.getElementById(use.getAttribute("href")!.slice(1))!.innerHTML;
+  });
+  const recolor = () => page.locator("#fid-icon-check").evaluate((svg) => ((svg as SVGSVGElement).style.color = "rgb(200, 30, 30)"));
+  const used = await shot();
+  await recolor();
+  const usedRed = await shot();
+  expect(usedRed.equals(used)).toBe(false);
+  await page.locator("#fid-icon-check").evaluate((svg) => ((svg as SVGSVGElement).style.color = "rgb(20, 20, 20)"));
+  await inline();
+  expect((await shot()).equals(used)).toBe(true);
+  await recolor();
+  expect((await shot()).equals(usedRed)).toBe(true);
+});

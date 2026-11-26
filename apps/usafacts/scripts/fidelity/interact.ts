@@ -75,9 +75,35 @@ function readStyles(args: { index: number; props: readonly string[] }): Record<s
   const root = document.querySelector(`[data-fid-read="${args.index}"]`) ?? document.querySelector(`[data-fid-ctl="${args.index}"]`);
   if (!root) return {};
   const out: Record<string, string[]> = {};
-  const nodes = [root, ...[...root.querySelectorAll("*")].slice(0, 16)];
+  // An icon drawn through a <use> (ICON-2's sprite) is read as its symbol's shapes, each painted as the browser paints
+  // it: its own fill or stroke, currentColor being the use's color, or else what the use passes down.
+  const probe = document.createElement("span");
+  const asColor = (value: string) => {
+    probe.style.color = "";
+    probe.style.color = value;
+    document.body.append(probe);
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  };
+  const shapesOf = (use: Element): (Element | Record<string, string>)[] => {
+    const symbol = document.getElementById((use.getAttribute("href") ?? "").slice(1));
+    const shapes = symbol ? [...symbol.querySelectorAll("path, circle, rect, ellipse, line, polyline, polygon")] : [];
+    if (shapes.length === 0) return [use];
+    const style = getComputedStyle(use) as unknown as Record<string, string>;
+    return shapes.map((shape) => {
+      const painted = (prop: "fill" | "stroke") => {
+        const own = shape.getAttribute(prop) ?? (shape as SVGElement).style?.[prop];
+        if (!own) return style[prop] ?? "";
+        if (own.toLowerCase() === "currentcolor") return style.color ?? "";
+        return own === "none" ? "none" : asColor(own);
+      };
+      return new Proxy(style, { get: (target, key: string) => (key === "fill" || key === "stroke" ? painted(key) : target[key]) });
+    });
+  };
+  const nodes = [root, ...[...root.querySelectorAll("*")].flatMap((node) => (node.tagName.toLowerCase() === "use" ? shapesOf(node) : [node])).slice(0, 16)];
   nodes.forEach((node, at) => {
-    const style = getComputedStyle(node) as unknown as Record<string, string>;
+    const style = (node instanceof Element ? getComputedStyle(node) : node) as unknown as Record<string, string>;
     for (const prop of args.props) {
       if ((prop === "borderTopColor" && style.borderTopWidth === "0px") || (prop === "borderBottomColor" && style.borderBottomWidth === "0px")) continue;
       if (prop === "textDecorationColor" && style.textDecorationLine === "none") continue;

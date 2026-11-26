@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { iconSet, missingIconNames } from "./icons";
 import { iconSize, parseIcon, socialIconName } from "../src/icons/set";
+import { withIconSprite } from "../src/icons/sprite";
 
 const file = (name: string) => parseIcon(readFileSync(join(import.meta.dir, "../src/icons/svg", `${name}.svg`), "utf8"))!;
 
@@ -55,4 +56,27 @@ test("ICON-3: a social link's icon is chosen by its address", () => {
   expect(socialIconName("https://www.reddit.com/user/harbor/")).toBe("reddit");
   expect(socialIconName("https://harbor.example.org")).toBeUndefined();
   expect(socialIconName("/about")).toBeUndefined();
+});
+
+test("ICON-2: an icon drawn more than once is defined once at the top of the body, and each drawing uses it, keeping its name, class, size and color", () => {
+  const arrow = (extra = "") => `<svg class="uf-icon uf-picker-go"${extra} data-icon="arrow-right-16" viewBox="-1 0 16 16" width="16" height="16" fill="none" aria-hidden="true"><path d="M1 8h12" stroke="currentColor"/></svg>`;
+  const once = '<svg class="uf-icon" data-icon="search-16" viewBox="0 0 16 16" width="16" height="16"><circle cx="7" cy="7" r="5"/></svg>';
+  const missing = '<svg class="uf-icon" data-icon="kelp" data-icon-missing="kelp"></svg>';
+  const page = `<!DOCTYPE html><html><head></head><body class="site"><ul><li>${arrow()}</li><li>${arrow(' id="x"')}</li><li>${arrow()}</li></ul>${once}${missing}${missing}</body></html>`;
+  const out = withIconSprite(page);
+  const symbol = '<symbol id="uf-icon-arrow-right-16" viewBox="-1 0 16 16"><path d="M1 8h12" stroke="currentColor"/></symbol>';
+  expect(out.indexOf(symbol)).toBeGreaterThan(out.indexOf('<body class="site">'));
+  expect(out.indexOf(symbol)).toBeLessThan(out.indexOf("<ul>"));
+  expect(out.match(/<path /g)).toHaveLength(1);
+  const use = '<use href="#uf-icon-arrow-right-16" x="-1" y="0" width="16" height="16"></use>';
+  // One whose box starts at 0 0 fills it.
+  const square = '<svg class="uf-icon" data-icon="search-16" viewBox="0 0 16 16" width="16" height="16"><circle cx="7" cy="7" r="5"/></svg>';
+  expect(withIconSprite(`<body>${square}${square}</body>`)).toContain('<svg class="uf-icon" data-icon="search-16" viewBox="0 0 16 16" width="16" height="16"><use href="#uf-icon-search-16"></use></svg>');
+  expect(out).toContain(`<svg class="uf-icon uf-picker-go" data-icon="arrow-right-16" viewBox="-1 0 16 16" width="16" height="16" fill="none" aria-hidden="true">${use}</svg>`);
+  expect(out).toContain(`<svg class="uf-icon uf-picker-go" id="x" data-icon="arrow-right-16" viewBox="-1 0 16 16" width="16" height="16" fill="none" aria-hidden="true">${use}</svg>`);
+  expect(out.split(use)).toHaveLength(4);
+  // One drawn once stays as it is, and so does a missing one.
+  expect(out).toContain(once);
+  expect(out.split(missing)).toHaveLength(3);
+  expect(withIconSprite(`<body>${once}</body>`)).toBe(`<body>${once}</body>`);
 });

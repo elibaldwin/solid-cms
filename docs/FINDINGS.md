@@ -1359,3 +1359,16 @@ What one change costs here, measured on a production build over the full import 
 - A page drawn while the map changed under it is served but not cached, so no page with the old ends stays in the cache.
 
 What makes an answer page that large: the title picker's list. A county answer lists every county, about 3,200 links, each with its own inline arrow icon (`uf-picker-go`): 3.2 MB of the page's 4.0 MB is those icons. The stylesheet is 269 KB of each page (PERF-2). That, not redirects, is what keeps the cache small: about 8 answer pages fit in it.
+
+### An icon drawn more than once is defined once (ICON-2), 2026-11-26
+
+The page's finished HTML gives every icon drawn more than once one `<symbol>` in a sprite at the start of the body, and each drawing a `<use>` of it inside its own `<svg>`, which keeps its name, class, size and fill. The sprite is drawn at no size rather than hidden, so a clip inside a symbol still works. It is before every use, whatever is drawn late, inside a dialog or in an island. Sizes in HTML characters, on a production build of the full import (before is the same page with each use expanded back to its shapes, which reproduces the earlier measurements exactly):
+
+| Page | Before | After |
+| --- | --- | --- |
+| The home page | 475,787 | 439,281 |
+| A county answer (3,230 uses of 8 symbols) | 4,024,757 | 1,421,058 |
+| An article | 405,877 | 365,244 |
+| Answer pages, median of an 80-page sample (p90) | 4,060,777 (4,661,755) | 1,435,746 (1,603,861) |
+
+The page cache then holds about 22 answer pages in its 64 MB, against about 8 before; a page drawn again still takes about 106 ms (p90 125 ms), against 4 ms from the cache. The fidelity quick run is unchanged (91 components meet FID-10 at 1280, 97 at 390), once the tool reads a use as its symbol's shapes for hover and focus: before that, six components' interaction read the use's inherited fill, which a hover doesn't change.

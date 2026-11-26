@@ -37,6 +37,8 @@ export interface SiteRendererOptions<Globals> {
   PageView?: PageView;
   /** Every block the layout draws: the page's own, and those of fragments it shows (a header, a footer). Their styles and islands are the page's. */
   blocks?(result: PageResult<Globals>): Block[];
+  /** A last change to a page's HTML as it is sent and cached: the whole document, once it is drawn. */
+  finishHtml?(html: string): string;
   /**
    * The site's own stylesheet, small enough to travel in every page. A function is asked on each request (in
    * development, so an edit shows on the next one), and its stylesheet keys the page cache, so a changed one isn't hidden
@@ -337,9 +339,10 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
     const scheme = preview && (asked === "light" || asked === "dark") ? asked : null;
     // A page sent as a string gets no doctype from the stream, and without one the browser lays it out in quirks mode,
     // which the editor's preview (a streamed shell) is not in.
-    const html = `<!DOCTYPE html>${withoutUnusedPreloads(
+    const drawn = `<!DOCTYPE html>${withoutUnusedPreloads(
       await renderToStream(() => <NoHydration><Page result={result} clientEntry={context.clientEntry} scheme={scheme} origin={url.origin} /></NoHydration>, renderOptions),
     )}`;
+    const html = options.finishHtml ? options.finishHtml(drawn) : drawn;
     if (!result.page) {
       // Nothing is published here. A redirect registered here, or left by a page that moved, sends the visitor on.
       const moved = preview ? null : await (await options.site.cms).redirects.resolve(path, url.search);
