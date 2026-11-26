@@ -205,9 +205,14 @@ function markSurface(args: { within: string | null }): { screen: Box; view: [num
     const box = dialog?.getBoundingClientRect();
     const covers = box ? box.width >= innerWidth - 1 && box.height >= innerHeight - 1 : false;
     const onBackdrop = box ? covers || x! < box.left || x! > box.right || y! < box.top || y! > box.bottom : false;
+    // An open popover's backdrop takes no pointer, so the point hits the page under it: it answers for it all the same.
+    const popover = surface.closest("[popover]");
+    const popoverBackdrop = popover?.matches(":popover-open") ? getComputedStyle(popover, "::backdrop") : undefined;
     if (dialog && dialog.matches(":modal") && hit && onBackdrop && (hit === dialog || dialog.contains(hit))) {
       const style = getComputedStyle(dialog, "::backdrop");
       behind = { color: style.backgroundColor, filter: style.backdropFilter };
+    } else if (popoverBackdrop && (popoverBackdrop.backgroundColor !== "rgba(0, 0, 0, 0)" || popoverBackdrop.backdropFilter !== "none")) {
+      behind = { color: popoverBackdrop.backgroundColor, filter: popoverBackdrop.backdropFilter };
     } else {
       behind = { color: "none", filter: "none" };
       for (let at = hit; at && at !== document.documentElement; at = at.parentElement) {
