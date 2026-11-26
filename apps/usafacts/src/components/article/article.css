@@ -367,10 +367,12 @@
   gap: var(--spacing-base-L);
   vertical-align: baseline;
 }
+/* It keeps its width beside the last word while it fits, and wraps rather than widen the page (MATCH-9). */
 .uf-icon-title-badge {
   --scale-bg: var(--palette-yellow-300);
   display: inline-flex;
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   align-items: center;
   align-self: center;
   padding: var(--spacing-base-S) var(--spacing-base-M);

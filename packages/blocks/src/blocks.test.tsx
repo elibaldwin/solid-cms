@@ -129,7 +129,7 @@ test("FIELD-4: raw HTML is stored as it is and written into the published page o
   expect(validateBlocks(rawConfig, [{ id: "r1", type: "RawHtml", props: { html: markup } }])).toEqual([]);
   expect(draw()).not.toContain("iframe");
   rawHtmlBlock({ allowRawHtml: true });
-  expect(draw()).toContain(`<div>${markup}</div>`);
+  expect(draw()).toContain(`<div data-raw-html>${markup}</div>`);
   rawHtmlBlock();
 });
 

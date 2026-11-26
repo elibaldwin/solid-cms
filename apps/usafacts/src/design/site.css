@@ -20,6 +20,11 @@ html {
 *::after {
   box-sizing: border-box;
 }
+/* As the live site's base styles (Tailwind's): a picture is never wider than its container, stored markup's too. */
+:where(img, video) {
+  max-width: 100%;
+  height: auto;
+}
 /* The live site smooths its glyphs (layout.tsx's antialiased): unsmoothed, text looks heavier at the same weight. */
 body {
   margin: 0;

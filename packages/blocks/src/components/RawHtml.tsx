@@ -24,6 +24,7 @@ export default function RawHtml(props: { html: string; id?: string; class?: stri
         <div
           id={props.id}
           class={props.class}
+          data-raw-html=""
           // The point of this block, and only when the host has chosen it with allowRawHtml.
           // oxlint-disable-next-line solid/no-innerhtml
           innerHTML={rawHtmlPolicy.hosts ? sanitizeHtml(props.html, rawHtmlPolicy.hosts) : props.html}
