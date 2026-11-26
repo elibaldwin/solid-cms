@@ -44,6 +44,11 @@ a.uf-basic-card:focus-visible {
   flex-direction: column;
   gap: var(--spacing-base-L);
 }
+/* As live's: inside a card a text-size run is an inline block, so its lines take its own height and not the title's
+   (.basic-card .rich-text span[class*=ql-size-]). */
+.uf-basic-card :is(.uf-basic-card-title, .uf-basic-card-description) span[style*="font-size"] {
+  display: inline-block;
+}
 .uf-basic-card-title {
   font-size: var(--type-display-4-font-size);
   font-weight: var(--type-display-4-font-weight);
