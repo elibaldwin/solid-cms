@@ -1,5 +1,5 @@
 import { For, Show } from "solid-js";
-import { cardLine, Thumb, type PageCard } from "./cards";
+import { cardLine, Thumb, type PageCard, CardTitle } from "./cards";
 
 export interface Card extends PageCard {
   id: string;
@@ -15,7 +15,7 @@ export default function RelatedCards(props: { cards: readonly Card[] }) {
             <a class="uf-card" href={card.path}>
               <Thumb card={card} class="uf-card-thumb" sizes="6.25rem" imageClass="uf-card-image" />
               <span class="uf-card-text">
-                <span class="uf-card-title">{card.title}</span>
+                <span class="uf-card-title"><CardTitle card={card} /></span>
                 <Show when={cardLine(card)}>{(line) => <span class="uf-card-line">{line()}</span>}</Show>
               </span>
             </a>

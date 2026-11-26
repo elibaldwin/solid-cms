@@ -2,6 +2,7 @@ import { Image } from "@cms/solid/image";
 import { For, Match, Show, Switch } from "solid-js";
 import { imageOf } from "../guide/anchor";
 import { Arrow } from "../newsletter/newsletter";
+import { Icon } from "../../icons/Icon";
 
 /** A page as a related list's query returns it: what every page type has, and what only some do. */
 export interface PageCard {
@@ -17,6 +18,40 @@ export interface PageCard {
   categoryTags?: readonly string[] | null;
   /** An answer's or explainer's update status key (UPDATING_MONTHLY), from its update status block. */
   updateStatus?: string;
+  /** An answer's place, which its title names by one of its names. */
+  geoLocation?: { name?: string; displayName?: string; displayNameAbbreviated?: string; alternateNames?: readonly string[] | null } | null;
+}
+
+/**
+ * A card's title, an answer's place in it as a chip with the location icon, as live's article card draws its
+ * #page-selector span (article-card.module.css).
+ */
+export function CardTitle(props: { card: PageCard }) {
+  const parts = () => {
+    const title = props.card.title ?? "";
+    const geo = props.card.type === "answer-page" ? props.card.geoLocation : undefined;
+    // The place as the title names it: the longest of its names found there as a whole word.
+    const names = [geo?.name, geo?.displayName, geo?.displayNameAbbreviated, ...(geo?.alternateNames ?? [])].map((name) => name?.trim()).filter((name): name is string => Boolean(name)).sort((a, b) => b.length - a.length);
+    for (const place of names) {
+      const at = title.search(new RegExp(`(?<![\\w])${place.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w])`));
+      if (at >= 0) return { before: title.slice(0, at), place, after: title.slice(at + place.length) };
+    }
+    return undefined;
+  };
+  return (
+    <Show when={parts()} fallback={props.card.title}>
+      {(split) => (
+        <>
+          {split().before}
+          <span class="uf-card-place">
+            <Icon name="location-16" class="uf-card-place-icon" />
+            {split().place}
+          </span>
+          {split().after}
+        </>
+      )}
+    </Show>
+  );
 }
 
 /** How a list says an answer's or explainer's data is updated (live's DATA_UPDATE_STATUS_MAP); one that isn't, says nothing. */
@@ -86,7 +121,7 @@ export function PageCards(props: { cards: readonly PageCard[]; tile: Tile; carou
                 <a class="uf-article-card" href={card.path}>
                   <Thumb card={card} class="uf-article-thumb" sizes="6.25rem" />
                   <span class="uf-article-text">
-                    <span class="uf-article-title">{card.title}</span>
+                    <span class="uf-article-title"><CardTitle card={card} /></span>
                     <Show when={cardLine(card)}>{(line) => <span class="uf-article-date">{line()}</span>}</Show>
                   </span>
                 </a>

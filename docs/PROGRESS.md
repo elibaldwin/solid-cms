@@ -118,8 +118,8 @@ After M47 (2026-11-26), the in-parent read: each list of blocks placed different
 
 M48 (FID-19), the inner looks (2026-11-26): 838 looks in the list after the read's corrections (65 distinct), 59 at the last full run (14 distinct), every one with its cause. Fixed: the header (no hairline, About's rule M tall, grey beside a grey viz banner), a chosen filter's border, a video card's still, a callout's Read more, a disabled outline arrow, an autoplay carousel's bars, brand content's See all, the answer sentence plain off answer pages. Left, by pages reached:
 - shell:sources (8 pages): live lists a page's agencies in the order Builder's API returns their datasets (footer-sources.fetch.ts), not the page's; the hairline is under the first agency on both sides.
-- RelatedPagesByCategory's "US" (6 pages): live draws a listing subtitle's stored HTML, a highlighted word in it; this build draws the subtitle as text.
-- VideoSeries on /debate, shell:parent-guides on /guides/housing-affordability: the lists hold other items in another order on live, whose content is newer than the export.
+- RelatedPagesByCategory's "US" (5 pages): live draws an answer card's place as a chip in its title (article-card.module.css, #page-selector); this build does too, where it lists the card. The rest are answer cards live lists and this build doesn't: its lists are chosen by meaning (REL-1).
+- VideoSeries on /debate: live's series holds its videos in another order (13:32 last, at the carousel's far end; 17:21 first), its content newer than the export; the reads of the two cards' stills and badges cross. shell:parent-guides on /guides/housing-affordability: this build lists a guide live's list doesn't ("The drug abuse and addiction crisis", 5 articles), whose pill has no partner.
 - RichText on /mcp: a pasted code block's inline styles, which the import doesn't keep.
 - RelatedPagesByCategory on /elections: live's picture isn't in its recording, so live draws the grey placeholder.
 - AutoplayCarousel on one article: live's carousel had moved on a slide when it was read.

@@ -2574,7 +2574,7 @@ export const imported = [
       // REL-2: the pages the cards' addresses name, read with the page.
       pages: f.queryAny(["answer-page", "article-page", "basic-page", "explanser-page"], {
         select: { title: true, path: true, articleCardImage: true },
-        selectByType: { "article-page": { publishedTimestamp: true }, "answer-page": { updateStatus: true }, "explanser-page": { updateStatus: true } },
+        selectByType: { "article-page": { publishedTimestamp: true }, "answer-page": { updateStatus: true, geoLocation: { name: true, displayName: true, displayNameAbbreviated: true, alternateNames: true } }, "explanser-page": { updateStatus: true } },
         where: { path: { in: { prop: "cards", key: "url" } } },
         limit: 24,
       }),
@@ -2879,7 +2879,7 @@ export const imported = [
       // REL-1: pages in this page's category, then its secondary one, newest first. The live site ranks them by meaning.
       pages: f.queryAny(["answer-page", "article-page", "basic-page", "explanser-page"], {
         select: { title: true, path: true, articleCardImage: true },
-        selectByType: { "article-page": { publishedTimestamp: true }, "answer-page": { updateStatus: true }, "explanser-page": { updateStatus: true } },
+        selectByType: { "article-page": { publishedTimestamp: true }, "answer-page": { updateStatus: true, geoLocation: { name: true, displayName: true, displayNameAbbreviated: true, alternateNames: true } }, "explanser-page": { updateStatus: true } },
         where: { id: { ne: { page: "id" } }, $or: [{ isHiddenFromKeepExploring: null }, { isHiddenFromKeepExploring: false }] },
         byType: {
           // An answer page for another place isn't related: only this page's place, the country's, or none.
@@ -3040,7 +3040,7 @@ export const imported = [
       pages: f.queryAny(["answer-page", "article-page", "basic-page", "explanser-page"], {
         select: { title: true, path: true, articleCardImage: true },
         selectByType: {
-          "answer-page": { categoryTags: true, updateStatus: true },
+          "answer-page": { categoryTags: true, updateStatus: true, geoLocation: { name: true, displayName: true, displayNameAbbreviated: true, alternateNames: true } },
           "explanser-page": { categoryTags: true, updateStatus: true },
           "article-page": { tags: true, contentFormat: true, publishedTimestamp: true, description: true },
           "basic-page": { categoryTags: true, contentFormat: true, description: true },

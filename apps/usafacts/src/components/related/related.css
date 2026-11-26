@@ -102,3 +102,17 @@
     height: 6.25rem;
   }
 }
+
+/* An answer's place in a card's title, as live's #page-selector (article-card.module.css): a chip with the location icon. */
+.uf-card-place {
+  white-space: nowrap;
+  border-radius: var(--radius-xs);
+  background: var(--color-hairline-on-white);
+  padding-inline: var(--spacing-base-M);
+}
+.uf-card-place-icon {
+  display: inline-block;
+  width: var(--spacing-XXS);
+  height: var(--spacing-XXS);
+  margin-right: var(--spacing-base-S);
+}
