@@ -9,8 +9,13 @@ const TITLE_LIMIT = 60;
 export default function SeoPanel(props: EditorContext) {
   const title = () => String(props.fields.seoTitle || props.fields.title || "");
   const description = () => String(props.fields.seoDescription || "");
+  const image = () => {
+    const value = props.fields.seoImage as { url?: unknown } | undefined;
+    return typeof value?.url === "string" && value.url ? value.url : undefined;
+  };
   return (
     <div class="seo-preview">
+      <Show when={image()}>{(url) => <img class="seo-preview-image" src={url()} alt="" data-testid="seo-image" />}</Show>
       <p class="seo-preview-url cms-mono">
         {location.host}
         {String(props.fields.path ?? "")}

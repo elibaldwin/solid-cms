@@ -8,6 +8,10 @@ export interface PageMeta {
   robots?: string;
   /** Open Graph properties, by name: "og:title", "og:url"… */
   openGraph?: Record<string, string>;
+  /** Twitter's card tags, by name: "twitter:card"… */
+  twitter?: Record<string, string>;
+  /** Structured data, each item written as its own JSON-LD script. */
+  jsonLd?: unknown[];
 }
 
 interface PageLike {
@@ -15,6 +19,9 @@ interface PageLike {
 }
 
 const text = (value: unknown) => (typeof value === "string" && value.trim() !== "" ? value.trim() : undefined);
+/** An image field's address, or an address as written. */
+const imageUrl = (value: unknown) => (typeof value === "string" ? text(value) : value && typeof value === "object" && "url" in value ? text((value as { url: unknown }).url) : undefined);
+const jsonItems = (value: unknown) => (Array.isArray(value) ? value.filter((item) => item !== null && typeof item === "object") : []);
 
 /** An address as written in a field ("/about", "https://…") made absolute against the site's origin. */
 export function absoluteUrl(href: string, origin: string): string {
@@ -26,17 +33,20 @@ export function absoluteUrl(href: string, origin: string): string {
 }
 
 /**
- * The head of a page from the SEO plugin's fields: its title and description when they are filled in, and the
- * site's own otherwise (`fallback`), a canonical address, robots, and the Open Graph properties link previews read.
+ * The head of a page from the SEO plugin's fields: its title, description and share image when they are filled in,
+ * and the site's own otherwise (`fallback`), a canonical address, robots, the Open Graph properties link previews read,
+ * Twitter's card tags when the site asks for them, and the page's structured data.
  */
 export function seoMeta<Result extends PageLike>(options: {
   siteName?: string;
   /** The site's public origin. The request's own by default. */
   origin?: string;
-  /** The title and description when the SEO fields are empty. The page's title by default. */
-  fallback?: (result: Result) => { title: string; description?: string | undefined };
+  /** The title, description and share image when the SEO fields are empty. The page's title by default. */
+  fallback?: (result: Result) => { title: string; description?: string | undefined; image?: string | undefined };
   /** The Open Graph type: "article" for a story, "website" by default. */
   type?: (result: Result) => string;
+  /** Write Twitter's card tags too. */
+  twitter?: boolean;
 }) {
   return (result: Result, request: { origin: string }): PageMeta => {
     const fields = result.page?.fields ?? {};
@@ -44,10 +54,16 @@ export function seoMeta<Result extends PageLike>(options: {
     const title = text(fields.seoTitle) ?? fallback.title;
     const description = text(fields.seoDescription) ?? fallback.description;
     if (!result.page) return { title, ...(description ? { description } : {}) };
-    const canonical = absoluteUrl(text(fields.seoCanonical) ?? result.page.path, options.origin ?? request.origin);
+    const origin = options.origin ?? request.origin;
+    const canonical = absoluteUrl(text(fields.seoCanonical) ?? result.page.path, origin);
+    const given = imageUrl(fields.seoImage) ?? fallback.image;
+    const image = given ? absoluteUrl(given, origin) : undefined;
     const openGraph: Record<string, string> = { "og:type": options.type?.(result) ?? "website", "og:title": title, "og:url": canonical };
     if (description) openGraph["og:description"] = description;
+    if (image) openGraph["og:image"] = image;
     if (options.siteName) openGraph["og:site_name"] = options.siteName;
-    return { title, ...(description ? { description } : {}), canonical, ...(fields.seoNoindex === true ? { robots: "noindex" } : {}), openGraph };
+    const twitter: Record<string, string> | undefined = options.twitter ? { "twitter:card": image ? "summary_large_image" : "summary", "twitter:title": title, ...(description ? { "twitter:description": description } : {}), ...(image ? { "twitter:image": image } : {}) } : undefined;
+    const jsonLd = jsonItems(fields.seoJsonLd);
+    return { title, ...(description ? { description } : {}), canonical, ...(fields.seoNoindex === true ? { robots: "noindex" } : {}), openGraph, ...(twitter ? { twitter } : {}), ...(jsonLd.length ? { jsonLd } : {}) };
   };
 }

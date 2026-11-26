@@ -16,3 +16,11 @@
   font-size: var(--cms-text-lg);
   line-height: var(--cms-leading-loose);
 }
+.seo-preview-image {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 1.91;
+  object-fit: cover;
+  border-radius: var(--cms-radius-sm);
+  margin-block-end: var(--cms-space-2);
+}

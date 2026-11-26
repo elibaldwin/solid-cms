@@ -26,6 +26,19 @@ test("PLAT-10: a page's head comes from its SEO fields, the site's own title and
   expect(meta({ page: null }, request)).toEqual({ title: "Not found", description: "The site." });
 });
 
+test("SEO-2, SEO-5: a share image, Twitter's card when asked for, and structured data come from the SEO fields, the page type's own image otherwise", () => {
+  const meta = seoMeta<ReturnType<typeof page>>({ twitter: true, fallback: (result) => ({ title: String(result.page.fields.title), image: "/charts/share.png" }) });
+  const own = meta(page({ title: "Tides", seoImage: { url: "https://cdn.example/tides.png" }, seoJsonLd: [{ "@type": "Article" }, "not an item"] }), request);
+  expect(own.openGraph?.["og:image"]).toBe("https://cdn.example/tides.png");
+  expect(own.twitter).toEqual({ "twitter:card": "summary_large_image", "twitter:title": "Tides", "twitter:image": "https://cdn.example/tides.png" });
+  expect(own.jsonLd).toEqual([{ "@type": "Article" }]);
+  const fallback = meta(page({ title: "Tides" }), request);
+  expect(fallback.openGraph?.["og:image"]).toBe("http://localhost:4000/charts/share.png");
+  expect(fallback.jsonLd).toBeUndefined();
+  // A site that doesn't ask for Twitter's tags gets none.
+  expect(seoMeta({})(page({ title: "Tides" }), request).twitter).toBeUndefined();
+});
+
 test("PLAT-10: sitemaps and feeds are well-formed and escape what they carry", () => {
   expect(sitemapXml(["https://example.com/", "https://example.com/a?b=1&c=2"])).toBe(
     '<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://example.com/</loc></url><url><loc>https://example.com/a?b=1&amp;c=2</loc></url></urlset>',

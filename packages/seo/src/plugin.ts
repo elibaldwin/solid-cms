@@ -7,7 +7,8 @@ export const SEO_GROUP = "Search engines";
 
 /**
  * Adds what search engines and link previews read to every page type: a title and a description for the result,
- * the page's canonical address, and a switch that keeps it out of search. With a panel that shows the search
+ * the page's canonical address, a switch that keeps it out of search, the image a shared link shows, and structured
+ * data as JSON-LD items. With a panel that shows the search
  * result as it will look, and an action that fills the title in from the page's own.
  */
 export const seo = (): EditorPlugin => ({
@@ -19,6 +20,8 @@ export const seo = (): EditorPlugin => ({
           seoDescription: f.text({ label: "SEO description", group: SEO_GROUP, help: "One or two sentences for the search result." }),
           seoCanonical: f.text({ label: "Canonical address", group: SEO_GROUP }),
           seoNoindex: f.boolean({ label: "Hide from search engines", group: SEO_GROUP, default: false, help: "Removes the page from the sitemap and asks search engines not to list it." }),
+          seoImage: f.image({ label: "Share image", group: SEO_GROUP, help: "Shown when the page is shared on social media or in a message." }),
+          seoJsonLd: f.array(f.json(), { label: "Structured data", group: SEO_GROUP, help: "JSON-LD items for search engines, one object each." }),
         }
       : undefined,
   editor: {

@@ -10,6 +10,9 @@ export default function Document(
     canonical?: string | undefined;
     robots?: string | undefined;
     openGraph?: Readonly<Record<string, string>> | undefined;
+    /** Twitter's card tags, and structured data, each item its own JSON-LD script. */
+    twitter?: Readonly<Record<string, string>> | undefined;
+    jsonLd?: readonly unknown[] | undefined;
     css?: string;
     /** The styles of the blocks the layout draws around the page: a header or footer fragment's. */
     layoutCss?: string;
@@ -70,6 +73,9 @@ export default function Document(
           <meta name="robots" content={props.robots} />
         </Show>
         <For each={Object.entries(props.openGraph ?? {})}>{([property, content]) => <meta property={property} content={content} />}</For>
+        <For each={Object.entries(props.twitter ?? {})}>{([name, content]) => <meta name={name} content={content} />}</For>
+        {/* JSON written as text, with "<", ">" and "&" as escapes JSON reads back: the markup escapes none of it, and no value can end the script. */}
+        <For each={props.jsonLd ?? []}>{(item) => <script type="application/ld+json">{JSON.stringify(item).replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026")}</script>}</For>
         <For each={props.stylesheets}>{(href) => <link rel="stylesheet" href={href} />}</For>
         <Show when={props.baseCss}>
           <style>{props.baseCss}</style>

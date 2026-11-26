@@ -63,13 +63,15 @@ export interface SiteRendererOptions<Globals> {
   meta?(result: PageResult<Globals>, request: { origin: string }): PageHead;
 }
 
-/** A page's title, description, canonical address, robots directive and Open Graph properties. */
+/** A page's title, description, canonical address, robots directive, Open Graph and Twitter tags, and JSON-LD. */
 export interface PageHead {
   title: string;
   description?: string | undefined;
   canonical?: string | undefined;
   robots?: string | undefined;
   openGraph?: Readonly<Record<string, string>> | undefined;
+  twitter?: Readonly<Record<string, string>> | undefined;
+  jsonLd?: readonly unknown[] | undefined;
 }
 
 /** The cookie and the localStorage key a reader's choice of scheme is kept under. */
@@ -183,6 +185,8 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
         canonical={meta().canonical}
         robots={meta().robots}
         openGraph={meta().openGraph}
+        twitter={meta().twitter}
+        jsonLd={meta().jsonLd}
         css={pageCss(config, props.result.page?.blocks ?? [])}
         layoutCss={blocksCss(config, layoutBlocks(props.result))}
         baseCss={baseCss}
