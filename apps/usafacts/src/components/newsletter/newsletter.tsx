@@ -2,6 +2,7 @@ import { editable } from "@cms/solid/edit";
 import { createSignal, createUniqueId, Show } from "solid-js";
 import { Icon } from "../../icons/Icon";
 import { Panel } from "../modal/Panel";
+import { LayoutGrid } from "../layout/LayoutGrid";
 
 /** A newsletter's configuration, as the block's list reads it: what it says, in place of the block's own words. */
 interface ListConfig {
@@ -249,22 +250,20 @@ export function ShortView(props: { title: Shown; description: Shown; topHairline
 /** The basic ask: the letter, the title and its line, and the form, between optional hairlines. */
 export function BasicView(props: { title: Shown; description: Shown; topHairline?: boolean; bottomHairline?: boolean; bottomPadding?: boolean; id?: string; class?: string }) {
   return (
-    <section id={props.id} class={["uf-nl-basic-band uf-layout", props.class]}>
-      <div
-        class="uf-layout-grid uf-nl-basic"
-        data-top-hairline={props.topHairline ? "" : undefined}
-        data-bottom-hairline={props.bottomHairline ? "" : undefined}
-        data-padded={props.bottomPadding === false ? undefined : ""}
-      >
-        <Letter class="uf-nl-basic-letter" />
-        <div class="uf-nl-text uf-nl-basic-text">
-          <Title class="uf-nl-basic-title" shown={props.title} />
-          <Line class="uf-nl-description" shown={props.description} />
-        </div>
-        <div class="uf-nl-basic-form">
-          <SignUp />
-        </div>
+    <LayoutGrid
+      as="section"
+      id={props.id}
+      class={["uf-nl-basic-band", props.class]}
+      gridClass={["uf-nl-basic", { "uf-nl-basic-top-hairline": props.topHairline, "uf-nl-basic-bottom-hairline": props.bottomHairline, "uf-nl-basic-padded": props.bottomPadding !== false }]}
+    >
+      <Letter class="uf-nl-basic-letter" />
+      <div class="uf-nl-text uf-nl-basic-text">
+        <Title class="uf-nl-basic-title" shown={props.title} />
+        <Line class="uf-nl-description" shown={props.description} />
       </div>
-    </section>
+      <div class="uf-nl-basic-form">
+        <SignUp />
+      </div>
+    </LayoutGrid>
   );
 }

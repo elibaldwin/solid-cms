@@ -2,6 +2,7 @@ import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { Show } from "solid-js";
 import { Arrow } from "../newsletter/newsletter";
+import { LayoutGrid } from "../layout/LayoutGrid";
 
 interface Page {
   title?: string;
@@ -30,40 +31,38 @@ export default function SpotlightArticle(props: { page?: unknown; chart?: unknow
   const caption = () => props.chartTitle?.trim() || chart()?.title?.trim();
 
   return (
-    <div id={props.id} class="uf-spotlight uf-layout">
-      <div class="uf-layout-grid">
-        {/* The block is measured by its link, where live's attributes are (FID-3). */}
-        <a class={["uf-spotlight-link", props.class]} href={page()?.path || undefined} data-fid-box="">
-          <span class="uf-spotlight-text">
-            <span class="uf-spotlight-words">
-              <Show when={title()}>
-                <span class="uf-spotlight-title" role="heading" aria-level="3" data-cms-edit={props.title?.trim() ? editable("title") : undefined}>
-                  {title()}
-                </span>
-              </Show>
-              <Show when={description()}>
-                <span class="uf-spotlight-description" data-cms-edit={props.description?.trim() ? editable("description") : undefined}>
-                  {description()}
-                </span>
-              </Show>
-            </span>
-            <span class="uf-spotlight-arrow" aria-hidden="true">
-              <Arrow />
-            </span>
-          </span>
-          <span class="uf-spotlight-chart">
-            <Show when={caption()}>
-              <span class="uf-spotlight-caption">{caption()}</span>
+    <LayoutGrid id={props.id} class="uf-spotlight">
+      {/* The block is measured by its link, where live's attributes are (FID-3). */}
+      <a class={["uf-spotlight-link", props.class]} href={page()?.path || undefined} data-fid-box="">
+        <span class="uf-spotlight-text">
+          <span class="uf-spotlight-words">
+            <Show when={title()}>
+              <span class="uf-spotlight-title" role="heading" aria-level="3" data-cms-edit={props.title?.trim() ? editable("title") : undefined}>
+                {title()}
+              </span>
             </Show>
-            <Show when={props.chartImage} fallback={<Show when={datawrapperImage(chart())}>{(url) => <img class="uf-spotlight-image" src={url()} alt="" loading="lazy" />}</Show>}>
-              <Image class="uf-spotlight-image" asset={props.chartImage} alt="" sizes="(min-width: 64rem) 32rem, 100vw" />
+            <Show when={description()}>
+              <span class="uf-spotlight-description" data-cms-edit={props.description?.trim() ? editable("description") : undefined}>
+                {description()}
+              </span>
             </Show>
           </span>
-          <span class="uf-spotlight-arrow uf-spotlight-arrow-phone" aria-hidden="true">
+          <span class="uf-spotlight-arrow" aria-hidden="true">
             <Arrow />
           </span>
-        </a>
-      </div>
-    </div>
+        </span>
+        <span class="uf-spotlight-chart">
+          <Show when={caption()}>
+            <span class="uf-spotlight-caption">{caption()}</span>
+          </Show>
+          <Show when={props.chartImage} fallback={<Show when={datawrapperImage(chart())}>{(url) => <img class="uf-spotlight-image" src={url()} alt="" loading="lazy" />}</Show>}>
+            <Image class="uf-spotlight-image" asset={props.chartImage} alt="" sizes="(min-width: 64rem) 32rem, 100vw" />
+          </Show>
+        </span>
+        <span class="uf-spotlight-arrow uf-spotlight-arrow-phone" aria-hidden="true">
+          <Arrow />
+        </span>
+      </a>
+    </LayoutGrid>
   );
 }

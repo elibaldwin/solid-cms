@@ -5,6 +5,7 @@ import { Show } from "solid-js";
 import { youtubeId } from "./player";
 import { VideoStill } from "./frame";
 import { publicHref } from "../../links";
+import { LayoutGrid } from "../layout/LayoutGrid";
 
 /**
  * A featured video (HOME-1): its label, the still linking to its page on this site, or else to the video, then its
@@ -32,37 +33,35 @@ export default function FeaturedVideo(props: {
   };
   const button = () => props.buttonUrl?.trim() || destination();
   return (
-    <section id={props.id} class="uf-featured-video uf-layout" data-padded={props.bottomPadding === false ? undefined : ""}>
-      <div class="uf-layout-grid">
-        {/* The block's stored styles and its measure go on its inner box, where live's attributes are (FID-3). */}
-        <div class={["uf-featured-video-inner", props.class]} data-fid-box="">
-          <h2 class="uf-featured-video-label" data-cms-edit={editable("heading")}>
-            {props.heading?.trim() || "Featured"}
-          </h2>
-          <div class="uf-featured-video-row">
-            <Show when={destination()} fallback={<span class="uf-featured-video-media"><VideoStill image={props.thumbnail} video={props.youtubeUrlOrId} duration={props.duration} /></span>}>
-              <a class="uf-featured-video-media" href={publicHref(destination())} aria-label={props.title}>
-                <VideoStill image={props.thumbnail} video={props.youtubeUrlOrId} duration={props.duration} />
+    <LayoutGrid as="section" id={props.id} class="uf-featured-video" data-padded={props.bottomPadding === false ? undefined : ""}>
+      {/* The block's stored styles and its measure go on its inner box, where live's attributes are (FID-3). */}
+      <div class={["uf-featured-video-inner", props.class]} data-fid-box="">
+        <h2 class="uf-featured-video-label" data-cms-edit={editable("heading")}>
+          {props.heading?.trim() || "Featured"}
+        </h2>
+        <div class="uf-featured-video-row">
+          <Show when={destination()} fallback={<span class="uf-featured-video-media"><VideoStill image={props.thumbnail} video={props.youtubeUrlOrId} duration={props.duration} /></span>}>
+            <a class="uf-featured-video-media" href={publicHref(destination())} aria-label={props.title}>
+              <VideoStill image={props.thumbnail} video={props.youtubeUrlOrId} duration={props.duration} />
+            </a>
+          </Show>
+          <div class="uf-featured-video-text">
+            <h3 class="uf-featured-video-title" data-cms-edit={editable("title")}>
+              {props.title}
+            </h3>
+            <Show when={props.description}>
+              <div class="uf-rich-text uf-featured-video-description" data-cms-edit={editable("description")}>
+                <RichText doc={props.description} />
+              </div>
+            </Show>
+            <Show when={props.showButton !== false && button()}>
+              <a class="uf-btn uf-btn-cta uf-featured-video-button" data-look="black" href={publicHref(button())}>
+                <span data-cms-edit={editable("buttonText")}>{props.buttonText?.trim() || "Open episode"}</span>
               </a>
             </Show>
-            <div class="uf-featured-video-text">
-              <h3 class="uf-featured-video-title" data-cms-edit={editable("title")}>
-                {props.title}
-              </h3>
-              <Show when={props.description}>
-                <div class="uf-rich-text uf-featured-video-description" data-cms-edit={editable("description")}>
-                  <RichText doc={props.description} />
-                </div>
-              </Show>
-              <Show when={props.showButton !== false && button()}>
-                <a class="uf-btn uf-btn-cta uf-featured-video-button" data-look="black" href={publicHref(button())}>
-                  <span data-cms-edit={editable("buttonText")}>{props.buttonText?.trim() || "Open episode"}</span>
-                </a>
-              </Show>
-            </div>
           </div>
         </div>
       </div>
-    </section>
+    </LayoutGrid>
   );
 }

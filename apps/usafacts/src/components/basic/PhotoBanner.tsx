@@ -4,6 +4,7 @@ import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { For, Show } from "solid-js";
 import { publicHref } from "../../links";
 import { Icon } from "../../icons/Icon";
+import { LayoutGrid } from "../layout/LayoutGrid";
 
 interface Link {
   linkText?: string;
@@ -32,43 +33,41 @@ export default function PhotoBanner(props: { title?: RichTextValue; description?
   };
   const links = () => (props.links ?? []).filter((link) => link.linkText && link.linkUrl);
   return (
-    <section id={props.id} class={["uf-photo-banner uf-layout", props.class]} data-variant={stripe() ? "stripe" : "center"}>
-      <Image class="uf-photo-banner-image" asset={props.image} alt="" loading={props.priorityLoading ? "eager" : "lazy"} />
-      <div class="uf-layout-grid">
-        <div class="uf-photo-banner-card">
-          <Icon name="usafacts-logo" class="uf-photo-banner-logo" />
-          <h1 class="uf-photo-banner-title" data-cms-edit={editable("title")}>
-            <RichText doc={props.title} />
-          </h1>
-          <Show when={props.description?.trim()}>
-            <p class="uf-photo-banner-description" data-cms-edit={editable("description")}>
-              {props.description}
-            </p>
-          </Show>
-          <Show when={jump()}>
-            {(link) => (
-              <a class="uf-btn uf-btn-cta uf-photo-banner-jump" data-look="outline" href={`#${link().anchor}`}>
-                {link().text}
-                <Icon name="arrow-down-full" class="uf-btn-icon" />
-              </a>
-            )}
-          </Show>
-          <Show when={links().length > 0}>
-            <ul class="uf-photo-banner-links">
-              <For each={links()}>
-                {(link) => (
-                  <li>
-                    <a href={publicHref(link.linkUrl)} target={link.openInNewWindow ? "_blank" : undefined} rel={link.openInNewWindow ? "noreferrer" : undefined}>
-                      {link.linkText}
-                    </a>
-                    <Icon name="arrow-right-full" class="uf-btn-icon" />
-                  </li>
-                )}
-              </For>
-            </ul>
-          </Show>
-        </div>
+    <LayoutGrid as="section" id={props.id} class={["uf-photo-banner", props.class]} data-variant={stripe() ? "stripe" : "center"}>
+    <Image class="uf-photo-banner-image" asset={props.image} alt="" loading={props.priorityLoading ? "eager" : "lazy"} />
+      <div class="uf-photo-banner-card">
+        <Icon name="usafacts-logo" class="uf-photo-banner-logo" />
+        <h1 class="uf-photo-banner-title" data-cms-edit={editable("title")}>
+          <RichText doc={props.title} />
+        </h1>
+        <Show when={props.description?.trim()}>
+          <p class="uf-photo-banner-description" data-cms-edit={editable("description")}>
+            {props.description}
+          </p>
+        </Show>
+        <Show when={jump()}>
+          {(link) => (
+            <a class="uf-btn uf-btn-cta uf-photo-banner-jump" data-look="outline" href={`#${link().anchor}`}>
+              {link().text}
+              <Icon name="arrow-down-full" class="uf-btn-icon" />
+            </a>
+          )}
+        </Show>
+        <Show when={links().length > 0}>
+          <ul class="uf-photo-banner-links">
+            <For each={links()}>
+              {(link) => (
+                <li>
+                  <a href={publicHref(link.linkUrl)} target={link.openInNewWindow ? "_blank" : undefined} rel={link.openInNewWindow ? "noreferrer" : undefined}>
+                    {link.linkText}
+                  </a>
+                  <Icon name="arrow-right-full" class="uf-btn-icon" />
+                </li>
+              )}
+            </For>
+          </ul>
+        </Show>
       </div>
-    </section>
+    </LayoutGrid>
   );
 }

@@ -1,18 +1,34 @@
 /*
- * LayoutGrid and GridItem (HOME-3), on the answer page's grid (answer.css gives .uf-layout its margins, gaps and
- * columns): the grid sits inside the page's margins, at most the container's width, and an item takes the columns
- * and rows it names for each width, or the whole row.
+ * The layout grid (GRID-1), as live's (layout-grid.module.css): a wrapper that holds the page's margins, 20 px and
+ * 80 px from md, around a grid of 4, 8 or 12 columns with 20, 24 or 28 px gutters, at most the container's width.
+ * Its variables are set here only (GRID-3); a part changes the grid through LayoutGrid's class and gridClass.
  */
 .uf-layout {
-  padding-inline: var(--margin);
+  --uf-grid-margin: var(--spacing-XS);
+  --uf-grid-gap: var(--spacing-XS);
+  --uf-grid-cols: 4;
+  padding-inline: var(--uf-grid-margin);
 }
 .uf-layout-grid {
-  position: relative;
   display: grid;
-  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-  column-gap: var(--gap);
+  grid-template-columns: repeat(var(--uf-grid-cols), 1fr);
+  column-gap: var(--uf-grid-gap);
   max-width: var(--size-container);
   margin-inline: auto;
+}
+@media (--breakpoint-md) {
+  .uf-layout {
+    --uf-grid-margin: var(--spacing-dXL);
+    --uf-grid-gap: var(--spacing-S);
+    --uf-grid-cols: 8;
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-layout {
+    /* Live's 28px gutter is between the spacing tokens (TOK-4). */
+    --uf-grid-gap: calc(var(--spacing-S) + var(--spacing-base-M));
+    --uf-grid-cols: 12;
+  }
 }
 .uf-grid-item {
   --mobile-rows: auto;
@@ -41,7 +57,11 @@
 .uf-grid-item > * {
   min-width: 0;
 }
-/* The columns, shown while editing a grid that asks for them. */
+/* The columns, shown while editing a grid that asks for them. Live's grid is not positioned otherwise: what a part
+   lays over it is placed on the part's own box (the photo banner's image). */
+.uf-layout-grid:has(> .uf-layout-overlay) {
+  position: relative;
+}
 .uf-layout-overlay {
   position: absolute;
   inset: 0;

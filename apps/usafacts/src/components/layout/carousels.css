@@ -287,8 +287,8 @@ div.uf-carousel-track > * {
 }
 .uf-dot-carousel-item > .uf-carousel-track {
   gap: var(--spacing-XXS);
-  margin-inline-end: calc(-1 * var(--margin));
-  padding-inline-end: var(--margin);
+  margin-inline-end: calc(-1 * var(--uf-grid-margin));
+  padding-inline-end: var(--uf-grid-margin);
 }
 .uf-dot-carousel-item > .uf-carousel-track > * {
   width: calc(100% - var(--spacing-S) - var(--spacing-base-M));

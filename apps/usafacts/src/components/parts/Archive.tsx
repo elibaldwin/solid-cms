@@ -4,6 +4,7 @@ import { For, Show } from "solid-js";
 import { publicHref } from "../../links";
 import { Arrow } from "../newsletter/newsletter";
 import { Icon } from "../../icons/Icon";
+import { LayoutGrid } from "../layout/LayoutGrid";
 
 interface Item {
   title?: string;
@@ -36,41 +37,39 @@ function Title(props: { title?: string; caret: boolean }) {
 
 function Cards(props: { cards: Card[] }) {
   return (
-    <div class="uf-layout uf-archive-body">
-      <div class="uf-layout-grid">
-        <ul class="uf-archive-row">
-          <For each={props.cards}>
-            {(card, index) => (
-              <li class="uf-archive-card">
-                <h3 class="uf-archive-headline" data-cms-edit={editable(`cards.${index()}.headline`)}>
-                  {card.headline}
-                </h3>
-                <For each={card.items ?? []}>
-                  {(item, at) => {
-                    const inner = (): JSX.Element => (
-                      <>
-                        <Show when={itemDate(item.date)}>{(date) => <time class="uf-archive-date" datetime={item.date}>{date()}</time>}</Show>
-                        <span data-cms-edit={editable(`cards.${index()}.items.${at()}.title`)}>{item.title}</span>
-                        <Arrow class="uf-archive-arrow" />
-                      </>
-                    );
-                    return (
-                      <Show when={publicHref(item.url)} fallback={<span class="uf-archive-item">{inner()}</span>}>
-                        {(href) => (
-                          <a class="uf-archive-item" href={publicHref(href())}>
-                            {inner()}
-                          </a>
-                        )}
-                      </Show>
-                    );
-                  }}
-                </For>
-              </li>
-            )}
-          </For>
-        </ul>
-      </div>
-    </div>
+    <LayoutGrid class="uf-archive-body">
+      <ul class="uf-archive-row">
+        <For each={props.cards}>
+          {(card, index) => (
+            <li class="uf-archive-card">
+              <h3 class="uf-archive-headline" data-cms-edit={editable(`cards.${index()}.headline`)}>
+                {card.headline}
+              </h3>
+              <For each={card.items ?? []}>
+                {(item, at) => {
+                  const inner = (): JSX.Element => (
+                    <>
+                      <Show when={itemDate(item.date)}>{(date) => <time class="uf-archive-date" datetime={item.date}>{date()}</time>}</Show>
+                      <span data-cms-edit={editable(`cards.${index()}.items.${at()}.title`)}>{item.title}</span>
+                      <Arrow class="uf-archive-arrow" />
+                    </>
+                  );
+                  return (
+                    <Show when={publicHref(item.url)} fallback={<span class="uf-archive-item">{inner()}</span>}>
+                      {(href) => (
+                        <a class="uf-archive-item" href={publicHref(href())}>
+                          {inner()}
+                        </a>
+                      )}
+                    </Show>
+                  );
+                }}
+              </For>
+            </li>
+          )}
+        </For>
+      </ul>
+    </LayoutGrid>
   );
 }
 
@@ -87,21 +86,17 @@ export default function Archive(props: { title?: string; showArrow?: boolean; sh
         when={props.showArrow}
         fallback={
           <>
-            <div class="uf-layout uf-archive-head">
-              <div class="uf-layout-grid">
-                <Title title={props.title} caret={false} />
-              </div>
-            </div>
+            <LayoutGrid class="uf-archive-head">
+              <Title title={props.title} caret={false} />
+            </LayoutGrid>
             <Cards cards={cards()} />
           </>
         }
       >
         <details class="uf-archive-fold" open={props.defaultState === "expanded" || isEditing() || undefined}>
-          <summary class="uf-layout uf-archive-head" onClick={(event) => isEditing() && event.preventDefault()}>
-            <div class="uf-layout-grid">
-              <Title title={props.title} caret />
-            </div>
-          </summary>
+          <LayoutGrid as="summary" class="uf-archive-head" onClick={(event) => isEditing() && event.preventDefault()}>
+            <Title title={props.title} caret />
+          </LayoutGrid>
           <Cards cards={cards()} />
         </details>
       </Show>

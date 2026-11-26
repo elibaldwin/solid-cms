@@ -2,6 +2,7 @@ import { editable, isEditing } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { For, Show } from "solid-js";
 import { Icon } from "../../icons/Icon";
+import { LayoutGrid } from "../layout/LayoutGrid";
 
 interface Agency {
   logo?: ImageAsset | { asset?: ImageAsset };
@@ -57,29 +58,27 @@ export default function SourcesOnFooter(props: { agencies?: Agency[]; descriptio
   const agencies = () => (props.agencies ?? []).filter((agency) => agency?.name?.trim());
   return (
     <Show when={agencies().length > 0}>
-      <section id={props.id} class={["uf-sources-footer uf-layout", props.class]} aria-label="Sources and methodology">
-        <div class="uf-layout-grid">
-          <div class="uf-sources-footer-inner">
-            <h2 class="uf-sources-footer-title">Page sources and methodology</h2>
-            <p class="uf-sources-footer-description" data-cms-edit={editable("description")}>
-              {props.description?.trim() || DEFAULT_DESCRIPTION}
-            </p>
-            <ul class="uf-sources-footer-list">
-              <For each={agencies().slice(0, SHOWN)}>{(agency, index) => <Row agency={agency} index={index()} />}</For>
-            </ul>
-            <Show when={agencies().length > SHOWN}>
-              <details class="uf-sources-footer-more" open={isEditing() || undefined}>
-                <summary class="uf-btn" data-look="outline-on-grey">
-                  See all
-                </summary>
-                <ul class="uf-sources-footer-list">
-                  <For each={agencies().slice(SHOWN)}>{(agency, index) => <Row agency={agency} index={index() + SHOWN} />}</For>
-                </ul>
-              </details>
-            </Show>
-          </div>
+      <LayoutGrid as="section" id={props.id} class={["uf-sources-footer", props.class]} aria-label="Sources and methodology">
+        <div class="uf-sources-footer-inner">
+          <h2 class="uf-sources-footer-title">Page sources and methodology</h2>
+          <p class="uf-sources-footer-description" data-cms-edit={editable("description")}>
+            {props.description?.trim() || DEFAULT_DESCRIPTION}
+          </p>
+          <ul class="uf-sources-footer-list">
+            <For each={agencies().slice(0, SHOWN)}>{(agency, index) => <Row agency={agency} index={index()} />}</For>
+          </ul>
+          <Show when={agencies().length > SHOWN}>
+            <details class="uf-sources-footer-more" open={isEditing() || undefined}>
+              <summary class="uf-btn" data-look="outline-on-grey">
+                See all
+              </summary>
+              <ul class="uf-sources-footer-list">
+                <For each={agencies().slice(SHOWN)}>{(agency, index) => <Row agency={agency} index={index() + SHOWN} />}</For>
+              </ul>
+            </details>
+          </Show>
         </div>
-      </section>
+      </LayoutGrid>
     </Show>
   );
 }

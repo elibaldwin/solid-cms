@@ -5,6 +5,7 @@ import { For, Show } from "solid-js";
 import ArrowCarousel from "../layout/ArrowCarousel";
 import { VideoStill } from "./frame";
 import { publicHref } from "../../links";
+import { LayoutGrid } from "../layout/LayoutGrid";
 
 interface Video {
   title?: string;
@@ -142,9 +143,9 @@ export default function VideoSeries(props: {
         </div>
       }
     >
-      <section id={props.id} class="uf-video-series uf-layout" data-background={props.background === "gray" ? "grey" : undefined} data-padded={props.bottomPadding === false ? undefined : ""}>
-        <div class="uf-layout-grid">{content()}</div>
-      </section>
+      <LayoutGrid as="section" id={props.id} class="uf-video-series" data-background={props.background === "gray" ? "grey" : undefined} data-padded={props.bottomPadding === false ? undefined : ""}>
+        {content()}
+      </LayoutGrid>
     </Show>
   );
 }

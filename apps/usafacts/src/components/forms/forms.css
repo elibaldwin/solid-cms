@@ -140,7 +140,7 @@ textarea.uf-field-control {
 @media (--breakpoint-lg) {
   .uf-contact-inner {
     grid-template-columns: repeat(12, minmax(0, 1fr));
-    column-gap: var(--gap);
+    column-gap: var(--uf-grid-gap);
   }
   .uf-contact-text {
     grid-column: 1 / span 6;

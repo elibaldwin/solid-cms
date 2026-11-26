@@ -3,6 +3,7 @@ import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { For, Show } from "solid-js";
 import { publicHref } from "../../links";
 import { Icon } from "../../icons/Icon";
+import { LayoutGrid } from "../layout/LayoutGrid";
 
 interface Card {
   title?: string;
@@ -64,76 +65,74 @@ export default function TrustModule(props: Props) {
   const links = () => props.mode === "Link cards";
   const group = () => (props.allowMultipleOpen ? undefined : `${props.id ?? "trust"}-cards`);
   return (
-    <section id={props.id} class={["uf-trust uf-layout", props.class]}>
-      <div class="uf-layout-grid">
-        <div class="uf-trust-inner">
-          <div class="uf-trust-text">
-            <h2 class="uf-trust-heading" data-cms-edit={editable("heading")}>
-              {props.heading}
-            </h2>
-            <Show when={props.description}>
-              <div class="uf-trust-description uf-rich-text" data-cms-edit={editable("description")}>
-                <RichText doc={props.description} />
-              </div>
-            </Show>
-            <Show when={props.learnMorePlacement === "Under text"}>
-              <LearnMore module={props} />
-            </Show>
-          </div>
-          <div class="uf-trust-side">
-            <ul class="uf-trust-cards">
-              <For each={cards()}>
-                {(card, index) => (
-                  <li class="uf-trust-card" data-stripe={props.showStripe ? "" : undefined}>
+    <LayoutGrid as="section" id={props.id} class={["uf-trust", props.class]}>
+      <div class="uf-trust-inner">
+        <div class="uf-trust-text">
+          <h2 class="uf-trust-heading" data-cms-edit={editable("heading")}>
+            {props.heading}
+          </h2>
+          <Show when={props.description}>
+            <div class="uf-trust-description uf-rich-text" data-cms-edit={editable("description")}>
+              <RichText doc={props.description} />
+            </div>
+          </Show>
+          <Show when={props.learnMorePlacement === "Under text"}>
+            <LearnMore module={props} />
+          </Show>
+        </div>
+        <div class="uf-trust-side">
+          <ul class="uf-trust-cards">
+            <For each={cards()}>
+              {(card, index) => (
+                <li class="uf-trust-card" data-stripe={props.showStripe ? "" : undefined}>
+                  <Show
+                    when={links()}
+                    fallback={
+                      <details name={group()} open={isEditing() || (props.firstCardOpen && index() === 0) || undefined}>
+                        <summary onClick={(event) => isEditing() && event.preventDefault()}>
+                          <h3 class="uf-trust-card-title">
+                            <span data-cms-edit={editable(`cards.${index()}.title`)}>{card.title}</span>
+                            <Caret />
+                          </h3>
+                        </summary>
+                        <div class="uf-trust-card-body">
+                          <Show when={card.body}>
+                            <div class="uf-rich-text" data-cms-edit={editable(`cards.${index()}.body`)}>
+                              <RichText doc={card.body} />
+                            </div>
+                          </Show>
+                          <Show when={card.showCta && card.ctaText?.trim() && card.ctaUrl?.trim()}>
+                            <a class="uf-btn uf-btn-cta uf-trust-cta" data-look="outline" href={publicHref(card.ctaUrl!.trim())} target={blank(card.ctaOpenInNewWindow)} rel={opener(card.ctaOpenInNewWindow)}>
+                              <span data-cms-edit={editable(`cards.${index()}.ctaText`)}>{card.ctaText}</span>
+                            </a>
+                          </Show>
+                        </div>
+                      </details>
+                    }
+                  >
                     <Show
-                      when={links()}
+                      when={card.linkUrl?.trim()}
                       fallback={
-                        <details name={group()} open={isEditing() || (props.firstCardOpen && index() === 0) || undefined}>
-                          <summary onClick={(event) => isEditing() && event.preventDefault()}>
-                            <h3 class="uf-trust-card-title">
-                              <span data-cms-edit={editable(`cards.${index()}.title`)}>{card.title}</span>
-                              <Caret />
-                            </h3>
-                          </summary>
-                          <div class="uf-trust-card-body">
-                            <Show when={card.body}>
-                              <div class="uf-rich-text" data-cms-edit={editable(`cards.${index()}.body`)}>
-                                <RichText doc={card.body} />
-                              </div>
-                            </Show>
-                            <Show when={card.showCta && card.ctaText?.trim() && card.ctaUrl?.trim()}>
-                              <a class="uf-btn uf-btn-cta uf-trust-cta" data-look="outline" href={publicHref(card.ctaUrl!.trim())} target={blank(card.ctaOpenInNewWindow)} rel={opener(card.ctaOpenInNewWindow)}>
-                                <span data-cms-edit={editable(`cards.${index()}.ctaText`)}>{card.ctaText}</span>
-                              </a>
-                            </Show>
-                          </div>
-                        </details>
+                        <span class="uf-trust-card-title">
+                          <span data-cms-edit={editable(`cards.${index()}.title`)}>{card.title}</span>
+                        </span>
                       }
                     >
-                      <Show
-                        when={card.linkUrl?.trim()}
-                        fallback={
-                          <span class="uf-trust-card-title">
-                            <span data-cms-edit={editable(`cards.${index()}.title`)}>{card.title}</span>
-                          </span>
-                        }
-                      >
-                        <a class="uf-trust-card-title uf-trust-link" href={publicHref(card.linkUrl!.trim())} target={blank(card.linkOpenInNewWindow)} rel={opener(card.linkOpenInNewWindow)}>
-                          <span data-cms-edit={editable(`cards.${index()}.title`)}>{card.title}</span>
-                          <Caret />
-                        </a>
-                      </Show>
+                      <a class="uf-trust-card-title uf-trust-link" href={publicHref(card.linkUrl!.trim())} target={blank(card.linkOpenInNewWindow)} rel={opener(card.linkOpenInNewWindow)}>
+                        <span data-cms-edit={editable(`cards.${index()}.title`)}>{card.title}</span>
+                        <Caret />
+                      </a>
                     </Show>
-                  </li>
-                )}
-              </For>
-            </ul>
-            <Show when={props.learnMorePlacement !== "Under text"}>
-              <LearnMore module={props} />
-            </Show>
-          </div>
+                  </Show>
+                </li>
+              )}
+            </For>
+          </ul>
+          <Show when={props.learnMorePlacement !== "Under text"}>
+            <LearnMore module={props} />
+          </Show>
         </div>
       </div>
-    </section>
+    </LayoutGrid>
   );
 }

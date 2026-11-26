@@ -1,6 +1,7 @@
 import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
 import { Show } from "solid-js";
+import { LayoutGrid } from "../layout/LayoutGrid";
 
 const BACKGROUNDS = new Set(["Background 1", "Background 2", "Background 3"]);
 
@@ -17,26 +18,24 @@ export default function SectionIntro(props: { preHeading?: string; title?: strin
     <section id={props.id} class={["uf-section-intro", props.class]} data-background={background()}>
       {/* As live (section-intro.tsx): the ground is a layer behind the content, not the section's own. */}
       <span class="uf-section-intro-ground" aria-hidden="true" />
-      <div class="uf-layout">
-        <div class="uf-layout-grid">
-          <div class="uf-section-intro-inner">
-            <div class="uf-section-intro-text">
-              <p class="uf-section-intro-pre" data-cms-edit={editable("preHeading")}>
-                {props.preHeading}
+      <LayoutGrid>
+        <div class="uf-section-intro-inner">
+          <div class="uf-section-intro-text">
+            <p class="uf-section-intro-pre" data-cms-edit={editable("preHeading")}>
+              {props.preHeading}
+            </p>
+            <h2 class="uf-section-intro-title" data-jump-to="" data-cms-edit={editable("title")}>
+              {props.title}
+            </h2>
+            <Show when={props.description?.trim()}>
+              <p class="uf-section-intro-description" data-cms-edit={editable("description")}>
+                {props.description}
               </p>
-              <h2 class="uf-section-intro-title" data-jump-to="" data-cms-edit={editable("title")}>
-                {props.title}
-              </h2>
-              <Show when={props.description?.trim()}>
-                <p class="uf-section-intro-description" data-cms-edit={editable("description")}>
-                  {props.description}
-                </p>
-              </Show>
-            </div>
-            <Image class="uf-section-intro-image" asset={props.image} alt="" sizes="(min-width: 64rem) 19rem, 11.5rem" />
+            </Show>
           </div>
+          <Image class="uf-section-intro-image" asset={props.image} alt="" sizes="(min-width: 64rem) 19rem, 11.5rem" />
         </div>
-      </div>
+      </LayoutGrid>
     </section>
   );
 }

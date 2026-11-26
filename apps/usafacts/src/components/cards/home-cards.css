@@ -420,8 +420,8 @@
 }
 @media (--breakpoint-md) {
   .uf-spotlight-link {
-    grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-    column-gap: var(--gap);
+    grid-template-columns: repeat(var(--uf-grid-cols), minmax(0, 1fr));
+    column-gap: var(--uf-grid-gap);
     row-gap: 0;
     align-items: center;
     padding-block: var(--spacing-L);

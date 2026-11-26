@@ -5,19 +5,18 @@
  */
 .uf-grid,
 .uf-answer-grid,
-.uf-sources-band,
-.uf-layout {
-  --margin: var(--spacing-XS);
-  --gap: var(--spacing-XS);
-  --cols: 4;
-  --col: calc((min(100%, var(--size-container) + 2 * var(--margin)) - 2 * var(--margin) - (var(--cols) - 1) * var(--gap)) / var(--cols));
+.uf-sources-band {
+  --uf-grid-margin: var(--spacing-XS);
+  --uf-grid-gap: var(--spacing-XS);
+  --uf-grid-cols: 4;
+  --uf-grid-col: calc((min(100%, var(--size-container) + 2 * var(--uf-grid-margin)) - 2 * var(--uf-grid-margin) - (var(--uf-grid-cols) - 1) * var(--uf-grid-gap)) / var(--uf-grid-cols));
 }
 .uf-grid,
 .uf-answer-grid,
 .uf-sources-band {
   display: grid;
-  grid-template-columns: [full-start] minmax(calc(var(--margin) - var(--gap)), 1fr) repeat(var(--cols), [col] var(--col)) [content-end] minmax(calc(var(--margin) - var(--gap)), 1fr) [full-end];
-  column-gap: var(--gap);
+  grid-template-columns: [full-start] minmax(calc(var(--uf-grid-margin) - var(--uf-grid-gap)), 1fr) repeat(var(--uf-grid-cols), [col] var(--uf-grid-col)) [content-end] minmax(calc(var(--uf-grid-margin) - var(--uf-grid-gap)), 1fr) [full-end];
+  column-gap: var(--uf-grid-gap);
   align-content: start;
 }
 /* Builder wrapped a page's blocks in boxes: on the grid, their blocks are its items. */
@@ -48,21 +47,19 @@
 @media (--breakpoint-md) {
   .uf-grid,
   .uf-answer-grid,
-  .uf-sources-band,
-  .uf-layout {
-    --margin: var(--spacing-dXL);
-    --gap: var(--spacing-S);
-    --cols: 8;
+  .uf-sources-band {
+    --uf-grid-margin: var(--spacing-dXL);
+    --uf-grid-gap: var(--spacing-S);
+    --uf-grid-cols: 8;
   }
 }
 @media (--breakpoint-lg) {
   .uf-grid,
   .uf-answer-grid,
-  .uf-sources-band,
-  .uf-layout {
+  .uf-sources-band {
     /* The live grid's 28px gap is between its spacing tokens (TOK-4). */
-    --gap: calc(var(--spacing-S) + var(--spacing-base-M));
-    --cols: 12;
+    --uf-grid-gap: calc(var(--spacing-S) + var(--spacing-base-M));
+    --uf-grid-cols: 12;
   }
   .uf-answer-grid > *,
   .uf-answer-grid > .cms-box > *,

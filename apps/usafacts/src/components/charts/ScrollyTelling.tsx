@@ -2,6 +2,7 @@ import { editable } from "@cms/solid/edit";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import { flourishAddress } from "./embeds";
+import { LayoutGrid } from "../layout/LayoutGrid";
 
 interface Step {
   title?: string;
@@ -82,50 +83,50 @@ export default function ScrollyTelling(props: { steps?: Step[]; id?: string; cla
   });
 
   return (
-    <section
+    <LayoutGrid
+      as="section"
       ref={root}
       id={props.id}
-      class={["uf-scrolly uf-layout", props.class]}
+      class={["uf-scrolly", props.class]}
       aria-label={steps()[0]?.title?.trim() || "Story in steps"}
       data-active={String(active())}
       data-ready={ready() ? "" : undefined}
+      gridClass="uf-scrolly-grid"
     >
-      <div class="uf-layout-grid uf-scrolly-grid">
-        <div class="uf-scrolly-steps">
-          <For each={steps()}>
-            {(step, index) => (
-              <article class="uf-scrolly-step" data-step={String(index())} data-chart={String(chartAt(index()))} aria-current={active() === index() ? "step" : undefined}>
-                <div class="uf-scrolly-card">
-                  <Show when={step.title?.trim()}>
-                    <h4 class="uf-scrolly-title" data-cms-edit={editable(`steps.${index()}.title`)}>
-                      {step.title}
-                    </h4>
-                  </Show>
-                  <div class="uf-scrolly-body uf-rich-text" data-cms-edit={editable(`steps.${index()}.body`)}>
-                    <RichText doc={step.body} />
-                  </div>
+      <div class="uf-scrolly-steps">
+        <For each={steps()}>
+          {(step, index) => (
+            <article class="uf-scrolly-step" data-step={String(index())} data-chart={String(chartAt(index()))} aria-current={active() === index() ? "step" : undefined}>
+              <div class="uf-scrolly-card">
+                <Show when={step.title?.trim()}>
+                  <h4 class="uf-scrolly-title" data-cms-edit={editable(`steps.${index()}.title`)}>
+                    {step.title}
+                  </h4>
+                </Show>
+                <div class="uf-scrolly-body uf-rich-text" data-cms-edit={editable(`steps.${index()}.body`)}>
+                  <RichText doc={step.body} />
                 </div>
-              </article>
+              </div>
+            </article>
+          )}
+        </For>
+      </div>
+      <div class="uf-scrolly-visual">
+        <div class="uf-scrolly-chart">
+          <p class="uf-note uf-scrolly-note">This chart isn't available here.</p>
+          <For each={charts().ids}>
+            {(id, index) => (
+              <iframe
+                class="uf-scrolly-frame"
+                title={`${steps()[0]?.title?.trim() || "Chart"} (${index() + 1} of ${charts().ids.length})`}
+                src={wanted().has(index()) ? flourishAddress(id) : undefined}
+                data-shown={chartAt(active()) === index() ? "" : undefined}
+                scrolling="no"
+              />
             )}
           </For>
         </div>
-        <div class="uf-scrolly-visual">
-          <div class="uf-scrolly-chart">
-            <p class="uf-note uf-scrolly-note">This chart isn't available here.</p>
-            <For each={charts().ids}>
-              {(id, index) => (
-                <iframe
-                  class="uf-scrolly-frame"
-                  title={`${steps()[0]?.title?.trim() || "Chart"} (${index() + 1} of ${charts().ids.length})`}
-                  src={wanted().has(index()) ? flourishAddress(id) : undefined}
-                  data-shown={chartAt(active()) === index() ? "" : undefined}
-                  scrolling="no"
-                />
-              )}
-            </For>
-          </div>
-        </div>
       </div>
-    </section>
+    </LayoutGrid>
   );
 }

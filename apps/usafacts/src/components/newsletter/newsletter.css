@@ -381,9 +381,8 @@
 .uf-nl-basic-band {
   background: var(--palette-white);
 }
-/* Live's grid columns are 1fr, so its first column widens to the letter; this one's are too. */
+/* Live's grid columns are 1fr, so its first column widens to the letter. */
 .uf-layout-grid.uf-nl-basic {
-  grid-template-columns: repeat(var(--cols), 1fr);
   align-items: center;
 }
 /* As live's (basic-inline-newsletter.tsx): the letter mb-[24px] on a phone, the copy mt-XXS under the title. */
@@ -406,14 +405,14 @@
 .uf-nl-basic-form {
   margin-top: var(--spacing-M);
 }
-.uf-nl-basic[data-top-hairline] {
+.uf-nl-basic.uf-nl-basic-top-hairline {
   padding-top: var(--spacing-M);
   border-top: 1px solid var(--color-hairline-on-white);
 }
-.uf-nl-basic[data-bottom-hairline] {
+.uf-nl-basic.uf-nl-basic-bottom-hairline {
   border-bottom: 1px solid var(--color-hairline-on-white);
 }
-.uf-nl-basic[data-padded] {
+.uf-nl-basic.uf-nl-basic-padded {
   padding-bottom: var(--spacing-mXL);
 }
 .uf-nl-basic-title {
@@ -427,7 +426,7 @@
   .uf-nl-basic {
     row-gap: var(--spacing-XS);
   }
-  .uf-nl-basic[data-padded] {
+  .uf-nl-basic.uf-nl-basic-padded {
     padding-bottom: var(--spacing-dXL);
   }
   .uf-nl-basic-letter {
@@ -523,11 +522,11 @@
   .uf-nl-short {
     flex-direction: row;
     align-items: center;
-    column-gap: var(--gap);
+    column-gap: var(--uf-grid-gap);
   }
   .uf-nl-short-body {
     flex: 1;
-    column-gap: var(--gap);
+    column-gap: var(--uf-grid-gap);
   }
 }
 

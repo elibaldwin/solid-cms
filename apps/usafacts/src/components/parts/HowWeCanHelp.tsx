@@ -6,6 +6,7 @@ import { Arrow } from "../newsletter/newsletter";
 import { publicHref } from "../../links";
 import { imageOf } from "../guide/anchor";
 import { SearchCardButton } from "../search/SearchCard";
+import { LayoutGrid } from "../layout/LayoutGrid";
 
 interface Card {
   kind?: string;
@@ -114,42 +115,40 @@ export default function HowWeCanHelp(props: { label?: string; groups?: Group[]; 
   const name = () => `${props.id ?? "help"}-group`;
   return (
     <Show when={groups().length > 0}>
-      <section id={props.id} class={["uf-help uf-layout", props.class]} data-color={colorOf(groups()[0])} data-groups={groups().length > 1 ? "" : undefined}>
-        <div class="uf-layout-grid">
-          <div class="uf-help-inner">
-            <h2 class="uf-help-title" data-cms-edit={editable("label")}>
-              {props.label}
-            </h2>
-            <Show when={groups().length > 1} fallback={<Cards group={groups()[0]!} at={0} />}>
-              <div class="uf-help-groups">
+      <LayoutGrid as="section" id={props.id} class={["uf-help", props.class]} data-color={colorOf(groups()[0])} data-groups={groups().length > 1 ? "" : undefined}>
+        <div class="uf-help-inner">
+          <h2 class="uf-help-title" data-cms-edit={editable("label")}>
+            {props.label}
+          </h2>
+          <Show when={groups().length > 1} fallback={<Cards group={groups()[0]!} at={0} />}>
+            <div class="uf-help-groups">
+              <For each={groups()}>
+                {(group, index) => (
+                  <input class="uf-help-pick" type="radio" name={name()} id={`${name()}-${index()}`} value={String(index())} data-color={colorOf(group)} checked={index() === 0} />
+                )}
+              </For>
+              <div class="uf-help-tabs">
                 <For each={groups()}>
                   {(group, index) => (
-                    <input class="uf-help-pick" type="radio" name={name()} id={`${name()}-${index()}`} value={String(index())} data-color={colorOf(group)} checked={index() === 0} />
+                    <label class="uf-help-tab" for={`${name()}-${index()}`}>
+                      <span data-cms-edit={editable(`groups.${index()}.label`)}>{group.label}</span>
+                    </label>
                   )}
                 </For>
-                <div class="uf-help-tabs">
-                  <For each={groups()}>
-                    {(group, index) => (
-                      <label class="uf-help-tab" for={`${name()}-${index()}`}>
-                        <span data-cms-edit={editable(`groups.${index()}.label`)}>{group.label}</span>
-                      </label>
-                    )}
-                  </For>
-                </div>
-                <div class="uf-help-panels">
-                  <For each={groups()}>
-                    {(group, index) => (
-                      <div class="uf-help-panel">
-                        <Cards group={group} at={index()} />
-                      </div>
-                    )}
-                  </For>
-                </div>
               </div>
-            </Show>
-          </div>
+              <div class="uf-help-panels">
+                <For each={groups()}>
+                  {(group, index) => (
+                    <div class="uf-help-panel">
+                      <Cards group={group} at={index()} />
+                    </div>
+                  )}
+                </For>
+              </div>
+            </div>
+          </Show>
         </div>
-      </section>
+      </LayoutGrid>
     </Show>
   );
 }

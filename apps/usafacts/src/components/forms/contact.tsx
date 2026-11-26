@@ -1,5 +1,6 @@
 import { editable } from "@cms/solid/edit";
 import { createSignal, For, Show } from "solid-js";
+import { LayoutGrid } from "../layout/LayoutGrid";
 
 export interface ContactProps {
   headline?: string;
@@ -43,46 +44,44 @@ export function ContactView(props: ContactProps & { layout: "basic" | "article" 
   const [sent, setSent] = createSignal(false);
   const fields = () => (props.additionalFields ?? []).slice(0, MAX_FIELDS);
   return (
-    <section id={props.id} class={["uf-contact uf-layout", props.class]} data-background={props.background === "grey" || props.background === "magenta" ? props.background : undefined} data-layout={props.layout}>
-      <div class="uf-layout-grid">
-        <div class="uf-contact-inner">
-          <div class="uf-contact-text">
-            <h2 class="uf-contact-headline" data-cms-edit={editable("headline")}>
-              {props.headline?.trim() || "Contact us"}
-            </h2>
-            <Show when={props.description?.trim()}>
-              <p class="uf-contact-description" data-cms-edit={editable("description")}>
-                {props.description!.trim()}
-              </p>
-            </Show>
-          </div>
-          <form
-            class="uf-contact-form"
-            method="dialog"
-            onSubmit={(event) => {
-              event.preventDefault();
-              setSent(true);
-            }}
-          >
-            <div class="uf-contact-fields">
-              <Field label={props.nameFieldLabel?.trim() || "Name"} prop="nameFieldLabel" name="name" autocomplete="name" required />
-              <Field label={props.emailFieldLabel?.trim() || "Email"} prop="emailFieldLabel" name="email" type="email" autocomplete="email" required />
-              <Field label={props.messageFieldLabel?.trim() || "Message"} prop="messageFieldLabel" name="message" required long />
-              <For each={fields()}>
-                {(field, index) => <Field label={field.displayName?.trim() || "More"} prop={`additionalFields.${index()}.displayName`} name={`field-${index()}`} long={field.longText} />}
-              </For>
-            </div>
-            <div class="uf-contact-send">
-              <button type="submit" class="uf-btn uf-btn-cta" data-look={props.background === "magenta" ? "white-on-brand" : "primary"}>
-                <span data-cms-edit={editable("buttonText")}>{props.buttonText?.trim() || "Send"}</span>
-              </button>
-              <p class="uf-contact-off" role="status">
-                {sent() ? CONTACT_OFF : ""}
-              </p>
-            </div>
-          </form>
+    <LayoutGrid as="section" id={props.id} class={["uf-contact", props.class]} data-background={props.background === "grey" || props.background === "magenta" ? props.background : undefined} data-layout={props.layout}>
+      <div class="uf-contact-inner">
+        <div class="uf-contact-text">
+          <h2 class="uf-contact-headline" data-cms-edit={editable("headline")}>
+            {props.headline?.trim() || "Contact us"}
+          </h2>
+          <Show when={props.description?.trim()}>
+            <p class="uf-contact-description" data-cms-edit={editable("description")}>
+              {props.description!.trim()}
+            </p>
+          </Show>
         </div>
+        <form
+          class="uf-contact-form"
+          method="dialog"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setSent(true);
+          }}
+        >
+          <div class="uf-contact-fields">
+            <Field label={props.nameFieldLabel?.trim() || "Name"} prop="nameFieldLabel" name="name" autocomplete="name" required />
+            <Field label={props.emailFieldLabel?.trim() || "Email"} prop="emailFieldLabel" name="email" type="email" autocomplete="email" required />
+            <Field label={props.messageFieldLabel?.trim() || "Message"} prop="messageFieldLabel" name="message" required long />
+            <For each={fields()}>
+              {(field, index) => <Field label={field.displayName?.trim() || "More"} prop={`additionalFields.${index()}.displayName`} name={`field-${index()}`} long={field.longText} />}
+            </For>
+          </div>
+          <div class="uf-contact-send">
+            <button type="submit" class="uf-btn uf-btn-cta" data-look={props.background === "magenta" ? "white-on-brand" : "primary"}>
+              <span data-cms-edit={editable("buttonText")}>{props.buttonText?.trim() || "Send"}</span>
+            </button>
+            <p class="uf-contact-off" role="status">
+              {sent() ? CONTACT_OFF : ""}
+            </p>
+          </div>
+        </form>
       </div>
-    </section>
+    </LayoutGrid>
   );
 }

@@ -548,7 +548,7 @@ span.uf-archive-item .uf-archive-arrow {
   }
   .uf-trust-inner {
     grid-template-columns: repeat(12, minmax(0, 1fr));
-    column-gap: var(--gap);
+    column-gap: var(--uf-grid-gap);
   }
   .uf-trust-text {
     grid-column: 1 / span 4;
@@ -831,7 +831,7 @@ span.uf-archive-item .uf-archive-arrow {
   }
   .uf-help-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--gap);
+    gap: var(--uf-grid-gap);
   }
   .uf-help-slot {
     min-height: 12.5rem;
@@ -896,7 +896,7 @@ span.uf-archive-item .uf-archive-arrow {
   .uf-help-groups {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
-    gap: var(--gap);
+    gap: var(--uf-grid-gap);
     align-items: start;
   }
   .uf-help-tabs {
