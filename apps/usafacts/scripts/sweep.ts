@@ -1,4 +1,5 @@
 import { chromium, type Browser } from "@playwright/test";
+import { Progress } from "@cms/e2e/progress";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -160,7 +161,7 @@ try {
       while (next < targets.length) {
         const group = targets[next++]!;
         visits.push(await visit(context, group));
-        if (visits.length % 25 === 0) console.error(`${elapsed()} ${visits.length} of ${targets.length}`);
+        progress.tick();
       }
     } finally {
       await context.close();
@@ -238,7 +239,9 @@ try {
     result.outside = result.hosts.filter((host) => host !== origin && !allowed.has(host));
     return result;
   };
+  const progress = new Progress(targets.length === groups.length ? "sweep" : `sweep of ${targets.length} pages`, targets.length);
   await Promise.all(Array.from({ length: Math.min(concurrency, targets.length) }, worker));
+  progress.finish();
   collectLog();
   // Every distinct link to this site on the swept pages, asked for once, not following a redirect.
   for (const visit of visits) for (const link of visit.links) (linkPages.get(link) ?? linkPages.set(link, []).get(link)!).push(visit.path);

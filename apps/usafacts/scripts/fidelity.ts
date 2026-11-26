@@ -1,4 +1,5 @@
 import { FRAGMENT, walkBlocks, type Block } from "@cms/core";
+import { Progress } from "@cms/e2e/progress";
 import sharp from "sharp";
 import { chromium, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { createHash } from "node:crypto";
@@ -302,16 +303,21 @@ async function reportTimes(began: number, kind: string) {
 
 let production: Production | undefined;
 let browser: Browser | undefined;
+let progress: Progress | undefined;
 try {
   await mkdir(pagesDir, { recursive: true });
   await mkdir(hereHostsDir, { recursive: true });
   const measured = measuredPages();
   const whole = measured.length === fidelitySample.length;
   const runBegan = performance.now();
+  const runKind = args["score-only"] ? "scoring only" : whole ? (args.save || args.shots ? "full run with shots" : "quick full run") : `partial run of ${measured.length} pages`;
+  progress = new Progress(`fidelity ${runKind}`, args["score-only"] ? 0 : measured.length);
+  progress.phase("recording live pages");
   const asked = args["no-record"] ? [] : await timed("recording live pages", () => recordMissing(measured.map((page) => page.path), args["refresh-live"] ?? [], log, args.why));
   browser = await chromium.launch({ headless: true });
   if (!args["score-only"]) {
     if (args["refresh-here"]) for (const page of measured) await rm(join(hereHostsDir, `${slug(page.path)}.har.zip`), { force: true });
+    progress.phase("build and start");
     production = args.url ? undefined : await timed("build and start", () => startProduction({ name: "fidelity", port: toolPort(4652), build: !args["no-build"], env: { CMS_FIDELITY_MARKS: "1" } }));
     const base = (args.url ?? production!.url).replace(/\/+$/, "");
     const shots = Boolean(args.save || args.shots);
@@ -333,15 +339,19 @@ try {
             } catch (error) {
               log(`  couldn't measure ${page.path}: ${error instanceof Error ? error.message.split("\n")[0] : String(error)}`);
             }
+            progress!.tick();
           }
         }),
       );
     };
+    progress.phase("measuring pages");
     await run(measured, Number(args.workers));
     // A side that reached the limit is measured again, alone; if it still does, it isn't scored half-loaded.
     const slow = measured.filter((page) => loads.get(page.path)?.here.timedOut || loads.get(page.path)?.live.timedOut);
     if (slow.length > 0) {
       log(`again, alone: ${slow.length} page${slow.length === 1 ? "" : "s"} that reached the limit`);
+      progress.phase("again, alone", measured.length + slow.length);
+      progress.set(measured.length);
       await run(slow, 1);
     }
     for (const page of measured) {
@@ -381,10 +391,12 @@ try {
     const index: Record<string, string[]> = {};
     for (const result of results) for (const [name, tally] of Object.entries(result.score.components)) if ((tally.presence[1] > 0 || tally.instances > 0) && !index[name]?.includes(result.path)) (index[name] ??= []).push(result.path);
     await writeFile(indexFile, JSON.stringify(index));
+    progress.phase("scoring and report");
     await timed("scoring and report", async () => writeReport({ outDir, pagesDir, results, recordings, asked, tokens: await tokenIndex(browser!), rules: RULES, sample: fidelitySample.map((page) => page.path), save: args.save, whole, excluded }));
-    await reportTimes(runBegan, args["score-only"] ? "scoring only" : whole ? (args.save || args.shots ? "full run with shots" : "quick full run") : "partial run");
+    await reportTimes(runBegan, runKind.startsWith("partial") ? "partial run" : runKind);
     log(`Wrote ${join(outDir, "report.md")}.`);
   }
+  progress.finish();
 } finally {
   await browser?.close();
   await production?.stop();

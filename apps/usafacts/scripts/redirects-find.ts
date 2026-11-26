@@ -5,6 +5,7 @@
 // redirects.csv: the proposal is read first (.data/redirects/proposal.md). It asks every path on its list, however
 // many: headers only, a few a second.
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { Progress } from "@cms/e2e/progress";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { openReadOnly, publicPageTypes, table } from "./stored";
@@ -133,13 +134,16 @@ if (import.meta.main) {
       const response = await fetch(url, { method: "HEAD", redirect: "manual", headers: { "user-agent": "cms-redirects-finder" } });
       return { status: response.status, location: response.headers.get("location") };
     };
+    const progress = new Progress("redirects:find", fresh.length, { print: console.log });
     for (const [index, each] of fresh.entries()) {
       const answer = await ask(each.path, fetcher);
+      progress.tick();
       answers.set(each.path, answer);
       writeFileSync(answersFile, `${JSON.stringify([...answers.values()], null, 1)}\n`);
       console.log(`${index + 1} of ${fresh.length}: ${each.path} ${answer.status}${"path" in answer.end && answer.chain.length ? ` to ${answer.end.path} (${answer.end.status})` : "elsewhere" in answer.end ? ` to ${answer.end.elsewhere}` : ""}`);
       await Bun.sleep(GAP_MS);
     }
+    progress.finish();
     appendFileSync(log, `  ${fresh.length} asked, ${[...answers.values()].filter((answer) => fresh.some((each) => each.path === answer.path) && "error" in answer.end).length} couldn't be\n`);
   }
   const db = openReadOnly();

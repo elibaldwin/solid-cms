@@ -34,7 +34,7 @@ export interface RunResult {
  * Browser jobs share a budget of Playwright workers: each takes what it asks for, or what is left, and waits while
  * none is. Then repeats each job's test counts, time and outcome, and every test that needed a retry.
  */
-export async function runAll(jobs: readonly Job[], options: { limit?: number; workers?: number } = {}): Promise<RunResult> {
+export async function runAll(jobs: readonly Job[], options: { limit?: number; workers?: number; onStart?: (job: Job) => void; onEnd?: (job: Job, code: number) => void } = {}): Promise<RunResult> {
   const limit = options.limit ?? jobLimit();
   const budget = options.workers ?? workerBudget();
   const width = Math.max(...jobs.map((job) => job.name.length));
@@ -69,10 +69,12 @@ export async function runAll(jobs: readonly Job[], options: { limit?: number; wo
     const begun = performance.now();
     const command = workers === undefined ? job.command : [...job.command, `--workers=${workers}`];
     process.stdout.write(`${job.name.padEnd(width)} │ started${workers === undefined ? "" : ` with ${workers} workers`}\n`);
+    options.onStart?.(job);
     const child = Bun.spawn(command, { cwd: job.cwd, env: { ...process.env, FORCE_COLOR: "0", NO_COLOR: "1", CMS_DB_READY: "1", ...job.env }, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
     await Promise.all([pipe(job, child.stdout), pipe(job, child.stderr)]);
     const code = await child.exited;
     results.push({ job, code, seconds: (performance.now() - begun) / 1000, ...(workers === undefined ? {} : { workers }) });
+    options.onEnd?.(job, code);
   };
   await new Promise<void>((done) => {
     wake = () => {

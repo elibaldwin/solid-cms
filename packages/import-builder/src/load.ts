@@ -445,8 +445,10 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   }
 
   const streamStarted = performance.now();
+  // How many entries the stream reads, for the progress lines (the stubs come on top, and are few).
+  const entriesTotal = chosen.reduce((sum, name) => sum + (options.analysis.models[name]?.entries ?? 0), 0);
   const imports = { source: SOURCE, ...(options.overwriteEdits ? { overwriteEdits: true } : {}) };
-  const result = await cms.importEntries(stream(), { ...imports, batchSize: options.batchSize ?? 250, onBatch: (progress) => log(`    ${progress.loaded} loaded, ${progress.unchanged} unchanged, ${progress.skipped} skipped`) });
+  const result = await cms.importEntries(stream(), { ...imports, batchSize: options.batchSize ?? 250, onBatch: (progress) => log(`    ${Math.min(entriesTotal, progress.loaded + progress.unchanged + progress.skipped)} of ${entriesTotal} entries: ${progress.loaded} loaded, ${progress.unchanged} unchanged, ${progress.skipped} skipped`) });
   const skippedById = new Map(result.skipped.map((skip) => [skip.id, skip]));
   for (const skip of result.skipped) notes.add(`entry.refused.${skip.type}`, "lossy", `${skip.type} entries a save would refuse, not loaded: ${skip.issues[0] ? `${skip.issues[0].path} ${skip.issues[0].message}` : ""}`, `${skip.id}: ${skip.issues.map((issue) => `${issue.path} ${issue.message}`).join("; ")}`);
   for (const warning of result.warnings) notes.add("entry.warning", "lossy", "entries loaded with something to say", `${warning.id} ${warning.message}`);

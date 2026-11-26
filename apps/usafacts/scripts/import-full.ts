@@ -4,6 +4,7 @@ import { readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createPostgresDb } from "@cms/core/postgres";
 import { url } from "../cms.db";
+import { Progress } from "@cms/e2e/progress";
 
 const app = resolve(import.meta.dir, "..");
 const root = resolve(app, "../..");
@@ -18,24 +19,42 @@ if (!exported) {
   console.error("No builder-export-<date>.zip in the repository root (or BUILDER_EXPORT). The archives aren't in the repository: put them there.");
   process.exit(1);
 }
-const run = async (command: string[]) => {
+const progress = new Progress(process.argv.includes("--reset") ? "import:full --reset" : "import:full", 0, { print: console.log });
+// The load says "N of M entries" after each batch: that is the run's count.
+const ENTRIES = /^\s+(\d+) of (\d+) entries:/;
+const run = async (command: string[], phase?: string) => {
   const started = performance.now();
-  const code = await Bun.spawn(command, { cwd: app, stdout: "inherit", stderr: "inherit" }).exited;
+  if (phase) progress.phase(phase);
+  const child = Bun.spawn(command, { cwd: app, stdout: "pipe", stderr: "inherit" });
+  const decoder = new TextDecoder();
+  let rest = "";
+  for await (const chunk of child.stdout) {
+    const lines = (rest + decoder.decode(chunk, { stream: true })).split("\n");
+    rest = lines.pop() ?? "";
+    for (const line of lines) {
+      console.log(line);
+      const counted = ENTRIES.exec(line);
+      if (counted) progress.set(Number(counted[1]), Number(counted[2]));
+    }
+  }
+  if (rest) console.log(rest);
+  const code = await child.exited;
   if (code !== 0) throw new Error(`${command.join(" ")} exited with ${code}`);
   return Math.round(performance.now() - started);
 };
 
 const phases: Record<string, number> = {};
 if (process.argv.includes("--reset")) {
-  phases.reset = await run(["bunx", "cms", "db:reset"]);
+  phases.reset = await run(["bunx", "cms", "db:reset"], "reset");
   await run(["rm", "-f", ".import/load-state.json"]);
 }
-phases.load = await run(["bunx", "cms", "import", "builder", "load", exported, ...(assets ? ["--assets", assets] : []), "--app", "."]);
+phases.load = await run(["bunx", "cms", "import", "builder", "load", exported, ...(assets ? ["--assets", assets] : []), "--app", "."], "load");
 // After a reset the layout's regions were made before the header and footer entries they read were loaded: fill them
 // again from what was just loaded.
-if (process.argv.includes("--reset")) phases.regions = await run(["bunx", "cms", "regions", "--refill"]);
+if (process.argv.includes("--reset")) phases.regions = await run(["bunx", "cms", "regions", "--refill"], "regions");
 // After the load, so the pages they lead to are there (REDIR-5). A line whose page is missing is reported, not fatal.
-phases.redirects = await run(["bunx", "cms", "redirects", "import", "redirects.csv"]);
+phases.redirects = await run(["bunx", "cms", "redirects", "import", "redirects.csv"], "redirects");
+progress.phase("measuring");
 
 const report = (await Bun.file(join(app, ".import/load-report.json")).json()) as { phases: Record<string, { ms: number }>; load?: { models: Record<string, unknown>; timings?: Record<string, number>; peakRss?: number; roundTrip: unknown } };
 const db = createPostgresDb(url, { max: 1 });
@@ -69,3 +88,4 @@ const scale = {
 await Bun.write(join(app, ".import/scale-1.json"), `${JSON.stringify(scale, null, 2)}\n`);
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 console.log(`\nSCALE-1: load ${(phases.load / 1000).toFixed(1)} s, peak memory ${mb(report.load?.peakRss ?? 0)}, database ${mb(scale.database.bytes)}, media ${mb(media)}. Written to .import/scale-1.json.`);
+progress.finish();
