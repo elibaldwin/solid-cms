@@ -32,10 +32,10 @@ export default function FeaturedVideo(props: {
   };
   const button = () => props.buttonUrl?.trim() || destination();
   return (
-    <section id={props.id} class={["uf-featured-video uf-layout", props.class]} data-padded={props.bottomPadding === false ? undefined : ""}>
+    <section id={props.id} class="uf-featured-video uf-layout" data-padded={props.bottomPadding === false ? undefined : ""}>
       <div class="uf-layout-grid">
-        {/* The block is measured by its inner box, where live's attributes are (FID-3). */}
-        <div class="uf-featured-video-inner" data-fid-box="">
+        {/* The block's stored styles and its measure go on its inner box, where live's attributes are (FID-3). */}
+        <div class={["uf-featured-video-inner", props.class]} data-fid-box="">
           <h2 class="uf-featured-video-label" data-cms-edit={editable("heading")}>
             {props.heading?.trim() || "Featured"}
           </h2>

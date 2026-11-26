@@ -109,7 +109,7 @@ export default function VideoSeries(props: {
     </For>
   );
   const content = (): JSX.Element => (
-        <div class="uf-video-series-inner" data-fid-box="">
+        <div class={["uf-video-series-inner", props.class]} data-fid-box="">
           <Show when={!top()}>{head()}</Show>
           <Show
             when={props.layout === "grid"}
@@ -142,7 +142,7 @@ export default function VideoSeries(props: {
         </div>
       }
     >
-      <section id={props.id} class={["uf-video-series uf-layout", props.class]} data-background={props.background === "gray" ? "grey" : undefined} data-padded={props.bottomPadding === false ? undefined : ""}>
+      <section id={props.id} class="uf-video-series uf-layout" data-background={props.background === "gray" ? "grey" : undefined} data-padded={props.bottomPadding === false ? undefined : ""}>
         <div class="uf-layout-grid">{content()}</div>
       </section>
     </Show>
