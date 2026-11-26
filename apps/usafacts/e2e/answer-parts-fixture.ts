@@ -10,9 +10,15 @@ const [url] = process.argv.slice(2);
 const db = createPostgresDb(url!, { max: 2 });
 const cms = createCms({ config, db });
 const id = (n: number) => `r${String(n).padStart(31, "0")}`;
+// Another run may make it at the same time: an entry it made first is saved instead.
 const put = async (type: string, n: number, data: Record<string, unknown>) => {
-  if (await cms.get(id(n))) await cms.save(id(n), data);
-  else await cms.create(type, data, { id: id(n) });
+  try {
+    if (await cms.get(id(n))) await cms.save(id(n), data);
+    else await cms.create(type, data, { id: id(n) });
+  } catch (error) {
+    if (!String(error).includes("duplicate key")) throw error;
+    await cms.save(id(n), data);
+  }
   await cms.publish(id(n));
 };
 await put("category", 1, { name: "Rivers", url: "/topics/rivers" });
@@ -23,6 +29,7 @@ await put("geo-location", 5, { name: "Ashford County", type: "County", slug: "as
 await put("geo-location", 6, { name: "Bellmoor County", type: "County", slug: "bellmoor" });
 await put("question", 7, { shortName: "Flow", question: "How fast do rivers flow?", category: id(1) });
 await put("newsletter-configuration", 8, { title: "The river letter", description: "Rivers, weekly.", listKey: "rivers" });
+await put("interactive-video-configuration", 9, { videoId: "riversource", source: { url: "https://example.com/rivers-sources", label: "Rivers' sources" } });
 const answer = (n: number, path: string, title: string, data: Record<string, unknown>) => put("answer-page", n, { title, path, question: id(7), ...data });
 await answer(10, "/answers/flow/ashford", "Flow in Ashford", { category: id(1), geoLocation: id(5), answerCard: { title: "The river in Ashford runs at 3 knots.", preHeading: "Flow", sources: ["River Office"] } });
 await answer(11, "/answers/flow/bellmoor", "Flow in Bellmoor", { category: id(1), geoLocation: id(6) });
@@ -41,6 +48,7 @@ await answer(20, "/answers/flow/ashford-today", "How fast is the river in Ashfor
     { id: "collapsed", type: "InlineNewsletterCollapsed", props: { variant: "Fill", toggleText: "Get the river letter", listId: "rivers" } },
     { id: "video", type: "AnalyticsVideo", props: { url: "https://www.youtube.com/watch?v=abcdefghijk", title: "Rivers in a minute", isLightboxHidden: true } },
     { id: "video-box", type: "AnalyticsVideo", props: { url: "https://vimeo.com/123456", title: "Rivers at length" } },
+    { id: "video-sourced", type: "AnalyticsVideo", props: { title: "Rivers with sources", videoConfig: id(9) } },
     { id: "card", type: "Answer Card", props: { answerPage: id(10), size: "small", openInSameWindow: true } },
     { id: "related", type: "RelatedPages", props: { titleText: "Keep exploring", pageTypes: ["answer-page", "article-page", "basic-page", "explanser-page"] } },
   ],

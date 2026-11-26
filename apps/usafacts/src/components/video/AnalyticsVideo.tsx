@@ -75,13 +75,6 @@ export default function AnalyticsVideo(props: { url?: string; title?: string; th
       <Show when={!src()}>
         <p class="uf-note">This video isn't available here.</p>
       </Show>
-      <Show when={config()?.source?.url}>
-        {(url) => (
-          <a class="uf-video-source" href={publicHref(url())}>
-            {config()?.source?.label || "Transcript & sources"}
-          </a>
-        )}
-      </Show>
       <Show when={!inline()}>
         <dialog
           ref={(element) => {
@@ -95,6 +88,15 @@ export default function AnalyticsVideo(props: { url?: string; title?: string; th
           }}
         >
           <form method="dialog" class="uf-video-close">
+            {/* As live's VideoSourceButton: in the open video's head row, opposite the close. */}
+            <Show when={config()?.source?.url}>
+              {(url) => (
+                <a class="uf-btn uf-video-source" data-look="dark-grey" href={publicHref(url())} target="_blank" rel="noopener noreferrer">
+                  <span class="uf-video-source-label">{config()?.source?.label || "Transcript & sources"}</span>
+                  <Icon name="arrow-right-16" class="uf-btn-icon" />
+                </a>
+              )}
+            </Show>
             <button type="submit" aria-label="Close video">
               <Icon name="close-16" />
             </button>

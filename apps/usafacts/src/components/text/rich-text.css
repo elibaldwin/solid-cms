@@ -75,6 +75,16 @@
   line-height: inherit;
   letter-spacing: inherit;
 }
+/*
+ * A paragraph that holds one of Quill's sizes isn't large body text, as live's isn't
+ * (.richTextLarge > p:not(:has([class^='ql-size']))): its line is as tall as its sizes, not body-lg's 30 px.
+ */
+.cms-rich-text > p:has(span[style*="--text-"]) {
+  font-size: var(--type-body-md-font-size);
+  font-weight: var(--type-body-md-font-weight);
+  line-height: normal;
+  letter-spacing: normal;
+}
 /* An empty paragraph is a blank line, as the live editor's <p><br></p> is. */
 :where(.cms-rich-text, .uf-rich-text) :where(p:empty) {
   min-height: 1lh;

@@ -99,9 +99,26 @@ test("QUIET-3, MATCH-8: a video shows YouTube's thumbnail and asks its player's 
   }).toPass();
   await expect(lightbox.locator("iframe")).toHaveAttribute("src", "https://player.vimeo.com/video/123456?autoplay=1&dnt=1");
   const viewport = page.viewportSize()!;
+  // The whole screen, the scrollbar's gutter too.
   expect(await lightbox.boundingBox()).toEqual({ x: 0, y: 0, width: viewport.width, height: viewport.height });
   await page.keyboard.press("Escape");
   await expect(lightbox).toBeHidden();
   await expect(lightbox.locator("iframe")).toHaveCount(0);
   await expect(play).toBeFocused();
+
+  // As live (source-button.tsx), a video's sources are a button in the open video's head row, opposite the close, and
+  // nothing under its picture.
+  const sourced = page.locator(".uf-video").nth(2);
+  await expect(sourced.getByRole("link", { name: "Rivers' sources" })).toBeHidden();
+  const open = sourced.getByRole("button", { name: "Play video: Rivers with sources" });
+  await expect(async () => {
+    await open.click({ timeout: 1000 });
+    await expect(sourced.locator("dialog")).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  const sources = sourced.locator("dialog").getByRole("link", { name: "Rivers' sources" });
+  await expect(sources).toBeVisible();
+  await expect(sources).toHaveAttribute("target", "_blank");
+  const [link, close] = [await sources.boundingBox(), await sourced.locator("dialog").getByRole("button", { name: "Close video" }).boundingBox()];
+  expect(link!.x).toBeLessThan(close!.x);
+  expect(Math.abs(link!.y + link!.height / 2 - (close!.y + close!.height / 2))).toBeLessThan(2);
 });

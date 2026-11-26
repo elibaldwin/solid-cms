@@ -77,20 +77,28 @@
   height: 100%;
   border: 0;
 }
+/* The transcript and sources link (source-button.tsx): button-secondary-filled, its label on one line. */
 .uf-video-source {
-  align-self: flex-start;
-  color: var(--color-primary-on-white);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
-  text-underline-offset: var(--link-underline-offset);
+  min-width: 0;
+}
+.uf-video-source-label {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow-wrap: break-word;
+}
+.uf-video-source:focus-visible {
+  outline: var(--focus-outline-width) dashed var(--color-button-extra-light);
+  outline-offset: var(--spacing-base-M);
 }
 /* The lightbox (video-modal.tsx): black over the whole screen, at once. Its head row holds the filled close, M from the
    top, S from the side (M from md), at least 101 px tall; the player is centred under it: square on a phone, 16:9 from
    md, and from lg as tall as fits 80% of the screen or 73% of its width. */
 .uf-video-lightbox {
   --uf-video-head: 6.3125rem;
-  width: 100%;
+  /* The whole screen, the scrollbar's kept gutter too, as live's: the page behind keeps its gutter while it is held. */
+  width: 100vw;
   height: 100%;
   max-width: none;
   max-height: none;
@@ -114,11 +122,13 @@
   flex: none;
   align-items: center;
   justify-content: flex-end;
+  gap: var(--spacing-base-L);
   min-height: var(--uf-video-head);
   margin: 0;
   padding: var(--spacing-M) var(--spacing-S) var(--spacing-XXS);
 }
 .uf-video-close button {
+  margin-left: auto;
   display: grid;
   place-content: center;
   width: var(--spacing-L);
