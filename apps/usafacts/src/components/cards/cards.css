@@ -1,13 +1,20 @@
-/* Cards that point at a page (REL-3): the answer card and the callout. */
+/* Cards that point at a page (REL-3): the answer card and the callout. A callout is a link around its grey box. */
 .uf-callout {
+  display: block;
+  color: var(--color-primary-on-white);
+  text-decoration: none;
+}
+.uf-callout:focus-visible {
+  outline-offset: var(--focus-outline-offset-wide);
+}
+.uf-callout-box {
   display: flex;
+  height: 100%;
   align-items: center;
   justify-content: space-between;
   gap: var(--spacing-M);
   border-radius: var(--radius-sm);
   background: var(--color-background-medium);
-  color: var(--color-primary-on-white);
-  text-decoration: none;
 }
 /*
  * The answer card (page-card.tsx): a link around a rounded box on grey or white. A large card is its text and
@@ -174,9 +181,12 @@
   font-weight: var(--type-display-3-font-weight);
   line-height: var(--type-display-3-line-height);
 }
-.uf-callout {
+.uf-callout-box {
   padding: var(--spacing-L) var(--spacing-XS);
   transition: background-color 0.15s;
+}
+.uf-callout:focus-visible .uf-callout-box {
+  background: var(--color-button-semi-light);
 }
 .uf-callout-pre {
   color: var(--color-secondary-on-white);
@@ -189,6 +199,7 @@
 .uf-callout-description {
   color: var(--color-secondary-on-white);
 }
+/* Live's phone-only button (button button-secondary, no cta-text): the cta type at the button's own line height. */
 .uf-callout-more {
   align-self: flex-start;
   margin-top: var(--spacing-XS);
@@ -197,27 +208,89 @@
   border-radius: var(--radius-full);
   font-size: var(--type-cta-text-font-size);
   font-weight: var(--type-cta-text-font-weight);
-  line-height: var(--type-cta-text-line-height);
+  line-height: var(--button-line-height);
 }
 .uf-callout-aside a {
   display: flex;
-  align-items: flex-start;
-  gap: var(--spacing-base-L);
+  height: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-base-S);
   padding: var(--spacing-XXS);
   border: 1px solid var(--color-hairline-on-white);
   border-radius: var(--radius-sm);
   color: var(--color-primary-on-white);
   text-decoration: none;
+  transition: background-color 0.15s;
+}
+.uf-callout-aside a:focus-visible {
+  outline-offset: var(--focus-outline-offset-wide);
+}
+.uf-callout-aside :is(.uf-callout-aside-whole, .uf-callout-aside-inline) {
   font-size: var(--type-headlines-md-font-size);
   font-weight: var(--type-headlines-md-font-weight);
   line-height: var(--type-headlines-md-line-height);
 }
+.uf-callout-aside-whole,
+.uf-callout-aside-side {
+  display: none;
+}
+.uf-callout-aside-last {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--spacing-base-M);
+  vertical-align: baseline;
+  line-height: inherit;
+}
+.uf-callout-aside-arrow {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+  color: var(--palette-black);
+}
 .uf-callout-bulb {
-  flex: none;
+  display: inline-flex;
+  flex-shrink: 0;
   width: 1.25rem;
   height: 1.25rem;
+  margin-right: var(--spacing-base-L);
+  padding: var(--spacing-base-S);
   border-radius: var(--radius-full);
   background: var(--palette-yellow-300);
+  vertical-align: text-bottom;
+}
+.uf-callout-bulb svg {
+  width: 100%;
+  height: 100%;
+}
+@media (--breakpoint-md) {
+  .uf-callout-aside a {
+    padding: var(--spacing-S);
+  }
+  .uf-callout-aside-whole,
+  .uf-callout-aside-side {
+    display: inline-block;
+  }
+  .uf-callout-aside-inline {
+    display: none;
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-callout-aside a {
+    padding: var(--spacing-XXS);
+    border-color: transparent;
+  }
+  .uf-callout-aside a:hover {
+    background: var(--color-background-medium);
+  }
+  .uf-callout-aside-whole,
+  .uf-callout-aside-side {
+    display: none;
+  }
+  .uf-callout-aside-inline {
+    display: inline;
+  }
 }
 @media (--breakpoint-xl) {
   .uf-answer-card[data-size="large"] .uf-answer-card-box {
@@ -271,10 +344,10 @@
   .uf-round-arrow {
     display: flex;
   }
-  .uf-callout {
+  .uf-callout-box {
     padding: var(--spacing-L);
   }
-  .uf-callout:hover {
+  .uf-callout:hover .uf-callout-box {
     background: var(--color-button-semi-light);
   }
   .uf-callout-more {

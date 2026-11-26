@@ -22,7 +22,7 @@ export default function CollapsibleSection(props: {
   return (
     <details id={props.id} class={["uf-collapsible", props.class]} open={isEditing() || undefined}>
       <summary
-        class={button() ? "uf-btn uf-collapsible-toggle" : "uf-collapsible-toggle"}
+        class={button() ? "uf-btn uf-btn-cta uf-collapsible-toggle" : "uf-collapsible-toggle"}
         data-look={button() ? lookOf({ fill: props.fill, color: props.color }) : undefined}
         data-size={button() && props.size === "Small" ? "small" : undefined}
         onClick={(event) => isEditing() && event.preventDefault()}

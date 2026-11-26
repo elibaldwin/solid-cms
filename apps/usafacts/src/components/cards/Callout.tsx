@@ -1,6 +1,7 @@
 import { editable } from "@cms/solid/edit";
 import { Show } from "solid-js";
 import { Arrow } from "../newsletter/newsletter";
+import { Icon } from "../../icons/Icon";
 import { publicHref } from "../../links";
 
 /**
@@ -21,6 +22,10 @@ export default function Callout(props: {
 }) {
   const article = () => props.articlePage as { title?: string; path?: string } | undefined;
   const title = () => article()?.title || props.title;
+  const split = () => {
+    const words = (title() ?? "").trim().split(/\s+/);
+    return { leading: words.slice(0, -1).join(" "), last: words.at(-1) ?? "" };
+  };
   const href = () => article()?.path || props.url;
   const own = () => (article()?.title ? undefined : editable("title"));
   return (
@@ -28,6 +33,8 @@ export default function Callout(props: {
       when={props.variant === "aside"}
       fallback={
         <a id={props.id} class={["uf-callout", props.class]} href={publicHref(href())} target={props.openInNewWindow ? "_blank" : undefined} rel={props.openInNewWindow ? "noopener" : undefined}>
+          {/* As live's: the link holds the grey box, which takes the hover's ground. */}
+          <span class="uf-callout-box">
           <span class="uf-callout-text">
             <Show when={props.preheading}>
               <span class="uf-callout-pre" data-cms-edit={editable("preheading")}>
@@ -51,16 +58,38 @@ export default function Callout(props: {
               <Arrow />
             </span>
           </Show>
+          </span>
         </a>
       }
     >
       <aside id={props.id} class={["uf-callout-aside", props.class]}>
         <a href={publicHref(href())} target={props.openInNewWindow ? "_blank" : undefined} rel={props.openInNewWindow ? "noopener" : undefined}>
-          <span class="uf-callout-bulb" aria-hidden="true" />
-          <span data-cms-edit={own()}>{title()}</span>
-          <Arrow />
+          {/* As live's: the whole title at md with its arrow apart; on a phone and from lg, inline after the bulb, its last
+              word kept with the arrow. */}
+          <span class="uf-callout-aside-whole">
+            <Bulb />
+            <span data-cms-edit={own()}>{title()}</span>
+          </span>
+          <span class="uf-callout-aside-inline">
+            <Bulb />
+            <span>{split().leading} </span>
+            <span class="uf-callout-aside-last">
+              <span>{split().last}</span>
+              <Icon name="arrow-right-full" class="uf-callout-aside-arrow" />
+            </span>
+          </span>
+          <Icon name="arrow-right-full" class="uf-callout-aside-arrow uf-callout-aside-side" />
         </a>
       </aside>
     </Show>
+  );
+}
+
+/** The aside's light bulb, in its yellow ring, as live's InlineLightbulbIcon. */
+function Bulb() {
+  return (
+    <span class="uf-callout-bulb" aria-hidden="true">
+      <Icon name="lightbulb" />
+    </span>
   );
 }
