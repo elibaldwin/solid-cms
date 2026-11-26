@@ -9,6 +9,7 @@ import { iconSet, missingIconNames } from "./icons";
 import { openReadOnly, publicPageTypes, publishedPages, readFragments, table } from "./stored";
 import { markupFrames, pageHosts, rawHtmlHosts } from "../src/hosts";
 import { isTrackingHref } from "../src/links";
+import { readSideways, type Sideways } from "./fidelity/sideways";
 
 // COVER-4: the render sweep, run by hand. One page for each distinct set of components a page type uses, requested
 // from a production build. It fails on a status other than 200, an error in the server's log or a console error in
@@ -123,6 +124,8 @@ interface Visit {
   missingIcons: string[];
   /** Images that loaded to nothing, or whose address still holds a placeholder the import kept. */
   brokenImages: string[];
+  /** MATCH-9: at 390, how far the page is wider than the screen, and the outermost element past its edge. */
+  sideways?: Sideways;
 }
 
 // The server this starts reads the key from .env, as the app does: Flourish's hosts are on the list only with it.
@@ -224,6 +227,10 @@ try {
         }
         return [...found];
       }, new URL(base).origin);
+      // MATCH-9: the same page on a phone's screen is no wider than the screen.
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(150);
+      result.sideways = await page.evaluate(readSideways);
     } catch (error) {
       const message = error instanceof Error ? error.message.split("\n")[0]! : String(error);
       if (/timeout/i.test(message)) result.timedOut = true;
@@ -298,6 +305,7 @@ const failures = {
   writes: visits.filter((visit) => visit.writes.length > 0),
   outside: visits.filter((visit) => visit.outside.length > 0),
   tracked: visits.filter((visit) => visit.tracked.length > 0),
+  sideways: visits.filter((visit) => (visit.sideways?.over ?? 0) > 0),
   images: visits.filter((visit) => visit.brokenImages.length > 0),
 };
 const linkList = [...linkStatus].map(([link, answer]) => ({ link, ...answer, pages: linkPages.get(link)!.length, firstPage: [...linkPages.get(link)!].sort()[0]! }));
@@ -349,6 +357,7 @@ const summary = [
   `- requests that would write, stopped: ${failures.writes.length}`,
   `- pages that requested a host not on the list (QUIET-1): ${failures.outside.length}${failures.outside.length ? ` (${[...new Set(failures.outside.flatMap((visit) => visit.outside))].join(", ")})` : ""}`,
   `- pages that link to a wrapping or click-tracking address: ${failures.tracked.length}`,
+  `- pages wider than a 390 px screen (MATCH-9): ${failures.sideways.length}${failures.sideways.length ? ` (first: ${failures.sideways[0]!.path}: ${failures.sideways[0]!.sideways!.over} px, ${failures.sideways[0]!.sideways!.culprit ?? "nothing found past the edge"})` : ""}`,
   `- pages with an image that loaded to nothing or keeps a placeholder: ${failures.images.length}${failures.images.length ? ` (first: ${failures.images[0]!.path}: ${failures.images[0]!.brokenImages[0]})` : ""}`,
   `- links to this site: ${linkList.length} distinct, ${linkList.length - brokenLinks.length - redirectedLinks.length} answer 200, ${redirectedLinks.filter((each) => each.end === 200).length} redirected to a page that answers 200${redirectedLinks.some((each) => each.end === "elsewhere") ? `, ${redirectedLinks.filter((each) => each.end === "elsewhere").length} redirected to another site (not followed)` : ""}; not working: ${brokenLinks.filter((each) => each.status >= 300 && each.status < 400).length} redirect to what doesn't answer 200, ${brokenLinks.filter((each) => each.status === 404).length} answer 404, ${brokenLinks.filter((each) => each.status !== 404 && (each.status < 300 || each.status >= 400)).length} answer otherwise`,
   ...brokenLinks.slice(0, 40).map((each) => `  - ${each.link}: ${each.status}${each.location ? ` to ${each.location}${each.end === undefined ? "" : `, which answers ${each.end}`}` : ""}, on ${each.pages} page${each.pages === 1 ? "" : "s"} (${each.firstPage})`),
@@ -375,6 +384,7 @@ const summary = [
             visit.writes.length ? `writes: ${visit.writes.join(", ")}` : "",
             visit.outside.length ? `hosts not on the list: ${visit.outside.join(", ")}` : "",
             visit.tracked.length ? `links to tracking addresses: ${visit.tracked.length}` : "",
+            visit.sideways?.over ? `${visit.sideways.over} px wider than a 390 px screen: ${visit.sideways.culprit ?? "nothing found past the edge"}` : "",
           ].filter(Boolean);
           return `- ${visit.path} [${visit.type}, ${visit.pagesWithThisSet} pages with this set]: ${reasons.join("; ")}`;
         }),

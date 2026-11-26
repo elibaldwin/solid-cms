@@ -10,6 +10,7 @@ import { parseArgs } from "node:util";
 import { fidelitySample } from "../src/fidelity-sample";
 import type { SamplePage } from "../src/sample";
 import { collect, type Collected, type CollectOptions } from "./fidelity/collect";
+import { readSideways } from "./fidelity/sideways";
 import { chartShotsFile, shootCharts } from "./fidelity/charts";
 import { measureInteractions } from "./fidelity/interact";
 import { headerOnScroll, LEFT_OUT, STATES, listControls, measureStates, stateShotOf } from "./fidelity/opened";
@@ -163,6 +164,7 @@ async function measureSide(context: BrowserContext, url: string, side: "live" | 
       url,
       async (width) => {
         const collected: Collected = await timed(`${side}: collect`, () => page.evaluate(collect, collectOptions));
+        if (width === 390) collected.sideways = await page.evaluate(readSideways);
         if (side === "live") collected.controls = await page.evaluate(listControls, { states: STATES.map(({ name, live }) => ({ name, live })), leftOut: LEFT_OUT.map(({ name, live }) => ({ name, live })) });
         if (options.shots || !existsSync(fileOf(path, side, width, "jpg"))) await timed(`${side}: shots`, async () => {
           // The full-page capture can set off a page's own scroll handlers (the live header hides itself), so the first
@@ -396,7 +398,7 @@ try {
         if (!existsSync(livePath) || !existsSync(herePath)) continue;
         const live = JSON.parse(await readFile(livePath, "utf8")) as Collected;
         const here = JSON.parse(await readFile(herePath, "utf8")) as Collected;
-        results.push({ path: page.path, type: page.type, width, innerBoxes: [...new Set(here.blocks.filter((block) => block.inner).map((block) => block.name ?? block.id))], score: scorePage(live, here, types.get(page.path) ?? new Map(), RULES.filter((rule) => !rule.paths || rule.paths.includes(page.path))), states: { live: live.states ?? [], here: here.states ?? [] }, controls: live.controls ?? [], headerScroll: { live: live.headerScroll ?? null, here: here.headerScroll ?? null } });
+        results.push({ path: page.path, type: page.type, width, innerBoxes: [...new Set(here.blocks.filter((block) => block.inner).map((block) => block.name ?? block.id))], score: scorePage(live, here, types.get(page.path) ?? new Map(), RULES.filter((rule) => !rule.paths || rule.paths.includes(page.path))), states: { live: live.states ?? [], here: here.states ?? [] }, controls: live.controls ?? [], headerScroll: { live: live.headerScroll ?? null, here: here.headerScroll ?? null }, ...(width === 390 ? { sideways: { live: live.sideways, here: here.sideways } } : {}) });
       }
     }
     // Which sample pages hold each component and part, for --component and --part.

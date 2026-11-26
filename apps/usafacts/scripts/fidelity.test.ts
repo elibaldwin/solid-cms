@@ -7,6 +7,7 @@ import { collect, type CollectOptions } from "./fidelity/collect";
 import { measureInteractions } from "./fidelity/interact";
 import { listControls, measureStates, type OpenedState } from "./fidelity/opened";
 import { record, replayContext, walk } from "./fidelity/record";
+import { readSideways } from "./fidelity/sideways";
 import { rowScores } from "./fidelity/report";
 import { alignByPlace, emptyTally, percent, RULES, sameChanges, scorePage } from "./fidelity/score";
 
@@ -125,6 +126,19 @@ test("FID-3: a card that draws the mark where live draws its image is missing th
   expect(score.components["shell:listing"]!.presence).toEqual([4, 6]);
   expect(score.components["shell:listing"]!.extra).toBe(0);
   expect(score.mismatches).toContainEqual(expect.objectContaining({ component: "shell:listing", kind: "missing", live: "2 images" }));
+});
+
+test("MATCH-9: a page wider than the screen says by how much and names the outermost element past the edge; one that scrolls inside its own box doesn't count", async () => {
+  const at390 = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  try {
+    const row = (style: string) => `<!doctype html><html><body style="margin: 0"><main style="display: flex"><fieldset class="pills" style="display: flex; margin: 0; padding: 0; border: 0; ${style}"><span style="flex: none; width: 600px">pills</span></fieldset></main></body></html>`;
+    await at390.setContent(row("overflow-x: auto"));
+    expect(await at390.evaluate(readSideways)).toEqual({ over: 210, culprit: "fieldset.pills, 0 to 600" });
+    await at390.setContent(row("overflow-x: auto; min-inline-size: 0"));
+    expect(await at390.evaluate(readSideways)).toEqual({ over: 0, culprit: null });
+  } finally {
+    await at390.close();
+  }
 });
 
 test("SEARCH-5: lists that differ by decision pair their first items by place, and the runs inside an item by order", () => {

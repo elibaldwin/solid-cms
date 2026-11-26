@@ -57,6 +57,8 @@ export interface Collected {
   interactions?: import("./interact").ControlChange[];
   /** Appendix B's header on scroll: its top after scrolling down, and after scrolling back up. */
   headerScroll?: { down: number; up: number } | null;
+  /** MATCH-9, at 390: how far the page is wider than the screen, and the outermost element past its edge. */
+  sideways?: import("./sideways").Sideways;
   url: string;
   width: number;
   height: number;

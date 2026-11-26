@@ -49,11 +49,15 @@
 .uf-calc-field input {
   width: 9rem;
 }
+/* As live's: two columns that grow to fit their numbers, so a large one isn't cut to half the row. */
 .uf-calc-result {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--spacing-M);
+  display: flex;
+  justify-content: center;
+  gap: var(--spacing-S);
   text-align: center;
+}
+.uf-calc-result > * {
+  flex: 1;
 }
 .uf-calc-summary {
   max-width: 45rem;

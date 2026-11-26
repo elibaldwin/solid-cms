@@ -306,6 +306,8 @@
 .uf-nl-highlight-body {
   display: flex;
   flex-direction: column;
+  /* Beside the letter it takes what is left, so the page isn't widened by it (MATCH-9). */
+  min-width: 0;
   gap: var(--spacing-M);
   margin-top: var(--spacing-S);
 }

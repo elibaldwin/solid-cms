@@ -108,7 +108,7 @@ test("QUIET-4: the inflation calculator answers its form from the price index, w
   const calculator = page.locator(".uf-calc");
   await expect(calculator.getByRole("heading", { name: "What is it worth?" })).toBeVisible();
   // With no address, 100 dollars from the earliest month here to the latest.
-  await expect(calculator.locator(".uf-big-number-value")).toHaveText(["$100.00", "$200.00"]);
+  await expect(calculator.locator(".uf-big-number-value")).toHaveText(["$100", "$200"]);
 
   await calculator.getByLabel("Amount in dollars").fill("10");
   await calculator.getByLabel("Start month").selectOption("01");
@@ -118,7 +118,7 @@ test("QUIET-4: the inflation calculator answers its form from the price index, w
   await calculator.getByLabel("Compare with the price of").selectOption("Eggs");
   await calculator.getByRole("button", { name: "Work it out" }).click();
   await expect(page).toHaveURL(/amount=10/);
-  await expect(calculator.locator(".uf-big-number-value")).toHaveText(["$10.00", "$15.00"]);
+  await expect(calculator.locator(".uf-big-number-value")).toHaveText(["$10", "$15"]);
   await expect(calculator).toContainText("in January 2000");
   await expect(calculator).toContainText("The price of Eggs changed by +100% over the same months.");
 });

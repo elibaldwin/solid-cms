@@ -71,7 +71,9 @@
 .uf-geo-related-panels {
   align-self: stretch;
 }
+/* Its radio is placed by the tab, so it stays inside the row that scrolls. */
 .uf-geo-related-tab {
+  position: relative;
   flex: none;
   padding: var(--spacing-XXS) var(--spacing-M);
   border: 1px solid var(--color-hairline-on-white);

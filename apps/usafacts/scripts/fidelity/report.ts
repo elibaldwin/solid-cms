@@ -1,4 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import type { Sideways } from "./sideways";
 import type { Collected } from "./collect";
 import { LEFT_OUT, STATES, stateShotOf, type StateResult } from "./opened";
 import { CHART_COMPONENTS, readChartShots, shotFor, type Box } from "./charts";
@@ -25,6 +26,27 @@ export interface PageResult {
   headerScroll?: { live: Collected["headerScroll"]; here: Collected["headerScroll"] };
   /** Components here measured by an inner box they name (data-fid-box), listed so none redefines a block unseen. */
   innerBoxes?: string[];
+  /** MATCH-9, at 390: each side's reading of how far the page is wider than the screen. */
+  sideways?: { live?: Sideways; here?: Sideways };
+}
+
+/** MATCH-9: the pages this site draws wider than a 390 px screen, with live's reading beside each. */
+export function sidewaysLines(results: readonly PageResult[]): { summary: string; lines: string[] } {
+  const read = results.filter((result) => result.width === 390 && result.sideways?.here);
+  const wide = read.filter((result) => result.sideways!.here!.over > 0);
+  const liveWide = read.filter((result) => (result.sideways!.live?.over ?? 0) > 0);
+  const summary = `Pages that scroll sideways at 390 (MATCH-9): ${wide.length} of ${read.length} here, ${liveWide.length} on the live site.`;
+  const lines = [
+    "## Pages that scroll sideways (MATCH-9)",
+    "",
+    "At 390, a page whose document is wider than the screen, by how much, and the outermost element past the edge with no parent clipping it; live's reading beside it.",
+    "",
+    ...(wide.length
+      ? ["| Page | Over here | Past the edge | Over live |", "|---|--:|---|--:|", ...wide.map((result) => `| ${result.path} | ${result.sideways!.here!.over} px | ${result.sideways!.here!.culprit ?? "–"} | ${result.sideways!.live?.over ?? "–"}${result.sideways!.live?.over ? " px" : ""} |`)]
+      : ["None."]),
+    "",
+  ];
+  return { summary, lines };
 }
 
 /** FID-10: what "matches" means at the end of a component's milestone. */
@@ -254,6 +276,8 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
     "",
     `Meeting FID-10 at 1280: ${compared.filter((row) => row.meets[1280]).length} of the ${compared.length} components and parts measured; at 390: ${compared.filter((row) => row.meets[390]).length}. ${notCompared.length} more had nothing to compare (below).`,
     "",
+    sidewaysLines(results).summary,
+    "",
     "Layout is scored across and by order: an item within 8 px of where the live one sits across, from its block's or part's corner, and in the same place beside the item before it (left, right or below). How far down an item sits isn't scored (FID-4: spacing is reported, not scored), so a row that sits 68 px higher, with everything across in place, reads 100 for layout; the gaps above and below each block are on its sheet.",
     "",
     `All components together: ${WIDTHS.map((width) => `${width}: ${SCORES.map((score) => (all[width]![score][1] === 0 ? "–" : percent(all[width]![score]))).join(" / ")} over ${all[width]!.type[1]} paired runs`).join("; ")}.`,
@@ -262,6 +286,7 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
     "|---|--:|--:|---|---|---|---|--:|",
     ...compared.map((row) => `| [${row.component}](sheets/${fileName(row.component)}.html) | ${row.pages?.toLocaleString("en-US") ?? "?"} | ${row.instances} | ${cell(row, 1280)} | ${row.meets[1280] ? "✓" : ""} | ${cell(row, 390)} | ${row.meets[390] ? "✓" : ""} | ${row.rank!.toLocaleString("en-US")} |`),
     "",
+    ...sidewaysLines(results).lines,
     "## Nothing compared",
     "",
     "Components drawn here with nothing on the live page to compare them with, and why.",

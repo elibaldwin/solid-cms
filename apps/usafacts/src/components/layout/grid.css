@@ -37,6 +37,10 @@
     grid-column: var(--desktop-cols);
   }
 }
+/* What a grid item holds can narrow to it, so a wide line or row inside wraps or scrolls instead of widening the page. */
+.uf-grid-item > * {
+  min-width: 0;
+}
 /* The columns, shown while editing a grid that asks for them. */
 .uf-layout-overlay {
   position: absolute;

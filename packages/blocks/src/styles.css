@@ -37,7 +37,10 @@
   color: inherit;
   text-decoration: none;
 }
+/* A grid item is as wide as its content unless told otherwise: at 0 it takes the box's width, so a long line or a wide
+   child wraps or scrolls inside it instead of widening the page (MATCH-9). */
 :where(.cms-box) > :where(*) {
+  min-width: 0;
   margin-block: 0;
 }
 /* As many columns as asked for while each is at least the minimum width; fewer as the space narrows. */

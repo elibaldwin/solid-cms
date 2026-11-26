@@ -26,7 +26,7 @@ const pad = (month: string | number) => String(month).padStart(2, "0");
 const key = (year: string | undefined, month: string | undefined) => `${year}-${pad(month ?? "")}`;
 
 const money = (value: number) => value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-/** "$1.57", "$157.21", "$1.57K", as the live site sets a large number. */
+/** "$2", "$157", "$1.57K", "$1.5M", as the live site sets a large number: whole dollars, or up to two decimals with a unit. */
 function bigMoney(value: number): { value: string; unit?: string } {
   const units: [number, string][] = [
     [1e12, "T"],
@@ -34,8 +34,9 @@ function bigMoney(value: number): { value: string; unit?: string } {
     [1e6, "M"],
     [1e3, "K"],
   ];
-  const [size, unit] = units.find(([at]) => Math.abs(value) >= at) ?? [1, ""];
-  return { value: `$${(value / size).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, unit: unit || undefined };
+  const whole = Math.abs(Math.round(value));
+  const [size, unit] = units.find(([at]) => whole >= at) ?? [1, ""];
+  return { value: `$${unit ? Number((whole / size).toFixed(2)) : whole}`, unit: unit || undefined };
 }
 const change = (from: number, to: number) => {
   const percent = ((to - from) / from) * 100;
