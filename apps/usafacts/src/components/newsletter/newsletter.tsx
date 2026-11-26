@@ -213,19 +213,22 @@ export function HighlightView(props: { title: Shown; description: Shown; topSpac
 /** The basic ask: the letter, the title and its line, and the form, between optional hairlines. */
 export function BasicView(props: { title: Shown; description: Shown; topHairline?: boolean; bottomHairline?: boolean; bottomPadding?: boolean; id?: string; class?: string }) {
   return (
-    <section
-      id={props.id}
-      class={["uf-nl-basic", props.class]}
-      data-top-hairline={props.topHairline ? "" : undefined}
-      data-bottom-hairline={props.bottomHairline ? "" : undefined}
-      data-padded={props.bottomPadding === false ? undefined : ""}
-    >
-      <Letter />
-      <div class="uf-nl-text">
-        <Title class="uf-nl-basic-title" shown={props.title} />
-        <Line class="uf-nl-description" shown={props.description} />
+    <section id={props.id} class={["uf-nl-basic-band uf-layout", props.class]}>
+      <div
+        class="uf-layout-grid uf-nl-basic"
+        data-top-hairline={props.topHairline ? "" : undefined}
+        data-bottom-hairline={props.bottomHairline ? "" : undefined}
+        data-padded={props.bottomPadding === false ? undefined : ""}
+      >
+        <Letter class="uf-nl-basic-letter" />
+        <div class="uf-nl-text uf-nl-basic-text">
+          <Title class="uf-nl-basic-title" shown={props.title} />
+          <Line class="uf-nl-description" shown={props.description} />
+        </div>
+        <div class="uf-nl-basic-form">
+          <SignUp />
+        </div>
       </div>
-      <SignUp />
     </section>
   );
 }

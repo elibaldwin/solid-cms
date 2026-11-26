@@ -344,11 +344,25 @@
 }
 
 /* Basic: the letter, the text and the form, on one row from lg up. */
-.uf-nl-basic {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--spacing-S);
+/* On the page's grid, as live's: the letter in the first column, then the words, then the form. */
+.uf-nl-basic-band {
+  background: var(--palette-white);
+}
+/* Live's grid columns are 1fr, so its first column widens to the letter; this one's are too. */
+.uf-layout-grid.uf-nl-basic {
+  grid-template-columns: repeat(var(--cols), 1fr);
   align-items: center;
+}
+.uf-nl-basic-letter {
+  grid-column: 1 / 2;
+  margin-bottom: var(--spacing-XS);
+}
+.uf-nl-basic-text,
+.uf-nl-basic-form {
+  grid-column: 1 / -1;
+}
+.uf-nl-basic-form {
+  margin-top: var(--spacing-M);
 }
 .uf-nl-basic[data-top-hairline] {
   padding-top: var(--spacing-M);
@@ -368,14 +382,40 @@
   line-height: var(--type-display-4-line-height);
 }
 @media (--breakpoint-md) {
+  .uf-nl-basic {
+    row-gap: var(--spacing-XS);
+  }
   .uf-nl-basic[data-padded] {
     padding-bottom: var(--spacing-dXL);
+  }
+  .uf-nl-basic-letter {
+    grid-row: 1;
+    margin-bottom: 0;
+  }
+  .uf-nl-basic-text {
+    grid-row: 2;
+    grid-column: 1 / 5;
+  }
+  .uf-nl-basic-form {
+    grid-row: 2;
+    grid-column: 5 / 9;
+    margin-top: 0;
   }
 }
 @media (--breakpoint-lg) {
   .uf-nl-basic {
-    grid-template-columns: auto minmax(0, 5fr) minmax(0, 6fr);
-    gap: var(--spacing-L);
+    row-gap: var(--spacing-L);
+  }
+  .uf-nl-basic-letter,
+  .uf-nl-basic-text,
+  .uf-nl-basic-form {
+    grid-row: 1;
+  }
+  .uf-nl-basic-text {
+    grid-column: 2 / 7;
+  }
+  .uf-nl-basic-form {
+    grid-column: 7 / 13;
   }
 }
 /* The live collapsed ask's ring is the outline-focus one: 4 px off. */
