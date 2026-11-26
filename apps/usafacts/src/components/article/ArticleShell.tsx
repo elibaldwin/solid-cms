@@ -9,6 +9,8 @@ import PageBanner, { type Crumb } from "./PageBanner";
 import PublishedDate from "./PublishedDate";
 import VizBanner, { type VizBannerFields } from "./VizBanner";
 import { part } from "../../fidelity";
+import { GridItem } from "../layout/GridItem";
+import { LayoutGrid } from "../layout/LayoutGrid";
 
 interface Category {
   name?: string;
@@ -43,6 +45,17 @@ export default function ArticleShell(props: { fields: Record<string, unknown>; q
   };
   const related = () => relatedCards(props.queries?.related as { items?: readonly unknown[] } | undefined);
   const relatedTitle = () => RELATED_TITLES[format()] ?? "Keep exploring";
+  const body = () => (
+    <>
+      {props.children}
+      <Show when={related().length > 0}>
+        <section class="uf-related uf-article-related" aria-label={relatedTitle()} {...part("related")}>
+          <h2 class="uf-related-title">{relatedTitle()}</h2>
+          <RelatedCards cards={related()} />
+        </section>
+      </Show>
+    </>
+  );
   return (
     <ArticleContext
       value={{
@@ -58,8 +71,8 @@ export default function ArticleShell(props: { fields: Record<string, unknown>; q
         >
           <VizBanner title={text("title") ?? ""} description={text("description")} viz={props.fields.vizBanner as VizBannerFields | undefined} />
         </Show>
-        <div class="uf-article-grid">
-          <div class="uf-article-aside" {...part("date-rail")}>
+        <LayoutGrid class="uf-article-grid">
+          <GridItem class="uf-article-aside" desktop={{ col: "1 / 3" }} {...part("date-rail")}>
             <PublishedDate
               published={props.fields.publishedTimestamp}
               updated={props.fields.updatedTimestamp}
@@ -67,17 +80,12 @@ export default function ArticleShell(props: { fields: Record<string, unknown>; q
               byline={props.fields.byline as RichTextValue | undefined}
               author={props.fields.author as { name?: string; surname?: string } | undefined}
             />
-          </div>
-          <div class="uf-article-body">
-            {props.children}
-            <Show when={related().length > 0}>
-              <section class="uf-related uf-article-related" aria-label={relatedTitle()} {...part("related")}>
-                <h2 class="uf-related-title">{relatedTitle()}</h2>
-                <RelatedCards cards={related()} />
-              </section>
-            </Show>
-          </div>
-        </div>
+          </GridItem>
+          {/* A wide article's blocks are the grid's own items, as live's (article.module.css); a standard one's body is columns 3 to 10. */}
+          <Show when={text("variant") === "wide"} fallback={<GridItem class="uf-article-body" desktop={{ col: "3 / 11" }}>{body()}</GridItem>}>
+            <div class="uf-article-body">{body()}</div>
+          </Show>
+        </LayoutGrid>
         <PageSources sources={props.fields.sources} brief wide={text("variant") === "wide"} />
       </article>
     </ArticleContext>
