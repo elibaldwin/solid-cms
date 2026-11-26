@@ -52,6 +52,8 @@ export interface LoadOptions {
   log?: (line: string) => void;
   /** LINK-1 to LINK-4: the site's own hosts, whose links become its paths, and the redirects the import registers. */
   site?: SiteOptions;
+  /** Page fields filled from a block of the page (ImportConfig's fromBlocks). */
+  fromBlocks?: TransformContext["fromBlocks"];
 }
 
 export interface LoadReport {
@@ -294,6 +296,7 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   const site = options.site ? siteLinks(options.site, (path) => byPath.get(path)) : undefined;
   const context: TransformContext = {
     ...(site ? { site } : {}),
+    ...(options.fromBlocks ? { fromBlocks: options.fromBlocks } : {}),
     config,
     mapping,
     available: (id) => inLoad.has(id) || loadedIds.has(id),

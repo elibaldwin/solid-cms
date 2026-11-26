@@ -11,7 +11,7 @@ import { ASSETS, IDS, writeFixtureExport } from "../fixtures/export";
 import { analyze } from "./analyze";
 import { blocksOf, stateKey, stylesOf, type BlockContext } from "./blocks";
 import { htmlToDoc } from "./richtext";
-import { makeConverter, newScope, type TransformContext } from "./transform";
+import { firstPropOf, makeConverter, newScope, type TransformContext } from "./transform";
 import { generate } from "./generate";
 import { emptyState, load, type LoadReport } from "./load";
 import { openExport } from "./source";
@@ -159,6 +159,9 @@ test("HOME-2, MATCH-4: Columns keeps each column's blocks and the space between 
   expect(report.issues["blocks.nested-dropped"]?.samples.some((sample) => sample.endsWith(": columns"))).toBe(false);
   // Its space between the columns is kept, in pixels, and Builder's default 20 where the block has none.
   expect((await blocksOfPage(IDS.howTo)).filter((block) => block.type === "Columns").map((block) => block.props.space)).toEqual([52, 20]);
+  // Each column's width, and where the row stacks, are kept, not reported dropped.
+  expect([columns.props.widths, columns.props.stackAt]).toEqual([[30, 70], "mobile"]);
+  expect(report.issues["option.dropped.Columns"]?.samples.some((sample) => /width|stackColumnsAt/.test(sample)) ?? false).toBe(false);
 });
 
 test("MAP-4: a Text block's notes on words come with it, each note's HTML a document, where its component takes them; elsewhere they are said", () => {
@@ -220,4 +223,13 @@ test("MAP-5 and MAP-2: a box drawn as a link is a linked box, its href bound to 
   expect(said).not.toContain("block.tag");
   expect(said).not.toContain("block.properties");
   expect(said).not.toContain("binding.expression");
+});
+
+test("REL-1: a page field can come from the first block of a component on the page, in reading order, inside others too", () => {
+  const blocks = [
+    { id: "a", type: "Box", props: {}, slots: { children: [{ id: "b", type: "DataUpdateStatus", props: { dataUpdateStatusKey: "" } }, { id: "c", type: "DataUpdateStatus", props: { dataUpdateStatusKey: "UPDATING_MONTHLY" } }] } },
+    { id: "d", type: "DataUpdateStatus", props: { dataUpdateStatusKey: "UPDATING_ANNUALLY" } },
+  ];
+  expect(firstPropOf(blocks, "DataUpdateStatus", "dataUpdateStatusKey")).toBe("UPDATING_MONTHLY");
+  expect(firstPropOf(blocks, "Callout", "title")).toBeUndefined();
 });

@@ -47,6 +47,22 @@ export interface TransformContext {
   blocks?: (elements: unknown[], scope: Scope) => unknown[];
   /** Rich text, once MAP-4 is in: HTML to a document. */
   richText?: (html: string, field: AnyField, at: { entry: string; model: string; path: string }) => unknown;
+  /** Page fields filled from a block of the page, by page type (ImportConfig's fromBlocks). */
+  fromBlocks?: Readonly<Record<string, Readonly<Record<string, { component: string; prop: string }>>>>;
+}
+
+/** The first value of a component's prop among blocks, in reading order: a block's own, then those inside it. */
+export function firstPropOf(blocks: unknown, component: string, prop: string): unknown {
+  for (const block of Array.isArray(blocks) ? blocks : []) {
+    if (!isRecord(block)) continue;
+    const props = isRecord(block.props) ? block.props : {};
+    if (block.type === component && props[prop] !== undefined && props[prop] !== null && props[prop] !== "") return props[prop];
+    for (const children of Object.values(isRecord(block.slots) ? block.slots : {})) {
+      const found = firstPropOf(children, component, prop);
+      if (found !== undefined) return found;
+    }
+  }
+  return undefined;
 }
 
 export interface Transformed {
@@ -298,6 +314,12 @@ export function transformEntry(model: BuilderModel, entry: BuilderEntry, ctx: Tr
     used.add(key);
     const next = value(field, inJson ? referencesIn(source[key]) : source[key], key);
     if (next !== undefined) data[name] = next;
+  }
+  // A field the page's lists read, kept in a block of the page: taken from the first such block (fromBlocks).
+  for (const [name, from] of Object.entries(ctx.fromBlocks?.[type] ?? {})) {
+    if (!(name in def.fields) || data[name] !== undefined) continue;
+    const found = firstPropOf(data.blocks, from.component, from.prop);
+    if (found !== undefined) data[name] = found;
   }
   for (const key of PAGE_CODE) if (source[key] !== undefined && source[key] !== null && source[key] !== "" && !(key in def.fields)) ctx.notes.add("page-code.dropped", "lossy", "page-level code (CSS, scripts, requests, fonts), dropped", at(key), { entry: entry.id, path: key });
   for (const key of Object.keys(source)) if (!used.has(key) && !PAGE_CODE.includes(key) && source[key] !== undefined && source[key] !== null) ctx.notes.add(`field.dropped.${model.name}.${key}`, "legacy", `values of "${model.name}.${key}", which the schema doesn't keep`, entry.id, { entry: entry.id, path: key });

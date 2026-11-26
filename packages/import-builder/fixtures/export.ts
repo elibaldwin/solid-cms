@@ -187,7 +187,7 @@ export function entries(): Record<string, unknown[]> {
           element("Related", { page: ref("how-to-page", IDS.howToNumbered) }),
           element("Tabs", { tabs: [{ label: "Gauges", content: [element("Text", { text: "<p>Inside a tab</p>" })] }] }),
           // HOME-2: Columns keeps each column's blocks, in a box of its own.
-          element("Columns", { space: 52, columns: [{ blocks: [element("Text", { text: "<p>Left column</p>" })] }, { blocks: [element("Text", { text: "<p>Right column</p>" })] }] }),
+          element("Columns", { space: 52, stackColumnsAt: "mobile", columns: [{ width: 30, blocks: [element("Text", { text: "<p>Left column</p>" })] }, { width: 70, blocks: [element("Text", { text: "<p>Right column</p>" })] }] }),
           element("Columns", { columns: [{ blocks: [element("Text", { text: "<p>Builder's default space</p>" })] }] }),
         ],
       }),

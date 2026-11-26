@@ -49,6 +49,20 @@
     minmax(max(min(var(--cms-min, 14rem), 100%), (100% - (var(--cms-columns, 2) - 1) * var(--cms-gap, 1.5rem)) / var(--cms-columns, 2)), 1fr)
   );
 }
+/* Columns of given widths: their shares of the row after the gaps, stacked below a tablet's width unless told otherwise. */
+:where(.cms-columns[data-widths]) {
+  grid-template-columns: var(--cms-widths);
+}
+@media (max-width: 991px) {
+  :where(.cms-columns[data-widths]:not([data-stack])) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 639px) {
+  :where(.cms-columns[data-widths][data-stack="mobile"]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 :where(.cms-grid) {
   display: grid;
   gap: var(--cms-gap, 1rem);

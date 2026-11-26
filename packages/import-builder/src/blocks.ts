@@ -192,12 +192,19 @@ function blockOf(given: unknown, ctx: BlockContext): Block | undefined {
   }
 
   if (name === "Columns" && Array.isArray(options.columns)) {
-    const columns = options.columns as { blocks?: unknown[] }[];
+    const columns = options.columns as { blocks?: unknown[]; width?: unknown }[];
     props.columns = columns.length;
+    // Each column's width, in percent, as Builder shares the row out, and where the row stacks (HOME-2).
+    const widths = columns.map((column) => (typeof column.width === "number" && column.width > 0 ? column.width : undefined));
+    if ("widths" in def.props && widths.length > 0 && widths.every((width) => width !== undefined)) props.widths = widths;
+    if ("stackAt" in def.props && ["tablet", "mobile", "never"].includes(options.stackColumnsAt as string)) {
+      props.stackAt = options.stackColumnsAt;
+      consumed.add("stackColumnsAt");
+    }
     // Builder's columns are 20 px apart unless the block says otherwise.
     if (props.space === undefined && "space" in def.props) props.space = 20;
     slots.children = columns.map((column, index) => ({ id: `${id}-${index}`, type: BOX, props: {}, slots: { children: blocksOf(column.blocks ?? [], ctx) } }));
-    for (const [index, column] of columns.entries()) for (const [key, value] of Object.entries(column)) if (key !== "blocks" && filled(value)) ctx.notes.add("option.dropped.Columns", "legacy", "options of Columns the schema has no prop for, dropped", `${at}: columns[${index}].${key}`, where(`${id}.columns[${index}].${key}`));
+    for (const [index, column] of columns.entries()) for (const [key, value] of Object.entries(column)) if (key !== "blocks" && !(key === "width" && props.widths) && filled(value)) ctx.notes.add("option.dropped.Columns", "legacy", "options of Columns the schema has no prop for, dropped", `${at}: columns[${index}].${key}`, where(`${id}.columns[${index}].${key}`));
   } else {
     for (const slot of Object.keys(def.slots)) {
       const children = slot === "children" ? element.children : options[slot];

@@ -159,6 +159,16 @@ export function compareWithSource(model: string, entry: BuilderEntry, stored: Re
       }
       return;
     }
+    // Columns' columns are its boxes, found by their blocks' ids; each column's width is its place in widths, and where
+    // the row stacks is stackAt (HOME-2).
+    if (name === "Columns" && Array.isArray(options.columns)) {
+      const widths = Array.isArray(props.widths) ? props.widths : [];
+      for (const [index, column] of (options.columns as Record<string, unknown>[]).entries()) {
+        for (const [key, value] of Object.entries(isRecord(column) ? column : {})) compare(value, key === "width" ? widths[index] : undefined, `${id}.columns[${index}].${key}`, covered);
+      }
+      for (const [key, value] of Object.entries(options)) if (key !== "columns") compare(value, key === "stackColumnsAt" ? props.stackAt : props[key], `${id}.${key}`, covered);
+      return;
+    }
     const builtIn = ctx.mapping.components[name] === name ? undefined : BUILT_IN_PROPS[name];
     const def = ctx.config.components.get(ctx.mapping.components[name] ?? "");
     const legacy = builtIn ? undefined : ctx.mapping.legacyOptions?.[name];

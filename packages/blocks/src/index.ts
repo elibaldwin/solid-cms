@@ -65,6 +65,8 @@ export function starterBlocks(
           minWidth: f.text({ label: "Narrowest column", default: "14rem" }),
           gap: f.token("spacing"),
           space: f.number({ label: "Space between columns", help: "In pixels. Used when no gap is chosen." }),
+          widths: f.array(f.number(), { label: "Column widths", help: "Each column's share of the row, in percent, in order. Leave empty for equal columns." }),
+          stackAt: f.select(["tablet", "mobile", "never"], { label: "Stack the columns", help: "Below which screen the columns go one under another, when they have widths.", default: "tablet" }),
         },
         slots: { children: {} },
       },
