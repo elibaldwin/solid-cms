@@ -154,6 +154,8 @@ export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSo
       collectIds(queries, deps);
       unwrapRich(config, data);
       unwrapRich(config, standalone);
+      // The page type's own queries too: a page with no block that reads them (a listing) has its images in place.
+      unwrapRich(config, pageQueries);
       // Ids in other systems, everywhere in what was read: one call per source, after the one database round trip.
       const slots = externalSlots(config, globals, []);
       externalSlots(config, standalone, slots);

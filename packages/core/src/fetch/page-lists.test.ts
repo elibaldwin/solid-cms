@@ -5,7 +5,7 @@ import { f } from "../schema/fields";
 import { comp, setup } from "../test/fixture";
 
 // A list from the page's own fields: entries that have any of the page's tags (SHELL-7, the tag index).
-const story = page("story", { route: "/stories/:slug", fields: { title: f.text({ required: true }), tags: f.array(f.text()) }, allow: [] });
+const story = page("story", { route: "/stories/:slug", fields: { title: f.text({ required: true }), tags: f.array(f.text()), picture: f.image() }, allow: [] });
 const index = page("tagIndex", {
   route: "/tags/:slug",
   fields: { title: f.text({ required: true }), tag: f.array(f.text()) },
@@ -17,6 +17,7 @@ const index = page("tagIndex", {
     narrowed: f.query("story", { select: { title: true }, where: { tags: { hasAny: { url: "filter" } } }, orderBy: { title: "asc" }, limit: 10 }),
     // LIST-1: a listing's "load more", whose page N holds pages 1 to N.
     more: f.query("story", { select: { title: true }, orderBy: { title: "asc" }, limit: 1, page: { url: "page", more: true } }),
+    pictured: f.query("story", { select: { title: true, picture: true }, where: { title: "Ebb" }, limit: 1 }),
   },
 });
 const config = defineConfig({ pages: [story, index], components: [comp("Tagged", { list: f.pageQuery("tagged") })] });
@@ -24,8 +25,9 @@ const config = defineConfig({ pages: [story, index], components: [comp("Tagged",
 let ctx: Awaited<ReturnType<typeof setup>>;
 beforeAll(async () => {
   ctx = await setup(config);
+  await ctx.cms.publish(await ctx.cms.create("asset", { url: "/media/a1/ship.webp", mime: "image/webp", filename: "ship.webp", size: 1, storageKey: "a1/ship.webp", width: 10, height: 5 }, { id: "a1" }));
   for (const [title, tags] of [["Ebb", ["tides"]], ["Flow", ["tides", "moon"]], ["Gale", ["wind"]], ["Calm", null]] as const) {
-    await ctx.cms.publish(await ctx.cms.create("story", { title, path: `/stories/${title.toLowerCase()}`, ...(tags ? { tags } : {}) }));
+    await ctx.cms.publish(await ctx.cms.create("story", { title, path: `/stories/${title.toLowerCase()}`, ...(tags ? { tags } : {}), ...(title === "Ebb" ? { picture: { asset: "a1" } } : {}) }));
   }
   for (const [slug, tag] of [["tides", ["tides"]], ["both", ["tides", "moon"]], ["none", []]] as const) {
     await ctx.cms.publish(await ctx.cms.create("tagIndex", { title: slug, path: `/tags/${slug}`, tag }));
@@ -61,4 +63,10 @@ test("LIST-1: a list whose pages add up holds every item up to the page asked fo
   expect(second.items.map((item) => item.title)).toEqual(["Calm", "Ebb"]);
   expect([second.page, second.pages, second.params]).toEqual([2, 4, { page: "2" }]);
   expect((await more("9")).items).toHaveLength(4);
+});
+
+test("LIST-1, SHELL-7: an image a page type's own query selects is the asset itself, on a page no block reads it from", async () => {
+  const { page: fetched } = await ctx.cms.fetchPage("/tags/none");
+  const [item] = (fetched!.queries!.pictured as { items: { title: string; picture?: { asset?: { id: string; url: string } } }[] }).items;
+  expect(item).toMatchObject({ title: "Ebb", picture: { asset: { id: "a1", url: "/media/a1/ship.webp", width: 10 } } });
 });
