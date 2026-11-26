@@ -147,8 +147,11 @@
   aspect-ratio: 1;
   object-fit: contain;
 }
-/* The trail is in the eyebrow style: mono, uppercase. */
+/* The trail is in the eyebrow style: mono, uppercase. Its line is live's ol's (text-base, md:text-lg): 24 px, 28 from md. */
 .uf-trail ol {
+  --uf-trail-line: 1.5rem;
+  min-height: var(--uf-trail-line);
+  align-items: center;
   display: flex;
   flex-wrap: wrap;
   gap: var(--spacing-XXS);
@@ -183,6 +186,9 @@
   outline-offset: var(--focus-outline-offset-wide);
 }
 @media (--breakpoint-md) {
+  .uf-trail ol {
+    --uf-trail-line: 1.75rem;
+  }
   .uf-banner-wave[data-icon="banner-wave"] {
     display: none;
   }
@@ -218,7 +224,8 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--spacing-base-L);
-    min-height: 35.5rem;
+    /* Live's 568 px is the whole banner, its padding in it (the box is content-box for its width). */
+    min-height: calc(35.5rem - 2 * var(--spacing-dXL));
     padding: var(--spacing-dXL);
   }
   .uf-banner-text {

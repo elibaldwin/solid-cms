@@ -1,4 +1,5 @@
 /* An article (SHELL-4): its banner, the date beside the body from lg up, the body column, then its sources on grey. */
+/* Live's text column is gap-XS, gap-S from md (page-banner.tsx). */
 .uf-article-banner .uf-banner-summary {
   margin: var(--spacing-XS) 0 0;
   max-width: 50rem;
@@ -6,6 +7,11 @@
   font-weight: var(--type-display-3-font-weight);
   line-height: var(--type-display-3-line-height);
   letter-spacing: var(--type-display-3-letter-spacing);
+}
+@media (--breakpoint-md) {
+  .uf-article-banner .uf-banner-summary {
+    margin-top: var(--spacing-S);
+  }
 }
 .uf-article-banner .uf-trail ol {
   font-family: var(--type-eyebrow-font-family);
