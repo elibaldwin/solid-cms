@@ -144,16 +144,21 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
   const blocks = (nodes: readonly HtmlNode[]): Block[] => {
     const out: Block[] = [];
     let run: HtmlNode[] = [];
+    let closing = 0;
     const flush = () => {
       if (run.length === 0) return;
-      // Bare text after a block that starts on a new line: live's rich text is pre-wrap, so that newline is a blank line.
-      const blank = out.length > 0 && run[0]!.nodeName === "#text" && /^[ \t]*\n/.test(run[0]!.value ?? "");
+      // Bare text in live's pre-wrap rich text: newlines that open it after a block are blank lines, and newlines that
+      // close it before a block are too, less the one that ends its last line.
+      const first = run[0]!, last = run[run.length - 1]!;
+      const leading = out.length > 0 && first.nodeName === "#text" ? (/^[ \t]*(\n[ \t]*)*/.exec(first.value ?? "")![0].match(/\n/g)?.length ?? 0) : 0;
+      const trailing = last.nodeName === "#text" ? Math.max(0, (/([ \t]*\n)*[ \t]*$/.exec(last.value ?? "")![0].match(/\n/g)?.length ?? 0) - 1) : 0;
       const content: Inline[] = [];
       inline(run, [], content);
       run = [];
       if (!content.some((each) => each.type !== "text" || each.text.trim() !== "")) return;
-      if (blank) out.push({ type: "paragraph" });
+      for (let n = 0; n < leading; n++) out.push({ type: "paragraph" });
       out.push(paragraph(content));
+      closing = trailing;
     };
     /** An image of the export's own assets is an image block; one on another host can't be kept. */
     const image = (node: HtmlNode) => {
@@ -169,6 +174,8 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
         continue;
       }
       flush();
+      // A block after bare text that ended in blank lines: they stand between them.
+      for (; closing > 0; closing--) out.push({ type: "paragraph" });
       blockNotes(node);
       if (tag === "p" && (node.childNodes ?? []).some((child) => child.tagName === "img")) {
         // Quill puts an image inside a paragraph: the text on either side stays a paragraph around it (SAFE-12).
