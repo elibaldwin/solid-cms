@@ -102,6 +102,10 @@ if (import.meta.main) {
   const step = async (command: string[]) => (await Bun.spawn(command, { cwd: root, stdout: "inherit", stderr: "inherit" }).exited) === 0;
   // BASE-3, whatever changed: a font or an environment file is caught the commit it is added in.
   if (!(await step(["bun", "scripts/tracked.ts"]))) process.exit(1);
+  // DOCS-1, whatever changed: the requirement table and the decisions' index are current, so a docs-only commit
+  // can't leave them stale for verify to find.
+  if (!(await step(["bun", "scripts/requirements.ts"]))) process.exit(1);
+  if (!(await step(["bun", "scripts/decisions.ts"]))) process.exit(1);
   // ICON-3, whatever changed: the USAFacts app's components draw their icons from its set, not inline.
   if (!(await step(["bun", "apps/usafacts/scripts/inline-svg.ts"]))) process.exit(1);
   if (plan.typecheck && !(await step(["bun", "run", "typecheck"]))) process.exit(1);

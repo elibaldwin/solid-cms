@@ -1,5 +1,5 @@
 import { Glob } from "bun";
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 // DOCS-1: which test checks each requirement, read from the test titles, which carry the ids. PROGRESS.md lists what
@@ -98,6 +98,7 @@ export function check(): { problems: string[]; table: string } {
 if (import.meta.main) {
   const { problems, table } = check();
   if (process.argv.includes("--write")) writeFileSync(join(root, TABLE), table);
+  else if (!existsSync(join(root, TABLE)) || readFileSync(join(root, TABLE), "utf8") !== table) problems.push(`${TABLE} is out of date: run bun scripts/requirements.ts --write`);
   for (const problem of problems) console.log(problem);
   process.exit(problems.length > 0 ? 1 : 0);
 }
