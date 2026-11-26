@@ -25,6 +25,7 @@ export default function GuidesList(props: { heading: string; guides: readonly Gu
             {(guide) => (
               <li>
                 <a class="uf-guide-card" href={guide.path}>
+                  <span class="uf-guide-card-main">
                   <span class="uf-guide-card-image">
                     <Image asset={imageOf(guide.cardImage)} alt="" ratio="5:4" sizes="(min-width: 768px) 14rem, 11rem" />
                   </span>
@@ -32,6 +33,7 @@ export default function GuidesList(props: { heading: string; guides: readonly Gu
                     <span class="uf-guide-card-pre">A data-driven guide to</span>
                     <h3 class="uf-guide-card-title">{guide.title}</h3>
                     <Show when={articleCount(guide.answerBlocks)}>{(count) => <span class="uf-count">{count()}</span>}</Show>
+                  </span>
                   </span>
                   <Icon name="arrow-right-64" class="uf-guide-card-arrow" />
                 </a>

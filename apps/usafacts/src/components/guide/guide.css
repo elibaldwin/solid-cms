@@ -330,23 +330,21 @@ li:last-of-type > .uf-guide-card:hover {
 .uf-guide-card:hover .uf-guide-card-arrow {
   transform: translateX(calc(var(--spacing-base-L) + var(--spacing-base-M)));
 }
-@media not (--breakpoint-md) {
-  .uf-guide-card {
-    align-items: flex-end;
-  }
-  .uf-guide-card > :first-child {
-    align-self: flex-start;
-  }
-  .uf-guide-card {
-    flex-wrap: wrap;
-  }
-  .uf-guide-card-text {
-    flex-basis: 100%;
-    order: 1;
-  }
+/* As live's (guide-card.tsx): the picture over the text, side by side from md, with the arrow beside them both. */
+.uf-guide-card-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--spacing-S);
+  min-width: 0;
 }
 @media (--breakpoint-md) {
   .uf-guide-card {
+    gap: var(--spacing-L);
+  }
+  .uf-guide-card-main {
+    flex-direction: row;
+    align-items: center;
     gap: var(--spacing-L);
   }
   .uf-guide-card-image {
