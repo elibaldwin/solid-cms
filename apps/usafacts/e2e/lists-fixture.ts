@@ -16,8 +16,14 @@ const id = (n: number) => `k${String(n).padStart(31, "0")}`;
 const put = async (type: string, n: number, data: Record<string, unknown>) => {
   const published = await cms.get(id(n), "published");
   if (published && Object.entries(data).every(([key, value]) => JSON.stringify(published.data[key]) === JSON.stringify(value))) return;
-  if (await cms.get(id(n))) await cms.save(id(n), data);
-  else await cms.create(type, data, { id: id(n) });
+  try {
+    if (await cms.get(id(n))) await cms.save(id(n), data);
+    else await cms.create(type, data, { id: id(n) });
+  } catch (error) {
+    // The other run made it first.
+    if (!String(error).includes("duplicate key")) throw error;
+    await cms.save(id(n), data);
+  }
   await cms.publish(id(n));
 };
 const doc = (text: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] });
