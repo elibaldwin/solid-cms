@@ -18,7 +18,7 @@ export function SearchCardButton(props: { heading?: string; description?: string
   };
   const heading = () => props.heading?.trim() || "Find the data you need for your work";
   return (
-    <button type="button" class="uf-help-search" command="show-modal" commandfor={SEARCH_DIALOG} aria-label={heading()}>
+    <button type="button" class="uf-help-search" command="show-modal" commandfor={SEARCH_DIALOG} aria-haspopup="dialog" aria-label={heading()}>
       <Icon name="search-64" class="uf-help-search-glass" />
       <span class="uf-help-search-text">
         <span class="uf-help-search-heading" data-cms-edit={editable(props.edit.heading)}>

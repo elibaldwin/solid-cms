@@ -194,6 +194,12 @@ export interface FidelityException {
 
 export const fidelityExceptions: readonly FidelityException[] = [
   {
+    part: "state:related-by-place",
+    kind: "QUIET-3",
+    reason: "GeoRelevantRelatedContent is drawn for a reader with no known location (QUIET-3, DECISIONS): its title names the US, and the list of places live opens from \"Select a location\" isn't offered, so there is nothing to open here.",
+    cost: "The state's whole score on /data-we-depend-on and /signup/data-we-depend-on.",
+  },
+  {
     part: "CustomGuideTile",
     kind: "decision",
     reason: "GuideTileGrid's useHorizontalMobileLayout on /newsletter-signup is stored as the string \"false\" (live's registration defaults it to that string), which live reads as true and so puts the tile in a row that scrolls sideways on a phone, 90% wide. The editor's choice, false, is kept here: a plain grid (decided 2026-11-26 and passed to the owner, standing unless the owner says otherwise).",

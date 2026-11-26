@@ -159,11 +159,11 @@ export default function SiteHeader(props: SiteHeaderProps) {
               <InertSignUp id="uf-header-signup" look="raised" />
             </div>
           </Panel>
-          <button type="button" class="uf-search" aria-label="Search" command="show-modal" commandfor={SEARCH_DIALOG}>
+          <button type="button" class="uf-search" aria-label="Search" command="show-modal" commandfor={SEARCH_DIALOG} aria-haspopup="dialog">
             <Icon name="search-16" />
           </button>
         </div>
-        <button type="button" class="uf-search uf-search-phone" aria-label="Search" command="show-modal" commandfor={SEARCH_DIALOG}>
+        <button type="button" class="uf-search uf-search-phone" aria-label="Search" command="show-modal" commandfor={SEARCH_DIALOG} aria-haspopup="dialog">
           <Icon name="search-22" />
         </button>
         <button type="button" class="uf-menu-button" command="show-modal" commandfor="uf-menu-sheet" aria-haspopup="dialog" aria-label="Menu">
