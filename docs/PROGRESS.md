@@ -98,6 +98,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
+- ANIM-1, ANIM-2, ANIM-3, ANIM-4: M46 (v8.20), after the place picker's search: modal surfaces open and close as live's, by CSS, with a polyfill for closing where `overlay` is missing.
 - PLACES-1, PLACES-2, PLACES-4, PLACES-6: M46 (v8.18): the first list as links, the question's places as data in the page, and only the matches drawn.
 - PLACES-3, PLACES-5: held by the owner (v8.16). A performance target comes first.
 - MATCH-9: M46 (v8.14), no page scrolls sideways at phone width; the fidelity run and the sweep check it.
