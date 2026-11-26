@@ -7,7 +7,7 @@ import { createTestDb, type TestDb } from "@cms/core/testing";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { ASSETS, IDS, writeFixtureExport } from "../fixtures/export";
+import { ASSETS, IDS, asset, writeFixtureExport } from "../fixtures/export";
 import { analyze } from "./analyze";
 import { blocksOf, stateKey, stylesOf, type BlockContext } from "./blocks";
 import { htmlToDoc } from "./richtext";
@@ -84,6 +84,11 @@ test("MAP-2 and MAP-4: elements become blocks with their ids, props, slots, elem
   expect(remote!.props).toEqual({ title: "Rain by month", image: { url: "https://charts.example.org/rain/hill.png" }, 20: 3 });
   expect(library!.props.image).toEqual({ asset: ASSETS.ok });
   expect((gone!.props.image as { url: string }).url).toContain(ASSETS.gone);
+  // FILES-3: a file's address in an option the inputs don't declare is its asset too where the file came; where it
+  // didn't, it stays the address and is counted with the files kept as addresses.
+  expect((library!.props.legacy as { shareImage: string }).shareImage).toMatch(new RegExp(`^/media/${ASSETS.ok}/`));
+  expect((gone!.props.legacy as { shareImage: string }).shareImage).toBe(asset(ASSETS.gone));
+  expect(report.issues["asset.kept-as-address"]?.samples?.some((sample: string) => sample.includes("shareImage"))).toBe(true);
   expect(box).toMatchObject({ type: "Box", anchor: "more", props: { element: "section" }, slots: { children: [{ type: "Spacer", props: { height: 8 } }] } });
 });
 
@@ -223,6 +228,24 @@ test("MAP-5 and MAP-2: a box drawn as a link is a linked box, its href bound to 
   expect(said).not.toContain("block.tag");
   expect(said).not.toContain("block.properties");
   expect(said).not.toContain("binding.expression");
+});
+
+test("FILES-3, FILES-5: a Builder file's address in a JSON value is the file's address in the library where it came", () => {
+  const def = (name: string, props: FieldMap): ComponentDef => ({ name, mode: "static", props, slots: {}, impl: null });
+  const config = defineConfig({ components: [def("AssetList", { buttons: f.json() })] });
+  const said: string[] = [];
+  const notes = { add: (key: string) => said.push(key) } as unknown as BlockContext["notes"];
+  const mapping = { components: { AssetList: "AssetList" }, renamed: {} } as unknown as BlockContext["mapping"];
+  const came = "d0000000000000000000000000000001";
+  const lost = "d0000000000000000000000000000002";
+  const transform = { config, mapping, available: () => true, exists: () => true, assets: new Set([came]), assetUrls: new Map([[came, `/media/${came}/lesson.docx`]]), palette: new Map(), dangling: "null", inlineAssets: false, notes } as unknown as TransformContext;
+  const convert = makeConverter(transform, newScope("page", "page"));
+  const ctx: BlockContext = { config, mapping, convert, notes, palette: new Map(), symbol: () => undefined, richText: () => undefined, at: "page", entry: "page" };
+  const word = (id: string) => `https://cdn.builder.io/o/assets%2F${"0".repeat(32)}%2F${id}?alt=media&token=t`;
+  const options = [{ label: "Download Word doc", document: word(came) }, { label: "Old", document: word(lost) }, { label: `See ${word(came)}` }];
+  const [list] = blocksOf([{ "@type": "@builder.io/sdk:Element", id: "builder-list", component: { name: "AssetList", options: { buttons: [{ options }] } } }], ctx);
+  expect(list!.props.buttons).toEqual([{ options: [{ label: "Download Word doc", document: `/media/${came}/lesson.docx` }, { label: "Old", document: word(lost) }, { label: `See ${word(came)}` }] }]);
+  expect(said.filter((key) => key === "asset.kept-as-address")).toHaveLength(1);
 });
 
 test("REL-1: a page field can come from the first block of a component on the page, in reading order, inside others too", () => {

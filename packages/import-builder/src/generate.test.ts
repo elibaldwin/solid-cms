@@ -103,8 +103,8 @@ test("TEST-5: a registered component whose uses carry options its inputs don't d
   expect(spacer).toContain("legacyInput: f.boolean(),");
   expect(spacer).toContain('legacy: f.json({ group: "Legacy" }),');
   expect(generated.mapping.renamed.Spacer).toEqual({ legacy: "legacyInput" });
-  expect(generated.mapping.legacyOptions).toEqual({ Spacer: "legacy" });
-  expect(generated.report.legacyOptions).toEqual({ Spacer: ["unit"] });
+  expect(generated.mapping.legacyOptions).toEqual({ Spacer: "legacy", "Chart wrapper": "legacy" });
+  expect(generated.report.legacyOptions).toEqual({ Spacer: ["unit"], "Chart wrapper": ["shareImage"] });
   // A component whose uses carry nothing undeclared has no such prop.
   const card = source.slice(source.indexOf('name: "Station card"'), source.indexOf("\n  }),", source.indexOf('name: "Station card"')));
   expect(card).not.toContain("legacy");

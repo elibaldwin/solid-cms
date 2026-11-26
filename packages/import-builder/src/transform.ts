@@ -2,7 +2,7 @@ import { fieldsOf, isFileField, isImageField, isRef, itemOf, type AnyField, type
 import type { ImportEntry } from "@cms/core/server";
 import { isCssColor } from "@cms/core/color";
 import type { SiteLinks } from "./links";
-import { ASSET_URL, isElement, isRecord, isReference, LOCALIZED, REFERENCE, normalizePath, urlPathOf, type BuilderEntry, type BuilderModel, referencesIn } from "./builder";
+import { ASSET_URL, WHOLE_ASSET_URL, isElement, isRecord, isReference, LOCALIZED, REFERENCE, normalizePath, urlPathOf, type BuilderEntry, type BuilderModel, referencesIn } from "./builder";
 import type { GeneratedMapping } from "./generate";
 import { colorKey } from "./palette";
 import type { IssueKind } from "./report";
@@ -37,6 +37,8 @@ export interface TransformContext {
   pages?: { at(path: string): { id: string; model: string } | undefined; model(id: string): string | undefined };
   /** Builder asset ids that are library assets. */
   assets: ReadonlySet<string>;
+  /** Those assets' own addresses in the library, for a Builder file's address kept as text (FILES-3). */
+  assetUrls?: ReadonlyMap<string, string>;
   /** Palette colors, by `colorKey`, to their tokens. */
   palette: ReadonlyMap<string, string>;
   dangling: "null" | "stub";
@@ -217,7 +219,7 @@ export function makeConverter(ctx: TransformContext, scope: Scope) {
         if (isRecord(raw) && raw.type === "external" && typeof raw.url === "string") return link(raw.url);
         return isRecord(raw) && raw.type === "internal" ? raw : void lose("value.not-a-link", "values that aren't links in link fields, left out", path);
       case "json":
-        return cleanJson(raw);
+        return cleanJson(addresses(raw, path));
       case "richText":
         if (typeof raw !== "string") return isRecord(raw) && raw.type === "doc" ? raw : void lose("value.not-rich-text", "rich text that is neither HTML nor a document, left out", path);
         if (!ctx.richText) return void lose("richtext.waiting", "rich text left out until MAP-4 converts Quill's HTML", path);
@@ -271,7 +273,25 @@ export function makeConverter(ctx: TransformContext, scope: Scope) {
 
   /** Stored HTML with each link's href on the site's hosts as the site's path (LINK-1). */
   const html = (text: string) => (ctx.site ? ctx.site.html(text) : text);
-  return { value, media, lose, html };
+  /**
+   * A Builder file's address kept as text, in a JSON value or an option kept as it was: the file's address in the
+   * library where it came, and the Builder address where it didn't, counted with the files kept as addresses (FILES-3).
+   */
+  const address = (text: string, path: string): string => {
+    const asset = WHOLE_ASSET_URL.exec(text.trim())?.[1];
+    if (!asset) return text;
+    const url = ctx.assetUrls?.get(asset);
+    if (url) return url;
+    lose("asset.kept-as-address", "Builder files that didn't download, kept as their addresses", path);
+    return text;
+  };
+  const addresses = (raw: unknown, path: string): unknown => {
+    if (typeof raw === "string") return address(raw, path);
+    if (Array.isArray(raw)) return raw.map((each, index) => addresses(each, `${path}[${index}]`));
+    if (isRecord(raw)) return Object.fromEntries(Object.entries(raw).map(([key, each]) => [key, addresses(each, `${path}.${key}`)]));
+    return raw;
+  };
+  return { value, media, lose, html, addresses };
 }
 export type Converter = ReturnType<typeof makeConverter>;
 

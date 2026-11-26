@@ -1,7 +1,7 @@
 import type { CmsConfig } from "@cms/core";
 import { parseFragment } from "parse5";
 import { BUILT_IN_PROPS, blockId, type SymbolParams } from "./blocks";
-import { ASSET_URL, isElement, isRecord, isReference, LOCALIZED, type BuilderElement, type BuilderEntry } from "./builder";
+import { ASSET_URL, WHOLE_ASSET_URL, isElement, isRecord, isReference, LOCALIZED, type BuilderElement, type BuilderEntry } from "./builder";
 import type { GeneratedMapping } from "./generate";
 import { colorKey } from "./palette";
 import type { SiteLinks } from "./links";
@@ -67,6 +67,11 @@ function same(source: unknown, stored: unknown, palette: ReadonlyMap<string, str
     if (typeof stored === "string" && source.includes("<a") && site.expectedHtml(source) === stored) return true;
   }
   if (typeof source !== "string" && typeof source !== "number") return typeof source === "boolean" && String(source) === stored;
+  // FILES-3: a Builder file's address kept as text is stored as the file's address in the library.
+  if (typeof source === "string" && typeof stored === "string") {
+    const asset = WHOLE_ASSET_URL.exec(source.trim())?.[1];
+    if (asset && stored.startsWith("/") && stored.split("/").includes(asset)) return true;
+  }
   if (typeof stored === "string" || typeof stored === "number" || typeof stored === "boolean") {
     if (String(source) === String(stored) || (typeof stored === "number" && String(source).trim() !== "" && Number(source) === stored)) return true;
     const date = new Date(source);

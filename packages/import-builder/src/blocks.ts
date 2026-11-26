@@ -219,7 +219,8 @@ function blockOf(given: unknown, ctx: BlockContext): Block | undefined {
   for (const [key, value] of Object.entries(options)) {
     const used = builtIn ? (key in builtIn && builtIn[key]! in def.props) || (name === "Columns" && key === "columns") : consumed.has(key) || key in def.slots;
     if (used || !filled(value)) continue;
-    if (legacy) kept[key] = value;
+    // A Builder file's address in it is the file's address in the library where it came (FILES-3).
+    if (legacy) kept[key] = ctx.convert.addresses(value, `${id}.${key}`);
     ctx.notes.add(`option.${legacy ? "legacy" : "dropped"}.${name}`, "legacy", legacy ? `options of ${name} its inputs don't declare, kept in its Legacy prop` : `options of ${name} the schema has no prop for, dropped`, `${at}: ${key}`, legacy ? undefined : where(`${id}.${key}`));
   }
   if (legacy && Object.keys(kept).length > 0) props[legacy] = kept;

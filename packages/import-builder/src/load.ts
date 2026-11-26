@@ -1,4 +1,4 @@
-import { fieldsOf, isRef, itemOf, type AnyField, type CmsConfig } from "@cms/core";
+import { ASSET_TYPE, fieldsOf, isRef, itemOf, type AnyField, type CmsConfig } from "@cms/core";
 import { tableName } from "@cms/core/server";
 import type { AssetLibrary } from "@cms/core/assets";
 import type { Cms } from "@cms/core/server";
@@ -276,6 +276,8 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
 
   const assetsStarted = performance.now();
   const assets = await loadAssets(options, source, report, notes);
+  const { rows: assetRows } = await cms.db.query<{ id: string; url: string }>(`select entry_id as id, url from "${tableName(ASSET_TYPE).replace(/"/g, '""')}" where stage = 'published' and url is not null`);
+  const assetUrls = new Map(assetRows.map((row) => [row.id, row.url]));
   marks.assets = performance.now() - assetsStarted;
   if (options.assets) log(`Assets: ${report.assets.uploaded} added, ${report.assets.existing} already there, ${report.assets.refused} refused.`);
   const library = options.assets?.library ?? options.library;
@@ -303,6 +305,7 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
     exists: (id) => indexIds.has(id),
     pages: { at: (path) => byPath.get(path), model: (id) => modelById.get(id) },
     assets,
+    assetUrls,
     palette,
     dangling: options.dangling ?? "null",
     inlineAssets: (options.assets?.library ?? options.library) !== undefined,

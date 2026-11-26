@@ -84,6 +84,8 @@ export function urlPathOf(entry: BuilderEntry): string | undefined {
 /** A Builder asset URL, by the asset id in it (the reliable key), whatever its form: image or file, with a name or a query. */
 // A Builder file's address: through its image or file service, or as stored (`/o/`, a chart's CSV data).
 export const ASSET_URL = /https:\/\/cdn\.builder\.io\/(?:api\/v1\/(?:image|file)|o)\/assets%2F[0-9a-f]+%2F([0-9a-f]{32})[^\s"'<>)\\]*/g;
+/** A value that is a Builder file's address and nothing else. */
+export const WHOLE_ASSET_URL = new RegExp(`^(?:${ASSET_URL.source})$`);
 /** An image on another host. */
 export const REMOTE_IMAGE = /https?:\/\/(?![^/\s"'<>]*builder\.io)[^\s"'<>()\\]+?\.(?:png|jpe?g|gif|svg|webp|avif)(?=[?#"'\s<>)\\]|$)/gi;
 /** A text color inside an HTML style attribute (not a background color). */

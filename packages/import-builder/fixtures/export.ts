@@ -22,7 +22,7 @@ export const IDS = {
   missingStation: id(99),
   missingSymbol: id(98),
 };
-const asset = (assetId: string, kind: "image" | "file" = "image") => `https://cdn.builder.io/api/v1/${kind}/assets%2F${SPACE}%2F${assetId}`;
+export const asset = (assetId: string, kind: "image" | "file" = "image") => `https://cdn.builder.io/api/v1/${kind}/assets%2F${SPACE}%2F${assetId}`;
 export const ASSETS = { ok: "a0000000000000000000000000000001", gone: "a0000000000000000000000000000002", failed: "a0000000000000000000000000000003", unrecorded: "a0000000000000000000000000000004" };
 
 const ref = (model: string, target: string, value?: unknown) => ({ "@type": "@builder.io/core:Reference", id: target, model, ...(value ? { value } : {}) });
@@ -143,8 +143,8 @@ export function entries(): Record<string, unknown[]> {
           element("Text", { text: `<p>The gauge: <img src="${asset(ASSETS.ok)}"> on the hill.</p>` }),
           element("Text", { text: QUILL }, { responsiveStyles: { large: { marginTop: "40px", color: "rgb(20, 20, 20)" }, medium: { marginTop: "24px" }, small: { marginTop: "12px" } } }),
           element("Chart wrapper", { title: "Rain by month", image: "https://charts.example.org/rain/hill.png", 20: 3 }),
-          element("Chart wrapper", { title: "Old chart", image: asset(ASSETS.ok) }),
-          element("Chart wrapper", { title: "Lost chart", image: asset(ASSETS.gone) }),
+          element("Chart wrapper", { title: "Old chart", image: asset(ASSETS.ok), shareImage: asset(ASSETS.ok) }),
+          element("Chart wrapper", { title: "Lost chart", image: asset(ASSETS.gone), shareImage: asset(ASSETS.gone) }),
           element("LegacyBanner", { message: "Not in the registry" }, { children: [element("Spacer", { height: 4 })] }),
           element("Symbol", { symbol: { entry: IDS.symbol, data: { title: "Hill rain" } } }),
           element(undefined, {}, { children: [element("Spacer", { height: 8 })], tagName: "section", properties: { id: "more" } }),
@@ -228,7 +228,7 @@ export const EXPECTED = {
   // By normalized path, across page models: the valley twice, and the hill three times (a trailing slash, another model).
   duplicatePaths: { "/answers/rain-in-the-valley": 2, "/answers/rain-on-the-hill": 3 },
   undeclared: { question: { legacyNote: 1 }, "answer-page": { url: 1 } },
-  undeclaredOptions: { Spacer: { unit: 1 } },
+  undeclaredOptions: { Spacer: { unit: 1 }, "Chart wrapper": { shareImage: 2 } },
   referenceTargets: { "how-to-page.steps[].see": { question: 1 }, "how-to-page.@Related.page": { "answer-page": 1, "how-to-page": 1 }, "how-to-page.@Related.topic": { topic: 1 }, "question.defaultAnswer": { "answer-page": 1 }, "question.topic": { topic: 2 }, "question.seeAlso": { topic: 1 }, "answer-page.question": { question: 2 }, "answer-page.station": { station: 2 } },
 };
 
