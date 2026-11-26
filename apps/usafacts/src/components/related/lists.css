@@ -70,8 +70,8 @@
 .uf-filter:hover {
   border-color: var(--color-button-dark);
 }
+/* Chosen, as live's selected button-secondary: black, its light border kept. */
 .uf-filter:has(:checked) {
-  border-color: var(--color-button-dark);
   background: var(--color-button-dark);
   color: var(--color-primary-on-dark);
 }

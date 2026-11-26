@@ -205,9 +205,13 @@
   text-decoration: none;
   transition: background-color 0.15s;
 }
+/* As live's (video-series-card.tsx): the still is rounded, on the medium ground until its picture covers it. */
 .uf-video-card-still {
   position: relative;
   display: block;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-background-medium);
 }
 .uf-video-card-banner {
   position: absolute;

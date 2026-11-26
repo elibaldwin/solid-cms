@@ -294,7 +294,16 @@ export function collect(options: CollectOptions): Collected {
     const boxed = [...element.querySelectorAll("[data-fid-box]")].find((inner) => inner.closest(`[${options.idAttribute}]`) === element) ?? element;
     for (let at: Element | null = groundOf(boxed); at && at !== element.parentElement; at = at.parentElement) scored.add(at);
   }
-  const wordsOf = (element: Element) => (element.textContent ?? "").replace(/\s+/g, "").slice(0, 80);
+  // Its words as drawn: a script's, a style's or a template's text isn't (a banner holding its page's JSON-LD).
+  const wordsOf = (element: Element) => {
+    let words = "";
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node && words.length < 80; node = walker.nextNode()) {
+      if (node.parentElement?.closest("script, style, noscript, template")) continue;
+      words += (node.textContent ?? "").replace(/\s+/g, "");
+    }
+    return words.slice(0, 80);
+  };
   const rgbaOf = (value: string) => {
     if (value === "transparent") return [0, 0, 0, 0];
     const parts = value.match(/[\d.]+/g)!.map(Number);
@@ -341,7 +350,15 @@ export function collect(options: CollectOptions): Collected {
         if (side !== "none" && sides[at] === "none") sides[at] = side;
       });
     }
-    const bg = color(style.backgroundColor);
+    // A ground a picture covers isn't seen (a tile's picture holder, grey until the picture loads).
+    const covered = (() => {
+      const box = element.getBoundingClientRect();
+      return [...element.querySelectorAll("img, picture, video")].some((media) => {
+        const inner = media.getBoundingClientRect();
+        return inner.width * inner.height >= box.width * box.height * 0.95 && inner.left <= box.left + 1 && inner.top <= box.top + 1;
+      });
+    })();
+    const bg = covered ? "transparent" : color(style.backgroundColor);
     const rounded = parseFloat(style.borderTopLeftRadius) > 0 || parseFloat(style.borderBottomRightRadius) > 0;
     const draws = bg !== "transparent" || sides.some((side) => side !== "none") || (rounded && style.overflow !== "visible");
     if (!draws || isIgnored(element) || !shown(element)) continue;

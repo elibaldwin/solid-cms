@@ -292,15 +292,20 @@ function innerLooks(result: PageScore, component: string, a: Owner, b: Owner, t:
   const pairs: [string, CollectedLook | undefined, CollectedLook | undefined][] = [];
   const leftLive = new Map(live);
   const leftHere = new Map(here);
+  const at = (look: CollectedLook, owner: Owner): Box => [look.box[0] - (owner.box?.[0] ?? 0), look.box[1] - (owner.box?.[1] ?? 0), look.box[2], look.box[3]];
+  const distance = (x: CollectedLook, y: CollectedLook) => at(x, a).reduce((sum, value, index) => sum + Math.abs(value - at(y, b)[index]!), 0);
+  // Looks with the same words pair with the nearest of them, not the next in order: a tile's picture holder and its
+  // count both read "6 articles".
+  const wordsOf = (key: string) => key.replace(/#\d+$/, "");
   for (const [key, x] of live) {
-    const y = here.get(key);
-    if (!y) continue;
+    const candidates = [...leftHere].filter(([other]) => wordsOf(other) === wordsOf(key));
+    if (candidates.length === 0) continue;
+    const [otherKey, y] = candidates.sort((p, q) => distance(x, p[1]) - distance(x, q[1]))[0]!;
     pairs.push([key, x, y]);
     leftLive.delete(key);
-    leftHere.delete(key);
+    leftHere.delete(otherKey);
   }
   // What their words don't pair, their place in the owner does: the same box, within 8 px.
-  const at = (look: CollectedLook, owner: Owner): Box => [look.box[0] - (owner.box?.[0] ?? 0), look.box[1] - (owner.box?.[1] ?? 0), look.box[2], look.box[3]];
   for (const [key, x] of new Map(leftLive)) {
     const found = [...leftHere].find(([, y]) => at(x, a).every((value, index) => Math.abs(value - at(y, b)[index]!) <= 8));
     if (!found) continue;
