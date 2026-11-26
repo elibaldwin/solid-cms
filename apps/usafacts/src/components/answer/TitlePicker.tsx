@@ -90,22 +90,24 @@ export default function TitlePicker(props: { titleHtml?: string; title?: string;
   const id = createUniqueId();
   const sheet = `uf-pick-${id}`;
   const trigger = `uf-pick-open-${id}`;
-  // The picked words as the live title draws them (picker-title.tsx), shaded and underlined: the words before the last
-  // wrap as the title's text does, and the last word is held to the chevron. A button is laid out whole, so only the
-  // last word and the chevron are the button; the words before it are its label, which opens the list too.
+  // The picked words as the live title draws them (picker-title.tsx): one phrase, shaded and underlined as one run of
+  // text, the words before the last wrapping as the title's do and the last word held to the chevron. A button is laid
+  // out whole, so the phrase is the button's label, which opens the list too, and the button is the chevron.
   const words = () => parts()!.picked.trim().split(" ");
   return (
     <Show when={parts() && props.groups.length > 0} fallback={props.title}>
       {parts()!.before}
-      <Show when={words().length > 1}>
-        <label for={trigger} class="uf-picker uf-picker-words">
+      <label for={trigger} class="uf-picker">
+        <Show when={words().length > 1}>
           <span class="uf-picker-underline">{words().slice(0, -1).join(" ")} </span>
-        </label>
-      </Show>
-      <button id={trigger} type="button" class="uf-picker uf-picker-last" command="show-modal" commandfor={sheet} aria-haspopup="dialog" aria-label={props.label}>
-        <span class="uf-picker-underline">{words().at(-1)}</span>
-        <Icon name="arrow-up-22" class="uf-picker-chevron" />
-      </button>
+        </Show>
+        <span class="uf-picker-last">
+          <span class="uf-picker-underline">{words().at(-1)}</span>
+          <button id={trigger} type="button" class="uf-picker-open" command="show-modal" commandfor={sheet} aria-haspopup="dialog" aria-label={props.label}>
+            <Icon name="arrow-up-22" class="uf-picker-chevron" />
+          </button>
+        </span>
+      </label>
       <PickerSheet id={sheet} groups={props.groups} label={props.label} current={parts()!.picked.trim()} />
       {parts()!.after}
     </Show>

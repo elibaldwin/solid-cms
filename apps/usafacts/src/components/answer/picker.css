@@ -20,19 +20,32 @@
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
-.uf-picker:is(:hover, :focus-visible),
-.uf-picker-words:has(+ .uf-picker-last:is(:hover, :focus-visible)),
-.uf-picker-words:hover + .uf-picker-last {
+/* One phrase, as live's single trigger: one shade and one underline across every word, darker under the pointer and
+   with focus, and the focus ring around the whole phrase. */
+.uf-picker:is(:hover, :has(.uf-picker-open:focus-visible)) {
   --picker-shade: var(--banner-picker-hover, var(--color-shim));
 }
-.uf-picker-words {
-  margin-right: 0;
+.uf-picker:has(.uf-picker-open:focus-visible) {
+  outline: var(--focus-outline-width) dashed currentColor;
+  outline-offset: var(--focus-outline-offset);
 }
+/* The last word and the chevron are one box, as live's: they stay together, and the words before them wrap. */
 .uf-picker-last {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-base-S);
+  display: inline-block;
   white-space: nowrap;
+}
+.uf-picker-open {
+  display: inline-flex;
+  margin-left: var(--spacing-base-S);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  vertical-align: middle;
+  cursor: pointer;
+}
+.uf-picker-open:focus-visible {
+  outline: none;
 }
 .uf-picker-underline {
   background: linear-gradient(to right, currentColor 100%, transparent 0%) 0 calc(100% - 1px) / auto var(--spacing-base-S) repeat-x;
