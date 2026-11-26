@@ -71,6 +71,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
     - RelatedPagesByCategory (presence 37.8): live lists pages by its search service at render, other pages in another order.
     - AnimatedHeadlineRotation (interaction 50): the pause control's hover ground, #d5d5cf, is off the design system (TOK-4).
     - ABTestWrapper: the live site shows one branch of a test, with nothing of the wrapper's own to compare.
+    - UpdatedDate (presence 0): the date is content. Both sides take the custom timestamp, else the newest dataset's lastRetrieved; the import's datasets for the sampled pages were retrieved on 2026-04-27 (Williamsburg's income answer: "Data updated April 27, 2026"), where live's say February 19, 2025.
   - Real gaps, open for M46, and where they stand (2026-11-26):
     - GridItem: answer pages' update cadence in their lists. Done: `updateStatus` is filled on import from the update status block (31,740 answers, 312 explainers), and a card's line is as live's. "Sign the petition", ContentModal's sticky trigger: done; it is cta-text (150%), and ContentModal meets FID-10. GridItem's presence stays under for the Washington-placed geo cards (QUIET-3, a written cause).
     - ArrowCarousel: done. Outline-black buttons' focus is as live's, and a carousel in a Box's grid is no wider than its column. 100 on every score.

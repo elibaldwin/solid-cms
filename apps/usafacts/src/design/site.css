@@ -13,6 +13,21 @@
      Inside a box, every gap here was 16 px more than live's (467 of 467 in the sample). */
   --cms-box-gap: 0;
 }
+/*
+ * A Builder row stacks where live's Builder space breaks, which are the site's own md and lg (Builder's "small" up to
+ * 767 px, "medium" up to 1024 px), not Builder's stock 640 and 992 the blocks package keeps: so a row stacks at the
+ * same widths its blocks' stored styles change.
+ */
+@media not (--breakpoint-lg) {
+  .cms-columns[data-widths]:not([data-stack]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media not (--breakpoint-md) {
+  .cms-columns[data-widths][data-stack="mobile"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 /* As live (layout.tsx, scroll-pt-28): what the page scrolls to, an anchor or a jump link's section, stops 112 px down,
    below the header. */
 html {

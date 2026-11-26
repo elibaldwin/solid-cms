@@ -136,4 +136,27 @@ await put("basic-page", 2, {
     { id: "sign", type: "ContactForm", anchor: "sign", props: { headline: "Sign here" } },
   ],
 });
+// Two rows as the import keeps Builder's: one that stacks below a tablet's width, its second column with a spacer
+// shown only while it is stacked, and one that stacks below a phone's.
+const column = (key: string, words: string, before: unknown[] = []) => ({ id: `${key}-box`, type: "Box", props: {}, slots: { children: [...before, text(key, words)] } });
+await put("basic-page", 3, {
+  title: "Harbor rows",
+  path: "/harbor/rows",
+  indexable: true,
+  searchable: true,
+  blocks: [
+    {
+      id: "row-tablet",
+      type: "Columns",
+      props: { columns: 2, space: 24, stackAt: "tablet" },
+      slots: { children: [column("tablet-left", "The left column"), column("tablet-right", "The right column", [{ id: "tablet-spacer", type: "Spacer", props: { size: "M" }, styles: { "": { display: { raw: "flex" } }, lg: { display: { raw: "none" } } } }])] },
+    },
+    {
+      id: "row-mobile",
+      type: "Columns",
+      props: { columns: 2, space: 24, stackAt: "mobile" },
+      slots: { children: [column("mobile-left", "The first phone column"), column("mobile-right", "The second phone column")] },
+    },
+  ],
+});
 await db.close();

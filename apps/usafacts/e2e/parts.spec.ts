@@ -192,3 +192,19 @@ test("a page asked for with a closing slash is sent to its path, its query kept"
   expect(slashed.headers().location).toBe(`${PATH}?tide=high`);
   expect((await request.get(`${PATH}/`)).status()).toBe(200);
 });
+
+test("MAP-3: a Builder row stacks where live's does, at the widths its blocks' stored styles change, and a block's stored styles reach what it draws", { tag: "@smoke" }, async ({ page }, testInfo) => {
+  ready(testInfo.project.name);
+  const at = async (width: number) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/harbor/rows");
+    const box = async (words: string) => (await page.getByText(words, { exact: true }).boundingBox())!;
+    const [left, right, first, second] = [await box("The left column"), await box("The right column"), await box("The first phone column"), await box("The second phone column")];
+    return { tablet: left.y === right.y ? "side by side" : "stacked", tops: Math.round(right.y - left.y), mobile: first.y === second.y ? "side by side" : "stacked", spacer: await page.locator(".uf-spacer").evaluate((spacer) => getComputedStyle(spacer).display) };
+  };
+  // Builder's "medium" is up to 1024 px here, "small" up to 767 px: the row and the spacer's own style change together.
+  expect(await at(1025)).toEqual({ tablet: "side by side", tops: 0, mobile: "side by side", spacer: "none" });
+  expect(await at(1024)).toMatchObject({ tablet: "stacked", mobile: "side by side", spacer: "flex" });
+  expect(await at(768)).toMatchObject({ tablet: "stacked", mobile: "side by side", spacer: "flex" });
+  expect(await at(767)).toMatchObject({ tablet: "stacked", mobile: "stacked", spacer: "flex" });
+});
