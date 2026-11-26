@@ -94,6 +94,38 @@ export function offsetLines(results: readonly PageResult[]): { summary: string; 
   return { summary, lines };
 }
 
+/** FID-18: what the scores don't see inside a block, by component, the commonest first. Listed, not scored. */
+export function innerLines(results: readonly PageResult[]): { summary: string; lines: string[] } {
+  const found = results.flatMap((result) => (result.score.inner ?? []).map((inner) => ({ ...inner, path: result.path, width: result.width })));
+  const pages = new Set(found.map((inner) => inner.path));
+  const byComponent = Map.groupBy(found, (inner) => inner.component);
+  const components = [...byComponent].sort((a, b) => b[1].length - a[1].length);
+  const count = (list: typeof found, kind: string) => list.filter((inner) => inner.kind === kind).length;
+  const looks = found.filter((inner) => inner.kind !== "gap").length;
+  const summary = `Inside blocks (FID-18, not scored): ${looks} looks and ${found.length - looks} gaps differ, in ${byComponent.size} components on ${pages.size} pages.`;
+  const pageList = (list: typeof found) => {
+    const paths = [...new Set(list.map((inner) => inner.path))];
+    return `${paths.slice(0, 4).join(", ")}${paths.length > 4 ? `, ${paths.length - 4} more` : ""}`;
+  };
+  // The same difference on many pages is one line: by component, kind, and the two sides' values.
+  const repeated = [...Map.groupBy(found, (inner) => `${inner.component}|${inner.kind}|${inner.live}|${inner.here}`)].sort((a, b) => b[1].length - a[1].length).slice(0, 200);
+  const lines = [
+    "## Inside blocks: looks and gaps (FID-18, listed, not scored)",
+    "",
+    "Elements inside a block that draw a ground, a border or a clipping corner, paired by their words and order, compared on each; and the distance down between a block's paired parts, and from its edges to its first and last, where the two sides differ by 4 px or more. At 1280 and 390.",
+    "",
+    ...(components.length
+      ? ["| Component | Differences | Grounds | Borders | Corners | Gaps | Pages |", "|---|--:|--:|--:|--:|--:|---|", ...components.map(([component, list]) => `| ${component} | ${list.length} | ${count(list, "ground")} | ${count(list, "border")} | ${count(list, "radius")} | ${count(list, "gap")} | ${new Set(list.map((inner) => inner.path)).size}: ${pageList(list)} |`)]
+      : ["None."]),
+    "",
+    ...(repeated.length
+      ? ["The commonest differences (up to 200):", "", "| Component | What | Live | Here | Times | Where, first | Pages |", "|---|---|---|---|--:|---|---|", ...repeated.map(([, list]) => `| ${list[0]!.component} | ${list[0]!.kind} | ${list[0]!.live} | ${list[0]!.here} | ${list.length} | ${list[0]!.at.replaceAll("|", "/")} | ${pageList(list)} |`)]
+      : []),
+    "",
+  ];
+  return { summary, lines };
+}
+
 /** MATCH-9: the pages this site draws wider than a 390 px screen, with live's reading beside each. */
 export function sidewaysLines(results: readonly PageResult[]): { summary: string; lines: string[] } {
   const read = results.filter((result) => result.width === 390 && result.sideways?.here);
@@ -380,7 +412,7 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
     "",
     `Meeting FID-10 at 1280: ${compared.filter((row) => row.meets[1280]).length} of the ${compared.length} components and parts measured; at 390: ${compared.filter((row) => row.meets[390]).length}. ${notCompared.length} more had nothing to compare (below).`,
     "",
-    `${sidewaysLines(results).summary} ${spillLines(results).summary} ${offsetLines(results).summary} ${variantLines(results).summary}`,
+    `${sidewaysLines(results).summary} ${spillLines(results).summary} ${offsetLines(results).summary} ${innerLines(results).summary} ${variantLines(results).summary}`,
     "",
     "Layout is scored across and by order: an item within 8 px of where the live one sits across, from its block's or part's corner, and in the same place beside the item before it (left, right or below). How far down an item sits isn't scored (FID-4: spacing is reported, not scored), so a row that sits 68 px higher, with everything across in place, reads 100 for layout; the gaps above and below each block are on its sheet.",
     "",
@@ -393,6 +425,7 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
     ...sidewaysLines(results).lines,
     ...spillLines(results).lines,
     ...offsetLines(results).lines,
+    ...innerLines(results).lines,
     ...variantLines(results).lines,
     "## Nothing compared",
     "",

@@ -41,6 +41,21 @@ export interface CollectedRun {
   rich?: boolean;
 }
 
+/** FID-18: an element inside a block or part that draws a ground, a border or a clipping corner. */
+export interface CollectedLook {
+  /** Its words, or its nearest worded ancestor's, marked: what pairs it with the other side's, in its owner. */
+  key: string;
+  box: Box;
+  block: number | null;
+  part: string | null;
+  bg: string;
+  /** Each side's border, top, right, bottom, left: "1px rgb(…)" or "none". */
+  border: [string, string, string, string];
+  radius: string;
+  /** A block's root or the element its scored ground is read from: a partner for pairing, never listed alone. */
+  root?: true;
+}
+
 export interface CollectedImage {
   /** img, svg, iframe, video, canvas, field (an input, a select or a text area), or stand-in (the mark drawn for a missing image). */
   kind: string;
@@ -72,6 +87,7 @@ export interface Collected {
   parts: { name: string; box: Box }[];
   runs: CollectedRun[];
   images: CollectedImage[];
+  looks?: CollectedLook[];
 }
 
 export interface CollectOptions {
@@ -269,6 +285,43 @@ export function collect(options: CollectOptions): Collected {
     blocks[index]!.part = partAt(element);
   }
 
+  // FID-18: what draws inside a block or part, beyond its root's ground (scored above): a ground, a border, or a
+  // rounded corner that clips what is in it.
+  const scored = new Set<Element>();
+  for (const element of blockIndex.keys()) {
+    const boxed = [...element.querySelectorAll("[data-fid-box]")].find((inner) => inner.closest(`[${options.idAttribute}]`) === element) ?? element;
+    for (let at: Element | null = groundOf(boxed); at && at !== element.parentElement; at = at.parentElement) scored.add(at);
+  }
+  const wordsOf = (element: Element) => (element.textContent ?? "").replace(/\s+/g, "").slice(0, 80);
+  const looks: CollectedLook[] = [];
+  for (const element of document.querySelectorAll("body *")) {
+    if (element.closest("svg, script, style, noscript, template, iframe, input, select, textarea")) continue;
+    const block = blockAt(element);
+    const part = partAt(element);
+    if (block === null && part === null) continue;
+    const style = getComputedStyle(element);
+    if (style.display === "contents" || style.display === "none") continue;
+    const sides = (["Top", "Right", "Bottom", "Left"] as const).map((side) => {
+      const width = parseFloat(style.getPropertyValue(`border-${side.toLowerCase()}-width`));
+      const kind = style.getPropertyValue(`border-${side.toLowerCase()}-style`);
+      const tint = color(style.getPropertyValue(`border-${side.toLowerCase()}-color`));
+      return width > 0 && kind !== "none" && kind !== "hidden" && tint !== "transparent" ? `${round(width)}px ${tint}` : "none";
+    }) as CollectedLook["border"];
+    const bg = color(style.backgroundColor);
+    const rounded = parseFloat(style.borderTopLeftRadius) > 0 || parseFloat(style.borderBottomRightRadius) > 0;
+    const draws = bg !== "transparent" || sides.some((side) => side !== "none") || (rounded && style.overflow !== "visible");
+    if (!draws || isIgnored(element) || !shown(element)) continue;
+    const rect = element.getBoundingClientRect();
+    if (rect.width < 4 || rect.height < 4) continue;
+    let key = wordsOf(element);
+    if (!key) {
+      let at = element.parentElement;
+      while (at && !wordsOf(at) && at !== document.body) at = at.parentElement;
+      key = `in:${at ? wordsOf(at) : ""}`;
+    }
+    looks.push({ key, box: boxOf(rect), block, part, bg, border: sides, radius: style.borderTopLeftRadius, ...(scored.has(element) ? { root: true as const } : {}) });
+  }
+
   // Runs of text: neighbouring text in one line box's container, one style and one block, is one run.
   const normalHeights = new Map<string, number>();
   const probe = document.createElement("span");
@@ -408,5 +461,5 @@ export function collect(options: CollectOptions): Collected {
       smooth: style.getPropertyValue("-webkit-font-smoothing") || "auto",
     });
   }
-  return { url: location.href, width: innerWidth, height: document.documentElement.scrollHeight, blocks, parts, runs, images };
+  return { url: location.href, width: innerWidth, height: document.documentElement.scrollHeight, blocks, parts, runs, images, looks };
 }

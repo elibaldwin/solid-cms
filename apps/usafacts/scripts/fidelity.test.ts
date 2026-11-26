@@ -22,7 +22,7 @@ const types = new Map([
 ]);
 
 /** An invented page in either site's markup; `plant` changes one thing in it. */
-const page = (side: "live" | "here", plant: { size?: string; color?: string; nudge?: string } = {}) => {
+const page = (side: "live" | "here", plant: { size?: string; color?: string; nudge?: string; ground?: string; under?: string } = {}) => {
   const block = (id: string, name: string) => (side === "live" ? `builder-id="${id}"` : `data-fid-id="${id}" data-fid-c="${name}"`);
   return `<!doctype html><html><head><style>
     body { margin: 0; font: 400 16px/24px sans-serif; color: rgb(84, 85, 91); }
@@ -36,8 +36,8 @@ const page = (side: "live" | "here", plant: { size?: string; color?: string; nud
       <p style="font-size: ${plant.size ?? "16px"}">Its body text, in the body size.</p>
     </section>
     <section ${block("builder-b2", "Card")}>
-      <div class="card">
-        <h2 style="color: ${plant.color ?? "rgb(34, 34, 34)"}">A card</h2>
+      <div class="card"${plant.ground ? ` style="background: ${plant.ground}"` : ""}>
+        <h2 style="color: ${plant.color ?? "rgb(34, 34, 34)"}; margin-bottom: ${plant.under ?? "0px"}">A card</h2>
         <p style="position: relative; left: ${plant.nudge ?? "0px"}">The card's line.</p>
         <img alt="" width="40" height="40" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'/%3E">
       </div>
@@ -68,6 +68,7 @@ test("FID-8: a page measured against itself scores 100 on every score, with noth
   const here = await collected(page("here"), HERE);
   const score = scorePage(here, here, types);
   expect(score.mismatches).toEqual([]);
+  expect(score.inner ?? []).toEqual([]);
   expect(Object.keys(score.components).sort()).toEqual(["Callout", "Card", "shell:header"]);
   for (const tally of Object.values(score.components)) {
     expect([percent(tally.type), percent(tally.color), percent(tally.layout), percent(tally.presence)]).toEqual([100, 100, 100, 100]);
@@ -414,4 +415,16 @@ test("FID-14: a shadow's empty layers draw nothing, so a shadow written with the
   expect(sameChanges(live, ["inside boxShadow → rgba(0, 0, 0, 0.15) 0px 4px 64px 0px"])).toBe(true);
   expect(sameChanges(live, ["inside boxShadow → rgba(0, 0, 0, 0.3) 0px 4px 64px 0px"])).toBe(false);
   expect(sameChanges(["self boxShadow → rgba(0, 0, 0, 0) 0px 0px 0px 0px"], ["self boxShadow → none"])).toBe(true);
+});
+
+test("FID-18: inside a block, a ground one side lacks and a gap down that differs are listed, and scored nowhere", async () => {
+  const live = await collected(page("live"), LIVE);
+  const here = await collected(page("here", { ground: "transparent", under: "40px" }), HERE);
+  const score = scorePage(live, here, types);
+  expect(score.inner).toEqual([
+    { component: "Card", kind: "ground", live: "rgb(247, 247, 243)", here: "transparent", at: "AcardThecard'sline." },
+    { component: "Card", kind: "gap", live: "21 px", here: "45 px", at: 'above "The card\'s line."' },
+  ]);
+  expect(score.mismatches).toEqual([]);
+  expect([percent(score.components.Card!.color), percent(score.components.Card!.layout)]).toEqual([100, 100]);
 });

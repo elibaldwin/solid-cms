@@ -47,6 +47,19 @@
   line-height: var(--type-headlines-md-line-height);
 }
 
+/* The video banner's player (live's splash screen with showDuration): 8 px in, black at 70%, body-sm in the site's face. */
+.uf-video-start .uf-video-duration {
+  z-index: 1;
+  right: var(--spacing-base-L);
+  bottom: var(--spacing-base-L);
+  background: color-mix(in srgb, var(--palette-black) 70%, transparent);
+  color: var(--color-primary-on-dark);
+  font-family: var(--font-sans);
+  font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
+  line-height: var(--type-body-sm-line-height);
+}
+
 /* FeaturedVideo: its label, then the still and the words side by side from lg up. */
 .uf-featured-video[data-padded] {
   padding-bottom: var(--spacing-mXL);

@@ -1,4 +1,4 @@
-import type { Box, Collected, CollectedImage, CollectedRun } from "./collect";
+import type { Box, Collected, CollectedImage, CollectedLook, CollectedRun } from "./collect";
 import { offsetsInParent, type Offset } from "./offsets";
 
 // FID-3 and FID-4: pairs what the live site drew with what this one drew, and scores each component on type, color,
@@ -36,6 +36,16 @@ export interface Tally {
   keptPresence?: number;
 }
 
+/** FID-18: one difference inside a block, listed and not scored. */
+export interface Inner {
+  component: string;
+  kind: "ground" | "border" | "radius" | "gap";
+  live: string;
+  here: string;
+  /** Where: the words of the element, or the part the gap is above. */
+  at: string;
+}
+
 export interface Gap {
   above: [live: number | null, here: number | null];
   below: [live: number | null, here: number | null];
@@ -58,6 +68,8 @@ export interface PageScore {
   spills?: { component: string; kind: string; by: number }[];
   /** Blocks that sit higher or lower in their parent than live's, where the shift starts (reported, not scored). */
   offsets?: Offset[];
+  /** FID-18: what the scores don't see inside a block: its inner grounds, borders and corners, and its gaps down. */
+  inner?: Inner[];
 }
 
 /** How far a drawing shows past a box, on any side: what its clipping parents let show, not its whole box. */
@@ -116,6 +128,7 @@ interface Owner {
   block?: number;
   runs: CollectedRun[];
   images: CollectedImage[];
+  looks: CollectedLook[];
   /** Hidden behind a flag on the live site. */
   flagged: boolean;
 }
@@ -135,9 +148,9 @@ function owners(side: Collected, types: ReadonlyMap<string, string>, rules: read
     blockKey.push(key);
     let flagged = branches.has(nameOf(index));
     for (let at = block.parent; at !== null; at = side.blocks[at]!.parent) if (hiddenInside.has(nameOf(at)) || branches.has(nameOf(at))) flagged = true;
-    if (block.part === null && !DRAW_NOTHING.has(nameOf(index))) out.set(key, { key, component: nameOf(index), box: block.box, ground: block.ground, block: index, runs: [], images: [], flagged });
+    if (block.part === null && !DRAW_NOTHING.has(nameOf(index))) out.set(key, { key, component: nameOf(index), box: block.box, ground: block.ground, block: index, runs: [], images: [], looks: [], flagged });
   });
-  for (const part of side.parts) if (!out.has(`p:${part.name}`)) out.set(`p:${part.name}`, { key: `p:${part.name}`, component: part.name.startsWith("state:") ? part.name : `shell:${part.name}`, box: part.box, runs: [], images: [], flagged: false });
+  for (const part of side.parts) if (!out.has(`p:${part.name}`)) out.set(`p:${part.name}`, { key: `p:${part.name}`, component: part.name.startsWith("state:") ? part.name : `shell:${part.name}`, box: part.box, runs: [], images: [], looks: [], flagged: false });
   /** The owner of an item: its part, else its nearest block that draws something of its own. */
   const ownerOf = (part: string | null, block: number | null) => {
     if (part !== null) return out.get(`p:${part}`);
@@ -149,6 +162,7 @@ function owners(side: Collected, types: ReadonlyMap<string, string>, rules: read
   };
   for (const run of side.runs) ownerOf(run.part, run.block)?.runs.push(run);
   for (const image of side.images) ownerOf(image.part, image.block)?.images.push(image);
+  for (const look of side.looks ?? []) ownerOf(look.part, look.block)?.looks.push(look);
   return out;
 }
 
@@ -236,6 +250,94 @@ function relation(item: Box, before: Box | undefined): string {
 
 const empty = (): Tally => ({ type: [0, 0], color: [0, 0], layout: [0, 0], presence: [0, 0], interaction: [0, 0], extra: 0, instances: 0 });
 const px = (value: number) => `${value}px`;
+
+const INNER_GAP = 4;
+const NOTHING_DRAWN: Pick<CollectedLook, "bg" | "border"> = { bg: "transparent", border: ["none", "none", "none", "none"] };
+const sameSide = (a: string, b: string) => {
+  if (a === "none" || b === "none") return a === b;
+  const [wa, ...ca] = a.split(" ");
+  const [wb, ...cb] = b.split(" ");
+  return Math.abs(parseFloat(wa!) - parseFloat(wb!)) <= 0.5 && sameColor(ca.join(" "), cb.join(" "));
+};
+const borderText = (sides: CollectedLook["border"]) => (sides.every((side) => side === sides[0]) ? sides[0] : sides.join(" / "));
+
+/**
+ * FID-18: an owner's inner elements that draw, paired by their words (or their nearest worded parent's) and order. One
+ * drawn on one side only is listed where the other side shows its words: a link with no ground where live's has one.
+ */
+function innerLooks(result: PageScore, component: string, a: Owner, b: Owner): void {
+  const keyed = (looks: readonly CollectedLook[]) => {
+    const seen = new Map<string, number>();
+    return new Map(looks.map((look) => {
+      const n = seen.get(look.key) ?? 0;
+      seen.set(look.key, n + 1);
+      return [`${look.key}#${n}`, look] as const;
+    }));
+  };
+  const [live, here] = [keyed(a.looks), keyed(b.looks)];
+  const textOf = (owner: Owner) => words(owner.runs.map((run) => run.text).join(""));
+  const shows = { live: textOf(a), here: textOf(b) };
+  const push = (kind: Inner["kind"], x: string, y: string, at: string) => (result.inner ??= []).push({ component, kind, live: x, here: y, at: at.slice(0, 60) });
+  const pairs: [string, CollectedLook | undefined, CollectedLook | undefined][] = [];
+  const leftLive = new Map(live);
+  const leftHere = new Map(here);
+  for (const [key, x] of live) {
+    const y = here.get(key);
+    if (!y) continue;
+    pairs.push([key, x, y]);
+    leftLive.delete(key);
+    leftHere.delete(key);
+  }
+  // What their words don't pair, their place in the owner does: the same box, within 8 px.
+  const at = (look: CollectedLook, owner: Owner): Box => [look.box[0] - (owner.box?.[0] ?? 0), look.box[1] - (owner.box?.[1] ?? 0), look.box[2], look.box[3]];
+  for (const [key, x] of new Map(leftLive)) {
+    const found = [...leftHere].find(([, y]) => at(x, a).every((value, index) => Math.abs(value - at(y, b)[index]!) <= 8));
+    if (!found) continue;
+    pairs.push([key, x, found[1]]);
+    leftLive.delete(key);
+    leftHere.delete(found[0]);
+  }
+  for (const [key, x] of leftLive) pairs.push([key, x, undefined]);
+  for (const [key, y] of leftHere) pairs.push([key, undefined, y]);
+  for (const [key, x, y] of pairs) {
+    const words_ = key.replace(/#\d+$/, "");
+    // A block's root is scored already: with another root, or alone, it isn't listed.
+    const rootish = (look: CollectedLook | undefined) => !look || look.root === true;
+    if (rootish(x) && rootish(y)) continue;
+    if (!x || !y) {
+      if ((x ?? y)!.root || words_.startsWith("in:") || !words_) continue;
+      if (!(x ? shows.here : shows.live).includes(words_)) continue;
+    }
+    const [l, h] = [x ?? NOTHING_DRAWN, y ?? NOTHING_DRAWN];
+    if (!sameColor(l.bg, h.bg)) push("ground", l.bg, h.bg, words_);
+    if (!l.border.every((side, at) => sameSide(side, h.border[at]!))) push("border", borderText(l.border), borderText(h.border), words_);
+    if (x && y && Math.abs(parseFloat(x.radius) - parseFloat(y.radius)) > 1) push("radius", x.radius, y.radius, words_);
+  }
+}
+
+/**
+ * FID-18: an owner's paired parts in reading order, top to bottom: the distance down from each to the next below it,
+ * and from the owner's top and bottom edges to its first and last, where the two sides differ by 4 px or more.
+ */
+function innerGaps(result: PageScore, component: string, boxes: [Box | null, Box | null], items: (readonly [Box, Box, string])[]): void {
+  const [outerLive, outerHere] = boxes;
+  if (!outerLive || !outerHere || items.length === 0) return;
+  const sorted = [...items].sort((p, q) => p[0][1] - q[0][1]);
+  const bottom = (box: Box) => box[1] + box[3];
+  const push = (live: number, here: number, at: string) => {
+    if (Math.abs(live - here) >= INNER_GAP) (result.inner ??= []).push({ component, kind: "gap", live: `${Math.round(live)} px`, here: `${Math.round(here)} px`, at: at.slice(0, 60) });
+  };
+  const first = sorted[0]!;
+  push(first[0][1] - outerLive[1], first[1][1] - outerHere[1], `top, to "${first[2]}"`);
+  for (let i = 1; i < sorted.length; i++) {
+    const [prev, next] = [sorted[i - 1]!, sorted[i]!];
+    // Only the next part down on both sides: parts side by side, or in other columns, have no gap down between them.
+    if (next[0][1] < bottom(prev[0]) - 1 || next[1][1] < bottom(prev[1]) - 1) continue;
+    push(next[0][1] - bottom(prev[0]), next[1][1] - bottom(prev[1]), `above "${next[2]}"`);
+  }
+  const last = (side: 0 | 1) => Math.max(...sorted.map((item) => bottom(item[side])));
+  push(bottom(outerLive) - last(0), bottom(outerHere) - last(1), "bottom");
+}
 
 export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<string, string>, rules: readonly Rule[] = RULES): PageScore {
   const result: PageScore = { components: {}, mismatches: [], gaps: {}, showcases: {} };
@@ -337,6 +439,10 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
     }
     const imagePairs = alignImages(a.images, b.images);
     const images = imagePairs.length;
+    if (!quiet(component) && !a.flagged) {
+      innerLooks(result, component, a, b);
+      innerGaps(result, component, [a.box, b.box], [...pairs.map(([i, j]) => [a.runs[i]!.box, b.runs[j]!.box, a.runs[i]!.text] as const), ...imagePairs.map(([i, j]) => [a.images[i]!.box, b.images[j]!.box, `(${a.images[i]!.kind})`] as const)]);
+    }
     // MATCH-9: drawings that show past their block's or part's box, beyond as many as live's same block shows past its own
     // (a wave a short banner should cut; a row of cards that runs to the screen's edge on both sides isn't one).
     const pastHere = b.images.map((image) => ({ image, by: pastBox(image, b.box) })).filter(({ by }) => by > 4);
@@ -379,7 +485,7 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
   }
   // Live text that sits under no block or part (drawn by the live page around its content) can pair across the page too.
   const owned = new Set<CollectedRun>([...liveOwners.values()].flatMap((owner) => owner.runs));
-  const unowned: Owner = { key: "page", component: "page", box: null, runs: live.runs.filter((run) => !owned.has(run)), images: [], flagged: false };
+  const unowned: Owner = { key: "page", component: "page", box: null, runs: live.runs.filter((run) => !owned.has(run)), images: [], looks: [], flagged: false };
   for (const run of unowned.runs) leftLive.push({ run, owner: unowned });
   const branchNames = new Set(rules.flatMap((rule) => rule.branches ?? []));
   for (const [key, b] of hereOwners) {
