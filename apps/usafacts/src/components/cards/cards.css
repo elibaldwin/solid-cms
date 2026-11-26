@@ -169,11 +169,14 @@
   width: var(--spacing-icon-md);
   height: var(--spacing-icon-md);
 }
+/* As live's (callout.tsx): no gap; the eyebrow and title pb-XXS, the description none, Read more mt-XS. */
 .uf-callout-text {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-XXS);
   min-width: 0;
+}
+.uf-callout-text > :is(.uf-callout-pre, .uf-callout-title) {
+  padding-bottom: var(--spacing-XXS);
 }
 .uf-callout-title {
   font-size: var(--type-display-3-font-size);

@@ -84,7 +84,10 @@
   font-weight: var(--type-body-md-font-weight);
   line-height: var(--type-body-md-line-height);
 }
+/* Live's textarea is inline in its block label, so the label keeps a line's descent under it (159 px for a 150 px box). */
 textarea.uf-field-control {
+  display: inline-block;
+  vertical-align: baseline;
   min-height: 9.375rem;
   resize: none;
   field-sizing: content;
