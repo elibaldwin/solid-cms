@@ -1,11 +1,11 @@
-import { Image, type ImageAsset } from "@cms/solid/image";
-import { For, Show } from "solid-js";
+import { For } from "solid-js";
+import { Thumb } from "./cards";
 
 export interface Card {
   id: string;
   title?: string;
   path?: string;
-  articleCardImage?: ImageAsset;
+  articleCardImage?: unknown;
 }
 
 /** Each related page as a card: its image and title. */
@@ -16,11 +16,7 @@ export default function RelatedCards(props: { cards: readonly Card[] }) {
         {(card) => (
           <li>
             <a class="uf-card" href={card.path}>
-              <span class="uf-card-thumb" aria-hidden="true">
-                <Show when={card.articleCardImage?.url} fallback={<span class="uf-card-mark">USAFacts</span>}>
-                  <Image asset={card.articleCardImage} alt="" ratio="1:1" sizes="6.25rem" class="uf-card-image" />
-                </Show>
-              </span>
+              <Thumb card={card} class="uf-card-thumb" sizes="6.25rem" imageClass="uf-card-image" />
               <span class="uf-card-title">{card.title}</span>
             </a>
           </li>

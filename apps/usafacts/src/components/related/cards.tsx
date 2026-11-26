@@ -55,12 +55,15 @@ export function listingDate(date: string | undefined): string | undefined {
   return Number.isNaN(at.getTime()) ? undefined : new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(at);
 }
 
-/** The page's own image, or the site's mark where it has none. */
-function Thumb(props: { card: PageCard; class: string; sizes: string }) {
+/**
+ * The page's own image, or the site's mark where it has none: every card that draws a page's image reads it here, as the
+ * asset a query returns ({ asset }) or the image itself.
+ */
+export function Thumb(props: { card: { articleCardImage?: unknown }; class: string; sizes: string; imageClass?: string }) {
   return (
     <span class={props.class} aria-hidden="true">
       <Show when={imageOf(props.card.articleCardImage)} fallback={<span class="uf-card-mark">USAFacts</span>}>
-        {(image) => <Image asset={image()} alt="" ratio="1:1" sizes={props.sizes} />}
+        {(image) => <Image asset={image()} alt="" ratio="1:1" sizes={props.sizes} class={props.imageClass} />}
       </Show>
     </span>
   );

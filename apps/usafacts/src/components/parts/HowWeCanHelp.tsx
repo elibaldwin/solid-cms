@@ -4,6 +4,7 @@ import { RichText, type RichTextValue } from "@cms/solid/richtext";
 import { For, Show } from "solid-js";
 import { Arrow } from "../newsletter/newsletter";
 import { publicHref } from "../../links";
+import { imageOf } from "../guide/anchor";
 import { SearchCardButton } from "../search/SearchCard";
 
 interface Card {
@@ -32,10 +33,6 @@ const MAX = 3;
 const COLORS = new Set(["Indigo", "Green", "Yellow", "Blue", "Olive", "Purple"]);
 
 const colorOf = (group: Group | undefined) => (COLORS.has(group?.color ?? "") ? group!.color!.toLowerCase() : "indigo");
-const imageOf = (value: Card["image"]): ImageAsset | undefined => {
-  const asset = value && "asset" in value ? value.asset : (value as ImageAsset | undefined);
-  return asset?.url ? asset : undefined;
-};
 /** The kinds drawn here: a basic card, or the search card. Another kind isn't shown, as on the live site. */
 const drawn = (card: Card) => !card.kind || card.kind === "Basic" || card.kind === "Search";
 
