@@ -114,7 +114,7 @@
   color: inherit;
   cursor: pointer;
 }
-.uf-picker-search {
+.uf-picker-search:not([hidden]) {
   display: flex;
   flex: 1;
   align-items: center;
@@ -218,6 +218,37 @@
 }
 .uf-picker-go {
   visibility: hidden;
+}
+/* A row's name with its subtitle under it, and the panel's notes, as live's (body-sm, the secondary text). */
+.uf-picker-name {
+  flex: 1;
+}
+.uf-picker-sub {
+  display: block;
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
+  line-height: var(--type-body-sm-line-height);
+}
+.uf-picker-note,
+.uf-picker-overflow,
+.uf-picker-none {
+  margin: var(--spacing-M) 0 0;
+  color: var(--color-secondary-on-white);
+  font-size: var(--type-body-sm-font-size);
+  font-weight: var(--type-body-sm-font-weight);
+  line-height: var(--type-body-sm-line-height);
+}
+.uf-picker-none:not([hidden]) {
+  display: flex;
+  gap: var(--spacing-base-L);
+}
+.uf-picker-none .uf-icon {
+  flex: none;
+  margin-top: var(--spacing-base-S);
+}
+.uf-picker-results .uf-picker-panel ul {
+  margin-top: var(--spacing-M);
 }
 @media (--breakpoint-md) {
   .uf-picker-sheet .uf-picker-head {

@@ -1,11 +1,25 @@
 import type { JSX } from "@solidjs/web";
 import { createUniqueId, For, Show } from "solid-js";
 import { Icon } from "../../icons/Icon";
+import { PICKER_SCRIPT, scriptJson, type PlaceBlock } from "./places";
 
-/** A list in a picker: its heading, when the list is grouped, and the pages it goes to. */
+/** A choice in a picker's list: the name its row shows, its page, and a line under the name. */
+export interface PickItem {
+  name: string;
+  path: string;
+  sub?: string;
+}
+/** A section of a picker's list: its heading, its choices, how many of its kind there are in all, and whether it starts open. */
 export interface PickGroup {
   kind?: string;
-  items: { name: string; path: string }[];
+  items: PickItem[];
+  total?: number;
+  open?: boolean;
+}
+/** What the panel says when nothing matches: its first words, set apart, and the rest. */
+export interface PickMissing {
+  lead: string;
+  rest: string;
 }
 
 /** The stored title around its picked part, the span the site marks `page-selector`, as text. */
@@ -14,7 +28,31 @@ export function titleParts(titleHtml: string | undefined): { before: string; pic
   return match ? { before: unescape(match[1]!), picked: unescape(match[2]!), after: unescape(match[3]!) } : undefined;
 }
 
-/** A picker's list, each item a link to its page, under its group's heading. */
+const capital = (text: string) => (text ? text[0]!.toUpperCase() + text.slice(1) : text);
+
+function PickRow(props: { item: PickItem; current?: string }): JSX.Element {
+  const here = () => props.item.name === props.current;
+  return (
+    <li>
+      <a href={props.item.path} aria-current={here() ? "page" : undefined}>
+        <span class="uf-picker-name">
+          <span class="uf-picker-label">{props.item.name}</span>
+          <Show when={props.item.sub}>
+            <span class="uf-picker-sub">{props.item.sub}</span>
+          </Show>
+        </span>
+        <Show when={here()} fallback={<Icon name="arrow-right-16" class="uf-picker-go" />}>
+          <Icon name="checkmark-16" />
+        </Show>
+      </a>
+    </li>
+  );
+}
+
+/**
+ * A picker's first list (PLACES-1), each choice a link to its page, under its section's heading. A section that holds
+ * fewer than its kind's total says how many there are and that the search finds them, where there is a search.
+ */
 export function PickerPanel(props: { groups: readonly PickGroup[]; label: string; current?: string }): JSX.Element {
   // The live picker (picker-search-modal.tsx): each group a section that folds under its name, each choice a row over a
   // hairline, the current one checked and the others showing an arrow under the pointer.
@@ -22,25 +60,20 @@ export function PickerPanel(props: { groups: readonly PickGroup[]; label: string
     <nav class="uf-picker-panel" aria-label={props.label}>
       <For each={props.groups}>
         {(group) => (
-          <details class="uf-picker-group" open>
+          <details class="uf-picker-group" open={group.open ?? true}>
             <summary class="uf-picker-kind">
-              {group.kind || "All"}
+              {capital(group.kind || "All")}
               <Icon name="arrow-up-inline" class="uf-picker-fold" />
             </summary>
             <ul>
-              <For each={group.items}>
-                {(item) => (
-                  <li>
-                    <a href={item.path} aria-current={item.name === props.current ? "page" : undefined}>
-                      <span>{item.name}</span>
-                      <Show when={item.name === props.current} fallback={<Icon name="arrow-right-16" class="uf-picker-go" />}>
-                        <Icon name="checkmark-16" />
-                      </Show>
-                    </a>
-                  </li>
-                )}
-              </For>
+              <For each={group.items}>{(item) => <PickRow item={item} current={props.current} />}</For>
             </ul>
+            <Show when={(group.total ?? 0) > group.items.length}>
+              <p class="uf-picker-note" data-script-only hidden>
+                <span class="uf-picker-note-lead">Looking for another {group.kind}? </span>
+                We have {group.total} {group.kind} pages—use the search bar to find yours!
+              </p>
+            </Show>
           </details>
         )}
       </For>
@@ -48,13 +81,24 @@ export function PickerPanel(props: { groups: readonly PickGroup[]; label: string
   );
 }
 
+const hashOf = (text: string) => {
+  let hash = 0;
+  for (let at = 0; at < text.length; at++) hash = (Math.imul(hash, 31) + text.charCodeAt(at)) | 0;
+  return (hash >>> 0).toString(36);
+};
+
 /**
  * The live picker's dialog (picker-search-modal.tsx): the left panel, its close ring, back and search, and the list.
- * The title's picker and the location card open the same one.
+ * The title's picker and the location card open the same one. With script, typing in its field (PLACES-2) draws a row
+ * for each match, from the question's places (`places`) or, in a short list, from its own rows; without script the
+ * field isn't offered (PLACES-4). A page carries the places and the script once.
  */
-export function PickerSheet(props: { id: string; groups: readonly PickGroup[]; label: string; current?: string; hint?: string }): JSX.Element {
+export function PickerSheet(props: { id: string; groups: readonly PickGroup[]; label: string; current?: string; hint?: string; places?: PlaceBlock; missing?: PickMissing }): JSX.Element {
+  const data = () => (props.places ? scriptJson(props.places) : undefined);
+  const dataId = () => (data() ? `uf-places-${hashOf(data()!)}` : undefined);
+  const missing = () => props.missing ?? { lead: "Sorry, nothing in this list matches", rest: ". Try another name." };
   return (
-    <dialog id={props.id} class="uf-modal uf-picker-sheet" data-side="left" data-size="panel" closedby="any" aria-label={props.label}>
+    <dialog id={props.id} class="uf-modal uf-picker-sheet" data-side="left" data-size="panel" closedby="any" aria-label={props.label} data-places={dataId()}>
       <div class="uf-modal-head uf-picker-head">
         <span />
         <button type="button" class="uf-modal-close" data-look="ring" command="close" commandfor={props.id} aria-label="Close">
@@ -65,16 +109,48 @@ export function PickerSheet(props: { id: string; groups: readonly PickGroup[]; l
         <button type="button" class="uf-picker-back" command="close" commandfor={props.id} aria-label="Back">
           <Icon name="arrow-left-22" />
         </button>
-        <label class="uf-picker-search">
+        <label class="uf-picker-search" data-script-only hidden>
           <Icon name="search-22" />
-          <input type="text" size={1} placeholder={props.hint || searchHint(props.groups)} aria-label="Search" />
+          <input type="text" size={1} placeholder={props.hint || searchHint(props.groups)} aria-label="Search" autocomplete="off" />
         </label>
       </div>
       <div class="uf-modal-main">
         <div class="uf-modal-body uf-picker-body">
           <PickerPanel groups={props.groups} label={props.label} current={props.current} />
+          <div class="uf-picker-results" hidden>
+            <nav class="uf-picker-panel" aria-label="Matches">
+              <ul />
+            </nav>
+            <p class="uf-picker-overflow" hidden>
+              <span>0</span> more match. Type more of the name to narrow the list.
+            </p>
+            <p class="uf-picker-none" hidden>
+              <Icon name="globe-16" />
+              <span>
+                <span class="uf-picker-note-lead">{missing().lead}</span>
+                {missing().rest}
+              </span>
+            </p>
+          </div>
+          <ul class="uf-picker-model" hidden>
+            <li>
+              <a href={props.groups[0]?.items[0]?.path ?? "/"}>
+                <span class="uf-picker-name">
+                  <span class="uf-picker-label" />
+                  <span class="uf-picker-sub" />
+                </span>
+                <Icon name="arrow-right-16" class="uf-picker-go" />
+              </a>
+            </li>
+          </ul>
         </div>
       </div>
+      <Show when={data()}>
+        {/* oxlint-disable-next-line solid/no-innerhtml -- JSON with <, > and & escaped. */}
+        <script type="application/json" id={dataId()} data-once={dataId()} innerHTML={data()} />
+      </Show>
+      {/* oxlint-disable-next-line solid/no-innerhtml -- the app's own script. */}
+      <script data-once="uf-picker-script" innerHTML={PICKER_SCRIPT} />
     </dialog>
   );
 }
@@ -85,7 +161,7 @@ export function PickerSheet(props: { id: string; groups: readonly PickGroup[]; l
  * right, as the live title opens its dialog, so the title stays one run of text. With no list, the title.
  */
 
-export default function TitlePicker(props: { titleHtml?: string; title?: string; groups: readonly PickGroup[]; label: string }): JSX.Element {
+export default function TitlePicker(props: { titleHtml?: string; title?: string; groups: readonly PickGroup[]; label: string; hint?: string; places?: PlaceBlock; missing?: PickMissing }): JSX.Element {
   const parts = () => titleParts(props.titleHtml);
   const id = createUniqueId();
   const sheet = `uf-pick-${id}`;
@@ -108,7 +184,7 @@ export default function TitlePicker(props: { titleHtml?: string; title?: string;
           </button>
         </span>
       </label>
-      <PickerSheet id={sheet} groups={props.groups} label={props.label} current={parts()!.picked.trim()} />
+      <PickerSheet id={sheet} groups={props.groups} label={props.label} current={parts()!.picked.trim()} hint={props.hint} places={props.places} missing={props.missing} />
       {parts()!.after}
     </Show>
   );
@@ -116,7 +192,7 @@ export default function TitlePicker(props: { titleHtml?: string; title?: string;
 
 /** What the search field asks for: the kind of choice the list holds, as the live field's placeholder names it. */
 function searchHint(groups: readonly PickGroup[]): string {
-  const kind = groups.findLast((group) => group.kind && group.kind !== "Top locations")?.kind;
+  const kind = groups.findLast((group) => group.kind)?.kind;
   return kind ? kind[0]!.toUpperCase() + kind.slice(1) : "Search";
 }
 

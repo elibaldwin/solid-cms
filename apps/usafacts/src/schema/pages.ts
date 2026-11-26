@@ -133,11 +133,11 @@ export const pages = [
       url: f.text({ group: "Legacy" }),
     },
     queries: {
-      // PICK-1: every place that answers the question (3,733 at most), with only what the picker and a table's row links show.
+      // PICK-1, PLACES: every place that answers the question (3,733 at most), with what the picker shows and searches and a table's row links show.
       siblings: f.query("answer-page", {
         select: {
           path: true,
-          geoLocation: { name: true, displayName: true, displayNameAbbreviated: true, type: true, typeDisplayName: true },
+          geoLocation: { name: true, displayName: true, displayNameAbbreviated: true, displaySubtitle: true, alternateNames: true, type: true, typeDisplayName: true },
         },
         where: { question: { page: "question" } },
         orderBy: { path: "asc" },

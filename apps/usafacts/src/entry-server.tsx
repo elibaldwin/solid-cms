@@ -6,7 +6,7 @@ import { setBlockMarks } from "@cms/solid";
 import manifest from "virtual:solid-manifest";
 import App, { layoutBlocks } from "./App";
 import { fonts, siteCss } from "./design/css";
-import { withIconSprite } from "./icons/sprite";
+import { finishPage } from "./finish";
 
 // FID-1: the fidelity tool's server marks each block and each part of the shell; readers' servers don't. It loads every
 // component first: a component's first render before its code has loaded comes out in a form the mark can't be put on.
@@ -27,5 +27,5 @@ export const render = createRenderer({
   // In development the stylesheet is imported afresh for each request, so a CSS edit shows on the next one.
   baseCss: import.meta.env.DEV ? async () => blocksCss + (await import("./design/css")).siteCss() : blocksCss + siteCss(),
   preload: fonts(),
-  finishHtml: withIconSprite,
+  finishHtml: finishPage,
 });

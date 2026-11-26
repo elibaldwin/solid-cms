@@ -41,6 +41,22 @@ test("PICK-2: an explainer's agency lists the agencies its question is answered 
   await expect(page).toHaveURL(/\/explainers\/harbor-office\/agency\/lighthouse-service$/);
 });
 
+test("PLACES-2: an explainer's short pickers filter their own list as the reader types", async ({ page }, testInfo) => {
+  ready(testInfo.project.name);
+  await page.goto("/explainers/harbor-office/agency/tide-office");
+  await page.getByRole("heading", { level: 1 }).getByRole("button", { name: /^Choose/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Choose an agency" });
+  const field = sheet.getByRole("textbox", { name: "Search" });
+  await field.fill("lighthouse");
+  const matches = sheet.getByRole("navigation", { name: "Matches" });
+  await expect(matches.getByRole("link")).toHaveText(["Lighthouse Service (LS)"]);
+  await field.fill("bouy");
+  await expect(matches.getByRole("link")).toHaveText(["Buoy Bureau (BB)"]);
+  await expect(matches.getByRole("link")).toHaveAttribute("href", /\/explainers\/harbor-office\/agency\/buoy-bureau$/);
+  await field.fill("zzzz");
+  await expect(sheet.getByText("Sorry, nothing in this list matches. Try another name.")).toBeVisible();
+});
+
 test("PICK-2: an explainer's other picker groups its pages by type, in counting order, under the type it names", async ({ page }, testInfo) => {
   ready(testInfo.project.name);
   await page.goto("/explainers/harbor-article/2");
@@ -96,6 +112,8 @@ test("PICK-1, MATCH-8: the location picker as a card opens the title picker's pa
   await expect(open).toBeFocused();
   await open.click();
   const places = card.getByRole("navigation", { name: "Choose a location" });
+  // A county section starts folded, as live's (PLACES-1).
+  await places.locator("summary", { hasText: "County" }).click();
   await expect(places.getByRole("link")).toHaveText(["Gull Bay", "Port Wren"]);
   await places.getByRole("link", { name: "Gull Bay" }).click();
   await expect(page).toHaveURL(/\/answers\/moorings\/gull-bay$/);

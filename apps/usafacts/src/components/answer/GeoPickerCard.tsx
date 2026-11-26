@@ -1,5 +1,6 @@
 import { createUniqueId, Show } from "solid-js";
-import { placeGroups, placeKinds } from "./LocationPicker";
+import { placeMissing } from "./LocationPicker";
+import { placeBlock, placeKinds, placeSections } from "./places";
 import { PickerSheet } from "./TitlePicker";
 import { Icon } from "../../icons/Icon";
 
@@ -8,11 +9,9 @@ import { Icon } from "../../icons/Icon";
  * the question is answered for, in the title picker's panel (MATCH-8). No script: an invoker command. With one place, there is no card.
  */
 export default function GeoPickerCard(props: { siblings?: unknown; top?: unknown; id?: string; class?: string }) {
-  const groups = () => placeGroups(props.siblings, props.top);
-  const places = () => new Set(groups().flatMap((group) => group.items.map((item) => item.path))).size;
+  const groups = () => placeSections(props.siblings, props.top);
+  const places = () => groups().reduce((sum, group) => sum + (group.total ?? group.items.length), 0);
   const kinds = () => placeKinds(props.siblings);
-  // The live card's list has the places by kind, without the top ones the title's list leads with.
-  const listGroups = () => placeGroups(props.siblings, undefined).map((group) => ({ ...group, kind: group.kind && group.kind[0]!.toUpperCase() + group.kind.slice(1) }));
   const sheet = `uf-pick-card-${createUniqueId()}`;
   return (
     <Show when={places() > 1}>
@@ -23,7 +22,7 @@ export default function GeoPickerCard(props: { siblings?: unknown; top?: unknown
           <Icon name="search-22" class="uf-btn-icon" />
           <span>Find new location</span>
         </button>
-        <PickerSheet id={sheet} groups={listGroups()} label="Choose a location" hint={kinds() ? kinds()[0]!.toUpperCase() + kinds().slice(1) : undefined} />
+        <PickerSheet id={sheet} groups={groups()} label="Choose a location" hint={kinds() ? kinds()[0]!.toUpperCase() + kinds().slice(1) : undefined} places={placeBlock(props.siblings)} missing={placeMissing(props.siblings)} />
       </div>
     </Show>
   );

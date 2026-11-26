@@ -1372,3 +1372,18 @@ The page's finished HTML gives every icon drawn more than once one `<symbol>` in
 | Answer pages, median of an 80-page sample (p90) | 4,060,777 (4,661,755) | 1,435,746 (1,603,861) |
 
 The page cache then holds about 22 answer pages in its 64 MB, against about 8 before; a page drawn again still takes about 106 ms (p90 125 ms), against 4 ms from the cache. The fidelity quick run is unchanged (91 components meet FID-10 at 1280, 97 at 390), once the tool reads a use as its symbol's shapes for hover and focus: before that, six components' interaction read the use's inherited fill, which a hover doesn't change.
+
+## v8 — M46: the place picker's first list and search (PLACES)
+
+On a production build of the full import, the largest question (3,733 places), Cook County's page:
+
+| | Before | After |
+| --- | --- | --- |
+| The page's HTML | 1,624,683 | 594,254 |
+| The picker's dialog | 1,197,330 | 165,143 |
+| Rows drawn in the first list | 3,733 | 73 (the country, 51 states, ten counties, ten metro areas, a territory) |
+| The question's places as data | none | 122,279 characters, 26,805 gzipped |
+
+A place's slug follows from the name its row shows for 3,659 of the 3,688 with a place (98.2%); the 29 others carry theirs (names whose apostrophes and hyphens the address drops: O'Brien, Miami-Dade, St. Mary's). Typing, in headless Chrome on that page: each keystroke is searched and drawn in 0.6 to 10 ms (c 6.5, coun 10.1, county 5.1, seatle 6.9, king county wa 4.3), so typing is immediate. 93 answer pages in 4 questions have no place behind them and are left out of the picker (DECISIONS 0163).
+
+Fidelity (quick run, then the card again): state:title-picker went from 98.7 to 100 presence at both widths, state:picker-card meets at both, and GeoPickerCard is as before (meets at 390; its 1280 layout miss predates this). Nothing else moved.
