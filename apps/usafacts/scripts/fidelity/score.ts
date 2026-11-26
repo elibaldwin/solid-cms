@@ -73,7 +73,7 @@ export interface PageScore {
 }
 
 /** How far a drawing shows past a box, on any side: what its clipping parents let show, not its whole box. */
-export function pastBox(image: CollectedImage, box: Box | null): number {
+export function pastBox(image: { box: Box; visible?: Box }, box: Box | null): number {
   if (!box) return 0;
   const seen = image.visible ?? image.box;
   if (seen[2] <= 0 || seen[3] <= 0) return 0;
@@ -517,8 +517,11 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
     }
     // MATCH-9: drawings that show past their block's or part's box, beyond as many as live's same block shows past its own
     // (a wave a short banner should cut; a row of cards that runs to the screen's edge on both sides isn't one).
-    const pastHere = b.images.map((image) => ({ image, by: pastBox(image, b.box) })).filter(({ by }) => by > 4);
-    const pastLive = a.images.filter((image) => pastBox(image, a.box) > 4).length;
+    // Text counts too: the answer carousel's faint facts once escaped their section (28011e6).
+    // An opened surface's text lies over the page by design, away from what opened it.
+    const drawn = (owner: Owner) => [...owner.images, ...(component.startsWith("state:") ? [] : owner.runs.map((run) => ({ kind: "text", box: run.box, ...(run.visible ? { visible: run.visible } : {}) })))];
+    const pastHere = drawn(b).map((image) => ({ image, by: pastBox(image, b.box) })).filter(({ by }) => by > 4);
+    const pastLive = drawn(a).filter((image) => pastBox(image, a.box) > 4).length;
     for (const { image, by } of pastHere.sort((x, y) => y.by - x.by).slice(0, Math.max(0, pastHere.length - pastLive))) (result.spills ??= []).push({ component, kind: image.kind, by: Math.round(by) });
     let imageBefore: [Box | undefined, Box | undefined] = [undefined, undefined];
     for (const [i, j] of imagePairs) {

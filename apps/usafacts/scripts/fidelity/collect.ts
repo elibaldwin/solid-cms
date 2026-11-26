@@ -35,6 +35,8 @@ export interface CollectedRun {
   deco: string;
   /** How its glyphs are smoothed (-webkit-font-smoothing): unsmoothed text looks heavier at the same weight. */
   smooth: string;
+  /** What of it shows, where a parent that hides its overflow cuts it; absent when all of it shows. */
+  visible?: Box;
   /** Which item of a list (options.items) it is in, counted in page order, so lists that differ can pair by place. */
   item?: number;
   /** Inside stored rich text (this site's side): where an owner's decision on rich text applies (FID-11). */
@@ -123,6 +125,8 @@ export function collect(options: CollectOptions): Collected {
         [left, top, right, bottom] = [Math.max(left, clip.left), Math.max(top, clip.top), Math.min(right, clip.right), Math.min(bottom, clip.bottom)];
       }
       if (placesIt) absolute = style.position === "absolute";
+      // An absolute parent takes what it holds with it: from there up, only its containing block cuts.
+      else if (!absolute && style.position === "absolute") absolute = true;
     }
     if (left === rect.left && top === rect.top && right === rect.right && bottom === rect.bottom) return {};
     return { visible: [round(left + scrollX), round(top + scrollY), round(Math.max(0, right - left)), round(Math.max(0, bottom - top))] };
@@ -455,6 +459,7 @@ export function collect(options: CollectOptions): Collected {
       smooth: style.getPropertyValue("-webkit-font-smoothing") || "auto",
       ...(element.closest(".cms-rich-text, .uf-rich-text") ? { rich: true } : {}),
       ...(itemOf(element) !== undefined ? { item: itemOf(element)! } : {}),
+      ...visibleOf(element, rect),
     };
     const container = containerOf(element);
     const key = [run.block, run.part, run.item, run.family, run.size, run.weight, run.lh, run.ls, run.case, run.style, run.color, run.deco, run.smooth].join("|");
@@ -467,6 +472,9 @@ export function collect(options: CollectOptions): Collected {
       const bottom = Math.max(merged.bottom, rect.bottom);
       last.rect = new DOMRect(left, top, right - left, bottom - top);
       last.run.box = boxOf(last.rect);
+      const seen = visibleOf(element, last.rect).visible;
+      if (seen) last.run.visible = seen;
+      else delete last.run.visible;
       continue;
     }
     runs.push(run);

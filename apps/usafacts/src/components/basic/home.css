@@ -183,7 +183,9 @@
   align-items: flex-start;
   gap: var(--spacing-L);
 }
+/* The faint facts are laid over the stage, so it holds them: its section clips what passes its edges. */
 .uf-answer-carousel-stage {
+  position: relative;
   display: grid;
   flex: 1;
   min-width: 0;
