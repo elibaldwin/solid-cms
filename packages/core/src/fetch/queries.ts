@@ -70,6 +70,8 @@ const valuesOf = (json: string, key?: string) => {
 function listSql(value: QueryList_, inputs: QueryInputs): { sql: string; fixed: boolean } {
   if (Array.isArray(value)) return { sql: `array[${value.map((each) => literal(String(each))).join(", ") || "null"}]::text[]`, fixed: true };
   if ("page" in value) return { sql: valuesOf(inputs.pageJson(value.page)), fixed: true };
+  // A parameter of the address is a list of its one value; an address without it doesn't filter.
+  if ("url" in value) return { sql: valuesOf(`(${inputs.url}->${literal(value.url)})`), fixed: false };
   // A list of objects gives one key of each: the addresses in a list of links.
   const prop = value as { prop: string; only?: readonly string[]; key?: string };
   const sql = valuesOf(`b.value->'props'->${literal(prop.prop)}`, prop.key);
@@ -165,7 +167,7 @@ function resultSql(cx: Compile, config: Config, site: QuerySite, stage: Stage, i
   };
   if (query.targets.length <= 1) {
     const listed = cx.alias();
-    const items = `(select coalesce(jsonb_agg(x.data order by x.rn), '[]'::jsonb) from (select ${projectionObject(cx, projectionOf(query.target), listed, stage)} as data, row_number() over (order by ${orderSql(cx, config, site, listed, stage, inputs)}) as rn from ${quote(tableName(query.target))} ${listed} where ${whereSql(cx, config, site, listed, stage, inputs)} order by ${orderSql(cx, config, site, listed, stage, inputs)} limit lim.n offset (pg.n - 1) * lim.n) x)`;
+    const items = `(select coalesce(jsonb_agg(x.data order by x.rn), '[]'::jsonb) from (select ${projectionObject(cx, projectionOf(query.target), listed, stage)} as data, row_number() over (order by ${orderSql(cx, config, site, listed, stage, inputs)}) as rn from ${quote(tableName(query.target))} ${listed} where ${whereSql(cx, config, site, listed, stage, inputs)} order by ${orderSql(cx, config, site, listed, stage, inputs)} ${windowSql(query)}) x)`;
     return { items, total: count(query.target) };
   }
   const keys = Object.entries(query.orderBy);
@@ -184,7 +186,7 @@ function resultSql(cx: Compile, config: Config, site: QuerySite, stage: Stage, i
   });
   // The page of entries and how many there are in all, from one pass over them; past the last page, counted apart.
   const found = cx.alias();
-  const lateral = `cross join lateral (select coalesce(jsonb_agg(case x.type ${projected.join(" ")} end order by x.rn), '[]'::jsonb) as items, max(x.total)::int as total from (select u.type, u.id, u.stage, row_number() over (order by ${order}) as rn, count(*) over () as total from (${branches.join(" union all ")}) u order by ${order} limit lim.n offset (pg.n - 1) * lim.n) x) ${found}`;
+  const lateral = `cross join lateral (select coalesce(jsonb_agg(case x.type ${projected.join(" ")} end order by x.rn), '[]'::jsonb) as items, max(x.total)::int as total from (select u.type, u.id, u.stage, row_number() over (order by ${order}) as rn, count(*) over () as total from (${branches.join(" union all ")}) u order by ${order} ${windowSql(query)}) x) ${found}`;
   return { items: `${found}.items`, total: `coalesce(${found}.total, ${query.targets.map(count).join(" + ")})`, lateral };}
 
 /**
@@ -210,6 +212,12 @@ export function queriesSql(cx: Compile, config: Config, stage: Stage, inputs: Qu
   return `(select coalesce(jsonb_agg(q.result), '[]'::jsonb) from (${selects.join(" union all ")}) q)`;
 }
 
+/** The most pages a "load more" list adds up: its later pages are its last one. */
+export const MORE_PAGES = 50;
+
+/** The rows of a query's page: one page of them, or with `pageMore` every page up to it. */
+const windowSql = (query: QueryShape) => (query.pageMore ? `limit lim.n * least(pg.n, ${MORE_PAGES})` : "limit lim.n offset (pg.n - 1) * lim.n");
+
 export interface QueryRow {
   block: string;
   prop: string;
@@ -227,6 +235,9 @@ export const toQueryResult = (row: QueryRow, params: Record<string, string> = {}
   pages: row.limit > 0 ? Math.ceil(row.total / row.limit) : 0,
   params,
 });
+
+/** The URL's parameters one query reads, as the address gave them: what a list keeps when it links to its next page. */
+export const urlParamsGiven = (query: QueryShape, url: Readonly<Record<string, string>>): Record<string, string> => Object.fromEntries(urlParamsOf(query).flatMap((name) => (url[name] ? [[name, url[name]]] : [])));
 
 /** The URL parameters one query reads: its page parameter and those its conditions take values from. */
 function urlParamsOf(query: QueryShape): string[] {
@@ -247,8 +258,7 @@ export function applyQueryRows(config: Pick<CmsConfig, "components">, blocks: Bl
       }
       if (!isQuery(field)) continue;
       const row = byBlock.get(`${block.id}/${prop}`);
-      const params = Object.fromEntries(urlParamsOf(field.query).flatMap((name) => (url[name] ? [[name, url[name]]] : [])));
-      block.props[prop] = row ? toQueryResult(row, params) : emptyQueryResult();
+      block.props[prop] = row ? toQueryResult(row, urlParamsGiven(field.query, url)) : emptyQueryResult();
     }
   }
 }

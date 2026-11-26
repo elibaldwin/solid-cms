@@ -7,10 +7,10 @@ import type { Stage } from "../schema/names";
 import { extractExternal, extractRefs } from "../content/refs";
 import { externalSlots, resolveExternal, type ExternalSources } from "./external";
 import { planPageFetch, planRefResolve, type GlobalSelect } from "./plan";
-import { applyQueryRows, toQueryResult, type QueryRow } from "./queries";
+import { applyQueryRows, toQueryResult, urlParamsGiven, type QueryRow } from "./queries";
 import { PAGE_BLOCK } from "../schema/queries";
 import { queryTags } from "../cache/tags";
-import type { QueryList } from "../schema/fields";
+import { isQuery, type QueryList } from "../schema/fields";
 
 export interface FetchedPage {
   id: string;
@@ -137,7 +137,14 @@ export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSo
       // Queries are answered by the id a block has once fragments are filled in, so they are placed after that.
       const queries = rows[0]?.queries ?? [];
       // The page type's own queries: one result each, for the page and for the blocks that read them.
-      const pageQueries = Object.fromEntries(queries.filter((row) => row.block === PAGE_BLOCK).map((row) => [row.prop, toQueryResult(row)]));
+      const pageQueries = Object.fromEntries(
+        queries
+          .filter((row) => row.block === PAGE_BLOCK)
+          .map((row) => {
+            const field = raw ? config.pages.get(raw.type)?.queries?.[row.prop] : undefined;
+            return [row.prop, toQueryResult(row, field && isQuery(field) ? urlParamsGiven(field.query, url) : {})];
+          }),
+      );
       const trees = [data.blocks as Block[], ...Object.values(standalone)];
       for (const tree of trees) {
         for (const tag of queryTags(config, tree, { url, page: raw ? { ...raw.fields, id: raw.id } : {} })) deps.add(tag);

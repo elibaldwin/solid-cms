@@ -13,6 +13,10 @@ const index = page("tagIndex", {
   queries: {
     tagged: f.query("story", { select: { title: true }, where: { tags: { hasAny: { page: "tag" } } }, orderBy: { title: "asc" }, limit: 10 }),
     all: f.query("story", { select: { title: true }, where: { tags: { hasAll: { page: "tag" } } }, orderBy: { title: "asc" }, limit: 10 }),
+    // LIST-1: narrowed by a tag in the address, as a topic listing's filter is.
+    narrowed: f.query("story", { select: { title: true }, where: { tags: { hasAny: { url: "filter" } } }, orderBy: { title: "asc" }, limit: 10 }),
+    // LIST-1: a listing's "load more", whose page N holds pages 1 to N.
+    more: f.query("story", { select: { title: true }, orderBy: { title: "asc" }, limit: 1, page: { url: "page", more: true } }),
   },
 });
 const config = defineConfig({ pages: [story, index], components: [comp("Tagged", { list: f.pageQuery("tagged") })] });
@@ -38,4 +42,23 @@ test("SHELL-7: a query filters by a list field of the page, in one read, and a p
   expect(await titles("/tags/both", "tagged")).toEqual(["Ebb", "Flow"]);
   expect(await titles("/tags/both", "all")).toEqual(["Flow"]);
   expect(await titles("/tags/none", "tagged")).toEqual([]);
+});
+
+test("LIST-1: a list condition can take its value from the address, and an address without it doesn't filter", async () => {
+  const narrowed = async (url: Record<string, string>) => ((await ctx.cms.fetchPage("/tags/none", { url })).page!.queries!.narrowed as { items: { title: string }[]; params?: Record<string, string> });
+  expect((await narrowed({ filter: "moon" })).items.map((item) => item.title)).toEqual(["Flow"]);
+  expect((await narrowed({ filter: "tides" })).items.map((item) => item.title)).toEqual(["Ebb", "Flow"]);
+  expect((await narrowed({ filter: "tides" })).params).toEqual({ filter: "tides" });
+  expect((await narrowed({})).items.map((item) => item.title)).toEqual(["Calm", "Ebb", "Flow", "Gale"]);
+  expect((await narrowed({ filter: "" })).items).toHaveLength(4);
+  expect((await narrowed({ filter: "nothing" })).items).toEqual([]);
+});
+
+test("LIST-1: a list whose pages add up holds every item up to the page asked for", async () => {
+  const more = async (page?: string) => (await ctx.cms.fetchPage("/tags/none", { url: page ? { page } : {} })).page!.queries!.more as { items: { title: string }[]; page: number; pages: number; params?: Record<string, string> };
+  expect((await more()).items.map((item) => item.title)).toEqual(["Calm"]);
+  const second = await more("2");
+  expect(second.items.map((item) => item.title)).toEqual(["Calm", "Ebb"]);
+  expect([second.page, second.pages, second.params]).toEqual([2, 4, { page: "2" }]);
+  expect((await more("9")).items).toHaveLength(4);
 });

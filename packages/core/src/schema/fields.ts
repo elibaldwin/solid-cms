@@ -339,7 +339,7 @@ export type QueryValue = string | number | boolean | null | QuerySource;
  * A list of values: written out, a list prop's, or a list field of the page's own (NEEDS-2). A list prop of objects gives
  * one `key` of each; a dotted key ("cards.url") reads through the lists inside them.
  */
-export type QueryList_ = readonly (string | number | boolean)[] | { prop: string; only?: readonly string[]; key?: string } | { page: string };
+export type QueryList_ = readonly (string | number | boolean)[] | { prop: string; only?: readonly string[]; key?: string } | { page: string } | { url: string };
 /**
  * A comparison on one field of the queried type. A bare value means equality. `has` is for list-of-reference fields;
  * `in` takes a list, as do `hasAny` and `hasAll` on list fields (NEEDS-2).
@@ -400,6 +400,8 @@ export interface QueryShape {
   limit: number | { prop: string; default: number; max: number };
   /** The URL parameter that carries the page number. Without one the query always yields its first page. */
   pageParam: string | undefined;
+  /** Pages that add up ("load more"): page N holds the items of pages 1 to N, up to MORE_PAGES pages. */
+  pageMore?: boolean;
   /** Orders a reader can choose by a URL parameter, by name, before `orderBy`. */
   sort: { param: string; options: Readonly<Record<string, Readonly<Record<string, "asc" | "desc">>>>; default: string } | undefined;
   /** Where the words a full-text search looks for come from. Without them, the query doesn't filter by words. */
@@ -579,8 +581,8 @@ export const f = {
       where?: (Target extends RefTarget ? { [K in keyof Target["fields"] | "id"]?: QueryCondition } : Record<string, QueryCondition>) & { $or?: readonly QueryWhere[]; $references?: QueryReferences } & QueryWhere;
       orderBy?: Target extends RefTarget ? { [K in keyof Target["fields"] | "id" | "$publishedAt"]?: "asc" | "desc" } : Record<string, "asc" | "desc">;
       limit: number | { prop: string; default: number; max: number };
-      /** The URL parameter that carries the page number, for paginated lists. */
-      page?: { url: string };
+      /** The URL parameter that carries the page number, for paginated lists; `more` makes the pages add up ("load more"). */
+      page?: { url: string; more?: boolean };
       /** Orders a reader chooses with a URL parameter (`?sort=newest`), by name. An unknown or missing value means `default`. */
       sort?: { url: string; options: Record<string, Target extends RefTarget ? { [K in keyof Target["fields"] | "id"]?: "asc" | "desc" } : Record<string, "asc" | "desc">>; default: string };
       /** Words to find in the entries' text, with full-text search (as `cms.find`'s `search`): from the URL (`?q=`) or a prop. */
@@ -604,6 +606,7 @@ export const f = {
         orderBy: (options.orderBy ?? {}) as Record<string, "asc" | "desc">,
         limit: options.limit,
         pageParam: options.page?.url,
+        ...(options.page?.more ? { pageMore: true } : {}),
         sort: options.sort ? { param: options.sort.url, options: options.sort.options as Record<string, Record<string, "asc" | "desc">>, default: options.sort.default } : undefined,
         search: options.search,
         params: options.params,
@@ -627,7 +630,8 @@ export const f = {
       tiers?: readonly QueryWhere[];
       orderBy?: Record<string, "asc" | "desc">;
       limit: number | { prop: string; default: number; max: number };
-      page?: { url: string };
+      /** The URL parameter that carries the page number; `more` makes the pages add up ("load more"). */
+      page?: { url: string; more?: boolean };
     },
   ): QueryField<string, S> {
     return {
@@ -645,6 +649,7 @@ export const f = {
         orderBy: options.orderBy ?? {},
         limit: options.limit,
         pageParam: options.page?.url,
+        ...(options.page?.more ? { pageMore: true } : {}),
         sort: undefined,
       },
     };

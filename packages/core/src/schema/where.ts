@@ -90,7 +90,7 @@ function parseTests(config: Config, typeName: string, name: string, condition: Q
     const op = operator as Operator;
     options.value?.(value);
     const listOp = (LIST_OPERATORS as readonly string[]).includes(op);
-    if (listOp && !(Array.isArray(value) || (isSource(value) && ("prop" in value || "page" in value)))) fail(`gives "${op}" on "${name}" something that isn't a list, a list prop or a list field of the page`);
+    if (listOp && !(Array.isArray(value) || isSource(value))) fail(`gives "${op}" on "${name}" something that isn't a list, a list prop, a list field of the page or a parameter of the address`);
     const isRefs = field !== undefined && isRef(field) && field.kind !== "ref";
     const isArray = field !== undefined && field.kind === "array";
     if (isRefs && !["has", "hasAny", "hasAll"].includes(op)) fail(`filters the list "${name}": use { has: … }, { hasAny: … } or { hasAll: … }`);
