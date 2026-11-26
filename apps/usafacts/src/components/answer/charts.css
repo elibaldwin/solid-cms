@@ -209,7 +209,8 @@
 }
 /* The downloads (download-menu.tsx): a 32 px magenta button at the head's right; its menu, 13 rem of white rows with
    hairlines between, opens under it against its right edge. */
-.uf-chart:has(.uf-chart-download) .uf-chart-head {
+/* The button shares the title's row, as live's; the subtitle under it has the full width. */
+.uf-chart:has(.uf-chart-download) :is(.uf-chart-title, .uf-chart-head:not(:has(.uf-chart-title))) {
   padding-right: calc(var(--spacing-M) + var(--spacing-XXS));
 }
 .uf-chart:has(.uf-flourish) .uf-chart-download[data-from="wrapper"] {
