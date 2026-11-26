@@ -72,7 +72,7 @@ export interface Rule {
 }
 
 export const RULES: readonly Rule[] = [
-  { name: "related lists", reason: "REL-1: a query chooses the related pages here, and the live site's search chose its own, so what only one side lists, and where a page both list sits in the list, aren't scored. Their type, color and boxes are.", components: ["shell:related", "RelatedPages", "RelatedContent", "RelatedArticles"] },
+  { name: "related lists", reason: "REL-1: a query chooses the related pages here, and the live site's search chose its own, so what only one side lists, and where a page both list sits in the list, aren't scored. Their type, color and boxes are.", components: ["shell:related", "shell:listing", "RelatedPages", "RelatedContent", "RelatedArticles"] },
   { name: "the rotating headline", reason: "The line showing depends on when the page was looked at.", components: ["AnimatedHeadlineRotation"] },
   { name: "entries behind a flag", reason: "The live site shows one branch of a test; this one draws its control. The recordings hold PostHog back, so the live side shows neither branch.", hiddenInside: ["ABTestWrapper"], branches: ["PCMEntry"] },
   { name: "inert parts", reason: "QUIET-3: what this site says in place of a form that would send something.", hereOnlyText: /^(Sign-up is off in this demo\.|The contact form is off in this demo\. Nothing was sent\.)$/ },

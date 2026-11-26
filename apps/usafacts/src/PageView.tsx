@@ -5,6 +5,7 @@ import ArticleShell from "./components/article/ArticleShell";
 import BasicShell from "./components/basic/BasicShell";
 import GuideShell from "./components/guide/GuideShell";
 import ReportShell from "./components/guide/ReportShell";
+import CategoryIndexShell from "./components/related/CategoryIndexShell";
 import TagIndexShell from "./components/related/TagIndexShell";
 
 /** A page's own fields around its blocks, by page type. The published page and the editor's preview both draw it. */
@@ -40,6 +41,10 @@ export default function PageView(props: { type: string; fields: Record<string, u
       </Match>
       <Match when={props.type === "snapshot-guide-page"}>
         <ReportShell fields={props.fields}>{props.children}</ReportShell>
+      </Match>
+      <Match when={props.type === "category-index-page"}>
+        <CategoryIndexShell fields={props.fields} queries={props.queries} />
+        {props.children}
       </Match>
       <Match when={props.type === "tag-index-page"}>
         <TagIndexShell fields={props.fields} queries={props.queries} />

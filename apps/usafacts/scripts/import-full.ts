@@ -53,6 +53,8 @@ phases.load = await run(["bunx", "cms", "import", "builder", "load", exported, .
 // again from what was just loaded.
 if (process.argv.includes("--reset")) phases.regions = await run(["bunx", "cms", "regions", "--refill"], "regions");
 // After the load, so the pages they lead to are there (REDIR-5). A line whose page is missing is reported, not fatal.
+// LIST-1: the topic listings, made from the categories just loaded. Before the redirects, some of which lead to them.
+phases.listings = await run(["bun", "scripts/listings.ts"], "listings");
 phases.redirects = await run(["bunx", "cms", "redirects", "import", "redirects.csv"], "redirects");
 progress.phase("measuring");
 

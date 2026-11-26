@@ -171,3 +171,6 @@ from,to
 /visualizations/covid-vaccine-tracker-states/state/vermont,/answers/how-did-covid-19-affect-people-in-the-us/state/vermont
 /visualizations/covid-vaccine-tracker-states/state/washington,/answers/how-did-covid-19-affect-people-in-the-us/state/washington-state
 /visualizations/covid-vaccine-tracker-states/state/wyoming,/answers/how-did-covid-19-affect-people-in-the-us/state/wyoming
+/articles/category/economy,/economy/index
+/articles/category/healthcare,/health/index
+/articles/category/population,/population/index

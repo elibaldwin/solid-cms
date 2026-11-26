@@ -1,0 +1,112 @@
+import { editable } from "@cms/solid/edit";
+import { createMemo, For, Show } from "solid-js";
+import { part } from "../../fidelity";
+import { Icon } from "../../icons/Icon";
+import { publicHref } from "../../links";
+import { PageCards, shown } from "./cards";
+
+interface Category {
+  name?: string;
+  url?: string;
+  indexPageFilters?: unknown;
+  indexPageFilterSlugs?: unknown;
+}
+
+interface Listed {
+  page?: number;
+  pages?: number;
+  params?: Record<string, string>;
+}
+
+const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter((each): each is string => typeof each === "string") : []);
+
+/** The listing's address with these parameters, the rest of what it asked kept: a filter starts again at its first page. */
+const hrefWith = (params: Record<string, string> | undefined, change: Record<string, string | undefined>) => {
+  const search = new URLSearchParams({ ...params });
+  for (const [name, value] of Object.entries(change)) {
+    if (value) search.set(name, value);
+    else search.delete(name);
+  }
+  const query = search.toString();
+  return query ? `?${query}` : "?";
+};
+
+/**
+ * A topic's listing (LIST-1), as the live site's category index draws it: the category above the title, its topics as
+ * links that narrow the list by tag in the address (?filter=), the pages as rows, newest first, and "Load More", which
+ * asks for the next page and shows every one before it too. The live site's search box in the list and its "More
+ * topics" menu are left out.
+ */
+export default function CategoryIndexShell(props: { fields: Record<string, unknown>; queries?: Readonly<Record<string, unknown>> }) {
+  const category = () => (props.fields.category ?? {}) as Category;
+  const name = () => category().name ?? "";
+  const list = createMemo(() => (props.queries?.listed ?? {}) as Listed);
+  const cards = createMemo(() => shown(props.queries?.listed));
+  const chosen = () => list().params?.filter ?? "";
+  const filters = createMemo(() => {
+    const names = strings(category().indexPageFilters);
+    const slugs = strings(category().indexPageFilterSlugs);
+    return names.map((each, index) => ({ name: each, slug: slugs[index] || each.toLowerCase().replace(/[^a-z0-9]+/g, "-") }));
+  });
+  const more = () => (list().page ?? 1) < (list().pages ?? 1);
+  return (
+    <article class="uf-listing">
+      <div class="uf-grid uf-listing-grid">
+        <header class="uf-listing-header" {...part("listing-header")}>
+          <Show when={category().url}>
+            {(url) => (
+              <nav class="uf-trail" aria-label="Breadcrumb">
+                <ol>
+                  <li>
+                    <a href={publicHref(url())}>{name()}</a>
+                  </li>
+                </ol>
+              </nav>
+            )}
+          </Show>
+          <h1 class="uf-listing-title" data-cms-edit={editable("category")}>
+            {name()} articles
+          </h1>
+        </header>
+        <div class="uf-index uf-listing-list" {...part("listing")}>
+          <Show when={filters().length > 0}>
+            <nav class="uf-filters" aria-label="Content filters">
+              <Show when={filters().length > 1}>
+                <a class="uf-filter" href={hrefWith(list().params, { filter: undefined, page: undefined })} aria-current={chosen() ? undefined : "true"}>
+                  All
+                </a>
+              </Show>
+              <For each={filters()}>
+                {(filter) => (
+                  <a class="uf-filter" href={hrefWith(list().params, { filter: filter.slug, page: undefined })} aria-current={chosen() === filter.slug ? "true" : undefined}>
+                    {filter.name}
+                  </a>
+                )}
+              </For>
+            </nav>
+          </Show>
+          <Show
+            when={cards().length > 0}
+            fallback={
+              <div class="uf-no-results">
+                <Icon name="alert-16" />
+                <p>
+                  <span>Sorry, there are no matches for your search.</span>
+                  <br />
+                  Try searching the full USAFacts site for more content.
+                </p>
+              </div>
+            }
+          >
+            <PageCards cards={cards()} tile="Standard" dated />
+          </Show>
+          <Show when={more()}>
+            <a class="uf-btn uf-listing-more" data-look="outline" href={hrefWith(list().params, { page: String((list().page ?? 1) + 1) })} aria-label={`Page ${(list().page ?? 1) + 1}`}>
+              Load More
+            </a>
+          </Show>
+        </div>
+      </div>
+    </article>
+  );
+}

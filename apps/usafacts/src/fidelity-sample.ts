@@ -123,4 +123,7 @@ export const fidelitySample: readonly SamplePage[] = [
   { type: "answer-page", path: "/answers/how-much-is-spent-per-medicaid-enrollee-in-the-us/state/tennessee", note: "an answer page of another question" },
   { type: "answer-page", path: "/answers/what-is-the-current-inflation-rate/metro-area/san-francisco-ca", note: "an answer page of another question" },
   { type: "answer-page", path: "/answers/what-is-the-student-teacher-ratio-of-public-schools/state/idaho", note: "an answer page of another question" },
+  { type: "category-index-page", path: "/crime/index", note: "a live topic listing (LIST-1)" },
+  { type: "category-index-page", path: "/economy/index", note: "a live topic listing (LIST-1)" },
+  { type: "category-index-page", path: "/government-spending/index?filter=elections", note: "a live topic listing (LIST-1)" },
 ];

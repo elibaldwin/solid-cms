@@ -5,6 +5,7 @@
 import { createCms } from "@cms/core/server";
 import { createPostgresDb } from "@cms/core/postgres";
 import config from "../cms.config";
+import { makeListings } from "../scripts/listings";
 
 const [url] = process.argv.slice(2);
 const db = createPostgresDb(url!, { max: 2 });
@@ -74,4 +75,13 @@ await put("basic-page", 90, {
     { id: "calculator", type: "Interactive Inflation Calculator", props: { title: "What is it worth?", submitButtonText: "Work it out" } },
   ],
 });
+// LIST-1: a topic with more pages than a page of its listing holds, and pages its listing leaves out.
+await put("category", 7, { name: "Harbors", url: "/harbors/", indexPageFilters: ["Boats", "Docks"], indexPageFilterSlugs: ["boats", "docks"] });
+await put("category", 8, { name: "Lagoons", url: "/topics/lagoons" });
+for (let n = 0; n < 22; n++) await put("answer-page", 100 + n, { title: `Boat fact ${String(n + 1).padStart(2, "0")}`, path: `/answers/harbors/boat-fact-${n + 1}`, question: id(4), category: id(7), categoryTags: ["boats"], indexable: true });
+await put("answer-page", 122, { title: "Boats in Gull Bay", path: "/answers/harbors/gull-bay", question: id(4), category: id(7), categoryTags: ["boats"], geoLocation: id(3), indexable: true });
+await article(123, "A dock at dawn", { category: id(2), secondaryCategory: id(7), tags: ["docks"] });
+await put("basic-page", 124, { title: "Harbor landing", path: "/harbor-landing", category: id(7), contentFormat: "landing-page", indexable: true, searchable: true });
+await put("basic-page", 125, { title: "Harbor notes", path: "/harbor-notes", category: id(7), contentFormat: "basic-page", indexable: true, searchable: true });
+await makeListings(cms);
 await db.close();

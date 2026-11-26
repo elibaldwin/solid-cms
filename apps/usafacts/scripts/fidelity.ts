@@ -70,12 +70,15 @@ const LIMIT_MS = 40_000;
 export const LIVE_PARTS: Record<string, string> = {
   header: "body header",
   footer: "footer#site-footer",
-  banner: "main > :has(h1):not(:has(.date-updated)):not([class*='bg-background-medium'])",
+  banner: "main > :has(h1):not(:has(.date-updated)):not([class*='bg-background-medium']):not(:has([data-testid='related-pages-index']))",
   "date-rail": "main div[class*='layout-grid_gridItem']:has(.date-updated)",
   sources: "main > div[class*='bg-background-medium'] section:has(h2)",
   byline: "main .date-updated > div > span.text-secondary-on-white",
   related: "main div[class*='articleContent'] > section:has(> h2)",
   "parent-guides": "main div[class*='gridWrapper'] nav:has(> h2)",
+  // LIST-1: a topic's listing, which is no stored page live: its title, and its list of pages.
+  "listing-header": "main > div[class*='gridWrapper'] > div > div[class*='layout-grid_gridItem']:has(> h1):has(~ div > [data-testid='related-pages-index'])",
+  listing: "main > div[class*='gridWrapper'] > div > div[class*='layout-grid_gridItem'] > [data-testid='related-pages-index']",
 };
 const LIVE_OPTIONS: CollectOptions = { idAttribute: "builder-id", nameAttribute: null, partAttribute: null, partSelectors: LIVE_PARTS, ignore: "#termly-code-snippet-support, [class*='termly-styles-root'], [id^='termly-'], [class^='termly-styles']" };
 const HERE_OPTIONS: CollectOptions = { idAttribute: "data-fid-id", nameAttribute: "data-fid-c", partAttribute: "data-fid-part", partSelectors: {}, ignore: ".uf-skip" };

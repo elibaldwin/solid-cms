@@ -62,6 +62,43 @@ test("SHELL-7: a tag's index lists the pages tagged with it, newest first, twent
   await expect(titles).toHaveText(["Moon fact 01", "Tide words", "Sand and the tide", "Tides in Gull Bay", "The moon pulls the sea"]);
 });
 
+test("LIST-1: a topic's listing is made from its category, narrows by a topic in the address, and loads more with no script", async ({ page }, testInfo) => {
+  make(testInfo.project.name);
+  await page.goto("/harbors/index");
+  await expect(page).toHaveTitle("US Harbors articles");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Harbors articles");
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" }).getByRole("link")).toHaveAttribute("href", "/harbors");
+  const filters = page.getByRole("navigation", { name: "Content filters" }).getByRole("link");
+  await expect(filters).toHaveText(["All", "Boats", "Docks"]);
+  await expect(filters.first()).toHaveAttribute("aria-current", "true");
+  // Newest first, twenty to a page: the basic page that isn't a landing page, and the answer for one place, aren't listed.
+  const titles = page.locator(".uf-page-item-title");
+  await expect(titles).toHaveCount(20);
+  await expect(titles.first()).toHaveText("Harbor landing");
+  await expect(page.getByText("Harbor notes")).toHaveCount(0);
+  await expect(page.getByText("Boats in Gull Bay")).toHaveCount(0);
+  // "Load More" names the page it asks for, as on the live site.
+  const more = page.locator(".uf-listing-more");
+  await expect(more).toHaveText("Load More");
+  await page.getByRole("link", { name: "Page 2" }).click();
+  await expect(page).toHaveURL(/\/harbors\/index\?page=2$/);
+  await expect(titles).toHaveCount(24);
+  await expect(titles.last()).toHaveText("Boat fact 01");
+  await expect(more).toHaveCount(0);
+
+  await filters.filter({ hasText: "Docks" }).click();
+  await expect(page).toHaveURL(/\/harbors\/index\?filter=docks$/);
+  await expect(filters.filter({ hasText: "Docks" })).toHaveAttribute("aria-current", "true");
+  await expect(titles).toHaveText(["A dock at dawn"]);
+  await filters.filter({ hasText: "Boats" }).click();
+  await expect(titles).toHaveCount(20);
+  await expect(page.getByText("A dock at dawn")).toHaveCount(0);
+  await page.goto("/harbors/index?filter=nothing");
+  await expect(page.getByText("Sorry, there are no matches for your search.")).toBeVisible();
+  // A category whose address isn't one segment has no listing, as on the live site.
+  expect((await page.request.get("/topics/lagoons/index")).status()).toBe(404);
+});
+
 test("QUIET-4: the inflation calculator answers its form from the price index, with no script", async ({ page }, testInfo) => {
   make(testInfo.project.name);
   await page.goto("/all-about-tides");

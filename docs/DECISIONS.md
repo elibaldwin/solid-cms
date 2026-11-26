@@ -166,6 +166,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0158 — How the fidelity tool opens a state (FID-9, FID-15)](#0158--how-the-fidelity-tool-opens-a-state-fid-9-fid-15) | active. 2026-11-25 |
 | [0159 — Hover and focus, read and scored (FID-14)](#0159--hover-and-focus-read-and-scored-fid-14) | active. 2026-11-25 |
 | [0160 — YouTube's players in stored markup load as they are](#0160--youtubes-players-in-stored-markup-load-as-they-are) | active. 2026-11-25 |
+| [0161 — Topic listings are pages made from their categories](#0161--topic-listings-are-pages-made-from-their-categories) | active. 2026-11-26 |
 
 <!-- /index -->
 
@@ -2221,3 +2222,12 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **Decision:** the owner made an exception (2026-11-25): YouTube's iframes in stored markup load as they are. RawHtml's host list has a third kind, `frames`: hosts whose frames load though their scripts may not run on the page. The app lists www.youtube.com and www.youtube-nocookie.com there, and on the list of hosts a page may ask (QUIET-1). What the player's own page then loads is YouTube's, inside its frame, and the sweep doesn't count it against the list; the frame itself is counted.
 - **Widened (2026-11-25, v8.8 row 16):** frames from USAFacts' own static file host, usafactsstatic.blob.core.windows.net, load as they are too, that host only.
 - **Not changed:** the video components' players (AnalyticsVideo and the rest) still load only when the reader presses play; other frames in stored markup are still links, and stored scripts still don't run.
+
+## 0161 — Topic listings are pages made from their categories
+
+**Status:** active. 2026-11-26.
+
+- **Context:** the live site has a listing at `/<category>/index` for each topic (LIST-1). It builds each one in its app from the category entry and fills it from a search service. None of them is a stored page, so the import has none, and the content's "See all" links led nowhere. Every page here is a stored entry, which the editor shows and a path resolves to.
+- **Decision:** a page type, `category-index-page`, whose entry holds only its title, its path and a reference to its category; the category gives the name, the address and the topics it shows. `bun run listings` makes one for each category whose address is one segment (`/crime/`), as the live site answers only those, and none for the internal category. It brings each one up to date and publishes it. `import:full` runs it after the load. The list is a query in the page's statement on the published pages of the category, of the types and formats the live listing asks for.
+- **Core:** a list condition (`hasAny`, `hasAll`, `in`) can take its value from a parameter of the address, `{ url: "filter" }`, which a topic's link sets; an address without it doesn't filter. A paged query can add up its pages (`page: { url, more: true }`): page N holds pages 1 to N, up to 50 pages, which is what live's "Load More" link shows when it is followed with no script. A page type's own queries now report the address parameters they read, as a block's do.
+- **Not done:** live's search box inside the list and its "More topics" menu. The rows' summaries for answers and explainers, and their update cadence, come from live's search service. Which pages are listed, and in what order, needn't match live's.

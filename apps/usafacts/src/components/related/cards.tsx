@@ -53,7 +53,7 @@ function Thumb(props: { card: PageCard; class: string; sizes: string }) {
  * phone), arrow cards, or the standard rows with a description. `filters` gives each card the filters it matches, by
  * number, for the list's filter buttons to show and hide it without a script.
  */
-export function PageCards(props: { cards: readonly PageCard[]; tile: Tile; carousel?: boolean; filters?: (card: PageCard) => number[] }) {
+export function PageCards(props: { cards: readonly PageCard[]; tile: Tile; carousel?: boolean; filters?: (card: PageCard) => number[]; dated?: boolean }) {
   const matches = (card: PageCard) => props.filters?.(card).join(" ") || undefined;
   return (
     <Switch>
@@ -108,10 +108,17 @@ export function PageCards(props: { cards: readonly PageCard[]; tile: Tile; carou
                     <Show when={card.description?.trim()}>
                       <span class="uf-page-item-description">{card.description}</span>
                     </Show>
-                    <span class="uf-page-item-meta">
-                      <Show when={TYPES[card.type ?? ""]}>{(type) => <span>{type()}</span>}</Show>
-                      <Show when={card.type === "article-page" && listingDate(card.publishedTimestamp)}>{(date) => <span>{date()}</span>}</Show>
-                    </span>
+                    <Show
+                      when={props.dated}
+                      fallback={
+                        <span class="uf-page-item-meta">
+                          <Show when={TYPES[card.type ?? ""]}>{(type) => <span>{type()}</span>}</Show>
+                          <Show when={card.type === "article-page" && listingDate(card.publishedTimestamp)}>{(date) => <span>{date()}</span>}</Show>
+                        </span>
+                      }
+                    >
+                      <Show when={card.type === "article-page" && listingDate(card.publishedTimestamp)}>{(date) => <span class="uf-page-item-date">{date()}</span>}</Show>
+                    </Show>
                   </span>
                 </a>
               </li>
