@@ -320,20 +320,28 @@
   width: var(--spacing-icon-md);
   height: var(--spacing-icon-md);
 }
+/* As live's (video-player-cta.tsx): close-22 at its own size, 13 px around it, 15 px in from the right from md. */
 .uf-video-cta-close {
+  --uf-cta-close-pad: 0.8125rem;
+  --uf-cta-close-inset: 0.9375rem;
   position: absolute;
   top: 0;
   right: 0;
   display: flex;
-  padding: var(--spacing-XS);
+  padding: var(--uf-cta-close-pad);
   border: 0;
   background: none;
   color: color-mix(in srgb, var(--palette-white) 80%, transparent);
   cursor: pointer;
 }
 .uf-video-cta-close svg {
-  width: var(--spacing-XXS);
-  height: var(--spacing-XXS);
+  width: var(--spacing-icon-md);
+  height: var(--spacing-icon-md);
+}
+@media (--breakpoint-md) {
+  .uf-video-cta-close {
+    right: var(--uf-cta-close-inset);
+  }
 }
 /* The video's floating modal (FloatingModalContent): white, a sheet with rounded top corners on a phone; from md in the
    grid's margins and centred, and from lg over its columns 2 to 12. */
