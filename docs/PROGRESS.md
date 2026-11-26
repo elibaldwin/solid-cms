@@ -107,6 +107,12 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 - AUTHOR-2: the editor is ready on the largest answer page in 499 ms (3,185 places in its picker), against 364 ms with placeholders and the 500-place cap; the article and basic page are as fast. The drawn components and the full picker cost it.
 - PERF-1: answer pages read in 80.6 ms at the median since the picker lists every place (FINDINGS' "The long tail"). An index for list fields, the publish date on each type's table, a total counted only when shown, and the sibling query's per-place lookup are for after v7.
 - PERF-2: this server doesn't compress, and inlines the site's CSS into every page (173 KB of the home page's 200).
+  - Measured again on 2026-11-25, on the dev server, so unminified: the inline CSS is about 351 KB of each page (home 540 KB, /economy 430, an answer page 391, an article 522), the same block on every page, and about 56 KB once gzipped. It has doubled during v8.
+  - The owner's plan, for after v8, in order of value for effort. No CSS Modules for now.
+    1. One stylesheet file, minified (lightningcss is already installed with Vite), served compressed with a content hash and a long cache, in place of the inline block. A visitor fetches it once; each page's HTML shrinks by about two thirds. When performance work starts, and before any launch.
+    2. A bundle per page type, assembled at build time from what each type allows and the per-component CSS files `design/css.ts` already imports. When a measurement asks for it: phone load times on real pages, or the stylesheet still growing.
+    3. Only what a page uses, from the blocks the server renders. Probably never: it splits the cache for a small gain.
+  - Before any of it, the cheap guard: a check that fails when a class is defined in two CSS files (12 today) or a component's file styles another component's prefix. Cascade layers and `@scope` for components with slots are the next steps if scoping is still a problem.
 - Nothing in v6.
 
 ## v8 fidelity (FID-5), at the end of M44 (2026-11-25, measured again after the peer's look at the crops)
