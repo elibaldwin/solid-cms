@@ -339,6 +339,10 @@
   line-height: var(--type-body-lg-line-height);
 }
 @media (--breakpoint-md) {
+  /* As live's, at most 753 px wide from md, and as wide as it is let from lg. */
+  .uf-nl-highlight-inner {
+    max-width: 47.0625rem;
+  }
   .uf-nl-highlight[data-top] {
     padding-top: var(--spacing-dXL);
   }
@@ -349,6 +353,7 @@
 @media (--breakpoint-lg) {
   .uf-nl-highlight-inner {
     --uf-swoosh-room: 8.8125rem;
+    max-width: none;
     padding-bottom: var(--spacing-dXXL);
   }
   .uf-nl-highlight-inner[data-swoosh] {
