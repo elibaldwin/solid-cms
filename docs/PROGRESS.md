@@ -116,6 +116,14 @@ M47's end (2026-11-26): SEO-1 to SEO-7 done (DECISIONS 0167, FINDINGS "v8 — M4
 
 After M47 (2026-11-26), the in-parent read: each list of blocks placed differently was walked to the first block whose height differs from live's. Fixed: a listing's stored display: block (16 px on each /research-and-initiatives row), a linked tile's title gap, a paragraph in one of Quill's sizes taking body-lg's 30 px line, a video's sources link drawn under its picture instead of in its lightbox, the card lockup's column gap at xl, the guide list's hairline (owner) and Keep exploring's resting ground (owner). Left, with their causes: /me and /ca draw PCMEntry where live's flag hides it (states.ts, a running test); a paragraph that holds only an empty sized mark is a blank line here and nothing on live (the import keeps no empty mark: 30 px on the do-you-qualify pages); a collapsible section's toggle margin sits inside its box here and outside live's (nothing visible moves). Not yet read: /economy/taxes' two grid items drawn full width at 1280, the report's section intros and Flourish heights, /crash-course/* and /debate starting 500 to 900 px lower, /class-materials' asset list 48 px taller at 390, /ai-and-tech's cards 32 to 56 px shorter.
 
+M48 (FID-19), the inner looks (2026-11-26): 838 looks in the list after the read's corrections (65 distinct), 59 at the last full run (14 distinct), every one with its cause. Fixed: the header (no hairline, About's rule M tall, grey beside a grey viz banner), a chosen filter's border, a video card's still, a callout's Read more, a disabled outline arrow, an autoplay carousel's bars, brand content's See all, the answer sentence plain off answer pages. Left, by pages reached:
+- shell:sources (8 pages): live lists a page's agencies in the order Builder's API returns their datasets (footer-sources.fetch.ts), not the page's; the hairline is under the first agency on both sides.
+- RelatedPagesByCategory's "US" (6 pages): live draws a listing subtitle's stored HTML, a highlighted word in it; this build draws the subtitle as text.
+- VideoSeries on /debate, shell:parent-guides on /guides/housing-affordability: the lists hold other items in another order on live, whose content is newer than the export.
+- RichText on /mcp: a pasted code block's inline styles, which the import doesn't keep.
+- RelatedPagesByCategory on /elections: live's picture isn't in its recording, so live draws the grey placeholder.
+- AutoplayCarousel on one article: live's carousel had moved on a slide when it was read.
+
 - MATCH-4, MATCH-5, MATCH-7, MATCH-8: done at M46's end (see its line above); M46's table is saved. The side-by-side is redone at v8's end, or when the owner asks.
 - FID-19: new in v8.24 (2026-11-26), M48. What FID-18 lists is scored; not started.
 - PLACES-3, PLACES-5: held by the owner (v8.16). A performance target comes first.
