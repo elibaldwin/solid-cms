@@ -135,6 +135,7 @@ M48 (GRID-1 to GRID-6, v8.25 and v8.26, 2026-11-26): one LayoutGrid and GridItem
 - GRID-1, GRID-2, GRID-3, GRID-4, GRID-5: new in v8.25 (2026-11-26), M48, before the remaining gaps. One layout grid component, as the live site's; not started.
 - GRID-6: new in v8.26 (2026-11-26), M48. The answer and explainer shells draw the banner from page fields; not started.
 - SHARE-1, SHARE-2, SHARE-3, SHARE-4, SHARE-5, SHARE-6: new in v8.26 (2026-11-26), M48. Type styles and the list link after the grid, dialogs after the gaps; not started.
+- MODEL-4: new in v8.29 (2026-11-26), M48, with MODEL-1 to MODEL-3. The header and footer models fill the layout's regions and aren't types; not started.
 - MODEL-1, MODEL-2, MODEL-3: new in v8.27 (2026-11-26), M48, with its next import. answer-card a field group; banner, search-experience-contact, page-tags and insights-dashboard not imported as types; not started.
 - REDIR-8: new in v8.28 (2026-11-26), M48. Editing an existing redirect; not started.
 - PLACES-3, PLACES-5: held by the owner (v8.16). A performance target comes first.
