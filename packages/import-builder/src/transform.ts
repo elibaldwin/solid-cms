@@ -56,7 +56,7 @@ export interface TransformContext {
   /** Rich text, once MAP-4 is in: HTML to a document. */
   richText?: (html: string, field: AnyField, at: { entry: string; model: string; path: string }) => unknown;
   /** Page fields filled from a block of the page, by page type (ImportConfig's fromBlocks). */
-  fromBlocks?: Readonly<Record<string, Readonly<Record<string, { component: string; prop: string }>>>>;
+  fromBlocks?: Readonly<Record<string, Readonly<Record<string, import("./config").FromBlock>>>>;
 }
 
 /** Fills blocks, and the blocks in their slots, by component (ImportConfig's fill); says each path it filled. */
@@ -74,17 +74,35 @@ export function fillBlocks(blocks: unknown, fill: NonNullable<TransformContext["
 }
 
 /** The first value of a component's prop among blocks, in reading order: a block's own, then those inside it. */
-export function firstPropOf(blocks: unknown, component: string, prop: string): unknown {
+export function firstPropOf(blocks: unknown, component: string | readonly string[], prop: string): unknown {
+  const wanted = typeof component === "string" ? [component] : component;
   for (const block of Array.isArray(blocks) ? blocks : []) {
     if (!isRecord(block)) continue;
     const props = isRecord(block.props) ? block.props : {};
-    if (block.type === component && props[prop] !== undefined && props[prop] !== null && props[prop] !== "") return props[prop];
+    if (typeof block.type === "string" && wanted.includes(block.type)) {
+      if (prop === "$component") return block.type;
+      if (props[prop] !== undefined && props[prop] !== null && props[prop] !== "") return props[prop];
+    }
     for (const children of Object.values(isRecord(block.slots) ? block.slots : {})) {
       const found = firstPropOf(children, component, prop);
       if (found !== undefined) return found;
     }
   }
   return undefined;
+}
+
+/** The block tree without blocks of the given components, each said as it goes. */
+export function withoutBlocks(blocks: unknown, components: ReadonlySet<string>, said: (component: string, styled: boolean) => void): unknown {
+  if (!Array.isArray(blocks)) return blocks;
+  return blocks.flatMap((block) => {
+    if (!isRecord(block)) return [block];
+    if (typeof block.type === "string" && components.has(block.type)) {
+      said(block.type, isRecord(block.styles) && Object.keys(block.styles).length > 0);
+      return [];
+    }
+    if (!isRecord(block.slots)) return [block];
+    return [{ ...block, slots: Object.fromEntries(Object.entries(block.slots).map(([slot, children]) => [slot, withoutBlocks(children, components, said)])) }];
+  });
 }
 
 export interface Transformed {
@@ -403,10 +421,19 @@ export function transformEntry(model: BuilderModel, entry: BuilderEntry, ctx: Tr
   // DUR-1: what a block leaves empty, filled by the app from what it keeps of another system.
   if (ctx.fill) fillBlocks(data.blocks, ctx.fill, (component, path) => ctx.notes.add(`filled.${component}.${path}`, "filled", `${component} blocks whose "${path}" was empty, filled by the app`, entry.id));
   // A field the page's lists read, kept in a block of the page: taken from the first such block (fromBlocks).
+  const lifted = new Set<string>();
   for (const [name, from] of Object.entries(ctx.fromBlocks?.[type] ?? {})) {
-    if (!(name in def.fields) || data[name] !== undefined) continue;
+    if (!(name in def.fields)) continue;
+    if (from.lift) for (const component of typeof from.component === "string" ? [from.component] : from.component) lifted.add(component);
+    if (data[name] !== undefined) continue;
     const found = firstPropOf(data.blocks, from.component, from.prop);
-    if (found !== undefined) data[name] = found;
+    if (found !== undefined) data[name] = from.values?.[String(found)] ?? found;
+  }
+  if (lifted.size > 0) {
+    data.blocks = withoutBlocks(data.blocks, lifted, (component, styled) => {
+      ctx.notes.add(`lifted.${component}`, "folded", `${component} blocks, left out: their values are the page's fields`, entry.id);
+      if (styled) ctx.notes.add(`lifted.styles.${component}`, "lossy", `${component} blocks left out with stored styles`, entry.id);
+    });
   }
   for (const key of PAGE_CODE) if (source[key] !== undefined && source[key] !== null && source[key] !== "" && !(key in def.fields)) ctx.notes.add("page-code.dropped", "lossy", "page-level code (CSS, scripts, requests, fonts), dropped", at(key), { entry: entry.id, path: key });
   for (const key of Object.keys(source)) if (!used.has(key) && !PAGE_CODE.includes(key) && source[key] !== undefined && source[key] !== null) ctx.notes.add(`field.dropped.${model.name}.${key}`, "legacy", `values of "${model.name}.${key}", which the schema doesn't keep`, entry.id, { entry: entry.id, path: key });

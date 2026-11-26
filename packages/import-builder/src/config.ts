@@ -16,8 +16,14 @@ export type FieldOverride = { as: FieldKindName } | { field: AnyField } | { drop
  */
 /** A page field taken from a block (`fromBlocks`): the first block of the component on the page, and its prop. */
 export interface FromBlock {
-  component: string;
+  /** The component, or any of several. */
+  component: string | readonly string[];
+  /** The prop to take; `$component` takes which of the components the block is. */
   prop: string;
+  /** What a value is stored as, where it differs. */
+  values?: Readonly<Record<string, string>>;
+  /** The block is left out of the page once its values are fields (GRID-6): the report counts it. */
+  lift?: boolean;
 }
 
 /**

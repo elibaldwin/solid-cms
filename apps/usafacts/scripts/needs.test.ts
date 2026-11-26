@@ -35,7 +35,6 @@ beforeAll(async () => {
     put("answer-page", n, { title: `Rain in ${path}`, path, question: id(8), category: id(1), geoLocation: id(geo), datasets: [{ dataset: id(4) }], blocks });
   await answer(10, "/answers/rain/smallville", 6);
   await answer(9, "/answers/rain/cook", 5, [
-    block(1, "GeoPickerTitle"),
     block(2, "Table", { tableContent: { rows: [] } }),
     block(3, "InlineNewsletter", { listId: "rain-list", emailList: { listKey: "rain", reference: id(7) } }),
   ]);
@@ -63,8 +62,7 @@ test("NEEDS-4 and NEEDS-1: the busiest page shape reads in one statement, nested
   expect(paths(queries.top)).toEqual(["/answers/rain/cook"]);
   expect(queries.parents!.items).toEqual([expect.objectContaining({ title: "Rain guide", path: "/guides/rain", answerBlocks: 2 })]);
   // Blocks read the page's queries, and a reference nested in an object prop is resolved.
-  const [picker, table, newsletter] = page!.blocks;
-  expect(picker!.props.siblings).toEqual(queries.siblings);
+  const [table, newsletter] = page!.blocks;
   expect(table!.props.siblings).toEqual(queries.siblings);
   expect((newsletter!.props.emailList as { reference: unknown }).reference).toMatchObject({ title: "The rain letter", description: "Weekly rain." });
 });

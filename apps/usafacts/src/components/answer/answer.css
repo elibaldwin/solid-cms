@@ -1,69 +1,40 @@
 /*
- * An answer page (SHELL-2) on the live site's layout grid: 4 columns on a phone, 8 from md, 12 from lg, 1280px at
- * most, with its margins and gaps. The banner runs the full width; the body takes columns 3 to 10 from lg, and the
- * first update status, on a page with a banner, columns 1 and 2. Every other part is on LayoutGrid (grid.css).
+ * An answer page (SHELL-2) or an explainer (SHELL-3) on LayoutGrid, as live's client-page.tsx: the banner above it, drawn
+ * from the page's fields (GRID-6), then the page's blocks as the grid's items, columns 3 to 10 from lg, and the first
+ * update status beside them in columns 1 and 2 on a page with a banner. Builder wrapped a page's blocks in boxes: those
+ * are display: contents so their blocks are items, as live's article stylesheet does for its wide blocks.
  */
 .uf-answer-grid {
-  --uf-grid-margin: var(--spacing-XS);
-  --uf-grid-gap: var(--spacing-XS);
-  --uf-grid-cols: 4;
-  --uf-grid-col: calc((min(100%, var(--size-container) + 2 * var(--uf-grid-margin)) - 2 * var(--uf-grid-margin) - (var(--uf-grid-cols) - 1) * var(--uf-grid-gap)) / var(--uf-grid-cols));
+  padding-top: var(--spacing-M);
 }
-.uf-answer-grid {
-  display: grid;
-  grid-template-columns: [full-start] minmax(calc(var(--uf-grid-margin) - var(--uf-grid-gap)), 1fr) repeat(var(--uf-grid-cols), [col] var(--uf-grid-col)) [content-end] minmax(calc(var(--uf-grid-margin) - var(--uf-grid-gap)), 1fr) [full-end];
-  column-gap: var(--uf-grid-gap);
-  align-content: start;
-}
-/* Builder wrapped a page's blocks in boxes: on the grid, their blocks are its items. */
-.uf-answer-grid .cms-box:has(.uf-banner, .uf-status),
-.uf-answer-grid > .cms-box {
+.uf-answer-grid .cms-box:has(.uf-status),
+.uf-answer-grid .uf-layout-grid > .cms-box {
   display: contents;
 }
-.uf-answer-grid > *,
-.uf-answer-grid > .cms-box > * {
-  grid-column: col 1 / content-end;
+.uf-answer-grid .uf-layout-grid > *,
+.uf-answer-grid .uf-layout-grid > .cms-box > * {
+  grid-column: 1 / -1;
   min-width: 0;
 }
-.uf-answer-grid > :first-child:not(.uf-banner) {
-  margin-top: var(--spacing-M);
-}
-.uf-answer-grid .uf-banner {
-  grid-column: full;
-  margin-bottom: var(--spacing-M);
-}
 /* With a banner, the first update status stands apart: beside the page from lg up, and the Spacer after it goes. */
-.uf-answer-grid:has(.uf-banner) .uf-status:nth-child(1 of .uf-status) {
+.uf-answer:has(> .uf-banner) .uf-status:nth-child(1 of .uf-status) {
   padding-bottom: var(--spacing-M);
 }
-.uf-answer-grid:has(.uf-banner) .uf-status:nth-child(1 of .uf-status) + .uf-spacer {
+.uf-answer:has(> .uf-banner) .uf-status:nth-child(1 of .uf-status) + .uf-spacer {
   display: none;
 }
-@media (--breakpoint-md) {
-  .uf-answer-grid {
-    --uf-grid-margin: var(--spacing-dXL);
-    --uf-grid-gap: var(--spacing-S);
-    --uf-grid-cols: 8;
-  }
-}
 @media (--breakpoint-lg) {
-  .uf-answer-grid {
-    /* The live grid's 28px gap is between its spacing tokens (TOK-4). */
-    --uf-grid-gap: calc(var(--spacing-S) + var(--spacing-base-M));
-    --uf-grid-cols: 12;
+  .uf-answer:has(> .uf-banner) .uf-answer-grid {
+    padding-top: var(--spacing-dXL);
   }
-  .uf-answer-grid > *,
-  .uf-answer-grid > .cms-box > * {
-    grid-column: col 3 / col 11;
-  }
-  .uf-answer-grid .uf-banner {
-    grid-column: full;
-    margin-bottom: var(--spacing-dXL);
+  .uf-answer-grid .uf-layout-grid > *,
+  .uf-answer-grid .uf-layout-grid > .cms-box > * {
+    grid-column: 3 / 11;
   }
   /* It runs down the rows it spans, as live's grid item does; nothing is drawn below the date. */
-  .uf-answer-grid:has(.uf-banner) .uf-status:nth-child(1 of .uf-status) {
-    grid-column: col 1 / col 3;
-    grid-row: 2 / span 40;
+  .uf-answer:has(> .uf-banner) .uf-status:nth-child(1 of .uf-status) {
+    grid-column: 1 / 3;
+    grid-row: 1 / span 40;
     padding: 0;
   }
 }
@@ -286,7 +257,7 @@
   inset: var(--spacing-base-L);
 }
 @media (--breakpoint-lg) {
-  .uf-answer-grid:has(.uf-banner) .uf-status:nth-child(1 of .uf-status) .uf-update-status {
+  .uf-answer:has(> .uf-banner) .uf-status:nth-child(1 of .uf-status) .uf-update-status {
     flex-direction: column;
     align-items: flex-start;
   }
@@ -648,11 +619,11 @@
 }
 
 /* Under the page's column: the guides that include it, a spacer's height below the blocks (the live Spacer XL). */
-.uf-answer-grid > .uf-appears-in {
+.uf-answer-grid .uf-layout-grid > .uf-appears-in {
   margin-top: var(--spacing-mXL);
 }
 @media (--breakpoint-md) {
-  .uf-answer-grid > .uf-appears-in {
+  .uf-answer-grid .uf-layout-grid > .uf-appears-in {
     margin-top: var(--spacing-dXL);
   }
 }

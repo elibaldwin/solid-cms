@@ -12,6 +12,14 @@ export const pages = [
         required: true,
       }),
       titleHtml: f.text({ group: "Hidden in Builder" }),
+      // GRID-6: the banner above the page, which its title block held.
+      pageBanner: f.object(
+        {
+          pageBannerIcon: f.image({ label: "Page Icon" }),
+          pageBannerTheme: f.select(["INDIGO", "GREEN", "PURPLE", "LAVENDER", "BLUE", "DARK_MAGENTA", "BRAND_CONTENT"], { label: "Page Color Theme", default: "INDIGO" }),
+        },
+        { label: "Page banner" },
+      ),
       articleCardImage: f.image({ help: "This image is displayed on related pages article cards" }),
       question: f.ref("question", {
         select: { question: true },
@@ -387,6 +395,19 @@ export const pages = [
         required: true,
       }),
       titleHtml: f.text(),
+      // GRID-6: the banner above the page, which its title block held.
+      pageBanner: f.object(
+        {
+          pageBannerIcon: f.image({ label: "Page Icon" }),
+          pageBannerTheme: f.select(["INDIGO", "GREEN", "PURPLE", "LAVENDER", "BLUE", "DARK_MAGENTA", "BRAND_CONTENT"], { label: "Page Color Theme", default: "INDIGO" }),
+        },
+        { label: "Page banner" },
+      ),
+      titlePicker: f.select(["agency", "any"], {
+        label: "Title picker",
+        help: "Agency lists the other agencies the question is answered for. Any lists the question's other explainers.",
+      }),
+      pickerType: f.text({ label: "What the list is of", help: "As readers see it, such as Visa or Amendments." }),
       articleCardImage: f.image(),
       question: f.ref("question", {
         select: {},

@@ -1,22 +1,15 @@
 import type { JSX } from "@solidjs/web";
-import { createMemo, Show } from "solid-js";
+import { createMemo, Match, Show, Switch } from "solid-js";
 import AppearsIn from "./AppearsIn";
 import PageSources from "./PageSources";
 import { ShellContext, type PageLink, type Shell } from "./shell";
 import { settings } from "../../settings";
-
-/** A page's block as stored: its id, its component and the blocks in its slots. */
-interface Block {
-  id: string;
-  type: string;
-  slots?: Record<string, Block[]>;
-}
-
-/** The blocks that draw the page's title: the answer page's, and the explainer's two pickers. */
-const TITLES = new Set(["GeoPickerTitle", "AgencyPickerTitle", "AnyPickerTitle"]);
-
-/** Whether a title block is anywhere in the page's blocks. */
-const hasTitle = (blocks: readonly Block[]): boolean => blocks.some((block) => TITLES.has(block.type) || Object.values(block.slots ?? {}).some(hasTitle));
+import AgencyPickerTitle from "../explainer/AgencyPickerTitle";
+import AnyPickerTitle from "../explainer/AnyPickerTitle";
+import { LayoutGrid } from "../layout/LayoutGrid";
+import GeoPickerTitle from "./GeoPickerTitle";
+import TitleBanner, { type PageBanner } from "./TitleBanner";
+import { assetOf } from "../article/asset";
 
 type Datasets = { dataset?: { lastRetrieved?: string } }[] | undefined;
 
@@ -35,11 +28,11 @@ const link = (value: unknown): PageLink | undefined => {
 type Guides = { items?: { title?: string; shortTitle?: string; path?: string }[] } | undefined;
 
 /**
- * An answer page (SHELL-2) or an explainer (SHELL-3): its blocks on one grid, the banner across it and the first update
- * status beside it from lg up, then the page's sources and the guides that include it. It follows the page as it is
- * edited.
+ * An answer page (SHELL-2) or an explainer (SHELL-3): the banner from the page's fields with the title and its picker
+ * (GRID-6), the page's blocks on the layout grid with the first update status beside them from lg up, then the guides
+ * that include it and the page's sources. It follows the page as it is edited.
  */
-export default function AnswerShell(props: { fields: Record<string, unknown>; queries?: Readonly<Record<string, unknown>>; blocks?: readonly Block[]; explainer?: boolean; children: JSX.Element }) {
+export default function AnswerShell(props: { fields: Record<string, unknown>; queries?: Readonly<Record<string, unknown>>; blocks?: readonly unknown[]; explainer?: boolean; children: JSX.Element }) {
   const trail = createMemo(() => {
     const guide = settings.parentGuides() ? ((props.queries?.parents as Guides)?.items ?? []).find((each) => each.shortTitle && each.path) : undefined;
     return [link(props.fields.category), guide ? { title: guide.shortTitle!, url: guide.path! } : undefined].filter((each): each is PageLink => each !== undefined);
@@ -58,19 +51,38 @@ export default function AnswerShell(props: { fields: Record<string, unknown>; qu
       return updatedOf(props.fields);
     },
   };
+  // A page's nested image field holds { asset }, where the title block's prop held the asset itself.
+  const banner = (): PageBanner | undefined => {
+    const value = props.fields.pageBanner as { pageBannerTheme?: string; pageBannerIcon?: unknown } | undefined;
+    return value ? { pageBannerTheme: value.pageBannerTheme, pageBannerIcon: assetOf(value.pageBannerIcon) } : undefined;
+  };
+  const bannered = () => Boolean(banner()?.pageBannerTheme || banner()?.pageBannerIcon);
+  // The title with its picker: the places that answer the question, or the explainer's agencies or other explainers.
+  const title = () => (
+    <Switch fallback={<GeoPickerTitle pageBanner={banner()} siblings={props.queries?.siblings} top={props.queries?.top} />}>
+      <Match when={props.explainer && props.fields.titlePicker === "any"}>
+        <AnyPickerTitle pageBanner={banner()} pickerType={typeof props.fields.pickerType === "string" ? props.fields.pickerType : undefined} options={props.queries?.pickerOptions} />
+      </Match>
+      <Match when={props.explainer && props.fields.titlePicker === "agency"}>
+        <AgencyPickerTitle pageBanner={banner()} options={props.queries?.pickerOptions} />
+      </Match>
+      <Match when={props.explainer}>
+        <TitleBanner pageBanner={banner()}>{shell.title}</TitleBanner>
+      </Match>
+    </Switch>
+  );
   return (
     <ShellContext value={shell}>
       <article class="uf-answer" data-explainer={props.explainer ? "" : undefined}>
-        <div class="uf-answer-grid">
-          {/* A page with no title block still has its heading. */}
-          <Show when={!hasTitle(props.blocks ?? [])}>
-            <h1 class="uf-answer-title">{shell.title}</h1>
-          </Show>
+        <Show when={bannered()}>{title()}</Show>
+        <LayoutGrid class="uf-answer-grid">
+          {/* Without a banner the title is the body's heading. */}
+          <Show when={!bannered()}>{title()}</Show>
           {props.children}
           <Show when={settings.parentGuides()}>
             <AppearsIn guides={props.queries?.parents} />
           </Show>
-        </div>
+        </LayoutGrid>
         <PageSources datasets={props.fields.datasets} methodology={typeof props.fields.methodology === "string" ? props.fields.methodology : undefined} ai={props.fields.hasLlmGeneratedContent === true} />
       </article>
     </ShellContext>

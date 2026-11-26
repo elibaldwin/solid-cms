@@ -44,7 +44,13 @@ export default {
   },
   // REL-1: an answer's or explainer's update status, which its lists show ("Updates monthly"), lives in a block.
   fromBlocks: {
-    "answer-page": { updateStatus: { component: "DataUpdateStatus", prop: "dataUpdateStatusKey" } },
-    "explanser-page": { updateStatus: { component: "DataUpdateStatus", prop: "dataUpdateStatusKey" } },
+    // GRID-6: the title block's banner and picker are the page's fields, and the block is left out.
+    "answer-page": { updateStatus: { component: "DataUpdateStatus", prop: "dataUpdateStatusKey" }, pageBanner: { component: "GeoPickerTitle", prop: "pageBanner", lift: true } },
+    "explanser-page": {
+      updateStatus: { component: "DataUpdateStatus", prop: "dataUpdateStatusKey" },
+      pageBanner: { component: ["AgencyPickerTitle", "AnyPickerTitle"], prop: "pageBanner", lift: true },
+      titlePicker: { component: ["AgencyPickerTitle", "AnyPickerTitle"], prop: "$component", values: { AgencyPickerTitle: "agency", AnyPickerTitle: "any" }, lift: true },
+      pickerType: { component: "AnyPickerTitle", prop: "pickerType", lift: true },
+    },
   },
 } satisfies ImportConfig;

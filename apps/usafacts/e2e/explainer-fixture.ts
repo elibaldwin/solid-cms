@@ -34,7 +34,9 @@ const agency = (n: number, slug: string, name: string, acronym: string) =>
     category: id(1),
     agencyJson: { displayName: name, displayNameWithAcronym: `${name} (${acronym})`, filterValue: name },
     datasets: [{ dataset: id(6) }],
-    blocks: [{ id: "title", type: "AgencyPickerTitle", props: { pageBanner: { pageBannerTheme: "PURPLE" } } }],
+    pageBanner: { pageBannerTheme: "PURPLE" },
+    titlePicker: "agency",
+    blocks: [],
   });
 await agency(10, "tide-office", "Tide Office", "TO");
 await agency(11, "buoy-bureau", "Buoy Bureau", "BB");
@@ -48,7 +50,9 @@ const article = (n: number, slug: string, name: string, type: string) =>
     question: id(3),
     category: id(1),
     pickerJson: { displayName: name, filterValue: slug, type },
-    blocks: [{ id: "title", type: "AnyPickerTitle", props: { pickerType: "Articles" } }],
+    titlePicker: "any",
+    pickerType: "Articles",
+    blocks: [],
   });
 await article(20, "10", "10th Article", "Article");
 await article(21, "2", "2nd Article", "Article");

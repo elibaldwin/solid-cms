@@ -2,6 +2,7 @@ import { defineConfig, f } from "@cms/core";
 import { expect, test } from "bun:test";
 import { fieldGroupCandidates } from "./analyze";
 import { fillBlocks, transformEntry, type TransformContext } from "./transform";
+import { firstPropOf, withoutBlocks } from "./transform";
 
 const config = defineConfig({
   types: [{ name: "basic", fields: { title: f.text(), seoTitle: f.text(), seoDescription: f.text(), seoNoindex: f.boolean({ default: false }), seoJsonLd: f.array(f.json()) } } as never],
@@ -67,4 +68,13 @@ test("DUR-1: a block's empty prop is filled by the app, in slots too, a stored o
   expect(blocks.map((block) => block.props)).toEqual([{ length: "9:33" }, { length: "1:00" }, {}]);
   expect((blocks[2]!.slots!.children[0] as { props: unknown }).props).toEqual({ length: "9:33" });
   expect(notes.map((note) => note.key)).toEqual(["filled.Clip.length", "filled.Clip.length"]);
+});
+
+test("GRID-6: a field taken from one of several components, or which one it is, and the block left out and said", () => {
+  const blocks = [{ id: "box", type: "Box", props: {}, slots: { children: [{ id: "t", type: "AnyPickerTitle", props: { pageBanner: { pageBannerTheme: "BLUE" }, pickerType: "Visa" }, styles: { "": { position: { raw: "relative" } } } }, { id: "s", type: "Spacer", props: {} }] } }];
+  expect(firstPropOf(blocks, ["AgencyPickerTitle", "AnyPickerTitle"], "pageBanner")).toEqual({ pageBannerTheme: "BLUE" });
+  expect(firstPropOf(blocks, ["AgencyPickerTitle", "AnyPickerTitle"], "$component")).toBe("AnyPickerTitle");
+  const said: string[] = [];
+  expect(withoutBlocks(blocks, new Set(["AgencyPickerTitle", "AnyPickerTitle"]), (component, styled) => said.push(`${component}${styled ? " styled" : ""}`))).toEqual([{ id: "box", type: "Box", props: {}, slots: { children: [{ id: "s", type: "Spacer", props: {} }] } }]);
+  expect(said).toEqual(["AnyPickerTitle styled"]);
 });

@@ -3903,5 +3903,7 @@ export const imported = [
 ];
 
 export const components = [...builtInBlocks, ...imported];
+/** The title blocks, whose values are the answer and explainer pages' fields now (GRID-6): they aren't added to a page. */
+const TITLE_BLOCKS = new Set(["GeoPickerTitle", "AgencyPickerTitle", "AnyPickerTitle"]);
 /** The components a page's blocks may be. */
-export const componentNames = components.map((each) => each.name);
+export const componentNames = components.map((each) => each.name).filter((name) => !TITLE_BLOCKS.has(name));

@@ -26,7 +26,6 @@ else {
   const answer = (n: number, path: string, geo: number, blocks: unknown[] = []) => put("answer-page", n, { title: `Rain in ${path}`, path, question: id(8), category: id(1), geoLocation: id(geo), blocks });
   await answer(10, "/answers/rain/smallville", 6);
   await answer(9, "/answers/rain/cook", 5, [
-    { id: "builder-1", type: "GeoPickerTitle", props: {} },
     { id: "builder-2", type: "InlineNewsletter", props: { listId: "rain-list", emailList: { listKey: "rain", reference: id(7) } } },
   ]);
 }

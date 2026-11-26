@@ -54,12 +54,8 @@ for (const each of places) {
     question: id(2),
     category: id(1),
     geoLocation: id(geo),
-    blocks: here
-      ? [
-          { id: "banner", type: "GeoPickerTitle", props: { pageBanner: { pageBannerTheme: "BLUE" } } },
-          { id: "card", type: "GeoPickerCard", props: {} },
-        ]
-      : [],
+    ...(here ? { pageBanner: { pageBannerTheme: "BLUE" } } : {}),
+    blocks: here ? [{ id: "card", type: "GeoPickerCard", props: {} }] : [],
   });
 }
 console.log(cook);

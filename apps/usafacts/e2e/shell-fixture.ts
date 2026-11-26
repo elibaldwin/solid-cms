@@ -32,8 +32,8 @@ await put("answer-page", 6, {
   category: id(1),
   datasets: [{ dataset: id(5) }],
   methodology: "Gauge readings, averaged by day.",
+  pageBanner: { pageBannerTheme: "GREEN" },
   blocks: [
-    { id: "banner", type: "GeoPickerTitle", props: { pageBanner: { pageBannerTheme: "GREEN" } } },
     { id: "status", type: "DataUpdateStatus", props: { dataUpdateStatusKey: "UPDATING_WEEKLY", dateUpdated: "2026-03-02T12:00:00Z" } },
     { id: "gap", type: "Spacer", props: { size: "XL" } },
     { id: "number", type: "BigNumber", props: { value: "4.2", unit: "m", sentence: "the highest tide this year (March 2026)" } },
