@@ -143,6 +143,7 @@ export default function SiteHeader(props: SiteHeaderProps) {
           <a class="uf-header-about" href="/about-usafacts">
             About
           </a>
+          <span class="uf-header-rule" aria-hidden="true" />
           <button type="button" class="uf-subscribe" command="show-modal" commandfor="uf-subscribe-sheet" aria-haspopup="dialog">
             Subscribe
           </button>

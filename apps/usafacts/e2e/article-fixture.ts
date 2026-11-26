@@ -61,6 +61,7 @@ await put(
   }),
 );
 await put("article-page", 6, article({ title: "Which lighthouse is the tallest?", path: "/articles/analyst-notes/tallest-lighthouse", contentFormat: "analyst-notes-page", publishedTimestamp: "2026-01-10", updatedTimestamp: "2026-01-10", blocks: [] }));
-await put("article-page", 7, article({ title: "Where the beams reach", description: "Every beam on one map.", path: "/articles/the-viz-lab/beams", contentFormat: "viz-lab-page", blocks: [] }));
+const beam = (n: number) => ({ id: `beam-${n}`, type: "RichText", props: { body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Each lighthouse throws its beam across the bay, and the keepers log how far it reaches on a clear night. ".repeat(12) }] }] } } });
+await put("article-page", 7, article({ title: "Where the beams reach", description: "Every beam on one map.", path: "/articles/the-viz-lab/beams", contentFormat: "viz-lab-page", vizBanner: { header: { backgroundColor: "grey" } }, blocks: [1, 2, 3, 4, 5, 6].map(beam) }));
 await put("article-page", 8, article({ title: "Lights we sponsor", path: "/articles/lights-we-sponsor", contentFormat: "brand-content-page", pageBanner: { pageBannerTheme: "Blue" }, blocks: [] }));
 await db.close();

@@ -4,6 +4,7 @@ import type { SkeletonHeight } from "../answer/flourish";
 import Sources, { uniqueSources } from "../answer/Sources";
 import FlourishFrame from "../charts/FlourishFrame";
 import { part } from "../../fidelity";
+import { VIZ_HEADER_SCRIPT } from "./viz-header";
 
 export interface VizBannerFields {
   header?: { backgroundColor?: string; bottomDivider?: { showOnMobileTablet?: boolean; showOnDesktop?: boolean; desktopWidth?: string } };
@@ -32,6 +33,10 @@ export default function VizBanner(props: { title: string; description?: string; 
           </p>
         </Show>
       </div>
+      <Show when={hero() || props.viz?.header?.backgroundColor === "grey"}>
+        {/* oxlint-disable-next-line solid/no-innerhtml -- the app's own script, as the header's (ANIM-3). */}
+        <script innerHTML={VIZ_HEADER_SCRIPT} />
+      </Show>
       <Show when={hero()}>
         {(viz) => (
           <div class="uf-container">

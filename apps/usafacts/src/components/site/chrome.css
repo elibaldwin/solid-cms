@@ -3,11 +3,14 @@
   position: sticky;
   top: 0;
   z-index: 50;
-  transition: translate 300ms ease-in-out;
+  transition: translate 300ms ease-in-out, background-color 500ms;
   height: var(--size-header-height);
   border-top: var(--spacing-base-L) solid var(--palette-magenta-500);
   background: var(--color-background-light);
-  border-bottom: 1px solid var(--color-hairline-on-white);
+}
+/* Grey while a grey viz banner shows (viz-banner-header-tracker.tsx; viz-header.ts keeps it to the banner). */
+html:has(.uf-viz-banner[data-grey]) .uf-header:not([data-viz-away]) {
+  background: var(--palette-grey-20);
 }
 /* Slid away while the reader scrolls down (header-container.tsx: -translate-y-full). */
 .uf-header[data-hidden] {
@@ -178,16 +181,16 @@
     background: var(--palette-magenta-600);
     text-decoration: none;
   }
-  /* About, a rule, Subscribe and search, gap XXS apart (header.tsx); the rule is About's border, a gap after it. */
+  /* About, a rule, Subscribe and search, gap XXS apart (header.tsx): the rule is its own, M tall. */
   .uf-header-end {
     display: flex;
     align-items: center;
     gap: var(--spacing-XXS);
     margin-left: auto;
   }
-  .uf-header-about {
-    padding-right: var(--spacing-XXS);
-    border-right: 1px solid var(--color-hairline-on-white);
+  .uf-header-rule {
+    height: var(--spacing-M);
+    border-left: 1px solid var(--color-hairline-on-white);
   }
   /* Topics past the first three show in the bar as it widens; the rest are under More, as on the live site. */
   .uf-nav-topics > li:nth-child(n + 4),

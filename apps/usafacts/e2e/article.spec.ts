@@ -74,6 +74,11 @@ test("SHELL-4: a viz lab page has its own banner and byline, and brand content i
   await expect(page.locator(".uf-viz-banner").getByRole("link", { name: "The Viz Lab" })).toHaveAttribute("href", "/the-viz-lab");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Where the beams reach");
   await expect(page.locator(".uf-published")).toContainText("by The Viz Lab");
+  // As live, the header is grey while a grey viz banner shows, and white again once it has gone by.
+  const header = page.locator("header.uf-header");
+  await expect(header).toHaveCSS("background-color", "rgb(247, 247, 243)");
+  await page.mouse.wheel(0, 1600);
+  await expect(header).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await page.goto("/articles/lights-we-sponsor");
   await expect(page.locator(".uf-banner")).toHaveAttribute("data-theme", "brand-content");
   await expect(page.locator(".uf-published")).toContainText("by the USAFacts team");

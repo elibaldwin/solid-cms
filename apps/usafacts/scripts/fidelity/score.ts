@@ -333,7 +333,9 @@ function innerLooks(result: PageScore, component: string, a: Owner, b: Owner, t:
     const widthsOk = l.border.every((side, at) => Math.abs(widthOf(side) - widthOf(h.border[at]!)) <= 0.5);
     // A corner as drawn: no rounder than half the shorter side, so 48 px and 9999 px on a 32 px button are one pill.
     const drawnRadius = (look: CollectedLook) => Math.min(parseFloat(look.radius) || 0, Math.min(look.box[2], look.box[3]) / 2);
-    const radiusOk = !x || !y || Math.abs(drawnRadius(x) - drawnRadius(y)) <= 1;
+    // Two full pills are one corner, whatever their heights (a button 28 px tall and one 31).
+    const pill = (look: CollectedLook) => (parseFloat(look.radius) || 0) >= Math.min(look.box[2], look.box[3]) / 2 - 0.5;
+    const radiusOk = !x || !y || (pill(x) && pill(y)) || Math.abs(drawnRadius(x) - drawnRadius(y)) <= 1;
     if (!radiusOk) push("radius", x!.radius, y!.radius, words_);
     t.color[0] += groundOk && tintsOk ? 1 : 0;
     t.color[1]++;
