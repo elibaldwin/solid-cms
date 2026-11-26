@@ -57,6 +57,7 @@ a {
 }
 /* A column the width of the site's container, with the gutters the live layout grid has. */
 .uf-container {
+  box-sizing: content-box;
   max-width: var(--size-container);
   margin: 0 auto;
   padding: 0 var(--spacing-XS);
@@ -82,6 +83,7 @@ a {
   min-height: 50vh;
 }
 .uf-not-found {
+  box-sizing: content-box;
   max-width: var(--size-container);
   margin: 0 auto;
   padding: var(--spacing-dXL) var(--spacing-XS);

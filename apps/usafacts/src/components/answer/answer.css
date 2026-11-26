@@ -122,7 +122,9 @@
   display: none;
 }
 /* The icon above the text below lg, at the start with no padding; the text padded XS across (dXL from md). */
+/* Live's banner row is 1440 px with dXL inside (page-banner.tsx): the container holds the content. */
 .uf-banner-inner {
+  box-sizing: content-box;
   position: relative;
   display: flex;
   flex-direction: column-reverse;

@@ -14,6 +14,8 @@
   translate: 0 -100%;
 }
 .uf-header-bar {
+  /* The container holds the content, the padding is outside it: live's row is 90rem with dXL inside (header.tsx). */
+  box-sizing: content-box;
   display: flex;
   align-items: center;
   gap: var(--spacing-S);
@@ -238,8 +240,10 @@
 .uf-footer-consent:focus-visible {
   outline-offset: 0;
 }
+/* As live's layout grids: the container holds the content, the margins are outside it. */
 .uf-footer-lead,
 .uf-footer-grid {
+  box-sizing: content-box;
   max-width: var(--size-container);
   margin: 0 auto;
   padding: var(--spacing-mXXL) var(--spacing-XS);

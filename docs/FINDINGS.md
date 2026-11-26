@@ -1433,3 +1433,17 @@ On /crash-course now: at 1280 the two cards are side by side with their tops lev
 Why the measure missed it: the spacer's 32 px moved the second card down inside its column, which layout doesn't score (it scores across and order), and MATCH-6's gap pairs didn't show it either: on live the spacer is hidden at 1280, so the card has no sibling above it there, and a pair with nothing on one side isn't compared.
 
 **Corrected the same day:** a Builder row first stacked at Builder's stock widths (below 992 px and 640 px), but live's Builder space breaks elsewhere: in the recording of /crash-course its queries are `(max-width:1024px)` and `only screen and (max-width:767px)`, the site's own lg and md. Between 992 and 1024 px a row stayed side by side while its blocks' stored styles had already switched (the spacer showing, at the owner's 1003 px). The site now stacks a Builder row below lg ("tablet") and below md ("mobile"), the same lines its stored styles use; the blocks package keeps Builder's stock widths for other sites, and nothing else here uses 992 or 640 for what comes from Builder. Checked at the edges on /crash-course: stacked with the spacer at 767, 768, 1003 and 1024; side by side, level, spacer hidden at 1025 and 1280. parts.spec checks 767, 768, 1024 and 1025 on an invented row.
+
+## v8 — M46: wide screens (2026-11-26, from the owner)
+
+Past 1280 px the header's and footer's content sat 80 px inside the page's on each side. One pattern: a bar that takes the container (1280 px) as its max-width and then pads inside it, so its content is 1120 px, where live's parts hold the content to 1280 and put their padding outside (the header's row is `max-w-[90rem] px-dXL`, the page banner's `max-w-[1440px] px-XS md:px-dXL`, the footer, the article page and the viz banner are layout grids). Each now holds its content to the container (`box-sizing: content-box`); at 1280 and below nothing changes. Content edges at 1920 (the page's grid runs 320 to 1600):
+
+| Part | Before | After |
+| --- | --- | --- |
+| The header's row | 400–1520 | 320–1600 |
+| The footer's statement and its grid | 400–1520 | 320–1600 |
+| A title banner's row (answer, explainer) | 400–1520 | 320–1600 |
+| The article grid | 400–1520 | 320–1600 |
+| `.uf-container` (a basic page's body, the viz banner) | 400–1520 | 320–1600 |
+
+At 1440 they were 160–1280 against the grid's 80–1360, and at 1600 240–1360 against 160–1440; both now match. Already right: the page's layout grid, the contact form's grid (320–1600), the home headline box (its grey box is 1280 with its padding inside, as live's), the search page's column and the sign-up header's text (narrower and centred). Checked against live by replaying the recordings at 1920: live's header row is 240–1680 with its content at 320–1600, and on /economy the guide tiles' images reach 299–1185 and 1172–1620 on live too (21 px past the grid, live's own).

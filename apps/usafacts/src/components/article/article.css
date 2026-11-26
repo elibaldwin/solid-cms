@@ -14,7 +14,9 @@
   line-height: var(--type-eyebrow-line-height);
   text-transform: uppercase;
 }
+/* As live's layout grid: the container holds the content, the margins are outside it. */
 .uf-article-grid {
+  box-sizing: content-box;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   max-width: var(--size-container);
