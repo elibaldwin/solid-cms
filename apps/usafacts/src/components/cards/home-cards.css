@@ -256,6 +256,15 @@
   gap: var(--spacing-XXS);
   margin-bottom: var(--spacing-L);
 }
+/* The outlet's logo in a 32 px box, as live's, so the name stands at the same place whatever the logo's width. */
+.uf-mention-logo {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--spacing-M);
+  height: var(--spacing-M);
+}
 .uf-mention-icon {
   width: auto;
   max-width: var(--spacing-M);
@@ -290,12 +299,18 @@
 .uf-mention-headline a:hover {
   color: var(--color-button-branded);
 }
+.uf-mention-last {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--spacing-base-M);
+  vertical-align: baseline;
+  line-height: inherit;
+}
 .uf-mention-headline .uf-btn-icon {
   display: inline-block;
   width: var(--spacing-XXS);
   height: var(--spacing-XXS);
-  margin-left: var(--spacing-base-M);
-  vertical-align: baseline;
 }
 /* As live's (rich text with overrideBodyStyle): the page's own type, 16/24 at 400. */
 .uf-mention-quote {
