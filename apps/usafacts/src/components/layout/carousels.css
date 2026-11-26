@@ -374,7 +374,13 @@ div.uf-carousel-track > * {
   gap: var(--spacing-base-L);
   margin-top: var(--spacing-XXS);
 }
-.uf-carousel-step {
+/* As live's: flat bars sharing the row, 4 px, square, on the medium ground, the current one black. */
+.uf-autoplay-carousel .uf-carousel-step {
   flex: 1;
-  max-width: var(--spacing-L);
+  height: var(--spacing-base-M);
+  border-radius: 0;
+  background: var(--color-background-medium);
+}
+.uf-autoplay-carousel .uf-carousel-step[aria-current] {
+  background: var(--color-button-dark);
 }

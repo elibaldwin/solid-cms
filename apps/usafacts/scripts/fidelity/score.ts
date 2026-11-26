@@ -282,7 +282,10 @@ function innerLooks(result: PageScore, component: string, a: Owner, b: Owner, t:
       return [`${look.key}#${n}`, look] as const;
     }));
   };
-  const [live, here] = [keyed(a.looks), keyed(b.looks)];
+  // A ground drawn twice over itself, the same box and the same look (a wrapper and its only child), shows once.
+  const once = (looks: readonly CollectedLook[]) =>
+    looks.filter((look, at) => !looks.slice(0, at).some((other) => other.key === look.key && other.bg === look.bg && other.radius === look.radius && other.border.join() === look.border.join() && other.box.every((value, index) => Math.abs(value - look.box[index]!) <= 1)));
+  const [live, here] = [keyed(once(a.looks)), keyed(once(b.looks))];
   const textOf = (owner: Owner) => words(owner.runs.map((run) => run.text).join(""));
   const shows = { live: textOf(a), here: textOf(b) };
   const push = (kind: Inner["kind"], x: string, y: string, at: string) => {
