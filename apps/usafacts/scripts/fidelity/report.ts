@@ -102,7 +102,8 @@ export function innerLines(results: readonly PageResult[]): { summary: string; l
   const components = [...byComponent].sort((a, b) => b[1].length - a[1].length);
   const count = (list: typeof found, kind: string) => list.filter((inner) => inner.kind === kind).length;
   const looks = found.filter((inner) => inner.kind !== "gap").length;
-  const summary = `Inside blocks (FID-18, not scored): ${looks} looks and ${found.length - looks} gaps differ, in ${byComponent.size} components on ${pages.size} pages.`;
+  const distinct = (list: typeof found) => new Set(list.map((inner) => `${inner.component}|${inner.kind}|${inner.live}|${inner.here}`)).size;
+  const summary = `Inside blocks (FID-18, scored under FID-19): ${looks} looks and ${found.length - looks} gaps differ (${distinct(found.filter((inner) => inner.kind !== "gap"))} and ${distinct(found.filter((inner) => inner.kind === "gap"))} distinct), in ${byComponent.size} components on ${pages.size} pages.`;
   const pageList = (list: typeof found) => {
     const paths = [...new Set(list.map((inner) => inner.path))];
     return `${paths.slice(0, 4).join(", ")}${paths.length > 4 ? `, ${paths.length - 4} more` : ""}`;
@@ -110,9 +111,9 @@ export function innerLines(results: readonly PageResult[]): { summary: string; l
   // The same difference on many pages is one line: by component, kind, and the two sides' values.
   const repeated = [...Map.groupBy(found, (inner) => `${inner.component}|${inner.kind}|${inner.live}|${inner.here}`)].sort((a, b) => b[1].length - a[1].length).slice(0, 200);
   const lines = [
-    "## Inside blocks: looks and gaps (FID-18, listed, not scored)",
+    "## Inside blocks: looks and gaps (FID-18, scored under FID-19)",
     "",
-    "Elements inside a block that draw a ground, a border or a clipping corner, paired by their words and order, compared on each; and the distance down between a block's paired parts, and from its edges to its first and last, where the two sides differ by 4 px or more. At 1280 and 390.",
+    "Elements inside a block that draw a ground, a border or a clipping corner, paired by their words and order and then by their place, compared on each, the ground as seen over what is behind it (color: the ground and the borders' colors; layout: the borders' widths and the corner); and the distance down between a block's paired parts, and from its edges to its first and last, where the two sides differ by 4 px or more (layout). A gap with a part between that one side lacks isn't compared. At 1280 and 390.",
     "",
     ...(components.length
       ? ["| Component | Differences | Grounds | Borders | Corners | Gaps | Pages |", "|---|--:|--:|--:|--:|--:|---|", ...components.map(([component, list]) => `| ${component} | ${list.length} | ${count(list, "ground")} | ${count(list, "border")} | ${count(list, "radius")} | ${count(list, "gap")} | ${new Set(list.map((inner) => inner.path)).size}: ${pageList(list)} |`)]

@@ -52,6 +52,8 @@ export interface CollectedLook {
   /** Each side's border, top, right, bottom, left: "1px rgb(…)" or "none". */
   border: [string, string, string, string];
   radius: string;
+  /** What shows behind it: its ancestors' grounds composited, over the page's white. */
+  behind: string;
   /** A block's root or the element its scored ground is read from: a partner for pairing, never listed alone. */
   root?: true;
 }
@@ -293,6 +295,28 @@ export function collect(options: CollectOptions): Collected {
     for (let at: Element | null = groundOf(boxed); at && at !== element.parentElement; at = at.parentElement) scored.add(at);
   }
   const wordsOf = (element: Element) => (element.textContent ?? "").replace(/\s+/g, "").slice(0, 80);
+  const rgbaOf = (value: string) => {
+    if (value === "transparent") return [0, 0, 0, 0];
+    const parts = value.match(/[\d.]+/g)!.map(Number);
+    return [parts[0]!, parts[1]!, parts[2]!, parts[3] ?? 1];
+  };
+  /** One color over another, as the eye sees it. */
+  const over = (top: number[], under: number[]) => {
+    const alpha = top[3]! + under[3]! * (1 - top[3]!);
+    if (alpha === 0) return [0, 0, 0, 0];
+    return [0, 1, 2].map((i) => (top[i]! * top[3]! + under[i]! * under[3]! * (1 - top[3]!)) / alpha).concat(alpha);
+  };
+  const behindCache = new Map<Element, number[]>();
+  const behindOf = (element: Element): number[] => {
+    const parent = element.parentElement;
+    if (!parent) return [255, 255, 255, 1];
+    const cached = behindCache.get(parent);
+    if (cached) return cached;
+    const seen = over(rgbaOf(color(getComputedStyle(parent).backgroundColor)), behindOf(parent));
+    behindCache.set(parent, seen);
+    return seen;
+  };
+  const written = (value: number[]) => (value[3]! >= 0.995 ? `rgb(${value.slice(0, 3).map(Math.round).join(", ")})` : `rgba(${value.slice(0, 3).map(Math.round).join(", ")}, ${Math.round(value[3]! * 100) / 100})`);
   const looks: CollectedLook[] = [];
   for (const element of document.querySelectorAll("body *")) {
     if (element.closest("svg, script, style, noscript, template, iframe, input, select, textarea")) continue;
@@ -301,12 +325,22 @@ export function collect(options: CollectOptions): Collected {
     if (block === null && part === null) continue;
     const style = getComputedStyle(element);
     if (style.display === "contents" || style.display === "none") continue;
-    const sides = (["Top", "Right", "Bottom", "Left"] as const).map((side) => {
-      const width = parseFloat(style.getPropertyValue(`border-${side.toLowerCase()}-width`));
-      const kind = style.getPropertyValue(`border-${side.toLowerCase()}-style`);
-      const tint = color(style.getPropertyValue(`border-${side.toLowerCase()}-color`));
-      return width > 0 && kind !== "none" && kind !== "hidden" && tint !== "transparent" ? `${round(width)}px ${tint}` : "none";
-    }) as CollectedLook["border"];
+    const sidesOf = (from: CSSStyleDeclaration) =>
+      (["top", "right", "bottom", "left"] as const).map((side) => {
+        const width = parseFloat(from.getPropertyValue(`border-${side}-width`));
+        const kind = from.getPropertyValue(`border-${side}-style`);
+        const tint = color(from.getPropertyValue(`border-${side}-color`));
+        return width > 0 && kind !== "none" && kind !== "hidden" && tint !== "transparent" ? `${round(width)}px ${tint}` : "none";
+      }) as CollectedLook["border"];
+    const sides = sidesOf(style);
+    // A rule drawn by a ::before or ::after (a hairline under a section) is its host's, where the host draws none there.
+    for (const pseudo of ["::before", "::after"]) {
+      const drawn = getComputedStyle(element, pseudo);
+      if (drawn.content === "none" || drawn.content === "normal" || drawn.display === "none") continue;
+      sidesOf(drawn).forEach((side, at) => {
+        if (side !== "none" && sides[at] === "none") sides[at] = side;
+      });
+    }
     const bg = color(style.backgroundColor);
     const rounded = parseFloat(style.borderTopLeftRadius) > 0 || parseFloat(style.borderBottomRightRadius) > 0;
     const draws = bg !== "transparent" || sides.some((side) => side !== "none") || (rounded && style.overflow !== "visible");
@@ -319,7 +353,7 @@ export function collect(options: CollectOptions): Collected {
       while (at && !wordsOf(at) && at !== document.body) at = at.parentElement;
       key = `in:${at ? wordsOf(at) : ""}`;
     }
-    looks.push({ key, box: boxOf(rect), block, part, bg, border: sides, radius: style.borderTopLeftRadius, ...(scored.has(element) ? { root: true as const } : {}) });
+    looks.push({ key, box: boxOf(rect), block, part, bg, border: sides, radius: style.borderTopLeftRadius, behind: written(behindOf(element)), ...(scored.has(element) ? { root: true as const } : {}) });
   }
 
   // Runs of text: neighbouring text in one line box's container, one style and one block, is one run.

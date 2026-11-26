@@ -4,7 +4,7 @@ import { offsetsInParent, type Offset } from "./offsets";
 // FID-3 and FID-4: pairs what the live site drew with what this one drew, and scores each component on type, color,
 // layout and presence. Pure: it reads two collections and says what differs.
 
-export type Kind = "missing" | "extra" | "smoothing" | "family" | "size" | "weight" | "line-height" | "letter-spacing" | "case" | "color" | "background" | "border" | "radius" | "across" | "order" | "width" | "left" | "surface" | "behind" | "hover" | "focus";
+export type Kind = "gap" | "missing" | "extra" | "smoothing" | "family" | "size" | "weight" | "line-height" | "letter-spacing" | "case" | "color" | "background" | "border" | "radius" | "across" | "order" | "width" | "left" | "surface" | "behind" | "hover" | "focus";
 
 export interface Mismatch {
   component: string;
@@ -259,13 +259,21 @@ const sameSide = (a: string, b: string) => {
   const [wb, ...cb] = b.split(" ");
   return Math.abs(parseFloat(wa!) - parseFloat(wb!)) <= 0.5 && sameColor(ca.join(" "), cb.join(" "));
 };
+/** A color over what is behind it, as the eye sees it, written as the collector writes colors. */
+export function seen(top: string, under: string): string {
+  const [a, b] = [rgba(top), rgba(under)];
+  const alpha = a[3]! + b[3]! * (1 - a[3]!);
+  if (alpha === 0) return "transparent";
+  const mix = [0, 1, 2].map((i) => Math.round((a[i]! * a[3]! + b[i]! * b[3]! * (1 - a[3]!)) / alpha));
+  return alpha >= 0.995 ? `rgb(${mix.join(", ")})` : `rgba(${mix.join(", ")}, ${Math.round(alpha * 100) / 100})`;
+}
 const borderText = (sides: CollectedLook["border"]) => (sides.every((side) => side === sides[0]) ? sides[0] : sides.join(" / "));
 
 /**
  * FID-18: an owner's inner elements that draw, paired by their words (or their nearest worded parent's) and order. One
  * drawn on one side only is listed where the other side shows its words: a link with no ground where live's has one.
  */
-function innerLooks(result: PageScore, component: string, a: Owner, b: Owner): void {
+function innerLooks(result: PageScore, component: string, a: Owner, b: Owner, t: Tally): void {
   const keyed = (looks: readonly CollectedLook[]) => {
     const seen = new Map<string, number>();
     return new Map(looks.map((look) => {
@@ -277,7 +285,10 @@ function innerLooks(result: PageScore, component: string, a: Owner, b: Owner): v
   const [live, here] = [keyed(a.looks), keyed(b.looks)];
   const textOf = (owner: Owner) => words(owner.runs.map((run) => run.text).join(""));
   const shows = { live: textOf(a), here: textOf(b) };
-  const push = (kind: Inner["kind"], x: string, y: string, at: string) => (result.inner ??= []).push({ component, kind, live: x, here: y, at: at.slice(0, 60) });
+  const push = (kind: Inner["kind"], x: string, y: string, at: string) => {
+    (result.inner ??= []).push({ component, kind, live: x, here: y, at: at.slice(0, 60) });
+    result.mismatches.push({ component, kind: kind === "ground" ? "background" : kind, live: x, here: y, text: at.slice(0, 60) });
+  };
   const pairs: [string, CollectedLook | undefined, CollectedLook | undefined][] = [];
   const leftLive = new Map(live);
   const leftHere = new Map(here);
@@ -309,9 +320,25 @@ function innerLooks(result: PageScore, component: string, a: Owner, b: Owner): v
       if (!(x ? shows.here : shows.live).includes(words_)) continue;
     }
     const [l, h] = [x ?? NOTHING_DRAWN, y ?? NOTHING_DRAWN];
-    if (!sameColor(l.bg, h.bg)) push("ground", l.bg, h.bg, words_);
+    // A ground as the eye sees it, over what is behind: white on white, or pink over pink, is no difference. One side
+    // with nothing drawn shows what is behind the other's.
+    const behind = (x ?? y)!.behind;
+    const groundOk = sameColor(seen(l.bg, x?.behind ?? behind), seen(h.bg, y?.behind ?? behind));
+    if (!groundOk) push("ground", l.bg, h.bg, words_);
     if (!l.border.every((side, at) => sameSide(side, h.border[at]!))) push("border", borderText(l.border), borderText(h.border), words_);
-    if (x && y && Math.abs(parseFloat(x.radius) - parseFloat(y.radius)) > 1) push("radius", x.radius, y.radius, words_);
+    // FID-19: color takes the ground as seen and the colors of the sides both draw; layout the sides' widths and the corner.
+    const widthOf = (side: string) => (side === "none" ? 0 : parseFloat(side));
+    const tintOf = (side: string) => side.split(" ").slice(1).join(" ");
+    const tintsOk = l.border.every((side, at) => side === "none" || h.border[at] === "none" || sameColor(tintOf(side), tintOf(h.border[at]!)));
+    const widthsOk = l.border.every((side, at) => Math.abs(widthOf(side) - widthOf(h.border[at]!)) <= 0.5);
+    // A corner as drawn: no rounder than half the shorter side, so 48 px and 9999 px on a 32 px button are one pill.
+    const drawnRadius = (look: CollectedLook) => Math.min(parseFloat(look.radius) || 0, Math.min(look.box[2], look.box[3]) / 2);
+    const radiusOk = !x || !y || Math.abs(drawnRadius(x) - drawnRadius(y)) <= 1;
+    if (!radiusOk) push("radius", x!.radius, y!.radius, words_);
+    t.color[0] += groundOk && tintsOk ? 1 : 0;
+    t.color[1]++;
+    t.layout[0] += widthsOk && radiusOk ? 1 : 0;
+    t.layout[1]++;
   }
 }
 
@@ -319,24 +346,32 @@ function innerLooks(result: PageScore, component: string, a: Owner, b: Owner): v
  * FID-18: an owner's paired parts in reading order, top to bottom: the distance down from each to the next below it,
  * and from the owner's top and bottom edges to its first and last, where the two sides differ by 4 px or more.
  */
-function innerGaps(result: PageScore, component: string, boxes: [Box | null, Box | null], items: (readonly [Box, Box, string])[]): void {
+function innerGaps(result: PageScore, component: string, boxes: [Box | null, Box | null], items: (readonly [Box, Box, string])[], unpaired: [readonly Box[], readonly Box[]], t: Tally): void {
   const [outerLive, outerHere] = boxes;
   if (!outerLive || !outerHere || items.length === 0) return;
   const sorted = [...items].sort((p, q) => p[0][1] - q[0][1]);
   const bottom = (box: Box) => box[1] + box[3];
-  const push = (live: number, here: number, at: string) => {
-    if (Math.abs(live - here) >= INNER_GAP) (result.inner ??= []).push({ component, kind: "gap", live: `${Math.round(live)} px`, here: `${Math.round(here)} px`, at: at.slice(0, 60) });
+  // FID-19: a part one side has and the other lacks, between two ends, leaves that gap uncompared: presence counts it.
+  const between = (side: 0 | 1, from: number, to: number) => unpaired[side].some((box) => box[1] >= from - 1 && bottom(box) <= to + 1);
+  const compare = (live: number, here: number, at: string) => {
+    const ok = Math.abs(live - here) < INNER_GAP;
+    t.layout[0] += ok ? 1 : 0;
+    t.layout[1]++;
+    if (ok) return;
+    (result.inner ??= []).push({ component, kind: "gap", live: `${Math.round(live)} px`, here: `${Math.round(here)} px`, at: at.slice(0, 60) });
+    result.mismatches.push({ component, kind: "gap", live: `${Math.round(live)} px`, here: `${Math.round(here)} px`, text: at.slice(0, 60) });
   };
   const first = sorted[0]!;
-  push(first[0][1] - outerLive[1], first[1][1] - outerHere[1], `top, to "${first[2]}"`);
+  if (!between(0, outerLive[1], first[0][1]) && !between(1, outerHere[1], first[1][1])) compare(first[0][1] - outerLive[1], first[1][1] - outerHere[1], `top, to "${first[2]}"`);
   for (let i = 1; i < sorted.length; i++) {
     const [prev, next] = [sorted[i - 1]!, sorted[i]!];
     // Only the next part down on both sides: parts side by side, or in other columns, have no gap down between them.
     if (next[0][1] < bottom(prev[0]) - 1 || next[1][1] < bottom(prev[1]) - 1) continue;
-    push(next[0][1] - bottom(prev[0]), next[1][1] - bottom(prev[1]), `above "${next[2]}"`);
+    if (between(0, bottom(prev[0]), next[0][1]) || between(1, bottom(prev[1]), next[1][1])) continue;
+    compare(next[0][1] - bottom(prev[0]), next[1][1] - bottom(prev[1]), `above "${next[2]}"`);
   }
   const last = (side: 0 | 1) => Math.max(...sorted.map((item) => bottom(item[side])));
-  push(bottom(outerLive) - last(0), bottom(outerHere) - last(1), "bottom");
+  if (!between(0, last(0), bottom(outerLive)) && !between(1, last(1), bottom(outerHere))) compare(bottom(outerLive) - last(0), bottom(outerHere) - last(1), "bottom");
 }
 
 export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<string, string>, rules: readonly Rule[] = RULES): PageScore {
@@ -440,8 +475,10 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
     const imagePairs = alignImages(a.images, b.images);
     const images = imagePairs.length;
     if (!quiet(component) && !a.flagged) {
-      innerLooks(result, component, a, b);
-      innerGaps(result, component, [a.box, b.box], [...pairs.map(([i, j]) => [a.runs[i]!.box, b.runs[j]!.box, a.runs[i]!.text] as const), ...imagePairs.map(([i, j]) => [a.images[i]!.box, b.images[j]!.box, `(${a.images[i]!.kind})`] as const)]);
+      innerLooks(result, component, a, b, t);
+      const unpairedOf = (owner: Owner, runs: Set<number>, images: Set<number>) => [...owner.runs.filter((_, at) => !runs.has(at)).map((run) => run.box), ...owner.images.filter((_, at) => !images.has(at)).map((image) => image.box)];
+      const unpaired: [Box[], Box[]] = [unpairedOf(a, pairedLive, new Set(imagePairs.map(([i]) => i))), unpairedOf(b, pairedHere, new Set(imagePairs.map(([, j]) => j)))];
+      innerGaps(result, component, [a.box, b.box], [...pairs.map(([i, j]) => [a.runs[i]!.box, b.runs[j]!.box, a.runs[i]!.text] as const), ...imagePairs.map(([i, j]) => [a.images[i]!.box, b.images[j]!.box, `(${a.images[i]!.kind})`] as const)], unpaired, t);
     }
     // MATCH-9: drawings that show past their block's or part's box, beyond as many as live's same block shows past its own
     // (a wave a short banner should cut; a row of cards that runs to the screen's edge on both sides isn't one).

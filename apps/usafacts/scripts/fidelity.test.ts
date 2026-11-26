@@ -326,7 +326,8 @@ test("FID-9 and FID-8: a difference planted inside an opened state is reported, 
     { component: "state:menu", kind: "missing", live: "Every topic", here: "" },
     { component: "state:menu", kind: "missing", live: "opens", here: "nothing showed" },
   ]);
-  expect(score.components["state:sources"]!.layout).toEqual([5, 5]);
+  // FID-19: its two gaps down count with its layout, and match.
+  expect(score.components["state:sources"]!.layout).toEqual([7, 7]);
   expect(score.components["state:menu"]!.presence).toEqual([0, 1]);
 });
 
@@ -417,7 +418,7 @@ test("FID-14: a shadow's empty layers draw nothing, so a shadow written with the
   expect(sameChanges(["self boxShadow → rgba(0, 0, 0, 0) 0px 0px 0px 0px"], ["self boxShadow → none"])).toBe(true);
 });
 
-test("FID-18: inside a block, a ground one side lacks and a gap down that differs are listed, and scored nowhere", async () => {
+test("FID-18, FID-19: inside a block, a ground one side lacks and a gap down that differs are listed, and cost color and layout", async () => {
   const live = await collected(page("live"), LIVE);
   const here = await collected(page("here", { ground: "transparent", under: "40px" }), HERE);
   const score = scorePage(live, here, types);
@@ -425,6 +426,21 @@ test("FID-18: inside a block, a ground one side lacks and a gap down that differ
     { component: "Card", kind: "ground", live: "rgb(247, 247, 243)", here: "transparent", at: "AcardThecard'sline." },
     { component: "Card", kind: "gap", live: "21 px", here: "45 px", at: 'above "The card\'s line."' },
   ]);
-  expect(score.mismatches).toEqual([]);
-  expect([percent(score.components.Card!.color), percent(score.components.Card!.layout)]).toEqual([100, 100]);
+  expect(score.mismatches.map(({ component, kind }) => `${component} ${kind}`)).toEqual(["Card background", "Card gap"]);
+  // The card's own ground, as seen, is one of three color items (the block's root and its two runs are the others).
+  expect(percent(score.components.Card!.color)).toBeLessThan(100);
+  expect(percent(score.components.Card!.layout)).toBeLessThan(100);
+  // The same card the same on both sides costs nothing.
+  const same = scorePage(live, await collected(page("here"), HERE), types);
+  expect([percent(same.components.Card!.color), percent(same.components.Card!.layout), same.inner ?? []]).toEqual([100, 100, []]);
+});
+
+test("FID-19: white on white is no difference, and a gap with a part between that one side lacks isn't compared", async () => {
+  const card = (attributes: string, extra: string) => `<!doctype html><html><body style="margin:0;font:16px/24px sans-serif"><section ${attributes} style="padding:20px"><div style="background:${extra ? "transparent" : "white"}"><p style="margin:0">First line.</p>${extra}<p style="margin:0">Second line.</p></div></section></body></html>`;
+  const live = await collected(card('builder-id="builder-c3"', ""), LIVE);
+  const here = await collected(card('data-fid-id="builder-c3" data-fid-c="Card"', '<p style="margin:0">Only here.</p>'), HERE);
+  const score = scorePage(live, here, new Map([["builder-c3", "Card"]]));
+  expect(score.inner ?? []).toEqual([]);
+  // Presence counts the part only here; nothing else is reported.
+  expect(score.mismatches.map((mismatch) => mismatch.kind)).toEqual(["extra"]);
 });
