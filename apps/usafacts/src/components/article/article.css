@@ -480,21 +480,27 @@
 .uf-jump-to[open] .uf-jump-to-caret {
   rotate: 180deg;
 }
+/* As live's dropdown: at most 250 px tall and scrolling, its items 16 by 20 px with a hairline between. */
 .uf-jump-to ul {
   position: absolute;
   z-index: 10;
   left: 0;
   right: 0;
-  margin: var(--spacing-base-M) 0 0;
-  padding: var(--spacing-base-L) 0;
+  max-height: 15.625rem;
+  margin: var(--spacing-base-L) 0 0;
+  padding: 0;
+  overflow-y: auto;
   list-style: none;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-md);
   background: var(--color-background-light);
   box-shadow: var(--shadow-app);
 }
+.uf-jump-to li:not(:last-child) {
+  border-bottom: 1px solid var(--color-hairline-on-white);
+}
 .uf-jump-to a {
   display: block;
-  padding: var(--spacing-base-L) var(--spacing-XXS);
+  padding: var(--spacing-XXS) var(--spacing-XS);
   text-decoration: none;
   font-size: var(--type-body-sm-font-size);
   font-weight: var(--type-body-sm-font-weight);
