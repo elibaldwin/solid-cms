@@ -15,13 +15,61 @@
 .uf-geo-related-place {
   color: var(--color-location);
 }
-/* Each topic's button is followed by its panel: the buttons sit in a row, and the chosen one's panel shows under them. */
+/* The topics' buttons in one row, which scrolls sideways on a phone, as live's; the chosen one's image and panel show. */
 .uf-geo-related-tabs {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
+  align-self: stretch;
   gap: var(--spacing-base-L);
-  width: 100%;
+  min-width: 0;
+  margin-inline: calc(-1 * var(--spacing-XS));
+  padding: 0 var(--spacing-XS) var(--spacing-XXS);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+@media not (--breakpoint-md) {
+  .uf-geo-related-tabs {
+    min-height: 3.25rem;
+  }
+}
+.uf-geo-related-lead,
+.uf-geo-related-panel {
+  display: none;
+}
+.uf-geo-related:has(.uf-geo-related-tab:nth-child(1) input:checked) .uf-geo-related-lead:nth-child(1),
+.uf-geo-related:has(.uf-geo-related-tab:nth-child(2) input:checked) .uf-geo-related-lead:nth-child(2),
+.uf-geo-related:has(.uf-geo-related-tab:nth-child(3) input:checked) .uf-geo-related-lead:nth-child(3),
+.uf-geo-related:has(.uf-geo-related-tab:nth-child(4) input:checked) .uf-geo-related-lead:nth-child(4),
+.uf-geo-related:has(.uf-geo-related-tab:nth-child(5) input:checked) .uf-geo-related-lead:nth-child(5),
+.uf-geo-related:has(.uf-geo-related-tab:nth-child(6) input:checked) .uf-geo-related-lead:nth-child(6),
+.uf-geo-related:has(.uf-geo-related-tab:nth-child(7) input:checked) .uf-geo-related-lead:nth-child(7),
+.uf-geo-related:has(.uf-geo-related-tab:nth-child(8) input:checked) .uf-geo-related-lead:nth-child(8),
+.uf-geo-related:has(.uf-geo-related-tab:nth-child(9) input:checked) .uf-geo-related-lead:nth-child(9),
+.uf-geo-related:has(.uf-geo-related-tab:nth-child(10) input:checked) .uf-geo-related-lead:nth-child(10),
+.uf-geo-related:has(.uf-geo-related-tab:nth-child(11) input:checked) .uf-geo-related-lead:nth-child(11),
+.uf-geo-related:has(.uf-geo-related-tab:nth-child(12) input:checked) .uf-geo-related-lead:nth-child(12) {
+  display: block;
+}
+.uf-geo-related:has(.uf-geo-related-tab:nth-child(1) input:checked) .uf-geo-related-panel:nth-child(1),
+.uf-geo-related:has(.uf-geo-related-tab:nth-child(2) input:checked) .uf-geo-related-panel:nth-child(2),
+.uf-geo-related:has(.uf-geo-related-tab:nth-child(3) input:checked) .uf-geo-related-panel:nth-child(3),
+.uf-geo-related:has(.uf-geo-related-tab:nth-child(4) input:checked) .uf-geo-related-panel:nth-child(4),
+.uf-geo-related:has(.uf-geo-related-tab:nth-child(5) input:checked) .uf-geo-related-panel:nth-child(5),
+.uf-geo-related:has(.uf-geo-related-tab:nth-child(6) input:checked) .uf-geo-related-panel:nth-child(6),
+.uf-geo-related:has(.uf-geo-related-tab:nth-child(7) input:checked) .uf-geo-related-panel:nth-child(7),
+.uf-geo-related:has(.uf-geo-related-tab:nth-child(8) input:checked) .uf-geo-related-panel:nth-child(8),
+.uf-geo-related:has(.uf-geo-related-tab:nth-child(9) input:checked) .uf-geo-related-panel:nth-child(9),
+.uf-geo-related:has(.uf-geo-related-tab:nth-child(10) input:checked) .uf-geo-related-panel:nth-child(10),
+.uf-geo-related:has(.uf-geo-related-tab:nth-child(11) input:checked) .uf-geo-related-panel:nth-child(11),
+.uf-geo-related:has(.uf-geo-related-tab:nth-child(12) input:checked) .uf-geo-related-panel:nth-child(12) {
+  display: grid;
+}
+.uf-geo-related-leads:not(:has(.uf-geo-related-image)) {
+  display: none;
+}
+.uf-geo-related-panels {
+  align-self: stretch;
 }
 .uf-geo-related-tab {
   flex: none;
@@ -46,15 +94,14 @@
   outline-offset: var(--focus-outline-offset);
 }
 .uf-geo-related-panel {
-  display: none;
-  order: 1;
-  flex-basis: 100%;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--spacing-L);
-  margin-top: var(--spacing-XS);
 }
-.uf-geo-related-tab:has(input:checked) + .uf-geo-related-panel {
-  display: grid;
+.uf-geo-related-leads {
+  margin-bottom: var(--spacing-S);
+}
+.uf-geo-related-image[data-wide] {
+  display: none;
 }
 .uf-geo-related-image {
   width: 100%;
@@ -108,6 +155,10 @@
   margin: 0;
 }
 @media (--breakpoint-md) {
+  .uf-geo-related-tabs {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
   .uf-geo-related-card {
     padding: var(--spacing-L);
   }
@@ -117,8 +168,18 @@
     align-items: center;
     gap: var(--spacing-L);
   }
+  .uf-geo-related-title {
+    max-width: 50rem;
+    text-align: center;
+  }
   .uf-geo-related-tabs {
     justify-content: center;
+  }
+  .uf-geo-related-leads {
+    display: none;
+  }
+  .uf-geo-related-image[data-wide] {
+    display: block;
   }
   .uf-geo-related-panel {
     grid-template-columns: 18.75rem minmax(0, 1fr);

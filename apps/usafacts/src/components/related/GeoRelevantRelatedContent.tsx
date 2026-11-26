@@ -20,6 +20,9 @@ const pathOf = (url: string | undefined) =>
     .replace(/[?#].*$/, "")
     .replace(/(.)\/+$/, "$1") || undefined;
 
+/** The topics the stylesheet can switch between. */
+const MOST_TOPICS = 12;
+
 /**
  * What the data answers in a place, by topic: the topics as buttons that switch with no script, each with its image and
  * its pages as cards, read in the page's statement by their addresses (REL-2). It is drawn for a reader with no known
@@ -39,6 +42,7 @@ export default function GeoRelevantRelatedContent(props: { prePickerTitle?: stri
       return tab?.tabLabel?.trim() && (cards.length > 0 || isEditing()) ? [{ index, label: tab.tabLabel.trim(), image: tab.featuredImageUrl, cards }] : [];
     });
   });
+  const shownTabs = () => tabs().slice(0, MOST_TOPICS);
   const before = () => placeText(props.prePickerTitle ?? "What the data helps answer in ", PLACE);
   const after = () => placeText(props.postPickerTitle, PLACE);
   return (
@@ -53,6 +57,20 @@ export default function GeoRelevantRelatedContent(props: { prePickerTitle?: stri
       }
     >
       <section id={props.id} class="uf-geo-related">
+        {/* Each list follows the topics in order, and shows the one at the checked topic's place (geo-related.css). */}
+        <div class="uf-geo-related-leads">
+          <For each={shownTabs()}>
+            {(tab) => (
+              <div class="uf-geo-related-lead">
+                <Show when={tab.image}>
+                  <div class="uf-geo-related-image">
+                    <Image asset={tab.image} alt="" ratio="1:1" sizes="190px" />
+                  </div>
+                </Show>
+              </div>
+            )}
+          </For>
+        </div>
         <h2 class="uf-geo-related-title">
           <span data-cms-edit={editable("prePickerTitle")}>{before().trim()}</span> <span class="uf-geo-related-place">the US</span>
           <Show when={after().trim()}>
@@ -60,39 +78,46 @@ export default function GeoRelevantRelatedContent(props: { prePickerTitle?: stri
           </Show>
         </h2>
         <div class="uf-geo-related-tabs">
-          <For each={tabs()}>
+          <For each={shownTabs()}>
             {(tab, at) => (
-              <>
-                <label class="uf-geo-related-tab">
-                  <input type="radio" name={group} value={String(tab.index)} checked={at() === 0} class="uf-visually-hidden" />
-                  {tab.label}
-                </label>
-                <div class="uf-geo-related-panel">
-                  <Show when={tab.image}>
-                    <div class="uf-geo-related-image">
-                      <Image asset={tab.image} alt="" ratio="1:1" sizes="(min-width: 64.0625rem) 300px, 190px" />
-                    </div>
-                  </Show>
-                  <Show when={tab.cards.length > 0} fallback={<p class="uf-note">None of this topic's addresses is a page here yet.</p>}>
-                    <ul class="uf-geo-related-cards">
-                      <For each={tab.cards}>
-                        {(card) => (
-                          <li>
-                            <a class="uf-geo-related-card" href={card.page.path}>
-                              <span class="uf-geo-related-card-title">{(card.page as PageCard).title}</span>
-                              <Show when={card.cadence?.content?.length}>
-                                <span class="uf-rich-text uf-geo-related-cadence">
-                                  <RichText doc={card.cadence} />
-                                </span>
-                              </Show>
-                            </a>
-                          </li>
-                        )}
-                      </For>
-                    </ul>
-                  </Show>
-                </div>
-              </>
+              <label class="uf-geo-related-tab">
+                <input type="radio" name={group} value={String(tab.index)} checked={at() === 0} class="uf-visually-hidden" />
+                {tab.label}
+              </label>
+            )}
+          </For>
+        </div>
+        <Show when={isEditing() && tabs().length > MOST_TOPICS}>
+          <p class="uf-note">Only the first {MOST_TOPICS} topics are shown.</p>
+        </Show>
+        <div class="uf-geo-related-panels">
+          <For each={shownTabs()}>
+            {(tab) => (
+              <div class="uf-geo-related-panel">
+                <Show when={tab.image}>
+                  <div class="uf-geo-related-image" data-wide="">
+                    <Image asset={tab.image} alt="" ratio="1:1" sizes="300px" />
+                  </div>
+                </Show>
+                <Show when={tab.cards.length > 0} fallback={<p class="uf-note">None of this topic's addresses is a page here yet.</p>}>
+                  <ul class="uf-geo-related-cards">
+                    <For each={tab.cards}>
+                      {(card) => (
+                        <li>
+                          <a class="uf-geo-related-card" href={card.page.path}>
+                            <span class="uf-geo-related-card-title">{(card.page as PageCard).title}</span>
+                            <Show when={card.cadence?.content?.length}>
+                              <span class="uf-rich-text uf-geo-related-cadence">
+                                <RichText doc={card.cadence} />
+                              </span>
+                            </Show>
+                          </a>
+                        </li>
+                      )}
+                    </For>
+                  </ul>
+                </Show>
+              </div>
             )}
           </For>
         </div>
