@@ -178,8 +178,9 @@
   color: var(--banner-link-hover, var(--color-secondary-on-white));
   text-decoration: none;
 }
+/* Live's outline-focus: 4 px out. */
 .uf-trail a:focus-visible {
-  outline-offset: var(--spacing-base-M);
+  outline-offset: var(--focus-outline-offset-wide);
 }
 @media (--breakpoint-md) {
   .uf-banner-wave[data-icon="banner-wave"] {

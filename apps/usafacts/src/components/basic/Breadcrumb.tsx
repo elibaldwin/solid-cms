@@ -1,5 +1,6 @@
 import { editable } from "@cms/solid/edit";
 import { For, Show } from "solid-js";
+import { Icon } from "../../icons/Icon";
 import { publicHref } from "../../links";
 
 interface Crumb {
@@ -15,13 +16,24 @@ export default function Breadcrumb(props: { currentPage?: string; hideHomePage?:
   const pages = () => (props.breadcrumbPages ?? []).filter((page): page is Required<Crumb> => Boolean(page.title && page.url));
   const crumbs = () => [...(props.hideHomePage === false ? [{ title: "Home", url: "/" }] : []), ...pages()];
   const current = () => (props.hideCurrentPage === false ? props.currentPage?.trim() : undefined);
+  const Separator = () => (
+    <Show
+      when={props.separatorType === "dot"}
+      fallback={<span class="uf-crumb-mark" data-shape="slash" aria-hidden="true" />}
+    >
+      <Icon name="dot" class="uf-crumb-mark" />
+    </Show>
+  );
   return (
     <nav id={props.id} class={["uf-breadcrumb", props.class]} aria-label="Breadcrumb" data-separator={props.separatorType === "dot" ? "dot" : "line"}>
       <ol>
         <For each={crumbs()}>
-          {(crumb) => (
+          {(crumb, index) => (
             <li>
               <a href={publicHref(crumb.url)}>{crumb.title}</a>
+              <Show when={index() < crumbs().length - 1 || current()}>
+                <Separator />
+              </Show>
             </li>
           )}
         </For>
