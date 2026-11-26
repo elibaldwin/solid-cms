@@ -122,7 +122,7 @@ test("NAV-2 and NAV-4: a page's first frame has what it needs: its styles and th
   const html = await (await request.get("/coast")).text();
   const head = html.slice(0, html.indexOf("<body"));
   // The site's stylesheet travels in the page, ahead of the body, and the scheme is applied before it paints.
-  expect(head).toMatch(/<style>[^<]*--color-/);
+  expect(head).toMatch(/<style[^>]*>[^<]*--color-[a-z-]+:/);
   expect(head).toContain("cms-scheme");
   expect(head.indexOf("cms-scheme")).toBeLessThan(head.indexOf("<style>"));
   // The switch's pressed choice shows before its script runs, so hydrating it changes nothing on screen.
