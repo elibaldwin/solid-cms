@@ -630,7 +630,7 @@ span.uf-archive-item .uf-archive-arrow {
 }
 .uf-help-search:focus-visible {
   outline: var(--focus-outline-width) dashed var(--color-button-dark);
-  outline-offset: var(--focus-outline-offset);
+  outline-offset: var(--focus-outline-offset-wide);
 }
 .uf-help-search-heading,
 .uf-help-search-description {

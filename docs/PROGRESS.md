@@ -58,16 +58,16 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
     - RelatedPagesByCategory (presence 37.8): live lists pages by its search service at render, other pages in another order.
     - AnimatedHeadlineRotation (interaction 50): the pause control's hover ground, #d5d5cf, is off the design system (TOK-4).
     - ABTestWrapper: the live site shows one branch of a test, with nothing of the wrapper's own to compare.
-  - Real gaps, open for M46:
-    - GridItem: answer pages' update cadence in related cards (the status as a page field, an importer change); "Sign the petition", ContentModal's sticky trigger, at 20.3 against live's 21.
-    - ArrowCarousel (interaction 50): its outline buttons turn their border magenta on focus where live's draw only the outline; one track is wider.
-    - Flourish Embed (layout 85): one embed 424 wide where live's is 684.
-    - JumpToButton and state:jump-to: the block's box against live's (the column on one page, the 273 px menu on the others) and the trigger's border read as our block's ground.
-    - FancyCard (interaction 11.1): two transforms inside live's card under the pointer against one in ours.
-    - MediaMentionCard (layout 79.5, presence 65.3): the outlets' logo sizes, and 28 runs live doesn't have.
-    - FeaturetteV2 (interaction 0): the hover ground is on the wrapper live and on the link here.
-    - Datawrapper (layout 66.7): CHART-9.
-    - RawHtml (presence 80, layout 90): both frames now load (YouTube, and the blob store by the owner's choice of v8.8); one live item still doesn't pair, and one block is 380 wide where live's is 420.
+  - Real gaps, open for M46, and where they stand (2026-11-26):
+    - GridItem: answer pages' update cadence in their lists. Done: `updateStatus` is filled on import from the update status block (31,740 answers, 312 explainers), and a card's line is as live's. "Sign the petition", ContentModal's sticky trigger: done; it is cta-text (150%), and ContentModal meets FID-10. GridItem's presence stays under for the Washington-placed geo cards (QUIET-3, a written cause).
+    - ArrowCarousel: done. Outline-black buttons' focus is as live's, and a carousel in a Box's grid is no wider than its column. 100 on every score.
+    - Flourish Embed: done. The 424 px chart was a Columns row drawn as halves: the import now keeps Builder's column widths. Meets at 1280 and 390.
+    - JumpToButton: its layout is 100. Its colour (66.7) is the collector following our block's single child down to the trigger's border, where live's root has another child, so its ground reads as none. The two look the same. state:jump-to: the menu is 273 px as live's; one item's colour and line height on a guide page aren't traced (80 type, 83.3 colour and layout).
+    - FancyCard: done. Its wave is a drawing, larger at rest from md up and settling on hover, as live's image. 100 on every score.
+    - MediaMentionCard: the logo's box and the headline's last word are as live's. Layout 95.3, presence 93.9: 12 of its 196 items, images, still pair differently (time-boxed).
+    - FeaturetteV2: done. Its box takes the hover's ground. 100 on every score.
+    - Datawrapper: CHART-9 done; charts are framed. Its layout (68.5) is two AutoplayCarousels: one captured on live a slide on, and one whose chart wrappers keep their card padding inside the slide (583 px charts against 640).
+    - Answer Card: done (M45's end).
   - The import keeps a bold that sets a color since 6a46748; the stored pages keep the lost bold until the next import, which resets the shared database and waits for the owner.
   - To M46: the rest of appendix B's states (collapsible, brand articles, asset list, How we can help, related by place, More topics, jump-to, annotations), MediaMentionCard (paired since the fragment pairing, its type 37.8), and the Columns gutter. Rich text since (saved run M45-richtext-1): a bold line in one of Quill's sizes stays bold, a link's color is the link's own, and the trust card's text is body-md. Waiting on the next import, with tests in place: the site's own Quill display sizes, annotations (notes on words, opened in a side panel with no script), symbol parameters bound in Builder's compiled form (the Just the Facts carousel's cards), and linked boxes. 59 components meet at 1280 and 64 at 390 (57 and 62 after the import).
 
