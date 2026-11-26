@@ -1304,3 +1304,13 @@ the chart does: an island can't sit inside a static component, so a live chart m
 The owner said the cards' template draws no controls. So the card is now an island and draws its chart as live does,
 with the card's picture as the fallback while the chart draws, when the key is unset, and when the frame fails. Its
 FlourishLive has no download menu or data table. In DotCarousel the frame takes no pointer.
+
+## v8 — M45's end: what a run takes (FID-17)
+
+Seconds per phase, summed across 4 workers, with the wall-clock time first:
+- **Full run with shots** (`M45-end`, 1,008 s): this site's side 3,562 s (shots 2,134, hover and focus 344, states 155, collect 6); live side 3,117 s (shots 1,375, hover and focus 374, states 189, collect 7); build and start 3 s; scoring and report 2 s.
+- **Quick full run** (no shots, live side kept): 362 to 393 s. This site's side came down from 1,414 to 1,245 s once a replayed page is scrolled a screen at a time with no dwell.
+
+Shots are two thirds of a full run, which is why FID-17 keeps them for a milestone's end.
+- **Sweep:** 286 s for 386 pages.
+- **verify:** 190 s.
