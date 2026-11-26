@@ -274,9 +274,11 @@
   color: var(--color-primary-on-white);
   overflow-y: auto;
 }
+.uf-search-dialog {
+  flex-direction: column;
+}
 .uf-search-dialog[open] {
   display: flex;
-  flex-direction: column;
 }
 .uf-search-dialog::backdrop {
   background: transparent;

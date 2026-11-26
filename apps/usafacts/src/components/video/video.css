@@ -100,9 +100,11 @@
   background: var(--palette-black);
   overflow: hidden;
 }
+.uf-video-lightbox {
+  flex-direction: column;
+}
 .uf-video-lightbox[open] {
   display: flex;
-  flex-direction: column;
 }
 .uf-video-lightbox::backdrop {
   background: transparent;

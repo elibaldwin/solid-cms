@@ -68,6 +68,34 @@
   }
 }
 
+/*
+ * A closing dialog loses [open] and the browser's dialog:modal rules at once, while display is held for its motion. So
+ * only display follows [open] (each surface's own rules), and what dialog:modal gives a surface is given here as well:
+ * nothing about its size, place or scrolling changes as it goes.
+ */
+:is(.uf-modal, .uf-video-float, .uf-video-lightbox, .uf-search-dialog) {
+  position: fixed;
+  overflow: auto;
+}
+/*
+ * The page behind a modal surface doesn't scroll, as live's (Radix locks it): the root hides its overflow while one is
+ * open, and lets go only once the surface has gone (the release waits the motion's time). The scrollbar's gutter is kept
+ * either way, so neither the page nor the header moves sideways as the lock starts or ends. A surface's own scrolling
+ * stops at its end. What opens in place (the header's More, a menu, an accordion) doesn't lock anything.
+ */
+html {
+  scrollbar-gutter: stable;
+  transition: overflow 0s var(--motion-time-surface);
+  transition-behavior: allow-discrete;
+}
+html:has(:is(.uf-modal, .uf-video-float, .uf-video-lightbox, .uf-search-dialog)[open], :is(.uf-sheet, .cms-annotation-note):popover-open) {
+  overflow: hidden;
+  transition-delay: 0s;
+}
+:is(.uf-modal, .uf-video-float, .uf-video-lightbox, .uf-search-dialog, .uf-sheet, .cms-annotation-note, .uf-modal-body, .uf-video-float-card) {
+  overscroll-behavior: contain;
+}
+
 /* Side panels and the brand articles' sheet (live's left and right): from the foot on a phone, across from md up. */
 @media (--breakpoint-md) {
   :is(.uf-modal, .uf-sheet, .cms-annotation-note) {

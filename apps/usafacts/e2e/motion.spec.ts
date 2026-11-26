@@ -37,6 +37,20 @@ const motionOf = (surface: Locator): Promise<Motion[]> =>
       })
       .filter((motion) => motion.prop === "translate" || motion.prop === "opacity"),
   );
+/** The surface's size and each child's size and place within it: what must not change as it starts to close. */
+const layoutOf = (surface: Locator) =>
+  surface.evaluate(async (element) => {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    const box = element.getBoundingClientRect();
+    return {
+      size: [Math.round(box.width), Math.round(box.height)],
+      // A child that isn't drawn (a script, a hidden list) has no box of its own to keep.
+      children: [...element.children].filter((child) => child.getClientRects().length > 0).map((child) => {
+        const each = child.getBoundingClientRect();
+        return [child.tagName.toLowerCase(), Math.round(each.width), Math.round(each.height), Math.round(each.left - box.left), Math.round(each.top - box.top)];
+      }),
+    };
+  });
 const settled = (surface: Locator) => surface.evaluate((element) => Promise.all(document.getAnimations().filter((each) => (each.effect as KeyframeEffect | null)?.target === element).map((each) => each.finished)));
 const pick = (motions: Motion[], prop: string, pseudo: string | null = null) => motions.find((each) => each.prop === prop && each.pseudo === pseudo);
 
@@ -56,6 +70,11 @@ interface Kind {
   openEase?: string;
   popover?: boolean;
 }
+/** A press where the control stands: Playwright's own click scrolls a sticky header's button "into view", to the top. */
+const pressAt = async (page: Page, control: Locator) => {
+  const box = (await control.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+};
 const kinds: Kind[] = [
   {
     name: "a title's picker (live's SEO side panel, from the left, fading)",
@@ -98,7 +117,7 @@ const kinds: Kind[] = [
     name: "the phone menu (live's full-left: across at every width)",
     width: 390,
     path: PICKER_PAGE,
-    open: (page) => page.locator("header").getByRole("button", { name: /menu/i }).first().click(),
+    open: (page) => pressAt(page, page.locator("header").getByRole("button", { name: /menu/i }).first()),
     surface: (page) => page.locator("#uf-menu-sheet"),
     close: (page) => page.keyboard.press("Escape"),
     away: /^-100%( 0(px)?)?$/,
@@ -110,7 +129,7 @@ const kinds: Kind[] = [
     name: "the search (live's floating modal: it fades in place from lg)",
     width: 1280,
     path: PICKER_PAGE,
-    open: (page) => page.locator("header").getByRole("button", { name: "Search" }).first().click(),
+    open: (page) => pressAt(page, page.locator("header").getByRole("button", { name: "Search" }).first()),
     surface: (page) => page.locator("dialog.uf-search-dialog"),
     close: (page) => page.keyboard.press("Escape"),
     fades: true,
@@ -163,6 +182,70 @@ for (const polyfill of [false, true]) {
         await expect(surface).toBeHidden();
         await expect(surface).not.toHaveAttribute("data-closing", "");
         if (!kind.popover) expect(await surface.evaluate((dialog) => (dialog as HTMLDialogElement).open)).toBe(false);
+      });
+
+      test(`ANIM-2, ANIM-3, MATCH-8: ${kind.name} keeps its size and its children's layout while it closes`, async ({ page }, testInfo) => {
+        fixtures(testInfo.project.name);
+        await page.addInitScript((forced) => ((window as { ufMotionPolyfill?: boolean }).ufMotionPolyfill = forced), polyfill);
+        await page.setViewportSize({ width: kind.width, height: 900 });
+        await page.goto(kind.path);
+        const surface = kind.surface(page);
+        await kind.open(page);
+        await settled(surface);
+        const before = await layoutOf(surface);
+        await kind.close(page);
+        expect(await layoutOf(surface)).toEqual(before);
+        await expect(surface).toBeHidden();
+      });
+
+      test(`MATCH-8: the page behind ${kind.name} doesn't scroll while it is open or closing, and doesn't move sideways`, async ({ page }, testInfo) => {
+        fixtures(testInfo.project.name);
+        await page.addInitScript((forced) => ((window as { ufMotionPolyfill?: boolean }).ufMotionPolyfill = forced), polyfill);
+        await page.setViewportSize({ width: kind.width, height: 900 });
+        await page.goto(kind.path);
+        // A page tall enough to scroll, wherever the surface is drawn.
+        await page.evaluate(() => {
+          const tall = document.createElement("div");
+          tall.style.height = "3000px";
+          document.body.append(tall);
+          scrollTo(0, 320);
+        });
+        // A little way back up brings the header back, which slides away on the way down (MATCH-8).
+        await page.waitForTimeout(100);
+        await page.evaluate(() => scrollTo(0, 300));
+        await page.waitForTimeout(400);
+        expect(await page.evaluate(() => scrollY)).toBe(300);
+        const header = page.locator("header").first();
+        // Sideways only: the header slides away as the page scrolls down, which is its own (MATCH-8).
+        const across = async () => {
+          const box = await header.boundingBox();
+          return box && [Math.round(box.x), Math.round(box.width)];
+        };
+        const headerBefore = await across();
+        expect(await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarGutter)).toBe("stable");
+        // A control further down is scrolled to first, as a reader would; from the press on, the page stays put.
+        await kind.open(page);
+        const surface = kind.surface(page);
+        await settled(surface);
+        const at = await page.evaluate(() => scrollY);
+        expect(await across()).toEqual(headerBefore);
+        // Over the backdrop on each side, and over the surface, then once its own scrolling has reached its end.
+        for (const x of [8, kind.width / 2, kind.width - 24]) {
+          await page.mouse.move(x, 450);
+          await page.mouse.wheel(0, 600);
+        }
+        await surface.evaluate((element) => {
+          for (const each of [element, ...element.querySelectorAll("*")]) if (each.scrollHeight > each.clientHeight + 1) each.scrollTop = each.scrollHeight;
+        });
+        await page.mouse.move(kind.width / 2, 450);
+        await page.mouse.wheel(0, 600);
+        await page.waitForTimeout(150);
+        expect(await page.evaluate(() => scrollY)).toBe(at);
+        await kind.close(page);
+        await page.mouse.wheel(0, 600);
+        await expect(surface).toBeHidden();
+        expect(await page.evaluate(() => scrollY)).toBe(at);
+        expect(await across()).toEqual(headerBefore);
       });
     }
   });

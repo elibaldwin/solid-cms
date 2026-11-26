@@ -445,9 +445,11 @@
     overflow: visible;
     pointer-events: none;
   }
+  .uf-video-float {
+    align-content: center;
+  }
   .uf-video-float[open] {
     display: grid;
-    align-content: center;
   }
   .uf-video-float-card {
     max-height: 100dvh;
