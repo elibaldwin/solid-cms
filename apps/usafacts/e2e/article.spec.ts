@@ -79,17 +79,24 @@ test("SHELL-4: a viz lab page has its own banner and byline, and brand content i
   await expect(page.locator(".uf-published")).toContainText("by the USAFacts team");
 });
 
-test("CHART-5: a Datawrapper chart shows the image its stored code names, the code never runs, and it isn't framed while its frame's other hosts aren't on the list", async ({ page }) => {
+test("CHART-9: a Datawrapper chart is framed from Datawrapper's host and takes the height it says; until it says, and if it never does, its image shows; the stored code never runs", async ({ page }) => {
   const requests = await standIns(page);
   await page.goto(PATH);
   const charts = page.locator('.uf-embed[data-kind="datawrapper"]');
   await expect(charts).toHaveCount(2);
-  for (const chart of await charts.all()) {
-    await chart.scrollIntoViewIfNeeded();
-    await expect(chart.locator(".uf-embed-fallback img")).toBeVisible();
-  }
-  await expect(charts.nth(1).getByRole("img", { name: "Keepers by decade" })).toBeVisible();
-  await expect(page.locator('.uf-embed[data-kind="datawrapper"] iframe')).toHaveCount(0);
+  // The first chart's page says its height: the frame takes it, and the image gives way.
+  const drawn = charts.first();
+  await drawn.scrollIntoViewIfNeeded();
+  await expect(drawn.locator("iframe")).toHaveAttribute("src", /^https:\/\/datawrapper\.dwcdn\.net\/Lt7Hs\//);
+  await expect(drawn).toHaveAttribute("data-state", "drawn");
+  await expect(drawn.locator("iframe")).toHaveCSS("height", "321px");
+  await expect(drawn.locator(".uf-embed-fallback img")).toBeHidden();
+  // The second says nothing: its image stays.
+  const quiet = charts.nth(1);
+  await quiet.scrollIntoViewIfNeeded();
+  await expect(quiet.locator("iframe")).toHaveAttribute("src", /Qq9Zz/);
+  await expect(quiet).not.toHaveAttribute("data-state", "drawn");
+  await expect(quiet.getByRole("img", { name: "Keepers by decade" })).toBeVisible();
   expect(requests.filter((request) => request.includes("embed.js"))).toEqual([]);
   expect(await page.locator('script[src*="dwcdn"]').count()).toBe(0);
   const allowed = pageHosts({ flourishKey: false });
@@ -146,7 +153,10 @@ test.describe("in the editor", () => {
     const headline = frame.getByRole("heading", { level: 1 });
     await headline.click();
     await expect(headline).toHaveAttribute("contenteditable", "plaintext-only");
-    await frame.locator('.uf-embed[data-kind="datawrapper"]').first().scrollIntoViewIfNeeded();
-    await expect(frame.locator('.uf-embed[data-kind="datawrapper"] .uf-embed-fallback img').first()).toBeVisible();
+    // CHART-9: the chart is drawn on the canvas in Datawrapper's frame, at the height it says.
+    const chart = frame.locator('.uf-embed[data-kind="datawrapper"]').first();
+    await chart.scrollIntoViewIfNeeded();
+    await expect(chart).toHaveAttribute("data-state", "drawn");
+    await expect(chart.locator("iframe")).toBeVisible();
   });
 });

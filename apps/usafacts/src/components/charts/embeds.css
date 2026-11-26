@@ -26,8 +26,17 @@
 }
 .uf-embed:not([data-state]) .uf-embed-frame,
 .uf-embed[data-state="failed"] .uf-embed-frame,
-.uf-embed[data-state="waiting"] .uf-embed-fallback,
-.uf-embed[data-state="loading"] .uf-embed-fallback,
+.uf-embed:not([data-kind="datawrapper"])[data-state="waiting"] .uf-embed-fallback,
+.uf-embed:not([data-kind="datawrapper"])[data-state="loading"] .uf-embed-fallback,
 .uf-embed[data-state="drawn"] .uf-embed-fallback {
   display: none;
+}
+/* CHART-9: a Datawrapper chart's image shows until its frame has drawn, and stays if it fails; the frame loads unseen. */
+.uf-embed[data-kind="datawrapper"] {
+  position: relative;
+}
+.uf-embed[data-kind="datawrapper"]:is([data-state="waiting"], [data-state="loading"]) .uf-embed-frame {
+  position: absolute;
+  inset: 0 auto auto 0;
+  visibility: hidden;
 }

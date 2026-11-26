@@ -23,11 +23,13 @@ export const flourishHosts = ["public.flourish.studio", "flourish-api.com", "flo
 export const datawrapperHosts = ["datawrapper.dwcdn.net"] as const;
 
 /**
- * Whether a Datawrapper chart is framed. Datawrapper's frame also asks pt.dwcdn.net (a stylesheet named for the chart,
- * which looks like a view counter) and static.dwcdn.net (its fonts): the owner chose the chart's image, unframed
- * (DECISIONS 0145, 0149).
+ * What Datawrapper's frame asks besides its chart (CHART-9): static.dwcdn.net, its fonts and scripts, and pt.dwcdn.net, a
+ * stylesheet named for the chart that counts its views, which the owner accepted (v8 section 2, row 11).
  */
-export const datawrapperFrames = false;
+export const datawrapperFrameHosts = ["static.dwcdn.net", "pt.dwcdn.net"] as const;
+
+/** Whether a Datawrapper chart is framed: it is (CHART-9), its image showing until the frame draws, and if it fails. */
+export const datawrapperFrames = true;
 
 /** Flourish's public embed (CHART-6), which needs no key: the frame, the visualisation, and the fonts and libraries some templates load. */
 export const flourishEmbedHosts = ["flo.uri.sh", "public.flourish.studio", "fonts.googleapis.com", "fonts.gstatic.com", "cdn.jsdelivr.net"] as const;
@@ -57,6 +59,7 @@ export const allowedHosts: readonly AllowedHost[] = [
   ...videoImageHosts.map((host): AllowedHost => ({ host, use: "images" })),
   ...flourishHosts.map((host): AllowedHost => ({ host, use: "charts", when: "key" })),
   ...datawrapperHosts.map((host): AllowedHost => ({ host, use: "embeds" })),
+  ...datawrapperFrameHosts.map((host): AllowedHost => ({ host, use: "embeds" })),
   ...flourishEmbedHosts.map((host): AllowedHost => ({ host, use: "charts" })),
   ...videoHosts.filter((host) => !(markupVideoFrames as readonly string[]).includes(host)).map((host): AllowedHost => ({ host, use: "video", when: "play" })),
   ...markupFrames.map((host): AllowedHost => ({ host, use: "embeds" })),
