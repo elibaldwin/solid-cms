@@ -11,6 +11,8 @@ export interface ComboboxOption {
   /** A muted note after the label: a type, a raw value. */
   detail?: string | undefined;
   icon?: IconNode;
+  /** A picture before the label (an icon of the site's set), by its address: drawn in the text's color, as its shape. */
+  picture?: string | undefined;
   /** A color to preview before the label; with `swatchDark`, both scheme values. */
   swatch?: string | undefined;
   swatchDark?: string | undefined;
@@ -173,6 +175,7 @@ export function Combobox(props: {
                   <ColorSwatch color={option.swatch} dark={option.swatchDark} />
                 </Show>
                 <Show when={option.icon}>{(icon) => <Icon icon={icon()} />}</Show>
+                <Show when={option.picture}>{(picture) => <span class="cms-option-picture" style={{ "mask-image": `url("${picture()}")`, "-webkit-mask-image": `url("${picture()}")` }} aria-hidden="true" />}</Show>
                 <span class="cms-option-label">{option.label}</span>
                 <Show when={option.detail}>
                   <span class="cms-option-detail">{option.detail}</span>

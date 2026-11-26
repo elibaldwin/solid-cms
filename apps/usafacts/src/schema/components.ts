@@ -298,7 +298,7 @@ export const imported = [
             { default: "Default" },
           ),
           iconPosition: f.select(["None", "Left", "Right", "Alone"], { label: "Icon", default: "None" }),
-          iconName: f.text({ label: "Icon choice", help: "The icon's name, such as external or download." }),
+          iconName: f.text({ label: "Icon choice", input: "icon" }),
           linkType: f.select(["Standard", "Download"], {
             help: "Download saves the file, under the name below, for an address on this site. A link to another site opens instead.",
             default: "Standard",
@@ -329,7 +329,7 @@ export const imported = [
             { default: "Default" },
           ),
           iconPosition: f.select(["None", "Left", "Right", "Alone"], { label: "Icon", default: "None" }),
-          iconName: f.text({ label: "Icon choice", help: "The icon's name, such as external or download." }),
+          iconName: f.text({ label: "Icon choice", input: "icon" }),
           linkType: f.select(["Standard", "Download"], {
             help: "Download saves the file, under the name below, for an address on this site. A link to another site opens instead.",
             default: "Standard",
@@ -773,7 +773,7 @@ export const imported = [
         default: true,
       }),
       iconPosition: f.select(["None", "Left", "Right", "Alone"], { label: "Icon", default: "None" }),
-      iconName: f.text({ label: "Icon choice", help: "The icon's name, such as external or download." }),
+      iconName: f.text({ label: "Icon choice", input: "icon" }),
       linkType: f.select(["Standard", "Download"], {
         help: "Download saves the file, under the name below, for an address on this site. A link to another site opens instead.",
         default: "Standard",
@@ -840,7 +840,7 @@ export const imported = [
             },
           ),
           iconPosition: f.select(["None", "Left", "Right", "Alone"], { label: "Icon", default: "None" }),
-          iconName: f.text({ label: "Icon choice", help: "The icon's name, such as external or download." }),
+          iconName: f.text({ label: "Icon choice", input: "icon" }),
           linkType: f.select(["Standard", "Download"], {
             help: "Download saves the file, under the name below, for an address on this site. A link to another site opens instead.",
             default: "Standard",
@@ -870,7 +870,7 @@ export const imported = [
             },
           ),
           iconPosition: f.select(["None", "Left", "Right", "Alone"], { label: "Icon", default: "None" }),
-          iconName: f.text({ label: "Icon choice", help: "The icon's name, such as external or download." }),
+          iconName: f.text({ label: "Icon choice", input: "icon" }),
           linkType: f.select(["Standard", "Download"], {
             help: "Download saves the file, under the name below, for an address on this site. A link to another site opens instead.",
             default: "Standard",
@@ -2170,7 +2170,7 @@ export const imported = [
       }),
       icon: f.text({ default: "none" }),
       iconName: f.text({
-        help: "Choose an icon from the design system library",
+        input: "icon",
         showIf: { field: "icon", equals: "library" },
       }),
       iconImage: f.image({ showIf: { field: "icon", equals: "upload" } }),

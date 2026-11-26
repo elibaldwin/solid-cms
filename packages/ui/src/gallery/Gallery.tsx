@@ -145,6 +145,7 @@ export default function Gallery(props: { theme?: ThemePreference; onTheme?: (the
   const [unit, setUnit] = createSignal("px");
   const [token, setToken] = createSignal<string | undefined>("color.brand");
   const [family, setFamily] = createSignal<string | undefined>("Inter");
+  const [shape, setShape] = createSignal<string | undefined>("circle");
   const [checked, setChecked] = createSignal(true);
   const [on, setOn] = createSignal(true);
   const [tablets, setTablets] = createSignal(true);
@@ -256,6 +257,18 @@ export default function Gallery(props: { theme?: ThemePreference; onTheme?: (the
             </Field>
             <Field label="Color token">
               <Combobox value={token()} onChange={setToken} options={colorTokens} placeholder="Choose a token" />
+            </Field>
+            <Field label="Shape">
+              <Combobox
+                value={shape()}
+                onChange={setShape}
+                options={[
+                  ["circle", '<circle cx="8" cy="8" r="7"/>'],
+                  ["square", '<rect x="1" y="1" width="14" height="14"/>'],
+                  ["triangle", '<path d="M8 1 15 15H1z"/>'],
+                ].map(([name, shape]) => ({ value: name!, label: name!, picture: `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">${shape}</svg>`)}` }))}
+                placeholder="Choose a shape"
+              />
             </Field>
             <Field label="Font family" help="Type any family that isn't listed.">
               <Combobox

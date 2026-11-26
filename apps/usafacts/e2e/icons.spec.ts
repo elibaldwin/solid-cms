@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { e2eDatabase, expect, test } from "@cms/e2e";
+import { e2eDatabase, expect, openEditor, outline, test } from "@cms/e2e";
 import type { Locator } from "@playwright/test";
 
 // ICON-2 to ICON-4: icons come from the set, by name, in the text's color and at the size the name carries.
@@ -77,4 +77,21 @@ test("ICON-2: an interactive block keeps the icons it was drawn with, and draws 
   await expect(resume.locator('svg[data-icon="play-16"]')).toHaveAttribute("width", "16");
   await expect(rotation.getByRole("button", { name: "Previous headline" }).locator('svg[data-icon="arrow-left-16"] :is(path, rect, circle)').first()).toBeAttached();
   await expect(rotation.getByRole("button", { name: "Next headline" }).locator('svg[data-icon="arrow-right-16"] :is(path, rect, circle)').first()).toBeAttached();
+});
+
+test.describe("in the editor", () => {
+  test.use({ javaScriptEnabled: true });
+  test("ICON-5: an icon field is chosen from the set, each icon by its name and its picture", async ({ page }, testInfo) => {
+    fixture(testInfo.project.name);
+    const frame = await openEditor(page, `i${"1".padStart(31, "0")}`, { fresh: true });
+    await outline(page).getByRole("treeitem", { name: /Button/ }).first().click();
+    const field = page.getByRole("combobox", { name: "Icon choice" });
+    await expect(field).toHaveValue("download");
+    await field.fill("arrow-right");
+    const option = page.getByRole("option", { name: "arrow-right-full", exact: true });
+    await expect(option.locator(".cms-option-picture")).toBeVisible();
+    await option.click();
+    await expect(field).toHaveValue("arrow-right-full");
+    await expect(frame.getByRole("link", { name: "Get the tide table" }).locator("svg")).toHaveAttribute("data-icon", "arrow-right-full");
+  });
 });

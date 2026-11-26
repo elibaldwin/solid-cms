@@ -121,6 +121,18 @@
 .cms-option {
   cursor: pointer;
 }
+.cms-option-picture {
+  flex: none;
+  inline-size: var(--cms-swatch-lg);
+  block-size: var(--cms-swatch-lg);
+  background: currentColor;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+  -webkit-mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: contain;
+}
 .cms-option-detail {
   color: var(--cms-text-muted);
   font-size: var(--cms-text-sm);

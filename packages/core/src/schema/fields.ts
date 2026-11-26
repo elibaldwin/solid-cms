@@ -12,6 +12,8 @@ export interface FieldOptions<Stored> {
   renamedFrom?: string;
   /** A heading the editor shows the field under, with the other fields of the same group. */
   group?: string;
+  /** The name of an input an editor extension offers for the field (an icon picker); the field's own input otherwise. */
+  input?: string;
   /**
    * When the editor shows the field, by the value of a sibling field: equal to a value, one of several, or set at
    * all. A field that isn't shown isn't required, and a value it holds is kept.
