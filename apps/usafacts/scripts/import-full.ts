@@ -1,6 +1,6 @@
 // SCALE-1: the full import, unattended, with its measurements. Never part of verify: it needs the export archives,
 // which are kept out of the repository. "bun run import:full [--reset]" in apps/usafacts.
-import { readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { createPostgresDb } from "@cms/core/postgres";
 import { url } from "../cms.db";
@@ -48,7 +48,10 @@ if (process.argv.includes("--reset")) {
   phases.reset = await run(["bunx", "cms", "db:reset"], "reset");
   await run(["rm", "-f", ".import/load-state.json"]);
 }
-phases.load = await run(["bunx", "cms", "import", "builder", "load", exported, ...(assets ? ["--assets", assets] : []), "--app", "."], "load");
+// FILES-3: the Builder files fetched since the export (bun run files:fetch), as one more source of library assets.
+const fetched = join(app, ".data/builder-files");
+const more = existsSync(join(fetched, "assets/download-manifest.json")) ? ["--more-assets", fetched] : [];
+phases.load = await run(["bunx", "cms", "import", "builder", "load", exported, ...(assets ? ["--assets", assets] : []), ...more, "--app", "."], "load");
 // After a reset the layout's regions were made before the header and footer entries they read were loaded: fill them
 // again from what was just loaded.
 if (process.argv.includes("--reset")) phases.regions = await run(["bunx", "cms", "regions", "--refill"], "regions");

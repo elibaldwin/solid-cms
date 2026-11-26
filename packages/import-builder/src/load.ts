@@ -42,7 +42,8 @@ export interface LoadOptions {
   /** SAFE-1: rewrite (or remove) entries edited in the CMS since their import, instead of keeping them and saying so. */
   overwriteEdits?: boolean;
   /** LOAD-3: the asset files, and the library to put them in. */
-  assets?: { source: ExportSource; library: AssetLibrary };
+  /** The archive with Builder's files, and `more`: folders laid out as it is, of files fetched since (FILES-3). */
+  assets?: { source: ExportSource; library: AssetLibrary; more?: readonly ExportSource[] };
   /** Inline images found in the content go in the library too, when there is one. */
   library?: AssetLibrary;
   batchSize?: number;
@@ -205,21 +206,26 @@ async function loadAssets(options: LoadOptions, source: ExportSource, report: Lo
     for (let at = id ? folderById.get(id) : undefined; at && names.length < 10; at = at.parentFolder ? folderById.get(at.parentFolder) : undefined) names.unshift(at.name);
     return names.length > 0 ? names.join("/") : undefined;
   };
-  const downloads = new Map<string, string>();
-  for (const [url, record] of Object.entries(manifest)) {
-    const asset = new RegExp(ASSET_URL.source).exec(url)?.[1];
-    if (asset && record.status === 200 && record.file && !downloads.has(asset)) downloads.set(asset, record.file);
-  }
-  for (const [asset, name] of [...downloads].sort(([a], [b]) => (a < b ? -1 : 1))) {
+  // Each file from the first source that has it: the archive, then the folders of files fetched since.
+  const downloads = new Map<string, { name: string; from: ExportSource }>();
+  const add = (from: ExportSource, records: Record<string, { file: string | null; status: number | string }>) => {
+    for (const [url, record] of Object.entries(records)) {
+      const asset = new RegExp(ASSET_URL.source).exec(url)?.[1];
+      if (asset && record.status === 200 && record.file && !downloads.has(asset)) downloads.set(asset, { name: record.file, from });
+    }
+  };
+  add(files, manifest);
+  for (const more of options.assets.more ?? []) if (await more.has("assets/download-manifest.json")) add(more, JSON.parse(await more.text("assets/download-manifest.json")) as Record<string, { file: string | null; status: number | string }>);
+  for (const [asset, { name, from }] of [...downloads].sort(([a], [b]) => (a < b ? -1 : 1))) {
     if (library.has(asset)) {
       report.assets.existing++;
       continue;
     }
     const path = `assets/files/${name}`;
-    if (!(await files.has(path))) continue;
+    if (!(await from.has(path))) continue;
     try {
       const folder = folderPath(described[asset]?.folder);
-      await target.upload({ name: described[asset]?.name || name, data: await files.bytes(path) }, { id: asset, ...(folder ? { folder } : {}) });
+      await target.upload({ name: described[asset]?.name || name, data: await from.bytes(path) }, { id: asset, ...(folder ? { folder } : {}) });
       library.add(asset);
       report.assets.uploaded++;
     } catch (error) {

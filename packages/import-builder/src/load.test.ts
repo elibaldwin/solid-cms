@@ -10,7 +10,7 @@ import { dirname, join } from "node:path";
 import { ASSETS, entries, ICON, IDS, writeFixtureExport } from "../fixtures/export";
 import { analyze, type Analysis, type IndexEntry } from "./analyze";
 import { generate, type GeneratedMapping } from "./generate";
-import type { BuilderEntry } from "./builder";
+import { ASSET_URL, type BuilderEntry } from "./builder";
 import { emptyState, load, loadOrder, type LoadState } from "./load";
 import { compareWithSource, type RoundTripContext } from "./roundtrip";
 import { openExport, type ExportSource } from "./source";
@@ -163,6 +163,29 @@ test("LOAD-3: downloaded files are library assets with their names, folders and 
   expect((await cms.get(IDS.topicRain, "published"))?.data.icon).toEqual({ asset: ICON.id });
   expect((await cms.get(IDS.topicRivers, "published"))?.data.icon).toEqual({ asset: ICON.id });
   expect((await cms.get(ICON.id, "published"))?.data).toMatchObject({ mime: "image/svg+xml", folder: "Icons", filename: "Drop.svg" });
+});
+
+test("FILES-3: a folder of files fetched since, laid out as the archive, adds what the archive lacked; a file's /o/ address is one too", async () => {
+  const fresh = await createTestDb({ template: schema });
+  try {
+    const other = createCms({ config, db: fresh });
+    const manifest = JSON.parse(await assets.text("assets/download-manifest.json")) as Record<string, { status: number | string }>;
+    const goneUrl = Object.keys(manifest).find((url) => url.endsWith(ASSETS.gone))!;
+    const fetched = join(dir, "fetched");
+    await mkdir(join(fetched, "assets/files"), { recursive: true });
+    // The archive's one-pixel image, as the file fetched for the asset it lacked.
+    const pixel = Object.values(manifest as Record<string, { file?: string | null }>).find((record) => record.file)!.file!;
+    await writeFile(join(fetched, "assets/files", `${ASSETS.gone}.png`), await assets.bytes(`assets/files/${pixel}`));
+    await writeFile(join(fetched, "assets/download-manifest.json"), JSON.stringify({ [goneUrl]: { file: `${ASSETS.gone}.png`, status: 200 } }));
+    const otherLibrary = createAssetLibrary({ cms: other, storage: fileStorage({ dir: join(dir, "media-fetched"), baseUrl: "/media" }), transformer: sharpTransformer() });
+    const loaded = await load(source, { cms: other, mapping, analysis, index, state: emptyState(), models: ["station"], assets: { source: assets, library: otherLibrary, more: [openExport(fetched)] } });
+    expect(loaded.assets).toMatchObject({ uploaded: 2 });
+    expect((await other.get(ASSETS.gone, "published"))?.data).toMatchObject({ mime: "image/png" });
+  } finally {
+    await fresh.close();
+  }
+  const id = "b0000000000000000000000000000009";
+  expect(new RegExp(ASSET_URL.source).exec(`https://cdn.builder.io/o/assets%2F0b9e002c2ba04655a10a2d191e448df9%2F${id}?alt=media&token=t`)?.[1]).toBe(id);
 });
 
 test("LOAD-2: a second run changes nothing, and an entry the export no longer has is removed", async () => {

@@ -10,7 +10,7 @@ import type { Analysis, IndexEntry } from "./analyze";
 import type { ExportSource } from "./source";
 
 /** Opens the app the way its server does (its config, database, migrations and media folder), and loads into it. */
-async function loadIntoApp(app: string, mapping: GeneratedMapping, source: ExportSource, assets: ExportSource | undefined, analysis: Analysis, index: IndexEntry[], options: { models?: string[]; dangling: "null" | "stub"; overwriteEdits?: boolean; site?: import("./links").SiteOptions }, out: string): Promise<LoadReport> {
+async function loadIntoApp(app: string, mapping: GeneratedMapping, source: ExportSource, assets: ExportSource | undefined, more: readonly ExportSource[], analysis: Analysis, index: IndexEntry[], options: { models?: string[]; dangling: "null" | "stub"; overwriteEdits?: boolean; site?: import("./links").SiteOptions }, out: string): Promise<LoadReport> {
   const { createCms } = await import("@cms/core/server");
   const { migrate } = await import("@cms/core/migrate");
   const { createAssetLibrary, fileStorage, sharpTransformer } = await import("@cms/core/assets");
@@ -25,7 +25,7 @@ async function loadIntoApp(app: string, mapping: GeneratedMapping, source: Expor
     const statePath = join(out, "load-state.json");
     const state = existsSync(statePath) ? ((await Bun.file(statePath).json()) as LoadState) : emptyState();
     try {
-      return await load(source, { cms, mapping, analysis, index, state, library, ...(assets ? { assets: { source: assets, library } } : {}), ...options, log: (line) => console.log(line) });
+      return await load(source, { cms, mapping, analysis, index, state, library, ...(assets ? { assets: { source: assets, library, ...(more.length > 0 ? { more } : {}) } } : {}), ...options, log: (line) => console.log(line) });
     } finally {
       await mkdir(out, { recursive: true });
       await Bun.write(statePath, `${JSON.stringify(state, null, 2)}\n`);
@@ -70,6 +70,7 @@ Commands
 
 Options
   --assets <zip|dir>   The archive with the asset files
+  --more-assets <dir>  A folder laid out as the archive (assets/download-manifest.json, assets/files/) of files fetched since
   --app <dir>          The app the import is for (default .). The report goes in <app>/.import, which is never committed
   --models <a,b,…>     load: these models only, in dependency order
   --dangling stub      load: make stub entries for references to entries the export doesn't have, instead of dropping them
@@ -105,6 +106,7 @@ export async function run(args: readonly string[]): Promise<number> {
     }
     const source = openExport(location);
     const assets = flag("assets") ? openExport(flag("assets")!) : undefined;
+    const more = flag("more-assets") ? [openExport(flag("more-assets")!)] : [];
     if (command === "analyze") {
       const started = performance.now();
       const app = resolve(flag("app") ?? ".");
@@ -197,7 +199,7 @@ export async function run(args: readonly string[]): Promise<number> {
       const site = config.site
         ? { hosts: config.site.hosts, previewHosts: config.site.previewHosts ?? [], redirects: config.site.redirects && existsSync(join(app, config.site.redirects)) ? parseRedirects(await Bun.file(join(app, config.site.redirects)).text()) : new Map<string, string>() }
         : undefined;
-      const loaded = await loadIntoApp(app, mapping, source, assets, analysis, index, { ...(site ? { site } : {}), ...(flag("models") ? { models: flag("models")!.split(",").map((name) => name.trim()).filter(Boolean) } : {}), dangling: flag("dangling") === "stub" ? "stub" : "null", ...(args.includes("--overwrite-edits") ? { overwriteEdits: true } : {}) }, out);
+      const loaded = await loadIntoApp(app, mapping, source, assets, more, analysis, index, { ...(site ? { site } : {}), ...(flag("models") ? { models: flag("models")!.split(",").map((name) => name.trim()).filter(Boolean) } : {}), dangling: flag("dangling") === "stub" ? "stub" : "null", ...(args.includes("--overwrite-edits") ? { overwriteEdits: true } : {}) }, out);
       const report = { ...reportFromAnalysis(analysis, analyzed - started), load: loaded };
       report.phases.load = { ms: Math.round(performance.now() - analyzed) };
       for (const [name, counts] of Object.entries(loaded.models)) report.models[name] = { kind: report.models[name]?.kind ?? "", read: counts.read, loaded: counts.loaded + counts.unchanged, skipped: counts.skipped };
