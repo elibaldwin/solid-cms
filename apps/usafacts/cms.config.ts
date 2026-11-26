@@ -4,6 +4,7 @@ import { footerFromImport, headerFromImport, siteFooter, siteHeader } from "./sr
 import { privatePageTypes } from "./src/scope";
 import { iconInput } from "./src/editor/icon-input";
 import { liveWrapperStyles } from "./src/design/wrapper";
+import { seo } from "@cms/seo";
 
 // The schema is source kept by hand (src/schema), ejected from the Builder import (BASE-1, DECISIONS 0118). A change to it
 // needs a migration.
@@ -22,5 +23,5 @@ export default defineConfig({
   remoteHosts,
   styleOutput: liveWrapperStyles,
   // ICON-5: an icon field is chosen from the set, by name and picture.
-  plugins: [iconInput()],
+  plugins: [iconInput(), seo()],
 });

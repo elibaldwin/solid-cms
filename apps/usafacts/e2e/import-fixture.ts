@@ -33,7 +33,6 @@ const content: Record<string, unknown[]> = {
         title: "Rain at the fixture",
         question: { "@type": "@builder.io/core:Reference", id: id(2), model: "question" },
         category: { "@type": "@builder.io/core:Reference", id: id(1), model: "category" },
-        indexable: true,
         blocks: [
           { "@type": "@builder.io/sdk:Element", id: "builder-pixel-f1", tagName: "img", properties: { src: "https://example.org/pixel" } },
           element(2, "Text", { text: '<p>Rain is <span style="color: #00ff00;">bright green</span> here.</p>' }),

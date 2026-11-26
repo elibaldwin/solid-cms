@@ -45,24 +45,32 @@ export function seoMeta<Result extends PageLike>(options: {
   fallback?: (result: Result) => { title: string; description?: string | undefined; image?: string | undefined };
   /** The Open Graph type: "article" for a story, "website" by default. */
   type?: (result: Result) => string;
-  /** Write Twitter's card tags too. */
-  twitter?: boolean;
+  /** Write Twitter's card tags too, with the site's and the author's handles when given. */
+  twitter?: boolean | { site?: string; creator?: string };
+  /** The title as the head writes it, from the page's or the fallback's: "%s | Site", say. As it is by default. */
+  title?: (title: string, result: Result) => string;
+  /** The canonical address when the page names none, from its path: with a closing slash, say. The path by default. */
+  canonical?: (path: string) => string;
 }) {
   return (result: Result, request: { origin: string }): PageMeta => {
     const fields = result.page?.fields ?? {};
     const fallback = options.fallback?.(result) ?? { title: text(fields.title) ?? "Not found" };
-    const title = text(fields.seoTitle) ?? fallback.title;
+    const plain = text(fields.seoTitle) ?? fallback.title;
+    const title = options.title ? options.title(plain, result) : plain;
     const description = text(fields.seoDescription) ?? fallback.description;
     if (!result.page) return { title, ...(description ? { description } : {}) };
     const origin = options.origin ?? request.origin;
-    const canonical = absoluteUrl(text(fields.seoCanonical) ?? result.page.path, origin);
+    const canonical = absoluteUrl(text(fields.seoCanonical) ?? (options.canonical ? options.canonical(result.page.path) : result.page.path), origin);
     const given = imageUrl(fields.seoImage) ?? fallback.image;
     const image = given ? absoluteUrl(given, origin) : undefined;
     const openGraph: Record<string, string> = { "og:type": options.type?.(result) ?? "website", "og:title": title, "og:url": canonical };
     if (description) openGraph["og:description"] = description;
     if (image) openGraph["og:image"] = image;
     if (options.siteName) openGraph["og:site_name"] = options.siteName;
-    const twitter: Record<string, string> | undefined = options.twitter ? { "twitter:card": image ? "summary_large_image" : "summary", "twitter:title": title, ...(description ? { "twitter:description": description } : {}), ...(image ? { "twitter:image": image } : {}) } : undefined;
+    const handles = typeof options.twitter === "object" ? options.twitter : {};
+    const twitter: Record<string, string> | undefined = options.twitter
+      ? { "twitter:card": image ? "summary_large_image" : "summary", ...(handles.site ? { "twitter:site": handles.site } : {}), ...(handles.creator ? { "twitter:creator": handles.creator } : {}), "twitter:title": title, ...(description ? { "twitter:description": description } : {}), ...(image ? { "twitter:image": image } : {}) }
+      : undefined;
     const jsonLd = jsonItems(fields.seoJsonLd);
     return { title, ...(description ? { description } : {}), canonical, ...(fields.seoNoindex === true ? { robots: "noindex" } : {}), openGraph, ...(twitter ? { twitter } : {}), ...(jsonLd.length ? { jsonLd } : {}) };
   };

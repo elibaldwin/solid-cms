@@ -35,6 +35,10 @@ test("SEO-2, SEO-5: a share image, Twitter's card when asked for, and structured
   const fallback = meta(page({ title: "Tides" }), request);
   expect(fallback.openGraph?.["og:image"]).toBe("http://localhost:4000/charts/share.png");
   expect(fallback.jsonLd).toBeUndefined();
+  // A title template, a canonical shape and the site's handles, when the site gives them.
+  const shaped = seoMeta<ReturnType<typeof page>>({ title: (title) => `${title} | Example`, canonical: (path) => `${path}/`, twitter: { site: "@example", creator: "@example" } })(page({ title: "Tides" }), request);
+  expect(shaped).toMatchObject({ title: "Tides | Example", canonical: "http://localhost:4000/about/" });
+  expect(shaped.twitter).toMatchObject({ "twitter:site": "@example", "twitter:creator": "@example", "twitter:title": "Tides | Example" });
   // A site that doesn't ask for Twitter's tags gets none.
   expect(seoMeta({})(page({ title: "Tides" }), request).twitter).toBeUndefined();
 });

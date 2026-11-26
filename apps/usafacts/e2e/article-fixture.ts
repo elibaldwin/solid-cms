@@ -20,9 +20,7 @@ const para = (text: string) => ({ type: "paragraph", content: [{ type: "text", t
 const heading = (level: number, text: string) => ({ type: "heading", attrs: { level }, content: [{ type: "text", text }] });
 const article = (data: Record<string, unknown>) => ({
   category: id(1),
-  indexable: true,
   image: { url: "https://cdn.usafacts.org/invented/lighthouse.png" },
-  seoMetadata: {},
   publishedTimestamp: "2026-02-01",
   updatedTimestamp: "2026-03-02",
   ...data,

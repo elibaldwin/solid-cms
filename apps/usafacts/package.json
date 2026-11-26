@@ -37,6 +37,7 @@
     "@cms/editor": "workspace:*",
     "@cms/host": "workspace:*",
     "@cms/import-builder": "workspace:*",
+    "@cms/seo": "workspace:*",
     "@cms/solid": "workspace:*",
     "@cms/ui": "workspace:*",
     "@electric-sql/pglite": "^0.5.16",

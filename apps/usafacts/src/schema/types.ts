@@ -267,48 +267,6 @@ export const types = [
     searchTerms: f.array(f.object({ searchTerm: f.text() })),
   }),
   type("search-experience-contact", {}),
-  type("seo-metadata", {
-    title: f.text({
-      label: "Custom Title Tag (appears in the browser tab)",
-      help: "The <title> tag for this page. This will override any title set automatically for this page type.",
-    }),
-    description: f.multiline({ label: "Meta Description" }),
-    image: f.image({
-      label: "Share Image",
-      help: "The image to be used for search engine listing previews, social media share previews, and more.",
-    }),
-    openGraph: f.object(
-      {
-        title: f.text({
-          help: "Open graph title, for use facebook share previews and elsewhere. If left blank, this defaults to using the value from the top-level \"title\" field",
-        }),
-        description: f.multiline(),
-        image: f.image(),
-      },
-      {
-        help: "Open Graph metadata, which is the standard started by Facebook to specify data used in social media share previews",
-        group: "Hidden in Builder",
-      },
-    ),
-    twitter: f.object(
-      {
-        title: f.text({
-          help: "Title for display in Twitter share previews. If left blank, this will default to the value from the top-level \"title\" field.",
-        }),
-        card: f.text({ default: "summary_large_image" }),
-        description: f.multiline(),
-        image: f.image({
-          help: "Image for display in Twitter share previews. If left blank, this will default to the image from the top-level \"image\" field.",
-        }),
-      },
-      {
-        help: "Twitter's tag format for social media previews. These provide the ability to specify different title/image/description values specific to Twitter link previews.",
-        group: "Hidden in Builder",
-      },
-    ),
-    ldSchema: f.array(f.object({ ldSchemaItem: f.json() }), { help: "List of LD Schema items to apply to page" }),
-    canonicalUrl: f.text({ help: "Override the default canonical URL slug with this value" }),
-  }),
   type("source", {
     pyriteId: f.text({ label: "Pyrite ID", help: "ID of this item on the Databricks Pyrite schema" }),
     agency: f.ref("agency", {

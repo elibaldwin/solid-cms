@@ -59,11 +59,6 @@ export const pages = [
         }),
         { help: "List of all the sources from which the data displayed on this page has been extracted. " },
       ),
-      indexable: f.boolean({
-        help: "Set to make this page indexable by search engines",
-        required: true,
-        default: true,
-      }),
       searchable: f.boolean({ default: true }),
       methodology: f.multiline(),
       hasLlmGeneratedContent: f.boolean(),
@@ -72,51 +67,6 @@ export const pages = [
         help: "The Scale Content Template that was used to create an answer page, if any. When empty, it means that this Answer Page has not been scaled from any template, but created manually. ",
         group: "Hidden in Builder",
       }),
-      seoMetadata: f.object(
-        {
-          title: f.text({
-            label: "Custom Title Tag (appears in the browser tab)",
-            help: "The <title> tag for this page. This will override any title set automatically for this page type.",
-          }),
-          description: f.multiline({ label: "Meta Description" }),
-          image: f.image({
-            label: "Share Image",
-            help: "The image to be used for search engine listing previews, social media share previews, and more.",
-          }),
-          openGraph: f.object(
-            {
-              title: f.text({
-                help: "Open graph title, for use facebook share previews and elsewhere. If left blank, this defaults to using the value from the top-level \"title\" field",
-              }),
-              description: f.multiline(),
-              image: f.image(),
-            },
-            {
-              help: "Open Graph metadata, which is the standard started by Facebook to specify data used in social media share previews",
-              group: "Hidden in Builder",
-            },
-          ),
-          twitter: f.object(
-            {
-              title: f.text({
-                help: "Title for display in Twitter share previews. If left blank, this will default to the value from the top-level \"title\" field.",
-              }),
-              card: f.text({ default: "summary_large_image" }),
-              description: f.multiline(),
-              image: f.image({
-                help: "Image for display in Twitter share previews. If left blank, this will default to the image from the top-level \"image\" field.",
-              }),
-            },
-            {
-              help: "Twitter's tag format for social media previews. These provide the ability to specify different title/image/description values specific to Twitter link previews.",
-              group: "Hidden in Builder",
-            },
-          ),
-          ldSchema: f.array(f.object({ ldSchemaItem: f.json() }), { help: "List of LD Schema items to apply to page" }),
-          canonicalUrl: f.text({ help: "Override the default canonical URL slug with this value" }),
-        },
-        { label: "SEO Metadata Fields", help: "Use these fields to override any SEO Metadata values." },
-      ),
       answerCard: f.object({
         title: f.text(),
         preHeading: f.text(),
@@ -192,7 +142,7 @@ export const pages = [
           title: true,
           shortTitle: true,
           path: true,
-          indexable: true,
+          seoNoindex: true,
           cardImage: true,
           answerBlocks: { $count: { components: ["Answer Card", "GuidePageAnswerSentence"] } },
         },
@@ -329,11 +279,6 @@ export const pages = [
         help: "Updated date to be displayed for this article instead of the published date",
         required: true,
       }),
-      indexable: f.boolean({
-        help: "Set to make this page indexable by search engines",
-        required: true,
-        default: true,
-      }),
       searchable: f.boolean({ default: true }),
       sources: f.array(
         f.object({
@@ -350,51 +295,6 @@ export const pages = [
       secondaryCategory: f.ref("category", { select: { name: true, url: true } }),
       tertiaryCategory: f.ref("category", { select: { name: true, url: true } }),
       tags: f.array(f.text()),
-      seoMetadata: f.object(
-        {
-          title: f.text({
-            label: "Custom Title Tag (appears in the browser tab)",
-            help: "The <title> tag for this page. This will override any title set automatically for this page type.",
-          }),
-          description: f.multiline({ label: "Meta Description" }),
-          image: f.image({
-            label: "Share Image",
-            help: "The image to be used for search engine listing previews, social media share previews, and more.",
-          }),
-          openGraph: f.object(
-            {
-              title: f.text({
-                help: "Open graph title, for use facebook share previews and elsewhere. If left blank, this defaults to using the value from the top-level \"title\" field",
-              }),
-              description: f.multiline(),
-              image: f.image(),
-            },
-            {
-              help: "Open Graph metadata, which is the standard started by Facebook to specify data used in social media share previews",
-              group: "Hidden in Builder",
-            },
-          ),
-          twitter: f.object(
-            {
-              title: f.text({
-                help: "Title for display in Twitter share previews. If left blank, this will default to the value from the top-level \"title\" field.",
-              }),
-              card: f.text({ default: "summary_large_image" }),
-              description: f.multiline(),
-              image: f.image({
-                help: "Image for display in Twitter share previews. If left blank, this will default to the image from the top-level \"image\" field.",
-              }),
-            },
-            {
-              help: "Twitter's tag format for social media previews. These provide the ability to specify different title/image/description values specific to Twitter link previews.",
-              group: "Hidden in Builder",
-            },
-          ),
-          ldSchema: f.array(f.object({ ldSchemaItem: f.json() }), { help: "List of LD Schema items to apply to page" }),
-          canonicalUrl: f.text({ help: "Override the default canonical URL slug with this value" }),
-        },
-        { label: "Custom SEO options", required: true },
-      ),
       isMigrated: f.boolean({ group: "Hidden in Builder" }),
       isRefreshEnabled: f.boolean({ label: "Enable Brand Refresh", default: true }),
       variant: f.text({
@@ -449,69 +349,11 @@ export const pages = [
       category: f.ref("category", { select: { name: true }, help: "The primary category for the page." }),
       secondaryCategory: f.ref("category", { select: { name: true } }),
       categoryTags: f.array(f.text(), { label: "Tags" }),
-      indexable: f.boolean({
-        help: "Set to make this page indexable by search engines",
-        required: true,
-        default: true,
-      }),
       searchable: f.boolean({
         help: "Whether to include this page in site search or not",
         required: true,
         default: true,
       }),
-      shareImage: f.image({
-        help: "Image to show as a thumbnail on social media platforms when sharing this page",
-        group: "Hidden in Builder",
-      }),
-      shareDescription: f.multiline({
-        help: "This text will be displayed as a preview when sharing this page on social media platforms.",
-        group: "Hidden in Builder",
-      }),
-      seoMetadata: f.object(
-        {
-          title: f.text({
-            label: "Custom Title Tag (appears in the browser tab)",
-            help: "The <title> tag for this page. This will override any title set automatically for this page type.",
-          }),
-          description: f.multiline({ label: "Meta Description" }),
-          image: f.image({
-            label: "Share Image",
-            help: "The image to be used for search engine listing previews, social media share previews, and more.",
-          }),
-          openGraph: f.object(
-            {
-              title: f.text({
-                help: "Open graph title, for use facebook share previews and elsewhere. If left blank, this defaults to using the value from the top-level \"title\" field",
-              }),
-              description: f.multiline(),
-              image: f.image(),
-            },
-            {
-              help: "Open Graph metadata, which is the standard started by Facebook to specify data used in social media share previews",
-              group: "Hidden in Builder",
-            },
-          ),
-          twitter: f.object(
-            {
-              title: f.text({
-                help: "Title for display in Twitter share previews. If left blank, this will default to the value from the top-level \"title\" field.",
-              }),
-              card: f.text({ default: "summary_large_image" }),
-              description: f.multiline(),
-              image: f.image({
-                help: "Image for display in Twitter share previews. If left blank, this will default to the image from the top-level \"image\" field.",
-              }),
-            },
-            {
-              help: "Twitter's tag format for social media previews. These provide the ability to specify different title/image/description values specific to Twitter link previews.",
-              group: "Hidden in Builder",
-            },
-          ),
-          ldSchema: f.array(f.object({ ldSchemaItem: f.json() }), { help: "List of LD Schema items to apply to page" }),
-          canonicalUrl: f.text({ help: "Override the default canonical URL slug with this value" }),
-        },
-        { label: "Optional SEO Metadata Fields", help: "Specify SEO metadata values for this page" },
-      ),
       articleCardImage: f.image(),
       isHiddenFromKeepExploring: f.boolean({ help: "Hide from related pages section" }),
       videoUrl: f.text({ showIf: { field: "contentFormat", equals: "video-detail-page" } }),
@@ -579,57 +421,7 @@ export const pages = [
         select: { path: true },
         help: "The Scale Content Template that was used to create an answer page, if any. When empty, it means that this Explanser Page has not been scaled from any template, but created manually. ",
       }),
-      indexable: f.boolean({
-        help: "Set to make this page indexable by search engines",
-        required: true,
-        default: true,
-      }),
       searchable: f.boolean({ default: true }),
-      seoMetadata: f.object(
-        {
-          title: f.text({
-            label: "Custom Title Tag (appears in the browser tab)",
-            help: "The <title> tag for this page. This will override any title set automatically for this page type.",
-          }),
-          description: f.multiline({ label: "Meta Description" }),
-          image: f.image({
-            label: "Share Image",
-            help: "The image to be used for search engine listing previews, social media share previews, and more.",
-          }),
-          openGraph: f.object(
-            {
-              title: f.text({
-                help: "Open graph title, for use facebook share previews and elsewhere. If left blank, this defaults to using the value from the top-level \"title\" field",
-              }),
-              description: f.multiline(),
-              image: f.image(),
-            },
-            {
-              help: "Open Graph metadata, which is the standard started by Facebook to specify data used in social media share previews",
-              group: "Hidden in Builder",
-            },
-          ),
-          twitter: f.object(
-            {
-              title: f.text({
-                help: "Title for display in Twitter share previews. If left blank, this will default to the value from the top-level \"title\" field.",
-              }),
-              card: f.text({ default: "summary_large_image" }),
-              description: f.multiline(),
-              image: f.image({
-                help: "Image for display in Twitter share previews. If left blank, this will default to the image from the top-level \"image\" field.",
-              }),
-            },
-            {
-              help: "Twitter's tag format for social media previews. These provide the ability to specify different title/image/description values specific to Twitter link previews.",
-              group: "Hidden in Builder",
-            },
-          ),
-          ldSchema: f.array(f.object({ ldSchemaItem: f.json() }), { help: "List of LD Schema items to apply to page" }),
-          canonicalUrl: f.text({ help: "Override the default canonical URL slug with this value" }),
-        },
-        { help: "Use these fields to override any SEO Metadata values." },
-      ),
       agencyJson: f.json({ group: "Hidden in Builder" }),
       customUpdatedTimestamp: f.date({
         help: "Updated date that will be used to calculate the page relevance in search",
@@ -642,7 +434,7 @@ export const pages = [
     },
     queries: {
       pickerOptions: f.query("explanser-page", {
-        select: { path: true, indexable: true, agencyJson: true, pickerJson: true },
+        select: { path: true, seoNoindex: true, agencyJson: true, pickerJson: true },
         where: { question: { page: "question" } },
         orderBy: { path: "asc" },
         limit: 500,
@@ -652,7 +444,7 @@ export const pages = [
           title: true,
           shortTitle: true,
           path: true,
-          indexable: true,
+          seoNoindex: true,
           cardImage: true,
           answerBlocks: { $count: { components: ["Answer Card", "GuidePageAnswerSentence"] } },
         },
@@ -678,10 +470,6 @@ export const pages = [
       }),
       shortTitle: f.text({ help: "Appears in the Answer page breadcrumb" }),
       preTitle: f.text({ help: "Text displayed above the headline", default: "A data-driven guide to" }),
-      browserTitle: f.text({
-        help: "This value will be displayed in the browser tab, and used as the SEO title of the page. If undefined the title/name will be used",
-        group: "Hidden in Builder",
-      }),
       description: f.multiline({ required: true, default: " " }),
       cardImage: f.image({
         help: "Background image for the header section. This image is also used in the cards for the RelatedGuides and ParentGuides components.",
@@ -692,7 +480,7 @@ export const pages = [
             select: {
               title: true,
               path: true,
-              indexable: true,
+              seoNoindex: true,
               cardImage: true,
               answerBlocks: { $count: { components: ["Answer Card", "GuidePageAnswerSentence"] } },
             },
@@ -728,57 +516,7 @@ export const pages = [
         },
         { showIf: { field: "includeNewsletter", equals: true } },
       ),
-      indexable: f.boolean({
-        help: "Set to make this page indexable by search engines",
-        required: true,
-        default: true,
-      }),
       searchable: f.boolean({ default: true }),
-      seoMetadata: f.object(
-        {
-          title: f.text({
-            label: "Custom Title Tag (appears in the browser tab)",
-            help: "The <title> tag for this page. This will override any title set automatically for this page type.",
-          }),
-          description: f.multiline({ label: "Meta Description" }),
-          image: f.image({
-            label: "Share Image",
-            help: "The image to be used for search engine listing previews, social media share previews, and more.",
-          }),
-          openGraph: f.object(
-            {
-              title: f.text({
-                help: "Open graph title, for use facebook share previews and elsewhere. If left blank, this defaults to using the value from the top-level \"title\" field",
-              }),
-              description: f.multiline(),
-              image: f.image(),
-            },
-            {
-              help: "Open Graph metadata, which is the standard started by Facebook to specify data used in social media share previews",
-              group: "Hidden in Builder",
-            },
-          ),
-          twitter: f.object(
-            {
-              title: f.text({
-                help: "Title for display in Twitter share previews. If left blank, this will default to the value from the top-level \"title\" field.",
-              }),
-              card: f.text({ default: "summary_large_image" }),
-              description: f.multiline(),
-              image: f.image({
-                help: "Image for display in Twitter share previews. If left blank, this will default to the image from the top-level \"image\" field.",
-              }),
-            },
-            {
-              help: "Twitter's tag format for social media previews. These provide the ability to specify different title/image/description values specific to Twitter link previews.",
-              group: "Hidden in Builder",
-            },
-          ),
-          ldSchema: f.array(f.object({ ldSchemaItem: f.json() }), { help: "List of LD Schema items to apply to page" }),
-          canonicalUrl: f.text({ help: "Override the default canonical URL slug with this value" }),
-        },
-        { label: "SEO Metadata Fields", help: "Use these fields to override SEO Metadata values for this page." },
-      ),
       highlightColor: f.json({ group: "Legacy" }),
       highlightColorRefs: f.refs("theme-color", {
         select: {},
@@ -932,11 +670,6 @@ export const pages = [
       description: f.text(),
       category: f.ref("category", { select: { name: true, url: true }, required: true }),
       categoryTag: f.array(f.text(), { label: "Tag", help: "Please choose only 1 category", required: true }),
-      indexable: f.boolean({
-        help: "Set to make this page indexable by search engines",
-        required: true,
-        default: true,
-      }),
       state: f.json({ group: "Legacy" }),
       themeId: f.boolean({ group: "Legacy" }),
       title: f.text({ group: "Legacy" }),

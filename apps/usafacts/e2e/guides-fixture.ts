@@ -21,8 +21,8 @@ const section = (key: string, title: string, description: string, cards: unknown
 await put("category", 1, { name: "Coasts", url: "/topics/coasts/" });
 await put("category", 2, { name: "Weather systems", url: "/topics/weather/" });
 await put("question", 3, { shortName: "Tide", question: "How high do tides rise?", category: id(1) });
-await put("answer-page", 4, { title: "How high do tides rise?", path: "/answers/coast/tides", question: id(3), category: id(1), indexable: true });
-await put("answer-page", 5, { title: "How tall do waves get?", path: "/answers/coast/waves", question: id(3), category: id(1), indexable: true });
+await put("answer-page", 4, { title: "How high do tides rise?", path: "/answers/coast/tides", question: id(3), category: id(1) });
+await put("answer-page", 5, { title: "How tall do waves get?", path: "/answers/coast/waves", question: id(3), category: id(1) });
 await put("guide-page", 6, {
   title: "Harbors and their boats",
   shortTitle: "Harbors",
@@ -52,7 +52,6 @@ await put("snapshot-guide-page", 8, {
 await put("basic-page", 9, {
   title: "Coast guides",
   path: "/coast-guides",
-  indexable: true,
   searchable: true,
   blocks: [
     {

@@ -54,7 +54,6 @@ for (const each of places) {
     question: id(2),
     category: id(1),
     geoLocation: id(geo),
-    indexable: true,
     blocks: here
       ? [
           { id: "banner", type: "GeoPickerTitle", props: { pageBanner: { pageBannerTheme: "BLUE" } } },

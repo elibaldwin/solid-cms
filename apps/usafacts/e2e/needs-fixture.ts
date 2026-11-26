@@ -23,7 +23,7 @@ else {
   await put("geo-location", 6, { name: "Smallville", type: "City", slug: "smallville" });
   await put("newsletter-configuration", 7, { title: "The rain letter", listKey: "rain", description: "Weekly rain." });
   await put("question", 8, { shortName: "Rain", question: "How much rain?", category: id(1) });
-  const answer = (n: number, path: string, geo: number, blocks: unknown[] = []) => put("answer-page", n, { title: `Rain in ${path}`, path, question: id(8), category: id(1), geoLocation: id(geo), indexable: true, blocks });
+  const answer = (n: number, path: string, geo: number, blocks: unknown[] = []) => put("answer-page", n, { title: `Rain in ${path}`, path, question: id(8), category: id(1), geoLocation: id(geo), blocks });
   await answer(10, "/answers/rain/smallville", 6);
   await answer(9, "/answers/rain/cook", 5, [
     { id: "builder-1", type: "GeoPickerTitle", props: {} },

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { f, regionFragmentId, type Block, type CmsConfig } from "@cms/core";
-import { applyMigration, type Migration } from "@cms/core/migrate";
+import { applyMigration, appliedSnapshot, type Migration } from "@cms/core/migrate";
 import { createCms } from "@cms/core/server";
 import { createTestDb } from "@cms/core/testing";
 import { join } from "node:path";
@@ -33,7 +33,10 @@ for (const app of ["demo-news", "demo-store", "demo-restaurant"]) {
       const history = await versions(header);
 
       await applyMigration(db, migrations[at]!, { config });
-      const cms = createCms({ config, db });
+      // Today's config, narrowed to the fields the database has at this migration: later ones add fields (SEO-2's).
+      const snapshot = await appliedSnapshot(db);
+      const narrow = <Def extends { name: string; fields: Record<string, unknown> }>(defs: ReadonlyMap<string, Def>) => new Map([...defs].map(([name, def]) => [name, snapshot.types[name] ? { ...def, fields: Object.fromEntries(Object.entries(def.fields).filter(([field]) => field in snapshot.types[name]!.fields)) } : def]));
+      const cms = createCms({ config: { ...config, types: narrow(config.types), pages: narrow(config.pages) } as CmsConfig, db });
       expect(await cms.get(header)).toBeNull();
       expect((await cms.get(regionFragmentId("header"), "published"))!.data.blocks).toEqual([text("h1")]);
       expect((await cms.get(regionFragmentId("header"), "draft"))!.data.blocks).toEqual([text("h2")]);

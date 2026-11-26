@@ -20,7 +20,6 @@ const headline = (topic: string) => ({ line1Prefix: "How deep is", line1Highligh
 await put("basic-page", 1, {
   title: "The harbor's signals",
   path: "/harbor/signals",
-  indexable: true,
   searchable: true,
   blocks: [
     { id: "rotation", type: "AnimatedHeadlineRotation", props: { groups: [{ headlines: [headline("the harbor"), headline("the bay"), headline("the cove")] }] } },

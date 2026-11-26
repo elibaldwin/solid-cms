@@ -32,7 +32,6 @@ const agency = (n: number, slug: string, name: string, acronym: string) =>
     path: `/explainers/harbor-office/agency/${slug}`,
     question: id(2),
     category: id(1),
-    indexable: true,
     agencyJson: { displayName: name, displayNameWithAcronym: `${name} (${acronym})`, filterValue: name },
     datasets: [{ dataset: id(6) }],
     blocks: [{ id: "title", type: "AgencyPickerTitle", props: { pageBanner: { pageBannerTheme: "PURPLE" } } }],
@@ -48,7 +47,6 @@ const article = (n: number, slug: string, name: string, type: string) =>
     path: `/explainers/harbor-article/${slug}`,
     question: id(3),
     category: id(1),
-    indexable: true,
     pickerJson: { displayName: name, filterValue: slug, type },
     blocks: [{ id: "title", type: "AnyPickerTitle", props: { pickerType: "Articles" } }],
   });
@@ -59,14 +57,13 @@ await article(23, "all", "All articles", "All");
 
 await put("geo-location", 30, { name: "Port Wren", type: "County", typeDisplayName: "County", slug: "port-wren" });
 await put("geo-location", 31, { name: "Gull Bay", type: "County", typeDisplayName: "County", slug: "gull-bay" });
-await put("answer-page", 32, { title: "How many boats are moored in Gull Bay?", path: "/answers/moorings/gull-bay", question: id(2), category: id(1), geoLocation: id(31), indexable: true, blocks: [] });
+await put("answer-page", 32, { title: "How many boats are moored in Gull Bay?", path: "/answers/moorings/gull-bay", question: id(2), category: id(1), geoLocation: id(31), blocks: [] });
 await put("answer-page", 33, {
   title: "How many boats are moored in Port Wren?",
   path: "/answers/moorings/port-wren",
   question: id(2),
   category: id(1),
   geoLocation: id(30),
-  indexable: true,
   datasets: [{ dataset: id(6) }, { dataset: id(7) }],
   blocks: [
     { id: "updated", type: "UpdatedDate", props: {} },

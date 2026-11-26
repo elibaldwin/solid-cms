@@ -24,7 +24,6 @@ await put("category", 1, { name: "Rivers", url: "/topics/rivers" });
 await put("basic-page", 2, {
   title: "Take the river pledge",
   path: "/river-pledge",
-  indexable: true,
   searchable: true,
   blocks: [
     text("lead", "Rivers carry a third of the country's drinking water."),
@@ -65,7 +64,6 @@ await put("basic-page", 2, {
 await put("basic-page", 3, {
   title: "River videos",
   path: "/river-videos",
-  indexable: true,
   searchable: true,
   blocks: [
     {
@@ -95,9 +93,7 @@ await put("article-page", 4, {
   path: "/articles/river-steps",
   description: "A flood, step by step.",
   category: id(1),
-  indexable: true,
   image: { url: "https://cdn.usafacts.org/invented/river.png" },
-  seoMetadata: {},
   publishedTimestamp: "2026-05-01",
   updatedTimestamp: "2026-05-02",
   blocks: [

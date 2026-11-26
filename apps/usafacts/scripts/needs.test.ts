@@ -32,7 +32,7 @@ beforeAll(async () => {
   // The question names its default answer page, which names the question: a reference cycle.
   await put("question", 8, { shortName: "Rain", question: "How much rain?", category: id(1) });
   const answer = (n: number, path: string, geo: number, blocks: unknown[] = []) =>
-    put("answer-page", n, { title: `Rain in ${path}`, path, question: id(8), category: id(1), geoLocation: id(geo), indexable: true, datasets: [{ dataset: id(4) }], blocks });
+    put("answer-page", n, { title: `Rain in ${path}`, path, question: id(8), category: id(1), geoLocation: id(geo), datasets: [{ dataset: id(4) }], blocks });
   await answer(10, "/answers/rain/smallville", 6);
   await answer(9, "/answers/rain/cook", 5, [
     block(1, "GeoPickerTitle"),
@@ -41,7 +41,7 @@ beforeAll(async () => {
   ]);
   await cms.save(id(8), { shortName: "Rain", question: "How much rain?", category: id(1), defaultAnswerPage: id(9) });
   await cms.publish(id(8));
-  await put("guide-page", 11, { title: "Rain guide", path: "/guides/rain", indexable: true, blocks: [block(4, "Answer Card", { answerPage: id(9) }), block(5, "Answer Card", { answerPage: id(10) })] });
+  await put("guide-page", 11, { title: "Rain guide", path: "/guides/rain", blocks: [block(4, "Answer Card", { answerPage: id(9) }), block(5, "Answer Card", { answerPage: id(10) })] });
   // Syncing the generated schema is slow while verify runs every suite at once.
 }, 60_000);
 afterAll(() => raw.close());

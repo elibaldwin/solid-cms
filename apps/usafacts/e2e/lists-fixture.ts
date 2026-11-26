@@ -34,7 +34,7 @@ await put("geo-location", 3, { name: "Gull Bay", type: "State", slug: "gull-bay"
 await put("question", 4, { shortName: "Tide", question: "Why do tides turn?", category: id(1) });
 await put("asset", 5, { url: "/svg/arrowhead--down.svg", mime: "image/svg+xml", width: 16, height: 16 });
 const answer = (n: number, title: string, data: Record<string, unknown>) =>
-  put("answer-page", n, { title, path: `/answers/tides/${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, question: id(4), category: id(1), indexable: true, ...data });
+  put("answer-page", n, { title, path: `/answers/tides/${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, question: id(4), category: id(1), ...data });
 const article = (n: number, title: string, data: Record<string, unknown>) =>
   put("article-page", n, {
     title,
@@ -42,8 +42,6 @@ const article = (n: number, title: string, data: Record<string, unknown>) =>
     image: { asset: id(5) },
     publishedTimestamp: "2026-03-02",
     updatedTimestamp: "2026-03-02",
-    seoMetadata: {},
-    indexable: true,
     category: id(1),
     ...data,
   });
@@ -57,7 +55,7 @@ await article(16, "Our tide brief", { contentFormat: "brand-content-page", audie
 await article(17, "Our second tide brief", { contentFormat: "brand-content-page", audience: ["gov-partners"], description: "More on tides.", publishedTimestamp: "2026-04-01" });
 // More pages with the moon's tag than one page of its index holds.
 for (let n = 0; n < 21; n++) await answer(30 + n, `Moon fact ${String(n + 1).padStart(2, "0")}`, { category: id(2), categoryTags: ["moon"] });
-await put("tag-index-page", 60, { path: "/tags/moon/index", categoryTag: ["moon"], category: id(1), indexable: true, description: "Everything about the moon and the sea." });
+await put("tag-index-page", 60, { path: "/tags/moon/index", categoryTag: ["moon"], category: id(1), description: "Everything about the moon and the sea." });
 
 for (const [n, year, month, cpiValue] of [[70, "2000", "01", 100], [71, "2020", "01", 150], [72, "2026", "08", 200]] as const) await put("gold-cpi-table", n, { year, month, cpiValue });
 for (const [n, name, year, month, cpi] of [[80, "Eggs", "2000", "01", 50], [81, "Eggs", "2020", "01", 100], [82, "Eggs", "2026", "08", 120], [83, "Dollar", "2026", "08", 200]] as const) await put("item-cpi-table", n, { name, year, month, cpi });
@@ -65,7 +63,6 @@ for (const [n, name, year, month, cpi] of [[80, "Eggs", "2000", "01", 50], [81, 
 await put("basic-page", 90, {
   title: "All about tides",
   path: "/all-about-tides",
-  indexable: true,
   searchable: true,
   blocks: [
     {
@@ -88,11 +85,11 @@ await put("basic-page", 90, {
 // LIST-1: a topic with more pages than a page of its listing holds, and pages its listing leaves out.
 await put("category", 7, { name: "Harbors", url: "/harbors/", indexPageFilters: ["Boats", "Docks"], indexPageFilterSlugs: ["boats", "docks"] });
 await put("category", 8, { name: "Lagoons", url: "/topics/lagoons" });
-for (let n = 0; n < 22; n++) await put("answer-page", 100 + n, { title: `Boat fact ${String(n + 1).padStart(2, "0")}`, path: `/answers/harbors/boat-fact-${n + 1}`, question: id(4), category: id(7), categoryTags: ["boats"], indexable: true, ...(n === 0 ? { updateStatus: "UPDATING_MONTHLY" } : {}) });
-await put("answer-page", 122, { title: "Boats in Gull Bay", path: "/answers/harbors/gull-bay", question: id(4), category: id(7), categoryTags: ["boats"], geoLocation: id(3), indexable: true });
+for (let n = 0; n < 22; n++) await put("answer-page", 100 + n, { title: `Boat fact ${String(n + 1).padStart(2, "0")}`, path: `/answers/harbors/boat-fact-${n + 1}`, question: id(4), category: id(7), categoryTags: ["boats"], ...(n === 0 ? { updateStatus: "UPDATING_MONTHLY" } : {}) });
+await put("answer-page", 122, { title: "Boats in Gull Bay", path: "/answers/harbors/gull-bay", question: id(4), category: id(7), categoryTags: ["boats"], geoLocation: id(3) });
 await article(123, "A dock at dawn", { category: id(2), secondaryCategory: id(7), tags: ["docks"] });
-await put("basic-page", 124, { title: "Harbor landing", path: "/harbor-landing", category: id(7), contentFormat: "landing-page", indexable: true, searchable: true });
-await put("basic-page", 125, { title: "Harbor notes", path: "/harbor-notes", category: id(7), contentFormat: "basic-page", indexable: true, searchable: true });
+await put("basic-page", 124, { title: "Harbor landing", path: "/harbor-landing", category: id(7), contentFormat: "landing-page", searchable: true });
+await put("basic-page", 125, { title: "Harbor notes", path: "/harbor-notes", category: id(7), contentFormat: "basic-page", searchable: true });
 // SEARCH-1: the examples the search page offers with no words, or when nothing matches.
 await put("search-examples", 126, { searchTerms: [{ searchTerm: "moon" }, { searchTerm: "storm surges" }, { searchTerm: "Moon" }, { searchTerm: "harbor" }, { searchTerm: "boats" }] });
 await makeListings(cms);

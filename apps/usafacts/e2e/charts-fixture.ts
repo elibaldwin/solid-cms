@@ -33,7 +33,6 @@ await put("answer-page", 3, {
   path: "/answers/harbor-tides/port-wren",
   question: id(2),
   category: id(1),
-  indexable: true,
   blocks: [
     chart("image", { title: "Tide heights by month", image: { url: "https://cdn.usafacts.org/invented/tide-heights-{%screenshot_type%}.png" } }, { json: { template: "@flourish/line-bar-pie", version: "1", data: { data: rows } }, skeletonHeight: { mobile: "300px", tablet: "360px", desktop: "1200px" } }),
     { id: "gap-1", type: "Spacer", props: { size: "XL" } },
@@ -55,5 +54,5 @@ await put("answer-page", 3, {
     },
   ],
 });
-await put("answer-page", 4, { title: "How deep is the harbor?", path: "/answers/harbor-tides/depth", question: id(2), category: id(1), indexable: true, blocks: [{ id: "n", type: "BigNumber", props: { value: "12", unit: "m", sentence: "deep at low tide" } }] });
+await put("answer-page", 4, { title: "How deep is the harbor?", path: "/answers/harbor-tides/depth", question: id(2), category: id(1), blocks: [{ id: "n", type: "BigNumber", props: { value: "12", unit: "m", sentence: "deep at low tide" } }] });
 await db.close();

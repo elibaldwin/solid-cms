@@ -22,8 +22,8 @@ const card = (n: number) => ({ id: `card-${n}`, type: "BasicCard", props: { type
 
 await put("category", 6, { name: "Coasts", url: "/topics/coasts" });
 await put("question", 1, { shortName: "Depth", question: "How deep is the lagoon?", category: id(6) });
-await put("answer-page", 2, { title: "Lagoon depth", path: "/answers/lagoon/depth", question: id(1), category: id(6), indexable: true, answerCard: { title: "The lagoon is 12 meters deep at its center." } });
-await put("answer-page", 3, { title: "Lagoon salt", path: "/answers/lagoon/salt", question: id(1), category: id(6), indexable: true, answerCard: { title: "The lagoon's water is half as salty as the sea." } });
+await put("answer-page", 2, { title: "Lagoon depth", path: "/answers/lagoon/depth", question: id(1), category: id(6), answerCard: { title: "The lagoon is 12 meters deep at its center." } });
+await put("answer-page", 3, { title: "Lagoon salt", path: "/answers/lagoon/salt", question: id(1), category: id(6), answerCard: { title: "The lagoon's water is half as salty as the sea." } });
 await put("article-page", 4, {
   title: "Why lagoons silt up",
   path: "/articles/lagoons-silt",
@@ -32,14 +32,11 @@ await put("article-page", 4, {
   image: { url: "https://cdn.usafacts.org/invented/silt.png" },
   publishedTimestamp: "2026-04-01",
   updatedTimestamp: "2026-04-02",
-  seoMetadata: {},
-  indexable: true,
   blocks: [],
 });
 await put("basic-page", 5, {
   title: "Lagoons",
   path: "/lagoon",
-  indexable: true,
   searchable: true,
   blocks: [
     { id: "trail", type: "Breadcrumb", props: { currentPage: "Lagoons", hideCurrentPage: false, breadcrumbPages: [{ title: "Coasts", url: "/coasts" }] } },

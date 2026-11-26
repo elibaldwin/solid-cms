@@ -23,12 +23,12 @@ await put("geo-location", 5, { name: "Ashford County", type: "County", slug: "as
 await put("geo-location", 6, { name: "Bellmoor County", type: "County", slug: "bellmoor" });
 await put("question", 7, { shortName: "Flow", question: "How fast do rivers flow?", category: id(1) });
 await put("newsletter-configuration", 8, { title: "The river letter", description: "Rivers, weekly.", listKey: "rivers" });
-const answer = (n: number, path: string, title: string, data: Record<string, unknown>) => put("answer-page", n, { title, path, question: id(7), indexable: true, ...data });
+const answer = (n: number, path: string, title: string, data: Record<string, unknown>) => put("answer-page", n, { title, path, question: id(7), ...data });
 await answer(10, "/answers/flow/ashford", "Flow in Ashford", { category: id(1), geoLocation: id(5), answerCard: { title: "The river in Ashford runs at 3 knots.", preHeading: "Flow", sources: ["River Office"] } });
 await answer(11, "/answers/flow/bellmoor", "Flow in Bellmoor", { category: id(1), geoLocation: id(6) });
 await answer(12, "/answers/flow/us", "Flow in the US", { category: id(1), geoLocation: id(4) });
-await put("explanser-page", 13, { title: "Rivers explained", path: "/explainers/rivers", question: id(7), category: id(2), secondaryCategory: id(1), indexable: true });
-const basic = (n: number, path: string, title: string, data: Record<string, unknown>) => put("basic-page", n, { title, path, indexable: true, searchable: true, ...data });
+await put("explanser-page", 13, { title: "Rivers explained", path: "/explainers/rivers", question: id(7), category: id(2), secondaryCategory: id(1) });
+const basic = (n: number, path: string, title: string, data: Record<string, unknown>) => put("basic-page", n, { title, path, searchable: true, ...data });
 await basic(14, "/lake-levels", "Lake levels", { category: id(2), contentFormat: "landing-page" });
 await basic(15, "/rivers-hub", "Rivers hub", { category: id(1), contentFormat: "hub-page" });
 await basic(16, "/dunes", "Dunes", { category: id(3) });

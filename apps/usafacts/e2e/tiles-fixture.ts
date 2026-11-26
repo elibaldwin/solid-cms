@@ -18,7 +18,7 @@ const put = async (type: string, n: number, data: Record<string, unknown>) => {
 const doc = (text: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] });
 // Each top block's anchor is its id, so the tests find it by it.
 const page = (n: number, title: string, path: string, blocks: ({ id: string } & Record<string, unknown>)[] = []) =>
-  put("basic-page", n, { title, path, indexable: true, searchable: true, blocks: blocks.map((block) => ({ ...block, anchor: block.id })) });
+  put("basic-page", n, { title, path, searchable: true, blocks: blocks.map((block) => ({ ...block, anchor: block.id })) });
 
 await put("asset", 1, { url: "/svg/arrowhead--down.svg", mime: "image/svg+xml", width: 16, height: 16 });
 await page(10, "Tide pools", "/shore/tide-pools");

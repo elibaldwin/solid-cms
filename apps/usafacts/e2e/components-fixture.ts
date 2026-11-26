@@ -22,14 +22,13 @@ await put("category", 1, { name: "Reefs", url: "/topics/reefs" });
 await put("question", 2, { shortName: "Fish", question: "How many fish are on the reef?", category: id(1) });
 await put("geo-location", 3, { name: "Coral Point", type: "State", slug: "coral-point" });
 await put("geo-location", 4, { name: "Kelp Cove", type: "State", slug: "kelp-cove" });
-await put("answer-page", 5, { title: "How many fish are in Kelp Cove?", path: "/answers/reef/kelp-cove", question: id(2), category: id(1), geoLocation: id(4), indexable: true, blocks: [] });
+await put("answer-page", 5, { title: "How many fish are in Kelp Cove?", path: "/answers/reef/kelp-cove", question: id(2), category: id(1), geoLocation: id(4), blocks: [] });
 await put("answer-page", 6, {
   title: "How many fish are in Coral Point?",
   path: "/answers/reef/coral-point",
   question: id(2),
   category: id(1),
   geoLocation: id(3),
-  indexable: true,
   blocks: [
     {
       id: "counts",

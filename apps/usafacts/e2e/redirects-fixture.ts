@@ -21,11 +21,10 @@ const put = async (type: string, n: number, data: Record<string, unknown>) => {
 };
 const doc = (...content: unknown[]) => ({ type: "doc", content: [{ type: "paragraph", content }] });
 
-await put("basic-page", 1, { title: "Tide tables", path: "/harbor/tide-tables", indexable: true, searchable: true, blocks: [] });
+await put("basic-page", 1, { title: "Tide tables", path: "/harbor/tide-tables", searchable: true, blocks: [] });
 await put("basic-page", 2, {
   title: "The moorings",
   path: "/harbor/moorings",
-  indexable: true,
   searchable: true,
   blocks: [
     {

@@ -22,7 +22,7 @@ await put("source", 4, { name: "Harbor gauges", agency: id(3) });
 await put("dataset", 5, { pyriteId: "t-1", name: "Daily tide heights", lastRetrieved: "2026-03-01T00:00:00Z", agency: id(3), source: id(4) });
 await put("geo-location", 8, { name: "Port Wren", type: "State", slug: "port-wren" });
 await put("geo-location", 9, { name: "Gull Bay", type: "State", slug: "gull-bay" });
-await put("answer-page", 10, { title: "How high is the tide in Gull Bay?", path: "/answers/tide/gull-bay", question: id(2), category: id(1), geoLocation: id(9), indexable: true, blocks: [] });
+await put("answer-page", 10, { title: "How high is the tide in Gull Bay?", path: "/answers/tide/gull-bay", question: id(2), category: id(1), geoLocation: id(9), blocks: [] });
 await put("answer-page", 6, {
   title: "How high is the tide in Port Wren?",
   titleHtml: "How high is the tide in <span id='page-selector'>Port Wren</span>?",
@@ -30,7 +30,6 @@ await put("answer-page", 6, {
   geoLocation: id(8),
   question: id(2),
   category: id(1),
-  indexable: true,
   datasets: [{ dataset: id(5) }],
   methodology: "Gauge readings, averaged by day.",
   blocks: [

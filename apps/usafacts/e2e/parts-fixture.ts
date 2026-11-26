@@ -20,7 +20,6 @@ const text = (key: string, words: string) => ({ id: key, type: "RichText", props
 await put("basic-page", 1, {
   title: "Harbor letters",
   path: "/harbor",
-  indexable: true,
   searchable: true,
   blocks: [
     { id: "landing", type: "LandingHeader", props: { title: "Harbor letters", description: "Tides, boats and the pier, once a week." }, slots: { children: [text("landing-more", "Read the latest letter")] } },
@@ -128,7 +127,6 @@ await put("basic-page", 1, {
 await put("basic-page", 2, {
   title: "Sign the harbor petition",
   path: "/harbor/petition",
-  indexable: true,
   searchable: true,
   blocks: [
     { id: "sticky", type: "StickyButton", props: { title: "Skip to signing", anchorId: "sign", style: "Primary", size: "Large", fullWidth: true, variant: "default" } },
@@ -142,7 +140,6 @@ const column = (key: string, words: string, before: unknown[] = []) => ({ id: `$
 await put("basic-page", 3, {
   title: "Harbor rows",
   path: "/harbor/rows",
-  indexable: true,
   searchable: true,
   blocks: [
     {
