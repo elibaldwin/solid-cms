@@ -246,6 +246,12 @@
   height: 100%;
   object-fit: cover;
 }
+/* The site's mark, where a page has no image, fits the phone's narrow thumbnail whole rather than cut at its sides. */
+@media not (--breakpoint-md) {
+  .uf-page-item-media .uf-card-mark {
+    scale: 0.65;
+  }
+}
 .uf-page-item-title {
   font-size: var(--type-display-4-font-size);
   font-weight: var(--type-display-4-font-weight);

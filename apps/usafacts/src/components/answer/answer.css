@@ -386,6 +386,20 @@
 .uf-chart[data-width="full-12"] {
   padding-inline: 0;
 }
+/* Its footer stays inside the page's margins, as live's (chart-footer-wrapper): XS on a phone, mXXL from md, none from xl. */
+.uf-chart[data-width="full-12"] .uf-chart-foot {
+  padding-inline: var(--spacing-XS);
+}
+@media (--breakpoint-md) {
+  .uf-chart[data-width="full-12"] .uf-chart-foot {
+    padding-inline: var(--spacing-mXXL);
+  }
+}
+@media (--breakpoint-xl) {
+  .uf-chart[data-width="full-12"] .uf-chart-foot {
+    padding-inline: 0;
+  }
+}
 .uf-chart[data-width="full-8"] .uf-chart-inner {
   max-width: 80rem;
   margin: 0 auto;
