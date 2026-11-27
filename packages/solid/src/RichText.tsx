@@ -218,7 +218,7 @@ function Node(props: { node: RichTextNode; sizes?: string; parts?: AnnotationPar
         <blockquote>{inner()}</blockquote>
       </Match>
       <Match when={is("codeBlock")}>
-        <pre>
+        <pre data-language={typeof props.node.attrs?.language === "string" && props.node.attrs.language.trim() ? props.node.attrs.language.trim() : undefined}>
           <code>{inner()}</code>
         </pre>
       </Match>

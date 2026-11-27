@@ -29,7 +29,12 @@ export interface RichTextOptions {
   assets: ReadonlySet<string>;
   /** Called once per thing that couldn't come over, by kind ("iframe", "indent", "image on another host"…). */
   leftover(kind: string): void;
+  /** PROSE-4: called once per inline style property the conversion doesn't keep, with its value. */
+  droppedStyle?(property: string, value: string): void;
 }
+
+/** The inline styles a text element's marks are read from (marksOf); any other property, and any on a block, goes. */
+const READ_STYLES = new Set(["font-weight", "font-style", "text-decoration", "text-decoration-line", "color", "background-color", "background"]);
 
 const attr = (node: HtmlNode, name: string) => node.attrs?.find((each) => each.name === name)?.value;
 const classes = (node: HtmlNode) => (attr(node, "class") ?? "").split(/\s+/).filter(Boolean);
@@ -54,6 +59,14 @@ const DROPPED = new Set(["script", "style", "iframe", "video", "audio", "object"
 export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"; content: Block[] } | undefined {
   const root = parseFragment(html) as unknown as HtmlNode;
   const { styles } = options;
+  if (options.droppedStyle) {
+    const count = (node: HtmlNode) => {
+      const block = BLOCK_TAGS.has(node.tagName ?? "") || node.tagName === "img";
+      for (const [property, value] of Object.entries(styleOf(node))) if (block || !READ_STYLES.has(property)) options.droppedStyle!(property.startsWith("--") ? "--* (custom properties)" : property, value);
+      for (const child of node.childNodes ?? []) count(child);
+    };
+    count(root);
+  }
   const colors = inGroup(options.tokens, styles.colors);
   const highlights = inGroup(options.tokens, styles.highlights);
 
@@ -154,12 +167,18 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
     const out: Block[] = [];
     let run: HtmlNode[] = [];
     let closing = 0;
-    const flush = (beforeBlock = false) => {
+    const flush = () => {
       if (run.length === 0) return;
-      // Only newlines between two of the text's own blocks: each is a blank line in live's pre-wrap text.
-      if (top && beforeBlock && out.length > 0 && run.every((node) => node.nodeName === "#text" && /^\s*$/.test(node.value ?? ""))) {
-        const lines = run.map((node) => node.value ?? "").join("").match(/\n/g)?.length ?? 0;
+      // PROSE-1: white space alone among the text's blocks, and after the last, draws in live's pre-wrap text
+      // (rich-text.module.css) as a line for each newline or <br>, and one more for spaces after the last of them, or
+      // for spaces alone. Live parses the text as a document first (rich-text.tsx, DOMParser), which drops white space
+      // before the first element, so that draws nothing. Each line is an empty paragraph, which the editor shows and an
+      // author can remove.
+      if (run.every((node) => (node.nodeName === "#text" && /^\s*$/.test(node.value ?? "")) || node.tagName === "br")) {
+        if (top && out.length === 0) while (run.length > 0 && run[0]!.nodeName === "#text") run.shift();
+        const space = run.map((node) => (node.tagName === "br" ? "\n" : (node.value ?? "").replace(/\r\n?/g, "\n"))).join("");
         run = [];
+        const lines = (space.match(/\n/g)?.length ?? 0) + (space.slice(space.lastIndexOf("\n") + 1) !== "" ? 1 : 0);
         for (let n = 0; n < lines; n++) out.push({ type: "paragraph" });
         return;
       }
@@ -195,7 +214,7 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
         run.push(node);
         continue;
       }
-      flush(true);
+      flush();
       // A block after bare text that ended in blank lines: they stand between them.
       for (; closing > 0; closing--) out.push({ type: "paragraph" });
       blockNotes(node);
@@ -219,7 +238,9 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
       } else if (tag === "p") {
         const content: Inline[] = [];
         inline(node.childNodes ?? [], [], content, true);
-        out.push(indented(node, paragraph(content.length === 1 && content[0]!.type === "hardBreak" ? [] : content)));
+        // PROSE-2: Quill's blank line (<p><br></p>) is a line; a paragraph with nothing in it, an empty styled mark
+        // alone among it, draws nothing on live and is left out.
+        if (content.length > 0) out.push(indented(node, paragraph(content.length === 1 && content[0]!.type === "hardBreak" ? [] : content)));
       } else if (/^h[1-6]$/.test(tag)) {
         const level = Number(tag[1]);
         const allowed = styles.headings ?? [2, 3, 4];
@@ -261,9 +282,13 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
       } else if (tag === "blockquote") {
         const inner = blocks(node.childNodes ?? []);
         out.push({ type: "blockquote", content: inner.length > 0 ? inner : [paragraph([])] });
-      } else if (tag === "pre") {
-        const text = textOf(node);
-        out.push(text ? { type: "codeBlock", content: [{ type: "text", text }] } : { type: "codeBlock" });
+      } else if (tag === "pre" || codeWithLabel(node)) {
+        // PROSE-3: preformatted text is a code block, and a pasted one's label (a line above it in a box with it, as
+        // /mcp's "json") is its language. Its pasted colors aren't kept.
+        const labelled = tag === "pre" ? undefined : codeWithLabel(node)!;
+        const text = textOf(labelled?.pre ?? node);
+        const language = labelled ? textOf(labelled.label).trim() : undefined;
+        out.push({ type: "codeBlock", ...(language ? { attrs: { language } } : {}), ...(text ? { content: [{ type: "text", text }] } : {}) });
       } else if (tag === "hr") out.push({ type: "horizontalRule" });
       else if (tag === "table") {
         const table = tableOf(node);
@@ -274,6 +299,15 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
     }
     flush();
     return out;
+  };
+
+  /** A box that holds a short line of text and then preformatted text: a pasted code block with its label. */
+  const codeWithLabel = (node: HtmlNode): { label: HtmlNode; pre: HtmlNode } | undefined => {
+    if (node.tagName !== "div") return undefined;
+    const children = (node.childNodes ?? []).filter((child) => !(child.nodeName === "#text" && /^\s*$/.test(child.value ?? "")));
+    if (children.length !== 2 || children[0]!.tagName !== "div" || children[1]!.tagName !== "pre") return undefined;
+    const label = textOf(children[0]!).trim();
+    return label && label.length <= 32 && !label.includes("\n") && !(children[0]!.childNodes ?? []).some((child) => BLOCK_TAGS.has(child.tagName ?? "")) ? { label: children[0]!, pre: children[1]! } : undefined;
   };
 
   const textOf = (node: HtmlNode): string => (node.nodeName === "#text" ? (node.value ?? "") : node.tagName === "br" ? "\n" : (node.childNodes ?? []).map(textOf).join(""));

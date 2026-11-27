@@ -47,6 +47,8 @@ const listed: Readonly<Record<string, readonly TypeUse[]>> = {
     ".uf-index-subheading p",
     '.uf-answer .uf-basic-card[data-type="numberlarge"] .uf-basic-card-description', `${RICH} :where(span[style*="--text-huge"])`],
   "body-sm": [
+    // A code block in rich text (PROSE-3): body-sm's size and line, in the mono face.
+    { selector: `${RICH} :where(pre)`, only: ["font-size", "line-height"] },
     // An explainer's update line is one size throughout: live's explainer page sets it by a parent selector
     // (explanser.module.css, .explanserPage .date-updated span); the status takes no prop for it.
     ".uf-answer[data-explainer] .uf-update-text :is(time, span)",
@@ -55,6 +57,8 @@ const listed: Readonly<Record<string, readonly TypeUse[]>> = {
     ".cms-placeholder",
     // Live's "text-sm badge-text": badge-text has no size of its own, and text-sm is a size, not a type style.
     { selector: '.uf-answer-card-pre, .uf-answer-card-sources, .uf-guide-card-pre, .uf-basic-card[data-type="highlighted"] .uf-basic-card-title', only: ["font-size"] }, `${RICH} :where(span[style*="--text-small"])`, `${RICH} :where(table)`],
+  // A code block's language, its label (PROSE-3).
+  eyebrow: [`${RICH} :where(pre[data-language])::before`],
   // The PCM badge: body-xs's size and weight on display-4's line height.
   "body-xs": [".tokens-value", { selector: ".uf-pcm-beta", only: ["font-size", "font-weight"] }],
   "body-bold-lg": [{ selector: `${RICH} :where(mark[data-highlight-theme="ANSWER"])`, only: ["font-weight"] }],

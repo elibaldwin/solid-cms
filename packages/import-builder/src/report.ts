@@ -10,6 +10,8 @@ export interface Issue extends Tally {
   kind: IssueKind;
   /** What happened, in words. */
   about: string;
+  /** On how many entries, where that is counted (PROSE-4). */
+  pages?: number;
 }
 
 export interface ImportReport {
@@ -121,7 +123,7 @@ export function summarize(report: ImportReport): string {
       : []),
     "## Issues",
     "",
-    ...Object.entries(report.issues).map(([key, issue]) => `- **${key}** (${issue.kind}): ${n(issue.count)} ${issue.about}${issue.samples.length > 0 ? `. For example: ${issue.samples.slice(0, 3).join(", ")}` : ""}`),
+    ...Object.entries(report.issues).map(([key, issue]) => `- **${key}** (${issue.kind}): ${n(issue.count)} ${issue.about}${issue.pages !== undefined ? `, on ${n(issue.pages)} entries` : ""}${issue.samples.length > 0 ? `. For example: ${issue.samples.slice(0, 3).join(", ")}` : ""}`),
     "",
     "## Phases",
     "",

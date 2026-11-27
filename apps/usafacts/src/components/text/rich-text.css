@@ -72,6 +72,32 @@
 :where(.cms-rich-text, .uf-rich-text) :where(u:has(a)) {
   text-decoration: none;
 }
+/* PROSE-3: a code block in this site's own look: on the medium ground in a hairline box, in the mono face, scrolling
+   sideways inside itself and never the page; its language, where it has one, is a label in the box's top row. Its
+   size is body-sm's and its label the eyebrow's (type-uses.ts). */
+:where(.cms-rich-text, .uf-rich-text) pre {
+  max-width: 100%;
+  margin: 0;
+  padding: var(--spacing-XS);
+  overflow-x: auto;
+  border: 1px solid var(--color-hairline-on-white);
+  border-radius: var(--radius-sm);
+  background: var(--color-background-medium);
+  color: var(--color-primary-on-white);
+  font-family: var(--font-mono);
+  white-space: pre;
+}
+:where(.cms-rich-text, .uf-rich-text) pre code {
+  font: inherit;
+}
+:where(.cms-rich-text, .uf-rich-text) pre[data-language]::before {
+  content: attr(data-language);
+  position: sticky;
+  left: 0;
+  display: block;
+  margin-bottom: var(--spacing-XXS);
+  color: var(--color-secondary-on-white);
+}
 /* As live (rich-text.module.css): the stored spaces are kept, two after a full stop included. */
 :where(.cms-rich-text, .uf-rich-text) {
   white-space: pre-wrap;

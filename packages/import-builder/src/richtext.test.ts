@@ -126,6 +126,48 @@ test("FID-19: a newline in a paragraph's or heading's own text is a line break, 
 test("FID-19: a newline between two blocks is a blank line, as live's pre-wrap text draws it, and not inside a list", () => {
   expect(convert("<h2>Who leads it?</h2>\n<p>An administrator.</p>").doc!.content.map((block) => block.type)).toEqual(["heading", "paragraph", "paragraph"]);
   expect(convert("<h2>Who leads it?</h2><p>An administrator.</p>").doc!.content.map((block) => block.type)).toEqual(["heading", "paragraph"]);
-  expect(convert("<p>One.</p>\n").doc!.content.map((block) => block.type)).toEqual(["paragraph"]);
+  expect(convert("<p>One.</p>\n").doc!.content.map((block) => block.type)).toEqual(["paragraph", "paragraph"]);
   expect((convert("<ul>\n<li>One</li>\n<li>Two</li></ul>").doc!.content[0]!.content as unknown[]).length).toBe(2);
+});
+
+const shape = (html: string) => convert(html).doc?.content.map((block) => (block.type === "paragraph" && !block.content ? "blank" : block.type));
+
+test("PROSE-1: white space between blocks and after the last draws as live's pre-wrap text does, and none before the first", () => {
+  // A line for each newline or <br>, one more for spaces after the last of them, one for spaces alone.
+  expect(shape("<p>a</p>\n    <p>b</p>")).toEqual(["paragraph", "blank", "blank", "paragraph"]);
+  expect(shape("<p>a</p>\n\n<p>b</p>")).toEqual(["paragraph", "blank", "blank", "paragraph"]);
+  expect(shape("<p>a</p>  <p>b</p>")).toEqual(["paragraph", "blank", "paragraph"]);
+  expect(shape("<p>a</p><br><p>b</p>")).toEqual(["paragraph", "blank", "paragraph"]);
+  expect(shape("<p>a</p>\n    <br/>\n    <p>b</p>")).toEqual(["paragraph", "blank", "blank", "blank", "blank", "paragraph"]);
+  expect(shape("<p>a</p>  ")).toEqual(["paragraph", "blank"]);
+  // Live parses the text as a document first, which drops white space before the first element; a <br> there stays.
+  expect(shape("\n<h2>Who does the US import from?</h2>")).toEqual(["heading"]);
+  expect(shape("\n<br><p>a</p>")).toEqual(["blank", "paragraph"]);
+  // A list is a flex column on live: white space between its items draws nothing.
+  expect((convert("<ul>\n<li>One</li>\n<li>Two</li></ul>").doc!.content[0]!.content as unknown[]).length).toBe(2);
+});
+
+test("PROSE-2: a paragraph with nothing in it, an empty styled mark alone among it, draws nothing; Quill's blank line stays", () => {
+  expect(shape('<p>a</p><p><strong style="color: rgb(84, 85, 91);" class="ql-size-large"></strong></p><p>b</p>')).toEqual(["paragraph", "paragraph"]);
+  expect(shape("<p>a</p><p></p><p>b</p>")).toEqual(["paragraph", "paragraph"]);
+  expect(shape("<p>a</p><p><br></p><p>b</p>")).toEqual(["paragraph", "blank", "paragraph"]);
+});
+
+test("PROSE-3: a pasted code block is a code block, with its label as its language, and its pasted colors not kept", () => {
+  const html =
+    '<div style="border: 1px solid rgb(216, 222, 228);"><div style="padding: 6px 12px; background-color: rgb(240, 242, 245);">json</div>' +
+    '<pre style="background-color: rgb(246, 248, 250); white-space: pre;">{\n  &quot;<span style="color: rgb(184, 10, 24);">name</span>&quot;: 1\n}</pre></div>';
+  expect(convert(html).doc!.content).toEqual([{ type: "codeBlock", attrs: { language: "json" }, content: [{ type: "text", text: '{\n  "name": 1\n}' }] }]);
+  expect(convert("<pre>x = 1</pre>").doc!.content).toEqual([{ type: "codeBlock", content: [{ type: "text", text: "x = 1" }] }]);
+  // A box that isn't a label and preformatted text is read as its blocks.
+  expect(shape("<div><p>Note</p><pre>x</pre></div>")).toEqual(["paragraph", "codeBlock"]);
+});
+
+test("PROSE-4: the inline styles the conversion doesn't keep are counted by property, and those its marks read aren't", () => {
+  const dropped: string[] = [];
+  htmlToDoc(
+    '<p><span style="color: #6d28d9; line-height: 36px; --tw-ring-offset-width: 0px;">a</span></p><p style="text-align: center;">b</p><img style="margin-top: 48px;" src="https://example.com/x.png">',
+    { styles: { colors: "palette" }, tokens, themes: new Set(), assets: new Set(), leftover: () => {}, droppedStyle: (property) => dropped.push(property) },
+  );
+  expect(dropped.sort()).toEqual(["--* (custom properties)", "line-height", "margin-top", "text-align"]);
 });

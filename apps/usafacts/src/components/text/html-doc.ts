@@ -51,7 +51,8 @@ export function htmlDoc(html: unknown, options: { keepLines?: boolean } = {}): H
   const loose = (text: string) => {
     const each = paragraph(text);
     if (each) content.push(each);
-    else if (options.keepLines) for (let line = blankLines(text); line > 0; line--) content.push(BLANK);
+    // Live parses the text as a document first, which drops white space before the first element (PROSE-1).
+    else if (options.keepLines) for (let line = blankLines(content.length === 0 ? text.replace(/^\s+/, "") : text); line > 0; line--) content.push(BLANK);
   };
   for (let block = BLOCK.exec(html); block; block = BLOCK.exec(html)) {
     loose(html.slice(at, block.index));

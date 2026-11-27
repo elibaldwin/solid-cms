@@ -404,6 +404,18 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   };
   // MAP-4: rich text through the field's own options, so what it allows is what comes over.
   const themes = new Set(Object.keys(config.richText.highlightThemes ?? {}));
+  // PROSE-4: the inline styles rich text drops, by property: how often, on how many entries, and the first places.
+  const droppedPages = new Map<string, Set<string>>();
+  const dropStyle = (scope: Scope, path: string | undefined, property: string, value: string) => {
+    const key = `richtext.style.${property}`;
+    const issue = (report.issues[key] ??= { kind: "unmapped", about: `rich text: inline ${property} not kept (PROSE-4)`, count: 0, samples: [], pages: 0 });
+    issue.count++;
+    const pages = droppedPages.get(key) ?? droppedPages.set(key, new Set()).get(key)!;
+    pages.add(scope.entry);
+    issue.pages = pages.size;
+    const sample = `${scope.entry}${path === undefined ? "" : ` ${path}`}: ${value.slice(0, 40)}`;
+    if (issue.samples.length < 10 && !issue.samples.some((each) => each.startsWith(scope.entry))) issue.samples.push(sample);
+  };
   const richText = (scope: Scope, notesTo: Notes, path?: string) => (html: string, field: AnyField) =>
     htmlToDoc(html, {
       styles: (field as AnyField & { styles?: import("@cms/core").RichTextStyleOptions }).styles ?? {},
@@ -413,6 +425,7 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
       themes,
       assets,
       leftover: (kind) => notesTo.add(`richtext.${kind}`, "lossy", `rich text: ${kind}, left out`, scope.entry, path === undefined ? undefined : { entry: scope.entry, path }),
+      droppedStyle: (property, value) => dropStyle(scope, path, property, value),
     });
   // MAP-5: each symbol's parameters, read from the plain state bindings inside it, before anything places it.
   const symbols = new Map<string, SymbolParams>();

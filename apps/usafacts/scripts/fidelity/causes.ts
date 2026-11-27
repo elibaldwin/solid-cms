@@ -68,7 +68,7 @@ export const CAUSES: readonly Cause[] = [
   },
   {
     component: "ScrollyTelling",
-    cause: "Live sizes the sticky chart and the last step in script: innerHeight less parseInt(--header-height) less its padding, and parseInt(\"5.4375rem\") is 5, so live takes 5 px for the header where this build's CSS takes its 87.",
+    cause: "Live sizes the sticky chart and the last step in script: innerHeight less parseInt(--header-height) less its padding, and parseInt(\"5.4375rem\") is 5, so live takes 5 px for the header where this build's CSS takes its 87. A fault of live's, not copied (PROSE-5).",
   },
   {
     component: "PhotoBanner",
@@ -108,7 +108,7 @@ export const CAUSES: readonly Cause[] = [
   {
     component: "RichText",
     paths: ["/mcp"],
-    cause: "A pasted code block's inline styles (its grounds and border), which the import doesn't keep.",
+    cause: "A pasted code block is drawn in this site's own code look (PROSE-3): its ground, hairline and corners are the site's tokens, on the block itself, not the pasted colors on a box around it.",
   },
   {
     component: "RichText",
@@ -123,19 +123,13 @@ export const CAUSES: readonly Cause[] = [
   },
   {
     component: "RichText",
-    paths: ["/just-the-facts/do-you-qualify/cash"],
-    at: /Current video/,
-    cause: "A paragraph that holds only an empty sized mark is a blank line here and nothing on live: the import keeps no empty mark.",
-  },
-  {
-    component: "RichText",
     at: /Education and health services/,
     cause: "Live's rich text keeps the stored white space (pre-wrap), so a newline between two blocks is a line; the read skips that whitespace-only line, and this build places the list 60 px below, as live does.",
   },
   {
     component: "BasicCard",
     at: /end_time/,
-    cause: "Live's rich text keeps the stored white space (pre-wrap): the newlines between the card's paragraphs are blank lines there; the import keeps no white space between blocks.",
+    cause: "Live draws 32 px between the card's two paragraphs at both widths, but the export stores them with nothing between (no white space, no empty paragraph), and live's recorded HTML doesn't hold the card: where live's 32 px comes from can't be read from what was recorded.",
   },
   {
     component: "HighlightQuote",
