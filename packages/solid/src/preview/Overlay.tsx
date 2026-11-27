@@ -92,13 +92,18 @@ export function Overlay(props: {
     return () => cancelAnimationFrame(handle);
   });
   const rectOf = (id: string | null) => (frame() >= 0 && id ? props.registry.rectOf(id) : undefined);
+  // Read again on every frame, as a block's box is: the box takes the latest rect, not the one it was shown with.
+  const boundaryRect = () => (frame() >= 0 ? props.boundary?.rect() : undefined);
+  const regionRect = () => (frame() >= 0 ? props.region?.rect() : undefined);
+  const fieldRect = () => (frame() >= 0 ? props.field?.rect() : undefined);
 
   return (
     <>
-      <Show when={frame() >= 0 && props.boundary?.rect()}>{(rect) => <Box rect={rect()} label={props.boundary!.label} strong fragment dashed />}</Show>
-      <Show when={frame() >= 0 && props.region?.rect()}>
-        {(rect) => (
-          <Box rect={rect()} label={props.region!.label} strong={false} fragment dashed region>
+      <Show when={boundaryRect()}>
+        <Box rect={boundaryRect()!} label={props.boundary!.label} strong fragment dashed />
+      </Show>
+      <Show when={regionRect()}>
+        <Box rect={regionRect()!} label={props.region!.label} strong={false} fragment dashed region>
             <button
               type="button"
               data-cms-region-edit=""
@@ -122,9 +127,10 @@ export function Overlay(props: {
               Edit
             </button>
           </Box>
-        )}
       </Show>
-      <Show when={frame() >= 0 && props.field?.rect()}>{(rect) => <Box rect={rect()} label={props.field!.label} strong={false} />}</Show>
+      <Show when={fieldRect()}>
+        <Box rect={fieldRect()!} label={props.field!.label} strong={false} />
+      </Show>
       <Show when={props.hovered !== props.selected && rectOf(props.hovered)}>
         {(rect) => <Box rect={rect()} label={props.label(props.hovered!)} strong={false} fragment={props.fragment?.(props.hovered!)} />}
       </Show>
