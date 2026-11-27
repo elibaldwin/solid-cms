@@ -397,6 +397,12 @@
 .uf-chart-head:has(.uf-chart-subtitle) {
   margin-bottom: var(--spacing-XXS);
 }
+/* Live's title shares its row with the download button (32 px, md:my-base-M): from md the row is 40 px tall at least. */
+@media (--breakpoint-md) {
+  .uf-chart-inner:has(> .uf-chart-download[data-from="wrapper"]) .uf-chart-title {
+    min-height: calc(var(--spacing-M) + 2 * var(--spacing-base-M));
+  }
+}
 @media (--breakpoint-md) {
   .uf-chart-head {
     gap: var(--spacing-L);
