@@ -160,7 +160,8 @@
 .uf-answer-carousel {
   overflow: hidden;
   background: var(--palette-blue-300);
-  transition: background-color 0.3s;
+  /* Live's transition-colors duration-300, on Tailwind's easing. */
+  transition: background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .uf-answer-carousel[data-color="lavender"] {
   background: var(--palette-lavender-500);
@@ -288,5 +289,79 @@
   }
   .uf-answer-carousel-slide:not([data-state="current"]) .uf-btn {
     opacity: 0;
+  }
+  /* Placed by the island, as live's: every fact absolute at its measured top and left, and a step moves it there. */
+  .uf-answer-carousel-facts[data-placed] > .uf-answer-carousel-slide {
+    grid-area: auto;
+    position: absolute;
+    top: var(--uf-ac-top);
+    right: auto;
+    bottom: auto;
+    left: var(--uf-ac-left);
+    width: var(--uf-ac-width);
+    align-self: auto;
+    transition: top 0.3s var(--uf-ac-ease), left 0.3s var(--uf-ac-ease), opacity 0.3s var(--uf-ac-ease);
+  }
+  .uf-answer-carousel-facts {
+    --uf-ac-ease: cubic-bezier(0.7, 0.13, 0.55, 1);
+  }
+  /* The link, as live's (answer-carousel.module.css): it leaves at once and comes in half a second after its fact. */
+  .uf-answer-carousel-slide > .uf-btn {
+    transition: translate 0.15s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .uf-answer-carousel-slide:not([data-state="current"]) > .uf-btn {
+    translate: 0 var(--spacing-XS);
+  }
+  .uf-answer-carousel-slide[data-state="current"] > .uf-btn {
+    transition: translate 0.3s cubic-bezier(0.4, 0, 0.2, 1) 0.5s, opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1) 0.5s, border-color 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+/* On a phone, as live's (mobile-answer-carousel-content.tsx): after a step the fact that comes in slides 20% from the
+   side it comes from as it shows, over half a second, and the one that goes slides 20% the other way as it fades. */
+@media not (--breakpoint-md) {
+  .uf-answer-carousel-facts[data-went] > .uf-answer-carousel-slide {
+    --uf-ac-x: -20%;
+    animation: uf-ac-out 0.3s ease-out;
+  }
+  .uf-answer-carousel-facts[data-went] > .uf-answer-carousel-slide[data-state="current"] {
+    --uf-ac-x: 20%;
+    animation: uf-ac-in 0.5s ease-out backwards;
+  }
+  .uf-answer-carousel-facts[data-went="back"] > .uf-answer-carousel-slide {
+    --uf-ac-x: 20%;
+  }
+  .uf-answer-carousel-facts[data-went="back"] > .uf-answer-carousel-slide[data-state="current"] {
+    --uf-ac-x: -20%;
+  }
+  .uf-answer-carousel-slide {
+    transition: none;
+  }
+}
+@keyframes uf-ac-in {
+  from {
+    transform: translateX(var(--uf-ac-x));
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes uf-ac-out {
+  from {
+    transform: none;
+    opacity: 1;
+  }
+  to {
+    transform: translateX(var(--uf-ac-x));
+    opacity: 0;
+  }
+}
+/* With less motion nothing moves: the facts and their links are where they belong at once (ANIM-1). */
+@media (prefers-reduced-motion: reduce) {
+  .uf-answer-carousel-facts .uf-answer-carousel-slide,
+  .uf-answer-carousel-facts .uf-answer-carousel-slide > .uf-btn {
+    transition: none !important;
+    animation: none !important;
   }
 }

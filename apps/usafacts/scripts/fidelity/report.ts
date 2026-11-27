@@ -23,6 +23,8 @@ export interface PageResult {
   score: PageScore;
   /** FID-9: the states opened on each side; FID-15: the live page's controls that open something. */
   states?: { live: StateResult[]; here: StateResult[] };
+  /** ANIM-5: each stepping component's motion, a step forward and one back, on each side. */
+  steps?: { live: import("./motion").StepRead[]; here: import("./motion").StepRead[] };
   controls?: NonNullable<Collected["controls"]>;
   headerScroll?: { live: Collected["headerScroll"]; here: Collected["headerScroll"] };
   /** Components here measured by an inner box they name (data-fid-box), listed so none redefines a block unseen. */
@@ -216,6 +218,24 @@ function motionSection(results: readonly PageResult[]): string[] {
       if (alike) same++;
       else differ++;
       lines.push(`| ${state.name} | ${result.path} | ${result.width} | ${motionText(live?.open, false)} | ${motionText(here?.open, false)} | ${motionText(live?.close, true)} | ${motionText(here?.close, true)} | ${alike ? "✓" : ""} |`);
+    }
+  }
+  lines.push("", `${same} the same on both sides, ${differ} different.`, "");
+  return lines;
+}
+
+/** ANIM-5: each stepping component's motion as each side declares it, a step forward and one back: not scored. */
+function stepsSection(results: readonly PageResult[]): string[] {
+  const lines = ["## Steps (ANIM-5)", "", "Each component that steps, read as one step forward and one back: what moves (the band, a fact, its link), the property, where it starts, how long it takes, its easing and its delay. Reported, not scored.", "", "| Component | Page | Width | Step | Live | Here | Same |", "|---|---|--:|---|---|---|---|"];
+  let same = 0;
+  let differ = 0;
+  for (const result of results) {
+    for (const live of result.steps?.live ?? []) {
+      const here = result.steps?.here.find((each) => each.name === live.name && each.step === live.step);
+      const alike = JSON.stringify(live.moves) === JSON.stringify(here?.moves ?? []);
+      if (alike) same++;
+      else differ++;
+      lines.push(`| ${live.name} | ${result.path} | ${result.width} | ${live.step} | ${live.moves.join("; ") || "none"} | ${here ? here.moves.join("; ") || "none" : "not measured"} | ${alike ? "✓" : ""} |`);
     }
   }
   lines.push("", `${same} the same on both sides, ${differ} different.`, "");
@@ -437,6 +457,7 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
     ...keptSection(results, options.rules),
     ...statesSection(results),
     ...motionSection(results),
+    ...stepsSection(results),
     ...controlsSection(results),
     "## The commonest mismatches, every component together (MATCH-1)",
     "",
