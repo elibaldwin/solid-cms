@@ -1,6 +1,6 @@
 # Code-First Visual CMS — v9 Requirements: Finding Things in the Editor
 
-Status: draft 0.1 (2026-11-26). Not scheduled: v8 finishes first (M48, then the side-by-side). This draft collects the owner's editor ideas as they come, so none is lost. It isn't yet in DOCS-1's list of requirement documents, and nothing here is built.
+Status: draft 0.2 (2026-11-26). Scheduled after v8 (M48, then the side-by-side): the owner, "v9 sounds good; I'll probably think of more editor improvements that can be included so it works to have it as its own requirements doc". This draft collects those ideas as they come. It isn't yet in DOCS-1's list of requirement documents, and nothing here is built. 0.2: the four open questions are answered (section 4).
 
 ---
 
@@ -87,9 +87,16 @@ The owner, on 2026-11-26, after using the admin on the real content (37,000 page
 
 ---
 
-## 4. Open questions for the owner
+## 4. Owner decisions (2026-11-26)
 
-1. **When.** After v8, as the start of v9, or sooner?
-2. **Groups in code or in the editor.** GROUP-1 declares them in the config. The other way is to arrange them in the admin, stored in the database. Code keeps it with the schema and under review; the admin lets an editor rearrange without a deploy.
-3. **The grouping** in GROUP-3: is it right, and are the names?
-4. **How deep "and/or" goes.** FILTER-2 stops at one level of nesting.
+| # | Decision | The owner |
+|---|---|---|
+| 1 | **v9 is its own requirements document, after v8,** and takes further editor improvements as the owner thinks of them. | "v9 sounds good; I'll probably think of more editor improvements that can be included so it works to have it as its own requirements doc" |
+| 2 | **Groups are declared in code** (GROUP-1). | "I think groups in code are fine for this" |
+| 3 | **GROUP-3's grouping stands as a starting point.** | "your proposed groups sound good as a starting point" |
+| 4 | **One level of nesting for "all of" and "any of"** (FILTER-2). | "one level of and/or nesting seems like plenty as well" |
+
+## 5. Still to settle before it starts
+
+- Milestones and their order, once v8 is done and the list of ideas has stopped growing.
+- Adding this document to DOCS-1's list, with each MUST under PROGRESS's "Open".
