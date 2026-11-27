@@ -81,12 +81,6 @@
 .uf-answer-card:not([data-size="large"]) .uf-answer-card-pre {
   color: var(--color-secondary-on-white);
 }
-.uf-answer-card-title {
-  font-size: var(--type-display-3-font-size);
-  letter-spacing: var(--type-display-3-letter-spacing);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
-}
 .uf-answer-card-cta {
   display: block;
   width: 100%;
@@ -177,12 +171,6 @@
 }
 .uf-callout-text > :is(.uf-callout-pre, .uf-callout-title) {
   padding-bottom: var(--spacing-XXS);
-}
-.uf-callout-title {
-  font-size: var(--type-display-3-font-size);
-  letter-spacing: var(--type-display-3-letter-spacing);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
 }
 .uf-callout-box {
   padding: var(--spacing-L) var(--spacing-XS);

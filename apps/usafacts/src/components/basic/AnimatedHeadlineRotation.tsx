@@ -78,7 +78,7 @@ export default function AnimatedHeadlineRotation(props: { groups?: { headlines?:
           <div class="uf-headline-stage">
             <For each={slides()}>
               {(slide, at) => (
-                <p class="uf-headline-slide" data-state={at() === shown() ? "current" : "away"} aria-hidden={at() === shown() ? undefined : "true"}>
+                <p class="uf-headline-slide display-1" data-state={at() === shown() ? "current" : "away"} aria-hidden={at() === shown() ? undefined : "true"}>
                   <Line prefix={slide.line1Prefix} highlight={slide.line1Highlight} suffix={slide.line1Suffix} color={color(slide)} />
                   <Line prefix={slide.line2Prefix} highlight={slide.line2Highlight} suffix={slide.line2Suffix} color={color(slide)} />
                 </p>

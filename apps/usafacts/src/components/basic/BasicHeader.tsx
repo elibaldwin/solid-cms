@@ -12,11 +12,11 @@ export default function BasicHeader(props: { title?: string; description?: strin
           <Image class="uf-basic-header-image" asset={props.image} alt="" sizes="(min-width: 48rem) 18.625rem, 11.6875rem" loading="eager" />
         </Show>
         <div class="uf-basic-header-text">
-          <h1 class="uf-basic-header-title" lang="en" data-cms-edit={editable("title")}>
+          <h1 class="uf-basic-header-title display-0" lang="en" data-cms-edit={editable("title")}>
             {props.title}
           </h1>
           <Show when={props.description?.trim()}>
-            <p class="uf-basic-header-description" data-cms-edit={editable("description")}>
+            <p class="uf-basic-header-description body-lg" data-cms-edit={editable("description")}>
               {props.description}
             </p>
           </Show>

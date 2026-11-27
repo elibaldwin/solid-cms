@@ -50,7 +50,7 @@ export default function ArticleShell(props: { fields: Record<string, unknown>; q
       {props.children}
       <Show when={related().length > 0}>
         <section class="uf-related uf-article-related" aria-label={relatedTitle()} {...part("related")}>
-          <h2 class="uf-related-title">{relatedTitle()}</h2>
+          <h2 class="uf-related-title display-2">{relatedTitle()}</h2>
           <RelatedCards cards={related()} />
         </section>
       </Show>

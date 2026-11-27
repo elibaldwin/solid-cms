@@ -97,7 +97,7 @@ export function listingDate(date: string | undefined): string | undefined {
 export function Thumb(props: { card: { articleCardImage?: unknown }; class: string; sizes: string; imageClass?: string }) {
   return (
     <span class={props.class} aria-hidden="true">
-      <Show when={imageOf(props.card.articleCardImage)} fallback={<span class="uf-card-mark">USAFacts</span>}>
+      <Show when={imageOf(props.card.articleCardImage)} fallback={<span class="uf-card-mark badge-text">USAFacts</span>}>
         {(image) => <Image asset={image()} alt="" ratio="1:1" sizes={props.sizes} class={props.imageClass} />}
       </Show>
     </span>
@@ -121,8 +121,8 @@ export function PageCards(props: { cards: readonly PageCard[]; tile: Tile; carou
                 <a class="uf-article-card" href={card.path}>
                   <Thumb card={card} class="uf-article-thumb" sizes="6.25rem" />
                   <span class="uf-article-text">
-                    <span class="uf-article-title"><CardTitle card={card} /></span>
-                    <Show when={cardLine(card)}>{(line) => <span class="uf-article-date">{line()}</span>}</Show>
+                    <span class="uf-article-title display-4"><CardTitle card={card} /></span>
+                    <Show when={cardLine(card)}>{(line) => <span class="uf-article-date body-sm">{line()}</span>}</Show>
                   </span>
                 </a>
               </li>
@@ -137,7 +137,7 @@ export function PageCards(props: { cards: readonly PageCard[]; tile: Tile; carou
               <li class="uf-index-item" data-f={matches(card)}>
                 <a class="uf-basic-card" data-type="small" href={card.path}>
                   <div class="uf-basic-card-text">
-                    <div class="uf-basic-card-title">
+                    <div class="uf-basic-card-title display-4">
                       <p>{card.title}</p>
                     </div>
                   </div>
@@ -160,20 +160,20 @@ export function PageCards(props: { cards: readonly PageCard[]; tile: Tile; carou
                 <a class="uf-page-item" href={card.path}>
                   <Thumb card={card} class="uf-page-item-media" sizes="6.25rem" />
                   <span class="uf-page-item-text">
-                    <span class="uf-page-item-title">{card.title}</span>
+                    <span class="uf-page-item-title display-4">{card.title}</span>
                     <Show when={card.description?.trim()}>
-                      <span class="uf-page-item-description">{card.description}</span>
+                      <span class="uf-page-item-description body-md">{card.description}</span>
                     </Show>
                     <Show
                       when={props.dated}
                       fallback={
-                        <span class="uf-page-item-meta">
+                        <span class="uf-page-item-meta eyebrow">
                           <Show when={TYPES[card.type ?? ""]}>{(type) => <span>{type()}</span>}</Show>
                           <Show when={card.type === "article-page" && listingDate(card.publishedTimestamp)}>{(date) => <span>{date()}</span>}</Show>
                         </span>
                       }
                     >
-                      <Show when={cardLine(card)}>{(line) => <span class="uf-page-item-date">{line()}</span>}</Show>
+                      <Show when={cardLine(card)}>{(line) => <span class="uf-page-item-date body-sm">{line()}</span>}</Show>
                     </Show>
                   </span>
                 </a>

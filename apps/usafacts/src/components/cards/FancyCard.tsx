@@ -46,15 +46,15 @@ export default function FancyCard(props: {
       <span class="uf-fancy-card-body">
         <span class="uf-fancy-card-text">
           <Show when={(props.preheader ?? []).some((tag) => tag?.trim())}>
-            <span class="uf-fancy-card-eyebrow">
+            <span class="uf-fancy-card-eyebrow eyebrow">
               <For each={(props.preheader ?? []).filter((tag) => tag?.trim())}>{(tag) => <span>{tag}</span>}</For>
             </span>
           </Show>
-          <span class="uf-fancy-card-title" data-cms-edit={editable("title")}>
+          <span class="uf-fancy-card-title display-3" data-cms-edit={editable("title")}>
             {props.title}
           </span>
           <Show when={props.description?.trim()}>
-            <span class="uf-fancy-card-description" data-cms-edit={editable("description")}>
+            <span class="uf-fancy-card-description body-md" data-cms-edit={editable("description")}>
               {props.description}
             </span>
           </Show>
@@ -67,7 +67,7 @@ export default function FancyCard(props: {
             </span>
           }
         >
-          <span class="uf-fancy-card-button" data-cms-edit={editable("buttonText")}>
+          <span class="uf-fancy-card-button cta-text" data-cms-edit={editable("buttonText")}>
             {props.buttonText}
           </span>
         </Show>

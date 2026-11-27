@@ -84,12 +84,12 @@ export default function BasicCard(props: Props) {
         fallback={
           <>
             <Show when={props.number && (kind() === "Number" || kind() === "NumberLarge")}>
-              <span class="uf-basic-card-number" style={numberColor() ? { color: `var(--palette-${numberColor()})` } : undefined} data-cms-edit={editable("number")}>
+              <span class="uf-basic-card-number display-4" style={numberColor() ? { color: `var(--palette-${numberColor()})` } : undefined} data-cms-edit={editable("number")}>
                 {props.number}
               </span>
             </Show>
             <Show when={kind() === "Colorful" && props.eyebrow}>
-              <span class="uf-basic-card-eyebrow" data-cms-edit={editable("eyebrow")}>
+              <span class="uf-basic-card-eyebrow eyebrow" data-cms-edit={editable("eyebrow")}>
                 {props.eyebrow}
               </span>
             </Show>
@@ -97,18 +97,18 @@ export default function BasicCard(props: Props) {
               <Image class="uf-basic-card-image" asset={props.image} alt="" sizes="140px" />
             </Show>
             <div class="uf-basic-card-text">
-              <Text class="uf-basic-card-title" prop="title" doc={props.title} />
+              <Text class="uf-basic-card-title display-4" prop="title" doc={props.title} />
               <Show when={props.description && kind() !== "Number"}>
                 <Text class="uf-basic-card-description" prop="description" doc={props.description} />
               </Show>
               <Show when={kind() === "Small" && props.localized}>
-                <span class="uf-basic-card-local">Local data available</span>
+                <span class="uf-basic-card-local body-sm">Local data available</span>
               </Show>
             </div>
             <Show when={arrow()}>
               <div class="uf-basic-card-foot" data-align={props.arrowAlignment === "left" ? "left" : undefined}>
                 <Show when={kind() === "Colorful" && props.detail}>
-                  <span class="uf-basic-card-detail" data-cms-edit={editable("detail")}>
+                  <span class="uf-basic-card-detail eyebrow" data-cms-edit={editable("detail")}>
                     {props.detail}
                   </span>
                 </Show>
@@ -123,7 +123,7 @@ export default function BasicCard(props: Props) {
         }
       >
         <Match when={kind() === "Stripe"}>
-          <Text class="uf-basic-card-title" prop="title" doc={props.title} />
+          <Text class="uf-basic-card-title display-4" prop="title" doc={props.title} />
           <Show when={props.description}>
             <Text class="uf-basic-card-description" prop="description" doc={props.description} />
           </Show>
@@ -134,16 +134,16 @@ export default function BasicCard(props: Props) {
           </Show>
         </Match>
         <Match when={kind() === "Highlighted"}>
-          <Text class="uf-basic-card-title" prop="title" doc={props.title} />
+          <Text class="uf-basic-card-title display-4" prop="title" doc={props.title} />
           <Show when={props.description}>
             <Text class="uf-basic-card-description" prop="description" doc={props.description} />
           </Show>
         </Match>
         <Match when={kind() === "Prompt"}>
           <div class="uf-basic-card-text">
-            <Text class="uf-basic-card-title" prop="title" doc={props.title} />
+            <Text class="uf-basic-card-title display-4" prop="title" doc={props.title} />
             <Show when={props.prompt?.trim()}>
-              <p class="uf-basic-card-prompt" data-cms-edit={editable("prompt")}>
+              <p class="uf-basic-card-prompt body-sm" data-cms-edit={editable("prompt")}>
                 {props.prompt}
               </p>
             </Show>

@@ -22,12 +22,12 @@ export default function MediaMentionCard(props: { newsOutletName?: string; newsO
             <Image class="uf-mention-icon" asset={props.newsOutletIcon} alt="" sizes="2rem" />
           </span>
         </Show>
-        <span class="uf-mention-name" data-cms-edit={editable("newsOutletName")}>
+        <span class="uf-mention-name eyebrow" data-cms-edit={editable("newsOutletName")}>
           {props.newsOutletName}
         </span>
       </div>
       <div class="uf-mention-story">
-        <h3 class="uf-mention-headline">
+        <h3 class="uf-mention-headline display-4">
           <a href={publicHref(props.newsArticleUrl)} target="_blank" rel="noreferrer">
             {/* As live's: the last word keeps the arrow beside it, on its line. */}
             <span data-cms-edit={editable("headline")}>{split().leading}</span>{" "}

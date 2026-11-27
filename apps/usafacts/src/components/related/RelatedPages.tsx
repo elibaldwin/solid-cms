@@ -12,7 +12,7 @@ export default function RelatedPages(props: { titleText?: string; pages?: { item
   return (
     <Show when={cards().length > 0 || isEditing()}>
       <section id={props.id} class={["uf-related", props.class]} aria-label={title()}>
-        <h2 class="uf-related-title" data-cms-edit={editable("titleText")}>
+        <h2 class="uf-related-title display-2" data-cms-edit={editable("titleText")}>
           {title()}
         </h2>
         <Show when={cards().length === 0}>

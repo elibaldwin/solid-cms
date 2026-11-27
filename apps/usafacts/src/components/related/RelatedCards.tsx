@@ -15,8 +15,8 @@ export default function RelatedCards(props: { cards: readonly Card[] }) {
             <a class="uf-card" href={card.path}>
               <Thumb card={card} class="uf-card-thumb" sizes="6.25rem" imageClass="uf-card-image" />
               <span class="uf-card-text">
-                <span class="uf-card-title"><CardTitle card={card} /></span>
-                <Show when={cardLine(card)}>{(line) => <span class="uf-card-line">{line()}</span>}</Show>
+                <span class="uf-card-title display-4"><CardTitle card={card} /></span>
+                <Show when={cardLine(card)}>{(line) => <span class="uf-card-line body-sm">{line()}</span>}</Show>
               </span>
             </a>
           </li>

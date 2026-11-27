@@ -27,10 +27,6 @@
   align-items: center;
   gap: var(--spacing-base-L);
   margin: 0;
-  font-size: var(--type-display-1-font-size);
-  font-weight: var(--type-display-1-font-weight);
-  line-height: var(--type-display-1-line-height);
-  letter-spacing: var(--type-display-1-letter-spacing);
   transition: opacity 0.5s ease-out, translate 0.5s ease-out;
 }
 .uf-headline-slide[data-state="away"] {
@@ -173,10 +169,6 @@
 }
 .uf-answer-carousel-heading {
   margin: 0 0 var(--spacing-S);
-  font-size: var(--type-display-4-font-size);
-  letter-spacing: var(--type-display-4-letter-spacing);
-  font-weight: var(--type-display-4-font-weight);
-  line-height: var(--type-display-4-line-height);
 }
 .uf-answer-carousel-row {
   display: flex;
@@ -209,10 +201,6 @@
 .uf-answer-carousel-title {
   margin: 0;
   max-width: 62.5rem;
-  font-size: var(--type-display-1-font-size);
-  font-weight: var(--type-display-1-font-weight);
-  line-height: var(--type-display-1-line-height);
-  letter-spacing: var(--type-display-1-letter-spacing);
 }
 .uf-answer-carousel-arrows {
   display: flex;

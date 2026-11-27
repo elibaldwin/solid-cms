@@ -21,10 +21,10 @@ export default function SectionIntro(props: { preHeading?: string; title?: strin
       <LayoutGrid>
         <div class="uf-section-intro-inner">
           <div class="uf-section-intro-text">
-            <p class="uf-section-intro-pre" data-cms-edit={editable("preHeading")}>
+            <p class="uf-section-intro-pre body-sm" data-cms-edit={editable("preHeading")}>
               {props.preHeading}
             </p>
-            <h2 class="uf-section-intro-title" data-jump-to="" data-cms-edit={editable("title")}>
+            <h2 class="uf-section-intro-title display-2" data-jump-to="" data-cms-edit={editable("title")}>
               {props.title}
             </h2>
             <Show when={props.description?.trim()}>

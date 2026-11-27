@@ -44,7 +44,7 @@ function BasicCard(props: { card: Card; path: string }) {
     <>
       <Show when={imageOf(props.card.image)}>{(image) => <Image class="uf-basic-card-image" asset={image()} alt="" sizes="140px" />}</Show>
       <div class="uf-basic-card-text">
-        <div class="uf-rich-text uf-basic-card-title" data-cms-edit={editable(`${props.path}.title`)}>
+        <div class="uf-rich-text uf-basic-card-title display-4" data-cms-edit={editable(`${props.path}.title`)}>
           <RichText doc={props.card.title} />
         </div>
         <Show when={props.card.description}>
@@ -53,7 +53,7 @@ function BasicCard(props: { card: Card; path: string }) {
           </div>
         </Show>
         <Show when={type() === "small" && props.card.localized}>
-          <span class="uf-basic-card-local">Local data available</span>
+          <span class="uf-basic-card-local body-sm">Local data available</span>
         </Show>
       </div>
       <Show when={props.card.url?.trim()}>

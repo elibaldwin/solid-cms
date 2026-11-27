@@ -7,10 +7,6 @@
 }
 .uf-geo-related-title {
   margin: 0;
-  font-size: var(--type-display-1-font-size);
-  font-weight: var(--type-display-1-font-weight);
-  line-height: var(--type-display-1-line-height);
-  letter-spacing: var(--type-display-1-letter-spacing);
 }
 .uf-geo-related-place {
   color: var(--color-location);
@@ -80,9 +76,6 @@
   border-radius: var(--radius-full);
   background: var(--palette-white);
   color: var(--color-primary-on-white);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
   cursor: pointer;
   transition: background-color 0.15s, border-color 0.15s, color 0.15s;
 }
@@ -139,19 +132,11 @@
 }
 .uf-geo-related-card-title {
   display: block;
-  font-size: var(--type-display-4-font-size);
-  font-weight: var(--type-display-4-font-weight);
-  line-height: var(--type-display-4-line-height);
-  letter-spacing: var(--type-display-4-letter-spacing);
 }
 .uf-geo-related-cadence {
   display: block;
   margin-top: var(--spacing-XXS);
   color: var(--color-secondary-on-white);
-  font-size: var(--type-headlines-s-font-size);
-  font-weight: var(--type-headlines-s-font-weight);
-  line-height: var(--type-headlines-s-line-height);
-  letter-spacing: var(--type-headlines-s-letter-spacing);
 }
 .uf-geo-related-cadence :where(p) {
   margin: 0;

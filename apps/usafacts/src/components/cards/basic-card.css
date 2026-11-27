@@ -52,10 +52,6 @@ a.uf-basic-card:focus-visible {
   display: inline-block;
 }
 .uf-basic-card-title {
-  font-size: var(--type-display-4-font-size);
-  font-weight: var(--type-display-4-font-weight);
-  line-height: var(--type-display-4-line-height);
-  letter-spacing: var(--type-display-4-letter-spacing);
   color: var(--color-primary-on-white);
 }
 .uf-basic-card-description {
@@ -63,10 +59,6 @@ a.uf-basic-card:focus-visible {
 }
 .uf-basic-card-number {
   color: var(--color-secondary-on-white);
-  font-size: var(--type-display-4-font-size);
-  letter-spacing: var(--type-display-4-letter-spacing);
-  font-weight: var(--type-display-4-font-weight);
-  line-height: var(--type-display-4-line-height);
 }
 .uf-basic-card-image {
   width: 5rem;
@@ -77,9 +69,6 @@ a.uf-basic-card:focus-visible {
 }
 .uf-basic-card-local {
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
 }
 .uf-basic-card-foot {
   display: flex;
@@ -216,14 +205,6 @@ a.uf-basic-card[data-type="colorful"]:is(:hover, :focus-visible) {
 .uf-basic-card[data-type="colorful"] :is(.uf-basic-card-title, .uf-basic-card-description) {
   color: inherit;
 }
-.uf-basic-card-eyebrow,
-.uf-basic-card-detail {
-  font-size: var(--type-eyebrow-font-size);
-  font-family: var(--type-eyebrow-font-family);
-  font-weight: var(--type-eyebrow-font-weight);
-  line-height: var(--type-eyebrow-line-height);
-  text-transform: var(--type-eyebrow-text-transform);
-}
 .uf-basic-card[data-type="colorful"] .uf-basic-card-foot {
   justify-content: space-between;
 }
@@ -242,9 +223,6 @@ a.uf-basic-card[data-type="colorful"]:is(:hover, :focus-visible) {
   border-radius: var(--radius-sm);
   background: var(--color-background-medium);
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
   white-space: pre-line;
 }
 @media (--breakpoint-md) {

@@ -179,19 +179,11 @@ a.uf-featured-viz:focus-visible {
   --uf-tile-title-gap: 0.75rem;
   margin: 0 0 var(--uf-tile-title-gap);
   color: var(--color-primary-on-white);
-  font-size: var(--type-display-3-font-size);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
-  letter-spacing: var(--type-display-3-letter-spacing);
 }
 .uf-linked-tile-description {
   max-width: 39rem;
   margin: 0;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-lg-font-size);
-  font-weight: var(--type-body-lg-font-weight);
-  letter-spacing: var(--type-body-lg-letter-spacing);
-  line-height: var(--type-body-lg-line-height);
 }
 .uf-linked-tile-media {
   position: relative;

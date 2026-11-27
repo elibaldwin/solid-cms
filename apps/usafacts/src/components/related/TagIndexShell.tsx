@@ -60,8 +60,8 @@ export default function TagIndexShell(props: { fields: Record<string, unknown>; 
               </nav>
             )}
           </Show>
-          <h1 class="uf-tag-index-title">{title()}</h1>
-          <p class="uf-tag-index-description" data-cms-edit={editable("description")}>
+          <h1 class="uf-tag-index-title display-1">{title()}</h1>
+          <p class="uf-tag-index-description body-lg" data-cms-edit={editable("description")}>
             {typeof props.fields.description === "string" && props.fields.description.trim() ? props.fields.description : DESCRIPTION}
           </p>
         </header>
@@ -76,7 +76,7 @@ export default function TagIndexShell(props: { fields: Record<string, unknown>; 
                   Previous page
                 </a>
               </Show>
-              <span class="uf-pager-at">
+              <span class="uf-pager-at body-sm">
                 Page {page()} of {pages()}
               </span>
               <Show when={page() < pages()}>

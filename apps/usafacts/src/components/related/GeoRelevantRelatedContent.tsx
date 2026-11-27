@@ -71,7 +71,7 @@ export default function GeoRelevantRelatedContent(props: { prePickerTitle?: stri
             )}
           </For>
         </div>
-        <h2 class="uf-geo-related-title">
+        <h2 class="uf-geo-related-title display-1">
           <span data-cms-edit={editable("prePickerTitle")}>{before().trim()}</span> <span class="uf-geo-related-place">the US</span>
           <Show when={after().trim()}>
             <span data-cms-edit={editable("postPickerTitle")}>{after()}</span>
@@ -80,7 +80,7 @@ export default function GeoRelevantRelatedContent(props: { prePickerTitle?: stri
         <div class="uf-geo-related-tabs">
           <For each={shownTabs()}>
             {(tab, at) => (
-              <label class="uf-geo-related-tab">
+              <label class="uf-geo-related-tab body-sm">
                 <input type="radio" name={group} value={String(tab.index)} checked={at() === 0} class="uf-visually-hidden" />
                 {tab.label}
               </label>
@@ -105,9 +105,9 @@ export default function GeoRelevantRelatedContent(props: { prePickerTitle?: stri
                       {(card) => (
                         <li>
                           <a class="uf-geo-related-card" href={card.page.path}>
-                            <span class="uf-geo-related-card-title">{(card.page as PageCard).title}</span>
+                            <span class="uf-geo-related-card-title display-4">{(card.page as PageCard).title}</span>
                             <Show when={card.cadence?.content?.length}>
-                              <span class="uf-rich-text uf-geo-related-cadence">
+                              <span class="uf-rich-text uf-geo-related-cadence headlines-s">
                                 <RichText doc={card.cadence} />
                               </span>
                             </Show>

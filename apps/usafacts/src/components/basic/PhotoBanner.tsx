@@ -37,11 +37,11 @@ export default function PhotoBanner(props: { title?: RichTextValue; description?
     <Image class="uf-photo-banner-image" asset={props.image} alt="" loading={props.priorityLoading ? "eager" : "lazy"} />
       <div class="uf-photo-banner-card">
         <Icon name="usafacts-logo" class="uf-photo-banner-logo" />
-        <h1 class="uf-photo-banner-title" data-cms-edit={editable("title")}>
+        <h1 class="uf-photo-banner-title display-1" data-cms-edit={editable("title")}>
           <RichText doc={props.title} />
         </h1>
         <Show when={props.description?.trim()}>
-          <p class="uf-photo-banner-description" data-cms-edit={editable("description")}>
+          <p class="uf-photo-banner-description body-lg" data-cms-edit={editable("description")}>
             {props.description}
           </p>
         </Show>

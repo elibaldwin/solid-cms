@@ -10,10 +10,10 @@ export default function LinkedTile(props: { title?: string; description?: string
   return (
     <a id={props.id} class={["uf-linked-tile", props.class]} href={publicHref(props.url || undefined)}>
       <div class="uf-linked-tile-text">
-        <h2 class="uf-linked-tile-title" data-cms-edit={editable("title")}>
+        <h2 class="uf-linked-tile-title display-3" data-cms-edit={editable("title")}>
           {props.title}
         </h2>
-        <p class="uf-linked-tile-description" data-cms-edit={editable("description")}>
+        <p class="uf-linked-tile-description body-lg" data-cms-edit={editable("description")}>
           {props.description}
         </p>
       </div>

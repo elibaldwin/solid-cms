@@ -31,7 +31,7 @@ export default function ManualRelatedCards(props: { title?: string; description?
         <Show when={props.title?.trim() || props.description?.trim()}>
           <div class="uf-index-header">
             <Show when={props.title?.trim()}>
-              <h2 class="uf-index-title" data-cms-edit={editable("title")}>
+              <h2 class="uf-index-title display-2" data-cms-edit={editable("title")}>
                 {props.title}
               </h2>
             </Show>

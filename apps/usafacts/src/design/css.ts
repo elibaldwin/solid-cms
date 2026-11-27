@@ -62,8 +62,11 @@ export const typeCss =
     .join("") +
   (["md", "lg"] as const).map((width) => `@media (--breakpoint-${width}){${Object.keys(tokens.type).map((style) => typeRule(style, [`.${width}\\:${style}`])).join("")}}`).join("");
 
-/** The site's own stylesheet, after the starter blocks': the faces that are here, the type styles, then site.css. */
-export const siteCss = () => fontFaceCss() + withBreakpoints(typeCss + css + chrome + answer + picker + richText + annotation + table + disclosure + pcmEntry + layout + charts + cards + newsletter + related + video + button + collapsible + basicCard + quiz + article + embeds + guides + grid + carousels + basic + home + homeCards + videoHome + guide + lists + search + calculator + modal + videoBanner + scrolly + parts + headers + forms + linkCards + listing + geoRelated + interactiveCharts + icons + motion, config);
+/**
+ * The site's own stylesheet, after the starter blocks': the faces that are here, site.css and the parts', then the type
+ * styles last, as live's utility classes come after its components' styles.
+ */
+export const siteCss = () => fontFaceCss() + withBreakpoints(css + chrome + answer + picker + richText + annotation + table + disclosure + pcmEntry + layout + charts + cards + newsletter + related + video + button + collapsible + basicCard + quiz + article + embeds + guides + grid + carousels + basic + home + homeCards + videoHome + guide + lists + search + calculator + modal + videoBanner + scrolly + parts + headers + forms + linkCards + listing + geoRelated + interactiveCharts + icons + motion + typeCss, config);
 
 /** The faces the first screen needs, when they are here. */
 export const fonts = () => preloadFonts();

@@ -31,18 +31,10 @@
 .uf-basic-header-title {
   margin: 0;
   color: var(--color-text-highlight);
-  font-size: var(--type-display-0-font-size);
-  font-weight: var(--type-display-0-font-weight);
-  line-height: var(--type-display-0-line-height);
-  letter-spacing: var(--type-display-0-letter-spacing);
 }
 .uf-basic-header-description {
   margin: 0;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-lg-font-size);
-  font-weight: var(--type-body-lg-font-weight);
-  letter-spacing: var(--type-body-lg-letter-spacing);
-  line-height: var(--type-body-lg-line-height);
 }
 @media (--breakpoint-md) {
   .uf-basic-header {
@@ -102,10 +94,6 @@
 }
 .uf-photo-banner-title {
   margin: 0;
-  font-size: var(--type-display-1-font-size);
-  font-weight: var(--type-display-1-font-weight);
-  line-height: var(--type-display-1-line-height);
-  letter-spacing: var(--type-display-1-letter-spacing);
 }
 .uf-photo-banner[data-variant="stripe"] .uf-photo-banner-title {
   font-size: var(--type-display-2-font-size);
@@ -119,10 +107,6 @@
 .uf-photo-banner-description {
   margin: 0;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-lg-font-size);
-  font-weight: var(--type-body-lg-font-weight);
-  letter-spacing: var(--type-body-lg-letter-spacing);
-  line-height: var(--type-body-lg-line-height);
 }
 .uf-photo-banner-jump {
   margin-top: var(--spacing-base-L);
@@ -297,17 +281,10 @@
 .uf-section-intro-pre {
   margin: 0 0 var(--spacing-base-L);
   text-transform: uppercase;
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
 }
 .uf-section-intro-title {
   margin: 0 0 var(--spacing-S);
   color: inherit;
-  font-size: var(--type-display-2-font-size);
-  font-weight: var(--type-display-2-font-weight);
-  line-height: var(--type-display-2-line-height);
-  letter-spacing: var(--type-display-2-letter-spacing);
 }
 .uf-section-intro-description {
   margin: 0;

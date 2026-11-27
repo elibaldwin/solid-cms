@@ -65,7 +65,7 @@ export default function CategoryIndexShell(props: { fields: Record<string, unkno
               </nav>
             )}
           </Show>
-          <h1 class="uf-topic-title" data-cms-edit={editable("category")}>
+          <h1 class="uf-topic-title display-1" data-cms-edit={editable("category")}>
             {name()} articles
           </h1>
         </header>

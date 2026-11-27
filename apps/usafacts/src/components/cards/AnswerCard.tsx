@@ -55,7 +55,7 @@ export default function AnswerCard(props: { answerPage?: unknown; openInSameWind
       <Show when={card()?.preHeading}>
         <span class="uf-answer-card-pre">{card()!.preHeading}</span>
       </Show>
-      <span class="uf-answer-card-title">{title()}</span>
+      <span class="uf-answer-card-title display-3">{title()}</span>
     </>
   );
   const split = () => {

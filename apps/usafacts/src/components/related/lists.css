@@ -152,16 +152,9 @@
   -webkit-line-clamp: 4;
   overflow: hidden;
   overflow-wrap: anywhere;
-  font-size: var(--type-display-4-font-size);
-  font-weight: var(--type-display-4-font-weight);
-  line-height: var(--type-display-4-line-height);
-  letter-spacing: var(--type-display-4-letter-spacing);
 }
 .uf-article-date {
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
 }
 /* On a phone, a list that asks for it is three rows that scroll sideways. */
 @media not (--breakpoint-md) {
@@ -252,12 +245,6 @@
     scale: 0.65;
   }
 }
-.uf-page-item-title {
-  font-size: var(--type-display-4-font-size);
-  font-weight: var(--type-display-4-font-weight);
-  line-height: var(--type-display-4-line-height);
-  letter-spacing: var(--type-display-4-letter-spacing);
-}
 .uf-page-item:hover .uf-page-item-title {
   color: var(--color-text-highlight);
 }
@@ -267,19 +254,11 @@
   -webkit-line-clamp: 2;
   overflow: hidden;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
 }
 .uf-page-item-meta {
   display: flex;
   gap: var(--spacing-base-L);
   color: var(--color-secondary-on-white);
-  font-family: var(--type-eyebrow-font-family);
-  font-size: var(--type-eyebrow-font-size);
-  font-weight: var(--type-eyebrow-font-weight);
-  line-height: var(--type-eyebrow-line-height);
-  text-transform: var(--type-eyebrow-text-transform);
 }
 .uf-page-item-meta > span + span::before {
   content: "\2022";
@@ -313,19 +292,11 @@
 }
 .uf-tag-index-title {
   margin: 0;
-  font-size: var(--type-display-1-font-size);
-  font-weight: var(--type-display-1-font-weight);
-  line-height: var(--type-display-1-line-height);
-  letter-spacing: var(--type-display-1-letter-spacing);
 }
 .uf-tag-index-description {
   max-width: 52.75rem;
   margin: 0;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-lg-font-size);
-  letter-spacing: var(--type-body-lg-letter-spacing);
-  font-weight: var(--type-body-lg-font-weight);
-  line-height: var(--type-body-lg-line-height);
 }
 .uf-tag-index-list {
   padding-bottom: var(--spacing-mXXL);
@@ -339,9 +310,6 @@
 }
 .uf-pager-at {
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
 }
 @media (--breakpoint-md) {
   .uf-tag-index-header {
@@ -355,10 +323,6 @@
 /* A list's own title, when it is plain text. */
 .uf-index-title {
   margin: 0 0 var(--spacing-M);
-  font-size: var(--type-display-2-font-size);
-  font-weight: var(--type-display-2-font-weight);
-  line-height: var(--type-display-2-line-height);
-  letter-spacing: var(--type-display-2-letter-spacing);
 }
 .uf-index-header .uf-index-title {
   margin: 0;
@@ -402,11 +366,6 @@
   gap: var(--spacing-XXS);
   min-height: var(--spacing-S);
   color: var(--color-secondary-on-white);
-  font-family: var(--type-eyebrow-font-family);
-  font-size: var(--type-eyebrow-font-size);
-  font-weight: var(--type-eyebrow-font-weight);
-  line-height: var(--type-eyebrow-line-height);
-  text-transform: var(--type-eyebrow-text-transform);
 }
 /* As live's: eyebrow-sm. */
 .uf-brand-card-pill {
@@ -414,13 +373,6 @@
   border-radius: var(--radius-full);
   background: var(--palette-grey-50);
   transition: background-color 0.15s;
-  font-family: var(--type-eyebrow-sm-font-family);
-  font-size: var(--type-eyebrow-sm-font-size);
-  font-weight: var(--type-eyebrow-sm-font-weight);
-  line-height: var(--type-eyebrow-sm-line-height);
-  letter-spacing: var(--type-eyebrow-sm-letter-spacing);
-  text-transform: var(--type-eyebrow-sm-text-transform);
-  font-style: var(--type-eyebrow-sm-font-style);
 }
 .uf-brand-card:focus-visible {
   outline-offset: var(--focus-outline-offset-wide);
@@ -440,10 +392,6 @@
   -webkit-line-clamp: 3;
   overflow: hidden;
   margin-top: var(--spacing-XS);
-  font-size: var(--type-display-4-font-size);
-  font-weight: var(--type-display-4-font-weight);
-  line-height: var(--type-display-4-line-height);
-  letter-spacing: var(--type-display-4-letter-spacing);
 }
 .uf-brand-card-description {
   display: -webkit-box;
@@ -453,9 +401,6 @@
   flex: 1;
   margin-top: var(--spacing-XXS);
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
 }
 .uf-brand-card-arrow {
   display: inline-flex;
@@ -515,18 +460,10 @@
 }
 .uf-sheet-title {
   margin: 0;
-  font-size: var(--type-display-2-font-size);
-  font-weight: var(--type-display-2-font-weight);
-  line-height: var(--type-display-2-line-height);
-  letter-spacing: var(--type-display-2-letter-spacing);
 }
 .uf-sheet-description {
   margin: var(--spacing-M) 0 0;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-lg-font-size);
-  font-weight: var(--type-body-lg-font-weight);
-  line-height: var(--type-body-lg-line-height);
-  letter-spacing: var(--type-body-lg-letter-spacing);
 }
 .uf-sheet-section {
   margin-top: var(--spacing-L);
@@ -600,10 +537,6 @@
 }
 .uf-topic-title {
   margin: 0;
-  font-size: var(--type-display-1-font-size);
-  font-weight: var(--type-display-1-font-weight);
-  line-height: var(--type-display-1-line-height);
-  letter-spacing: var(--type-display-1-letter-spacing);
 }
 .uf-topic .uf-filters {
   align-items: center;
@@ -631,9 +564,6 @@
 /* A listing's row says only its date, as the live site's does. */
 .uf-page-item-date {
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
 }
 .uf-topic-more {
   width: fit-content;

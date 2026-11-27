@@ -58,7 +58,7 @@ export default function RelatedPagesBrandArticles(props: {
     >
       <section id={props.id} class={["uf-index uf-brand", props.class]}>
         <Show when={props.headline?.trim()}>
-          <h2 class="uf-index-title" data-cms-edit={editable("headline")}>
+          <h2 class="uf-index-title display-2" data-cms-edit={editable("headline")}>
             {props.headline}
           </h2>
         </Show>
@@ -79,8 +79,8 @@ export default function RelatedPagesBrandArticles(props: {
               </button>
             </div>
             <div class="uf-sheet-body">
-              <h2 class="uf-sheet-title">{props.sheetTitle?.trim() || props.headline?.trim() || "Brand content"}</h2>
-              <p class="uf-sheet-description">{props.sheetDescription?.trim() || "Browse our latest brand content."}</p>
+              <h2 class="uf-sheet-title display-2">{props.sheetTitle?.trim() || props.headline?.trim() || "Brand content"}</h2>
+              <p class="uf-sheet-description body-lg">{props.sheetDescription?.trim() || "Browse our latest brand content."}</p>
               <details class="uf-sheet-section" open>
                 <summary>
                   All articles
@@ -100,15 +100,15 @@ function BrandCard(props: { page: PageCard; featured: boolean; white: boolean })
   return (
     <li>
       <a class="uf-brand-card" href={props.page.path} data-white={props.white ? "" : undefined}>
-        <span class="uf-brand-card-meta">
+        <span class="uf-brand-card-meta eyebrow">
           <Show when={listingDate(props.page.publishedTimestamp)}>{(date) => <span>{date()}</span>}</Show>
           <Show when={props.featured}>
-            <span class="uf-brand-card-pill">Featured</span>
+            <span class="uf-brand-card-pill eyebrow-sm">Featured</span>
           </Show>
         </span>
-        <span class="uf-brand-card-title">{props.page.title}</span>
+        <span class="uf-brand-card-title display-4">{props.page.title}</span>
         <Show when={props.page.description?.trim()}>
-          <span class="uf-brand-card-description">{props.page.description}</span>
+          <span class="uf-brand-card-description body-md">{props.page.description}</span>
         </Show>
         <span class="uf-brand-card-arrow" aria-hidden="true">
           <Arrow />

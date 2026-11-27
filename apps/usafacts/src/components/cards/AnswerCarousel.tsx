@@ -45,7 +45,7 @@ export default function AnswerCarousel(props: { heading?: string; answerPages?: 
     <Show when={count() > 0}>
       <LayoutGrid as="section" id={props.id} class={["uf-answer-carousel", props.class]} data-color={COLORS[current() % COLORS.length]} aria-roledescription="carousel" aria-label={heading()}>
         <div class="uf-answer-carousel-inner">
-          <h2 class="uf-answer-carousel-heading">{heading()}</h2>
+          <h2 class="uf-answer-carousel-heading display-4">{heading()}</h2>
           <div class="uf-answer-carousel-row">
             <div class="uf-answer-carousel-arrows" data-at="side">
               <ArrowButton direction="up" label="Previous fact" size="medium" onClick={() => go(-1)} />
@@ -55,7 +55,7 @@ export default function AnswerCarousel(props: { heading?: string; answerPages?: 
               <For each={items()}>
                 {(item, at) => (
                   <div class="uf-answer-carousel-slide" data-state={state(at())} aria-hidden={state(at()) === "current" ? undefined : "true"} inert={state(at()) === "current" ? undefined : true}>
-                    <p class="uf-answer-carousel-title">{item.title}</p>
+                    <p class="uf-answer-carousel-title display-1">{item.title}</p>
                     <a class="uf-btn" data-look="outline-on-grey" href={publicHref(item.url)} target="_blank" rel="noopener">
                       {item.cta}
                     </a>

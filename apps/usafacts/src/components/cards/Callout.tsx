@@ -41,7 +41,7 @@ export default function Callout(props: {
                 {props.preheading}
               </span>
             </Show>
-            <span class="uf-callout-title" data-cms-edit={own()}>
+            <span class="uf-callout-title display-3" data-cms-edit={own()}>
               {title()}
             </span>
             <Show when={props.description}>

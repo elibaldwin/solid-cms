@@ -6,10 +6,6 @@
 }
 .uf-related-title {
   margin: 0;
-  font-size: var(--type-display-2-font-size);
-  letter-spacing: var(--type-display-2-letter-spacing);
-  font-weight: var(--type-display-2-font-weight);
-  line-height: var(--type-display-2-line-height);
 }
 .uf-cards {
   display: grid;
@@ -52,11 +48,6 @@
 }
 .uf-card-mark {
   color: var(--color-text-highlight);
-  font-size: var(--type-badge-text-font-size);
-  font-family: var(--type-badge-text-font-family);
-  text-transform: var(--type-badge-text-text-transform);
-  font-weight: var(--type-badge-text-font-weight);
-  line-height: var(--type-badge-text-line-height);
 }
 .uf-card-text {
   display: flex;
@@ -67,9 +58,6 @@
 }
 .uf-card-line {
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
 }
 .uf-card-title {
   display: -webkit-box;
@@ -77,10 +65,6 @@
   -webkit-line-clamp: 4;
   overflow: hidden;
   overflow-wrap: anywhere;
-  font-size: var(--type-display-4-font-size);
-  letter-spacing: var(--type-display-4-letter-spacing);
-  font-weight: var(--type-display-4-font-weight);
-  line-height: var(--type-display-4-line-height);
 }
 @media (--breakpoint-md) {
   .uf-related {

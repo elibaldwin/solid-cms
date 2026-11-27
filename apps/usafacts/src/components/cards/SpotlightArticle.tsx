@@ -37,12 +37,12 @@ export default function SpotlightArticle(props: { page?: unknown; chart?: unknow
         <span class="uf-spotlight-text">
           <span class="uf-spotlight-words">
             <Show when={title()}>
-              <span class="uf-spotlight-title" role="heading" aria-level="3" data-cms-edit={props.title?.trim() ? editable("title") : undefined}>
+              <span class="uf-spotlight-title display-2" role="heading" aria-level="3" data-cms-edit={props.title?.trim() ? editable("title") : undefined}>
                 {title()}
               </span>
             </Show>
             <Show when={description()}>
-              <span class="uf-spotlight-description" data-cms-edit={props.description?.trim() ? editable("description") : undefined}>
+              <span class="uf-spotlight-description body-lg" data-cms-edit={props.description?.trim() ? editable("description") : undefined}>
                 {description()}
               </span>
             </Show>

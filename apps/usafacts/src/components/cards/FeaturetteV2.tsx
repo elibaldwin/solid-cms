@@ -9,10 +9,10 @@ export default function FeaturetteV2(props: { title?: string; subtitle?: string;
     <div id={props.id} class={["uf-featurette", props.class]}>
     <a class="uf-featurette-link" href={publicHref(props.url || undefined)} target={props.openInNewWindow ? "_blank" : undefined} rel={props.openInNewWindow ? "noreferrer" : undefined}>
       <span class="uf-featurette-text">
-        <span class="uf-featurette-title" data-cms-edit={editable("title")}>
+        <span class="uf-featurette-title display-2" data-cms-edit={editable("title")}>
           {props.title}
         </span>
-        <span class="uf-featurette-subtitle" data-cms-edit={editable("subtitle")}>
+        <span class="uf-featurette-subtitle body-lg" data-cms-edit={editable("subtitle")}>
           {props.subtitle}
         </span>
         <Show when={props.buttonText?.trim()}>

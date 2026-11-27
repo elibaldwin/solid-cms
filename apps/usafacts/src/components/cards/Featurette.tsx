@@ -31,14 +31,14 @@ export default function Featurette(props: { title?: string; subtitle?: string; i
     <a id={props.id} class={["uf-featurette-old", props.class]} style={colors()} href={publicHref(props.url || undefined)} target={props.openInNewWindow ? "_blank" : undefined} rel={props.openInNewWindow ? "noreferrer" : undefined}>
       <Image class="uf-featurette-old-image" asset={props.image} alt="" sizes="(min-width: 64rem) 20.625rem, 11.25rem" />
       <span class="uf-featurette-old-text">
-        <span class="uf-featurette-old-title" data-cms-edit={editable("title")}>
+        <span class="uf-featurette-old-title display-2" data-cms-edit={editable("title")}>
           {props.title}
         </span>
-        <span class="uf-featurette-old-subtitle" data-cms-edit={editable("subtitle")}>
+        <span class="uf-featurette-old-subtitle body-lg" data-cms-edit={editable("subtitle")}>
           {props.subtitle}
         </span>
         <Show when={props.buttonText?.trim()}>
-          <span class="uf-btn uf-featurette-old-button" data-look="outline-on-dark" data-cms-edit={editable("buttonText")}>
+          <span class="uf-btn uf-featurette-old-button body-md" data-look="outline-on-dark" data-cms-edit={editable("buttonText")}>
             {props.buttonText}
           </span>
         </Show>
