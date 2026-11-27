@@ -64,7 +64,7 @@ test("the M22 SHOULDs: a multi-select, hosts an image may come from, a file from
   await page.keyboard.type("Noted");
   await page.keyboard.press("Shift+Home");
   await panel(page).getByRole("toolbar", { name: "Body formatting" }).getByRole("button", { name: "Highlight", exact: true }).click();
-  await page.getByRole("menu", { name: "Highlight" }).getByRole("menuitem", { name: "Theme: Mint" }).click();
+  await page.getByRole("menu", { name: "Highlight" }).getByRole("menuitemcheckbox", { name: "Theme: Mint" }).click();
   await expect(frame().locator('main mark[data-highlight-theme="MINT"]')).toHaveCSS("background-color", "rgb(187, 247, 208)");
 
   await page.getByRole("button", { name: "Publish", exact: true }).click();

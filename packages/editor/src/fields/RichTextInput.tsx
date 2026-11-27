@@ -59,6 +59,10 @@ function RichToolbar(props: { context: FieldContext; label: string; embeds: read
   });
   const run = (command: RichCommand) => props.editor?.run(command);
   const designs = () => (Object.keys(DESIGN_MARKS) as DesignMark[]).filter((mark) => props.styles[DESIGN_MARKS[mark].option]);
+  const applied = (mark: DesignMark) => {
+    const value = state()?.[mark];
+    return value && "token" in value ? value.token : undefined;
+  };
   const tokensOf = (mark: DesignMark) => Object.keys(props.context.config.tokens).filter((token) => token.startsWith(`${props.styles[DESIGN_MARKS[mark].option]}.`));
   const legacyAtCursor = () => {
     const now = state();
@@ -169,10 +173,10 @@ function RichToolbar(props: { context: FieldContext; label: string; embeds: read
               <Menu
                 label={DESIGN_TOOLS[mark].label}
                 items={[
-                  { label: "None", onSelect: () => (run({ type: mark, token: null }), mark === "highlight" && run({ type: "highlightTheme", theme: null })) },
-                  ...tokensOf(mark).map((token) => ({ label: token.slice(token.indexOf(".") + 1), onSelect: () => run({ type: mark, token }) })),
+                  { label: "None", checked: !state()?.[mark] && !(mark === "highlight" && state()?.highlightTheme), onSelect: () => (run({ type: mark, token: null }), mark === "highlight" && run({ type: "highlightTheme", theme: null })) },
+                  ...tokensOf(mark).map((token) => ({ label: token.slice(token.indexOf(".") + 1), checked: applied(mark) === token, onSelect: () => run({ type: mark, token }) })),
                   // The site's named highlight themes come with the highlights (RT-5).
-                  ...(mark === "highlight" ? Object.keys(props.context.config.richText.highlightThemes ?? {}).map((theme) => ({ label: `Theme: ${theme.charAt(0)}${theme.slice(1).toLowerCase()}`, onSelect: () => run({ type: "highlightTheme", theme }) })) : []),
+                  ...(mark === "highlight" ? Object.keys(props.context.config.richText.highlightThemes ?? {}).map((theme) => ({ label: `Theme: ${theme.charAt(0)}${theme.slice(1).toLowerCase()}`, checked: state()?.highlightTheme === theme, onSelect: () => run({ type: "highlightTheme", theme }) })) : []),
                 ]}
                 trigger={(trigger) => <IconButton icon={DESIGN_TOOLS[mark].icon} size="sm" label={DESIGN_TOOLS[mark].label} pressed={!!state()?.[mark]} disabled={!props.editor} {...trigger} />}
               />
@@ -410,6 +414,7 @@ export function RichTextInput(props: {
       doc: untrack(() => snapshot(props.value) as RichTextDoc | undefined),
       host,
       label,
+      drawColors: false,
       onChange(doc) {
         sent.push(canon(doc));
         props.onChange(doc);

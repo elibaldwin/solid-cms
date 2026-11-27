@@ -523,6 +523,11 @@
   color: var(--cms-accent-text);
   text-decoration: underline;
 }
+/* Colors stay in the text and are ticked in the toolbar's menus; here the text keeps the editor's colors. */
+.cms-rich-surface mark {
+  background: var(--cms-pressed);
+  color: inherit;
+}
 .cms-rich-image {
   color: var(--cms-text-muted);
 }

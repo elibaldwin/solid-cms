@@ -160,7 +160,7 @@ const Subscript = Mark.create({
  * custom property, falling back to the token's value where the site's stylesheet isn't loaded, and a legacy value is
  * underlined as not in the design system.
  */
-function designMark(name: DesignMark, host: RichHost) {
+function designMark(name: DesignMark, host: RichHost, drawColors: boolean) {
   const tag = name === "highlight" ? "mark" : "span";
   return Mark.create({
     name,
@@ -175,7 +175,7 @@ function designMark(name: DesignMark, host: RichHost) {
     },
     renderHTML({ mark }) {
       const attrs = mark.attrs as { token: string | null; legacy: string | null };
-      const css = designMarkCss({ type: name, attrs: { ...(attrs.token ? { token: attrs.token } : {}), ...(attrs.legacy ? { legacy: attrs.legacy } : {}) } });
+      const css = drawColors || name === "textSize" ? designMarkCss({ type: name, attrs: { ...(attrs.token ? { token: attrs.token } : {}), ...(attrs.legacy ? { legacy: attrs.legacy } : {}) } }) : undefined;
       const fallback = attrs.token ? host.tokens?.[attrs.token] : undefined;
       return [
         tag,
@@ -192,7 +192,7 @@ function designMark(name: DesignMark, host: RichHost) {
 }
 
 /** A semantic highlight (`data-highlight-theme`), drawn with the token the site's config names for it. */
-function highlightThemeMark(host: RichHost) {
+function highlightThemeMark(host: RichHost, drawColors: boolean) {
   return Mark.create({
     name: "highlightTheme",
     addAttributes() {
@@ -205,7 +205,7 @@ function highlightThemeMark(host: RichHost) {
       const theme = (mark.attrs as { theme: string | null }).theme ?? "";
       const token = host.highlightThemes?.[theme];
       const value = token ? host.tokens?.[token] : undefined;
-      const css = designMarkCss({ type: "highlightTheme", attrs: { theme } });
+      const css = drawColors ? designMarkCss({ type: "highlightTheme", attrs: { theme } }) : undefined;
       return ["mark", { "data-highlight-theme": theme, ...(css ? { style: value !== undefined ? css.replace(/\)$/, `, ${value})`) : css } : {}) }, 0];
     },
   });
@@ -282,7 +282,7 @@ function tableExtensions(): Extensions {
   ];
 }
 
-function extensions(host: RichHost, drawn: Set<Drawn>): Extensions {
+function extensions(host: RichHost, drawn: Set<Drawn>, drawColors: boolean): Extensions {
   /** A node that is drawn by the host and edited as a whole. */
   const view = (className: string, draw: (node: { attrs: Record<string, unknown> }, dom: HTMLElement) => void) => (given: { node: { type: unknown; attrs: Record<string, unknown> } }) => {
     const dom = document.createElement("div");
@@ -353,8 +353,8 @@ function extensions(host: RichHost, drawn: Set<Drawn>): Extensions {
     },
   });
   const styles = host.styles ?? {};
-  const designs = (Object.keys(DESIGN_MARKS) as DesignMark[]).filter((name) => styles[DESIGN_MARKS[name].option]).map((name) => designMark(name, host));
-  const themes = styles.highlights && Object.keys(host.highlightThemes ?? {}).length > 0 ? [highlightThemeMark(host)] : [];
+  const designs = (Object.keys(DESIGN_MARKS) as DesignMark[]).filter((name) => styles[DESIGN_MARKS[name].option]).map((name) => designMark(name, host, drawColors));
+  const themes = styles.highlights && Object.keys(host.highlightThemes ?? {}).length > 0 ? [highlightThemeMark(host, drawColors)] : [];
   const tables = styles.tables ? tableExtensions() : [];
   const indent = styles.indent ? [Indent] : [];
   return [StarterKit.configure({ link: false, heading: { levels: [...(styles.headings ?? DEFAULT_HEADINGS)] }, trailingNode: false }), Link, Superscript, Subscript, ...designs, ...themes, ...tables, ...indent, Image, Embed];
@@ -411,12 +411,14 @@ export function createRichEditor(options: {
   onBlur?(): void;
   /** The accessible name of the surface. */
   label?: string;
+  /** False on the admin's own ground: colors and highlights stay in the text, and the surface draws them in its own colors. */
+  drawColors?: boolean;
 }): RichEditor {
   const drawn = new Set<Drawn>();
   const listeners = new Set<() => void>();
   const read = (editor: Editor): RichTextDoc => {
     const content = [...((compact(editor.getJSON() as RichTextNode) as RichTextDoc).content ?? [])];
-    // The editor keeps an empty paragraph at the end so there is somewhere to type after an image. It isn't content.
+    // An empty paragraph at the end isn't content.
     while (content.length > 0 && content.at(-1)!.type === "paragraph" && !content.at(-1)!.content?.length) content.pop();
     return { type: "doc", content };
   };
@@ -424,7 +426,7 @@ export function createRichEditor(options: {
   const editor = new Editor({
     injectCSS: false,
     element: { mount: options.element },
-    extensions: extensions(options.host, drawn),
+    extensions: extensions(options.host, drawn, options.drawColors ?? true),
     content: options.doc && !isBlank(options.doc) ? options.doc : blank(),
     editorProps: {
       attributes: { role: "textbox", "aria-multiline": "true", ...(options.label ? { "aria-label": options.label } : {}) },

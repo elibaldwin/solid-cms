@@ -15,6 +15,23 @@ const pasteHtml = (page: Page, html: string) =>
     document.activeElement!.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
   }, html);
 
+/** Makes a landing page with one rich text block, and selects it. */
+async function richPage(page: Page, title: string, path: string) {
+  await page.goto("/admin");
+  await page.getByRole("button", { name: "New page" }).click();
+  const dialog = page.getByRole("dialog", { name: "New page" });
+  await dialog.getByLabel("Type", { exact: true }).selectOption("landingPage");
+  await dialog.getByLabel("Title", { exact: true }).fill(title);
+  await dialog.getByLabel("Address", { exact: true }).fill(path);
+  await dialog.getByRole("button", { name: "Create page" }).click();
+  await expect(page).toHaveURL(/\/admin\/pages\/[\w-]{8,}(\?|$)/);
+  await expect.poll(() => page.frames().some((candidate) => candidate.url().includes("/admin/preview"))).toBe(true);
+  await (await showInsert(page)).getByRole("button", { name: "Add Rich text", exact: true }).click();
+  await showOutline(page);
+  await outlineRow(page, "Rich text").click();
+  return () => page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
+}
+
 test("RT-1 to RT-3: marks and headings the field allows, colors from its tokens only, a pasted off-palette color flagged and snapped", async ({ page, request }, testInfo) => {
   const path = `/rich-style-${testInfo.project.name}`;
   await page.goto("/admin");
@@ -34,10 +51,10 @@ test("RT-1 to RT-3: marks and headings the field allows, colors from its tokens 
   // Only what the field allows: its heading levels, and its token groups.
   await expect(toolbar(page).getByRole("combobox", { name: "Text style" }).locator("option")).toHaveText(["Paragraph", "Heading 1", "Heading 2", "Heading 3", "Heading 4", "Heading 5", "Heading 6", "Code"]);
   await tool(page, "Text color").click();
-  await expect(page.getByRole("menu", { name: "Text color" }).getByRole("menuitem")).toHaveText(["None", "brand", "text", "muted", "surface"]);
+  await expect(page.getByRole("menu", { name: "Text color" }).getByRole("menuitemcheckbox")).toHaveText(["None", "brand", "text", "muted", "surface"]);
   await page.keyboard.press("Escape");
   await tool(page, "Highlight").click();
-  await expect(page.getByRole("menu", { name: "Highlight" }).getByRole("menuitem")).toHaveText(["None", "yellow", "mint", "Theme: Default", "Theme: Mint"]);
+  await expect(page.getByRole("menu", { name: "Highlight" }).getByRole("menuitemcheckbox")).toHaveText(["None", "yellow", "mint", "Theme: Default", "Theme: Mint"]);
   await page.keyboard.press("Escape");
 
   // A heading 5, then underlined, superscript and colored text.
@@ -56,7 +73,7 @@ test("RT-1 to RT-3: marks and headings the field allows, colors from its tokens 
   await page.keyboard.type(" brand");
   for (let count = 0; count < "brand".length; count++) await page.keyboard.press("Shift+ArrowLeft");
   await tool(page, "Text color").click();
-  await page.getByRole("menu", { name: "Text color" }).getByRole("menuitem", { name: "brand" }).click();
+  await page.getByRole("menu", { name: "Text color" }).getByRole("menuitemcheckbox", { name: "brand" }).click();
   await expect(frame().locator("main u")).toHaveText("under");
   await expect(frame().locator("main sup")).toHaveText("2");
   await expect(frame().locator("main span", { hasText: "brand" })).toHaveCSS("color", "rgb(31, 78, 95)");
@@ -88,4 +105,63 @@ test("RT-1 to RT-3: marks and headings the field allows, colors from its tokens 
   expect(main).toMatch(/<span style="color:var\(--color-muted\)">rose<\/span>/);
   // Tokens only: no literal color or size anywhere in the published text.
   expect(main).not.toMatch(/style="[^"]*(#[0-9a-f]{3,8}|rgb|\d+px)/i);
+});
+
+test("RT-1 and RT-3: the field draws colored text in the editor's own text color and every highlight in one tint, in both themes; the colors stay in the text and the menus tick them", async ({ page, request }, testInfo) => {
+  const path = `/rich-colors-${testInfo.project.name}`;
+  const frame = await richPage(page, "Rich colors", path);
+  await surface(page).click();
+  // Arrow keys only: Home and End don't move the caret on every platform.
+  const press = async (key: string, times: number) => {
+    for (let count = 0; count < times; count++) await page.keyboard.press(key);
+  };
+  await page.keyboard.type("pale marked");
+  await press("ArrowLeft", " marked".length);
+  await press("Shift+ArrowLeft", "pale".length);
+  await tool(page, "Text color").click();
+  await page.getByRole("menu", { name: "Text color" }).getByRole("menuitemcheckbox", { name: "surface" }).click();
+  await press("ArrowRight", 1 + " marked".length);
+  await press("Shift+ArrowLeft", "marked".length);
+  await tool(page, "Highlight").click();
+  await page.getByRole("menu", { name: "Highlight" }).getByRole("menuitemcheckbox", { name: "yellow" }).click();
+
+  // The canvas draws the site's colors; the field draws the editor's.
+  const canvasPale = frame().locator("main span", { hasText: "pale" });
+  await expect(canvasPale).not.toHaveCSS("color", await surface(page).evaluate((element) => getComputedStyle(element).color));
+  const drawn = () =>
+    surface(page).evaluate((element) => {
+      const probe = document.createElement("span");
+      probe.style.color = "var(--cms-text)";
+      probe.style.background = "var(--cms-pressed)";
+      element.append(probe);
+      const want = { color: getComputedStyle(probe).color, tint: getComputedStyle(probe).backgroundColor };
+      probe.remove();
+      const pale = element.querySelector('[data-mark="textColor"]')!;
+      const marked = element.querySelector("mark")!;
+      return { pale: getComputedStyle(pale).color === want.color, marked: getComputedStyle(marked).color === want.color && getComputedStyle(marked).backgroundColor === want.tint, theme: document.documentElement.getAttribute("data-cms-theme") };
+    });
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate((name) => document.documentElement.setAttribute("data-cms-theme", name), theme);
+    expect(await drawn()).toEqual({ pale: true, marked: true, theme });
+  }
+
+  // The menus say which highlight and color the cursor is in.
+  await surface(page).focus();
+  await press("ArrowLeft", 1);
+  await press("ArrowRight", 2);
+  await tool(page, "Highlight").click();
+  await expect(page.getByRole("menu", { name: "Highlight" }).getByRole("menuitemcheckbox", { checked: true })).toHaveText("yellow");
+  await page.keyboard.press("Escape");
+  await surface(page).focus();
+  await press("ArrowLeft", "le ma".length);
+  await tool(page, "Text color").click();
+  await expect(page.getByRole("menu", { name: "Text color" }).getByRole("menuitemcheckbox", { checked: true })).toHaveText("surface");
+  await page.keyboard.press("Escape");
+
+  // Saved, the color and the highlight are still the text's.
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(page.locator(".cms-publication")).toHaveText("Published");
+  const html = await (await request.get(path)).text();
+  expect(html).toMatch(/<span style="color:var\(--color-surface\)">pale<\/span>/);
+  expect(html).toMatch(/<mark style="background-color:var\(--[\w-]*yellow[\w-]*\)">marked<\/mark>/);
 });
