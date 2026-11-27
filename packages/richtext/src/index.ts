@@ -357,7 +357,7 @@ function extensions(host: RichHost, drawn: Set<Drawn>): Extensions {
   const themes = styles.highlights && Object.keys(host.highlightThemes ?? {}).length > 0 ? [highlightThemeMark(host)] : [];
   const tables = styles.tables ? tableExtensions() : [];
   const indent = styles.indent ? [Indent] : [];
-  return [StarterKit.configure({ link: false, heading: { levels: [...(styles.headings ?? DEFAULT_HEADINGS)] } }), Link, Superscript, Subscript, ...designs, ...themes, ...tables, ...indent, Image, Embed];
+  return [StarterKit.configure({ link: false, heading: { levels: [...(styles.headings ?? DEFAULT_HEADINGS)] }, trailingNode: false }), Link, Superscript, Subscript, ...designs, ...themes, ...tables, ...indent, Image, Embed];
 }
 
 /** ProseMirror writes every attribute, set or not. The stored document has only the ones that say something. */

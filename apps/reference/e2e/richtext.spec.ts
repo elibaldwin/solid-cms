@@ -228,3 +228,24 @@ test("PLAT-4: an entry's rich text field is the same editor, with the blocks its
   await expect(body.locator("p").first()).toHaveText("Schemas live in code. unsafe");
   await expect(body.locator("p").first().locator("a")).toHaveCount(0);
 });
+
+test("INLINE-1: starting to edit rich text in place changes nothing on screen: a heading's block and a paragraph's keep their height", async ({ page }) => {
+  const frame = await openEditor(page, "page-text-lab");
+  const text = () => canvasText(frame).first();
+  const height = () => text().evaluate((element) => Math.round(element.getBoundingClientRect().height));
+  for (const style of ["heading2", "paragraph"]) {
+    await outlineRow(page, "Rich text").click();
+    await surface(page).click();
+    await page.keyboard.press("ControlOrMeta+a");
+    await page.keyboard.type("Tide tables for the harbour this week");
+    await toolbar(page).getByRole("combobox", { name: "Text style" }).selectOption(style);
+    await expect(text()).toHaveText("Tide tables for the harbour this week");
+    await frame.locator("main").click({ position: { x: 2, y: 2 } });
+    const drawn = await height();
+    await text().click();
+    await expect(text()).toHaveAttribute("contenteditable", "true");
+    await expect.poll(height).toBe(drawn);
+    // The editor adds nothing of its own: the text is still one block.
+    await expect(text().locator(":scope > *")).toHaveCount(1);
+  }
+});
