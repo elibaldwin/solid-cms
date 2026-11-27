@@ -16,7 +16,7 @@ export default function FeaturetteV2(props: { title?: string; subtitle?: string;
           {props.subtitle}
         </span>
         <Show when={props.buttonText?.trim()}>
-          <span class="uf-btn uf-btn-cta uf-featurette-button" data-look="outline" data-size="small" data-cms-edit={editable("buttonText")}>
+          <span class="uf-btn cta-text uf-featurette-button" data-look="outline" data-size="small" data-cms-edit={editable("buttonText")}>
             {props.buttonText}
           </span>
         </Show>

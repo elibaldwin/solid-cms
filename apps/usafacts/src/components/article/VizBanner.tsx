@@ -24,7 +24,7 @@ export default function VizBanner(props: { title: string; description?: string; 
     <div class="uf-viz-banner" {...part("banner")} data-grey={hero() || props.viz?.header?.backgroundColor === "grey" ? "" : undefined}>
       <LayoutGrid>
         <GridItem class="uf-viz-banner-head">
-          <a class="uf-viz-lab-tag" href="/the-viz-lab">
+          <a class="uf-viz-lab-tag eyebrow" href="/the-viz-lab">
             THE VIZ LAB
           </a>
           <h1 class="uf-viz-banner-title" data-cms-edit={editable("title")}>

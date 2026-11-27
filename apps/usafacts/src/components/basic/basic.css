@@ -280,7 +280,8 @@
   margin: 0 0 var(--spacing-S);
   color: inherit;
 }
-.uf-section-intro-description {
+/* As live's: body-lg, its line height held at 140% (!leading-[140%]). */
+.uf-section-intro-description.body-lg {
   margin: 0;
   line-height: 1.4;
 }

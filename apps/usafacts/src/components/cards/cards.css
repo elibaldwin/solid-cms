@@ -168,7 +168,6 @@
 }
 .uf-callout-pre {
   color: var(--color-secondary-on-white);
-  text-transform: uppercase;
 }
 .uf-callout-description {
   color: var(--color-secondary-on-white);

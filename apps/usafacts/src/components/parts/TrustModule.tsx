@@ -48,7 +48,7 @@ function Caret() {
 function LearnMore(props: { module: Props }) {
   return (
     <Show when={props.module.learnMoreText?.trim() && props.module.learnMoreUrl?.trim()}>
-      <a class="uf-btn uf-btn-cta uf-trust-more" data-look={props.module.learnMoreStyle === "Fill" ? "primary" : "outline"} href={publicHref(props.module.learnMoreUrl!.trim())} target={blank(props.module.learnMoreOpenInNewWindow)} rel={opener(props.module.learnMoreOpenInNewWindow)}>
+      <a class="uf-btn cta-text uf-trust-more" data-look={props.module.learnMoreStyle === "Fill" ? "primary" : "outline"} href={publicHref(props.module.learnMoreUrl!.trim())} target={blank(props.module.learnMoreOpenInNewWindow)} rel={opener(props.module.learnMoreOpenInNewWindow)}>
         <span data-cms-edit={editable("learnMoreText")}>{props.module.learnMoreText}</span>
       </a>
     </Show>
@@ -102,7 +102,7 @@ export default function TrustModule(props: Props) {
                             </div>
                           </Show>
                           <Show when={card.showCta && card.ctaText?.trim() && card.ctaUrl?.trim()}>
-                            <a class="uf-btn uf-btn-cta uf-trust-cta" data-look="outline" href={publicHref(card.ctaUrl!.trim())} target={blank(card.ctaOpenInNewWindow)} rel={opener(card.ctaOpenInNewWindow)}>
+                            <a class="uf-btn cta-text uf-trust-cta" data-look="outline" href={publicHref(card.ctaUrl!.trim())} target={blank(card.ctaOpenInNewWindow)} rel={opener(card.ctaOpenInNewWindow)}>
                               <span data-cms-edit={editable(`cards.${index()}.ctaText`)}>{card.ctaText}</span>
                             </a>
                           </Show>

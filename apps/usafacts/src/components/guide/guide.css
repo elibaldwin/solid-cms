@@ -173,7 +173,6 @@
   padding: var(--spacing-XXS) var(--spacing-XS);
   color: var(--palette-black);
   text-decoration: none;
-  line-height: 150%;
 }
 .uf-jump a:hover {
   background: var(--color-background-medium);

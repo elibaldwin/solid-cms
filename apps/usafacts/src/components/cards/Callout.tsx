@@ -37,7 +37,7 @@ export default function Callout(props: {
           <span class="uf-callout-box">
           <span class="uf-callout-text">
             <Show when={props.preheading}>
-              <span class="uf-callout-pre" data-cms-edit={editable("preheading")}>
+              <span class="uf-callout-pre eyebrow" data-cms-edit={editable("preheading")}>
                 {props.preheading}
               </span>
             </Show>

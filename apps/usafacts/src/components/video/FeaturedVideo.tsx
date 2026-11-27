@@ -55,7 +55,7 @@ export default function FeaturedVideo(props: {
               </div>
             </Show>
             <Show when={props.showButton !== false && button()}>
-              <a class="uf-btn uf-btn-cta uf-featured-video-button" data-look="black" href={publicHref(button())}>
+              <a class="uf-btn cta-text uf-featured-video-button" data-look="black" href={publicHref(button())}>
                 <span data-cms-edit={editable("buttonText")}>{props.buttonText?.trim() || "Open episode"}</span>
               </a>
             </Show>

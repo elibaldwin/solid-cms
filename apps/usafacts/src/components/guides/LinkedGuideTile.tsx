@@ -60,7 +60,7 @@ export default function LinkedGuideTile(props: {
             <span class="uf-guide-tile-text">
               {/* As live (guide-tile-eyebrow.tsx): the categories' first words, a dot between them. */}
               <Show when={eyebrow().length > 0}>
-                <span class="uf-guide-tile-eyebrow">
+                <span class="uf-guide-tile-eyebrow eyebrow">
                   {eyebrow()[0]}
                   <Show when={eyebrow()[1]}>
                     {(second) => (

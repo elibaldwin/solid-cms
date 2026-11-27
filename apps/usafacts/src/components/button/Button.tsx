@@ -32,7 +32,7 @@ export default function Button(props: {
   return (
     <a
       id={props.id}
-      class={["uf-btn uf-btn-cta", props.class]}
+      class={["uf-btn cta-text", props.class]}
       data-look={lookOf(props)}
       data-size={props.size === "Small" ? "small" : undefined}
       data-full={props.fullWidth ? "" : undefined}

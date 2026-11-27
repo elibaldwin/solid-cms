@@ -41,7 +41,7 @@ const onThisSite = (url: string | undefined) => Boolean(url && url.startsWith("/
 function ButtonFace(props: { button: CardButton; prop: string }) {
   const icon = () => (props.button.iconPosition && props.button.iconPosition !== "None" && buttonIcon(props.button.iconName, "Small") ? props.button.iconPosition : undefined);
   return (
-    <span class="uf-btn uf-btn-cta uf-button-card-btn" data-look={lookOf(props.button)} data-size="small" data-icon={icon() === "Alone" ? "alone" : undefined}>
+    <span class="uf-btn cta-text uf-button-card-btn" data-look={lookOf(props.button)} data-size="small" data-icon={icon() === "Alone" ? "alone" : undefined}>
       <Show when={icon() === "Left" || icon() === "Alone"}>
         <ButtonIcon name={props.button.iconName} size="Small" />
       </Show>

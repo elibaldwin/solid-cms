@@ -40,6 +40,7 @@ export default function JumpToButton(props: { includeH2?: boolean; includeH3?: b
             {(heading) => (
               <li>
                 <a
+                  class="body-sm"
                   href={`#${heading.id}`}
                   onClick={() => {
                     if (root) root.open = false;

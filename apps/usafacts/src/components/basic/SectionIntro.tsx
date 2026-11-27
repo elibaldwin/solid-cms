@@ -28,7 +28,7 @@ export default function SectionIntro(props: { preHeading?: string; title?: strin
               {props.title}
             </h2>
             <Show when={props.description?.trim()}>
-              <p class="uf-section-intro-description" data-cms-edit={editable("description")}>
+              <p class="uf-section-intro-description body-lg" data-cms-edit={editable("description")}>
                 {props.description}
               </p>
             </Show>

@@ -9,7 +9,7 @@ export default function AnchorScrollButton(props: { label?: string; anchorId?: s
   return (
     <a
       id={props.id}
-      class={["uf-btn uf-btn-cta uf-anchor-jump", props.class]}
+      class={["uf-btn cta-text uf-anchor-jump", props.class]}
       data-look={props.style === "secondary" ? "outline" : undefined}
       href={publicHref(props.anchorId ? `#${props.anchorId}` : undefined)}
       data-floating={props.floating ? "" : undefined}

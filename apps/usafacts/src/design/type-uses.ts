@@ -8,36 +8,28 @@ export type TypeUse = string | { selector: string; only: readonly string[]; at?:
 const RICH = ":where(.cms-rich-text, .uf-rich-text)";
 
 /**
- * Rules that take part of a style, as they did before the classes: a button's cta-text size and weight, a caption's size
- * and line height. Kept as they were (SHARE-2), each one to set against live's own when its part is next worked on.
+ * Rules that take part of a style, each set against live's markup (M48). Where live gives the whole style, the element
+ * carries the class instead, as live's does.
  */
 const partial: Readonly<Record<string, readonly TypeUse[]>> = {
+  // Live's .button class: cta-text's 14 px at 500, on its own 145% line. Live's Button component adds cta-text after it.
   "cta-text": [
-    { selector: ".uf-button", only: ["font-size","font-weight"] },
-    { selector: ".uf-callout-more", only: ["font-size","font-weight"] },
-    { selector: ".uf-filter", only: ["font-size","font-weight"] },
-    { selector: ".uf-icw-step", only: ["font-size","font-weight"] },
-    { selector: ".uf-btn", only: ["font-size","font-weight"] },
-    { selector: ".uf-btn.uf-btn-cta", only: ["line-height"] },
-    { selector: ".uf-subscribe", only: ["font-size","font-weight"], at: "lg" },
+    { selector: ".uf-btn", only: ["font-size", "font-weight"] },
+    // The footer's "button button-primary", the callout's phone-only "button button-secondary", the topic filters'
+    // "button button-secondary", the header's Subscribe ("button button-primary"): .button, no cta-text.
+    { selector: ".uf-button", only: ["font-size", "font-weight"] },
+    { selector: ".uf-callout-more", only: ["font-size", "font-weight"] },
+    { selector: ".uf-filter", only: ["font-size", "font-weight"] },
+    { selector: ".uf-subscribe", only: ["font-size", "font-weight"], at: "lg" },
+    // No page in the kept copy draws the interactive chart wrapper: drawn as .button is.
+    { selector: ".uf-icw-step", only: ["font-size", "font-weight"] },
   ],
-  "body-sm": [
-    { selector: ".uf-jump a", only: ["font-size","font-weight","letter-spacing"] },
-    { selector: ".uf-spotlight-caption", only: ["font-size","line-height"] },
-    { selector: ".uf-headline-explore", only: ["font-size"] },
-    { selector: ".uf-jump-to a", only: ["font-size","font-weight","letter-spacing"] },
-  ],
+  // The headline's Explore is Tailwind's text-sm (14 px on 20 px) and font-medium, not a type style: body-sm's size.
+  "body-sm": [{ selector: ".uf-headline-explore", only: ["font-size"] }],
+  // Rich text with overrideBodyStyle and no class: the page's own 16 px on 1.5 at 400, body-md's size and line height.
   "body-md": [
-    { selector: ".uf-mention-quote", only: ["font-size","line-height"] },
-    { selector: ".uf-scrolly-body", only: ["font-size","line-height","letter-spacing"] },
-  ],
-  "eyebrow": [
-    { selector: ".uf-callout-pre", only: ["font-family","font-size","font-weight","line-height"] },
-    { selector: ".uf-guide-tile-eyebrow", only: ["font-family","font-size","font-weight","line-height"] },
-    { selector: ".uf-viz-lab-tag", only: ["font-family","font-size","font-weight","line-height"] },
-  ],
-  "body-lg": [
-    { selector: ".uf-section-intro-description", only: ["font-size","font-weight","letter-spacing"] },
+    { selector: ".uf-mention-quote", only: ["font-size", "line-height"] },
+    { selector: ".uf-scrolly-body", only: ["font-size", "line-height", "letter-spacing"] },
   ],
 };
 

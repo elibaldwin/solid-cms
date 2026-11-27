@@ -100,9 +100,9 @@ export default function AssetList(props: Props) {
           <div class="uf-asset-list-buttons">
             <For each={buttons()}>
               {(button) => (
-                <Show when={button.variant === "Dropdown" && (button.options?.length ?? 0) > 0} fallback={<AssetLink option={button} class="uf-btn uf-btn-cta uf-asset-list-button" look="outline" />}>
+                <Show when={button.variant === "Dropdown" && (button.options?.length ?? 0) > 0} fallback={<AssetLink option={button} class="uf-btn cta-text uf-asset-list-button" look="outline" />}>
                   <details class="uf-asset-menu">
-                    <summary class="uf-btn uf-btn-cta uf-asset-list-button" data-look="outline" data-size="small">
+                    <summary class="uf-btn cta-text uf-asset-list-button" data-look="outline" data-size="small">
                       {button.label}
                       <Icon name="arrow-down-16" class="uf-btn-icon" />
                     </summary>

@@ -53,7 +53,7 @@ export default function SpotlightArticle(props: { page?: unknown; chart?: unknow
         </span>
         <span class="uf-spotlight-chart">
           <Show when={caption()}>
-            <span class="uf-spotlight-caption">{caption()}</span>
+            <span class="uf-spotlight-caption body-sm">{caption()}</span>
           </Show>
           <Show when={props.chartImage} fallback={<Show when={datawrapperImage(chart())}>{(url) => <img class="uf-spotlight-image" src={url()} alt="" loading="lazy" />}</Show>}>
             <Image class="uf-spotlight-image" asset={props.chartImage} alt="" sizes="(min-width: 64rem) 32rem, 100vw" />

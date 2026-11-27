@@ -24,7 +24,7 @@ export default function FeaturedVisualization(props: { image?: ImageAsset; url?:
         </Show>
       </div>
       <Show when={href()}>
-        <span class="uf-btn uf-btn-cta uf-featured-viz-button" data-look="black" data-full="" data-place="below">
+        <span class="uf-btn cta-text uf-featured-viz-button" data-look="black" data-full="" data-place="below">
           <span data-cms-edit={editable("buttonText")}>{label()}</span>
           <Icon name="arrow-right-full" class="uf-btn-icon" />
         </span>
@@ -42,7 +42,7 @@ export default function FeaturedVisualization(props: { image?: ImageAsset; url?:
     >
       <a id={props.id} class={["uf-featured-viz", props.class]} href={publicHref(href())} aria-label={name()}>
         {card()}
-        <span class="uf-btn uf-btn-cta uf-featured-viz-button" data-look="black" data-place="corner" aria-hidden="true">
+        <span class="uf-btn cta-text uf-featured-viz-button" data-look="black" data-place="corner" aria-hidden="true">
           {label()}
           <Icon name="arrow-right-full" class="uf-btn-icon" />
         </span>

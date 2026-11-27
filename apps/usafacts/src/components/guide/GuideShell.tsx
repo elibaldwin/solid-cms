@@ -105,7 +105,7 @@ export default function GuideShell(props: { fields: Record<string, unknown>; que
                 <For each={sections()}>
                   {(section) => (
                     <li>
-                      <a href={`#${section.anchor}`}>{section.title}</a>
+                      <a class="body-sm" href={`#${section.anchor}`}>{section.title}</a>
                     </li>
                   )}
                 </For>

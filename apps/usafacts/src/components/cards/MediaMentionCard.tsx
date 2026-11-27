@@ -44,7 +44,7 @@ export default function MediaMentionCard(props: { newsOutletName?: string; newsO
         </Show>
       </div>
       <Show when={props.usafactsArticleUrl}>
-        <a class="uf-btn uf-btn-cta uf-mention-cta" data-look="primary" data-size="small" href={publicHref(props.usafactsArticleUrl)} target="_blank" rel="noreferrer">
+        <a class="uf-btn cta-text uf-mention-cta" data-look="primary" data-size="small" href={publicHref(props.usafactsArticleUrl)} target="_blank" rel="noreferrer">
           <span data-cms-edit={editable("ctaButtonText")}>{props.ctaButtonText?.trim() || "See our data"}</span>
         </a>
       </Show>

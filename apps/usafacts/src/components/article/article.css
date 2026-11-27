@@ -171,7 +171,6 @@
   color: var(--color-primary-on-dark);
   /* The live tag's -0.56 px is off the type scale (TOK-4). */
   letter-spacing: -0.035rem;
-  text-transform: uppercase;
   text-decoration: none;
 }
 .uf-viz-banner-title,
@@ -427,7 +426,6 @@
   display: block;
   padding: var(--spacing-XXS) var(--spacing-XS);
   text-decoration: none;
-  line-height: 150%;
 }
 /* The menu is white wherever the button is, its items black, as live's dropdown, in a dark band too. */
 .uf-jump-to-block .uf-jump-to ul li a:is(:link, :visited, *) {
