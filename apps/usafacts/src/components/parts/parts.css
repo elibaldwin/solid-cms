@@ -330,16 +330,16 @@ summary.uf-archive-head:hover .uf-archive-title > span {
   color: var(--color-primary-on-white);
   text-decoration: none;
 }
-/* As live's list-item-link: the rule above turns black under the pointer or focus, with the arrow showing. */
-a.uf-archive-item {
-  transition: border-color 0.3s ease-in-out;
+/* A link is live's list-item-link with its rule on top (archive-card.tsx: border-b-0 border-t). Live's sit in a div,
+   so the last card's aren't a list's last row: their rule stays at rest. */
+a.uf-archive-item.uf-list-link {
+  border-bottom-width: 0;
 }
-a.uf-archive-item:is(:hover, :focus-visible) {
-  border-top-color: var(--palette-black);
+.uf-archive-card > a.uf-list-link {
+  border-color: var(--color-hairline-on-white);
 }
-a.uf-archive-item:focus-visible {
-  outline: var(--focus-outline-width) dashed var(--color-secondary-on-white);
-  outline-offset: var(--focus-outline-offset);
+.uf-archive-card > a.uf-list-link:is(:hover, :focus-visible) {
+  border-color: var(--palette-black);
 }
 .uf-archive-date {
   margin-bottom: var(--spacing-base-M);

@@ -24,7 +24,7 @@ export default function GuidesList(props: { heading: string; guides: readonly Gu
           <For each={guides()}>
             {(guide) => (
               <li>
-                <a class="uf-guide-card" href={guide.path}>
+                <a class="uf-guide-card uf-list-link" href={guide.path}>
                   <span class="uf-guide-card-main">
                   <span class="uf-guide-card-image">
                     <Image asset={imageOf(guide.cardImage)} alt="" ratio="5:4" sizes="(min-width: 768px) 14rem, 11rem" />

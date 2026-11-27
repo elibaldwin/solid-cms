@@ -138,3 +138,27 @@ a {
   margin: 0;
   overflow-wrap: anywhere;
 }
+
+/*
+ * Live's list-item-link (SHARE-5, tailwind.config.ts): a list's row under a hairline that turns black under the pointer
+ * and on focus, a grey dashed outline on focus, and the last row's rule clear until the pointer is on it.
+ */
+.uf-list-link {
+  border-bottom: 1px solid var(--color-hairline-on-white);
+  outline-color: var(--color-secondary-on-white);
+  outline-offset: var(--focus-outline-offset);
+  transition: border-color 0.3s ease-in-out;
+}
+.uf-list-link:is(:hover, :focus-visible) {
+  border-color: var(--palette-black);
+}
+.uf-list-link:focus-visible {
+  outline-width: var(--focus-outline-width);
+  outline-style: dashed;
+}
+li:last-of-type > .uf-list-link {
+  border-color: transparent;
+}
+li:last-of-type > .uf-list-link:hover {
+  border-color: var(--palette-black);
+}

@@ -208,36 +208,24 @@
   padding: 0;
   list-style: none;
 }
-/* As live's list-item-link: a hairline underneath that turns black under the pointer and on focus (the last one's
-   clear at rest), the arrow stepping on, and a grey dashed outline on focus. */
+/* A list-item-link (.uf-list-link), as live's, the arrow stepping on under the pointer. */
 .uf-guide-card {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--spacing-S);
   padding-bottom: var(--spacing-M);
-  border-bottom: 1px solid var(--color-hairline-on-white);
   color: var(--color-primary-on-white);
   text-decoration: none;
-  transition: border-color 0.3s ease-in-out;
 }
 /* Live's fenceposts (guide-card.module.css): the last card's space under it is pulled in, S, and XXS from md. */
 li:last-of-type > .uf-guide-card {
   margin-bottom: calc(-1 * var(--spacing-S));
-  border-bottom-color: transparent;
 }
 @media (--breakpoint-md) {
   li:last-of-type > .uf-guide-card {
     margin-bottom: calc(-1 * var(--spacing-XXS));
   }
-}
-.uf-guide-card:is(:hover, :focus-visible),
-li:last-of-type > .uf-guide-card:hover {
-  border-bottom-color: var(--palette-black);
-}
-.uf-guide-card:focus-visible {
-  outline: var(--focus-outline-width) dashed var(--color-secondary-on-white);
-  outline-offset: var(--focus-outline-offset);
 }
 .uf-guide-card-image {
   flex: none;

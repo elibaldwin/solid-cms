@@ -209,16 +209,8 @@
   display: flex;
   gap: var(--spacing-S);
   padding: var(--spacing-M) 0;
-  border-bottom: 1px solid var(--color-hairline-on-white);
   color: var(--color-primary-on-white);
   text-decoration: none;
-  transition: border-color 0.15s;
-}
-.uf-page-items > li:last-child .uf-page-item {
-  border-bottom: 0;
-}
-.uf-page-item:hover {
-  border-color: var(--color-button-dark);
 }
 .uf-page-item-media {
   background: var(--color-background-medium);

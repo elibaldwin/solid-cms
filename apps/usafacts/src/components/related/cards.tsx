@@ -157,7 +157,7 @@ export function PageCards(props: { cards: readonly PageCard[]; tile: Tile; carou
           <For each={props.cards}>
             {(card) => (
               <li class="uf-index-item" data-f={matches(card)}>
-                <a class="uf-page-item" href={card.path}>
+                <a class="uf-page-item uf-list-link" href={card.path}>
                   <Thumb card={card} class="uf-page-item-media" sizes="6.25rem" />
                   <span class="uf-page-item-text">
                     <span class="uf-page-item-title display-4">{card.title}</span>
