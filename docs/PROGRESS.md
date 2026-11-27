@@ -131,6 +131,7 @@ M48 (GRID-1 to GRID-6, v8.25 and v8.26, 2026-11-26): one LayoutGrid and GridItem
 - What live builds without its grid, and so is left off it here: the header (its search dialog is on it), the page banner (page-banner.tsx), the basic page's shell, the home headline. Live builds CTA Carousel and Geo Based Related Pages on it; here both are placeholders that draw nothing. The fallback page for a type with no shell isn't a live page. Live's modals are on it (modal.tsx, floating-modal.tsx); the dialogs move with SHARE-3.
 
 - MATCH-4, MATCH-5, MATCH-7, MATCH-8: done at M46's end (see its line above); M46's table is saved. The side-by-side is redone at v8's end, or when the owner asks.
+- PROSE-1, PROSE-2, PROSE-3, PROSE-4, PROSE-5: new in v8.36 (2026-11-26), M48, with one import, before the save. Stored white space between blocks draws as live's, an empty styled paragraph draws nothing, a pasted code block has its own look, the other dropped inline styles are counted, and live's scrollytelling fault isn't copied; not started.
 - FID-19: new in v8.24 (2026-11-26), M48. What FID-18 lists is scored; not started.
 - GRID-1, GRID-2, GRID-3, GRID-4, GRID-5: new in v8.25 (2026-11-26), M48, before the remaining gaps. One layout grid component, as the live site's; not started.
 - GRID-6: new in v8.26 (2026-11-26), M48. The answer and explainer shells draw the banner from page fields; not started.
