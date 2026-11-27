@@ -18,6 +18,8 @@ interface Props {
   ctaText?: string;
   ctaUrl?: string;
   buttonText?: string;
+  showButton?: boolean;
+  buttonUrl?: string;
   image?: ImageAsset;
   color?: string;
   localized?: boolean;
@@ -43,11 +45,11 @@ function Text(props: { class: string; prop: string; doc?: RichTextValue }) {
 }
 
 /** The card as a link to its page when it has one, else a box. */
-function Surface(props: { card: Props; kind: string; children: JSX.Element }) {
+function Surface(props: { card: Props; kind: string; button: boolean; children: JSX.Element }) {
   const color = () => (props.kind === "Colorful" && COLORS.has(props.card.color ?? "") ? props.card.color!.toLowerCase() : undefined);
   return (
     <Show
-      when={props.card.url && props.kind !== "Prompt"}
+      when={props.card.url && props.kind !== "Prompt" && !props.button}
       fallback={
         <div id={props.card.id} class={["uf-basic-card", props.card.class]} data-type={props.kind.toLowerCase()} data-color={color()}>
           {props.children}
@@ -77,9 +79,11 @@ function Surface(props: { card: Props; kind: string; children: JSX.Element }) {
 export default function BasicCard(props: Props) {
   const kind = () => (TYPES.has(props.type ?? "") ? props.type! : "Small");
   const numberColor = () => (kind() === "NumberLarge" && NUMBER_COLORS.has(props.numberColor ?? "") ? props.numberColor!.toLowerCase().replace(" ", "-") : undefined);
+  // As live's: a large number card with its button on is a box, and the button the link, once it has its words and its URL.
+  const buttonMode = () => kind() === "NumberLarge" && Boolean(props.showButton);
   const arrow = () => (["Small", "Large", "Colorful"].includes(kind()) && (props.url || (kind() === "Colorful" && props.detail)) ? true : false);
   return (
-    <Surface card={props} kind={kind()}>
+    <Surface card={props} kind={kind()} button={buttonMode()}>
       <Switch
         fallback={
           <>
@@ -103,6 +107,18 @@ export default function BasicCard(props: Props) {
               </Show>
               <Show when={kind() === "Small" && props.localized}>
                 <span class="uf-basic-card-local body-sm">Local data available</span>
+              </Show>
+              <Show when={buttonMode() && props.buttonText?.trim() && props.buttonUrl?.trim()}>
+                <a
+                  class="uf-btn cta-text uf-basic-card-cta"
+                  data-look="primary"
+                  data-size="small"
+                  href={publicHref(props.buttonUrl!.trim())}
+                  target={props.openInNewWindow ? "_blank" : undefined}
+                  rel={props.openInNewWindow ? "noopener" : undefined}
+                >
+                  <span data-cms-edit={editable("buttonText")}>{props.buttonText}</span>
+                </a>
               </Show>
             </div>
             <Show when={arrow()}>

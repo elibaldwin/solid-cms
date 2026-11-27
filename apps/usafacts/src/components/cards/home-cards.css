@@ -39,7 +39,6 @@
   display: block;
   width: 100%;
   color: var(--fancy-bg);
-  transform-origin: bottom;
   transition: transform 0.3s ease-in-out;
 }
 /* Live's: bottom-[7%] right-[5%] of the art, 36% wide. */

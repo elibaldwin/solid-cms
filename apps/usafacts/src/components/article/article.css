@@ -43,10 +43,10 @@
   .uf-article[data-variant="wide"] .uf-article-body > * {
     grid-column: 4 / 10;
   }
-  .uf-article[data-variant="wide"] .uf-article-body > :is(.uf-quote, .uf-card-lockup, .uf-nl-inline, .uf-article-related) {
+  .uf-article[data-variant="wide"] .uf-article-body > :is(.uf-quote, .uf-card-lockup-block, .uf-nl-inline, .uf-article-related) {
     grid-column: 4 / -1;
   }
-  .uf-article[data-variant="wide"] .uf-article-body > :is(.uf-quote, .uf-card-lockup, .uf-nl-inline) {
+  .uf-article[data-variant="wide"] .uf-article-body > :is(.uf-quote, .uf-card-lockup-block, .uf-nl-inline) {
     margin-left: calc(-1 * var(--spacing-L));
   }
   .uf-article[data-variant="wide"] .uf-article-body > aside {

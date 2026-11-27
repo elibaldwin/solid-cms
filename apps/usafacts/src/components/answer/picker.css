@@ -6,7 +6,6 @@
  */
 .uf-picker {
   --picker-shade: var(--banner-picker, var(--color-shim));
-  margin-inline: var(--spacing-base-M);
   padding: 0;
   border: 0;
   color: inherit;
@@ -29,14 +28,20 @@
   outline: var(--focus-outline-width) dashed currentColor;
   outline-offset: var(--focus-outline-offset);
 }
-/* The last word and the chevron are one box, as live's: they stay together, and the words before them wrap. */
+/* As live's (picker-title.tsx): each run of words 4 px in from the shade's ends (mx-base-M); the last word and the
+   chevron one box, centred on each other (inline-flex items-center gap-base-S), so they stay together and the words
+   before them wrap. */
+.uf-picker > span {
+  margin-inline: var(--spacing-base-M);
+}
 .uf-picker-last {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-base-S);
   white-space: nowrap;
 }
 .uf-picker-open {
   display: inline-flex;
-  margin-left: var(--spacing-base-S);
   padding: 0;
   border: 0;
   background: none;

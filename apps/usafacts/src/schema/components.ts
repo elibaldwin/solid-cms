@@ -516,8 +516,10 @@ export const imported = [
       buttonText: f.text({
         help: "Shown on a button at the bottom of the card when a URL is set",
         default: "Read more",
-        showIf: { field: "type", equals: "Stripe" },
+        showIf: { field: "type", in: ["Stripe", "NumberLarge"] },
       }),
+      showButton: f.boolean({ label: "Show button", showIf: { field: "type", equals: "NumberLarge" } }),
+      buttonUrl: f.text({ label: "Button URL", showIf: { field: "type", equals: "NumberLarge" } }),
       description: f.richText({
         headings: [1, 2, 3, 4, 5, 6],
         colors: "palette",

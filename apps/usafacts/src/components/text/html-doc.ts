@@ -1,5 +1,6 @@
 // Text the import keeps as the editor's HTML (a header's description, a page's methodology), as a rich text document:
-// its paragraphs, its lists and its links. Spans and their colors are the text's own and go.
+// its paragraphs, its lists and its links. Spans and their colors are the text's own and go. An empty paragraph (the
+// editor's <p><br></p>) stays, a blank line as live draws it.
 
 type Inline = { type: "text"; text: string; marks?: { type: "link"; attrs: { href: string } }[] };
 type Paragraph = { type: "paragraph"; content: Inline[] };
@@ -48,7 +49,7 @@ export function htmlDoc(html: unknown): HtmlDoc | undefined {
         return each ? [{ type: "listItem" as const, content: [each] }] : [];
       });
       if (items.length) content.push({ type: block[1].toLowerCase() === "ol" ? "orderedList" : "bulletList", content: items });
-    } else loose(block[3]!);
+    } else content.push(paragraph(block[3]!) ?? { type: "paragraph", content: [] });
   }
   loose(html.slice(at));
   return content.length ? { type: "doc", content } : undefined;

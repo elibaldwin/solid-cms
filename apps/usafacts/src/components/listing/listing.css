@@ -4,7 +4,6 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 0 var(--spacing-XXS);
-  height: 100%;
   border-top: 1px solid var(--color-hairline-on-white);
   color: var(--color-primary-on-white);
   text-decoration: none;
