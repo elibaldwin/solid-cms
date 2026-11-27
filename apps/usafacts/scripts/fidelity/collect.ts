@@ -109,6 +109,17 @@ export interface CollectOptions {
   standIns?: string;
 }
 
+/**
+ * Runs in the page: whether nothing is part way through a change that ends, a crossfade or a slide, so a page that
+ * moves on a timer (the rotating headline) is read between its steps on both sides. Endless motion doesn't count.
+ */
+export function settled(): boolean {
+  return !document.getAnimations().some((animation) => {
+    const iterations = animation.effect?.getTiming().iterations ?? 1;
+    return animation.playState === "running" && Number.isFinite(iterations);
+  });
+}
+
 export function collect(options: CollectOptions): Collected {
   const round = (value: number) => Math.round(value * 10) / 10;
   const boxOf = (rect: DOMRect): Box => [round(rect.left + scrollX), round(rect.top + scrollY), round(rect.width), round(rect.height)];

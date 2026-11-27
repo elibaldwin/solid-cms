@@ -9,7 +9,7 @@ import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { fidelitySample } from "../src/fidelity-sample";
 import type { SamplePage } from "../src/sample";
-import { collect, type Collected, type CollectOptions } from "./fidelity/collect";
+import { collect, settled, type Collected, type CollectOptions } from "./fidelity/collect";
 import { readSideways } from "./fidelity/sideways";
 import { chartShotsFile, shootCharts } from "./fidelity/charts";
 import { measureInteractions } from "./fidelity/interact";
@@ -172,6 +172,7 @@ async function measureSide(context: BrowserContext, url: string, side: "live" | 
       page,
       url,
       async (width) => {
+        await page.waitForFunction(settled, undefined, { timeout: 4_000, polling: 100 }).catch(() => {});
         const collected: Collected = await timed(`${side}: collect`, () => page.evaluate(collect, collectOptions));
         if (width === 390) collected.sideways = await page.evaluate(readSideways);
         if (side === "live") collected.controls = await page.evaluate(listControls, { states: STATES.map(({ name, live }) => ({ name, live })), leftOut: LEFT_OUT.map(({ name, live }) => ({ name, live })) });

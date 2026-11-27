@@ -40,6 +40,12 @@
   justify-content: center;
   column-gap: var(--spacing-XS);
 }
+/* On a phone, as live's: each line 16 px taller than its type (calc(1em + 16px)). */
+@media not (--breakpoint-md) {
+  .uf-headline-line {
+    line-height: calc(1em + var(--spacing-XXS));
+  }
+}
 .uf-headline-line mark {
   padding-inline: var(--spacing-base-S);
   background: transparent;
