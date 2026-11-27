@@ -147,7 +147,7 @@ export function createRenderer<Globals>(options: SiteRendererOptions<Globals>) {
   // The editor's theme, on the document before anything paints (NAV-3): the one this browser last used, and for
   // "system" the system's, with the host's accent for it. The editor then reads the user's own, as it always has.
   const themes = JSON.stringify({ light: themeProperties(branding, "light"), dark: themeProperties(branding, "dark") });
-  const editorTheme = `(function(){var p;try{p=localStorage.getItem("cms-theme")}catch(e){}var s=p==="dark"||(p==="system"&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";var r=document.documentElement;r.setAttribute("data-cms-theme",s);var v=${themes}[s];for(var k in v)r.style.setProperty(k,v[k]);})();`;
+  const editorTheme = `(function(){var p;try{p=localStorage.getItem("cms-theme")}catch(e){}var s=p==="dark"||(p==="system"&&matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";var r=document.documentElement;r.setAttribute("data-cms-theme",s);var v=${themes}[s];for(var k in v)r.style.setProperty(k,v[k]);try{var g=JSON.parse(localStorage.getItem("cms-nav-folded")||"[]");if(g.length){var t=document.createElement("style");t.textContent=g.map(function(n){return '[data-cms-frame] [data-nav-group="'+CSS.escape(n)+'"] .cms-nav-group-items{display:none}'}).join("");document.head.appendChild(t)}}catch(e){}})();`;
   const blocksOf = options.blocks ?? ((result: PageResult<Globals>) => result.page?.blocks ?? []);
   const metaOf = options.meta ?? defaultMeta;
   // The page's own styles are what its preview has too; the rest are kept apart, in a stylesheet of their own.

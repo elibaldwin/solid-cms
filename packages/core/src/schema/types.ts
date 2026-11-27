@@ -13,14 +13,24 @@ export interface TypeDef<Name extends string = string, Fields extends FieldMap =
   readonly label?: string;
   /** What the editor shows beside an entry of this type, as `lucide` exports an icon (`@cms/ui/icons`). */
   readonly icon?: IconData;
+  /** The heading the editor's side navigation lists the type under (GROUP-1). The config's `editor.typeGroups` orders them. */
+  readonly group?: string;
 }
 
 export function type<const Name extends string, Fields extends FieldMap>(
   name: Name,
   fields: Fields,
-  options: { singleton?: boolean; renamedFrom?: string; label?: string; icon?: IconData } = {},
+  options: { singleton?: boolean; renamedFrom?: string; label?: string; icon?: IconData; group?: string } = {},
 ): TypeDef<Name, Fields> {
-  return { name, fields, singleton: options.singleton ?? false, renamedFrom: options.renamedFrom, ...(options.label ? { label: options.label } : {}), ...(options.icon ? { icon: options.icon } : {}) };
+  return {
+    name,
+    fields,
+    singleton: options.singleton ?? false,
+    renamedFrom: options.renamedFrom,
+    ...(options.label ? { label: options.label } : {}),
+    ...(options.icon ? { icon: options.icon } : {}),
+    ...(options.group ? { group: options.group } : {}),
+  };
 }
 
 const menuItem = { label: f.text({ required: true }), to: f.link({ required: true }) };

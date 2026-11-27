@@ -283,6 +283,11 @@ export interface EditorSettings {
    * declare it. Groups no entry names follow, in the order they first appear.
    */
   insert?: readonly InsertGroup[];
+  /**
+   * The order of the side navigation's groups of types (GROUP-1), by the names the types declare as their `group`.
+   * Groups it doesn't name follow, in the order their first type appears; types with no group come before them all.
+   */
+  typeGroups?: readonly string[];
 }
 
 export interface InsertGroup {

@@ -1,13 +1,13 @@
 import { ASSET_TYPE } from "@cms/core";
 import { Button, Icon, Menu, fullText, type IconNode, type MenuItem } from "@cms/ui";
 import type { JSX } from "@solidjs/web";
-import { ChevronsUpDown, LayoutTemplate, LogOut, Monitor, Moon, Palette, Sun } from "@cms/ui/icons";
+import { ChevronRight, ChevronsUpDown, LayoutTemplate, LogOut, Monitor, Moon, Palette, Sun } from "@cms/ui/icons";
 import { For, Show, createEffect, createSignal } from "solid-js";
 import type { PageSummary } from "../api";
 import { CommandPalette, ShortcutsDialog, type Command } from "./CommandPalette";
 import { useEnv } from "./env";
 import { editorKeys, keysOf } from "./keys";
-import { navItems, REDIRECTS, SCHEDULED } from "./frame";
+import { NAV_FOLDED_KEY, navGroups, REDIRECTS, SCHEDULED } from "./frame";
 import { typeListLabel } from "./labels";
 import { editRegionLabel, regionUrl } from "./regions";
 
@@ -46,7 +46,7 @@ export function AppShell(props: { current: string | null; children: JSX.Element 
       go("Assets", `${env.basePath}/assets`),
       go("Scheduled", `${env.basePath}/scheduled`),
       go("Redirects", `${env.basePath}/redirects`, "old addresses moved pages"),
-      ...structured().map((def) => go(typeListLabel(env.config, def.name), `${env.basePath}/content/${def.name}`, "list content")),
+      ...structured().map((def) => ({ ...go(typeListLabel(env.config, def.name), `${env.basePath}/content/${def.name}`, "list content"), ...(def.group ? { detail: def.group } : {}) })),
       ...pages().map((page) => go(page.title || "Untitled", `${env.basePath}/pages/${encodeURIComponent(page.id)}`, page.path)),
       // A layout region is selected on the page last opened that draws it, or else the home page (REGION-4).
       ...[...env.config.regions.values()].map(
@@ -84,6 +84,27 @@ export function AppShell(props: { current: string | null; children: JSX.Element 
       </span>
     </a>
   );
+  // Which groups of types this person folded (GROUP-2), kept with their preferences; the browser's copy lets the
+  // frame drawn before the editor loads fold them too.
+  const copy = (() => {
+    try {
+      const kept: unknown = JSON.parse(localStorage.getItem(NAV_FOLDED_KEY) ?? "[]");
+      return Array.isArray(kept) ? (kept as string[]) : [];
+    } catch {
+      return [];
+    }
+  })();
+  const folded = (): string[] => {
+    const kept = env.preference("nav.folded");
+    return Array.isArray(kept) ? (kept as string[]) : env.user() ? [] : copy;
+  };
+  createEffect(folded, (names) => {
+    try {
+      localStorage.setItem(NAV_FOLDED_KEY, JSON.stringify(names));
+    } catch {}
+  });
+  const fold = (name: string) => env.setPreference("nav.folded", folded().includes(name) ? folded().filter((each) => each !== name) : [...folded(), name]);
+  const nav = () => navGroups(env.config, env.basePath);
   const account = (): MenuItem[] => [
     { heading: "Theme" },
     { label: "Light", icon: Sun, checked: env.theme() === "light", onSelect: () => env.setTheme("light") },
@@ -100,7 +121,26 @@ export function AppShell(props: { current: string | null; children: JSX.Element 
           <Brand />
         </a>
         <nav class="cms-nav" aria-label="Content">
-          <For each={navItems(env.config, env.basePath)}>{(item) => link(item.href, item.label, item.icon, () => props.current === item.current)}</For>
+          <For each={nav().items}>{(item) => link(item.href, item.label, item.icon, () => props.current === item.current)}</For>
+          <For each={nav().groups}>
+            {(group) => (
+              <div class="cms-nav-group" data-nav-group={group.name}>
+                <h2 class="cms-nav-heading">
+                  <button type="button" class="cms-nav-fold" aria-expanded={folded().includes(group.name) ? "false" : "true"} onClick={() => fold(group.name)}>
+                    <Icon icon={ChevronRight} size="sm" />
+                    <span class="cms-caps cms-truncate" ref={fullText()}>
+                      {group.name}
+                    </span>
+                  </button>
+                </h2>
+                <Show when={!folded().includes(group.name)}>
+                  <div class="cms-nav-group-items">
+                    <For each={group.items}>{(item) => link(item.href, item.label, item.icon, () => props.current === item.current)}</For>
+                  </div>
+                </Show>
+              </div>
+            )}
+          </For>
         </nav>
         <Menu
           label="Account"

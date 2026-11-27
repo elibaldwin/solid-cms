@@ -28,9 +28,51 @@ test("EDIT-11: a list view searches, sorts and pages through the server query", 
   await expect(rows.first()).toContainText("Water bottle");
   await expect(count).toHaveText("1–1 of 1");
 
-  // The navigation lists every structured type, and none of the page types.
+  // The navigation lists every structured type, and none of the page types: those with no group first, then each group's.
   // Each list is named in the plural; the site's settings, one entry, as they are.
-  await expect(page.getByRole("navigation", { name: "Content" }).getByRole("link")).toHaveText(["Pages", "Assets", "Scheduled", "Redirects", "Categories", "Products", "Authors", "Notices", "Blog posts", "Menus", "Fragments", "Site settings"]);
+  await expect(page.getByRole("navigation", { name: "Content" }).getByRole("link")).toHaveText(["Pages", "Assets", "Scheduled", "Redirects", "Notices", "Menus", "Fragments", "Site settings", "Authors", "Blog posts", "Categories", "Products"]);
+});
+
+test("GROUP-2: the navigation shows each group under a heading that folds, remembered for the person, and the palette names a type's group", async ({ page }) => {
+  // As the designer, so what they fold isn't what the other specs, as the admin, find folded.
+  await page.context().request.post("/admin/login", { form: { username: "designer", password: "designer" } });
+  const call = (name: string, args: unknown[]) => page.request.post(`/admin/api/${name}`, { headers: { "x-cms-editor": "1" }, data: { args } });
+  await call("savePreference", ["nav.folded", []]);
+  try {
+    await page.goto("/admin");
+    const nav = page.getByRole("navigation", { name: "Content" });
+    await expect(nav.getByRole("heading")).toHaveText(["Writing", "Shop"]);
+    const shop = nav.getByRole("button", { name: "Shop" });
+    await expect(shop).toHaveAttribute("aria-expanded", "true");
+    await expect(nav.locator('[data-nav-group="Shop"]').getByRole("link")).toHaveText(["Categories", "Products"]);
+    // Every row is one line, under a heading or not.
+    const heights = await nav.locator(".cms-nav-link").evaluateAll((links) => [...new Set(links.map((link) => link.getBoundingClientRect().height))]);
+    expect(heights).toHaveLength(1);
+
+    await shop.click();
+    await expect(shop).toHaveAttribute("aria-expanded", "false");
+    await expect(nav.getByRole("link", { name: "Products" })).toHaveCount(0);
+    await expect.poll(async () => ((await (await call("loadSession", [])).json()) as { value: { preferences: Record<string, unknown> } }).value.preferences["nav.folded"]).toEqual(["Shop"]);
+    // Folded when the editor next opens, in the frame the server draws before it too.
+    await page.addInitScript(() => {
+      new MutationObserver((_, observer) => {
+        const items = document.querySelector('[data-cms-frame] [data-nav-group="Shop"] .cms-nav-group-items');
+        if (!items) return;
+        (window as unknown as { frameShows: boolean }).frameShows = getComputedStyle(items).display !== "none";
+        observer.disconnect();
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await page.reload();
+    await expect(nav.getByRole("button", { name: "Shop" })).toHaveAttribute("aria-expanded", "false");
+    expect(await page.evaluate(() => (window as unknown as { frameShows?: boolean }).frameShows)).toBe(false);
+    await expect(nav.getByRole("link", { name: "Authors" })).toBeVisible();
+
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.getByRole("combobox", { name: "Search commands" }).fill("products");
+    await expect(page.getByRole("listbox", { name: "Commands" }).getByRole("option").first()).toHaveText(/Products\s*Shop/);
+  } finally {
+    await call("savePreference", ["nav.folded", []]);
+  }
 });
 
 test("EDIT-11 and DATA-3: a form made from the schema creates, validates, publishes and deletes; usage blocks deletion", async ({ page }) => {

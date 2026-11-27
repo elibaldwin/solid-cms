@@ -7,7 +7,8 @@ import { seo } from "@cms/seo";
 import { swatchInput } from "./src/plugins/swatch";
 import { Package } from "@cms/ui/icons";
 
-const category = type("category", { name: f.text({ required: true }), slug: f.text({ required: true }) });
+// The side navigation lists the shop's types and the writing's under their own headings (GROUP-1).
+const category = type("category", { name: f.text({ required: true }), slug: f.text({ required: true }) }, { group: "Shop" });
 const product = type("product", {
   name: f.text({ required: true }),
   slug: f.text({ required: true }),
@@ -17,8 +18,8 @@ const product = type("product", {
   category: f.ref(category, { select: { name: true, slug: true }, group: "Selling" }),
   // Related products make sense once a product has a category to be related through.
   related: f.refs("product", { select: { name: true, slug: true }, group: "Selling", showIf: { field: "category", set: true } }),
-}, { icon: Package });
-const author = type("author", { name: f.text({ required: true }), bio: f.multiline() });
+}, { icon: Package, group: "Shop" });
+const author = type("author", { name: f.text({ required: true }), bio: f.multiline() }, { group: "Writing" });
 // When something starts, the day it is for, a spacing from the tokens, and data of any shape: an input of each kind (MODEL-3, EDIT-5).
 const notice = type("notice", { title: f.text({ required: true }), startsAt: f.datetime(), on: f.date(), gap: f.token("spacing"), data: f.json() });
 const blogPost = type("blogPost", {
@@ -28,7 +29,7 @@ const blogPost = type("blogPost", {
   author: f.ref(author, { select: { name: true } }),
   tags: f.array(f.text({ required: true })),
   publishedOn: f.date(),
-});
+}, { group: "Writing" });
 // The site's menus are content: the header's, and any a page shows in a block.
 const menu = menuType();
 // Reusable block trees. The site's footer is one, pointed at from the settings and edited like any other.
@@ -215,6 +216,7 @@ export default defineConfig({
   editor: {
     // The Insert panel's groups in this order, the writing blocks first; the shop's own start folded (INSERT-1, INSERT-4).
     insert: [{ name: "Content", components: ["Heading", "Text", "RichText"] }, { name: "Layout" }, { name: "Interactive" }, { name: "Commerce", folded: true }],
+    typeGroups: ["Writing", "Shop"],
     theme: {
       productName: "Solid Goods",
       logo: "/demo/logo.svg",

@@ -87,6 +87,46 @@
   background: var(--cms-accent-subtle);
   color: var(--cms-accent-text);
 }
+/* A group of types: its heading folds it, and its rows are one line, as every row of the navigation is. */
+.cms-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cms-space-0-5);
+  margin-block-start: var(--cms-space-3);
+}
+.cms-nav-heading {
+  margin: 0;
+  font: inherit;
+}
+.cms-nav-fold {
+  display: flex;
+  align-items: center;
+  gap: var(--cms-space-1);
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: var(--cms-space-1) var(--cms-space-2);
+  border: 0;
+  border-radius: var(--cms-radius-sm);
+  background: none;
+  color: var(--cms-text-muted);
+  text-align: start;
+  cursor: pointer;
+}
+.cms-nav-fold:hover {
+  background: var(--cms-hover);
+}
+.cms-nav-fold .cms-icon {
+  flex: none;
+  transition: transform var(--cms-duration-fast) var(--cms-ease);
+}
+.cms-nav-fold[aria-expanded="true"] .cms-icon {
+  transform: rotate(90deg);
+}
+.cms-nav-group-items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cms-space-0-5);
+}
 .cms-account {
   justify-content: flex-start;
   inline-size: 100%;
@@ -1725,6 +1765,11 @@ button.cms-outline-region[aria-pressed="true"] {
   outline: var(--cms-hairline) solid var(--cms-border-strong);
 }
 .cms-palette-group {
+  color: var(--cms-text-muted);
+  font-size: var(--cms-text-xs);
+}
+.cms-palette-detail {
+  margin-inline-start: var(--cms-space-2);
   color: var(--cms-text-muted);
   font-size: var(--cms-text-xs);
 }

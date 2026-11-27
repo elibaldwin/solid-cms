@@ -197,6 +197,9 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
     }
   }
 
+  const declaredGroups = new Set([...types.values()].map((def) => def.group).filter((group) => group !== undefined));
+  for (const group of input.editor?.typeGroups ?? []) if (!declaredGroups.has(group)) throw new ConfigError(`Type group "${group}" is listed in editor.typeGroups, but no type declares it.`);
+
   const { tokens, darkTokens, tokensAt } = resolveTokens(input.tokens ?? {});
   for (const [from, to] of Object.entries(input.tokenAliases ?? {})) {
     if (!(to in tokens)) throw new ConfigError(`Token alias "${from}" points at unknown token "${to}".`);

@@ -12,13 +12,13 @@ export const types = [
       help: "This is the URL of the agency. By clicking this you should be redirected to the agency's official website",
     }),
     image: f.image({ help: "This should be the logo or a representative image of the agency" }),
-  }),
+  }, { group: "Answer data" }),
   type("authors-list", {
     name: f.text(),
     surname: f.text(),
     email: f.text(),
     authorsList: f.json({ group: "Legacy" }),
-  }),
+  }, { group: "Editorial" }),
   type("category", {
     name: f.text({ help: "Canonical name for this category", required: true }),
     url: f.text({ help: "Url for this category", required: true }),
@@ -35,7 +35,7 @@ export const types = [
     }),
     indexPageFilters: f.array(f.text()),
     indexPageFilterSlugs: f.array(f.text(), { help: "Auto generated do not edit" }),
-  }),
+  }, { group: "Site" }),
   type("dataset", {
     pyriteId: f.text({ label: "Pyrite ID", help: "ID of this item on Databricks Pyrite", required: true }),
     source: f.ref("source", {
@@ -53,7 +53,7 @@ export const types = [
       help: "ISO Date when this dataset has been retrieved, e.g. 2024-05-22T06:49:23.941Z",
       required: true,
     }),
-  }),
+  }, { group: "Answer data" }),
   type("document", {
     title: f.text({ help: "Title of document", required: true }),
     url: f.text({ help: "Source URL of the document", required: true }),
@@ -65,7 +65,7 @@ export const types = [
       help: "The date when this document was published or last updated. If unknown, set an approximate value. It will be releveant when searching content by recency",
       required: true,
     }),
-  }),
+  }, { group: "Editorial" }),
   type("featured-content", {
     title: f.text({ required: true, default: "Featured" }),
     content: f.array(
@@ -87,7 +87,7 @@ export const types = [
       },
     ),
     pcmQuestion: f.text(),
-  }),
+  }, { group: "Editorial" }),
   type("geo-location", {
     name: f.text({
       help: "The display name of this geographic location on the app. This will also be the name of the item in Builder",
@@ -106,12 +106,12 @@ export const types = [
     alternateNames: f.array(f.text(), {
       help: "Alternate names or spellings that can be used to find this GeoLocation using search",
     }),
-  }),
+  }, { group: "Answer data" }),
   type("gold-cpi-table", {
     year: f.text({ label: "Year", required: true }),
     month: f.text({ label: "Month", required: true }),
     cpiValue: f.number({ label: "CPI Value", required: true }),
-  }),
+  }, { group: "Calculator data", label: "Gold CPI table" }),
   type("interactive-video-configuration", {
     videoId: f.text({ label: "YouTube video ID", required: true }),
     desktopVideoId: f.text({
@@ -170,13 +170,13 @@ export const types = [
       default: 2000,
     }),
     isLightboxHidden: f.boolean({ group: "Legacy" }),
-  }),
+  }, { group: "Video" }),
   type("item-cpi-table", {
     year: f.text({ required: true }),
     month: f.text({ required: true }),
     cpi: f.number(),
     name: f.text({ required: true }),
-  }),
+  }, { group: "Calculator data", label: "Item CPI table" }),
   type("newsletter-configuration", {
     name: f.text({ label: "Name" }),
     title: f.text({ label: "Title", required: true }),
@@ -188,7 +188,7 @@ export const types = [
     educator: f.text({ group: "Legacy" }),
     flagship: f.text({ group: "Legacy" }),
     policy: f.text({ group: "Legacy" }),
-  }),
+  }, { group: "Site" }),
   type("question", {
     shortName: f.text({
       label: "Name",
@@ -215,10 +215,10 @@ export const types = [
       select: { name: true },
       help: "Taxonomical secondary category for this question and all children answer pages",
     }),
-  }),
+  }, { group: "Answer data" }),
   type("search-examples", {
     searchTerms: f.array(f.object({ searchTerm: f.text() })),
-  }),
+  }, { group: "Site" }),
   type("source", {
     pyriteId: f.text({ label: "Pyrite ID", help: "ID of this item on the Databricks Pyrite schema" }),
     agency: f.ref("agency", {
@@ -229,7 +229,7 @@ export const types = [
     name: f.text({ help: "Name of the source", required: true }),
     url: f.text({ help: "URL to the website where this source is provided" }),
     explanation: f.multiline({ help: "Explanation to be displayed on why this source is relevant" }),
-  }),
+  }, { group: "Answer data" }),
   type("theme-color", {
     name: f.text({ help: "Canonical name for this theme color", required: true }),
     "20": f.color("palette"),
@@ -244,11 +244,11 @@ export const types = [
     "800": f.color("palette"),
     "900": f.color("palette"),
     "1000": f.color("palette"),
-  }),
+  }, { group: "Site" }),
   type("video-annotation", {
     blocks: f.blocks({ required: true }),
     name: f.text({ help: "Identifying name of the annotation" }),
     inputs: f.json({ group: "Legacy" }),
     state: f.json({ group: "Legacy" }),
-  }),
+  }, { group: "Video" }),
 ];

@@ -11,13 +11,15 @@ export interface Command {
   group: string;
   /** Other words it is found by. */
   keywords?: string;
+  /** Said after the label, quieter: the group a type is listed under, say. */
+  detail?: string;
   shortcut?: string;
   run(): void;
 }
 
 /** Every word of the query, in the label, group or keywords, in any order. */
 const matches = (command: Command, query: string) => {
-  const text = `${command.label} ${command.group} ${command.keywords ?? ""}`.toLowerCase();
+  const text = `${command.label} ${command.group} ${command.detail ?? ""} ${command.keywords ?? ""}`.toLowerCase();
   return query
     .toLowerCase()
     .split(/\s+/)
@@ -87,7 +89,10 @@ export function CommandPalette(props: { open: boolean; commands: () => Command[]
                 onClick={() => run(command)}
               >
                 <span class="cms-palette-group">{command.group}</span>
-                <span class="cms-palette-label">{command.label}</span>
+                <span class="cms-palette-label">
+                  {command.label}
+                  <Show when={command.detail}>{(detail) => <span class="cms-palette-detail">{detail()}</span>}</Show>
+                </span>
                 <Show when={command.shortcut}>{(keys) => <kbd>{keys()}</kbd>}</Show>
               </li>
             )}
