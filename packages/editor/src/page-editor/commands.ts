@@ -43,6 +43,9 @@ export interface PageActions {
     /** Asks before discarding (UNDO-1) or unpublishing (UNDO-4), saying what goes. */
     discarding(): void;
     unpublishing(): void;
+    /** What the draft changes (DIFF-1); reviewing, with Publish beside the list (DIFF-7). */
+    changes(): void;
+    reviewing(): void;
     leftTab(tab: "outline" | "insert"): void;
     rightTab(tab: "page"): void;
   };
@@ -90,6 +93,8 @@ export function pageMenu(actions: PageActions): MenuItem[] {
   const state = session.state;
   const fragment = actions.isFragment();
   return [
+    { label: "See what changed", disabled: !state.published || !state.draft, onSelect: () => actions.show.changes() },
+    { label: "Review and publish…", onSelect: () => actions.show.reviewing() },
     // A pending save goes first, so the dialog speaks of the draft as it is.
     { label: "Discard draft…", disabled: !state.published || !state.draft, onSelect: () => void session.settle().then(() => actions.show.discarding()) },
     { label: "Unpublish…", disabled: !state.published, onSelect: () => actions.show.unpublishing() },
@@ -112,6 +117,8 @@ export function pageCommands(actions: PageActions): Command[] {
   return [
     { id: "publish", group: "Action", label: "Publish", run: () => actions.publish() },
     { id: "save", group: "Action", label: "Save draft", run: () => void session.save() },
+    { id: "changes", group: "Action", label: "See what changed", keywords: "diff compare", run: () => actions.show.changes() },
+    { id: "review", group: "Action", label: "Review and publish…", run: () => actions.show.reviewing() },
     { id: "undo", group: "Action", label: "Undo", shortcut: keysOf("undo"), run: () => session.undo() },
     { id: "redo", group: "Action", label: "Redo", shortcut: keysOf("redo"), run: () => session.redo() },
     { id: "schedule", group: "Action", label: "Schedule…", run: () => void session.save().then(() => actions.show.scheduling()) },

@@ -32,6 +32,7 @@ export {
 export { page, region, regionBlock, regionFragmentId, regionInstance, regionOfFragment, regionsOf, ConfigError, type RegionDef, type ViewportPreset, type InsertGroup, type AccessContext, type AccessRule, type CmsConfig, type CmsPlugin, type CmsUser, type HookContext, type TokenGroup, type TemplateBlock } from "./schema/config";
 export { ANCHOR, validateEntry, validateBlocks, isValidationError, ValidationError, type Issue } from "./content/validate";
 export { FRAGMENT, FRAGMENT_SEP, FRAGMENT_SLOT, FRAGMENT_TYPE, walkBlocks, type Block } from "./schema/blocks";
+export { diffEntry, type Change, type ChangeValue, type FieldChange, type WordPart } from "./content/diff";
 export { expandFragments, fragmentIdOf, fragmentRoots, isUnset, overrideFor, overridesOf, styleParamField, withOverrides, STYLE_PARAM, STYLE_PARAM_PROPERTIES, type FragmentOverrides, type FragmentParam, type ResolvedContent, type ResolvedFragment } from "./content/fragments";
 export { applyOp, cloneBlock, createBlock, emptyValue, findBlock, initialValues, locate, type EditableDoc, type Op, type Position, type PropPath } from "./content/ops";
 export { allowedComponents, canPlace, canRemove } from "./content/constraints";

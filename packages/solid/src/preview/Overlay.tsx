@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { Show, createEffect, createSignal } from "solid-js";
+import { For, Show, createEffect, createSignal } from "solid-js";
 import type { DropTarget } from "./dropTarget";
 import type { BlockRegistry } from "./registry";
 
@@ -15,13 +15,29 @@ const TOP = "2147483647";
 // The editor may draw the preview zoomed. It sends the inverse, so labels and outlines stay the same size on screen.
 const unzoom = "var(--cms-overlay-unzoom, 1)";
 
-function Box(props: { rect: DOMRect; label: string; strong: boolean; fragment?: boolean; dashed?: boolean; region?: boolean; children?: JSX.Element }) {
+/** What a comparison outlines: a block the other version doesn't have, or has otherwise (DIFF-2). */
+export type MarkTone = "added" | "removed" | "changed" | "moved";
+export interface Mark {
+  block: string;
+  tone: MarkTone;
+  label: string;
+}
+const markColors: Record<MarkTone, string> = {
+  added: "var(--cms-overlay-added, #1f7a3a)",
+  removed: danger,
+  changed: blockColor,
+  moved: "var(--cms-overlay-moved, #9a5b00)",
+};
+
+function Box(props: { rect: DOMRect; label: string; strong: boolean; fragment?: boolean; dashed?: boolean; region?: boolean; mark?: Mark; children?: JSX.Element }) {
   // The label sits above the block, or just inside it when the block touches the top of the viewport.
   const inside = () => props.rect.top < 18;
-  const accent = () => (props.fragment ? fragmentColor : blockColor);
+  const accent = () => (props.mark ? markColors[props.mark.tone] : props.fragment ? fragmentColor : blockColor);
   const line = () => (props.dashed ? "dashed" : "solid");
   return (
     <div
+      data-cms-mark={props.mark?.tone}
+      data-cms-mark-block={props.mark?.block}
       style={{
         position: "fixed",
         left: `${props.rect.left}px`,
@@ -35,7 +51,7 @@ function Box(props: { rect: DOMRect; label: string; strong: boolean; fragment?: 
       }}
     >
       <span
-        data-cms-overlay-label={props.region ? "region" : props.fragment ? "fragment" : "block"}
+        data-cms-overlay-label={props.mark ? "mark" : props.region ? "region" : props.fragment ? "fragment" : "block"}
         style={{
           position: "absolute",
           left: "0",
@@ -78,11 +94,13 @@ export function Overlay(props: {
   field?: { rect: () => DOMRect | undefined; label: string } | null;
   /** A layout region under the pointer: outlined as a whole, with a button that opens it for editing in place. */
   region?: { rect: () => DOMRect | undefined; label: string; name: string; edit: () => void } | null;
+  /** The blocks a comparison outlines, each in its tone (DIFF-2). */
+  marks?: readonly Mark[];
 }) {
   // Block boxes move on scroll, resize and edits. Re-reading them every frame is cheap for two boxes, and only done
   // while something is outlined: with nothing selected or hovered, typing forces no layout (ONE-6).
   const [frame, setFrame] = createSignal(0);
-  const outlining = () => !!(props.selected || props.hovered || props.drop || props.boundary || props.region || props.field);
+  const outlining = () => !!(props.selected || props.hovered || props.drop || props.boundary || props.region || props.field || props.marks?.length);
   createEffect(outlining, (active) => {
     if (!active) return;
     let handle = requestAnimationFrame(function tick() {
@@ -99,6 +117,7 @@ export function Overlay(props: {
 
   return (
     <>
+      <For each={props.marks ?? []}>{(mark) => <Show when={rectOf(mark.block)}>{(rect) => <Box rect={rect()} label={mark.label} strong mark={mark} />}</Show>}</For>
       <Show when={boundaryRect()}>
         <Box rect={boundaryRect()!} label={props.boundary!.label} strong fragment dashed />
       </Show>

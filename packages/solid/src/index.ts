@@ -8,6 +8,7 @@ export { withoutUnusedPreloads } from "./preloads";
 export { PreviewBlocks } from "./preview/PreviewBlocks";
 export { createBlockRegistry, type BlockRegistry } from "./preview/registry";
 export type { Dragged, DropTarget } from "./preview/dropTarget";
+export type { Mark, MarkTone } from "./preview/Overlay";
 export {
   mountPreview,
   PREVIEW_BRIDGE,

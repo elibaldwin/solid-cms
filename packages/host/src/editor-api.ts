@@ -1,7 +1,7 @@
-import { FRAGMENT_TYPE, fragmentRoots, instantiateTemplate, isRef, isValidationError, regionInstance, regionsOf, type Block, type CmsConfig, type CmsUser, type Filter, type FilterCondition, type Issue, type ResolvedContent, type ResolvedFragment } from "@cms/core";
+import { FRAGMENT_TYPE, diffEntry, fragmentRoots, labelOf, regionOfFragment, type Change, instantiateTemplate, isRef, isValidationError, regionInstance, regionsOf, type Block, type CmsConfig, type CmsUser, type Filter, type FilterCondition, type Issue, type ResolvedContent, type ResolvedFragment } from "@cms/core";
 import type { AssetLibrary } from "@cms/core/assets";
 import { createPreviewToken, summarize, type Cms, type Redirect, type StoredEntry, type Usage, type PublishBlockedError, type ReferencedError, type RestoreError } from "@cms/core/server";
-import type { AddRedirectResult, RedirectList, RedirectRow, AssetFolders, AssetQuery, AssetRow, CreateResult, DiscardedDraft, EditorApi, EditorSession, EntryQuery, EntryRow, EntrySummary, ListQuery, ListResult, FragmentSummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult, ScheduledChange, ScheduleMark, BulkResult, UsageSummary, EntryBrief, BulkDeleteResult } from "@cms/editor";
+import type { DrawnSide, EntryChanges, VersionSide, AddRedirectResult, RedirectList, RedirectRow, AssetFolders, AssetQuery, AssetRow, CreateResult, DiscardedDraft, EditorApi, EditorSession, EntryQuery, EntryRow, EntrySummary, ListQuery, ListResult, FragmentSummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult, ScheduledChange, ScheduleMark, BulkResult, UsageSummary, EntryBrief, BulkDeleteResult } from "@cms/editor";
 
 export interface EditorApiOptions {
   config: CmsConfig;
@@ -283,6 +283,70 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
 
   async function loadVersion(id: string, version: number) {
     return (await editorCms()).version(id, version);
+  }
+
+  /**
+   * What changed between two versions of an entry, from what is stored: the published side is the published version's
+   * own content, never the public site's page. With `draw`, a page's or fragment's two sides as the preview draws them.
+   */
+  async function entryChanges(id: string, compare: { from?: VersionSide; to?: VersionSide; draw?: boolean } = {}): Promise<EntryChanges | null> {
+    const store = await editorCms();
+    const latest = await store.get(id, "draft");
+    if (!latest) return null;
+    const published = latest.published ? await store.get(id, "published") : null;
+    const read = async (side: VersionSide): Promise<Record<string, unknown> | null> =>
+      side === "draft" ? latest.data : side === "published" ? (published?.data ?? null) : await store.version(id, side);
+    const [before, after] = await Promise.all([read(compare.from ?? "published"), read(compare.to ?? "draft")]);
+    const type = latest.type;
+    const region = type === FRAGMENT_TYPE ? regionOfFragment(config, id) : undefined;
+    const noun = region ? region.label.toLowerCase() : type === FRAGMENT_TYPE ? "fragment" : config.pages.has(type) ? "page" : "entry";
+    const changes = diffEntry(config, type, before ?? {}, after ?? {}, { noun });
+
+    // The pictures and entries the list names.
+    const assetIds = new Set<string>();
+    const entryIds = new Set<string>();
+    const note = (change: Change) => {
+      const fields = change.kind === "field" ? [change] : change.kind === "changed" ? change.fields : [];
+      for (const { change: value } of fields) {
+        if (value.kind === "image") for (const side of [value.before, value.after]) if (side?.asset) assetIds.add(side.asset);
+        if (value.kind === "entries") for (const each of [...value.before, ...value.after]) entryIds.add(each);
+      }
+    };
+    changes.forEach(note);
+    const found = await Promise.all([...assetIds, ...entryIds].map((each) => store.get(each, "draft").catch(() => null)));
+    const byId = new Map(found.filter((entry) => entry !== null).map((entry) => [entry.id, entry]));
+    const assets: EntryChanges["assets"] = {};
+    for (const each of assetIds) {
+      const data = byId.get(each)?.data;
+      if (data && typeof data.url === "string") assets[each] = { url: data.url, name: String(data.filename || data.alt || data.url) };
+    }
+    const entries: EntryChanges["entries"] = {};
+    for (const each of entryIds) {
+      const entry = byId.get(each);
+      if (entry) entries[each] = summarize(entry).label;
+    }
+
+    const drawable = config.pages.has(type) || type === FRAGMENT_TYPE;
+    const draw = async (side: VersionSide, data: Record<string, unknown> | null): Promise<DrawnSide | null> => {
+      if (!data) return null;
+      // The draft is drawn as the editor draws it, its regions' drafts in it; any other version with what is published.
+      const content = side === "draft" ? await resolveForEditor(type, data, id) : await store.resolveContent(type, withRegions(type, data), { id });
+      const { blocks, ...fields } = data;
+      return { doc: { type, fields, blocks: (blocks as Block[] | undefined) ?? [] }, resolved: content.resolved, fragments: content.fragments };
+    };
+    const drawn = compare.draw && drawable ? { before: await draw(compare.from ?? "published", before), after: await draw(compare.to ?? "draft", after) } : undefined;
+    const typeDef = config.types.get(type);
+    return {
+      type,
+      title: String(latest.data.title ?? latest.data.name ?? labelOf(typeDef, type)),
+      noun,
+      changes,
+      assets,
+      entries,
+      versions: await store.versions(id),
+      published: latest.published,
+      ...(drawn ? { drawn } : {}),
+    };
   }
 
   async function restoreVersion(id: string, version: number): Promise<SaveResult & { replaced?: number }> {
@@ -651,7 +715,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
   const publishEntries = (ids: string[]) => eachEntry(ids, (store, id) => store.publish(id));
   const unpublishEntries = (ids: string[]) => eachEntry(ids, (store, id) => store.unpublish(id));
 
-  const calls: ServerEditorApi = { choicesFrom, describeEntries, deleteEntries, usageSummary, listView, publishEntries, unpublishEntries, scheduleChange, unscheduleChange, rescheduleChange, runScheduledNow, undoDiscard, listScheduled, loadSession, savePreference, listPages, loadPage, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, summarizeEntries, resolveContent, listAssets, assetFolders, assetFolderTree, makeAssetFolder, moveAssets, moveAssetFolder, removeAssetFolder, loadAsset, updateAsset, deleteAsset, createPage, duplicateEntry, listRedirects, pageRedirects, addRedirect, editRedirect, removeRedirect };
+  const calls: ServerEditorApi = { choicesFrom, describeEntries, deleteEntries, usageSummary, listView, publishEntries, unpublishEntries, scheduleChange, unscheduleChange, rescheduleChange, runScheduledNow, undoDiscard, listScheduled, loadSession, savePreference, listPages, loadPage, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, entryChanges, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, summarizeEntries, resolveContent, listAssets, assetFolders, assetFolderTree, makeAssetFolder, moveAssets, moveAssetFolder, removeAssetFolder, loadAsset, updateAsset, deleteAsset, createPage, duplicateEntry, listRedirects, pageRedirects, addRedirect, editRedirect, removeRedirect };
   // ACCESS-2: before anything else a call does, there must be a session. Each call also acts as its user.
   return Object.fromEntries(
     Object.entries(calls).map(([name, call]) => [

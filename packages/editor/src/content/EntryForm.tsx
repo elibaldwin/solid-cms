@@ -1,8 +1,9 @@
 import { FRAGMENT_TYPE, applyOp, initialValues, regionOfFragment, validateEntry, type Issue, type PropPath } from "@cms/core";
 import { Button, Callout, Dialog, EmptyState, Icon, Skeleton, useToast, type ToastInput } from "@cms/ui";
 import { History, SquarePen, Trash2 } from "@cms/ui/icons";
-import { For, Show, createMemo, createSignal, createStore, deep, onSettled, snapshot } from "solid-js";
-import type { LoadedEntry, ScheduledChange } from "../api";
+import { For, Loading, Show, createMemo, createSignal, createStore, deep, onSettled, snapshot } from "solid-js";
+import type { LoadedEntry, ScheduledChange, VersionSide } from "../api";
+import { DiffView } from "../diff/lazy";
 import { DiscardDialog, UnpublishDialog } from "./ConfirmDialog";
 import { DeletePageDialog } from "./PageDialogs";
 import { EntryStatus, saveLabel } from "./Status";
@@ -67,6 +68,8 @@ export function EntryForm(props: { type: string; id: string | null }) {
   });
   const [scheduling, setScheduling] = createSignal(false);
   const [history, setHistory] = createSignal(false);
+  // What a draft changes, or what one version changed from the one before it (DIFF-1, DIFF-5, DIFF-7).
+  const [diffing, setDiffing] = createSignal<{ from?: VersionSide; to?: VersionSide } | null>(null);
   const [deleting, setDeleting] = createSignal(false);
   const [discarding, setDiscarding] = createSignal(false);
   const [unpublishing, setUnpublishing] = createSignal(false);
@@ -243,7 +246,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
         <PageHeader title={props.id ? `Edit ${label().toLowerCase()}` : `New ${label().toLowerCase()}`} back={{ label: label(), to: listUrl() }} />
         <div class="cms-form-actions">
           <Show when={props.id}>
-            <EntryStatus published={state.published} draft={state.draft} scheduled={state.schedules[0]} onSchedule={() => setScheduling(true)} note />
+            <EntryStatus published={state.published} draft={state.draft} scheduled={state.schedules[0]} onSchedule={() => setScheduling(true)} onChanges={() => void drafts.settle().then(() => setDiffing({}))} note />
           </Show>
           <span role="status" class="cms-form-status" data-state={state.conflict ? "conflict" : state.save}>
             {props.id ? saveLabel(state.save, state.conflict) : ""}
@@ -324,6 +327,13 @@ export function EntryForm(props: { type: string; id: string | null }) {
             </h2>
             <WhereUsed id={props.id!} usage={state.usage} empty="Nothing references this entry." />
           </section>
+          <Show when={diffing()}>
+            {(asked) => (
+              <Loading>
+                <DiffView id={props.id!} from={asked().from} to={asked().to} onClose={() => setDiffing(null)} />
+              </Loading>
+            )}
+          </Show>
           <Dialog
             open={history()}
             onClose={() => setHistory(false)}
@@ -333,7 +343,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
           >
             <ul class="cms-rows">
               <For each={state.versions} fallback={<li class="cms-muted">Not published yet.</li>}>
-                {(version) => (
+                {(version, index) => (
                   <li>
                     <Icon icon={History} class="cms-muted" />
                     <span class="cms-rows-grow">
@@ -346,6 +356,11 @@ export function EntryForm(props: { type: string; id: string | null }) {
                     <Button size="sm" variant="ghost" aria-label={`View version ${version.version}`} onClick={() => void view(version.version)}>
                       View
                     </Button>
+                    <Show when={index() > 0}>
+                      <Button size="sm" variant="ghost" aria-label={`See what changed in version ${version.version}`} onClick={() => setDiffing({ from: state.versions[index() - 1]!.version, to: version.version })}>
+                        Changes
+                      </Button>
+                    </Show>
                     <Button
                       size="sm"
                       aria-label={`Restore version ${version.version}`}

@@ -60,6 +60,8 @@ export function connectPreview(options: {
           "--cms-overlay-danger": token("--cms-danger-fill"),
           "--cms-overlay-fragment": token("--cms-fragment"),
           "--cms-overlay-surface": token("--cms-surface"),
+          "--cms-overlay-added": token("--cms-success"),
+          "--cms-overlay-moved": token("--cms-warning"),
           "--cms-overlay-font": `${token("--cms-weight-medium")} ${token("--cms-text-xs")}/${token("--cms-leading-tight")} ${token("--cms-font")}`,
         });
       });

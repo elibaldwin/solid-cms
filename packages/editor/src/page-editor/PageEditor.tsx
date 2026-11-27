@@ -3,7 +3,7 @@ import type { RichEditor } from "@cms/richtext";
 import type { PreviewBridge } from "@cms/solid";
 import { Button, Callout, EmptyState, IconButton, Menu, MenuAt, Panel, Skeleton, Tabs, useToast } from "@cms/ui";
 import { Ellipsis, ExternalLink, PanelLeft, PanelRight, Redo2, Undo2 } from "@cms/ui/icons";
-import { For, Match, Show, Switch, createEffect, createMemo, createSignal, createStore, onSettled, snapshot, untrack } from "solid-js";
+import { For, Loading, Match, Show, Switch, createEffect, createMemo, createSignal, createStore, onSettled, snapshot, untrack } from "solid-js";
 import type { PageSummary } from "../api";
 import { DiscardDialog, UnpublishDialog } from "../content/ConfirmDialog";
 import { DeletePageDialog } from "../content/PageDialogs";
@@ -31,6 +31,7 @@ import { createSession } from "./session";
 import { breakpointsPx, presetsOf, readView, writeView, type Preset, type Scheme } from "./viewport";
 import { ViewportControls } from "./ViewportControls";
 import { listHref } from "../content/view";
+import { DiffView } from "../diff/lazy";
 
 const LAYOUT_KEY = "cms-layout";
 interface Layout {
@@ -482,6 +483,9 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
     if (made.ok) env.router.navigate(isFragment() ? fragmentUrl(made.id) : `${env.basePath}/pages/${encodeURIComponent(made.id)}`);
     else toast?.show({ title: "Not copied", description: made.issues.map((issue) => issue.message).join("; "), tone: "danger" });
   };
+  // What the draft changes (DIFF-1), read once it is saved; when reviewing, with Publish in it (DIFF-7).
+  const [diffing, setDiffing] = createSignal<{ review: boolean } | null>(null);
+  const seeChanges = (review: boolean) => void session.save().then(() => setDiffing({ review }));
   const actions: PageActions = {
     session,
     id: untrack(() => props.id),
@@ -511,6 +515,8 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
       deleting: () => setDeleting(true),
       discarding: () => setDiscarding(true),
       unpublishing: () => setUnpublishing(true),
+      changes: () => seeChanges(false),
+      reviewing: () => seeChanges(true),
       leftTab: setLeftTab,
       rightTab: setRightTab,
     },
@@ -532,7 +538,7 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
               </span>
               <h1 class="cms-crumb-current">{title() || "Untitled"}</h1>
             </nav>
-            <EntryStatus published={state.published} draft={state.draft} scheduled={state.schedules[0]} onSchedule={() => setScheduling(true)} />
+            <EntryStatus published={state.published} draft={state.draft} scheduled={state.schedules[0]} onSchedule={() => setScheduling(true)} onChanges={() => seeChanges(false)} />
             <span class="cms-save-state" role="status" data-state={state.conflict ? "conflict" : state.save}>
               {saveLabel(state.save, state.conflict)}
             </span>
@@ -574,6 +580,26 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
             <UnpublishDialog open={unpublishing()} entry={props.id} noun={noun()} title={`Unpublish “${title() || "Untitled"}”?`} onConfirm={() => void unpublish()} onClose={() => setUnpublishing(false)}>
               <p>Visitors will stop seeing this {noun()} right away. It isn't deleted. It stays here as a draft, and its history is retained.</p>
             </UnpublishDialog>
+            <Show when={diffing()}>
+              {(asked) => (
+                <Loading>
+                  <DiffView
+                    id={props.id}
+                    width={state.viewport.width}
+                    scheme={scheme()}
+                    onClose={() => setDiffing(null)}
+                    onPublish={
+                      asked().review
+                        ? () => {
+                            setDiffing(null);
+                            actions.publish();
+                          }
+                        : undefined
+                    }
+                  />
+                </Loading>
+              )}
+            </Show>
             <CommandPalette open={palette()} commands={() => pageCommands(actions)} onClose={() => setPalette(false)} />
             <ShortcutsDialog open={shortcuts()} onClose={() => setShortcuts(false)} />
             <CreateFragmentDialog

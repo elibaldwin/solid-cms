@@ -38,12 +38,20 @@ export function PublicationBadge(props: { published: boolean; draft: boolean; sc
 
 /**
  * The status in an editor: the badge, and for a scheduled entry a button that opens the schedule dialog, to change
- * the time or remove it (SCHED-2). With `note`, what a scheduled publish publishes is said beside it; without, in its tooltip.
+ * the time or remove it (SCHED-2). With `onChanges`, unpublished changes are a button that shows them. With `note`, what a scheduled publish publishes is said beside it; without, in its tooltip.
  */
-export function EntryStatus(props: { published: boolean; draft: boolean; scheduled?: ScheduleMark | undefined; onSchedule: () => void; note?: boolean }) {
+export function EntryStatus(props: { published: boolean; draft: boolean; scheduled?: ScheduleMark | undefined; onSchedule: () => void; onChanges?: () => void; note?: boolean }) {
   const publishing = () => props.scheduled?.action === "publish" && !props.scheduled.error;
+  // With unpublished changes, the status is where the question of what they are arises (DIFF-1).
+  const badge = () => (
+    <Show when={props.onChanges && props.published && props.draft} fallback={<PublicationBadge class="cms-publication" published={props.published} draft={props.draft} />}>
+      <button type="button" class="cms-status-button" ref={tooltip(() => "See what changed")} aria-haspopup="dialog" onClick={() => props.onChanges?.()}>
+        <PublicationBadge class="cms-publication" published={props.published} draft={props.draft} />
+      </button>
+    </Show>
+  );
   return (
-    <Show when={props.scheduled} fallback={<PublicationBadge class="cms-publication" published={props.published} draft={props.draft} />}>
+    <Show when={props.scheduled} fallback={badge()}>
       <button
         type="button"
         class="cms-status-button"

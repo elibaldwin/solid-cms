@@ -1,4 +1,4 @@
-import type { Locator, Page } from "@playwright/test";
+import type { APIRequestContext, Locator, Page } from "@playwright/test";
 import { canonical, expect, openEditor, outline, outlineRow, showInsert, showOutline, test } from "@cms/e2e";
 
 // DEMO-FOOD-8: the restaurant's editor story. A dish is added to a menu and another marked sold out; a "Valentine's
@@ -236,4 +236,33 @@ test("REGION-4: the palette, the Layout item and a region's own address open a p
   await expect(insert.getByRole("button", { name: /^Add fragment Site/ })).toHaveCount(0);
   const refused = await page.request.post("/admin/api/deleteEntry", { headers: { "x-cms-editor": "1" }, data: { args: ["region-header"] } });
   expect(refused.status()).toBe(409);
+});
+
+// DIFF-6 in a demo: the site footer, a layout region edited apart from any page, shows what its draft changes from
+// its own status, in words and drawn. The draft is the test's own, and is discarded after.
+const call = async (request: APIRequestContext, name: string, ...args: unknown[]) => {
+  const response = await request.post(`/admin/api/${name}`, { headers: { "x-cms-editor": "1" }, data: { args } });
+  expect(response.ok(), `${name}: ${await response.text()}`).toBe(true);
+  return ((await response.json()) as { value: Record<string, unknown> | null }).value;
+};
+
+test("DIFF-6: the site footer's draft is compared with what is published, from the footer's own status, in words and drawn", async ({ page }) => {
+  const id = "region-footer";
+  const entry = (await call(page.request, "loadEntry", id)) as { data: { blocks: { props: Record<string, unknown> }[] } };
+  const [footer, ...rest] = entry.data.blocks;
+  const note = `${String(footer!.props.note ?? "")} Closed on Mondays.`.trim();
+  expect((await call(page.request, "saveDraft", id, { ...entry.data, blocks: [{ ...footer!, props: { ...footer!.props, note } }, ...rest] }))?.ok).toBe(true);
+  try {
+    await page.goto("/admin/pages/page-home");
+    await page.getByRole("button", { name: /^Site footer, on every page/ }).click();
+    const inspector = page.getByRole("region", { name: "Site footer, on every page" });
+    await inspector.getByRole("button", { name: "Published · unpublished changes" }).click();
+    const dialog = page.getByRole("dialog", { name: /^What changed in/ });
+    await expect(dialog.getByRole("list", { name: "Changes" }).locator(":scope > li")).toHaveText([/^Changed Site footer[\s\S]*1st on the site footer\s*Note[\s\S]*Put in: [\s\S]*Closed on Mondays\.$/]);
+    await expect(dialog.frameLocator('iframe[title="Published, as the site draws it"]').getByText("Closed on Mondays.")).toHaveCount(0);
+    await expect(dialog.frameLocator('iframe[title="Draft, as the site draws it"]').getByText("Closed on Mondays.")).toBeVisible();
+    await expect(dialog.frameLocator('iframe[title="Draft, as the site draws it"]').locator('[data-cms-mark="changed"]')).toHaveCount(1);
+  } finally {
+    await call(page.request, "discardDraft", id);
+  }
 });

@@ -7,7 +7,7 @@ import { EDITOR_CALLS, EDITOR_HEADER } from "@cms/editor/calls";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { createEditorApi, type ServerEditorApi } from "./editor-api";
 import { editorRoutes } from "./routes";
 import type { Site } from "./site";
@@ -189,5 +189,46 @@ describe("ASSET-5, ASSET-6, ASSET-8 and ASSET-10: the library's folders and filt
     expect(await ids(one("width", "after", 1000))).toEqual([photo]);
     expect(await ids(one("size", "before", 1000))).toEqual([sheet]);
     expect((await ids(one("$kind", "anyOf", ["document"]), {})).length).toBeGreaterThan(1);
+  });
+});
+
+describe("DIFF-1 to DIFF-7: what changed, from what is stored", () => {
+  test("the changes between the published version and the draft, both sides drawn from stored content without asking any host; any two versions compare", async () => {
+    const api = as({ id: "editor", role: "admin" });
+    const food = await cms.create("category", { name: "Food" });
+    const tools = await cms.create("category", { name: "Tools" });
+    await cms.publish(food);
+    await cms.publish(tools);
+    const made = await cms.create("product", { name: "Kettle", category: food });
+    await cms.publish(made);
+    await cms.save(made, { name: "Steel kettle", category: tools });
+    await cms.publish(made);
+    await cms.save(made, { name: "Steel kettle, large", category: tools });
+
+    const fetched = vi.spyOn(globalThis, "fetch");
+    try {
+      const draft = (await api.entryChanges(made, { draw: true }))!;
+      expect(draft.changes).toEqual([{ kind: "field", path: "name", label: "Name", change: { kind: "text", parts: [{ op: "same", text: "Steel kettle" }, { op: "in", text: ", large" }] } }]);
+      // Nothing to draw for an entry with no page (DIFF-5).
+      expect(draft.drawn).toBeUndefined();
+      expect(draft.versions.map((version) => version.version)).toEqual([1, 2]);
+
+      const history = (await api.entryChanges(made, { from: 1, to: 2 }))!;
+      expect(history.changes).toEqual([
+        { kind: "field", path: "name", label: "Name", change: { kind: "text", parts: [{ op: "out", text: "Kettle" }, { op: "in", text: "Steel kettle" }] } },
+        { kind: "field", path: "category", label: "Category", change: { kind: "entries", before: [food], after: [tools] } },
+      ]);
+      expect(history.entries).toEqual({ [food]: "Food", [tools]: "Tools" });
+
+      const home = await cms.create("landingPage", { title: "Home", path: "/home-diff", blocks: [] });
+      await cms.publish(home);
+      await cms.save(home, { title: "Home, new", path: "/home-diff", blocks: [] });
+      const drawn = (await api.entryChanges(home, { draw: true }))!;
+      expect(drawn.drawn?.before?.doc.fields.title).toBe("Home");
+      expect(drawn.drawn?.after?.doc.fields.title).toBe("Home, new");
+      expect(fetched).not.toHaveBeenCalled();
+    } finally {
+      fetched.mockRestore();
+    }
   });
 });

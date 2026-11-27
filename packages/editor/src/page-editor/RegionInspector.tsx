@@ -1,9 +1,10 @@
 import { validateBlocks, type Block, type RegionDef } from "@cms/core";
 import type { RichEditor } from "@cms/richtext";
 import { Button, Skeleton } from "@cms/ui";
-import { Show, createMemo, createSignal, deep, snapshot, type Accessor } from "solid-js";
+import { Loading, Show, createMemo, createSignal, deep, snapshot, type Accessor } from "solid-js";
 import { ScheduleDialog } from "../content/ScheduleDialog";
 import { EntryStatus, saveLabel } from "../content/Status";
+import { DiffView } from "../diff/lazy";
 import type { FieldContext } from "../fields/FieldInput";
 import { useEnv } from "../shell/env";
 import { PropsPanel } from "./PropsPanel";
@@ -23,6 +24,7 @@ export function RegionInspector(props: {
   const env = useEnv();
   const state = () => props.session.state;
   const [scheduling, setScheduling] = createSignal(false);
+  const [diffing, setDiffing] = createSignal(false);
   const block = (): Block | undefined => state().doc?.blocks[0];
   const def = () => env.config.components.get(props.region.component ?? "");
   const issues = createMemo(() => {
@@ -45,7 +47,7 @@ export function RegionInspector(props: {
       <header class="cms-region-head">
         <h2 class="cms-inspector-title">{props.region.label} · every page</h2>
         <div class="cms-region-status">
-          <EntryStatus published={state().published} draft={state().draft} scheduled={state().schedules[0]} onSchedule={() => setScheduling(true)} />
+          <EntryStatus published={state().published} draft={state().draft} scheduled={state().schedules[0]} onSchedule={() => setScheduling(true)} onChanges={() => void props.session.save().then(() => setDiffing(true))} />
           <span class="cms-muted" role="status">
             {saveLabel(state().save, state().conflict)}
           </span>
@@ -55,6 +57,11 @@ export function RegionInspector(props: {
           Publish {props.region.label.charAt(0).toLowerCase() + props.region.label.slice(1)}
         </Button>
       </header>
+      <Show when={diffing()}>
+        <Loading>
+          <DiffView id={props.region.fragment} onClose={() => setDiffing(false)} />
+        </Loading>
+      </Show>
       <ScheduleDialog open={scheduling()} entry={props.region.fragment} title={props.region.label} onClose={() => setScheduling(false)} onChanged={() => void props.session.refreshSchedules()} />
       <Show when={state().status === "ready" && block() && def()} fallback={<div class="cms-pad"><Skeleton lines={4} /></div>}>
         <div class="cms-inspector-fields">

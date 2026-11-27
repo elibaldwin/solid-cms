@@ -31,6 +31,7 @@ export const EDITOR_CALLS = {
   discardDraft: true,
   undoDiscard: true,
   loadVersion: true,
+  entryChanges: true,
   restoreVersion: true,
   previewLink: true,
   scheduleChange: true,

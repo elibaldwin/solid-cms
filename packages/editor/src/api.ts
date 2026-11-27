@@ -1,4 +1,4 @@
-import type { Filter, Issue, ResolvedContent, ResolvedFragment, ResolvedRefs } from "@cms/core";
+import type { Block, Change, Filter, Issue, ResolvedContent, ResolvedFragment, ResolvedRefs } from "@cms/core";
 
 /** An entry as pickers and lists show it. */
 export interface EntrySummary {
@@ -111,6 +111,31 @@ export interface LoadedEntry {
   usage: UsageSummary;
   /** Every version, oldest first: those published, and the drafts a discard or a restore replaced. */
   versions: { version: number; createdAt: string; kind: "published" | "discarded" | "replaced" }[];
+}
+
+/** Which version a comparison reads: what is published, the draft, or one from the history (DIFF-7). */
+export type VersionSide = "published" | "draft" | number;
+/** One side of a comparison, as the preview draws it. */
+export interface DrawnSide {
+  doc: { type: string; fields: Record<string, unknown>; blocks: Block[] };
+  resolved: ResolvedRefs;
+  fragments: Record<string, ResolvedFragment>;
+}
+/** What changed between two versions of an entry (DIFF-1 to DIFF-7), read from what is stored. */
+export interface EntryChanges {
+  type: string;
+  title: string;
+  /** What its blocks are in, as the list says where one sits: "page", "fragment", "header". */
+  noun: string;
+  changes: Change[];
+  /** The pictures and entries the changes name, by id: how the list shows them. */
+  assets: Record<string, { url: string; name: string }>;
+  entries: Record<string, string>;
+  versions: LoadedEntry["versions"];
+  /** Whether there is a published version to compare with. */
+  published: boolean;
+  /** With `draw`, for a page or fragment: both sides. A side that doesn't exist, such as what was never published, is null. */
+  drawn?: { before: DrawnSide | null; after: DrawnSide | null };
 }
 
 /** What a discard took away (UNDO-2): the draft, kept as a version, and the scheduled publishes removed with it. */
@@ -308,6 +333,8 @@ export interface EditorApi {
   undoDiscard(id: string, discarded: DiscardedDraft): Promise<SaveResult>;
   /** One published version's data, upgraded to the current schema. */
   loadVersion(id: string, version: number): Promise<Record<string, unknown> | null>;
+  /** What changed from one version to another: by default from what is published to the draft. */
+  entryChanges(id: string, compare?: { from?: VersionSide; to?: VersionSide; draw?: boolean }): Promise<EntryChanges | null>;
   /** Makes an old version the draft. Refused, with reasons, if it can't be made valid. `replaced` is the version the draft it replaced was kept as. */
   restoreVersion(id: string, version: number): Promise<SaveResult & { replaced?: number }>;
   /** A link to the page's real URL that shows its draft, valid for a limited time. */

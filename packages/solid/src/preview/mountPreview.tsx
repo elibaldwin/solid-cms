@@ -42,7 +42,7 @@ import { EmbedContext } from "../embeds";
 import { Image, type ImageAsset } from "../Image";
 import { LayoutContext, type Layout, type LayoutParts } from "../layout";
 import { dropTargetAt, type Dragged, type DropTarget } from "./dropTarget";
-import { Overlay } from "./Overlay";
+import { Overlay, type Mark } from "./Overlay";
 import { PreviewBlocks, renderEmbed } from "./PreviewBlocks";
 import { createBlockRegistry, type BlockRegistry } from "./registry";
 
@@ -114,6 +114,11 @@ export interface PreviewBridge {
   rectOf(block: string): { left: number; top: number; width: number; height: number } | null;
   /** Notes for the layout regions' outline labels, by region name: "unpublished" for one with unpublished changes. */
   setRegionNotes(notes: Readonly<Record<string, string>>): void;
+  /**
+   * Shows the page only to be looked at, for a comparison (DIFF-2): nothing is selected, hovered, edited or dragged, links
+   * don't go anywhere, and the blocks given are outlined in their tone. Null makes it editable again.
+   */
+  compare(marks: readonly Mark[] | null): void;
   /** Custom properties for the overlay (`--cms-overlay-accent` and friends), so outlines follow the editor's theme. */
   setTheme(properties: Readonly<Record<string, string>>): void;
   /** Sets or removes an attribute on the preview's root element: the host's own color-scheme switch, for one. */
@@ -206,6 +211,9 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
   const blocksNow = () => editing(state)?.blocks ?? [];
   setEditing(true);
   const [selected, setSelected] = createSignal<string | null>(null);
+  const [marks, setMarks] = createSignal<readonly Mark[] | null>(null);
+  // Read by the document's listeners, which are not reactive scopes.
+  let comparing = false;
   const [hovered, setHovered] = createSignal<string | null>(null);
   const [drop, setDrop] = createSignal<DropTarget | null>(null);
   const listeners = new Set<(event: PreviewEvent) => void>();
@@ -332,6 +340,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
         registry={view}
         selected={selected()}
         hovered={hovered()}
+        marks={marks() ?? []}
         drop={drop()}
         label={(id) => fragmentName(id) ?? displayName(config.components.get(labelOf(id)), labelOf(id))}
         fragment={(id) => fragmentName(id) !== undefined}
@@ -551,6 +560,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
   });
 
   document.addEventListener("pointerdown", (event) => {
+    if (comparing) return void (drag = undefined);
     if (rich && !rich.element.contains(event.target as Node)) endRich();
     if (awaited && !awaited.contains(event.target as Node)) {
       awaited.removeAttribute("contenteditable");
@@ -582,6 +592,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
   document.addEventListener(
     "pointermove",
     (event) => {
+      if (comparing) return;
       if (drag && (drag.active || Math.hypot(event.clientX - drag.x, event.clientY - drag.y) > 5)) {
         drag.active = true;
         document.documentElement.style.setProperty("user-select", "none");
@@ -610,6 +621,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     setHoveredField(null);
   });
   document.addEventListener("dblclick", (event) => {
+    if (comparing) return;
     const region = regionAt(event.target as Node);
     if (region) editRegion(region.name);
   });
@@ -627,6 +639,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
       if (overlayHost.contains(target)) return;
       // Links and form submissions would navigate the preview away from the page being edited.
       if (target.closest("a, button[type=submit], input[type=submit]")) event.preventDefault();
+      if (comparing) return;
       // A click in a region selects the region (REGION-3).
       const region = regionAt(target);
       if (region) return editRegion(region.name);
@@ -644,6 +657,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
   );
   document.addEventListener("submit", (event) => event.preventDefault(), true);
   document.addEventListener("contextmenu", (event) => {
+    if (comparing) return;
     // Text being edited keeps the browser's own menu, with its spelling and paste entries.
     if (marked(event.target)?.isContentEditable) return;
     event.preventDefault();
@@ -653,6 +667,7 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     emit({ type: "context", block, x: event.clientX, y: event.clientY });
   });
   document.addEventListener("keydown", (event) => {
+    if (comparing) return;
     const target = event.target as HTMLElement;
     if (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName)) return;
     const meta = event.metaKey || event.ctrlKey;
@@ -737,6 +752,17 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
     },
     select(block) {
       setSelected(block);
+    },
+    compare(next) {
+      comparing = next !== null;
+      if (comparing) {
+        endRich();
+        setSelected(null);
+        setHovered(null);
+        setHoveredRegion(null);
+        setHoveredField(null);
+      }
+      setMarks(next);
     },
     dropTargetAt: targetAt,
     clearDrop: () => void setDrop(null),
