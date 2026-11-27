@@ -70,19 +70,19 @@ export default function VideoBanner(props: {
               </nav>
             </Show>
             <Show when={props.episodeNumber?.trim()}>
-              <span class="uf-vbanner-episode" data-cms-edit={editable("episodeNumber")}>
+              <span class="uf-vbanner-episode eyebrow-sm" data-cms-edit={editable("episodeNumber")}>
                 {props.episodeNumber}
               </span>
             </Show>
           </div>
         </Show>
         <div class="uf-vbanner-heading">
-          <h1 class="uf-vbanner-title" data-cms-edit={editable("title")}>
+          <h1 class="uf-vbanner-title display-1" data-cms-edit={editable("title")}>
             {props.title}
           </h1>
           <div class="uf-vbanner-meta">
             <Show when={people().length > 0}>
-              <p class="uf-vbanner-byline">
+              <p class="uf-vbanner-byline eyebrow">
                 <For each={people()}>
                   {(person, index) => (
                     <>
@@ -99,14 +99,14 @@ export default function VideoBanner(props: {
               </p>
             </Show>
             <Show when={props.description?.trim()}>
-              <p class="uf-vbanner-description" data-cms-edit={editable("description")}>
+              <p class="uf-vbanner-description body-lg" data-cms-edit={editable("description")}>
                 {props.description}
               </p>
             </Show>
           </div>
         </div>
         <Show when={anchor()}>
-          <a class="uf-vbanner-jump" href={`#${encodeURIComponent(anchor()!)}`}>
+          <a class="uf-vbanner-jump cta-text" href={`#${encodeURIComponent(anchor()!)}`}>
             <span data-cms-edit={editable("jumpLinkText")}>{props.jumpLinkText?.trim() || "Jump to class materials"}</span>
             <Icon name="arrow-down-full" />
           </a>

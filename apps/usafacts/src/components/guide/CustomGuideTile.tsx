@@ -61,15 +61,15 @@ export default function CustomGuideTile(props: {
     >
       <span class="uf-custom-tile-text">
         <Show when={categories().length > 0}>
-          <span class="uf-custom-tile-eyebrow">
+          <span class="uf-custom-tile-eyebrow body-sm">
             <For each={categories()}>{(name) => <span>{name}</span>}</For>
           </span>
         </Show>
-        <span class="uf-custom-tile-title" data-cms-edit={editable("title")}>
+        <span class="uf-custom-tile-title display-3" data-cms-edit={editable("title")}>
           {props.title}
         </span>
         <Show when={props.description}>
-          <span class="uf-custom-tile-description" data-cms-edit={editable("description")}>
+          <span class="uf-custom-tile-description body-lg" data-cms-edit={editable("description")}>
             {props.description}
           </span>
         </Show>

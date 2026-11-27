@@ -79,11 +79,11 @@ export default function GuideShell(props: { fields: Record<string, unknown>; que
               </nav>
             </Show>
             <Show when={text("preTitle")}>
-              <p class="uf-guide-pretitle" data-cms-edit={editable("preTitle")}>
+              <p class="uf-guide-pretitle display-3" data-cms-edit={editable("preTitle")}>
                 {text("preTitle")}
               </p>
             </Show>
-            <h1 class="uf-guide-title" data-cms-edit={editable("title")}>
+            <h1 class="uf-guide-title display-1" data-cms-edit={editable("title")}>
               {text("title")}
             </h1>
           </GridItem>
@@ -92,7 +92,7 @@ export default function GuideShell(props: { fields: Record<string, unknown>; que
       <LayoutGrid class="uf-guide-body">
         <GridItem class="uf-guide-intro" desktop={{ col: "3 / 11" }}>
           <h2>Intro</h2>
-          <p class="uf-guide-description" data-cms-edit={editable("description")}>
+          <p class="uf-guide-description body-lg" data-cms-edit={editable("description")}>
             {text("description")}
           </p>
           <Show when={sections().length > 0}>

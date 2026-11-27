@@ -25,7 +25,7 @@ export function VideoStill(props: { image?: ImageAsset; video?: string; duration
         <Image class="uf-video-still-image" asset={props.image} alt="" sizes={props.sizes ?? "(min-width: 64rem) 25rem, 90vw"} />
       </Show>
       <Show when={props.duration?.trim()}>
-        <span class="uf-video-duration">{props.duration}</span>
+        <span class="uf-video-duration headlines-md">{props.duration}</span>
       </Show>
     </span>
   );

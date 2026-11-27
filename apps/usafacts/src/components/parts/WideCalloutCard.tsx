@@ -17,7 +17,7 @@ function Content(props: { card: Props; link: boolean }) {
     <>
       <span class="uf-wide-callout-stripe" aria-hidden="true" />
       <span class="uf-wide-callout-body">
-        <span class="uf-wide-callout-text" data-cms-edit={editable("text")}>
+        <span class="uf-wide-callout-text display-2" data-cms-edit={editable("text")}>
           {props.card.text}
         </span>
         <Show when={props.link}>

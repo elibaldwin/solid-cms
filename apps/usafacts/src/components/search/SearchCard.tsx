@@ -21,17 +21,17 @@ export function SearchCardButton(props: { heading?: string; description?: string
     <button type="button" class="uf-help-search" command="show-modal" commandfor={SEARCH_DIALOG} aria-haspopup="dialog" aria-label={heading()}>
       <Icon name="search-64" class="uf-help-search-glass" />
       <span class="uf-help-search-text">
-        <span class="uf-help-search-heading" data-cms-edit={editable(props.edit.heading)}>
+        <span class="uf-help-search-heading display-4" data-cms-edit={editable(props.edit.heading)}>
           {heading()}
         </span>
         <Show when={props.description?.trim()}>
-          <span class="uf-help-search-description" data-cms-edit={editable(props.edit.description)}>
+          <span class="uf-help-search-description body-lg" data-cms-edit={editable(props.edit.description)}>
             {props.description}
           </span>
         </Show>
       </span>
       <span class="uf-help-search-bar" aria-hidden="true">
-        <span class="uf-help-search-examples" data-count={examples().length}>
+        <span class="uf-help-search-examples body-lg" data-count={examples().length}>
           <For each={examples()}>{(example) => <span class="uf-help-search-example">{example}</span>}</For>
         </span>
         <Icon name="search-22" class="uf-btn-icon" />

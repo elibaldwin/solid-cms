@@ -68,7 +68,7 @@ export default function TrustModule(props: Props) {
     <LayoutGrid as="section" id={props.id} class={["uf-trust", props.class]}>
       <div class="uf-trust-inner">
         <div class="uf-trust-text">
-          <h2 class="uf-trust-heading" data-cms-edit={editable("heading")}>
+          <h2 class="uf-trust-heading display-3" data-cms-edit={editable("heading")}>
             {props.heading}
           </h2>
           <Show when={props.description}>
@@ -90,7 +90,7 @@ export default function TrustModule(props: Props) {
                     fallback={
                       <details name={group()} open={isEditing() || (props.firstCardOpen && index() === 0) || undefined}>
                         <summary onClick={(event) => isEditing() && event.preventDefault()}>
-                          <h3 class="uf-trust-card-title">
+                          <h3 class="uf-trust-card-title display-4">
                             <span data-cms-edit={editable(`cards.${index()}.title`)}>{card.title}</span>
                             <Caret />
                           </h3>
@@ -113,12 +113,12 @@ export default function TrustModule(props: Props) {
                     <Show
                       when={card.linkUrl?.trim()}
                       fallback={
-                        <span class="uf-trust-card-title">
+                        <span class="uf-trust-card-title display-4">
                           <span data-cms-edit={editable(`cards.${index()}.title`)}>{card.title}</span>
                         </span>
                       }
                     >
-                      <a class="uf-trust-card-title uf-trust-link" href={publicHref(card.linkUrl!.trim())} target={blank(card.linkOpenInNewWindow)} rel={opener(card.linkOpenInNewWindow)}>
+                      <a class="uf-trust-card-title display-4 uf-trust-link" href={publicHref(card.linkUrl!.trim())} target={blank(card.linkOpenInNewWindow)} rel={opener(card.linkOpenInNewWindow)}>
                         <span data-cms-edit={editable(`cards.${index()}.title`)}>{card.title}</span>
                         <Caret />
                       </a>

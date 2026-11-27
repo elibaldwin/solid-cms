@@ -15,11 +15,11 @@ export default function SwooshyHeader(props: { title?: string; subheading?: stri
         <Show when={props.icon?.url}>
           <Image class="uf-swooshy-icon" asset={props.icon} alt="" sizes="6.875rem" loading="eager" />
         </Show>
-        <h1 class="uf-swooshy-title" data-cms-edit={editable("title")}>
+        <h1 class="uf-swooshy-title display-0" data-cms-edit={editable("title")}>
           {props.title}
         </h1>
         <Show when={props.subheading?.trim()}>
-          <p class="uf-swooshy-subheading" data-cms-edit={editable("subheading")}>
+          <p class="uf-swooshy-subheading body-lg" data-cms-edit={editable("subheading")}>
             {props.subheading}
           </p>
         </Show>

@@ -52,7 +52,7 @@ export default function LinkedGuideTile(props: {
             </Show>
             <Show when={found().answerBlocks}>
               {(count) => (
-                <span class="uf-guide-tile-count">{`${count()} ${count() === 1 ? "article" : "articles"}`}</span>
+                <span class="uf-guide-tile-count body-sm">{`${count()} ${count() === 1 ? "article" : "articles"}`}</span>
               )}
             </Show>
           </span>
@@ -71,9 +71,9 @@ export default function LinkedGuideTile(props: {
                   </Show>
                 </span>
               </Show>
-              <span class="uf-guide-tile-title">{found().title}</span>
+              <span class="uf-guide-tile-title display-3">{found().title}</span>
               <Show when={found().description}>
-                <span class="uf-guide-tile-description">{found().description}</span>
+                <span class="uf-guide-tile-description body-sm">{found().description}</span>
               </Show>
             </span>
             <span class="uf-guide-tile-arrow" aria-hidden="true">

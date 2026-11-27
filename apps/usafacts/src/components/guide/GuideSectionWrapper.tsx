@@ -9,7 +9,7 @@ export default function GuideSectionWrapper(props: { title?: string; description
       <h2 class="uf-guide-section-title" data-cms-edit={editable("title")}>
         {props.title}
       </h2>
-      <p class="uf-guide-section-description" data-cms-edit={editable("description")}>
+      <p class="uf-guide-section-description body-lg" data-cms-edit={editable("description")}>
         {props.description}
       </p>
       <div class="uf-guide-section-items">{props.children}</div>

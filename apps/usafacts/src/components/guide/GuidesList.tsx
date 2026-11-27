@@ -19,7 +19,7 @@ export default function GuidesList(props: { heading: string; guides: readonly Gu
   return (
     <Show when={guides().length > 0}>
       <nav class={["uf-guides", props.class]} aria-label={props.heading} {...props.mark}>
-        <h2 class="uf-guides-heading">{props.heading}</h2>
+        <h2 class="uf-guides-heading display-2">{props.heading}</h2>
         <ul>
           <For each={guides()}>
             {(guide) => (
@@ -31,8 +31,8 @@ export default function GuidesList(props: { heading: string; guides: readonly Gu
                   </span>
                   <span class="uf-guide-card-text">
                     <span class="uf-guide-card-pre">A data-driven guide to</span>
-                    <h3 class="uf-guide-card-title">{guide.title}</h3>
-                    <Show when={articleCount(guide.answerBlocks)}>{(count) => <span class="uf-count">{count()}</span>}</Show>
+                    <h3 class="uf-guide-card-title display-3">{guide.title}</h3>
+                    <Show when={articleCount(guide.answerBlocks)}>{(count) => <span class="uf-count body-xs">{count()}</span>}</Show>
                   </span>
                   </span>
                   <Icon name="arrow-right-64" class="uf-guide-card-arrow" />

@@ -78,10 +78,10 @@ export default function VideoPlayerModal(props: { youtubeId?: string; heading?: 
           <Show when={props.heading?.trim() || props.subheading?.trim()}>
             <div class="uf-video-float-text">
               <Show when={props.heading?.trim()}>
-                <h2 class="uf-video-float-heading">{props.heading}</h2>
+                <h2 class="uf-video-float-heading display-3">{props.heading}</h2>
               </Show>
               <Show when={props.subheading?.trim()}>
-                <p class="uf-video-float-subheading">{props.subheading}</p>
+                <p class="uf-video-float-subheading body-md">{props.subheading}</p>
               </Show>
             </div>
           </Show>

@@ -58,12 +58,12 @@ export default function VideoSeries(props: {
     <Show when={props.headline?.trim() || props.authorName?.trim()}>
       <div class="uf-video-series-head">
         <Show when={props.headline?.trim()}>
-          <h2 class="uf-video-series-title" data-cms-edit={editable("headline")}>
+          <h2 class="uf-video-series-title display-3" data-cms-edit={editable("headline")}>
             {props.headline}
           </h2>
         </Show>
         <Show when={props.authorName?.trim()}>
-          <span class="uf-video-series-author">
+          <span class="uf-video-series-author eyebrow">
             <Image class="uf-video-series-avatar" asset={props.authorAvatar} alt="" sizes="1.5rem" />
             <span data-cms-edit={editable("authorName")}>{props.authorName}</span>
           </span>
@@ -80,14 +80,14 @@ export default function VideoSeries(props: {
             <div class="uf-video-card" data-soon="">
               <span class="uf-video-card-still">
                 <VideoStill image={video.image} video={video.youtube} dim />
-                <span class="uf-video-card-banner">{video.comingSoonBannerText?.trim() || "COMING SOON"}</span>
+                <span class="uf-video-card-banner eyebrow">{video.comingSoonBannerText?.trim() || "COMING SOON"}</span>
               </span>
               <span class="uf-video-card-text">
-                <span class="uf-video-card-title">{video.title}</span>
+                <span class="uf-video-card-title display-4">{video.title}</span>
                 <span class="uf-video-card-meta">
                   <Episode number={video.episodeNumber} />
                   <Show when={video.comingSoonReleaseDate?.trim()}>
-                    <span class="uf-video-card-date">{video.comingSoonReleaseDate}</span>
+                    <span class="uf-video-card-date body-sm">{video.comingSoonReleaseDate}</span>
                   </Show>
                 </span>
               </span>
@@ -99,9 +99,9 @@ export default function VideoSeries(props: {
               <VideoStill image={video.image} video={video.youtube} duration={video.duration} />
             </span>
             <span class="uf-video-card-text">
-              <span class="uf-video-card-title">{video.title}</span>
+              <span class="uf-video-card-title display-4">{video.title}</span>
               <Show when={props.metadataType === "releaseDate"} fallback={<Episode number={video.episodeNumber} />}>
-                <Show when={released(video.releaseDate)}>{(date) => <span class="uf-video-card-date">{date()}</span>}</Show>
+                <Show when={released(video.releaseDate)}>{(date) => <span class="uf-video-card-date body-sm">{date()}</span>}</Show>
               </Show>
             </span>
           </a>

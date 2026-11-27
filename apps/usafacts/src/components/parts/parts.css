@@ -13,17 +13,10 @@
 }
 .uf-sources-footer-title {
   margin: 0;
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
 }
 .uf-sources-footer-description {
   margin: var(--spacing-XXS) 0 var(--spacing-M);
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-lg-font-size);
-  letter-spacing: var(--type-body-lg-letter-spacing);
-  font-weight: var(--type-body-lg-font-weight);
-  line-height: var(--type-body-lg-line-height);
 }
 /* Live's list is pt-S under the description's pb-M (sources-on-footer.tsx, agency-list.tsx): with the column's gap, XXS more. */
 .uf-sources-footer-inner > .uf-sources-footer-list:first-of-type {
@@ -57,18 +50,10 @@
 }
 .uf-sources-footer-name {
   margin: 0;
-  font-size: var(--type-display-3-font-size);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
-  letter-spacing: var(--type-display-3-letter-spacing);
 }
 .uf-sources-footer-sources {
   margin: 0;
   color: var(--palette-grey-600);
-  font-size: var(--type-body-lg-font-size);
-  letter-spacing: var(--type-body-lg-letter-spacing);
-  font-weight: var(--type-body-lg-font-weight);
-  line-height: var(--type-body-lg-line-height);
 }
 .uf-sources-footer-logo,
 .uf-sources-footer-book {
@@ -135,10 +120,6 @@
   border-radius: var(--radius-full);
   background: var(--color-background-light);
   color: var(--color-primary-on-white);
-  font-size: var(--type-display-4-font-size);
-  font-weight: var(--type-display-4-font-weight);
-  letter-spacing: var(--type-display-4-letter-spacing);
-  line-height: var(--type-display-4-line-height);
   cursor: pointer;
 }
 .uf-counter-step:hover {
@@ -147,10 +128,6 @@
 .uf-counter-count {
   min-width: var(--spacing-L);
   text-align: center;
-  font-size: var(--type-display-2-font-size);
-  letter-spacing: var(--type-display-2-letter-spacing);
-  font-weight: var(--type-display-2-font-weight);
-  line-height: var(--type-display-2-line-height);
   font-variant-numeric: tabular-nums;
 }
 
@@ -232,10 +209,6 @@
   max-width: 62.5rem;
   min-width: 0;
   overflow-wrap: break-word;
-  font-size: var(--type-display-2-font-size);
-  font-weight: var(--type-display-2-font-weight);
-  line-height: var(--type-display-2-line-height);
-  letter-spacing: var(--type-display-2-letter-spacing);
 }
 .uf-wide-callout .uf-btn {
   box-shadow: var(--shadow-app);
@@ -294,10 +267,6 @@ summary.uf-archive-head {
   gap: var(--spacing-XXS);
   margin: 0;
   padding-block: var(--spacing-M);
-  font-size: var(--type-display-3-font-size);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
-  letter-spacing: var(--type-display-3-letter-spacing);
 }
 .uf-archive[data-line] .uf-archive-title {
   border-top: 1px solid var(--color-hairline-default);
@@ -351,10 +320,6 @@ summary.uf-archive-head:hover .uf-archive-title > span {
 }
 .uf-archive-headline {
   margin: 0 0 var(--spacing-M);
-  font-size: var(--type-display-4-font-size);
-  font-weight: var(--type-display-4-font-weight);
-  line-height: var(--type-display-4-line-height);
-  letter-spacing: var(--type-display-4-letter-spacing);
 }
 .uf-archive-item {
   position: relative;
@@ -363,9 +328,6 @@ summary.uf-archive-head:hover .uf-archive-title > span {
   padding: var(--spacing-XXS) var(--spacing-S) var(--spacing-XS) 0;
   border-top: 1px solid var(--color-hairline-default);
   color: var(--color-primary-on-white);
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
   text-decoration: none;
 }
 /* As live's list-item-link: the rule above turns black under the pointer or focus, with the arrow showing. */
@@ -382,11 +344,6 @@ a.uf-archive-item:focus-visible {
 .uf-archive-date {
   margin-bottom: var(--spacing-base-M);
   color: var(--color-text-highlight);
-  font-family: var(--type-eyebrow-font-family);
-  font-size: var(--type-eyebrow-font-size);
-  font-weight: var(--type-eyebrow-font-weight);
-  line-height: var(--type-eyebrow-line-height);
-  text-transform: var(--type-eyebrow-text-transform);
 }
 .uf-archive-arrow {
   position: absolute;
@@ -427,10 +384,6 @@ span.uf-archive-item .uf-archive-arrow {
 }
 .uf-trust-heading {
   margin: 0;
-  font-size: var(--type-display-3-font-size);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
-  letter-spacing: var(--type-display-3-letter-spacing);
 }
 .uf-trust-description {
   margin-top: var(--spacing-XXS);
@@ -477,10 +430,6 @@ span.uf-archive-item .uf-archive-arrow {
   margin: 0;
   padding: 0 var(--spacing-base-L) 0 var(--trust-inset);
   color: var(--color-primary-on-white);
-  font-size: var(--type-display-4-font-size);
-  font-weight: var(--type-display-4-font-weight);
-  line-height: var(--type-display-4-line-height);
-  letter-spacing: var(--type-display-4-letter-spacing);
   text-decoration: none;
 }
 .uf-trust-card-title > span:first-child {
@@ -606,10 +555,6 @@ span.uf-archive-item .uf-archive-arrow {
 .uf-help-title {
   margin: 0 0 var(--spacing-mXXL);
   color: var(--help-text);
-  font-size: var(--type-display-2-font-size);
-  font-weight: var(--type-display-2-font-weight);
-  line-height: var(--type-display-2-line-height);
-  letter-spacing: var(--type-display-2-letter-spacing);
 }
 .uf-help-cards {
   display: grid;
@@ -680,18 +625,8 @@ span.uf-archive-item .uf-archive-arrow {
 .uf-help-search-description {
   margin: 0;
 }
-.uf-help-search-heading {
-  font-size: var(--type-display-4-font-size);
-  font-weight: var(--type-display-4-font-weight);
-  line-height: var(--type-display-4-line-height);
-  letter-spacing: var(--type-display-4-letter-spacing);
-}
 .uf-help-search-description {
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-lg-font-size);
-  letter-spacing: var(--type-body-lg-letter-spacing);
-  font-weight: var(--type-body-lg-font-weight);
-  line-height: var(--type-body-lg-line-height);
 }
 .uf-help-search-bar {
   display: flex;
@@ -715,10 +650,6 @@ span.uf-archive-item .uf-archive-arrow {
   flex: 1;
   min-width: 0;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-lg-font-size);
-  letter-spacing: var(--type-body-lg-letter-spacing);
-  font-weight: var(--type-body-lg-font-weight);
-  line-height: var(--type-body-lg-line-height);
 }
 .uf-help-search-example {
   grid-area: 1 / 1;
@@ -786,10 +717,6 @@ span.uf-archive-item .uf-archive-arrow {
   color: var(--tab-text, var(--help-text));
   text-align: center;
   cursor: pointer;
-  font-size: var(--type-display-4-font-size);
-  letter-spacing: var(--type-display-4-letter-spacing);
-  font-weight: var(--type-display-4-font-weight);
-  line-height: var(--type-display-4-line-height);
   transition: background-color 0.3s, color 0.3s;
 }
 .uf-help-pick:focus-visible + * {

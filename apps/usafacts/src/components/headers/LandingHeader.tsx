@@ -7,12 +7,12 @@ import { LayoutGrid } from "../layout/LayoutGrid";
 export default function LandingHeader(props: { title?: string; description?: string; children?: JSX.Element; id?: string; class?: string }) {
   return (
     <LayoutGrid as="header" id={props.id} class={["uf-landing-header", props.class]}>
-      <h1 class="uf-landing-header-title" data-cms-edit={editable("title")}>
+      <h1 class="uf-landing-header-title display-1" data-cms-edit={editable("title")}>
         {props.title}
       </h1>
       <div class="uf-landing-header-body">
         <Show when={props.description?.trim()}>
-          <p class="uf-landing-header-description" data-cms-edit={editable("description")}>
+          <p class="uf-landing-header-description body-lg" data-cms-edit={editable("description")}>
             {props.description}
           </p>
         </Show>

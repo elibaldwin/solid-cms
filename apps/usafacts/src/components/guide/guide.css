@@ -49,17 +49,9 @@
 .uf-guide-pretitle {
   margin: 0 0 var(--spacing-base-L);
   color: var(--palette-magenta-500);
-  font-size: var(--type-display-3-font-size);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
-  letter-spacing: var(--type-display-3-letter-spacing);
 }
 .uf-guide-title {
   margin: 0;
-  font-size: var(--type-display-1-font-size);
-  font-weight: var(--type-display-1-font-weight);
-  line-height: var(--type-display-1-line-height);
-  letter-spacing: var(--type-display-1-letter-spacing);
 }
 @media (--breakpoint-md) {
   .uf-guide-header-grid {
@@ -95,10 +87,6 @@
 .uf-guide-section-description {
   margin: 0 0 var(--spacing-M);
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-lg-font-size);
-  font-weight: var(--type-body-lg-font-weight);
-  line-height: var(--type-body-lg-line-height);
-  letter-spacing: var(--type-body-lg-letter-spacing);
 }
 /* Live's list of sections holds the guide's content as one child, so its gap never falls between them: the content's
    own spacers space them (MATCH-6). */
@@ -221,10 +209,6 @@
 .uf-guides-heading {
   margin: 0;
   padding-bottom: var(--spacing-L);
-  font-size: var(--type-display-2-font-size);
-  font-weight: var(--type-display-2-font-weight);
-  line-height: var(--type-display-2-line-height);
-  letter-spacing: var(--type-display-2-letter-spacing);
 }
 .uf-guides ul {
   display: flex;
@@ -302,10 +286,6 @@ li:last-of-type > .uf-guide-card:hover {
 }
 .uf-guide-card-title {
   margin: var(--spacing-base-L) 0 0;
-  font-size: var(--type-display-3-font-size);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
-  letter-spacing: var(--type-display-3-letter-spacing);
 }
 .uf-guide-card-text .uf-count {
   margin-top: var(--spacing-XS);
@@ -317,9 +297,6 @@ li:last-of-type > .uf-guide-card:hover {
   border-radius: var(--radius-xl);
   background: var(--color-button-extra-light);
   color: var(--color-primary-on-white);
-  font-size: var(--type-body-xs-font-size);
-  font-weight: var(--type-body-xs-font-weight);
-  line-height: var(--type-body-xs-line-height);
 }
 .uf-guide-card-arrow {
   flex: none;
@@ -381,19 +358,11 @@ li:last-of-type > .uf-guide-card:hover {
 }
 .uf-report-title {
   margin: 0 0 var(--spacing-XXS);
-  font-size: var(--type-display-1-font-size);
-  font-weight: var(--type-display-1-font-weight);
-  line-height: var(--type-display-1-line-height);
-  letter-spacing: var(--type-display-1-letter-spacing);
 }
 .uf-report-description {
   max-width: 50rem;
   margin: 0;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-lg-font-size);
-  letter-spacing: var(--type-body-lg-letter-spacing);
-  font-weight: var(--type-body-lg-font-weight);
-  line-height: var(--type-body-lg-line-height);
 }
 @media (--breakpoint-md) {
   .uf-report-grid {
@@ -476,9 +445,6 @@ li:last-of-type > .uf-guide-card:hover {
   align-items: center;
   gap: var(--spacing-base-L);
   padding-bottom: var(--spacing-base-M);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
 }
 .uf-custom-tile[data-variant="outline"] .uf-custom-tile-eyebrow {
   color: var(--color-secondary-on-white);
@@ -493,10 +459,6 @@ li:last-of-type > .uf-guide-card:hover {
   -webkit-line-clamp: 3;
   overflow: hidden;
   height: 6.75rem;
-  font-size: var(--type-display-3-font-size);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
-  letter-spacing: var(--type-display-3-letter-spacing);
 }
 .uf-custom-tile-description,
 .uf-custom-tile-button {
@@ -505,10 +467,6 @@ li:last-of-type > .uf-guide-card:hover {
 .uf-custom-tile-description {
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: var(--type-body-lg-font-size);
-  font-weight: var(--type-body-lg-font-weight);
-  letter-spacing: var(--type-body-lg-letter-spacing);
-  line-height: var(--type-body-lg-line-height);
 }
 .uf-custom-tile-button {
   margin-top: var(--spacing-XS);

@@ -60,7 +60,7 @@ export default function AnalyticsVideo(props: { url?: string; title?: string; th
           when={inline() && playing()}
           fallback={
             <button type="button" class="uf-video-start" aria-label={`Play video: ${title()}`} disabled={!src()} onClick={play}>
-              <Show when={poster()} fallback={<span class="uf-video-blank">{title()}</span>}>
+              <Show when={poster()} fallback={<span class="uf-video-blank headlines-md">{title()}</span>}>
                 {(image) => <Image asset={image()} alt="" class="uf-video-poster" sizes="(min-width: 64rem) 50rem, 100vw" />}
               </Show>
               <span class="uf-video-play" aria-hidden="true">
@@ -68,7 +68,7 @@ export default function AnalyticsVideo(props: { url?: string; title?: string; th
               </span>
               {/* As live's splash screen with showDuration (the video banner): the length on the still. */}
               <Show when={props.duration?.trim()}>
-                <span class="uf-video-duration">{props.duration}</span>
+                <span class="uf-video-duration headlines-md">{props.duration}</span>
               </Show>
             </button>
           }

@@ -8,10 +8,6 @@
   grid-column: 1 / -1;
   margin: 0;
   color: var(--color-primary-on-white);
-  font-size: var(--type-display-1-font-size);
-  font-weight: var(--type-display-1-font-weight);
-  line-height: var(--type-display-1-line-height);
-  letter-spacing: var(--type-display-1-letter-spacing);
 }
 .uf-landing-header-body {
   grid-column: 1 / -1;
@@ -21,10 +17,6 @@
   margin: 0;
   padding-top: var(--spacing-S);
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-lg-font-size);
-  letter-spacing: var(--type-body-lg-letter-spacing);
-  font-weight: var(--type-body-lg-font-weight);
-  line-height: var(--type-body-lg-line-height);
 }
 .uf-landing-header-description:not(:last-child) {
   padding-bottom: var(--spacing-M);
@@ -80,17 +72,9 @@
 .uf-swooshy-title {
   margin: 0;
   color: var(--color-text-highlight);
-  font-size: var(--type-display-0-font-size);
-  font-weight: var(--type-display-0-font-weight);
-  line-height: var(--type-display-0-line-height);
-  letter-spacing: var(--type-display-0-letter-spacing);
 }
 .uf-swooshy-subheading {
   margin: 0;
-  font-size: var(--type-body-lg-font-size);
-  letter-spacing: var(--type-body-lg-letter-spacing);
-  font-weight: var(--type-body-lg-font-weight);
-  line-height: var(--type-body-lg-line-height);
 }
 .uf-swooshy-form {
   grid-column: 1 / -1;

@@ -26,7 +26,7 @@ export function itemDate(date: string | undefined): string | undefined {
 
 function Title(props: { title?: string; caret: boolean }) {
   return (
-    <h2 class="uf-archive-title">
+    <h2 class="uf-archive-title display-3">
       <Show when={props.caret}>
         <Icon name="arrow-up-22" class="uf-archive-caret" />
       </Show>
@@ -42,22 +42,22 @@ function Cards(props: { cards: Card[] }) {
         <For each={props.cards}>
           {(card, index) => (
             <li class="uf-archive-card">
-              <h3 class="uf-archive-headline" data-cms-edit={editable(`cards.${index()}.headline`)}>
+              <h3 class="uf-archive-headline display-4" data-cms-edit={editable(`cards.${index()}.headline`)}>
                 {card.headline}
               </h3>
               <For each={card.items ?? []}>
                 {(item, at) => {
                   const inner = (): JSX.Element => (
                     <>
-                      <Show when={itemDate(item.date)}>{(date) => <time class="uf-archive-date" datetime={item.date}>{date()}</time>}</Show>
+                      <Show when={itemDate(item.date)}>{(date) => <time class="uf-archive-date eyebrow" datetime={item.date}>{date()}</time>}</Show>
                       <span data-cms-edit={editable(`cards.${index()}.items.${at()}.title`)}>{item.title}</span>
                       <Arrow class="uf-archive-arrow" />
                     </>
                   );
                   return (
-                    <Show when={publicHref(item.url)} fallback={<span class="uf-archive-item">{inner()}</span>}>
+                    <Show when={publicHref(item.url)} fallback={<span class="uf-archive-item body-md">{inner()}</span>}>
                       {(href) => (
-                        <a class="uf-archive-item" href={publicHref(href())}>
+                        <a class="uf-archive-item body-md" href={publicHref(href())}>
                           {inner()}
                         </a>
                       )}

@@ -52,12 +52,6 @@
   border-radius: var(--radius-full);
   background: var(--palette-grey-50);
   color: var(--color-primary-on-white);
-  font-family: var(--type-eyebrow-sm-font-family);
-  font-size: var(--type-eyebrow-sm-font-size);
-  font-style: var(--type-eyebrow-sm-font-style);
-  font-weight: var(--type-eyebrow-sm-font-weight);
-  line-height: var(--type-eyebrow-sm-line-height);
-  text-transform: var(--type-eyebrow-sm-text-transform);
 }
 .uf-vbanner-heading {
   display: flex;
@@ -67,10 +61,6 @@
 .uf-vbanner-title {
   margin: 0;
   color: var(--color-primary-on-white);
-  font-size: var(--type-display-1-font-size);
-  font-weight: var(--type-display-1-font-weight);
-  line-height: var(--type-display-1-line-height);
-  letter-spacing: var(--type-display-1-letter-spacing);
 }
 .uf-vbanner-meta {
   display: flex;
@@ -84,11 +74,6 @@
   gap: var(--spacing-XXS);
   margin: 0;
   color: var(--color-secondary-on-white);
-  font-family: var(--type-eyebrow-font-family);
-  font-size: var(--type-eyebrow-font-size);
-  font-weight: var(--type-eyebrow-font-weight);
-  line-height: var(--type-eyebrow-line-height);
-  text-transform: var(--type-eyebrow-text-transform);
 }
 .uf-vbanner-person {
   display: flex;
@@ -109,10 +94,6 @@
 .uf-vbanner-description {
   margin: 0;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-lg-font-size);
-  letter-spacing: var(--type-body-lg-letter-spacing);
-  font-weight: var(--type-body-lg-font-weight);
-  line-height: var(--type-body-lg-line-height);
 }
 .uf-vbanner-jump {
   display: inline-flex;
@@ -124,9 +105,6 @@
   border: 1px solid var(--color-button-dark);
   border-radius: var(--radius-full);
   color: var(--color-primary-on-white);
-  font-size: var(--type-cta-text-font-size);
-  font-weight: var(--type-cta-text-font-weight);
-  line-height: var(--type-cta-text-line-height);
   text-decoration: none;
   transition: border-color 0.15s;
 }

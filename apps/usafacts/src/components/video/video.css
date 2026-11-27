@@ -44,9 +44,6 @@
   inset: auto var(--spacing-XS) var(--spacing-XS);
   color: var(--color-primary-on-dark);
   text-align: left;
-  font-size: var(--type-headlines-md-font-size);
-  font-weight: var(--type-headlines-md-font-weight);
-  line-height: var(--type-headlines-md-line-height);
 }
 .uf-video-play {
   position: relative;

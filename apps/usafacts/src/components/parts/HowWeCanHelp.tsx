@@ -117,7 +117,7 @@ export default function HowWeCanHelp(props: { label?: string; groups?: Group[]; 
     <Show when={groups().length > 0}>
       <LayoutGrid as="section" id={props.id} class={["uf-help", props.class]} data-color={colorOf(groups()[0])} data-groups={groups().length > 1 ? "" : undefined}>
         <div class="uf-help-inner">
-          <h2 class="uf-help-title" data-cms-edit={editable("label")}>
+          <h2 class="uf-help-title display-2" data-cms-edit={editable("label")}>
             {props.label}
           </h2>
           <Show when={groups().length > 1} fallback={<Cards group={groups()[0]!} at={0} />}>
@@ -130,7 +130,7 @@ export default function HowWeCanHelp(props: { label?: string; groups?: Group[]; 
               <div class="uf-help-tabs">
                 <For each={groups()}>
                   {(group, index) => (
-                    <label class="uf-help-tab" for={`${name()}-${index()}`}>
+                    <label class="uf-help-tab display-4" for={`${name()}-${index()}`}>
                       <span data-cms-edit={editable(`groups.${index()}.label`)}>{group.label}</span>
                     </label>
                   )}

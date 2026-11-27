@@ -42,9 +42,6 @@
   border-radius: var(--radius-xs);
   background: var(--color-background-dark);
   color: var(--palette-white);
-  font-size: var(--type-headlines-md-font-size);
-  font-weight: var(--type-headlines-md-font-weight);
-  line-height: var(--type-headlines-md-line-height);
 }
 
 /* The video banner's player (live's splash screen with showDuration): 8 px in, black at 70%, body-sm in the site's face. */
@@ -73,10 +70,6 @@
 .uf-featured-video-label,
 .uf-featured-video-title {
   margin: 0;
-  font-size: var(--type-display-3-font-size);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
-  letter-spacing: var(--type-display-3-letter-spacing);
 }
 .uf-featured-video-row {
   display: flex;
@@ -166,21 +159,12 @@
 }
 .uf-video-series-title {
   margin: 0;
-  font-size: var(--type-display-3-font-size);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
-  letter-spacing: var(--type-display-3-letter-spacing);
 }
 .uf-video-series-author {
   display: flex;
   align-items: center;
   gap: var(--spacing-base-L);
   color: var(--color-secondary-on-white);
-  font-family: var(--type-eyebrow-font-family);
-  font-size: var(--type-eyebrow-font-size);
-  font-weight: var(--type-eyebrow-font-weight);
-  line-height: var(--type-eyebrow-line-height);
-  text-transform: var(--type-eyebrow-text-transform);
 }
 .uf-video-series-avatar {
   width: var(--spacing-S);
@@ -225,11 +209,6 @@
   color: var(--palette-white);
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--type-eyebrow-font-family);
-  font-size: var(--type-eyebrow-font-size);
-  font-weight: var(--type-eyebrow-font-weight);
-  line-height: var(--type-eyebrow-line-height);
-  text-transform: var(--type-eyebrow-text-transform);
 }
 .uf-video-card-text,
 .uf-video-card-meta {
@@ -241,17 +220,8 @@
   flex-direction: row;
   align-items: center;
 }
-.uf-video-card-title {
-  font-size: var(--type-display-4-font-size);
-  font-weight: var(--type-display-4-font-weight);
-  line-height: var(--type-display-4-line-height);
-  letter-spacing: var(--type-display-4-letter-spacing);
-}
 .uf-video-card-date {
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
 }
 .uf-video-card-episode {
   width: fit-content;
@@ -312,9 +282,6 @@
   background: none;
   color: color-mix(in srgb, var(--palette-white) 80%, transparent);
   font: inherit;
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
   cursor: pointer;
   transition: color 0.2s;
 }
@@ -404,18 +371,11 @@
 }
 .uf-video-float-heading {
   margin: 0 0 var(--spacing-XXS);
-  font-size: var(--type-display-3-font-size);
-  letter-spacing: var(--type-display-3-letter-spacing);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
 }
 .uf-video-float-subheading {
   max-width: 39rem;
   margin: 0;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
 }
 /* Playing, the video is black over the whole screen with its own close. */
 .uf-video-float-screen[data-playing] {

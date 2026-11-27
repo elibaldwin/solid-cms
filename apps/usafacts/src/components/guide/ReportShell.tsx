@@ -21,11 +21,11 @@ export default function ReportShell(props: { fields: Record<string, unknown>; ch
         <Image class="uf-report-image uf-report-image-phone" asset={phone()} alt="" loading="eager" />
         <LayoutGrid class="uf-report-grid">
           <GridItem class="uf-report-panel" desktop={{ col: "3 / 11" }}>
-            <h1 class="uf-report-title" data-cms-edit={editable("title")}>
+            <h1 class="uf-report-title display-1" data-cms-edit={editable("title")}>
               {text("title")}
             </h1>
             <Show when={text("description")}>
-              <p class="uf-report-description" data-cms-edit={editable("description")}>
+              <p class="uf-report-description body-lg" data-cms-edit={editable("description")}>
                 {text("description")}
               </p>
             </Show>

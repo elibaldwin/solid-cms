@@ -9,7 +9,7 @@ import { Icon } from "../../icons/Icon";
 export default function VideoPlayerCTA(props: { buttonText?: string; image?: ImageAsset; id?: string; class?: string }) {
   return (
     <div id={props.id} class={["uf-video-cta", props.class]}>
-      <button type="button" class="uf-video-cta-open" data-video-open="">
+      <button type="button" class="uf-video-cta-open body-md" data-video-open="">
         <Image class="uf-video-cta-image" asset={props.image} alt="" sizes="6.125rem" />
         <span class="uf-video-cta-label">
           <Icon name="video" />

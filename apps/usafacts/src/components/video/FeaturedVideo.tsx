@@ -36,7 +36,7 @@ export default function FeaturedVideo(props: {
     <LayoutGrid as="section" id={props.id} class="uf-featured-video" data-padded={props.bottomPadding === false ? undefined : ""}>
       {/* The block's stored styles and its measure go on its inner box, where live's attributes are (FID-3). */}
       <div class={["uf-featured-video-inner", props.class]} data-fid-box="">
-        <h2 class="uf-featured-video-label" data-cms-edit={editable("heading")}>
+        <h2 class="uf-featured-video-label display-3" data-cms-edit={editable("heading")}>
           {props.heading?.trim() || "Featured"}
         </h2>
         <div class="uf-featured-video-row">
@@ -46,7 +46,7 @@ export default function FeaturedVideo(props: {
             </a>
           </Show>
           <div class="uf-featured-video-text">
-            <h3 class="uf-featured-video-title" data-cms-edit={editable("title")}>
+            <h3 class="uf-featured-video-title display-3" data-cms-edit={editable("title")}>
               {props.title}
             </h3>
             <Show when={props.description}>

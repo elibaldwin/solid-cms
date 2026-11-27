@@ -31,10 +31,10 @@ function Row(props: { agency: Agency; index: number }) {
   return (
     <li class="uf-sources-footer-agency">
       <div class="uf-sources-footer-text">
-        <h3 class="uf-sources-footer-name" data-cms-edit={editable(`agencies.${props.index}.name`)}>
+        <h3 class="uf-sources-footer-name display-3" data-cms-edit={editable(`agencies.${props.index}.name`)}>
           {props.agency.name}
         </h3>
-        <Show when={sourcesText(names())}>{(text) => <p class="uf-sources-footer-sources">{text()}</p>}</Show>
+        <Show when={sourcesText(names())}>{(text) => <p class="uf-sources-footer-sources body-lg">{text()}</p>}</Show>
       </div>
       <Show
         when={logoOf(props.agency.logo)}
@@ -60,8 +60,8 @@ export default function SourcesOnFooter(props: { agencies?: Agency[]; descriptio
     <Show when={agencies().length > 0}>
       <LayoutGrid as="section" id={props.id} class={["uf-sources-footer", props.class]} aria-label="Sources and methodology">
         <div class="uf-sources-footer-inner">
-          <h2 class="uf-sources-footer-title">Page sources and methodology</h2>
-          <p class="uf-sources-footer-description" data-cms-edit={editable("description")}>
+          <h2 class="uf-sources-footer-title body-md">Page sources and methodology</h2>
+          <p class="uf-sources-footer-description body-lg" data-cms-edit={editable("description")}>
             {props.description?.trim() || DEFAULT_DESCRIPTION}
           </p>
           <ul class="uf-sources-footer-list">

@@ -46,9 +46,6 @@
   /* As live's (article-count-badge.deprecated.tsx): on black at 60%, in body-sm. */
   background: color-mix(in srgb, var(--palette-black) 60%, transparent);
   color: var(--color-primary-on-dark);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
 }
 .uf-guide-tile-content {
   position: relative;
@@ -80,17 +77,10 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   overflow: hidden;
-  font-size: var(--type-display-3-font-size);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
-  letter-spacing: var(--type-display-3-letter-spacing);
 }
 .uf-guide-tile-description {
   display: none;
   margin-top: var(--spacing-XXS);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
 }
 .uf-guide-tile-arrow {
   display: flex;
