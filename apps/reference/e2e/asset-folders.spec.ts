@@ -48,9 +48,12 @@ test("ASSET-1, ASSET-2 and ASSET-4: the folders are a tree with counts beside th
   await expect(tour).toHaveAttribute("aria-selected", "true");
   await expect(tree(page).getByRole("treeitem", { name: "Stops, 1 asset" })).toBeVisible();
   await expect(trail(page).getByRole("listitem")).toHaveText(["All assets", top]);
-  // Its folders first, then its assets.
-  await expect(library(page).getByRole("button")).toHaveText([/Stops/, new RegExp(`map-${run}`)]);
-  await library(page).getByRole("button", { name: "Open folder Stops" }).click();
+  // Its folders first, compact, then its assets.
+  const inside = page.getByRole("list", { name: `Folders in ${top}` });
+  await expect(inside.getByRole("button")).toHaveText([/Stops\s*1 asset/]);
+  await expect(opened(page)).toHaveText([new RegExp(`map-${run}`)]);
+  expect(await inside.evaluate((list) => list.compareDocumentPosition(document.querySelector('[aria-label="Assets"]')!) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy();
+  await inside.getByRole("button", { name: "Open folder Stops" }).click();
   await expect(page).toHaveURL(new RegExp(`folder=${top}%2FStops$`));
   await expect(trail(page).getByRole("listitem")).toHaveText(["All assets", top, "Stops"]);
   await expect(trail(page).getByRole("link", { name: top })).toHaveAttribute("href", at(top));
@@ -164,7 +167,7 @@ test("ASSET-6 and ASSET-10: a folder is made on its own and stays while empty; i
   dialog = page.getByRole("dialog", { name: `New folder in “${name}”` });
   await dialog.getByLabel("Name").fill(inner);
   await dialog.getByRole("button", { name: "Create folder" }).click();
-  await library(page).getByRole("button", { name: `Open folder ${inner}` }).click();
+  await page.getByRole("button", { name: `Open folder ${inner}` }).click();
   await expect(trail(page).getByRole("listitem")).toHaveText(["All assets", name, inner]);
   await page.locator('input[type="file"]').setInputFiles({ name: `note-${run}.csv`, mimeType: "text/csv", buffer: Buffer.from("a,b\n1,2") });
   await expect(opened(page)).toHaveText([new RegExp(`note-${run}`)]);
@@ -189,7 +192,7 @@ test("ASSET-6 and ASSET-10: a folder is made on its own and stays while empty; i
   await expect(tree(page).getByRole("treeitem", { name: `${name} renamed, 1 asset` })).toBeVisible();
 
   // Moved to the top level, with its file.
-  await library(page).getByRole("button", { name: `Open folder ${inner}` }).click();
+  await page.getByRole("button", { name: `Open folder ${inner}` }).click();
   await actions().click();
   await page.getByRole("menuitem", { name: "Move…", exact: true }).click();
   dialog = page.getByRole("dialog", { name: `Move “${inner}” to…` });
@@ -271,4 +274,60 @@ test("ASSET-9: a list of rows shows each one's size, dimensions, folder and wher
   const row = page.getByRole("table", { name: "Assets" }).getByRole("row").filter({ hasText: `row-${run}.jpg` });
   await expect(row.getByRole("cell")).toHaveText(["", `Open row-${run}.jpg`, "JPEG", "88 kB", "1600 × 900", box, "Used by 1 entry"]);
   await expect(row.getByRole("link", { name: box })).toBeVisible();
+});
+
+test("ASSET-1 and ASSET-2: at 1440 a count shows whole beside a name that gives way, the library has the lists' width, its folders are a compact row, and Upload is in the tools' row", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  // The real library's counts, four digits and all, and a name longer than the tree.
+  const long = "A folder whose name runs on far longer than the tree has room for";
+  const folders = { folders: [{ path: "Article", assets: 0 }, { path: "Article/Answers", assets: 397 }, { path: long, assets: 1234 }, { path: "SOTU 2026", assets: 5 }], unfiled: 1826, total: 3061 };
+  await page.route("**/admin/api/assetFolderTree", (route) => route.fulfill({ json: { value: folders } }));
+  const shown = (scope: Page | ReturnType<Page["getByRole"]>) =>
+    scope.getByRole("tree", { name: "Folders" }).evaluate((root) => {
+      // The box the tree is seen in: the column beside the grid.
+      const box = (root.closest("aside") ?? root).getBoundingClientRect();
+      return [...root.querySelectorAll(".cms-tree-row")].map((row) => {
+        const count = row.querySelector(".cms-tree-detail")!;
+        const label = row.querySelector<HTMLElement>(".cms-tree-label")!;
+        const at = count.getBoundingClientRect();
+        return { count: count.textContent, inside: at.left >= box.left - 0.5 && at.right <= box.right + 0.5, cut: label.scrollWidth > label.clientWidth };
+      });
+    });
+  // Upload is on the search's row, unless the row can't hold everything with the search at its narrowest.
+  const tools = (scope: Page | ReturnType<Page["getByRole"]>) =>
+    scope.locator(".cms-asset-main > .cms-list-tools").evaluate((row) => {
+      const kids = [...row.children].filter((kid) => kid.getBoundingClientRect().width > 0) as HTMLElement[];
+      const search = kids.find((kid) => kid.classList.contains("cms-input"))!;
+      const upload = row.querySelector(".cms-asset-tools-end")!.getBoundingClientRect();
+      const gap = Number.parseFloat(getComputedStyle(row).columnGap);
+      const narrowest = kids.reduce((sum, kid) => sum + (kid === search ? Number.parseFloat(getComputedStyle(kid).flexBasis) : kid.getBoundingClientRect().width), 0) + gap * (kids.length - 1);
+      return { together: Math.abs(upload.top - search.getBoundingClientRect().top) < 8, fits: narrowest <= row.getBoundingClientRect().width };
+    });
+
+  await page.goto("/admin/assets");
+  await expect(page.getByRole("tree", { name: "Folders" }).getByRole("treeitem").first()).toHaveAccessibleName("All assets, 3061 assets");
+  expect(await shown(page)).toEqual([
+    { count: "3061", inside: true, cut: false },
+    { count: "1826", inside: true, cut: false },
+    { count: "397", inside: true, cut: false },
+    { count: "1234", inside: true, cut: true },
+    { count: "5", inside: true, cut: false },
+  ]);
+  // The lists' width, so the grid gains columns, and the folders here a row of small tiles.
+  const grid = await library(page).evaluate((list) => getComputedStyle(list).gridTemplateColumns.split(" ").length);
+  expect(grid).toBeGreaterThanOrEqual(5);
+  const tile = (await page.getByRole("list", { name: "Top-level folders" }).getByRole("button").first().boundingBox())!;
+  const card = (await library(page).getByRole("button").first().boundingBox())!;
+  expect(tile.height).toBeLessThan(card.height / 3);
+  expect(await tools(page)).toEqual({ together: true, fits: true });
+
+  // The picker, where the tree and the tiles are the same.
+  await page.goto("/admin/content/product/prod-mug");
+  await page.getByRole("group", { name: "Image" }).getByRole("button", { name: "Change…" }).click();
+  const dialog = page.getByRole("dialog", { name: "Choose an asset" });
+  await expect(dialog.getByRole("tree", { name: "Folders" }).getByRole("treeitem").first()).toHaveAccessibleName("All assets, 3061 assets");
+  expect((await shown(dialog)).every((row) => row.inside)).toBe(true);
+  expect((await shown(dialog)).map((row) => row.count)).toEqual(["3061", "1826", "397", "1234", "5"]);
+  const picker = await tools(dialog);
+  expect(picker.together).toBe(picker.fits);
 });

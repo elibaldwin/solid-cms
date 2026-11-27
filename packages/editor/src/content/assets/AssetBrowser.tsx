@@ -169,6 +169,28 @@ export function AssetBrowser(props: {
     } else toast?.show({ title: `Couldn't move ${counted(ids.length)}`, description: result.issues.map((issue) => issue.message).join(" "), tone: "danger" });
     return result;
   };
+  // A folder in the pane takes assets dropped on it, as the tree does.
+  const [over, setOver] = createSignal<string | undefined>();
+  const dropOnto = (path: string) =>
+    props.manage
+      ? {
+          onDragOver: (event: DragEvent) => {
+            if (!event.dataTransfer?.types.includes(ASSETS_DRAG)) return;
+            event.preventDefault();
+            event.dataTransfer.dropEffect = "move";
+            setOver(path);
+          },
+          onDragLeave: () => setOver((now) => (now === path ? undefined : now)),
+          onDrop: (event: DragEvent) => {
+            if (!event.dataTransfer?.types.includes(ASSETS_DRAG)) return;
+            event.preventDefault();
+            event.stopPropagation();
+            setOver(undefined);
+            const ids = JSON.parse(event.dataTransfer.getData(ASSETS_DRAG) || "[]") as string[];
+            if (ids.length > 0) void moveTo(ids, path);
+          },
+        }
+      : {};
   const [dialog, setDialog] = createStore<{ open: "" | "new" | "rename" | "move" | "moveAssets" | "remove" }>({ open: "" });
   const show = (open: typeof dialog.open) => setDialog((draft) => void (draft.open = open));
   const close = () => show("");
@@ -424,23 +446,26 @@ export function AssetBrowser(props: {
           <Show
             when={place().layout === "list"}
             fallback={
+              <>
+              <Show when={subfolders().length > 0}>
+                <ul class="cms-folder-tiles" aria-label={folder() ? `Folders in ${here()}` : "Top-level folders"}>
+                  <For each={subfolders()}>
+                    {(each) => (
+                      <li>
+                        <button type="button" class="cms-folder-tile" data-drop={over() === each.path ? "" : undefined} {...dropOnto(each.path)} onClick={() => open(each.path)}>
+                          <Icon icon={Folder} />
+                          <span class="cms-folder-tile-name">
+                            <span class="cms-sr-only">Open folder </span>
+                            {folderName(each.path)}
+                          </span>
+                          <span class="cms-folder-tile-count">{counted(each.total)}</span>
+                        </button>
+                      </li>
+                    )}
+                  </For>
+                </ul>
+              </Show>
               <ul class="cms-asset-grid" aria-label="Assets">
-                <For each={subfolders()}>
-                  {(each) => (
-                    <li>
-                      <button type="button" class="cms-asset-card cms-folder-tile" onClick={() => open(each.path)}>
-                        <span class="cms-asset-thumb">
-                          <Icon icon={Folder} size="lg" />
-                        </span>
-                        <span class="cms-asset-name">
-                          <span class="cms-sr-only">Open folder </span>
-                          {folderName(each.path)}
-                        </span>
-                        <span class="cms-asset-facts">{counted(each.total)}</span>
-                      </button>
-                    </li>
-                  )}
-                </For>
                 <For
                   each={result().rows}
                   fallback={
@@ -490,6 +515,7 @@ export function AssetBrowser(props: {
                   )}
                 </For>
               </ul>
+              </>
             }
           >
             <table class="cms-table cms-asset-table" aria-label="Assets">
@@ -516,7 +542,7 @@ export function AssetBrowser(props: {
                         <td />
                       </Show>
                       <td>
-                        <button type="button" class="cms-link-button cms-asset-row-name" onClick={() => open(each.path)}>
+                        <button type="button" class="cms-link-button cms-asset-row-name" data-drop={over() === each.path ? "" : undefined} {...dropOnto(each.path)} onClick={() => open(each.path)}>
                           <Icon icon={Folder} />
                           <span class="cms-sr-only">Open folder </span>
                           {folderName(each.path)}

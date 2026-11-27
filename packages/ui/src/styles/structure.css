@@ -242,6 +242,8 @@
   white-space: nowrap;
 }
 .cms-tree-detail {
+  /* Whole at any width: the label gives way first. */
+  flex: none;
   /* Muted, not subtle: it has to stay readable on a selected row's tint. */
   color: var(--cms-text-muted);
   font-size: var(--cms-text-sm);

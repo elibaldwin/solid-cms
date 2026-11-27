@@ -2,6 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { For, Show, createMemo, createSignal, createUniqueId } from "solid-js";
 import { ChevronRight } from "lucide";
 import { Icon, type IconNode } from "./Icon";
+import { fullText } from "./Tooltip";
 
 export interface TreeNode {
   id: string;
@@ -128,7 +129,7 @@ export function Tree(props: {
               <Icon icon={ChevronRight} size="sm" />
             </span>
             <Show when={node().icon}>{(icon) => <Icon icon={icon()} class="cms-tree-icon" />}</Show>
-            <span class="cms-tree-label" id={`${id}-${node().id}-label`}>
+            <span class="cms-tree-label" id={`${id}-${node().id}-label`} ref={fullText()}>
               {node().label}
             </span>
             <Show when={node().detail}>

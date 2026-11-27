@@ -34,7 +34,7 @@ export function AssetLibrary() {
     typing = how.typing ?? false;
   };
   return (
-    <div class="cms-page">
+    <div class="cms-page" data-list="">
       <PageHeader title="Assets" description="All images and files." />
       <Show when={read().dropped.length > 0}>
         <Callout tone="warning">Couldn't use part of this view, so it was left out: {read().dropped.join("; ")}.</Callout>
