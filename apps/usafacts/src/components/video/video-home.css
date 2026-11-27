@@ -165,10 +165,19 @@
 .uf-video-series-carousel > .uf-carousel-controls {
   padding-top: var(--spacing-base-L);
 }
-/* At the top, with its heading, the row is live's mb-S row: nothing above it. */
+/* At the top, with its heading, the row is live's mb-S row: nothing above it. It shows on a phone too, for the
+   heading; only its arrows wait for md (video-series.tsx, "hidden md:flex"). */
 .uf-video-series-carousel > .uf-carousel-controls:first-child {
   padding-top: 0;
   padding-bottom: var(--spacing-S);
+}
+.uf-video-series-carousel > .uf-carousel-controls:has(> .uf-video-series-head) {
+  display: flex;
+}
+@media not (--breakpoint-md) {
+  .uf-video-series-carousel > .uf-carousel-controls:has(> .uf-video-series-head) {
+    padding-left: var(--spacing-XS);
+  }
 }
 .uf-video-series-grid {
   display: grid;

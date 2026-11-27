@@ -49,6 +49,12 @@ html {
   max-width: 100%;
   height: auto;
 }
+/* As Tailwind's preflight on live: a picture, frame or embed in stored markup is a block of its own, so it adds no line
+   below it (an <embed> of a chart, 8 px). */
+[data-raw-html] :where(img, svg, video, canvas, audio, iframe, embed, object) {
+  display: block;
+  vertical-align: middle;
+}
 /* A Builder image fills its block, cropped from the centre (live's builder-image: object-fit cover): where the block
    has a height of its own (a card's 130 px thumb), the picture is that tall, and elsewhere it keeps its shape. */
 .cms-image > img {

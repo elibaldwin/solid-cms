@@ -356,15 +356,18 @@ li:last-of-type > .uf-guide-card {
   gap: calc(var(--spacing-S) + var(--spacing-base-M));
 }
 @media not (--breakpoint-md) {
+  /* As live's sideways phone layout (horizontal-mobile-layout-behavior.tsx): tiles 90% wide, centred as they snap. */
   .uf-guide-tiles[data-scroll] {
     display: flex;
+    gap: var(--spacing-XXS);
+    padding-inline: var(--spacing-XS);
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
   }
   .uf-guide-tiles[data-scroll] > * {
-    flex: 0 0 85%;
-    scroll-snap-align: start;
+    flex: 0 0 90%;
+    scroll-snap-align: center;
   }
 }
 @media (--breakpoint-md) {

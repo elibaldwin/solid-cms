@@ -380,6 +380,13 @@
 .uf-nl-basic-title {
   margin: 0;
 }
+/* As live's (basic-inline-newsletter.tsx, "max-w-[280px] md:max-w-none"): on a phone the heading keeps to 280 px. */
+@media not (--breakpoint-md) {
+  .uf-nl-basic-text .uf-nl-basic-title {
+    --uf-nl-basic-title-max: 17.5rem;
+    max-width: var(--uf-nl-basic-title-max);
+  }
+}
 @media (--breakpoint-md) {
   .uf-nl-basic {
     row-gap: var(--spacing-XS);
