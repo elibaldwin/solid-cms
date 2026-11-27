@@ -1,5 +1,5 @@
 import { FRAGMENT_TYPE, PAGE_TYPE_COLUMN, STATUS_COLUMN, isFilterGroup, listColumns, type Filter, type FilterCondition } from "@cms/core";
-import { Button, Callout, Checkbox, EmptyState, Icon, IconButton, Input, Menu, Select, Skeleton, fullText, useToast, type MenuItem } from "@cms/ui";
+import { Button, Callout, Checkbox, EmptyState, Icon, IconButton, Input, Menu, Select, Skeleton, fullText, tooltip, useToast, type MenuItem } from "@cms/ui";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Columns3, Copy, Ellipsis, FileText, Inbox, Plus, Search, Trash2, X } from "@cms/ui/icons";
 import { For, Loading, Show, createEffect, createMemo, createSignal, onCleanup } from "solid-js";
 import type { ListRow } from "../api";
@@ -21,12 +21,39 @@ const ENTRY_LIST_SIZE = 10;
 
 const cell = (value: unknown) => (value === true ? "Yes" : value === false ? "No" : String(value ?? ""));
 
-/** A cell's value on one line; the whole of it in a tooltip when it doesn't fit. */
+/** An address, a path or a web address, whose end is the part that tells one from another. */
+const ADDRESS = /^(\/|https?:\/\/)\S+$/;
+
+/** Where an address is cut: before its last two parts, so "/answers/how-are-…/state/alabama" keeps what differs. */
+function addressParts(address: string): { head: string; tail: string } {
+  const query = address.search(/[?#]/);
+  const path = query < 0 ? address : address.slice(0, query);
+  const origin = /^https?:\/\/[^/]+/.exec(path)?.[0].length ?? 0;
+  const slashes = [...path.slice(origin).matchAll(/\/(?=[^/])/g)].map((match) => match.index + origin);
+  const at = slashes.length > 2 ? slashes.at(-2)! : slashes.length === 2 ? slashes[1]! : address.length;
+  return { head: address.slice(0, at), tail: address.slice(at) };
+}
+
+/** A cell's value on one line; the whole of it in a tooltip when it doesn't fit. An address is cut in its middle. */
 function CellText(props: { children: string }) {
+  let head: HTMLElement | undefined;
+  const whole = tooltip(() => (head && head.scrollWidth > head.clientWidth ? head.parentElement?.textContent?.trim() || undefined : undefined));
   return (
-    <span class="cms-truncate" ref={fullText()}>
-      {props.children}
-    </span>
+    <Show
+      when={ADDRESS.test(props.children)}
+      fallback={
+        <span class="cms-truncate" ref={fullText()}>
+          {props.children}
+        </span>
+      }
+    >
+      <span class="cms-truncate cms-truncate-middle" ref={whole}>
+        <span class="cms-truncate-head" ref={(element) => (head = element)}>
+          {addressParts(props.children).head}
+        </span>
+        <span class="cms-truncate-tail">{addressParts(props.children).tail}</span>
+      </span>
+    </Show>
   );
 }
 
@@ -268,12 +295,18 @@ export function EntryList(props: { type?: string }) {
       }
       const capped = head.filter((each) => each.hasAttribute("data-capped"));
       // A cut value's whole width: its text's, and its own inset (a page set in under its parent).
+      // An address cut in its middle is two runs of text, each measured whole.
       const textWidth = (cell: HTMLElement | undefined) => {
         const text = cell?.querySelector<HTMLElement>(".cms-truncate");
         if (!text) return 0;
-        const range = document.createRange();
-        range.selectNodeContents(text);
-        return range.getBoundingClientRect().width + parseFloat(getComputedStyle(text).paddingInlineStart);
+        let width = 0;
+        const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          width += range.getBoundingClientRect().width;
+        }
+        return width + parseFloat(getComputedStyle(text).paddingInlineStart);
       };
       const bodyRows = [...table.tBodies[0]!.rows].filter((row) => row.cells.length === head.length);
       const padding = capped[0] ? parseFloat(getComputedStyle(capped[0]).paddingInlineStart) + parseFloat(getComputedStyle(capped[0]).paddingInlineEnd) : 0;

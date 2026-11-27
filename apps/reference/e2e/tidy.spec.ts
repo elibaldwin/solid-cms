@@ -25,7 +25,8 @@ test("ED-1: a long title and address stay on one line in the pages list, whole i
   expect(await link.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
   const address = row.locator("td").nth(2).locator(".cms-truncate");
   await expect(address).toHaveText(path);
-  expect(await address.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+  // An address is cut in its middle, so the part that overflows is the one before its last two parts.
+  expect(await address.evaluate((element) => [element, ...element.querySelectorAll("span")].some((each) => each.scrollWidth > each.clientWidth))).toBe(true);
 
   // The whole text is a hover away, or a focus away for the title's link.
   await link.hover();

@@ -1809,6 +1809,23 @@ button.cms-outline-region[aria-pressed="true"] {
   inline-size: 50%;
 }
 /* A list's shown fields after the first fit what they hold, up to the share the list measured (--cms-cap); the first fills the rest. */
+/* An address cut in its middle: what is before its last two parts gives way first, so the end that differs shows. */
+.cms-truncate.cms-truncate-middle {
+  display: flex;
+}
+.cms-truncate-head,
+.cms-truncate-tail {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cms-truncate-head {
+  flex: 0 1000 auto;
+}
+.cms-truncate-tail {
+  flex: 0 1 auto;
+}
 .cms-table[data-fit] [data-capped] .cms-truncate {
   max-inline-size: var(--cms-cap, calc(var(--cms-space-16) * 4));
 }

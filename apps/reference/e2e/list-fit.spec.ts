@@ -59,9 +59,10 @@ const layout = (page: Page) =>
     };
     const leadCell = heads[lead]!;
     const leadPadding = parseFloat(getComputedStyle(leadCell).paddingInlineStart) + parseFloat(getComputedStyle(leadCell).paddingInlineEnd);
+    // An address is cut in its middle: one of its two parts is what overflows.
     const cut = (cell: HTMLTableCellElement | undefined) => {
       const text = cell?.querySelector<HTMLElement>(".cms-truncate");
-      return !!text && text.scrollWidth > text.clientWidth + 1;
+      return !!text && [text, ...text.querySelectorAll<HTMLElement>(".cms-truncate-head, .cms-truncate-tail")].some((each) => each.scrollWidth > each.clientWidth + 1);
     };
     return {
       rows: rows.length,
@@ -139,4 +140,22 @@ test("FILTER-4 and ED-1: a type's list fits the same, with a column added or tak
   await expect(headers).toHaveCount(6);
   await page.keyboard.press("Escape");
   await check();
+});
+
+test("FILTER-4: a long address is cut in its middle, so the last parts that tell answers apart show, and is whole in its tooltip", async ({ page }) => {
+  const path = (place: string) => `/answers/how-are-public-schools-in-the-us-funded-and-how-has-that-changed/state/${place.toLowerCase()}`;
+  await lengthen(page, "title", "path", (index) => {
+    const place = PLACES[index % PLACES.length]!;
+    return [`How are schools funded in ${place}?`, path(place)];
+  });
+  await page.goto("/admin");
+  await expect(page.locator("tbody tr").first()).toBeVisible();
+  const address = page.locator("tbody tr").first().locator(".cms-truncate-middle");
+  const parts = await address.evaluate((element) => {
+    const [head, tail] = [...element.children] as HTMLElement[];
+    return { head: head!.textContent, cut: head!.scrollWidth > head!.clientWidth, tail: tail!.textContent, tailWhole: tail!.scrollWidth <= tail!.clientWidth };
+  });
+  expect(parts).toEqual({ head: "/answers/how-are-public-schools-in-the-us-funded-and-how-has-that-changed", cut: true, tail: "/state/alabama", tailWhole: true });
+  await address.hover();
+  await expect(page.getByRole("tooltip")).toHaveText(path("Alabama"));
 });
