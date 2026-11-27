@@ -1,6 +1,6 @@
 # Code-First Visual CMS — v9 Requirements: Finding Things in the Editor
 
-Status: draft 0.3 (2026-11-26). Scheduled after v8 (M48, then the side-by-side): the owner, "v9 sounds good; I'll probably think of more editor improvements that can be included so it works to have it as its own requirements doc". This draft collects those ideas as they come. It isn't yet in DOCS-1's list of requirement documents, and nothing here is built. 0.2: the four open questions are answered (section 4). 0.3: seeing what a draft changes (section 3.6, DIFF-1 to DIFF-7).
+Status: draft 0.4 (2026-11-26). Scheduled after v8 (M48, then the side-by-side): the owner, "v9 sounds good; I'll probably think of more editor improvements that can be included so it works to have it as its own requirements doc". This draft collects those ideas as they come. It isn't yet in DOCS-1's list of requirement documents, and nothing here is built. 0.2: the four open questions are answered (section 4). 0.3: seeing what a draft changes (section 3.6, DIFF-1 to DIFF-7). 0.4: the Insert panel's groups, icons, folding and fragments (section 3.7, INSERT-1 to INSERT-5), moved here from v8.31.
 
 ---
 
@@ -14,6 +14,7 @@ The owner, on 2026-11-26, after using the admin on the real content (37,000 page
 4. "I'd like filters (along with the existing page type dropdown for the pages section) to be represented via URL query parameters in the editor so that browser back/forward navigation and returning to previous editor URLs that included filters works smoothly."
 5. "I could see refactoring the current 'where used' functionality - instead of linking directly to instances that reference the current object, we could one link for each data model that contains linked instances, and those links would go to the filtered view for that data model showing all the normal columns etc in the editor".
 6. "when working on a draft, it would be great to have some kind of diff view of unpublished changes. The way Builder.io does this is with a basic json code diff. I'm not sure if that is the best representation of a diff for the average user/editor though. I wonder how hard it would be to have a side-by-side diff view, or maybe even a slider view (like you'd see in a photo editor for before/after) to be able to see the page before/after the current edits".
+7. On the Insert panel: "right now this insert menu with all of the components in one giant blob isn't great … can we include those groupings in the migration? if possible it would also be cool if the icons used for each component could be included"; that the scale components are offered on every page; that groups should fold, the less used ones folded to start; and that fragments "have a similar issue". Quoted in full in section 3.7.
 
 ## 2. What the editor does today (read 2026-11-26)
 
@@ -102,6 +103,20 @@ The owner doesn't want the JSON diff Builder shows: it isn't how an editor think
 - **DIFF-7 (SHOULD): any two versions,** not only the draft against what is published: "what changed in the version published on the 12th". And the list shown again when publishing, so a person sees what is about to go out.
 - Reached from the draft's status in the page editor ("Published · unpublished changes"), which is where the question arises.
 
+### 3.7 The Insert panel's groups and icons (INSERT)
+
+**What was found** (2026-11-26). The schema here puts 128 of its 142 components in one group, "Imported", most with a default icon. The core already takes a `group` and an `icon` for a component, and the Insert panel already lists by group.
+- **Groups.** The live site registers its insert menu in `src/builder-registry.ts`: Charts (13 components), Layout (37), Navigation (25), Content (25) and Newsletter (2), each a list of names in order. A sixth, Scale Components (5), is registered only while a `scale-content-template` is being edited (`builder-client.tsx`). The export doesn't carry these lists; the live source does.
+- **Icons.** The export's component registry gives 129 of 140 components an `image`. For 115 it is an icon from the css.gg set by name (59 distinct: `mail`, `copy`, `format-heading`, `ui-kit`, `play-button-o` and so on); the rest are Builder's own.
+- **Scale components.** The scale templates are imported, as 192 private pages that answer pages point to (36,133 references). The five scale components are used in those templates only (3,082 blocks) and in no other page; the Insert panel offers them everywhere.
+
+- **INSERT-1 (MUST): each component is in the live site's group,** under the live names and in the live order, groups and items both. A component the live menu doesn't list keeps a group that says what it is (Builder's own, hidden in Builder, not registered); "Imported" goes.
+- **INSERT-2 (MUST): each component has the icon the live site gave it, drawn from the editor's own icon set.** A table maps each of the 59 css.gg names to the nearest icon the editor has; no icon file is fetched and no outside host is asked. A name with no near match keeps the default icon and is listed. The table belongs to the Builder importer, so another Builder site gets it.
+- **INSERT-3 (MUST): the scale components are offered only on a scale template,** as the live menu is. They stay registered, so the templates draw.
+- **INSERT-4 (MUST): a group can be folded, and some start folded.** The owner: "it would also be good for the component groups to be collapsible; maybe the most commonly used component groups could start out expanded but the more obscure ones could be collapsed by default so it's easier to see the full scope of available components at a glance". Every group's heading folds and unfolds it, and shows how many components it holds. The config says which groups start folded; a person's own folding is remembered over that. Searching shows matches from every group, folded or not. For usafacts: Content, Layout, Charts and Navigation start open; Newsletter, Scale Components and the groups the live menu doesn't have (Builder's own, advanced, hidden, not registered) start folded.
+- **INSERT-5 (MUST): fragments are a folded section of their own, one to a line.** The owner: "lower down in this menu, fragments have a similar issue. because they're less frequently used I wonder if a different UI would make sense for selecting from the available fragments". There are 68, listed as two columns of buttons whose names are cut short. They become a section under the components' groups, folded to start, with its count. Open, each fragment is one row: its whole name, and the components at its top in smaller text, so two with similar names can be told apart. A row still adds the fragment on a click and can still be dragged onto the page; one that can't go where the insertion point is stays listed, dimmed, and says why on hover. The panel's search finds fragments by name whether the section is folded or not.
+- Nothing stored changes: a group and an icon are the schema's, so no migration and no import is needed for them.
+
 ## 4. Owner decisions (2026-11-26)
 
 | # | Decision | The owner |
@@ -110,6 +125,7 @@ The owner doesn't want the JSON diff Builder shows: it isn't how an editor think
 | 2 | **Groups are declared in code** (GROUP-1). | "I think groups in code are fine for this" |
 | 3 | **GROUP-3's grouping stands as a starting point.** | "your proposed groups sound good as a starting point" |
 | 4 | **One level of nesting for "all of" and "any of"** (FILTER-2). | "one level of and/or nesting seems like plenty as well" |
+| 5 | **Editor improvements go in v9, not into v8's last milestone.** | "since these are editor improvements I was thinking they could be included with the v9 work, they don't need to be slotted in right away" |
 
 ## 5. Still to settle before it starts
 
