@@ -111,6 +111,14 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
+v9 (docs/REQUIREMENTS-v9.md), started 2026-11-27 on the owner's word, once v8's verify passed. Nothing is built yet:
+- OUTLINE-1, OUTLINE-2, OUTLINE-3, OUTLINE-4, INSERT-1, INSERT-2, INSERT-4, INSERT-5: v9, M49, the page editor's outline and Insert panel; not started.
+- GROUP-1, GROUP-2, GROUP-3, FILTER-1, FILTER-2, FILTER-3, FILTER-4, FILTER-5, FILTER-6, FILTER-7, FILTER-8, URL-1, URL-2, URL-3, URL-4: v9, M50, grouped navigation, filters, the view in the address; not started.
+- REF-1, REF-2, REF-3, REF-4, USED-1, USED-2, USED-3: v9, M51, what refers to what; not started.
+- FIELD-1, FIELD-2, FIELD-3, FIELD-4, FIELD-5, FIELD-6, FIELD-7, BULK-1, BULK-2, BULK-3: v9, M52, field editors and bulk delete; not started.
+- ASSET-1, ASSET-2, ASSET-3, ASSET-4, ASSET-5, ASSET-6, ASSET-7, ASSET-8, ASSET-9, ASSET-10: v9, M53, asset folders; not started.
+- DIFF-1, DIFF-2, DIFF-3, DIFF-4, DIFF-5, DIFF-6, DIFF-7: v9, M54, what a draft changes; not started.
+
 M46's end (2026-11-26): MATCH-4, MATCH-5 and MATCH-8 are done but for their written causes (the "Can't match" list above), and "More topics", which waits on the owner. The M46 save (`.data/fidelity/saved/M46.json`, a full run with shots, 894 s) has All at 1280 99.9 / 96.9 / 98.5 / 94.9 / 99.1 (type / color / layout / presence / interaction) and at 390 99.8 / 97 / 98.8 / 94.7. Meeting FID-10: 94 of 130 at 1280 and 99 at 390 (52 and 60 at M45's end). No page scrolls sideways at 390 on either side. The report also lists blocks placed differently in their parent (381 on 41 pages, reported) and each component by look (MATCH-5: 17 components, 61 looks, 5 short, each with its cause). The sweep: 385 of 388 pages clean; the 3 left are the images the export's assets archive lacks, above. `verify` passes alone in 211 s. Done in M46, each with its test in the requirement table: MATCH-6, ANIM-1, ANIM-2, ANIM-3, ANIM-4, PLACES-1, PLACES-2, PLACES-4, PLACES-6, REDIR-6, REDIR-7, ICON-5, LIST-1, SEARCH-1 to SEARCH-6, CHART-9, FILES-1 to FILES-5, LINK-1 to LINK-4, MATCH-9, FID-17. Done but for a named remainder: the topic page's "More topics" sheet (a gap not built, above), the listings' search box (SEARCH).
 
 M47's end (2026-11-26): SEO-1 to SEO-7 done (DECISIONS 0167, FINDINGS "v8 — M47"). The import ran with FID-17's quick run before and after it: no score moved by it. The M47 save (`.data/fidelity/saved/M47.json`, a full run with shots, 895 s) has All at 1280 99.9 / 96.9 / 98.6 / 94.9 / 99.1 and at 390 99.8 / 97 / 98.8 / 94.7. Meeting FID-10: 98 of 130 at 1280 and 102 at 390. The one score below M46's: Chart wrapper's layout at 390, 99.7 → 98.7, content (the recorded charts' month is a month behind the data here), and it still meets FID-10. The sweep: 385 of 388 pages clean, the same 3 as M46.
