@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import sharp, { type OverlayOptions } from "sharp";
-import { sample } from "../src/sample";
+import { sample, type SamplePage } from "../src/sample";
 import { liveRoot } from "./fidelity/live";
 import { finalUrl, hasRecording, readMeta, recordingDir, replayContext } from "./fidelity/record";
 import { settle, startProduction, toolPort, type Production } from "./production";
@@ -17,6 +17,8 @@ import { settle, startProduction, toolPort, type Production } from "./production
 //   bun run side-by-side --url http://localhost:4600   shoots a server that is already running
 //   bun run side-by-side --no-build --only /answers/   only the sample paths that contain the text
 //   bun run side-by-side --here-only                   leaves usafacts.org alone
+//   bun run side-by-side --first /a,/b                 shoots these first and lists them first; a path the sample
+//                                                      doesn't hold is added for this run only (no recording, no live)
 
 const { values: args } = parseArgs({
   options: {
@@ -25,6 +27,7 @@ const { values: args } = parseArgs({
     port: { type: "string" },
     only: { type: "string" },
     "here-only": { type: "boolean", default: false },
+    first: { type: "string" },
   },
 });
 const LIVE = "https://usafacts.org";
@@ -65,7 +68,12 @@ const readResults = async (side: string): Promise<Results> => {
   const path = join(outDir, side, "results.json");
   return existsSync(path) ? (JSON.parse(await readFile(path, "utf8")) as Results) : {};
 };
-const paths = sample.filter((page) => !args.only || page.path.includes(args.only));
+const firstPaths = (args.first ?? "").split(",").map((path) => path.trim()).filter(Boolean);
+const ordered: readonly SamplePage[] = [
+  ...firstPaths.map((path) => sample.find((page) => page.path === path) ?? { type: "asked", path, note: "asked for first; not in the fixed sample, so for this run only" }),
+  ...sample.filter((page) => !firstPaths.includes(page.path)),
+];
+const paths = ordered.filter((page) => !args.only || page.path.includes(args.only));
 const here = await readResults("here");
 const live = await readResults("live");
 const wantLive = args["here-only"] ? [] : paths;
@@ -195,7 +203,7 @@ try {
   await production?.stop();
 }
 
-const entries = sample.map((page) => ({ ...page, here: here[page.path] ?? null, live: live[page.path] ?? null }));
+const entries = ordered.map((page) => ({ ...page, here: here[page.path] ?? null, live: live[page.path] ?? null }));
 const failed = (shot: Shot | undefined) => !shot || !shot.file || shot.status !== 200;
 const failures = entries.flatMap((entry) =>
   (["here", "live"] as const).flatMap((side) =>

@@ -33,6 +33,30 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Next step
 
+**v8 at its end (2026-11-27), for the owner's morning.** `verify` passed at 7b7210f (24 of 24 jobs, 218 s).
+
+- **What v8 did.** Measured the USAFacts rendering against the live site, component by component, at 1280 and 390, on 124 recorded pages (FID), and raised it from 42.5 to 99.9 for type at 1280 (All at M48: 99.9 / 97 / 99.2 / 95.2 / 99.1 at 1280, 99.9 / 97.2 / 99.2 / 95 at 390). 98 of 137 components and parts meet FID-10 at 1280 and 103 at 390. The shells were restyled from live's source (MATCH), and live's layout grid, dialogs and type styles each became one shared thing (GRID, SHARE). The states and motion were matched (ANIM), and stored rich text draws as stored (PROSE). Also in v8: redirects stored and editable (REDIR), live's icons (ICON), site search (SEARCH), the place picker's lists (PLACES), SEO metadata (SEO), video lengths (DUR), the Builder files (FILES), and the models trimmed to what the site uses (MODEL). Finally, the space between blocks and around the shell was read and worked to its end (FID-20, FID-21).
+- **The side-by-side (MATCH-7):** open `apps/usafacts/.data/side-by-side/index.html` in a browser. Left and right arrows change the page, Space flips between this build and usafacts.org, W changes the width. The pages asked for come first: an answer page's foot (Seychelles), the federal spending answer from your screenshot (this build only, as live was never recorded for it), /economy/taxes, /debate, /the-viz-lab, /mcp, the clock article, /articles/congressional-time-in-session (this build only, the same reason), and the home page's fast facts. The usual 28 follow. usafacts.org's side is replayed from the recordings; nothing was asked of it.
+- **Left, with its cause:** the between-blocks list ends at 191 entries on 49 pages, every one caused or marked (report's "Blocks placed differently in their parent"). The causes are live's own scripts sizing Flourish and Datawrapper frames, REL-1's lists, PostHog's PCMEntry flag, outside widgets this build doesn't load, live content newer than the export, carousels caught mid-step, and this build's own choices (PROSE-3, PROSE-5, text sizes kept consistent). Inside blocks, 0 differences without a cause.
+- **Not looked into (30), with sizes:**
+  - /the-viz-lab: −1,687 and −860 px, a related list only live draws; 80 and 60 px before the footer.
+  - /claude-connector: −190 to −194 px; /mcp: −165 and −171 px. Each is a symbol on live against a box here.
+  - Four answer pages, 24 to 56 px before the sources, where their endings differ: Nevada's state funding, the inflation calculator, Carlton County and Stark County's subsidized housing.
+  - /articles/how-many-americans-have-been-impeached: 35 px, a chart wrapper only here.
+  - /education/school-stats: −20 and −21 px, a quiz only here.
+  - /economy's linked guide tiles: 16 and 20 px across.
+  - The four do-you-qualify pages: 11 px at 390, under a Columns block.
+- **For the owner:** the list under Open, "For the owner (M48's end)". In short:
+  - Bare text keeps the consistent large size.
+  - Keeping Builder's image aspect ratio would be an import change; it wasn't made.
+  - The guide grid's stored "false" is read as meant.
+  - The 30 above.
+  - The M48 save's few falls against M47, all from carousel timing or about a point.
+- **Waiting on you from before:**
+  - The topic page's "More topics" sheet, not built.
+  - Your dev server on :4600 needs a restart to show tonight's component changes (an answer page's closing Spacer, the video series' heading); a CSS edit needs none.
+  - The import that resets the shared database waits for you. Until it runs, the shared pages keep the lost bold (6a46748) and lack c9d2dc6's large paragraphs.
+
 0. M48's end (2026-11-27): GRID-1 to GRID-6, SHARE-1 to SHARE-6, MODEL-1 to MODEL-6, ANIM-5, REDIR-8, PROSE-1 to PROSE-5, FID-19, FID-20 and FID-21 are done (FINDINGS' "v8 — M48"). The M48 save (`.data/fidelity/saved/M48.json`, a full run with shots, 908 s): All at 1280 99.9 / 97 / 99.2 / 95.2 / 99.1 (type / color / layout / presence / interaction), at 390 99.9 / 97.2 / 99.2 / 95. Meeting FID-10: 98 of 130 at 1280 and 103 at 390. Blocks placed differently in their parent: 191 on 49 pages, 0 with no cause written, 30 not looked into (v8.38's rules: a step under 8 px isn't listed). Next: `verify`, from the peer session; then the side-by-side (MATCH-7) and v8's wrap-up notes.
 1. M45 (2026-11-25): FID-9, FID-14, FID-15 and FID-16 are done. MATCH-8 is done for what M45 asks: the header's states (its search comes with SEARCH-3 in M46) and every state of a component on 1,000 pages or more, each with a browser test for its closing. "Controls with no state" is empty. The M45 save (`.data/fidelity/saved/M45.json`, 964 s with 4 workers) has All at 1280 96.1 / 97.2 / 95.7 / 91.5 / 93.4 (type / color / layout / presence / interaction) and at 390 95.6 / 97.3 / 96.1 / 90.4. Meeting FID-10: 52 of 125 at 1280 and 60 at 390 (40 and 48 at M45's start). `verify` passes alone in 201 s.
   - Of the components on 1,000 pages or more, these miss FID-10, each for a stated reason: RichText (color: OWN-4's retired grey, with the owner; presence: rich-text annotations, which the import doesn't bring in yet, about 315 pages, M46), FlourishLive at 1280 (its two sample pages put it in a Columns block whose gutter, Builder's `space`, the import drops: Columns are on 36 pages, M46), Accordion List (presence: /mcp's live list is newer than the stored page). ABTestWrapper, DataUpdateStatus and PCMEntry draw nothing to compare.
