@@ -212,12 +212,17 @@ async function* entriesOf(source: ExportSource, model: string): AsyncGenerator<B
 async function editorThumbnails(source: ExportSource, models: readonly BuilderModel[]): Promise<{ shots: Set<string>; named: Set<string> }> {
   const shots = new Set<string>();
   const named = new Set<string>();
+  // A reference keeps a snapshot of the entry it points at, its `screenshot` with it: a thumbnail at any depth is one.
+  const shotOf = (value: unknown) => (typeof value === "string" ? new RegExp(ASSET_URL.source).exec(value)?.[1] : undefined);
   for (const model of models) {
     for await (const entry of entriesOf(source, model.name)) {
-      const { screenshot, ...rest } = entry as BuilderEntry & { screenshot?: unknown };
-      const shot = typeof screenshot === "string" ? new RegExp(ASSET_URL.source).exec(screenshot)?.[1] : undefined;
-      if (shot) shots.add(shot);
-      for (const match of JSON.stringify(rest).matchAll(new RegExp(ASSET_URL.source, "g"))) named.add(match[1]!);
+      const content = JSON.stringify(entry, (key, value: unknown) => {
+        if (key !== "screenshot") return value;
+        const shot = shotOf(value);
+        if (shot) shots.add(shot);
+        return undefined;
+      });
+      for (const match of content.matchAll(new RegExp(ASSET_URL.source, "g"))) named.add(match[1]!);
     }
   }
   return { shots, named };

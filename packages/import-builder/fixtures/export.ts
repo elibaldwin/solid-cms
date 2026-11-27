@@ -136,7 +136,8 @@ export function entries(): Record<string, unknown[]> {
         title: "Rain on the hill",
         // A stale snapshot, with a reference nested inside it: neither is the entry's own.
         question: ref("question", IDS.question, { data: { title: "An old title", topic: ref("topic", IDS.topicRivers) } }),
-        station: ref("station", IDS.station),
+        // A reference's snapshot carries the station's editor thumbnail with it (MODEL-5).
+        station: ref("station", IDS.station, { screenshot: asset(ASSETS.thumbnail) }),
         url: "/answers/rain-on-the-hill",
         blocks: [
           pixel(),
