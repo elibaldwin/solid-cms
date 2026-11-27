@@ -148,6 +148,10 @@ a.uf-basic-card[data-type="stripe"]:is(:hover, :focus-visible) {
   background: var(--color-background-light);
   box-shadow: var(--shadow-app);
 }
+/* Live's stripe card stacks its parts gap-XXS apart (flex flex-col gap-XXS px-S py-M). */
+.uf-basic-card[data-type="stripe"] {
+  gap: var(--spacing-XXS);
+}
 .uf-basic-card[data-type="stripe"] .uf-basic-card-description {
   color: var(--color-secondary-on-white);
 }
