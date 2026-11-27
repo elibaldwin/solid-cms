@@ -33,6 +33,58 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Next step
 
+**v9 at its end (2026-11-27), for the owner's morning.** `verify` passed at daf61eb (24 of 24 jobs, 289 s). Every v9 milestone, M49 to M54, is done. Everything below is in the admin on :4600 (usafacts).
+
+- **What each milestone built, and where to see it:**
+  - **M49, the outline and the Insert panel.** The outline shows a component's blocks one level in, with no row for its only slot, and an empty one says "Empty". Insert's groups follow the live site's menu, each component has the icon live gave it, and fragments are a folded section. *See it:* Pages, open any answer page; the Outline tab, then the Insert tab.
+  - **M50, finding things in lists.** The side navigation groups the types (Answer data, Editorial, Video, Calculator data, Site). Every list filters by chips (a column, a comparison, a value, with all of or any of, and one group down), and the view is the address, so it can be bookmarked, saved or shared. *See it:* Pages, then "Add filter", choose "Title", "contains", type a word, Apply.
+  - **M51, what refers to what.** Lists filter by "Uses", "Used by" and "Uses something that uses". "Where used" counts by type with a link to the list, and the delete and unpublish dialogs say what holds an entry. *See it:* open a category from the side navigation, then "Where used", then click a count line.
+  - **M52, field editors and bulk delete.** An entry's tags are chosen from its categories' tags, audiences from a fixed list, and the banner icon from its folder. The answer card's and callout's page picker shows the candidates as cards, a newsletter block's list is one choice, and addresses are tidied on paste. "Delete…" acts on what is selected in any list, behind a warning. *See it:* an article page's Page tab, Tags; or Pages, tick two test pages, "Delete…", then Cancel.
+  - **M53, asset folders.** The library has a folder tree with counts, a trail, compact folder tiles, search in a folder or everywhere, the lists' filters, a list view, and moving by selection or drag. The picker has the same tree. *See it:* Assets in the side navigation, then a folder in the tree, then "Show as: List".
+  - **M54, what a draft changes.** A list in words (blocks added, removed, moved or changed, by name and place, with the words taken out and put in). The published page and the draft are drawn side by side, level block by block, or under a slider; any two versions can be compared; "Review and publish…" shows the list beside Publish. *See it:* open any published page, change a block's text on the canvas, wait for "Saved", then click the status "Published · unpublished changes". "Show as: Slider" is in its toolbar. Discard the draft from the menu after.
+- **Defaults taken for you, most consequential first.** Each can be undone:
+  1. Tags the page's categories no longer offer are kept and flagged "No longer offered", not removed: "government-revenue-and-spending" 104, "government-agency" 72, "state-and-local-government" 51, "disasters-and-emergency-relief" 1, which is 228 values on 177 pages. *Undo:* untick them on the page, or ask for a one-off script that removes them.
+  2. Asset folders have no access rules: anyone signed in to the editor makes, renames and removes them. Moving assets follows each asset's own rules. *Undo:* folder rules would be a small core change.
+  3. Publish stays one click. Seeing the list first is "Review and publish…" in the page's menu and palette. *Undo:* make the Publish button open the review (one line in the page editor).
+  4. The diff view saves the draft before it opens, as Schedule does, and compares what is stored. *Undo:* compare the unsaved draft in the browser instead.
+  5. The banner icon's narrowing by theme color can't match: the 58 icons' file names carry no color, so the picker shows the whole folder and says so. The colored names are the card images, which the plugin's auto-fill chose from. *Undo:* give the article card image the same narrowing (one line in apps/usafacts/src/schema/pages.ts), or rename the icons.
+  6. Insert groups: three names in live's menu have no component here and are left out, as on live (FlourishLiveStory, MostAskedQuestions, ModalPaginator). Five icons are loose matches: code-climate → Mountain, attribution → Award, shape-zigzag → Activity, scroll-v → MoveVertical, ui-kit → LayoutDashboard (the carousels). *Undo:* swap any icon in packages/import-builder/src/icons.ts.
+  7. A saved search is named for you: its words, or its first condition with " and N more". There is no renaming, and saving the same name replaces the earlier one. *Undo:* add a name field to the save.
+  8. The reference columns are named "Uses", "Used by" and "Uses something that uses", in "Where used"'s words. They count a reference in the draft or the published version, and the last one (REF-4, a SHOULD) is offered now. *Undo:* rename or remove them in packages/core/src/schema/filter.ts.
+  9. Renaming or moving a folder saves each asset in it, one at a time with a new version (the largest top folder holds 397). *Undo:* a bulk path update, without versions.
+  10. The type groups are GROUP-3's proposal as written, with "Gold CPI table" and "Item CPI table" relabelled. *Undo:* apps/usafacts/src/schema/types.ts, and the order in cms.config.ts.
+  11. Bulk delete asks for the count to be typed above 25 (the reference app: above 3). *Undo:* `editor.bulkDeleteConfirmAbove`.
+  12. An address is tidied only as someone enters it, and nothing stored is rewritten. 51 newsletter blocks hold only the key "flagship" and show its configuration, "Get weekly insights", as they are. *Undo:* a one-off rewrite of either.
+  13. The asset library sorts by name (file name, else alt text, else address). The picker opens in the chosen image's folder.
+  14. In the diff view, an older version is drawn with its references as they are today. The two sides line up at the middle of the view, and a moved block isn't used to line them up.
+- **Not built, or partial:**
+  - The reference picker's suggested pages (INPUT-5's SHOULD, from REL-1's query): not built.
+  - The explainer card's card preview: not built. It is still a placeholder whose page is a JSON prop, and no stored content uses it.
+  - The diff view lists a page's own fields but outlines only blocks on the drawn pages. A page's list doesn't include its regions' drafts, which have their own view from the region's status.
+  - Dragging assets to a folder works in the library, not in a picker.
+  - The plugin's automations (fields set from other fields) and anything needing a live service, which v9 left out.
+- **The readings.** Quick run is the fidelity quick full run, before and after. AUTHOR-2 is the largest answer page's editor ready time, as the median and range of five runs (three runs at M49 and M50).
+
+  | Milestone | Quick run | AUTHOR-2 before | AUTHOR-2 after |
+  | --- | --- | --- | --- |
+  | M49 | unchanged (one row re-measured equal) | 858 ms (657–864), 3 runs | 850 ms (680–872), 3 runs |
+  | M50 | unchanged (one row re-measured equal) | 847 ms (616–856), 3 runs | 663 ms (652–663), 3 runs |
+  | M51 | unchanged | 887 ms (658–1161) | 648 ms (640–655) |
+  | M52 | unchanged | 864 ms (658–878) | 873 ms (662–882) |
+  | M53 | unchanged | 650 ms (649–878) | 646 ms (640–883) |
+  | M54 | unchanged on a second pass (the first moved two rows by timing) | 680 ms (658–876) | 673 ms (628–869) |
+
+  AUTHOR-2 was 499 ms at v7's end. It rose during v8, not v9: M49's first reading was already 858. Each run lands near 650 or near 870, which is why the ranges are wide. Not measured further. The likely causes are that v8's preview draws the real components where it drew placeholders, and that the inline stylesheet every preview loads doubled to about 351 KB.
+- **The gates:**
+  - `check` now runs on every commit: tracked files, the requirement and decision indexes, ONE-5, the inline-icon check, typecheck and lint, and the 13 quick unit suites (ui, qa, blocks, richtext, solid, seo, editor, host, import-builder, hello, reference, demo-store, demo-restaurant).
+  - On top of that it runs the changed workspaces' dependents' unit tests and the browser tests on the dev build. An editor change runs 16 of verify's 17 unit jobs and the reference app's browser tests, in about 100 s.
+  - `verify` alone has core's unit tests and PGlite pass when core is untouched, the production builds, the page sweep, and the other apps' browser tests.
+- **Housekeeping:**
+  - The database cms_usafacts_m53copy (M53's migration check) still exists and can be dropped.
+  - Migrations 0021 to 0023 are applied to cms_usafacts (and to cms_usafacts_measure).
+  - Nothing is pushed: main is 77 commits ahead of origin/main, this one included.
+- **The editor's new copy:** every string v9 added or changed, before and after where one changed, is in `docs/STRINGS-v9.md`.
+
 **v8 at its end (2026-11-27), for the owner's morning.** `verify` passed at 7b7210f (24 of 24 jobs, 218 s).
 
 - **What v8 did.** Measured the USAFacts rendering against the live site, component by component, at 1280 and 390, on 124 recorded pages (FID), and raised it from 42.5 to 99.9 for type at 1280 (All at M48: 99.9 / 97 / 99.2 / 95.2 / 99.1 at 1280, 99.9 / 97.2 / 99.2 / 95 at 390). 98 of 137 components and parts meet FID-10 at 1280 and 103 at 390. The shells were restyled from live's source (MATCH), and live's layout grid, dialogs and type styles each became one shared thing (GRID, SHARE). The states and motion were matched (ANIM), and stored rich text draws as stored (PROSE). Also in v8: redirects stored and editable (REDIR), live's icons (ICON), site search (SEARCH), the place picker's lists (PLACES), SEO metadata (SEO), video lengths (DUR), the Builder files (FILES), and the models trimmed to what the site uses (MODEL). Finally, the space between blocks and around the shell was read and worked to its end (FID-20, FID-21).
