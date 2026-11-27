@@ -11,6 +11,7 @@ import type { RecordingMeta } from "./record";
 import { slug, WIDTHS } from "./record";
 import { addTally, emptyTally, percent, sameColor, type Gap, type Kind, type PageScore, type Rule, type Tally } from "./score";
 import { tokensFor, type TokenIndex } from "./tokens";
+import { causeOf } from "./causes";
 
 // FID-5: the report. A table of every component and shell part with its four scores at each width, the pages that use
 // it and a rank; a sheet for each, with the same instance from both sites and each mismatch as "live → here", with
@@ -105,13 +106,16 @@ export function innerLines(results: readonly PageResult[]): { summary: string; l
   const count = (list: typeof found, kind: string) => list.filter((inner) => inner.kind === kind).length;
   const looks = found.filter((inner) => inner.kind !== "gap").length;
   const distinct = (list: typeof found) => new Set(list.map((inner) => `${inner.component}|${inner.kind}|${inner.live}|${inner.here}`)).size;
-  const summary = `Inside blocks (FID-18, scored under FID-19): ${looks} looks and ${found.length - looks} gaps differ (${distinct(found.filter((inner) => inner.kind !== "gap"))} and ${distinct(found.filter((inner) => inner.kind === "gap"))} distinct), in ${byComponent.size} components on ${pages.size} pages.`;
+  const summary = `Inside blocks (FID-18, scored under FID-19): ${looks} looks and ${found.length - looks} gaps differ (${distinct(found.filter((inner) => inner.kind !== "gap"))} and ${distinct(found.filter((inner) => inner.kind === "gap"))} distinct), in ${byComponent.size} components on ${pages.size} pages; ${[...Map.groupBy(found, (inner) => `${inner.component}|${inner.kind}|${inner.live}|${inner.here}`).values()].filter((list) => !list.some((inner) => causeOf(inner))).length} distinct with no cause written.`;
   const pageList = (list: typeof found) => {
     const paths = [...new Set(list.map((inner) => inner.path))];
     return `${paths.slice(0, 4).join(", ")}${paths.length > 4 ? `, ${paths.length - 4} more` : ""}`;
   };
-  // The same difference on many pages is one line: by component, kind, and the two sides' values.
-  const repeated = [...Map.groupBy(found, (inner) => `${inner.component}|${inner.kind}|${inner.live}|${inner.here}`)].sort((a, b) => b[1].length - a[1].length).slice(0, 200);
+  // The same difference on many pages is one line: by component, kind, and the two sides' values. Each line shows the
+  // cause written for it (causes.ts), and those with none are listed after: M48 ends with that list empty.
+  const repeated = [...Map.groupBy(found, (inner) => `${inner.component}|${inner.kind}|${inner.live}|${inner.here}`)].sort((a, b) => b[1].length - a[1].length);
+  const causeFor = (list: typeof found) => list.map((inner) => causeOf(inner)).find(Boolean);
+  const uncaused = repeated.filter(([, list]) => !causeFor(list));
   const lines = [
     "## Inside blocks: looks and gaps (FID-18, scored under FID-19)",
     "",
@@ -122,8 +126,11 @@ export function innerLines(results: readonly PageResult[]): { summary: string; l
       : ["None."]),
     "",
     ...(repeated.length
-      ? ["The commonest differences (up to 200):", "", "| Component | What | Live | Here | Times | Where, first | Pages |", "|---|---|---|---|--:|---|---|", ...repeated.map(([, list]) => `| ${list[0]!.component} | ${list[0]!.kind} | ${list[0]!.live} | ${list[0]!.here} | ${list.length} | ${list[0]!.at.replaceAll("|", "/")} | ${pageList(list)} |`)]
+      ? ["Every difference, the commonest first, with its cause where one is written (causes.ts):", "", "| Component | What | Live | Here | Times | Where, first | Pages | Cause |", "|---|---|---|---|--:|---|---|---|", ...repeated.map(([, list]) => `| ${list[0]!.component} | ${list[0]!.kind} | ${list[0]!.live} | ${list[0]!.here} | ${list.length} | ${list[0]!.at.replaceAll("|", "/")} | ${pageList(list)} | ${(causeFor(list) ?? "**none**").replaceAll("|", "/")} |`)]
       : []),
+    "",
+    `Differences with no cause written: ${uncaused.length}.`,
+    ...(uncaused.length ? ["", ...uncaused.map(([, list]) => `- ${list[0]!.component}: ${list[0]!.kind} ${list[0]!.live} → ${list[0]!.here} at ${list[0]!.at.replaceAll("|", "/")} (${pageList(list)})`)] : []),
     "",
   ];
   return { summary, lines };

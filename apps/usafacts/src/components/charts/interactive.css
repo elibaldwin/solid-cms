@@ -1,4 +1,24 @@
-/* The interactive chart wrapper: its charts, one at a time, and Back and Next with each chart's words between them. */
+/* The interactive chart wrapper: its charts, one at a time, and Back and Next with each chart's words between them. As
+   live's (interactive-chart-wrapper.tsx), it is no card: no ground, no corner and no logo, px-XS on a phone and none
+   from md, pb-L, and its heading, chart and sources gap-M apart. */
+.uf-chart.uf-icw {
+  padding: 0 var(--spacing-XS) var(--spacing-L);
+  background: none;
+  border-radius: 0;
+}
+.uf-icw > .uf-chart-inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-M);
+}
+.uf-icw :is(.uf-chart-head, .uf-chart-foot) {
+  margin: 0;
+}
+@media (--breakpoint-md) {
+  .uf-chart.uf-icw {
+    padding-inline: 0;
+  }
+}
 /* An interactive chart's subtitle is in the secondary color, as live's; a plain chart's keeps the text's. */
 .uf-icw .uf-chart-subtitle {
   color: var(--color-secondary-on-white);

@@ -136,9 +136,6 @@ export default function InteractiveChartWrapper(props: Props) {
             </Show>
             <div class="uf-chart-foot-row">
               <SourcesInline sources={uniqueSources(props.sources)} />
-              <span class="uf-chart-mark" aria-hidden="true">
-                USAFacts
-              </span>
             </div>
           </figcaption>
         </div>
