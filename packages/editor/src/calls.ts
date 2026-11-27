@@ -14,6 +14,7 @@ export const EDITOR_CALLS = {
   loadPage: true,
   listEntries: true,
   listView: true,
+  usageSummary: true,
   loadEntry: true,
   createEntry: true,
   createPage: true,

@@ -1,12 +1,13 @@
 import type { JSX } from "@solidjs/web";
 import { Button, Callout, Dialog } from "@cms/ui";
 import { For, Show, createEffect, createSignal } from "solid-js";
-import type { ScheduledChange } from "../api";
+import type { ScheduledChange, UsageSummary } from "../api";
 import { useEnv } from "../shell/env";
 import { showWhen } from "./ScheduleDialog";
+import { WhereUsed } from "./UsageList";
 
 /** Asks before an action that can't simply be taken back, saying what it will do (UNDO-4). */
-export function ConfirmDialog(props: { open: boolean; title: string; confirm: string; danger?: boolean; busy?: boolean; onConfirm: () => void; onClose: () => void; children: JSX.Element }) {
+export function ConfirmDialog(props: { open: boolean; title: string; confirm: string; danger?: boolean; busy?: boolean; blocked?: boolean; onConfirm: () => void; onClose: () => void; children: JSX.Element }) {
   return (
     <Dialog
       open={props.open}
@@ -18,7 +19,7 @@ export function ConfirmDialog(props: { open: boolean; title: string; confirm: st
           <Button variant="ghost" onClick={() => props.onClose()}>
             Cancel
           </Button>
-          <Button variant={props.danger === false ? "primary" : "danger"} loading={props.busy} disabled={props.busy} onClick={() => props.onConfirm()}>
+          <Button variant={props.danger === false ? "primary" : "danger"} loading={props.busy} disabled={props.busy || props.blocked} onClick={() => props.onConfirm()}>
             {props.confirm}
           </Button>
         </>
@@ -58,6 +59,33 @@ export function DiscardDialog(props: { open: boolean; entry: string; noun: strin
         </Callout>
       </Show>
       <p class="cms-muted">This action can be reverted. The draft is also saved in the {props.noun}'s history as “Discarded draft”.</p>
+    </ConfirmDialog>
+  );
+}
+
+/**
+ * Asks before an unpublish. What published content uses the entry keeps it from being unpublished: the dialog says so
+ * and shows where, as "Where used" does (USED-2), and doesn't offer to go ahead.
+ */
+export function UnpublishDialog(props: { open: boolean; entry: string; title: string; noun: string; onConfirm: () => void; onClose: () => void; children: JSX.Element }) {
+  const env = useEnv();
+  const [used, setUsed] = createSignal<UsageSummary | null>(null);
+  createEffect(
+    () => (props.open ? props.entry : undefined),
+    (entry) => {
+      setUsed(null);
+      if (entry !== undefined) void env.api.usageSummary(entry, "published").then(setUsed);
+    },
+  );
+  const inUse = () => (used()?.total ?? 0) > 0;
+  return (
+    <ConfirmDialog open={props.open} title={props.title} confirm="Unpublish" blocked={used() === null || inUse()} onConfirm={props.onConfirm} onClose={props.onClose}>
+      <Show when={inUse()} fallback={props.children}>
+        <Callout tone="warning" title={`This ${props.noun} is in use`} role="note">
+          Published content uses it, so it can't be unpublished yet. Remove it from these places first.
+        </Callout>
+        <WhereUsed id={props.entry} usage={used()!} label="Where used" />
+      </Show>
     </ConfirmDialog>
   );
 }

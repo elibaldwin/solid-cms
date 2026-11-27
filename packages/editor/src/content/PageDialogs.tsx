@@ -4,7 +4,7 @@ import { For, Loading, Show, createMemo, createStore, snapshot } from "solid-js"
 import { useEnv } from "../shell/env";
 import { typeLabel } from "../shell/labels";
 import type { FieldContext } from "../fields/FieldInput";
-import { UsageList } from "./UsageList";
+import { WhereUsed } from "./UsageList";
 import { PropsPanel } from "../page-editor/PropsPanel";
 
 const BLANK = "";
@@ -191,7 +191,7 @@ export function DeletePageDialog(props: { page: { id: string; title: string } | 
           <Loading fallback={<p class="cms-muted">Checking for links to this {noun()}…</p>}>
             <div class="cms-fields">
               <Show
-                when={(loaded()?.usages.length ?? 0) > 0}
+                when={(loaded()?.usage.total ?? 0) > 0}
                 fallback={<p>{noun() === "page" ? "Nothing links to this page." : `Nothing uses this ${noun()}.`} Deleting it removes its draft, what is published and its history, and can't be undone.</p>}
               >
                 <Callout tone="warning" title={noun() === "page" ? "This page is linked to" : `This ${noun()} is in use`} role="note">
@@ -201,7 +201,7 @@ export function DeletePageDialog(props: { page: { id: string; title: string } | 
                       ? "A fragment can't be deleted while it's in use. Remove or detach it in these places first."
                       : "This can't be deleted while it's in use. Remove it from these places first."}
                 </Callout>
-                <UsageList usages={loaded()?.usages ?? []} label="Where used" />
+                <WhereUsed id={page().id} usage={loaded()!.usage} label="Where used" />
               </Show>
               <Show when={leading()?.rows.length}>
                 {(count) => (
@@ -222,7 +222,7 @@ export function DeletePageDialog(props: { page: { id: string; title: string } | 
                 <Button variant="ghost" onClick={close}>
                   Cancel
                 </Button>
-                <Button variant="danger" loading={state.busy} disabled={state.busy || (loaded()?.usages.length ?? 0) > 0} onClick={() => void remove(page().id)}>
+                <Button variant="danger" loading={state.busy} disabled={state.busy || (loaded()?.usage.total ?? 0) > 0} onClick={() => void remove(page().id)}>
                   Delete {noun()}
                 </Button>
               </div>

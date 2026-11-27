@@ -39,6 +39,8 @@ export function RefPicker(props: {
   many: boolean;
   value: string[];
   onChange: (ids: string[]) => void;
+  /** The search box's name, where listing the types would run long. */
+  searchLabel?: string | undefined;
 }) {
   const [query, setQuery] = createSignal("");
   const [open, setOpen] = createSignal(false);
@@ -70,6 +72,7 @@ export function RefPicker(props: {
     return next;
   };
   const kinds = () => props.types.map((type) => typeLabel(props.config, type).toLowerCase()).join(", ");
+  const searchLabel = () => props.searchLabel ?? `Search ${kinds()}`;
 
   return (
     <div class="cms-ref" role="group" aria-label={props.label}>
@@ -101,7 +104,7 @@ export function RefPicker(props: {
       </Button>
       <Show when={open()}>
         <div class="cms-ref-search">
-          <Input type="search" aria-label={`Search ${kinds()}`} placeholder={`Search ${kinds()}`} leading={<Icon icon={Search} size="sm" />} value={query()} onInput={(event) => setQuery(event.currentTarget.value)} />
+          <Input type="search" aria-label={searchLabel()} placeholder={searchLabel()} leading={<Icon icon={Search} size="sm" />} value={query()} onInput={(event) => setQuery(event.currentTarget.value)} />
           <Loading fallback={<p class="cms-muted">Searching…</p>}>
             <ul class="cms-ref-results" role="listbox" aria-label="Results">
               {/* A layout region's fragment is the layout's, never content to point at (LAYOUT-1). */}

@@ -5,7 +5,7 @@ import { Button, Callout, EmptyState, IconButton, Menu, MenuAt, Panel, Skeleton,
 import { Ellipsis, ExternalLink, PanelLeft, PanelRight, Redo2, Undo2 } from "@cms/ui/icons";
 import { For, Match, Show, Switch, createEffect, createMemo, createSignal, createStore, onSettled, snapshot, untrack } from "solid-js";
 import type { PageSummary } from "../api";
-import { ConfirmDialog, DiscardDialog } from "../content/ConfirmDialog";
+import { DiscardDialog, UnpublishDialog } from "../content/ConfirmDialog";
 import { DeletePageDialog } from "../content/PageDialogs";
 import { ScheduleDialog } from "../content/ScheduleDialog";
 import { EntryStatus, saveLabel } from "../content/Status";
@@ -571,9 +571,9 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
             />
             <ScheduleDialog open={scheduling()} entry={props.id} title={title() || "Untitled"} onClose={() => setScheduling(false)} onChanged={() => void session.refreshSchedules()} />
             <DiscardDialog open={discarding()} entry={props.id} noun={noun()} publishedAt={state.publishedAt} onConfirm={() => void discard()} onClose={() => setDiscarding(false)} />
-            <ConfirmDialog open={unpublishing()} title={`Unpublish “${title() || "Untitled"}”?`} confirm="Unpublish" onConfirm={() => void unpublish()} onClose={() => setUnpublishing(false)}>
+            <UnpublishDialog open={unpublishing()} entry={props.id} noun={noun()} title={`Unpublish “${title() || "Untitled"}”?`} onConfirm={() => void unpublish()} onClose={() => setUnpublishing(false)}>
               <p>Visitors will stop seeing this {noun()} right away. It isn't deleted. It stays here as a draft, and its history is retained.</p>
-            </ConfirmDialog>
+            </UnpublishDialog>
             <CommandPalette open={palette()} commands={() => pageCommands(actions)} onClose={() => setPalette(false)} />
             <ShortcutsDialog open={shortcuts()} onClose={() => setShortcuts(false)} />
             <CreateFragmentDialog

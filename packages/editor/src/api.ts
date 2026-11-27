@@ -107,8 +107,8 @@ export interface LoadedEntry {
   publishedAt?: string;
   data: Record<string, unknown>;
   revision?: string;
-  /** What references this entry: each entry by what it is called, and where in it. */
-  usages: { id: string; type: string; stage: string; path: string; label: string }[];
+  /** What uses this entry (USED-1, USED-3). */
+  usage: UsageSummary;
   /** Every version, oldest first: those published, and the drafts a discard or a restore replaced. */
   versions: { version: number; createdAt: string; kind: "published" | "discarded" | "replaced" }[];
 }
@@ -149,7 +149,26 @@ export interface AssetQuery {
 
 export interface LoadedAsset {
   asset: AssetRow;
-  usages: LoadedEntry["usages"];
+  usage: UsageSummary;
+}
+
+/** One place an entry is used: the entry using it, by what it is called, and where in it. */
+export interface Usage {
+  id: string;
+  type: string;
+  stage: string;
+  path: string;
+  label: string;
+}
+
+/**
+ * What uses an entry (USED-1, USED-3): how many entries, and how many of each type. When five or fewer use it, `usages`
+ * names each place; otherwise it is empty.
+ */
+export interface UsageSummary {
+  total: number;
+  byType: { type: string; count: number }[];
+  usages: Usage[];
 }
 
 /** A change that went through carries the entry's new revision; one refused because someone else saved first says so. */
@@ -219,6 +238,8 @@ export interface EditorApi {
   listView(query: ListQuery): Promise<ListResult>;
   loadEntry(id: string): Promise<LoadedEntry | null>;
   createEntry(type: string, data: Record<string, unknown>): Promise<CreateResult>;
+  /** What uses an entry; with "published", only what published content holds, which keeps it from being unpublished. */
+  usageSummary(id: string, stage?: "published"): Promise<UsageSummary>;
   /** A new page of a page type: its fields, and the blocks of one of the type's templates if one is named. */
   createPage(type: string, data: Record<string, unknown>, template?: string): Promise<CreateResult>;
   /** A draft copy of an entry or a page. A page's copy gets an address beside the original's. */

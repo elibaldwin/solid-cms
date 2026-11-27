@@ -6,7 +6,7 @@ import type { AssetRow, LoadedAsset } from "../../api";
 import { PageHeader } from "../../shell/AppShell";
 import { useEnv } from "../../shell/env";
 import { AssetBrowser } from "./AssetBrowser";
-import { UsageList } from "../UsageList";
+import { WhereUsed } from "../UsageList";
 import { ConfirmDialog } from "../ConfirmDialog";
 import { assetFacts, assetName, isImage, thumbnail } from "./model";
 
@@ -48,19 +48,19 @@ export function AssetDetail(props: { id: string }) {
   const [state, setState] = createStore<{
     status: "loading" | "ready" | "missing";
     asset: AssetRow | null;
-    usages: LoadedAsset["usages"];
+    usage: LoadedAsset["usage"];
     folders: string[];
     values: Values;
     issues: Issue[];
     note: string;
-  }>({ status: "loading", asset: null, usages: [], folders: [], values: valuesOf({ id: "", url: "" }), issues: [], note: "" });
+  }>({ status: "loading", asset: null, usage: { total: 0, byType: [], usages: [] }, folders: [], values: valuesOf({ id: "", url: "" }), issues: [], note: "" });
 
   async function load(): Promise<void> {
     const [loaded, folders] = await Promise.all([env.api.loadAsset(props.id), env.api.assetFolders()]);
     setState((draft) => {
       if (!loaded) return void (draft.status = "missing");
       draft.asset = loaded.asset;
-      draft.usages = loaded.usages;
+      draft.usage = loaded.usage;
       draft.folders = folders;
       draft.values = valuesOf(loaded.asset);
       draft.status = "ready";
@@ -134,12 +134,11 @@ export function AssetDetail(props: { id: string }) {
               <Button variant="ghost" icon={Trash2} onClick={() => setDeleting(true)}>
                 Delete
               </Button>
-              <ConfirmDialog open={deleting()} title={`Delete “${assetName(asset())}”?`} confirm="Delete asset" onConfirm={() => void remove()} onClose={() => setDeleting(false)}>
-                <p>
-                  {state.usages.length > 0
-                    ? "This asset is in use, so it can't be deleted yet. See “Where used” for the places to remove it from."
-                    : "This asset isn't used anywhere. Deleting it can't be undone."}
-                </p>
+              <ConfirmDialog open={deleting()} title={`Delete “${assetName(asset())}”?`} confirm="Delete asset" blocked={state.usage.total > 0} onConfirm={() => void remove()} onClose={() => setDeleting(false)}>
+                <Show when={state.usage.total > 0} fallback={<p>This asset isn't used anywhere. Deleting it can't be undone.</p>}>
+                  <p>This asset is in use, so it can't be deleted yet. Remove it from these places first.</p>
+                  <WhereUsed id={asset().id} usage={state.usage} label="Where used" />
+                </Show>
               </ConfirmDialog>
               <Button variant="primary" onClick={() => void save()}>
                 Save
@@ -227,7 +226,7 @@ export function AssetDetail(props: { id: string }) {
                   <h2 class="cms-h3" id="cms-asset-used">
                     Where used
                   </h2>
-                  <UsageList usages={state.usages} empty="Nothing uses this asset." />
+                  <WhereUsed id={asset().id} usage={state.usage} empty="Nothing uses this asset." />
                 </section>
               </div>
             </div>

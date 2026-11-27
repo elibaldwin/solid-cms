@@ -107,8 +107,8 @@ test("EDIT-11 and DATA-3: a form made from the schema creates, validates, publis
   await page.goto("/admin/content/category");
   await page.getByRole("link", { name: "Travel" }).click();
   const usage = page.getByRole("region", { name: "Where used" });
-  // Each use by what it is called, its type and where in it: never an id.
-  await expect(usage.getByRole("listitem").filter({ hasText: "Tote · Product › Category" })).toBeVisible();
+  // More than five use it, so they are counted by type (USED-1): the seven seeded products in Travel and the umbrella.
+  await expect(usage.getByRole("link", { name: "Products (8)", exact: true })).toBeVisible();
   await expect(usage).not.toContainText("prod-");
   await page.getByRole("button", { name: "Delete" }).click();
   const deleting = page.getByRole("dialog", { name: "Delete “Travel”?" });

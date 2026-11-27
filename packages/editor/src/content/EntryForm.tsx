@@ -3,7 +3,7 @@ import { Button, Callout, Dialog, EmptyState, Icon, Skeleton, useToast, type Toa
 import { History, SquarePen, Trash2 } from "@cms/ui/icons";
 import { For, Show, createMemo, createSignal, createStore, deep, onSettled, snapshot } from "solid-js";
 import type { LoadedEntry, ScheduledChange } from "../api";
-import { ConfirmDialog, DiscardDialog } from "./ConfirmDialog";
+import { DiscardDialog, UnpublishDialog } from "./ConfirmDialog";
 import { DeletePageDialog } from "./PageDialogs";
 import { EntryStatus, saveLabel } from "./Status";
 import { createDraft, type DraftFields } from "./draft";
@@ -13,14 +13,14 @@ import { describeIssue, fieldLabel, typeLabel } from "../shell/labels";
 import type { FieldContext } from "../fields/FieldInput";
 import { PropsPanel } from "../page-editor/PropsPanel";
 import { ScheduleDialog } from "./ScheduleDialog";
-import { UsageList } from "./UsageList";
+import { WhereUsed } from "./UsageList";
 import { focusField } from "../fields/focus";
 import { listHref } from "./view";
 
 interface State extends DraftFields {
   status: "loading" | "ready" | "missing";
   data: Record<string, unknown>;
-  usages: LoadedEntry["usages"];
+  usage: LoadedEntry["usage"];
   versions: LoadedEntry["versions"];
   /** What is scheduled for it, soonest first (SCHED-2). */
   schedules: ScheduledChange[];
@@ -38,7 +38,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
     data: {},
     published: false,
     draft: false,
-    usages: [],
+    usage: { total: 0, byType: [], usages: [] },
     versions: [],
     schedules: [],
     issues: [],
@@ -95,7 +95,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
     setState((draft) => {
       if (!entry) return void (draft.status = "missing");
       draft.data = entry.data;
-      draft.usages = entry.usages;
+      draft.usage = entry.usage;
       draft.versions = entry.versions;
       draft.viewing = null;
       draft.status = "ready";
@@ -279,9 +279,9 @@ export function EntryForm(props: { type: string; id: string | null }) {
             </Button>
             <ScheduleDialog open={scheduling()} entry={props.id!} title={entryTitle()} onClose={() => setScheduling(false)} onChanged={() => void refreshSchedules()} />
             <DiscardDialog open={discarding()} entry={props.id!} noun={label().toLowerCase()} publishedAt={state.publishedAt} onConfirm={() => void discard()} onClose={() => setDiscarding(false)} />
-            <ConfirmDialog open={unpublishing()} title={`Unpublish “${entryTitle()}”?`} confirm="Unpublish" onConfirm={() => void unpublish()} onClose={() => setUnpublishing(false)}>
+            <UnpublishDialog open={unpublishing()} entry={props.id!} noun={label().toLowerCase()} title={`Unpublish “${entryTitle()}”?`} onConfirm={() => void unpublish()} onClose={() => setUnpublishing(false)}>
               <p>Visitors will stop seeing it right away. It isn't deleted. It stays here as a draft, and its history is retained.</p>
-            </ConfirmDialog>
+            </UnpublishDialog>
             <DeletePageDialog page={deleting() ? { id: props.id!, title: entryTitle() } : null} noun={label().toLowerCase()} onClose={() => setDeleting(false)} onDeleted={() => env.router.navigate(listUrl(), { force: true })} />
             <Button variant="primary" onClick={() => void run(drafts.publish(), "Published")}>
               Publish
@@ -321,7 +321,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
             <h2 class="cms-h3" id="cms-where-used">
               Where used
             </h2>
-            <UsageList usages={state.usages} empty="Nothing references this entry." />
+            <WhereUsed id={props.id!} usage={state.usage} empty="Nothing references this entry." />
           </section>
           <Dialog
             open={history()}

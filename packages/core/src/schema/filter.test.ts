@@ -22,6 +22,9 @@ describe("the view in the address", () => {
       ["$status", "choice"],
       ["$updatedAt", "date"],
       ["$publishedAt", "date"],
+      ["$uses", "relation"],
+      ["$usedBy", "relation"],
+      ["$usesThrough", "relation"],
     ]);
   });
 

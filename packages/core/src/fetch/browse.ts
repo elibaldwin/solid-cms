@@ -1,5 +1,5 @@
 import type { CmsConfig } from "../schema/config";
-import { checkFilter, isFilterGroup, listColumns, PAGE_TYPE_COLUMN, PUBLISHED_COLUMN, STATUS_COLUMN, UPDATED_COLUMN, type Filter, type FilterCondition, type ListColumn } from "../schema/filter";
+import { checkFilter, isFilterGroup, listColumns, PAGE_TYPE_COLUMN, PUBLISHED_COLUMN, STATUS_COLUMN, UPDATED_COLUMN, USED_BY_COLUMN, USES_COLUMN, type Filter, type FilterCondition, type ListColumn } from "../schema/filter";
 import { ENTRIES, REFS, columnName, literal, quote, tableName } from "../schema/names";
 import type { Db } from "../db/types";
 
@@ -71,6 +71,14 @@ export function planBrowse(config: Config, options: BrowseOptions): { sql: strin
         return `(${(value as readonly string[])
           .map((status) => (status === "draft" ? `not (${published})` : status === "published" ? `(${published} and t.stage = 'published')` : `(${published} and t.stage = 'draft')`))
           .join(" or ")})`;
+      if (column.kind === "relation") {
+        const chosen = param(value, "::text[]");
+        if (column.name === USES_COLUMN) return `exists (select 1 from ${REFS} r where r.source_id = t.entry_id and r.target_id = any(${chosen}) and r.target_id <> t.entry_id)`;
+        if (column.name === USED_BY_COLUMN) return `exists (select 1 from ${REFS} r where r.target_id = t.entry_id and r.source_id = any(${chosen}) and r.source_id <> t.entry_id)`;
+        // One step further: what uses any of the entries that use a chosen one (REF-4). The middle set is read once and
+        // hashed ("offset 0" keeps it a set of its own), not looked up again for each of a page's references.
+        return `exists (select 1 from ${REFS} r where r.source_id = t.entry_id and r.target_id <> t.entry_id and r.target_id in (select v.source_id from ${REFS} v where v.target_id = any(${chosen}) and v.source_id <> v.target_id offset 0))`;
+      }
       const target = expression(column);
       if (column.store === "refs") {
         const links = (more: string) => `exists (select 1 from ${REFS} r where r.source_id = t.entry_id and r.stage = t.stage and r.path = ${literal(column.name)}${more})`;

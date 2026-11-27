@@ -1,7 +1,7 @@
 import { FRAGMENT_TYPE, fragmentRoots, instantiateTemplate, isRef, isValidationError, regionInstance, regionsOf, type Block, type CmsConfig, type CmsUser, type Issue, type ResolvedContent, type ResolvedFragment } from "@cms/core";
 import type { AssetLibrary } from "@cms/core/assets";
 import { createPreviewToken, summarize, type Cms, type Redirect, type StoredEntry, type Usage, type PublishBlockedError, type ReferencedError, type RestoreError } from "@cms/core/server";
-import type { AddRedirectResult, RedirectList, RedirectRow, AssetQuery, AssetRow, CreateResult, DiscardedDraft, EditorApi, EditorSession, EntryQuery, EntryRow, EntrySummary, ListQuery, ListResult, FragmentSummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult, ScheduledChange, ScheduleMark, BulkResult } from "@cms/editor";
+import type { AddRedirectResult, RedirectList, RedirectRow, AssetQuery, AssetRow, CreateResult, DiscardedDraft, EditorApi, EditorSession, EntryQuery, EntryRow, EntrySummary, ListQuery, ListResult, FragmentSummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult, ScheduledChange, ScheduleMark, BulkResult, UsageSummary } from "@cms/editor";
 
 export interface EditorApiOptions {
   config: CmsConfig;
@@ -59,6 +59,17 @@ async function scheduleMarks(store: Pick<Cms, "scheduled">): Promise<Map<string,
 /** Usages as the editor lists them: each with what its entry is called. */
 async function labelled(store: { get(id: string, stage?: "draft" | "published"): Promise<StoredEntry | null> }, usages: Usage[]) {
   return Promise.all(usages.map(async (usage) => ({ ...usage, label: await store.get(usage.id, "draft").then((entry) => (entry ? entryLabel(entry) : "Untitled")) })));
+}
+
+/** Up to this many entries using one are named, each with where in it; more are counted by type (USED-3). */
+const USED_INLINE = 5;
+
+/** What uses an entry (USED-1, USED-3), in either stage, or with `stage` only what its published content holds. */
+async function usageOf(store: Pick<Cms, "usageCounts" | "whereUsed" | "get">, id: string, stage?: "published"): Promise<UsageSummary> {
+  const byType = await store.usageCounts(id, stage);
+  const total = byType.reduce((sum, line) => sum + line.count, 0);
+  const usages = total > 0 && total <= USED_INLINE ? await labelled(store, (await store.whereUsed(id)).filter((usage) => !stage || usage.stage === stage)) : [];
+  return { total, byType, usages };
 }
 
 const LIST_KINDS = new Set(["text", "number", "boolean", "select", "date", "datetime"]);
@@ -248,8 +259,8 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     const store = await editorCms();
     const entry = await store.get(id, "draft");
     if (!entry) return null;
-    const [usages, versions] = await Promise.all([store.whereUsed(id).then((found) => labelled(store, found)), store.versions(id)]);
-    return { id, type: entry.type, published: entry.published, draft: entry.stage === "draft", ...(entry.publishedAt ? { publishedAt: entry.publishedAt } : {}), data: entry.data, revision: entry.revision, usages, versions };
+    const [usage, versions] = await Promise.all([usageOf(store, id), store.versions(id)]);
+    return { id, type: entry.type, published: entry.published, draft: entry.stage === "draft", ...(entry.publishedAt ? { publishedAt: entry.publishedAt } : {}), data: entry.data, revision: entry.revision, usage, versions };
   }
 
   async function createEntry(type: string, data: Record<string, unknown>): Promise<CreateResult> {
@@ -381,7 +392,11 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     const store = await editorCms();
     const entry = await store.get(id, "draft");
     if (!entry || entry.type !== "asset") return null;
-    return { asset: { id, ...entry.data } as AssetRow, usages: await labelled(store, await store.whereUsed(id)) };
+    return { asset: { id, ...entry.data } as AssetRow, usage: await usageOf(store, id) };
+  }
+
+  async function usageSummary(id: string, stage?: "published"): Promise<UsageSummary> {
+    return usageOf(await editorCms(), id, stage);
   }
 
   async function updateAsset(id: string, values: Record<string, unknown>): Promise<SaveResult> {
@@ -550,7 +565,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
   const publishEntries = (ids: string[]) => eachEntry(ids, (store, id) => store.publish(id));
   const unpublishEntries = (ids: string[]) => eachEntry(ids, (store, id) => store.unpublish(id));
 
-  const calls: ServerEditorApi = { listView, publishEntries, unpublishEntries, scheduleChange, unscheduleChange, rescheduleChange, runScheduledNow, undoDiscard, listScheduled, loadSession, savePreference, listPages, loadPage, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, summarizeEntries, resolveContent, listAssets, assetFolders, loadAsset, updateAsset, deleteAsset, createPage, duplicateEntry, listRedirects, pageRedirects, addRedirect, editRedirect, removeRedirect };
+  const calls: ServerEditorApi = { usageSummary, listView, publishEntries, unpublishEntries, scheduleChange, unscheduleChange, rescheduleChange, runScheduledNow, undoDiscard, listScheduled, loadSession, savePreference, listPages, loadPage, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, summarizeEntries, resolveContent, listAssets, assetFolders, loadAsset, updateAsset, deleteAsset, createPage, duplicateEntry, listRedirects, pageRedirects, addRedirect, editRedirect, removeRedirect };
   // ACCESS-2: before anything else a call does, there must be a session. Each call also acts as its user.
   return Object.fromEntries(
     Object.entries(calls).map(([name, call]) => [

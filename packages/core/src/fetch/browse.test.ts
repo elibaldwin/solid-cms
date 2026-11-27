@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { defineConfig } from "../config/define";
 import { page } from "../schema/config";
 import { f } from "../schema/fields";
-import type { Filter, FilterCondition } from "../schema/filter";
+import { decodeFilter, encodeFilter, listColumns, type Filter, type FilterCondition } from "../schema/filter";
 import { type } from "../schema/types";
 import { setup } from "../test/fixture";
 import type { BrowseOptions } from "./browse";
@@ -21,8 +21,10 @@ const tool = type("tool", {
   makers: f.refs(maker, { select: { name: true } }),
   body: f.richText(),
 });
+// A kit holds tools, so "uses something that uses" has a step to take (REF-4).
+const kit = type("kit", { name: f.text({ required: true }), tools: f.refs(tool, { select: { name: true } }) });
 const config = defineConfig<null>({
-  types: [maker, tool],
+  types: [maker, tool, kit],
   components: [],
   pages: [page("guide", { route: "/*path", allow: [], fields: { title: f.text({ required: true }) } }), page("story", { route: "/stories/*path", allow: [], fields: { title: f.text({ required: true }), lede: f.text() } })],
 });
@@ -159,4 +161,56 @@ test("FILTER-3 and FILTER-4: every page in one list, across page types, in the t
   // A field only some page types have isn't a column of the list of every page.
   expect((await pages({ filter: { match: "all", items: [{ column: "lede", op: "is", value: "Hello" }] } })).dropped).toEqual(["lede is Hello"]);
   expect((await pages({ filter: { match: "all", items: [{ column: "path", op: "startsWith", value: "/stories/" }] }, sort: { column: "title", direction: "asc" } })).rows.map((row) => row.values.title)).toEqual(["Deep story", "First story"]);
+});
+
+describe("REF: what refers to what, from the reference index", () => {
+  const relation = (column: string, value: string[]): FilterCondition => ({ column, op: "anyOf", value });
+  const of = async (type: string, filter: FilterCondition) =>
+    (await ctx.cms.browse({ types: [type], filter: { match: "all", items: [filter] }, select: ["name"], sort: { column: "name", direction: "asc" }, limit: 50, offset: 0 })).rows.map((row) => row.values.name);
+
+  test("REF-1: entries that use a chosen one, in any field and in their draft or their published version", async () => {
+    expect(await of("tool", relation("$uses", [ids.acme!]))).toEqual(["Hammer"]);
+    expect(await of("tool", relation("$uses", [ids.bolt!]))).toEqual(["Hammer", "Saw 100%"]);
+    expect(await of("tool", relation("$uses", [ids.acme!, ids.bolt!]))).toEqual(["Hammer", "Saw 100%"]);
+    // A wrench whose published version names Acme and whose draft no longer does still uses it: the site shows it.
+    ids.wrench = await ctx.cms.create("tool", { name: "Wrench", maker: ids.acme });
+    await ctx.cms.publish(ids.wrench);
+    await ctx.cms.save(ids.wrench, { name: "Wrench" });
+    expect(await of("tool", relation("$uses", [ids.acme!]))).toEqual(["Hammer", "Wrench"]);
+    // Combined with any other condition, and counted.
+    const counted = await ctx.cms.browse({ types: ["tool"], filter: { match: "all", items: [relation("$uses", [ids.acme!]), { column: "price", op: "is", value: 12 }] }, select: ["name"], limit: 1, offset: 0 });
+    expect(counted.total).toBe(1);
+  });
+
+  test("REF-2: entries a chosen one uses", async () => {
+    expect(await of("maker", relation("$usedBy", [ids.hammer!]))).toEqual(["Acme", "Bolt & Co"]);
+    expect(await of("maker", relation("$usedBy", [ids.saw!]))).toEqual(["Bolt & Co"]);
+    expect(await of("tool", relation("$usedBy", [ids.hammer!]))).toEqual([]);
+  });
+
+  test("REF-4: entries that use something that uses a chosen one", async () => {
+    ids.starter = await ctx.cms.create("kit", { name: "Starter", tools: [ids.hammer] });
+    ids.cutting = await ctx.cms.create("kit", { name: "Cutting", tools: [ids.saw] });
+    expect(await of("kit", relation("$usesThrough", [ids.acme!]))).toEqual(["Starter"]);
+    expect(await of("kit", relation("$usesThrough", [ids.bolt!]))).toEqual(["Cutting", "Starter"]);
+    // One step only: a kit uses the hammer directly, which isn't "through" anything.
+    expect(await of("kit", relation("$usesThrough", [ids.hammer!]))).toEqual([]);
+    expect(await of("kit", relation("$uses", [ids.hammer!]))).toEqual(["Starter"]);
+  });
+
+  test("REF-1: the relations are columns of every list, the page list's too, and read back from the address", async () => {
+    const pages = await ctx.cms.browse({ types: ["guide", "story"], pages: true, filter: { match: "all", items: [relation("$uses", [ids.acme!])] }, select: ["title"], limit: 10, offset: 0 });
+    expect(pages).toMatchObject({ total: 0, dropped: [] });
+    const { f } = encodeFilter({ match: "all", items: [relation("$uses", [ids.acme!])] });
+    expect(f).toEqual([`$uses.anyOf:${ids.acme}`]);
+    expect(decodeFilter(listColumns(config, ["tool"]), f, null).filter.items).toEqual([relation("$uses", [ids.acme!])]);
+  });
+
+  test("USED-1: how many entries use one, by type, in either stage or in the published one", async () => {
+    expect(await ctx.cms.usageCounts(ids.acme!)).toEqual([{ type: "tool", count: 2 }]);
+    expect(await ctx.cms.usageCounts(ids.hammer!)).toEqual([{ type: "kit", count: 1 }]);
+    // The wrench's draft dropped Acme, but its published version still holds it.
+    expect(await ctx.cms.usageCounts(ids.acme!, "published")).toEqual([{ type: "tool", count: 2 }]);
+    expect(await ctx.cms.usageCounts(ids.hammer!, "published")).toEqual([]);
+  });
 });

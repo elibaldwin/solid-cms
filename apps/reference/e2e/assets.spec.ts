@@ -140,10 +140,13 @@ test("PLAT-2 and PLAT-3: an asset field picks from the library, the page shows r
   await expect(page.getByRole("region", { name: "Where used" }).getByRole("listitem")).toHaveText(["Asset lab · Landing page › a block (draft)"]);
   const file = await page.getByRole("link", { name: "Open file" }).getAttribute("href");
   expect((await request.get(file!)).status()).toBe(200);
+  // The delete dialog says where, and doesn't offer to go ahead (USED-2).
   await page.getByRole("button", { name: "Delete" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Delete asset" }).click();
-  await expect(page.locator(".cms-form-status")).toHaveText("Not deleted");
-  await expect(page.getByRole("list", { name: "Problems" })).toContainText("This is used by 1 other entry (see “Where used”).");
+  const deleting = page.getByRole("dialog", { name: "Delete “Lighthouse.jpeg”?" });
+  await expect(deleting).toContainText("This asset is in use, so it can't be deleted yet.");
+  await expect(deleting.getByRole("listitem")).toHaveText(["Asset lab · Landing page › a block (draft)"]);
+  await expect(deleting.getByRole("button", { name: "Delete asset" })).toBeDisabled();
+  await deleting.getByRole("button", { name: "Cancel" }).click();
   expect((await request.get(file!)).status()).toBe(200);
 
   // Once nothing uses it, it goes, and its file with it.

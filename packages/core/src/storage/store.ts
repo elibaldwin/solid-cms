@@ -194,6 +194,8 @@ export interface Store {
   /** Entries of a type whose label or detail contains the query, for pickers. */
   search(type: string, query: string, limit?: number): Promise<EntrySummary[]>;
   whereUsed(id: string): Promise<Usage[]>;
+  /** How many entries use this one, by type (USED-1): an entry counts once, its draft's references or its published ones. */
+  usageCounts(id: string, stage?: Stage): Promise<{ type: string; count: number }[]>;
   /** Every entry that reaches this one through references, at any depth, in either stage: what a change to it shows on. */
   entriesUsing(id: string): Promise<{ id: string; type: string }[]>;
   /** For entries of one type: whether each is published, and whether it has unpublished changes. */
@@ -834,6 +836,15 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     },
 
     whereUsed: (id) => usages(db, id),
+
+    async usageCounts(id, stage) {
+      const { rows } = await db.query<{ type: string; count: number }>(
+        `select e.type, count(distinct r.source_id)::int as count from ${REFS} r join ${ENTRIES} e on e.id = r.source_id
+         where r.target_id = $1 and r.source_id <> $1 ${stage ? "and r.stage = $2" : ""} group by e.type order by count desc, e.type`,
+        stage ? [id, stage] : [id],
+      );
+      return rows;
+    },
 
     async entriesUsing(id) {
       const { rows } = await db.query<{ id: string; type: string }>(

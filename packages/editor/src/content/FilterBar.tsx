@@ -1,4 +1,4 @@
-import { COMPARISONS, conditionsOf, isFilterGroup, PAGE_TYPE_COLUMN, PUBLISHED_COLUMN, STATUS_COLUMN, UPDATED_COLUMN, type CmsConfig, type Filter, type FilterCondition, type FilterOp, type ListColumn } from "@cms/core";
+import { COMPARISONS, conditionsOf, isFilterGroup, PAGE_TYPE_COLUMN, PUBLISHED_COLUMN, STATUS_COLUMN, UPDATED_COLUMN, USED_BY_COLUMN, USES_COLUMN, USES_THROUGH_COLUMN, type CmsConfig, type Filter, type FilterCondition, type FilterOp, type ListColumn } from "@cms/core";
 import { Button, Checkbox, Field, IconButton, Input, Popover, Select } from "@cms/ui";
 import { ListFilter, Plus, X } from "@cms/ui/icons";
 import { For, Show, createEffect, createSignal, createStore } from "solid-js";
@@ -13,6 +13,7 @@ const OPS: Record<ListColumn["kind"], Partial<Record<FilterOp, string>>> = {
   boolean: { is: "is" },
   choice: { anyOf: "is any of" },
   reference: { anyOf: "is any of", empty: "is empty" },
+  relation: { anyOf: "any of" },
 };
 const STATUS_LABELS: Record<string, string> = { draft: "Draft", published: "Published", changed: "Changed since published" };
 
@@ -30,6 +31,9 @@ export function columnLabel(context: FilterContext, column: ListColumn): string 
   if (column.name === UPDATED_COLUMN) return "Last changed";
   if (column.name === PUBLISHED_COLUMN) return "Published on";
   if (column.name === PAGE_TYPE_COLUMN) return "Page type";
+  if (column.name === USES_COLUMN) return "Uses";
+  if (column.name === USED_BY_COLUMN) return "Used by";
+  if (column.name === USES_THROUGH_COLUMN) return "Uses something that uses";
   if (context.pages && column.name === "path") return "Address";
   return fieldLabel(column.name, column.field!);
 }
@@ -60,6 +64,12 @@ export function describe(context: FilterContext, condition: FilterCondition): st
   const value = condition.value;
   if (column.kind === "boolean") return `${head} ${value ? "yes" : "no"}`;
   if (column.kind === "choice") return `${head} ${(value as string[]).map((each) => choiceLabel(context, column, each)).join(", ")}`;
+  if (column.kind === "relation") {
+    // "Uses Travel", or "Uses any of Travel, Kitchen".
+    nameEntries(context.api, value as string[]);
+    const names = (value as string[]).map((id) => entryNames[id] ?? id);
+    return `${columnLabel(context, column)} ${names.length > 1 ? "any of " : ""}${names.join(", ")}`;
+  }
   if (column.kind === "reference") {
     nameEntries(context.api, value as string[]);
     return `${head} ${(value as string[]).map((id) => entryNames[id] ?? id).join(", ")}`;
@@ -80,7 +90,7 @@ function ConditionForm(props: { context: FilterContext; column: ListColumn; init
   const condition = (): FilterCondition | undefined => {
     const column = props.column.name;
     if (op() === "empty") return { column, op: "empty" };
-    if (kind() === "choice" || kind() === "reference") return chosen().length > 0 ? { column, op: op(), value: chosen() } : undefined;
+    if (kind() === "choice" || kind() === "reference" || kind() === "relation") return chosen().length > 0 ? { column, op: op(), value: chosen() } : undefined;
     if (text().trim() === "" || (kind() === "number" && !Number.isFinite(Number(text())))) return undefined;
     if (op() !== "between") return { column, op: op(), value: scalar(text()) as string | number | boolean };
     if (to().trim() === "" || (kind() === "number" && !Number.isFinite(Number(to())))) return undefined;
@@ -116,8 +126,17 @@ function ConditionForm(props: { context: FilterContext; column: ListColumn; init
             </For>
           </div>
         </Show>
-        <Show when={kind() === "reference"}>
-          <RefPicker config={props.context.config} api={props.context.api} label={label()} types={[...(props.column.targets ?? [])]} many value={chosen()} onChange={setChosen} />
+        <Show when={kind() === "reference" || kind() === "relation"}>
+          <RefPicker
+            config={props.context.config}
+            api={props.context.api}
+            label={label()}
+            types={[...(props.column.targets ?? [])]}
+            many
+            value={chosen()}
+            onChange={setChosen}
+            searchLabel={kind() === "relation" ? "Search all entries" : undefined}
+          />
         </Show>
         <Show when={kind() === "text" || kind() === "number" || kind() === "date"}>
           <div class="cms-filter-values">

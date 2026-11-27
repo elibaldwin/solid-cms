@@ -350,6 +350,10 @@ export function createCms(options: {
         await allowEntry("read", id);
         return store.whereUsed(id);
       },
+      async usageCounts(id, stage) {
+        await allowEntry("read", id);
+        return store.usageCounts(id, stage);
+      },
       async entriesUsing(id) {
         await allowEntry("read", id);
         return store.entriesUsing(id);

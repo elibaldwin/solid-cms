@@ -5,7 +5,7 @@ import { ASSET_TYPE, isRef, type AnyField } from "./fields";
  * Filters for the editor's lists (FILTER-1, FILTER-2): conditions on a type's fields, or on what every entry has, combined
  * with "all of" or "any of", one level of nesting deep. One model for the list, the server's query and the address.
  */
-export type ColumnKind = "text" | "number" | "date" | "boolean" | "choice" | "reference";
+export type ColumnKind = "text" | "number" | "date" | "boolean" | "choice" | "reference" | "relation";
 export type FilterOp = "contains" | "is" | "startsWith" | "empty" | "before" | "after" | "between" | "anyOf";
 export type FilterValue = string | number | boolean | readonly string[];
 
@@ -28,6 +28,14 @@ export const PUBLISHED_COLUMN = "$publishedAt";
 /** A page's type, for the list of every page. */
 export const PAGE_TYPE_COLUMN = "$type";
 export const STATUSES = ["draft", "published", "changed"] as const;
+/**
+ * What refers to what, from the reference index (REF-1, REF-2, REF-4): entries that use a chosen one anywhere in them, a
+ * block's reference included; entries a chosen one uses; and entries that use something that uses a chosen one. A
+ * reference counts in the draft or the published version, as "Where used" counts it.
+ */
+export const USES_COLUMN = "$uses";
+export const USED_BY_COLUMN = "$usedBy";
+export const USES_THROUGH_COLUMN = "$usesThrough";
 
 /** How a column is stored, which decides how it is compared. */
 export type ColumnStore = "text" | "float8" | "boolean" | "date" | "timestamptz" | "ref" | "refs" | "list" | "entry";
@@ -51,6 +59,7 @@ export const COMPARISONS: Record<ColumnKind, readonly FilterOp[]> = {
   boolean: ["is"],
   choice: ["anyOf"],
   reference: ["anyOf", "empty"],
+  relation: ["anyOf"],
 };
 
 export const isFilterGroup = (item: FilterCondition | Filter): item is Filter => "items" in item;
@@ -90,6 +99,7 @@ export function listColumns(config: Pick<CmsConfig, "types">, types: readonly st
     { name: UPDATED_COLUMN, kind: "date", store: "entry" },
     { name: PUBLISHED_COLUMN, kind: "date", store: "entry" },
     ...(options.pages ? [{ name: PAGE_TYPE_COLUMN, kind: "choice" as const, store: "entry" as const, choices: types }] : []),
+    ...[USES_COLUMN, USED_BY_COLUMN, USES_THROUGH_COLUMN].map((name) => ({ name, kind: "relation" as const, store: "entry" as const, targets: [...config.types.keys()] })),
   ];
 }
 
@@ -98,7 +108,7 @@ const valid = (column: ListColumn, value: unknown): boolean => {
   if (column.kind === "number") return typeof value === "number" && Number.isFinite(value);
   if (column.kind === "date") return typeof value === "string" && DAY.test(value) && !Number.isNaN(Date.parse(value));
   if (column.kind === "boolean") return typeof value === "boolean";
-  if (column.kind === "choice" || column.kind === "reference")
+  if (column.kind === "choice" || column.kind === "reference" || column.kind === "relation")
     return Array.isArray(value) && value.length > 0 && value.every((each) => typeof each === "string" && each !== "" && (!column.choices || column.choices.includes(each)));
   return typeof value === "string" && value !== "";
 };
