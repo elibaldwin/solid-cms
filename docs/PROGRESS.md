@@ -132,6 +132,7 @@ M48 (GRID-1 to GRID-6, v8.25 and v8.26, 2026-11-26): one LayoutGrid and GridItem
 
 - MATCH-4, MATCH-5, MATCH-7, MATCH-8: done at M46's end (see its line above); M46's table is saved. The side-by-side is redone at v8's end, or when the owner asks.
 - PROSE-1, PROSE-2, PROSE-3, PROSE-4, PROSE-5: new in v8.36 (2026-11-26), M48, with one import, before the save. Stored white space between blocks draws as live's, an empty styled paragraph draws nothing, a pasted code block has its own look, the other dropped inline styles are counted, and live's scrollytelling fault isn't copied; not started.
+- FID-20: new in v8.37 (2026-11-27), M48, before the save. An article's blocks spaced as live's (a bottom margin on each), and every entry of "Blocks placed differently" fixed or given its cause; not started.
 - FID-19: new in v8.24 (2026-11-26), M48. What FID-18 lists is scored; not started.
 - GRID-1, GRID-2, GRID-3, GRID-4, GRID-5: new in v8.25 (2026-11-26), M48, before the remaining gaps. One layout grid component, as the live site's; not started.
 - GRID-6: new in v8.26 (2026-11-26), M48. The answer and explainer shells draw the banner from page fields; not started.
