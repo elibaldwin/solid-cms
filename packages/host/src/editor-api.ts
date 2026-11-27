@@ -1,7 +1,7 @@
-import { FRAGMENT_TYPE, fragmentRoots, instantiateTemplate, isRef, isValidationError, regionInstance, regionsOf, type Block, type CmsConfig, type CmsUser, type Issue, type ResolvedContent, type ResolvedFragment } from "@cms/core";
+import { FRAGMENT_TYPE, fragmentRoots, instantiateTemplate, isRef, isValidationError, regionInstance, regionsOf, type Block, type CmsConfig, type CmsUser, type Filter, type FilterCondition, type Issue, type ResolvedContent, type ResolvedFragment } from "@cms/core";
 import type { AssetLibrary } from "@cms/core/assets";
 import { createPreviewToken, summarize, type Cms, type Redirect, type StoredEntry, type Usage, type PublishBlockedError, type ReferencedError, type RestoreError } from "@cms/core/server";
-import type { AddRedirectResult, RedirectList, RedirectRow, AssetQuery, AssetRow, CreateResult, DiscardedDraft, EditorApi, EditorSession, EntryQuery, EntryRow, EntrySummary, ListQuery, ListResult, FragmentSummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult, ScheduledChange, ScheduleMark, BulkResult, UsageSummary, EntryBrief, BulkDeleteResult } from "@cms/editor";
+import type { AddRedirectResult, RedirectList, RedirectRow, AssetFolders, AssetQuery, AssetRow, CreateResult, DiscardedDraft, EditorApi, EditorSession, EntryQuery, EntryRow, EntrySummary, ListQuery, ListResult, FragmentSummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult, ScheduledChange, ScheduleMark, BulkResult, UsageSummary, EntryBrief, BulkDeleteResult } from "@cms/editor";
 
 export interface EditorApiOptions {
   config: CmsConfig;
@@ -31,6 +31,7 @@ function refusal(error: unknown): { ok: false; issues: Issue[]; conflict?: true 
   }
   if (error instanceof Error && error.name === "RestoreError") return { ok: false, issues: (error as RestoreError).issues };
   if (error instanceof Error && error.name === "AccessDeniedError") return { ok: false, issues: [{ path: "", message: error.message }] };
+  if (error instanceof Error && error.name === "FolderError") return { ok: false, issues: [{ path: "", message: error.message }] };
   throw error;
 }
 
@@ -366,29 +367,67 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     return resolveForEditor(type, data, id);
   }
 
-  async function listAssets(query: AssetQuery): Promise<{ rows: AssetRow[]; total: number }> {
+  /** The fields an asset row carries to the library. */
+  const ASSET_ROW = ["url", "mime", "filename", "alt", "width", "height", "size", "folder", "credit", "license", "focalX", "focalY", "storageKey"];
+
+  async function listAssets(query: AssetQuery): Promise<{ rows: AssetRow[]; total: number; dropped: string[] }> {
     const store = await editorCms();
     const accepted = (query.accept ?? "").split(",").map((each) => each.trim()).filter(Boolean);
-    const all = [
-      ...(query.search ? [{ $or: ["filename", "alt", "credit", "folder"].map((name) => ({ [name]: { contains: query.search! } })) }] : []),
-      ...(query.folder ? [{ folder: query.folder }] : []),
-      ...(query.under ? [{ $or: [{ folder: query.under }, { folder: { contains: `${query.under}/` } }] }] : []),
-      ...(query.names && query.names.length > 0 ? [{ $or: query.names.map((word) => ({ filename: { contains: word } })) }] : []),
-      // A list as a file input takes it: exact types, and "image/*" for every type that starts with "image/".
-      ...(accepted.length > 0 ? [{ $or: accepted.map((each) => (each.endsWith("/*") ? { mime: { contains: each.slice(0, -1) } } : { mime: each })) }] : []),
-    ];
-    const where = all.length > 0 ? { $and: all } : {};
-    const [rows, total] = await Promise.all([
-      store.find("asset", { stage: "draft", where, orderBy: { filename: "asc", alt: "asc" }, limit: query.pageSize, offset: (query.page - 1) * query.pageSize }),
-      store.count("asset", { stage: "draft", where }),
-    ]);
-    return { total, rows: rows.map(({ type: _type, ...asset }) => asset as unknown as AssetRow) };
+    const any = (items: FilterCondition[]): Filter => ({ match: "any", items });
+    // Where it looks and what kind of file it takes hold whatever the person filters by.
+    const also: Filter = {
+      match: "all",
+      items: [
+        ...(query.folder ? [{ column: "folder", op: "is" as const, value: query.folder }] : []),
+        ...(query.unfiled ? [{ column: "folder", op: "empty" as const }] : []),
+        ...(query.under ? [any([{ column: "folder", op: "is", value: query.under }, { column: "folder", op: "startsWith", value: `${query.under}/` }])] : []),
+        ...(query.names && query.names.length > 0 ? [any(query.names.map((word) => ({ column: "filename", op: "contains", value: word })))] : []),
+        // A list as a file input takes it: exact types, and "image/*" for every type that starts with "image/".
+        ...(accepted.length > 0 ? [any(accepted.map((each) => (each.endsWith("/*") ? { column: "mime", op: "startsWith", value: each.slice(0, -1) } : { column: "mime", op: "is", value: each })))] : []),
+      ],
+    };
+    const found = await store.browse({
+      types: ["asset"],
+      ...(query.filter ? { filter: query.filter } : {}),
+      also,
+      ...(query.search ? { search: query.search, searchFields: ["filename", "alt", "credit", "folder"] } : {}),
+      sort: query.sort ? { column: query.sort.field, direction: query.sort.direction } : { column: "filename", direction: "asc" },
+      select: ASSET_ROW,
+      limit: query.pageSize,
+      offset: (query.page - 1) * query.pageSize,
+    });
+    const rows = found.rows.map((row) => ({ id: row.id, ...row.values }) as unknown as AssetRow);
+    if (query.withUse) {
+      const counts = await Promise.all(rows.map((row) => store.usageCounts(row.id)));
+      rows.forEach((row, index) => (row.uses = counts[index]!.reduce((sum, line) => sum + line.count, 0)));
+    }
+    return { rows, total: found.total, dropped: found.dropped };
   }
 
   async function assetFolders(): Promise<string[]> {
     await editorCms();
     return (await assets).folders();
   }
+
+  async function assetFolderTree(): Promise<AssetFolders> {
+    await editorCms();
+    return (await assets).folderTree();
+  }
+
+  /** A change to the library's folders, as the signed-in person. */
+  async function folderChange<T extends object>(work: (library: AssetLibrary, user: CmsUser) => Promise<T>): Promise<({ ok: true } & T) | { ok: false; issues: Issue[] }> {
+    const user = currentUser();
+    if (!user) throw new Error("Sign in to use the editor.");
+    try {
+      return { ok: true, ...(await work(await assets, user)) };
+    } catch (error) {
+      return refusal(error);
+    }
+  }
+  const makeAssetFolder = (path: string) => folderChange(async (library) => ({ path: await library.makeFolder(path) }));
+  const moveAssets = (ids: string[], folder: string) => folderChange(async (library, user) => (await library.moveAssets(ids, folder, { user }), {}));
+  const moveAssetFolder = (from: string, to: string) => folderChange(async (library, user) => (await library.moveFolder(from, to, { user }), {}));
+  const removeAssetFolder = (path: string) => folderChange(async (library) => (await library.removeFolder(path), {}));
 
   async function loadAsset(id: string): Promise<LoadedAsset | null> {
     const store = await editorCms();
@@ -612,7 +651,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
   const publishEntries = (ids: string[]) => eachEntry(ids, (store, id) => store.publish(id));
   const unpublishEntries = (ids: string[]) => eachEntry(ids, (store, id) => store.unpublish(id));
 
-  const calls: ServerEditorApi = { choicesFrom, describeEntries, deleteEntries, usageSummary, listView, publishEntries, unpublishEntries, scheduleChange, unscheduleChange, rescheduleChange, runScheduledNow, undoDiscard, listScheduled, loadSession, savePreference, listPages, loadPage, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, summarizeEntries, resolveContent, listAssets, assetFolders, loadAsset, updateAsset, deleteAsset, createPage, duplicateEntry, listRedirects, pageRedirects, addRedirect, editRedirect, removeRedirect };
+  const calls: ServerEditorApi = { choicesFrom, describeEntries, deleteEntries, usageSummary, listView, publishEntries, unpublishEntries, scheduleChange, unscheduleChange, rescheduleChange, runScheduledNow, undoDiscard, listScheduled, loadSession, savePreference, listPages, loadPage, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, summarizeEntries, resolveContent, listAssets, assetFolders, assetFolderTree, makeAssetFolder, moveAssets, moveAssetFolder, removeAssetFolder, loadAsset, updateAsset, deleteAsset, createPage, duplicateEntry, listRedirects, pageRedirects, addRedirect, editRedirect, removeRedirect };
   // ACCESS-2: before anything else a call does, there must be a session. Each call also acts as its user.
   return Object.fromEntries(
     Object.entries(calls).map(([name, call]) => [

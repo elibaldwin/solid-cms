@@ -4,9 +4,10 @@ import { Loading, Show, createMemo, createSignal } from "solid-js";
 import type { AssetRow, EditorApi } from "../../api";
 import { AssetBrowser, type AssetScope } from "./AssetBrowser";
 import { assetFacts, assetName, thumbnail } from "./model";
+import { UNFILED } from "./place";
 
 /** The library in a dialog, to choose one asset from. A file uploaded there is chosen at once. */
-export function AssetDialog(props: { api: EditorApi; open: boolean; accept?: string; selected?: string; scope?: AssetScope | undefined; onClose: () => void; onClosed?: () => void; onPick: (asset: AssetRow) => void }) {
+export function AssetDialog(props: { api: EditorApi; open: boolean; accept?: string; selected?: string; start?: string | undefined; scope?: AssetScope | undefined; onClose: () => void; onClosed?: () => void; onPick: (asset: AssetRow) => void }) {
   const picked = (asset: AssetRow) => {
     props.onPick(asset);
     props.onClose();
@@ -18,7 +19,7 @@ export function AssetDialog(props: { api: EditorApi; open: boolean; accept?: str
   };
   return (
     <Dialog open={props.open} onClose={() => props.onClose()} onClosed={() => props.onClosed?.()} title="Choose an asset" size="lg">
-      <AssetBrowser api={props.api} accept={props.accept} action="Choose" selected={props.selected} scope={props.scope} pageSize={12} onPick={picked} onUploaded={(ids) => void uploaded(ids)} />
+      <AssetBrowser api={props.api} accept={props.accept} action="Choose" selected={props.selected} start={props.start} scope={props.scope} pageSize={12} onPick={picked} onUploaded={(ids) => void uploaded(ids)} />
     </Dialog>
   );
 }
@@ -50,11 +51,12 @@ export function AssetPicker(props: { api: EditorApi; label: string; value: strin
             </span>
           </div>
         </Show>
+        <Button size="sm" onClick={() => setOpen(true)}>
+          {props.value ? "Change…" : "Choose…"}
+        </Button>
+        {/* It opens in the folder of the one chosen (ASSET-7). */}
+        <AssetDialog api={props.api} open={open()} accept={props.accept} selected={props.value} start={chosen()?.asset ? chosen()!.asset.folder || UNFILED : undefined} scope={props.scope} onClose={() => setOpen(false)} onPick={(asset) => props.onChange(asset.id)} />
       </Loading>
-      <Button size="sm" onClick={() => setOpen(true)}>
-        {props.value ? "Change…" : "Choose…"}
-      </Button>
-      <AssetDialog api={props.api} open={open()} accept={props.accept} selected={props.value} scope={props.scope} onClose={() => setOpen(false)} onPick={(asset) => props.onChange(asset.id)} />
     </div>
   );
 }

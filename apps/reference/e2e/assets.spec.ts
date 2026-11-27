@@ -77,11 +77,12 @@ test("PLAT-2 and EDIT-12: files are uploaded by choosing or dropping them, found
 
   // Back in the library, the folder and the search both find it.
   await page.getByRole("link", { name: "← Assets" }).click();
-  await page.getByRole("combobox", { name: "Folder" }).selectOption("Coast");
-  await expect(library(page).getByRole("button")).toHaveText([/Lighthouse\.jpeg/]);
-  await page.getByRole("combobox", { name: "Folder" }).selectOption("");
+  const folders = page.getByRole("tree", { name: "Folders" });
+  await folders.getByRole("treeitem", { name: "Coast, 1 asset" }).click();
+  await expect(library(page).getByRole("button", { name: /^Open / })).toHaveText([/Lighthouse\.jpeg/]);
+  await folders.getByRole("treeitem", { name: /^All assets/ }).click();
   await page.getByRole("searchbox", { name: "Search assets" }).fill("keeper");
-  await expect(library(page).getByRole("button")).toHaveText([/Lighthouse\.jpeg/]);
+  await expect(library(page).getByRole("button", { name: /^Open / })).toHaveText([/Lighthouse\.jpeg/]);
   await page.getByRole("searchbox", { name: "Search assets" }).fill("no such file");
   await expect(library(page)).toContainText("Nothing matches.");
 });

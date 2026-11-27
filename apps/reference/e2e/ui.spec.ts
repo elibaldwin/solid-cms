@@ -373,7 +373,7 @@ test.describe("the editor's screens", () => {
       await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Mug");
       await expectAccessible(page, "An entry form");
       await page.getByRole("group", { name: "Image" }).getByRole("button", { name: "Change…" }).click();
-      await expect(page.getByRole("dialog", { name: "Choose an asset" }).getByRole("button", { name: "Choose harbor.jpg" })).toBeVisible();
+      await expect(page.getByRole("dialog", { name: "Choose an asset" }).getByRole("button", { name: "Choose A blue mug" })).toBeVisible();
       await expectAccessible(page, "The asset picker");
       await page.keyboard.press("Escape");
 

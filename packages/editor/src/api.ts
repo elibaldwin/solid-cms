@@ -135,20 +135,38 @@ export interface AssetRow {
   focalX?: number;
   focalY?: number;
   storageKey?: string;
+  /** How many entries use it, when the query asked (ASSET-9). */
+  uses?: number;
 }
 
 export interface AssetQuery {
   /** Matches the file name, alt text, credit or folder. */
   search?: string;
+  /** Those filed directly in this folder. */
   folder?: string;
+  /** Those in no folder. */
+  unfiled?: boolean;
   /** A folder and every folder in it (INPUT-3). */
   under?: string;
   /** Files whose name holds one of these words, in any case (INPUT-4). */
   names?: readonly string[];
   /** Limits the list to one kind of file, as a file input's `accept` does: "image/*". */
   accept?: string;
+  /** The person's conditions, as the other lists take them (ASSET-8). */
+  filter?: Filter;
+  /** A field or a column: "filename", "size", "$createdAt". By file name unless set. */
+  sort?: { field: string; direction: "asc" | "desc" };
+  /** Counts what uses each one (ASSET-9). */
+  withUse?: boolean;
   page: number;
   pageSize: number;
+}
+
+/** Every folder, with how many assets are filed directly in each, and how many are in none (ASSET-1). */
+export interface AssetFolders {
+  folders: { path: string; assets: number }[];
+  unfiled: number;
+  total: number;
 }
 
 export interface LoadedAsset {
@@ -316,9 +334,19 @@ export interface EditorApi {
   searchEntries(types: string[], query: string): Promise<EntrySummary[]>;
   /** The entries with these ids, as a search lists them. */
   summarizeEntries(ids: string[]): Promise<EntrySummary[]>;
-  listAssets(query: AssetQuery): Promise<{ rows: AssetRow[]; total: number }>;
-  /** The folders assets have been filed under. */
+  listAssets(query: AssetQuery): Promise<{ rows: AssetRow[]; total: number; dropped: string[] }>;
+  /** Every folder by its path: those made on their own and those assets are filed under. */
   assetFolders(): Promise<string[]>;
+  /** The folders with their counts, for the tree (ASSET-1). */
+  assetFolderTree(): Promise<AssetFolders>;
+  /** Makes an empty folder (ASSET-10). */
+  makeAssetFolder(path: string): Promise<SaveResult & { path?: string }>;
+  /** Files assets under a folder, "" for none (ASSET-5). */
+  moveAssets(ids: string[], folder: string): Promise<SaveResult>;
+  /** Renames or moves a folder with what is in it (ASSET-6). */
+  moveAssetFolder(from: string, to: string): Promise<SaveResult>;
+  /** Removes an empty folder; refused, saying what it holds, otherwise. */
+  removeAssetFolder(path: string): Promise<SaveResult>;
   loadAsset(id: string): Promise<LoadedAsset | null>;
   /** Stores a file as a new asset. The host decides how the file travels: the editor itself makes no requests. */
   uploadAsset(file: File, options?: { folder?: string }): Promise<CreateResult>;

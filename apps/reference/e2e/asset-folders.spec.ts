@@ -1,0 +1,274 @@
+import type { APIRequestContext, Page } from "@playwright/test";
+import sharp from "sharp";
+import { expect, showInsert, test } from "@cms/e2e";
+
+// ASSET (v9 3.10): finding assets by folder. Every folder and file a test makes is named for its run.
+const run = Date.now().toString(36);
+const library = (page: Page) => page.getByRole("list", { name: "Assets" });
+const tree = (page: Page) => page.getByRole("tree", { name: "Folders" });
+const trail = (page: Page) => page.getByRole("navigation", { name: "Where this is" });
+const opened = (page: Page) => library(page).getByRole("button", { name: /^Open (?!folder )/ });
+const call = async (request: APIRequestContext, name: string, ...args: unknown[]) => {
+  const response = await request.post(`/admin/api/${name}`, { headers: { "x-cms-editor": "1" }, data: { args } });
+  expect(response.ok(), `${name}: ${await response.text()}`).toBe(true);
+  return ((await response.json()) as { value: Record<string, unknown> }).value;
+};
+const asset = async (request: APIRequestContext, filename: string, folder: string, more: Record<string, unknown> = {}) => {
+  const data = { url: "/demo/mug.svg", filename, mime: "image/svg+xml", folder, ...more };
+  const made = await call(request, "createEntry", "asset", data);
+  expect(made.ok).toBe(true);
+  // Published, as an upload is.
+  expect((await call(request, "publishEntry", made.id, data)).ok).toBe(true);
+  return made.id as string;
+};
+const picture = (width: number, height: number, color: string) => sharp({ create: { width, height, channels: 3, background: color } }).png().toBuffer();
+const at = (folder: string) => `/admin/assets?folder=${encodeURIComponent(folder)}`;
+/** A published page drawing one image. */
+async function pageWith(request: APIRequestContext, name: string, image: string) {
+  const data = { title: `${name} ${run}`, path: `/${name}-${run}` };
+  const made = await call(request, "createPage", "landingPage", data);
+  const full = { ...data, blocks: [{ id: `${name}-image`, type: "Image", props: { image } }] };
+  expect((await call(request, "saveDraft", made.id, full)).ok).toBe(true);
+  expect((await call(request, "publishEntry", made.id, full)).ok).toBe(true);
+  return data.path;
+}
+
+test("ASSET-1, ASSET-2 and ASSET-4: the folders are a tree with counts beside the grid; in one, its folders come first under a trail, and the place is in the address", async ({ page }) => {
+  const top = `Tour-${run}`;
+  await asset(page.request, `map-${run}.svg`, top);
+  await asset(page.request, `stop-${run}.svg`, `${top}/Stops`);
+  await page.goto("/admin/assets");
+  await expect(tree(page).getByRole("treeitem").nth(0)).toHaveAccessibleName(/^All assets, \d+ assets$/);
+  await expect(tree(page).getByRole("treeitem").nth(1)).toHaveAccessibleName(/^Not in a folder, \d+ assets?$/);
+  // Each counts its own and its folders' together, and starts closed.
+  const tour = tree(page).getByRole("treeitem", { name: `${top}, 2 assets` });
+  await expect(tour).toHaveAttribute("aria-expanded", "false");
+  await tour.click();
+  await expect(page).toHaveURL(new RegExp(`folder=${top}$`));
+  await expect(tour).toHaveAttribute("aria-selected", "true");
+  await expect(tree(page).getByRole("treeitem", { name: "Stops, 1 asset" })).toBeVisible();
+  await expect(trail(page).getByRole("listitem")).toHaveText(["All assets", top]);
+  // Its folders first, then its assets.
+  await expect(library(page).getByRole("button")).toHaveText([/Stops/, new RegExp(`map-${run}`)]);
+  await library(page).getByRole("button", { name: "Open folder Stops" }).click();
+  await expect(page).toHaveURL(new RegExp(`folder=${top}%2FStops$`));
+  await expect(trail(page).getByRole("listitem")).toHaveText(["All assets", top, "Stops"]);
+  await expect(trail(page).getByRole("link", { name: top })).toHaveAttribute("href", at(top));
+
+  // Back returns to the folder just left, and the order is kept in the address too.
+  await page.goBack();
+  await expect(trail(page).getByRole("listitem")).toHaveText(["All assets", top]);
+  await page.getByRole("combobox", { name: "Sort" }).selectOption({ label: "Newest first" });
+  await expect(page).toHaveURL(/sort=%24createdAt\.desc/);
+  await page.reload();
+  await expect(page.getByRole("combobox", { name: "Sort" })).toHaveValue("$createdAt.desc");
+  await expect(trail(page).getByRole("listitem")).toHaveText(["All assets", top]);
+
+  // The tree folds away, and is a drawer where there's no room for it.
+  await page.getByRole("button", { name: "Hide folders" }).click();
+  await expect(tree(page)).toBeHidden();
+  await page.getByRole("button", { name: "Show folders" }).click();
+  await expect(tree(page)).toBeVisible();
+  await page.setViewportSize({ width: 640, height: 900 });
+  await expect(tree(page)).toBeHidden();
+  await page.getByRole("button", { name: "Folders", exact: true }).click();
+  const drawer = page.getByRole("dialog", { name: "Folders" });
+  await drawer.getByRole("treeitem", { name: "Stops, 1 asset" }).click();
+  await expect(drawer).toBeHidden();
+  await expect(trail(page).getByRole("listitem")).toHaveText(["All assets", top, "Stops"]);
+});
+
+test("ASSET-3: a search looks in the chosen folder and those in it, with one step to everywhere, and each result names its folder", async ({ page }) => {
+  const top = `Hunt-${run}`;
+  await asset(page.request, `clue-${run}-a.svg`, top);
+  await asset(page.request, `clue-${run}-b.svg`, `${top}/Cellar`);
+  await asset(page.request, `clue-${run}-c.svg`, `Attic-${run}`);
+  await page.goto(at(top));
+  const search = page.getByRole("searchbox", { name: "Search assets" });
+  await expect(search).toHaveAttribute("placeholder", `Search in ${top}`);
+  await search.fill(`clue-${run}`);
+  await expect(opened(page)).toHaveCount(2);
+  await page.getByRole("radio", { name: "Everywhere" }).click();
+  await expect(opened(page)).toHaveCount(3);
+  await expect(page).toHaveURL(/everywhere=1/);
+  // A result names its folder, which leads there.
+  const attic = library(page).getByRole("listitem").filter({ hasText: `clue-${run}-c.svg` });
+  await attic.getByRole("link", { name: `Attic-${run}` }).click();
+  await expect(trail(page).getByRole("listitem")).toHaveText(["All assets", `Attic-${run}`]);
+  await expect(search).toHaveValue("");
+});
+
+test("ASSET-5: selected assets move to a folder chosen from the tree or dropped on one, and a page drawn before still draws its image after", async ({ page }) => {
+  const from = `Shoot-${run}`;
+  const to = `Kept-${run}`;
+  await call(page.request, "makeAssetFolder", from);
+  await call(page.request, "makeAssetFolder", to);
+  await page.goto(at(from));
+  await page.locator('input[type="file"]').setInputFiles([
+    { name: `dock-${run}.png`, mimeType: "image/png", buffer: await picture(800, 500, "#16a085") },
+    { name: `buoy-${run}.png`, mimeType: "image/png", buffer: await picture(600, 600, "#d35400") },
+  ]);
+  await expect(opened(page)).toHaveCount(2);
+  const listed = (await call(page.request, "listAssets", { folder: from, page: 1, pageSize: 10 })) as unknown as { rows: { id: string; filename: string }[] };
+  const idOf = (name: string) => listed.rows.find((row) => row.filename === name)!.id;
+  const path = await pageWith(page.request, "dock", idOf(`dock-${run}.png`));
+  const drawn = async () => {
+    await page.goto(path);
+    const image = page.locator("main img").first();
+    await expect(image).toHaveJSProperty("complete", true);
+    return { src: await image.getAttribute("src"), width: await image.evaluate((element: HTMLImageElement) => element.naturalWidth) };
+  };
+  const before = await drawn();
+  expect(before.width).toBeGreaterThan(0);
+
+  // Chosen, then moved to a folder picked from the same tree.
+  await page.goto(at(from));
+  await library(page).getByRole("checkbox", { name: `Select dock-${run}.png` }).check();
+  const bar = page.getByRole("toolbar", { name: "Selected assets" });
+  await expect(bar).toContainText("1 selected");
+  await bar.getByRole("button", { name: "Move to folder…" }).click();
+  const dialog = page.getByRole("dialog", { name: "Move 1 asset to…" });
+  await dialog.getByRole("treeitem", { name: `${to}, 0 assets` }).click();
+  await dialog.getByRole("button", { name: "Move here" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(opened(page)).toHaveText([new RegExp(`buoy-${run}`)]);
+
+  // Dragged onto a folder in the tree.
+  await opened(page).dragTo(tree(page).getByRole("treeitem", { name: `${to}, 1 asset` }));
+  await expect(library(page)).toContainText("This folder is empty.");
+  await expect(tree(page).getByRole("treeitem", { name: `${to}, 2 assets` })).toBeVisible();
+  // The folder they left stays.
+  await expect(tree(page).getByRole("treeitem", { name: `${from}, 0 assets` })).toBeVisible();
+
+  // A folder is where an asset is filed, not its address: the page draws the same image.
+  expect(await drawn()).toEqual(before);
+});
+
+test("ASSET-6 and ASSET-10: a folder is made on its own and stays while empty; it is renamed and moved with what is in it, and removed only when empty", async ({ page }) => {
+  const name = `Lab-${run}`;
+  const inner = `Inner-${run}`;
+  const actions = () => page.getByRole("button", { name: /^Folder “/ });
+  await page.goto("/admin/assets");
+  await page.getByRole("button", { name: "New folder", exact: true }).click();
+  let dialog = page.getByRole("dialog", { name: "New folder" });
+  await dialog.getByLabel("Name").fill(name);
+  await dialog.getByRole("button", { name: "Create folder" }).click();
+  await expect(dialog).toBeHidden();
+  await page.reload();
+  await tree(page).getByRole("treeitem", { name: `${name}, 0 assets` }).click();
+  await expect(library(page)).toContainText("This folder is empty.");
+
+  // A folder in it, and a file in that.
+  await actions().click();
+  await page.getByRole("menuitem", { name: "New folder in it…" }).click();
+  dialog = page.getByRole("dialog", { name: `New folder in “${name}”` });
+  await dialog.getByLabel("Name").fill(inner);
+  await dialog.getByRole("button", { name: "Create folder" }).click();
+  await library(page).getByRole("button", { name: `Open folder ${inner}` }).click();
+  await expect(trail(page).getByRole("listitem")).toHaveText(["All assets", name, inner]);
+  await page.locator('input[type="file"]').setInputFiles({ name: `note-${run}.csv`, mimeType: "text/csv", buffer: Buffer.from("a,b\n1,2") });
+  await expect(opened(page)).toHaveText([new RegExp(`note-${run}`)]);
+
+  // One that holds something isn't removed, and says what it holds.
+  await trail(page).getByRole("link", { name }).click();
+  await actions().click();
+  await page.getByRole("menuitem", { name: "Remove…" }).click();
+  dialog = page.getByRole("dialog", { name: `Remove “${name}”?` });
+  await expect(dialog).toContainText("It holds 1 asset and 1 folder, so it can't be removed. Move them out first.");
+  await expect(dialog.getByRole("button", { name: "Remove folder" })).toBeDisabled();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+
+  // Renamed, with what is in it.
+  await actions().click();
+  await page.getByRole("menuitem", { name: "Rename…" }).click();
+  dialog = page.getByRole("dialog", { name: `Rename “${name}”` });
+  await expect(dialog.getByLabel("Name")).toHaveValue(name);
+  await dialog.getByLabel("Name").fill(`${name} renamed`);
+  await dialog.getByRole("button", { name: "Rename" }).click();
+  await expect(trail(page).getByRole("listitem")).toHaveText(["All assets", `${name} renamed`]);
+  await expect(tree(page).getByRole("treeitem", { name: `${name} renamed, 1 asset` })).toBeVisible();
+
+  // Moved to the top level, with its file.
+  await library(page).getByRole("button", { name: `Open folder ${inner}` }).click();
+  await actions().click();
+  await page.getByRole("menuitem", { name: "Move…", exact: true }).click();
+  dialog = page.getByRole("dialog", { name: `Move “${inner}” to…` });
+  await dialog.getByRole("treeitem", { name: "Top level" }).click();
+  await dialog.getByRole("button", { name: "Move here" }).click();
+  await expect(trail(page).getByRole("listitem")).toHaveText(["All assets", inner]);
+  await expect(opened(page)).toHaveText([new RegExp(`note-${run}`)]);
+
+  // Empty now, it is removed.
+  await tree(page).getByRole("treeitem", { name: `${name} renamed, 0 assets` }).click();
+  await actions().click();
+  await page.getByRole("menuitem", { name: "Remove…" }).click();
+  dialog = page.getByRole("dialog", { name: `Remove “${name} renamed”?` });
+  await expect(dialog).toContainText("It's empty");
+  await dialog.getByRole("button", { name: "Remove folder" }).click();
+  await expect(trail(page).getByRole("listitem")).toHaveText(["All assets"]);
+  await expect(tree(page).getByRole("treeitem", { name: new RegExp(`^${name} renamed`) })).toHaveCount(0);
+});
+
+test("ASSET-7: an image field's picker has the tree, the trail and the search, and opens in the folder of the image chosen", async ({ page }) => {
+  const folder = `Pick-${run}/Deep`;
+  await asset(page.request, `pick-${run}.svg`, folder);
+  const made = await call(page.request, "createPage", "landingPage", { title: `Pick ${run}`, path: `/pick-${run}` });
+  await page.goto(`/admin/pages/${made.id as string}`);
+  await expect(page.frameLocator('iframe[title="Preview"]').locator("main")).toBeAttached();
+  const palette = await showInsert(page);
+  const add = palette.getByRole("button", { name: "Add Image", exact: true });
+  if (!(await add.isVisible())) await palette.getByRole("button", { name: /^Content/ }).click();
+  await add.click();
+  const field = page.getByRole("complementary", { name: "Properties" }).getByRole("group", { name: "Image" });
+  await field.getByRole("button", { name: "Choose…" }).click();
+  let dialog = page.getByRole("dialog", { name: "Choose an asset" });
+  await expect(dialog.getByRole("tree", { name: "Folders" })).toBeVisible();
+  await expect(dialog.getByRole("navigation", { name: "Where this is" })).toHaveText("All assets");
+  await dialog.getByRole("searchbox", { name: "Search assets" }).fill(`pick-${run}`);
+  await dialog.getByRole("button", { name: `Choose pick-${run}.svg` }).click();
+  await expect(dialog).toBeHidden();
+
+  await field.getByRole("button", { name: "Change…" }).click();
+  dialog = page.getByRole("dialog", { name: "Choose an asset" });
+  await expect(dialog.getByRole("navigation", { name: "Where this is" }).getByRole("listitem")).toHaveText(["All assets", `Pick-${run}`, "Deep"]);
+  await expect(dialog.getByRole("tree", { name: "Folders" }).getByRole("treeitem", { name: "Deep, 1 asset" })).toHaveAttribute("aria-selected", "true");
+  await expect(dialog.getByRole("button", { name: `Choose pick-${run}.svg` })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("ASSET-8: the library filters as the other lists do, kept in the address and held to the folder", async ({ page }) => {
+  const box = `Sift-${run}`;
+  await asset(page.request, `table-${run}.csv`, box, { mime: "text/csv", size: 300 });
+  const photo = await asset(page.request, `photo-${run}.jpg`, box, { mime: "image/jpeg", width: 1600, height: 900, alt: "A pier", size: 90_000 });
+  await pageWith(page.request, "sift", photo);
+  await page.goto(at(box));
+  await page.getByRole("button", { name: "Add filter" }).click();
+  await page.getByRole("button", { name: "Kind of file" }).click();
+  await page.getByRole("group", { name: "Kind of file" }).getByLabel("Document").check();
+  await page.getByRole("button", { name: "Apply" }).click();
+  await expect(opened(page)).toHaveText([new RegExp(`table-${run}`)]);
+  await expect(page).toHaveURL(/f=%24kind\.anyOf%3Adocument/);
+  await page.reload();
+  await expect(page.getByRole("group", { name: "Filter" })).toContainText("Kind of file is any of Document");
+  await expect(opened(page)).toHaveText([new RegExp(`table-${run}`)]);
+  // Whether it has alt text, whether anything uses it, its dimensions and its size.
+  for (const condition of ["$hasAlt.is:true", "$inUse.is:true", "width.after:1000", "size.after:1000"]) {
+    await page.goto(`${at(box)}&f=${encodeURIComponent(condition)}`);
+    await expect(opened(page), condition).toHaveText([new RegExp(`photo-${run}`)]);
+  }
+  // When it was added: today, both.
+  const today = new Date().toISOString().slice(0, 10);
+  await page.goto(`${at(box)}&f=${encodeURIComponent(`$createdAt.is:${today}`)}`);
+  await expect(opened(page)).toHaveCount(2);
+});
+
+test("ASSET-9: a list of rows shows each one's size, dimensions, folder and where it is used", async ({ page }) => {
+  const box = `Rows-${run}`;
+  const photo = await asset(page.request, `row-${run}.jpg`, box, { mime: "image/jpeg", width: 1600, height: 900, size: 90_000 });
+  await pageWith(page.request, "rows", photo);
+  await page.goto(at(box));
+  await page.getByRole("radio", { name: "List" }).click();
+  await expect(page).toHaveURL(/layout=list/);
+  const row = page.getByRole("table", { name: "Assets" }).getByRole("row").filter({ hasText: `row-${run}.jpg` });
+  await expect(row.getByRole("cell")).toHaveText(["", `Open row-${run}.jpg`, "JPEG", "88 kB", "1600 × 900", box, "Used by 1 entry"]);
+  await expect(row.getByRole("link", { name: box })).toBeVisible();
+});

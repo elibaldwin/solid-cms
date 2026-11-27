@@ -1,7 +1,7 @@
 import type { CmsUser } from "../schema/config";
 import { ASSET_TYPE } from "../schema/fields";
 import type { Cms } from "../server";
-import { quote, tableName } from "../schema/names";
+import { FOLDERS, quote, tableName } from "../schema/names";
 import { isStorageKey, type AssetStorage } from "./storage";
 import type { ImageTransformer } from "./transform";
 import { IMAGE_RATIOS, IMAGE_WIDTHS, RESIZABLE, focalPercent, parseVariant, ratioOf, type Variant } from "./variants";
@@ -46,6 +46,29 @@ const FORMAT_MIMES: Record<string, string> = { webp: "image/webp", avif: "image/
 const EDITABLE = ["alt", "credit", "license", "folder", "focalX", "focalY", "filename"] as const;
 const VARIANTS = "_v";
 
+/** Thrown when a folder can't be made, moved or removed: the message says why, in the editor's words. */
+export class FolderError extends Error {
+  override readonly name = "FolderError";
+}
+
+/** A folder's path as it is kept: each name trimmed, one slash between them. "" is no folder. */
+export const folderPath = (input: string): string =>
+  input
+    .split("/")
+    .map((name) => name.trim())
+    .filter(Boolean)
+    .join("/");
+/** "a/b/c" and the folders it is in: "a", "a/b", "a/b/c". */
+const withAbove = (path: string): string[] => path.split("/").map((_, index, names) => names.slice(0, index + 1).join("/"));
+const isWithin = (path: string, folder: string) => path === folder || path.startsWith(`${folder}/`);
+
+/** Every folder, with how many assets are filed directly in each, and how many are in none (ASSET-1). */
+export interface AssetFolders {
+  folders: { path: string; assets: number }[];
+  unfiled: number;
+  total: number;
+}
+
 export interface AssetLibrary {
   /**
    * Stores a file and creates its asset entry, published at once: an asset has no draft worth previewing, and a page
@@ -56,8 +79,17 @@ export interface AssetLibrary {
   update(id: string, values: Record<string, unknown>, options?: { user?: CmsUser | null }): Promise<void>;
   /** Deletes the entry, its file and its resized copies. Refused, with where it is used, while anything references it. */
   remove(id: string, options?: { user?: CmsUser | null }): Promise<void>;
-  /** The folders assets have been filed under. */
+  /** Every folder: those made on their own, and those assets are filed under, with the folders they are in. */
   folders(): Promise<string[]>;
+  folderTree(): Promise<AssetFolders>;
+  /** Makes an empty folder, and any folder above it that isn't there yet (ASSET-10). Resolves its path as kept. */
+  makeFolder(path: string): Promise<string>;
+  /** Files assets under a folder, "" for none. The folders they leave stay, empty or not (ASSET-5). */
+  moveAssets(ids: readonly string[], folder: string, options?: { user?: CmsUser | null }): Promise<void>;
+  /** Renames or moves a folder, its assets and its own folders with it (ASSET-6). */
+  moveFolder(from: string, to: string, options?: { user?: CmsUser | null }): Promise<void>;
+  /** Removes a folder that holds nothing: no assets, and no folders. */
+  removeFolder(path: string): Promise<void>;
   /**
    * Answers a GET under the storage's base URL: a stored file, or with `?w=` a resized copy, made on first request
    * and kept. An SVG with `?color=` (a hex color, without its #) has its `currentColor` drawn in that color, as it
@@ -65,6 +97,9 @@ export interface AssetLibrary {
    */
   serve(request: Request): Promise<Response | null>;
 }
+
+const likeText = (text: string) => text.replace(/[\\%_]/g, (character) => `\\${character}`);
+const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
 const slug = (name: string) =>
   name
@@ -91,6 +126,23 @@ export function createAssetLibrary(options: {
   const ratios = options.ratios ?? IMAGE_RATIOS;
   const acting = (user: CmsUser | null | undefined) => (user === undefined ? cms : cms.as(user));
   const making = new Map<string, Promise<Uint8Array | null>>();
+  const assetTable = quote(tableName(ASSET_TYPE));
+  /** Each asset once, as the library lists it: its draft where it has one. */
+  const current = `select distinct on (entry_id) entry_id, nullif(folder, '') as folder from ${assetTable} order by entry_id, (stage = 'draft') desc`;
+  /** Keeps folders, and those they are in, as folders of their own. */
+  const keep = async (paths: readonly string[]) => {
+    const all = [...new Set(paths.map(folderPath).filter(Boolean).flatMap(withAbove))];
+    if (all.length > 0) await cms.db.query(`insert into ${FOLDERS} (path) select unnest($1::text[]) on conflict do nothing`, [all]);
+  };
+  /** Every folder by its path, sorted: those kept, and any an asset is filed under that was written some other way. */
+  const known = async (): Promise<string[]> => {
+    const [kept, filed] = await Promise.all([
+      cms.db.query<{ path: string }>(`select path from ${FOLDERS}`),
+      cms.db.query<{ folder: string }>(`select distinct folder from ${assetTable} where folder is not null and folder <> ''`),
+    ]);
+    const paths = new Set([...kept.rows.map((row) => row.path), ...filed.rows.flatMap((row) => withAbove(folderPath(row.folder)))]);
+    return [...paths].filter(Boolean).sort((a, b) => a.localeCompare(b));
+  };
 
   const headers = (mime: string): Record<string, string> => {
     const base: Record<string, string> = {
@@ -111,7 +163,8 @@ export function createAssetLibrary(options: {
   const refuse = (status: number, message: string) => new Response(message, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
 
   async function makeVariant(key: string, variant: Variant): Promise<{ data: Uint8Array; mime: string } | null> {
-    const found = await cms.find(ASSET_TYPE, { where: { storageKey: key }, select: { mime: true, width: true, focalX: true, focalY: true }, limit: 1 });
+    // Read as the library lists it, draft first: an upload is listed before it is published, and its file is served either way.
+    const found = await cms.find(ASSET_TYPE, { stage: "draft", where: { storageKey: key }, select: { mime: true, width: true, focalX: true, focalY: true }, limit: 1 });
     const asset = found[0] as { mime?: string; width?: number; focalX?: number; focalY?: number } | undefined;
     if (!asset || !RESIZABLE.includes(asset.mime ?? "")) return null;
     // The crop follows the asset's focal point as it is now, not whatever the URL says.
@@ -170,7 +223,7 @@ export function createAssetLibrary(options: {
             size: file.data.byteLength,
             storageKey: key,
             ...(image ? { width: image.width, height: image.height } : {}),
-            ...(uploadOptions.folder ? { folder: uploadOptions.folder } : {}),
+            ...(folderPath(uploadOptions.folder ?? "") ? { folder: folderPath(uploadOptions.folder!) } : {}),
             ...(uploadOptions.alt ? { alt: uploadOptions.alt } : {}),
           },
           { id },
@@ -180,6 +233,7 @@ export function createAssetLibrary(options: {
         await storage.deleteAll(id);
         throw error;
       }
+      await keep([uploadOptions.folder ?? ""]);
       return id;
     },
 
@@ -191,11 +245,14 @@ export function createAssetLibrary(options: {
       for (const name of EDITABLE) {
         if (!(name in values)) continue;
         const value = values[name];
-        if (value === undefined || value === null || value === "") delete next[name];
-        else next[name] = name === "focalX" || name === "focalY" ? Math.min(1, Math.max(0, Number(value))) : value;
+        const given = name === "folder" && typeof value === "string" ? folderPath(value) : value;
+        if (given === undefined || given === null || given === "") delete next[name];
+        else next[name] = name === "focalX" || name === "focalY" ? Math.min(1, Math.max(0, Number(given))) : given;
       }
       await api.save(id, next);
       await cms.publish(id);
+      // The folder it was in stays, and the one it is in now is kept as one.
+      if ("folder" in values) await keep([String(entry.data.folder ?? ""), String(next.folder ?? "")]);
     },
 
     async remove(id, removeOptions = {}) {
@@ -210,9 +267,58 @@ export function createAssetLibrary(options: {
       await storage.deleteAll(`${VARIANTS}/${folder}`);
     },
 
-    async folders() {
-      const { rows } = await cms.db.query<{ folder: string }>(`select distinct folder from ${quote(tableName(ASSET_TYPE))} where folder is not null and folder <> '' order by folder`);
-      return rows.map((row) => row.folder);
+    folders: known,
+
+    async folderTree() {
+      const [paths, { rows }] = await Promise.all([known(), cms.db.query<{ folder: string; assets: number }>(`select coalesce(a.folder, '') as folder, count(*)::int as assets from (${current}) a group by 1`)]);
+      const own = new Map(rows.map((row) => [row.folder, row.assets]));
+      return {
+        folders: paths.map((path) => ({ path, assets: own.get(path) ?? 0 })),
+        unfiled: own.get("") ?? 0,
+        total: rows.reduce((sum, row) => sum + row.assets, 0),
+      };
+    },
+
+    async makeFolder(given) {
+      const path = folderPath(given);
+      if (!path) throw new FolderError("Give the folder a name.");
+      if ((await known()).includes(path)) throw new FolderError(`There is already a folder “${path}”.`);
+      await keep([path]);
+      return path;
+    },
+
+    async moveAssets(ids, given, moveOptions = {}) {
+      const folder = folderPath(given);
+      for (const id of ids) await this.update(id, { folder }, moveOptions);
+      await keep([folder]);
+    },
+
+    async moveFolder(fromGiven, toGiven, moveOptions = {}) {
+      const from = folderPath(fromGiven);
+      const to = folderPath(toGiven);
+      const paths = await known();
+      if (!from || !paths.includes(from)) throw new FolderError(`There is no folder “${fromGiven}”.`);
+      if (!to) throw new FolderError("Give the folder a name.");
+      if (to === from) return;
+      if (isWithin(to, from)) throw new FolderError("Couldn't move a folder into itself.");
+      if (paths.includes(to)) throw new FolderError(`There is already a folder “${to}”.`);
+      const moved = (path: string) => to + path.slice(from.length);
+      // The new folders first, so that a move that stops partway leaves every asset in a folder that is there.
+      await keep(paths.filter((path) => isWithin(path, from)).map(moved));
+      const { rows } = await cms.db.query<{ id: string; folder: string }>(`select a.entry_id as id, a.folder from (${current}) a where a.folder = $1 or a.folder like $2`, [from, `${likeText(from)}/%`]);
+      for (const row of rows) await this.update(row.id, { folder: moved(row.folder) }, moveOptions);
+      await cms.db.query(`delete from ${FOLDERS} where path = $1 or path like $2`, [from, `${likeText(from)}/%`]);
+    },
+
+    async removeFolder(given) {
+      const path = folderPath(given);
+      const tree = await this.folderTree();
+      const inside = tree.folders.filter((folder) => isWithin(folder.path, path));
+      if (inside.length === 0) throw new FolderError(`There is no folder “${given}”.`);
+      const assets = inside.reduce((sum, folder) => sum + folder.assets, 0);
+      const folders = inside.length - 1;
+      if (assets > 0 || folders > 0) throw new FolderError(`“${path.split("/").at(-1)}” holds ${[assets ? plural(assets, "asset") : "", folders ? plural(folders, "folder") : ""].filter(Boolean).join(" and ")}, so it can't be removed. Move them out first.`);
+      await cms.db.query(`delete from ${FOLDERS} where path = $1`, [path]);
     },
 
     async serve(request) {

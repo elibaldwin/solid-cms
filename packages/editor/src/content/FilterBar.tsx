@@ -1,4 +1,4 @@
-import { COMPARISONS, conditionsOf, isFilterGroup, PAGE_TYPE_COLUMN, PUBLISHED_COLUMN, STATUS_COLUMN, UPDATED_COLUMN, USED_BY_COLUMN, USES_COLUMN, USES_THROUGH_COLUMN, type CmsConfig, type Filter, type FilterCondition, type FilterOp, type ListColumn } from "@cms/core";
+import { COMPARISONS, CREATED_COLUMN, HAS_ALT_COLUMN, IN_USE_COLUMN, KIND_COLUMN, conditionsOf, isFilterGroup, PAGE_TYPE_COLUMN, PUBLISHED_COLUMN, STATUS_COLUMN, UPDATED_COLUMN, USED_BY_COLUMN, USES_COLUMN, USES_THROUGH_COLUMN, type CmsConfig, type Filter, type FilterCondition, type FilterOp, type ListColumn } from "@cms/core";
 import { Button, Checkbox, Field, IconButton, Input, Popover, Select } from "@cms/ui";
 import { ListFilter, Plus, X } from "@cms/ui/icons";
 import { For, Show, createEffect, createSignal, createStore } from "solid-js";
@@ -16,6 +16,7 @@ const OPS: Record<ListColumn["kind"], Partial<Record<FilterOp, string>>> = {
   relation: { anyOf: "any of" },
 };
 const STATUS_LABELS: Record<string, string> = { draft: "Draft", published: "Published", changed: "Changed since published" };
+const KIND_LABELS: Record<string, string> = { image: "Image", video: "Video", audio: "Audio", document: "Document", other: "Other" };
 
 /** What a list's filter needs to name its columns and their values, and to pick entries for a reference. */
 export interface FilterContext {
@@ -34,12 +35,16 @@ export function columnLabel(context: FilterContext, column: ListColumn): string 
   if (column.name === USES_COLUMN) return "Uses";
   if (column.name === USED_BY_COLUMN) return "Used by";
   if (column.name === USES_THROUGH_COLUMN) return "Uses something that uses";
+  if (column.name === KIND_COLUMN) return "Kind of file";
+  if (column.name === IN_USE_COLUMN) return "In use";
+  if (column.name === HAS_ALT_COLUMN) return "Has alt text";
+  if (column.name === CREATED_COLUMN) return "Added";
   if (context.pages && column.name === "path") return "Address";
   return fieldLabel(column.name, column.field!);
 }
 
 const choiceLabel = (context: FilterContext, column: ListColumn, value: string) =>
-  column.name === STATUS_COLUMN ? (STATUS_LABELS[value] ?? value) : column.name === PAGE_TYPE_COLUMN ? typeLabel(context.config, value) : value;
+  column.name === STATUS_COLUMN ? (STATUS_LABELS[value] ?? value) : column.name === KIND_COLUMN ? (KIND_LABELS[value] ?? value) : column.name === PAGE_TYPE_COLUMN ? typeLabel(context.config, value) : value;
 
 // The names of entries a reference condition picked, as they are looked up.
 const [entryNames, setEntryNames] = createStore<Record<string, string>>({});

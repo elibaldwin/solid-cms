@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { For, Show, createSignal, createUniqueId } from "solid-js";
+import { For, Show, createMemo, createSignal, createUniqueId } from "solid-js";
 import { ChevronRight } from "lucide";
 import { Icon, type IconNode } from "./Icon";
 
@@ -18,7 +18,7 @@ export interface TreeNode {
 
 /**
  * A tree with one selection. Up and Down move through the visible rows, Right and Left open, close and step
- * between levels, Enter or Space selects. Everything starts open.
+ * between levels, Enter or Space selects. Everything starts open, unless `startClosed` says otherwise.
  */
 export function Tree(props: {
   nodes: readonly TreeNode[];
@@ -31,17 +31,23 @@ export function Tree(props: {
   rowAttrs?: (node: TreeNode) => JSX.HTMLAttributes<HTMLDivElement>;
   /** Controls at the end of a row, shown on hover and focus. */
   trailing?: (node: TreeNode) => JSX.Element;
+  /** Rows start closed, but for those the selected row is in, which open as the selection moves. */
+  startClosed?: boolean;
   class?: string;
 }) {
   const id = createUniqueId();
   let root: HTMLUListElement | undefined;
+  // The rows opened or closed by hand, against how each starts.
   const [closed, setClosed] = createSignal<ReadonlySet<string>>(new Set());
+  const openFirst = createMemo(() => (props.startClosed ? pathTo(props.nodes, props.selected ?? undefined) : new Set<string>()));
+  const isClosed = (id: string) => (props.startClosed ? !openFirst().has(id) : false) !== closed().has(id);
   // The row that Tab lands on: the last one focused, else the selection, else the first.
   const [focused, setFocused] = createSignal<string | undefined>();
   const tabStop = () => focused() ?? props.selected ?? props.nodes[0]?.id;
   const toggle = (id: string, open?: boolean) => {
+    if (open !== undefined && isClosed(id) === !open) return;
     const next = new Set(closed());
-    if (open ?? next.has(id)) next.delete(id);
+    if (next.has(id)) next.delete(id);
     else next.add(id);
     setClosed(next);
   };
@@ -54,7 +60,7 @@ export function Tree(props: {
     const all = items();
     const at = all.indexOf(item);
     const parent = !!node.children?.length;
-    const open = parent && !closed().has(node.id);
+    const open = parent && !isClosed(node.id);
     switch (event.key) {
       case "ArrowDown":
         focusItem(all[at + 1]);
@@ -100,8 +106,8 @@ export function Tree(props: {
             aria-labelledby={node().name ? undefined : `${id}-${node().id}-label${node().detail ? ` ${id}-${node().id}-detail` : ""}`}
             aria-level={depth}
             aria-selected={props.selected === node().id || props.also?.includes(node().id) ? "true" : "false"}
-            aria-expanded={node().children?.length ? (closed().has(node().id) ? "false" : "true") : undefined}
-            aria-owns={node().children?.length && !closed().has(node().id) ? `${id}-${node().id}` : undefined}
+            aria-expanded={node().children?.length ? (isClosed(node().id) ? "false" : "true") : undefined}
+            aria-owns={node().children?.length && !isClosed(node().id) ? `${id}-${node().id}` : undefined}
             tabindex={tabStop() === node().id ? 0 : -1}
             data-group={node().group ? "" : undefined}
             style={{ "--cms-tree-level": String(depth - 1) }}
@@ -133,7 +139,7 @@ export function Tree(props: {
             </Show>
             <Show when={props.trailing}>{(trailing) => <span class="cms-tree-trailing">{trailing()(node())}</span>}</Show>
           </div>
-          <Show when={node().children?.length && !closed().has(node().id)}>
+          <Show when={node().children?.length && !isClosed(node().id)}>
             <ul role="group" class="cms-tree-group" id={`${id}-${node().id}`}>
               {level(node().children ?? [], depth + 1)}
             </ul>
@@ -148,4 +154,19 @@ export function Tree(props: {
       {level(props.nodes, 1)}
     </ul>
   );
+}
+
+/** The ids of the rows a row is in, and its own. */
+function pathTo(nodes: readonly TreeNode[], id: string | undefined): Set<string> {
+  const found = new Set<string>();
+  const walk = (level: readonly TreeNode[]): boolean =>
+    level.some((node) => {
+      if (node.id === id || walk(node.children ?? [])) {
+        found.add(node.id);
+        return true;
+      }
+      return false;
+    });
+  if (id !== undefined) walk(nodes);
+  return found;
 }

@@ -1,6 +1,7 @@
 import { generateDrizzleJson, generateMigration } from "drizzle-kit/api";
 import type { CmsConfig } from "../schema/config";
-import { ENTRIES, REDIRECTS, REFS, literal, quote, columnName, tableName } from "../schema/names";
+import { ASSET_TYPE } from "../schema/fields";
+import { ENTRIES, FOLDERS, REDIRECTS, REFS, literal, quote, columnName, tableName } from "../schema/names";
 import { buildTables, fkName, indexName, pkName } from "./tables";
 import { searchStatements } from "./search";
 import { modelsOf, sameSnapshot, snapshotOf, type FieldSnapshot, type Snapshot } from "./snapshot";
@@ -147,6 +148,14 @@ export async function planMigration(
   sql.push(...ddl.map((statement) => statement.trim().replace(/;$/, "")));
   // Every redirect before version 10 was left by a page that moved.
   if (before.system >= 3 && before.system < 10 && current.system >= 10) sql.push(`UPDATE ${REDIRECTS} SET made_by = 'move'`);
+  // From version 12 a folder is kept on its own: each one an asset is filed in, and each folder above it, is one from the
+  // start. The assets themselves aren't touched.
+  if (before.system < 12 && current.system >= 12 && before.types[ASSET_TYPE]?.fields.folder) {
+    const folder = `a.${quote(columnName("folder"))}`;
+    sql.push(
+      `INSERT INTO ${FOLDERS} (path) SELECT DISTINCT array_to_string((string_to_array(${folder}, '/'))[1:n], '/') FROM ${quote(tableName(ASSET_TYPE))} a, generate_series(1, coalesce(array_length(string_to_array(${folder}, '/'), 1), 0)) n WHERE ${folder} <> '' ON CONFLICT DO NOTHING`,
+    );
+  }
 
   for (const [type, existing] of Object.entries(before.types)) {
     for (const [field, after] of Object.entries(current.types[type]?.fields ?? {})) {

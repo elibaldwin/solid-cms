@@ -77,8 +77,9 @@ test("INPUT-3 and INPUT-4: an image is chosen from its folder, narrowed by the t
   };
   // Blue, the default: no file is named for it, so the whole folder is shown, and the browser says so.
   let dialog = await choose();
-  await expect(dialog).toContainText("In Feature icons");
-  await expect(dialog.getByRole("combobox", { name: "Folder" })).toHaveCount(0);
+  // Held to the folder: the tree is that folder and those in it, and the trail starts there (ASSET-7).
+  await expect(dialog.getByRole("navigation", { name: "Where this is" })).toHaveText("Feature icons");
+  await expect(dialog.getByRole("tree", { name: "Folders" }).getByRole("treeitem")).toHaveText([/^Feature icons/]);
   await expect(dialog.getByRole("note")).toHaveText("None of these is named for blue, so all of them are shown.");
   await dialog.getByRole("searchbox", { name: "Search assets" }).fill(run);
   await expect(dialog.getByRole("button", { name: /^Choose / })).toHaveCount(2);

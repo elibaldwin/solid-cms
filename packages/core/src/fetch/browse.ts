@@ -1,5 +1,6 @@
 import type { CmsConfig } from "../schema/config";
-import { checkFilter, isFilterGroup, listColumns, PAGE_TYPE_COLUMN, PUBLISHED_COLUMN, STATUS_COLUMN, UPDATED_COLUMN, USED_BY_COLUMN, USES_COLUMN, type Filter, type FilterCondition, type ListColumn } from "../schema/filter";
+import { checkFilter, CREATED_COLUMN, HAS_ALT_COLUMN, IN_USE_COLUMN, isFilterGroup, KIND_COLUMN, listColumns, PAGE_TYPE_COLUMN, PUBLISHED_COLUMN, STATUS_COLUMN, UPDATED_COLUMN, USED_BY_COLUMN, USES_COLUMN, type Filter, type FilterCondition, type ListColumn } from "../schema/filter";
+import { ASSET_TYPE } from "../schema/fields";
 import { ENTRIES, REFS, columnName, literal, quote, tableName } from "../schema/names";
 import type { Db } from "../db/types";
 
@@ -9,6 +10,8 @@ export interface BrowseOptions {
   /** The list of every page: the page's type is a column, and its tree an order. */
   pages?: boolean;
   filter?: Filter;
+  /** Conditions the list always holds to, besides the person's filter: the folder an asset picker is held to, say. */
+  also?: Filter;
   /** Words looked for in `searchFields`, or in each type's text fields. */
   search?: string;
   searchFields?: readonly string[];
@@ -48,6 +51,7 @@ export function planBrowse(config: Config, options: BrowseOptions): { sql: strin
   const columns = listColumns(config, options.types, { pages: options.pages ?? false });
   const byName = new Map(columns.map((column) => [column.name, column]));
   const { filter, dropped } = checkFilter(columns, options.filter ?? { match: "all", items: [] });
+  const also = checkFilter(columns, options.also ?? { match: "all", items: [] }).filter;
   let params: unknown[] = [];
   const param = (value: unknown, cast = "") => {
     params.push(value);
@@ -55,14 +59,15 @@ export function planBrowse(config: Config, options: BrowseOptions): { sql: strin
   };
 
   // The entries table is joined only for a condition or an order on what every entry has.
-  const entryColumns = new Set([STATUS_COLUMN, UPDATED_COLUMN, PUBLISHED_COLUMN]);
+  const entryColumns = new Set([STATUS_COLUMN, UPDATED_COLUMN, PUBLISHED_COLUMN, CREATED_COLUMN]);
   const usesEntry = (given: Filter): boolean => given.items.some((item) => (isFilterGroup(item) ? usesEntry(item) : entryColumns.has(item.column)));
-  const joinEntries = usesEntry(filter) || entryColumns.has(options.sort?.column ?? "");
+  const joinEntries = usesEntry(filter) || usesEntry(also) || entryColumns.has(options.sort?.column ?? "");
   const branch = (type: string, withRow: boolean): string => {
     const def = config.types.get(type)!;
     const published = "e.published_at is not null";
     const field = (name: string) => `t.${quote(columnName(name))}`;
-    const expression = (column: ListColumn) => (column.name === UPDATED_COLUMN ? "e.updated_at" : column.name === PUBLISHED_COLUMN ? "e.published_at" : field(column.name));
+    const expression = (column: ListColumn) =>
+      column.name === UPDATED_COLUMN ? "e.updated_at" : column.name === PUBLISHED_COLUMN ? "e.published_at" : column.name === CREATED_COLUMN ? "e.created_at" : field(column.name);
     const test = (condition: FilterCondition): string => {
       const column = byName.get(condition.column)!;
       const { op, value, to } = condition;
@@ -71,6 +76,25 @@ export function planBrowse(config: Config, options: BrowseOptions): { sql: strin
         return `(${(value as readonly string[])
           .map((status) => (status === "draft" ? `not (${published})` : status === "published" ? `(${published} and t.stage = 'published')` : `(${published} and t.stage = 'draft')`))
           .join(" or ")})`;
+      if (column.name === KIND_COLUMN) {
+        const mime = field("mime");
+        const kinds: Record<string, string> = {
+          image: `${mime} like 'image/%'`,
+          video: `${mime} like 'video/%'`,
+          audio: `${mime} like 'audio/%'`,
+          document: `(${mime} like 'text/%' or ${mime} like 'application/%')`,
+          other: `not coalesce(${mime} similar to '(image|video|audio|text|application)/%', false)`,
+        };
+        return `(${(value as readonly string[]).map((kind) => kinds[kind] ?? "false").join(" or ")})`;
+      }
+      if (column.name === IN_USE_COLUMN) {
+        const used = `exists (select 1 from ${REFS} r where r.target_id = t.entry_id and r.source_id <> t.entry_id)`;
+        return value === true ? used : `not ${used}`;
+      }
+      if (column.name === HAS_ALT_COLUMN) {
+        const alt = field("alt");
+        return value === true ? `(${alt} is not null and ${alt} <> '')` : `(${alt} is null or ${alt} = '')`;
+      }
       if (column.kind === "relation") {
         const chosen = param(value, "::text[]");
         if (column.name === USES_COLUMN) return `exists (select 1 from ${REFS} r where r.source_id = t.entry_id and r.target_id = any(${chosen}) and r.target_id <> t.entry_id)`;
@@ -121,7 +145,7 @@ export function planBrowse(config: Config, options: BrowseOptions): { sql: strin
       options.only ? `t.entry_id = any(${param(options.only, "::text[]")})` : "true",
     ].join(" and ");
     const table = quote(tableName(type));
-    const where = `(t.stage = 'draft' or not exists (select 1 from ${table} o where o.entry_id = t.entry_id and o.stage = 'draft')) and ${group(filter)} and ${search} and ${exclude}`;
+    const where = `(t.stage = 'draft' or not exists (select 1 from ${table} o where o.entry_id = t.entry_id and o.stage = 'draft')) and ${group(filter)} and ${group(also)} and ${search} and ${exclude}`;
     const from = `${table} t${joinEntries ? ` join ${ENTRIES} e on e.id = t.entry_id` : ""}`;
     if (!withRow) return `select 1 from ${from} where ${where}`;
     const sort = options.sort;
@@ -134,8 +158,13 @@ export function planBrowse(config: Config, options: BrowseOptions): { sql: strin
             ? `${literal(type)}::text`
             : sort.column === STATUS_COLUMN
               ? `(case when not (${published}) then 0 when t.stage = 'draft' then 2 else 1 end)`
+              : sort.column === "filename" && type === ASSET_TYPE
+                ? // An asset is called by its file name, or else its alt text, or its address, and sorted by what it's called.
+                  `coalesce(nullif(${field("filename")}, ''), nullif(${field("alt")}, ''), ${field("url")})`
               : sort.column === UPDATED_COLUMN
                 ? "e.updated_at"
+                : sort.column === CREATED_COLUMN
+                  ? "e.created_at"
                 : sort.column === PUBLISHED_COLUMN
                   ? "e.published_at"
                   : field(sort.column);

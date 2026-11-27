@@ -1,4 +1,4 @@
-import { defineConfig, f, page, type } from "@cms/core";
+import { defineConfig, f, page, type, type Filter, type FilterCondition } from "@cms/core";
 import { createAssetLibrary, fileStorage, sharpTransformer } from "@cms/core/assets";
 import { createCms, type Cms } from "@cms/core/server";
 import { syncSchema } from "@cms/core/sync";
@@ -127,5 +127,67 @@ describe("BULK-3: deleting several at once", () => {
       { id: a, type: "category", label: "Alpha", published: false },
       { id: b, type: "product", label: "Beta", published: true },
     ]);
+  });
+});
+
+describe("ASSET-5, ASSET-6, ASSET-8 and ASSET-10: the library's folders and filters", () => {
+  const ada = () => as({ id: "ada" });
+  const csv = new TextEncoder().encode("year,rate\n2026,4");
+  const upload = async (name: string, folder: string) => (await site.assets).upload({ name, data: csv }, { folder });
+  const paths = async () => (await ada().assetFolderTree()).folders.map((folder) => folder.path);
+  const folderOf = async (id: string) => (await cms.get(id, "published"))!.data.folder;
+
+  test("ASSET-10: a folder made on its own stays while it is empty, with the folders above it", async () => {
+    expect(await ada().makeAssetFolder(" Kept / Empty ")).toEqual({ ok: true, path: "Kept/Empty" });
+    expect((await ada().assetFolderTree()).folders).toEqual(expect.arrayContaining([{ path: "Kept", assets: 0 }, { path: "Kept/Empty", assets: 0 }]));
+    expect(await ada().makeAssetFolder("Kept")).toEqual({ ok: false, issues: [{ path: "", message: "There is already a folder “Kept”." }] });
+  });
+
+  test("ASSET-5: moved assets keep their address, and the folder they left stays", async () => {
+    const id = await upload("rates.csv", "Before");
+    const url = (await cms.get(id))!.data.url;
+    expect(await ada().moveAssets([id], "After/Deeper")).toEqual({ ok: true });
+    expect(await folderOf(id)).toBe("After/Deeper");
+    expect((await cms.get(id, "published"))!.data.url).toBe(url);
+    expect(await paths()).toEqual(expect.arrayContaining(["Before", "After", "After/Deeper"]));
+  });
+
+  test("ASSET-6: a folder is renamed and moved with its assets and its folders, but not into itself or onto another", async () => {
+    const top = await upload("plan.csv", "Trip");
+    const inner = await upload("day.csv", "Trip/Day one");
+    await ada().makeAssetFolder("Trip/Day two");
+    expect(await ada().moveAssetFolder("Trip", "Archive/Trip 2026")).toEqual({ ok: true });
+    expect([await folderOf(top), await folderOf(inner)]).toEqual(["Archive/Trip 2026", "Archive/Trip 2026/Day one"]);
+    const now = await paths();
+    expect(now).toEqual(expect.arrayContaining(["Archive", "Archive/Trip 2026", "Archive/Trip 2026/Day one", "Archive/Trip 2026/Day two"]));
+    expect(now.filter((path) => path === "Trip" || path.startsWith("Trip/"))).toEqual([]);
+    expect(await ada().moveAssetFolder("Archive", "Archive/Trip 2026/Inside")).toEqual({ ok: false, issues: [{ path: "", message: "Couldn't move a folder into itself." }] });
+    await ada().makeAssetFolder("Spare");
+    expect(await ada().moveAssetFolder("Spare", "Archive")).toEqual({ ok: false, issues: [{ path: "", message: "There is already a folder “Archive”." }] });
+  });
+
+  test("ASSET-6: only an empty folder is removed; one that isn't says what it holds", async () => {
+    await upload("full.csv", "Full");
+    await ada().makeAssetFolder("Full/Inner");
+    expect(await ada().removeAssetFolder("Full")).toEqual({ ok: false, issues: [{ path: "", message: "“Full” holds 1 asset and 1 folder, so it can't be removed. Move them out first." }] });
+    expect(await ada().removeAssetFolder("Full/Inner")).toEqual({ ok: true });
+    expect(await paths()).not.toContain("Full/Inner");
+    expect(await paths()).toContain("Full");
+  });
+
+  test("ASSET-8: the library filters by kind of file, alt text and size, held to a folder or everywhere", async () => {
+    const make = (data: Record<string, unknown>) => cms.create("asset", { url: "/x", folder: "Kinds", ...data });
+    const photo = await make({ filename: "photo.jpg", mime: "image/jpeg", alt: "A pier", size: 90_000, width: 1600, height: 900 });
+    const sheet = await make({ filename: "sheet.csv", mime: "text/csv", size: 400 });
+    const font = await make({ filename: "face.woff2", mime: "font/woff2", size: 20_000 });
+    await make({ filename: "elsewhere.csv", mime: "text/csv", folder: "Other kinds" });
+    const ids = async (filter: Filter, where: { folder?: string } = { folder: "Kinds" }) => (await ada().listAssets({ ...where, filter, page: 1, pageSize: 20 })).rows.map((row) => row.id).sort();
+    const one = (column: string, op: FilterCondition["op"], value: FilterCondition["value"]): Filter => ({ match: "all", items: [{ column, op, value }] });
+    expect(await ids(one("$kind", "anyOf", ["document"]))).toEqual([sheet]);
+    expect(await ids(one("$kind", "anyOf", ["image", "other"]))).toEqual([photo, font].sort());
+    expect(await ids(one("$hasAlt", "is", false))).toEqual([sheet, font].sort());
+    expect(await ids(one("width", "after", 1000))).toEqual([photo]);
+    expect(await ids(one("size", "before", 1000))).toEqual([sheet]);
+    expect((await ids(one("$kind", "anyOf", ["document"]), {})).length).toBeGreaterThan(1);
   });
 });

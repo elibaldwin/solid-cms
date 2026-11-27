@@ -1,7 +1,7 @@
 export { Editor, mountEditor, type EditorOptions } from "./Editor";
 export { EDITOR_CALLS, EDITOR_HEADER, editorCallPath, httpEditorApi, type EditorCall } from "./calls";
 export type { ActionExtension, EditorContext, EditorExtensions, EditorPlugin, FieldInputExtension, FieldInputProps, PanelExtension } from "./extensions";
-export type { AssetQuery, AssetRow, LoadedAsset } from "./api";
+export type { AssetFolders, AssetQuery, AssetRow, LoadedAsset } from "./api";
 export type { CreateResult, EditorApi, EditorSession, EntryQuery, EntryRow, EntrySummary, ListQuery, ListResult, ListRow,
   UsageSummary,
   EntryBrief,

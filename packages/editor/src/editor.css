@@ -1498,12 +1498,123 @@ button.cms-outline-region[aria-pressed="true"] {
   gap: var(--cms-space-4);
 }
 
-/* Assets */
+/* Assets: the folders beside the grid (ASSET-1), or folded away */
 .cms-asset-browser {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
   gap: var(--cms-space-4);
   border-radius: var(--cms-radius-lg);
+}
+.cms-asset-browser[data-folders] {
+  grid-template-columns: calc(var(--cms-space-16) * 3.5) minmax(0, 1fr);
+}
+.cms-asset-folders {
+  position: sticky;
+  inset-block-start: 0;
+  display: grid;
+  gap: var(--cms-space-2);
+  max-block-size: 80dvh;
+  overflow: auto;
+}
+.cms-asset-folders-head {
+  display: flex;
+  align-items: center;
+  gap: var(--cms-space-1);
+}
+.cms-asset-folders-head > :first-child {
+  margin-inline-end: auto;
+}
+.cms-folder-tree .cms-tree-row[data-drop] {
+  background: var(--cms-accent-subtle);
+  box-shadow: inset 0 0 0 var(--cms-hairline) var(--cms-accent);
+}
+.cms-folder-pick {
+  max-block-size: 50dvh;
+  overflow: auto;
+}
+.cms-folder-form {
+  display: grid;
+  gap: var(--cms-space-3);
+}
+dialog.cms-drawer.cms-drawer-start {
+  margin-inline: 0 auto;
+}
+.cms-asset-main {
+  display: grid;
+  gap: var(--cms-space-4);
+  min-inline-size: 0;
+}
+/* Where this is: each folder above a link to it (ASSET-2) */
+.cms-asset-where {
+  display: flex;
+  align-items: center;
+  gap: var(--cms-space-2);
+}
+.cms-asset-trail ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cms-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cms-asset-trail li + li::before {
+  content: "/";
+  margin-inline-end: var(--cms-space-1);
+  color: var(--cms-text-subtle);
+}
+/* A button that reads as a link: a folder in the trail or in a result, when there is no address to go to. */
+.cms-link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cms-accent-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.cms-link-button:hover,
+.cms-asset-trail a:hover,
+.cms-asset-in a:hover {
+  text-decoration: underline;
+}
+.cms-asset-trail a,
+.cms-asset-in a {
+  color: var(--cms-accent-text);
+  text-decoration: none;
+}
+.cms-asset-trail [aria-current] {
+  font-weight: var(--cms-weight-medium);
+}
+.cms-asset-item {
+  position: relative;
+  display: grid;
+  gap: var(--cms-space-1);
+}
+.cms-asset-select {
+  position: absolute;
+  inset-block-start: var(--cms-space-3);
+  inset-inline-start: var(--cms-space-3);
+}
+.cms-asset-in {
+  overflow: hidden;
+  font-size: var(--cms-text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cms-asset-row-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cms-space-2);
+}
+.cms-asset-row-thumb {
+  inline-size: var(--cms-space-8);
+  block-size: var(--cms-space-8);
+  border-radius: var(--cms-radius-sm);
+  object-fit: cover;
 }
 .cms-asset-tools-end {
   display: flex;

@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, date, doublePrecision, index, integer, jsonb, pgTable, primaryKey, text, timestamp, type PgColumnBuilderBase } from "drizzle-orm/pg-core";
-import { ENTRIES, PREFS, PROVENANCE, REDIRECTS, REFS, SCHEDULE, VERSIONS, type ColumnType, type TableModel } from "../schema/names";
+import { ENTRIES, FOLDERS, PREFS, PROVENANCE, REDIRECTS, REFS, SCHEDULE, VERSIONS, type ColumnType, type TableModel } from "../schema/names";
 
 /** Constraint and index names, as drizzle-kit derives them. Renames have to move these by hand. */
 export const pkName = (table: string) => `${table}_entry_id_stage_pk`;
@@ -16,7 +16,8 @@ export const indexName = (table: string, column: string) => `${table}_${column}_
  * the time a scheduled change was claimed, so that one whose publish never finished is tried again. 9 adds a version's
  * kind: a discarded draft, or a draft a restore replaced, is kept as a version too (UNDO-2, UNDO-3). 10 lets a person
  * register a redirect (REDIR-1): to a page or to an address, with who or what made it. 11 adds trigram indexes on every
- * page type's title and path, so the editor's lists find words inside them without reading every page (FILTER-7).
+ * page type's title and path, so the editor's lists find words inside them without reading every page (FILTER-7). 12 keeps
+ * the asset library's folders as things of their own, so an empty one stays (ASSET-10).
  */
 export function buildTables(models: readonly TableModel[], system: number): Record<string, unknown> {
   if (system < 1) return {};
@@ -135,6 +136,10 @@ export function buildTables(models: readonly TableModel[], system: number): Reco
       },
       (table) => [index(`${PROVENANCE}_source_idx`).on(table.source)],
     );
+  }
+  if (system >= 12) {
+    // A folder is a path. An asset is filed under one by its own folder field, which these rows don't replace.
+    tables.folders = pgTable(FOLDERS, { path: text("path").primaryKey(), createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow() });
   }
   for (const model of models) {
     // A page type is read by path on every request.

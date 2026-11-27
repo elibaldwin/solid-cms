@@ -1,7 +1,7 @@
-import type { Issue } from "@cms/core";
+import { ASSET_TYPE, listColumns, type Issue } from "@cms/core";
 import { Button, Callout, Combobox, EmptyState, Field, Icon, Input, Skeleton, Slider, useToast } from "@cms/ui";
 import { ExternalLink, FileText, Trash2 } from "@cms/ui/icons";
-import { For, Show, createSignal, createStore, onSettled } from "solid-js";
+import { For, Show, createEffect, createMemo, createSignal, createStore, onSettled } from "solid-js";
 import type { AssetRow, LoadedAsset } from "../../api";
 import { PageHeader } from "../../shell/AppShell";
 import { useEnv } from "../../shell/env";
@@ -9,16 +9,45 @@ import { AssetBrowser } from "./AssetBrowser";
 import { WhereUsed } from "../UsageList";
 import { ConfirmDialog } from "../ConfirmDialog";
 import { assetFacts, assetName, isImage, thumbnail } from "./model";
+import { readPlace, writePlace, type AssetPlace } from "./place";
+import { rememberView, rememberedView } from "../view";
 
 const assetsUrl = (basePath: string) => `${basePath}/assets`;
 
-/** Every asset, to browse, search, upload to and open. */
+const PLACE = "$assets";
+
+/** Every asset, to browse, search, upload to and open. Where it is is the address's (ASSET-4), so Back returns there. */
 export function AssetLibrary() {
   const env = useEnv();
+  const columns = createMemo(() => listColumns(env.config, [ASSET_TYPE]));
+  const read = createMemo(() => readPlace(env.router.search(), columns()));
+  createEffect(
+    () => env.router.search(),
+    (search) => void rememberView(PLACE, search),
+  );
+  // Typing a search changes the address in place: one history entry for the words, not one a letter.
+  let typing = false;
+  const show = (next: AssetPlace, how: { typing?: boolean }) => {
+    const url = assetsUrl(env.basePath) + writePlace(next);
+    if (how.typing && typing) env.router.replace(url);
+    else env.router.navigate(url);
+    typing = how.typing ?? false;
+  };
   return (
     <div class="cms-page">
       <PageHeader title="Assets" description="All images and files." />
-      <AssetBrowser api={env.api} action="Open" onPick={(asset) => env.router.navigate(`${assetsUrl(env.basePath)}/${encodeURIComponent(asset.id)}`)} />
+      <Show when={read().dropped.length > 0}>
+        <Callout tone="warning">Couldn't use part of this view, so it was left out: {read().dropped.join("; ")}.</Callout>
+      </Show>
+      <AssetBrowser
+        api={env.api}
+        action="Open"
+        manage
+        place={read().place}
+        onPlace={show}
+        href={(place) => assetsUrl(env.basePath) + writePlace(place)}
+        onPick={(asset) => env.router.navigate(`${assetsUrl(env.basePath)}/${encodeURIComponent(asset.id)}`)}
+      />
     </div>
   );
 }
@@ -122,7 +151,7 @@ export function AssetDetail(props: { id: string }) {
       >
         {(asset) => (
           <>
-            <PageHeader title={assetName(asset())} description={assetFacts(asset())} back={{ label: "Assets", to: assetsUrl(env.basePath) }} />
+            <PageHeader title={assetName(asset())} description={assetFacts(asset())} back={{ label: "Assets", to: assetsUrl(env.basePath) + rememberedView(PLACE) }} />
             <div class="cms-form-actions">
               <span role="status" class="cms-form-status">
                 {state.note}

@@ -36,6 +36,17 @@ export const STATUSES = ["draft", "published", "changed"] as const;
 export const USES_COLUMN = "$uses";
 export const USED_BY_COLUMN = "$usedBy";
 export const USES_THROUGH_COLUMN = "$usesThrough";
+/**
+ * What the asset library filters by besides an asset's own fields (ASSET-8): the kind of file, from its type; whether
+ * anything uses it; whether it has alt text; and when it was added.
+ */
+export const KIND_COLUMN = "$kind";
+export const IN_USE_COLUMN = "$inUse";
+export const HAS_ALT_COLUMN = "$hasAlt";
+export const CREATED_COLUMN = "$createdAt";
+export const ASSET_KINDS = ["image", "video", "audio", "document", "other"] as const;
+/** The asset fields a library filters by: not its address, storage key or focal point. */
+const ASSET_FIELDS = ["filename", "mime", "size", "width", "height", "folder", "alt", "credit", "license"];
 
 /** How a column is stored, which decides how it is compared. */
 export type ColumnStore = "text" | "float8" | "boolean" | "date" | "timestamptz" | "ref" | "refs" | "list" | "entry";
@@ -96,6 +107,16 @@ export function listColumns(config: Pick<CmsConfig, "types">, types: readonly st
     });
     if (alike) fields.push(column);
   }
+  // An asset is published as it is uploaded, so its list has no status: it has what files have instead.
+  if (types.length === 1 && types[0] === ASSET_TYPE)
+    return [
+      ...fields.filter((column) => ASSET_FIELDS.includes(column.name)),
+      { name: KIND_COLUMN, kind: "choice", store: "entry", choices: ASSET_KINDS },
+      { name: IN_USE_COLUMN, kind: "boolean", store: "entry" },
+      { name: HAS_ALT_COLUMN, kind: "boolean", store: "entry" },
+      { name: CREATED_COLUMN, kind: "date", store: "entry" },
+      { name: UPDATED_COLUMN, kind: "date", store: "entry" },
+    ];
   return [
     ...fields,
     { name: STATUS_COLUMN, kind: "choice", store: "entry", choices: STATUSES },

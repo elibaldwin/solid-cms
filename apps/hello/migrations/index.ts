@@ -5,5 +5,6 @@ import m3 from "./0004_schedule_claims";
 import m4 from "./0005_version_kinds";
 import m5 from "./0006_registered_redirects";
 import m6 from "./0007_list_search";
+import m7 from "./0008_asset_folders";
 
-export default [m0, m1, m2, m3, m4, m5, m6];
+export default [m0, m1, m2, m3, m4, m5, m6, m7];
