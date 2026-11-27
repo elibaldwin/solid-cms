@@ -183,6 +183,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0175 — The space between a page's blocks and its shell](#0175--the-space-between-a-pages-blocks-and-its-shell) | active. 2026-11-27 |
 | [0176 — The outline without a lone slot's row, and the Insert panel's groups](#0176--the-outline-without-a-lone-slots-row-and-the-insert-panels-groups) | active. 2026-11-27 |
 | [0177 — Lists filtered on the server, one list for pages and types, and the view in the address](#0177--lists-filtered-on-the-server-one-list-for-pages-and-types-and-the-view-in-the-address) | active. 2026-11-27 |
+| [0178 — What refers to what, as a filter and in "Where used"](#0178--what-refers-to-what-as-a-filter-and-in-where-used) | active. 2026-11-27 |
 
 <!-- /index -->
 
@@ -2396,3 +2397,14 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
   - The address format is `f=column.op:value` per condition, `match=any`, groups as `any(…;…)`, `sort=field[.desc]`, `page` and `cols`, with only `% , ; ( )` escaped. Decoding checks every column, comparison and value against today's columns, drops what fails and names it.
   - System 11 adds `pg_trgm` and a GIN trigram index on every page type's title and path. Without them a "contains" on the answer pages took four to five times an unfiltered page; with them it takes under twice (FILTER-7).
 - **Consequences:** PageList and ContentList are gone, and with them their own search and paging code. A database on system 10 needs the generated migration, which every app has. PGlite loads pg_trgm for the tests that run on it. A field only some page types have can't be filtered in the page list, only in its own type's list.
+
+## 0178 — What refers to what, as a filter and in "Where used"
+
+**Status:** active. 2026-11-27.
+
+- **Context:** v9's M51 (REF-1 to REF-4, USED-1 to USED-3). cms_refs already indexes every reference by its source (the primary key) and by its target. "Where used" listed every use, each labelled with a read of its entry, which on usafacts means 24,055 reads for its most-used category. The asset dialog let a delete be tried and refused by the server; an unpublish was refused only after it was asked for.
+- **Decision:**
+  - Three relation columns, `$uses`, `$usedBy` and `$usesThrough`, are in every list's columns, of a kind of their own ("relation", one comparison, any of). They compile to `exists` over cms_refs. A reference in either stage counts, as `whereUsed` and the delete check count it, so a count and the list it opens agree. An entry's references to itself don't count.
+  - "Uses something that uses" reads the middle set (what uses the chosen entries) once, as a hashed set (`offset 0` keeps the planner from looking it up again for every reference of every row): 95 ms at worst on the answer pages, where the plan with a page's `limit` took 426 ms with nothing to find.
+  - `usageCounts(id, stage?)` is one grouped query: distinct referring entries by type. The editor's `UsageSummary` is that, with each use named only when five or fewer entries use it. The unpublish dialog asks for the published uses as it opens.
+- **Consequences:** `LoadedEntry.usages` and `LoadedAsset.usages` became `usage`. A refused delete or unpublish is shown before the person tries; the server still refuses one that slips past. The counts don't apply per-type read rules (whereUsed didn't); the lists they open do.
