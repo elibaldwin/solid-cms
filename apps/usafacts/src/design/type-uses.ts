@@ -29,6 +29,9 @@ const partial: Readonly<Record<string, readonly TypeUse[]>> = {
   // Rich text with overrideBodyStyle and no class: the page's own 16 px on 1.5 at 400, body-md's size and line height.
   "body-md": [
     { selector: ".uf-mention-quote", only: ["font-size", "line-height"] },
+    // A heading in rich text is the page's own type, as live's: only its paragraphs and list items are large
+    // (rich-text.module.css, .richTextLarge > p), and Tailwind's preflight gives headings no size of their own.
+    { selector: `${RICH} :where(h1, h2, h3, h4, h5, h6)`, only: ["font-size", "line-height"] },
     { selector: ".uf-scrolly-body", only: ["font-size", "line-height", "letter-spacing"] },
   ],
 };

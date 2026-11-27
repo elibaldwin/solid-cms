@@ -9,7 +9,10 @@
 :where(.cms-rich-text, .uf-rich-text) :where(p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, pre, table) {
   margin: 0;
 }
+/* A heading has no weight of its own, as live's (Tailwind's preflight); its size is the page's (type-uses.ts), unless a
+   type style or a stored size gives it one. */
 :where(.cms-rich-text, .uf-rich-text) :where(h1, h2, h3, h4, h5, h6) {
+  font-weight: inherit;
   color: var(--color-primary-on-white);
 }
 /* Bold text keeps its weight in one of Quill's sizes, as live (strong.ql-size-*): over the size's own weight, whichever

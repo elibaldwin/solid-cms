@@ -1,6 +1,6 @@
 import { editable } from "@cms/solid/edit";
 import { Image, type ImageAsset } from "@cms/solid/image";
-import { For, Show } from "solid-js";
+import { createUniqueId, For, Show } from "solid-js";
 import { youtubeThumbnail } from "../video/player";
 import { publicHref } from "../../links";
 import { Icon } from "../../icons/Icon";
@@ -101,21 +101,7 @@ export default function AssetList(props: Props) {
             <For each={buttons()}>
               {(button) => (
                 <Show when={button.variant === "Dropdown" && (button.options?.length ?? 0) > 0} fallback={<AssetLink option={button} class="uf-btn cta-text uf-asset-list-button" look="outline" />}>
-                  <details class="uf-asset-menu">
-                    <summary class="uf-btn cta-text uf-asset-list-button" data-look="outline" data-size="small">
-                      {button.label}
-                      <Icon name="arrow-down-16" class="uf-btn-icon" />
-                    </summary>
-                    <ul class="uf-asset-menu-list">
-                      <For each={button.options}>
-                        {(option) => (
-                          <li>
-                            <AssetLink option={option} class="uf-asset-menu-item body-md" />
-                          </li>
-                        )}
-                      </For>
-                    </ul>
-                  </details>
+                  <AssetMenu button={button} />
                 </Show>
               )}
             </For>
@@ -144,6 +130,32 @@ export default function AssetList(props: Props) {
           )}
         </Show>
       </Show>
+    </div>
+  );
+}
+
+/**
+ * A file's menu, as live's popover: a pill that opens its options under it. The list is a popover anchored to the
+ * pill, so the row of pills can scroll sideways without clipping it, and a press outside or Escape closes it.
+ */
+function AssetMenu(props: { button: AssetButton }) {
+  const list = createUniqueId();
+  const anchor = `--${list}`;
+  return (
+    <div class="uf-asset-menu" style={{ "--uf-asset-anchor": anchor }}>
+      <button type="button" class="uf-btn cta-text uf-asset-list-button" data-look="outline" data-size="small" popovertarget={list}>
+        {props.button.label}
+        <Icon name="arrow-down-16" class="uf-btn-icon" />
+      </button>
+      <ul id={list} popover="auto" class="uf-asset-menu-list">
+        <For each={props.button.options}>
+          {(option) => (
+            <li>
+              <AssetLink option={option} class="uf-asset-menu-item body-md" />
+            </li>
+          )}
+        </For>
+      </ul>
     </div>
   );
 }

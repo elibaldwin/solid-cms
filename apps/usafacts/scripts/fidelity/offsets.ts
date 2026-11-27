@@ -14,7 +14,8 @@ export interface Offset {
   /**
    * Where a difference in the block before it starts (FID-20): the innermost block both sides have whose height differs
    * by as much, and the blocks only one side draws inside it, if any; or "between", when the step isn't in the block
-   * before, with the blocks between the two that only one side draws.
+   * before, with the blocks between the two that only one side draws; or "before", for the first block both have in a
+   * parent, with what only one side draws ahead of it.
    */
   root?: { component: string; dh: number; onlyHere: string[]; onlyLive: string[] };
 }
@@ -58,9 +59,9 @@ export function offsetsInParent(live: Collected, here: Collected, types: Readonl
     return undefined;
   };
   const last = new Map<number, { top: number; left: number; index: number }>();
-  /** The blocks drawn between two siblings, on one side, that the other side doesn't have. */
+  /** The blocks drawn between two siblings (or a parent and its first child), on one side, that the other side doesn't have. */
   const between = (blocks: Blocks, has: ReadonlyMap<string, number>, from: number, to: number) =>
-    blocks.slice(from + 1, to).filter((block) => block.parent === blocks[to]!.parent && !has.has(block.id) && seen(block.box)).map((block) => named(block, types));
+    blocks.slice(from + 1, to).filter((block) => (block.parent ?? null) === (blocks[to]!.parent ?? null) && !has.has(block.id) && seen(block.box)).map((block) => named(block, types));
   const out: Offset[] = [];
   const PAGE = -1;
   const first = here.blocks.find((block) => {
@@ -102,6 +103,14 @@ export function offsetsInParent(live: Collected, here: Collected, types: Readonl
     if (before && Math.abs(before.top - top) <= tolerance && Math.abs(before.left - left) <= tolerance) return;
     let root = before ? rootOf(before.index) : undefined;
     // A step the block before doesn't account for is in what lies between them.
+    // The first block both have in a parent: what only one side draws before it.
+    if (!before) {
+      const parentHere = key === PAGE ? -1 : key;
+      const parentLive = key === PAGE ? -1 : liveAt.get(here.blocks[key]!.id)!;
+      const onlyHere = between(here.blocks, liveAt, parentHere, index);
+      const onlyLive = between(live.blocks, hereAt, parentLive, li);
+      if (onlyHere.length || onlyLive.length) root = { component: "before", dh: top, onlyHere, onlyLive };
+    }
     const prevLive = before ? liveAt.get(here.blocks[before.index]!.id)! : -1;
     const prevDh = before ? Math.round(here.blocks[before.index]!.box[3]! - live.blocks[prevLive]!.box[3]!) : 0;
     if (before && Math.abs(top - before.top - prevDh) > tolerance) {

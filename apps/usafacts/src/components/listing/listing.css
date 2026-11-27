@@ -138,43 +138,47 @@
   opacity: 1;
   transform: none;
 }
+/* As live's: one row that scrolls sideways when it is wider than the item, its bar hidden. */
 .uf-asset-list-buttons {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: var(--spacing-XXS);
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 .uf-asset-list-button {
   white-space: nowrap;
 }
 .uf-asset-menu {
-  position: relative;
+  flex: none;
 }
-.uf-asset-menu > summary {
-  list-style: none;
+.uf-asset-menu > button {
+  anchor-name: var(--uf-asset-anchor);
 }
-.uf-asset-menu > summary::-webkit-details-marker {
-  display: none;
-}
-.uf-asset-menu[open] > summary .uf-btn-icon {
+.uf-asset-menu:has(:popover-open) .uf-btn-icon {
   transform: rotate(180deg);
 }
 /* As live's menu: 8 px under its button's start, at least 200 px wide, its items 16 by 20 px in body-md, black. */
 .uf-asset-menu-list {
-  position: absolute;
-  z-index: 2;
-  top: calc(100% + var(--spacing-base-L));
-  left: 0;
-  display: flex;
-  flex-direction: column;
+  position-anchor: var(--uf-asset-anchor);
+  inset: auto;
+  top: anchor(bottom);
+  left: anchor(left);
   min-width: 12.5rem;
-  margin: 0;
+  margin: var(--spacing-base-L) 0 0;
   padding: 0;
+  border: 0;
   overflow: clip;
   border-radius: var(--radius-sm);
   background: var(--palette-white);
   box-shadow: var(--shadow-app);
   list-style: none;
+}
+.uf-asset-menu-list:popover-open {
+  display: flex;
+  flex-direction: column;
 }
 .uf-asset-menu-item {
   display: block;
