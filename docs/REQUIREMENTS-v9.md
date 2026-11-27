@@ -1,6 +1,6 @@
 # Code-First Visual CMS — v9 Requirements: Finding Things in the Editor
 
-Status: draft 0.5 (2026-11-26). Scheduled after v8 (M48, then the side-by-side): the owner, "v9 sounds good; I'll probably think of more editor improvements that can be included so it works to have it as its own requirements doc". This draft collects those ideas as they come. It isn't yet in DOCS-1's list of requirement documents, and nothing here is built. 0.2: the four open questions are answered (section 4). 0.3: seeing what a draft changes (section 3.6, DIFF-1 to DIFF-7). 0.4: the Insert panel's groups, icons, folding and fragments (section 3.7, INSERT-1 to INSERT-5), moved here from v8.31. 0.5: field editors from the Builder plugin, made general, and bulk delete (sections 3.8 and 3.9, FIELD-1 to FIELD-7, BULK-1 to BULK-3).
+Status: draft 0.6 (2026-11-26). Scheduled after v8 (M48, then the side-by-side): the owner, "v9 sounds good; I'll probably think of more editor improvements that can be included so it works to have it as its own requirements doc". This draft collects those ideas as they come. It isn't yet in DOCS-1's list of requirement documents, and nothing here is built. 0.2: the four open questions are answered (section 4). 0.3: seeing what a draft changes (section 3.6, DIFF-1 to DIFF-7). 0.4: the Insert panel's groups, icons, folding and fragments (section 3.7, INSERT-1 to INSERT-5), moved here from v8.31. 0.5: field editors from the Builder plugin, made general, and bulk delete (sections 3.8 and 3.9, FIELD-1 to FIELD-7, BULK-1 to BULK-3). 0.6: bulk delete's warning (BULK-2).
 
 ---
 
@@ -135,7 +135,7 @@ The owner doesn't want the JSON diff Builder shows: it isn't how an editor think
 ### 3.9 Deleting several at once (BULK)
 
 - **BULK-1 (MUST): Delete joins Publish and Unpublish** in the actions for the entries selected in a list, for pages and structured types.
-- **BULK-2 (MUST): it says what it will do first,** with the count, and that it can't be undone if that is so. An entry that something refers to isn't deleted: the result lists each one left, with what uses it (USED-2), and deletes the rest.
+- **BULK-2 (MUST): a warning comes first, and it is hard to pass by accident.** The owner: "it should be behind an appropriately cautionary warning dialog". The dialog says how many entries will be deleted and of which type, names the first few, says how many of them are published and so will leave the site, and says plainly whether it can be undone. Its confirming button is the destructive kind, names the action and the count ("Delete 12 pages"), and isn't the default: Enter and Escape both cancel. Above a threshold the config sets (25 unless it says otherwise), the person types the count to confirm. An entry that something refers to isn't deleted: the result lists each one left, with what uses it (USED-2), and deletes the rest.
 - **BULK-3 (MUST): the same rules as deleting one.** Redirects that led to a deleted page are removed or reported as REDIR-4 says; nothing a single delete would refuse gets through in a batch.
 
 ## 4. Owner decisions (2026-11-26)
