@@ -288,6 +288,8 @@ export interface EditorSettings {
    * Groups it doesn't name follow, in the order their first type appears; types with no group come before them all.
    */
   typeGroups?: readonly string[];
+  /** Deleting more than this many entries at once asks for the count to be typed (BULK-2). 25 unless set. */
+  bulkDeleteConfirmAbove?: number;
 }
 
 export interface InsertGroup {

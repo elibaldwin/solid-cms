@@ -3,4 +3,6 @@ export { EDITOR_CALLS, EDITOR_HEADER, editorCallPath, httpEditorApi, type Editor
 export type { ActionExtension, EditorContext, EditorExtensions, EditorPlugin, FieldInputExtension, FieldInputProps, PanelExtension } from "./extensions";
 export type { AssetQuery, AssetRow, LoadedAsset } from "./api";
 export type { CreateResult, EditorApi, EditorSession, EntryQuery, EntryRow, EntrySummary, ListQuery, ListResult, ListRow,
-  UsageSummary, FragmentSummary, LoadedEntry, LoadedPage, PageSummary, SaveResult, ScheduledChange, ScheduleMark, DiscardedDraft, BulkResult, AddRedirectResult, RedirectList, RedirectRow } from "./api";
+  UsageSummary,
+  EntryBrief,
+  BulkDeleteResult, FragmentSummary, LoadedEntry, LoadedPage, PageSummary, SaveResult, ScheduledChange, ScheduleMark, DiscardedDraft, BulkResult, AddRedirectResult, RedirectList, RedirectRow } from "./api";

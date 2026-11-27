@@ -152,6 +152,21 @@ export interface LoadedAsset {
   usage: UsageSummary;
 }
 
+export interface EntryBrief {
+  id: string;
+  type: string;
+  label: string;
+  published: boolean;
+}
+
+export interface BulkDeleteResult {
+  deleted: string[];
+  /** Left because something uses them. */
+  kept: (EntryBrief & { usage: UsageSummary })[];
+  /** Left for another reason, which `message` says. */
+  failed: (EntryBrief & { message: string })[];
+}
+
 /** One place an entry is used: the entry using it, by what it is called, and where in it. */
 export interface Usage {
   id: string;
@@ -238,6 +253,13 @@ export interface EditorApi {
   listView(query: ListQuery): Promise<ListResult>;
   loadEntry(id: string): Promise<LoadedEntry | null>;
   createEntry(type: string, data: Record<string, unknown>): Promise<CreateResult>;
+  /** Each entry's name, type and whether it is published, as a bulk delete's warning names them (BULK-2). */
+  describeEntries(ids: string[]): Promise<EntryBrief[]>;
+  /**
+   * Deletes entries as deleting each one would (BULK-3). One used only by others being deleted goes once they have;
+   * one something else uses is kept and said, with what uses it.
+   */
+  deleteEntries(ids: string[]): Promise<BulkDeleteResult>;
   /** What uses an entry; with "published", only what published content holds, which keeps it from being unpublished. */
   usageSummary(id: string, stage?: "published"): Promise<UsageSummary>;
   /** A new page of a page type: its fields, and the blocks of one of the type's templates if one is named. */

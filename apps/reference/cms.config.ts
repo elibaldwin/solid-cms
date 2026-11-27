@@ -217,6 +217,8 @@ export default defineConfig({
     // The Insert panel's groups in this order, the writing blocks first; the shop's own start folded (INSERT-1, INSERT-4).
     insert: [{ name: "Content", components: ["Heading", "Text", "RichText"] }, { name: "Layout" }, { name: "Interactive" }, { name: "Commerce", folded: true }],
     typeGroups: ["Writing", "Shop"],
+    // Deleting more than three at once asks for the count to be typed (BULK-2), so the demo shows it with few entries.
+    bulkDeleteConfirmAbove: 3,
     theme: {
       productName: "Solid Goods",
       logo: "/demo/logo.svg",

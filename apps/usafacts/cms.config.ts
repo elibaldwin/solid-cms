@@ -11,7 +11,7 @@ import { insertGroups } from "./src/schema/insert";
 export default defineConfig({
   components: [...components, siteHeader, siteFooter],
   // The side navigation's groups of types, by what refers to what (GROUP-3): each type declares its group in types.ts.
-  editor: { insert: insertGroups, typeGroups: ["Answer data", "Editorial", "Video", "Calculator data", "Site"] },
+  editor: { insert: insertGroups, typeGroups: ["Answer data", "Editorial", "Video", "Calculator data", "Site"], bulkDeleteConfirmAbove: 25 },
   // The header and footer are layout regions, each one component, first filled from the imported entries (SHELL-1).
   layout: { regions: { header: region({ label: "Site header", component: siteHeader }), footer: region({ label: "Site footer", component: siteFooter }) } },
   types,

@@ -97,3 +97,35 @@ describe("TEST-1: the editor API", () => {
     expect((await ada.loadAsset(asset))?.asset.filename).toBe("b-renamed.png");
   });
 });
+
+describe("BULK-3: deleting several at once", () => {
+  const ada = () => as({ id: "ada" });
+  test("one used only by others in the batch is deleted after them, whatever the order they were chosen in", async () => {
+    const shelf = await cms.create("category", { name: "Shelf" });
+    const jar = await cms.create("product", { name: "Jar", category: shelf });
+    const result = await ada().deleteEntries([shelf, jar]);
+    expect(result).toEqual({ deleted: [jar, shelf], kept: [], failed: [] });
+    expect(await cms.get(shelf)).toBeNull();
+  });
+
+  test("one something outside the batch uses is kept, with what uses it; the rest are deleted", async () => {
+    const used = await cms.create("category", { name: "Pantry" });
+    const free = await cms.create("category", { name: "Spare" });
+    const jar = await cms.create("product", { name: "Tin", category: used });
+    const result = await ada().deleteEntries([used, free]);
+    expect(result.deleted).toEqual([free]);
+    expect(result.failed).toEqual([]);
+    expect(result.kept).toEqual([{ id: used, type: "category", label: "Pantry", published: false, usage: { total: 1, byType: [{ type: "product", count: 1 }], usages: [expect.objectContaining({ id: jar })] } }]);
+    expect(await cms.get(used)).not.toBeNull();
+  });
+
+  test("the warning's names, types and what is published come from describeEntries", async () => {
+    const a = await cms.create("category", { name: "Alpha" });
+    const b = await cms.create("product", { name: "Beta" });
+    await cms.publish(b);
+    expect(await ada().describeEntries([a, b, "missing"])).toEqual([
+      { id: a, type: "category", label: "Alpha", published: false },
+      { id: b, type: "product", label: "Beta", published: true },
+    ]);
+  });
+});

@@ -32,8 +32,8 @@ test("REF-1 and REF-3: entries that use a chosen one, anywhere in them, a block'
 
   // "Whose Category is Kitchen" through the named field finds what "Uses Kitchen" finds here.
   await page.goto("/admin/content/product?sort=name&f=category.anyOf:cat-kitchen");
+  await expect(names(page).filter({ hasText: /^(Mug|Pen)$/ })).toHaveCount(2);
   const byField = await names(page).allTextContents();
-  expect(byField).toEqual(expect.arrayContaining(["Mug", "Pen"]));
   await page.goto("/admin/content/product?sort=name&f=$uses.anyOf:cat-kitchen");
   await expect(names(page)).toHaveText(byField);
 });

@@ -6,6 +6,7 @@ import type { ListRow } from "../api";
 import { PageHeader } from "../shell/AppShell";
 import { useEnv } from "../shell/env";
 import { fieldLabel, typeLabel, typeListLabel } from "../shell/labels";
+import { BulkDeleteDialog } from "./BulkDelete";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { AddFilter, FilterChips, describe, lastCondition, withoutLast, type FilterContext } from "./FilterBar";
 import { DeletePageDialog, NewPageDialog } from "./PageDialogs";
@@ -174,6 +175,7 @@ export function EntryList(props: { type?: string }) {
   // A change to several entries at once is asked about first, saying what it does (UNDO-4).
   const [confirming, setConfirming] = createSignal<"publish" | "unpublish" | null>(null);
   const noun = (count: number) => (pages() ? (count === 1 ? "page" : "pages") : count === 1 ? "entry" : "entries");
+  const [bulkDeleting, setBulkDeleting] = createSignal<string[] | null>(null);
   const bulk = async (action: "publish" | "unpublish") => {
     setConfirming(null);
     const ids = selected();
@@ -365,6 +367,9 @@ export function EntryList(props: { type?: string }) {
           <Button size="sm" variant="secondary" onClick={() => setConfirming("unpublish")}>
             Unpublish…
           </Button>
+          <Button size="sm" variant="danger" onClick={() => setBulkDeleting([...selected()])}>
+            Delete…
+          </Button>
           <Button size="sm" variant="ghost" onClick={() => setSelected([])}>
             Clear selection
           </Button>
@@ -546,6 +551,15 @@ export function EntryList(props: { type?: string }) {
           </div>
         </Loading>
       </div>
+      <BulkDeleteDialog
+        ids={bulkDeleting()}
+        pages={pages()}
+        onClose={() => setBulkDeleting(null)}
+        onDone={(left) => {
+          setSelected(left);
+          reload();
+        }}
+      />
       <ConfirmDialog
         open={confirming() !== null}
         title={`${confirming() === "publish" ? "Publish" : "Unpublish"} ${selected().length} ${noun(selected().length)}?`}

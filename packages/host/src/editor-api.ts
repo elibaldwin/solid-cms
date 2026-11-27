@@ -1,7 +1,7 @@
 import { FRAGMENT_TYPE, fragmentRoots, instantiateTemplate, isRef, isValidationError, regionInstance, regionsOf, type Block, type CmsConfig, type CmsUser, type Issue, type ResolvedContent, type ResolvedFragment } from "@cms/core";
 import type { AssetLibrary } from "@cms/core/assets";
 import { createPreviewToken, summarize, type Cms, type Redirect, type StoredEntry, type Usage, type PublishBlockedError, type ReferencedError, type RestoreError } from "@cms/core/server";
-import type { AddRedirectResult, RedirectList, RedirectRow, AssetQuery, AssetRow, CreateResult, DiscardedDraft, EditorApi, EditorSession, EntryQuery, EntryRow, EntrySummary, ListQuery, ListResult, FragmentSummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult, ScheduledChange, ScheduleMark, BulkResult, UsageSummary } from "@cms/editor";
+import type { AddRedirectResult, RedirectList, RedirectRow, AssetQuery, AssetRow, CreateResult, DiscardedDraft, EditorApi, EditorSession, EntryQuery, EntryRow, EntrySummary, ListQuery, ListResult, FragmentSummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult, ScheduledChange, ScheduleMark, BulkResult, UsageSummary, EntryBrief, BulkDeleteResult } from "@cms/editor";
 
 export interface EditorApiOptions {
   config: CmsConfig;
@@ -395,6 +395,40 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     return { asset: { id, ...entry.data } as AssetRow, usage: await usageOf(store, id) };
   }
 
+  async function describeEntries(ids: string[]): Promise<EntryBrief[]> {
+    const store = await editorCms();
+    const found = await Promise.all(ids.map((id) => store.get(id, "draft")));
+    return found.flatMap((entry) => (entry ? [{ id: entry.id, type: entry.type, label: entryLabel(entry), published: entry.published }] : []));
+  }
+
+  async function deleteEntries(ids: string[]): Promise<BulkDeleteResult> {
+    const store = await editorCms();
+    const briefs = new Map((await describeEntries([...new Set(ids)])).map((brief) => [brief.id, brief]));
+    const deleted: string[] = [];
+    const failed: BulkDeleteResult["failed"] = [];
+    // Each pass deletes what nothing outside the deleted uses, so one used only by others in the batch goes after them.
+    let pending = [...briefs.keys()];
+    for (;;) {
+      const used: string[] = [];
+      for (const id of pending) {
+        try {
+          await store.delete(id);
+          deleted.push(id);
+        } catch (error) {
+          if (error instanceof Error && error.name === "ReferencedError") used.push(id);
+          else failed.push({ ...briefs.get(id)!, message: error instanceof Error ? error.message : String(error) });
+        }
+      }
+      if (used.length === 0 || used.length === pending.length) {
+        pending = used;
+        break;
+      }
+      pending = used;
+    }
+    const kept = await Promise.all(pending.map(async (id) => ({ ...briefs.get(id)!, usage: await usageOf(store, id) })));
+    return { deleted, kept, failed };
+  }
+
   async function usageSummary(id: string, stage?: "published"): Promise<UsageSummary> {
     return usageOf(await editorCms(), id, stage);
   }
@@ -565,7 +599,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
   const publishEntries = (ids: string[]) => eachEntry(ids, (store, id) => store.publish(id));
   const unpublishEntries = (ids: string[]) => eachEntry(ids, (store, id) => store.unpublish(id));
 
-  const calls: ServerEditorApi = { usageSummary, listView, publishEntries, unpublishEntries, scheduleChange, unscheduleChange, rescheduleChange, runScheduledNow, undoDiscard, listScheduled, loadSession, savePreference, listPages, loadPage, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, summarizeEntries, resolveContent, listAssets, assetFolders, loadAsset, updateAsset, deleteAsset, createPage, duplicateEntry, listRedirects, pageRedirects, addRedirect, editRedirect, removeRedirect };
+  const calls: ServerEditorApi = { describeEntries, deleteEntries, usageSummary, listView, publishEntries, unpublishEntries, scheduleChange, unscheduleChange, rescheduleChange, runScheduledNow, undoDiscard, listScheduled, loadSession, savePreference, listPages, loadPage, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, summarizeEntries, resolveContent, listAssets, assetFolders, loadAsset, updateAsset, deleteAsset, createPage, duplicateEntry, listRedirects, pageRedirects, addRedirect, editRedirect, removeRedirect };
   // ACCESS-2: before anything else a call does, there must be a session. Each call also acts as its user.
   return Object.fromEntries(
     Object.entries(calls).map(([name, call]) => [
