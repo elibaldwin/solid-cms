@@ -44,7 +44,7 @@ const partial: Readonly<Record<string, readonly TypeUse[]>> = {
 const listed: Readonly<Record<string, readonly TypeUse[]>> = {
   "body-md": [
     "body",
-    // A featured video's stored description, and its splash's length (in the splash only).
+    // A featured video's stored description.
     ".uf-featured-video-description :is(p, span)",
     // A button card's stored description paragraphs.
     ".uf-button-card-description :where(p)", `${RICH} :where(span[style*="--text-large"])`, { selector: '.cms-rich-text > p:has(span[style*="--text-"])', only: ["font-size", "font-weight"] }],
@@ -59,6 +59,7 @@ const listed: Readonly<Record<string, readonly TypeUse[]>> = {
     // The side PCM's question: body-sm's size and weight on headlines-md's line height (pcm-entry).
     { selector: '.uf-pcm[data-variant="aside"] .uf-pcm-question', only: ["font-size", "font-weight"] },
     ".cms-placeholder",
+    // A video's length in its splash only (by where it is).
     ".uf-video-start .uf-video-duration",
     // Live's "text-sm badge-text": badge-text has no size of its own, and text-sm is a size, not a type style.
     { selector: '.uf-answer-card-pre, .uf-answer-card-sources, .uf-guide-card-pre, .uf-basic-card[data-type="highlighted"] .uf-basic-card-title', only: ["font-size"] }, `${RICH} :where(span[style*="--text-small"])`, `${RICH} :where(table)`],
@@ -67,8 +68,7 @@ const listed: Readonly<Record<string, readonly TypeUse[]>> = {
   "body-bold-lg": [{ selector: `${RICH} :where(mark[data-highlight-theme="ANSWER"])`, only: ["font-weight"] }],
   "headlines-md": [{ selector: '.uf-pcm[data-variant="aside"] .uf-pcm-question', only: ["line-height"] }],
   "headlines-s": [{ selector: `${RICH} :where(th)`, only: ["font-weight"] }],
-  // An article's rich text takes live's article headings (article.module.css).
-  // A list's stored headline.
+  // A list's stored headline; an article's rich text takes live's article headings (article.module.css).
   "display-2": [".uf-index-headline :is(p, h1, h2, h3, h4)", `${RICH} :where(span[style*="--text-display-2"])`, ".uf-article-body .cms-rich-text > h2"],
   "display-3": [`${RICH} :where(span[style*="--text-display-3"])`, ".uf-article-body .cms-rich-text > h3"],
   // A button card's stored title.
