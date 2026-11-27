@@ -23,6 +23,9 @@ export interface Offset {
 type Blocks = Collected["blocks"];
 const named = (block: Blocks[number], types: ReadonlyMap<string, string>) => block.name ?? types.get(block.id) ?? "unknown";
 
+/** A step under 8 px between two blocks is close enough to live's (v8.38, section 2 row 30): it isn't listed. */
+export const CLOSE_ENOUGH = 7;
+
 /**
  * Where each block both sides have sits in the nearest block above it that both have, against live's: listed where it
  * differs by more than `tolerance` px, and only where the difference starts, so the siblings a taller block pushes
@@ -30,7 +33,7 @@ const named = (block: Blocks[number], types: ReadonlyMap<string, string>) => blo
  * against the first of them both sides show, as "page" (FID-20). Each entry after a sibling names where the sibling's
  * height difference comes from (`root`). Reported, not scored.
  */
-export function offsetsInParent(live: Collected, here: Collected, types: ReadonlyMap<string, string>, tolerance = 4): Offset[] {
+export function offsetsInParent(live: Collected, here: Collected, types: ReadonlyMap<string, string>, tolerance = CLOSE_ENOUGH): Offset[] {
   const liveAt = new Map(live.blocks.map((block, index) => [block.id, index]));
   const hereAt = new Map(here.blocks.map((block, index) => [block.id, index]));
   const liveAbove = (index: number, ancestor: number) => {
@@ -40,12 +43,17 @@ export function offsetsInParent(live: Collected, here: Collected, types: Readonl
   const seen = (box: readonly number[]) => box[2]! > 0 && box[3]! > 0;
   const topLevel = (block: Blocks[number]) => block.parent === null || block.parent === undefined;
   const children = (blocks: Blocks, index: number) => blocks.filter((block) => block.parent === index);
+  /** Whether a block of here's holds a block live has too, at any depth. */
+  const holdsPaired = (index: number): boolean => children(here.blocks, index).some((block) => liveAt.has(block.id) || holdsPaired(hereAt.get(block.id)!));
+  /** A block's children, read through one only here that holds paired blocks: a Columns block's column has no id on live. */
+  const through = (index: number): Blocks =>
+    children(here.blocks, index).flatMap((block) => (!liveAt.has(block.id) && holdsPaired(hereAt.get(block.id)!) ? through(hereAt.get(block.id)!) : [block]));
   /** The innermost paired block under here's block `index` whose height differs most, while it differs. */
   const rootOf = (index: number): Offset["root"] => {
     let at = index;
     for (let depth = 0; depth < 12; depth++) {
       const li = liveAt.get(here.blocks[at]!.id);
-      const kids = children(here.blocks, at);
+      const kids = through(at);
       const paired = kids.filter((block) => liveAt.has(block.id)).map((block) => ({ index: hereAt.get(block.id)!, dh: Math.round(block.box[3]! - live.blocks[liveAt.get(block.id)!]!.box[3]!) }));
       const largest = paired.sort((a, b) => Math.abs(b.dh) - Math.abs(a.dh))[0];
       if (largest && Math.abs(largest.dh) > tolerance) {
@@ -118,5 +126,42 @@ export function offsetsInParent(live: Collected, here: Collected, types: Readonl
     }
     out.push({ component: named(block, types), parent: parentName, top, left, ...(before ? { after: named(here.blocks[before.index]!, types) } : {}), ...(root ? { root } : {}) });
   });
+  return out;
+}
+
+/**
+ * FID-21: the space between the page's blocks and the shell around them, edge to edge of what is drawn (text, pictures,
+ * grounds): from the part above (the banner, the header) to the first thing a block draws, and from the last one to the part below (the
+ * sources, the footer). A part beside the blocks (the date rail) or an opened state isn't one. Each differs from live's
+ * as an entry of the same list, "after" the part above or "in" the page above the part below.
+ */
+export function shellGaps(live: Collected, here: Collected, types: ReadonlyMap<string, string>, tolerance = CLOSE_ENOUGH): Offset[] {
+  const read = (page: Collected) => {
+    const top = (index: number) => {
+      let at = index;
+      while ((page.blocks[at]!.parent ?? null) !== null) at = page.blocks[at]!.parent!;
+      return page.blocks[at]!;
+    };
+    // What the shell draws outside the blocks counts too (live's answer shell draws its related pages itself).
+    const drawn = [...page.runs, ...page.images, ...(page.looks ?? [])].filter((item) => !item.part && item.box[2]! > 0 && item.box[3]! > 0);
+    if (drawn.length === 0) return undefined;
+    const first = drawn.reduce((a, b) => (b.box[1]! < a.box[1]! ? b : a));
+    const last = drawn.reduce((a, b) => (b.box[1]! + b.box[3]! > a.box[1]! + a.box[3]! ? b : a));
+    const bottom = last.box[1]! + last.box[3]!;
+    const flow = (page.parts ?? []).filter((part) => !part.name.startsWith("state:") && part.name !== "date-rail" && part.box[3]! > 0);
+    const above = flow.filter((part) => part.box[1]! + part.box[3]! <= first.box[1]! + 1).sort((a, b) => b.box[1]! + b.box[3]! - (a.box[1]! + a.box[3]!))[0];
+    const below = flow.filter((part) => part.box[1]! >= bottom - 1).sort((a, b) => a.box[1]! - b.box[1]!)[0];
+    return {
+      first: first.block === null || first.block === undefined ? "page" : named(top(first.block), types),
+      last: last.block === null || last.block === undefined ? "page" : named(top(last.block), types),
+      above: above && { name: above.name, gap: Math.round(first.box[1]! - (above.box[1]! + above.box[3]!)) },
+      below: below && { name: below.name, gap: Math.round(below.box[1]! - bottom) },
+    };
+  };
+  const [l, h] = [read(live), read(here)];
+  if (!l || !h) return [];
+  const out: Offset[] = [];
+  if (l.above && h.above && l.above.name === h.above.name && Math.abs(h.above.gap - l.above.gap) > tolerance) out.push({ component: h.first, parent: "page", after: `shell:${h.above.name}`, top: h.above.gap - l.above.gap, left: 0 });
+  if (l.below && h.below && l.below.name === h.below.name && Math.abs(h.below.gap - l.below.gap) > tolerance) out.push({ component: `shell:${h.below.name}`, parent: "page", after: h.last, top: h.below.gap - l.below.gap, left: 0 });
   return out;
 }

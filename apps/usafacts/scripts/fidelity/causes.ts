@@ -17,6 +17,9 @@ export interface Cause {
   cause: string;
 }
 
+/** What an entry the list ends with is given where it wasn't looked into (v8.38): an honest remainder, not a reason. */
+export const NOT_LOOKED = "Not looked into.";
+
 export const CAUSES: readonly Cause[] = [
   // Live's content is newer than the export, or chosen otherwise.
   {
@@ -149,6 +152,51 @@ export const CAUSES: readonly Cause[] = [
     paths: ["/articles/state-union-words-facts-data"],
     cause: "Live's trail is a line of the body face holding the mono eyebrow links inline (breadcrumb.tsx), and the two faces' baselines make it 3 to 4 px taller than its 28 px line; this build's trail is that 28 px. Built live's way it came out 4 px short instead on every answer banner (65 differences against this one), so it stays.",
   },
+  // FID-20 and FID-21: where a block's place differs, read at the block whose height differs first ("height"), or at
+  // the entry itself ("offset", "in <parent> after <block>"). A step under 8 px isn't listed (v8.38).
+  { component: "Flourish Embed", kind: "height", cause: "Live's Flourish frames are sized by Flourish's own script once the chart draws; this build draws each at the heights stored for it by width, so a chart taller or shorter on live moves what follows." },
+  { component: "Chart wrapper", kind: "height", paths: ["/articles/how-does-marriage-vary-by-state", "/me"], cause: "The chart holds a Flourish frame, which Flourish's script sizes on live and the stored heights size here." },
+  { component: "between", kind: "height", paths: ["/government-spending"], at: /only here: FlourishLive/, cause: "The page's FlourishLive draws only through Flourish's script on live, which drew nothing in the recording; this build draws its frame at the stored height." },
+  { component: "Datawrapper", kind: "height", cause: "Datawrapper's own script sizes its frame on live once the chart draws; this build draws it at the height the chart's stored embed asks for." },
+  { component: "Datawrapper", kind: "offset", paths: ["/articles/obesity-rate-nearly-triples-united-states-over-last-50-years"], cause: "Live's carousel had moved on a slide when it was read." },
+  { component: "Answer Card", kind: "offset", paths: ["/reports/state-of-the-union-2025"], cause: "Live's carousel had moved on a slide when it was read." },
+  { component: "RelatedPagesByCategory", kind: "height", cause: "The lists are chosen by meaning here and by live's own query there (REL-1): other cards, titles of other lengths." },
+  { component: "RelatedPages", kind: "height", cause: "The lists are chosen by meaning here and by live's own query there (REL-1): other cards, titles of other lengths." },
+  { component: "RelatedPagesBrandArticles", kind: "height", cause: "Live builds the list from its own fetch, newer than the export: other articles, titles of other lengths." },
+  { component: "before", kind: "height", at: /only here: RelatedPagesByCategory; only live: Fragment/, cause: "Live places these related pages through a symbol (other block ids, so they don't pair), and its list comes from its own query (REL-1)." },
+  { component: "between", kind: "height", at: /only here: RelatedPagesByCategory; only live: Fragment/, cause: "Live places these related pages through a symbol (other block ids, so they don't pair), and its list comes from its own query (REL-1)." },
+  { component: "GridItem", kind: "height", at: /only here: RelatedPagesByCategory; only live: Fragment/, cause: "Live places these related pages through a symbol (other block ids, so they don't pair), and its list comes from its own query (REL-1)." },
+  { component: "shell:footer", kind: "offset", paths: ["/elections"], cause: "The page ends in a list chosen by meaning here and by live's query there (REL-1); this build's ends in its See all link." },
+  { component: "shell:footer", kind: "offset", paths: ["/research-and-initiatives/reports/america-in-facts-2025"], cause: "This build ends the page in a related pages list live's query leaves empty (REL-1); live ends in its carousel." },
+  { component: "shell:footer", kind: "offset", paths: ["/just-the-facts"], cause: "The video series is drawn on its ground down to the footer here; its text ends, and the footer starts, where live's do." },
+  { component: "GridItem", kind: "height", at: /only here: PCMEntry/, cause: "Live draws PCMEntry only where PostHog's flag says so (pcm-entry.tsx: nothing unless the flag is off); this build draws it." },
+  { component: "between", kind: "height", at: /only here: PCMEntry/, cause: "Live draws PCMEntry only where PostHog's flag says so (pcm-entry.tsx: nothing unless the flag is off); this build draws it." },
+  { component: "ScrollyTelling", kind: "height", cause: "Live's scrollytelling fault (text drawn over the chart) isn't copied (PROSE-5): this build gives each step its own room." },
+  { component: "before", kind: "height", paths: ["/articles/ask-an-analyst/bls-revisions"], at: /only live: RawHtml/, cause: "Live draws a Typeform survey from its raw HTML; this build doesn't load the outside script (QUIET-2)." },
+  { component: "Group", kind: "height", paths: ["/data-we-depend-on"], at: /only live: RawHtml/, cause: "Live draws a Common Ninja widget from its raw HTML; this build doesn't load the outside script (QUIET-2)." },
+  { component: "PhotoBanner", kind: "height", paths: ["/data-we-depend-on"], cause: "Live's banner holds a Common Ninja widget from raw HTML, which this build doesn't load (QUIET-2)." },
+  { component: "between", kind: "height", paths: ["/articles/how-much-does-the-government-spend-on-medicare"], at: /only live: Missing symbol/, cause: "Live draws a symbol the export doesn't hold; this build keeps a marker that draws nothing on the page." },
+  { component: "Interactive Inflation Calculator", kind: "height", cause: "Live's page is newer than the export: it is built from the date picker and item selector blocks, with charts; this build draws the export's older calculator." },
+  { component: "SpotlightArticle", kind: "height", cause: "Live's spotlights are newer than the export (other copy) and hold Flourish frames, which live's script sizes." },
+  { component: "BasicCard", kind: "height", paths: ["/articles/ask-an-analyst/the-clock-on-congressional-sessions-analyst-notes"], cause: "Live draws 32 px between the card's two paragraphs, which the export stores with nothing between, and live's recorded HTML doesn't hold the card: where it comes from can't be read." },
+  { component: "Image", kind: "height", paths: ["/articles/ask-an-analyst/the-clock-on-congressional-sessions-analyst-notes"], cause: "Builder's image box takes its stored aspect ratio; the import leaves that ratio out (option.dropped.Image), so the picture's box is its own shape." },
+  { component: "AnimatedHeadlineRotation", kind: "height", cause: "The rotating headline was on another word, of another length, when each side was read." },
+  { component: "CustomGuideTile", kind: "height", paths: ["/newsletter-signup"], cause: "Live reads the stored string \"false\" for the grid's sideways phone layout as on (its input's default is the string 'false'), so its tile is 90% wide; this build reads it as it was meant, off." },
+  { component: "RichText", kind: "height", paths: ["/mcp"], cause: "A pasted code block has this build's own look (PROSE-3), with its padding and label, not live's pasted one." },
+  { component: "RichText", kind: "height", paths: ["/claude-connector"], cause: "Text keeps this build's consistent sizes (v8.38, section 2 row 30): live's pasted steps carry inline line heights of their own." },
+  { component: "between", kind: "height", paths: ["/mcp", "/claude-connector"], at: /only here: Box; only live: Fragment/, cause: NOT_LOOKED },
+  { component: "GridItem", kind: "height", paths: ["/claude-connector"], at: /only here: Box; only live: Fragment/, cause: NOT_LOOKED },
+  { component: "between", kind: "height", paths: ["/the-viz-lab"], cause: NOT_LOOKED },
+  { component: "shell:footer", kind: "offset", paths: ["/the-viz-lab"], cause: NOT_LOOKED },
+  { component: "between", kind: "height", paths: ["/research-and-initiatives/reports/america-in-facts-2025"], at: /only here: RelatedPages/, cause: "This build draws a related pages list here that live's query leaves empty (REL-1)." },
+  { component: "between", kind: "height", paths: ["/articles/how-many-americans-have-been-impeached"], cause: NOT_LOOKED },
+  { component: "GridItem", kind: "height", paths: ["/education/school-stats"], cause: NOT_LOOKED },
+  { component: "GridItem", kind: "height", paths: ["/just-the-facts/do-you-qualify/cash"], cause: NOT_LOOKED },
+  { component: "Columns", kind: "height", cause: NOT_LOOKED },
+  { component: "LinkedGuideTile", kind: "offset", paths: ["/economy"], cause: NOT_LOOKED },
+  { component: "LinkedGuideTile", kind: "height", paths: ["/economy"], cause: NOT_LOOKED },
+  { component: "shell:sources", kind: "offset", paths: ["/answers/what-is-the-income-of-a-us-household/county/suffolk-city-va", "/answers/what-is-the-income-of-a-us-household/county/petersburg-city-va", "/answers/what-is-the-income-of-a-us-household/county/williamsburg-city-va"], cause: "Live's answer shell adds its own Keep exploring list on these pages (useRelatedPages, drawn outside the blocks); this build draws the page's blocks only." },
+  { component: "shell:sources", kind: "offset", cause: NOT_LOOKED },
   // Not built.
   {
     component: "AssetList",

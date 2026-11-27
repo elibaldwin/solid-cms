@@ -1,5 +1,5 @@
 import type { Box, Collected, CollectedImage, CollectedLook, CollectedRun } from "./collect";
-import { offsetsInParent, type Offset } from "./offsets";
+import { offsetsInParent, shellGaps, type Offset } from "./offsets";
 
 // FID-3 and FID-4: pairs what the live site drew with what this one drew, and scores each component on type, color,
 // layout and presence. Pure: it reads two collections and says what differs.
@@ -655,7 +655,7 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
     if (!hoverOk) result.mismatches.push({ component, kind: "hover", live: control.hover.join("; ") || "no change", here: other.hover.join("; ") || "no change", text: label });
     if (!focusOk) result.mismatches.push({ component, kind: "focus", live: control.focus.join("; ") || "no change", here: other.focus.join("; ") || "no change", text: label });
   }
-  result.offsets = offsetsInParent(live, here, types);
+  result.offsets = [...shellGaps(live, here, types), ...offsetsInParent(live, here, types)];
   return result;
 }
 
