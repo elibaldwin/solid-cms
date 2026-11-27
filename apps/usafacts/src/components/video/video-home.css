@@ -165,6 +165,11 @@
 .uf-video-series-carousel > .uf-carousel-controls {
   padding-top: var(--spacing-base-L);
 }
+/* At the top, with its heading, the row is live's mb-S row: nothing above it. */
+.uf-video-series-carousel > .uf-carousel-controls:first-child {
+  padding-top: 0;
+  padding-bottom: var(--spacing-S);
+}
 .uf-video-series-grid {
   display: grid;
   margin-inline: calc(-1 * var(--spacing-XXS));

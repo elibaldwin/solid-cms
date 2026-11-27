@@ -628,15 +628,17 @@ span.uf-archive-item .uf-archive-arrow {
   justify-content: space-between;
   gap: var(--spacing-XXS);
   min-height: 4.5rem;
-  margin-top: auto;
   padding: var(--spacing-base-L) var(--spacing-XS) var(--spacing-base-L) var(--spacing-S);
   border-radius: var(--radius-full);
   background: var(--color-background-medium);
 }
+/* As live's (search-card.tsx): the bar follows the text, and its icon is in a px-base-L span. */
 .uf-help-search-bar .uf-btn-icon {
   flex: none;
+  box-sizing: content-box;
   width: var(--spacing-icon-md);
   height: var(--spacing-icon-md);
+  padding-inline: var(--spacing-base-L);
 }
 /* The examples take turns in the bar, fading, as the live one cycles them; with less motion, the first stays. */
 .uf-help-search-examples {

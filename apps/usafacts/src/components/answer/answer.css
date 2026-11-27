@@ -270,8 +270,10 @@
 }
 
 .uf-big-number-grid {
+  /* Live's gap-x-7 (big-number-group.tsx): Tailwind's fixed 1.75rem, as the card lockup's. */
+  --uf-big-number-column-gap: 1.75rem;
   display: grid;
-  gap: var(--spacing-L) var(--spacing-M);
+  gap: var(--spacing-L) var(--uf-big-number-column-gap);
   padding-bottom: var(--spacing-M);
 }
 @media (--breakpoint-md) {

@@ -107,4 +107,8 @@
     margin-top: var(--spacing-M);
     margin-right: calc(var(--spacing-XS) - 2 * var(--spacing-M));
   }
+  /* Live's body under the sheet's head is md:pt-M (rich-text.tsx). */
+  .cms-annotation-badge {
+    margin-top: var(--spacing-M);
+  }
 }

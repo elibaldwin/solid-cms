@@ -192,10 +192,10 @@
 }
 
 /* It fades into white, so its text is drawn for white whatever it is in. */
+/* As live's (peakaboo-collapse.tsx): the button straight under the box. */
 .uf-peek {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-S);
   color: var(--color-primary-on-white);
 }
 .uf-peek-box {

@@ -21,7 +21,7 @@
 :is(.cms-rich-text, .uf-rich-text) :is(h1, h2, h3, h4, h5, h6):is(:has(span[style*="--text-"])) {
   font-size: inherit;
   font-weight: inherit;
-  line-height: inherit;
+  line-height: normal;
   letter-spacing: inherit;
 }
 /*
