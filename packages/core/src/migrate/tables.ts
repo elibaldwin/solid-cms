@@ -15,7 +15,8 @@ export const indexName = (table: string, column: string) => `${table}_${column}_
  * that an import wrote (`origin`). 7 drops that, since an import writes no versions, and adds import provenance. 8 adds
  * the time a scheduled change was claimed, so that one whose publish never finished is tried again. 9 adds a version's
  * kind: a discarded draft, or a draft a restore replaced, is kept as a version too (UNDO-2, UNDO-3). 10 lets a person
- * register a redirect (REDIR-1): to a page or to an address, with who or what made it.
+ * register a redirect (REDIR-1): to a page or to an address, with who or what made it. 11 adds trigram indexes on every
+ * page type's title and path, so the editor's lists find words inside them without reading every page (FILTER-7).
  */
 export function buildTables(models: readonly TableModel[], system: number): Record<string, unknown> {
   if (system < 1) return {};
@@ -147,6 +148,9 @@ export function buildTables(models: readonly TableModel[], system: number): Reco
       primaryKey({ name: pkName(model.table), columns: [table.entryId!, table.stage!] }),
       ...model.columns.filter((col) => col.type === "ref").map((col) => index(indexName(model.table, col.name)).on(table[`f_${col.field}`]!)),
       ...(isPage ? [index(indexName(model.table, "path")).on(table.f_path!)] : []),
+      ...(isPage && system >= 11
+        ? model.columns.filter((col) => (col.field === "title" || col.field === "path") && col.type === "text").map((col) => index(indexName(model.table, `${col.name}_trgm`)).using("gin", table[`f_${col.field}`]!.op("gin_trgm_ops")))
+        : []),
     ]);
   }
   return tables;

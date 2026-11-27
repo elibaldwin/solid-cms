@@ -4,5 +4,6 @@ import m2 from "./0003_import_provenance";
 import m3 from "./0004_schedule_claims";
 import m4 from "./0005_version_kinds";
 import m5 from "./0006_registered_redirects";
+import m6 from "./0007_list_search";
 
-export default [m0, m1, m2, m3, m4, m5];
+export default [m0, m1, m2, m3, m4, m5, m6];

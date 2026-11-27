@@ -1,5 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { PGlite, type Results } from "@electric-sql/pglite";
+import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import type { Db, Queryable, QueryOptions, QueryResult } from "./types";
 
 type PgliteLike = Pick<PGlite, "query">;
@@ -18,7 +19,8 @@ function queryable(target: PgliteLike, generic?: (sql: string, params: unknown[]
 export async function createPgliteDb(dataDir?: string): Promise<Db> {
   // PGlite creates the directory itself, but not its parents.
   if (dataDir) mkdirSync(dataDir, { recursive: true });
-  const pg = await PGlite.create(dataDir);
+  // pg_trgm for the trigram indexes the editor's lists search (FILTER-7).
+  const pg = await PGlite.create(dataDir, { extensions: { pg_trgm } });
   // The settings the server has: compose.yaml's planner cost, so reference lookups go through the primary key, and
   // the adapter's connection settings (see postgres.ts), the page statement's generic plan included (ONE-5).
   await pg.exec("set random_page_cost = 1.1; set jit = off");

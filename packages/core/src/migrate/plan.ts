@@ -138,6 +138,8 @@ export async function planMigration(
   }
   if (destructive.length > 0 && !options.allowDestructive) throw new DestructiveChangeError(destructive);
 
+  // The trigram indexes of version 11 need their operator class (FILTER-7).
+  if (before.system < 11 && current.system >= 11) sql.push("CREATE EXTENSION IF NOT EXISTS pg_trgm");
   const ddl = await generateMigration(
     generateDrizzleJson(buildTables(modelsOf(before), before.system)),
     generateDrizzleJson(buildTables(modelsOf(current), current.system)),
