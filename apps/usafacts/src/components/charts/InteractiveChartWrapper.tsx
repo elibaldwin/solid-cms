@@ -51,7 +51,7 @@ export default function InteractiveChartWrapper(props: Props) {
   const hasText = () => (props.chartText?.content?.length ?? 0) > 0;
   const last = () => shownIds().length - 1;
   return (
-    <figure id={props.id} class="uf-chart uf-icw" data-width={WIDTHS[props.width ?? ""] ?? "normal"}>
+    <figure id={props.id} class="uf-chart uf-icw" data-width={WIDTHS[props.width ?? ""] ?? "normal"} data-kind={picker() ? "picker" : paginated() ? "paginated" : "standard"}>
       <ChartContext
         value={{
           get title() {

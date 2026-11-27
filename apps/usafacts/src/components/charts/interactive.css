@@ -14,9 +14,27 @@
 .uf-icw :is(.uf-chart-head, .uf-chart-foot) {
   margin: 0;
 }
+/* The chart itself is in the grey card (standard-chart.tsx, picker-chart.tsx): py-M and to the screen's edges on a
+   phone; from md rounded, px-L, and p-L all round for a picker. */
+.uf-icw .uf-chart-body {
+  margin-inline: calc(-1 * var(--spacing-XS));
+  padding: var(--spacing-M) var(--spacing-XS);
+  background: var(--color-background-medium);
+}
+.uf-icw[data-kind="picker"] .uf-chart-body {
+  padding-inline: 0;
+}
 @media (--breakpoint-md) {
   .uf-chart.uf-icw {
     padding-inline: 0;
+  }
+  .uf-icw .uf-chart-body {
+    margin-inline: 0;
+    padding-inline: var(--spacing-L);
+    border-radius: var(--radius-sm);
+  }
+  .uf-icw[data-kind="picker"] .uf-chart-body {
+    padding: var(--spacing-L);
   }
 }
 /* An interactive chart's subtitle is in the secondary color, as live's; a plain chart's keeps the text's. */
