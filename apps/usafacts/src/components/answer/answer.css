@@ -326,17 +326,21 @@
 .uf-chart[data-width="full-12"] {
   padding-inline: 0;
 }
-/* Its footer stays inside the page's margins, as live's (chart-footer-wrapper): XS on a phone, mXXL from md, none from xl. */
-.uf-chart[data-width="full-12"] .uf-chart-foot {
+/* Its inner box sits in from the screen's edge (live's px-[7px]; TOK-4: base-L), and its heading and footer inside the
+   page's margins, as live's: XS on a phone, mXXL from md, none from xl. */
+.uf-chart[data-width="full-12"] .uf-chart-inner {
+  padding-inline: var(--spacing-base-L);
+}
+.uf-chart[data-width="full-12"] :is(.uf-chart-head, .uf-chart-foot) {
   padding-inline: var(--spacing-XS);
 }
 @media (--breakpoint-md) {
-  .uf-chart[data-width="full-12"] .uf-chart-foot {
+  .uf-chart[data-width="full-12"] :is(.uf-chart-head, .uf-chart-foot) {
     padding-inline: var(--spacing-mXXL);
   }
 }
 @media (--breakpoint-xl) {
-  .uf-chart[data-width="full-12"] .uf-chart-foot {
+  .uf-chart[data-width="full-12"] :is(.uf-chart-head, .uf-chart-foot) {
     padding-inline: 0;
   }
 }
