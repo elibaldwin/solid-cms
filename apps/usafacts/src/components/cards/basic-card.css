@@ -51,6 +51,10 @@ a.uf-basic-card:focus-visible {
 .uf-basic-card :is(.uf-basic-card-title, .uf-basic-card-description) span[style*="font-size"] {
   display: inline-block;
 }
+/* As live's (.basic-card .rich-text > ul): a list inside a card has its items base-M apart, not XS. */
+.uf-basic-card :is(.uf-basic-card-title, .uf-basic-card-description) > :is(ul, ol) {
+  row-gap: var(--spacing-base-M);
+}
 .uf-basic-card-title {
   color: var(--color-primary-on-white);
 }
