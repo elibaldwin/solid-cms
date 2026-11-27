@@ -139,7 +139,7 @@ M48 (GRID-1 to GRID-6, v8.25 and v8.26, 2026-11-26): one LayoutGrid and GridItem
 - MODEL-4: new in v8.29 (2026-11-26), M48, with MODEL-1 to MODEL-3. The header and footer models fill the layout's regions and aren't types; not started.
 - MODEL-1, MODEL-2, MODEL-3: new in v8.27 (2026-11-26), M48, with its next import. answer-card a field group; banner, search-experience-contact, page-tags and insights-dashboard not imported as types; not started.
 - REDIR-8: new in v8.28 (2026-11-26), M48. Editing an existing redirect; not started.
-- INSERT-1, INSERT-2, INSERT-3, INSERT-4: new in v8.31 (2026-11-26), M48. The Insert panel's groups and icons from the live site, the scale components only on scale templates; not started.
+- INSERT-1, INSERT-2, INSERT-3, INSERT-4, INSERT-5: new in v8.31 (2026-11-26), M48. The Insert panel's groups and icons from the live site, the scale components only on scale templates; not started.
 - PLACES-3, PLACES-5: held by the owner (v8.16). A performance target comes first.
 - AUTHOR-2: the editor is ready on the largest answer page in 499 ms (3,185 places in its picker), against 364 ms with placeholders and the 500-place cap; the article and basic page are as fast. The drawn components and the full picker cost it.
 - PERF-1: answer pages read in 80.6 ms at the median since the picker lists every place (FINDINGS' "The long tail"). An index for list fields, the publish date on each type's table, a total counted only when shown, and the sibling query's per-place lookup are for after v7.
