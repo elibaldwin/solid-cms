@@ -1,6 +1,6 @@
 # Code-First Visual CMS — v9 Requirements: Finding Things in the Editor
 
-Status: draft 0.2 (2026-11-26). Scheduled after v8 (M48, then the side-by-side): the owner, "v9 sounds good; I'll probably think of more editor improvements that can be included so it works to have it as its own requirements doc". This draft collects those ideas as they come. It isn't yet in DOCS-1's list of requirement documents, and nothing here is built. 0.2: the four open questions are answered (section 4).
+Status: draft 0.3 (2026-11-26). Scheduled after v8 (M48, then the side-by-side): the owner, "v9 sounds good; I'll probably think of more editor improvements that can be included so it works to have it as its own requirements doc". This draft collects those ideas as they come. It isn't yet in DOCS-1's list of requirement documents, and nothing here is built. 0.2: the four open questions are answered (section 4). 0.3: seeing what a draft changes (section 3.6, DIFF-1 to DIFF-7).
 
 ---
 
@@ -13,6 +13,7 @@ The owner, on 2026-11-26, after using the admin on the real content (37,000 page
 3. "it would be cool to be able to filter by objects that reference or are referenced by other objects. For example viewing all of the pages relating to a given Question, Source, GeoLocation, etc."
 4. "I'd like filters (along with the existing page type dropdown for the pages section) to be represented via URL query parameters in the editor so that browser back/forward navigation and returning to previous editor URLs that included filters works smoothly."
 5. "I could see refactoring the current 'where used' functionality - instead of linking directly to instances that reference the current object, we could one link for each data model that contains linked instances, and those links would go to the filtered view for that data model showing all the normal columns etc in the editor".
+6. "when working on a draft, it would be great to have some kind of diff view of unpublished changes. The way Builder.io does this is with a basic json code diff. I'm not sure if that is the best representation of a diff for the average user/editor though. I wonder how hard it would be to have a side-by-side diff view, or maybe even a slider view (like you'd see in a photo editor for before/after) to be able to see the page before/after the current edits".
 
 ## 2. What the editor does today (read 2026-11-26)
 
@@ -21,6 +22,7 @@ The owner, on 2026-11-26, after using the admin on the real content (37,000 page
 - **The page list** (`PageList`) loads every page into the browser and filters there by text and by page type. On 37,000 pages that is the whole set on each visit. Its type and search aren't in the address either.
 - **Where used** (`usages` on an entry) lists each entry that refers to this one, by name, with a link to it. An entry used by thousands of pages gets thousands of lines.
 - **References are indexed** (`cms_refs`: source, target, the field's path), typed fields and references inside blocks alike. On the real content the largest sets are answer pages to datasets (124,301), to categories (46,848), to questions (36,148) and to geo locations (36,055).
+- **A draft and the published page are both kept, and both can be drawn:** the public route draws the published one, the editor's preview the draft, and every published version is kept with its date. Blocks carry ids, so a block can be followed from one version to the next. Nothing shows the two together or says what differs.
 
 ---
 
@@ -86,6 +88,19 @@ The owner, on 2026-11-26, after using the admin on the real content (37,000 page
 - **USED-3 (SHOULD): a short list stays inline.** When five or fewer entries refer to it, they are named there as today, since a link to a list of two is a detour.
 
 ---
+
+### 3.6 Seeing what a draft changes (DIFF)
+
+The owner doesn't want the JSON diff Builder shows: it isn't how an editor thinks of a page. Two views answer the question, one in words and one in pictures, and they work together.
+
+- **DIFF-1 (MUST): a list of what changed, in words.** For a page with unpublished changes: each block added, removed, moved or changed, by its name and where it sits, and each of the page's own fields that changed. A changed block names the fields that differ. Text shows the words taken out and put in; an image shows the two pictures; a setting shows the old and new value. No JSON, and no ids.
+- **DIFF-2 (MUST): the two pages side by side.** The published page and the draft, each drawn as the site draws it, at the same width, scrolling together. The blocks that differ are outlined in both, and choosing a line of DIFF-1's list brings that block into view in both.
+- **DIFF-3 (MUST): they stay in step where the page's length changed.** A block added near the top moves everything under it. The two sides are lined up block by block as they scroll, so the same block is level on both sides wherever it has a partner.
+- **DIFF-4 (SHOULD): a slider.** One page with a divider to drag, the published page on one side of it and the draft on the other, as a photo editor shows before and after. It suits a change of look in place. Where a change moves what is under it, the two halves stop lining up below that point, which is why it is offered beside DIFF-2 and not in its place.
+- **DIFF-5 (MUST): entries with no page to draw** (a dataset, a category) get DIFF-1's list alone, as old value and new value by field.
+- **DIFF-6 (MUST): the same for what is edited apart from the page:** the header and footer regions, and fragments.
+- **DIFF-7 (SHOULD): any two versions,** not only the draft against what is published: "what changed in the version published on the 12th". And the list shown again when publishing, so a person sees what is about to go out.
+- Reached from the draft's status in the page editor ("Published · unpublished changes"), which is where the question arises.
 
 ## 4. Owner decisions (2026-11-26)
 
