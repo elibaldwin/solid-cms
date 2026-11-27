@@ -50,7 +50,7 @@ export default function RelatedPagesBrandArticles(props: {
       when={filtered() && row().length > 0}
       fallback={
         <Show when={isEditing()}>
-          <p id={props.id} class="uf-note">
+          <p id={props.id} class="uf-note body-sm">
             Choose an audience or a category for the brand content to list.
           </p>
         </Show>

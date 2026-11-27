@@ -42,7 +42,7 @@ export default function ManualRelatedCards(props: { title?: string; description?
             </Show>
           </div>
         </Show>
-        <Show when={cards().length > 0} fallback={<p class="uf-note">Add the addresses of the pages to show.</p>}>
+        <Show when={cards().length > 0} fallback={<p class="uf-note body-sm">Add the addresses of the pages to show.</p>}>
           <PageCards cards={cards()} tile="ArticleCard" />
         </Show>
         {props.children}

@@ -22,11 +22,11 @@ export default function ArticleListing(props: { title?: string; subtitle?: strin
           {props.title}
         </h3>
         <Show when={props.subtitle?.trim()}>
-          <p class="uf-listing-subtitle" data-cms-edit={editable("subtitle")}>
+          <p class="uf-listing-subtitle body-md" data-cms-edit={editable("subtitle")}>
             {props.subtitle}
           </p>
         </Show>
-        <Show when={listingDate(props.date)}>{(date) => <p class="uf-listing-date">{date()}</p>}</Show>
+        <Show when={listingDate(props.date)}>{(date) => <p class="uf-listing-date body-sm">{date()}</p>}</Show>
       </div>
       <span class="uf-listing-arrow" aria-hidden="true">
         <Icon name="arrow-right-16" class="uf-btn-icon" />

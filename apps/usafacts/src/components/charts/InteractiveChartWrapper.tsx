@@ -104,7 +104,7 @@ export default function InteractiveChartWrapper(props: Props) {
                 <button type="button" class="uf-icw-step" data-look="back" disabled={page() === 0} onClick={() => setPage((at) => Math.max(0, at - 1))}>
                   Back
                 </button>
-                <div class="uf-icw-words" aria-live="polite">
+                <div class="uf-icw-words body-sm" aria-live="polite">
                   <For each={shownIds()}>{(_, at) => <p data-current={at() === page() ? "" : undefined}>{props.paginatorItems?.[at()]?.description}</p>}</For>
                 </div>
                 <Show

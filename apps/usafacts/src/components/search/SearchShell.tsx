@@ -27,7 +27,7 @@ export default function SearchShell(props: { fields: Record<string, unknown>; qu
   return (
     <article class="uf-search-page">
       <LayoutGrid class="uf-search-layout" gridClass="uf-search-grid">
-        <form class="uf-search-form" action="/search" method="get" role="search" {...part("search-form")}>
+        <form class="uf-search-form body-lg" action="/search" method="get" role="search" {...part("search-form")}>
           <input id="search-field" class="uf-search-input" name="query" type="text" aria-label="Search USAFacts content" placeholder="Ask a question or search" enterkeyhint="go" value={query()} autofocus={!query()} />
           <button type="submit" class="uf-search-submit" aria-label="Submit search">
             <Icon name="search" />
@@ -42,7 +42,7 @@ export default function SearchShell(props: { fields: Record<string, unknown>; qu
               when={results().length > 0}
               fallback={
                 <div class="uf-search-none">
-                  <h2 class="uf-search-heading">No results found</h2>
+                  <h2 class="uf-search-heading display-3">No results found</h2>
                   <Show when={terms().length > 0}>
                     <div class="uf-search-suggested">
                       <h3>Recommended searches</h3>
@@ -60,7 +60,7 @@ export default function SearchShell(props: { fields: Record<string, unknown>; qu
                 </div>
               }
             >
-              <h2 class="uf-search-heading">Search results</h2>
+              <h2 class="uf-search-heading display-3">Search results</h2>
               <PageCards cards={results()} tile="Standard" dated />
             </Show>
           </div>

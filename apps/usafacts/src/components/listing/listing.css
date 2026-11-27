@@ -31,17 +31,11 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
   overflow-wrap: anywhere;
 }
 .uf-listing-date {
   margin: 0;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
 }
 .uf-listing-arrow {
   display: flex;
@@ -109,10 +103,7 @@
   border-radius: var(--radius-full);
   background: var(--color-background-medium);
   color: var(--palette-black);
-  font-size: var(--type-cta-text-font-size);
-  font-weight: var(--type-cta-text-font-weight);
   /* Live's pill carries cta-text after its button class: 150%. */
-  line-height: var(--type-cta-text-line-height);
   transition: background-color 0.15s, color 0.15s;
 }
 .uf-asset-list-thumb:is(:hover, :focus-visible) .uf-asset-list-watch {
@@ -121,10 +112,6 @@
 }
 .uf-asset-list-title {
   margin: 0;
-  font-size: var(--type-display-3-font-size);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
-  letter-spacing: var(--type-display-3-letter-spacing);
 }
 .uf-asset-list-title a {
   color: var(--palette-black);
@@ -194,10 +181,6 @@
   display: block;
   padding: var(--spacing-XXS) var(--spacing-XS);
   color: var(--palette-black);
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
-  letter-spacing: var(--type-body-md-letter-spacing);
   text-decoration: none;
   white-space: nowrap;
 }

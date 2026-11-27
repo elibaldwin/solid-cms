@@ -63,7 +63,7 @@ export default function RelatedPagesByCategory(props: {
       when={props.category && cards().length > 0}
       fallback={
         <Show when={isEditing()}>
-          <p id={props.id} class="uf-note">
+          <p id={props.id} class="uf-note body-sm">
             {props.category ? "No pages in this category match yet." : "Choose a category to list its pages."}
           </p>
         </Show>

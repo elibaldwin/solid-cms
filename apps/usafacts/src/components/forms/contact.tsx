@@ -24,11 +24,11 @@ function Field(props: { label: string; prop?: string; name: string; type?: strin
     <label class="uf-field">
       <Show
         when={props.long}
-        fallback={<input class="uf-field-control" type={props.type ?? "text"} name={props.name} autocomplete={props.autocomplete} required={props.required} placeholder=" " />}
+        fallback={<input class="uf-field-control body-md" type={props.type ?? "text"} name={props.name} autocomplete={props.autocomplete} required={props.required} placeholder=" " />}
       >
-        <textarea class="uf-field-control" name={props.name} required={props.required} rows={3} placeholder=" " />
+        <textarea class="uf-field-control body-md" name={props.name} required={props.required} rows={3} placeholder=" " />
       </Show>
-      <span class="uf-field-label" data-cms-edit={props.prop ? editable(props.prop) : undefined}>
+      <span class="uf-field-label body-sm" data-cms-edit={props.prop ? editable(props.prop) : undefined}>
         {props.label}
       </span>
     </label>
@@ -47,11 +47,11 @@ export function ContactView(props: ContactProps & { layout: "basic" | "article" 
     <LayoutGrid as="section" id={props.id} class={["uf-contact", props.class]} data-background={props.background === "grey" || props.background === "magenta" ? props.background : undefined} data-layout={props.layout}>
       <div class="uf-contact-inner">
         <div class="uf-contact-text">
-          <h2 class="uf-contact-headline" data-cms-edit={editable("headline")}>
+          <h2 class="uf-contact-headline display-2" data-cms-edit={editable("headline")}>
             {props.headline?.trim() || "Contact us"}
           </h2>
           <Show when={props.description?.trim()}>
-            <p class="uf-contact-description" data-cms-edit={editable("description")}>
+            <p class="uf-contact-description body-md" data-cms-edit={editable("description")}>
               {props.description!.trim()}
             </p>
           </Show>
@@ -76,7 +76,7 @@ export function ContactView(props: ContactProps & { layout: "basic" | "article" 
             <button type="submit" class="uf-btn uf-btn-cta" data-look={props.background === "magenta" ? "white-on-brand" : "primary"}>
               <span data-cms-edit={editable("buttonText")}>{props.buttonText?.trim() || "Send"}</span>
             </button>
-            <p class="uf-contact-off" role="status">
+            <p class="uf-contact-off body-sm" role="status">
               {sent() ? CONTACT_OFF : ""}
             </p>
           </div>

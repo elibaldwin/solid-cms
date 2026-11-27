@@ -18,7 +18,7 @@ export default function RecentArticles(props: { buttonText?: string; categories?
       when={cards().length > 0}
       fallback={
         <Show when={isEditing()}>
-          <p id={props.id} class="uf-note">
+          <p id={props.id} class="uf-note body-sm">
             Choose a category to list its newest articles.
           </p>
         </Show>

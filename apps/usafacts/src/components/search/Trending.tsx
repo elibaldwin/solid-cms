@@ -20,7 +20,7 @@ export function exampleTerms(examples: unknown): string[] {
 export function Trending(props: { terms: readonly string[]; wide?: boolean }) {
   return (
     <section class="uf-trending" data-wide={props.wide ? "" : undefined} aria-label="Trending" {...part("trending")}>
-      <h2 class="uf-trending-heading">
+      <h2 class="uf-trending-heading headlines-s md:body-sm">
         <Icon name="trending-16" />
         Trending
       </h2>
@@ -30,10 +30,10 @@ export function Trending(props: { terms: readonly string[]; wide?: boolean }) {
             <li class="uf-trending-item">
               <a href={searchHref(term)}>
                 <span class="uf-trending-text">
-                  <span class="uf-trending-rank" aria-hidden="true">
+                  <span class="uf-trending-rank headlines-s" aria-hidden="true">
                     {at() + 1}
                   </span>
-                  <h3 class="uf-trending-title">{term}</h3>
+                  <h3 class="uf-trending-title body-md">{term}</h3>
                 </span>
                 <span class="uf-trending-arrow" aria-hidden="true">
                   <Icon name="arrow-right-full" />

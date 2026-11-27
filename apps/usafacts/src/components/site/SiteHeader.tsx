@@ -38,7 +38,7 @@ function AskTheData(props: { id: string }) {
       <button type="button" class="uf-ask-data" command="show-popover" commandfor={props.id}>
         Ask the data
       </button>
-      <p class="uf-signup-note" id={props.id} popover="auto" role="status">
+      <p class="uf-signup-note body-md" id={props.id} popover="auto" role="status">
         Ask the data isn't available in this demo.
       </p>
     </>
@@ -151,7 +151,7 @@ export default function SiteHeader(props: SiteHeaderProps) {
             <div class="uf-subscribe-body">
               <Icon name="letter-80" class="uf-subscribe-letter" />
               <Show when={props.newsletterText}>
-                <h3 class="uf-subscribe-title">{props.newsletterText}</h3>
+                <h3 class="uf-subscribe-title display-2">{props.newsletterText}</h3>
               </Show>
               <Show when={props.newsletterSecondaryText}>
                 <div class="uf-rich-text uf-subscribe-text">
@@ -182,13 +182,13 @@ export default function SiteHeader(props: SiteHeaderProps) {
             </button>
           </div>
           <nav class="uf-menu-body" aria-label="Menu">
-            <h4 class="uf-menu-title" id="uf-menu-title">
+            <h4 class="uf-menu-title display-3" id="uf-menu-title">
               {props.mobileTopicsTitle || "Menu"}
             </h4>
             <For each={linksOf(props.mobileTopics)}>
               {(link) => (
                 <>
-                  <a class="uf-menu-topic" href={publicHref(link.url)}>
+                  <a class="uf-menu-topic body-lg" href={publicHref(link.url)}>
                     {link.title}
                   </a>
                   <hr />
@@ -199,11 +199,11 @@ export default function SiteHeader(props: SiteHeaderProps) {
               {(link, at) => (
                 <>
                   <Show when={at() === linksOf(props.mobileMore).length - 1}>
-                    <div class="uf-menu-link">
+                    <div class="uf-menu-link display-3">
                       <AskTheData id="uf-ask-note-phone" />
                     </div>
                   </Show>
-                  <a class="uf-menu-link" href={publicHref(link.url)}>
+                  <a class="uf-menu-link display-3" href={publicHref(link.url)}>
                     {link.title}
                   </a>
                 </>

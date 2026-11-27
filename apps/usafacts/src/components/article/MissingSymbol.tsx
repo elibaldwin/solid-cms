@@ -8,7 +8,7 @@ import { Show } from "solid-js";
 export default function MissingSymbol(props: { symbol?: string; id?: string; class?: string }) {
   return (
     <Show when={isEditing()}>
-      <p id={props.id} class={["uf-note", props.class]}>
+      <p id={props.id} class={["uf-note body-sm", props.class]}>
         A symbol the import didn't have{props.symbol ? ` (${props.symbol})` : ""}. Nothing shows here on the page.
       </p>
     </Show>

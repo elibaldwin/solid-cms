@@ -12,7 +12,7 @@ export default function BrandRefreshWrapper(props: { showWithBrandRefresh?: bool
   return (
     <>
       <Show when={isEditing() && (!shown() || inside.toArray().length === 0)}>
-        <p id={props.id} class={["uf-note", props.class]}>
+        <p id={props.id} class={["uf-note body-sm", props.class]}>
           {shown() ? "Add blocks to this wrapper: they show on the page." : "This wrapper's blocks were for the old design, so they don't show on the page."}
         </p>
       </Show>

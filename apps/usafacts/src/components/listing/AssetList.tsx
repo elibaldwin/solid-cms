@@ -77,7 +77,7 @@ export default function AssetList(props: Props) {
   return (
     <div id={props.id} class={["uf-asset-list", props.class]} data-top={props.showTopDivider ? "" : undefined} data-bottom={props.showDivider !== false ? "" : undefined}>
       <div class="uf-asset-list-body">
-        <h3 class="uf-asset-list-title">
+        <h3 class="uf-asset-list-title display-3">
           <Show
             when={titleHref()}
             fallback={
@@ -110,7 +110,7 @@ export default function AssetList(props: Props) {
                       <For each={button.options}>
                         {(option) => (
                           <li>
-                            <AssetLink option={option} class="uf-asset-menu-item" />
+                            <AssetLink option={option} class="uf-asset-menu-item body-md" />
                           </li>
                         )}
                       </For>
@@ -135,7 +135,7 @@ export default function AssetList(props: Props) {
             <a class="uf-asset-list-thumb" href={publicHref(href())} aria-label={props.title?.trim() || "Watch"}>
               <Image asset={still()} alt="" sizes="190px" />
               <Show when={props.showWatchButton !== false}>
-                <span class="uf-asset-list-watch" aria-hidden="true">
+                <span class="uf-asset-list-watch cta-text" aria-hidden="true">
                   {props.watchButtonLabel?.trim() || "Watch"}
                   <Icon name="arrow-up-right-full" class="uf-btn-icon" />
                 </span>

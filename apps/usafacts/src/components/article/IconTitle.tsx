@@ -77,7 +77,7 @@ export default function IconTitle(props: {
   return (
     <div
       id={props.id}
-      class={["uf-icon-title", props.class]}
+      class={["uf-icon-title body-md", props.class]}
       data-style={(() => {
         const size = sizeOf(props.text as TextNode | undefined);
         return size ? (SIZE_STYLE[size] ?? size) : styleOf(props.text);

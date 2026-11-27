@@ -40,7 +40,7 @@ export default function PublishedDate(props: { published?: unknown; updated?: un
       <span class="uf-published-icon" aria-hidden="true">
         <Icon name="published" />
       </span>
-      <div class="uf-published-text">
+      <div class="uf-published-text body-sm">
         <span class="uf-published-date">{publishedText(props.published, props.updated)}</span>
         <span class="uf-published-by" {...part("byline")}>
           <Switch

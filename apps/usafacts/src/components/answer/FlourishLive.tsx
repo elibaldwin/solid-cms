@@ -138,7 +138,7 @@ export default function FlourishLive(props: {
               when={!props.card}
               fallback={<Show when={props.card?.image}>{(image) => <img src={image()} alt={props.card?.alt ?? ""} width="298" height="239" loading="lazy" />}</Show>}
             >
-              <Show when={chart.image?.url} fallback={<Show when={rows()} fallback={<p class="uf-note">This chart isn't available here.</p>}>{table(chart.title ?? "Chart data", false)}</Show>}>
+              <Show when={chart.image?.url} fallback={<Show when={rows()} fallback={<p class="uf-note body-sm">This chart isn't available here.</p>}>{table(chart.title ?? "Chart data", false)}</Show>}>
                 <Image asset={chart.image} alt={chart.title ?? ""} class="uf-chart-image" />
               </Show>
             </Show>

@@ -92,7 +92,7 @@ export default function Table(props: { tableContent?: unknown; maxRows?: number;
       when={content()?.title?.trim() && tabs().length > 0}
       fallback={
         <Show when={isEditing()}>
-          <p id={props.id} class="uf-note">This table needs a title and at least one tab with rows.</p>
+          <p id={props.id} class="uf-note body-sm">This table needs a title and at least one tab with rows.</p>
         </Show>
       }
     >

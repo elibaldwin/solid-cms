@@ -93,9 +93,6 @@ a {
 }
 .uf-note {
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
 }
 /* The site's primary button (the live .button and .button-primary): magenta, radius lg, cta-text at the button's line height. */
 .uf-button {

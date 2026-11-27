@@ -10,10 +10,6 @@
 .uf-calc-title {
   margin: 0;
   text-align: center;
-  font-size: var(--type-display-2-font-size);
-  font-weight: var(--type-display-2-font-weight);
-  line-height: var(--type-display-2-line-height);
-  letter-spacing: var(--type-display-2-letter-spacing);
 }
 .uf-calc-form {
   display: flex;
@@ -26,9 +22,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-base-L);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
 }
 .uf-calc-date {
   display: flex;
@@ -64,10 +57,6 @@
   margin: 0 auto;
   text-align: center;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-lg-font-size);
-  font-weight: var(--type-body-lg-font-weight);
-  letter-spacing: var(--type-body-lg-letter-spacing);
-  line-height: var(--type-body-lg-line-height);
 }
 @media (--breakpoint-md) {
   .uf-calc {

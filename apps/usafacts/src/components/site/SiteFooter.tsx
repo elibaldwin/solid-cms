@@ -30,7 +30,7 @@ export default function SiteFooter(props: SiteFooterProps) {
       <LayoutGrid>
         <GridItem as="section" class="uf-footer-lead">
           <Icon name="usafacts-logo" class="uf-footer-logo" />
-          <h2 class="uf-footer-statement">{props.statement}</h2>
+          <h2 class="uf-footer-statement display-2">{props.statement}</h2>
           <Show when={props.button?.title && props.button.url}>
             <a class="uf-button" href={publicHref(props.button!.url)}>
               {props.button!.title}
@@ -38,7 +38,7 @@ export default function SiteFooter(props: SiteFooterProps) {
           </Show>
         </GridItem>
       </LayoutGrid>
-      <LayoutGrid class="uf-footer-bottom" gridClass="uf-footer-grid">
+      <LayoutGrid class="uf-footer-bottom" gridClass="uf-footer-grid body-sm">
         <GridItem as="section" class="uf-footer-subscribe" tablet={{ col: "1 / 4" }} desktop={{ col: "1 / 5" }} aria-labelledby="uf-footer-subscribe">
           <h3 id="uf-footer-subscribe">Subscribe</h3>
           <p>{props.newsletterText}</p>
@@ -99,7 +99,7 @@ export default function SiteFooter(props: SiteFooterProps) {
           <button type="button" class="uf-footer-consent" command="show-popover" commandfor="uf-footer-consent-note">
             Consent Preferences
           </button>
-          <p class="uf-signup-note" id="uf-footer-consent-note" popover="auto" role="status">
+          <p class="uf-signup-note body-md" id="uf-footer-consent-note" popover="auto" role="status">
             This demo doesn't set cookies, so there's nothing to choose.
           </p>
         </GridItem>

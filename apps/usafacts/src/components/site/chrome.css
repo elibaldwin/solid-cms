@@ -253,20 +253,10 @@ html:has(.uf-viz-banner[data-grey]) .uf-header:not([data-viz-away]) {
 .uf-footer-statement {
   max-width: 66rem;
   margin: 0 0 var(--spacing-L);
-  font-size: var(--type-display-2-font-size);
-  font-weight: var(--type-display-2-font-weight);
-  line-height: var(--type-display-2-line-height);
-  letter-spacing: var(--type-display-2-letter-spacing);
   text-wrap: pretty;
 }
 .uf-footer-bottom {
   padding-block: var(--spacing-mXL) var(--spacing-L);
-}
-/* No row gap: each part keeps the live margins of its own (footer.tsx). */
-.uf-footer-grid {
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
 }
 .uf-footer-grid h3 {
   margin: 0 0 var(--spacing-S);
@@ -309,10 +299,6 @@ html:has(.uf-viz-banner[data-grey]) .uf-header:not([data-viz-away]) {
 }
 .uf-subscribe-title {
   margin: var(--spacing-M) 0 0;
-  font-size: var(--type-display-2-font-size);
-  font-weight: var(--type-display-2-font-weight);
-  line-height: var(--type-display-2-line-height);
-  letter-spacing: var(--type-display-2-letter-spacing);
 }
 .uf-subscribe-text {
   margin-top: var(--spacing-S);
@@ -361,9 +347,6 @@ html:has(.uf-viz-banner[data-grey]) .uf-header:not([data-viz-away]) {
   background: var(--color-background-light);
   color: var(--color-primary-on-white);
   box-shadow: var(--shadow-app);
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
 }
 .uf-footer .uf-note {
   color: var(--color-secondary-on-dark);
@@ -472,10 +455,6 @@ html:has(.uf-viz-banner[data-grey]) .uf-header:not([data-viz-away]) {
   margin: 0;
   padding-bottom: var(--spacing-S);
   border-bottom: 1px solid var(--color-hairline-on-white);
-  font-size: var(--type-display-3-font-size);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
-  letter-spacing: var(--type-display-3-letter-spacing);
 }
 .uf-menu-body hr {
   width: 100%;
@@ -487,19 +466,11 @@ html:has(.uf-viz-banner[data-grey]) .uf-header:not([data-viz-away]) {
   padding: var(--spacing-XXS) 0;
   color: var(--color-primary-on-white);
   text-decoration: none;
-  font-size: var(--type-body-lg-font-size);
-  font-weight: var(--type-body-lg-font-weight);
-  line-height: var(--type-body-lg-line-height);
-  letter-spacing: var(--type-body-lg-letter-spacing);
 }
 .uf-menu-link {
   margin-top: var(--spacing-M);
   color: var(--color-primary-on-white);
   text-decoration: none;
-  font-size: var(--type-display-3-font-size);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
-  letter-spacing: var(--type-display-3-letter-spacing);
 }
 .uf-menu-sheet :is(.uf-menu-topic, .uf-menu-link, .uf-ask-data):is(:hover, :focus-visible) {
   color: var(--color-text-highlight);

@@ -14,7 +14,7 @@ export default function HighlightQuote(props: { quote?: string; color?: { "500"?
     <figure id={props.id} class={["uf-quote", props.class]} data-scale={scale()}>
       <Icon name="logo-crop" class="uf-quote-mark" />
       <blockquote>
-        <p class="uf-quote-text" data-cms-edit={editable("quote")}>
+        <p class="uf-quote-text display-2" data-cms-edit={editable("quote")}>
           {props.quote}
         </p>
       </blockquote>

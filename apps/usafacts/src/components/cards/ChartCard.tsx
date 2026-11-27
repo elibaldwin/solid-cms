@@ -11,7 +11,7 @@ export default function ChartCard(props: { id?: string; class?: string; children
   return (
     <div id={props.id} class={["uf-chart-card-old", props.class]}>
       <Show when={inside.toArray().length === 0 && isEditing()}>
-        <p class="uf-note">Only the blocks inside a chart card show on the page. Add an image or a chart to it.</p>
+        <p class="uf-note body-sm">Only the blocks inside a chart card show on the page. Add an image or a chart to it.</p>
       </Show>
       {inside()}
     </div>

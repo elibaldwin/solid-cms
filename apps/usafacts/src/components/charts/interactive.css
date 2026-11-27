@@ -24,9 +24,6 @@
 .uf-icw-words {
   flex: 1;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
 }
 .uf-icw-words p {
   margin: 0;

@@ -66,7 +66,7 @@ export default function TagIndexShell(props: { fields: Record<string, unknown>; 
           </p>
         </header>
         <div class="uf-tag-index-list">
-          <Show when={cards().length > 0} fallback={<p class="uf-note">No pages have this tag yet.</p>}>
+          <Show when={cards().length > 0} fallback={<p class="uf-note body-sm">No pages have this tag yet.</p>}>
             <PageCards cards={cards()} tile="Standard" />
           </Show>
           <Show when={pages() > 1}>

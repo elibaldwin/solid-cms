@@ -107,26 +107,26 @@ export default function InflationCalculator(props: { title?: string; submitButto
   );
   return (
     <section id={props.id} class="uf-calc" aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`} class="uf-calc-title" data-cms-edit={editable("title")}>
+      <h2 id={`${id}-title`} class="uf-calc-title display-2" data-cms-edit={editable("title")}>
         {props.title || "Inflation Calculator"}
       </h2>
-      <Show when={chosen()} fallback={<p class="uf-note">The price data isn't available.</p>}>
+      <Show when={chosen()} fallback={<p class="uf-note body-sm">The price data isn't available.</p>}>
         {(at) => (
           <>
             <form class="uf-calc-form" method="get">
-              <label class="uf-calc-field">
+              <label class="uf-calc-field body-sm">
                 <span>Amount in dollars</span>
                 <input type="number" name="amount" min="0.01" step="0.01" value={at().amount} required />
               </label>
-              <span class="uf-calc-field">
+              <span class="uf-calc-field body-sm">
                 <span>From</span>
                 {dateSelect("from", at().start)}
               </span>
-              <span class="uf-calc-field">
+              <span class="uf-calc-field body-sm">
                 <span>To</span>
                 {dateSelect("to", at().end)}
               </span>
-              <label class="uf-calc-field">
+              <label class="uf-calc-field body-sm">
                 <span>Compare with the price of</span>
                 <select name="item">
                   <option value="">Nothing else</option>
@@ -147,12 +147,12 @@ export default function InflationCalculator(props: { title?: string; submitButto
               <BigNumber context="The original value of" {...bigMoney(at().amount)} sentence={`in ${monthName(at().start.month)} ${at().start.year}`} />
               <BigNumber context="is worth" {...bigMoney(value()!)} sentence={`in ${monthName(at().end.month)} ${at().end.year}`} />
             </div>
-            <p class="uf-calc-summary">
+            <p class="uf-calc-summary body-lg">
               ${money(at().amount)} in {monthName(at().start.month)} {at().start.year} buys what ${money(value()!)} buys in {monthName(at().end.month)} {at().end.year}: prices changed by {change(at().start.cpiValue!, at().end.cpiValue!)}.
             </p>
             <Show when={item()}>
               {(compared) => (
-                <p class="uf-calc-summary">
+                <p class="uf-calc-summary body-lg">
                   <Show when={compared().change} fallback={`There's no price for ${compared().name} in both of those months.`}>
                     The price of {compared().name} changed by {compared().change} over the same months.
                   </Show>

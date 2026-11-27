@@ -77,7 +77,7 @@ export default function AnalyticsVideo(props: { url?: string; title?: string; th
         </Show>
       </div>
       <Show when={!src()}>
-        <p class="uf-note">This video isn't available here.</p>
+        <p class="uf-note body-sm">This video isn't available here.</p>
       </Show>
       <Show when={!inline()}>
         <dialog

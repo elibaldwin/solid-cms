@@ -23,10 +23,6 @@
   border-radius: var(--radius-lg);
   background: var(--color-background-medium);
   transition: border-color 0.15s;
-  font-size: var(--type-body-lg-font-size);
-  font-weight: var(--type-body-lg-font-weight);
-  line-height: var(--type-body-lg-line-height);
-  letter-spacing: var(--type-body-lg-letter-spacing);
 }
 .uf-search-form:is(:hover, :focus-within) {
   border-color: var(--palette-grey-500);
@@ -79,9 +75,6 @@
   gap: var(--spacing-base-M);
   margin: 0;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-headlines-s-font-size);
-  font-weight: var(--type-headlines-s-font-weight);
-  line-height: var(--type-headlines-s-line-height);
 }
 .uf-trending-heading svg {
   width: var(--spacing-XXS);
@@ -120,16 +113,10 @@
 .uf-trending-rank {
   display: none;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-headlines-s-font-size);
-  font-weight: var(--type-headlines-s-font-weight);
-  line-height: var(--type-headlines-s-line-height);
 }
 .uf-trending-title {
   margin: 0;
   color: var(--color-primary-on-white);
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
 }
 .uf-trending-arrow {
   display: none;
@@ -153,10 +140,6 @@
 }
 .uf-search-heading {
   margin: 0;
-  font-size: var(--type-display-3-font-size);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
-  letter-spacing: var(--type-display-3-letter-spacing);
 }
 .uf-search-none {
   display: flex;
@@ -201,9 +184,6 @@
   }
   .uf-trending-heading {
     color: var(--color-primary-on-white);
-    font-size: var(--type-body-sm-font-size);
-    font-weight: var(--type-body-sm-font-weight);
-    line-height: var(--type-body-sm-line-height);
   }
   .uf-trending-list {
     display: grid;
@@ -301,9 +281,6 @@
   background: none;
   color: var(--color-primary-on-white);
   font: inherit;
-  font-size: var(--type-headlines-s-font-size);
-  font-weight: var(--type-headlines-s-font-weight);
-  line-height: var(--type-headlines-s-line-height);
   text-align: center;
   cursor: pointer;
 }
@@ -325,9 +302,6 @@
   background: transparent;
   color: var(--color-primary-on-white);
   font: inherit;
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
   outline: none;
 }
 .uf-search-dialog-input::placeholder {
@@ -389,10 +363,8 @@
     box-shadow: var(--shadow-app);
   }
   .uf-search-dialog-input {
-    font-size: var(--type-body-lg-font-size);
     font-weight: 400;
     line-height: 150%;
-    letter-spacing: var(--type-body-lg-letter-spacing);
   }
   .uf-search-dialog-input::placeholder {
     color: var(--palette-grey-700);

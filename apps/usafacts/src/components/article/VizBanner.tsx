@@ -31,7 +31,7 @@ export default function VizBanner(props: { title: string; description?: string; 
             {props.title}
           </h1>
           <Show when={props.description}>
-            <p class="uf-viz-banner-summary" data-cms-edit={editable("description")}>
+            <p class="uf-viz-banner-summary display-3" data-cms-edit={editable("description")}>
               {props.description}
             </p>
           </Show>

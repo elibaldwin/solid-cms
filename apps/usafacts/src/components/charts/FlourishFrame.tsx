@@ -27,7 +27,7 @@ export default function FlourishFrame(props: { flourishId?: unknown; type?: unkn
       </Show>
       <NoHydration>
         <div class="uf-embed-fallback">
-          <Show when={chart.image?.url} fallback={<p class="uf-note">This chart isn't available here.</p>}>
+          <Show when={chart.image?.url} fallback={<p class="uf-note body-sm">This chart isn't available here.</p>}>
             <Image asset={chart.image} alt={chart.title ?? ""} class="uf-chart-image" />
           </Show>
         </div>

@@ -6,17 +6,10 @@
 }
 .uf-quiz-link {
   color: var(--color-text-highlight);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
 }
 .uf-quiz-question {
   margin-top: var(--spacing-base-L);
   color: var(--color-primary-on-white);
-  font-size: var(--type-display-3-font-size);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
-  letter-spacing: var(--type-display-3-letter-spacing);
 }
 .uf-quiz-question * {
   color: var(--color-primary-on-white);
@@ -36,9 +29,6 @@
   padding: var(--spacing-M) 0;
   border-top: 1px solid var(--color-hairline-on-grey);
   cursor: pointer;
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
 }
 .uf-quiz-option input {
   flex: none;

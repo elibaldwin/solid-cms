@@ -8,9 +8,6 @@
 .uf-nl-title {
   margin: 0;
   color: var(--color-primary-on-white);
-  font-size: var(--type-headlines-md-font-size);
-  font-weight: var(--type-headlines-md-font-weight);
-  line-height: var(--type-headlines-md-line-height);
 }
 .uf-nl-badge {
   display: inline-flex;
@@ -38,9 +35,6 @@
 .uf-nl-description {
   margin: 0;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
 }
 .uf-nl-letter {
   display: block;
@@ -123,9 +117,6 @@
 .uf-signup-off {
   margin: var(--spacing-base-L) 0 0;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
 }
 .uf-signup-off:empty {
   margin: 0;
@@ -202,10 +193,6 @@
   font-family: inherit;
   text-align: left;
   cursor: pointer;
-  font-size: var(--type-body-bold-lg-font-size);
-  letter-spacing: var(--type-body-bold-lg-letter-spacing);
-  font-weight: var(--type-body-bold-lg-font-weight);
-  line-height: var(--type-body-bold-lg-line-height);
 }
 .uf-nl-trigger-row {
   display: flex;
@@ -284,10 +271,6 @@
 .uf-nl-panel-text {
   margin: 0;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-lg-font-size);
-  letter-spacing: var(--type-body-lg-letter-spacing);
-  font-weight: var(--type-body-lg-font-weight);
-  line-height: var(--type-body-lg-line-height);
 }
 .uf-subscribe-text.uf-nl-panel-text {
   margin-top: var(--spacing-S);
@@ -329,18 +312,10 @@
 }
 .uf-nl-highlight-title {
   margin: 0;
-  font-size: var(--type-display-2-font-size);
-  letter-spacing: var(--type-display-2-letter-spacing);
-  font-weight: var(--type-display-2-font-weight);
-  line-height: var(--type-display-2-line-height);
 }
 .uf-nl-highlight-description {
   margin: 0;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-lg-font-size);
-  letter-spacing: var(--type-body-lg-letter-spacing);
-  font-weight: var(--type-body-lg-font-weight);
-  line-height: var(--type-body-lg-line-height);
 }
 @media (--breakpoint-md) {
   /* As live's, at most 753 px wide from md, and as wide as it is let from lg. */
@@ -417,10 +392,6 @@
 }
 .uf-nl-basic-title {
   margin: 0;
-  font-size: var(--type-display-4-font-size);
-  letter-spacing: var(--type-display-4-letter-spacing);
-  font-weight: var(--type-display-4-font-weight);
-  line-height: var(--type-display-4-line-height);
 }
 @media (--breakpoint-md) {
   .uf-nl-basic {

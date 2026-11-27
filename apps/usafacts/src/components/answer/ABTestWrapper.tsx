@@ -12,7 +12,7 @@ export default function ABTestWrapper(props: { control?: JSX.Element; variant?: 
       {props.control}
       <Show when={isEditing()}>
         <div class="uf-ab-variant">
-          <p class="uf-note">The variant{props.featureFlag ? ` of ${props.featureFlag}` : ""} isn't shown: A/B tests are off in this demo.</p>
+          <p class="uf-note body-sm">The variant{props.featureFlag ? ` of ${props.featureFlag}` : ""} isn't shown: A/B tests are off in this demo.</p>
           {props.variant}
         </div>
       </Show>

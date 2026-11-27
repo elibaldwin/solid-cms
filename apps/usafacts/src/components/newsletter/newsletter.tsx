@@ -71,7 +71,7 @@ export function SignUp(props: { look?: "plain" | "raised" }) {
           <Arrow />
         </button>
       </form>
-      <p class="uf-signup-off" role="status">
+      <p class="uf-signup-off body-sm" role="status">
         {sent() ? "Sign-up is off in this demo. Nothing was sent." : ""}
       </p>
     </div>
@@ -92,7 +92,7 @@ export function InertSignUp(props: { id: string; look?: "plain" | "raised" }) {
           <Arrow />
         </button>
       </form>
-      <p class="uf-signup-note" id={note()} popover="auto" role="status">
+      <p class="uf-signup-note body-md" id={note()} popover="auto" role="status">
         Sign-up is off in this demo. Nothing was sent.
       </p>
     </div>
@@ -130,8 +130,8 @@ export function InlineView(props: { title: Shown; description: Shown; id?: strin
   return (
     <div id={props.id} class={["uf-nl-inline", props.class]}>
       <div class="uf-nl-text">
-        <Title class="uf-nl-title" shown={props.title} badge />
-        <Line class="uf-nl-description" shown={props.description} />
+        <Title class="uf-nl-title headlines-md" shown={props.title} badge />
+        <Line class="uf-nl-description body-sm" shown={props.description} />
       </div>
       <SignUp />
     </div>
@@ -143,8 +143,8 @@ export function AsideView(props: { title: Shown; description: Shown; id?: string
   return (
     <aside id={props.id} class={["uf-nl-aside", props.class]}>
       <div class="uf-nl-text">
-        <Title class="uf-nl-title" shown={props.title} badge />
-        <Line class="uf-nl-description" shown={props.description} />
+        <Title class="uf-nl-title headlines-md" shown={props.title} badge />
+        <Line class="uf-nl-description body-sm" shown={props.description} />
       </div>
       <SignUp />
     </aside>
@@ -157,7 +157,7 @@ export function CollapsedView(props: { look: "clear" | "fill"; grey?: boolean; t
   const sheet = () => `${props.id ?? own}-sheet`;
   return (
     <div id={props.id} class={["uf-nl-collapsed", props.class]}>
-      <button type="button" class="uf-nl-trigger" data-look={props.look} data-grey={props.grey ? "" : undefined} aria-haspopup="dialog" command="show-modal" commandfor={sheet()}>
+      <button type="button" class="uf-nl-trigger body-bold-lg" data-look={props.look} data-grey={props.grey ? "" : undefined} aria-haspopup="dialog" command="show-modal" commandfor={sheet()}>
         <span class="uf-nl-trigger-row">
           <Icon name="letter-40" class="uf-nl-trigger-icon" />
           <span class="uf-nl-trigger-text">
@@ -172,17 +172,17 @@ export function CollapsedView(props: { look: "clear" | "fill"; grey?: boolean; t
         <div class="uf-subscribe-body">
           <Icon name="letter-80" class="uf-subscribe-letter" />
           <Show when={props.title.text}>
-            <h3 class="uf-subscribe-title" data-cms-edit={edit(props.title)}>
+            <h3 class="uf-subscribe-title display-2" data-cms-edit={edit(props.title)}>
               {props.title.text}
             </h3>
           </Show>
           <Show when={props.description.text}>
-            <p class="uf-subscribe-text uf-nl-panel-text" data-cms-edit={edit(props.description)}>
+            <p class="uf-subscribe-text uf-nl-panel-text body-lg" data-cms-edit={edit(props.description)}>
               {props.description.text}
             </p>
           </Show>
           <Show when={props.disclaimer}>
-            <p class="uf-nl-panel-text" data-cms-edit={editable("subscribeDisclaimer")}>
+            <p class="uf-nl-panel-text body-lg" data-cms-edit={editable("subscribeDisclaimer")}>
               {props.disclaimer}
             </p>
           </Show>
@@ -210,8 +210,8 @@ export function HighlightView(props: { title: Shown; description: Shown; topSpac
         <Letter />
         <div class="uf-nl-highlight-body">
           <div class="uf-nl-text">
-            <Title class="uf-nl-highlight-title" shown={props.title} />
-            <Line class="uf-nl-highlight-description" shown={props.description} />
+            <Title class="uf-nl-highlight-title display-2" shown={props.title} />
+            <Line class="uf-nl-highlight-description body-lg" shown={props.description} />
           </div>
           <SignUp look="raised" />
         </div>
@@ -236,8 +236,8 @@ export function ShortView(props: { title: Shown; description: Shown; topHairline
       <Letter class="uf-nl-short-letter" />
       <div class="uf-nl-short-body">
         <div class="uf-nl-text uf-nl-short-text">
-          <Title class="uf-nl-basic-title" shown={props.title} />
-          <Line class="uf-nl-description" shown={props.description} />
+          <Title class="uf-nl-basic-title display-4" shown={props.title} />
+          <Line class="uf-nl-description body-sm" shown={props.description} />
         </div>
         <div class="uf-nl-short-form">
           <SignUp />
@@ -258,8 +258,8 @@ export function BasicView(props: { title: Shown; description: Shown; topHairline
     >
       <Letter class="uf-nl-basic-letter" />
       <div class="uf-nl-text uf-nl-basic-text">
-        <Title class="uf-nl-basic-title" shown={props.title} />
-        <Line class="uf-nl-description" shown={props.description} />
+        <Title class="uf-nl-basic-title display-4" shown={props.title} />
+        <Line class="uf-nl-description body-sm" shown={props.description} />
       </div>
       <div class="uf-nl-basic-form">
         <SignUp />

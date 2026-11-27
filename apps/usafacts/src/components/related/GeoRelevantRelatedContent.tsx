@@ -50,7 +50,7 @@ export default function GeoRelevantRelatedContent(props: { prePickerTitle?: stri
       when={tabs().length > 0}
       fallback={
         <Show when={isEditing()}>
-          <p id={props.id} class="uf-note">
+          <p id={props.id} class="uf-note body-sm">
             Add a topic with the addresses of its pages.
           </p>
         </Show>
@@ -88,7 +88,7 @@ export default function GeoRelevantRelatedContent(props: { prePickerTitle?: stri
           </For>
         </div>
         <Show when={isEditing() && tabs().length > MOST_TOPICS}>
-          <p class="uf-note">Only the first {MOST_TOPICS} topics are shown.</p>
+          <p class="uf-note body-sm">Only the first {MOST_TOPICS} topics are shown.</p>
         </Show>
         <div class="uf-geo-related-panels">
           <For each={shownTabs()}>
@@ -99,7 +99,7 @@ export default function GeoRelevantRelatedContent(props: { prePickerTitle?: stri
                     <Image asset={tab.image} alt="" ratio="1:1" sizes="300px" />
                   </div>
                 </Show>
-                <Show when={tab.cards.length > 0} fallback={<p class="uf-note">None of this topic's addresses is a page here yet.</p>}>
+                <Show when={tab.cards.length > 0} fallback={<p class="uf-note body-sm">None of this topic's addresses is a page here yet.</p>}>
                   <ul class="uf-geo-related-cards">
                     <For each={tab.cards}>
                       {(card) => (

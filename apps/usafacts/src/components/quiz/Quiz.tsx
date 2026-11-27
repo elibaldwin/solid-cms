@@ -26,10 +26,10 @@ export default function Quiz(props: { question?: RichTextValue; options?: string
   const [chosen, setChosen] = createSignal(false);
   return (
     <div id={props.id} class={["uf-quiz", props.class]}>
-      <a class="uf-quiz-link" href="/weekly-fact-quiz">
+      <a class="uf-quiz-link body-sm" href="/weekly-fact-quiz">
         Quiz
       </a>
-      <div class="uf-quiz-question uf-rich-text" data-cms-edit={editable("question")}>
+      <div class="uf-quiz-question display-3 uf-rich-text" data-cms-edit={editable("question")}>
         <RichText doc={props.question} />
       </div>
       <Show when={!result()}>
@@ -46,7 +46,7 @@ export default function Quiz(props: { question?: RichTextValue; options?: string
             <legend class="uf-visually-hidden">Choose an answer</legend>
             <For each={props.options ?? []}>
               {(option) => (
-                <label class="uf-quiz-option">
+                <label class="uf-quiz-option body-md">
                   <input type="radio" name="answer" value={option} required onChange={() => setChosen(true)} />
                   <span>{option}</span>
                 </label>

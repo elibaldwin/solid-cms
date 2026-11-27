@@ -99,7 +99,7 @@ export default function ScrollyTelling(props: { steps?: Step[]; id?: string; cla
             <article class="uf-scrolly-step" data-step={String(index())} data-chart={String(chartAt(index()))} aria-current={active() === index() ? "step" : undefined}>
               <div class="uf-scrolly-card">
                 <Show when={step.title?.trim()}>
-                  <h4 class="uf-scrolly-title" data-cms-edit={editable(`steps.${index()}.title`)}>
+                  <h4 class="uf-scrolly-title display-4" data-cms-edit={editable(`steps.${index()}.title`)}>
                     {step.title}
                   </h4>
                 </Show>
@@ -113,7 +113,7 @@ export default function ScrollyTelling(props: { steps?: Step[]; id?: string; cla
       </div>
       <div class="uf-scrolly-visual">
         <div class="uf-scrolly-chart">
-          <p class="uf-note uf-scrolly-note">This chart isn't available here.</p>
+          <p class="uf-note body-sm uf-scrolly-note">This chart isn't available here.</p>
           <For each={charts().ids}>
             {(id, index) => (
               <iframe

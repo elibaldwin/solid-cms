@@ -16,7 +16,7 @@ export default function RelatedPages(props: { titleText?: string; pages?: { item
           {title()}
         </h2>
         <Show when={cards().length === 0}>
-          <p class="uf-note">No pages share this page's categories yet.</p>
+          <p class="uf-note body-sm">No pages share this page's categories yet.</p>
         </Show>
         <RelatedCards cards={cards()} />
       </section>

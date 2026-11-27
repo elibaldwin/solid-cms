@@ -34,17 +34,10 @@
 .uf-contact-headline {
   margin: 0;
   color: var(--color-primary-on-white);
-  font-size: var(--type-display-2-font-size);
-  font-weight: var(--type-display-2-font-weight);
-  line-height: var(--type-display-2-line-height);
-  letter-spacing: var(--type-display-2-letter-spacing);
 }
 .uf-contact-description {
   margin: var(--spacing-XXS) 0 0;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
   white-space: pre-line;
 }
 .uf-contact-form {
@@ -80,9 +73,6 @@
   background: transparent;
   color: var(--color-primary-on-white);
   font-family: inherit;
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
 }
 /* Live's textarea is inline in its block label, so the label keeps a line's descent under it (159 px for a 150 px box). */
 textarea.uf-field-control {
@@ -97,9 +87,6 @@ textarea.uf-field-control {
   top: var(--spacing-XS);
   left: var(--spacing-S);
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
   pointer-events: none;
   transition: top 0.15s ease-out;
 }
@@ -116,9 +103,6 @@ textarea.uf-field-control {
 .uf-contact-off {
   margin: 0;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
 }
 .uf-contact-off:empty {
   margin-top: calc(-1 * var(--spacing-XXS));

@@ -25,7 +25,7 @@ export default function Datawrapper(props: { embedScript?: string; hideHeaderFoo
       </Show>
       <NoHydration>
         <div class="uf-embed-fallback">
-          <Show when={chart().image} fallback={<p class="uf-note">This chart isn't available here.</p>}>
+          <Show when={chart().image} fallback={<p class="uf-note body-sm">This chart isn't available here.</p>}>
             {(src) => <img class="uf-chart-image" src={src()} alt={chart().alt ?? ""} loading="lazy" />}
           </Show>
         </div>

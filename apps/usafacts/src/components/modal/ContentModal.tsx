@@ -80,7 +80,7 @@ export default function ContentModal(props: {
         when={!isEditing()}
         fallback={
           <div class="uf-modal-preview">
-            <p class="uf-note">{`Opens in a sheet from the ${props.position === "left" ? "left" : "right"}. Its blocks are here to edit.`}</p>
+            <p class="uf-note body-sm">{`Opens in a sheet from the ${props.position === "left" ? "left" : "right"}. Its blocks are here to edit.`}</p>
             {props.blocks}
           </div>
         }

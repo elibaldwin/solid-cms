@@ -22,7 +22,7 @@ export default function RecentlyAskedQuestions(props: { questions?: unknown; id?
       when={cards().length > 0}
       fallback={
         <Show when={isEditing()}>
-          <p id={props.id} class="uf-note">
+          <p id={props.id} class="uf-note body-sm">
             Choose a category to list its recently asked questions.
           </p>
         </Show>
