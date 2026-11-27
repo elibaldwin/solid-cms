@@ -185,6 +185,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0177 — Lists filtered on the server, one list for pages and types, and the view in the address](#0177--lists-filtered-on-the-server-one-list-for-pages-and-types-and-the-view-in-the-address) | active. 2026-11-27 |
 | [0178 — What refers to what, as a filter and in "Where used"](#0178--what-refers-to-what-as-a-filter-and-in-where-used) | active. 2026-11-27 |
 | [0179 — Field editors as field options, and bulk delete as single deletes in a batch](#0179--field-editors-as-field-options-and-bulk-delete-as-single-deletes-in-a-batch) | active. 2026-11-27 |
+| [0180 — Asset folders as things of their own, and the library as a list](#0180--asset-folders-as-things-of-their-own-and-the-library-as-a-list) | active. 2026-11-27 |
 
 <!-- /index -->
 
@@ -2423,3 +2424,16 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
   - A card preview is the site's own preview in a frame, loaded with a fragment-type document of one block per candidate. A click on a block chooses it. There is no second renderer.
   - Bulk delete is `deleteEntries`: each entry goes through `cms.delete`, as a single delete does. Those refused for being used are tried again while each pass deletes something, and the rest are returned with their usage.
 - **Consequences:** a multi-select is a list to queries (`hasAny`, `hasAll`), as an array field is. A select or multi-select whose choices come from elsewhere isn't a list filter column with choices: one filters as text, several not at all. A reference picker with a preview loads the site's preview bundle when it opens. A batch delete of n entries makes n deletes, each in its own transaction, so one that fails leaves the others done.
+
+## 0180 — Asset folders as things of their own, and the library as a list
+
+**Status:** active. 2026-11-27.
+
+- **Context:** v9's M53 (ASSET-1 to ASSET-10). A folder was only the path in an asset's `folder` field: the library listed the distinct paths in one dropdown, an empty folder couldn't exist, and nothing could be moved or renamed but one asset at a time. The asset list had its own search, apart from the filters every other list has.
+- **Decision:**
+  - System tables version 12 adds `cms_folders` (a path, and when it was made). An asset still names its folder by path, so nothing that reads assets changes. The library's folders are that table, together with any path an asset holds and the folders above it, so an asset written some other way (an import) is never in a folder the tree lacks. The migration fills the table from the assets' paths and leaves the assets alone.
+  - The library keeps a folder it is given: an upload's, a move's, and the one a move leaves, so a folder emptied stays until it is removed. Paths are kept trimmed, one slash between names.
+  - Moving assets and renaming or moving a folder go through `AssetLibrary.update` for each asset, so access rules, versions and invalidation apply as to any edit. A removal is refused while anything is in the folder.
+  - The library lists through `browse`, as every list does: the folder, the picker's folder and the accepted types are an `also` filter, held to whatever the person filters by. The asset type has columns of its own in place of status and published: `$kind` (from the type), `$inUse` (from cms_refs), `$hasAlt` and `$createdAt`. Sorting by name sorts by what the asset is shown as.
+  - The browser keeps its place in a value the library reads from and writes to the address, and a picker keeps in a signal. The tree is `@cms/ui`'s Tree, which gained `startClosed`.
+- **Consequences:** every app has a migration for version 12. `listAssets` takes a filter, a sort and `withUse`, and returns what it couldn't apply. A resized copy is looked up in the draft, as the library lists assets, so an upload's copies are there before it is published. Folders have no access rules: anyone signed in to the editor makes and removes them.
