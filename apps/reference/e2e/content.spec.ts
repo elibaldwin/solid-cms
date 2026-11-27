@@ -122,7 +122,8 @@ test("EDIT-11 and DATA-3: a form made from the schema creates, validates, publis
   await page.getByRole("link", { name: "Umbrella" }).click();
   await page.getByRole("button", { name: "Delete" }).click();
   await page.getByRole("dialog", { name: "Delete “Umbrella”?" }).getByRole("button", { name: "Delete product" }).click();
-  await expect(page).toHaveURL(/\/admin\/content\/product$/);
+  // Back to the list as it was left (URL-4).
+  await expect(page).toHaveURL(/\/admin\/content\/product(\?q=umbr)?$/);
   await page.getByRole("searchbox", { name: "Search product" }).fill("umbr");
   await expect(page.locator("tbody")).toContainText("No entries.");
 });

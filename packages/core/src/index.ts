@@ -5,6 +5,23 @@ export type { BlockMigration, ComponentDef, ComponentMode, IconData, SlotMap, St
 export { humanize, labelOf } from "./schema/labels";
 export { type, assetType, fragmentType, menuType, type MenuItem } from "./schema/types";
 export { defineConfig } from "./config/define";
+export {
+  COMPARISONS,
+  PAGE_TYPE_COLUMN,
+  PUBLISHED_COLUMN,
+  STATUS_COLUMN,
+  UPDATED_COLUMN,
+  conditionsOf,
+  decodeFilter,
+  emptyFilter,
+  encodeFilter,
+  isFilterGroup,
+  listColumns,
+  type Filter,
+  type FilterCondition,
+  type FilterOp,
+  type ListColumn,
+} from "./schema/filter";
 export { page, region, regionBlock, regionFragmentId, regionInstance, regionOfFragment, regionsOf, ConfigError, type RegionDef, type ViewportPreset, type InsertGroup, type AccessContext, type AccessRule, type CmsConfig, type CmsPlugin, type CmsUser, type HookContext, type TokenGroup, type TemplateBlock } from "./schema/config";
 export { ANCHOR, validateEntry, validateBlocks, isValidationError, ValidationError, type Issue } from "./content/validate";
 export { FRAGMENT, FRAGMENT_SEP, FRAGMENT_SLOT, FRAGMENT_TYPE, walkBlocks, type Block } from "./schema/blocks";

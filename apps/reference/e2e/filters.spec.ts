@@ -1,0 +1,185 @@
+import type { Page } from "@playwright/test";
+import { expect, test } from "@cms/e2e";
+
+// FILTER and URL (v9 3.2, 3.4): the one list's filter, its view in the address, and saved searches. As the designer, so
+// the searches saved here aren't the ones lists.spec.ts saves as the admin. Only the seeded products are matched: the
+// other specs add and remove products of their own, none of them in a category.
+test.describe.configure({ mode: "serial" });
+
+const asDesigner = (page: Page) => page.context().request.post("/admin/login", { form: { username: "designer", password: "designer" } });
+const savePreference = (page: Page, key: string, value: unknown) => page.request.post("/admin/api/savePreference", { headers: { "x-cms-editor": "1" }, data: { args: [key, value] } });
+const names = (page: Page) => page.locator("tbody tr td:nth-child(2)");
+const status = (page: Page) => page.locator(".cms-pager").getByRole("status");
+
+test.beforeEach(async ({ page }) => {
+  await asDesigner(page);
+  await savePreference(page, "list.saved.product", []);
+});
+
+test("FILTER-5 and FILTER-2: a filter is built from chips, a column then a comparison and a value, combined with all of and any of, one group down", async ({ page }) => {
+  await page.goto("/admin/content/product?sort=name");
+  const filters = page.getByRole("group", { name: "Filter" });
+
+  // A column, then that kind's comparisons and an input.
+  await page.getByRole("button", { name: "Add filter" }).click();
+  const adding = page.getByRole("dialog", { name: "Add filter" });
+  await adding.getByRole("button", { name: "Price", exact: true }).click();
+  await expect(adding.getByRole("combobox", { name: "Comparison" }).locator("option")).toHaveText(["is", "is below", "is above", "is between", "is empty"]);
+  await adding.getByRole("combobox", { name: "Comparison" }).selectOption("between");
+  await adding.getByRole("spinbutton", { name: "Price, from" }).fill("10");
+  await adding.getByRole("spinbutton", { name: "Price, to" }).fill("20");
+  await adding.getByRole("button", { name: "Apply" }).click();
+  await expect(filters.getByRole("button", { name: "Price is between 10 and 20", exact: true })).toBeVisible();
+  await expect(names(page)).toHaveText(["Backpack", "Mug", "Poster", "Socks", "Tote", "Water bottle"]);
+  await expect(status(page)).toHaveText("1–6 of 6");
+
+  // A reference is chosen with the entry picker.
+  await page.getByRole("button", { name: "Add filter" }).click();
+  await adding.getByRole("button", { name: "Category", exact: true }).click();
+  await adding.getByRole("group", { name: "Category" }).getByRole("button", { name: "Add…" }).click();
+  await adding.getByRole("option", { name: /Travel/ }).click();
+  await adding.getByRole("button", { name: "Apply" }).click();
+  await expect(names(page)).toHaveText(["Backpack", "Poster", "Tote"]);
+  await page.getByRole("combobox", { name: "Match", exact: true }).selectOption("any");
+  await expect(status(page)).toHaveText(/of (9|1\d)$/);
+  await page.getByRole("combobox", { name: "Match", exact: true }).selectOption("all");
+
+  // A group, any of whose conditions may hold: price and category and (Tote or Poster).
+  await page.getByRole("button", { name: "Add filter" }).click();
+  await adding.getByRole("button", { name: "A group of conditions where any may match" }).click();
+  const grouping = page.getByRole("dialog", { name: "Add a group" });
+  await grouping.getByRole("button", { name: "Name", exact: true }).click();
+  await grouping.getByRole("combobox", { name: "Comparison" }).selectOption("is");
+  await grouping.getByRole("textbox", { name: "Name" }).fill("Tote");
+  await grouping.getByRole("button", { name: "Apply" }).click();
+  const group = filters.getByRole("group", { name: "Group" });
+  await expect(group.getByRole("combobox", { name: "Group match" })).toHaveValue("any");
+  // The next one with the keyboard alone.
+  await group.getByRole("button", { name: "Add to the group" }).focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("dialog", { name: "Add to the group" }).getByRole("button", { name: "Name", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("dialog", { name: "Add to the group" }).getByRole("combobox", { name: "Comparison" }).selectOption("startsWith");
+  await page.getByRole("dialog", { name: "Add to the group" }).getByRole("textbox", { name: "Name" }).focus();
+  await page.keyboard.type("Post");
+  await page.keyboard.press("Enter");
+  await expect(group.getByRole("button", { name: /^Name / })).toHaveText(["Name is “Tote”", "Name starts with “Post”"]);
+  await expect(names(page)).toHaveText(["Poster", "Tote"]);
+  // Deeper isn't offered: a group has no group of its own to add.
+  await group.getByRole("button", { name: "Add to the group" }).click();
+  await expect(page.getByRole("dialog", { name: "Add to the group" }).getByRole("button", { name: "A group of conditions where any may match" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+
+  // A chip opens to be changed, and its × removes it.
+  await filters.getByRole("button", { name: "Price is between 10 and 20", exact: true }).click();
+  const changing = page.getByRole("dialog", { name: "Change “Price is between 10 and 20”" });
+  await changing.getByRole("combobox", { name: "Comparison" }).selectOption("after");
+  await changing.getByRole("spinbutton", { name: "Price" }).fill("18");
+  await changing.getByRole("button", { name: "Apply" }).click();
+  await expect(names(page)).toHaveText(["Poster", "Tote"]);
+  await filters.getByRole("button", { name: "Remove “Price is above 18”" }).click();
+  await expect(filters.getByRole("button", { name: /^Price/ })).toHaveCount(0);
+  await filters.getByRole("button", { name: "Clear" }).click();
+  await expect(filters).toHaveCount(0);
+  await expect(page).toHaveURL(/\/admin\/content\/product\?sort=name$/);
+});
+
+test("URL-1 to URL-4: the whole view is in the address, Back and Forward move between views, and an entry's way back returns to it", async ({ page }) => {
+  await page.goto("/admin/content/product");
+  const search = page.getByRole("searchbox", { name: "Search products" });
+  const before = await page.evaluate(() => history.length);
+  // Typing adds one history entry for the words, not one a letter.
+  await search.pressSequentially("ug");
+  await expect(page).toHaveURL(/\?q=ug$/);
+  expect(await page.evaluate(() => history.length)).toBe(before + 1);
+  await page.getByRole("button", { name: "price" }).click();
+  await expect(page).toHaveURL(/\?q=ug&sort=price$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\?q=ug$/);
+  await expect(page.getByRole("columnheader", { name: "price" })).toHaveAttribute("aria-sort", "none");
+  await page.goBack();
+  await expect(search).toHaveValue("");
+  await page.goForward();
+  await expect(search).toHaveValue("ug");
+
+  // An address made earlier opens the same view, on the same page of results; a simple filter reads as it was meant.
+  const view = "/admin/content/product?f=category.anyOf:cat-travel,cat-kitchen&sort=price.desc&page=2";
+  await page.goto(view);
+  await expect(page.getByRole("group", { name: "Filter" }).getByRole("button", { name: "Category is any of Travel, Kitchen", exact: true })).toBeVisible();
+  await expect(names(page)).toHaveText(["Pen", "Notebook"]);
+  await expect(status(page)).toHaveText("11–12 of 12");
+  await page.getByRole("link", { name: "Pen", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Edit product" })).toBeVisible();
+  await page.goBack();
+  await expect(names(page)).toHaveText(["Pen", "Notebook"]);
+  // The form's own way back returns to that view too.
+  await page.getByRole("link", { name: "Notebook", exact: true }).click();
+  await page.getByRole("link", { name: "← Product" }).click();
+  await expect(page).toHaveURL((url) => url.pathname + url.search === view);
+  await expect(status(page)).toHaveText("11–12 of 12");
+
+  // A part of an address that can't be read any more is left out, and the list says so.
+  await page.goto("/admin/content/product?f=weight.after:3&f=name.is:Mug");
+  await expect(page.getByRole("note")).toHaveText("Couldn't use part of this view, so it was left out: weight after 3.");
+  await expect(names(page)).toHaveText(["Mug"]);
+});
+
+test("FILTER-6 and FILTER-8: a saved search keeps the whole view, older ones still work, and a filter that matches nothing offers to take back its last condition", async ({ page }) => {
+  // One saved before filters: the words and the order.
+  await savePreference(page, "list.saved.product", [{ name: "Bottles", search: "bott", field: "price", direction: "desc" }]);
+  await page.goto("/admin/content/product?f=category.anyOf:cat-travel&sort=price.desc");
+  await page.getByRole("button", { name: "Columns" }).click();
+  await page.getByRole("menuitemcheckbox", { name: "Slug" }).click();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Save search" }).click();
+  const saved = page.getByRole("navigation", { name: "Saved searches" });
+  await expect(saved.getByRole("button", { name: "Category is any of Travel", exact: true })).toHaveAttribute("aria-pressed", "true");
+
+  await page.goto("/admin/content/product");
+  await saved.getByRole("button", { name: "Bottles", exact: true }).click();
+  await expect(page.getByRole("searchbox", { name: "Search products" })).toHaveValue("bott");
+  await expect(names(page)).toHaveText(["Water bottle"]);
+  await saved.getByRole("button", { name: "Category is any of Travel", exact: true }).click();
+  await expect(page).toHaveURL(/f=category\.anyOf%3Acat-travel&sort=price\.desc&cols=name%2Cprice%2Cdescription/);
+  await expect(page.locator("thead th")).toHaveText([/^$/, /^name/i, /^price/i, /^description/i, /^Status/]);
+  await expect(names(page).first()).toHaveText("Lanyard");
+
+  // Nothing matches: it says so plainly, and takes back the last condition.
+  await page.goto("/admin/content/product?f=category.anyOf:cat-travel&f=name.contains:Zz");
+  await expect(page.locator("tbody")).toContainText("No entries match");
+  await page.locator("tbody").getByRole("button", { name: "Remove “Name contains “Zz””" }).click();
+  await expect(status(page)).toHaveText("1–7 of 7");
+  await savePreference(page, "list.saved.product", []);
+  await savePreference(page, "list.columns.product", []);
+});
+
+test("FILTER-4 and FILTER-3: the page list is the same list, its page type a condition like any other, and no list loads every page", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/admin/api/")) asked.push(new URL(request.url()).pathname);
+  });
+  await page.goto("/admin");
+  await page.getByRole("combobox", { name: "Page type" }).selectOption("blogPage");
+  const filters = page.getByRole("group", { name: "Filter" });
+  await expect(filters.getByRole("button", { name: "Page type is any of Blog page", exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\?f=%24type\.anyOf%3AblogPage$/);
+  await page.getByRole("button", { name: "Add filter" }).click();
+  const adding = page.getByRole("dialog", { name: "Add filter" });
+  await expect(adding.getByRole("button")).toContainText(["Title", "Address", "Status", "Last changed", "Published on", "Page type"]);
+  await adding.getByRole("button", { name: "Address", exact: true }).click();
+  await adding.getByRole("combobox", { name: "Comparison" }).selectOption("startsWith");
+  await adding.getByRole("textbox", { name: "Address" }).fill("/blog/");
+  await adding.getByRole("button", { name: "Apply" }).click();
+  await expect(page.locator("tbody tr").first()).toContainText("/blog/");
+  for (const address of await page.locator("tbody tr td:nth-child(3)").allTextContents()) expect(address.startsWith("/blog/")).toBe(true);
+  // Sorted by a column, then back to the tree's order.
+  await page.getByRole("button", { name: "Title" }).click();
+  await page.getByRole("button", { name: "Title" }).click();
+  await page.getByRole("button", { name: "Title" }).click();
+  await expect(page.getByRole("columnheader", { name: "Title" })).toHaveAttribute("aria-sort", "none");
+  // The bulk actions are the same as a type's.
+  await page.getByRole("checkbox", { name: "Select every page on this page" }).check();
+  await expect(page.getByRole("toolbar", { name: "Selected pages" })).toBeVisible();
+  expect(asked.filter((path) => path.endsWith("/listPages"))).toEqual([]);
+  expect(asked.filter((path) => path.endsWith("/listView")).length).toBeGreaterThan(2);
+});

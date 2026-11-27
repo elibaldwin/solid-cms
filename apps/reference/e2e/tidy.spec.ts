@@ -23,7 +23,7 @@ test("ED-1: a long title and address stay on one line in the pages list, whole i
   const rowHeight = (await row.boundingBox())!.height;
   expect(Math.abs(rowHeight - (await page.getByRole("row", { name: /About/ }).first().boundingBox())!.height)).toBeLessThanOrEqual(1);
   expect(await link.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
-  const address = row.locator("td").nth(1).locator(".cms-truncate");
+  const address = row.locator("td").nth(2).locator(".cms-truncate");
   await expect(address).toHaveText(path);
   expect(await address.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
 

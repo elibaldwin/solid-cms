@@ -79,7 +79,7 @@ test("PLAT-6: pages are listed as the site's tree, filtered by type and searched
   await page.goto("/admin");
   await expect(row(page, "About")).toBeVisible();
   const count = page.locator(".cms-pager").getByRole("status");
-  const total = Number(/(\d+) pages/.exec((await count.textContent()) ?? "")?.[1]);
+  const total = Number(/of (\d+)$/.exec((await count.textContent()) ?? "")?.[1]);
 
   // The copy is a draft beside the original, with an address of its own.
   await row(page, "Spring Sale 2026!").getByRole("button", { name: "Actions for Spring Sale 2026!" }).click();
@@ -87,12 +87,12 @@ test("PLAT-6: pages are listed as the site's tree, filtered by type and searched
   await expect(row(page, "Spring Sale 2026! (copy)")).toContainText("/sale-copy");
   await expect(row(page, "Spring Sale 2026! (copy)")).toContainText("Draft");
   // Other tests add pages of their own at the same time, so the count is at least one more, not exactly.
-  const counted = async () => Number(/(\d+) pages/.exec((await count.textContent()) ?? "")?.[1]);
+  const counted = async () => Number(/of (\d+)$/.exec((await count.textContent()) ?? "")?.[1]);
   await expect.poll(counted).toBeGreaterThanOrEqual(total + 1);
 
   await page.getByRole("searchbox", { name: "Search pages" }).fill("spring");
   await expect(page.locator("tbody tr")).toHaveCount(2);
-  await expect(count).toHaveText(/^2 of \d+ pages$/);
+  await expect(count).toHaveText("1–2 of 2");
   await page.getByRole("searchbox", { name: "Search pages" }).fill("/blog/");
   await expect(page.locator("tbody tr").first()).toContainText("/blog/");
   await page.getByRole("searchbox", { name: "Search pages" }).fill("");
@@ -112,7 +112,7 @@ test("PLAT-6: pages are listed as the site's tree, filtered by type and searched
   await page.goto("/admin");
   await expect(row(page, "Sale terms")).toHaveAttribute("data-depth", "1");
   await expect(row(page, "Spring Sale 2026!")).toHaveAttribute("data-depth", "0");
-  const order = await page.locator("tbody tr td:nth-child(2)").allTextContents();
+  const order = await page.locator("tbody tr td:nth-child(3)").allTextContents();
   expect(order.indexOf("/sale/terms")).toBe(order.indexOf("/sale") + 1);
 });
 

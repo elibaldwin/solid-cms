@@ -15,6 +15,7 @@ import { PropsPanel } from "../page-editor/PropsPanel";
 import { ScheduleDialog } from "./ScheduleDialog";
 import { UsageList } from "./UsageList";
 import { focusField } from "../fields/focus";
+import { listHref } from "./view";
 
 interface State extends DraftFields {
   status: "loading" | "ready" | "missing";
@@ -70,7 +71,8 @@ export function EntryForm(props: { type: string; id: string | null }) {
   const [discarding, setDiscarding] = createSignal(false);
   const [unpublishing, setUnpublishing] = createSignal(false);
   const toast = useToast();
-  const listUrl = () => `${env.basePath}/content/${props.type}`;
+  // Back to the list as it was left: its filter, search, sort and page (URL-4).
+  const listUrl = () => listHref(env.basePath, props.type);
   const entryTitle = () => String(state.data.title ?? state.data.name ?? state.data.headline ?? "Untitled");
   const label = () => typeLabel(env.config, props.type);
   // Block trees are edited in the visual editor, not in a form.
@@ -170,7 +172,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
     if (props.id) return run(drafts.save(), "Draft saved");
     setAttempted(true);
     const created = await env.api.createEntry(props.type, current());
-    if (created.ok) env.router.navigate(`${listUrl()}/${encodeURIComponent(created.id)}`);
+    if (created.ok) env.router.navigate(`${env.basePath}/content/${props.type}/${encodeURIComponent(created.id)}`);
     else setState((draft) => void (draft.issues = created.issues));
     return created.ok;
   };

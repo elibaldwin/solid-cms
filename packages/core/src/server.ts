@@ -1,6 +1,7 @@
 import { affectedBy, type InvalidationEvent, type InvalidationListener } from "./cache/invalidation";
 import type { Db } from "./db/types";
 import { createFinder, type Finder, type LooseFindOptions } from "./fetch/find";
+import { createBrowser, type Browser } from "./fetch/browse";
 import type { ExternalSources } from "./fetch/external";
 import { createPageFetcher, type PageFetcher } from "./fetch/page";
 import { entryTags } from "./cache/tags";
@@ -24,7 +25,7 @@ interface UserRedirects extends Redirects {
   mayChange(): Promise<boolean>;
 }
 
-interface CmsApi extends Store, PageFetcher, Finder, ScheduleApi {
+interface CmsApi extends Store, PageFetcher, Finder, Browser, ScheduleApi {
   /** Where published pages used to be, and the addresses people registered (REDIR-1). */
   readonly redirects: UserRedirects;
 }
@@ -126,7 +127,7 @@ export function createCms(options: {
 }): Cms {
   const { config, db } = options;
   const store = createStore(config, db, options.migrations);
-  const reads = { ...createPageFetcher(config, db, options.sources), ...createFinder(config, db) };
+  const reads = { ...createPageFetcher(config, db, options.sources), ...createFinder(config, db), ...createBrowser(config, db) };
   const listeners = new Set<InvalidationListener>(options.onInvalidate);
   const schedule = createScheduleStore(db);
   const redirectListeners = new Set<() => void>();
@@ -417,6 +418,21 @@ export function createCms(options: {
         const rows = await reads.find(name, { ...matching, where: { id: { in: page } } });
         return rows;
       }) as Finder["find"],
+      async browse(browseOptions) {
+        if (!browseOptions.types.some(readRuled)) return reads.browse(browseOptions);
+        // Every match, in order, filtered by the rule; then the page asked for, read as asked.
+        const all = await reads.browse({ ...browseOptions, select: [], limit: Number.MAX_SAFE_INTEGER, offset: 0 });
+        const allowed = new Set<string>();
+        for (const type of new Set(all.rows.map((row) => row.type))) {
+          const ids = all.rows.filter((row) => row.type === type).map((row) => row.id);
+          for (const id of readRuled(type) ? await readable(type, ids, "draft") : ids) allowed.add(id);
+        }
+        const kept = all.rows.filter((row) => allowed.has(row.id));
+        const page = kept.slice(browseOptions.offset, browseOptions.offset + browseOptions.limit).map((row) => row.id);
+        if (page.length === 0) return { rows: [], total: kept.length, dropped: all.dropped };
+        const read = await reads.browse({ ...browseOptions, only: page, offset: 0 });
+        return { ...read, total: kept.length };
+      },
       count: (async (type: { name: string } | string, countOptions: Pick<LooseFindOptions, "where" | "stage" | "search"> = {}) => {
         const name = nameOf(type);
         if (!readRuled(name)) return reads.count(name, countOptions);

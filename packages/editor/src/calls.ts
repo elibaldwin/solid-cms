@@ -13,6 +13,7 @@ export const EDITOR_CALLS = {
   listPages: true,
   loadPage: true,
   listEntries: true,
+  listView: true,
   loadEntry: true,
   createEntry: true,
   createPage: true,

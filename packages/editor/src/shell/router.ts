@@ -5,6 +5,8 @@ export type LeaveGuard = (to: string) => boolean | Promise<boolean>;
 
 export interface Router {
   path: () => string;
+  /** The address's query, "?" and all: where a list keeps its view (URL-1). */
+  search: () => string;
   /**
    * Goes to another screen, once every guard agrees. `force` skips them: after a delete, there is nothing left to guard.
    * `replace` takes the current screen's place in the history, for an address that only leads elsewhere.
@@ -25,6 +27,7 @@ export interface Router {
 /** The editor has a handful of routes, so the History API and one signal are all the routing it needs. */
 export function createRouter(): Router {
   const [path, setPath] = createSignal(location.pathname);
+  const [search, setSearch] = createSignal(location.search);
   const guards = new Set<LeaveGuard>();
   /** Where the editor is, query included: what Back goes back to when a guard says no. */
   let here = location.pathname + location.search;
@@ -38,7 +41,9 @@ export function createRouter(): Router {
     if (replace) history.replaceState(null, "", to);
     else history.pushState(null, "", to);
     here = to;
-    setPath(new URL(to, location.href).pathname);
+    const url = new URL(to, location.href);
+    setPath(url.pathname);
+    setSearch(url.search);
   };
   const onPop = () => {
     const to = location.pathname + location.search;
@@ -46,6 +51,7 @@ export function createRouter(): Router {
       stepping = false;
       here = to;
       setPath(location.pathname);
+      setSearch(location.search);
       return;
     }
     // Back has already moved the address: put it back until the guards answer.
@@ -63,10 +69,12 @@ export function createRouter(): Router {
   };
   return {
     path,
+    search,
     navigate,
     replace(url) {
       history.replaceState(history.state, "", url);
       here = url;
+      setSearch(new URL(url, location.href).search);
     },
     link: (to) => ({
       href: to,

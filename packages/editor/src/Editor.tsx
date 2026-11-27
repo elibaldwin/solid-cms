@@ -5,7 +5,7 @@ import { Loading, Match, Show, Switch, createEffect, createMemo, createSignal, l
 import type { EditorApi, EditorSession } from "./api";
 import { AppShell, REDIRECTS, SCHEDULED } from "./shell/AppShell";
 import { AssetDetail, AssetLibrary } from "./content/assets/AssetLibrary";
-import { ContentList } from "./content/ContentList";
+import { EntryList } from "./content/EntryList";
 import { ScheduledList } from "./content/ScheduledList";
 import { RedirectList } from "./content/RedirectList";
 // The design system's stylesheet first, then this package's layout on top of it.
@@ -15,7 +15,6 @@ import { EntryForm } from "./content/EntryForm";
 import { EnvProvider, useEnv, type EditorEnv } from "./shell/env";
 import { regionUrl } from "./shell/regions";
 import { PageEditor } from "./page-editor/PageEditor";
-import { PageList } from "./content/PageList";
 import { createRouter } from "./shell/router";
 import { httpEditorApi } from "./calls";
 
@@ -137,7 +136,7 @@ export function Editor(props: EditorOptions & { api: EditorApi }) {
               <Switch
                 fallback={
                   <AppShell current={view("scheduled") ? SCHEDULED : view("redirects") ? REDIRECTS : view("assets") || view("asset") ? ASSET_TYPE : (view("list")?.type ?? view("entry")?.type ?? null)}>
-                    <Switch fallback={<PageList />}>
+                    <Switch fallback={<EntryList />}>
                       <Match when={view("scheduled")}>
                         <ScheduledList />
                       </Match>
@@ -148,7 +147,7 @@ export function Editor(props: EditorOptions & { api: EditorApi }) {
                         <AssetLibrary />
                       </Match>
                       <Match when={view("asset")}>{(asset) => <AssetDetail id={asset().id} />}</Match>
-                      <Match when={view("list")}>{(list) => <ContentList type={list().type} />}</Match>
+                      <Match when={view("list")}>{(list) => <EntryList type={list().type} />}</Match>
                       <Match when={view("entry")}>{(entry) => <EntryForm type={entry().type} id={entry().id} />}</Match>
                     </Switch>
                   </AppShell>

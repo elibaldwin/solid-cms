@@ -1,4 +1,4 @@
-import type { Issue, ResolvedContent, ResolvedFragment, ResolvedRefs } from "@cms/core";
+import type { Filter, Issue, ResolvedContent, ResolvedFragment, ResolvedRefs } from "@cms/core";
 
 /** An entry as pickers and lists show it. */
 export interface EntrySummary {
@@ -73,6 +73,30 @@ export interface EntryRow {
   scheduled?: ScheduleMark;
   /** The entry's plain field values, as its draft has them. */
   values: Record<string, unknown>;
+}
+
+/**
+ * One view of a list (FILTER-3, FILTER-4): a type's entries, or every page without a type. The sort's field is a column's
+ * name; a page list unsorted is in its tree's order.
+ */
+export interface ListQuery extends EntryQuery {
+  type?: string;
+  filter?: Filter;
+}
+
+export interface ListRow extends EntryRow {
+  type: string;
+  updatedAt: string;
+  publishedAt?: string;
+  /** In the tree's order, how many listed pages this one sits under. */
+  depth?: number;
+}
+
+/** A page of a list, how many match in all, and the conditions it couldn't apply (a field since removed). */
+export interface ListResult {
+  rows: ListRow[];
+  total: number;
+  dropped: string[];
 }
 
 export interface LoadedEntry {
@@ -191,6 +215,8 @@ export interface EditorApi {
   loadPage(id: string): Promise<LoadedPage | null>;
   /** Entries of a structured type, filtered, sorted and paged, with the total that match. */
   listEntries(type: string, query: EntryQuery): Promise<{ rows: EntryRow[]; total: number }>;
+  /** The one list's query: filtered, searched, counted, sorted and paged by the server (FILTER-3). */
+  listView(query: ListQuery): Promise<ListResult>;
   loadEntry(id: string): Promise<LoadedEntry | null>;
   createEntry(type: string, data: Record<string, unknown>): Promise<CreateResult>;
   /** A new page of a page type: its fields, and the blocks of one of the type's templates if one is named. */

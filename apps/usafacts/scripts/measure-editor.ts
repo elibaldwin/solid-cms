@@ -15,18 +15,19 @@ test("the editor on the full import", async ({ page, context }) => {
   let started = performance.now();
   await page.goto("/admin");
   const status = page.locator(".cms-pager").getByRole("status");
-  await expect(status).toHaveText(/pages$/, { timeout: 120_000 });
+  await expect(status).toHaveText(/ of \d+$/, { timeout: 120_000 });
   result.pagesListMs = since(started);
   result.pagesListSays = await status.textContent();
   started = performance.now();
   await page.getByRole("searchbox", { name: "Search pages" }).fill("inflation");
-  await expect(status).toHaveText(/ of /, { timeout: 60_000 });
+  await expect(status).not.toHaveText(result.pagesListSays as string, { timeout: 60_000 });
   result.pagesSearchMs = since(started);
   result.pagesSearchSays = await status.textContent();
   await page.getByRole("searchbox", { name: "Search pages" }).fill("");
+  await expect(status).toHaveText(result.pagesListSays as string, { timeout: 60_000 });
   started = performance.now();
   await page.getByRole("combobox", { name: "Page type" }).selectOption("article-page");
-  await expect(status).toHaveText(/ of /, { timeout: 60_000 });
+  await expect(status).not.toHaveText(result.pagesListSays as string, { timeout: 60_000 });
   result.pagesFilterMs = since(started);
 
   // A content list of 11k entries: open, search, save the search, apply it again.
@@ -75,6 +76,25 @@ test("the editor on the full import", async ({ page, context }) => {
   await page.getByRole("navigation", { name: "Saved searches" }).getByRole("button").first().click();
   await expect(page.locator(".cms-pager [role=status]")).toHaveText(answers.searchSays as string, { timeout: 60_000 });
   answers.savedSearchMs = since(started);
+  // FILTER-7: a filtered page of the answer pages, opened as the unfiltered one was, and the server's answer alone for
+  // each, the median of five.
+  started = performance.now();
+  await page.goto("/admin/content/answer-page?f=%24status.anyOf%3Apublished&f=title.contains%3Aincome");
+  await expect(page.locator("tbody tr").first()).toBeVisible({ timeout: 120_000 });
+  answers.filteredMs = since(started);
+  answers.filteredSays = (await page.locator(".cms-pager [role=status]").textContent())?.trim();
+  const listView = async (query: Record<string, unknown>) => {
+    const times: number[] = [];
+    for (let run = 0; run < 6; run++) {
+      const at = performance.now();
+      await page.request.post("/admin/api/listView", { headers: { "x-cms-editor": "1" }, data: { args: [{ type: "answer-page", page: 1, pageSize: 10, ...query }] } });
+      if (run > 0) times.push(since(at));
+    }
+    return times.sort((a, b) => a - b)[2];
+  };
+  answers.apiUnfilteredMs = await listView({});
+  answers.apiFilteredMs = await listView({ filter: { match: "all", items: [{ column: "$status", op: "anyOf", value: ["published"] }, { column: "title", op: "contains", value: "income" }] } });
+  answers.apiPathSortedMs = await listView({ filter: { match: "all", items: [{ column: "path", op: "startsWith", value: "/answers/what-is-the-income" }] }, sort: { field: "title", direction: "asc" } });
   result.answerPages = answers;
 
   // Bulk publish of 1,000 entries through the editor's own action: drafts of 1,000 answer pages, chosen on the list,

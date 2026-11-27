@@ -178,11 +178,102 @@
 .cms-page-actions,
 .cms-list-tools {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--cms-space-2);
 }
 .cms-list-tools > .cms-input {
   inline-size: var(--cms-panel-default);
+}
+/* A list's filter (FILTER-5): its conditions as chips, a group of them boxed, and the popover that makes one. */
+.cms-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cms-space-2);
+}
+.cms-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  padding-inline-start: var(--cms-space-2);
+  border: var(--cms-hairline) solid var(--cms-border);
+  border-radius: var(--cms-radius-full);
+  background: var(--cms-control);
+  font-size: var(--cms-text-sm);
+}
+.cms-filter-chip-text {
+  min-inline-size: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--cms-text);
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cms-filter-chip-text:hover {
+  text-decoration: underline;
+}
+.cms-filter-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cms-space-1-5);
+  padding: var(--cms-space-1);
+  border: var(--cms-hairline) dashed var(--cms-border-strong);
+  border-radius: var(--cms-radius-md);
+}
+.cms-filter-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cms-space-2);
+  min-inline-size: var(--cms-popover-min);
+}
+.cms-filter-form-title {
+  margin: 0;
+  font-weight: var(--cms-weight-semibold);
+}
+.cms-filter-values {
+  display: flex;
+  align-items: center;
+  gap: var(--cms-space-2);
+}
+.cms-filter-choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cms-space-1);
+}
+.cms-filter-form-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+.cms-filter-columns {
+  display: flex;
+  flex-direction: column;
+  max-block-size: var(--cms-popover-max);
+  overflow: auto;
+}
+.cms-filter-column {
+  padding: var(--cms-space-1-5) var(--cms-space-2);
+  border: 0;
+  border-radius: var(--cms-radius-sm);
+  background: none;
+  color: var(--cms-text);
+  font-size: var(--cms-text-sm);
+  text-align: start;
+  cursor: pointer;
+}
+.cms-filter-column:hover {
+  background: var(--cms-hover);
+}
+.cms-filter-column-group {
+  margin-block-start: var(--cms-space-1);
+  border-block-start: var(--cms-hairline) solid var(--cms-border);
+  border-radius: 0;
+  color: var(--cms-text-muted);
 }
 .cms-back {
   font-size: var(--cms-text-sm);

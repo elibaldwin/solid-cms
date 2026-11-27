@@ -30,6 +30,7 @@ import { RegionInspector } from "./RegionInspector";
 import { createSession } from "./session";
 import { breakpointsPx, presetsOf, readView, writeView, type Preset, type Scheme } from "./viewport";
 import { ViewportControls } from "./ViewportControls";
+import { listHref } from "../content/view";
 
 const LAYOUT_KEY = "cms-layout";
 interface Layout {
@@ -522,7 +523,7 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
           <div class="cms-topbar-start">
             <IconButton icon={PanelLeft} label={layout.leftCollapsed ? "Show structure" : "Hide structure"} pressed={!layout.leftCollapsed} onClick={() => changeLayout({ leftCollapsed: !layout.leftCollapsed })} />
             <nav class="cms-crumbs" aria-label="Breadcrumb">
-              <a class="cms-crumb-home" {...env.router.link(isFragment() ? `${env.basePath}/content/${FRAGMENT_TYPE}` : env.basePath)}>
+              <a class="cms-crumb-home" {...env.router.link(listHref(env.basePath, isFragment() ? FRAGMENT_TYPE : undefined))}>
                 <Brand />
                 <span class="cms-sr-only">{isFragment() ? "Fragments" : "Pages"}</span>
               </a>
