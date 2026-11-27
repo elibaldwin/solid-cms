@@ -13,22 +13,11 @@ export const types = [
     }),
     image: f.image({ help: "This should be the logo or a representative image of the agency" }),
   }),
-  type("answer-card", {
-    title: f.text(),
-    preHeading: f.text(),
-    sources: f.array(f.text()),
-    chart: f.json(),
-    image: f.text(),
-  }),
   type("authors-list", {
     name: f.text(),
     surname: f.text(),
     email: f.text(),
     authorsList: f.json({ group: "Legacy" }),
-  }),
-  type("banner", {
-    url: f.text({ required: true }),
-    text: f.text(),
   }),
   type("category", {
     name: f.text({ help: "Canonical name for this category", required: true }),
@@ -99,19 +88,6 @@ export const types = [
     ),
     pcmQuestion: f.text(),
   }),
-  type("footer", {
-    primaryMenuItems: f.object({
-      menuTitle: f.text(),
-      menuItems: f.array(f.object({ title: f.text(), url: f.text() })),
-    }),
-    secondaryMenuItems: f.object({
-      menuTitle: f.text(),
-      menuItems: f.array(f.object({ title: f.text(), url: f.text() })),
-    }),
-    newsletterText: f.text(),
-    footerText: f.text(),
-    button: f.object({ buttonTitle: f.text(), buttonUrl: f.text() }),
-  }),
   type("geo-location", {
     name: f.text({
       help: "The display name of this geographic location on the app. This will also be the name of the item in Builder",
@@ -135,22 +111,6 @@ export const types = [
     year: f.text({ label: "Year", required: true }),
     month: f.text({ label: "Month", required: true }),
     cpiValue: f.number({ label: "CPI Value", required: true }),
-  }),
-  type("header", {
-    newsletterText: f.text(),
-    primaryMenuItemsMobile: f.object({
-      menuTitle: f.text(),
-      menuItems: f.array(f.object({ title: f.text(), url: f.text() })),
-    }),
-    secondaryMenuItemsMobile: f.array(f.object({ title: f.text(), url: f.text() })),
-    primaryMenuItemsDesktop: f.array(f.object({ title: f.text(), url: f.text() })),
-    secondaryMenuItemsDesktop: f.array(f.object({ title: f.text(), url: f.text() })),
-    beta: f.boolean({ group: "Legacy" }),
-    newsletterSecondaryText: f.text({ group: "Legacy" }),
-  }),
-  type("insights-dashboard", {
-    blocks: f.blocks(),
-    type: f.text({ default: "global" }),
   }),
   type("interactive-video-configuration", {
     videoId: f.text({ label: "YouTube video ID", required: true }),
@@ -229,13 +189,6 @@ export const types = [
     flagship: f.text({ group: "Legacy" }),
     policy: f.text({ group: "Legacy" }),
   }),
-  type("page-tags", {
-    name: f.text({ help: "The name of the tag", required: true }),
-    slug: f.text({
-      help: "The slugified version of the tag. This is useful when creating tag index pages",
-      required: true,
-    }),
-  }),
   type("question", {
     shortName: f.text({
       label: "Name",
@@ -266,7 +219,6 @@ export const types = [
   type("search-examples", {
     searchTerms: f.array(f.object({ searchTerm: f.text() })),
   }),
-  type("search-experience-contact", {}),
   type("source", {
     pyriteId: f.text({ label: "Pyrite ID", help: "ID of this item on the Databricks Pyrite schema" }),
     agency: f.ref("agency", {

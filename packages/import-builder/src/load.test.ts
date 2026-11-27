@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { defineConfig, type Block, type CmsConfig } from "@cms/core";
+import { defineConfig, f, region, type Block, type CmsConfig } from "@cms/core";
 import { createAssetLibrary, fileStorage, sharpTransformer } from "@cms/core/assets";
 import { createCms, type Cms } from "@cms/core/server";
 import { syncSchema } from "@cms/core/sync";
@@ -266,3 +266,46 @@ test("MAP-6: with --dangling=stub, a reference to an entry the export doesn't ha
   }
   // A database of its own and the whole schema: slow when verify runs every suite on the server at once.
 }, 30_000);
+
+test("MODEL-5: an entry's editor thumbnail isn't an asset, nor a file of its bytes that nothing names; the report counts both", async () => {
+  const fresh = await createTestDb({ template: schema });
+  try {
+    const other = createCms({ config, db: fresh });
+    const otherLibrary = createAssetLibrary({ cms: other, storage: fileStorage({ dir: join(dir, "media-thumbnails"), baseUrl: "/media" }), transformer: sharpTransformer() });
+    const loaded = await load(source, { cms: other, mapping, analysis, index, state: emptyState(), models: ["station"], assets: { source: assets, library: otherLibrary } });
+    expect(await other.get(ASSETS.thumbnail)).toBeNull();
+    expect(await other.get(ASSETS.thumbnailCopy)).toBeNull();
+    expect((await other.get(ASSETS.ok, "published"))?.data).toMatchObject({ mime: "image/png" });
+    expect(loaded.issues["asset.thumbnail"]?.count).toBe(1);
+    expect(loaded.issues["asset.thumbnail-copy"]?.count).toBe(1);
+  } finally {
+    await fresh.close();
+  }
+});
+
+test("MODEL-2, MODEL-3: a model left out by name is listed with why, and one holding entries stops the load", async () => {
+  const listed = await load(source, { cms, mapping, analysis, index, state, models: ["theme-color"], leaveOut: { "empty-model": "nothing reads it" } });
+  expect(listed.issues["schema.left-out"]?.samples).toEqual(["empty-model: nothing reads it"]);
+  expect(load(source, { cms, mapping, analysis, index, state, leaveOut: { station: "a test" } })).rejects.toThrow('The export holds entries of "station" (1)');
+});
+
+test("MODEL-4: a region is filled from its model's entry through its component's fields, and kept once edited in the CMS", async () => {
+  const hill = { name: "HillBanner", mode: "static" as const, props: { name: f.text(), elevation: f.number() }, slots: {}, impl: null };
+  const module = (await import(join(app, "src/generated/config.ts"))) as Record<string, never>;
+  const withRegion = defineConfig({ components: [...(module.components as unknown as readonly never[]), hill], types: module.types, pages: module.pages, tokens: module.tokens, richText: { highlightThemes: module.highlightThemes }, layout: { regions: { banner: region({ label: "Site banner", component: hill }) } } });
+  const fresh = await createTestDb({ template: { key: `${schema.key} with a region`, build: (each) => syncSchema(each, withRegion).then(() => undefined) } });
+  try {
+    const other = createCms({ config: withRegion, db: fresh });
+    const regions = { banner: { model: "station", props: (data: Readonly<Record<string, unknown>>) => ({ name: data.name, elevation: data.elevation }) } };
+    await load(source, { cms: other, mapping, analysis, index, state: emptyState(), models: ["theme-color"], regions });
+    const fragment = withRegion.regions.get("banner")!.fragment;
+    expect(((await other.get(fragment, "published"))!.data.blocks as Block[])[0]?.props).toEqual({ name: "Hilltop", elevation: 412 });
+    await other.save(fragment, { name: "Site banner", blocks: [{ id: "banner", type: "HillBanner", props: { name: "Edited", elevation: 412 } }], params: [] });
+    await other.publish(fragment);
+    const again = await load(source, { cms: other, mapping, analysis, index, state: emptyState(), models: ["theme-color"], regions });
+    expect(((await other.get(fragment, "published"))!.data.blocks as Block[])[0]?.props).toEqual({ name: "Edited", elevation: 412 });
+    expect(again.issues["region.kept.banner"]?.count).toBe(1);
+  } finally {
+    await fresh.close();
+  }
+});

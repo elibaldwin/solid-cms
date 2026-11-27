@@ -40,7 +40,8 @@ const expectInventory = (a: Analysis) => {
 test("IMP-2 and IMP-5: pass 1 over the fixture export, from its folder: the index, inferred reference targets, undeclared keys and every hard case, counted exactly", async () => {
   const { analysis, index } = await analyze(openExport(join(dir, "export")), { assets: openExport(join(dir, "assets")) });
   expectInventory(analysis);
-  expect(analysis.assets.files).toBe(1);
+  // The hill chart, and an editor thumbnail with its copy (MODEL-5).
+  expect(analysis.assets.files).toBe(3);
   expect(index).toHaveLength(EXPECTED.entries);
   expect(index.find((entry) => entry.id === IDS.answer)).toEqual({ id: IDS.answer, model: "answer-page", path: "/answers/rain-on-the-hill", lastUpdated: 1_710_000_000_006 });
   expect(index.find((entry) => entry.id === IDS.station)).toEqual({ id: IDS.station, model: "station", lastUpdated: 1_710_000_000_005 });

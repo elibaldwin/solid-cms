@@ -1,4 +1,4 @@
-import { ASSET_TYPE, fieldsOf, isRef, itemOf, type AnyField, type CmsConfig } from "@cms/core";
+import { ASSET_TYPE, FRAGMENT_TYPE, fieldsOf, isRef, itemOf, regionBlock, type AnyField, type CmsConfig } from "@cms/core";
 import { tableName } from "@cms/core/server";
 import type { AssetLibrary } from "@cms/core/assets";
 import type { Cms } from "@cms/core/server";
@@ -30,6 +30,10 @@ export interface LoadState {
 export const SOURCE = "builder";
 export const emptyState = (): LoadState => ({ version: 1, waiting: {}, loaded: {} });
 
+/** A value with its objects' keys in order, so two of the same props compare equal however they were written. */
+const sorted = (value: unknown): unknown =>
+  Array.isArray(value) ? value.map(sorted) : value && typeof value === "object" ? Object.fromEntries(Object.entries(value as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : 1)).map(([key, each]) => [key, sorted(each)])) : value;
+
 export interface LoadOptions {
   cms: Cms;
   mapping: GeneratedMapping;
@@ -59,6 +63,10 @@ export interface LoadOptions {
   fold?: TransformContext["fold"];
   /** DUR-1: what blocks leave empty, filled by the app (ImportConfig's fill). */
   fill?: TransformContext["fill"];
+  /** MODEL-2, MODEL-3: models left out by name, with why (ImportConfig's leaveOut). */
+  leaveOut?: import("./config").ImportConfig["leaveOut"];
+  /** MODEL-4: layout regions filled from a model's entry (ImportConfig's regions). */
+  regions?: import("./config").ImportConfig["regions"];
 }
 
 export interface LoadReport {
@@ -197,8 +205,28 @@ async function* entriesOf(source: ExportSource, model: string): AsyncGenerator<B
   for await (const line of source.lines(path)) yield JSON.parse(line) as BuilderEntry;
 }
 
+/**
+ * MODEL-5: the pictures Builder's editor made of entries (an entry's `screenshot`, the editor's own and not content),
+ * and the asset ids the content names anywhere else.
+ */
+async function editorThumbnails(source: ExportSource, models: readonly BuilderModel[]): Promise<{ shots: Set<string>; named: Set<string> }> {
+  const shots = new Set<string>();
+  const named = new Set<string>();
+  for (const model of models) {
+    for await (const entry of entriesOf(source, model.name)) {
+      const { screenshot, ...rest } = entry as BuilderEntry & { screenshot?: unknown };
+      const shot = typeof screenshot === "string" ? new RegExp(ASSET_URL.source).exec(screenshot)?.[1] : undefined;
+      if (shot) shots.add(shot);
+      for (const match of JSON.stringify(rest).matchAll(new RegExp(ASSET_URL.source, "g"))) named.add(match[1]!);
+    }
+  }
+  return { shots, named };
+}
+
+const sha256 = (data: Uint8Array) => new Bun.CryptoHasher("sha256").update(data).digest("hex");
+
 /** LOAD-3: Builder's downloaded files into the library, by their asset id, with their names and folders. Returns what is in it. */
-async function loadAssets(options: LoadOptions, source: ExportSource, report: LoadReport, notes: Notes): Promise<Set<string>> {
+async function loadAssets(options: LoadOptions, source: ExportSource, report: LoadReport, notes: Notes, thumbnails: { shots: Set<string>; named: Set<string> } = { shots: new Set(), named: new Set() }): Promise<Set<string>> {
   const { rows } = await options.cms.db.query<{ id: string }>("select id from cms_entries where type = 'asset'");
   const library = new Set(rows.map((row) => row.id));
   if (!options.assets) return library;
@@ -223,7 +251,34 @@ async function loadAssets(options: LoadOptions, source: ExportSource, report: Lo
   };
   add(files, manifest);
   for (const more of options.assets.more ?? []) if (await more.has("assets/download-manifest.json")) add(more, JSON.parse(await more.text("assets/download-manifest.json")) as Record<string, { file: string | null; status: number | string }>);
+  // MODEL-5: an entry's editor thumbnail isn't an asset, nor a file with the same bytes that content doesn't name. One
+  // the content does name is kept, whatever it shows. Those already in the library go, unless something uses them.
+  const bytesOf = async (asset: string) => {
+    const at = downloads.get(asset);
+    const path = at ? `assets/files/${at.name}` : undefined;
+    return at && path && (await at.from.has(path)) ? at.from.bytes(path) : undefined;
+  };
+  const thumbnail = new Set([...thumbnails.shots].filter((asset) => !thumbnails.named.has(asset)));
+  const thumbnailBytes = new Set<string>();
+  for (const asset of thumbnail) {
+    const data = await bytesOf(asset);
+    if (data) thumbnailBytes.add(sha256(data));
+  }
+  const gone: string[] = [];
   for (const [asset, { name, from }] of [...downloads].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    if (thumbnail.has(asset)) {
+      notes.add("asset.thumbnail", "asset", "entries' editor thumbnails (their screenshot), not made assets", asset);
+      if (library.has(asset)) gone.push(asset);
+      continue;
+    }
+    if (!thumbnails.named.has(asset) && thumbnailBytes.size > 0) {
+      const data = await bytesOf(asset);
+      if (data && thumbnailBytes.has(sha256(data))) {
+        notes.add("asset.thumbnail-copy", "asset", "files with an editor thumbnail's bytes that no content names, not made assets", asset);
+        if (library.has(asset)) gone.push(asset);
+        continue;
+      }
+    }
     if (library.has(asset)) {
       report.assets.existing++;
       continue;
@@ -238,6 +293,15 @@ async function loadAssets(options: LoadOptions, source: ExportSource, report: Lo
     } catch (error) {
       report.assets.refused++;
       notes.add("asset.refused", "asset", "downloaded files the library refused (kind or size), kept as their addresses", `${asset}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  for (const asset of gone) {
+    try {
+      await target.remove(asset);
+      library.delete(asset);
+      notes.add("asset.thumbnail-removed", "asset", "editor thumbnails an earlier import made assets, removed", asset);
+    } catch (error) {
+      notes.add("asset.thumbnail-kept", "asset", "editor thumbnails an earlier import made assets, kept because something uses them", `${asset}: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
   return library;
@@ -270,17 +334,24 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   const leftOut = (key: string, about: string, names: readonly string[], sample: (name: string) => string) => {
     if (names.length > 0) report.issues[key] = { kind: "unmapped", about, count: names.reduce((sum, name) => sum + countOf(name), 0), samples: names.slice(0, 10).map(sample) };
   };
-  const mapped = models.map((model) => model.name).filter((name) => mapping.models[name] && mapping.models[name] !== "fragment");
+  // MODEL-2, MODEL-3: a model left out by name holds no entry, or the load stops before it writes anything.
+  const leaveOut = options.leaveOut ?? {};
+  const held = Object.keys(leaveOut).filter((name) => countOf(name) > 0);
+  if (held.length > 0) throw new Error(`The export holds entries of ${held.map((name) => `"${name}" (${countOf(name)})`).join(", ")}, which import.config.ts leaves out (${held.map((name) => leaveOut[name]).join("; ")}). Give the model a type, or take it out of leaveOut, then load again.`);
+  if (Object.keys(leaveOut).length > 0) report.issues["schema.left-out"] = { kind: "unmapped", about: "models left out by import.config.ts, with why", count: 0, samples: Object.entries(leaveOut).map(([name, why]) => `${name}: ${why}`) };
+  const regionModels = new Set(Object.values(options.regions ?? {}).map((each) => each.model));
+  const asked = (name: string) => !(name in leaveOut) && !regionModels.has(name) && !options.fieldGroups?.includes(name);
+  const mapped = models.map((model) => model.name).filter((name) => mapping.models[name] && mapping.models[name] !== "fragment" && asked(name));
   const gone = mapped.filter((name) => !config.types.has(mapping.models[name]!));
   leftOut("schema.type-gone", "entries of models whose type the config no longer has, left out", gone, (name) => `${name} (type "${mapping.models[name]}"): ${countOf(name)} entries`);
-  leftOut("schema.model-unmapped", "entries of models the mapping doesn't know, left out", models.map((model) => model.name).filter((name) => !mapping.models[name]), (name) => `${name}: ${countOf(name)} entries`);
+  leftOut("schema.model-unmapped", "entries of models the mapping doesn't know, left out", models.map((model) => model.name).filter((name) => !mapping.models[name] && asked(name)), (name) => `${name}: ${countOf(name)} entries`);
   const all = mapped.filter((name) => !gone.includes(name));
   // Symbols are fragments, which pages place: they come first in every load (and are left alone when unchanged).
   const symbolModel = models.find((model) => mapping.models[model.name] === "fragment")?.name;
   const chosen = [...(symbolModel ? [symbolModel] : []), ...loadOrder(config, mapping, options.models ? all.filter((name) => options.models!.includes(name)) : all)];
 
   const assetsStarted = performance.now();
-  const assets = await loadAssets(options, source, report, notes);
+  const assets = await loadAssets(options, source, report, notes, options.assets ? await editorThumbnails(source, models) : undefined);
   const { rows: assetRows } = await cms.db.query<{ id: string; url: string }>(`select entry_id as id, url from "${tableName(ASSET_TYPE).replace(/"/g, '""')}" where stage = 'published' and url is not null`);
   const assetUrls = new Map(assetRows.map((row) => [row.id, row.url]));
   marks.assets = performance.now() - assetsStarted;
@@ -538,6 +609,36 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
     else counts.unchanged++;
   }
 
+  // MODEL-4: each region from its model's entry, as one fragment the import owns. A region made empty, or holding what
+  // this import would write, is taken over; one edited in the CMS since is kept and said.
+  for (const [name, from] of Object.entries(options.regions ?? {})) {
+    const region = config.regions.get(name);
+    const component = region?.component ? config.components.get(region.component) : undefined;
+    if (!region || !component) throw new Error(`import.config.ts fills the region "${name}", which the layout has no component region of that name for.`);
+    let entry: BuilderEntry | undefined;
+    for await (const each of entriesOf(source, from.model)) if (!entry || (each.published === "published" && entry.published !== "published")) entry = each;
+    if (!entry) {
+      notes.add(`region.empty.${name}`, "unmapped", "regions whose model has no entry, left as they are", name);
+      continue;
+    }
+    const convert = makeConverter(context, newScope(entry.id, from.model));
+    const props = Object.fromEntries(
+      Object.entries(from.props(entry.data ?? {})).flatMap(([key, given]) => {
+        const field = component.props[key];
+        const value = field ? convert.value(field, given, key) : given;
+        return value === undefined ? [] : [[key, value]];
+      }),
+    );
+    const fragment = { id: region.fragment, type: FRAGMENT_TYPE, data: { name: region.label, blocks: [regionBlock(region, props)], params: [] }, published: true, ...(entry.lastUpdated !== undefined ? { updatedAt: entry.lastUpdated } : {}) };
+    const owned = imported.some((each) => each.id === region.fragment);
+    const now = await cms.get(region.fragment, "published");
+    const stored = (now?.data.blocks as { props?: unknown }[] | undefined)?.[0]?.props;
+    const takeOver = !owned && (!now || stored === undefined || Object.keys(stored as object).length === 0 || JSON.stringify(sorted(stored)) === JSON.stringify(sorted(props)));
+    const written = await cms.importEntries([fragment], { ...imports, ...(takeOver ? { overwriteEdits: true } : {}) });
+    for (const conflict of written.conflicts) notes.add(`region.kept.${name}`, "conflict", "regions changed in the CMS since the import filled them, kept as they are (--overwrite-edits replaces them)", `${conflict.id} ${conflict.message}`);
+    for (const skip of written.skipped) notes.add(`region.refused.${name}`, "lossy", "regions a save would refuse, not filled", `${skip.id}: ${skip.issues.map((issue) => `${issue.path} ${issue.message}`).join("; ")}`);
+    if (written.loaded > 0) notes.add(`region.filled.${name}`, "folded", `regions filled from their model's entry (${from.model})`, region.fragment);
+  }
   marks.removals = performance.now() - removalsStarted;
   const roundTripStarted = performance.now();
   // IMP-4 and TEST-5: each sampled source entry, leaf by leaf, against what storage holds. Refusals and entries kept

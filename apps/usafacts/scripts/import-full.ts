@@ -52,9 +52,6 @@ if (process.argv.includes("--reset")) {
 const fetched = join(app, ".data/builder-files");
 const more = existsSync(join(fetched, "assets/download-manifest.json")) ? ["--more-assets", fetched] : [];
 phases.load = await run(["bunx", "cms", "import", "builder", "load", exported, ...(assets ? ["--assets", assets] : []), ...more, "--app", "."], "load");
-// After a reset the layout's regions were made before the header and footer entries they read were loaded: fill them
-// again from what was just loaded.
-if (process.argv.includes("--reset")) phases.regions = await run(["bunx", "cms", "regions", "--refill"], "regions");
 // After the load, so the pages they lead to are there (REDIR-5). A line whose page is missing is reported, not fatal.
 // LIST-1 and SEARCH-1: the topic listings, made from the categories just loaded, and the search page. Before the
 // redirects, some of which lead to the listings.

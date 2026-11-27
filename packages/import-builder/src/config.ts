@@ -82,11 +82,27 @@ export interface ImportConfig {
    * it fills only what the block leaves empty. Each filled path is counted in the report.
    */
   fill?: Readonly<Record<string, Fill>>;
+  /**
+   * MODEL-2: models no type is made for, by name, each with the reason the report gives. An export that holds an entry
+   * of one stops the load and says which (MODEL-3): nothing is dropped unseen.
+   */
+  leaveOut?: Readonly<Record<string, string>>;
+  /**
+   * MODEL-4: layout regions filled from a model's entry, by region name: its published entry's data as `props` maps
+   * it, read through the region component's own fields. A region edited in the CMS since is kept, and said.
+   */
+  regions?: Readonly<Record<string, RegionFrom>>;
   /** What the site reads, per page type and per component (NEEDS-1): the generated schema declares it. */
   needs?: {
     pages?: Readonly<Record<string, PageNeeds>>;
     components?: Readonly<Record<string, ComponentNeeds>>;
   };
+}
+
+/** A layout region's source (MODEL-4): the model whose entry fills it, and its props from that entry's data. */
+export interface RegionFrom {
+  model: string;
+  props: (data: Readonly<Record<string, unknown>>) => Record<string, unknown>;
 }
 
 export type Fill = (props: Readonly<Record<string, unknown>>) => { props: Record<string, unknown>; filled: readonly string[] } | undefined;

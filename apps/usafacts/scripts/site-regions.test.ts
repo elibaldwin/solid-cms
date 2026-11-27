@@ -1,20 +1,17 @@
 import { expect, test } from "bun:test";
-import { footerFromImport, headerFromImport, paragraphsOf } from "../src/components/site";
+import config from "../import.config";
+import { paragraphsOf } from "../src/components/site";
 
-const reader = (entries: Record<string, Record<string, unknown>>) => ({ find: async (type: string) => (entries[type] ? [entries[type]!] : []) });
+const { header: fromHeader, footer: fromFooter } = config.regions;
 
-test("SHELL-1: the header and footer regions start from the imported header and footer entries", async () => {
-  const header = await headerFromImport(
-    reader({
-      header: {
-        newsletterText: "Facts, weekly.",
-        primaryMenuItemsDesktop: [{ title: "Rivers", url: "/rivers/" }],
-        secondaryMenuItemsDesktop: [{ title: "Field notes", url: "/notes/" }],
-        primaryMenuItemsMobile: { menuTitle: "Subjects", menuItems: [{ title: "Rivers", url: "/rivers/" }] },
-        secondaryMenuItemsMobile: [{ title: "About", url: "/about/" }],
-      },
-    }),
-  );
+test("SHELL-1, MODEL-4: the header and footer regions are filled from the export's header and footer entries", () => {
+  const header = fromHeader.props({
+    newsletterText: "Facts, weekly.",
+    primaryMenuItemsDesktop: [{ title: "Rivers", url: "/rivers/" }],
+    secondaryMenuItemsDesktop: [{ title: "Field notes", url: "/notes/" }],
+    primaryMenuItemsMobile: { menuTitle: "Subjects", menuItems: [{ title: "Rivers", url: "/rivers/" }] },
+    secondaryMenuItemsMobile: [{ title: "About", url: "/about/" }],
+  });
   expect(header).toEqual({
     topics: [{ title: "Rivers", url: "/rivers/" }],
     more: [{ title: "Field notes", url: "/notes/" }],
@@ -24,12 +21,10 @@ test("SHELL-1: the header and footer regions start from the imported header and 
     mobileTopics: [{ title: "Rivers", url: "/rivers/" }],
     mobileMore: [{ title: "About", url: "/about/" }],
   });
-  const footer = await footerFromImport(
-    reader({ footer: { footerText: "Plain numbers.", button: { buttonTitle: "Read more", buttonUrl: "/about/" }, primaryMenuItems: { menuTitle: "Browse", menuItems: [{ title: "Rivers", url: "/rivers/" }] } } }),
-  );
+  const footer = fromFooter.props({ footerText: "Plain numbers.", button: { buttonTitle: "Read more", buttonUrl: "/about/" }, primaryMenuItems: { menuTitle: "Browse", menuItems: [{ title: "Rivers", url: "/rivers/" }] } });
   expect(footer).toMatchObject({ statement: "Plain numbers.", button: { title: "Read more", url: "/about/" }, browseTitle: "Browse", browse: [{ title: "Rivers", url: "/rivers/" }], moreTitle: "More", more: [] });
-  // A site with no header entry starts with empty lists.
-  expect(await headerFromImport(reader({}))).toMatchObject({ topics: [], more: [], mobileTopics: [] });
+  // A header entry with no menus gives empty lists.
+  expect(fromHeader.props({})).toMatchObject({ topics: [], more: [], mobileTopics: [] });
 });
 
 test("SHELL-1: the header's subscribe description comes over from the editor's HTML as paragraphs and links", () => {

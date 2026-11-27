@@ -23,7 +23,7 @@ export const IDS = {
   missingSymbol: id(98),
 };
 export const asset = (assetId: string, kind: "image" | "file" = "image") => `https://cdn.builder.io/api/v1/${kind}/assets%2F${SPACE}%2F${assetId}`;
-export const ASSETS = { ok: "a0000000000000000000000000000001", gone: "a0000000000000000000000000000002", failed: "a0000000000000000000000000000003", unrecorded: "a0000000000000000000000000000004" };
+export const ASSETS = { ok: "a0000000000000000000000000000001", gone: "a0000000000000000000000000000002", failed: "a0000000000000000000000000000003", unrecorded: "a0000000000000000000000000000004", thumbnail: "a0000000000000000000000000000005", thumbnailCopy: "a0000000000000000000000000000006" };
 
 const ref = (model: string, target: string, value?: unknown) => ({ "@type": "@builder.io/core:Reference", id: target, model, ...(value ? { value } : {}) });
 let blockCounter = 0;
@@ -129,7 +129,8 @@ export function entries(): Record<string, unknown[]> {
       // SAFE-12: a JSON field that holds a reference.
       entry(4, "question", { title: "Do rivers rise in spring?", topic: ref("topic", IDS.topicRivers), seeAlso: ref("topic", IDS.topicRain), legacyNote: "kept from an old schema" }),
     ],
-    station: [entry(5, "station", { name: { "@type": "@builder.io/core:LocalizedValue", Default: "Hilltop" }, elevation: 412, photo: asset(ASSETS.ok) })],
+    // MODEL-5: the entry's editor thumbnail, which nothing in its content names.
+    station: [{ ...entry(5, "station", { name: { "@type": "@builder.io/core:LocalizedValue", Default: "Hilltop" }, elevation: 412, photo: asset(ASSETS.ok) }), screenshot: asset(ASSETS.thumbnail) }],
     "answer-page": [
       page(6, "answer-page", "/answers/rain-on-the-hill", {
         title: "Rain on the hill",
@@ -222,7 +223,8 @@ export const EXPECTED = {
   unregistered: { LegacyBanner: 1 },
   assetUrls: 4,
   assetsNotInManifest: 1,
-  downloads: { downloaded: 1, notFound: 1, errors: 1 },
+  // The hill chart, and an editor thumbnail with its copy (MODEL-5).
+  downloads: { downloaded: 3, notFound: 1, errors: 1 },
   remoteImages: 1,
   inlineColors: 4,
   // By normalized path, across page models: the valley twice, and the hill three times (a trailing slash, another model).
@@ -247,6 +249,9 @@ export async function writeFixtureExport(dir: string, options: { assets?: string
     [asset(ASSETS.ok)]: { url: asset(ASSETS.ok), file: `${SPACE}_${ASSETS.ok}.png`, contentType: "image/png", bytes: 68, status: 200 },
     [asset(ASSETS.gone)]: { url: asset(ASSETS.gone), file: null, contentType: null, bytes: 0, status: 404 },
     [asset(ASSETS.failed)]: { url: asset(ASSETS.failed), file: null, contentType: null, bytes: 0, status: "error" },
+    // MODEL-5: an editor thumbnail, and a file of the same bytes that no entry names.
+    [asset(ASSETS.thumbnail)]: { url: asset(ASSETS.thumbnail), file: `${SPACE}_${ASSETS.thumbnail}.jpg`, contentType: "image/jpeg", bytes: 9, status: 200 },
+    [asset(ASSETS.thumbnailCopy)]: { url: asset(ASSETS.thumbnailCopy), file: `${SPACE}_${ASSETS.thumbnailCopy}.jpg`, contentType: "image/jpeg", bytes: 9, status: 200 },
   };
   await put("assets/download-manifest.json", JSON.stringify(downloads, null, 2));
   await put("assets/library-assets.json", JSON.stringify({ [ASSETS.ok]: { assetId: ASSETS.ok, name: "hill-chart.png", type: "image/png", folder: "fold1", createdDate: 1_700_000_000_000, bytes: 68, width: 1, height: 1, url: asset(ASSETS.ok) } }, null, 2));
@@ -260,6 +265,7 @@ export async function writeFixtureExport(dir: string, options: { assets?: string
     const png = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="), (char) => char.charCodeAt(0));
     await mkdir(join(options.assets, "assets/files"), { recursive: true });
     await writeFile(join(options.assets, `assets/files/${SPACE}_${ASSETS.ok}.png`), png);
+    for (const id of [ASSETS.thumbnail, ASSETS.thumbnailCopy]) await writeFile(join(options.assets, `assets/files/${SPACE}_${id}.jpg`), new TextEncoder().encode("401 page."));
     await writeFile(join(options.assets, "assets/download-manifest.json"), JSON.stringify(downloads));
   }
 }
