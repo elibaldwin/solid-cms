@@ -118,11 +118,13 @@ test("REL-3: a spotlight and the fast facts read their pages through their refer
   await expect(spotlight).toContainText("Silt by year");
 
   const facts = page.getByRole("region", { name: "Lagoon facts" });
-  await expect(facts.getByText("The lagoon is 12 meters deep at its center.")).toBeVisible();
+  // The facts a reader is told about; the row's sizer, a hidden copy of the titles, isn't one of them.
+  const shown = facts.locator('[aria-live="polite"]');
+  await expect(shown.getByText("The lagoon is 12 meters deep at its center.")).toBeVisible();
   await expect(facts.getByRole("link", { name: "See the data" })).toHaveAttribute("href", "/answers/lagoon/depth");
   await expect(async () => {
     await facts.getByRole("button", { name: "Next fact" }).click({ timeout: 1000 });
-    await expect(facts.getByText("The lagoon's water is half as salty as the sea.")).toBeVisible({ timeout: 1000 });
+    await expect(shown.getByText("The lagoon's water is half as salty as the sea.")).toBeVisible({ timeout: 1000 });
   }).toPass();
   await expect(facts.getByRole("link", { name: "Read about salt" })).toHaveAttribute("href", "/answers/lagoon/salt");
 });

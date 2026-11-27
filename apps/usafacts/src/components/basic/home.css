@@ -180,26 +180,24 @@
   align-items: flex-start;
   gap: var(--spacing-L);
 }
-/* The faint facts are laid over the stage, so it holds them: its section clips what passes its edges. */
 .uf-answer-carousel-stage {
-  position: relative;
+  display: none;
+}
+/* On a phone, one fact at a time, the others laid over it and hidden. */
+.uf-answer-carousel-facts {
   display: grid;
-  flex: 1;
-  min-width: 0;
   margin-bottom: var(--spacing-L);
 }
-/* Live's title is mb-L above its link (desktop-answer-carousel-content.tsx). */
+/* Live's title is mb-M above its link on a phone (mobile-answer-carousel-content.tsx); from md, mb-L. */
 .uf-answer-carousel-slide {
   grid-area: 1 / 1;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: var(--spacing-L);
-  transition: opacity 0.3s, translate 0.3s cubic-bezier(0.7, 0.13, 0.55, 1);
+  gap: var(--spacing-M);
+  transition: opacity 0.3s;
 }
-.uf-answer-carousel-slide[data-state="previous"],
-.uf-answer-carousel-slide[data-state="next"],
-.uf-answer-carousel-slide[data-state="away"] {
+.uf-answer-carousel-slide:not([data-state="current"]) {
   opacity: 0;
   pointer-events: none;
 }
@@ -214,15 +212,30 @@
 .uf-answer-carousel-arrows[data-at="side"] {
   display: none;
 }
+/* From md, as live's (answer-carousel.tsx, getItemPosition): the band's padded box is a grid, its padding as rows. The
+   facts lie in a layer over the whole box, which clips at it and fades toward its top and foot. The row is the
+   tallest fact's height, the current fact centred in it; the ones before and after are at the box's left edge, 60 px
+   of each showing at its top and foot, at 0.4. */
 @media (--breakpoint-md) {
   .uf-answer-carousel-inner {
-    padding-block: var(--spacing-dXXL);
+    --uf-ac-show: 3.75rem;
+    --uf-ac-link-room: 6.4375rem;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: var(--spacing-dXXL) auto auto calc(var(--uf-ac-link-room) + var(--spacing-dXXL));
+    column-gap: var(--spacing-L);
+    padding-block: 0;
   }
   .uf-answer-carousel-heading {
+    grid-area: 2 / 1 / 3 / -1;
     margin-bottom: var(--spacing-L);
   }
-  /* Live's buttons carry gap-base-L and gap-XXS (answer-carousel-buttons.tsx); its stylesheet draws them 8 px apart. */
+  .uf-answer-carousel-row {
+    display: contents;
+  }
   .uf-answer-carousel-arrows[data-at="side"] {
+    grid-area: 3 / 1;
+    align-self: center;
     display: flex;
     flex-direction: column;
     gap: var(--spacing-base-L);
@@ -230,43 +243,50 @@
   .uf-answer-carousel-arrows[data-at="below"] {
     display: none;
   }
-  /* Live's row holds the fact's title alone, the arrows centred on it (md:items-center); its link hangs below, in
-     the row's 103 px of room (md:mb-[103px], desktop-answer-carousel-content.tsx). */
-  .uf-answer-carousel-row {
-    --uf-ac-link-room: 6.4375rem;
-    align-items: center;
-    margin-block: var(--spacing-dXL) var(--uf-ac-link-room);
+  .uf-answer-carousel-stage {
+    grid-area: 3 / 2;
+    display: grid;
+    visibility: hidden;
+  }
+  .uf-answer-carousel-stage > .uf-answer-carousel-title {
+    grid-area: 1 / 1;
+  }
+  .uf-answer-carousel-facts {
+    grid-area: 1 / 1 / -1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-template-rows: subgrid;
+    position: relative;
+    margin: 0;
+    overflow: hidden;
+    pointer-events: none;
+    --uf-ac-faint: color-mix(in srgb, var(--palette-black) 10%, transparent);
+    mask-image: linear-gradient(180deg, var(--uf-ac-faint) 0%, var(--palette-black) 25%, var(--palette-black) 75%, var(--uf-ac-faint) 100%);
   }
   .uf-answer-carousel-slide {
+    grid-area: 3 / 2;
+    align-self: center;
     position: relative;
-  }
-  /* Only the current fact sizes the row, as live's dummy does: the others are laid over it. */
-  .uf-answer-carousel-slide:not([data-state="current"]) {
-    position: absolute;
-    inset-inline: 0;
+    pointer-events: auto;
   }
   .uf-answer-carousel-slide > .uf-btn {
     position: absolute;
     top: calc(100% + var(--spacing-L));
   }
-  .uf-answer-carousel-stage {
-    margin-bottom: 0;
+  .uf-answer-carousel-slide:is([data-state="previous"], [data-state="next"]) {
+    grid-area: 1 / 1 / -1 / -1;
+    position: absolute;
+    left: 0;
+    right: calc(var(--spacing-L) + var(--spacing-L));
+    opacity: 0.4;
   }
-  /* The facts before and after start under the heading, past the arrows, and are faint. */
   .uf-answer-carousel-slide[data-state="previous"] {
-    opacity: 0.15;
-    translate: calc(-2 * var(--spacing-L)) calc(-100% - var(--spacing-dXL));
+    bottom: calc(100% - var(--uf-ac-show));
   }
   .uf-answer-carousel-slide[data-state="next"] {
-    opacity: 0.15;
-    translate: calc(-2 * var(--spacing-L)) calc(100% + var(--spacing-dXL));
+    top: calc(100% - var(--uf-ac-show));
   }
   .uf-answer-carousel-slide:not([data-state="current"]) .uf-btn {
     opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .uf-answer-carousel-slide {
-    transition: opacity 0.3s;
   }
 }

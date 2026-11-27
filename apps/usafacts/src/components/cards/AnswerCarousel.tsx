@@ -17,8 +17,8 @@ interface AnswerPage {
 const COLORS = ["blue", "lavender", "yellow"] as const;
 
 /**
- * Fast facts (HOME-1): answer pages' sentences one at a time, read through their references (REL-3), the ones before
- * and after faded above and below from md up, on a band whose color changes with each. The arrows go up and down,
+ * Fast facts (HOME-1): answer pages' sentences one at a time, read through their references (REL-3), on a band whose
+ * color changes with each. From md up, the ones before and after show faintly at the band's top and foot. The arrows go up and down,
  * or left and right on a phone. Its impression analytics aren't sent.
  */
 export default function AnswerCarousel(props: { heading?: string; answerPages?: Item[]; id?: string; class?: string }) {
@@ -51,18 +51,22 @@ export default function AnswerCarousel(props: { heading?: string; answerPages?: 
               <ArrowButton direction="up" label="Previous fact" size="medium" onClick={() => go(-1)} />
               <ArrowButton direction="down" label="Next fact" size="medium" onClick={() => go(1)} />
             </div>
-            <div class="uf-answer-carousel-stage" aria-live="polite">
-              <For each={items()}>
-                {(item, at) => (
-                  <div class="uf-answer-carousel-slide" data-state={state(at())} aria-hidden={state(at()) === "current" ? undefined : "true"} inert={state(at()) === "current" ? undefined : true}>
-                    <p class="uf-answer-carousel-title display-1">{item.title}</p>
-                    <a class="uf-btn" data-look="outline-on-grey" href={publicHref(item.url)} target="_blank" rel="noopener">
-                      {item.cta}
-                    </a>
-                  </div>
-                )}
-              </For>
+            {/* From md, as live's: the row is as tall as the tallest fact, whichever is showing. */}
+            <div class="uf-answer-carousel-stage" aria-hidden="true">
+              <For each={items()}>{(item) => <p class="uf-answer-carousel-title display-1">{item.title}</p>}</For>
             </div>
+          </div>
+          <div class="uf-answer-carousel-facts" aria-live="polite">
+            <For each={items()}>
+              {(item, at) => (
+                <div class="uf-answer-carousel-slide" data-state={state(at())} aria-hidden={state(at()) === "current" ? undefined : "true"} inert={state(at()) === "current" ? undefined : true}>
+                  <p class="uf-answer-carousel-title display-1">{item.title}</p>
+                  <a class="uf-btn" data-look="outline-on-grey" href={publicHref(item.url)} target="_blank" rel="noopener">
+                    {item.cta}
+                  </a>
+                </div>
+              )}
+            </For>
           </div>
           <div class="uf-answer-carousel-arrows" data-at="below">
             <ArrowButton direction="left" label="Previous fact" size="medium" onClick={() => go(-1)} />
