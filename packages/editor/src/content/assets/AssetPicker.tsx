@@ -2,11 +2,11 @@ import { Button, Dialog, Icon, IconButton } from "@cms/ui";
 import { FileText, X } from "@cms/ui/icons";
 import { Loading, Show, createMemo, createSignal } from "solid-js";
 import type { AssetRow, EditorApi } from "../../api";
-import { AssetBrowser } from "./AssetBrowser";
+import { AssetBrowser, type AssetScope } from "./AssetBrowser";
 import { assetFacts, assetName, thumbnail } from "./model";
 
 /** The library in a dialog, to choose one asset from. A file uploaded there is chosen at once. */
-export function AssetDialog(props: { api: EditorApi; open: boolean; accept?: string; selected?: string; onClose: () => void; onClosed?: () => void; onPick: (asset: AssetRow) => void }) {
+export function AssetDialog(props: { api: EditorApi; open: boolean; accept?: string; selected?: string; scope?: AssetScope | undefined; onClose: () => void; onClosed?: () => void; onPick: (asset: AssetRow) => void }) {
   const picked = (asset: AssetRow) => {
     props.onPick(asset);
     props.onClose();
@@ -18,13 +18,13 @@ export function AssetDialog(props: { api: EditorApi; open: boolean; accept?: str
   };
   return (
     <Dialog open={props.open} onClose={() => props.onClose()} onClosed={() => props.onClosed?.()} title="Choose an asset" size="lg">
-      <AssetBrowser api={props.api} accept={props.accept} action="Choose" selected={props.selected} pageSize={12} onPick={picked} onUploaded={(ids) => void uploaded(ids)} />
+      <AssetBrowser api={props.api} accept={props.accept} action="Choose" selected={props.selected} scope={props.scope} pageSize={12} onPick={picked} onUploaded={(ids) => void uploaded(ids)} />
     </Dialog>
   );
 }
 
 /** The input for an asset field: what is chosen, with a way to change or clear it. */
-export function AssetPicker(props: { api: EditorApi; label: string; value: string | undefined; accept?: string; onChange: (id: string | undefined) => void }) {
+export function AssetPicker(props: { api: EditorApi; label: string; value: string | undefined; accept?: string; scope?: AssetScope | undefined; onChange: (id: string | undefined) => void }) {
   const [open, setOpen] = createSignal(false);
   const chosen = createMemo(() => (props.value ? props.api.loadAsset(props.value) : null));
   return (
@@ -54,7 +54,7 @@ export function AssetPicker(props: { api: EditorApi; label: string; value: strin
       <Button size="sm" onClick={() => setOpen(true)}>
         {props.value ? "Change…" : "Choose…"}
       </Button>
-      <AssetDialog api={props.api} open={open()} accept={props.accept} selected={props.value} onClose={() => setOpen(false)} onPick={(asset) => props.onChange(asset.id)} />
+      <AssetDialog api={props.api} open={open()} accept={props.accept} selected={props.value} scope={props.scope} onClose={() => setOpen(false)} onPick={(asset) => props.onChange(asset.id)} />
     </div>
   );
 }

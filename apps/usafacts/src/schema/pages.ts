@@ -1,6 +1,10 @@
 import { f, page } from "@cms/core";
 import { componentNames } from "./components";
 
+/** The page banner's icons, and the words in their file names for each theme color: green takes olive too (FIELD-4). */
+const BANNER_ICONS = "Illustrated Icons/Page Banner";
+const BANNER_COLORS = { GREEN: ["green", "olive"], Green: ["green", "olive"], BRAND_CONTENT: ["black"] };
+
 export const pages = [
   page("answer-page", {
     route: "/answers/*path",
@@ -15,7 +19,8 @@ export const pages = [
       // GRID-6: the banner above the page, which its title block held.
       pageBanner: f.object(
         {
-          pageBannerIcon: f.image({ label: "Page Icon" }),
+          // From the banner icons, narrowed to the theme's color by the file's name as the plugin did (FIELD-3, FIELD-4).
+          pageBannerIcon: f.image({ label: "Page Icon", folder: BANNER_ICONS, narrow: { field: "pageBannerTheme", words: BANNER_COLORS } }),
           pageBannerTheme: f.select(["INDIGO", "GREEN", "PURPLE", "LAVENDER", "BLUE", "DARK_MAGENTA", "BRAND_CONTENT"], { label: "Page Color Theme", default: "INDIGO" }),
         },
         { label: "Page banner" },
@@ -36,7 +41,7 @@ export const pages = [
         select: { name: true, url: true },
         help: "Taxonomical secondary category for this page",
       }),
-      categoryTags: f.array(f.text(), { label: "Tags" }),
+      categoryTags: f.multiSelectFrom({ refs: ["category", "secondaryCategory"], field: "tags", slug: true }, { label: "Tags" }),
       // REL-1: how often its data is updated, as the page's lists show it ("Updates monthly"), from its update status block.
       updateStatus: f.text({ label: "Update status", help: "Filled from the page's Data update status block when it is imported." }),
       highlightColor: f.ref("theme-color", { select: { name: true }, help: "Accent color for page styling" }),
@@ -188,9 +193,12 @@ export const pages = [
         label: "Summary",
         help: "This value will be used as the description for SEO purposes (can be overridden in the SEO metadata section)",
       }),
-      audience: f.array(f.text()),
+      // The plugin's list of audiences, stored by value and shown by name (FIELD-2).
+      audience: f.multiSelect(["press-and-media", "tech-and-ai", "gov-partners", "educators"], {
+        labels: { "press-and-media": "Press and media", "tech-and-ai": "AI and tech", "gov-partners": "Gov partners", educators: "Educators" },
+      }),
       pageBanner: f.object({
-        pageBannerIcon: f.image(),
+        pageBannerIcon: f.image({ folder: BANNER_ICONS, narrow: { field: "pageBannerTheme", words: BANNER_COLORS } }),
         pageBannerTheme: f.select(["Indigo", "Green", "Purple", "Lavender", "Blue", "BRAND_CONTENT"], {
           default: "Indigo",
         }),
@@ -297,7 +305,8 @@ export const pages = [
       category: f.ref("category", { select: { name: true, url: true }, label: "Primary category", required: true }),
       secondaryCategory: f.ref("category", { select: { name: true, url: true } }),
       tertiaryCategory: f.ref("category", { select: { name: true, url: true } }),
-      tags: f.array(f.text()),
+      // The tags of the page's three categories, stored as slugs as the plugin stored them (FIELD-1).
+      tags: f.multiSelectFrom({ refs: ["category", "secondaryCategory", "tertiaryCategory"], field: "tags", slug: true }),
       isMigrated: f.boolean({ group: "Hidden in Builder" }),
       isRefreshEnabled: f.boolean({ label: "Enable Brand Refresh", default: true }),
       variant: f.text({
@@ -351,7 +360,7 @@ export const pages = [
       title: f.text({ required: true }),
       category: f.ref("category", { select: { name: true }, help: "The primary category for the page." }),
       secondaryCategory: f.ref("category", { select: { name: true } }),
-      categoryTags: f.array(f.text(), { label: "Tags" }),
+      categoryTags: f.multiSelectFrom({ refs: ["category", "secondaryCategory"], field: "tags", slug: true }, { label: "Tags" }),
       searchable: f.boolean({
         help: "Whether to include this page in site search or not",
         required: true,
@@ -366,7 +375,7 @@ export const pages = [
       }),
       episodeNumber: f.text({ showIf: { field: "contentFormat", equals: "video-detail-page" } }),
       currentPage: f.text({ showIf: { field: "contentFormat", equals: "video-detail-page" } }),
-      currentPageUrl: f.text({ showIf: { field: "contentFormat", equals: "video-detail-page" } }),
+      currentPageUrl: f.text({ address: true, showIf: { field: "contentFormat", equals: "video-detail-page" } }),
       jumpLinkText: f.text({ showIf: { field: "contentFormat", equals: "video-detail-page" } }),
       jumpLinkAnchorId: f.text({ showIf: { field: "contentFormat", equals: "video-detail-page" } }),
       breadcrumbPages: f.array(f.object({ title: f.text(), url: f.text() }), {
@@ -393,7 +402,8 @@ export const pages = [
       // GRID-6: the banner above the page, which its title block held.
       pageBanner: f.object(
         {
-          pageBannerIcon: f.image({ label: "Page Icon" }),
+          // From the banner icons, narrowed to the theme's color by the file's name as the plugin did (FIELD-3, FIELD-4).
+          pageBannerIcon: f.image({ label: "Page Icon", folder: BANNER_ICONS, narrow: { field: "pageBannerTheme", words: BANNER_COLORS } }),
           pageBannerTheme: f.select(["INDIGO", "GREEN", "PURPLE", "LAVENDER", "BLUE", "DARK_MAGENTA", "BRAND_CONTENT"], { label: "Page Color Theme", default: "INDIGO" }),
         },
         { label: "Page banner" },
@@ -412,7 +422,7 @@ export const pages = [
       readingTime: f.number({ help: "Estimated time needed to read this page, in minutes", default: 5 }),
       category: f.ref("category", { select: { name: true, url: true }, required: true }),
       secondaryCategory: f.ref("category", { select: { name: true, url: true } }),
-      categoryTags: f.array(f.text(), { label: "Tags" }),
+      categoryTags: f.multiSelectFrom({ refs: ["category", "secondaryCategory"], field: "tags", slug: true }, { label: "Tags" }),
       // REL-1: how often its data is updated, as the page's lists show it ("Updates monthly"), from its update status block.
       updateStatus: f.text({ label: "Update status", help: "Filled from the page's Data update status block when it is imported." }),
       highlightColor: f.ref("theme-color", { select: { name: true }, help: "Accent color for page styling" }),
@@ -498,7 +508,7 @@ export const pages = [
             },
             help: "Deprecated use url instead ",
           }),
-          url: f.text({ help: "Url of related guide page " }),
+          url: f.text({ address: true, help: "Url of related guide page " }),
         }),
         { help: "Related guide pages to be displayed as links at the bottom of the page" },
       ),
@@ -507,7 +517,7 @@ export const pages = [
         select: { name: true, url: true },
         help: "Taxonomical secondary category for this page",
       }),
-      categoryTags: f.array(f.text(), { label: "Tags" }),
+      categoryTags: f.multiSelectFrom({ refs: ["category", "secondaryCategory"], field: "tags", slug: true }, { label: "Tags" }),
       includeNewsletter: f.boolean({
         help: "Whether to display an Inline Newsletter Collapsed component in the Guide header ",
       }),
@@ -591,7 +601,7 @@ export const pages = [
         select: { name: true },
         help: "\"Internal Only\" category by default so we can add tags for internal classification. The category won’t be used for any user-facing feature",
       }),
-      categoryTags: f.array(f.text()),
+      categoryTags: f.multiSelectFrom({ refs: ["category"], field: "tags", slug: true }),
       searchable: f.boolean({ default: true }),
       state: f.json({ group: "Legacy" }),
       subTitle: f.text({ group: "Legacy" }),

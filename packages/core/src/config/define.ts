@@ -220,6 +220,7 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
     editor: input.editor ?? {},
     richText: input.richText ?? {},
     ...(input.remoteHosts ? { remoteHosts: input.remoteHosts } : {}),
+    site: { hosts: input.site?.hosts ?? [], trailingSlash: input.site?.trailingSlash ?? "never" },
     ...(input.styleOutput ? { styleOutput: input.styleOutput } : {}),
     regions,
     stylesFor: (context) => resolveStyleRules(components.get(context.component)?.styleSections, input.styleRules?.(context)),

@@ -6,6 +6,12 @@ import { assetFacts, assetName, thumbnail } from "./model";
 
 const ALL = "";
 
+export interface AssetScope {
+  under?: string;
+  names?: string[];
+  narrowedBy?: string;
+}
+
 /**
  * The asset library as a grid: search, a folder filter, upload by button or by dropping files on it, and paging.
  * The library screen opens what is clicked; the picker chooses it.
@@ -20,21 +26,33 @@ export function AssetBrowser(props: {
   onPick: (asset: AssetRow) => void;
   onUploaded?: (ids: string[]) => void;
   pageSize?: number;
+  /** For a field limited to a folder (FIELD-3) and narrowed by another field (FIELD-4): what is offered, and where uploads go. */
+  scope?: AssetScope | undefined;
 }) {
   const toast = useToast();
   const [query, setQuery] = createStore({ search: "", folder: ALL, page: 1, version: 0 });
   const [upload, setUpload] = createStore<{ busy: number; problems: string[]; over: boolean }>({ busy: 0, problems: [], over: false });
   const pageSize = () => props.pageSize ?? 24;
   // Reading the version is what makes an upload fetch the list again.
-  const result = createMemo(() => {
+  // Narrowed by the field it depends on; when none in the folder is named for it, the whole folder, and the browser says so.
+  const result = createMemo(async () => {
     void query.version;
-    return props.api.listAssets({
+    const asked = {
       ...(query.search ? { search: query.search } : {}),
       ...(query.folder ? { folder: query.folder } : {}),
+      ...(props.scope?.under ? { under: props.scope.under } : {}),
       ...(props.accept ? { accept: props.accept } : {}),
       page: query.page,
       pageSize: pageSize(),
-    });
+    };
+    const names = props.scope?.names;
+    const searching = query.search !== "";
+    const api = props.api;
+    if (names && names.length > 0) {
+      const narrowed = await api.listAssets({ ...asked, names });
+      if (narrowed.total > 0 || searching) return { ...narrowed, narrowed: true };
+    }
+    return { ...(await api.listAssets(asked)), narrowed: false };
   });
   const folders = createMemo(() => {
     void query.version;
@@ -51,7 +69,8 @@ export function AssetBrowser(props: {
     const done: string[] = [];
     const problems: string[] = [];
     for (const file of files) {
-      const sent = await props.api.uploadAsset(file, query.folder ? { folder: query.folder } : {});
+      const into = query.folder || props.scope?.under;
+      const sent = await props.api.uploadAsset(file, into ? { folder: into } : {});
       if (sent.ok) done.push(sent.id);
       else problems.push(`${file.name}: ${sent.issues.map((issue) => issue.message).join("; ")}`);
     }
@@ -100,6 +119,7 @@ export function AssetBrowser(props: {
             });
           }}
         />
+        <Show when={!props.scope?.under} fallback={<span class="cms-muted">{`In ${props.scope!.under}`}</span>}>
         <Loading fallback={<Select aria-label="Folder" disabled options={[{ value: ALL, label: "All folders" }]} />}>
           <Select
             aria-label="Folder"
@@ -114,6 +134,7 @@ export function AssetBrowser(props: {
             }}
           />
         </Loading>
+        </Show>
         <span class="cms-asset-tools-end">
           <span role="status" class="cms-muted">
             {upload.busy > 0 ? (upload.busy === 1 ? "Uploading…" : `Uploading ${upload.busy} files…`) : ""}
@@ -137,6 +158,15 @@ export function AssetBrowser(props: {
           </Button>
         </span>
       </div>
+      <Show when={props.scope?.narrowedBy}>
+        {(by) => (
+          <Loading>
+            <p class="cms-muted" role="note">
+              {result().narrowed ? `Showing the ones named for ${by()}.` : `None of these is named for ${by()}, so all of them are shown.`}
+            </p>
+          </Loading>
+        )}
+      </Show>
       <Show when={upload.problems.length > 0}>
         <Callout tone="danger" title="Some files didn't upload" role="alert">
           <ul class="cms-issues" aria-label="Upload problems">

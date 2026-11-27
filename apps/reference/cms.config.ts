@@ -63,7 +63,8 @@ const productCard = component(
     mode: "static",
     group: "Commerce",
     props: {
-      product: f.ref(product, { required: true, select: { name: true, price: true, image: true, category: { name: true } } }),
+      // Its picker shows each product as this card (FIELD-5).
+      product: f.ref(product, { required: true, select: { name: true, price: true, image: true, category: { name: true } }, preview: { component: "ProductCard", prop: "product" } }),
       showPrice: f.boolean({ default: true }),
     },
   },
@@ -193,6 +194,33 @@ const productList = component(
 );
 
 // Markup that can't be modelled (FIELD-4): shown as its source in the editor, and never written into this site's pages.
+// The field editors made general (FIELD-1 to FIELD-7), each declared in the schema.
+const spotlight = component(deferred(() => import("./src/components/Spotlight")), {
+  name: "Spotlight",
+  mode: "static",
+  group: "Content",
+  props: {
+    title: f.text({ required: true }),
+    theme: f.select(["green", "blue"], { labels: { green: "Green", blue: "Blue" }, default: "blue" }),
+    // From one folder, narrowed to the theme's color by the file's name; green takes "olive" too (FIELD-3, FIELD-4).
+    icon: f.image({ folder: "Feature icons", narrow: { field: "theme", words: { green: ["green", "olive"] } } }),
+    // Tidied when entered (FIELD-7).
+    link: f.text({ address: true }),
+    // One choice among the categories, which stores the category and copies its slug beside it (FIELD-6).
+    shelf: f.object({ slug: f.text(), category: f.ref(category, { select: { name: true } }) }, { pick: { ref: "category", copy: { slug: "slug" } } }),
+  },
+});
+const postTeaser = component(deferred(() => import("./src/components/PostTeaser")), {
+  name: "PostTeaser",
+  label: "Post teaser",
+  mode: "static",
+  group: "Content",
+  props: {
+    post: f.ref(blogPost, { required: true, select: { title: true, slug: true }, preview: { component: "PostTeaser", prop: "post" } }),
+    // Chosen from the post's own tags (FIELD-1).
+    tags: f.multiSelectFrom({ refs: ["post"], field: "tags" }, { label: "Tags to show" }),
+  },
+});
 const rawHtml = rawHtmlBlock({ allowRawHtml: false });
 const download = component(deferred(() => import("./src/components/Download")), {
   name: "Download",
@@ -200,7 +228,7 @@ const download = component(deferred(() => import("./src/components/Download")), 
   group: "Content",
   props: { file: f.file({ accept: "application/pdf,text/csv,image/svg+xml" }), label: f.text() },
 });
-const all = [hero, richText, productCard, stat, statList, section, grid, accordion, productCarousel, tabs, newsletter, disclosure, image, button, latestPosts, productList, pullQuote, siteMenu, figure, rawHtml, download];
+const all = [hero, richText, productCard, stat, statList, section, grid, accordion, productCarousel, tabs, newsletter, disclosure, image, button, latestPosts, productList, pullQuote, siteMenu, figure, rawHtml, download, spotlight, postTeaser];
 // The generic building blocks, beside the site's own. The ones whose names this site already uses are left out.
 const starter = starterBlocks();
 const generic = [starter.Box, starter.Stack, starter.Columns, starter.Spacer, starter.Divider, starter.Heading, starter.Text, starter.Video, starter.Embed, starter.Form];
@@ -235,6 +263,8 @@ export default defineConfig({
   richText: { bodyColor: "#111827", highlightThemes: { DEFAULT: "highlight.yellow", MINT: "highlight.mint" } },
   // Images by address only from these hosts (MEDIA-3).
   remoteHosts: ["localhost", "127.0.0.1", "*.example.org"],
+  // An address on the shop's own hosts is kept as its path (FIELD-7).
+  site: { hosts: ["solidgoods.example", "www.solidgoods.example"] },
   // Editors style with the design tokens only. Raw values, and so custom CSS, are for admins.
   styleRules: ({ user }) => (user?.role === "admin" ? undefined : { raw: false }),
   types: [category, product, author, notice, blogPost, menu, fragment, siteSettings],

@@ -1,4 +1,7 @@
-import { ASSET_TYPE, emptyValue, fieldsOf, isFileField, isImageField, isRef, isShown, itemOf, type AnyField, type CmsConfig, type ColorValue, type Issue, type LinkValue, type PropPath, type RichTextDoc, type RichTextStyleOptions } from "@cms/core";
+import { ASSET_TYPE, choicesFromOf, emptyValue, fieldsOf, isFileField, isImageField, isRef, isShown, itemOf, type AnyField, type CmsConfig, type ColorValue, type FolderRule, type Issue, type LinkValue, type NarrowRule, type PickRule, type PropPath, type RefPreview, type RichTextDoc, type RichTextStyleOptions } from "@cms/core";
+import { AddressInput } from "./AddressInput";
+import { MultiChoice, SingleChoice } from "./Choices";
+import { PickInput } from "./PickInput";
 import { ColorInput } from "./ColorInput";
 import { ImageInput } from "./ImageInput";
 import { Button, Checkbox, Field, IconButton, Input, NumberInput, Select, Textarea, useToast } from "@cms/ui";
@@ -21,6 +24,8 @@ export interface FieldContext {
   rich?: (path: string) => RichEditor | undefined;
   /** Validation issues for the thing being edited, with paths relative to it ("items.0.title"). */
   issues: Issue[];
+  /** The values of the whole thing being edited, for a field that depends on one elsewhere in it ("pageBanner.theme"). */
+  values?: () => Readonly<Record<string, unknown>>;
 }
 
 interface Props {
@@ -33,6 +38,27 @@ interface Props {
   value: unknown;
   /** Reports a new value at a path relative to this field. An empty path replaces the whole value. */
   onChange: (path: PropPath, value: unknown) => void;
+  /** The values of the object this field is in, for choices and folders that depend on another field (FIELD-1, FIELD-4). */
+  siblings?: (() => Readonly<Record<string, unknown>>) | undefined;
+}
+
+/** Another field's value: a sibling by its name, or one named with dots from the top of what is being edited. */
+function otherValue(context: FieldContext, siblings: (() => Readonly<Record<string, unknown>>) | undefined, name: string): unknown {
+  if (!name.includes(".")) return siblings?.()[name];
+  let at: unknown = context.values?.();
+  for (const step of name.split(".")) at = at && typeof at === "object" ? (at as Record<string, unknown>)[step] : undefined;
+  return at;
+}
+
+/** The folder an image is chosen from, and the words its file name is narrowed by, from the fields they depend on (FIELD-3, FIELD-4). */
+function imageScope(field: AnyField, valueOf: (name: string) => unknown): { under?: string; names?: string[]; narrowedBy?: string } {
+  const options = field.options as { folder?: FolderRule; narrow?: NarrowRule };
+  const folder = options.folder;
+  const under = typeof folder === "string" ? folder : folder ? folder.folders[String(valueOf(folder.field) ?? "")] : undefined;
+  const by = options.narrow ? valueOf(options.narrow.field) : undefined;
+  const key = typeof by === "string" && by !== "" ? by : undefined;
+  const names = key ? [...(options.narrow?.words?.[key] ?? [key.toLowerCase()])] : undefined;
+  return { ...(under ? { under } : {}), ...(names ? { names, narrowedBy: key!.toLowerCase().replace(/_/g, " ") } : {}) };
 }
 
 const toLocal = (iso: unknown) => (typeof iso === "string" && !Number.isNaN(Date.parse(iso)) ? new Date(iso).toISOString().slice(0, 16) : "");
@@ -102,12 +128,12 @@ function LinkInput(props: { context: FieldContext; label: string; value: LinkVal
       <Show
         when={props.value?.type === "internal" ? props.value : undefined}
         fallback={
-          <Input
-            type="url"
-            aria-label={`${props.label} address`}
+          <AddressInput
+            config={props.context.config}
+            label={`${props.label} address`}
             placeholder="https://"
             value={props.value?.type === "external" ? props.value.url : ""}
-            onInput={(event) => props.onChange({ type: "external", url: event.currentTarget.value })}
+            onChange={(url) => props.onChange({ type: "external", url })}
           />
         }
       >
@@ -251,6 +277,10 @@ export function FieldInput(props: Props) {
   const media = () => isImageField(props.field) || isFileField(props.field);
   const issue = () => props.context.issues.find((candidate) => candidate.path === props.path || (media() && candidate.path === `${props.path}.url`))?.message;
   const set = (value: unknown) => props.onChange([], value);
+  const valueOf = (name: string) => otherValue(props.context, props.siblings, name);
+  const address = () => props.field.kind === "text" && props.field.options.address === true && !props.field.options.multiline;
+  const pick = () => (fieldsOf(props.field) ? (props.field.options as { pick?: PickRule }).pick : undefined);
+  const labelsOf = () => (props.field.options as { labels?: Readonly<Record<string, string>> }).labels;
   const choices = () => (props.field as unknown as { choices?: readonly string[] }).choices ?? [];
   const items = () => (Array.isArray(props.value) ? (props.value as unknown[]) : []);
   const toast = useToast();
@@ -303,6 +333,12 @@ export function FieldInput(props: Props) {
               <Match when={props.field.kind === "text" && props.field.options.multiline}>
                 <Textarea rows="4" value={(props.value as string | undefined) ?? ""} onInput={(event) => set(event.currentTarget.value)} />
               </Match>
+              <Match when={address()}>
+                <AddressInput config={props.context.config} value={(props.value as string | undefined) ?? ""} placeholder="https://" onChange={set} />
+              </Match>
+              <Match when={props.field.kind === "select" && choicesFromOf(props.field)}>
+                <SingleChoice context={props.context} field={props.field} label={props.label} value={props.value} valueOf={valueOf} onChange={set} />
+              </Match>
               <Match when={props.field.kind === "text" || props.field.kind === "external"}>
                 <Input type="text" value={(props.value as string | undefined) ?? ""} onInput={(event) => set(event.currentTarget.value)} />
               </Match>
@@ -313,7 +349,7 @@ export function FieldInput(props: Props) {
                 <Checkbox checked={props.value === true} onChange={(event) => set(event.currentTarget.checked)} />
               </Match>
               <Match when={props.field.kind === "select"}>
-                <Select value={(props.value as string | undefined) ?? ""} onChange={(event) => set(event.currentTarget.value)} options={choices().map((choice) => ({ value: choice, label: choice }))} />
+                <Select value={(props.value as string | undefined) ?? ""} onChange={(event) => set(event.currentTarget.value)} options={choices().map((choice) => ({ value: choice, label: labelsOf()?.[choice] ?? choice }))} />
               </Match>
               <Match when={props.field.kind === "date"}>
                 <Input type="date" value={(props.value as string | undefined) ?? ""} onInput={(event) => set(event.currentTarget.value || undefined)} />
@@ -357,6 +393,9 @@ export function FieldInput(props: Props) {
           )}
         </Match>
         <Match when={props.field.kind === "link"}>{group(<LinkInput context={props.context} label={props.label} value={props.value as LinkValue | undefined} onChange={set} />)}</Match>
+        <Match when={pick()}>
+          {(rule) => group(<PickInput context={props.context} field={props.field} rule={rule()} label={props.label} value={props.value as Record<string, unknown> | undefined} onChange={set} />)}
+        </Match>
         <Match when={isRef(props.field) && props.field.kind === "ref" && props.field.targets.length === 1 && props.field.target === ASSET_TYPE ? props.field : undefined}>
           {(asset) =>
             group(
@@ -379,6 +418,7 @@ export function FieldInput(props: Props) {
                 label={props.label}
                 types={[...ref().targets]}
                 many={ref().kind === "refs"}
+                preview={(ref().options as { preview?: RefPreview }).preview}
                 value={ref().kind === "refs" ? (items() as string[]) : props.value ? [props.value as string] : []}
                 onChange={(ids) => set(ref().kind === "refs" ? ids : ids[0])}
               />,
@@ -386,28 +426,7 @@ export function FieldInput(props: Props) {
           }
         </Match>
         <Match when={props.field.kind === "multiSelect"}>
-          {group(
-            <div class="cms-multi-select" role="group" aria-label={props.label}>
-              <For each={choices()}>
-                {(choice) => {
-                  const chosen = () => (Array.isArray(props.value) ? (props.value as string[]) : []);
-                  return (
-                    <Checkbox
-                      checked={chosen().includes(choice)}
-                      onChange={(event) => {
-                        const on = event.currentTarget.checked;
-                        // Kept in the choices' own order, whatever order they were ticked in.
-                        const next = choices().filter((each) => (each === choice ? on : chosen().includes(each)));
-                        set(next.length > 0 ? next : undefined);
-                      }}
-                    >
-                      {choice}
-                    </Checkbox>
-                  );
-                }}
-              </For>
-            </div>,
-          )}
+          {group(<MultiChoice context={props.context} field={props.field} label={props.label} value={props.value} valueOf={valueOf} onChange={set} />)}
         </Match>
         <Match when={isImageField(props.field) || isFileField(props.field)}>
           {group(
@@ -416,6 +435,7 @@ export function FieldInput(props: Props) {
               label={props.label}
               file={isFileField(props.field)}
               accept={(fieldsOf(props.field)?.asset as { accept?: string } | undefined)?.accept}
+              scope={imageScope(props.field, valueOf)}
               value={props.value as Parameters<typeof ImageInput>[0]["value"]}
               onChange={set}
             />,
@@ -434,6 +454,7 @@ export function FieldInput(props: Props) {
                         field={field}
                         label={fieldLabel(name, field)}
                         path={`${props.path}.${name}`}
+                        siblings={() => (props.value as Record<string, unknown> | undefined) ?? {}}
                         value={(props.value as Record<string, unknown> | undefined)?.[name]}
                         onChange={(path, value) =>
                           // Until the object exists, the first edit has to create it whole.

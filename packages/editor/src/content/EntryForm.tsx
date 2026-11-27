@@ -156,6 +156,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
     get issues() {
       return problems();
     },
+    values: () => state.data,
   };
 
   /** Waits for a write, shows its outcome, and on success reloads what the server now has, unless there are newer edits. */

@@ -171,6 +171,8 @@ export interface CmsConfigInput<Impl> {
   };
   /** The hosts an image may come from by address (MEDIA-3): "cdn.example.org", or "*.example.org" for its subdomains. Any host when left out. */
   remoteHosts?: readonly string[];
+  /** The site's own addresses, which the editor tidies an address against (FIELD-7). */
+  site?: SiteRule;
   /** What the site's layout draws around every page (LAYOUT-1): each region is one component with fields, or opts in to blocks, edited from any page (REGION-1). */
   layout?: { regions?: Readonly<Record<string, RegionInput>> };
 }
@@ -402,6 +404,7 @@ export interface CmsConfig<Impl = unknown> {
   readonly editor: EditorSettings;
   readonly richText: ColorRules & { highlightThemes?: Readonly<Record<string, string>> };
   readonly remoteHosts?: readonly string[];
+  readonly site: Required<SiteRule>;
   /** The styles a block is drawn with, where the host rewrites its stored styles for output. */
   readonly styleOutput?: (block: Block) => Block["styles"];
   /** The layout's regions, by name (LAYOUT-1). Empty for a site whose layout is code. */
@@ -412,6 +415,13 @@ export interface CmsConfig<Impl = unknown> {
   hooksFor(type: string): TypeHooks[];
   /** The access rules that apply to a type. Every one of them has to allow an action. */
   accessFor(type: string): AccessRules[];
+}
+
+/** The site's own hosts, whose addresses are kept as paths, and whether a path ends with a slash. */
+export interface SiteRule {
+  hosts?: readonly string[];
+  /** "never" unless set: a page's path has none. */
+  trailingSlash?: "never" | "always";
 }
 
 export class ConfigError extends Error {}

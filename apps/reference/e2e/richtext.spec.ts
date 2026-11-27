@@ -108,6 +108,7 @@ test("PLAT-4: the editor in the props panel formats text, links it, and places i
   await page.getByRole("menuitem", { name: "Product card" }).click();
   const product = page.getByRole("dialog", { name: "Product card" });
   await product.getByRole("group", { name: "Product" }).getByRole("button", { name: "Choose…" }).click();
+  await product.getByRole("radio", { name: "As a list" }).click();
   await product.getByRole("searchbox").fill("mug");
   await product.getByRole("option", { name: /Mug/ }).click();
   await product.getByRole("button", { name: "Insert" }).click();

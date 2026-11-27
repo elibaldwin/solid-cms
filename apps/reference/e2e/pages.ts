@@ -19,5 +19,5 @@ export const components = [
   "Hero", "RichText", "ProductCard", "Stat", "StatList", "Section", "Grid", "Image", "Button", "LatestPosts", "ProductList", "PullQuote", "SiteMenu", "Figure", "RawHtml", "Download",
   // From @cms/blocks.
   "Box", "Stack", "Columns", "Spacer", "Divider", "Heading", "Text", "Video", "Embed", "Form",
-  "Accordion", "ProductCarousel", "Tabs", "Newsletter", "Disclosure",
+  "Accordion", "ProductCarousel", "Tabs", "Newsletter", "Disclosure", "Spotlight", "PostTeaser",
 ] as const;

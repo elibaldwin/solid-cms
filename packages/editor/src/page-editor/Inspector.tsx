@@ -66,6 +66,7 @@ export function Inspector(props: {
     get issues() {
       return pageIssues();
     },
+    values: () => state.doc?.fields ?? {},
     // A page field's rich text edited on the canvas has its toolbar here (INLINE-1).
     rich(path) {
       const editing = props.canvasRich();

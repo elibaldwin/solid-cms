@@ -5,7 +5,7 @@ import { pathProblem } from "./templates";
 import { routeMatches, type CmsConfig } from "../schema/config";
 import { validateStyles } from "../style/styles";
 import { DEFAULT_HEADINGS, DESIGN_MARKS, MAX_INDENT, RICH_MARKS, RICH_NODES, isDesignMark, isLegacyValue, safeHref } from "./richtext";
-import { fieldsOf, isFileField, isImageField, isQuery, isRef, isShown, itemOf, type AnyField, type FieldMap, type HeadingLevel, type RichTextNode, type RichTextStyleOptions } from "../schema/fields";
+import { choicesFromOf, fieldsOf, isFileField, isImageField, isQuery, isRef, isShown, itemOf, type AnyField, type FieldMap, type HeadingLevel, type RichTextNode, type RichTextStyleOptions } from "../schema/fields";
 
 export interface Issue {
   /** Where the problem is, e.g. "price" or "blocks/b3/items.0.title". */
@@ -51,11 +51,12 @@ const checks: Record<string, (value: unknown, field: AnyField) => string | undef
   multiSelect: (value, field) => {
     const choices = (field as unknown as { choices: readonly string[] }).choices;
     if (!Array.isArray(value) || value.some((each) => typeof each !== "string")) return "must be a list of options";
-    if (value.some((each) => !choices.includes(each as string))) return "holds an option that isn't allowed";
+    // Choices from other fields' entries change with them: what was chosen stays until someone removes it (FIELD-1).
+    if (!choicesFromOf(field) && value.some((each) => !choices.includes(each as string))) return "holds an option that isn't allowed";
     return new Set(value).size === value.length ? undefined : "holds an option twice";
   },
   select: (value, field) =>
-    (field as unknown as { choices: readonly string[] }).choices.includes(value as string) ? undefined : "is not one of the allowed options",
+    choicesFromOf(field) ? (typeof value === "string" ? undefined : "must be text") : (field as unknown as { choices: readonly string[] }).choices.includes(value as string) ? undefined : "is not one of the allowed options",
   link: (value) =>
     isRecord(value) && ((value.type === "external" && typeof value.url === "string") || (value.type === "internal" && typeof value.ref === "string"))
       ? undefined

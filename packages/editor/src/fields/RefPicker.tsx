@@ -1,5 +1,6 @@
-import { regionOfFragment, type CmsConfig } from "@cms/core";
-import { Badge, Button, IconButton, Input, Icon, fullText } from "@cms/ui";
+import { regionOfFragment, type CmsConfig, type RefPreview } from "@cms/core";
+import { Badge, Button, IconButton, Input, Icon, SegmentedControl, fullText } from "@cms/ui";
+import { RefCards } from "./RefCards";
 import { ArrowDown, ArrowUp, Search, X } from "@cms/ui/icons";
 import { For, Loading, Show, createEffect, createMemo, createSignal, createStore } from "solid-js";
 import type { EditorApi, EntrySummary } from "../api";
@@ -41,7 +42,10 @@ export function RefPicker(props: {
   onChange: (ids: string[]) => void;
   /** The search box's name, where listing the types would run long. */
   searchLabel?: string | undefined;
+  /** Candidates drawn as the component that will draw the chosen one (FIELD-5); a list of text otherwise. */
+  preview?: RefPreview | undefined;
 }) {
+  const [view, setView] = createSignal<"cards" | "list">("cards");
   const [query, setQuery] = createSignal("");
   const [open, setOpen] = createSignal(false);
   const results = createMemo(() => props.api.searchEntries(props.types, query()));
@@ -71,6 +75,8 @@ export function RefPicker(props: {
     next.splice(index + by, 0, item!);
     return next;
   };
+  // A layout region's fragment is the layout's, never content to point at (LAYOUT-1).
+  const candidates = () => results().filter((entry) => (!props.many || !props.value.includes(entry.id)) && !regionOfFragment(props.config, entry.id));
   const kinds = () => props.types.map((type) => typeLabel(props.config, type).toLowerCase()).join(", ");
   const searchLabel = () => props.searchLabel ?? `Search ${kinds()}`;
 
@@ -105,10 +111,24 @@ export function RefPicker(props: {
       <Show when={open()}>
         <div class="cms-ref-search">
           <Input type="search" aria-label={searchLabel()} placeholder={searchLabel()} leading={<Icon icon={Search} size="sm" />} value={query()} onInput={(event) => setQuery(event.currentTarget.value)} />
+          <Show when={props.preview}>
+            <SegmentedControl
+              size="sm"
+              label="Show the results"
+              value={view()}
+              onChange={setView}
+              options={[
+                { value: "cards", label: "As cards" },
+                { value: "list", label: "As a list" },
+              ]}
+            />
+          </Show>
           <Loading fallback={<p class="cms-muted">Searching…</p>}>
-            <ul class="cms-ref-results" role="listbox" aria-label="Results">
-              {/* A layout region's fragment is the layout's, never content to point at (LAYOUT-1). */}
-              <For each={results().filter((entry) => (!props.many || !props.value.includes(entry.id)) && !regionOfFragment(props.config, entry.id))} fallback={<li class="cms-ref-none cms-muted">No matches</li>}>
+            <Show when={props.preview && view() === "cards" ? props.preview : undefined}>
+              {(preview) => <RefCards api={props.api} preview={preview()} entries={candidates()} label={`Results for ${props.label}`} onPick={pick} />}
+            </Show>
+            <ul class="cms-ref-results" role="listbox" aria-label="Results" hidden={props.preview !== undefined && view() === "cards"}>
+              <For each={candidates()} fallback={<li class="cms-ref-none cms-muted">No matches</li>}>
                 {(entry) => (
                   <li role="presentation">
                     <button type="button" class="cms-ref-option" role="option" aria-selected={props.value.includes(entry.id) ? "true" : "false"} onClick={() => pick(entry.id)}>

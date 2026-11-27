@@ -372,6 +372,8 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     const all = [
       ...(query.search ? [{ $or: ["filename", "alt", "credit", "folder"].map((name) => ({ [name]: { contains: query.search! } })) }] : []),
       ...(query.folder ? [{ folder: query.folder }] : []),
+      ...(query.under ? [{ $or: [{ folder: query.under }, { folder: { contains: `${query.under}/` } }] }] : []),
+      ...(query.names && query.names.length > 0 ? [{ $or: query.names.map((word) => ({ filename: { contains: word } })) }] : []),
       // A list as a file input takes it: exact types, and "image/*" for every type that starts with "image/".
       ...(accepted.length > 0 ? [{ $or: accepted.map((each) => (each.endsWith("/*") ? { mime: { contains: each.slice(0, -1) } } : { mime: each })) }] : []),
     ];
@@ -393,6 +395,17 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     const entry = await store.get(id, "draft");
     if (!entry || entry.type !== "asset") return null;
     return { asset: { id, ...entry.data } as AssetRow, usage: await usageOf(store, id) };
+  }
+
+  async function choicesFrom(ids: string[], field: string): Promise<string[]> {
+    const store = await editorCms();
+    const found = await Promise.all([...new Set(ids)].map((id) => store.get(id, "draft")));
+    const values = new Set<string>();
+    for (const entry of found) {
+      const held = entry?.data[field];
+      for (const each of Array.isArray(held) ? held : [held]) if (typeof each === "string" && each.trim() !== "") values.add(each);
+    }
+    return [...values];
   }
 
   async function describeEntries(ids: string[]): Promise<EntryBrief[]> {
@@ -599,7 +612,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
   const publishEntries = (ids: string[]) => eachEntry(ids, (store, id) => store.publish(id));
   const unpublishEntries = (ids: string[]) => eachEntry(ids, (store, id) => store.unpublish(id));
 
-  const calls: ServerEditorApi = { describeEntries, deleteEntries, usageSummary, listView, publishEntries, unpublishEntries, scheduleChange, unscheduleChange, rescheduleChange, runScheduledNow, undoDiscard, listScheduled, loadSession, savePreference, listPages, loadPage, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, summarizeEntries, resolveContent, listAssets, assetFolders, loadAsset, updateAsset, deleteAsset, createPage, duplicateEntry, listRedirects, pageRedirects, addRedirect, editRedirect, removeRedirect };
+  const calls: ServerEditorApi = { choicesFrom, describeEntries, deleteEntries, usageSummary, listView, publishEntries, unpublishEntries, scheduleChange, unscheduleChange, rescheduleChange, runScheduledNow, undoDiscard, listScheduled, loadSession, savePreference, listPages, loadPage, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, summarizeEntries, resolveContent, listAssets, assetFolders, loadAsset, updateAsset, deleteAsset, createPage, duplicateEntry, listRedirects, pageRedirects, addRedirect, editRedirect, removeRedirect };
   // ACCESS-2: before anything else a call does, there must be a session. Each call also acts as its user.
   return Object.fromEntries(
     Object.entries(calls).map(([name, call]) => [

@@ -1,5 +1,5 @@
 import type { CmsConfig } from "./config";
-import { ASSET_TYPE, isRef, type AnyField } from "./fields";
+import { ASSET_TYPE, choicesFromOf, isRef, type AnyField } from "./fields";
 
 /**
  * Filters for the editor's lists (FILTER-1, FILTER-2): conditions on a type's fields, or on what every entry has, combined
@@ -71,6 +71,9 @@ function fieldColumn(name: string, field: AnyField): ListColumn | undefined {
   if (field.kind === "date") return { name, kind: "date", store: "date", field };
   if (field.kind === "datetime") return { name, kind: "date", store: "timestamptz", field };
   if (field.kind === "boolean") return { name, kind: "boolean", store: "boolean", field };
+  // Choices taken from other entries have no list of their own to offer: one filters as text, several not at all.
+  if (field.kind === "select" && choicesFromOf(field)) return { name, kind: "text", store: "text", field };
+  if (field.kind === "multiSelect" && choicesFromOf(field)) return undefined;
   if (field.kind === "select") return { name, kind: "choice", store: "text", field, choices: (field as unknown as { choices: readonly string[] }).choices };
   if (field.kind === "multiSelect") return { name, kind: "choice", store: "list", field, choices: (field as unknown as { choices: readonly string[] }).choices };
   if (isRef(field) && !field.targets.includes(ASSET_TYPE)) return { name, kind: "reference", store: field.kind === "ref" ? "ref" : "refs", field, targets: field.targets };

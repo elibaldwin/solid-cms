@@ -1,0 +1,170 @@
+import type { APIRequestContext, Page } from "@playwright/test";
+import { expect, showInsert, test } from "@cms/e2e";
+
+// FIELD (v9 3.8): the field editors made general, each declared in the demo's schema: the Spotlight and Post teaser
+// components, the product card's picker and the button's link. Everything a test makes is named for its run.
+const run = Date.now().toString(36);
+const panel = (page: Page) => page.getByRole("complementary", { name: "Properties" });
+const preview = (page: Page) => page.frameLocator('iframe[title="Preview"]');
+const call = async (request: APIRequestContext, name: string, ...args: unknown[]) => {
+  const response = await request.post(`/admin/api/${name}`, { headers: { "x-cms-editor": "1" }, data: { args } });
+  expect(response.ok(), `${name}: ${await response.text()}`).toBe(true);
+  return ((await response.json()) as { value: Record<string, unknown> }).value;
+};
+async function openPage(page: Page, name: string, blocks: unknown[] = []) {
+  const data = { title: `${name} ${run}`, path: `/${name}-${run}` };
+  const made = await call(page.request, "createPage", "landingPage", data);
+  expect(made.ok).toBe(true);
+  if (blocks.length > 0) expect((await call(page.request, "saveDraft", made.id, { ...data, blocks })).ok).toBe(true);
+  await page.goto(`/admin/pages/${made.id as string}`);
+  await expect(preview(page).locator("main")).toBeAttached();
+  return made.id as string;
+}
+async function insert(page: Page, label: string, group?: string) {
+  const palette = await showInsert(page);
+  const add = palette.getByRole("button", { name: `Add ${label}`, exact: true });
+  // A group may start folded (INSERT-4).
+  if (group && !(await add.isVisible())) await palette.getByRole("button", { name: new RegExp(`^${group}`) }).click();
+  await add.click();
+}
+const blockProps = async (page: Page, id: string) => {
+  const loaded = (await call(page.request, "loadEntry", id)) as unknown as { data: { blocks?: { type: string; props: Record<string, unknown> }[] } };
+  return loaded.data.blocks?.at(-1)?.props ?? {};
+};
+
+test("FIELD-7: an address is tidied on paste and on leaving the field, never while typing, and one that can't be read isn't kept", async ({ page }) => {
+  const id = await openPage(page, "tidy");
+  await insert(page, "Spotlight");
+  await panel(page).getByLabel("Title", { exact: true }).fill("Tidy");
+  const link = panel(page).getByLabel("Link", { exact: true });
+  // Typed: left as typed until the field is left.
+  await link.pressSequentially("bls.gov/cpi");
+  await expect(link).toHaveValue("bls.gov/cpi");
+  await link.press("Tab");
+  await expect(link).toHaveValue("https://bls.gov/cpi");
+  await expect(preview(page).locator("aside a")).toHaveAttribute("href", "https://bls.gov/cpi");
+  // Pasted: tidied at once. The site's own host goes, the doubled slash is made one and the closing slash follows the rule.
+  await link.evaluate((input: HTMLInputElement) => {
+    input.value = "  https://www.solidgoods.example/shop//mugs/?sort=price  ";
+    input.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertFromPaste" }));
+  });
+  await expect(link).toHaveValue("/shop/mugs?sort=price");
+  // Unreadable: said so, and the last good address is what is kept.
+  await link.fill("about us");
+  await link.press("Tab");
+  await expect(panel(page).getByRole("alert")).toHaveText("Couldn't read this address: it has a space in it.");
+  await expect(preview(page).locator("aside a")).toHaveAttribute("href", "/shop/mugs?sort=price");
+  await expect.poll(async () => (await blockProps(page, id)).link).toBe("/shop/mugs?sort=price");
+
+  // A link field's web address is tidied the same way.
+  await insert(page, "Button");
+  await panel(page).getByLabel("To address", { exact: true }).fill("solidgoods.example/about/");
+  await panel(page).getByLabel("To address", { exact: true }).press("Tab");
+  await expect(panel(page).getByLabel("To address", { exact: true })).toHaveValue("/about");
+});
+
+test("FIELD-3 and FIELD-4: an image is chosen from its folder, narrowed by the theme's color in the file name, and uploads go into the folder", async ({ page }) => {
+  test.setTimeout(60_000);
+  const asset = (filename: string, folder: string) => call(page.request, "createEntry", "asset", { url: "/demo/mug.svg", filename, mime: "image/svg+xml", folder });
+  await asset(`leaf-${run}-green.svg`, "Feature icons");
+  await asset(`fern-${run}-olive.svg`, "Feature icons");
+  await asset(`moss-${run}-green.svg`, "Elsewhere");
+  await openPage(page, "icons");
+  await insert(page, "Spotlight");
+  const choose = async () => {
+    await panel(page).getByRole("group", { name: "Icon from the library" }).getByRole("button", { name: /Choose…|Change…/ }).click();
+    return page.getByRole("dialog", { name: "Choose an asset" });
+  };
+  // Blue, the default: no file is named for it, so the whole folder is shown, and the browser says so.
+  let dialog = await choose();
+  await expect(dialog).toContainText("In Feature icons");
+  await expect(dialog.getByRole("combobox", { name: "Folder" })).toHaveCount(0);
+  await expect(dialog.getByRole("note")).toHaveText("None of these is named for blue, so all of them are shown.");
+  await dialog.getByRole("searchbox", { name: "Search assets" }).fill(run);
+  await expect(dialog.getByRole("button", { name: /^Choose / })).toHaveCount(2);
+  await dialog.getByRole("button", { name: "Close" }).click();
+
+  // Green takes "green" and "olive", and only from the folder.
+  await panel(page).getByLabel("Theme", { exact: true }).selectOption("green");
+  dialog = await choose();
+  await expect(dialog.getByRole("note")).toHaveText("Showing the ones named for green.");
+  await dialog.getByRole("searchbox", { name: "Search assets" }).fill(run);
+  const names = dialog.getByRole("button", { name: /^Choose / });
+  await expect(names).toHaveCount(2);
+  await expect(dialog).toContainText(`leaf-${run}-green.svg`);
+  await expect(dialog).toContainText(`fern-${run}-olive.svg`);
+  await expect(dialog).not.toContainText(`moss-${run}-green.svg`);
+
+  // An upload from here goes into the field's folder.
+  await dialog.locator('input[type="file"]').setInputFiles({ name: `sprout-${run}-green.svg`, mimeType: "image/svg+xml", buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>') });
+  await expect(page.getByRole("dialog", { name: "Choose an asset" })).toBeHidden();
+  const listed = (await call(page.request, "listAssets", { under: "Feature icons", search: `sprout-${run}`, page: 1, pageSize: 5 })) as unknown as { rows: { folder?: string }[] };
+  expect(listed.rows.map((row) => row.folder)).toEqual(["Feature icons"]);
+});
+
+test("FIELD-1: the choices are the tags of the chosen post; one it no longer has stays, marked, until it is removed", async ({ page }) => {
+  const body = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Tags." }] }] };
+  const post = (await call(page.request, "createEntry", "blogPost", { title: `Tagged ${run}`, slug: `tagged-${run}`, body, tags: ["Alpha", "Beta"] })).id as string;
+  const id = await openPage(page, "tags");
+  await insert(page, "Post teaser");
+  const tags = panel(page).getByRole("group", { name: "Tags to show" });
+  await expect(tags).toContainText("Nothing to choose from yet: the choices are the tags of post.");
+  const picker = panel(page).getByRole("group", { name: "Post", exact: true });
+  await picker.getByRole("button", { name: "Choose…" }).click();
+  await picker.getByRole("radio", { name: "As a list" }).click();
+  await picker.getByRole("searchbox").fill(`Tagged ${run}`);
+  await picker.getByRole("option", { name: new RegExp(`Tagged ${run}`) }).click();
+  await expect(tags.getByRole("checkbox")).toHaveCount(2);
+  await tags.getByRole("checkbox", { name: "Alpha" }).check();
+  await expect.poll(async () => (await blockProps(page, id)).tags).toEqual(["Alpha"]);
+
+  // The post's tags change: Alpha is no longer offered, and stays chosen, marked, until it is unticked.
+  await call(page.request, "saveDraft", post, { title: `Tagged ${run}`, slug: `tagged-${run}`, body, tags: ["Beta", "Gamma"] });
+  await page.reload();
+  await preview(page).getByText("PostTeaser: choose post").click();
+  await expect(tags.getByRole("checkbox")).toHaveCount(3);
+  await expect(tags.getByRole("checkbox", { name: "Alpha No longer offered" })).toBeChecked();
+  // Unticked, it goes: it is no longer offered.
+  await tags.getByRole("checkbox", { name: "Alpha No longer offered" }).click();
+  await expect(tags.getByRole("checkbox")).toHaveCount(2);
+  await expect.poll(async () => (await blockProps(page, id)).tags).toBeUndefined();
+});
+
+test("FIELD-5: a reference picker can draw its candidates as the component that draws the chosen one, and a card is chosen by a click", async ({ page }) => {
+  await openPage(page, "cards");
+  await insert(page, "Product card", "Commerce");
+  const picker = panel(page).getByRole("group", { name: "Product", exact: true });
+  await picker.getByRole("button", { name: "Choose…" }).click();
+  await expect(picker.getByRole("radio", { name: "As cards" })).toBeChecked();
+  await picker.getByRole("searchbox").fill("Mug");
+  const cards = page.frameLocator('iframe[title="Results for Product, as they will be drawn"]');
+  // Drawn by the product card itself: its name, its category and its price.
+  const mug = cards.locator("article", { hasText: "Mug" }).first();
+  await expect(mug.locator("h3")).toHaveText("Mug");
+  await expect(mug).toContainText("Kitchen");
+  await expect(mug).toContainText("$12.00");
+  await mug.click();
+  await expect(picker.getByRole("listitem").first()).toContainText("Mug");
+  await expect(preview(page).locator("main article h3").last()).toHaveText("Mug");
+});
+
+test("FIELD-6: an object of a key and a reference is edited as one choice, which stores both; a key alone shows the entry it names", async ({ page }) => {
+  // A key alone isn't a use of the category it names; the choice made here is, of Travel, whose uses no other test counts one by one.
+  const id = await openPage(page, "shelf", [{ id: "spot-key", type: "Spotlight", props: { title: "Keyed", shelf: { slug: "kitchen" } } }]);
+  await preview(page).locator("aside h3", { hasText: "Keyed" }).click();
+  const shelf = panel(page).getByRole("combobox", { name: "Shelf" });
+  await expect(shelf.locator("option:checked")).toHaveText("Kitchen");
+  await shelf.selectOption({ label: "Travel" });
+  await expect(preview(page).locator("aside")).toContainText("On the Travel shelf");
+  await expect.poll(async () => (await blockProps(page, id)).shelf).toEqual({ slug: "travel", category: "cat-travel" });
+});
+
+test("FIELD-2: a choice is shown by its label where the schema gives one, and stored as its value", async ({ page }) => {
+  const id = await openPage(page, "labels");
+  await insert(page, "Spotlight");
+  await panel(page).getByLabel("Title", { exact: true }).fill("Labels");
+  const theme = panel(page).getByLabel("Theme", { exact: true });
+  await expect(theme.locator("option")).toHaveText(["Green", "Blue"]);
+  await theme.selectOption({ label: "Green" });
+  await expect.poll(async () => (await blockProps(page, id)).theme).toBe("green");
+});

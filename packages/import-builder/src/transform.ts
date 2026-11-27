@@ -1,4 +1,4 @@
-import { fieldsOf, isFileField, isImageField, isRef, itemOf, type AnyField, type CmsConfig } from "@cms/core";
+import { choicesFromOf, fieldsOf, isFileField, isImageField, isRef, itemOf, type AnyField, type CmsConfig } from "@cms/core";
 import type { ImportEntry } from "@cms/core/server";
 import { isCssColor } from "@cms/core/color";
 import type { SiteLinks } from "./links";
@@ -240,14 +240,20 @@ export function makeConverter(ctx: TransformContext, scope: Scope) {
         return field.kind === "date" ? date.toISOString().slice(0, 10) : date.toISOString();
       }
       case "select": {
+        if (choicesFromOf(field)) return typeof raw === "string" && raw.trim() !== "" ? raw.trim() : undefined;
         const choices = (field as unknown as { choices: readonly string[] }).choices;
         return choices.includes(String(raw)) ? String(raw) : void lose("value.not-a-choice", "values that aren't one of a select's choices, left out", path);
       }
       case "multiSelect": {
+        // A list, one value, or several in one string ("tech-and-ai, gov-partners"), each once.
+        const list = [...new Set((Array.isArray(raw) ? raw : typeof raw === "string" ? raw.split(",") : [raw]).map((each) => String(each).trim()).filter(Boolean))];
+        // Choices taken from other fields' entries change with them: what is stored is kept as it is (FIELD-1).
+        if (choicesFromOf(field)) return list.length > 0 ? list : undefined;
         const choices = (field as unknown as { choices: readonly string[] }).choices;
-        const list = (Array.isArray(raw) ? raw : [raw]).map(String);
-        const kept = choices.filter((choice) => list.includes(choice));
-        if (kept.length < new Set(list).size) lose("value.not-a-choice", "values that aren't one of a select's choices, left out", path);
+        const off = list.filter((each) => !choices.includes(each));
+        // One not on the list is kept and said, for someone to place; the editor marks it (FIELD-2).
+        if (off.length > 0) ctx.notes.add("value.not-a-choice-kept", "legacy", "values that aren't one of a multi-select's choices, kept and marked in the editor", at(path), where(path));
+        const kept = [...choices.filter((choice) => list.includes(choice)), ...off];
         return kept.length > 0 ? kept : undefined;
       }
       case "color": {

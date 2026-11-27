@@ -115,7 +115,7 @@ export const imported = [
     mode: "interactive",
     group: "Not in the live menu",
     props: {
-      url: f.text({ label: "Video URL", help: "A YouTube or Vimeo address." }),
+      url: f.text({ address: true, label: "Video URL", help: "A YouTube or Vimeo address." }),
       title: f.text({ help: "Names the video for screen readers." }),
       thumbnail: f.image({ help: "Shown until the reader presses play." }),
       isLightboxHidden: f.boolean({
@@ -181,7 +181,7 @@ export const imported = [
               line2Highlight: f.text({ label: "Line 2 — highlighted text", required: true }),
               line2Suffix: f.text({ label: "Line 2 — suffix" }),
               highlightColor: f.text({ label: "Highlight color", required: true }),
-              ctaUrl: f.text({ label: "Explore data URL", required: true }),
+              ctaUrl: f.text({ address: true, label: "Explore data URL", required: true }),
             }),
             { label: "Headlines" },
           ),
@@ -198,7 +198,8 @@ export const imported = [
     mode: "interactive",
     group: "Navigation",
     props: {
-      answerPage: f.ref("answer-page", { select: { title: true, path: true, answerCard: true, question: {} } }),
+      // Its picker shows each answer page as this card (FIELD-5).
+      answerPage: f.ref("answer-page", { select: { title: true, path: true, answerCard: true, question: {} }, preview: { component: "Answer Card", prop: "answerPage" } }),
       openInSameWindow: f.boolean({ default: false }),
       backgroundColor: f.select(["white", "grey"], { default: "grey" }),
       size: f.select(["small", "large", "aside"], { label: "Variant", default: "large" }),
@@ -288,7 +289,7 @@ export const imported = [
       ctaButton1: f.object(
         {
           title: f.text(),
-          url: f.text(),
+          url: f.text({ address: true }),
           size: f.select(["Small", "Large"], { default: "Small" }),
           fill: f.boolean({
             help: "Filled vs. outlined. Not shown for \"Light grey\" or \"Light grey on grey\" -- those colors have no outline treatment in the design.",
@@ -319,7 +320,7 @@ export const imported = [
       ctaButton2: f.object(
         {
           title: f.text(),
-          url: f.text(),
+          url: f.text({ address: true }),
           size: f.select(["Small", "Large"], { default: "Small" }),
           fill: f.boolean({
             help: "Filled vs. outlined. Not shown for \"Light grey\" or \"Light grey on grey\" -- those colors have no outline treatment in the design.",
@@ -372,7 +373,7 @@ export const imported = [
       title: f.text(),
       subtitle: f.text(),
       date: f.datetime(),
-      url: f.text(),
+      url: f.text({ address: true }),
       openLinkInNewTab: f.boolean({ default: false }),
     },
   }),
@@ -382,12 +383,16 @@ export const imported = [
     mode: "interactive",
     group: "Newsletter",
     props: {
-      emailList: f.object({
-        listKey: f.text(),
-        reference: f.ref("newsletter-configuration", {
-          select: { title: true, description: true, confirmationMessage: true, klaviyoIdForThatEmailList: true },
-        }),
-      }),
+      emailList: f.object(
+        {
+          listKey: f.text(),
+          reference: f.ref("newsletter-configuration", {
+            select: { title: true, description: true, confirmationMessage: true, klaviyoIdForThatEmailList: true },
+          }),
+        },
+        // One choice among the newsletter configurations, which stores it and copies its list key (FIELD-6).
+        { label: "Newsletter list", pick: { ref: "reference", copy: { listKey: "listKey" } } },
+      ),
       variant: f.select(["Inline", "Aside"], {
         help: "Inline interrupts the body text; Aside sits in the right-hand column.",
         required: true,
@@ -433,7 +438,7 @@ export const imported = [
         default: 1,
       }),
       title: f.text({ label: "Title", required: true }),
-      titleUrl: f.text({
+      titleUrl: f.text({ address: true,
         label: "Title link",
         help: "A page's address, a YouTube address, or a YouTube video's id.",
       }),
@@ -500,7 +505,7 @@ export const imported = [
       }),
       eyebrow: f.text({ showIf: { field: "type", equals: "Colorful" } }),
       detail: f.text({ showIf: { field: "type", equals: "Colorful" } }),
-      url: f.text(),
+      url: f.text({ address: true }),
       prompt: f.multiline({ showIf: { field: "type", equals: "Prompt" } }),
       copyButtonText: f.text({ default: "Copy prompt", showIf: { field: "type", equals: "Prompt" } }),
       ctaText: f.text({
@@ -508,7 +513,7 @@ export const imported = [
         default: "Add USAFacts to Claude",
         showIf: { field: "type", equals: "Prompt" },
       }),
-      ctaUrl: f.text({
+      ctaUrl: f.text({ address: true,
         label: "Claude button URL",
         help: "Opens in a new tab",
         default: "https://claude.ai/directory/connectors/usafacts-connector",
@@ -520,7 +525,7 @@ export const imported = [
         showIf: { field: "type", in: ["Stripe", "NumberLarge"] },
       }),
       showButton: f.boolean({ label: "Show button", showIf: { field: "type", equals: "NumberLarge" } }),
-      buttonUrl: f.text({ label: "Button URL", showIf: { field: "type", equals: "NumberLarge" } }),
+      buttonUrl: f.text({ address: true, label: "Button URL", showIf: { field: "type", equals: "NumberLarge" } }),
       description: f.richText({
         headings: [1, 2, 3, 4, 5, 6],
         colors: "palette",
@@ -563,12 +568,16 @@ export const imported = [
     mode: "interactive",
     group: "Hidden in Builder",
     props: {
-      emailList: f.object({
-        listKey: f.text(),
-        reference: f.ref("newsletter-configuration", {
-          select: { title: true, description: true, confirmationMessage: true, klaviyoIdForThatEmailList: true },
-        }),
-      }),
+      emailList: f.object(
+        {
+          listKey: f.text(),
+          reference: f.ref("newsletter-configuration", {
+            select: { title: true, description: true, confirmationMessage: true, klaviyoIdForThatEmailList: true },
+          }),
+        },
+        // One choice among the newsletter configurations, which stores it and copies its list key (FIELD-6).
+        { label: "Newsletter list", pick: { ref: "reference", copy: { listKey: "listKey" } } },
+      ),
       title: f.text({
         label: "Title",
         help: "Recommended: 40 characters or fewer.",
@@ -706,8 +715,8 @@ export const imported = [
           sourceName: f.text({ required: true }),
           sourceExplanation: f.text(),
           datasetName: f.text(),
-          sourceDisplayUrl: f.text({ label: "Source URL" }),
-          url: f.text({ label: "Agency URL (deprecated)", help: "Legacy field. Use Source URL for new content" }),
+          sourceDisplayUrl: f.text({ address: true, label: "Source URL" }),
+          url: f.text({ address: true, label: "Agency URL (deprecated)", help: "Legacy field. Use Source URL for new content" }),
           urlDisplayText: f.text(),
           dateOfRetrieval: f.text(),
         }),
@@ -766,7 +775,7 @@ export const imported = [
     group: "Navigation",
     props: {
       title: f.text({ required: true }),
-      url: f.text(),
+      url: f.text({ address: true }),
       size: f.select(["Small", "Large"], { default: "Large" }),
       color: f.select(
         ["Default", "Light grey", "Dark grey", "Black", "White on dark", "White on brand", "Light grey on grey"],
@@ -831,7 +840,7 @@ export const imported = [
       button1: f.object(
         {
           title: f.text({ required: true }),
-          url: f.text({ required: true }),
+          url: f.text({ address: true, required: true }),
           fill: f.boolean({
             help: "Filled vs. outlined. Not shown for \"Light grey\" or \"Light grey on grey\" -- those colors have no outline treatment in the design.",
             default: true,
@@ -861,7 +870,7 @@ export const imported = [
       button2: f.object(
         {
           title: f.text(),
-          url: f.text(),
+          url: f.text({ address: true }),
           fill: f.boolean({
             help: "Filled vs. outlined. Not shown for \"Light grey\" or \"Light grey on grey\" -- those colors have no outline treatment in the design.",
             default: true,
@@ -937,7 +946,7 @@ export const imported = [
         group: "Advanced",
       }),
       text: f.text({ help: "Required for the speech bubble layout." }),
-      url: f.text({ help: "Link for “Get the facts” (speech bubble layout)." }),
+      url: f.text({ address: true, help: "Link for “Get the facts” (speech bubble layout)." }),
       headline: f.text({ showIf: { field: "variant", equals: "centeredCta" } }),
       button: f.object({ text: f.text(), url: f.text() }, { showIf: { field: "variant", equals: "centeredCta" } }),
       secondaryLink: f.object({ text: f.text(), url: f.text() }, {
@@ -955,8 +964,9 @@ export const imported = [
       title: f.text(),
       preheading: f.text(),
       description: f.multiline(),
-      articlePage: f.ref("article-page", { select: { title: true, path: true } }),
-      url: f.text({ label: "Path for linked page (manual override)" }),
+      // Its picker shows each article as this callout (FIELD-5).
+      articlePage: f.ref("article-page", { select: { title: true, path: true }, preview: { component: "Callout", prop: "articlePage" } }),
+      url: f.text({ address: true, label: "Path for linked page (manual override)" }),
       openInNewWindow: f.boolean({ default: false }),
       button: f.boolean({ default: true }),
     },
@@ -1014,8 +1024,8 @@ export const imported = [
           sourceName: f.text(),
           sourceExplanation: f.text(),
           datasetName: f.text(),
-          sourceDisplayUrl: f.text({ label: "Source URL" }),
-          url: f.text({ label: "Agency URL (deprecated)", help: "Legacy field. Use Source URL for new content" }),
+          sourceDisplayUrl: f.text({ address: true, label: "Source URL" }),
+          url: f.text({ address: true, label: "Agency URL (deprecated)", help: "Legacy field. Use Source URL for new content" }),
           urlDisplayText: f.text(),
           dateOfRetrieval: f.text(),
         }),
@@ -1224,7 +1234,7 @@ export const imported = [
     group: "Builder",
     props: {
       text: f.text({ default: "Click me!" }),
-      link: f.text(),
+      link: f.text({ address: true }),
       openLinkInNewTab: f.boolean({ label: "Open link in new tab", default: false }),
     },
   }),
@@ -1265,7 +1275,7 @@ export const imported = [
       color: f.ref("theme-color", { select: { "500": true, "600": true, name: true }, help: "The tile's color." }),
       primaryCategory: f.ref("category", { select: { name: true } }),
       secondaryCategory: f.ref("category", { select: { name: true } }),
-      url: f.text({ label: "Path for linked page" }),
+      url: f.text({ address: true, label: "Path for linked page" }),
       image: f.image(),
       articleCount: f.number({ help: "The number of articles linked to this guide.", default: 0 }),
       openInNewWindow: f.boolean({ default: false }),
@@ -1389,7 +1399,7 @@ export const imported = [
     group: "Content",
     props: {
       title: f.text({ help: "Aim to use less than 50 characters", required: true }),
-      url: f.text({
+      url: f.text({ address: true,
         help: "PCM variant will default to use the title as a question PCM. If providing a custom URL and using the PCM variant, include \"ask\" in the URL (e.g., ask.usafacts.org)",
       }),
       preheader: f.array(f.text()),
@@ -1426,7 +1436,7 @@ export const imported = [
         label: "YouTube URL or video ID",
         help: "Optional. Can be used to populate the thumbnail and duration. If usafacts url is undefined the component will link directly to the video",
       }),
-      usafactsUrl: f.text({ label: "USAFacts page URL", help: "Featured USAFacts page that this component links to." }),
+      usafactsUrl: f.text({ address: true, label: "USAFacts page URL", help: "Featured USAFacts page that this component links to." }),
       thumbnail: f.image({
         label: "Thumbnail",
         help: "Overrides thumbnail from Youtube. Required when there is no YouTube URL.",
@@ -1447,7 +1457,7 @@ export const imported = [
       }),
       showButton: f.boolean({ label: "Show button", default: true }),
       buttonText: f.text({ label: "Button text", default: "Open episode" }),
-      buttonUrl: f.text({
+      buttonUrl: f.text({ address: true,
         label: "Button destination",
         help: "Defaults to the component’s destination when left empty.",
       }),
@@ -1465,7 +1475,7 @@ export const imported = [
     group: "Charts",
     props: {
       image: f.image({ label: "Visualization image", help: "Use transparent or white backgrounds" }),
-      url: f.text({ label: "Explore destination", help: "Where the component links when clicked.", required: true }),
+      url: f.text({ address: true, label: "Explore destination", help: "Where the component links when clicked.", required: true }),
       buttonText: f.text({ label: "Button text", help: "Defaults to “Explore”.", default: "Explore" }),
       accessibleLabel: f.text({
         label: "Accessible description",
@@ -1495,7 +1505,7 @@ export const imported = [
         required: true,
       }),
       openInNewWindow: f.boolean({ default: false }),
-      url: f.text({ label: "Path for linked page", required: true }),
+      url: f.text({ address: true, label: "Path for linked page", required: true }),
       buttonText: f.text(),
     },
   }),
@@ -1509,7 +1519,7 @@ export const imported = [
       subtitle: f.text({ label: "Subtitle", required: true }),
       image: f.image({ label: "Icon", required: true }),
       openInNewWindow: f.boolean({ default: false }),
-      url: f.text({ label: "Path for linked page", required: true }),
+      url: f.text({ address: true, label: "Path for linked page", required: true }),
       buttonText: f.text(),
     },
   }),
@@ -1607,7 +1617,7 @@ export const imported = [
         help: "Choose a state to edit, e.g. choose \"success\" to show what users see on success and edit the message",
         default: "unsubmitted",
       }),
-      successUrl: f.text({ help: "Optional URL to redirect the user to on form submission success" }),
+      successUrl: f.text({ address: true, help: "Optional URL to redirect the user to on form submission success" }),
       resetFormOnSubmit: f.boolean({ group: "Advanced" }),
       validate: f.boolean({ default: true, group: "Advanced" }),
       errorMessagePath: f.text({
@@ -1809,7 +1819,7 @@ export const imported = [
           featuredImageUrl: f.image({ label: "Featured image" }),
           cards: f.array(
             f.object({
-              url: f.text({
+              url: f.text({ address: true,
                 label: "Page address",
                 help: "The path of the page to show, for example /articles/some-page. For an answer, use the address of its national page.",
                 required: true,
@@ -2033,7 +2043,7 @@ export const imported = [
                 indent: true,
                 label: "Description",
               }),
-              url: f.text({ label: "Link URL", showIf: { field: "kind", equals: "Basic" } }),
+              url: f.text({ address: true, label: "Link URL", showIf: { field: "kind", equals: "Basic" } }),
               image: f.image({ label: "Image" }),
               localized: f.boolean({ label: "Localized", help: "Display local data available flag", default: false }),
               number: f.text({ label: "Number" }),
@@ -2135,7 +2145,7 @@ export const imported = [
                 indent: true,
                 label: "Description",
               }),
-              url: f.text({ label: "Link URL", showIf: { field: "kind", equals: "Basic" } }),
+              url: f.text({ address: true, label: "Link URL", showIf: { field: "kind", equals: "Basic" } }),
               image: f.image({ label: "Image" }),
               localized: f.boolean({ label: "Localized", help: "Display local data available flag", default: false }),
               number: f.text({ label: "Number" }),
@@ -2195,12 +2205,16 @@ export const imported = [
     mode: "interactive",
     group: "Hidden in Builder",
     props: {
-      emailList: f.object({
-        listKey: f.text(),
-        reference: f.ref("newsletter-configuration", {
-          select: { title: true, description: true, confirmationMessage: true, klaviyoIdForThatEmailList: true },
-        }),
-      }),
+      emailList: f.object(
+        {
+          listKey: f.text(),
+          reference: f.ref("newsletter-configuration", {
+            select: { title: true, description: true, confirmationMessage: true, klaviyoIdForThatEmailList: true },
+          }),
+        },
+        // One choice among the newsletter configurations, which stores it and copies its list key (FIELD-6).
+        { label: "Newsletter list", pick: { ref: "reference", copy: { listKey: "listKey" } } },
+      ),
       title: f.text({ help: "Title to display in the newsletter. Recommended: 40 characters or fewer." }),
       description: f.text({ help: "Description to display in the newsletter. Recommended: 50 characters or fewer." }),
       successMessage: f.text({
@@ -2232,12 +2246,16 @@ export const imported = [
     mode: "interactive",
     group: "Hidden in Builder",
     props: {
-      emailList: f.object({
-        listKey: f.text(),
-        reference: f.ref("newsletter-configuration", {
-          select: { title: true, description: true, confirmationMessage: true, klaviyoIdForThatEmailList: true },
-        }),
-      }),
+      emailList: f.object(
+        {
+          listKey: f.text(),
+          reference: f.ref("newsletter-configuration", {
+            select: { title: true, description: true, confirmationMessage: true, klaviyoIdForThatEmailList: true },
+          }),
+        },
+        // One choice among the newsletter configurations, which stores it and copies its list key (FIELD-6).
+        { label: "Newsletter list", pick: { ref: "reference", copy: { listKey: "listKey" } } },
+      ),
       variant: f.select(["Clear", "Fill", "Aside"], {
         help: "Variant to use for the newsletter",
         required: true,
@@ -2292,12 +2310,16 @@ export const imported = [
     mode: "interactive",
     group: "Hidden in Builder",
     props: {
-      emailList: f.object({
-        listKey: f.text(),
-        reference: f.ref("newsletter-configuration", {
-          select: { title: true, description: true, confirmationMessage: true, klaviyoIdForThatEmailList: true },
-        }),
-      }),
+      emailList: f.object(
+        {
+          listKey: f.text(),
+          reference: f.ref("newsletter-configuration", {
+            select: { title: true, description: true, confirmationMessage: true, klaviyoIdForThatEmailList: true },
+          }),
+        },
+        // One choice among the newsletter configurations, which stores it and copies its list key (FIELD-6).
+        { label: "Newsletter list", pick: { ref: "reference", copy: { listKey: "listKey" } } },
+      ),
       title: f.text({ default: "Sign up for our public policy newsletter" }),
       subscribeText: f.text({
         label: "Description",
@@ -2411,8 +2433,8 @@ export const imported = [
           sourceName: f.text(),
           sourceExplanation: f.text(),
           datasetName: f.text(),
-          sourceDisplayUrl: f.text({ label: "Source URL" }),
-          url: f.text({ label: "Agency URL (deprecated)", help: "Legacy field. Use Source URL for new content" }),
+          sourceDisplayUrl: f.text({ address: true, label: "Source URL" }),
+          url: f.text({ address: true, label: "Agency URL (deprecated)", help: "Legacy field. Use Source URL for new content" }),
           urlDisplayText: f.text(),
           dateOfRetrieval: f.text(),
         }),
@@ -2511,7 +2533,7 @@ export const imported = [
     props: {
       title: f.text({ label: "Title", default: "Title" }),
       description: f.text({ label: "Description", default: "Description" }),
-      url: f.text({ label: "URL", default: "/" }),
+      url: f.text({ address: true, label: "URL", default: "/" }),
     },
     slots: { children: {} },
   }),
@@ -2567,7 +2589,7 @@ export const imported = [
       }),
       cards: f.array(
         f.object({
-          url: f.text({
+          url: f.text({ address: true,
             label: "Page address",
             help: "The path of the page to show, for example /articles/some-page.",
           }),
@@ -2601,8 +2623,8 @@ export const imported = [
         indent: true,
         help: "Optional quote or excerpt from the article. Wrap any portion of the quote in double curly braces ({{text}}) to style it as highlighted text.",
       }),
-      newsArticleUrl: f.text({ help: "Link to the full news article", required: true }),
-      usafactsArticleUrl: f.text({
+      newsArticleUrl: f.text({ address: true, help: "Link to the full news article", required: true }),
+      usafactsArticleUrl: f.text({ address: true,
         help: "Link to the USAFacts article. It can be a relative or absolute URL. Example: /articles/usafacts-article",
         required: true,
       }),
@@ -2616,7 +2638,7 @@ export const imported = [
     group: "Not in the live menu",
     props: {
       title: f.text(),
-      url: f.text({ help: "Not used for navigation — the button opens the modal", default: "#" }),
+      url: f.text({ address: true, help: "Not used for navigation — the button opens the modal", default: "#" }),
       size: f.select(["Small", "Large"], { default: "Large" }),
       style: f.select(
         ["Primary", "Secondary on white", "Secondary on grey", "Secondary on dark", "Secondary on color"],
@@ -2728,7 +2750,7 @@ export const imported = [
       links: f.array(
         f.object({
           linkText: f.text({ help: "Text for the link button", required: true }),
-          linkUrl: f.text({ required: true }),
+          linkUrl: f.text({ address: true, required: true }),
           openInNewWindow: f.boolean({ default: false }),
         }),
       ),
@@ -2924,7 +2946,7 @@ export const imported = [
         help: "Optional. Filters all content pulled by this component: the featured cards and every section in the \"See all\" sheet.",
         default: [],
       }),
-      featuredUrl: f.text({
+      featuredUrl: f.text({ address: true,
         label: "Featured page",
         help: "Optional. The path of a brand content page to show first, for example /articles/some-page. The newest brand content fills the rest.",
       }),
@@ -3034,7 +3056,7 @@ export const imported = [
         {
           isButtonHidden: f.boolean({ label: "Hide button", default: false }),
           text: f.text({ label: "Text" }),
-          url: f.text({ label: "URL", help: "It defaults to the category index page but can be overridden." }),
+          url: f.text({ address: true, label: "URL", help: "It defaults to the category index page but can be overridden." }),
         },
         { label: "See All Button" },
       ),
@@ -3208,7 +3230,7 @@ export const imported = [
     group: "Navigation",
     props: {
       title: f.text({ required: true, default: "Sign the petition" }),
-      url: f.text({ help: "External or internal URL to navigate to" }),
+      url: f.text({ address: true, help: "External or internal URL to navigate to" }),
       anchorId: f.text({ help: "The ID of a section to scroll to (e.g. \"sign\")" }),
       hideAnchorId: f.text({
         help: "The ID of a section that, when visible, will hide this button. Use \"site-footer\" to hide it before the footer.",
@@ -3374,13 +3396,13 @@ export const imported = [
             default: false,
           }),
           ctaText: f.text({ label: "CTA button text", help: "Expandable mode only" }),
-          ctaUrl: f.text({ label: "CTA button URL", help: "Expandable mode only" }),
+          ctaUrl: f.text({ address: true, label: "CTA button URL", help: "Expandable mode only" }),
           ctaOpenInNewWindow: f.boolean({
             label: "Open CTA in new window",
             help: "Expandable mode only",
             default: false,
           }),
-          linkUrl: f.text({ label: "Card link URL", help: "Link mode only: destination when the card is clicked" }),
+          linkUrl: f.text({ address: true, label: "Card link URL", help: "Link mode only: destination when the card is clicked" }),
           linkOpenInNewWindow: f.boolean({
             label: "Open card link in new window",
             help: "Link mode only",
@@ -3390,7 +3412,7 @@ export const imported = [
         { label: "Cards", help: "Between 1 and 3 cards", required: true },
       ),
       learnMoreText: f.text({ label: "Learn more button text", help: "Leave empty to hide the button" }),
-      learnMoreUrl: f.text({ label: "Learn more button URL", showIf: { field: "learnMoreText", set: true } }),
+      learnMoreUrl: f.text({ address: true, label: "Learn more button URL", showIf: { field: "learnMoreText", set: true } }),
       learnMoreStyle: f.text({
         label: "Learn more button style",
         default: "Outline",
@@ -3465,13 +3487,13 @@ export const imported = [
             default: false,
           }),
           ctaText: f.text({ label: "CTA button text", help: "Expandable mode only" }),
-          ctaUrl: f.text({ label: "CTA button URL", help: "Expandable mode only" }),
+          ctaUrl: f.text({ address: true, label: "CTA button URL", help: "Expandable mode only" }),
           ctaOpenInNewWindow: f.boolean({
             label: "Open CTA in new window",
             help: "Expandable mode only",
             default: false,
           }),
-          linkUrl: f.text({ label: "Card link URL", help: "Link mode only: destination when the card is clicked" }),
+          linkUrl: f.text({ address: true, label: "Card link URL", help: "Link mode only: destination when the card is clicked" }),
           linkOpenInNewWindow: f.boolean({
             label: "Open card link in new window",
             help: "Link mode only",
@@ -3481,7 +3503,7 @@ export const imported = [
         { label: "Cards", help: "Between 1 and 3 cards" },
       ),
       learnMoreText: f.text({ label: "Learn more button text", help: "Leave empty to hide the button" }),
-      learnMoreUrl: f.text({ label: "Learn more button URL", showIf: { field: "learnMoreText", set: true } }),
+      learnMoreUrl: f.text({ address: true, label: "Learn more button URL", showIf: { field: "learnMoreText", set: true } }),
       learnMoreStyle: f.text({
         label: "Learn more button style",
         default: "Outline",
@@ -3555,7 +3577,7 @@ export const imported = [
       title: f.text({ help: "Main banner headline", required: true }),
       description: f.multiline(),
       currentPage: f.text({ help: "Optional. Current page label shown as the last breadcrumb item" }),
-      currentPageUrl: f.text({ help: "Link for the current page breadcrumb item (optional)" }),
+      currentPageUrl: f.text({ address: true, help: "Link for the current page breadcrumb item (optional)" }),
       breadcrumbPages: f.array(f.object({ title: f.text({ required: true }), url: f.text({ required: true }) }), {
         help: "Parent pages shown in the breadcrumb",
       }),
@@ -3643,7 +3665,7 @@ export const imported = [
             help: "Shows a non-clickable placeholder card with a “coming soon” banner instead of a published video.",
             default: false,
           }),
-          url: f.text({
+          url: f.text({ address: true,
             label: "Destination URL",
             help: "Required for published videos. Hidden for coming-soon placeholders.",
             showIf: { field: "comingSoon", set: false },
@@ -3682,7 +3704,7 @@ export const imported = [
         }),
         { label: "Videos", help: "Add between 2 and 20 videos.", required: true },
       ),
-      seeAllUrl: f.text({ label: "See all button url", help: "Optional. Leave blank to hide the button." }),
+      seeAllUrl: f.text({ address: true, label: "See all button url", help: "Optional. Leave blank to hide the button." }),
       seeAllText: f.text({ label: "See all button text", default: "See all videos" }),
       bottomPadding: f.boolean({ label: "Bottom padding?", help: "Adds space below the video series.", default: true }),
     },
@@ -3720,7 +3742,7 @@ export const imported = [
             help: "Shows a non-clickable placeholder card with a “coming soon” banner instead of a published video.",
             default: false,
           }),
-          url: f.text({
+          url: f.text({ address: true,
             label: "Destination URL",
             help: "Required for published videos. Hidden for coming-soon placeholders.",
             showIf: { field: "comingSoon", set: false },
@@ -3759,7 +3781,7 @@ export const imported = [
         }),
         { label: "Videos", help: "Add between 2 and 20 videos.", required: true },
       ),
-      seeAllUrl: f.text({ label: "See all button url", help: "Optional. Leave blank to hide the button." }),
+      seeAllUrl: f.text({ address: true, label: "See all button url", help: "Optional. Leave blank to hide the button." }),
       seeAllText: f.text({ label: "See all button text", default: "See all videos" }),
     },
   }),
@@ -3829,7 +3851,7 @@ export const imported = [
     group: "Navigation",
     props: {
       buttonText: f.text(),
-      buttonUrl: f.text(),
+      buttonUrl: f.text({ address: true }),
       openInNewWindow: f.boolean(),
       text: f.text(),
     },

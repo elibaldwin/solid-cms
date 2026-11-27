@@ -19,6 +19,56 @@ export interface FieldOptions<Stored> {
    * all. A field that isn't shown isn't required, and a value it holds is kept.
    */
   showIf?: ShowIf;
+  /**
+   * A text field that holds a web address. The editor tidies it on paste and on leaving the field, as it does a link's
+   * (FIELD-7), and doesn't keep one it can't read.
+   */
+  address?: boolean;
+}
+
+/** Choices taken from what other fields of the same object refer to: a field of each entry, each value once (FIELD-1). */
+export interface ChoicesFrom {
+  /** The reference fields, siblings of this one. */
+  readonly refs: readonly string[];
+  /** The field of the entries they refer to that holds the choices: text, or a list of text. */
+  readonly field: string;
+  /** Each choice stored as its slug ("Crime rate" as "crime-rate") and shown as written. */
+  readonly slug?: boolean;
+}
+/** A choice's slug: lowercase letters, digits and single hyphens, as `ChoicesFrom.slug` stores it. */
+export const choiceSlug = (text: string): string =>
+  text
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9 -]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/-+/g, "-");
+/** What the choices are called on screen, where that isn't the stored value (FIELD-2). */
+export interface ChoiceOptions {
+  labels?: Readonly<Record<string, string>>;
+}
+/** The library folder an image is chosen from, or one by another field's value (FIELD-3, FIELD-4). Subfolders included. */
+export type FolderRule = string | { readonly field: string; readonly folders: Readonly<Record<string, string>> };
+/**
+ * A narrowing of the images offered, by another field's value (FIELD-4): those whose file name holds the value, or one
+ * of the words listed for it ("GREEN" taking "green" and "olive"). A field named with dots is read from the entry's top.
+ */
+export interface NarrowRule {
+  readonly field: string;
+  readonly words?: Readonly<Record<string, readonly string[]>>;
+}
+/** How a reference's candidates are drawn in its picker (FIELD-5): as this component, with the candidate as this prop. */
+export interface RefPreview {
+  readonly component: string;
+  readonly prop: string;
+}
+/**
+ * An object edited as one choice of its reference field (FIELD-6): choosing an entry stores it, and copies the entry's
+ * fields named in `copy` (by this object's field, the entry's field) beside it.
+ */
+export interface PickRule {
+  readonly ref: string;
+  readonly copy?: Readonly<Record<string, string>>;
 }
 
 /** The condition of a field's `showIf`, on another field of the same object. */
@@ -183,10 +233,15 @@ export const isImageField = (field: AnyField): boolean => field.kind === "object
 
 export interface MultiSelectField<Option extends string, Options extends FieldOptions<readonly Option[]>> extends Field<"multiSelect", Option[], Options> {
   readonly choices: readonly Option[];
+  /** Set when the choices come from other fields' entries; `choices` is then empty (FIELD-1). */
+  readonly from?: ChoicesFrom;
 }
 export interface SelectField<Option extends string, Options extends FieldOptions<Option>> extends Field<"select", Option, Options> {
   readonly choices: readonly Option[];
+  readonly from?: ChoicesFrom;
 }
+/** Where a select's or a multi-select's choices come from, when another field's entries hold them. */
+export const choicesFromOf = (field: AnyField): ChoicesFrom | undefined => (field.kind === "select" || field.kind === "multiSelect" ? (field as { from?: ChoicesFrom }).from : undefined);
 export interface ArrayField<Item extends AnyField, Options extends FieldOptions<readonly FieldStored<Item>[]>>
   extends Field<"array", FieldValue<Item>[], Options, FieldStored<Item>[]> {
   readonly of: Item;
@@ -332,7 +387,7 @@ type ExactSelect<Fields extends FieldMap, S> = {
         : never
     : never;
 };
-type RefOptions<Target, S, Stored> = FieldOptions<Stored> & { select: S & SelectFor<Target, S> };
+type RefOptions<Target, S, Stored> = FieldOptions<Stored> & { select: S & SelectFor<Target, S>; preview?: RefPreview };
 
 /** Where a query takes a value from at render time: a sibling prop of the block, the page's URL, or the page's own fields ("id" for its id). */
 export type QuerySource = { prop: string } | { url: string } | { page: string };
@@ -498,15 +553,26 @@ export const f = {
   external<Value = unknown, const Options extends FieldOptions<string> = {}>(source: string, options?: Options): ExternalField<Value, Options> {
     return { kind: "external", source, options: options ?? ({} as Options) };
   },
-  select<const Option extends string, const Options extends FieldOptions<Option> = {}>(
+  select<const Option extends string, const Options extends FieldOptions<Option> & ChoiceOptions = {}>(
     choices: readonly Option[],
     options?: Options,
   ): SelectField<Option, Options> {
     return { kind: "select", choices, options: options ?? ({} as Options) };
   },
   /** Several of a fixed list of choices, stored as a list in the choices' order (FIELD-3). */
-  multiSelect<const Option extends string, const Options extends FieldOptions<readonly Option[]> = {}>(choices: readonly Option[], options?: Options): MultiSelectField<Option, Options> {
+  multiSelect<const Option extends string, const Options extends FieldOptions<readonly Option[]> & ChoiceOptions = {}>(choices: readonly Option[], options?: Options): MultiSelectField<Option, Options> {
     return { kind: "multiSelect", choices, options: options ?? ({} as Options) };
+  },
+  /** One choice among what other fields' entries hold: `f.selectFrom({ refs: ["category"], field: "tags" })` (FIELD-1). */
+  selectFrom<const Options extends FieldOptions<string> = {}>(from: ChoicesFrom, options?: Options): SelectField<string, Options> {
+    return { kind: "select", choices: [], from, options: options ?? ({} as Options) };
+  },
+  /**
+   * Several of what other fields' entries hold, "the tags of the chosen categories" (FIELD-1). A value they no longer
+   * hold is kept, and the editor marks it, until someone removes it.
+   */
+  multiSelectFrom<const Options extends FieldOptions<readonly string[]> = {}>(from: ChoicesFrom, options?: Options): MultiSelectField<string, Options> {
+    return { kind: "multiSelect", choices: [], from, options: options ?? ({} as Options) };
   },
   array<Item extends AnyField, const Options extends FieldOptions<readonly FieldStored<Item>[]> = {}>(
     of: Item,
@@ -518,7 +584,7 @@ export const f = {
    * An image: one of the library's assets, or the address of one on another host, with alt text, and its width and
    * height when known (MEDIA-1). A component receives one shape either way: `{ url, alt, width, height, … }`.
    */
-  image<const Options extends FieldOptions<StoredImage> & { accept?: string } = {}>(options?: Options): ImageField<Options> {
+  image<const Options extends FieldOptions<StoredImage> & { accept?: string; folder?: FolderRule; narrow?: NarrowRule } = {}>(options?: Options): ImageField<Options> {
     const fields = {
       asset: f.asset({ accept: options?.accept ?? "image/*" }),
       url: f.text({ label: "Address" }),
@@ -537,7 +603,7 @@ export const f = {
   color<const Options extends FieldOptions<ColorValue> = {}>(group: string, options?: Options): ColorField<Options> {
     return { kind: "color", group, options: options ?? ({} as Options) };
   },
-  object<Shape extends FieldMap, const Options extends FieldOptions<InferStoredFields<Shape>> = {}>(
+  object<Shape extends FieldMap, const Options extends FieldOptions<InferStoredFields<Shape>> & { pick?: PickRule } = {}>(
     fields: Shape,
     options?: Options,
   ): ObjectField<Shape, Options> {

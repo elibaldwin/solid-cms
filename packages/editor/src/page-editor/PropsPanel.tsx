@@ -60,6 +60,7 @@ export function PropsPanel(props: {
           field={field}
           label={fieldLabel(name, field)}
           path={name}
+          siblings={current}
           value={props.values[name] ?? field.options.default}
           onChange={(path, value) => props.onChange([name, ...path], value)}
         />

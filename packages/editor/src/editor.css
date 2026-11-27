@@ -558,6 +558,17 @@
   max-block-size: var(--cms-listbox-max-h);
   overflow: auto;
 }
+.cms-ref-results[hidden] {
+  display: none;
+}
+/* The candidates drawn as their cards (FIELD-5), in the site's own preview at the picker's width. */
+.cms-ref-cards {
+  inline-size: 100%;
+  block-size: calc(var(--cms-listbox-max-h) * 2);
+  border: var(--cms-hairline) solid var(--cms-border);
+  border-radius: var(--cms-radius-sm);
+  background: var(--cms-surface);
+}
 .cms-rich {
   border: var(--cms-hairline) solid var(--cms-border-strong);
   border-radius: var(--cms-radius-md);
