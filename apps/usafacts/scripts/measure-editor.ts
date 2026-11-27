@@ -93,6 +93,14 @@ test("the editor on the full import", async ({ page, context }) => {
     return times.sort((a, b) => a - b)[2];
   };
   answers.apiUnfilteredMs = await listView({});
+  // The call the list made before M50, unfiltered: the time "today" FILTER-7 compares with.
+  const before: number[] = [];
+  for (let run = 0; run < 6; run++) {
+    const at = performance.now();
+    await page.request.post("/admin/api/listEntries", { headers: { "x-cms-editor": "1" }, data: { args: ["answer-page", { page: 1, pageSize: 10 }] } });
+    if (run > 0) before.push(since(at));
+  }
+  answers.apiBeforeMs = before.sort((a, b) => a - b)[2];
   answers.apiFilteredMs = await listView({ filter: { match: "all", items: [{ column: "$status", op: "anyOf", value: ["published"] }, { column: "title", op: "contains", value: "income" }] } });
   answers.apiPathSortedMs = await listView({ filter: { match: "all", items: [{ column: "path", op: "startsWith", value: "/answers/what-is-the-income" }] }, sort: { field: "title", direction: "asc" } });
   result.answerPages = answers;

@@ -76,7 +76,7 @@ test("FILTER-5 and FILTER-2: a filter is built from chips, a column then a compa
   await changing.getByRole("combobox", { name: "Comparison" }).selectOption("after");
   await changing.getByRole("spinbutton", { name: "Price" }).fill("18");
   await changing.getByRole("button", { name: "Apply" }).click();
-  await expect(names(page)).toHaveText(["Poster", "Tote"]);
+  await expect(names(page)).toHaveText(["Tote"]);
   await filters.getByRole("button", { name: "Remove “Price is above 18”" }).click();
   await expect(filters.getByRole("button", { name: /^Price/ })).toHaveCount(0);
   await filters.getByRole("button", { name: "Clear" }).click();

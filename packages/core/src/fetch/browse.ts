@@ -44,7 +44,7 @@ type Config = Pick<CmsConfig, "types">;
 const likeText = (text: string) => text.replace(/[\\%_]/g, (character) => `\\${character}`);
 
 /** Compiles a list's query: the rows of one page of it, and how many there are in all. */
-export function planBrowse(config: Config, options: BrowseOptions): { sql: string; params: unknown[]; countSql: string; countParams: unknown[]; dropped: string[] } {
+export function planBrowse(config: Config, options: BrowseOptions): { sql: string; params: unknown[]; countSql: string; countParams: unknown[]; dropped: string[]; reads: (type: string) => string } {
   const columns = listColumns(config, options.types, { pages: options.pages ?? false });
   const byName = new Map(columns.map((column) => [column.name, column]));
   const { filter, dropped } = checkFilter(columns, options.filter ?? { match: "all", items: [] });
@@ -54,6 +54,10 @@ export function planBrowse(config: Config, options: BrowseOptions): { sql: strin
     return `$${params.length}${cast}`;
   };
 
+  // The entries table is joined only for a condition or an order on what every entry has.
+  const entryColumns = new Set([STATUS_COLUMN, UPDATED_COLUMN, PUBLISHED_COLUMN]);
+  const usesEntry = (given: Filter): boolean => given.items.some((item) => (isFilterGroup(item) ? usesEntry(item) : entryColumns.has(item.column)));
+  const joinEntries = usesEntry(filter) || entryColumns.has(options.sort?.column ?? "");
   const branch = (type: string, withRow: boolean): string => {
     const def = config.types.get(type)!;
     const published = "e.published_at is not null";
@@ -110,7 +114,8 @@ export function planBrowse(config: Config, options: BrowseOptions): { sql: strin
     ].join(" and ");
     const table = quote(tableName(type));
     const where = `(t.stage = 'draft' or not exists (select 1 from ${table} o where o.entry_id = t.entry_id and o.stage = 'draft')) and ${group(filter)} and ${search} and ${exclude}`;
-    if (!withRow) return `select 1 from ${table} t join ${ENTRIES} e on e.id = t.entry_id where ${where}`;
+    const from = `${table} t${joinEntries ? ` join ${ENTRIES} e on e.id = t.entry_id` : ""}`;
+    if (!withRow) return `select 1 from ${from} where ${where}`;
     const sort = options.sort;
     const key =
       !sort || !(sort.column === "tree" || byName.has(sort.column) || (options.types.length === 1 && def.fields[sort.column]))
@@ -126,9 +131,15 @@ export function planBrowse(config: Config, options: BrowseOptions): { sql: strin
                 : sort.column === PUBLISHED_COLUMN
                   ? "e.published_at"
                   : field(sort.column);
+    // Ordered and paged by id alone: a row's values are read for the page of rows only.
+    return `select t.entry_id as id, ${literal(type)}::text as type, t.stage, ${key} as sort_key from ${from} where ${where}`;
+  };
+  /** A page of one type's rows, as the list shows them: `$1` their ids, `$2` the stage each was listed in. */
+  const reads = (type: string) => {
+    const def = config.types.get(type)!;
     const selected = (options.select ?? []).filter((name) => def.fields[name]);
-    const values = `jsonb_build_object(${selected.map((name) => `${literal(name)}, ${field(name)}`).join(", ")})`;
-    return `select t.entry_id as id, ${literal(type)}::text as type, ${published} as published, t.stage = 'draft' as draft, e.updated_at, e.published_at, ${key} as sort_key, ${values} as values from ${table} t join ${ENTRIES} e on e.id = t.entry_id where ${where}`;
+    const values = `jsonb_build_object(${selected.map((name) => `${literal(name)}, t.${quote(columnName(name))}`).join(", ")})`;
+    return `select t.entry_id as id, e.published_at is not null as published, t.stage = 'draft' as draft, e.updated_at, e.published_at, ${values} as values from ${quote(tableName(type))} t join ${ENTRIES} e on e.id = t.entry_id join unnest($1::text[], $2::text[]) as l(id, stage) on l.id = t.entry_id and l.stage = t.stage`;
   };
 
   const direction = options.sort?.direction === "desc" ? "desc" : "asc";
@@ -140,7 +151,7 @@ export function planBrowse(config: Config, options: BrowseOptions): { sql: strin
   const rows = union(true);
   const counted = union(false);
   const sql = `select * from (${rows.sql}) u order by u.sort_key ${direction} nulls last, u.id asc limit ${Math.max(0, Math.floor(options.limit))} offset ${Math.max(0, Math.floor(options.offset))}`;
-  return { sql, params: rows.params, countSql: `select count(*)::int as count from (${counted.sql}) u`, countParams: counted.params, dropped };
+  return { sql, params: rows.params, countSql: `select count(*)::int as count from (${counted.sql}) u`, countParams: counted.params, dropped, reads };
 }
 
 const iso = (value: unknown) => (value instanceof Date ? value.toISOString() : typeof value === "string" ? new Date(value).toISOString() : undefined);
@@ -156,20 +167,21 @@ export function createBrowser(config: Pick<CmsConfig, "types" | "pages">, db: Db
     async browse(options) {
       if (options.types.length === 0) return { rows: [], total: 0, dropped: [] };
       for (const type of options.types) if (!config.types.has(type)) throw new Error(`Unknown type "${type}".`);
-      const { sql, params, countSql, countParams, dropped } = planBrowse(config, options);
-      const [found, counted] = await Promise.all([
-        db.query<{ id: string; type: string; published: boolean; draft: boolean; updated_at: unknown; published_at: unknown; values: Record<string, unknown> }>(sql, params),
-        db.query<{ count: number }>(countSql, countParams),
-      ]);
-      const rows: BrowseRow[] = found.rows.map((row) => ({
-        id: row.id,
-        type: row.type,
-        published: row.published,
-        draft: row.draft,
-        updatedAt: iso(row.updated_at) ?? "",
-        ...(iso(row.published_at) ? { publishedAt: iso(row.published_at)! } : {}),
-        values: row.values,
-      }));
+      const { sql, params, countSql, countParams, dropped, reads } = planBrowse(config, options);
+      const [found, counted] = await Promise.all([db.query<{ id: string; type: string; stage: string }>(sql, params), db.query<{ count: number }>(countSql, countParams)]);
+      const read = new Map<string, { published: boolean; draft: boolean; updated_at: unknown; published_at: unknown; values: Record<string, unknown> }>();
+      await Promise.all(
+        [...new Set(found.rows.map((row) => row.type))].map(async (type) => {
+          const listed = found.rows.filter((row) => row.type === type);
+          const { rows } = await db.query<{ id: string; published: boolean; draft: boolean; updated_at: unknown; published_at: unknown; values: Record<string, unknown> }>(reads(type), [listed.map((row) => row.id), listed.map((row) => row.stage)]);
+          for (const row of rows) read.set(row.id, row);
+        }),
+      );
+      const rows: BrowseRow[] = found.rows.flatMap((row) => {
+        const got = read.get(row.id);
+        if (!got) return [];
+        return [{ id: row.id, type: row.type, published: got.published, draft: got.draft, updatedAt: iso(got.updated_at) ?? "", ...(iso(got.published_at) ? { publishedAt: iso(got.published_at)! } : {}), values: got.values }];
+      });
       // In the tree order a page is set in under each page above it: those are looked up for this page of rows alone.
       if (options.sort?.column === "tree" && config.pages) {
         const wanted = [...new Set(rows.flatMap((row) => parentPaths(String(row.values.path ?? ""))))];
