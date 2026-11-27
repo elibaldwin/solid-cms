@@ -9,7 +9,7 @@ import { GridItem } from "../layout/GridItem";
 import { LayoutGrid } from "../layout/LayoutGrid";
 
 export interface VizBannerFields {
-  header?: { backgroundColor?: string; bottomDivider?: { showOnMobileTablet?: boolean; showOnDesktop?: boolean; desktopWidth?: string } };
+  header?: { backgroundColor?: string; bottomDivider?: { showOnMobileTablet?: boolean; showOnDesktop?: boolean; desktopWidth?: string }; bottomPadding?: { mobile?: string; desktopAndTablet?: string } };
   heroViz?: { show?: boolean; flourishId?: number; fitEightColumnsWide?: boolean; title?: string; subtitle?: string; footnote?: string; sources?: unknown; insetPadding?: boolean; skeletonHeight?: SkeletonHeight };
 }
 
@@ -17,13 +17,31 @@ export interface VizBannerFields {
  * A viz lab page's banner (SHELL-4): "The Viz Lab", the headline and summary centered, then the hero chart when there is
  * one, through Flourish's public embed. Grey behind it with a hero chart, or when the page asks.
  */
+/** A length the content wrote, as live reads it: a bare number is pixels, and anything that isn't a length is nothing. */
+const lengthOf = (value: string | undefined) => {
+  const given = value?.trim();
+  if (!given) return undefined;
+  if (/^\d+(\.\d+)?$/.test(given)) return `${Number(given)}px`;
+  return /^\d+(\.\d+)?(px|rem|em|%|vh|vw)$/.test(given) ? given : undefined;
+};
+
 export default function VizBanner(props: { title: string; description?: string; viz?: VizBannerFields }) {
   const hero = () => (props.viz?.heroViz?.show && props.viz.heroViz.flourishId ? props.viz.heroViz : undefined);
   const divider = () => props.viz?.header?.bottomDivider;
+  // The content's own space below the headline, as live's header bottomPadding: on a phone, and from a tablet up.
+  const bottom = () => {
+    const padding = props.viz?.header?.bottomPadding;
+    const out: Record<string, string> = {};
+    const mobile = lengthOf(padding?.mobile);
+    const wide = lengthOf(padding?.desktopAndTablet);
+    if (mobile) out["--uf-viz-pb-phone"] = mobile;
+    if (wide) out["--uf-viz-pb-wide"] = wide;
+    return Object.keys(out).length > 0 ? out : undefined;
+  };
   return (
     <div class="uf-viz-banner" {...part("banner")} data-grey={hero() || props.viz?.header?.backgroundColor === "grey" ? "" : undefined}>
       <LayoutGrid>
-        <GridItem class="uf-viz-banner-head">
+        <GridItem class="uf-viz-banner-head" style={bottom()}>
           <a class="uf-viz-lab-tag eyebrow" href="/the-viz-lab">
             THE VIZ LAB
           </a>
@@ -51,7 +69,7 @@ export default function VizBanner(props: { title: string; description?: string; 
                 data-desktop={divider()?.showOnDesktop ? "" : undefined}
                 data-width={divider()?.desktopWidth === "8 columns" ? "8" : "12"}
               />
-              <figure class="uf-chart" data-width={viz().fitEightColumnsWide === false ? "full-12" : "full-8"}>
+              <figure class="uf-chart" data-width={viz().fitEightColumnsWide === false ? "full-12" : "full-8"} data-inset={viz().insetPadding ? "" : undefined}>
                 <div class="uf-chart-inner">
                   <Show when={viz().title || viz().subtitle}>
                     <div class="uf-chart-head">

@@ -24,7 +24,7 @@ export function GridItem(props: GridItemProps) {
   const rest = omit(props, "mobile", "tablet", "desktop", "as", "class", "style", "children");
   const Tag = dynamic(() => props.as ?? "div");
   const style = () => {
-    const out: Record<string, string> = {};
+    const out: Record<string, string> = typeof props.style === "object" && props.style ? { ...(props.style as Record<string, string>) } : {};
     for (const [size, position] of [["mobile", props.mobile], ["tablet", props.tablet], ["desktop", props.desktop]] as const) {
       const col = lines(position?.col);
       const row = lines(position?.row);

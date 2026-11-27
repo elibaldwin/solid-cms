@@ -331,6 +331,19 @@
 .uf-chart[data-width="full-12"] .uf-chart-inner {
   padding-inline: var(--spacing-base-L);
 }
+/* With inset padding, as live's hasInsetPadding: the page's margins on the chart itself, XS and dXL from md. */
+.uf-chart[data-width="full-12"][data-inset] {
+  padding-inline: var(--spacing-XS);
+}
+.uf-chart[data-width="full-12"][data-inset] .uf-chart-inner,
+.uf-chart[data-width="full-12"][data-inset] :is(.uf-chart-head, .uf-chart-foot) {
+  padding-inline: 0;
+}
+@media (--breakpoint-md) {
+  .uf-chart[data-width="full-12"][data-inset] {
+    padding-inline: var(--spacing-dXL);
+  }
+}
 .uf-chart[data-width="full-12"] :is(.uf-chart-head, .uf-chart-foot) {
   padding-inline: var(--spacing-XS);
 }

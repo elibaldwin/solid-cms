@@ -162,7 +162,7 @@
   align-items: center;
   gap: var(--spacing-XS);
   padding-top: var(--spacing-mXL);
-  padding-bottom: var(--spacing-mXL);
+  padding-bottom: var(--uf-viz-pb-phone, var(--spacing-mXL));
   text-align: center;
 }
 .uf-viz-lab-tag {
@@ -191,10 +191,14 @@
   .uf-viz-banner-head {
     gap: var(--spacing-S);
     padding-top: var(--spacing-dXXL);
-    padding-bottom: var(--spacing-dXL);
+    padding-bottom: var(--uf-viz-pb-wide, var(--spacing-dXL));
   }
 }
 @media (--breakpoint-lg) {
+  /* Live's lg:pt-[145px]; TOK-4: dXXL and S, 144 px. */
+  .uf-viz-banner-head {
+    padding-top: calc(var(--spacing-dXXL) + var(--spacing-S));
+  }
   .uf-viz-banner-divider[data-desktop] {
     display: block;
   }
