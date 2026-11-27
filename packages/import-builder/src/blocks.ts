@@ -1,4 +1,4 @@
-import type { AnyField, Block, CmsConfig } from "@cms/core";
+import { breakpointsOf, HIDDEN_PROPERTY, type AnyField, type Block, type CmsConfig } from "@cms/core";
 import { isElement, isRecord, type BuilderElement, referencesIn, isReference } from "./builder";
 import { BOX, MISSING_SYMBOL, type GeneratedMapping } from "./generate";
 import { colorKey } from "./palette";
@@ -54,8 +54,11 @@ const kebab = (name: string) => name.replace(/[A-Z]/g, (letter) => `-${letter.to
  * breakpoint sets a value where it changes. Palette colors become their tokens; other values stay raw, unless a raw
  * value couldn't be one safely, which is said.
  */
-export function stylesOf(responsive: Record<string, Record<string, unknown>> | undefined, ctx: Pick<BlockContext, "palette" | "notes" | "at">): Block["styles"] | undefined {
+export function stylesOf(responsive: Record<string, Record<string, unknown>> | undefined, ctx: Pick<BlockContext, "palette" | "notes" | "at"> & Partial<Pick<BlockContext, "config">>): Block["styles"] | undefined {
   if (!responsive) return undefined;
+  // Builder's large is every width from lg up: the site's wider breakpoints (xl) are inside it.
+  const names = ctx.config ? breakpointsOf(ctx.config).map((breakpoint) => breakpoint.name) : [];
+  const wider = names.includes("lg") ? names.slice(names.indexOf("lg") + 1) : [];
   const properties = new Set(SIZES.flatMap((size) => Object.keys(responsive[size] ?? {})));
   const out: Record<string, Record<string, { token: string } | { raw: string }>> = {};
   const set = (condition: string, property: string, value: string) => {
@@ -78,6 +81,16 @@ export function stylesOf(responsive: Record<string, Record<string, unknown>> | u
     const values = [small, medium, large];
     if (values.some((value) => value !== undefined && UNSAFE.test(value))) {
       ctx.notes.add("style.value", "lossy", "style values that couldn't be written safely, dropped", `${ctx.at}: ${property}`);
+      continue;
+    }
+    // Hidden at a size is hidden for that size's range alone (HIDDEN_PROPERTY): undoing display: none above it with
+    // "unset" would make any element inline. Another display is written where it changes.
+    if (property === "display") {
+      let shown: string | undefined;
+      for (const [condition, value] of [["", small], ["md", medium], ["lg", large]] as const) {
+        if (value === "none") for (const at of condition === "lg" ? [condition, ...wider] : [condition]) (out[at] ??= {})[HIDDEN_PROPERTY] = { raw: "true" };
+        else if (value !== undefined && value !== shown) set(condition, property, (shown = value));
+      }
       continue;
     }
     // A value only the smaller sizes have is undone where the larger ones begin.

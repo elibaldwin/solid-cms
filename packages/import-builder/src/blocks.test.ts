@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { defineConfig, type Block, type CmsConfig, type ComponentDef, f, type FieldMap } from "@cms/core";
+import { defineConfig, HIDDEN_PROPERTY, type Block, type CmsConfig, type ComponentDef, f, type FieldMap } from "@cms/core";
 import { createAssetLibrary, fileStorage, sharpTransformer } from "@cms/core/assets";
 import { createCms, type Cms } from "@cms/core/server";
 import { syncSchema } from "@cms/core/sync";
@@ -60,6 +60,17 @@ test("MAP-3: desktop-first styles become mobile-first, a value only small screen
     md: { "margin-top": { raw: "24px" }, "-webkit-line-clamp": { raw: "unset" } },
     lg: { "margin-top": { raw: "40px" } },
   });
+});
+
+test("MAP-3: a block hidden at a size is hidden for that size's range alone, and shown as it was elsewhere", () => {
+  const notes = { add: () => {} };
+  const styles = (responsive: Record<string, Record<string, unknown>>) => stylesOf(responsive, { palette: new Map(), notes, at: "" });
+  expect(styles({ large: { position: "relative" }, small: { display: "none" } })).toEqual({ "": { position: { raw: "relative" }, [HIDDEN_PROPERTY]: { raw: "true" } } });
+  expect(styles({ large: { display: "flex" }, medium: { display: "none" } })).toEqual({ "": { [HIDDEN_PROPERTY]: { raw: "true" } }, md: { [HIDDEN_PROPERTY]: { raw: "true" } }, lg: { display: { raw: "flex" } } });
+  expect(styles({ large: { display: "none" }, small: { display: "block" } })).toEqual({ "": { display: { raw: "block" } }, md: { [HIDDEN_PROPERTY]: { raw: "true" } }, lg: { [HIDDEN_PROPERTY]: { raw: "true" } } });
+  // Builder's large covers the site's wider breakpoints too.
+  const config = { tokens: { "breakpoint.md": "48rem", "breakpoint.lg": "64rem", "breakpoint.xl": "80rem" } } as unknown as CmsConfig;
+  expect(stylesOf({ large: { display: "none" }, medium: { display: "flex" } }, { palette: new Map(), notes, at: "", config })).toEqual({ "": { display: { raw: "flex" } }, lg: { [HIDDEN_PROPERTY]: { raw: "true" } }, xl: { [HIDDEN_PROPERTY]: { raw: "true" } } });
 });
 
 test("MAP-2 and MAP-4: elements become blocks with their ids, props, slots, element and anchor; Quill text becomes a document; the pixel goes", async () => {

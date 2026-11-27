@@ -8,8 +8,12 @@ export interface Cause {
   paths?: readonly string[];
   /** The place the difference is read at ("above \"…\"", "bottom", the look's words); any, when absent. */
   at?: RegExp;
-  /** "offset": a block placed differently in its parent (FID-20), read at "in <parent> after <block>". */
-  kind?: "gap" | "ground" | "border" | "radius" | "offset";
+  /**
+   * "offset": a block placed differently in its parent (FID-20), read at "in <parent> after <block>". "height": the
+   * block a difference in height starts at, which places the blocks after it, read at what only one side draws in it
+   * ("only here: …; only live: …").
+   */
+  kind?: "gap" | "ground" | "border" | "radius" | "offset" | "height";
   cause: string;
 }
 
@@ -154,5 +158,5 @@ export const CAUSES: readonly Cause[] = [
 
 /** The cause written for a difference, if any; a block's place takes only a cause written for places. */
 export function causeOf(entry: { component: string; kind: string; at: string; path: string }): string | undefined {
-  return CAUSES.find((cause) => cause.component === entry.component && (cause.kind ? cause.kind === entry.kind : entry.kind !== "offset") && (!cause.paths || cause.paths.includes(entry.path)) && (!cause.at || cause.at.test(entry.at)))?.cause;
+  return CAUSES.find((cause) => cause.component === entry.component && (cause.kind ? cause.kind === entry.kind : entry.kind !== "offset" && entry.kind !== "height") && (!cause.paths || cause.paths.includes(entry.path)) && (!cause.at || cause.at.test(entry.at)))?.cause;
 }

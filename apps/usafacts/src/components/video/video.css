@@ -5,6 +5,15 @@
   gap: var(--spacing-XXS);
   width: 100%;
 }
+/* A video with a configuration (live's InteractiveVideo) is its trigger in a plain block, as live's: the trigger sits on
+   a line of the page's text, which adds the line's descent below it. */
+.uf-video[data-interactive] {
+  display: block;
+}
+.uf-video[data-interactive] .uf-video-frame {
+  display: inline-block;
+  vertical-align: baseline;
+}
 /* The frame clips its thumbnail; only a video with no thumbnail shows a dark ground, for its title. */
 .uf-video-frame {
   position: relative;

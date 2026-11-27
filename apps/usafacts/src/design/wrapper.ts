@@ -1,4 +1,4 @@
-import type { Block } from "@cms/core";
+import { HIDDEN_PROPERTY, type Block } from "@cms/core";
 
 type Styles = NonNullable<Block["styles"]>;
 
@@ -25,6 +25,8 @@ const OWN_DISPLAY: Readonly<Record<string, string>> = { RichText: "block" };
 const WIDTH_ORDER: Readonly<Record<string, number>> = { "": 0, md: 1, lg: 2 };
 
 const rawOf = (value: unknown) => (typeof value === "object" && value !== null && "raw" in value ? String((value as { raw: unknown }).raw).trim() : undefined);
+/** A condition's display, where a block hidden for a width's range (as the import stores display: none) is "none". */
+const displayOf = (map: Styles[string]) => (HIDDEN_PROPERTY in map ? "none" : rawOf(map.display));
 const isFlex = (value: unknown) => typeof value === "object" && value !== null && "raw" in value && /^(inline-)?flex$/.test(String((value as { raw: unknown }).raw).trim());
 
 /**
@@ -53,7 +55,7 @@ export function liveWrapperStyles(block: Block): Block["styles"] {
   const conditions = Object.values(styles);
   // A stored block display is the wrapper's own, and never reaches the component: the root keeps its own display (a
   // listing's row, its arrow beside its text). Where the block also hides at a width, it is left as stored.
-  if (conditions.some((map) => rawOf(map.display) === "block") && !conditions.some((map) => rawOf(map.display) === "none")) {
+  if (conditions.some((map) => rawOf(map.display) === "block") && !conditions.some((map) => displayOf(map) === "none")) {
     return Object.fromEntries(Object.entries(styles).map(([condition, map]) => {
       const rest = { ...map };
       if (rawOf(rest.display) === "block") delete rest.display;
@@ -68,13 +70,13 @@ export function liveWrapperStyles(block: Block): Block["styles"] {
   if (kind === "column" && (!COLUMN_MEASURED.has(block.type) || conditions.some((map) => map["align-items"] && rawOf(map["align-items"]) !== "stretch"))) return styles;
   const wrapperBox = (property: string) => WRAPPER_BOX.test(property) && !(kind === "column" && property === "align-items");
   if (conditions.some((map) => Object.entries(map).some(([property, value]) => wrapperBox(property) && !DRAWS_NOTHING.test(rawOf(value) ?? "")))) return styles;
-  const at = (want: (display: string | undefined) => boolean) => Object.entries(styles).filter(([, map]) => want(rawOf(map.display))).map(([condition]) => WIDTH_ORDER[condition]!);
+  const at = (want: (display: string | undefined) => boolean) => Object.entries(styles).filter(([, map]) => want(displayOf(map))).map(([condition]) => WIDTH_ORDER[condition]!);
   const hides = Math.min(...at((display) => display === "none")) < Math.max(...at((display) => display !== undefined && display.endsWith("flex")));
   const own = OWN_DISPLAY[block.type];
   if (hides && !own) return styles;
   const out: Styles = {};
   for (const [condition, map] of Object.entries(styles)) {
-    const display = rawOf(map.display);
+    const display = displayOf(map);
     if (display !== undefined && display !== "none" && !isFlex(map.display)) return styles;
     const rest = { ...map };
     delete rest["flex-direction"];

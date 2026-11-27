@@ -55,7 +55,7 @@ export default function AnalyticsVideo(props: { url?: string; title?: string; th
   };
   const player = () => <iframe class="uf-video-player" src={playing()} title={title()} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" />;
   return (
-    <div id={props.id} class={["uf-video", props.class]}>
+    <div id={props.id} class={["uf-video", props.class]} data-interactive={config() ? "" : undefined}>
       <div class="uf-video-frame">
         <Show
           when={inline() && playing()}

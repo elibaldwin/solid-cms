@@ -84,16 +84,21 @@ export function spillLines(results: readonly PageResult[]): { summary: string; l
 export function offsetLines(results: readonly PageResult[]): { summary: string; lines: string[] } {
   const found = results.flatMap((result) => (result.score.offsets ?? []).map((offset) => ({ ...offset, path: result.path, width: result.width })));
   const pages = new Set(found.map((offset) => offset.path));
-  const causeFor = (offset: (typeof found)[number]) => causeOf({ component: offset.component, kind: "offset", at: `in ${offset.parent} after ${offset.after ?? "–"}`, path: offset.path });
+  const rootAt = (root: NonNullable<(typeof found)[number]["root"]>) => [root.onlyHere.length ? `only here: ${root.onlyHere.join(", ")}` : "", root.onlyLive.length ? `only live: ${root.onlyLive.join(", ")}` : ""].filter(Boolean).join("; ");
+  // An entry's own cause, else the one written for the height where the block before it starts to differ.
+  const causeFor = (offset: (typeof found)[number]) =>
+    causeOf({ component: offset.component, kind: "offset", at: `in ${offset.parent} after ${offset.after ?? "–"}`, path: offset.path }) ??
+    (offset.root ? causeOf({ component: offset.root.component, kind: "height", at: rootAt(offset.root), path: offset.path }) : undefined);
+  const rootText = (offset: (typeof found)[number]) => (offset.root ? `${offset.root.component} ${offset.root.dh > 0 ? "+" : ""}${offset.root.dh} px${rootAt(offset.root) ? ` (${rootAt(offset.root)})` : ""}` : "–");
   const uncaused = found.filter((offset) => !causeFor(offset));
   const summary = `Blocks placed differently in their parent: ${found.length} on ${pages.size} pages, ${uncaused.length} with no cause written.`;
   const shown = [...found].sort((a, b) => Math.abs(b.top) + Math.abs(b.left) - (Math.abs(a.top) + Math.abs(a.left))).slice(0, 300);
   const lines = [
     "## Blocks placed differently in their parent (reported, not scored)",
     "",
-    "A block both sides have, against the nearest block above it that both have (\"page\": the blocks at the top level, against the first of them): how much lower (top) and further right (left) it starts here than live's. Only where the difference starts is listed, not each sibling a taller block pushes down by the same amount. Each shows the cause written for it (causes.ts, FID-20). The largest 300.",
+    "A block both sides have, against the nearest block above it that both have (\"page\": the blocks at the top level, against the first of them): how much lower (top) and further right (left) it starts here than live's. Only where the difference starts is listed, not each sibling a taller block pushes down by the same amount. Where the block before it differs in height, Height from names the innermost block both sides have whose height differs, and what only one side draws in it. Each shows the cause written for it, or for that height (causes.ts, FID-20). The largest 300.",
     "",
-    ...(shown.length ? ["| Page | Width | Component | In | After | Top | Left | Cause |", "|---|--:|---|---|---|--:|--:|---|", ...shown.map((offset) => `| ${offset.path} | ${offset.width} | ${offset.component} | ${offset.parent} | ${offset.after ?? "–"} | ${offset.top} px | ${offset.left} px | ${causeFor(offset) ?? "**none**"} |`)] : ["None."]),
+    ...(shown.length ? ["| Page | Width | Component | In | After | Height from | Top | Left | Cause |", "|---|--:|---|---|---|---|--:|--:|---|", ...shown.map((offset) => `| ${offset.path} | ${offset.width} | ${offset.component} | ${offset.parent} | ${offset.after ?? "–"} | ${rootText(offset)} | ${offset.top} px | ${offset.left} px | ${causeFor(offset) ?? "**none**"} |`)] : ["None."]),
     "",
     `Blocks placed differently with no cause written: ${uncaused.length}.`,
     "",

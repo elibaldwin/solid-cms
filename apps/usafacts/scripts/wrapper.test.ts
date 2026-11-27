@@ -47,3 +47,10 @@ test("MATCH-4: a stored block display on a component live wraps is the wrapper's
   const hidden = { "": { display: raw("none") }, md: { display: raw("block") } };
   expect(liveWrapperStyles(block("ArticleListing", hidden))).toBe(hidden);
 });
+
+test("FID-20: a block the import hides for a width's range hides there as a stored display: none does, so its flex is left as stored", () => {
+  const hidden = { "": { "-cms-hidden": raw("true") }, md: { "-cms-hidden": raw("true") }, lg: { display: raw("flex") } };
+  expect(liveWrapperStyles(block("CollapsibleSection", hidden))).toEqual(hidden);
+  const text = { "": { "-cms-hidden": raw("true") }, lg: { display: raw("flex") } };
+  expect(liveWrapperStyles(block("RichText", text))).toEqual({ "": { "-cms-hidden": raw("true") }, lg: { display: raw("block"), width: raw("fit-content") } });
+});
