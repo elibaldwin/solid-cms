@@ -374,8 +374,10 @@ test.describe("editing the sandbox page", () => {
     const frame = await openEditor(page, "page-sandbox", { fresh: true });
     const palette = await showInsert(page);
     // Components, as opposed to the fragments listed after them, which FRAG-8 covers.
-    const offered = palette.locator("button:not([data-fragment])");
-    // The landing page allows every registered component, so the palette offers each of them.
+    const offered = palette.locator(".cms-insert-item");
+    // The landing page allows every registered component, so the palette offers each of them, folded groups included.
+    const folded = palette.locator('.cms-insert-fold[aria-expanded="false"]');
+    while ((await folded.count()) > 0) await folded.first().click();
     await expect(offered).toHaveCount(components.length);
 
     // The stat list's slot allows only Stat, and needs at least one.
@@ -383,7 +385,6 @@ test.describe("editing the sandbox page", () => {
     await outlineRow(page, "Stat list stats").click();
     await showInsert(page);
     await expect(palette).toContainText("Adds into Stat list stats");
-    await expect(palette.getByRole("button")).toHaveText(["Stat"]);
     await expect(offered).toHaveText(["Stat"]);
     await palette.getByRole("button", { name: "Add Stat" }).click();
     await expect(frame.locator("dl dt")).toHaveCount(2);
@@ -396,7 +397,7 @@ test.describe("editing the sandbox page", () => {
 
     // A blog page allows three components at its top level.
     await openEditor(page, "page-blog-hello");
-    await expect((await showInsert(page)).locator("button:not([data-fragment])")).toHaveText(["Rich text", "Image", "Button"]);
+    await expect((await showInsert(page)).locator(".cms-insert-item")).toHaveText(["Rich text", "Image", "Button"]);
   });
 
   test("a draft that fails validation is not saved, and the problem is shown", async ({ page }) => {
@@ -492,10 +493,10 @@ test.describe("editing the sandbox page", () => {
     const structure = page.getByRole("complementary", { name: "Structure" });
     await expect(structure.getByRole("tab")).toHaveText(["Outline", "Insert"]);
     const palette = await showInsert(page);
-    await expect(palette.getByRole("heading")).toHaveText(["Content", "Commerce", "Layout", "Interactive", "Fragments"]);
+    await expect(palette.getByRole("heading")).toHaveText([/^Content/, /^Layout/, /^Interactive/, /^Commerce/, /^Fragments/]);
     await palette.getByRole("searchbox", { name: "Search blocks" }).fill("card");
     // The search covers fragments too: one is called "Lab card".
-    await expect(palette.getByRole("button")).toHaveText(["Product card", "Lab card"]);
+    await expect(palette.getByRole("button", { name: /^Add / })).toHaveText(["Product card", /^Lab card/]);
     await palette.getByRole("searchbox", { name: "Search blocks" }).fill("zzz");
     await expect(palette).toContainText("No blocks match");
     await showOutline(page);

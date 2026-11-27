@@ -1011,6 +1011,88 @@ button.cms-outline-region[aria-pressed="true"] {
   flex: none;
   color: var(--cms-text-muted);
 }
+/* A group's heading folds it (INSERT-4). */
+.cms-insert-heading {
+  margin: 0;
+}
+.cms-insert-fold {
+  display: flex;
+  align-items: center;
+  gap: var(--cms-space-1);
+  inline-size: 100%;
+  padding: var(--cms-space-0-5) 0;
+  border: 0;
+  background: none;
+  color: var(--cms-text-muted);
+  text-align: start;
+  cursor: pointer;
+}
+.cms-insert-fold:hover:not(:disabled) {
+  color: var(--cms-text);
+}
+.cms-insert-fold:disabled {
+  cursor: default;
+}
+.cms-insert-chevron {
+  transition: transform var(--cms-duration-fast) var(--cms-ease);
+}
+.cms-insert-fold[aria-expanded="true"] .cms-insert-chevron {
+  transform: rotate(90deg);
+}
+.cms-insert-count {
+  margin-inline-start: auto;
+  font-size: var(--cms-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+/* Fragments, one to a row: the whole name, and what is at the top of each (INSERT-5). */
+.cms-insert-fragments {
+  display: grid;
+  gap: var(--cms-space-1);
+}
+.cms-insert-fragment {
+  display: flex;
+  align-items: center;
+  gap: var(--cms-space-2);
+  min-inline-size: 0;
+  padding: var(--cms-space-1-5);
+  border: var(--cms-hairline) solid var(--cms-border);
+  border-radius: var(--cms-radius-md);
+  background: var(--cms-control);
+  text-align: start;
+  cursor: grab;
+  touch-action: none;
+}
+.cms-insert-fragment:hover {
+  border-color: var(--cms-border-strong);
+  background: var(--cms-control-hover);
+}
+.cms-insert-fragment .cms-insert-icon {
+  color: var(--cms-fragment);
+}
+.cms-insert-fragment[aria-disabled="true"] {
+  border-color: var(--cms-border);
+  background: var(--cms-control-muted);
+  color: var(--cms-text-disabled);
+  cursor: not-allowed;
+}
+.cms-insert-fragment[aria-disabled="true"] :is(.cms-insert-icon, .cms-insert-fragment-roots) {
+  color: inherit;
+}
+.cms-insert-fragment-text {
+  display: grid;
+  min-inline-size: 0;
+}
+.cms-insert-fragment-name {
+  font-size: var(--cms-text-sm);
+  overflow-wrap: anywhere;
+}
+.cms-insert-fragment-roots {
+  color: var(--cms-text-muted);
+  font-size: var(--cms-text-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
 /* Inspector */
 .cms-inspector-fields {

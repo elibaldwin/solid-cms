@@ -14,6 +14,13 @@ async function drag(page: Page, from: Locator, to: { x: number; y: number }, whi
   await page.mouse.up();
 }
 
+// What a person folded is kept with their preferences: the Insert panel's tests start from the config's word. They sign
+// in as the designer, so what they fold isn't what the other specs, as the admin, find folded.
+const asDesigner = (page: Page) => page.context().request.post("/admin/login", { form: { username: "designer", password: "designer" } });
+const forget = (page: Page) =>
+  page.request.post("/admin/api/savePreference", { headers: { "x-cms-editor": "1" }, data: { args: ["insertFolded", {}] } }).then((response) => expect(response.ok()).toBe(true));
+const fold = (page: Page, group: string) => page.getByRole("region", { name: "Add block" }).getByRole("group", { name: group }).getByRole("button", { name: new RegExp(`^${group}`) });
+
 test.describe("the outline", () => {
   test.describe.configure({ mode: "serial" });
 
@@ -102,5 +109,40 @@ test.describe("the outline", () => {
     await expect(outline(page).locator('[aria-level="8"]')).toHaveText("Stats");
     const cut = await outline(page).locator(".cms-tree-label").evaluateAll((labels) => labels.filter((label) => label.scrollWidth > label.clientWidth).map((label) => label.textContent));
     expect(cut).toEqual([]);
+  });
+
+  test("INSERT-4: each group folds and says how many it holds; the config's folded ones start folded, a person's folding is kept, and a search finds what is folded", async ({ page }) => {
+    await asDesigner(page);
+    await openEditor(page, "page-outline-lab", { fresh: true });
+    await forget(page);
+    await page.reload();
+    const palette = await showInsert(page);
+    // In the config's order, the writing blocks first, with the shop's components folded.
+    await expect(palette.locator(".cms-insert-fold")).toHaveText([/^Content\s*\d+$/, /^Layout\s*\d+$/, /^Interactive\s*3$/, /^Commerce\s*3$/, /^Fragments\s*\d+$/]);
+    await expect(palette.getByRole("group", { name: "Content" }).locator(".cms-insert-item").first()).toHaveText("Heading");
+    await expect(palette.getByRole("group", { name: "Content" }).locator(".cms-insert-item").nth(1)).toHaveText("Text");
+    await expect(fold(page, "Commerce")).toHaveAttribute("aria-expanded", "false");
+    await expect(palette.getByRole("button", { name: "Add Product card" })).toHaveCount(0);
+
+    // A search shows matches from a folded group.
+    await palette.getByRole("searchbox", { name: "Search blocks" }).fill("product");
+    await expect(palette.getByRole("button", { name: "Add Product card" })).toBeVisible();
+    await palette.getByRole("searchbox", { name: "Search blocks" }).fill("");
+
+    // Opening one and folding another is kept, over a reload.
+    const saved = () => page.waitForResponse((response) => response.url().includes("/admin/api/savePreference"));
+    let kept = saved();
+    await fold(page, "Commerce").click();
+    await kept;
+    await expect(palette.getByRole("button", { name: "Add Product card" })).toBeVisible();
+    kept = saved();
+    await fold(page, "Layout").click();
+    await kept;
+    await expect(palette.getByRole("button", { name: "Add Section" })).toHaveCount(0);
+    await page.reload();
+    await showInsert(page);
+    await expect(fold(page, "Commerce")).toHaveAttribute("aria-expanded", "true");
+    await expect(fold(page, "Layout")).toHaveAttribute("aria-expanded", "false");
+    await forget(page);
   });
 });

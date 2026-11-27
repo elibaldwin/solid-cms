@@ -36,6 +36,11 @@ test("OWN-4: the retired palette in import.config.ts is in the generated config,
   expect(source).toContain("export const colorAliases: Record<string, string> = {};");
 });
 
+test("INSERT-2: a component the registry gives a css.gg icon takes the editor's nearest icon, imported from its set", () => {
+  expect(source).toContain('import { ChartColumn } from "@cms/ui/icons";');
+  expect(source).toMatch(/name: "Chart wrapper",\n\s+label: "Chart",\n\s+mode: "static",\n\s+group: "Imported",\n\s+icon: ChartColumn,/);
+});
+
 test("OWN-2: Builder's long text is a multi-line text field", () => {
   expect(source).toContain("directions: f.multiline(),");
   expect(generated.report.rules["longText → multiline"]).toBe(1);

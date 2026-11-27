@@ -231,6 +231,8 @@ test("REGION-4: the palette, the Layout item and a region's own address open a p
   await expect(selected("Site header")).toBeVisible();
   await expect(page).toHaveURL(/\/admin\/pages\/page-story(\?(?!.*region=)|$)/);
   const insert = await showInsert(page);
+  // A search lists fragments whether their section is folded or not (INSERT-5).
+  await insert.getByRole("searchbox", { name: "Search blocks" }).fill("Site");
   await expect(insert.getByRole("button", { name: /^Add fragment Site/ })).toHaveCount(0);
   const refused = await page.request.post("/admin/api/deleteEntry", { headers: { "x-cms-editor": "1" }, data: { args: ["region-header"] } });
   expect(refused.status()).toBe(409);

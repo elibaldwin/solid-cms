@@ -4,6 +4,7 @@ import { component, deferred } from "@cms/solid";
 import { rawHtmlHosts } from "../hosts";
 import { islands } from "../islands";
 import { placeholder } from "../placeholder";
+import { withIcon } from "./icons";
 
 const richText = {
   headings: [1, 2, 3, 4, 5, 6],
@@ -42,7 +43,7 @@ export const imported = [
     name: "ABTestWrapper",
     label: "A/B Test Wrapper",
     mode: "static",
-    group: "Imported",
+    group: "Content",
     props: {
       featureFlag: f.text({ required: true }),
       controlKey: f.text({ default: "control" }),
@@ -57,7 +58,7 @@ export const imported = [
     name: "Accordion List",
     label: "Dropdown List",
     mode: "static",
-    group: "Imported",
+    group: "Layout",
     props: {
       items: f.array(
         f.object({
@@ -86,14 +87,14 @@ export const imported = [
     name: "AgencyPickerCard",
     label: "Agency Picker Card",
     mode: "static",
-    group: "Imported",
+    group: "Navigation",
     props: {},
   }),
   component(deferred(() => import("../components/explainer/AgencyPickerTitle")), {
     name: "AgencyPickerTitle",
     label: "Agency Picker Title",
     mode: "static",
-    group: "Imported",
+    group: "Navigation",
     props: {
       pageBanner: f.object(
         {
@@ -112,7 +113,7 @@ export const imported = [
     name: "AnalyticsVideo",
     label: "Video",
     mode: "interactive",
-    group: "Imported",
+    group: "Not in the live menu",
     props: {
       url: f.text({ label: "Video URL", help: "A YouTube or Vimeo address." }),
       title: f.text({ help: "Names the video for screen readers." }),
@@ -152,7 +153,7 @@ export const imported = [
     name: "AnchorScrollButton",
     label: "Jump to Section Button",
     mode: "static",
-    group: "Imported",
+    group: "Not in the live menu",
     props: {
       label: f.text({ help: "Text shown on the button", required: true, default: "Jump to sign" }),
       anchorId: f.text({ help: "The id of the section to scroll to (e.g. \"sign\")", required: true }),
@@ -167,7 +168,7 @@ export const imported = [
     name: "AnimatedHeadlineRotation",
     label: "Homepage animated headline rotation",
     mode: "interactive",
-    group: "Imported",
+    group: "Layout",
     props: {
       groups: f.array(
         f.object({
@@ -195,7 +196,7 @@ export const imported = [
   component(islands["Answer Card"], {
     name: "Answer Card",
     mode: "interactive",
-    group: "Imported",
+    group: "Not in the live menu",
     props: {
       answerPage: f.ref("answer-page", { select: { title: true, path: true, answerCard: true, question: {} } }),
       openInSameWindow: f.boolean({ default: false }),
@@ -207,7 +208,7 @@ export const imported = [
   component(islands.AnswerCarousel, {
     name: "AnswerCarousel",
     mode: "interactive",
-    group: "Imported",
+    group: "Layout",
     props: {
       heading: f.text({ default: "Fast facts:" }),
       answerPages: f.array(
@@ -223,7 +224,7 @@ export const imported = [
     name: "AnyPickerTitle",
     label: "Any Picker Title",
     mode: "static",
-    group: "Imported",
+    group: "Navigation",
     props: {
       pageBanner: f.object(
         {
@@ -242,7 +243,7 @@ export const imported = [
   component(deferred(() => import("../components/parts/Archive")), {
     name: "Archive",
     mode: "static",
-    group: "Imported",
+    group: "Content",
     props: {
       title: f.text({ required: true }),
       showArrow: f.boolean({
@@ -264,7 +265,7 @@ export const imported = [
   component(islands.ArrowCarousel, {
     name: "ArrowCarousel",
     mode: "interactive",
-    group: "Imported",
+    group: "Layout",
     props: {
       buttonLocation: f.text({ default: "bottom" }),
       arrowColor: f.select(
@@ -366,7 +367,7 @@ export const imported = [
     name: "ArticleListing",
     label: "Article Listing",
     mode: "static",
-    group: "Imported",
+    group: "Navigation",
     props: {
       title: f.text(),
       subtitle: f.text(),
@@ -379,7 +380,7 @@ export const imported = [
     name: "ArticleNewsletterAsk",
     label: "Article/Answer Newsletter Ask",
     mode: "interactive",
-    group: "Imported",
+    group: "Newsletter",
     props: {
       emailList: f.object({
         listKey: f.text(),
@@ -423,7 +424,7 @@ export const imported = [
     name: "AssetList",
     label: "Asset List",
     mode: "static",
-    group: "Imported",
+    group: "Content",
     props: {
       number: f.number({
         label: "Number",
@@ -472,7 +473,7 @@ export const imported = [
     name: "AutoplayCarousel",
     label: "Autoplay Carousel",
     mode: "interactive",
-    group: "Imported",
+    group: "Layout",
     props: {
       autoplayIntervalSeconds: f.number({
         label: "Seconds per slide",
@@ -485,7 +486,7 @@ export const imported = [
   component(deferred(() => import("../components/cards/BasicCard")), {
     name: "BasicCard",
     mode: "static",
-    group: "Imported",
+    group: "Content",
     props: {
       type: f.text(),
       title: f.richText({
@@ -548,7 +549,7 @@ export const imported = [
     name: "BasicHeader",
     label: "Basic Header",
     mode: "static",
-    group: "Imported",
+    group: "Layout",
     props: {
       title: f.text({ help: "The title should be less than 30 characters", required: true }),
       description: f.multiline({ help: "The description should be ~150-350 characters", required: true }),
@@ -560,7 +561,7 @@ export const imported = [
     name: "BasicInlineNewsletter",
     label: "Basic Inline Newsletter",
     mode: "interactive",
-    group: "Imported",
+    group: "Hidden in Builder",
     props: {
       emailList: f.object({
         listKey: f.text(),
@@ -607,7 +608,7 @@ export const imported = [
     name: "BasicPageNewsletterAsk",
     label: "Basic Page Newsletter Ask",
     mode: "interactive",
-    group: "Imported",
+    group: "Newsletter",
     props: {
       variant: f.select(["Tall", "Short", "Collapsed"], { required: true, default: "Tall" }),
       title: f.text({
@@ -685,7 +686,7 @@ export const imported = [
     name: "BigNumber",
     label: "Big Number",
     mode: "static",
-    group: "Imported",
+    group: "Charts",
     props: {
       context: f.text(),
       value: f.text({ required: true }),
@@ -697,7 +698,7 @@ export const imported = [
     name: "BigNumberGroup",
     label: "Big Number Group",
     mode: "static",
-    group: "Imported",
+    group: "Charts",
     props: {
       sources: f.array(
         f.object({
@@ -718,7 +719,7 @@ export const imported = [
   component(deferred(() => import("../components/basic/Breadcrumb")), {
     name: "Breadcrumb",
     mode: "static",
-    group: "Imported",
+    group: "Navigation",
     props: {
       currentPage: f.text({
         label: "Current page's title",
@@ -737,7 +738,7 @@ export const imported = [
   component(placeholder("Builder:Mutation", ["children"]), {
     name: "Builder:Mutation",
     mode: "static",
-    group: "Imported",
+    group: "Builder",
     props: {
       type: f.text({ default: "replace" }),
       selector: f.text(),
@@ -747,7 +748,7 @@ export const imported = [
   component(placeholder("Builder:RawText", []), {
     name: "Builder:RawText",
     mode: "static",
-    group: "Imported",
+    group: "Builder",
     props: {
       text: f.multiline(),
     },
@@ -755,14 +756,14 @@ export const imported = [
   component(placeholder("Builder:StateProvider", ["children"]), {
     name: "Builder:StateProvider",
     mode: "static",
-    group: "Imported",
+    group: "Builder",
     props: {},
     slots: { children: {} },
   }),
   component(deferred(() => import("../components/button/Button")), {
     name: "Button",
     mode: "static",
-    group: "Imported",
+    group: "Navigation",
     props: {
       title: f.text({ required: true }),
       url: f.text(),
@@ -801,7 +802,7 @@ export const imported = [
     name: "ButtonCard",
     label: "Button Card",
     mode: "static",
-    group: "Imported",
+    group: "Content",
     props: {
       title: f.richText({
         headings: [1, 2, 3, 4, 5, 6],
@@ -896,7 +897,7 @@ export const imported = [
     name: "CTACarousel",
     label: "CTA Carousel",
     mode: "static",
-    group: "Imported",
+    group: "Layout",
     props: {
       text: f.richText({
         headings: [1, 2, 3, 4, 5, 6],
@@ -919,7 +920,7 @@ export const imported = [
     name: "CTACarouselTile",
     label: "CTA Carousel Tile",
     mode: "static",
-    group: "Imported",
+    group: "Content",
     props: {
       variant: f.text({ label: "Layout", default: "speechBubble" }),
       backgroundImageMobile: f.image({
@@ -948,7 +949,7 @@ export const imported = [
   component(deferred(() => import("../components/cards/Callout")), {
     name: "Callout",
     mode: "static",
-    group: "Imported",
+    group: "Navigation",
     props: {
       variant: f.select(["default", "aside"], { default: "default" }),
       title: f.text(),
@@ -963,7 +964,7 @@ export const imported = [
   component(deferred(() => import("../components/cards/CardLockup")), {
     name: "CardLockup",
     mode: "static",
-    group: "Imported",
+    group: "Layout",
     props: {
       desktopColumns: f.text({
         label: "Columns on desktop",
@@ -976,7 +977,7 @@ export const imported = [
   component(islands.Carousel, {
     name: "Carousel",
     mode: "interactive",
-    group: "Imported",
+    group: "Layout",
     props: {
       centerColumns: f.text({ label: "Desktop centered column width", default: "12" }),
     },
@@ -986,7 +987,7 @@ export const imported = [
     name: "Chart wrapper",
     label: "Chart Wrapper",
     mode: "static",
-    group: "Imported",
+    group: "Charts",
     props: {
       title: f.text(),
       subtitle: f.text(),
@@ -1046,7 +1047,7 @@ export const imported = [
     name: "ChartCards",
     label: "Chart Cards",
     mode: "static",
-    group: "Imported",
+    group: "Charts",
     props: {
       layout: f.select(["carousel", "lockup"], { label: "Layout", default: "carousel" }),
       desktopColumns: f.text({
@@ -1083,7 +1084,7 @@ export const imported = [
     name: "CollapsibleSection",
     label: "Read More Section",
     mode: "static",
-    group: "Imported",
+    group: "Layout",
     props: {
       expandText: f.text({ required: true }),
       collapseText: f.text({ required: true }),
@@ -1104,7 +1105,7 @@ export const imported = [
     name: "ContactForm",
     label: "Contact Form",
     mode: "interactive",
-    group: "Imported",
+    group: "Content",
     props: {
       headline: f.text({ required: true, default: "Contact us" }),
       description: f.multiline({ help: "Optional text shown under the headline" }),
@@ -1138,7 +1139,7 @@ export const imported = [
     name: "ContactFormArticle",
     label: "Contact Form (Article)",
     mode: "interactive",
-    group: "Imported",
+    group: "Not in the live menu",
     props: {
       headline: f.text({ default: "Contact us" }),
       description: f.multiline({ help: "Optional text shown under the headline" }),
@@ -1172,7 +1173,7 @@ export const imported = [
     name: "ContentModal",
     label: "Sheet",
     mode: "interactive",
-    group: "Imported",
+    group: "Layout",
     props: {
       triggerLabel: f.text({
         label: "Button label",
@@ -1230,14 +1231,14 @@ export const imported = [
   component(placeholder("Core:Fragment", ["children"]), {
     name: "Core:Fragment",
     mode: "static",
-    group: "Imported",
+    group: "Builder",
     props: {},
     slots: { children: {} },
   }),
   component(placeholder("Core:Router", []), {
     name: "Core:Router",
     mode: "static",
-    group: "Imported",
+    group: "Builder",
     props: {
       model: f.text({ default: "page", group: "Advanced" }),
       handleRouting: f.boolean({ default: true, group: "Advanced" }),
@@ -1249,7 +1250,7 @@ export const imported = [
     name: "CustomGuideTile",
     label: "Custom Guide Tile",
     mode: "static",
-    group: "Imported",
+    group: "Navigation",
     props: {
       size: f.text({
         help: "How wide the tile is on a wide screen: 1/3, 2/3 or 3/3 of the row.",
@@ -1274,7 +1275,7 @@ export const imported = [
   component(deferred(() => import("../components/article/CustomStyledText")), {
     name: "CustomStyledText",
     mode: "static",
-    group: "Imported",
+    group: "Content",
     props: {
       text: f.richText({
         headings: [1, 2, 3, 4, 5, 6],
@@ -1292,7 +1293,7 @@ export const imported = [
     name: "DataDisclaimer",
     label: "Data Disclaimer",
     mode: "static",
-    group: "Imported",
+    group: "Content",
     props: {
       text: f.richText({
         headings: [1, 2, 3, 4, 5, 6],
@@ -1309,7 +1310,7 @@ export const imported = [
     name: "DataUpdateStatus",
     label: "Data Update Status",
     mode: "static",
-    group: "Imported",
+    group: "Content",
     props: {
       dataUpdateStatusKey: f.select(
         [
@@ -1330,7 +1331,7 @@ export const imported = [
   component(islands.Datawrapper, {
     name: "Datawrapper",
     mode: "interactive",
-    group: "Imported",
+    group: "Charts",
     props: {
       embedScript: f.text({
         label: "Embed code",
@@ -1343,7 +1344,7 @@ export const imported = [
   component(placeholder("DatePicker", []), {
     name: "DatePicker",
     mode: "static",
-    group: "Imported",
+    group: "Not in the live menu",
     props: {
       title: f.text({ default: "Enter in some dates" }),
       startDate: f.text({ default: "October 2026" }),
@@ -1356,7 +1357,7 @@ export const imported = [
     name: "Divider",
     label: "Horizontal Divider",
     mode: "static",
-    group: "Imported",
+    group: "Layout",
     props: {
       color: f.text({ help: "Hairline on white, Hairline on grey or Hairline on dark.", default: "Hairline on white" }),
     },
@@ -1364,7 +1365,7 @@ export const imported = [
   component(islands.DotCarousel, {
     name: "DotCarousel",
     mode: "interactive",
-    group: "Imported",
+    group: "Layout",
     props: {
       columnSpan: f.text({ label: "Column span", default: "3 / 11" }),
     },
@@ -1374,7 +1375,7 @@ export const imported = [
     name: "ExplanserCard",
     label: "Explanser Card",
     mode: "static",
-    group: "Imported",
+    group: "Navigation",
     props: {
       explanserPage: f.json(),
       openInSameWindow: f.boolean({ default: false }),
@@ -1385,7 +1386,7 @@ export const imported = [
   component(deferred(() => import("../components/cards/FancyCard")), {
     name: "FancyCard",
     mode: "static",
-    group: "Imported",
+    group: "Content",
     props: {
       title: f.text({ help: "Aim to use less than 50 characters", required: true }),
       url: f.text({
@@ -1414,7 +1415,7 @@ export const imported = [
     name: "FeaturedVideo",
     label: "Featured Video",
     mode: "static",
-    group: "Imported",
+    group: "Content",
     props: {
       heading: f.text({
         label: "Section label",
@@ -1461,7 +1462,7 @@ export const imported = [
     name: "FeaturedVisualization",
     label: "Featured Visualization",
     mode: "static",
-    group: "Imported",
+    group: "Charts",
     props: {
       image: f.image({ label: "Visualization image", help: "Use transparent or white backgrounds" }),
       url: f.text({ label: "Explore destination", help: "Where the component links when clicked.", required: true }),
@@ -1482,7 +1483,7 @@ export const imported = [
     name: "Featurette",
     label: "Featurette (Deprecated)",
     mode: "static",
-    group: "Imported",
+    group: "Content",
     props: {
       title: f.text({ label: "Title", required: true }),
       subtitle: f.text({ label: "Subtitle", required: true }),
@@ -1502,7 +1503,7 @@ export const imported = [
     name: "FeaturetteV2",
     label: "Featurette (New)",
     mode: "static",
-    group: "Imported",
+    group: "Content",
     props: {
       title: f.text({ label: "Title", required: true }),
       subtitle: f.text({ label: "Subtitle", required: true }),
@@ -1515,7 +1516,7 @@ export const imported = [
   component(islands.Flourish, {
     name: "Flourish",
     mode: "interactive",
-    group: "Imported",
+    group: "Charts",
     props: {
       idInput: f.number({ label: "Flourish ID", help: "The number in the chart's address on Flourish.", required: true }),
       skeletonHeight: f.object(
@@ -1547,7 +1548,7 @@ export const imported = [
   component(islands["Flourish Embed"], {
     name: "Flourish Embed",
     mode: "interactive",
-    group: "Imported",
+    group: "Charts",
     props: {
       flourishId: f.text({ label: "Flourish ID", help: "The number in the visualisation's or story's address on Flourish." }),
       flourishType: f.select(["story", "visualisation"], { label: "Kind", default: "visualisation" }),
@@ -1557,7 +1558,7 @@ export const imported = [
     name: "FlourishLive",
     label: "Flourish Live",
     mode: "interactive",
-    group: "Imported",
+    group: "Charts",
     props: {
       json: f.json({ label: "Chart (JSON)", help: "The chart's template, data and settings, as Flourish's Live API takes them." }),
       remoteJsonUrl: f.external("flourish", {
@@ -1633,7 +1634,7 @@ export const imported = [
   component(placeholder("Form:Label", ["children"]), {
     name: "Form:Label",
     mode: "static",
-    group: "Imported",
+    group: "Builder",
     props: {
       text: f.text({ default: "Label" }),
       for: f.text({ help: "The name of the input this label is for", group: "Advanced" }),
@@ -1643,7 +1644,7 @@ export const imported = [
   component(placeholder("Form:Select", []), {
     name: "Form:Select",
     mode: "static",
-    group: "Imported",
+    group: "Builder",
     props: {
       options: f.array(f.object({ value: f.text(), name: f.text() })),
       name: f.text({ help: "Every select in a form needs a unique name describing what it gets, e.g. \"email\"" }),
@@ -1655,7 +1656,7 @@ export const imported = [
   component(placeholder("Form:SubmitButton", []), {
     name: "Form:SubmitButton",
     mode: "static",
-    group: "Imported",
+    group: "Builder",
     props: {
       text: f.text({ default: "Click me" }),
     },
@@ -1663,7 +1664,7 @@ export const imported = [
   component(placeholder("Form:TextArea", []), {
     name: "Form:TextArea",
     mode: "static",
-    group: "Imported",
+    group: "Builder",
     props: {
       value: f.text({ group: "Advanced" }),
       name: f.text({ help: "Every input in a form needs a unique name describing what it gets, e.g. \"email\"" }),
@@ -1676,7 +1677,7 @@ export const imported = [
     name: "GenericTileGrid",
     label: "Generic Tile Grid",
     mode: "static",
-    group: "Imported",
+    group: "Layout",
     props: {
       useHorizontalMobileLayout: f.boolean({ default: false }),
     },
@@ -1686,7 +1687,7 @@ export const imported = [
     name: "GeoBasedRelatedPages",
     label: "Geo Based Related Pages",
     mode: "static",
-    group: "Imported",
+    group: "Not in the live menu",
     props: {
       titleHtml: f.multiline({
         label: "Title",
@@ -1755,7 +1756,7 @@ export const imported = [
     name: "GeoPickerCard",
     label: "Location Picker Card",
     mode: "static",
-    group: "Imported",
+    group: "Navigation",
     props: {
       siblings: f.pageQuery("siblings"),
       top: f.pageQuery("top"),
@@ -1766,7 +1767,7 @@ export const imported = [
     name: "GeoPickerTitle",
     label: "Location Picker Title",
     mode: "static",
-    group: "Imported",
+    group: "Navigation",
     props: {
       pageBanner: f.object(
         {
@@ -1786,7 +1787,7 @@ export const imported = [
     name: "GeoRelevantRelatedContent",
     label: "Geo Relevant Related Content",
     mode: "static",
-    group: "Imported",
+    group: "Navigation",
     props: {
       prePickerTitle: f.text({
         label: "Title before location",
@@ -1846,7 +1847,7 @@ export const imported = [
     name: "GridItem",
     label: "Grid Item",
     mode: "static",
-    group: "Imported",
+    group: "Layout",
     props: {
       mobile: f.object(
         {
@@ -1897,7 +1898,7 @@ export const imported = [
   component(deferred(() => import("../components/answer/Group")), {
     name: "Group",
     mode: "static",
-    group: "Imported",
+    group: "Layout",
     props: {
       analyticsTag: f.text({
         label: "Analytics Tag",
@@ -1910,7 +1911,7 @@ export const imported = [
     name: "GuidePageAnswerSentence",
     label: "Guide Page Answer Sentence",
     mode: "static",
-    group: "Imported",
+    group: "Layout",
     props: {
       answerPage: f.ref("answer-page", { select: { title: true, path: true } }),
     },
@@ -1919,7 +1920,7 @@ export const imported = [
     name: "GuideSectionWrapper",
     label: "Guide Section",
     mode: "static",
-    group: "Imported",
+    group: "Layout",
     props: {
       title: f.text({ label: "Title", help: "The section's heading. The guide's Jump to list shows it." }),
       description: f.text({ label: "Description", help: "A line under the heading on what the section covers." }),
@@ -1930,7 +1931,7 @@ export const imported = [
     name: "GuideTileGrid",
     label: "Guide Tile Grid",
     mode: "static",
-    group: "Imported",
+    group: "Layout",
     props: {
       useHorizontalMobileLayout: f.boolean({ label: "Scroll sideways on a phone", help: "On a phone, the tiles sit in one row that scrolls, instead of one under another.", default: false }),
     },
@@ -1940,7 +1941,7 @@ export const imported = [
     name: "HighlightQuote",
     label: "Highlight Quote",
     mode: "static",
-    group: "Imported",
+    group: "Content",
     props: {
       quote: f.multiline({ help: "The quote text to display", required: true }),
       color: f.ref("theme-color", {
@@ -1954,7 +1955,7 @@ export const imported = [
     name: "HowWeCanHelp",
     label: "How We Can Help",
     mode: "static",
-    group: "Imported",
+    group: "Layout",
     props: {
       label: f.text({ label: "Title", required: true, default: "How we can help" }),
       groups: f.array(
@@ -2058,7 +2059,7 @@ export const imported = [
     name: "HowWeCanHelpArticle",
     label: "How We Can Help (Article)",
     mode: "static",
-    group: "Imported",
+    group: "Not in the live menu",
     props: {
       label: f.text({ label: "Title", default: "How we can help" }),
       groups: f.array(
@@ -2160,7 +2161,7 @@ export const imported = [
     name: "IconTitle",
     label: "Icon Title",
     mode: "static",
-    group: "Imported",
+    group: "Content",
     props: {
       text: f.richText({
         headings: [1, 2, 3, 4, 5, 6],
@@ -2192,7 +2193,7 @@ export const imported = [
     name: "InlineNewsletter",
     label: "Inline Newsletter",
     mode: "interactive",
-    group: "Imported",
+    group: "Hidden in Builder",
     props: {
       emailList: f.object({
         listKey: f.text(),
@@ -2229,7 +2230,7 @@ export const imported = [
     name: "InlineNewsletterCollapsed",
     label: "Inline Newsletter Collapsed (articles)",
     mode: "interactive",
-    group: "Imported",
+    group: "Hidden in Builder",
     props: {
       emailList: f.object({
         listKey: f.text(),
@@ -2289,7 +2290,7 @@ export const imported = [
     name: "InlineNewsletterHighlight",
     label: "Inline Newsletter Highlight",
     mode: "interactive",
-    group: "Imported",
+    group: "Hidden in Builder",
     props: {
       emailList: f.object({
         listKey: f.text(),
@@ -2331,7 +2332,7 @@ export const imported = [
   component(deferred(() => import("../components/calculator/InflationCalculator")), {
     name: "Interactive Inflation Calculator",
     mode: "static",
-    group: "Imported",
+    group: "Not in the live menu",
     props: {
       title: f.text({ default: "Inflation Calculator" }),
       submitButtonText: f.text({ label: "Button text", default: "Submit" }),
@@ -2362,7 +2363,7 @@ export const imported = [
     name: "InteractiveChartWrapper",
     label: "Interactive Chart Wrapper",
     mode: "interactive",
-    group: "Imported",
+    group: "Charts",
     props: {
       flourishIds: f.array(f.object({ id: f.text({ required: true }) }), {
         help: "Array of Flourish chart IDs to display in the story. When using the standard experience type, only the first Flourish chart is displayed.",
@@ -2426,7 +2427,7 @@ export const imported = [
   component(islands.JumpToButton, {
     name: "JumpToButton",
     mode: "interactive",
-    group: "Imported",
+    group: "Navigation",
     props: {
       includeH2: f.boolean({ label: "Include all H2 headings", default: true }),
       includeH3: f.boolean({ label: "Include all H3 headings", default: false }),
@@ -2436,7 +2437,7 @@ export const imported = [
     name: "LandingHeader",
     label: "Landing Header",
     mode: "static",
-    group: "Imported",
+    group: "Layout",
     props: {
       title: f.text({ required: true }),
       description: f.text({ required: true }),
@@ -2447,7 +2448,7 @@ export const imported = [
     name: "LayoutGrid",
     label: "Layout Grid",
     mode: "static",
-    group: "Imported",
+    group: "Layout",
     props: {
       showGridOverlay: f.boolean({ label: "Show Grid Overlay", default: false }),
     },
@@ -2457,7 +2458,7 @@ export const imported = [
     name: "LinkedGuideTile",
     label: "Linked Guide Tile",
     mode: "static",
-    group: "Imported",
+    group: "Navigation",
     props: {
       size: f.text({
         help: "Select a size corresponding to the desired width of the component on desktop.",
@@ -2506,7 +2507,7 @@ export const imported = [
     name: "LinkedTile",
     label: "Linked Tile",
     mode: "static",
-    group: "Imported",
+    group: "Navigation",
     props: {
       title: f.text({ label: "Title", default: "Title" }),
       description: f.text({ label: "Description", default: "Description" }),
@@ -2517,7 +2518,7 @@ export const imported = [
   component(placeholder("List", []), {
     name: "List",
     mode: "static",
-    group: "Imported",
+    group: "Layout",
     props: {
       isNumbered: f.boolean({ label: "Numbered list", default: false }),
       items: f.array(f.object({ text: f.text(), url: f.text({ label: "URL" }) })),
@@ -2527,7 +2528,7 @@ export const imported = [
     name: "LogoContainer",
     label: "Logo Container",
     mode: "static",
-    group: "Imported",
+    group: "Layout",
     props: {},
     slots: { children: {} },
   }),
@@ -2535,7 +2536,7 @@ export const imported = [
     name: "ManualRelatedCards",
     label: "Manual Related Cards",
     mode: "static",
-    group: "Imported",
+    group: "Not in the live menu",
     props: {
       title: f.text({
         label: "Title",
@@ -2586,7 +2587,7 @@ export const imported = [
   component(deferred(() => import("../components/cards/MediaMentionCard")), {
     name: "MediaMentionCard",
     mode: "static",
-    group: "Imported",
+    group: "Content",
     props: {
       newsOutletName: f.text({ help: "Name of the news outlet", required: true }),
       newsOutletIcon: f.image({ help: "Icon of the news outlet" }),
@@ -2612,7 +2613,7 @@ export const imported = [
     name: "ModalTriggerButton",
     label: "Modal Trigger Button",
     mode: "static",
-    group: "Imported",
+    group: "Not in the live menu",
     props: {
       title: f.text(),
       url: f.text({ help: "Not used for navigation — the button opens the modal", default: "#" }),
@@ -2628,7 +2629,7 @@ export const imported = [
     name: "NominationsLiveTable",
     label: "Nominations Live Table",
     mode: "static",
-    group: "Imported",
+    group: "Content",
     props: {
       title: f.text({
         label: "Title",
@@ -2644,7 +2645,7 @@ export const imported = [
   component(deferred(() => import("../components/answer/PCMEntry")), {
     name: "PCMEntry",
     mode: "static",
-    group: "Imported",
+    group: "Not in the live menu",
     props: {
       variant: f.text({
         help: "default for the full card, or aside for the narrow one in an article's sidebar.",
@@ -2666,7 +2667,7 @@ export const imported = [
     name: "PeakabooCollapse",
     label: "Peakaboo collapse",
     mode: "static",
-    group: "Imported",
+    group: "Layout",
     props: {
       text: f.richText({
         headings: [1, 2, 3, 4, 5, 6],
@@ -2687,7 +2688,7 @@ export const imported = [
     name: "PersonalizationContainer",
     label: "Dynamic Container",
     mode: "static",
-    group: "Imported",
+    group: "Builder",
     props: {
       variants: f.array(
         f.object({
@@ -2703,7 +2704,7 @@ export const imported = [
   component(deferred(() => import("../components/basic/PhotoBanner")), {
     name: "PhotoBanner",
     mode: "static",
-    group: "Imported",
+    group: "Layout",
     props: {
       title: f.richText({
         headings: [1, 2, 3, 4, 5, 6],
@@ -2737,7 +2738,7 @@ export const imported = [
   component(islands.Quiz, {
     name: "Quiz",
     mode: "interactive",
-    group: "Imported",
+    group: "Content",
     props: {
       question: f.richText({
         headings: [1, 2, 3, 4, 5, 6],
@@ -2776,7 +2777,7 @@ export const imported = [
   component(placeholder("Raw:Img", []), {
     name: "Raw:Img",
     mode: "static",
-    group: "Imported",
+    group: "Builder",
     props: {
       image: f.image(),
     },
@@ -2785,7 +2786,7 @@ export const imported = [
     name: "RecentArticles",
     label: "Recent Articles",
     mode: "static",
-    group: "Imported",
+    group: "Navigation",
     props: {
       numberOfArticles: f.number({
         label: "Number of Articles",
@@ -2810,7 +2811,7 @@ export const imported = [
     name: "RecentlyAskedQuestions",
     label: "Recently Asked Questions",
     mode: "static",
-    group: "Imported",
+    group: "Navigation",
     props: {
       numberOfArticles: f.number({
         label: "Number of Articles",
@@ -2836,7 +2837,7 @@ export const imported = [
     name: "RelatedPages",
     label: "Related Pages",
     mode: "static",
-    group: "Imported",
+    group: "Navigation",
     props: {
       titleText: f.text({ label: "Title", default: "Keep exploring" }),
       count: f.number({ label: "Number of pages", default: 4, min: 1, max: 12 }),
@@ -2903,7 +2904,7 @@ export const imported = [
     name: "RelatedPagesBrandArticles",
     label: "Related Pages Brand Articles",
     mode: "static",
-    group: "Imported",
+    group: "Navigation",
     props: {
       headline: f.text({ label: "Headline", help: "Optional. Shown above the featured cards." }),
       sheetTitle: f.text({
@@ -2955,7 +2956,7 @@ export const imported = [
     name: "RelatedPagesByCategory",
     label: "Related Pages by Category",
     mode: "static",
-    group: "Imported",
+    group: "Navigation",
     props: {
       isHeaderHidden: f.boolean({ label: "Hide header", help: "If true, the header will be hidden", default: false }),
       isFilterButtonsHidden: f.boolean({ label: "Hide filter buttons" }),
@@ -3072,7 +3073,7 @@ export const imported = [
     name: "ScrollyTelling",
     label: "Scrolly Telling",
     mode: "interactive",
-    group: "Imported",
+    group: "Charts",
     props: {
       steps: f.array(
         f.object({
@@ -3095,7 +3096,7 @@ export const imported = [
     name: "SearchCard",
     label: "Search Card",
     mode: "static",
-    group: "Imported",
+    group: "Content",
     props: {
       heading: f.text({
         label: "Heading",
@@ -3124,7 +3125,7 @@ export const imported = [
     name: "SectionIntro",
     label: "Section Intro",
     mode: "static",
-    group: "Imported",
+    group: "Layout",
     props: {
       preHeading: f.text({ label: "Pre Heading", required: true }),
       title: f.text({ label: "Title", required: true }),
@@ -3147,7 +3148,7 @@ export const imported = [
   component(deferred(() => import("../components/parts/SourcesOnFooter")), {
     name: "SourcesOnFooter",
     mode: "static",
-    group: "Imported",
+    group: "Layout",
     props: {
       agencies: f.array(
         f.object({
@@ -3165,7 +3166,7 @@ export const imported = [
   component(deferred(() => import("../components/answer/Spacer")), {
     name: "Spacer",
     mode: "static",
-    group: "Imported",
+    group: "Layout",
     props: {
       size: f.text({
         help: "Select a theme value for the spacer. The spacer height will be different on mobile and desktop matching our theme guidelines.",
@@ -3178,7 +3179,7 @@ export const imported = [
     name: "SpotlightArticle",
     label: "Spotlight Article",
     mode: "static",
-    group: "Imported",
+    group: "Content",
     props: {
       page: f.ref("article-page", { select: { title: true, path: true, description: true } }),
       chart: f.json({
@@ -3204,7 +3205,7 @@ export const imported = [
     name: "StickyButton",
     label: "Sticky Button",
     mode: "static",
-    group: "Imported",
+    group: "Navigation",
     props: {
       title: f.text({ required: true, default: "Sign the petition" }),
       url: f.text({ help: "External or internal URL to navigate to" }),
@@ -3226,7 +3227,7 @@ export const imported = [
     name: "StickyTabNav",
     label: "Sticky Tab Navigation",
     mode: "static",
-    group: "Imported",
+    group: "Navigation",
     props: {
       tabs: f.array(
         f.object({
@@ -3239,7 +3240,7 @@ export const imported = [
   component(islands.SwooshyHeader, {
     name: "SwooshyHeader",
     mode: "interactive",
-    group: "Imported",
+    group: "Not in the live menu",
     props: {
       title: f.text({ required: true }),
       subheading: f.text(),
@@ -3278,7 +3279,7 @@ export const imported = [
     name: "SymbolSkeleton",
     label: "Symbol Skeleton",
     mode: "static",
-    group: "Imported",
+    group: "Layout",
     props: {
       height: f.object(
         {
@@ -3308,7 +3309,7 @@ export const imported = [
   component(deferred(() => import("../components/answer/Table")), {
     name: "Table",
     mode: "static",
-    group: "Imported",
+    group: "Charts",
     props: {
       tableContent: f.json({ required: true }),
       maxRows: f.number({ label: "Rows shown before See all", default: 10 }),
@@ -3319,7 +3320,7 @@ export const imported = [
     name: "TrustModule",
     label: "Trust Module",
     mode: "static",
-    group: "Imported",
+    group: "Layout",
     props: {
       heading: f.text({ label: "Heading", required: true, default: "Why you can trust USAFacts" }),
       description: f.richText({
@@ -3411,7 +3412,7 @@ export const imported = [
     name: "TrustModuleArticle",
     label: "Trust Module (Article)",
     mode: "static",
-    group: "Imported",
+    group: "Not in the live menu",
     props: {
       heading: f.text({ label: "Heading", default: "Why you can trust USAFacts" }),
       description: f.richText({
@@ -3502,7 +3503,7 @@ export const imported = [
     name: "UpdatedDate",
     label: "Updated Date",
     mode: "static",
-    group: "Imported",
+    group: "Content",
     props: {
       showIcon: f.boolean({ default: false }),
     },
@@ -3542,7 +3543,7 @@ export const imported = [
     name: "VideoBanner",
     label: "Video Banner",
     mode: "interactive",
-    group: "Imported",
+    group: "Layout",
     props: {
       videoUrl: f.text({ label: "Video URL", help: "YouTube or Vimeo URL for the banner video", required: true }),
       videoThumbnail: f.image({ label: "Video Thumbnail", help: "Thumbnail shown before the video plays" }),
@@ -3573,7 +3574,7 @@ export const imported = [
     name: "VideoPlayerCTA",
     label: "Video Player CTA",
     mode: "static",
-    group: "Imported",
+    group: "Not in the live menu",
     props: {
       buttonText: f.text({ help: "Text to display on the button", required: true, default: "Watch video overview" }),
       image: f.image({ help: "Image to display on the button", required: true }),
@@ -3584,7 +3585,7 @@ export const imported = [
     name: "VideoPlayerModal",
     label: "Video Player Modal",
     mode: "interactive",
-    group: "Imported",
+    group: "Not in the live menu",
     props: {
       youtubeId: f.text({
         label: "YouTube ID or URL",
@@ -3613,7 +3614,7 @@ export const imported = [
     name: "VideoSeries",
     label: "Video Series",
     mode: "interactive",
-    group: "Imported",
+    group: "Layout",
     props: {
       headline: f.text({ label: "Headline", help: "Optional. Leave blank to hide the headline." }),
       authorName: f.text({
@@ -3690,7 +3691,7 @@ export const imported = [
     name: "VideoSeriesArticle",
     label: "Video Series (Article)",
     mode: "interactive",
-    group: "Imported",
+    group: "Not in the live menu",
     props: {
       headline: f.text({ label: "Headline", help: "Optional. Leave blank to hide the headline." }),
       authorName: f.text({
@@ -3766,7 +3767,7 @@ export const imported = [
     name: "WaveyContainer",
     label: "Wavey Container",
     mode: "static",
-    group: "Imported",
+    group: "Layout",
     props: {
       legacy: f.json({ group: "Legacy" }),
     },
@@ -3825,7 +3826,7 @@ export const imported = [
   component(deferred(() => import("../components/parts/WideCalloutCard")), {
     name: "Wide Callout Card",
     mode: "static",
-    group: "Not registered",
+    group: "Navigation",
     props: {
       buttonText: f.text(),
       buttonUrl: f.text(),
@@ -3843,7 +3844,7 @@ export const imported = [
   }),
 ];
 
-export const components = [...builtInBlocks, ...imported];
+export const components = [...builtInBlocks, ...imported].map(withIcon);
 /** The title blocks, whose values are the answer and explainer pages' fields now (GRID-6): they aren't added to a page. */
 const TITLE_BLOCKS = new Set(["GeoPickerTitle", "AgencyPickerTitle", "AnyPickerTitle"]);
 /** The components a page's blocks may be. */

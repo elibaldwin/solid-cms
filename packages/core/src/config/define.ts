@@ -152,6 +152,16 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
     }
   }
 
+  const listed = new Map<string, string>();
+  for (const group of input.editor?.insert ?? []) {
+    for (const name of group.components ?? []) {
+      if (!components.has(name)) throw new ConfigError(`Insert group "${group.name}" lists unknown component "${name}".`);
+      const other = listed.get(name);
+      if (other !== undefined) throw new ConfigError(`Component "${name}" is listed in two insert groups, "${other}" and "${group.name}".`);
+      listed.set(name, group.name);
+    }
+  }
+
   const types = new Map<string, TypeDef>([[assetType.name, assetType]]);
   const pages = new Map<string, PageTypeDef>();
   const pageNames = new Set((input.pages ?? []).map((def) => def.name));

@@ -181,6 +181,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0173 — Rich text as it was stored](#0173--rich-text-as-it-was-stored) | active. 2026-11-27 |
 | [0174 — An article's spacing, and the between-blocks list worked to its end](#0174--an-articles-spacing-and-the-between-blocks-list-worked-to-its-end) | active. 2026-11-27 |
 | [0175 — The space between a page's blocks and its shell](#0175--the-space-between-a-pages-blocks-and-its-shell) | active. 2026-11-27 |
+| [0176 — The outline without a lone slot's row, and the Insert panel's groups](#0176--the-outline-without-a-lone-slots-row-and-the-insert-panels-groups) | active. 2026-11-27 |
 
 <!-- /index -->
 
@@ -2369,3 +2370,15 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **Context:** FID-21, from the owner: an answer page's last cards touched the sources band. Live pads the answer and explainer grid `pb-mXXL pt-M md:py-dXL` and ends an answer page's blocks with an XL Spacer; ours had the top padding only, from lg and with a banner. No read covered the space between the last block and a shell part.
 - **Decision:** the grid is padded as live's, banner or not, and an answer page ends with live's Spacer. The fidelity run reads, on each side, the space from the shell part above to the first thing drawn and from the last thing drawn to the part below (runs, pictures and grounds, inside a block or drawn by the shell, as live's answer shell draws its Keep exploring list), at 1280 and 390, and lists a difference of 8 px or more with the between-blocks entries. Each shell's padding around its blocks was checked against live's source at md and lg.
 - **Consequences:** no explainer is left in the list; answer pages are left only where their endings differ, each with its cause or marked not looked into.
+
+## 0176 — The outline without a lone slot's row, and the Insert panel's groups
+
+**Status:** active. 2026-11-27.
+
+- **Context:** v9's M49 (OUTLINE-1 to OUTLINE-4, INSERT-1, INSERT-2, INSERT-4, INSERT-5). 34 of usafacts' 37 containers have one slot, `children`, whose outline row named nothing. 128 of its components were in one Insert group, "Imported", most with the default icon, and 68 fragments filled two columns of cut-off names.
+- **Decision:**
+  - A component whose only slot is `children` holds its blocks directly in the outline. The middle half of its row takes a drop inside, at the end; its top and bottom quarters still mean before and after. With it selected, the Insert panel offers After or Inside and says which. An empty one has a muted "Empty" row that is the slot's own (a drop target and an insertion point). The indent token is 12 px.
+  - The Insert panel's groups are config, `editor.insert`: groups in order, each listing its components in order (a listed component is offered there whatever group it declares), and whether it starts folded. Groups no entry names follow in the order they first appear. A person's folding is a preference (`insertFolded`), so it follows them across pages and reloads. A search shows matches from folded groups.
+  - Fragments are a section of their own under the groups, folded to start. Every content fragment is listed: one that can't go at the insertion point is dimmed, isn't added on a click, and gives the reason on hover and to assistive tech. It can still be dragged to where it fits.
+  - The css.gg → Lucide table belongs to the Builder importer (`CSS_GG_ICONS`), and the generator writes each component's icon from it with an explicit import. usafacts records the css.gg name live gave each component (src/schema/icons.ts) and imports only the icons it uses, so the config bundle doesn't carry all of Lucide.
+- **Consequences:** usafacts' insert groups follow live's builder-registry.ts as it is: a menu name no component has shows nothing, as on live. The components' declared groups agree with the panel's, so no migration was needed.

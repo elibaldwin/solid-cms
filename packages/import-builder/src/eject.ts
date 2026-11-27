@@ -79,6 +79,8 @@ export interface SchemaParts {
   components: readonly Code[];
   types: readonly Code[];
   pages: readonly Code[];
+  /** The editor's icons the components name (INSERT-2). */
+  icons: readonly string[];
   tokens: Code;
   highlightThemes: Code;
   remoteHosts: Code;
@@ -132,7 +134,7 @@ export { pages } from "./pages";
 export { colorAliases, highlightThemes, remoteHosts, tokens } from "./tokens";
 export { types } from "./types";
 `,
-    [`${SCHEMA_DIR}/components.ts`]: `${imports("@cms/blocks", ["rawHtmlBlock", "starterBlocks"], components)}${imports("@cms/core", ["f"], components)}${imports("@cms/solid", ["component"], components)}${imports("../placeholder", ["placeholder"], components)}\n${components}`,
+    [`${SCHEMA_DIR}/components.ts`]: `${imports("@cms/blocks", ["rawHtmlBlock", "starterBlocks"], components)}${imports("@cms/core", ["f"], components)}${imports("@cms/solid", ["component"], components)}${parts.icons.length > 0 ? `import { ${parts.icons.join(", ")} } from "@cms/ui/icons";\n` : ""}${imports("../placeholder", ["placeholder"], components)}\n${components}`,
     [`${SCHEMA_DIR}/types.ts`]: `${imports("@cms/core", ["f", "fragmentType", "type"], types)}\n${types}`,
     [`${SCHEMA_DIR}/pages.ts`]: `${imports("@cms/core", ["f", "page"], pages)}import { componentNames } from "./components";\n\n${pages}`,
     [`${SCHEMA_DIR}/tokens.ts`]: tokens,

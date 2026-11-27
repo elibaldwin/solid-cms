@@ -406,6 +406,11 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
   };
   const savePreset = (name: string) => env.setPreference("viewports", [...saved(), { name, width: state.viewport.width, ...(state.viewport.height ? { height: state.viewport.height } : {}) }]);
   const removePreset = (preset: Preset) => env.setPreference("viewports", saved().filter((candidate) => candidate.name !== preset.name));
+  // The Insert panel's groups this person folded or opened (INSERT-4), kept with their preferences.
+  const insertFolded = () => {
+    const kept = env.preference("insertFolded");
+    return typeof kept === "object" && kept !== null ? (kept as Record<string, boolean>) : {};
+  };
   const blockType = (id: string) => session.pathTo(id).at(-1)?.type ?? "";
   const fragmentName = (block: Block | undefined) => {
     const fragment = block?.type === FRAGMENT ? fragmentIdOf(block) : undefined;
@@ -605,7 +610,7 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
                   <EmptyState size="sm" title={within || isFragment() ? "This fragment doesn't exist." : "This page doesn't exist."} description="It may have been deleted." />
                 </Match>
                 <Match when={leftTab() === "insert"}>
-                  <InsertPanel config={env.config} session={session} frame={() => frame} target={targetLabel()} />
+                  <InsertPanel config={env.config} session={session} frame={() => frame} target={targetLabel()} folded={insertFolded()} onFold={(group, folded) => env.setPreference("insertFolded", { ...insertFolded(), [group]: folded })} />
                 </Match>
                 <Match when={state.doc}>
                   {(doc) => (

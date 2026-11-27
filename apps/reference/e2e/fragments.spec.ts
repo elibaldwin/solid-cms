@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { expect, openEditor, outline, outlineRow, showInsert, showOutline, test } from "@cms/e2e";
 
 test("FRAG-6: a fragment placed twice renders inline with each place's parameters, and the island inside it hydrates both times", async ({ page, request }) => {
@@ -43,8 +43,22 @@ test("FRAG-5: the site's footer is a fragment the settings point at, on every pa
   expect(/<footer>[\s\S]*<a class="v-Button-primary" href="\/about">About this site<\/a>[\s\S]*<\/footer>/.test(await missing.text())).toBe(true);
 });
 
+// What a person folded is kept with their preferences: the Insert panel's tests start from the config's word. They sign
+// in as the editor (the outline's spec uses the designer), so what they fold isn't what the other specs, as the admin, find folded.
+const asEditor = (page: Page) => page.context().request.post("/admin/login", { form: { username: "editor", password: "editor" } });
+const forget = (page: Page) =>
+  page.request.post("/admin/api/savePreference", { headers: { "x-cms-editor": "1" }, data: { args: ["insertFolded", {}] } }).then((response) => expect(response.ok()).toBe(true));
+const fold = (page: Page, group: string) => page.getByRole("region", { name: "Add block" }).getByRole("group", { name: group }).getByRole("button", { name: new RegExp(`^${group}`) });
 const LAB = "page-fragment-lab";
-const fragmentsGroup = async (page: Page) => (await showInsert(page)).getByRole("group", { name: "Fragments" });
+/** The Insert panel's Fragments section, opened if it is folded (INSERT-5). */
+const fragmentsGroup = async (page: Page) => {
+  const group = (await showInsert(page)).getByRole("group", { name: "Fragments" });
+  const fold = group.getByRole("button", { name: /^Fragments/ });
+  if ((await fold.getAttribute("aria-expanded")) === "false") await fold.click();
+  return group;
+};
+/** The fragments that can go where the insertion point is: the others are listed, dimmed. */
+const fitting = (group: Locator) => group.locator("[data-fragment]:not([aria-disabled])");
 const parameters = (page: Page) => page.getByRole("group", { name: "Parameters" });
 const saved = (page: Page) => expect(page.getByRole("status")).toHaveText("Saved", { timeout: 10_000 });
 
@@ -67,10 +81,11 @@ test.describe("fragments in the editor", () => {
 
     // The Insert panel lists fragments in a group of their own, and its search finds them by name.
     const fragments = await fragmentsGroup(page);
-    await expect(fragments.getByRole("button")).toContainText(["Footer", "Lab card", "Lab note", "Product promo", "Shop badge"]);
+    await expect(fragments.locator("[data-fragment]")).toContainText(["Footer", "Lab card", "Lab note", "Product promo", "Shop badge"]);
     const insert = page.getByRole("region", { name: "Add block" });
     await insert.getByRole("searchbox", { name: "Search blocks" }).fill("lab c");
-    await expect(insert.getByRole("button")).toHaveText(["Lab card"]);
+    await expect(insert.locator("[data-fragment]")).toHaveText([/^Lab card/]);
+    await expect(insert.locator(".cms-insert-item")).toHaveCount(0);
 
     // Adding one places an instance after the selection, drawn with the fragment's blocks.
     await insert.getByRole("button", { name: "Add fragment Lab card" }).click();
@@ -81,12 +96,54 @@ test.describe("fragments in the editor", () => {
     await saved(page);
   });
 
+  test("INSERT-5: fragments are a folded section, one to a row with what is at their top; one that can't go here is dimmed and says why, and the search finds them folded or not", async ({ page }) => {
+    await asEditor(page);
+    await openEditor(page, "page-fragment-lab", { fresh: true });
+    await forget(page);
+    const frame = await openEditor(page, "page-fragment-lab");
+    const palette = await showInsert(page);
+    const section = palette.getByRole("group", { name: "Fragments" });
+    await expect(fold(page, "Fragments")).toHaveAttribute("aria-expanded", "false");
+    await expect(fold(page, "Fragments")).toHaveText(/^Fragments\s*\d+$/);
+    await expect(section.locator("[data-fragment]")).toHaveCount(0);
+
+    // Found by name while folded.
+    await palette.getByRole("searchbox", { name: "Search blocks" }).fill("promo");
+    await expect(section.locator("[data-fragment]")).toHaveText([/^Product promo/]);
+    await palette.getByRole("searchbox", { name: "Search blocks" }).fill("");
+
+    // Open: a row each, the whole name and the components at its top in smaller text.
+    await fold(page, "Fragments").click();
+    // The heading's count is the number of rows: other tests add fragments as they run, so it is read, not fixed.
+    const count = Number((await fold(page, "Fragments").textContent())!.replace(/\D+/g, ""));
+    await expect(section.locator("[data-fragment]")).toHaveCount(count);
+    const card = section.getByRole("button", { name: "Add fragment Lab card" });
+    await expect(card.locator(".cms-insert-fragment-name")).toHaveText("Lab card");
+    await expect(card.locator(".cms-insert-fragment-roots")).toHaveText("Product card");
+
+    // Into the grid's cells, which take product cards only, the others stay listed, dimmed, with the reason.
+    await showOutline(page);
+    await outlineRow(page, "Grid cells").click();
+    await showInsert(page);
+    const note = section.getByRole("button", { name: "Add fragment Lab note" });
+    await expect(note).toHaveAttribute("aria-disabled", "true");
+    await expect(note).toHaveAccessibleDescription("This fragment has Section at its top, which is not allowed here.");
+    await expect(card).not.toHaveAttribute("aria-disabled");
+    // A dimmed one adds nothing; the other is added on a click.
+    const cells = frame.locator("article", { has: frame.getByRole("heading", { name: "Cap" }) }).locator("xpath=..");
+    await note.click({ force: true });
+    await expect(cells.locator("article")).toHaveCount(1);
+    await card.click();
+    await expect(cells.locator("article")).toHaveCount(2);
+    await forget(page);
+  });
+
   test("FRAG-8: a fragment is offered, and can be dropped, only where every block at its top is allowed", async ({ page }) => {
     const frame = await openEditor(page, LAB, { fresh: true });
     // The grid's cells take product cards only: of all the fragments, one has nothing but a product card at its top.
     await outlineRow(page, "Grid cells").click();
     const fragments = await fragmentsGroup(page);
-    await expect(fragments.getByRole("button")).toHaveText(["Lab card"]);
+    await expect(fitting(fragments)).toHaveText([/^Lab card/]);
     await fragments.getByRole("button", { name: "Add fragment Lab card" }).click();
     const cells = frame.locator("article", { has: frame.getByRole("heading", { name: "Cap" }) }).locator("xpath=..");
     await expect(cells.locator("article")).toHaveCount(2);
@@ -113,7 +170,7 @@ test.describe("fragments in the editor", () => {
     // A page type with a short list: a blog page takes rich text, images and buttons, so only fragments made of those.
     await openEditor(page, "page-blog-hello");
     const onBlog = await fragmentsGroup(page);
-    await expect(onBlog.getByRole("button")).toHaveText(["Footer", "Shop badge"]);
+    await expect(fitting(onBlog)).toHaveText([/^Footer/, /^Shop badge/]);
   });
 
   test("FRAG-9: detach turns an instance into ordinary blocks with its values applied, and undo brings the instance back", async ({ page }) => {
@@ -305,9 +362,10 @@ test.describe("fragments in the editor", () => {
     // A fragment inside another is used wherever that one is: the badge is on the fragments page through the promo.
     await page.goto("/admin/fragments/frag-badge");
     await expect(page.getByRole("note").filter({ hasText: "Editing fragment, used on 1 page" }).getByRole("link", { name: "Fragments" })).toBeVisible();
-    // A fragment can't be placed inside itself, so it isn't offered to itself.
+    // A fragment can't be placed inside itself: it is listed to itself dimmed, and says why.
     const fragments = await fragmentsGroup(page);
-    await expect(fragments.getByRole("button", { name: "Add fragment Lab card" })).toBeVisible();
-    await expect(fragments.getByRole("button", { name: "Add fragment Shop badge" })).toHaveCount(0);
+    await expect(fitting(fragments).filter({ hasText: "Lab card" })).toBeVisible();
+    await expect(fragments.getByRole("button", { name: "Add fragment Shop badge" })).toHaveAttribute("aria-disabled", "true");
+    await expect(fragments.getByRole("button", { name: "Add fragment Shop badge" })).toHaveAccessibleDescription("A fragment can't be placed inside itself.");
   });
 });

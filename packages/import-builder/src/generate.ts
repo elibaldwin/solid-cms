@@ -7,6 +7,7 @@ import { EJECTED_MAPPING, ejectedFiles, fieldCode } from "./eject";
 import { choicesOf, fileKind, FIELD_TYPES, modelLookup, nestedReferenceTargets, referencesAt, referenceTarget, ruleFor, translateShowIf } from "./mapping";
 import { array, call, constant, lit, object, options, raw, type Code } from "./print";
 import type { ExportSource } from "./source";
+import { editorIconFor } from "./icons";
 
 /** Builder's built-ins that correspond cleanly to a block of `@cms/blocks` (GEN-2). Symbols become fragments instead. */
 export const BUILT_IN_BLOCKS: Readonly<Record<string, string>> = {
@@ -531,7 +532,9 @@ export async function generate(
   mapping.components.Symbol = "fragment";
   const componentNames = new Set<string>(blocksUsed);
   const componentDefs: Code[] = [];
-  const placeholder = (name: string, def: { label?: string; group: string; props: [string, Code][]; slots: string[] }) => {
+  // INSERT-2: the editor's icons the components take, from the css.gg names the registry gives.
+  const icons = new Set<string>();
+  const placeholder = (name: string, def: { label?: string; group: string; icon?: string | undefined; props: [string, Code][]; slots: string[] }) => {
     let cmsName = name;
     if (componentNames.has(name)) {
       cmsName = rename(name, componentNames, " (imported)");
@@ -547,6 +550,7 @@ export async function generate(
         ["label", def.label ? lit(def.label) : undefined],
         ["mode", lit("static")],
         ["group", lit(def.group)],
+        ["icon", def.icon ? raw(def.icon) : undefined],
         ["props", object(def.props, true)],
         ["slots", def.slots.length > 0 ? object(def.slots.map((slot) => [slot, object([])])) : undefined],
       ],
@@ -591,7 +595,9 @@ export async function generate(
     if (Object.keys(renamed).length > 0) mapping.renamed[component.name] = renamed;
     if (builtIn) report.components.builtInPlaceholders++;
     else report.components.registered++;
-    placeholder(component.name, { ...(component.friendlyName && component.friendlyName !== component.name ? { label: component.friendlyName } : {}), group: builtIn ? "Builder" : "Imported", props, slots });
+    const icon = editorIconFor(component.image);
+    if (icon) icons.add(icon);
+    placeholder(component.name, { ...(component.friendlyName && component.friendlyName !== component.name ? { label: component.friendlyName } : {}), group: builtIn ? "Builder" : component.hideFromInsertMenu ? "Hidden in Builder" : "Imported", icon, props, slots });
   }
   // Used but described nowhere: props from what the blocks hold.
   const described = new Set(registry.map((component) => component.name));
@@ -675,7 +681,7 @@ export async function generate(
   const builtIns = [...[...blocksUsed].filter((name) => name !== "RawHtml").sort().map((name) => raw(`starter.${name}`)), ...(blocksUsed.has("RawHtml") ? [call("rawHtmlBlock")] : [])];
   const starter = call("starterBlocks", lit({ richText: RICH_TEXT, remoteImages: true }));
   if (options.eject) {
-    const parts = { exportedAt: analysis.export.generatedAt, starter, builtIns, components: componentDefs, types: [call("fragmentType"), ...typeDefs], pages: pageDefs };
+    const parts = { exportedAt: analysis.export.generatedAt, starter, builtIns, components: componentDefs, icons: [...icons].sort(), types: [call("fragmentType"), ...typeDefs], pages: pageDefs };
     const files = ejectedFiles({ ...parts, tokens: lit(tokens), highlightThemes: lit(highlightThemes), remoteHosts: lit(remoteHosts), colorAliases: lit(colorAliases) });
     return { files: { ...files, [EJECTED_MAPPING]: `${JSON.stringify(mapping, null, 2)}\n` }, report, mapping };
   }
@@ -684,7 +690,7 @@ ${comment}
 import { rawHtmlBlock, starterBlocks } from "@cms/blocks";
 import { f, fragmentType, page, type${ctx.overrides.withNeeds ? ", withNeeds" : ""}${ctx.overrides.used ? ", type AnyField" : ""} } from "@cms/core";
 import { component } from "@cms/solid";
-import { placeholder } from "../placeholder";
+${icons.size > 0 ? `import { ${[...icons].sort().join(", ")} } from "@cms/ui/icons";\n` : ""}import { placeholder } from "../placeholder";
 ${
   ctx.overrides.used
     ? `import { fields as overrides } from "../../import.config";

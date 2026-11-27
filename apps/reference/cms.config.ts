@@ -213,6 +213,8 @@ export default defineConfig({
   tokens,
   // The editor in this host's colors, with its own mark and name.
   editor: {
+    // The Insert panel's groups in this order, the writing blocks first; the shop's own start folded (INSERT-1, INSERT-4).
+    insert: [{ name: "Content", components: ["Heading", "Text", "RichText"] }, { name: "Layout" }, { name: "Interactive" }, { name: "Commerce", folded: true }],
     theme: {
       productName: "Solid Goods",
       logo: "/demo/logo.svg",

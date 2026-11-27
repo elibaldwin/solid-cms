@@ -73,7 +73,7 @@ export const registry = [
   // TEST-5: an input with the name of the prop that keeps the options inputs don't declare.
   { name: "Spacer", inputs: [field("height", "number", { defaultValue: 16 }), field("legacy", "boolean")] },
   // OWN-3: every chart has a title, and one of three has "20".
-  { name: "Chart wrapper", friendlyName: "Chart", inputs: [field("title", "text", { required: true }), field("image", "file"), field("20", "number", { required: true })] },
+  { name: "Chart wrapper", friendlyName: "Chart", image: "https://unpkg.com/css.gg@2.0.0/icons/svg/chart.svg", inputs: [field("title", "text", { required: true }), field("image", "file"), field("20", "number", { required: true })] },
   { name: "Callout", inputs: [field("heading", "text"), field("body", "uiBlocks")] },
   // TEST-5: the site's own Button, so Builder's stays a placeholder with its own inputs.
   { name: "Button", inputs: [field("caption", "text")] },

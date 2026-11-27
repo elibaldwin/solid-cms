@@ -1,39 +1,46 @@
 import { FRAGMENT, FRAGMENT_TYPE, regionOfFragment, type CmsConfig } from "@cms/core";
-import { EmptyState, Icon, Input, SegmentedControl, type IconNode } from "@cms/ui";
-import { Component, Search } from "@cms/ui/icons";
+import { EmptyState, Icon, Input, SegmentedControl, tooltip, type IconNode } from "@cms/ui";
+import { ChevronRight, Component, Search } from "@cms/ui/icons";
+import type { JSX } from "@solidjs/web";
+import { For, Show, createMemo, createSignal, createUniqueId } from "solid-js";
 import { componentIcon } from "../shell/icons";
-import { For, Show, createMemo, createSignal } from "solid-js";
-import { startDrag } from "./drag";
 import { componentLabel } from "../shell/labels";
+import { startDrag } from "./drag";
+import { insertGroups } from "./insert-groups";
 import type { Session } from "./session";
 import { loneSlot } from "./slots";
 
-const DEFAULT_GROUP = "Components";
+const FRAGMENTS = "Fragments";
 
 /**
- * What can be added where the insertion point is: searchable, grouped as the components declare.
- * Click to add at the insertion point, or drag onto the canvas or the outline.
+ * What can be added where the insertion point is: searchable, in the config's groups (INSERT-1). A group folds and
+ * says how many it holds; a person's folding is kept over the config's (INSERT-4). Fragments are a section of their
+ * own, folded to start, one to a row (INSERT-5). Click to add at the insertion point, or drag onto the canvas or the outline.
  */
-export function InsertPanel(props: { config: CmsConfig; session: Session; frame: () => HTMLIFrameElement | undefined; target: string }) {
+export function InsertPanel(props: {
+  config: CmsConfig;
+  session: Session;
+  frame: () => HTMLIFrameElement | undefined;
+  target: string;
+  /** The groups this person has folded (true) or opened (false). */
+  folded: Readonly<Record<string, boolean>>;
+  onFold: (group: string, folded: boolean) => void;
+}) {
   const [search, setSearch] = createSignal("");
+  const typed = () => search().trim().toLowerCase();
   const groups = createMemo(() => {
-    const typed = search().trim().toLowerCase();
-    const byGroup = new Map<string, { name: string; label: string; icon: IconNode }[]>();
-    for (const name of props.session.addable()) {
-      const def = props.config.components.get(name);
-      const label = componentLabel(props.config, name);
-      if (typed && !label.toLowerCase().includes(typed)) continue;
-      const group = def?.group ?? DEFAULT_GROUP;
-      byGroup.set(group, [...(byGroup.get(group) ?? []), { name, label, icon: componentIcon(props.config, name) }]);
-    }
-    return [...byGroup].map(([title, items]) => ({ title, items }));
+    const names = props.session.addable().filter((name) => !typed() || componentLabel(props.config, name).toLowerCase().includes(typed()));
+    return insertGroups(props.config, names).map((group) => ({
+      ...group,
+      items: group.items.map((name) => ({ name, label: componentLabel(props.config, name), icon: componentIcon(props.config, name) as IconNode })),
+    }));
   });
-  // Fragments are offered where every block at their top may go, and found by the same search.
+  // A search shows its matches from every group, folded or not.
+  const open = (group: string, startsFolded: boolean) => typed() !== "" || !(props.folded[group] ?? startsFolded);
   const hasFragments = () => props.config.types.has(FRAGMENT_TYPE);
-  const fragments = createMemo(() => {
-    const typed = search().trim().toLowerCase();
-    return props.session.addableFragments().filter((fragment) => !typed || fragment.name.toLowerCase().includes(typed));
-  });
+  const fragments = createMemo(() => props.session.fragmentsHere().filter((each) => !typed() || each.fragment.name.toLowerCase().includes(typed())));
+  const nothing = () => groups().length === 0 && !fragments().some((each) => each.ok);
+  const placeable = () => props.session.state.library.filter((fragment) => !regionOfFragment(props.config, fragment.id)).length;
   // A selected block whose one slot has no row in the outline: the panel offers to add inside it as well as after it (OUTLINE-2).
   const holder = createMemo(() => {
     const selected = props.session.state.selected;
@@ -47,9 +54,20 @@ export function InsertPanel(props: { config: CmsConfig; session: Session; frame:
     if (!target) return "after";
     return at && target.parent === at.block && target.slot === at.slot ? "inside" : undefined;
   };
-  const nothing = () => groups().length === 0 && fragments().length === 0;
-  // The layout regions' fragments are never content to place (LAYOUT-1).
-  const placeable = () => props.session.state.library.filter((fragment) => !regionOfFragment(props.config, fragment.id)).length;
+
+  // Read inside JSX: a row of <For> is drawn untracked, so what changes is passed as accessors.
+  const section = (name: string, count: () => number, isOpen: () => boolean, body: () => JSX.Element) => (
+    <div class="cms-insert-group" role="group" aria-label={name}>
+      <h3 class="cms-insert-heading">
+        <button type="button" class="cms-insert-fold" aria-expanded={isOpen() ? "true" : "false"} disabled={typed() !== ""} onClick={() => props.onFold(name, isOpen())}>
+          <Icon icon={ChevronRight} size="sm" class="cms-insert-chevron" />
+          <span class="cms-caps">{name}</span>
+          <span class="cms-insert-count">{count()}</span>
+        </button>
+      </h3>
+      <Show when={isOpen()}>{body()}</Show>
+    </div>
+  );
 
   return (
     <section class="cms-insert" aria-label="Add block">
@@ -83,9 +101,12 @@ export function InsertPanel(props: { config: CmsConfig; session: Session; frame:
           <EmptyState size="sm" title={search() ? "No blocks match" : "Nothing can be added here"} description={search() ? "Try a different search." : "This spot can't take any more blocks."} />
         </Show>
         <For each={groups()}>
-          {(group) => (
-            <div class="cms-insert-group">
-              <h3 class="cms-caps">{group.title}</h3>
+          {(group) =>
+            section(
+              group.name,
+              () => group.items.length,
+              () => open(group.name, group.folded),
+              () => (
               <div class="cms-insert-items">
                 <For each={group.items}>
                   {(item) => (
@@ -104,12 +125,16 @@ export function InsertPanel(props: { config: CmsConfig; session: Session; frame:
                   )}
                 </For>
               </div>
-            </div>
-          )}
+              ),
+            )
+          }
         </For>
         <Show when={hasFragments() && (fragments().length > 0 || !search())}>
-          <div class="cms-insert-group" role="group" aria-label="Fragments">
-            <h3 class="cms-caps">Fragments</h3>
+          {section(
+            FRAGMENTS,
+            () => fragments().length,
+            () => open(FRAGMENTS, true),
+            () => (
             <Show
               when={fragments().length > 0}
               fallback={
@@ -121,27 +146,44 @@ export function InsertPanel(props: { config: CmsConfig; session: Session; frame:
                 />
               }
             >
-              <div class="cms-insert-items">
+              <div class="cms-insert-fragments">
                 <For each={fragments()}>
-                  {(fragment) => (
-                    <button
-                      type="button"
-                      class="cms-insert-item"
-                      data-fragment=""
-                      aria-label={`Add fragment ${fragment.name}`}
-                      onClick={() => props.session.addFragment(fragment.id)}
-                      onPointerDown={startDrag(props.session, props.frame, () => ({ type: FRAGMENT, fragment: fragment.id, roots: fragment.roots }))}
-                    >
-                      <span class="cms-insert-icon" aria-hidden="true">
-                        <Icon icon={Component} />
-                      </span>
-                      {fragment.name}
-                    </button>
-                  )}
+                  {(each) => {
+                    const why = createUniqueId();
+                    return (
+                      <button
+                        type="button"
+                        class="cms-insert-fragment"
+                        data-fragment=""
+                        aria-label={`Add fragment ${each.fragment.name}`}
+                        aria-disabled={each.ok ? undefined : "true"}
+                        aria-describedby={each.ok ? undefined : why}
+                        ref={tooltip(() => each.reason)}
+                        onClick={() => {
+                          if (each.ok) props.session.addFragment(each.fragment.id);
+                        }}
+                        onPointerDown={startDrag(props.session, props.frame, () => ({ type: FRAGMENT, fragment: each.fragment.id, roots: each.fragment.roots }))}
+                      >
+                        <span class="cms-insert-icon" aria-hidden="true">
+                          <Icon icon={Component} />
+                        </span>
+                        <span class="cms-insert-fragment-text">
+                          <span class="cms-insert-fragment-name">{each.fragment.name}</span>
+                          <span class="cms-insert-fragment-roots">{each.fragment.roots.map((name) => componentLabel(props.config, name)).join(", ")}</span>
+                        </span>
+                        <Show when={each.reason}>
+                          <span class="cms-sr-only" id={why}>
+                            {each.reason}
+                          </span>
+                        </Show>
+                      </button>
+                    );
+                  }}
                 </For>
               </div>
             </Show>
-          </div>
+            ),
+          )}
         </Show>
       </div>
     </section>

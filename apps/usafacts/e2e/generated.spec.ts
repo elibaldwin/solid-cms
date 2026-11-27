@@ -17,7 +17,12 @@ test("GEN-5: the generated app opens in the editor and offers 130+ components, e
   const frame = () => page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
 
   const palette = await showInsert(page);
-  await expect.poll(() => palette.locator("button:not([data-fragment])").count()).toBeGreaterThanOrEqual(130);
+  // Every group opened, the ones that start folded too (INSERT-4).
+  await expect(palette.locator(".cms-insert-fold").first()).toBeVisible();
+  const folded = palette.locator('.cms-insert-fold[aria-expanded="false"]');
+  while ((await folded.count()) > 0) await folded.first().click();
+  await expect.poll(() => palette.locator(".cms-insert-item").count()).toBeGreaterThanOrEqual(130);
+  await expect(palette.locator(".cms-insert-fold")).toContainText([/^Charts/, /^Layout/, /^Navigation/, /^Content/, /^Newsletter/]);
   // A built-in that is a block here, and a placeholder that names its component and shows what is set.
   await expect(palette.getByRole("button", { name: "Add Rich text", exact: true })).toBeVisible();
   await palette.getByRole("searchbox", { name: "Search blocks" }).fill("Generic Tile Grid");

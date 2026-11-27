@@ -33,6 +33,9 @@ export interface BuilderComponent {
   friendlyName?: string;
   inputs?: BuilderField[];
   noWrap?: boolean;
+  /** Its icon in Builder's insert menu: an image's address, often one of css.gg's icons. */
+  image?: string;
+  hideFromInsertMenu?: boolean;
 }
 
 export interface BuilderEntry {

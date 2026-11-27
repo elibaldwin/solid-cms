@@ -197,7 +197,12 @@ export default defineConfig({
   layout: { regions: { header: region({ label: "Site header", component: header }), footer: region({ label: "Site footer", component: footer }) } },
   plugins: [commercePlugin(), seo()],
   // A reader can pick a scheme (SITE-4): the tokens follow this attribute, and the editor's preview sets it.
-  editor: { theme: { productName: "Fernhill Supply", logo: "/brand/mark.svg", accent: { light: "#24503c", dark: "#8fcfa9" } }, colorScheme: { attribute: "data-scheme" } },
+  editor: {
+    theme: { productName: "Fernhill Supply", logo: "/brand/mark.svg", accent: { light: "#24503c", dark: "#8fcfa9" } },
+    colorScheme: { attribute: "data-scheme" },
+    // The Insert panel: the store's own components first, the product page's parts folded (INSERT-1, INSERT-4).
+    insert: [{ name: "Store" }, { name: "Content" }, { name: "Layout" }, { name: "Product page", folded: true }],
+  },
   access: { "*": { create: signedIn, update: signedIn, publish: admin } },
   types: [
     fragment,

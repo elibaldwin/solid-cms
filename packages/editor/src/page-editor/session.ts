@@ -271,6 +271,19 @@ export function createSession(
     return id;
   };
 
+  /** Every fragment that is content, and whether it may go at the current insertion point, with why not (INSERT-5). */
+  function fragmentsHere(): { fragment: FragmentSummary; ok: boolean; reason?: string }[] {
+    const position = insertPosition();
+    // A fragment can't be placed inside itself, which only matters when it is the one being edited. A region's is the layout's, not content (LAYOUT-1).
+    return state.library
+      .filter((fragment) => !regionOfFragment(options().config, fragment.id))
+      .map((fragment) => {
+        if (fragment.id === options().id) return { fragment, ok: false, reason: "A fragment can't be placed inside itself." };
+        const allowed = canPlace(options().config, placement(), blocks(), position, FRAGMENT, undefined, fragment.roots);
+        return allowed.ok ? { fragment, ok: true } : { fragment, ok: false, reason: allowed.reason };
+      });
+  }
+
   /** The components at the top of a fragment, which decide where it may go: from the list of all fragments, which is as fresh as the last save. */
   const rootsOf = (fragment: string | undefined) => state.library.find((known) => known.id === fragment)?.roots ?? [];
   const rootsFor = (dragged: Dragged) => {
@@ -523,10 +536,11 @@ export function createSession(
     },
     /** The fragments that may be placed at the current insertion point: every component at the top of each is allowed there. */
     addableFragments(): FragmentSummary[] {
-      const position = insertPosition();
-      // A fragment can't be placed inside itself, which only matters when it is the one being edited. A region's is the layout's, not content (LAYOUT-1).
-      return state.library.filter((fragment) => fragment.id !== options().id && !regionOfFragment(options().config, fragment.id) && canPlace(options().config, placement(), blocks(), position, FRAGMENT, undefined, fragment.roots).ok);
+      return fragmentsHere()
+        .filter((each) => each.ok)
+        .map((each) => each.fragment);
     },
+    fragmentsHere,
     addFragment: (fragment: string) => place({ id: newId(), type: FRAGMENT, props: { fragment } }, insertPosition()),
     refreshLibrary,
 

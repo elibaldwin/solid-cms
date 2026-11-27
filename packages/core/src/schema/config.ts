@@ -277,6 +277,18 @@ export interface EditorSettings {
    * and the editor's preview sets it to "light" or "dark".
    */
   colorScheme?: { attribute: string };
+  /**
+   * The Insert panel's groups, in order (INSERT-1, INSERT-4). A group lists its components in the order they are offered,
+   * whatever group each declares, and may start folded. A group with no list places and folds the components that
+   * declare it. Groups no entry names follow, in the order they first appear.
+   */
+  insert?: readonly InsertGroup[];
+}
+
+export interface InsertGroup {
+  name: string;
+  components?: readonly string[];
+  folded?: boolean;
 }
 
 /**

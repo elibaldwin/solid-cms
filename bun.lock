@@ -290,6 +290,7 @@
       "devDependencies": {
         "@cms/blocks": "workspace:*",
         "@cms/solid": "workspace:*",
+        "@cms/ui": "workspace:*",
         "@types/bun": "^1.4.4",
       },
     },
