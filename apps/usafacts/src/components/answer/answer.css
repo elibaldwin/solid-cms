@@ -408,7 +408,10 @@
 .uf-chart-head:has(.uf-chart-subtitle) {
   margin-bottom: var(--spacing-XXS);
 }
-/* Live's title shares its row with the download button (32 px, md:my-base-M): from md the row is 40 px tall at least. */
+/* Live's title shares its row with the download button (32 px, md:my-base-M): the row is 32 px tall at least, 40 from md. */
+.uf-chart-inner:has(> .uf-chart-download[data-from="wrapper"]) .uf-chart-title {
+  min-height: var(--spacing-M);
+}
 @media (--breakpoint-md) {
   .uf-chart-inner:has(> .uf-chart-download[data-from="wrapper"]) .uf-chart-title {
     min-height: calc(var(--spacing-M) + 2 * var(--spacing-base-M));
@@ -695,6 +698,10 @@
 }
 .uf-sources-disclosure-body p {
   margin: 0;
+}
+/* Stored text, as live's rich text: its paragraphs touch, spaced only by the blank lines it holds. */
+.uf-sources-disclosure-body[data-html] {
+  display: block;
 }
 /* The agencies (agency-list.tsx): a row each, a hairline under it, py-M (dXL from md); its name in display-3 and its
    sources in a grey-600 body-lg line, the logo (120 px) or a book on a circle beside them from md up, above them below. */

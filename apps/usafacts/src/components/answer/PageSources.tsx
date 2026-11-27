@@ -80,8 +80,8 @@ function Disclosure(props: { title: string; paragraphs?: readonly string[]; html
           <Icon name={props.badge} class={props.badge === "ai" ? "uf-note-badge uf-note-badge-ai" : "uf-note-badge"} />
           <div class="uf-note-text">
             <h4 id={`${id}-title`} class="display-3">{props.title}</h4>
-            <div class="uf-sources-disclosure-body body-md uf-rich-text">
-              <Show when={htmlDoc(props.html)} fallback={<For each={props.paragraphs}>{(paragraph) => <p>{paragraph}</p>}</For>}>
+            <div class="uf-sources-disclosure-body body-md uf-rich-text" data-html={props.html?.trim() ? "" : undefined}>
+              <Show when={htmlDoc(props.html, { keepLines: true })} fallback={<For each={props.paragraphs}>{(paragraph) => <p>{paragraph}</p>}</For>}>
                 {(doc) => <RichText doc={doc() as unknown as RichTextValue} />}
               </Show>
             </div>

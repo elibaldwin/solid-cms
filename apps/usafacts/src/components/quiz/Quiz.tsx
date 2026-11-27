@@ -1,6 +1,6 @@
 import { editable } from "@cms/solid/edit";
 import { RichText, type RichTextValue } from "@cms/solid/richtext";
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, For, onSettled, Show } from "solid-js";
 
 type Node = { type: string; text?: string; content?: Node[]; marks?: { type: string }[] };
 
@@ -24,6 +24,11 @@ export default function Quiz(props: { question?: RichTextValue; options?: string
   const [result, setResult] = createSignal<"right" | "wrong">();
   // As live: Submit waits for an answer.
   const [chosen, setChosen] = createSignal(false);
+  let form: HTMLFormElement | undefined;
+  // An answer picked before the script ran counts once it does.
+  onSettled(() => {
+    if (form?.querySelector("input[name=answer]:checked")) setChosen(true);
+  });
   return (
     <div id={props.id} class={["uf-quiz", props.class]}>
       <a class="uf-quiz-link body-sm" href="/weekly-fact-quiz">
@@ -34,6 +39,7 @@ export default function Quiz(props: { question?: RichTextValue; options?: string
       </div>
       <Show when={!result()}>
         <form
+          ref={form}
           class="uf-quiz-form"
           method="dialog"
           onSubmit={(event) => {

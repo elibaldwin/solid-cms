@@ -358,8 +358,14 @@ div.uf-carousel-track > * {
 .uf-autoplay-frame {
   position: relative;
 }
+/* The block's stored display (flex, as Builder's wrapper has it) lays the carousel's frame over its steps, as live's. */
+.uf-autoplay-carousel {
+  flex-direction: column;
+}
+/* As live's slides (shrink-0 grow-0 basis-full min-w-0): the track's whole width, whatever they hold. */
 .uf-autoplay-frame > .uf-carousel-track > * {
-  width: 100%;
+  flex: 0 0 100%;
+  min-width: 0;
 }
 .uf-autoplay-arrows {
   position: absolute;

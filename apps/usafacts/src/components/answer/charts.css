@@ -193,6 +193,12 @@
 .uf-chart:has(.uf-chart-download) :is(.uf-chart-title, .uf-chart-head:not(:has(.uf-chart-title))) {
   padding-right: calc(var(--spacing-M) + var(--spacing-XXS));
 }
+/* Live's row gap is gap-XXS, md:gap-S. */
+@media (--breakpoint-md) {
+  .uf-chart:has(.uf-chart-download) :is(.uf-chart-title, .uf-chart-head:not(:has(.uf-chart-title))) {
+    padding-right: calc(var(--spacing-M) + var(--spacing-S));
+  }
+}
 .uf-chart:has(.uf-flourish) .uf-chart-download[data-from="wrapper"] {
   display: none;
 }
@@ -207,6 +213,30 @@
   .uf-chart-download {
     top: calc(var(--spacing-L) + var(--spacing-base-M));
     right: var(--spacing-L);
+  }
+}
+/* A chart across the screen is mXL from its top (mXXL from md), and a full-12 one's heading sits in the page's margins inside its
+   7 px (base-L): the button ends its title's row there, as live's does. */
+.uf-chart:is([data-width="full-8"], [data-width="full-12"]) .uf-chart-download {
+  top: var(--spacing-mXL);
+}
+.uf-chart[data-width="full-12"]:not([data-inset]) .uf-chart-download {
+  right: calc(var(--spacing-base-L) + var(--spacing-XS));
+}
+@media (--breakpoint-md) {
+  .uf-chart:is([data-width="full-8"], [data-width="full-12"]) .uf-chart-download {
+    top: calc(var(--spacing-mXXL) + var(--spacing-base-M));
+  }
+  .uf-chart[data-width="full-12"]:not([data-inset]) .uf-chart-download {
+    right: calc(var(--spacing-base-L) + var(--spacing-mXXL));
+  }
+  .uf-chart[data-width="full-12"][data-inset] .uf-chart-download {
+    right: var(--spacing-dXL);
+  }
+}
+@media (--breakpoint-xl) {
+  .uf-chart[data-width="full-12"]:not([data-inset]) .uf-chart-download {
+    right: var(--spacing-base-L);
   }
 }
 .uf-chart-download summary {

@@ -263,4 +263,13 @@ describe("PLAT-3: resized copies", () => {
     expect(imageSource({ url: "/demo/mug.svg", width: 120, height: 90, mime: "image/svg+xml" })).toEqual({ src: "/demo/mug.svg", width: 120, height: 90 });
     expect(imageSource({ url: "https://example.com/a.jpg", mime: "image/jpeg", width: 10, height: 10 })).toEqual({ src: "https://example.com/a.jpg", width: 10, height: 10 });
   });
+
+  test("an image narrower than the smallest width names its own width in its srcset, and comes back at that size", async () => {
+    const small = await library.upload({ name: "logo.jpg", data: await quarters(48, 48) });
+    const asset = (await ctx.cms.find(assetType, { where: { id: small }, select: { url: true, width: true, height: true, mime: true, focalX: true, focalY: true, storageKey: true } }))[0]!;
+    const source = imageSource(asset);
+    expect(source).toMatchObject({ width: 48, height: 48 });
+    expect(source.srcset).toBe(`${source.src} 48w`);
+    expect(await read(await get(source.src))).toMatchObject({ width: 48, height: 48 });
+  });
 });

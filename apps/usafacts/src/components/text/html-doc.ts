@@ -1,8 +1,9 @@
 // Text the import keeps as the editor's HTML (a header's description, a page's methodology), as a rich text document:
-// its paragraphs, its lists and its links. Spans and their colors are the text's own and go. An empty paragraph (the
-// editor's <p><br></p>) stays, a blank line as live draws it.
+// its paragraphs, its lists and its links. Spans and their colors are the text's own and go. With keepLines, the blank
+// lines live's rich text draws (it keeps the stored white space, pre-wrap) stay: a <p><br></p>, and the newlines and
+// <br>s between blocks, each a line.
 
-type Inline = { type: "text"; text: string; marks?: { type: "link"; attrs: { href: string } }[] };
+type Inline = { type: "text"; text: string; marks?: { type: "link"; attrs: { href: string } }[] } | { type: "hardBreak" };
 type Paragraph = { type: "paragraph"; content: Inline[] };
 type List = { type: "bulletList" | "orderedList"; content: { type: "listItem"; content: Paragraph[] }[] };
 export type HtmlDoc = { type: "doc"; content: (Paragraph | List)[] };
@@ -28,10 +29,21 @@ function inline(html: string): Inline[] {
 
 const paragraph = (html: string): Paragraph | undefined => {
   const content = inline(html);
-  return content.some((each) => each.text.trim()) ? { type: "paragraph", content } : undefined;
+  return content.some((each) => each.type === "text" && each.text.trim()) ? { type: "paragraph", content } : undefined;
 };
 
-export function htmlDoc(html: unknown): HtmlDoc | undefined {
+const BLANK: Paragraph = { type: "paragraph", content: [{ type: "hardBreak" }] };
+
+/** The lines pre-wrap draws for what lies between two blocks when it holds no words: one per newline or <br>, and one
+ *  for what follows the last of them, spaces included. */
+function blankLines(between: string): number {
+  const breaks = between.match(/\n|<br\s*\/?>/gi)?.length ?? 0;
+  if (!breaks) return 0;
+  const after = between.replace(/^[\s\S]*(\n|<br\s*\/?>)/i, "").replace(/<[^>]+>/g, "");
+  return breaks + (after.length ? 1 : 0);
+}
+
+export function htmlDoc(html: unknown, options: { keepLines?: boolean } = {}): HtmlDoc | undefined {
   if (typeof html !== "string" || !html.trim()) return undefined;
   const content: HtmlDoc["content"] = [];
   const BLOCK = /<(ul|ol)[^>]*>([\s\S]*?)<\/\1>|<p[^>]*>([\s\S]*?)<\/p>/gi;
@@ -39,6 +51,7 @@ export function htmlDoc(html: unknown): HtmlDoc | undefined {
   const loose = (text: string) => {
     const each = paragraph(text);
     if (each) content.push(each);
+    else if (options.keepLines) for (let line = blankLines(text); line > 0; line--) content.push(BLANK);
   };
   for (let block = BLOCK.exec(html); block; block = BLOCK.exec(html)) {
     loose(html.slice(at, block.index));
@@ -49,7 +62,11 @@ export function htmlDoc(html: unknown): HtmlDoc | undefined {
         return each ? [{ type: "listItem" as const, content: [each] }] : [];
       });
       if (items.length) content.push({ type: block[1].toLowerCase() === "ol" ? "orderedList" : "bulletList", content: items });
-    } else content.push(paragraph(block[3]!) ?? { type: "paragraph", content: [] });
+    } else {
+      const each = paragraph(block[3]!);
+      if (each) content.push(each);
+      else if (options.keepLines && /<br\s*\/?>/i.test(block[3]!)) content.push(BLANK);
+    }
   }
   loose(html.slice(at));
   return content.length ? { type: "doc", content } : undefined;

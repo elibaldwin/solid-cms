@@ -93,11 +93,18 @@ export function imageSource(
   if (!resizable) return { src: asset.url, width: asset.width, height: asset.height };
   const own = { width: asset.width!, height: asset.height! };
   const frame = options.ratio ? cropRect(own, ratioOf(options.ratio)) : own;
-  // Never wider than the pixels there are. A small image still gets the smallest width, scaled by the browser.
+  // Never wider than the pixels there are.
   const fitting = (options.widths ?? IMAGE_WIDTHS).filter((width) => width <= frame.width);
-  const widths = fitting.length > 0 ? fitting : [(options.widths ?? IMAGE_WIDTHS)[0]!];
   const focal = { x: asset.focalX, y: asset.focalY };
   const url = (width: number) => `${asset.url}?${variantQuery({ width, ratio: options.ratio, format: options.format ?? "webp" }, focal)}`;
+  // An image narrower than the smallest width comes back at its own size (it is never enlarged), so its srcset names
+  // that size: a larger one would have the browser draw it that many times smaller.
+  if (fitting.length === 0) {
+    const smallest = url((options.widths ?? IMAGE_WIDTHS)[0]!);
+    const own = { width: Math.floor(frame.width), height: Math.floor(frame.height) };
+    return { src: smallest, srcset: `${smallest} ${own.width}w`, ...own };
+  }
+  const widths = fitting;
   const largest = widths[widths.length - 1]!;
   return {
     src: url(largest),
