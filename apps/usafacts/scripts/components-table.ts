@@ -3,7 +3,6 @@
 import { join, resolve } from "node:path";
 import config from "../cms.config";
 import { placeholders } from "../src/placeholder";
-import { isExcludedComponent } from "../src/scope";
 import { fidelityExceptions, states } from "../src/states";
 
 const app = resolve(import.meta.dir, "..");
@@ -15,13 +14,12 @@ const blocking = new Map<string, number>();
 for (const each of Object.values(coverage?.types ?? {})) for (const blocker of each.blockers) blocking.set(blocker.name, (blocking.get(blocker.name) ?? 0) + blocker.pages);
 
 const stateOf = (name: string) => {
-  if (isExcludedComponent(name)) return "excluded";
   const def = config.components.get(name)!;
   if (placeholders.has(def.impl as object)) return "not yet";
   return states[name]?.state === "inert" ? "drawn inert" : states[name]?.state === "simplified" ? "simplified" : "drawn";
 };
-const rows = [...config.components.keys()].map((name) => ({ name, label: config.components.get(name)!.label ?? name, state: stateOf(name), pages: blocking.get(name), note: states[name]?.note ?? (isExcludedComponent(name) ? "The scale process (BASE-2): a placeholder in the editor, nothing on a page." : "") }));
-const order = ["drawn", "simplified", "drawn inert", "not yet", "excluded"];
+const rows = [...config.components.keys()].map((name) => ({ name, label: config.components.get(name)!.label ?? name, state: stateOf(name), pages: blocking.get(name), note: states[name]?.note ?? "" }));
+const order = ["drawn", "simplified", "drawn inert", "not yet"];
 rows.sort((a, b) => order.indexOf(a.state) - order.indexOf(b.state) || (b.pages ?? 0) - (a.pages ?? 0) || a.name.localeCompare(b.name));
 const count = (state: string) => rows.filter((row) => row.state === state).length;
 const text = [

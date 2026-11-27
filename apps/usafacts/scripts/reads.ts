@@ -8,7 +8,6 @@ import { mkdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import config from "../cms.config";
 import { url } from "../cms.db";
-import { privatePageTypes } from "../src/scope";
 
 const app = resolve(import.meta.dir, "..");
 const table = (type: string) => `"cms_t_${type.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)}"`;
@@ -20,7 +19,6 @@ const cms = createCms({ config, db, sources: { flourish: { resolve: async () => 
 const result: Record<string, { pages: number; p50: number; p95: number; max: number; statements: number }> = {};
 try {
   for (const type of config.pages.keys()) {
-    if (privatePageTypes.has(type)) continue;
     const { rows } = await raw.query<{ path: string }>(`select path from ${table(type)} where stage = 'published' order by md5(entry_id) limit 50`);
     if (rows.length === 0) continue;
     await cms.fetchPage(rows[0]!.path);

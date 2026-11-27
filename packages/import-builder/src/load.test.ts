@@ -283,6 +283,26 @@ test("MODEL-5: an entry's editor thumbnail isn't an asset, nor a file of its byt
   }
 });
 
+test("MODEL-6: a discarded model's entries aren't loaded, and a reference to one is dropped and counted", async () => {
+  const fresh = await createTestDb({ template: schema });
+  try {
+    const other = createCms({ config, db: fresh });
+    const loaded = await load(source, { cms: other, mapping, analysis, index, state: emptyState(), discard: { station: "a test" } });
+    expect(loaded.issues["schema.discarded"]).toMatchObject({ count: 1, samples: ["station (1 entries): a test"] });
+    expect(loaded.models.station).toBeUndefined();
+    expect(await other.get(IDS.station, "published")).toBeNull();
+    const answer = await other.get(IDS.answer, "published");
+    expect(answer?.data).toMatchObject({ question: IDS.question });
+    expect(answer?.data.station).toBeUndefined();
+    // Both answers' station references: one to the station, one naming a station the export doesn't have.
+    expect(loaded.issues["reference.discarded"]?.count).toBe(2);
+    expect(loaded.issues["reference.dangling"]).toBeUndefined();
+    expect(loaded.roundTrip.differences).toBe(0);
+  } finally {
+    await fresh.close();
+  }
+});
+
 test("MODEL-2, MODEL-3: a model left out by name is listed with why, and one holding entries stops the load", async () => {
   const listed = await load(source, { cms, mapping, analysis, index, state, models: ["theme-color"], leaveOut: { "empty-model": "nothing reads it" } });
   expect(listed.issues["schema.left-out"]?.samples).toEqual(["empty-model: nothing reads it"]);

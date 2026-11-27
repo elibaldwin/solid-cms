@@ -65,6 +65,8 @@ export interface LoadOptions {
   fill?: TransformContext["fill"];
   /** MODEL-2, MODEL-3: models left out by name, with why (ImportConfig's leaveOut). */
   leaveOut?: import("./config").ImportConfig["leaveOut"];
+  /** MODEL-6: models whose entries are discarded, with why (ImportConfig's discard). */
+  discard?: import("./config").ImportConfig["discard"];
   /** MODEL-4: layout regions filled from a model's entry (ImportConfig's regions). */
   regions?: import("./config").ImportConfig["regions"];
 }
@@ -344,8 +346,12 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
   const held = Object.keys(leaveOut).filter((name) => countOf(name) > 0);
   if (held.length > 0) throw new Error(`The export holds entries of ${held.map((name) => `"${name}" (${countOf(name)})`).join(", ")}, which import.config.ts leaves out (${held.map((name) => leaveOut[name]).join("; ")}). Give the model a type, or take it out of leaveOut, then load again.`);
   if (Object.keys(leaveOut).length > 0) report.issues["schema.left-out"] = { kind: "unmapped", about: "models left out by import.config.ts, with why", count: 0, samples: Object.entries(leaveOut).map(([name, why]) => `${name}: ${why}`) };
+  // MODEL-6: a model discarded by name: its entries aren't loaded, and references to them are dropped.
+  const discard = options.discard ?? {};
+  const discardedModels = new Set(Object.keys(discard));
+  if (discardedModels.size > 0) report.issues["schema.discarded"] = { kind: "unmapped", about: "entries of models import.config.ts discards, with why, not loaded", count: [...discardedModels].reduce((sum, name) => sum + countOf(name), 0), samples: Object.entries(discard).map(([name, why]) => `${name} (${countOf(name)} entries): ${why}`) };
   const regionModels = new Set(Object.values(options.regions ?? {}).map((each) => each.model));
-  const asked = (name: string) => !(name in leaveOut) && !regionModels.has(name) && !options.fieldGroups?.includes(name);
+  const asked = (name: string) => !(name in leaveOut) && !discardedModels.has(name) && !regionModels.has(name) && !options.fieldGroups?.includes(name);
   const mapped = models.map((model) => model.name).filter((name) => mapping.models[name] && mapping.models[name] !== "fragment" && asked(name));
   const gone = mapped.filter((name) => !config.types.has(mapping.models[name]!));
   leftOut("schema.type-gone", "entries of models whose type the config no longer has, left out", gone, (name) => `${name} (type "${mapping.models[name]}"): ${countOf(name)} entries`);
@@ -387,6 +393,7 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
     mapping,
     available: (id) => inLoad.has(id) || loadedIds.has(id),
     exists: (id) => indexIds.has(id),
+    discarded: (id, model) => discardedModels.has(model ?? modelById.get(id) ?? ""),
     pages: { at: (path) => byPath.get(path), model: (id) => modelById.get(id) },
     assets,
     assetUrls,

@@ -88,6 +88,11 @@ export interface ImportConfig {
    */
   leaveOut?: Readonly<Record<string, string>>;
   /**
+   * MODEL-6: models whose entries are discarded by name, with why: none is loaded, and a reference to one, from any
+   * field or block, is dropped and counted. Unlike leaveOut, the export may hold entries of them.
+   */
+  discard?: Readonly<Record<string, string>>;
+  /**
    * MODEL-4: layout regions filled from a model's entry, by region name: its published entry's data as `props` maps
    * it, read through the region component's own fields. A region edited in the CMS since is kept, and said.
    */

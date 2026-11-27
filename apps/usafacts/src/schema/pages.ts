@@ -70,11 +70,6 @@ export const pages = [
       searchable: f.boolean({ default: true }),
       methodology: f.multiline(),
       hasLlmGeneratedContent: f.boolean(),
-      template: f.ref("scale-content-template", {
-        select: { path: true },
-        help: "The Scale Content Template that was used to create an answer page, if any. When empty, it means that this Answer Page has not been scaled from any template, but created manually. ",
-        group: "Hidden in Builder",
-      }),
       answerCard: f.object({
         title: f.text(),
         preHeading: f.text(),
@@ -438,10 +433,6 @@ export const pages = [
       ),
       methodology: f.multiline(),
       hasLlmGeneratedContent: f.boolean(),
-      template: f.ref("scale-content-template", {
-        select: { path: true },
-        help: "The Scale Content Template that was used to create an answer page, if any. When empty, it means that this Explanser Page has not been scaled from any template, but created manually. ",
-      }),
       searchable: f.boolean({ default: true }),
       agencyJson: f.json({ group: "Hidden in Builder" }),
       customUpdatedTimestamp: f.date({
@@ -576,23 +567,6 @@ export const pages = [
       description: f.multiline({ help: "SEO page description" }),
       state: f.json({ group: "Legacy" }),
       url: f.json({ group: "Legacy" }),
-    },
-  }),
-  page("scale-content-template", {
-    route: "/templates/*path",
-    allow: componentNames,
-    fields: {
-      author: f.ref("authors-list", { select: { name: true } }),
-      articleCardImage: f.image(),
-      configuration: f.json({ required: true }),
-      disableInterlinking: f.boolean({ help: "Prevents the interlinking service from adding links to this page" }),
-      cssCode: f.text({ group: "Legacy" }),
-      inputs: f.json({ group: "Legacy" }),
-      searchable: f.boolean({ group: "Legacy" }),
-      state: f.json({ group: "Legacy" }),
-      themeId: f.boolean({ group: "Legacy" }),
-      title: f.text({ group: "Legacy" }),
-      url: f.text({ group: "Legacy" }),
     },
   }),
   page("snapshot-guide-page", {

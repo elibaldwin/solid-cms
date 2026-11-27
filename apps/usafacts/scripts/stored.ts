@@ -2,15 +2,11 @@ import type { Block, Db } from "@cms/core";
 import { createPostgresDb } from "@cms/core/postgres";
 import config from "../cms.config";
 import { url } from "../cms.db";
-import { privatePageTypes } from "../src/scope";
 
 // Reads of the imported content for the measuring tools (SIDE-1, COVER-4). They only read: the connection is
 // read-only, so a mistake here can't change the owner's import.
 
-/** Page types with no public route (BASE-2). */
-export const EXCLUDED_PAGE_TYPES: readonly string[] = [...privatePageTypes];
-
-export const publicPageTypes = () => [...config.pages.keys()].filter((type) => !EXCLUDED_PAGE_TYPES.includes(type));
+export const publicPageTypes = () => [...config.pages.keys()];
 
 export const openReadOnly = (): Db => createPostgresDb(`${url}${url.includes("?") ? "&" : "?"}default_transaction_read_only=on`, { max: 2 });
 

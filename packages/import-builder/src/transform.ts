@@ -39,6 +39,8 @@ export interface TransformContext {
   available(id: string): boolean;
   /** Whether the export has the entry at all. One it has that isn't available yet is waited for, not lost. */
   exists(id: string): boolean;
+  /** MODEL-6: whether an entry is of a model the import discards, by its id or the model a reference names. */
+  discarded?(id: string, model?: string): boolean;
   /** MAP-7: the imported page at a path, and the model an entry is of, for links that should have been references. */
   pages?: { at(path: string): { id: string; model: string } | undefined; model(id: string): string | undefined };
   /** Builder asset ids that are library assets. */
@@ -92,12 +94,12 @@ export function firstPropOf(blocks: unknown, component: string | readonly string
 }
 
 /** The block tree without blocks of the given components, each said as it goes. */
-export function withoutBlocks(blocks: unknown, components: ReadonlySet<string>, said: (component: string, styled: boolean) => void): unknown {
+export function withoutBlocks(blocks: unknown, components: ReadonlySet<string>, said: (component: string, styled: boolean, id: string | undefined) => void): unknown {
   if (!Array.isArray(blocks)) return blocks;
   return blocks.flatMap((block) => {
     if (!isRecord(block)) return [block];
     if (typeof block.type === "string" && components.has(block.type)) {
-      said(block.type, isRecord(block.styles) && Object.keys(block.styles).length > 0);
+      said(block.type, isRecord(block.styles) && Object.keys(block.styles).length > 0, typeof block.id === "string" ? block.id : undefined);
       return [];
     }
     if (!isRecord(block.slots)) return [block];
@@ -193,6 +195,7 @@ export function makeConverter(ctx: TransformContext, scope: Scope) {
         pointer();
       }
       if (typeof id !== "string" || id === "") return undefined;
+      if (ctx.discarded?.(id, isReference(raw) && typeof raw.model === "string" ? raw.model : undefined)) return void ctx.notes.add("reference.discarded", "lossy", "references to entries of discarded models, dropped", at(path), where(path));
       const model = ctx.pages?.model(id);
       const targets = (field as unknown as { targets: readonly string[] }).targets;
       if (model && !targets.includes(ctx.mapping.models[model] ?? model)) return void ctx.notes.add("reference.wrong-type", "lossy", "references to an entry of a type the field doesn't take, left out", at(path), where(path));
@@ -430,12 +433,19 @@ export function transformEntry(model: BuilderModel, entry: BuilderEntry, ctx: Tr
     if (found !== undefined) data[name] = from.values?.[String(found)] ?? found;
   }
   if (lifted.size > 0) {
-    data.blocks = withoutBlocks(data.blocks, lifted, (component, styled) => {
-      ctx.notes.add(`lifted.${component}`, "folded", `${component} blocks, left out: their values are the page's fields`, entry.id);
+    data.blocks = withoutBlocks(data.blocks, lifted, (component, styled, id) => {
+      ctx.notes.add(`lifted.${component}`, "folded", `${component} blocks, left out: their values are the page's fields`, entry.id, id === undefined ? undefined : { entry: entry.id, path: id });
       if (styled) ctx.notes.add(`lifted.styles.${component}`, "lossy", `${component} blocks left out with stored styles`, entry.id);
     });
   }
   for (const key of PAGE_CODE) if (source[key] !== undefined && source[key] !== null && source[key] !== "" && !(key in def.fields)) ctx.notes.add("page-code.dropped", "lossy", "page-level code (CSS, scripts, requests, fonts), dropped", at(key), { entry: entry.id, path: key });
+  // MODEL-6: a reference to a discarded entry is dropped with the field that held it, and counted as such.
+  for (const key of Object.keys(source)) {
+    const raw = unwrap(source[key]);
+    if (used.has(key) || !isReference(raw) || typeof raw.id !== "string" || !ctx.discarded?.(raw.id, typeof raw.model === "string" ? raw.model : undefined)) continue;
+    used.add(key);
+    ctx.notes.add("reference.discarded", "lossy", "references to entries of discarded models, dropped", at(key), { entry: entry.id, path: key });
+  }
   for (const key of Object.keys(source)) if (!used.has(key) && !PAGE_CODE.includes(key) && source[key] !== undefined && source[key] !== null) ctx.notes.add(`field.dropped.${model.name}.${key}`, "legacy", `values of "${model.name}.${key}", which the schema doesn't keep`, entry.id, { entry: entry.id, path: key });
   if (entry.variations && Object.keys(entry.variations).length > 0) ctx.notes.add("variations.dropped", "lossy", "A/B variations, dropped (the default is imported)", entry.id);
   return {

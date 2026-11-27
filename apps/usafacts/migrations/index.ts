@@ -16,5 +16,7 @@ import m14 from "./0015_update_status";
 import m15 from "./0016_seo_fields";
 import m16 from "./0017_title_banner_fields";
 import m17 from "./0018_models_without_entries";
+import m18 from "./0019_scale_templates_discarded";
+import m19 from "./0020_ai_indicator_dropped";
 
-export default [m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15, m16, m17];
+export default [m0, m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12, m13, m14, m15, m16, m17, m18, m19];

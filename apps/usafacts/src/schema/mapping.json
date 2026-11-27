@@ -30,7 +30,6 @@
     "page": "page",
     "page-tags": "page-tags",
     "question": "question",
-    "scale-content-template": "scale-content-template",
     "search-examples": "search-examples",
     "search-experience-contact": "search-experience-contact",
     "snapshot-guide-page": "snapshot-guide-page",
@@ -155,11 +154,6 @@
     "RelatedPages": "RelatedPages",
     "RelatedPagesBrandArticles": "RelatedPagesBrandArticles",
     "RelatedPagesByCategory": "RelatedPagesByCategory",
-    "ScaleContentBigNumber": "ScaleContentBigNumber",
-    "ScaleContentBigNumberGroup": "ScaleContentBigNumberGroup",
-    "ScaleContentFlourishLive": "ScaleContentFlourishLive",
-    "ScaleContentTable": "ScaleContentTable",
-    "ScaleContentText": "ScaleContentText",
     "ScrollyTelling": "ScrollyTelling",
     "SearchCard": "SearchCard",
     "SectionIntro": "SectionIntro",
@@ -288,9 +282,6 @@
     "PersonalizationContainer": [
       "children"
     ],
-    "ScaleContentBigNumberGroup": [
-      "children"
-    ],
     "SymbolSkeleton": [
       "children"
     ],
@@ -353,15 +344,6 @@
     ],
     "page": [
       "state",
-      "url"
-    ],
-    "scale-content-template": [
-      "cssCode",
-      "inputs",
-      "searchable",
-      "state",
-      "themeId",
-      "title",
       "url"
     ],
     "snapshot-guide-page": [

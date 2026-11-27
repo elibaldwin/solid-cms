@@ -1,7 +1,6 @@
 import { defineConfig, region } from "@cms/core";
 import { colorAliases, components, highlightThemes, pages, remoteHosts, tokenAliases, tokens, types } from "./src/schema";
 import { siteFooter, siteHeader } from "./src/components/site";
-import { privatePageTypes } from "./src/scope";
 import { iconInput } from "./src/editor/icon-input";
 import { liveWrapperStyles } from "./src/design/wrapper";
 import { seo } from "@cms/seo";
@@ -13,7 +12,7 @@ export default defineConfig({
   // The header and footer are layout regions, each one component, first filled from the imported entries (SHELL-1).
   layout: { regions: { header: region({ label: "Site header", component: siteHeader }), footer: region({ label: "Site footer", component: siteFooter }) } },
   types,
-  pages: pages.map((def) => (privatePageTypes.has(def.name) ? { ...def, public: false as const } : def)),
+  pages,
   tokens,
   tokenAliases,
   // The body text is near-black: pasted text carries the darkest greys of its source, which are residue (RT-3). The

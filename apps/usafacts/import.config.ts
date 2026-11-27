@@ -41,6 +41,10 @@ export default {
     "page-tags": "nothing in live's source or its Builder plugin reads it; a page's tags come from its category",
     "insights-dashboard": "nothing in live's source or its Builder plugin names it",
   },
+  // MODEL-6: the scale process's templates, out of scope: discarded, and every reference to one dropped.
+  discard: {
+    "scale-content-template": "the scale process's templates, which only its own editor preview drew; the owner discards them for now",
+  },
   // MODEL-4: the header and footer models fill the layout's regions, as their one entry each has them (SHELL-1).
   regions: {
     header: {

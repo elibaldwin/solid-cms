@@ -8,7 +8,6 @@ import { join, resolve } from "node:path";
 import config from "../cms.config";
 import { url } from "../cms.db";
 import { placeholders } from "../src/placeholder";
-import { isExcludedComponent, privatePageTypes } from "../src/scope";
 import { coverage, type StoredPage } from "./coverage-count";
 
 const app = resolve(import.meta.dir, "..");
@@ -16,7 +15,7 @@ const table = (type: string) => `"cms_t_${type.replace(/[A-Z]/g, (letter) => `_$
 const components = new Set(config.components.keys());
 const undrawn = (name: string) => {
   const def = config.components.get(name);
-  return def !== undefined && placeholders.has(def.impl as object) && !isExcludedComponent(name);
+  return def !== undefined && placeholders.has(def.impl as object);
 };
 
 const db = createPostgresDb(process.env.DATABASE_URL ?? url, { max: 2 });
@@ -34,7 +33,6 @@ try {
   const fragments = new Map((await read(FRAGMENT_TYPE)).map((page) => [page.id, page]));
   const types: Record<string, ReturnType<typeof coverage>> = {};
   for (const def of config.pages.values()) {
-    if (privatePageTypes.has(def.name)) continue;
     types[def.name] = coverage(await read(def.name), fragments, undrawn);
   }
   const all = Object.values(types).reduce((sum, each) => ({ pages: sum.pages + each.pages, drawn: sum.drawn + each.drawn }), { pages: 0, drawn: 0 });
@@ -46,7 +44,7 @@ try {
     }
   const pct = (drawn: number, pages: number) => (pages === 0 ? "–" : `${((100 * drawn) / pages).toFixed(1)}%`);
   const lines = [
-    `Coverage on ${new Date().toISOString().slice(0, 10)}: ${all.drawn.toLocaleString("en-US")} of ${all.pages.toLocaleString("en-US")} published pages fully drawn (${pct(all.drawn, all.pages)}). ${[...privatePageTypes].join(", ")} excluded (BASE-2).`,
+    `Coverage on ${new Date().toISOString().slice(0, 10)}: ${all.drawn.toLocaleString("en-US")} of ${all.pages.toLocaleString("en-US")} published pages fully drawn (${pct(all.drawn, all.pages)}).`,
     "",
     "| Page type | Published | Fully drawn | | Top blockers (pages; pages it alone blocks) |",
     "|---|--:|--:|--:|---|",

@@ -3066,59 +3066,6 @@ export const imported = [
       }),
     },
   }),
-  component(placeholder("Scale Big Number", []), {
-    name: "ScaleContentBigNumber",
-    label: "Scale Big Number",
-    mode: "static",
-    group: "Imported",
-    props: {
-      configuration: f.json(),
-    },
-  }),
-  component(placeholder("Scale Big Number Group", ["children"]), {
-    name: "ScaleContentBigNumberGroup",
-    label: "Scale Big Number Group",
-    mode: "static",
-    group: "Imported",
-    props: {},
-    slots: { children: {} },
-  }),
-  component(placeholder("Scale Flourish Live", []), {
-    name: "ScaleContentFlourishLive",
-    label: "Scale Flourish Live",
-    mode: "static",
-    group: "Imported",
-    props: {
-      configuration: f.json(),
-      PCMEntry: f.array(
-        f.object({
-          CTAButtonLabel: f.text(),
-          prompt: f.text({
-            help: "The full question string sent to PCM on click. It is structured in a templated way to indicate what we will need to query the user for. For example [state] or [county] can be added in brackets",
-          }),
-        }),
-        { help: "Include a PCM entry point on this chart.", group: "Advanced" },
-      ),
-    },
-  }),
-  component(placeholder("Scale Table", []), {
-    name: "ScaleContentTable",
-    label: "Scale Table",
-    mode: "static",
-    group: "Imported",
-    props: {
-      configuration: f.json(),
-    },
-  }),
-  component(placeholder("Scale Text", []), {
-    name: "ScaleContentText",
-    label: "Scale Text",
-    mode: "static",
-    group: "Imported",
-    props: {
-      configuration: f.json(),
-    },
-  }),
   component(islands.ScrollyTelling, {
     name: "ScrollyTelling",
     label: "Scrolly Telling",
@@ -3872,14 +3819,6 @@ export const imported = [
     group: "Not registered",
     props: {},
     slots: { children: {} },
-  }),
-  component(placeholder("ScaleContentAiIndicatorButton", []), {
-    name: "ScaleContentAiIndicatorButton",
-    mode: "static",
-    group: "Not registered",
-    props: {
-      displayButton: f.boolean(),
-    },
   }),
   component(deferred(() => import("../components/parts/WideCalloutCard")), {
     name: "Wide Callout Card",
