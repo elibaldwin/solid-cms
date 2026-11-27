@@ -56,7 +56,7 @@ test.describe("fragments in the editor", () => {
     const frame = await openEditor(page, LAB, { fresh: true });
     // One row for the instance, named after its fragment. What is inside it is not the page's.
     await expect(outlineRow(page, "Lab note Fragment")).toBeVisible();
-    await expect(outline(page).getByRole("treeitem")).toHaveCount(9);
+    await expect(outline(page).getByRole("treeitem")).toHaveCount(8);
 
     // A click anywhere inside it on the canvas selects the instance, which is outlined and labelled as a fragment.
     await frame.getByRole("heading", { name: "This page's note" }).click();
@@ -75,7 +75,7 @@ test.describe("fragments in the editor", () => {
     // Adding one places an instance after the selection, drawn with the fragment's blocks.
     await insert.getByRole("button", { name: "Add fragment Lab card" }).click();
     await showOutline(page);
-    await expect(outline(page).getByRole("treeitem")).toHaveText([/Hero/, /Lab card\s*Fragment/, /Lab note\s*Fragment/, /Section/, /Children/, /Rich text/, /Rich text/, /Grid/, /Cells/, /Product card/]);
+    await expect(outline(page).getByRole("treeitem")).toHaveText([/Hero/, /Lab card\s*Fragment/, /Lab note\s*Fragment/, /Section/, /Rich text/, /Rich text/, /Grid/, /Cells/, /Product card/]);
     await expect(outlineRow(page, "Lab card Fragment")).toHaveAttribute("aria-selected", "true");
     await expect(frame.locator("main > article").getByRole("heading", { name: "Mug" })).toBeVisible();
     await saved(page);
@@ -123,7 +123,7 @@ test.describe("fragments in the editor", () => {
     await page.getByRole("button", { name: "Detach" }).click();
     // The fragment's blocks are the page's own now: a section holding text and a button, selected.
     await expect(outlineRow(page, "Lab note Fragment")).toHaveCount(0);
-    await expect(outline(page).getByRole("treeitem")).toHaveText([/Hero/, /Section/, /Children/, /Rich text/, /Button/, /Section/, /Children/, /Rich text/, /Rich text/, /Grid/, /Cells/, /Product card/]);
+    await expect(outline(page).getByRole("treeitem")).toHaveText([/Hero/, /Section/, /Rich text/, /Button/, /Section/, /Rich text/, /Rich text/, /Grid/, /Cells/, /Product card/]);
     await expect(outline(page).getByRole("treeitem", { selected: true })).toHaveText(/Section/);
     // The page looks the same, once the blocks' own references have been read: the instance's heading went with them, not the fragment's.
     await expect.poll(() => frame.locator("main").innerHTML()).toBe(before);
@@ -133,7 +133,7 @@ test.describe("fragments in the editor", () => {
     await page.getByRole("button", { name: "Undo" }).click();
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(outlineRow(page, "Lab note Fragment")).toBeVisible();
-    await expect(outline(page).getByRole("treeitem")).toHaveCount(9);
+    await expect(outline(page).getByRole("treeitem")).toHaveCount(8);
     await expect.poll(() => frame.locator("main").innerHTML()).toBe(before);
   });
 
@@ -234,7 +234,7 @@ test.describe("fragments in the editor", () => {
     await expect(page.getByRole("heading", { name: "Lab note", level: 1 })).toBeVisible();
 
     // The outline is the fragment's now; the canvas is still the page, with the instance inside a frame of its own.
-    await expect(outline(page).getByRole("treeitem")).toHaveText([/Section/, /Children/, /Rich text/, /Button/]);
+    await expect(outline(page).getByRole("treeitem")).toHaveText([/Section/, /Rich text/, /Button/]);
     const inPlace = page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
     await expect(inPlace.getByRole("heading", { name: "Fragment lab" })).toBeVisible();
     await expect(inPlace.locator('[data-cms-overlay] [data-cms-overlay-label="fragment"]')).toHaveText("Fragment: Lab note");

@@ -35,7 +35,7 @@ test("PLAT-6: a page is made from a type and a template, at an address that foll
 
   // It opens in the editor with the template's blocks, each its own to change.
   await expect(page).toHaveURL(/\/admin\/pages\/[\w-]{8,}(\?|$)/);
-  await expect(outline(page).getByRole("treeitem")).toHaveText([/Hero/, /Section/, /Children/, /Rich text/, /Newsletter/]);
+  await expect(outline(page).getByRole("treeitem")).toHaveText([/Hero/, /Section/, /Rich text/, /Newsletter/]);
   const frame = page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
   await expect(frame.getByRole("heading", { level: 1 })).toHaveText("A new campaign");
   await expect(page.locator(".cms-publication")).toHaveText("Draft");

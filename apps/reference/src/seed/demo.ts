@@ -420,4 +420,15 @@ export async function seedDemo(cms: Cms, assets: AssetLibrary): Promise<void> {
       { id: "fraglabgrid", type: "Grid", props: { columns: 2 }, slots: { cells: [{ id: "fraglabcell", type: "ProductCard", props: { product: "prod-cap" } }] } },
     ],
   });
+  // For the outline's tests alone (OUTLINE-1 to OUTLINE-4), last for the same reason.
+  await put("landingPage", "page-outline-lab", {
+    title: "Outline lab",
+    path: "/outline-lab",
+    blocks: [
+      { id: "outlinefull", type: "Section", props: { heading: "Full" }, slots: { children: [{ id: "outlinetext", type: "RichText", props: { body: text("Inside.") } }] } },
+      { id: "outlineempty", type: "Section", props: { heading: "Empty" }, slots: { children: [] } },
+      { id: "outlinestats", type: "StatList", props: {}, slots: { stats: [{ id: "outlinestat", type: "Stat", props: { label: "Kept", value: "1" } }] } },
+      { id: "outlinebutton", type: "Button", props: { label: "Loose", to: { type: "internal", ref: "page-about" } } },
+    ],
+  });
 }

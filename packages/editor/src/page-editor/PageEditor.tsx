@@ -22,6 +22,7 @@ import { Canvas } from "./Canvas";
 import { blockMenu, pageCommands, pageMenu, type PageActions } from "./commands";
 import { CreateFragmentDialog, FragmentBanner } from "./FragmentPanel";
 import { InsertPanel } from "./InsertPanel";
+import { loneSlot } from "./slots";
 import { Inspector, type InspectorTab } from "./Inspector";
 import { Outline, RegionRow } from "./Outline";
 import { connectPreview } from "./preview";
@@ -436,6 +437,7 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
     dispatch: (op) => session.dispatch(op),
   };
   const targetLabel = () => {
+    if (state.target && loneSlot(env.config, blockType(state.target.parent)) === state.target.slot) return `inside ${blockLabel(state.target.parent)}`;
     if (state.target) return `into ${blockLabel(state.target.parent)} ${slotLabel(state.target.slot).toLowerCase()}`;
     return state.selected ? `after ${blockLabel(state.selected)}` : "at the end of the page";
   };

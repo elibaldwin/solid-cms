@@ -1,4 +1,4 @@
-import { FRAGMENT, fragmentIdOf, type Block, type CmsConfig, type RegionDef } from "@cms/core";
+import { FRAGMENT, findBlock, fragmentIdOf, type Block, type CmsConfig, type RegionDef } from "@cms/core";
 import { Badge, ContextMenu, Icon, Tree, type MenuItem, type TreeNode } from "@cms/ui";
 import { Component, Lock, Rows3 } from "@cms/ui/icons";
 import { Show } from "solid-js";
@@ -6,14 +6,20 @@ import { componentIcon } from "../shell/icons";
 import { startDrag } from "./drag";
 import { componentLabel, slotLabel } from "../shell/labels";
 import type { Session } from "./session";
+import { loneSlot } from "./slots";
 
 const slotKey = (block: string, slot: string) => `${block}/${slot}`;
 
-/** The page's blocks as a tree. A block's slots are rows of their own: selecting one makes it the place new blocks go. */
+/**
+ * The page's blocks as a tree. A block's named slots are rows of their own: selecting one makes it the place new blocks
+ * go. A block whose one slot is `children` holds its blocks directly, and an "Empty" row while it has none (OUTLINE-1, -3).
+ */
 export function Outline(props: { config: CmsConfig; blocks: readonly Block[]; session: Session; frame: () => HTMLIFrameElement | undefined; menu: () => MenuItem[] }) {
   const state = () => props.session.state;
   // Each block's component, kept as the tree is built, for the drag that starts on its row.
   const types = new Map<string, string>();
+  // The lone slot of each block that has one, by block: a drop on the middle of its row goes inside (OUTLINE-2).
+  const insides = new Map<string, string>();
   const nodes = (blocks: readonly Block[]): TreeNode[] =>
     blocks.map((block) => {
       types.set(block.id, block.type);
@@ -26,7 +32,17 @@ export function Outline(props: { config: CmsConfig; blocks: readonly Block[]; se
         label,
         ...(fragment === undefined ? {} : { detail: "Fragment" }),
         icon: fragment === undefined ? componentIcon(props.config, block.type) : Component,
-        children: Object.keys(def?.slots ?? {}).map((slot) => ({
+        children: slotRows(block, label, fragment === undefined ? loneSlot(props.config, block.type) : undefined, Object.keys(def?.slots ?? {})),
+      };
+    });
+  const slotRows = (block: Block, label: string, lone: string | undefined, slots: readonly string[]): TreeNode[] => {
+    if (lone) {
+      insides.set(block.id, slotKey(block.id, lone));
+      const inner = block.slots?.[lone] ?? [];
+      if (inner.length > 0) return nodes(inner);
+      return [{ id: slotKey(block.id, lone), label: "Empty", name: `${label}, empty`, group: true }];
+    }
+    return slots.map((slot) => ({
           id: slotKey(block.id, slot),
           label: slotLabel(slot),
           // Said in full for assistive tech: which block's slot this is.
@@ -34,12 +50,15 @@ export function Outline(props: { config: CmsConfig; blocks: readonly Block[]; se
           icon: Rows3,
           group: true,
           children: nodes(block.slots?.[slot] ?? []),
-        })),
-      };
-    });
+        }));
+  };
   const selected = () => {
     const target = state().target;
-    return target ? slotKey(target.parent, target.slot) : state().selected;
+    if (!target) return state().selected;
+    // A lone slot that holds blocks has no row: its block's row stands for it.
+    const parent = findBlock(props.blocks, target.parent);
+    const lone = loneSlot(props.config, parent?.type) === target.slot && (parent?.slots?.[target.slot]?.length ?? 0) > 0;
+    return lone ? target.parent : slotKey(target.parent, target.slot);
   };
   const dropMark = (key: string) => {
     const drop = state().outlineDrop;
@@ -66,6 +85,7 @@ export function Outline(props: { config: CmsConfig; blocks: readonly Block[]; se
             ? { "data-outline-slot": node.id, "data-drop": dropMark(node.id) }
             : {
                 "data-outline-block": node.id,
+                "data-outline-inside": insides.get(node.id),
                 "data-drop": dropMark(node.id),
                 "data-fragment": types.get(node.id) === FRAGMENT ? "" : undefined,
                 onPointerDown: (event: PointerEvent) => drag(node.id)(event),

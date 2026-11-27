@@ -4,7 +4,10 @@ import type { Session } from "./session";
 
 const THRESHOLD = 5;
 
-/** The outline position under a point: before or after a block's row, or into a slot's label. */
+/**
+ * The outline position under a point: before or after a block's row, or into a slot's label. A block whose one slot
+ * has no row of its own takes a drop on the middle half of its row, at the end of that slot (OUTLINE-2).
+ */
 function outlineTargetAt(session: Session, x: number, y: number, dragged: Dragged): (Position & { ok: boolean }) | null {
   const row = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-outline-block], [data-outline-slot]");
   if (!row) return null;
@@ -16,6 +19,17 @@ function outlineTargetAt(session: Session, x: number, y: number, dragged: Dragge
     return { parent, slot, index: session.slotLength(parent, slot), ok };
   }
   const id = row.dataset.outlineBlock!;
+  const inside = row.dataset.outlineInside;
+  if (inside && dragged.id !== id) {
+    const box = row.getBoundingClientRect();
+    const share = (y - box.top) / box.height;
+    if (share > 0.25 && share < 0.75) {
+      const [parent = "", slot = ""] = inside.split("/");
+      const ok = session.accepts(dragged, { parent, slot });
+      session.setOutlineDrop({ key: id, where: "inside", ok });
+      return { parent, slot, index: session.slotLength(parent, slot), ok };
+    }
+  }
   const at = session.locate(id);
   if (!at) return null;
   const rect = row.getBoundingClientRect();

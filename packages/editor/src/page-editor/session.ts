@@ -399,6 +399,12 @@ export function createSession(
     select,
     selectedBlock: () => (state.selected ? findBlock(blocks(), state.selected) : undefined),
 
+    /** Back to adding after the selection. */
+    clearTarget(): void {
+      setState((draft) => {
+        draft.target = null;
+      });
+    },
     setTarget(parent: string, slot: string): void {
       setState((draft) => {
         draft.target = { parent, slot };

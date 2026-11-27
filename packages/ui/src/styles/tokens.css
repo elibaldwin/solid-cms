@@ -147,7 +147,7 @@
   --cms-content-max: 960px;
   --cms-form-max: 640px;
   --cms-color-area-h: 140px;
-  --cms-tree-indent: 16px;
+  --cms-tree-indent: 12px;
   --cms-handle: 6px;
 
   /* Type: 13px UI text on a 20px line. */

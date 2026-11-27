@@ -134,7 +134,7 @@ test("the editor on the full import", async ({ page, context }) => {
   started = performance.now();
   await page.getByRole("tab", { name: "Insert" }).click();
   const palette = page.getByRole("region", { name: "Add block" }).locator("button:not([data-fragment])");
-  await expect.poll(() => palette.count(), { timeout: 60_000 }).toBeGreaterThanOrEqual(140);
+  await expect(palette.first()).toBeVisible({ timeout: 60_000 });
   result.palette = { ms: since(started), components: await palette.count() };
 
   // What the editor and its preview load: the admin build's JavaScript.

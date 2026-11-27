@@ -54,8 +54,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
   - The M48 save's few falls against M47, all from carousel timing or about a point.
 - **Waiting on you from before:**
   - The topic page's "More topics" sheet, not built.
-  - Your dev server on :4600 needs a restart to show tonight's component changes (an answer page's closing Spacer, the video series' heading); a CSS edit needs none.
-  - The import that resets the shared database waits for you. Until it runs, the shared pages keep the lost bold (6a46748) and lack c9d2dc6's large paragraphs.
+  - Done overnight, from the peer session: the shared database was imported again (`import:full --reset`, 55,971 of 55,971, every type's count unchanged), which brings the bold kept by 6a46748 and c9d2dc6's large paragraphs, and the dev server on :4600 was restarted on it.
 
 0. M48's end (2026-11-27): GRID-1 to GRID-6, SHARE-1 to SHARE-6, MODEL-1 to MODEL-6, ANIM-5, REDIR-8, PROSE-1 to PROSE-5, FID-19, FID-20 and FID-21 are done (FINDINGS' "v8 — M48"). The M48 save (`.data/fidelity/saved/M48.json`, a full run with shots, 908 s): All at 1280 99.9 / 97 / 99.2 / 95.2 / 99.1 (type / color / layout / presence / interaction), at 390 99.9 / 97.2 / 99.2 / 95. Meeting FID-10: 98 of 130 at 1280 and 103 at 390. Blocks placed differently in their parent: 191 on 49 pages, 0 with no cause written, 30 not looked into (v8.38's rules: a step under 8 px isn't listed). Next: `verify`, from the peer session; then the side-by-side (MATCH-7) and v8's wrap-up notes.
 1. M45 (2026-11-25): FID-9, FID-14, FID-15 and FID-16 are done. MATCH-8 is done for what M45 asks: the header's states (its search comes with SEARCH-3 in M46) and every state of a component on 1,000 pages or more, each with a browser test for its closing. "Controls with no state" is empty. The M45 save (`.data/fidelity/saved/M45.json`, 964 s with 4 workers) has All at 1280 96.1 / 97.2 / 95.7 / 91.5 / 93.4 (type / color / layout / presence / interaction) and at 390 95.6 / 97.3 / 96.1 / 90.4. Meeting FID-10: 52 of 125 at 1280 and 60 at 390 (40 and 48 at M45's start). `verify` passes alone in 201 s.
@@ -136,7 +135,9 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 ## Open
 
 v9 (docs/REQUIREMENTS-v9.md), started 2026-11-27 on the owner's word, once v8's verify passed. Nothing is built yet:
-- OUTLINE-1, OUTLINE-2, OUTLINE-3, OUTLINE-4, INSERT-1, INSERT-2, INSERT-4, INSERT-5: v9, M49, the page editor's outline and Insert panel; not started.
+- M49 (v9), the page editor's outline and Insert panel. Before its first commit, from 0116b84 on the new import: the quick full run (124 of 124, 342 s), and AUTHOR-2's reading, the largest answer page ready in 858 ms at the median of three (657 to 864; the article 241, the basic page 253), with 45 outline rows. v7's 499 ms was on the import before M48.
+- OUTLINE-1 to OUTLINE-4 (v9), done: a component whose only slot is `children` shows its blocks one level in, with no row for the slot; named slots keep their rows. A drop on the middle half of such a component's row goes inside it, at the end, and with it selected the Insert panel offers After or Inside and says which it will do. An empty one shows a muted "Empty" row that takes a drop or an insert. The outline's indent is 12 px, from 16.
+- INSERT-1, INSERT-2, INSERT-4, INSERT-5: v9, M49; not started.
 - GROUP-1, GROUP-2, GROUP-3, FILTER-1, FILTER-2, FILTER-3, FILTER-4, FILTER-5, FILTER-6, FILTER-7, FILTER-8, URL-1, URL-2, URL-3, URL-4: v9, M50, grouped navigation, filters, the view in the address; not started.
 - REF-1, REF-2, REF-3, REF-4, USED-1, USED-2, USED-3: v9, M51, what refers to what; not started.
 - FIELD-1, FIELD-2, FIELD-3, FIELD-4, FIELD-5, FIELD-6, FIELD-7, BULK-1, BULK-2, BULK-3: v9, M52, field editors and bulk delete; not started.

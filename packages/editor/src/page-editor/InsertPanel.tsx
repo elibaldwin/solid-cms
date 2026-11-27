@@ -1,11 +1,12 @@
 import { FRAGMENT, FRAGMENT_TYPE, regionOfFragment, type CmsConfig } from "@cms/core";
-import { EmptyState, Icon, Input, type IconNode } from "@cms/ui";
+import { EmptyState, Icon, Input, SegmentedControl, type IconNode } from "@cms/ui";
 import { Component, Search } from "@cms/ui/icons";
 import { componentIcon } from "../shell/icons";
 import { For, Show, createMemo, createSignal } from "solid-js";
 import { startDrag } from "./drag";
 import { componentLabel } from "../shell/labels";
 import type { Session } from "./session";
+import { loneSlot } from "./slots";
 
 const DEFAULT_GROUP = "Components";
 
@@ -33,6 +34,19 @@ export function InsertPanel(props: { config: CmsConfig; session: Session; frame:
     const typed = search().trim().toLowerCase();
     return props.session.addableFragments().filter((fragment) => !typed || fragment.name.toLowerCase().includes(typed));
   });
+  // A selected block whose one slot has no row in the outline: the panel offers to add inside it as well as after it (OUTLINE-2).
+  const holder = createMemo(() => {
+    const selected = props.session.state.selected;
+    if (!selected || props.session.state.also.length > 0) return undefined;
+    const slot = loneSlot(props.config, props.session.pathTo(selected).at(-1)?.type);
+    return slot ? { block: selected, slot } : undefined;
+  });
+  const where = () => {
+    const target = props.session.state.target;
+    const at = holder();
+    if (!target) return "after";
+    return at && target.parent === at.block && target.slot === at.slot ? "inside" : undefined;
+  };
   const nothing = () => groups().length === 0 && fragments().length === 0;
   // The layout regions' fragments are never content to place (LAYOUT-1).
   const placeable = () => props.session.state.library.filter((fragment) => !regionOfFragment(props.config, fragment.id)).length;
@@ -44,6 +58,25 @@ export function InsertPanel(props: { config: CmsConfig; session: Session; frame:
         <p class="cms-insert-target cms-muted">
           Adds <strong>{props.target}</strong>
         </p>
+        <Show when={holder() && where()}>
+          {(chosen) => (
+            <SegmentedControl
+              size="sm"
+              fill
+              label="Where to add"
+              value={chosen()}
+              onChange={(value) => {
+                const at = holder();
+                if (value === "inside" && at) props.session.setTarget(at.block, at.slot);
+                else props.session.clearTarget();
+              }}
+              options={[
+                { value: "after", label: "After" },
+                { value: "inside", label: "Inside" },
+              ]}
+            />
+          )}
+        </Show>
       </div>
       <div class="cms-insert-body">
         <Show when={nothing()}>
