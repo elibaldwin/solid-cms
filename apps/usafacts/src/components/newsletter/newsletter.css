@@ -159,6 +159,13 @@
     max-width: 14.375rem;
   }
 }
+/* Live's collapsed ask is "md:my-dXL" (inline-newsletter-collapsed.tsx); in an article the block step below it wins
+   (article.css), the space above stays. */
+@media (--breakpoint-md) {
+  .uf-nl-aside-spaced {
+    margin-block: var(--spacing-dXL);
+  }
+}
 
 /* Collapsed (inline-newsletter-collapsed-trigger.tsx): the pink letter, then the line in bold body-lg with its arrow,
    stacked on a phone and in a row from md. "clear" keeps the arrow after the words and turns them magenta under the

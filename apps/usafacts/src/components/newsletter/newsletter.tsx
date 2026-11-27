@@ -139,9 +139,9 @@ export function InlineView(props: { title: Shown; description: Shown; id?: strin
 }
 
 /** The aside: the same ask, narrow, for the column beside an article's text. */
-export function AsideView(props: { title: Shown; description: Shown; id?: string; class?: string }) {
+export function AsideView(props: { title: Shown; description: Shown; id?: string; class?: string; spaced?: boolean }) {
   return (
-    <aside id={props.id} class={["uf-nl-aside", props.class]}>
+    <aside id={props.id} class={["uf-nl-aside", { "uf-nl-aside-spaced": props.spaced }, props.class]}>
       <div class="uf-nl-text">
         <Title class="uf-nl-title headlines-md" shown={props.title} badge />
         <Line class="uf-nl-description body-sm" shown={props.description} />

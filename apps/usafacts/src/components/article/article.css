@@ -65,15 +65,43 @@
   border: 1px solid var(--color-hairline-on-grey);
 }
 
-/* The body: each block a step from the next, and rich text in the article's measure and spacing. */
+/*
+ * The body (FID-20), as live's (article.module.css): each block, the last too, keeps a step below it, over a bottom
+ * margin the block stores (its own class); a stored top margin stays. A standard article's blocks are a column (live's
+ * builder blocks are a flex column), so the steps don't fold into the margins around them. The related pages follow
+ * the last block's step: in a wide article they are a grid item of their own, XS below it and 40 px from md
+ * (client-page.tsx).
+ */
 .uf-article-body {
   min-width: 0;
 }
-.uf-article-body > * + * {
+.uf-article[data-variant="standard"] .uf-article-body {
+  display: flex;
+  flex-direction: column;
+}
+.uf-article .uf-article-body > :not(.uf-article-related) {
+  margin-bottom: var(--spacing-mXL);
+}
+.uf-article[data-variant="wide"] .uf-article-body > .uf-article-related {
+  margin-top: var(--spacing-XS);
+}
+@media (--breakpoint-md) {
+  .uf-article[data-variant="wide"] .uf-article-body > .uf-article-related {
+    margin-top: calc(var(--spacing-M) + var(--spacing-base-L));
+  }
+}
+@media (--breakpoint-lg) {
+  .uf-article .uf-article-body > :not(.uf-article-related) {
+    margin-bottom: var(--spacing-dXL);
+  }
+}
+/* In a wide article, a block in the body's columns after a chart in full columns (any but a full page one) keeps the
+   step above it too (article.module.css). */
+.uf-article[data-variant="wide"] .uf-article-body > .uf-chart:not(.uf-icw, [data-width^="full"]) + :not(.uf-chart, .uf-quote, .uf-card-lockup-block, .uf-nl-inline, aside, .uf-article-related) {
   margin-top: var(--spacing-mXL);
 }
 @media (--breakpoint-lg) {
-  .uf-article-body > * + * {
+  .uf-article[data-variant="wide"] .uf-article-body > .uf-chart:not(.uf-icw, [data-width^="full"]) + :not(.uf-chart, .uf-quote, .uf-card-lockup-block, .uf-nl-inline, aside, .uf-article-related) {
     margin-top: var(--spacing-dXL);
   }
 }

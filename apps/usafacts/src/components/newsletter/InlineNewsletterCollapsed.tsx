@@ -35,6 +35,7 @@ export default function InlineNewsletterCollapsed(props: {
       <AsideView
         id={props.id}
         class={props.class}
+        spaced
         title={shown(list()?.title, "title", props.title, DEFAULT_TITLE)}
         description={shown(list()?.description, "description", props.description, DEFAULT_DESCRIPTION)}
       />

@@ -84,14 +84,18 @@ export function spillLines(results: readonly PageResult[]): { summary: string; l
 export function offsetLines(results: readonly PageResult[]): { summary: string; lines: string[] } {
   const found = results.flatMap((result) => (result.score.offsets ?? []).map((offset) => ({ ...offset, path: result.path, width: result.width })));
   const pages = new Set(found.map((offset) => offset.path));
-  const summary = `Blocks placed differently in their parent: ${found.length} on ${pages.size} pages.`;
+  const causeFor = (offset: (typeof found)[number]) => causeOf({ component: offset.component, kind: "offset", at: `in ${offset.parent} after ${offset.after ?? "–"}`, path: offset.path });
+  const uncaused = found.filter((offset) => !causeFor(offset));
+  const summary = `Blocks placed differently in their parent: ${found.length} on ${pages.size} pages, ${uncaused.length} with no cause written.`;
   const shown = [...found].sort((a, b) => Math.abs(b.top) + Math.abs(b.left) - (Math.abs(a.top) + Math.abs(a.left))).slice(0, 300);
   const lines = [
     "## Blocks placed differently in their parent (reported, not scored)",
     "",
-    "A block both sides have, against the nearest block above it that both have: how much lower (top) and further right (left) it starts here than live's. Only where the difference starts is listed, not each sibling a taller block pushes down by the same amount. The largest 300.",
+    "A block both sides have, against the nearest block above it that both have (\"page\": the blocks at the top level, against the first of them): how much lower (top) and further right (left) it starts here than live's. Only where the difference starts is listed, not each sibling a taller block pushes down by the same amount. Each shows the cause written for it (causes.ts, FID-20). The largest 300.",
     "",
-    ...(shown.length ? ["| Page | Width | Component | In | After | Top | Left |", "|---|--:|---|---|---|--:|--:|", ...shown.map((offset) => `| ${offset.path} | ${offset.width} | ${offset.component} | ${offset.parent} | ${offset.after ?? "–"} | ${offset.top} px | ${offset.left} px |`)] : ["None."]),
+    ...(shown.length ? ["| Page | Width | Component | In | After | Top | Left | Cause |", "|---|--:|---|---|---|--:|--:|---|", ...shown.map((offset) => `| ${offset.path} | ${offset.width} | ${offset.component} | ${offset.parent} | ${offset.after ?? "–"} | ${offset.top} px | ${offset.left} px | ${causeFor(offset) ?? "**none**"} |`)] : ["None."]),
+    "",
+    `Blocks placed differently with no cause written: ${uncaused.length}.`,
     "",
   ];
   return { summary, lines };
