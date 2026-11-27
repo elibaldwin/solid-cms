@@ -182,6 +182,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0174 — An article's spacing, and the between-blocks list worked to its end](#0174--an-articles-spacing-and-the-between-blocks-list-worked-to-its-end) | active. 2026-11-27 |
 | [0175 — The space between a page's blocks and its shell](#0175--the-space-between-a-pages-blocks-and-its-shell) | active. 2026-11-27 |
 | [0176 — The outline without a lone slot's row, and the Insert panel's groups](#0176--the-outline-without-a-lone-slots-row-and-the-insert-panels-groups) | active. 2026-11-27 |
+| [0177 — Lists filtered on the server, one list for pages and types, and the view in the address](#0177--lists-filtered-on-the-server-one-list-for-pages-and-types-and-the-view-in-the-address) | active. 2026-11-27 |
 
 <!-- /index -->
 
@@ -2382,3 +2383,16 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
   - Fragments are a section of their own under the groups, folded to start. Every content fragment is listed: one that can't go at the insertion point is dimmed, isn't added on a click, and gives the reason on hover and to assistive tech. It can still be dragged to where it fits.
   - The css.gg → Lucide table belongs to the Builder importer (`CSS_GG_ICONS`), and the generator writes each component's icon from it with an explicit import. usafacts records the css.gg name live gave each component (src/schema/icons.ts) and imports only the icons it uses, so the config bundle doesn't carry all of Lucide.
 - **Consequences:** usafacts' insert groups follow live's builder-registry.ts as it is: a menu name no component has shows nothing, as on live. The components' declared groups agree with the panel's, so no migration was needed.
+
+## 0177 — Lists filtered on the server, one list for pages and types, and the view in the address
+
+**Status:** active. 2026-11-27.
+
+- **Context:** v9's M50 (GROUP-1 to GROUP-3, FILTER-1 to FILTER-8, URL-1 to URL-4). usafacts has 22 types in one flat navigation, 36,148 answer pages behind a search box, and two list components (pages and types) with different tools. A list's state lived in the component, so Back lost it.
+- **Decision:**
+  - A type's `group` is code, beside its definition, and `editor.typeGroups` orders the groups. A listed group no type declares is a config error. The frame the host draws before the editor loads hides the folded groups from the stored copy of the preference, so nothing jumps.
+  - The filter is data (`Filter`: all of or any of, items that are conditions or one level of groups) in core, with the columns a list offers (`listColumns`): the fields every listed type has with the same storage, plus status, last changed, published on, and for pages the page type. Core's `browse` compiles it to SQL per column kind, unions the type tables for pages, and counts, sorts and pages after the filter. It orders and pages by id first and reads the shown values for that page alone. Under `as(user)` it applies the same read rules as `find`.
+  - One list component, `EntryList`, serves pages (tree order by default, the page-type dropdown as a `$type` condition) and every type. The view is read from the query string, and every change writes it: a click is a history entry, and typing replaces the current one. Handlers read `location.search` rather than the view's memo, which can hold the old value during a transition. The last view of each list is remembered for the crumb and the back links (URL-4).
+  - The address format is `f=column.op:value` per condition, `match=any`, groups as `any(…;…)`, `sort=field[.desc]`, `page` and `cols`, with only `% , ; ( )` escaped. Decoding checks every column, comparison and value against today's columns, drops what fails and names it.
+  - System 11 adds `pg_trgm` and a GIN trigram index on every page type's title and path. Without them a "contains" on the answer pages took four to five times an unfiltered page; with them it takes under twice (FILTER-7).
+- **Consequences:** PageList and ContentList are gone, and with them their own search and paging code. A database on system 10 needs the generated migration, which every app has. PGlite loads pg_trgm for the tests that run on it. A field only some page types have can't be filtered in the page list, only in its own type's list.
