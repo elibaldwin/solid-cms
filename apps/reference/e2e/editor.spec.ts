@@ -252,7 +252,7 @@ test.describe("editing the sandbox page", () => {
     const product = panel.getByRole("group", { name: "Product" });
     await expect(product).toContainText("Tote");
     await product.getByRole("button", { name: "Change…" }).click();
-    // A product card's picker starts with its candidates drawn as cards (FIELD-5); the list is the other view.
+    // A product card's picker starts with its candidates drawn as cards (INPUT-5); the list is the other view.
     await product.getByRole("radio", { name: "As a list" }).click();
     await product.getByRole("searchbox").fill("mu");
     const results = product.getByRole("listbox", { name: "Results" });

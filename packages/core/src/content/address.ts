@@ -18,7 +18,7 @@ function sitePath(path: string, rule: Required<SiteRule>): string {
 }
 
 /**
- * An address as an editor means it (FIELD-7): spaces trimmed, `https://` before a bare host, an address on the site's
+ * An address as an editor means it (INPUT-7): spaces trimmed, `https://` before a bare host, an address on the site's
  * own hosts made its path (LINK-1), and the closing slash the site's rule. What can't be read as an address is said so.
  */
 export function tidyAddress(input: string, site: SiteRule = {}): Tidied {

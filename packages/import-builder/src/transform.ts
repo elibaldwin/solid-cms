@@ -247,11 +247,11 @@ export function makeConverter(ctx: TransformContext, scope: Scope) {
       case "multiSelect": {
         // A list, one value, or several in one string ("tech-and-ai, gov-partners"), each once.
         const list = [...new Set((Array.isArray(raw) ? raw : typeof raw === "string" ? raw.split(",") : [raw]).map((each) => String(each).trim()).filter(Boolean))];
-        // Choices taken from other fields' entries change with them: what is stored is kept as it is (FIELD-1).
+        // Choices taken from other fields' entries change with them: what is stored is kept as it is (INPUT-1).
         if (choicesFromOf(field)) return list.length > 0 ? list : undefined;
         const choices = (field as unknown as { choices: readonly string[] }).choices;
         const off = list.filter((each) => !choices.includes(each));
-        // One not on the list is kept and said, for someone to place; the editor marks it (FIELD-2).
+        // One not on the list is kept and said, for someone to place; the editor marks it (INPUT-2).
         if (off.length > 0) ctx.notes.add("value.not-a-choice-kept", "legacy", "values that aren't one of a multi-select's choices, kept and marked in the editor", at(path), where(path));
         const kept = [...choices.filter((choice) => list.includes(choice)), ...off];
         return kept.length > 0 ? kept : undefined;

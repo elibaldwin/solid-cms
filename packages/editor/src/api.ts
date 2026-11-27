@@ -141,9 +141,9 @@ export interface AssetQuery {
   /** Matches the file name, alt text, credit or folder. */
   search?: string;
   folder?: string;
-  /** A folder and every folder in it (FIELD-3). */
+  /** A folder and every folder in it (INPUT-3). */
   under?: string;
-  /** Files whose name holds one of these words, in any case (FIELD-4). */
+  /** Files whose name holds one of these words, in any case (INPUT-4). */
   names?: readonly string[];
   /** Limits the list to one kind of file, as a file input's `accept` does: "image/*". */
   accept?: string;
@@ -257,7 +257,7 @@ export interface EditorApi {
   listView(query: ListQuery): Promise<ListResult>;
   loadEntry(id: string): Promise<LoadedEntry | null>;
   createEntry(type: string, data: Record<string, unknown>): Promise<CreateResult>;
-  /** The values a field of these entries holds, each once, in the order met: a choice's options from others' entries (FIELD-1). */
+  /** The values a field of these entries holds, each once, in the order met: a choice's options from others' entries (INPUT-1). */
   choicesFrom(ids: string[], field: string): Promise<string[]>;
   /** Each entry's name, type and whether it is published, as a bulk delete's warning names them (BULK-2). */
   describeEntries(ids: string[]): Promise<EntryBrief[]>;

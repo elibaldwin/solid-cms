@@ -171,7 +171,7 @@ export interface CmsConfigInput<Impl> {
   };
   /** The hosts an image may come from by address (MEDIA-3): "cdn.example.org", or "*.example.org" for its subdomains. Any host when left out. */
   remoteHosts?: readonly string[];
-  /** The site's own addresses, which the editor tidies an address against (FIELD-7). */
+  /** The site's own addresses, which the editor tidies an address against (INPUT-7). */
   site?: SiteRule;
   /** What the site's layout draws around every page (LAYOUT-1): each region is one component with fields, or opts in to blocks, edited from any page (REGION-1). */
   layout?: { regions?: Readonly<Record<string, RegionInput>> };

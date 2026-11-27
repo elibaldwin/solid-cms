@@ -3,7 +3,7 @@ import { Input } from "@cms/ui";
 import { Show, createSignal } from "solid-js";
 
 /**
- * A web address, tidied on paste and on leaving the field, never while typing (FIELD-7): the field then shows what is
+ * A web address, tidied on paste and on leaving the field, never while typing (INPUT-7): the field then shows what is
  * kept. What can't be read isn't kept: the field says so, and holds what it held before.
  */
 export function AddressInput(props: { config: CmsConfig; value: string; onChange: (value: string) => void; label?: string | undefined; id?: string | undefined; placeholder?: string | undefined }) {

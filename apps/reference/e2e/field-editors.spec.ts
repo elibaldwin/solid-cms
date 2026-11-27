@@ -32,7 +32,7 @@ const blockProps = async (page: Page, id: string) => {
   return loaded.data.blocks?.at(-1)?.props ?? {};
 };
 
-test("FIELD-7: an address is tidied on paste and on leaving the field, never while typing, and one that can't be read isn't kept", async ({ page }) => {
+test("INPUT-7: an address is tidied on paste and on leaving the field, never while typing, and one that can't be read isn't kept", async ({ page }) => {
   const id = await openPage(page, "tidy");
   await insert(page, "Spotlight");
   await panel(page).getByLabel("Title", { exact: true }).fill("Tidy");
@@ -63,7 +63,7 @@ test("FIELD-7: an address is tidied on paste and on leaving the field, never whi
   await expect(panel(page).getByLabel("To address", { exact: true })).toHaveValue("/about");
 });
 
-test("FIELD-3 and FIELD-4: an image is chosen from its folder, narrowed by the theme's color in the file name, and uploads go into the folder", async ({ page }) => {
+test("INPUT-3 and INPUT-4: an image is chosen from its folder, narrowed by the theme's color in the file name, and uploads go into the folder", async ({ page }) => {
   test.setTimeout(60_000);
   const asset = (filename: string, folder: string) => call(page.request, "createEntry", "asset", { url: "/demo/mug.svg", filename, mime: "image/svg+xml", folder });
   await asset(`leaf-${run}-green.svg`, "Feature icons");
@@ -102,7 +102,7 @@ test("FIELD-3 and FIELD-4: an image is chosen from its folder, narrowed by the t
   expect(listed.rows.map((row) => row.folder)).toEqual(["Feature icons"]);
 });
 
-test("FIELD-1: the choices are the tags of the chosen post; one it no longer has stays, marked, until it is removed", async ({ page }) => {
+test("INPUT-1: the choices are the tags of the chosen post; one it no longer has stays, marked, until it is removed", async ({ page }) => {
   const body = { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Tags." }] }] };
   const post = (await call(page.request, "createEntry", "blogPost", { title: `Tagged ${run}`, slug: `tagged-${run}`, body, tags: ["Alpha", "Beta"] })).id as string;
   const id = await openPage(page, "tags");
@@ -130,7 +130,7 @@ test("FIELD-1: the choices are the tags of the chosen post; one it no longer has
   await expect.poll(async () => (await blockProps(page, id)).tags).toBeUndefined();
 });
 
-test("FIELD-5: a reference picker can draw its candidates as the component that draws the chosen one, and a card is chosen by a click", async ({ page }) => {
+test("INPUT-5: a reference picker can draw its candidates as the component that draws the chosen one, and a card is chosen by a click", async ({ page }) => {
   await openPage(page, "cards");
   await insert(page, "Product card", "Commerce");
   const picker = panel(page).getByRole("group", { name: "Product", exact: true });
@@ -148,7 +148,7 @@ test("FIELD-5: a reference picker can draw its candidates as the component that 
   await expect(preview(page).locator("main article h3").last()).toHaveText("Mug");
 });
 
-test("FIELD-6: an object of a key and a reference is edited as one choice, which stores both; a key alone shows the entry it names", async ({ page }) => {
+test("INPUT-6: an object of a key and a reference is edited as one choice, which stores both; a key alone shows the entry it names", async ({ page }) => {
   // A key alone isn't a use of the category it names; the choice made here is, of Travel, whose uses no other test counts one by one.
   const id = await openPage(page, "shelf", [{ id: "spot-key", type: "Spotlight", props: { title: "Keyed", shelf: { slug: "kitchen" } } }]);
   await preview(page).locator("aside h3", { hasText: "Keyed" }).click();
@@ -159,7 +159,7 @@ test("FIELD-6: an object of a key and a reference is edited as one choice, which
   await expect.poll(async () => (await blockProps(page, id)).shelf).toEqual({ slug: "travel", category: "cat-travel" });
 });
 
-test("FIELD-2: a choice is shown by its label where the schema gives one, and stored as its value", async ({ page }) => {
+test("INPUT-2: a choice is shown by its label where the schema gives one, and stored as its value", async ({ page }) => {
   const id = await openPage(page, "labels");
   await insert(page, "Spotlight");
   await panel(page).getByLabel("Title", { exact: true }).fill("Labels");

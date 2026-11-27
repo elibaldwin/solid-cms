@@ -198,7 +198,7 @@ export const imported = [
     mode: "interactive",
     group: "Navigation",
     props: {
-      // Its picker shows each answer page as this card (FIELD-5).
+      // Its picker shows each answer page as this card (INPUT-5).
       answerPage: f.ref("answer-page", { select: { title: true, path: true, answerCard: true, question: {} }, preview: { component: "Answer Card", prop: "answerPage" } }),
       openInSameWindow: f.boolean({ default: false }),
       backgroundColor: f.select(["white", "grey"], { default: "grey" }),
@@ -390,7 +390,7 @@ export const imported = [
             select: { title: true, description: true, confirmationMessage: true, klaviyoIdForThatEmailList: true },
           }),
         },
-        // One choice among the newsletter configurations, which stores it and copies its list key (FIELD-6).
+        // One choice among the newsletter configurations, which stores it and copies its list key (INPUT-6).
         { label: "Newsletter list", pick: { ref: "reference", copy: { listKey: "listKey" } } },
       ),
       variant: f.select(["Inline", "Aside"], {
@@ -575,7 +575,7 @@ export const imported = [
             select: { title: true, description: true, confirmationMessage: true, klaviyoIdForThatEmailList: true },
           }),
         },
-        // One choice among the newsletter configurations, which stores it and copies its list key (FIELD-6).
+        // One choice among the newsletter configurations, which stores it and copies its list key (INPUT-6).
         { label: "Newsletter list", pick: { ref: "reference", copy: { listKey: "listKey" } } },
       ),
       title: f.text({
@@ -964,7 +964,7 @@ export const imported = [
       title: f.text(),
       preheading: f.text(),
       description: f.multiline(),
-      // Its picker shows each article as this callout (FIELD-5).
+      // Its picker shows each article as this callout (INPUT-5).
       articlePage: f.ref("article-page", { select: { title: true, path: true }, preview: { component: "Callout", prop: "articlePage" } }),
       url: f.text({ address: true, label: "Path for linked page (manual override)" }),
       openInNewWindow: f.boolean({ default: false }),
@@ -2212,7 +2212,7 @@ export const imported = [
             select: { title: true, description: true, confirmationMessage: true, klaviyoIdForThatEmailList: true },
           }),
         },
-        // One choice among the newsletter configurations, which stores it and copies its list key (FIELD-6).
+        // One choice among the newsletter configurations, which stores it and copies its list key (INPUT-6).
         { label: "Newsletter list", pick: { ref: "reference", copy: { listKey: "listKey" } } },
       ),
       title: f.text({ help: "Title to display in the newsletter. Recommended: 40 characters or fewer." }),
@@ -2253,7 +2253,7 @@ export const imported = [
             select: { title: true, description: true, confirmationMessage: true, klaviyoIdForThatEmailList: true },
           }),
         },
-        // One choice among the newsletter configurations, which stores it and copies its list key (FIELD-6).
+        // One choice among the newsletter configurations, which stores it and copies its list key (INPUT-6).
         { label: "Newsletter list", pick: { ref: "reference", copy: { listKey: "listKey" } } },
       ),
       variant: f.select(["Clear", "Fill", "Aside"], {
@@ -2317,7 +2317,7 @@ export const imported = [
             select: { title: true, description: true, confirmationMessage: true, klaviyoIdForThatEmailList: true },
           }),
         },
-        // One choice among the newsletter configurations, which stores it and copies its list key (FIELD-6).
+        // One choice among the newsletter configurations, which stores it and copies its list key (INPUT-6).
         { label: "Newsletter list", pick: { ref: "reference", copy: { listKey: "listKey" } } },
       ),
       title: f.text({ default: "Sign up for our public policy newsletter" }),

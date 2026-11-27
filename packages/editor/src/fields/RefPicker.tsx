@@ -42,7 +42,7 @@ export function RefPicker(props: {
   onChange: (ids: string[]) => void;
   /** The search box's name, where listing the types would run long. */
   searchLabel?: string | undefined;
-  /** Candidates drawn as the component that will draw the chosen one (FIELD-5); a list of text otherwise. */
+  /** Candidates drawn as the component that will draw the chosen one (INPUT-5); a list of text otherwise. */
   preview?: RefPreview | undefined;
 }) {
   const [view, setView] = createSignal<"cards" | "list">("cards");

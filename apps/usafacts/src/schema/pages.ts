@@ -1,7 +1,7 @@
 import { f, page } from "@cms/core";
 import { componentNames } from "./components";
 
-/** The page banner's icons, and the words in their file names for each theme color: green takes olive too (FIELD-4). */
+/** The page banner's icons, and the words in their file names for each theme color: green takes olive too (INPUT-4). */
 const BANNER_ICONS = "Illustrated Icons/Page Banner";
 const BANNER_COLORS = { GREEN: ["green", "olive"], Green: ["green", "olive"], BRAND_CONTENT: ["black"] };
 
@@ -19,7 +19,7 @@ export const pages = [
       // GRID-6: the banner above the page, which its title block held.
       pageBanner: f.object(
         {
-          // From the banner icons, narrowed to the theme's color by the file's name as the plugin did (FIELD-3, FIELD-4).
+          // From the banner icons, narrowed to the theme's color by the file's name as the plugin did (INPUT-3, INPUT-4).
           pageBannerIcon: f.image({ label: "Page Icon", folder: BANNER_ICONS, narrow: { field: "pageBannerTheme", words: BANNER_COLORS } }),
           pageBannerTheme: f.select(["INDIGO", "GREEN", "PURPLE", "LAVENDER", "BLUE", "DARK_MAGENTA", "BRAND_CONTENT"], { label: "Page Color Theme", default: "INDIGO" }),
         },
@@ -193,7 +193,7 @@ export const pages = [
         label: "Summary",
         help: "This value will be used as the description for SEO purposes (can be overridden in the SEO metadata section)",
       }),
-      // The plugin's list of audiences, stored by value and shown by name (FIELD-2).
+      // The plugin's list of audiences, stored by value and shown by name (INPUT-2).
       audience: f.multiSelect(["press-and-media", "tech-and-ai", "gov-partners", "educators"], {
         labels: { "press-and-media": "Press and media", "tech-and-ai": "AI and tech", "gov-partners": "Gov partners", educators: "Educators" },
       }),
@@ -305,7 +305,7 @@ export const pages = [
       category: f.ref("category", { select: { name: true, url: true }, label: "Primary category", required: true }),
       secondaryCategory: f.ref("category", { select: { name: true, url: true } }),
       tertiaryCategory: f.ref("category", { select: { name: true, url: true } }),
-      // The tags of the page's three categories, stored as slugs as the plugin stored them (FIELD-1).
+      // The tags of the page's three categories, stored as slugs as the plugin stored them (INPUT-1).
       tags: f.multiSelectFrom({ refs: ["category", "secondaryCategory", "tertiaryCategory"], field: "tags", slug: true }),
       isMigrated: f.boolean({ group: "Hidden in Builder" }),
       isRefreshEnabled: f.boolean({ label: "Enable Brand Refresh", default: true }),
@@ -402,7 +402,7 @@ export const pages = [
       // GRID-6: the banner above the page, which its title block held.
       pageBanner: f.object(
         {
-          // From the banner icons, narrowed to the theme's color by the file's name as the plugin did (FIELD-3, FIELD-4).
+          // From the banner icons, narrowed to the theme's color by the file's name as the plugin did (INPUT-3, INPUT-4).
           pageBannerIcon: f.image({ label: "Page Icon", folder: BANNER_ICONS, narrow: { field: "pageBannerTheme", words: BANNER_COLORS } }),
           pageBannerTheme: f.select(["INDIGO", "GREEN", "PURPLE", "LAVENDER", "BLUE", "DARK_MAGENTA", "BRAND_CONTENT"], { label: "Page Color Theme", default: "INDIGO" }),
         },

@@ -5,7 +5,7 @@ import type { EditorApi, EntrySummary } from "../api";
 import { useEnv } from "../shell/env";
 
 /**
- * A reference's candidates drawn by the component that will draw the chosen one (FIELD-5), in the site's preview at
+ * A reference's candidates drawn by the component that will draw the chosen one (INPUT-5), in the site's preview at
  * the picker's width. Clicking a card chooses it.
  */
 export function RefCards(props: { api: EditorApi; preview: RefPreview; entries: EntrySummary[]; label: string; onPick: (id: string) => void }) {

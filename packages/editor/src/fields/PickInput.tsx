@@ -9,7 +9,7 @@ const copiedFrom = (api: EditorApi, copies: readonly (readonly [string, string])
   Promise.all(copies.map(async ([mine, theirs]) => [mine, (await api.choicesFrom([id], theirs))[0]] as const));
 
 /**
- * An object edited as one choice among its reference's entries (FIELD-6): choosing one stores the reference and copies
+ * An object edited as one choice among its reference's entries (INPUT-6): choosing one stores the reference and copies
  * the entry's fields the rule names beside it. A value holding only the copied fields, as imported ones may, shows the
  * entry they match.
  */

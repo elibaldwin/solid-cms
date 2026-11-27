@@ -23,7 +23,7 @@ export default defineConfig({
   // The previous palette's colors are the new palette's tokens (OWN-4).
   richText: { highlightThemes, bodyColor: "#1d1c1d", colorAliases },
   remoteHosts,
-  // The site's hosts, and Builder's preview hosts left in links by mistake (LINK-3): an address on them is its path (FIELD-7).
+  // The site's hosts, and Builder's preview hosts left in links by mistake (LINK-3): an address on them is its path (INPUT-7).
   site: { hosts: ["usafacts.org", "www.usafacts.org", "builder.usafacts.org", "builder.qa.usafacts.org"] },
   styleOutput: liveWrapperStyles,
   // ICON-5: an icon field is chosen from the set, by name and picture.

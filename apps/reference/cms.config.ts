@@ -63,7 +63,7 @@ const productCard = component(
     mode: "static",
     group: "Commerce",
     props: {
-      // Its picker shows each product as this card (FIELD-5).
+      // Its picker shows each product as this card (INPUT-5).
       product: f.ref(product, { required: true, select: { name: true, price: true, image: true, category: { name: true } }, preview: { component: "ProductCard", prop: "product" } }),
       showPrice: f.boolean({ default: true }),
     },
@@ -194,7 +194,7 @@ const productList = component(
 );
 
 // Markup that can't be modelled (FIELD-4): shown as its source in the editor, and never written into this site's pages.
-// The field editors made general (FIELD-1 to FIELD-7), each declared in the schema.
+// The field editors made general (INPUT-1 to INPUT-7), each declared in the schema.
 const spotlight = component(deferred(() => import("./src/components/Spotlight")), {
   name: "Spotlight",
   mode: "static",
@@ -202,11 +202,11 @@ const spotlight = component(deferred(() => import("./src/components/Spotlight"))
   props: {
     title: f.text({ required: true }),
     theme: f.select(["green", "blue"], { labels: { green: "Green", blue: "Blue" }, default: "blue" }),
-    // From one folder, narrowed to the theme's color by the file's name; green takes "olive" too (FIELD-3, FIELD-4).
+    // From one folder, narrowed to the theme's color by the file's name; green takes "olive" too (INPUT-3, INPUT-4).
     icon: f.image({ folder: "Feature icons", narrow: { field: "theme", words: { green: ["green", "olive"] } } }),
-    // Tidied when entered (FIELD-7).
+    // Tidied when entered (INPUT-7).
     link: f.text({ address: true }),
-    // One choice among the categories, which stores the category and copies its slug beside it (FIELD-6).
+    // One choice among the categories, which stores the category and copies its slug beside it (INPUT-6).
     shelf: f.object({ slug: f.text(), category: f.ref(category, { select: { name: true } }) }, { pick: { ref: "category", copy: { slug: "slug" } } }),
   },
 });
@@ -217,7 +217,7 @@ const postTeaser = component(deferred(() => import("./src/components/PostTeaser"
   group: "Content",
   props: {
     post: f.ref(blogPost, { required: true, select: { title: true, slug: true }, preview: { component: "PostTeaser", prop: "post" } }),
-    // Chosen from the post's own tags (FIELD-1).
+    // Chosen from the post's own tags (INPUT-1).
     tags: f.multiSelectFrom({ refs: ["post"], field: "tags" }, { label: "Tags to show" }),
   },
 });
@@ -263,7 +263,7 @@ export default defineConfig({
   richText: { bodyColor: "#111827", highlightThemes: { DEFAULT: "highlight.yellow", MINT: "highlight.mint" } },
   // Images by address only from these hosts (MEDIA-3).
   remoteHosts: ["localhost", "127.0.0.1", "*.example.org"],
-  // An address on the shop's own hosts is kept as its path (FIELD-7).
+  // An address on the shop's own hosts is kept as its path (INPUT-7).
   site: { hosts: ["solidgoods.example", "www.solidgoods.example"] },
   // Editors style with the design tokens only. Raw values, and so custom CSS, are for admins.
   styleRules: ({ user }) => (user?.role === "admin" ? undefined : { raw: false }),

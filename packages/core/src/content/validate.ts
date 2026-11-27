@@ -51,7 +51,7 @@ const checks: Record<string, (value: unknown, field: AnyField) => string | undef
   multiSelect: (value, field) => {
     const choices = (field as unknown as { choices: readonly string[] }).choices;
     if (!Array.isArray(value) || value.some((each) => typeof each !== "string")) return "must be a list of options";
-    // Choices from other fields' entries change with them: what was chosen stays until someone removes it (FIELD-1).
+    // Choices from other fields' entries change with them: what was chosen stays until someone removes it (INPUT-1).
     if (!choicesFromOf(field) && value.some((each) => !choices.includes(each as string))) return "holds an option that isn't allowed";
     return new Set(value).size === value.length ? undefined : "holds an option twice";
   },

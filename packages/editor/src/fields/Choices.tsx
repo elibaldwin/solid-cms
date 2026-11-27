@@ -7,7 +7,7 @@ const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filt
 
 /**
  * What a select or multi-select offers: its own list, or what the entries its sibling references point at hold
- * (FIELD-1), with each choice's label where the schema gives one (FIELD-2).
+ * (INPUT-1), with each choice's label where the schema gives one (INPUT-2).
  */
 function useChoices(props: { context: FieldContext; field: AnyField; valueOf: (name: string) => unknown }) {
   const from = () => choicesFromOf(props.field);

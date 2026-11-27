@@ -26,7 +26,7 @@ export function AssetBrowser(props: {
   onPick: (asset: AssetRow) => void;
   onUploaded?: (ids: string[]) => void;
   pageSize?: number;
-  /** For a field limited to a folder (FIELD-3) and narrowed by another field (FIELD-4): what is offered, and where uploads go. */
+  /** For a field limited to a folder (INPUT-3) and narrowed by another field (INPUT-4): what is offered, and where uploads go. */
   scope?: AssetScope | undefined;
 }) {
   const toast = useToast();

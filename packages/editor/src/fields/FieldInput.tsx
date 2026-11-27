@@ -38,7 +38,7 @@ interface Props {
   value: unknown;
   /** Reports a new value at a path relative to this field. An empty path replaces the whole value. */
   onChange: (path: PropPath, value: unknown) => void;
-  /** The values of the object this field is in, for choices and folders that depend on another field (FIELD-1, FIELD-4). */
+  /** The values of the object this field is in, for choices and folders that depend on another field (INPUT-1, INPUT-4). */
   siblings?: (() => Readonly<Record<string, unknown>>) | undefined;
 }
 
@@ -50,7 +50,7 @@ function otherValue(context: FieldContext, siblings: (() => Readonly<Record<stri
   return at;
 }
 
-/** The folder an image is chosen from, and the words its file name is narrowed by, from the fields they depend on (FIELD-3, FIELD-4). */
+/** The folder an image is chosen from, and the words its file name is narrowed by, from the fields they depend on (INPUT-3, INPUT-4). */
 function imageScope(field: AnyField, valueOf: (name: string) => unknown): { under?: string; names?: string[]; narrowedBy?: string } {
   const options = field.options as { folder?: FolderRule; narrow?: NarrowRule };
   const folder = options.folder;

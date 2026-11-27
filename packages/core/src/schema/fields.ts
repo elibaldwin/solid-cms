@@ -21,12 +21,12 @@ export interface FieldOptions<Stored> {
   showIf?: ShowIf;
   /**
    * A text field that holds a web address. The editor tidies it on paste and on leaving the field, as it does a link's
-   * (FIELD-7), and doesn't keep one it can't read.
+   * (INPUT-7), and doesn't keep one it can't read.
    */
   address?: boolean;
 }
 
-/** Choices taken from what other fields of the same object refer to: a field of each entry, each value once (FIELD-1). */
+/** Choices taken from what other fields of the same object refer to: a field of each entry, each value once (INPUT-1). */
 export interface ChoicesFrom {
   /** The reference fields, siblings of this one. */
   readonly refs: readonly string[];
@@ -43,27 +43,27 @@ export const choiceSlug = (text: string): string =>
     .replace(/[^a-z0-9 -]/g, "")
     .replace(/\s+/g, "-")
     .replace(/-+/g, "-");
-/** What the choices are called on screen, where that isn't the stored value (FIELD-2). */
+/** What the choices are called on screen, where that isn't the stored value (INPUT-2). */
 export interface ChoiceOptions {
   labels?: Readonly<Record<string, string>>;
 }
-/** The library folder an image is chosen from, or one by another field's value (FIELD-3, FIELD-4). Subfolders included. */
+/** The library folder an image is chosen from, or one by another field's value (INPUT-3, INPUT-4). Subfolders included. */
 export type FolderRule = string | { readonly field: string; readonly folders: Readonly<Record<string, string>> };
 /**
- * A narrowing of the images offered, by another field's value (FIELD-4): those whose file name holds the value, or one
+ * A narrowing of the images offered, by another field's value (INPUT-4): those whose file name holds the value, or one
  * of the words listed for it ("GREEN" taking "green" and "olive"). A field named with dots is read from the entry's top.
  */
 export interface NarrowRule {
   readonly field: string;
   readonly words?: Readonly<Record<string, readonly string[]>>;
 }
-/** How a reference's candidates are drawn in its picker (FIELD-5): as this component, with the candidate as this prop. */
+/** How a reference's candidates are drawn in its picker (INPUT-5): as this component, with the candidate as this prop. */
 export interface RefPreview {
   readonly component: string;
   readonly prop: string;
 }
 /**
- * An object edited as one choice of its reference field (FIELD-6): choosing an entry stores it, and copies the entry's
+ * An object edited as one choice of its reference field (INPUT-6): choosing an entry stores it, and copies the entry's
  * fields named in `copy` (by this object's field, the entry's field) beside it.
  */
 export interface PickRule {
@@ -233,7 +233,7 @@ export const isImageField = (field: AnyField): boolean => field.kind === "object
 
 export interface MultiSelectField<Option extends string, Options extends FieldOptions<readonly Option[]>> extends Field<"multiSelect", Option[], Options> {
   readonly choices: readonly Option[];
-  /** Set when the choices come from other fields' entries; `choices` is then empty (FIELD-1). */
+  /** Set when the choices come from other fields' entries; `choices` is then empty (INPUT-1). */
   readonly from?: ChoicesFrom;
 }
 export interface SelectField<Option extends string, Options extends FieldOptions<Option>> extends Field<"select", Option, Options> {
@@ -563,12 +563,12 @@ export const f = {
   multiSelect<const Option extends string, const Options extends FieldOptions<readonly Option[]> & ChoiceOptions = {}>(choices: readonly Option[], options?: Options): MultiSelectField<Option, Options> {
     return { kind: "multiSelect", choices, options: options ?? ({} as Options) };
   },
-  /** One choice among what other fields' entries hold: `f.selectFrom({ refs: ["category"], field: "tags" })` (FIELD-1). */
+  /** One choice among what other fields' entries hold: `f.selectFrom({ refs: ["category"], field: "tags" })` (INPUT-1). */
   selectFrom<const Options extends FieldOptions<string> = {}>(from: ChoicesFrom, options?: Options): SelectField<string, Options> {
     return { kind: "select", choices: [], from, options: options ?? ({} as Options) };
   },
   /**
-   * Several of what other fields' entries hold, "the tags of the chosen categories" (FIELD-1). A value they no longer
+   * Several of what other fields' entries hold, "the tags of the chosen categories" (INPUT-1). A value they no longer
    * hold is kept, and the editor marks it, until someone removes it.
    */
   multiSelectFrom<const Options extends FieldOptions<readonly string[]> = {}>(from: ChoicesFrom, options?: Options): MultiSelectField<string, Options> {

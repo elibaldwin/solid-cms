@@ -1,17 +1,3 @@
-## 0179 — Field editors as field options, and bulk delete as single deletes in a batch
-
-**Status:** active. 2026-11-27.
-
-- **Context:** v9's M52 (FIELD-1 to FIELD-7, BULK-1 to BULK-3). The Builder plugin had a custom editor for each case: category tags, audiences, the banner icon, the page card picker, the newsletter list, address normalization. Each was written for one field. The editor had no way for a field to read another field's value, and a list's only actions were Publish and Unpublish.
-- **Decision:**
-  - Each editor is a field option the core declares and validates, and the editor draws: `f.multiSelectFrom`/`f.selectFrom` (choices from sibling references' entries, optionally slugs), `labels` on choices, `f.image({ folder, narrow })`, a reference's `preview`, an object's `pick`, and `address: true` with `config.site`. An app holds no editor code of its own for them.
-  - A field's input is given its siblings' values, and the form's whole values for a dependency named with dots (`pageBanner.pageBannerTheme`). A host call, `choicesFrom(ids, field)`, reads what a field of some entries holds.
-  - Choices from other entries aren't checked against them when saved: what was chosen stays until someone removes it. A fixed list still holds only its own. The import keeps a value not on a multi-select's list and reports it, where it used to drop it.
-  - An address is tidied only in the editor, on paste and on leaving the field. One that can't be read isn't passed on, so it is never saved, and nothing already stored is checked.
-  - A card preview is the site's own preview in a frame, loaded with a fragment-type document of one block per candidate. A click on a block chooses it. There is no second renderer.
-  - Bulk delete is `deleteEntries`: each entry goes through `cms.delete`, as a single delete does. Those refused for being used are tried again while each pass deletes something, and the rest are returned with their usage.
-- **Consequences:** a multi-select is a list to queries (`hasAny`, `hasAll`), as an array field is. A select or multi-select whose choices come from elsewhere isn't a list filter column with choices: one filters as text, several not at all. A reference picker with a preview loads the site's preview bundle when it opens. A batch delete of n entries makes n deletes, each in its own transaction, so one that fails leaves the others done.
-
 # Decisions
 
 Short ADRs, newest last. Don't re-litigate these without new evidence.
@@ -20,7 +6,6 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 
 | Decision | Status |
 |---|---|
-| [0179 — Field editors as field options, and bulk delete as single deletes in a batch](#0179--field-editors-as-field-options-and-bulk-delete-as-single-deletes-in-a-batch) | active. 2026-11-27 |
 | [0001 — Workspace packages are consumed as source](#0001--workspace-packages-are-consumed-as-source) | active |
 | [0002 — Every tool runs on Bun except Playwright](#0002--every-tool-runs-on-bun-except-playwright) | active |
 | [0003 — PGlite for development and tests](#0003--pglite-for-development-and-tests) | superseded by 0033: Postgres under Docker is the database, and PGlite the second adapter |
@@ -199,6 +184,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0176 — The outline without a lone slot's row, and the Insert panel's groups](#0176--the-outline-without-a-lone-slots-row-and-the-insert-panels-groups) | active. 2026-11-27 |
 | [0177 — Lists filtered on the server, one list for pages and types, and the view in the address](#0177--lists-filtered-on-the-server-one-list-for-pages-and-types-and-the-view-in-the-address) | active. 2026-11-27 |
 | [0178 — What refers to what, as a filter and in "Where used"](#0178--what-refers-to-what-as-a-filter-and-in-where-used) | active. 2026-11-27 |
+| [0179 — Field editors as field options, and bulk delete as single deletes in a batch](#0179--field-editors-as-field-options-and-bulk-delete-as-single-deletes-in-a-batch) | active. 2026-11-27 |
 
 <!-- /index -->
 
@@ -2423,3 +2409,17 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
   - "Uses something that uses" reads the middle set (what uses the chosen entries) once, as a hashed set (`offset 0` keeps the planner from looking it up again for every reference of every row): 95 ms at worst on the answer pages, where the plan with a page's `limit` took 426 ms with nothing to find.
   - `usageCounts(id, stage?)` is one grouped query: distinct referring entries by type. The editor's `UsageSummary` is that, with each use named only when five or fewer entries use it. The unpublish dialog asks for the published uses as it opens.
 - **Consequences:** `LoadedEntry.usages` and `LoadedAsset.usages` became `usage`. A refused delete or unpublish is shown before the person tries; the server still refuses one that slips past. The counts don't apply per-type read rules (whereUsed didn't); the lists they open do.
+
+## 0179 — Field editors as field options, and bulk delete as single deletes in a batch
+
+**Status:** active. 2026-11-27.
+
+- **Context:** v9's M52 (INPUT-1 to INPUT-7, BULK-1 to BULK-3). The Builder plugin had a custom editor for each case: category tags, audiences, the banner icon, the page card picker, the newsletter list, address normalization. Each was written for one field. The editor had no way for a field to read another field's value, and a list's only actions were Publish and Unpublish.
+- **Decision:**
+  - Each editor is a field option the core declares and validates, and the editor draws: `f.multiSelectFrom`/`f.selectFrom` (choices from sibling references' entries, optionally slugs), `labels` on choices, `f.image({ folder, narrow })`, a reference's `preview`, an object's `pick`, and `address: true` with `config.site`. An app holds no editor code of its own for them.
+  - A field's input is given its siblings' values, and the form's whole values for a dependency named with dots (`pageBanner.pageBannerTheme`). A host call, `choicesFrom(ids, field)`, reads what a field of some entries holds.
+  - Choices from other entries aren't checked against them when saved: what was chosen stays until someone removes it. A fixed list still holds only its own. The import keeps a value not on a multi-select's list and reports it, where it used to drop it.
+  - An address is tidied only in the editor, on paste and on leaving the field. One that can't be read isn't passed on, so it is never saved, and nothing already stored is checked.
+  - A card preview is the site's own preview in a frame, loaded with a fragment-type document of one block per candidate. A click on a block chooses it. There is no second renderer.
+  - Bulk delete is `deleteEntries`: each entry goes through `cms.delete`, as a single delete does. Those refused for being used are tried again while each pass deletes something, and the rest are returned with their usage.
+- **Consequences:** a multi-select is a list to queries (`hasAny`, `hasAll`), as an array field is. A select or multi-select whose choices come from elsewhere isn't a list filter column with choices: one filters as text, several not at all. A reference picker with a preview loads the site's preview bundle when it opens. A batch delete of n entries makes n deletes, each in its own transaction, so one that fails leaves the others done.
