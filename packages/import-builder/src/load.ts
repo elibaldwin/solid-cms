@@ -416,9 +416,12 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
     const sample = `${scope.entry}${path === undefined ? "" : ` ${path}`}: ${value.slice(0, 40)}`;
     if (issue.samples.length < 10 && !issue.samples.some((each) => each.startsWith(scope.entry))) issue.samples.push(sample);
   };
-  const richText = (scope: Scope, notesTo: Notes, path?: string) => (html: string, field: AnyField) =>
-    htmlToDoc(html, {
-      styles: (field as AnyField & { styles?: import("@cms/core").RichTextStyleOptions }).styles ?? {},
+  const richText = (scope: Scope, notesTo: Notes, path?: string) => (html: string, field: AnyField, large = false) => {
+    const styles = (field as AnyField & { styles?: import("@cms/core").RichTextStyleOptions }).styles ?? {};
+    // Quill's Huge is live's large text (rich-text.module.css: .ql-size-huge and .richTextLarge are both body-lg).
+    const huge = styles.sizes ? `${styles.sizes}.huge` : undefined;
+    return htmlToDoc(html, {
+      styles,
       tokens: config.tokens as Record<string, string | number>,
       ...(site ? { link: site.path } : {}),
       rules: config.richText,
@@ -426,7 +429,9 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
       assets,
       leftover: (kind) => notesTo.add(`richtext.${kind}`, "lossy", `rich text: ${kind}, left out`, scope.entry, path === undefined ? undefined : { entry: scope.entry, path }),
       droppedStyle: (property, value) => dropStyle(scope, path, property, value),
+      ...(large && huge && huge in (config.tokens as object) ? { large: huge } : {}),
     });
+  };
   // MAP-5: each symbol's parameters, read from the plain state bindings inside it, before anything places it.
   const symbols = new Map<string, SymbolParams>();
   const blockContext = (scope: Scope, notesTo: Notes, bindings?: BlockContext["bindings"]): BlockContext => ({
@@ -436,7 +441,7 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
     notes: notesTo,
     palette,
     symbol: (id) => symbols.get(id),
-    richText: (html, field, path) => richText(scope, notesTo, path)(html, field),
+    richText: (html, field, path, options) => richText(scope, notesTo, path)(html, field, options?.large),
     ...(bindings ? { bindings } : {}),
     at: scope.entry,
     entry: scope.entry,

@@ -209,6 +209,36 @@ test("MAP-4: a Text block's notes on words come with it, each note's HTML a docu
   expect(dropped.said).toContain("option.dropped.Text");
 });
 
+test("MAP-4: in a Text block that stores a size, a paragraph and a list item are large as live draws them, as Quill's Huge; bare text, headings and a paragraph with a size of its own keep the block's", () => {
+  const def: ComponentDef = { name: "RichText", mode: "static", props: { body: f.richText({ headings: [3], sizes: "text" }) }, slots: {}, impl: null };
+  const config = { ...defineConfig({ components: [def] }), tokens: { "text.huge": "1.25rem", "text.small": "0.875rem" } } as CmsConfig;
+  const notes = { add: () => {} } as unknown as BlockContext["notes"];
+  const doc = (html: string, large?: boolean) => htmlToDoc(html, { styles: { headings: [3], sizes: "text" }, tokens: config.tokens as Record<string, string>, rules: config.richText, themes: new Set(), assets: new Set(), leftover: () => {}, ...(large ? { large: "text.huge" } : {}) });
+  const mapping = { components: { Text: "RichText" }, renamed: {} } as unknown as BlockContext["mapping"];
+  const transform = { config, mapping, available: () => true, exists: () => true, assets: new Set(), palette: new Map(), dangling: "null", inlineAssets: false, notes, richText: (html: string) => doc(html) } as TransformContext;
+  const body = (text: string, responsiveStyles?: Record<string, Record<string, string>>) => {
+    const element = { "@type": "@builder.io/sdk:Element", id: "builder-text", component: { name: "Text", options: { text } }, ...(responsiveStyles ? { responsiveStyles } : {}) };
+    const [block] = blocksOf([element], { config, mapping, convert: makeConverter(transform, newScope("page", "page")), notes, palette: new Map(), symbol: () => undefined, richText: (html, _field, _path, options) => doc(html, options?.large), at: "page", entry: "page" });
+    return block!.props.body;
+  };
+  const huge = { type: "textSize", attrs: { token: "text.huge" } };
+  const small = { type: "textSize", attrs: { token: "text.small" } };
+  const html = '<h3>Head</h3><p>One <strong>bold</strong></p><p>Mixed <span class="ql-size-small">small</span></p><ul><li>Item</li></ul>';
+  expect(body(html, { large: { fontSize: "16px", lineHeight: "120%" } })).toEqual({
+    type: "doc",
+    content: [
+      { type: "heading", attrs: { level: 3 }, content: [{ type: "text", text: "Head" }] },
+      { type: "paragraph", content: [{ type: "text", text: "One ", marks: [huge] }, { type: "text", text: "bold", marks: [huge, { type: "bold" }] }] },
+      { type: "paragraph", content: [{ type: "text", text: "Mixed " }, { type: "text", text: "small", marks: [small] }] },
+      { type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "Item", marks: [huge] }] }] }] },
+    ],
+  });
+  // With nothing stored, the site's large text reaches the paragraphs as it is: nothing is written.
+  expect(JSON.stringify(body(html))).not.toContain("text.huge");
+  // Bare text takes the block's size on live too.
+  expect(JSON.stringify(body("Just the facts", { large: { fontSize: "16px" } }))).not.toContain("text.huge");
+});
+
 test("MAP-5: a symbol's parameter is read from a binding as Builder wrote it or as it compiled it; other expressions aren't parameters", () => {
   expect(stateKey("state.title")).toBe("title");
   expect(stateKey(" state.title; ")).toBe("title");

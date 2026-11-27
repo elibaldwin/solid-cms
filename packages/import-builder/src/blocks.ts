@@ -20,7 +20,7 @@ export interface BlockContext {
   /** A symbol's parameters, by its entry id; undefined when the export doesn't have it. */
   symbol(id: string): SymbolParams | undefined;
   /** Rich text from HTML, for the field it goes in; `path` is where the HTML is in the entry's source. */
-  richText(html: string, field: AnyField, path: string): unknown;
+  richText(html: string, field: AnyField, path: string, options?: { large?: boolean }): unknown;
   /** Inside a symbol: where its `state.x` bindings are collected as parameters. */
   bindings?: { params: { block: string; prop: string; label: string }[] };
   /** Where a note's sample says it was. */
@@ -162,7 +162,7 @@ function blockOf(given: unknown, ctx: BlockContext): Block | undefined {
       if (value !== undefined) props[prop] = value;
     }
     else if (field.kind === "richText" && typeof raw === "string") {
-      const doc = ctx.richText(raw, field, `${id}.${key}`);
+      const doc = ctx.richText(raw, field, `${id}.${key}`, { large: name === "Text" && storesType(element) });
       if (doc !== undefined) props[prop] = doc;
     } else {
       const value = ctx.convert.value(field, raw, `${id}.${key}`);
@@ -308,3 +308,13 @@ function instanceOf(id: string, options: Record<string, unknown>, ctx: BlockCont
   }
   return { id, type: "Fragment", props: { fragment: entry, ...(Object.keys(overrides).length > 0 ? { overrides } : {}) } };
 }
+
+/**
+ * Whether a block stores a type size or line height of its own, at any size. Live's Text draws its paragraphs and list
+ * items large (rich-text.module.css, .richTextLarge) whatever the block stores, which reaches only bare text and headings.
+ */
+function storesType(element: { responsiveStyles?: unknown }): boolean {
+  const responsive = isRecord(element.responsiveStyles) ? element.responsiveStyles : {};
+  return Object.values(responsive).some((styles) => isRecord(styles) && (styles.fontSize !== undefined || styles.lineHeight !== undefined));
+}
+

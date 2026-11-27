@@ -31,6 +31,11 @@ export interface RichTextOptions {
   leftover(kind: string): void;
   /** PROSE-4: called once per inline style property the conversion doesn't keep, with its value. */
   droppedStyle?(property: string, value: string): void;
+  /**
+   * A size token for the text live draws large (.richTextLarge > p and > ul > li) over a size its block stores: given
+   * to the text of each paragraph at the top that holds no size of its own, and of each list item. Bare text has none.
+   */
+  large?: string;
 }
 
 /** The inline styles a text element's marks are read from (marksOf); any other property, and any on a block, goes. */
@@ -69,6 +74,9 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
   }
   const colors = inGroup(options.tokens, styles.colors);
   const highlights = inGroup(options.tokens, styles.highlights);
+
+  const large: Mark[] = options.large ? [{ type: "textSize", attrs: { token: options.large } }] : [];
+  const sized = (node: HtmlNode): boolean => classes(node).some((name) => name.startsWith("ql-size-")) || (node.childNodes ?? []).some(sized);
 
   /** The marks an element adds to the text inside it. */
   const marksOf = (node: HtmlNode, marks: Mark[]): Mark[] => {
@@ -237,7 +245,7 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
         text();
       } else if (tag === "p") {
         const content: Inline[] = [];
-        inline(node.childNodes ?? [], [], content, true);
+        inline(node.childNodes ?? [], top && !sized(node) ? large : [], content, true);
         // PROSE-2: Quill's blank line (<p><br></p>) is a line; a paragraph with nothing in it, an empty styled mark
         // alone among it, draws nothing on live and is left out.
         if (content.length > 0) out.push(indented(node, paragraph(content.length === 1 && content[0]!.type === "hardBreak" ? [] : content)));
@@ -275,7 +283,7 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
           const nested = (item.childNodes ?? []).filter((child) => child.tagName === "ul" || child.tagName === "ol");
           const own = (item.childNodes ?? []).filter((child) => !nested.includes(child) && !(child.nodeName === "span" && classes(child).includes("ql-ui")));
           const content: Inline[] = [];
-          inline(own, [], content);
+          inline(own, large, content);
           blockNotes(item);
           open.at(-1)!.list.content!.push({ type: "listItem", content: [paragraph(content), ...blocks(nested)] });
         }

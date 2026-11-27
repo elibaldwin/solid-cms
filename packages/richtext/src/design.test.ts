@@ -140,3 +140,23 @@ test("RT-6: a paste keeps Quill's indents where the field allows them, and nowhe
   const plain = paste(mount(), html);
   expect(plain.content.map((node) => node.attrs ?? null)).toEqual([null, null, { level: 2 }, null]);
 });
+
+test("MAP-4 and RT-1: an imported text's large paragraphs (Quill's Huge) stay large through an edit: typed text takes the size, and the rest keeps it", () => {
+  const huge = { type: "textSize", attrs: { token: "text.huge" } };
+  const imported: RichTextDoc = {
+    type: "doc",
+    content: [
+      { type: "paragraph", content: [text("One ", huge), text("bold", huge, { type: "bold" })] },
+      { type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph", content: [text("Item", huge)] }] }] },
+    ],
+  };
+  const rich = mount(imported, { ...host, tokens: { ...tokens, "text.huge": "1.25rem" } });
+  const view = (rich.element as HTMLElement & { editor: { view: { state: { tr: { insertText(text: string, from: number): unknown } }; dispatch(tr: unknown): void } } }).editor.view;
+  view.dispatch(view.state.tr.insertText("new ", 5));
+  const saved = rich.getDoc();
+  const runs = (node: RichTextDoc["content"][number]): { text: string; marks: unknown[] }[] =>
+    node.type === "text" ? [{ text: node.text ?? "", marks: node.marks ?? [] }] : (node.content ?? []).flatMap(runs);
+  expect(saved.content.flatMap(runs).map((run) => run.text).join("|")).toBe("One new |bold|Item");
+  expect(saved.content.flatMap(runs).every((run) => run.marks.some((mark) => JSON.stringify(mark) === JSON.stringify(huge)))).toBe(true);
+  expect(rich.element.querySelector('[data-token="text.huge"]')?.getAttribute("style")).toContain("var(--text-huge");
+});
