@@ -3,10 +3,9 @@ import type { InsertGroup } from "@cms/core";
 /**
  * The Insert panel's groups (INSERT-1, INSERT-4). The first five are the live site's insert menu (its
  * src/builder-registry.ts), group by group and item by item in its order, under the names components have here: Builder's
- * Text is RichText, its Section and Box are Box. Live also lists FlourishLiveStory, MostAskedQuestions and ModalPaginator,
- * which aren't registered anywhere in the export, and AnswerCard, which no component is called (Answer Card is the
- * one there is), so the menu on live shows none of them. Every other component is in a group that says what it is, and
- * those groups, with Newsletter, start folded.
+ * Text is RichText, its Section and Box are Box, and a name is matched ignoring case and spaces, so live's "AnswerCard" is
+ * Answer Card. Live also lists FlourishLiveStory, MostAskedQuestions and ModalPaginator, which aren't registered anywhere
+ * in the export. Every other component is in a group that says what it is, and those groups, with Newsletter, start folded.
  */
 export const insertGroups: readonly InsertGroup[] = [
   {
@@ -19,7 +18,7 @@ export const insertGroups: readonly InsertGroup[] = [
   },
   {
     name: "Navigation",
-    components: ["ExplanserCard", "Breadcrumb", "LinkedTile", "LinkedGuideTile", "CustomGuideTile", "Callout", "Wide Callout Card", "ArticleListing", "RecentArticles", "Button", "GeoPickerCard", "GeoPickerTitle", "AgencyPickerCard", "AgencyPickerTitle", "AnyPickerTitle", "RecentlyAskedQuestions", "JumpToButton", "StickyTabNav", "StickyButton", "RelatedPages", "RelatedPagesByCategory", "RelatedPagesBrandArticles", "GeoRelevantRelatedContent"],
+    components: ["Answer Card", "ExplanserCard", "Breadcrumb", "LinkedTile", "LinkedGuideTile", "CustomGuideTile", "Callout", "Wide Callout Card", "ArticleListing", "RecentArticles", "Button", "GeoPickerCard", "GeoPickerTitle", "AgencyPickerCard", "AgencyPickerTitle", "AnyPickerTitle", "RecentlyAskedQuestions", "JumpToButton", "StickyTabNav", "StickyButton", "RelatedPages", "RelatedPagesByCategory", "RelatedPagesBrandArticles", "GeoRelevantRelatedContent"],
   },
   {
     name: "Content",
@@ -33,7 +32,7 @@ export const insertGroups: readonly InsertGroup[] = [
   {
     name: "Not in the live menu",
     folded: true,
-    components: ["AnalyticsVideo", "AnchorScrollButton", "Answer Card", "ContactFormArticle", "DatePicker", "GeoBasedRelatedPages", "HowWeCanHelpArticle", "Interactive Inflation Calculator", "ManualRelatedCards", "ModalTriggerButton", "PCMEntry", "SwooshyHeader", "TrustModuleArticle", "VideoPlayerCTA", "VideoPlayerModal", "VideoSeriesArticle"],
+    components: ["AnalyticsVideo", "AnchorScrollButton", "ContactFormArticle", "DatePicker", "GeoBasedRelatedPages", "HowWeCanHelpArticle", "Interactive Inflation Calculator", "ManualRelatedCards", "ModalTriggerButton", "PCMEntry", "SwooshyHeader", "TrustModuleArticle", "VideoPlayerCTA", "VideoPlayerModal", "VideoSeriesArticle"],
   },
   {
     name: "Hidden in Builder",

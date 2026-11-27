@@ -120,7 +120,7 @@ export function InsertPanel(props: {
                       <span class="cms-insert-icon" aria-hidden="true">
                         <Icon icon={item.icon} />
                       </span>
-                      {item.label}
+                      <span class="cms-insert-label">{item.label}</span>
                     </button>
                   )}
                 </For>

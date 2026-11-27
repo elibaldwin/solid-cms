@@ -120,6 +120,7 @@ test.describe("fragments in the editor", () => {
     const card = section.getByRole("button", { name: "Add fragment Lab card" });
     await expect(card.locator(".cms-insert-fragment-name")).toHaveText("Lab card");
     await expect(card.locator(".cms-insert-fragment-roots")).toHaveText("Product card");
+    expect(await section.locator(".cms-insert-fragment-name").evaluateAll((names) => names.filter((name) => name.scrollWidth > name.clientWidth).length)).toBe(0);
 
     // Into the grid's cells, which take product cards only, the others stay listed, dimmed, with the reason.
     await showOutline(page);

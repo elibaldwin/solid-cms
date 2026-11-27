@@ -980,23 +980,26 @@ button.cms-outline-region[aria-pressed="true"] {
   grid-template-columns: repeat(auto-fill, minmax(calc(var(--cms-space-12) * 2), 1fr));
   gap: var(--cms-space-1-5);
 }
+/* A long name wraps and its tile grows; the grid's rows stretch, so both tiles of a row are the same height. */
 .cms-insert-item {
   display: flex;
   align-items: center;
   gap: var(--cms-space-2);
   min-inline-size: 0;
-  block-size: var(--cms-control-h-lg);
-  padding-inline: var(--cms-space-1-5);
+  min-block-size: var(--cms-control-h-lg);
+  padding: var(--cms-space-1) var(--cms-space-1-5);
   border: var(--cms-hairline) solid var(--cms-border);
   border-radius: var(--cms-radius-md);
   background: var(--cms-control);
   font-size: var(--cms-text-sm);
+  line-height: var(--cms-leading-tight);
   text-align: start;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   cursor: grab;
   touch-action: none;
+}
+.cms-insert-label {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 .cms-insert-item:hover {
   border-color: var(--cms-border-strong);
@@ -1038,6 +1041,10 @@ button.cms-outline-region[aria-pressed="true"] {
 }
 .cms-insert-fold[aria-expanded="true"] .cms-insert-chevron {
   transform: rotate(90deg);
+}
+.cms-insert-fold .cms-caps {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 .cms-insert-count {
   margin-inline-start: auto;

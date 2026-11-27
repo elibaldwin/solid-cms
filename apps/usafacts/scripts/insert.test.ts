@@ -12,6 +12,8 @@ test("INSERT-1: the live menu's groups come first in its order, every component 
   // The live menu's own order, as its registry lists them.
   expect(groups[0]!.components?.slice(0, 4)).toEqual(["Datawrapper", "Flourish", "FlourishLive", "Flourish Embed"]);
   expect(groups.find((group) => group.name === "Content")!.components?.slice(0, 2)).toEqual(["RichText", "UpdatedDate"]);
+  // Live's menu says "AnswerCard" for the component registered as "Answer Card": matched ignoring case and spaces.
+  expect(groups.find((group) => group.name === "Navigation")!.components?.[0]).toBe("Answer Card");
   const listed = groups.flatMap((group) => group.components ?? []);
   const blocks = [...config.components.values()].filter((def) => def.name !== "Fragment" && def.group !== "Site");
   expect(blocks.map((def) => def.name).filter((name) => !listed.includes(name))).toEqual([]);

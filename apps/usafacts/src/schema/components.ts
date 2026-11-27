@@ -196,7 +196,7 @@ export const imported = [
   component(islands["Answer Card"], {
     name: "Answer Card",
     mode: "interactive",
-    group: "Not in the live menu",
+    group: "Navigation",
     props: {
       answerPage: f.ref("answer-page", { select: { title: true, path: true, answerCard: true, question: {} } }),
       openInSameWindow: f.boolean({ default: false }),
