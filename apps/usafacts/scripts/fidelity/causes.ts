@@ -160,6 +160,7 @@ export const CAUSES: readonly Cause[] = [
   { component: "Datawrapper", kind: "height", cause: "Datawrapper's own script sizes its frame on live once the chart draws; this build draws it at the height the chart's stored embed asks for." },
   { component: "Datawrapper", kind: "offset", paths: ["/articles/obesity-rate-nearly-triples-united-states-over-last-50-years"], cause: "Live's carousel had moved on a slide when it was read." },
   { component: "Answer Card", kind: "offset", paths: ["/reports/state-of-the-union-2025"], cause: "Live's carousel had moved on a slide when it was read." },
+  { component: "Chart wrapper", kind: "offset", paths: ["/articles/how-does-marriage-vary-by-state"], at: /in AutoplayCarousel/, cause: "Live's carousel had moved on a slide when it was read." },
   { component: "RelatedPagesByCategory", kind: "height", cause: "The lists are chosen by meaning here and by live's own query there (REL-1): other cards, titles of other lengths." },
   { component: "RelatedPages", kind: "height", cause: "The lists are chosen by meaning here and by live's own query there (REL-1): other cards, titles of other lengths." },
   { component: "RelatedPagesBrandArticles", kind: "height", cause: "Live builds the list from its own fetch, newer than the export: other articles, titles of other lengths." },

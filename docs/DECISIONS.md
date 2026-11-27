@@ -178,6 +178,9 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0170 — Models with no entries, the header and footer, and Builder's thumbnails](#0170--models-with-no-entries-the-header-and-footer-and-builders-thumbnails) | active. 2026-11-27 |
 | [0171 — Discarded models, and newlines in pre-wrap rich text](#0171--discarded-models-and-newlines-in-pre-wrap-rich-text) | active. 2026-11-27 |
 | [0172 — One dialog frame, three kinds](#0172--one-dialog-frame-three-kinds) | active. 2026-11-27 |
+| [0173 — Rich text as it was stored](#0173--rich-text-as-it-was-stored) | active. 2026-11-27 |
+| [0174 — An article's spacing, and the between-blocks list worked to its end](#0174--an-articles-spacing-and-the-between-blocks-list-worked-to-its-end) | active. 2026-11-27 |
+| [0175 — The space between a page's blocks and its shell](#0175--the-space-between-a-pages-blocks-and-its-shell) | active. 2026-11-27 |
 
 <!-- /index -->
 
@@ -2342,3 +2345,27 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **Context:** SHARE-3, SHARE-4. Four dialogs used the shared `Panel` and six were written by hand; the motion, the scroll lock and the closing polyfill each listed the dialog classes they knew, so a new dialog had to be added in three places. The owner found live's modal family (root, trigger, content, title, description, close header, navigator, an SEO variant) over-abstracted.
 - **Decision:** `Dialog` is the frame: the dialog element, `closedby="any"` unless its kind says otherwise, and the class `uf-dialog` that motion.css (and its scroll lock) and motion.ts key on. Three kinds, one per surface live draws, each a component taking props: `Panel` (against a side, 520 px from md or its own width, a head with its close and optionally something beside it, or none), `FloatModal` and `Lightbox` (closed by its close or a press on the dark, Escape as a modal dialog's default). `CloseButton` (a dialog's close by id, or a form's for the dialog it is in) and `CloseHead` are plain components the kinds and two panels' own heads use. No compound parts, no context.
 - **Consequences:** a dialog is one component and its markup; nothing outside Dialog.tsx writes `<dialog>` (scripts/dialogs.test.ts). The dialogs drew the same before and after (their markup differs by the frame's class, the picker's `uf-panel` and the lightbox's stated `closedby`).
+
+## 0173 — Rich text as it was stored
+
+**Status:** active. 2026-11-27.
+
+- **Context:** PROSE-1 to PROSE-5. Live draws Builder's text with `white-space: pre-wrap` after parsing it with DOMParser, so stored white space between blocks draws as blank lines, and white space before the first element draws nothing. An empty styled paragraph draws nothing on live. Pasted code blocks carried their source site's inline styles, and live's scrollytelling draws text over its chart.
+- **Decision:** the import turns white space between blocks into empty paragraphs, one per line live draws, and drops it before the first element; a paragraph holding only an empty styled mark is left out. A pasted code block becomes a code block in this site's own look, its label its language. Every other dropped inline style is counted in the import report by property. The scrollytelling fault isn't copied: each step has its own room.
+- **Consequences:** an author sees and can remove each blank line. /mcp's code block and the scrollytelling pages differ from live by design, each with its cause in the fidelity report.
+
+## 0174 — An article's spacing, and the between-blocks list worked to its end
+
+**Status:** active. 2026-11-27.
+
+- **Context:** FID-20, v8.37 and v8.38. Live spaces an article's blocks by a bottom margin on each in a flex column. The between-blocks list was long and mixed real gaps with live's own inconsistencies. The owner: keep text sizes consistent rather than match live's inconsistencies, and hold spacing between blocks to close enough.
+- **Decision:** the article body is a flex column with live's margins. The list leaves out a step under 8 px, reads a height difference through a Columns block's columns, and ends each entry fixed, with a cause in causes.ts, or marked "Not looked into" with its size; both counts are at its foot. Live's Text draws each <p> and list item body-lg whatever size the block stores: where a Text block stores a size, the import gives that text Quill's Huge (body-lg), visible and changeable in the editor, rather than a new attribute; bare text keeps the block's type. A paragraph holding one of Quill's sizes stands on the page's 24 px line.
+- **Consequences:** 191 entries on 49 pages at M48's save, 0 with no cause, 30 not looked into. 28 stored blocks gain the Huge size at the next import. Bare text with no stored size stays large here (the export's placeholders and one block on /data-sources).
+
+## 0175 — The space between a page's blocks and its shell
+
+**Status:** active. 2026-11-27.
+
+- **Context:** FID-21, from the owner: an answer page's last cards touched the sources band. Live pads the answer and explainer grid `pb-mXXL pt-M md:py-dXL` and ends an answer page's blocks with an XL Spacer; ours had the top padding only, from lg and with a banner. No read covered the space between the last block and a shell part.
+- **Decision:** the grid is padded as live's, banner or not, and an answer page ends with live's Spacer. The fidelity run reads, on each side, the space from the shell part above to the first thing drawn and from the last thing drawn to the part below (runs, pictures and grounds, inside a block or drawn by the shell, as live's answer shell draws its Keep exploring list), at 1280 and 390, and lists a difference of 8 px or more with the between-blocks entries. Each shell's padding around its blocks was checked against live's source at md and lg.
+- **Consequences:** no explainer is left in the list; answer pages are left only where their endings differ, each with its cause or marked not looked into.

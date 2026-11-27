@@ -33,7 +33,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Next step
 
-0. M48 (2026-11-27): GRID-1 to GRID-6, SHARE-1 to SHARE-6, MODEL-1 to MODEL-6, ANIM-5 and the editor's three bugs are done; the gaps worked down to 128 (FINDINGS' "v8 — M48"). Next: `verify`, from the peer session, and the owner's look.
+0. M48's end (2026-11-27): GRID-1 to GRID-6, SHARE-1 to SHARE-6, MODEL-1 to MODEL-6, ANIM-5, REDIR-8, PROSE-1 to PROSE-5, FID-19, FID-20 and FID-21 are done (FINDINGS' "v8 — M48"). The M48 save (`.data/fidelity/saved/M48.json`, a full run with shots, 908 s): All at 1280 99.9 / 97 / 99.2 / 95.2 / 99.1 (type / color / layout / presence / interaction), at 390 99.9 / 97.2 / 99.2 / 95. Meeting FID-10: 98 of 130 at 1280 and 103 at 390. Blocks placed differently in their parent: 191 on 49 pages, 0 with no cause written, 30 not looked into (v8.38's rules: a step under 8 px isn't listed). Next: `verify`, from the peer session; then the side-by-side (MATCH-7) and v8's wrap-up notes.
 1. M45 (2026-11-25): FID-9, FID-14, FID-15 and FID-16 are done. MATCH-8 is done for what M45 asks: the header's states (its search comes with SEARCH-3 in M46) and every state of a component on 1,000 pages or more, each with a browser test for its closing. "Controls with no state" is empty. The M45 save (`.data/fidelity/saved/M45.json`, 964 s with 4 workers) has All at 1280 96.1 / 97.2 / 95.7 / 91.5 / 93.4 (type / color / layout / presence / interaction) and at 390 95.6 / 97.3 / 96.1 / 90.4. Meeting FID-10: 52 of 125 at 1280 and 60 at 390 (40 and 48 at M45's start). `verify` passes alone in 201 s.
   - Of the components on 1,000 pages or more, these miss FID-10, each for a stated reason: RichText (color: OWN-4's retired grey, with the owner; presence: rich-text annotations, which the import doesn't bring in yet, about 315 pages, M46), FlourishLive at 1280 (its two sample pages put it in a Columns block whose gutter, Builder's `space`, the import drops: Columns are on 36 pages, M46), Accordion List (presence: /mcp's live list is newer than the stored page). ABTestWrapper, DataUpdateStatus and PCMEntry draw nothing to compare.
   - **M45's end (2026-11-26):** the full run with shots is saved as `M45-end` (1,008 s with 4 workers). Meeting FID-10: 69 of 132 at 1280 and 73 at 390, against 23 and 39 for `M45-start` scored by today's rules; no row lost. Against M45-start, the falls are colour, from the kept grey (OWN-4): RichText 90.2 → 87.9 (98.5 without it), state:collapsible at 390, ScrollyTelling, state:accordion and state:header-subscribe (100 without it). Two more are the Inflation Calculator's colour at 390 (37.5 → 33.3) and shell:banner's layout at 390 (100 → 99.2). The sweep: 4 of 386 pages fail, three of them for an image that loads to nothing; the fourth, the housing page's link reader, is fixed (84e1bbb). 17 links to this site answer 404, among them /government-spending/index (LIST-1). `verify` passes at 1df57aa in 190 s. The side-by-side waits for v8's end (v8.10).
@@ -131,19 +131,25 @@ M48 (GRID-1 to GRID-6, v8.25 and v8.26, 2026-11-26): one LayoutGrid and GridItem
 - What live builds without its grid, and so is left off it here: the header (its search dialog is on it), the page banner (page-banner.tsx), the basic page's shell, the home headline. Live builds CTA Carousel and Geo Based Related Pages on it; here both are placeholders that draw nothing. The fallback page for a type with no shell isn't a live page. Live's modals are on it (modal.tsx, floating-modal.tsx); the dialogs move with SHARE-3.
 
 - MATCH-4, MATCH-5, MATCH-7, MATCH-8: done at M46's end (see its line above); M46's table is saved. The side-by-side is redone at v8's end, or when the owner asks.
-- PROSE-1, PROSE-2, PROSE-3, PROSE-4, PROSE-5: new in v8.36 (2026-11-26), M48, with one import, before the save. Stored white space between blocks draws as live's, an empty styled paragraph draws nothing, a pasted code block has its own look, the other dropped inline styles are counted, and live's scrollytelling fault isn't copied; not started.
-- FID-21: new in v8.39 (2026-11-27), M48, before the save. The space between a page's first and last blocks and the shell parts around them is read at 1280 and 390 and matched; the answer and explainer grid's missing bottom padding is the found case; not started.
-- FID-20: new in v8.37 (2026-11-27), M48, before the save. An article's blocks spaced as live's (a bottom margin on each), and every entry of "Blocks placed differently" fixed or given its cause; not started.
-- FID-19: new in v8.24 (2026-11-26), M48. What FID-18 lists is scored; not started.
-- GRID-1, GRID-2, GRID-3, GRID-4, GRID-5: new in v8.25 (2026-11-26), M48, before the remaining gaps. One layout grid component, as the live site's; not started.
-- GRID-6: new in v8.26 (2026-11-26), M48. The answer and explainer shells draw the banner from page fields; not started.
+- PROSE-1 to PROSE-5 (v8.36), done (9725ac7, DECISIONS 0173): stored white space between blocks draws as live's pre-wrap text does (live parses the text with DOMParser first, which drops the white space before the first element, so that draws nothing), an empty styled paragraph draws nothing, a pasted code block has this site's own look (PROSE-3), the other dropped inline styles are counted in the import report (PROSE-4), and live's scrollytelling fault isn't copied (PROSE-5).
+- FID-21 (v8.39), done (118ee39, 7fc18d1; DECISIONS 0175): the answer and explainer grid is padded as live's (pb-mXXL pt-M md:py-dXL, banner or not), and an answer page ends its blocks with live's XL Spacer. The read measures the space from the shell part above to the first thing drawn and from the last to the part below, edge to edge of what is drawn, block or shell, at 1280 and 390; its entries join the between-blocks list. Each shell's padding around its blocks was checked against live's source at md and lg: article, guide (header, body, related guides, closing space), the tag index, the topic page, search, answer and explainer. Only the answer and explainer grid differed.
+- FID-20 (v8.37, v8.38), done (a4be886, 336b181, 25f0eb8, c9d2dc6, d7b24b9, 7fc18d1; DECISIONS 0174): an article's blocks are spaced as live's (a bottom margin on each, the body a flex column), and the between-blocks list is worked to its end: 191 entries on 49 pages, each fixed, given its cause in causes.ts, or marked "Not looked into" (30, with their sizes in the report). Fixed on the way: blocks hidden at a size (the import's HIDDEN_PROPERTY, Builder's large covering xl), an interactive video's inline frame, linked tiles, the asset list's pills, rich text headings, a Text block's paragraphs where it stores a size (Quill's Huge, which is body-lg), a sized paragraph's 24 px line, a video series' heading on a phone, the basic newsletter's heading width, embeds in raw HTML, the sideways guide tiles.
+- FID-19 (v8.24), done: what FID-18 lists is scored (FINDINGS' "v8 — M48").
+- GRID-1 to GRID-5 (v8.25), done (DECISIONS 0168, 0169): see M48's line above.
+- GRID-6 (v8.26), done: the answer and explainer shells draw the banner from page fields (see M48's line above).
 - SHARE-1, SHARE-2, SHARE-5, SHARE-6 (v8.26): done, with the grid (DECISIONS 0169); the 17 partial type rules set against live's markup, eight now taking live's class (7172ad1). SHARE-3, SHARE-4: done. Every dialog is drawn in one frame, `Dialog` (components/modal/Dialog.tsx), which owns the element, its closing by Escape or a press outside, and the one class (`uf-dialog`) that the motion, the page's scroll lock and the closing polyfill key on. Three kinds take props: `Panel` (the side panel and sheet: the subscribe and newsletter panels, the sources, the page notes, the content modal, the phone menu, the title picker, explain this chart), `FloatModal` (the search, the floating video player) and `Lightbox` (the video lightbox); `CloseButton` and `CloseHead` are the closes they share. No compound parts or context. The dialogs' markup is unchanged but for the frame's class, the picker's `uf-panel` and the lightbox's stated `closedby="closerequest"`; a quick full run: opened states and their motion as before (46 the same, 17 different). scripts/dialogs.test.ts holds it (DECISIONS 0172).
 - ANIM-5 (v8.35, 2026-11-26), done: from md the island measures the band's box and row and places each fact by top and left, as live's getItemPosition does, so a step moves them (top, left and opacity, 300 ms on live's curve) and the link leaves at once and comes in 0.5 s later; on a phone the facts slide in and out 20% as live's keyframes do, after the first step. The stylesheet's placement stays for no script. The fidelity tool reads a step forward and one back (report's "Steps (ANIM-5)"): the answer carousel's four reads, 1280 and 390, are the same on both sides. AnswerCarousel stays 100 on every score at both widths, the band 626 px at 1280 through the steps; with less motion nothing moves.
+- **For the owner (M48's end, 2026-11-27).** Each has a default that can be undone:
+  - Text sizes stay consistent where live's are not (v8.38, row 30). Bare text in a Text block with no stored size draws large here, where live's inherits the page's 16/24; in the export that is Builder's placeholder text and one block on /data-sources. A Text block that stores a size has its paragraphs given Quill's Huge (body-lg) by the import, as live draws them, which an author sees and can change (c9d2dc6).
+  - The import leaves Builder's image aspect ratio out (option.dropped.Image), so a picture's box is its own shape: +6 to +10 px on the clock article. Keeping it is an import change, not made.
+  - Live reads the stored string "false" for the guide grid's sideways phone layout as on; this build reads it as meant, off (/newsletter-signup, +31 px).
+  - 30 entries of the between-blocks list are "Not looked into", the largest /the-viz-lab's (−1,687 px at 390, a related list only live draws), then /claude-connector and /mcp (about −190 px, a symbol on live against a box here), the answer pages' last 24 to 56 px before the sources where their endings differ, and the do-you-qualify pages' Columns (+9 px at 390).
+  - The M48 save against M47 rescored by today's rules: carousel timing (AutoplayCarousel's color 100 → 81.3 at 1280, DotCarousel's interaction 100 → 86.8, Answer Card's layout at 390 99.4 → 97.5, all in carousels caught on another slide); RichText's interaction 97 → 96.4 and state:collapsible's color and presence (about 1 point) not looked into.
 - MODEL-6 (v8.33, v8.34, 2026-11-26), done: the importer's `discard` setting. After `import:full --reset`: 192 `scale-content-template` entries discarded, 36,447 template references dropped (36,137 answer pages, 310 explainers; the copies inside reference snapshots were never kept), and the 3 `ScaleContentAiIndicatorButton` blocks left out (each in its page's top box between two Spacers, so no empty wrapper; live draws nothing there). Every other type's count is unchanged. Migrations 0019 and 0020; the type, its route, the six components, `privatePageTypes` and `isExcludedComponent` are gone (DECISIONS 0171). The three answer pages sampled for the button left the fidelity sample, and /just-the-facts/do-you-qualify/education joined it, for the chart wrapper's paginated kind (recorded once).
 - MODEL-5: done with MODEL-1 to MODEL-4 (DECISIONS 0170).
-- MODEL-4: new in v8.29 (2026-11-26), M48, with MODEL-1 to MODEL-3. The header and footer models fill the layout's regions and aren't types; not started.
-- MODEL-1, MODEL-2, MODEL-3: new in v8.27 (2026-11-26), M48, with its next import. answer-card a field group; banner, search-experience-contact, page-tags and insights-dashboard not imported as types; not started.
-- REDIR-8: new in v8.28 (2026-11-26), M48. Editing an existing redirect; not started.
+- MODEL-4 (v8.29), done with MODEL-1 to MODEL-3 (DECISIONS 0170).
+- MODEL-1, MODEL-2, MODEL-3 (v8.27), done (DECISIONS 0170).
+- REDIR-8 (v8.28), done (b7c8473): a redirect can be edited, on the Redirects screen and in a page's panel.
 - PLACES-3, PLACES-5: held by the owner (v8.16). A performance target comes first.
 - AUTHOR-2: the editor is ready on the largest answer page in 499 ms (3,185 places in its picker), against 364 ms with placeholders and the 500-place cap; the article and basic page are as fast. The drawn components and the full picker cost it.
 - PERF-1: answer pages read in 80.6 ms at the median since the picker lists every place (FINDINGS' "The long tail"). An index for list fields, the publish date on each type's table, a total counted only when shown, and the sibling query's per-place lookup are for after v7.
@@ -156,116 +162,142 @@ M48 (GRID-1 to GRID-6, v8.25 and v8.26, 2026-11-26): one LayoutGrid and GridItem
   - Before any of it, the cheap guard: a check that fails when a class is defined in two CSS files (12 today) or a component's file styles another component's prefix. Cascade layers and `@scope` for components with slots are the next steps if scoping is still a problem.
 - Nothing in v6.
 
-## v8 fidelity (FID-5), at the end of M44 (2026-11-25, measured again after the peer's look at the crops)
+## v8 fidelity (FID-5), at M48's end (2026-11-27)
 
-`bun run fidelity`, saved as `M44` again after the peer's second look (the 0-of-0 dashes, the header collected at the top, the footer's and header's gaps): 119 of the sample's 120 pages (one answers 404 on the live site), at 1280 and 390, none left out at the time limit. Scores are type / color / layout / presence, 0 to 100; FID-10 asks 98 / 98 / 90 / 95 at 1280 and 98 / 98 / 85 / 95 at 390. A score with nothing to compare (0 of 0) is a dash and neither passes nor fails; a row's tick is on the scores it has. Meeting FID-10: 33 of the 97 components and parts measured at 1280 and 40 at 390; at the baseline the same 97 met it 20 and 28 times (an upper bound: the baseline kept no counts, so its 0-of-0 scores read 100). Seven more have nothing to compare, each with its reason in the report's "Nothing compared" (PCMEntry among them: one branch of a running test, which the recordings can't show). Every component together: 1280 93.9 / 97.2 / 92.8 / 83.7 (the baseline: 42.5 / 85.8 / 86.6 / 79.9); 390 93.1 / 96.4 / 89 / 82.7 (47.8 / 84.4 / 87.3 / 78.6). 40 of 104 components and parts meet the standard at 1280 (27 at the baseline), 46 at 390. The type and color of every run now include its font smoothing, and form fields are measured. Rows are in rank order. The exceptions are in docs/usafacts-components.md.
+`bun run fidelity --save M48`: 124 pages of the sample at 1280 and 390, none left out at the time limit, a full run with shots in 908 s. Scores are type / color / layout / presence / interaction, 0 to 100; FID-10 asks 98 / 98 / 90 / 95 at 1280 and 98 / 98 / 85 / 95 at 390. A score with nothing to compare is a dash. All at 1280 99.9 / 97 / 99.2 / 95.2 / 99.1, at 390 99.9 / 97.2 / 99.2 / 95. Meeting FID-10: 98 of 130 at 1280 and 103 at 390 (M47: 98 and 102). Rows are in the report's rank order; the exceptions are in docs/usafacts-components.md.
 
 | Component | Pages | 1280 | 390 | Meets |
 |---|--:|---|---|---|
-| Chart wrapper | 35,479 | 97.4 / 98.7 / 79.7 / 72.9 | 97.4 / 83.2 / 14.5 / 72.9 |  |
-| RichText | 37,234 | 91.3 / 91.8 / 95.5 / 72.4 | 91.4 / 92 / 97.6 / 72.1 |  |
-| AnalyticsVideo | 12,045 | 100 / 43.6 / 96.2 / 86.7 | 100 / 44 / 100 / 86.2 |  |
-| Table | 11,774 | 92.5 / 94.2 / 98.9 / 59.4 | 92.5 / 94.2 / 98.9 / 59.4 |  |
-| FlourishLive | 34,909 | 100 / 100 / 60 / 100 | 100 / 100 / 100 / 100 |  ✓390 |
-| InlineNewsletterCollapsed | 13,846 | 100 / 100 / 56.2 / 85.5 | 100 / 100 / 76.9 / 85.5 |  |
-| InlineNewsletter | 21,237 | 100 / 100 / 57.7 / 95.9 | 100 / 100 / 85.9 / 95.9 |  ✓390 |
-| BigNumberGroup | 35,189 | 100 / 98.4 / 100 / 90 | 100 / 98.4 / 100 / 90 |  |
-| Accordion List | 3,283 | 100 / 100 / 100 / 52 | 100 / 100 / 100 / 52 |  |
-| Answer Card | 264 | 1.4 / 88.4 / 51.9 / 57.1 | 1.4 / 98.7 / 98 / 55.6 |  |
-| RawHtml | 154 | 100 / 100 / 60 / 0 | 100 / 100 / 100 / 0 |  |
-| CollapsibleSection | 307 | 66.7 / 100 / 91.2 / 88.5 | 80 / 100 / 92.9 / 86.4 |  |
-| ArticleNewsletterAsk | 367 | 100 / 100 / 60 / 83.3 | 100 / 100 / 85.7 / 83.3 |  |
-| Callout | 257 | 100 / 95.7 / 89.2 / 71.8 | 73.1 / 100 / 94.6 / 71.8 |  |
-| Datawrapper | 506 | 100 / 100 / 55.6 / 100 | 100 / 100 / 88.9 / 100 |  ✓390 |
-| GridItem | 106 | 94.2 / 98.3 / 93.2 / 43.3 | 94.2 / 98.4 / 97.3 / 43.7 |  |
-| Button | 55 | 0 / 100 / 100 / 100 | 0 / 100 / 100 / 100 |  |
-| UpdatedDate | 45 | 100 / 100 / 100 / 0 | 100 / 100 / 100 / 0 |  |
-| GeoPickerCard | 49 | 100 / 60 / 0 / 100 | 100 / 100 / 100 / 100 |  ✓390 |
-| BasicCard | 73 | 67.4 / 92.1 / 98 / 94 | 66.3 / 92.1 / 95.4 / 94 |  |
-| Image | 85 | 100 / 100 / 81.4 / 69.1 | 100 / 100 / 100 / 68.2 |  |
-| IconTitle | 17 | 10 / 100 / 100 / 50 | 10 / 100 / 100 / 50 |  |
-| SpotlightArticle | 12 | 90 / 82.9 / 0 / 50.9 | 86.7 / 100 / 0 / 46.5 |  |
-| VideoSeries | 17 | 81.9 / 99.1 / 35.3 / 56.2 | 81.9 / 99.1 / 35.6 / 57.6 |  |
-| RelatedPagesByCategory | 18 | 92.7 / 100 / 77.1 / 27.9 | 93 / 100 / 87.8 / 28.5 |  |
-| HighlightQuote | 24 | 100 / 100 / 66.7 / 50 | 100 / 100 / 100 / 50 |  |
-| ArrowCarousel | 12 | 0 / 100 / 85.7 / 81 | 0 / 100 / 76.9 / 100 |  |
-| FeaturedVideo | 5 | 60 / 87.5 / 0 / 37.5 | 60 / 87.5 / 0 / 37.5 |  |
-| FeaturedVisualization | 9 | 0 / 100 / 100 / 100 | 0 / 100 / 100 / 100 |  |
-| JumpToButton | 4 | 0 / 25 / 55.6 / 100 | 0 / 25 / 55.6 / 100 |  |
-| LinkedGuideTile | 8 | 75 / 90 / 60 / 80 | 69.2 / 89.2 / 94.6 / 78.4 |  |
-| PhotoBanner | 8 | 85.7 / 92.3 / 100 / 48.1 | 85.7 / 92.3 / 100 / 48.1 |  |
-| ButtonCard | 10 | 51.9 / 100 / 78.6 / 100 | 51.9 / 100 / 100 / 100 |  |
-| ContactForm | 6 | 83.3 / 72.2 / 60 / 80 | 83.3 / 72.2 / 95 / 80 |  |
-| CustomStyledText | 9 | 66.7 / 91.7 / 100 / 100 | 66.7 / 91.7 / 100 / 100 |  |
-| MediaMentionCard | 2 | 66.7 / 100 / 57.1 / 21.4 | 66.7 / 100 / 57.1 / 21.4 |  |
-| Breadcrumb | 22 | 100 / 100 / 100 / 83.3 | 100 / 100 / 100 / 83.3 |  |
-| BasicInlineNewsletter | 2 | 100 / 88.9 / 14.3 / 50 | 100 / 88.9 / 14.3 / 50 |  |
-| ScrollyTelling | 2 | 14.8 / 63.9 / 100 / 90.9 | 14.8 / 63.9 / 100 / 90.9 |  |
-| Interactive Inflation Calculator | 1 | 66.7 / 33.3 / 14.3 / 20 | 66.7 / 33.3 / 28.6 / 20 |  |
-| AnchorScrollButton | 1 | 0 / 50 / 0 / 100 | 0 / 50 / 0 / 100 |  |
-| VideoSeriesArticle | 1 | 3.8 / 61.5 / 34.6 / 70.3 | 3.8 / 61.5 / 3.8 / 74.3 |  |
-| Flourish | 93 | 100 / 100 / 85.7 / 100 | 100 / 100 / 95.2 / 100 |  ✓390 |
-| BasicHeader | 32 | 100 / 100 / 100 / 89.7 | 100 / 100 / 100 / 89.7 |  |
-| Flourish Embed | 31 | 100 / 100 / 80 / 100 | 100 / 100 / 100 / 100 |  ✓390 |
-| InlineNewsletterHighlight | 21 | 100 / 100 / 95 / 81 | 100 / 100 / 93.8 / 94.4 |  |
-| DotCarousel | 5 | 100 / 100 / 33.3 / 100 | 100 / 100 / 100 / 100 |  ✓390 |
-| FeaturetteV2 | 4 | 66.7 / 100 / 100 / 100 | 66.7 / 100 / 100 / 100 |  |
-| AssetList | 1 | 33.3 / 98.6 / 50 / 84.6 | 33.3 / 100 / 49 / 84.6 |  |
-| Archive | 3 | 100 / 97.2 / 100 / 97.4 | 100 / 97.2 / 15.4 / 100 |  |
-| shell:parent-guides | 5 | 100 / 100 / 100 / 75 | 100 / 100 / 100 / 75 |  |
-| unknown | ? | 100 / 100 / 100 / 0.5 | 100 / 100 / 100 / 0.5 |  |
-| AutoplayCarousel | 6 | 100 / 100 / 77.8 / 100 | 100 / 100 / 66.7 / 100 |  |
-| CustomGuideTile | 2 | 100 / 100 / 100 / 100 | 100 / 100 / 50 / 50 | ✓ |
-| AnimatedHeadlineRotation | 1 | 50 / 100 / 100 / 100 | 0 / 100 / 100 / 100 |  |
-| BasicPageNewsletterAsk | 3 | 100 / 92.6 / 52.4 / 100 | 100 / 92.6 / 90.5 / 100 |  |
-| VideoBanner | 3 | 100 / 100 / 100 / 73.9 | 100 / 100 / 100 / 73.9 |  |
-| Wide Callout Card | 1 | 50 / 100 / 100 / 100 | 50 / 100 / 100 / 100 |  |
-| RelatedPagesBrandArticles | 2 | 90 / 100 / 85.7 / 86.7 | 90 / 100 / 92.9 / 86.7 |  |
-| Featurette | 1 | 66.7 / 100 / 100 / 100 | 66.7 / 100 / 100 / 100 |  |
-| TrustModule | 1 | 66.7 / 100 / 100 / 100 | 66.7 / 100 / 100 / 100 |  |
-| FancyCard | 3 | 100 / 100 / 100 / 84.9 | 100 / 100 / 100 / 84.9 |  |
-| SectionIntro | 1 | 100 / 83.3 / 100 / 100 | 100 / 83.3 / 100 / 100 |  |
-| PeakabooCollapse | 1 | 85.7 / 100 / 93.8 / 100 | 86.7 / 100 / 100 / 100 |  |
-| VideoPlayerCTA | 2 | 100 / 100 / 80 / 100 | 100 / 100 / 100 / 100 |  ✓390 |
-| HowWeCanHelp | 1 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 92.9 | ✓ |
-| ABTestWrapper | 3,487 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| AnswerCarousel | 1 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| ArticleListing | 1 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| BigNumber | 35,241 | 100 / 100 / 98.9 / 97.6 | 100 / 100 / 98.9 / 97.6 | ✓ ✓390 |
-| Box | 36,481 | 100 / 100 / 94.7 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| BrandRefreshWrapper | 1 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| CardLockup | 60 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| Carousel | 13 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| Columns | 37 | 100 / 100 / 97.1 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| ContentModal | 3 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| DataUpdateStatus | 32,059 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| GeoRelevantRelatedContent | 2 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| Group | 8,343 | 100 / 100 / 95.5 / 100 | 100 / 100 / 95.5 / 100 | ✓ ✓390 |
-| GuideSectionWrapper | 5 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| GuideTileGrid | 7 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| LandingHeader | 5 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| LayoutGrid | 97 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| LinkedTile | 4 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| LinkedTilesSection | 3 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| LogoContainer | 3 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| ManualRelatedCards | 2 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| Missing symbol | 1 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| PCMEntry | 22,285 | – / – / – / – | – / – / – / – | not compared |
-| Quiz | 156 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| RelatedPages | 33,275 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| shell:banner | 37,149 | 100 / 100 / 98.7 / 98.7 | 100 / 100 / 100 / 97.5 | ✓ ✓390 |
-| shell:byline | 682 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| shell:date-rail | 37,143 | 100 / 100 / 100 / 98.9 | 100 / 100 / 100 / 98.9 | ✓ ✓390 |
-| shell:footer | 37,249 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| shell:header | 37,249 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| shell:related | 682 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| shell:sources | 37,143 | 100 / 100 / 99.4 / 96.7 | 100 / 100 / 99.4 / 96.7 | ✓ ✓390 |
-| SourcesOnFooter | 16 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| Spacer | 36,599 | 100 / 100 / 97.1 / 100 | 100 / 100 / 99.5 / 100 | ✓ ✓390 |
-| SwooshyHeader | 4 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| SymbolSkeleton | 13 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| VideoPlayerModal | 3 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
-| WaveyContainer | 5 | 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 | ✓ ✓390 |
+| GridItem | 106 | 100 / 100 / 99.6 / 1.5 / – | 100 / 100 / 100 / 1.5 / – |  |
+| Datawrapper | 506 | – / 100 / 68.5 / – / – | – / 100 / 72.2 / – / – |  |
+| UpdatedDate | 45 | – / 100 / 100 / 0 / – | – / 100 / 100 / 0 / – |  |
+| RawHtml | 154 | – / 100 / 100 / 80 / – | – / 100 / 100 / 80 / – |  |
+| RelatedPagesByCategory | 18 | 97.9 / 94.8 / 88.4 / 40 / 100 | 97.9 / 93.4 / 90.5 / 40 / – |  |
+| state:related-by-place | ? | – / 0 / 0 / 0 / – | – / 0 / 0 / 0 / – |  |
+| SpotlightArticle | 12 | 100 / 100 / 96.3 / 73.6 / 100 | 100 / 100 / 100 / 74.4 / – |  |
+| Interactive Inflation Calculator | 1 | 75 / 41.2 / 27.3 / 23.3 / – | 75 / 41.2 / 27.3 / 23.3 / – |  |
+| HighlightQuote | 24 | 100 / 100 / 73.3 / 100 / – | 100 / 100 / 100 / 100 / – | ✓390 |
+| unknown | ? | – / – / – / 0 / 0 | – / – / – / 0 / – |  |
+| state:more-topics | ? | – / 0 / 0 / 0 / – | – / – / – / – / – |  |
+| FeaturedVideo | 5 | 100 / 95.8 (97.9) / 100 / 71.9 / 100 | 100 / 95.8 (97.9) / 100 / 71.9 / – |  |
+| JumpToButton | 4 | 100 / 73.3 / 100 / 100 / 100 | 100 / 73.3 / 100 / 100 / – |  |
+| AutoplayCarousel | 6 | – / 81.3 / 100 / 100 / – | – / 92 / 100 / 100 / – |  |
+| ContactForm | 6 | 100 / 100 / 100 / 100 / 80 | 100 / 100 / 100 / 100 / – | ✓390 |
+| LinkedGuideTile | 8 | 100 / 100 / 100 / 90 / 100 | 100 / 100 / 98 / 89.2 / – |  |
+| AssetList | 1 | 100 / 99.1 / 69.8 / 84.6 / 100 | 100 / 100 / 69.6 / 84.6 / – |  |
+| state:how-we-can-help | ? | 100 / 100 / 95.7 / 77.8 / – | 100 / 100 / 100 / 60 / – |  |
+| VideoBanner | 3 | 100 / 100 / 100 / 87 / 100 | 100 / 100 / 100 / 87 / – |  |
+| state:annotation | ? | 100 / 75 / 100 / 100 / – | 100 / 75 / 100 / 100 / – |  |
+| AnimatedHeadlineRotation | 1 | 100 / 100 / 100 / 100 / 50 | 100 / 100 / 100 / 100 / – | ✓390 |
+| RelatedPagesBrandArticles | 2 | 95 / 100 / 92.7 / 86.7 / 100 | 95 / 100 / 93.8 / 86.7 / – |  |
+| DotCarousel | 5 | – / 100 / 100 / 100 / 86.8 | – / 100 / 100 / – / – | ✓390 |
+| ButtonCard | 10 | 100 / 100 / 100 / 100 / 92.3 | 100 / 100 / 100 / 100 / – | ✓390 |
+| InlineNewsletterHighlight | 21 | 100 / 100 / 96.9 / 95.2 / 100 | 100 / 100 / 100 / 94.4 / – | ✓ |
+| shell:parent-guides | 5 | 100 / 98 / 100 / 93.8 / 100 | 100 / 98 / 100 / 93.8 / – |  |
+| GeoRelevantRelatedContent | 2 | 100 / 100 / 85.7 / 100 / – | 100 / 100 / 100 / 100 / – | ✓390 |
+| MediaMentionCard | 2 | 100 / 100 / 100 / 93.9 / – | 100 / 100 / 100 / 93.9 / – |  |
+| CustomGuideTile | 2 | 100 / 100 / 100 / 100 / 100 | 100 / 100 / 83.3 / 100 / – | ✓ |
+| state:chart-described | ? | 100 / 100 / 93.8 / 93.3 / – | 100 / 100 / 94.3 / 93.3 / – |  |
+| state:asset-list | ? | 100 / 100 / 88.9 / 100 / – | 100 / 100 / 88.9 / 100 / – | ✓390 |
+| Accordion List | 3,283 | 100 / 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| AnalyticsVideo | 12,045 | – / 100 / 100 / 96.7 / – | – / 100 / 100 / 96.6 / – | ✓ ✓390 |
+| AnchorScrollButton | 1 | 100 / 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| Answer Card | 264 | 100 / 100 / 99.4 / 97.7 / 100 | 100 / 100 / 97.5 / 97.7 / – | ✓ ✓390 |
+| AnswerCarousel | 1 | 100 / 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| Archive | 3 | 100 / 99 / 100 / 97.4 / 100 | 100 / 99 / 100 / 100 / – | ✓ ✓390 |
+| ArrowCarousel | 12 | 100 / 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| ArticleListing | 1 | 100 / 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| ArticleNewsletterAsk | 367 | 100 / 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| BasicCard | 73 | 100 / 94.2 (99.6) / 99.7 / 98.3 / 100 | 100 / 94.2 (99.6) / 99.7 / 98.3 / – | ✓ ✓390 |
+| BasicHeader | 32 | 100 / 100 / 100 / 100 / – | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| BasicInlineNewsletter | 2 | 100 / 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| BasicPageNewsletterAsk | 3 | 100 / 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| BigNumber | 35,241 | 100 / 100 / 99.9 / 98.7 / – | 100 / 100 / 99.9 / 98.7 / – | ✓ ✓390 |
+| BigNumberGroup | 35,189 | 100 / 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| Box | 36,481 | – / 100 / 100 / – / 100 | – / 100 / 100 / – / – | ✓ ✓390 |
+| Breadcrumb | 22 | 100 / 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| Button | 55 | 100 / 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| Callout | 257 | 100 / 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| CardLockup | 60 | – / 100 / 100 / – / – | – / 100 / 100 / – / – | ✓ ✓390 |
+| Chart wrapper | 35,479 | 100 / 99.9 / 98.6 / 98.6 / 100 | 100 / 100 / 99.9 / 98.6 / – | ✓ ✓390 |
+| CollapsibleSection | 307 | 100 / 100 / 100 / 100 / 100 | 100 / 100 / 96.7 / 100 / – | ✓ ✓390 |
+| Columns | 37 | – / 100 / 100 / – / – | – / 100 / 100 / – / – | ✓ ✓390 |
+| ContentModal | 3 | 100 / 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| CustomStyledText | 9 | 100 / 91.7 (100) / 100 / 100 / – | 100 / 91.7 (100) / 100 / 100 / – | ✓ ✓390 |
+| FancyCard | 3 | 100 / 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| FeaturedVisualization | 9 | 100 / 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| Featurette | 1 | 100 / 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| FeaturetteV2 | 4 | 100 / 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| Flourish | 93 | – / 100 / 100 / 100 / – | – / 100 / 100 / 100 / – | ✓ ✓390 |
+| Flourish Embed | 31 | – / 100 / 100 / 100 / – | – / 100 / 100 / 100 / – | ✓ ✓390 |
+| FlourishLive | 34,909 | – / 100 / 100 / 100 / – | – / 100 / 100 / 100 / – | ✓ ✓390 |
+| GeoPickerCard | 49 | 100 / 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| Group | 8,343 | – / 100 / 100 / – / – | – / 100 / 100 / – / – | ✓ ✓390 |
+| GuideSectionWrapper | 5 | 100 / 100 / 100 / 100 / – | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| GuideTileGrid | 7 | – / 100 / 100 / – / – | – / 100 / 100 / – / – | ✓ ✓390 |
+| HowWeCanHelp | 1 | 100 / 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| IconTitle | 17 | 100 / 100 / 100 / 100 / – | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| Image | 85 | – / 100 / 100 / 97.9 / – | – / 100 / 100 / 97.8 / – | ✓ ✓390 |
+| InlineNewsletter | 21,237 | 100 / 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| InlineNewsletterCollapsed | 13,846 | 100 / 100 / 100 / 99.1 / 100 | 100 / 100 / 99.6 / 99.1 / – | ✓ ✓390 |
+| LandingHeader | 5 | 100 / 100 / 100 / 100 / – | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| LayoutGrid | 97 | – / 100 / 100 / – / – | – / 100 / 100 / – / – | ✓ ✓390 |
+| LinkedTile | 4 | 100 / 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| LinkedTilesSection | 3 | – / 100 / 100 / – / – | – / 100 / 100 / – / – | ✓ ✓390 |
+| LogoContainer | 3 | – / 100 / 100 / – / – | – / 100 / 100 / – / – | ✓ ✓390 |
+| ManualRelatedCards | 2 | 100 / 100 / 100 / 100 / – | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| PeakabooCollapse | 1 | 100 / 100 / 93.8 / 100 / – | 100 / 100 / 94.1 / 100 / – | ✓ ✓390 |
+| PhotoBanner | 8 | 100 / 100 / 98.4 / 100 / 100 | 100 / 100 / 98.4 / 100 / – | ✓ ✓390 |
+| Quiz | 156 | 100 / 100 / 100 / 100 / – | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| RelatedPages | 33,275 | 100 / 100 / 100 / 98.6 (100) / 100 | 100 / 100 / 100 / 98.6 (100) / – | ✓ ✓390 |
+| RichText | 37,234 | 99.9 / 87.8 (98.4) / 99.3 / 95.1 / 96.4 | 99.8 / 87.9 (98.4) / 99.3 / 95.1 / – | ✓ ✓390 |
+| ScrollyTelling | 2 | 100 / 76.5 (100) / 93.8 / 100 / – | 100 / 76.5 (100) / 96.9 / 100 / – | ✓ ✓390 |
+| SectionIntro | 1 | 100 / 100 / 100 / 100 / – | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| shell:banner | 37,149 | 100 / 100 / 99.9 / 98.9 / 97.5 | 100 / 100 / 100 / 97.7 / – | ✓ ✓390 |
+| shell:byline | 682 | 100 / 100 / 100 / 100 / – | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| shell:date-rail | 37,143 | 100 / 100 / 100 / 99.4 / – | 100 / 100 / 100 / 99.4 / – | ✓ ✓390 |
+| shell:footer | 37,249 | 100 / 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| shell:header | 37,249 | 100 / 100 / 100 / 100 / 100 | – / 100 / 100 / 100 / – | ✓ ✓390 |
+| shell:listing | 0 | 100 / 100 / – / 98 (99) / 100 | 100 / 100 / – / 98.1 (99) / – | ✓ ✓390 |
+| shell:listing-header | 0 | 100 / 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| shell:related | 682 | 100 / 100 / – / 91.6 (100) / – | 100 / 100 / – / 91.6 (100) / – | ✓ ✓390 |
+| shell:search-form | 0 | 100 / 100 / 100 / 100 / 83.3 | 100 / 100 / 100 / 100 / – | ✓390 |
+| shell:search-results | 0 | 58.3 / 100 / – / 100 / – | 58.3 / 100 / – / 100 / – |  |
+| shell:sources | 37,143 | 100 / 100 / 99.5 / 96.6 / 100 | 100 / 100 / 98.4 / 96.6 / – | ✓ ✓390 |
+| shell:trending | 0 | 100 / 100 / – / 100 / – | 100 / 100 / – / 100 / – | ✓ ✓390 |
+| SourcesOnFooter | 16 | 100 / 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| Spacer | 36,599 | – / 100 / 100 / – / – | – / 100 / 100 / – / – | ✓ ✓390 |
+| state:accordion | ? | 100 / 81.3 (100) / 100 / 100 / – | 100 / 81.3 (100) / 100 / 100 / – | ✓ ✓390 |
+| state:agencies-see-all | ? | 100 / 100 / 100 / 100 / – | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| state:brand-articles | ? | 100 / 100 / 100 / 100 / – | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| state:chart-downloads | ? | 100 / 100 / 100 / 100 / – | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| state:chart-sources | ? | 100 / 100 / 100 / 100 / – | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| state:collapsible | ? | 100 / 19 (99.5) / 98.8 / 97.3 / – | 100 / 24 (99.3) / 98 / 96.4 / – | ✓ ✓390 |
+| state:header-menu | ? | – / – / – / – / – | 100 / 100 / 100 / 100 / – | ✓390 |
+| state:header-more | ? | 100 / 100 / 100 / 100 / – | – / – / – / – / – | ✓ |
+| state:header-search | ? | 100 / 100 / 100 / 100 / – | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| state:header-subscribe | ? | 100 / 77.8 (100) / 100 / 100 / – | – / – / – / – / – | ✓ |
+| state:jump-to | ? | 100 / 100 / 100 / 100 / – | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| state:newsletter-collapsed | ? | 100 / 100 / 100 / 100 / – | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| state:picker-card | ? | 100 / 100 / 100 / 100 / – | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| state:sources-ai | ? | 100 / 100 / 100 / 100 / – | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| state:sources-methodology | ? | 100 / 100 / 100 / 100 / – | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| state:table-row | ? | 100 / 100 / 100 / 100 / – | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| state:table-see-all | ? | 100 / 100 / 100 / 100 / – | 100 / 100 / 98.1 / 100 / – | ✓ ✓390 |
+| state:title-picker | ? | 100 / 100 / 100 / 100 / – | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| state:title-picker/group | ? | 100 / 100 / 100 / 100 / – | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| state:trust-module | ? | 100 / 100 / 100 / 100 / – | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| state:video-cta | ? | – / 100 / 100 / 100 / – | – / 100 / 100 / 100 / – | ✓ ✓390 |
+| state:video-lightbox | ? | – / 100 / 100 / 100 / – | – / 100 / 100 / 100 / – | ✓ ✓390 |
+| SwooshyHeader | 4 | 100 / 100 / 100 / 100 / – | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| Table | 11,774 | 100 / 100 / 99.5 / 98.4 / 100 | 100 / 100 / 99.5 / 98.4 / – | ✓ ✓390 |
+| TrustModule | 1 | 100 / 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| VideoPlayerCTA | 2 | 100 / 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| VideoPlayerModal | 3 | – / 100 / 100 / – / – | – / 100 / 100 / – / – | ✓ ✓390 |
+| VideoSeries | 17 | 99.7 / 99.5 / 94.7 / 99.8 / 100 | 99.7 / 99.8 / 94.9 / 99.8 / – | ✓ ✓390 |
+| VideoSeriesArticle | 1 | 100 / 100 / 100 / 100 / – | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
+| WaveyContainer | 5 | – / 100 / 100 / – / – | – / 100 / 100 / – / – | ✓ ✓390 |
+| Wide Callout Card | 1 | 100 / 100 / 100 / 100 / 100 | 100 / 100 / 100 / 100 / – | ✓ ✓390 |
 
 ## v7 measurements (2026-11-23, after the long tail and the owner's answers)
 
@@ -290,6 +322,11 @@ Visual polish, judged in the gallery's before and after and in the owner's QA ro
 
 ## Checked another way
 
+- GRID-1, GRID-2, GRID-3: `LayoutGrid.tsx` and `GridItem.tsx` with the grid's own stylesheet, held by GRID-5's tests in scripts/grid.test.ts (only LayoutGrid writes the grid's wrapper and grid classes; no stylesheet but the grid's sets its variables). The parts live builds without its grid are listed in M48's line under Open.
+- GRID-4: the quick full runs before the first grid step and after the last (All unchanged at both widths, FID-18's list unchanged), and the falls found between steps, each fixed and named, in M48's line under Open.
+- PROSE-3, PROSE-5: how a code block and a scrollytelling step draw is judged in the gallery and the owner's QA round (DECISIONS 0127); the fidelity report lists /mcp's code block and the scrollytelling pages with their causes.
+- FID-20: an article's spacing and the between-blocks list's end are read by the fidelity run (report's "Blocks placed differently in their parent": 0 with no cause written, 30 not looked into at M48's save); the read's own rules are tested in scripts/fidelity/offsets.test.ts.
+- FID-21: the answer and explainer grid's padding is read by the fidelity run's shell read (no entry left on an explainer, and on answer pages only where their endings differ); the read is tested in scripts/fidelity/offsets.test.ts.
 - SHARE-2: the quick full runs before and after each SHARE change, no score falling and FID-18's list no longer (7172ad1, the SHARE-3 commit), as the commits record; nothing to pin in a test (DECISIONS 0127).
 - MODEL-1: every type, page type, component and token is declared in `cms.config.ts`; `migrations:check` in `verify` fails when stored structure drifts from it.
 - MODEL-2, RENDER-2, FETCH-1: the types, checked by `bun run typecheck` (`component.types.tsx`, `projection.types.ts`).
