@@ -14,6 +14,14 @@
 .uf-icw :is(.uf-chart-head, .uf-chart-foot) {
   margin: 0;
 }
+/* Live's heading column (interactive-chart-wrapper.tsx): the title and its subtitle gap-base-L apart, at every width. */
+.uf-icw .uf-chart-head {
+  gap: var(--spacing-base-L);
+}
+/* Live draws the subtitle's row with no subtitle in it, so the gap still follows the title. */
+.uf-icw .uf-chart-head:not(:has(.uf-chart-subtitle)) {
+  padding-bottom: var(--spacing-base-L);
+}
 /* The chart itself is in the grey card (standard-chart.tsx, picker-chart.tsx): py-M and to the screen's edges on a
    phone; from md rounded, px-L, and p-L all round for a picker. */
 .uf-icw .uf-chart-body {
@@ -23,6 +31,28 @@
 }
 .uf-icw[data-kind="picker"] .uf-chart-body {
   padding-inline: 0;
+}
+/* A paginated chart on a phone (chart-paginator.tsx): only the chart is on grey (py-M, to the screen's edges); its
+   nav and steps follow on white, gap-M apart. */
+.uf-icw[data-kind="paginated"] .uf-chart-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-M);
+  margin-inline: 0;
+  padding: 0;
+  background: none;
+}
+.uf-icw[data-kind="paginated"] .uf-icw-pages {
+  margin-inline: calc(-1 * var(--spacing-XS));
+  padding: var(--spacing-M) var(--spacing-XS);
+  background: var(--color-background-medium);
+}
+.uf-icw[data-kind="paginated"] .uf-icw-nav {
+  padding: 0;
+}
+/* Its foot draws nothing (the description and sources are its nav's), so it takes no gap. */
+.uf-icw[data-kind="paginated"] .uf-chart-foot:not(:has(.uf-chart-footnote)):has(> .uf-chart-foot-row:empty) {
+  display: none;
 }
 @media (--breakpoint-md) {
   .uf-chart.uf-icw {
@@ -35,6 +65,39 @@
   }
   .uf-icw[data-kind="picker"] .uf-chart-body {
     padding: var(--spacing-L);
+  }
+  /* A paginated chart (chart-paginator.tsx): the chart p-M with no foot, then the nav's band, pt-S and XS at its
+     sides and foot, round its light row. */
+  .uf-icw[data-kind="paginated"] .uf-chart-body {
+    display: block;
+    padding: 0;
+    background: none;
+    border-radius: 0;
+  }
+  .uf-icw[data-kind="paginated"] .uf-icw-pages {
+    margin-inline: 0;
+    padding: var(--spacing-M) var(--spacing-M) 0;
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  }
+  /* The nav's grey band (p-XS pt-S, rounded at its foot) with its light row inside. */
+  .uf-icw[data-kind="paginated"] .uf-icw-nav {
+    position: relative;
+    z-index: 0;
+    margin: 0;
+    padding: calc(var(--spacing-S) + var(--spacing-XS)) calc(2 * var(--spacing-XS)) calc(2 * var(--spacing-XS));
+    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+    background: var(--color-background-medium);
+  }
+  .uf-icw[data-kind="paginated"] .uf-icw-nav::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: var(--spacing-S) var(--spacing-XS) var(--spacing-XS);
+    border-radius: var(--radius-sm);
+    background: var(--palette-white);
+  }
+  .uf-icw[data-kind="paginated"] .uf-icw-dots {
+    padding-top: var(--spacing-M);
   }
 }
 /* An interactive chart's subtitle is in the secondary color, as live's; a plain chart's keeps the text's. */
@@ -69,8 +132,9 @@
 .uf-icw-words p:not([data-current]) {
   display: none;
 }
+/* As live's (chart-paginator.tsx): px-S py-XXS. */
 .uf-icw-step {
-  padding: var(--spacing-base-L) var(--spacing-XXS);
+  padding: var(--spacing-XXS) var(--spacing-S);
   border: 0;
   border-radius: var(--radius-xl);
   background: var(--color-button-grey);
@@ -95,18 +159,19 @@
 .uf-icw-step:disabled {
   display: none;
 }
+/* As live's step indicator: flat bars sharing the row, 4 px, on the medium ground, the current one dark. */
 .uf-icw-dots {
   display: flex;
   justify-content: center;
   gap: var(--spacing-base-L);
 }
 .uf-icw-dot {
-  width: var(--spacing-base-L);
-  height: var(--spacing-base-L);
+  flex: 1;
+  height: var(--spacing-base-M);
   padding: 0;
   border: 0;
-  border-radius: var(--radius-full);
-  background: var(--color-button-light);
+  border-radius: 0;
+  background: var(--color-background-medium);
   cursor: pointer;
 }
 .uf-icw-dot[aria-current] {

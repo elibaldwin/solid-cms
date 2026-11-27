@@ -104,6 +104,10 @@
     inset: 0;
     height: 100%;
   }
+  /* As live's: a full tile keeps dXXL clear on its right, so its panel is at most the rest. */
+  .uf-guide-tile[data-size="full"] {
+    padding-right: var(--spacing-dXXL);
+  }
   .uf-guide-tile[data-size="full"] .uf-guide-tile-content {
     flex: none;
     width: min(43.75rem, 100%);
@@ -126,6 +130,9 @@
     position: absolute;
     inset: 0;
     height: 100%;
+  }
+  .uf-guide-tile[data-size="double"] {
+    padding-right: var(--spacing-dXXL);
   }
   .uf-guide-tile[data-size="double"] .uf-guide-tile-content {
     flex: none;

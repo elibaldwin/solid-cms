@@ -14,10 +14,11 @@
   cursor: pointer;
   transition: background-color 0.15s;
 }
+/* As live's (accordion.tsx): the question and its caret at the row's ends, with no gap between them. */
 .uf-dropdown-row {
   display: flex;
   align-items: center;
-  gap: var(--spacing-XXS);
+  justify-content: space-between;
   padding: var(--spacing-M) 0;
   border-top: 1px solid var(--color-hairline-on-white);
   transition: border-color 0.15s;

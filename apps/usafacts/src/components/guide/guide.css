@@ -413,6 +413,10 @@ li:last-of-type > .uf-guide-card {
   gap: var(--spacing-base-L);
   max-width: 42.9375rem;
 }
+/* Live keeps the eyebrow's row (pb-base-M) with nothing in it. */
+.uf-custom-tile-text > .uf-custom-tile-title:first-child {
+  margin-top: var(--spacing-base-M);
+}
 .uf-custom-tile-eyebrow {
   display: flex;
   align-items: center;
