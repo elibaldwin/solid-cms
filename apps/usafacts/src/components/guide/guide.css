@@ -131,6 +131,7 @@
   border: 1px solid var(--color-hairline-on-grey);
   border-radius: var(--radius-lg);
   background: var(--color-background-light);
+  line-height: var(--button-line-height);
   list-style: none;
   cursor: pointer;
 }

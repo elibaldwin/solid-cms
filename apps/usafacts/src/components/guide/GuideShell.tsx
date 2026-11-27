@@ -97,7 +97,7 @@ export default function GuideShell(props: { fields: Record<string, unknown>; que
           </p>
           <Show when={sections().length > 0}>
             <details class="uf-jump">
-              <summary class="body-md">
+              <summary>
                 Jump to
                 <Icon name="arrow-down-16" class="uf-jump-caret" />
               </summary>

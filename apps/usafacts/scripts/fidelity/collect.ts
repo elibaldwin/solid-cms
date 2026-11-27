@@ -113,8 +113,14 @@ export function collect(options: CollectOptions): Collected {
   const round = (value: number) => Math.round(value * 10) / 10;
   const boxOf = (rect: DOMRect): Box => [round(rect.left + scrollX), round(rect.top + scrollY), round(rect.width), round(rect.height)];
   // The part of a drawing its clipping parents let show: an absolute one escapes a parent that doesn't place it.
-  const visibleOf = (element: Element, rect: DOMRect): { visible?: Box } => {
+  /** `inside`: the rect is the element's own content (text), which its own overflow cuts too. */
+  const visibleOf = (element: Element, rect: DOMRect, inside = false): { visible?: Box } => {
     let [left, top, right, bottom] = [rect.left, rect.top, rect.right, rect.bottom];
+    const own = getComputedStyle(element);
+    if (inside && (own.overflowX !== "visible" || own.overflowY !== "visible")) {
+      const clip = element.getBoundingClientRect();
+      [left, top, right, bottom] = [Math.max(left, clip.left), Math.max(top, clip.top), Math.min(right, clip.right), Math.min(bottom, clip.bottom)];
+    }
     let absolute = getComputedStyle(element).position === "absolute";
     for (let at = element.parentElement; at && at !== document.body; at = at.parentElement) {
       const style = getComputedStyle(at);
@@ -459,7 +465,7 @@ export function collect(options: CollectOptions): Collected {
       smooth: style.getPropertyValue("-webkit-font-smoothing") || "auto",
       ...(element.closest(".cms-rich-text, .uf-rich-text") ? { rich: true } : {}),
       ...(itemOf(element) !== undefined ? { item: itemOf(element)! } : {}),
-      ...visibleOf(element, rect),
+      ...visibleOf(element, rect, true),
     };
     const container = containerOf(element);
     const key = [run.block, run.part, run.item, run.family, run.size, run.weight, run.lh, run.ls, run.case, run.style, run.color, run.deco, run.smooth].join("|");
@@ -472,7 +478,7 @@ export function collect(options: CollectOptions): Collected {
       const bottom = Math.max(merged.bottom, rect.bottom);
       last.rect = new DOMRect(left, top, right - left, bottom - top);
       last.run.box = boxOf(last.rect);
-      const seen = visibleOf(element, last.rect).visible;
+      const seen = visibleOf(element, last.rect, true).visible;
       if (seen) last.run.visible = seen;
       else delete last.run.visible;
       continue;

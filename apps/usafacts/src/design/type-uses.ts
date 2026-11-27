@@ -21,6 +21,8 @@ const partial: Readonly<Record<string, readonly TypeUse[]>> = {
     { selector: ".uf-callout-more", only: ["font-size", "font-weight"] },
     { selector: ".uf-filter", only: ["font-size", "font-weight"] },
     { selector: ".uf-subscribe", only: ["font-size", "font-weight"], at: "lg" },
+    // The guide's Jump to: "button button-secondary-on-white", no cta-text.
+    { selector: ".uf-jump summary", only: ["font-size", "font-weight"] },
     // No page in the kept copy draws the interactive chart wrapper: drawn as .button is.
     { selector: ".uf-icw-step", only: ["font-size", "font-weight"] },
   ],

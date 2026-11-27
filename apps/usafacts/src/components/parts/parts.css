@@ -641,6 +641,7 @@ span.uf-archive-item .uf-archive-arrow {
 /* The examples take turns in the bar, fading, as the live one cycles them; with less motion, the first stays. */
 .uf-help-search-examples {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   flex: 1;
   min-width: 0;
   color: var(--color-secondary-on-white);
