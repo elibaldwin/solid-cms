@@ -4,6 +4,7 @@ import { createSignal, Show } from "solid-js";
 import { youtubeThumbnail } from "./player";
 import { publicHref } from "../../links";
 import { Icon } from "../../icons/Icon";
+import { Lightbox } from "../modal/Dialog";
 
 interface VideoConfig {
   videoId?: string;
@@ -80,16 +81,13 @@ export default function AnalyticsVideo(props: { url?: string; title?: string; th
         <p class="uf-note body-sm">This video isn't available here.</p>
       </Show>
       <Show when={!inline()}>
-        <dialog
+        <Lightbox
           ref={(element) => {
             lightbox = element;
           }}
           class="uf-video-lightbox"
-          aria-label={title()}
+          label={title()}
           onClose={() => setPlaying(undefined)}
-          onClick={(event) => {
-            if (event.target === lightbox) lightbox.close();
-          }}
         >
           <form method="dialog" class="uf-video-close">
             {/* As live's VideoSourceButton: in the open video's head row, opposite the close. */}
@@ -110,7 +108,7 @@ export default function AnalyticsVideo(props: { url?: string; title?: string; th
               <Show when={playing()}>{player()}</Show>
             </div>
           </div>
-        </dialog>
+        </Lightbox>
       </Show>
     </div>
   );

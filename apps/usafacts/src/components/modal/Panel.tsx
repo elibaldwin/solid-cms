@@ -1,40 +1,49 @@
 import type { JSX } from "@solidjs/web";
-import { Icon } from "../../icons/Icon";
+import { Show, omit } from "solid-js";
+import { CloseHead, Dialog } from "./Dialog";
 
 /**
  * The live side panel (modal.tsx with ModalCloseHeader): a dialog against one side, 520 px from md up, its close ring in
  * the top corner. On a phone it is a sheet with rounded top corners; `fit` makes it as tall as what it holds
- * (wrapContent), `phoneFull` the whole screen. One frame for every panel, so they agree.
+ * (wrapContent), `phoneFull` the whole screen. `width="own"` leaves the width to the panel's own class (the content
+ * modal, the phone menu); `head` puts something beside the close (the content modal's links), and `headless`
+ * leaves the head to the panel (explain this chart, which closes from two places).
  */
-export function Panel(props: {
-  id: string;
-  side: "left" | "right";
-  fit?: boolean;
-  phoneFull?: boolean;
-  label?: string;
-  labelledby?: string;
-  class?: string;
-  children: JSX.Element;
-}): JSX.Element {
+export function Panel(
+  props: Omit<JSX.DialogHtmlAttributes<HTMLDialogElement>, "children"> & {
+    id: string;
+    side?: "left" | "right";
+    fit?: boolean;
+    phoneFull?: boolean;
+    width?: "panel" | "own";
+    label?: string;
+    labelledby?: string;
+    head?: JSX.Element;
+    headless?: boolean;
+    headClass?: string;
+    closeLook?: "ring" | "plain";
+    children: JSX.Element;
+  },
+): JSX.Element {
+  const rest = omit(props, "id", "side", "fit", "phoneFull", "width", "label", "labelledby", "head", "headless", "headClass", "closeLook", "class", "children");
   return (
-    <dialog
+    <Dialog
+      {...rest}
       id={props.id}
-      class={["uf-modal uf-panel", props.class]}
+      class={["uf-modal", props.width === "own" ? undefined : "uf-panel", props.class]}
       data-side={props.side}
-      data-size="panel"
+      data-size={props.width === "own" ? undefined : "panel"}
       data-fit={props.fit ? "" : undefined}
       data-phone={props.phoneFull ? "full" : undefined}
-      closedby="any"
       aria-label={props.label}
       aria-labelledby={props.labelledby}
     >
-      <div class="uf-modal-head uf-panel-head">
-        <span />
-        <button type="button" class="uf-modal-close" data-look="ring" command="close" commandfor={props.id} aria-label="Close">
-          <Icon name="close-16" />
-        </button>
-      </div>
+      <Show when={!props.headless}>
+        <CloseHead for={props.id} class={props.headClass ?? (props.width === "own" ? undefined : "uf-panel-head")} look={props.closeLook === "plain" ? undefined : "ring"}>
+          {props.head}
+        </CloseHead>
+      </Show>
       {props.children}
-    </dialog>
+    </Dialog>
   );
 }

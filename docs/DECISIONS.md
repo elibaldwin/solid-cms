@@ -177,6 +177,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0169 — The answer and explainer banners are page fields, not a title block](#0169--the-answer-and-explainer-banners-are-page-fields-not-a-title-block) | active. 2026-11-26 |
 | [0170 — Models with no entries, the header and footer, and Builder's thumbnails](#0170--models-with-no-entries-the-header-and-footer-and-builders-thumbnails) | active. 2026-11-27 |
 | [0171 — Discarded models, and newlines in pre-wrap rich text](#0171--discarded-models-and-newlines-in-pre-wrap-rich-text) | active. 2026-11-27 |
+| [0172 — One dialog frame, three kinds](#0172--one-dialog-frame-three-kinds) | active. 2026-11-27 |
 
 <!-- /index -->
 
@@ -2333,3 +2334,11 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **Context:** MODEL-6. The scale process's templates (192) were a page type with no public route; every answer page and explainer referenced one, and five components lived only in them. A reset import also showed that GRID-6's title blocks, no longer allowed on pages, made two templates refuse to save, and 72 answer pages with them. Separately, a stored newline in live's pre-wrap rich text is a line break on live, and the import made it a space: a paragraph ending "industries:\n" and eight spaces drew one line with the spaces hanging 35 px past its block, where live draws two.
 - **Decision:** the importer's `discard` names models whose entries aren't loaded, each with why; the report counts them, and a reference to one, from a field or a block, is dropped and counted as `reference.discarded`. Unlike `leaveOut`, an export may hold their entries. usafacts discards `scale-content-template`, and the type, the `template` field, the route and the components go (migrations 0019, 0020); `ScaleContentAiIndicatorButton`, which live doesn't draw, goes from the schema, so the import leaves its three blocks out as a component the config doesn't have. In rich text, a paragraph's or heading's own newline is a hard break; bare text before a block keeps the spaces after its last newline as its last line, after a break, rather than at the end of the line before. A lifted title block's note names the block, so the round trip counts its values as covered.
 - **Consequences:** the import's other counts are unchanged; the round trip has no lossy values left on answer pages and explainers.
+
+## 0172 — One dialog frame, three kinds
+
+**Status:** active. 2026-11-27.
+
+- **Context:** SHARE-3, SHARE-4. Four dialogs used the shared `Panel` and six were written by hand; the motion, the scroll lock and the closing polyfill each listed the dialog classes they knew, so a new dialog had to be added in three places. The owner found live's modal family (root, trigger, content, title, description, close header, navigator, an SEO variant) over-abstracted.
+- **Decision:** `Dialog` is the frame: the dialog element, `closedby="any"` unless its kind says otherwise, and the class `uf-dialog` that motion.css (and its scroll lock) and motion.ts key on. Three kinds, one per surface live draws, each a component taking props: `Panel` (against a side, 520 px from md or its own width, a head with its close and optionally something beside it, or none), `FloatModal` and `Lightbox` (closed by its close or a press on the dark, Escape as a modal dialog's default). `CloseButton` (a dialog's close by id, or a form's for the dialog it is in) and `CloseHead` are plain components the kinds and two panels' own heads use. No compound parts, no context.
+- **Consequences:** a dialog is one component and its markup; nothing outside Dialog.tsx writes `<dialog>` (scripts/dialogs.test.ts). The dialogs drew the same before and after (their markup differs by the frame's class, the picker's `uf-panel` and the lightbox's stated `closedby`).

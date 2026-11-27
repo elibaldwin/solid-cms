@@ -2,6 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { createUniqueId, For, Show } from "solid-js";
 import { Icon } from "../../icons/Icon";
 import { PICKER_SCRIPT, scriptJson, type PlaceBlock } from "./places";
+import { Panel } from "../modal/Panel";
 
 /** A choice in a picker's list: the name its row shows, its page, and a line under the name. */
 export interface PickItem {
@@ -98,13 +99,7 @@ export function PickerSheet(props: { id: string; groups: readonly PickGroup[]; l
   const dataId = () => (data() ? `uf-places-${hashOf(data()!)}` : undefined);
   const missing = () => props.missing ?? { lead: "Sorry, nothing in this list matches", rest: ". Try another name." };
   return (
-    <dialog id={props.id} class="uf-modal uf-picker-sheet" data-side="left" data-size="panel" closedby="any" aria-label={props.label} data-places={dataId()} data-motion={props.motion}>
-      <div class="uf-modal-head uf-picker-head">
-        <span />
-        <button type="button" class="uf-modal-close" data-look="ring" command="close" commandfor={props.id} aria-label="Close">
-          <Icon name="close-16" />
-        </button>
-      </div>
+    <Panel id={props.id} side="left" class="uf-picker-sheet" headClass="uf-picker-head" label={props.label} data-places={dataId()} data-motion={props.motion}>
       <div class="uf-picker-top">
         <button type="button" class="uf-picker-back" command="close" commandfor={props.id} aria-label="Back">
           <Icon name="arrow-left-22" />
@@ -149,7 +144,7 @@ export function PickerSheet(props: { id: string; groups: readonly PickGroup[]; l
       </Show>
       {/* oxlint-disable-next-line solid/no-innerhtml -- the app's own script. */}
       <script data-once="uf-picker-script" innerHTML={PICKER_SCRIPT} />
-    </dialog>
+    </Panel>
   );
 }
 

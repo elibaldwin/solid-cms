@@ -9,7 +9,7 @@
 export const MOTION_SCRIPT = `(function () {
 var forced = window.ufMotionPolyfill;
 if (forced === false || (forced !== true && window.CSS && CSS.supports("overlay", "auto"))) return;
-var SURFACES = ".uf-modal, .uf-video-float, .uf-video-lightbox, .uf-search-dialog";
+var SURFACES = ".uf-dialog";
 function seconds(list) {
   return list.split(",").map(function (each) { return parseFloat(each) * (each.trim().slice(-2) === "ms" ? 0.001 : 1) || 0; });
 }

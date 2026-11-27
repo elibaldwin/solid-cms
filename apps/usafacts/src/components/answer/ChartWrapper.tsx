@@ -9,6 +9,8 @@ import { htmlDoc } from "../text/html-doc";
 import { ChartContext, screenshot } from "./chart";
 import { DownloadMenu } from "./DownloadMenu";
 import Sources, { uniqueSources } from "./Sources";
+import { CloseHead } from "../modal/Dialog";
+import { Panel } from "../modal/Panel";
 
 const WIDTHS: Readonly<Record<string, string>> = {
   Normal: "normal",
@@ -20,17 +22,6 @@ const WIDTHS: Readonly<Record<string, string>> = {
 
 type RichTextValue = Parameters<typeof RichText>[0]["doc"];
 
-/** The overlay's close, where the live one has it: over the chart on a phone, over the text from lg. */
-function CloseHead(props: { id: string; class: string }) {
-  return (
-    <div class={["uf-modal-head uf-panel-head", props.class]}>
-      <span />
-      <button type="button" class="uf-modal-close" data-look="ring" command="close" commandfor={props.id} aria-label="close">
-        <Icon name="close-16" />
-      </button>
-    </div>
-  );
-}
 
 /**
  * A chart in its card (CHART-4): the title and subtitle, the chart, its text, footnote and sources. The chart offers
@@ -127,9 +118,10 @@ export default function ChartWrapper(props: {
                   </button>
                   {/* The live overlay (explain-this-chart.tsx): the chart again under its title, and its text beside it from
                       lg, below it before that. */}
-                  <dialog id={described} class="uf-modal uf-described" closedby="any" aria-labelledby={`${described}-title`}>
+                  <Panel id={described} width="own" headless class="uf-described" labelledby={`${described}-title`}>
                     <div class="uf-described-frame">
-                      <CloseHead id={described} class="uf-described-close-phone" />
+                      {/* The close where live's is: over the chart on a phone, over the text from lg. */}
+                      <CloseHead for={described} class="uf-panel-head uf-described-close-phone" look="ring" label="close" />
                       <div class="uf-described-chart">
                         <div>
                           <h2 class="display-3">{props.title}</h2>
@@ -140,7 +132,7 @@ export default function ChartWrapper(props: {
                         {props.children}
                       </div>
                       <div class="uf-described-side">
-                        <CloseHead id={described} class="uf-described-close-wide" />
+                        <CloseHead for={described} class="uf-panel-head uf-described-close-wide" look="ring" label="close" />
                         <div class="uf-described-scroll">
                           <div class="uf-described-text">
                             <div class="uf-described-heading">
@@ -173,7 +165,7 @@ export default function ChartWrapper(props: {
                         </div>
                       </div>
                     </div>
-                  </dialog>
+                  </Panel>
                 </Show>
                 <Sources sources={uniqueSources(props.sources)} />
               </div>

@@ -174,13 +174,7 @@ export default function SiteHeader(props: SiteHeaderProps) {
           <Icon name="menu-22" />
         </button>
         {/* The live phone menu (nav-mobile.tsx): a dialog over the whole screen from the left. */}
-        <dialog id="uf-menu-sheet" class="uf-modal uf-menu-sheet" data-side="left" closedby="any" aria-labelledby="uf-menu-title">
-          <div class="uf-modal-head uf-menu-head">
-            <span />
-            <button type="button" class="uf-modal-close" data-look="ring" command="close" commandfor="uf-menu-sheet" aria-label="Close">
-              <Icon name="close-16" />
-            </button>
-          </div>
+        <Panel id="uf-menu-sheet" side="left" width="own" class="uf-menu-sheet" headClass="uf-menu-head" labelledby="uf-menu-title">
           <nav class="uf-menu-body" aria-label="Menu">
             <h4 class="uf-menu-title display-3" id="uf-menu-title">
               {props.mobileTopicsTitle || "Menu"}
@@ -216,7 +210,7 @@ export default function SiteHeader(props: SiteHeaderProps) {
               </div>
             </Show>
           </nav>
-        </dialog>
+        </Panel>
         <SearchDialog terms={exampleTerms(props.examples)} />
       </div>
     </header>

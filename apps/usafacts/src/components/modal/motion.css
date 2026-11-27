@@ -20,7 +20,7 @@
   --motion-ease-out-tw: cubic-bezier(0, 0, 0.2, 1);
   --motion-ease-in-tw: cubic-bezier(0.4, 0, 1, 1);
 }
-:is(.uf-modal, .uf-video-float, .uf-video-lightbox, .uf-search-dialog, .uf-sheet, .cms-annotation-note) {
+:is(.uf-dialog, .uf-sheet, .cms-annotation-note) {
   --motion-time: var(--motion-time-surface);
   --motion-away: 0 100%;
   --motion-fade: 1;
@@ -36,20 +36,20 @@
     overlay var(--motion-time);
   transition-behavior: allow-discrete;
 }
-:is(.uf-modal, .uf-video-float, .uf-video-lightbox, .uf-search-dialog):is(:not([open]), [data-closing]),
+.uf-dialog:is(:not([open]), [data-closing]),
 :is(.uf-sheet, .cms-annotation-note):not(:popover-open) {
   translate: var(--motion-away);
   opacity: var(--motion-fade);
   transition-timing-function: var(--motion-close-ease);
 }
 @starting-style {
-  :is(.uf-modal, .uf-video-float, .uf-video-lightbox, .uf-search-dialog)[open],
+  .uf-dialog[open],
   :is(.uf-sheet, .cms-annotation-note):popover-open {
     translate: var(--motion-away);
     opacity: var(--motion-fade);
   }
 }
-:is(.uf-modal, .uf-video-float, .uf-video-lightbox, .uf-search-dialog, .uf-sheet, .cms-annotation-note)::backdrop {
+:is(.uf-dialog, .uf-sheet, .cms-annotation-note)::backdrop {
   opacity: 1;
   transition:
     opacity var(--motion-time, var(--motion-time-surface)) var(--motion-behind-ease, ease-out),
@@ -57,12 +57,12 @@
     overlay var(--motion-time, var(--motion-time-surface));
   transition-behavior: allow-discrete;
 }
-:is(.uf-modal, .uf-video-float, .uf-video-lightbox, .uf-search-dialog):is(:not([open]), [data-closing])::backdrop,
+.uf-dialog:is(:not([open]), [data-closing])::backdrop,
 :is(.uf-sheet, .cms-annotation-note):not(:popover-open)::backdrop {
   opacity: 0;
 }
 @starting-style {
-  :is(.uf-modal, .uf-video-float, .uf-video-lightbox, .uf-search-dialog)[open]::backdrop,
+  .uf-dialog[open]::backdrop,
   :is(.uf-sheet, .cms-annotation-note):popover-open::backdrop {
     opacity: 0;
   }
@@ -73,7 +73,7 @@
  * only display follows [open] (each surface's own rules), and what dialog:modal gives a surface is given here as well:
  * nothing about its size, place or scrolling changes as it goes.
  */
-:is(.uf-modal, .uf-video-float, .uf-video-lightbox, .uf-search-dialog) {
+.uf-dialog {
   position: fixed;
   overflow: auto;
 }
@@ -88,11 +88,11 @@ html {
   transition: overflow 0s var(--motion-time-surface);
   transition-behavior: allow-discrete;
 }
-html:has(:is(.uf-modal, .uf-video-float, .uf-video-lightbox, .uf-search-dialog)[open], :is(.uf-sheet, .cms-annotation-note):popover-open) {
+html:has(.uf-dialog[open], :is(.uf-sheet, .cms-annotation-note):popover-open) {
   overflow: hidden;
   transition-delay: 0s;
 }
-:is(.uf-modal, .uf-video-float, .uf-video-lightbox, .uf-search-dialog, .uf-sheet, .cms-annotation-note, .uf-modal-body, .uf-video-float-card) {
+:is(.uf-dialog, .uf-sheet, .cms-annotation-note, .uf-modal-body, .uf-video-float-card) {
   overscroll-behavior: contain;
 }
 
@@ -179,8 +179,8 @@ html:has(:is(.uf-modal, .uf-video-float, .uf-video-lightbox, .uf-search-dialog)[
   .uf-agency-more[open] > ul {
     animation: none;
   }
-  :is(.uf-modal, .uf-video-float, .uf-video-lightbox, .uf-search-dialog, .uf-sheet, .cms-annotation-note),
-  :is(.uf-modal, .uf-video-float, .uf-video-lightbox, .uf-search-dialog, .uf-sheet, .cms-annotation-note)::backdrop {
+  :is(.uf-dialog, .uf-sheet, .cms-annotation-note),
+  :is(.uf-dialog, .uf-sheet, .cms-annotation-note)::backdrop {
     transition: none;
   }
 }

@@ -1,7 +1,7 @@
 import { editable, isEditing } from "@cms/solid/edit";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, createUniqueId, For, Show } from "solid-js";
-import { Icon } from "../../icons/Icon";
+import { Panel } from "./Panel";
 
 interface JumpLink {
   text?: string;
@@ -85,22 +85,25 @@ export default function ContentModal(props: {
           </div>
         }
       >
-        <dialog id={sheet()} class="uf-modal" data-side={props.position === "left" ? "left" : "right"} closedby="any" aria-label={label()}>
-          <div class="uf-modal-head">
-            <Show when={links().length > 0} fallback={<span />}>
+        <Panel
+          id={sheet()}
+          side={props.position === "left" ? "left" : "right"}
+          width="own"
+          closeLook="plain"
+          label={label()}
+          head={
+            links().length > 0 ? (
               <nav class="uf-modal-links" aria-label="Sections">
                 <For each={links()}>{(link) => <a class="headlines-s" href={`#${encodeURIComponent(link.targetId.trim())}`}>{link.text}</a>}</For>
               </nav>
-            </Show>
-            <button type="button" class="uf-modal-close" command="close" commandfor={sheet()} aria-label="Close">
-              <Icon name="close-16" />
-            </button>
-          </div>
+            ) : undefined
+          }
+        >
           <div class="uf-modal-main">
             <div class="uf-modal-body">{props.blocks}</div>
             <span class="uf-modal-fade" aria-hidden="true" />
           </div>
-        </dialog>
+        </Panel>
       </Show>
     </div>
   );

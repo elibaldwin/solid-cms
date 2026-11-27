@@ -2,6 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { Show, createSignal } from "solid-js";
 import { youtubeId, youtubePlayer, youtubeThumbnail } from "./player";
 import { Icon } from "../../icons/Icon";
+import { CloseButton, FloatModal } from "../modal/Dialog";
 
 /**
  * A video that opens over the page (HOME-1) from the button in it (Video Player CTA), as live (video-player-modal.tsx):
@@ -35,22 +36,17 @@ export default function VideoPlayerModal(props: { youtubeId?: string; heading?: 
       }}
     >
       {props.children}
-      <dialog
-        ref={(element) => {
+      <FloatModal
+        ref={(element: HTMLDialogElement) => {
           dialog = element;
         }}
         class="uf-video-float"
-        aria-label={title()}
-        closedby="any"
+        label={title()}
         onClose={() => setPlaying(undefined)}
       >
         <div class="uf-video-float-card">
         <div class="uf-video-float-head">
-          <form method="dialog">
-            <button type="submit" class="uf-modal-close" data-look="ring" aria-label="Close">
-              <Icon name="close-16" />
-            </button>
-          </form>
+          <CloseButton look="ring" />
         </div>
         <div class="uf-video-float-body">
           <div class="uf-video-float-screen" data-playing={playing() ? "" : undefined}>
@@ -87,7 +83,7 @@ export default function VideoPlayerModal(props: { youtubeId?: string; heading?: 
           </Show>
         </div>
         </div>
-      </dialog>
+      </FloatModal>
     </div>
   );
 }

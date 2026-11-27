@@ -3,6 +3,7 @@ import { SEARCH_DIALOG } from "./SearchCard";
 import { Trending } from "./Trending";
 import { GridItem } from "../layout/GridItem";
 import { LayoutGrid } from "../layout/LayoutGrid";
+import { CloseButton, FloatModal } from "../modal/Dialog";
 
 /**
  * The search dialog (SEARCH-3), as live's floating search: a form that sends its words to /search, and the trending
@@ -10,10 +11,8 @@ import { LayoutGrid } from "../layout/LayoutGrid";
  */
 export function SearchDialog(props: { terms: readonly string[] }) {
   return (
-    <dialog id={SEARCH_DIALOG} class="uf-search-dialog" closedby="any" aria-label="Search USAFacts">
-      <button type="button" class="uf-search-dialog-close" command="close" commandfor={SEARCH_DIALOG} aria-label="Close search">
-        <Icon name="close-16" />
-      </button>
+    <FloatModal id={SEARCH_DIALOG} class="uf-search-dialog" label="Search USAFacts">
+      <CloseButton for={SEARCH_DIALOG} class="uf-search-dialog-close" label="Close search" />
       <LayoutGrid class="uf-search-dialog-body">
         <GridItem class="uf-search-dialog-inner" desktop={{ col: "2 / 12" }}>
           <div class="uf-search-dialog-row">
@@ -32,6 +31,6 @@ export function SearchDialog(props: { terms: readonly string[] }) {
           </div>
         </GridItem>
       </LayoutGrid>
-    </dialog>
+    </FloatModal>
   );
 }
