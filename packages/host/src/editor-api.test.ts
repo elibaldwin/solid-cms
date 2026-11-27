@@ -192,7 +192,7 @@ describe("ASSET-5, ASSET-6, ASSET-8 and ASSET-10: the library's folders and filt
   });
 });
 
-describe("DIFF-1 to DIFF-7: what changed, from what is stored", () => {
+describe("DIFF-1, DIFF-2, DIFF-5 and DIFF-7: what changed, from what is stored", () => {
   test("the changes between the published version and the draft, both sides drawn from stored content without asking any host; any two versions compare", async () => {
     const api = as({ id: "editor", role: "admin" });
     const food = await cms.create("category", { name: "Food" });

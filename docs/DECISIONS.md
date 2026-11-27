@@ -186,6 +186,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0178 — What refers to what, as a filter and in "Where used"](#0178--what-refers-to-what-as-a-filter-and-in-where-used) | active. 2026-11-27 |
 | [0179 — Field editors as field options, and bulk delete as single deletes in a batch](#0179--field-editors-as-field-options-and-bulk-delete-as-single-deletes-in-a-batch) | active. 2026-11-27 |
 | [0180 — Asset folders as things of their own, and the library as a list](#0180--asset-folders-as-things-of-their-own-and-the-library-as-a-list) | active. 2026-11-27 |
+| [0181 — What a draft changes: a list worked out on the server, and two previews that only look](#0181--what-a-draft-changes-a-list-worked-out-on-the-server-and-two-previews-that-only-look) | active. 2026-11-27 |
 
 <!-- /index -->
 
@@ -2437,3 +2438,15 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
   - The library lists through `browse`, as every list does: the folder, the picker's folder and the accepted types are an `also` filter, held to whatever the person filters by. The asset type has columns of its own in place of status and published: `$kind` (from the type), `$inUse` (from cms_refs), `$hasAlt` and `$createdAt`. Sorting by name sorts by what the asset is shown as.
   - The browser keeps its place in a value the library reads from and writes to the address, and a picker keeps in a signal. The tree is `@cms/ui`'s Tree, which gained `startClosed`.
 - **Consequences:** every app has a migration for version 12. `listAssets` takes a filter, a sort and `withUse`, and returns what it couldn't apply. A resized copy is looked up in the draft, as the library lists assets, so an upload's copies are there before it is published. Folders have no access rules: anyone signed in to the editor makes and removes them.
+
+## 0181 — What a draft changes: a list worked out on the server, and two previews that only look
+
+**Status:** active. 2026-11-27.
+
+- **Context:** v9's M54 (DIFF-1 to DIFF-7). The owner asked for a way to see a draft's unpublished changes that isn't Builder's JSON diff: a list in words, the two pages side by side, and a before-and-after slider if it came cheaply. The editor's ready time with it closed mustn't change (AUTHOR-2), and the published side must come from what is stored, never from the site.
+- **Decision:**
+  - Core's `diffEntry(config, type, before, after)` gives the changes as data: the entry's own fields, then its blocks matched by id (added, removed, moved, changed), each named by its component's label and first words, and placed by ordinal or, when moved, by its neighbour. A move within one list is a block outside the longest run kept in order. Each changed field is text (a word diff), an image, a value (old and new, by a choice's label), entries (ids the host names) or "changed" for what has no words.
+  - The host's `entryChanges(id, { from, to, draw })` reads the two versions (the published version, the draft, or a numbered one), works out the list, and names the pictures and entries in it. With `draw`, for a page or a fragment, it resolves both sides: the draft as the editor does (with its regions' drafts), any other with `resolveContent` as published pages are.
+  - The preview gained `compare(marks)`: the page is only looked at (no selecting, hovering, editing, dragging or links), and the blocks given are outlined in their tone. The view loads the two versions into two of the site's own preview frames. Side by side, a scroll on either side moves the other through the blocks both have, in the same order (each one's top and bottom), so they stay level; with the slider, both keep the same scroll and the draft is clipped at the divider.
+  - The view is `packages/editor/src/diff`, imported lazily from the status, the page's menu, the region inspector and the history, so nothing of it loads until it opens.
+- **Consequences:** the list is the same for every kind of entry, and a page adds the frames. An older version is drawn with its references as they are today. A block's id is how it is matched, so a block deleted and added again reads as removed and added. The preview's bundle carries the outlines (3.3 KB).
