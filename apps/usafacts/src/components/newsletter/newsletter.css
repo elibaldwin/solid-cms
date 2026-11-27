@@ -85,16 +85,7 @@
   background: transparent;
   color: var(--color-primary-on-white);
   font-family: inherit;
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
   outline: none;
-}
-.uf-signup[data-look="raised"] input {
-  font-size: var(--type-body-lg-font-size);
-  letter-spacing: var(--type-body-lg-letter-spacing);
-  font-weight: var(--type-body-lg-font-weight);
-  line-height: var(--type-body-lg-line-height);
 }
 .uf-signup input::placeholder {
   color: var(--color-secondary-on-white);
@@ -140,12 +131,6 @@
     width: auto;
     min-width: 21.5625rem;
   }
-  .uf-nl-inline .uf-nl-title {
-    font-size: var(--type-display-4-font-size);
-    letter-spacing: var(--type-display-4-letter-spacing);
-  font-weight: var(--type-display-4-font-weight);
-  line-height: var(--type-display-4-line-height);
-  }
   .uf-nl-inline .uf-nl-badge {
     width: 1.5625rem;
     height: 1.5625rem;
@@ -153,11 +138,6 @@
   .uf-nl-inline .uf-nl-badge svg {
     width: 1.25rem;
     height: 1.25rem;
-  }
-  .uf-nl-inline .uf-nl-description {
-    font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
   }
 }
 @media (--breakpoint-lg) {

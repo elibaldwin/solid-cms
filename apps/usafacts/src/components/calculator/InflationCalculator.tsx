@@ -85,7 +85,7 @@ export default function InflationCalculator(props: { title?: string; submitButto
   });
   const dateSelect = (which: "from" | "to", at: Month) => (
     <span class="uf-calc-date">
-      <select name={`${which}Month`} aria-label={which === "from" ? "Start month" : "End month"}>
+      <select class="body-md" name={`${which}Month`} aria-label={which === "from" ? "Start month" : "End month"}>
         <For each={MONTHS}>
           {(name, index) => (
             <option value={pad(index() + 1)} selected={pad(index() + 1) === pad(at.month!)}>
@@ -94,7 +94,7 @@ export default function InflationCalculator(props: { title?: string; submitButto
           )}
         </For>
       </select>
-      <select name={`${which}Year`} aria-label={which === "from" ? "Start year" : "End year"}>
+      <select class="body-md" name={`${which}Year`} aria-label={which === "from" ? "Start year" : "End year"}>
         <For each={years()}>
           {(year) => (
             <option value={year} selected={year === at.year}>
@@ -116,7 +116,7 @@ export default function InflationCalculator(props: { title?: string; submitButto
             <form class="uf-calc-form" method="get">
               <label class="uf-calc-field body-sm">
                 <span>Amount in dollars</span>
-                <input type="number" name="amount" min="0.01" step="0.01" value={at().amount} required />
+                <input class="body-md" type="number" name="amount" min="0.01" step="0.01" value={at().amount} required />
               </label>
               <span class="uf-calc-field body-sm">
                 <span>From</span>
@@ -128,7 +128,7 @@ export default function InflationCalculator(props: { title?: string; submitButto
               </span>
               <label class="uf-calc-field body-sm">
                 <span>Compare with the price of</span>
-                <select name="item">
+                <select class="body-md" name="item">
                   <option value="">Nothing else</option>
                   <For each={items()}>
                     {(name) => (

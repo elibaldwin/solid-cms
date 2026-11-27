@@ -90,17 +90,10 @@
 }
 .uf-described-chart h2 {
   margin: 0;
-  font-size: var(--type-display-3-font-size);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
-  letter-spacing: var(--type-display-3-letter-spacing);
 }
 .uf-described-chart h2 + p {
   margin: var(--spacing-base-L) 0 0;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
 }
 .uf-described-side {
   flex-grow: 1;
@@ -122,10 +115,6 @@
 }
 .uf-described-heading h3 {
   margin: 0;
-  font-size: var(--type-display-3-font-size);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
-  letter-spacing: var(--type-display-3-letter-spacing);
 }
 .uf-described-ai {
   display: flex;
@@ -260,9 +249,6 @@
   padding: var(--spacing-XXS) var(--spacing-XS);
   color: inherit;
   text-decoration: none;
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
 }
 .uf-chart-downloads a:is(:hover, :focus-visible) {
   background: var(--color-background-medium);

@@ -23,7 +23,7 @@ export default function PageBanner(props: { title: string; description?: string;
         <div class="uf-banner-text">
           <Show when={props.trail.length > 0}>
             <nav class="uf-trail" aria-label="Breadcrumb">
-              <ol>
+              <ol class="eyebrow">
                 <For each={props.trail}>
                   {(link) => (
                     <li>
@@ -38,7 +38,7 @@ export default function PageBanner(props: { title: string; description?: string;
             {props.title}
           </h1>
           <Show when={props.description}>
-            <p class="uf-banner-summary" data-cms-edit={editable("description")}>
+            <p class="uf-banner-summary display-3" data-cms-edit={editable("description")}>
               {props.description}
             </p>
           </Show>

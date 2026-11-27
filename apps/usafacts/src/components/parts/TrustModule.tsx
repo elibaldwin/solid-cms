@@ -97,7 +97,7 @@ export default function TrustModule(props: Props) {
                         </summary>
                         <div class="uf-trust-card-body">
                           <Show when={card.body}>
-                            <div class="uf-rich-text" data-cms-edit={editable(`cards.${index()}.body`)}>
+                            <div class="uf-rich-text body-md" data-cms-edit={editable(`cards.${index()}.body`)}>
                               <RichText doc={card.body} />
                             </div>
                           </Show>

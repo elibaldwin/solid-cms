@@ -50,18 +50,11 @@ a.uf-button-card:focus-visible {
 .uf-button-card-title :where(p, h1, h2, h3, h4, h5, h6) {
   margin: 0;
   color: var(--color-primary-on-white);
-  font-size: var(--type-display-4-font-size);
-  font-weight: var(--type-display-4-font-weight);
-  line-height: var(--type-display-4-line-height);
-  letter-spacing: var(--type-display-4-letter-spacing);
 }
 .uf-button-card-description,
 .uf-button-card-description :where(p) {
   margin: 0;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
 }
 .uf-button-card-buttons {
   display: flex;

@@ -50,7 +50,7 @@ export default function FeaturedVideo(props: {
               {props.title}
             </h3>
             <Show when={props.description}>
-              <div class="uf-rich-text uf-featured-video-description" data-cms-edit={editable("description")}>
+              <div class="uf-rich-text uf-featured-video-description body-md" data-cms-edit={editable("description")}>
                 <RichText doc={props.description} />
               </div>
             </Show>

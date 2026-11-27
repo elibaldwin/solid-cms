@@ -52,9 +52,6 @@
   background: color-mix(in srgb, var(--palette-black) 70%, transparent);
   color: var(--color-primary-on-dark);
   font-family: var(--font-sans);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
 }
 
 /* FeaturedVideo: its label, then the still and the words side by side from lg up. */
@@ -82,13 +79,6 @@
 .uf-featured-video-text {
   display: flex;
   flex-direction: column;
-}
-/* As live's (rich text with body-md over its own type). */
-.uf-featured-video-description,
-.uf-featured-video-description :is(p, span) {
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
 }
 .uf-featured-video-description {
   margin-top: var(--spacing-XXS);
@@ -229,11 +219,7 @@
   border-radius: var(--radius-sm);
   background: var(--palette-grey-50);
   /* eyebrow-sm: the eyebrow at 12 px on a 120% line. */
-  font-family: var(--type-eyebrow-font-family);
-  font-size: var(--type-body-xs-font-size);
-  font-weight: var(--type-eyebrow-font-weight);
   line-height: 1.2;
-  text-transform: var(--type-eyebrow-text-transform);
 }
 @media (--breakpoint-md) {
   .uf-video-series[data-padded] {

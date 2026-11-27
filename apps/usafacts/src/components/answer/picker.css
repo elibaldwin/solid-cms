@@ -132,10 +132,8 @@
   border: 0;
   background: transparent;
   color: var(--color-primary-on-white);
-  font: inherit;
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
+  /* The size is its type class's. */
+  font-family: inherit;
   outline: none;
 }
 .uf-picker-search input::placeholder {
@@ -286,11 +284,6 @@
 .uf-picker-card-text {
   margin: 0 0 var(--spacing-S);
   color: var(--color-primary-on-white);
-}
-.uf-picker-card-open span {
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
 }
 @media (--breakpoint-md) {
   .uf-picker-card {

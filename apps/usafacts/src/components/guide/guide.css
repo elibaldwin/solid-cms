@@ -78,10 +78,6 @@
 .uf-guide-intro h2,
 .uf-guide-section-title {
   margin: 0 0 var(--spacing-XS);
-  font-size: var(--type-display-2-font-size);
-  font-weight: var(--type-display-2-font-weight);
-  line-height: var(--type-display-2-line-height);
-  letter-spacing: var(--type-display-2-letter-spacing);
 }
 .uf-guide-description,
 .uf-guide-section-description {
@@ -137,9 +133,6 @@
   background: var(--color-background-light);
   list-style: none;
   cursor: pointer;
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
 }
 .uf-jump summary::-webkit-details-marker {
   display: none;
@@ -180,10 +173,7 @@
   padding: var(--spacing-XXS) var(--spacing-XS);
   color: var(--palette-black);
   text-decoration: none;
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
   line-height: 150%;
-  letter-spacing: var(--type-body-sm-letter-spacing);
 }
 .uf-jump a:hover {
   background: var(--color-background-medium);
@@ -278,11 +268,6 @@ li:last-of-type > .uf-guide-card:hover {
   display: flex;
   align-items: center;
   color: var(--color-secondary-on-white);
-  font-family: var(--type-badge-text-font-family);
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-badge-text-font-weight);
-  line-height: var(--type-badge-text-line-height);
-  text-transform: var(--type-badge-text-text-transform);
 }
 .uf-guide-card-title {
   margin: var(--spacing-base-L) 0 0;
@@ -496,10 +481,6 @@ li:last-of-type > .uf-guide-card:hover {
   .uf-custom-tile[data-size="3/3"] .uf-custom-tile-title {
     height: auto;
     -webkit-line-clamp: 2;
-    font-size: var(--type-display-2-font-size);
-    font-weight: var(--type-display-2-font-weight);
-    line-height: var(--type-display-2-line-height);
-    letter-spacing: var(--type-display-2-letter-spacing);
   }
   .uf-custom-tile[data-size="3/3"] .uf-custom-tile-description {
     display: -webkit-box;
@@ -534,10 +515,6 @@ li:last-of-type > .uf-guide-card:hover {
   .uf-custom-tile[data-size="2/3"] .uf-custom-tile-title {
     height: auto;
     -webkit-line-clamp: 2;
-    font-size: var(--type-display-2-font-size);
-    font-weight: var(--type-display-2-font-weight);
-    line-height: var(--type-display-2-line-height);
-    letter-spacing: var(--type-display-2-letter-spacing);
   }
   .uf-custom-tile[data-size="2/3"] .uf-custom-tile-description {
     display: -webkit-box;

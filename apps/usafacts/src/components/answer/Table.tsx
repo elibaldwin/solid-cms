@@ -157,7 +157,7 @@ export default function Table(props: { tableContent?: unknown; maxRows?: number;
                                     <Icon name="arrow-down-inline" class="uf-table-caret" />
                                   </span>
                                 </summary>
-                                <p>{row.details}</p>
+                                <p class="body-xs">{row.details}</p>
                               </details>
                             </Show>
                           </th>

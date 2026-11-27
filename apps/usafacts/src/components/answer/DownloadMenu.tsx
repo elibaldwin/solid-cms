@@ -19,7 +19,7 @@ export function DownloadMenu(props: { image?: string; csv?: string; title?: stri
           <Show when={props.image}>
             {(href) => (
               <li>
-                <a href={publicHref(href())} download={fileName(props.title, "image.png")}>
+                <a class="body-md" href={publicHref(href())} download={fileName(props.title, "image.png")}>
                   Download image
                 </a>
               </li>
@@ -28,7 +28,7 @@ export function DownloadMenu(props: { image?: string; csv?: string; title?: stri
           <Show when={props.csv}>
             {(href) => (
               <li>
-                <a href={publicHref(href())} download={fileName(props.title, "data.csv")}>
+                <a class="body-md" href={publicHref(href())} download={fileName(props.title, "data.csv")}>
                   Download CSV
                 </a>
               </li>

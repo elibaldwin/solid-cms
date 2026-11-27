@@ -29,7 +29,7 @@ export default function Breadcrumb(props: { currentPage?: string; hideHomePage?:
       <ol>
         <For each={crumbs()}>
           {(crumb, index) => (
-            <li>
+            <li class="eyebrow">
               <a href={publicHref(crumb.url)}>{crumb.title}</a>
               <Show when={index() < crumbs().length - 1 || current()}>
                 <Separator />
@@ -38,7 +38,7 @@ export default function Breadcrumb(props: { currentPage?: string; hideHomePage?:
           )}
         </For>
         <Show when={current()}>
-          <li aria-current="page" data-cms-edit={editable("currentPage")}>
+          <li class="eyebrow" aria-current="page" data-cms-edit={editable("currentPage")}>
             {current()}
           </li>
         </Show>

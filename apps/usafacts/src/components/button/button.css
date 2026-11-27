@@ -18,8 +18,6 @@
   background: var(--btn-bg);
   color: var(--btn-text);
   font-family: inherit;
-  font-size: var(--type-cta-text-font-size);
-  font-weight: var(--type-cta-text-font-weight);
   line-height: var(--button-line-height);
   text-decoration: none;
   cursor: pointer;
@@ -32,10 +30,6 @@
 }
 .uf-btn:active {
   background: var(--btn-active-bg);
-}
-/* A button that also carries live's cta-text (the Button block, a card's call to action) draws its 150%. */
-.uf-btn.uf-btn-cta {
-  line-height: var(--type-cta-text-line-height);
 }
 /* As live's button-disabled: a light ground, grey text, at half strength, taking no pointer. */
 .uf-btn:disabled {

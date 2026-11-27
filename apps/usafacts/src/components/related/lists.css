@@ -15,19 +15,11 @@
 .uf-index-header[data-gap="L"] { gap: var(--spacing-L); }
 .uf-index-headline :is(p, h1, h2, h3, h4) {
   margin: 0;
-  font-size: var(--type-display-2-font-size);
-  font-weight: var(--type-display-2-font-weight);
-  line-height: var(--type-display-2-line-height);
-  letter-spacing: var(--type-display-2-letter-spacing);
 }
 .uf-index-subheading,
 .uf-index-subheading p {
   margin: 0;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-lg-font-size);
-  letter-spacing: var(--type-body-lg-letter-spacing);
-  font-weight: var(--type-body-lg-font-weight);
-  line-height: var(--type-body-lg-line-height);
 }
 .uf-index-all {
   margin-top: var(--spacing-L);
@@ -62,8 +54,6 @@
   border-radius: var(--radius-lg);
   white-space: nowrap;
   cursor: pointer;
-  font-size: var(--type-cta-text-font-size);
-  font-weight: var(--type-cta-text-font-weight);
   line-height: var(--button-line-height);
   transition: background-color 0.15s, border-color 0.15s, color 0.15s;
 }
@@ -477,10 +467,6 @@
   gap: var(--spacing-S);
   list-style: none;
   cursor: pointer;
-  font-size: var(--type-display-4-font-size);
-  font-weight: var(--type-display-4-font-weight);
-  line-height: var(--type-display-4-line-height);
-  letter-spacing: var(--type-display-4-letter-spacing);
 }
 .uf-sheet-section > summary::-webkit-details-marker {
   display: none;
@@ -576,14 +562,6 @@
 }
 .uf-no-results p {
   margin: 0;
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
-}
-.uf-no-results span {
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
 }
 @media (--breakpoint-md) {
   .uf-topic {

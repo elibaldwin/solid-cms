@@ -89,7 +89,7 @@ export default function ContentModal(props: {
           <div class="uf-modal-head">
             <Show when={links().length > 0} fallback={<span />}>
               <nav class="uf-modal-links" aria-label="Sections">
-                <For each={links()}>{(link) => <a href={`#${encodeURIComponent(link.targetId.trim())}`}>{link.text}</a>}</For>
+                <For each={links()}>{(link) => <a class="headlines-s" href={`#${encodeURIComponent(link.targetId.trim())}`}>{link.text}</a>}</For>
               </nav>
             </Show>
             <button type="button" class="uf-modal-close" command="close" commandfor={sheet()} aria-label="Close">

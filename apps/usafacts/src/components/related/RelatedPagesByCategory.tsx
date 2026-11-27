@@ -76,7 +76,7 @@ export default function RelatedPagesByCategory(props: {
               <RichText doc={props.headline} />
             </div>
             <Show when={props.subheading}>
-              <div class="uf-index-subheading uf-rich-text" data-cms-edit={editable("subheading")}>
+              <div class="uf-index-subheading uf-rich-text body-lg" data-cms-edit={editable("subheading")}>
                 <RichText doc={props.subheading} />
               </div>
             </Show>

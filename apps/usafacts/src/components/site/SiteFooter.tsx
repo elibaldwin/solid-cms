@@ -41,7 +41,7 @@ export default function SiteFooter(props: SiteFooterProps) {
       <LayoutGrid class="uf-footer-bottom" gridClass="uf-footer-grid body-sm">
         <GridItem as="section" class="uf-footer-subscribe" tablet={{ col: "1 / 4" }} desktop={{ col: "1 / 5" }} aria-labelledby="uf-footer-subscribe">
           <h3 id="uf-footer-subscribe">Subscribe</h3>
-          <p>{props.newsletterText}</p>
+          <p class="body-md">{props.newsletterText}</p>
           <InertSignUp id="uf-footer-signup" look="raised" />
         </GridItem>
         <GridItem as="nav" class="uf-footer-list" mobile={{ col: "1 / 3" }} tablet={{ col: "5 / 7" }} desktop={{ col: "8 / 10" }} aria-label={props.browseTitle ?? "Browse"}>

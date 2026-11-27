@@ -40,6 +40,8 @@ const sizeOf = (node: TextNode | undefined): string | undefined => {
   return undefined;
 };
 const SIZE_STYLE: Readonly<Record<string, string>> = { huge: "body-lg", large: "body", small: "body-sm" };
+/** The styles the title takes as a class; any other ("body") keeps the block's body-md. */
+const CLASSED = new Set(["body-lg", "body-sm", "display-1", "display-2", "display-3", "display-4"]);
 
 /** As live (icon-title.tsx): the first heading's words, or all of them, as plain text, and its tag. */
 const titleOf = (doc: RichTextValue | undefined): { text: string; tag?: string } => {
@@ -74,16 +76,13 @@ export default function IconTitle(props: {
     const at = text.lastIndexOf(" ");
     return at < 0 ? { leading: text, last: "" } : { leading: text.slice(0, at), last: text.slice(at + 1) };
   };
+  const style = () => {
+    const size = sizeOf(props.text as TextNode | undefined);
+    return size ? (SIZE_STYLE[size] ?? size) : styleOf(props.text);
+  };
+  const cap = () => (["display-4", "body"].includes(styleOf(props.text)) ? "12" : "14");
   return (
-    <div
-      id={props.id}
-      class={["uf-icon-title body-md", props.class]}
-      data-style={(() => {
-        const size = sizeOf(props.text as TextNode | undefined);
-        return size ? (SIZE_STYLE[size] ?? size) : styleOf(props.text);
-      })()}
-      data-badge-cap={["display-4", "body"].includes(styleOf(props.text)) ? "12" : "14"}
-    >
+    <div id={props.id} class={["uf-icon-title", CLASSED.has(style()) ? style() : "body-md", props.class]} data-style={style()} data-badge-cap={cap()}>
       <Show when={libraryIcon()}>{(name) => <Icon name={name()} class="uf-icon-title-icon" />}</Show>
       <Show when={props.icon === "upload" && props.iconImage?.url}>
         <Image asset={props.iconImage} alt="" class="uf-icon-title-icon" sizes="3rem" />
@@ -96,7 +95,7 @@ export default function IconTitle(props: {
             <span class="uf-icon-title-last">
               <span>{words().last}</span>
               <Show when={props.badge === "text" && props.badgeText?.trim()}>
-                <span class="uf-icon-title-badge" data-scale={scaleOf(props.badgeColor) ?? "yellow"}>
+                <span class={["uf-icon-title-badge badge-text", cap() === "12" ? "badge-text-cap-12" : "badge-text-cap-14"]} data-scale={scaleOf(props.badgeColor) ?? "yellow"}>
                   {props.badgeText}
                 </span>
               </Show>

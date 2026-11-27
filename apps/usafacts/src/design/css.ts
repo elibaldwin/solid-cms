@@ -2,7 +2,7 @@ import { withBreakpoints } from "@cms/core";
 import config from "../../cms.config";
 import { headings, tokens } from "../schema/tokens";
 import { fontFaceCss, preloadFonts } from "./fonts";
-import { typeUses } from "./type-uses";
+import { typeUses, type TypeUse } from "./type-uses";
 import answer from "../components/answer/answer.css?inline";
 import picker from "../components/answer/picker.css?inline";
 import table from "../components/answer/table.css?inline";
@@ -54,11 +54,17 @@ import css from "./site.css?inline";
  * tokens: the headings take theirs here, and an element that can't take a class (rich text's own, listed in
  * type-uses.ts) is listed beside its style.
  */
-const typeRule = (style: string, selectors: readonly string[]) =>
-  `${selectors.join(",")}{${Object.keys((tokens.type as Record<string, object>)[style]!).map((property) => `${property}:var(--type-${style}-${property})`).join(";")}}`;
+const typeRule = (style: string, selectors: readonly string[], only?: readonly string[]) =>
+  `${selectors.join(",")}{${Object.keys((tokens.type as Record<string, object>)[style]!).filter((property) => !only || only.includes(property)).map((property) => `${property}:var(--type-${style}-${property})`).join(";")}}`;
+const wholeUses = (style: string) => (typeUses[style] ?? []).filter((use): use is string => typeof use === "string");
+const partUses = (style: string) => (typeUses[style] ?? []).filter((use): use is Exclude<TypeUse, string> => typeof use !== "string");
+// Rules that take part of a style first, then the whole styles and their classes, so a class wins as live's utilities do.
 export const typeCss =
   Object.keys(tokens.type)
-    .map((style) => typeRule(style, [...Object.entries(headings).flatMap(([tag, of]) => (of === style ? [`:where(${tag})`] : [])), ...(typeUses[style] ?? []), `.${style}`]))
+    .flatMap((style) => partUses(style).map((use) => (use.at ? `@media (--breakpoint-${use.at}){${typeRule(style, [use.selector], use.only)}}` : typeRule(style, [use.selector], use.only))))
+    .join("") +
+  Object.keys(tokens.type)
+    .map((style) => typeRule(style, [...Object.entries(headings).flatMap(([tag, of]) => (of === style ? [`:where(${tag})`] : [])), ...wholeUses(style), `.${style}`]))
     .join("") +
   (["md", "lg"] as const).map((width) => `@media (--breakpoint-${width}){${Object.keys(tokens.type).map((style) => typeRule(style, [`.${width}\\:${style}`])).join("")}}`).join("");
 

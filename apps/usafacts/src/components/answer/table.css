@@ -214,9 +214,6 @@ tbody .uf-table-row {
   width: fit-content;
   margin: var(--spacing-base-L) 0 0;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-xs-font-size);
-  font-weight: var(--type-body-xs-font-weight);
-  line-height: var(--type-body-xs-line-height);
 }
 
 .uf-table-sources {

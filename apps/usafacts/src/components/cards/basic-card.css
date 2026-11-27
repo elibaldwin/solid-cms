@@ -102,12 +102,6 @@ a.uf-basic-card:focus-visible {
   width: 7.5rem;
   height: 7.5rem;
 }
-.uf-basic-card:is([data-type="large"], [data-type="numberlarge"]) .uf-basic-card-title {
-  font-size: var(--type-display-3-font-size);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
-  letter-spacing: var(--type-display-3-letter-spacing);
-}
 .uf-basic-card:is([data-type="large"], [data-type="numberlarge"], [data-type="colorful"]) .uf-basic-card-text {
   gap: var(--spacing-XXS);
 }
@@ -124,21 +118,10 @@ a.uf-basic-card:focus-visible {
   justify-content: flex-start;
   padding: var(--spacing-M);
 }
-.uf-basic-card[data-type="numberlarge"] .uf-basic-card-description {
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
-}
 /* On an answer or explainer page its title and text take the page's text style, secondary grey and large body type, as
    live's do there ("Step 1 / Two-thirds vote", MATCH-5). */
 .uf-answer .uf-basic-card[data-type="numberlarge"] :is(.uf-basic-card-title, .uf-basic-card-description) {
   color: var(--color-secondary-on-white);
-}
-.uf-answer .uf-basic-card[data-type="numberlarge"] .uf-basic-card-description {
-  font-size: var(--type-body-lg-font-size);
-  font-weight: var(--type-body-lg-font-weight);
-  line-height: var(--type-body-lg-line-height);
-  letter-spacing: var(--type-body-lg-letter-spacing);
 }
 @media (--breakpoint-lg) {
   .uf-basic-card[data-type="numberlarge"] {
@@ -159,9 +142,6 @@ a.uf-basic-card[data-type="stripe"]:is(:hover, :focus-visible) {
 }
 .uf-basic-card[data-type="stripe"] .uf-basic-card-description {
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
 }
 .uf-basic-card-button {
   margin-top: auto;
@@ -180,11 +160,6 @@ a.uf-basic-card[data-type="highlighted"]:is(:hover, :focus-visible) {
 }
 .uf-basic-card[data-type="highlighted"] .uf-basic-card-title {
   /* As live's "text-sm badge-text": badge-text has no size of its own. */
-  font-size: var(--type-body-sm-font-size);
-  font-family: var(--type-badge-text-font-family);
-  text-transform: var(--type-badge-text-text-transform);
-  font-weight: var(--type-badge-text-font-weight);
-  line-height: var(--type-badge-text-line-height);
 }
 /* Colorful: the card in its color, white text but on yellow. */
 .uf-basic-card[data-type="colorful"] {

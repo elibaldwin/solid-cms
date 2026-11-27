@@ -32,7 +32,7 @@ export default function PCMEntry(props: { variant?: string; title?: string; desc
           <span class="uf-pcm-mark">
             <Mark image={props.image} />
           </span>
-          <span class="uf-pcm-title display-4" data-cms-edit={editable("title")}>
+          <span class={["uf-pcm-title", aside() ? "headlines-md" : "display-4"]} data-cms-edit={editable("title")}>
             {props.title || "Ask the data"}
           </span>
           <span class="uf-pcm-beta">Beta</span>
@@ -44,7 +44,7 @@ export default function PCMEntry(props: { variant?: string; title?: string; desc
         </Show>
       </div>
       <div class="uf-pcm-ask">
-        <textarea class="uf-pcm-question" rows="3" readonly aria-label={props.title || "Ask the data"}>
+        <textarea class={["uf-pcm-question", !aside() && "body-lg"]} rows="3" readonly aria-label={props.title || "Ask the data"}>
           {props.question || QUESTION}
         </textarea>
         <button type="button" class="uf-pcm-send" aria-disabled="true" title="The chat is off in this demo">
@@ -53,7 +53,7 @@ export default function PCMEntry(props: { variant?: string; title?: string; desc
         </button>
       </div>
       <Show when={aside()}>
-        <p class="uf-pcm-description body-md" data-cms-edit={editable("description")}>
+        <p class="uf-pcm-description body-xs" data-cms-edit={editable("description")}>
           {props.description || DESCRIPTION}
         </p>
       </Show>

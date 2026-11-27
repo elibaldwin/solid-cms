@@ -97,9 +97,9 @@ export default function BasicCard(props: Props) {
               <Image class="uf-basic-card-image" asset={props.image} alt="" sizes="140px" />
             </Show>
             <div class="uf-basic-card-text">
-              <Text class="uf-basic-card-title display-4" prop="title" doc={props.title} />
+              <Text class={kind() === "Large" || kind() === "NumberLarge" ? "uf-basic-card-title display-3" : "uf-basic-card-title display-4"} prop="title" doc={props.title} />
               <Show when={props.description && kind() !== "Number"}>
-                <Text class="uf-basic-card-description" prop="description" doc={props.description} />
+                <Text class={kind() === "NumberLarge" ? "uf-basic-card-description body-md" : "uf-basic-card-description"} prop="description" doc={props.description} />
               </Show>
               <Show when={kind() === "Small" && props.localized}>
                 <span class="uf-basic-card-local body-sm">Local data available</span>
@@ -125,7 +125,7 @@ export default function BasicCard(props: Props) {
         <Match when={kind() === "Stripe"}>
           <Text class="uf-basic-card-title display-4" prop="title" doc={props.title} />
           <Show when={props.description}>
-            <Text class="uf-basic-card-description" prop="description" doc={props.description} />
+            <Text class="uf-basic-card-description body-md" prop="description" doc={props.description} />
           </Show>
           <Show when={props.url}>
             <span class="uf-btn uf-basic-card-button" data-look="outline" data-size="small" data-cms-edit={editable("buttonText")}>
@@ -134,7 +134,7 @@ export default function BasicCard(props: Props) {
           </Show>
         </Match>
         <Match when={kind() === "Highlighted"}>
-          <Text class="uf-basic-card-title display-4" prop="title" doc={props.title} />
+          <Text class="uf-basic-card-title badge-text" prop="title" doc={props.title} />
           <Show when={props.description}>
             <Text class="uf-basic-card-description" prop="description" doc={props.description} />
           </Show>

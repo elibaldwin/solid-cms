@@ -173,8 +173,6 @@ html:has(.uf-viz-banner[data-grey]) .uf-header:not([data-viz-away]) {
     border-radius: var(--radius-lg);
     background: var(--color-button-branded);
     color: var(--palette-white);
-    font-size: var(--type-cta-text-font-size);
-    font-weight: var(--type-cta-text-font-weight);
     line-height: var(--button-line-height);
   }
   .uf-subscribe:is(:hover, :focus-visible) {
@@ -282,9 +280,6 @@ html:has(.uf-viz-banner[data-grey]) .uf-header:not([data-viz-away]) {
 }
 .uf-footer-subscribe p {
   margin: 0 0 var(--spacing-M);
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
 }
 /* The sign-up sheet (subscribe.tsx): its close in the corner, the letter, the subscribe text in display-2 and the
    description under it, then the form, mXXL from the foot. */
@@ -486,10 +481,6 @@ html:has(.uf-viz-banner[data-grey]) .uf-header:not([data-viz-away]) {
 }
 .uf-menu-ask h4 {
   margin: 0;
-  font-size: var(--type-display-3-font-size);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
-  letter-spacing: var(--type-display-3-letter-spacing);
 }
 @media (--breakpoint-md) {
   .uf-menu-sheet .uf-menu-head {

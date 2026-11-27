@@ -66,11 +66,11 @@ export default function Callout(props: {
         <a href={publicHref(href())} target={props.openInNewWindow ? "_blank" : undefined} rel={props.openInNewWindow ? "noopener" : undefined}>
           {/* As live's: the whole title at md with its arrow apart; on a phone and from lg, inline after the bulb, its last
               word kept with the arrow. */}
-          <span class="uf-callout-aside-whole">
+          <span class="uf-callout-aside-whole headlines-md">
             <Bulb />
             <span data-cms-edit={own()}>{title()}</span>
           </span>
-          <span class="uf-callout-aside-inline">
+          <span class="uf-callout-aside-inline headlines-md">
             <Bulb />
             <span>{split().leading} </span>
             <span class="uf-callout-aside-last">

@@ -70,7 +70,6 @@
   color: var(--color-primary-on-white);
   font: inherit;
   /* Tailwind's text-sm, as live: 14 px on a 20 px line. */
-  font-size: var(--type-body-sm-font-size);
   line-height: 1.25rem;
   font-weight: 500;
   text-decoration: none;

@@ -211,7 +211,7 @@ export default function SiteHeader(props: SiteHeaderProps) {
             </For>
             <Show when={props.newsletterText}>
               <div class="uf-menu-ask">
-                <h4>{props.newsletterText}</h4>
+                <h4 class="display-3">{props.newsletterText}</h4>
                 <InertSignUp id="uf-menu-signup" look="raised" />
               </div>
             </Show>

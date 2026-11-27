@@ -111,7 +111,7 @@ export function PickerSheet(props: { id: string; groups: readonly PickGroup[]; l
         </button>
         <label class="uf-picker-search" data-script-only hidden>
           <Icon name="search-22" />
-          <input type="text" size={1} placeholder={props.hint || searchHint(props.groups)} aria-label="Search" autocomplete="off" />
+          <input class="body-md" type="text" size={1} placeholder={props.hint || searchHint(props.groups)} aria-label="Search" autocomplete="off" />
         </label>
       </div>
       <div class="uf-modal-main">

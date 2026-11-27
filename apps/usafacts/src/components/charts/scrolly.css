@@ -49,10 +49,7 @@
 /* A step's text is the page's plain text, 16 px on a 24 px line, as live (scrolly-telling.tsx draws Builder's text
    without the rich text styles), so Quill's sizes in it change nothing. */
 .uf-scrolly-body {
-  font-size: var(--type-body-md-font-size);
   font-weight: 400;
-  line-height: var(--type-body-md-line-height);
-  letter-spacing: var(--type-body-md-letter-spacing);
 }
 .uf-scrolly-body span[style*="--text-"] {
   font-size: inherit;

@@ -66,7 +66,7 @@ export function SignUp(props: { look?: "plain" | "raised" }) {
           setSent(true);
         }}
       >
-        <input type="email" name="email" required autocomplete="email" placeholder="Email" aria-label="Email" />
+        <input class={props.look === "raised" ? "body-lg" : "body-sm"} type="email" name="email" required autocomplete="email" placeholder="Email" aria-label="Email" />
         <button type="submit" class="uf-signup-submit" aria-label="Sign up for newsletter">
           <Arrow />
         </button>
@@ -87,7 +87,7 @@ export function InertSignUp(props: { id: string; look?: "plain" | "raised" }) {
   return (
     <div class="uf-signup" data-look={props.look ?? "plain"}>
       <form class="uf-signup-form" method="dialog" id={props.id}>
-        <input type="email" name="email" autocomplete="email" placeholder="Email" aria-label="Email" />
+        <input class={props.look === "raised" ? "body-lg" : "body-sm"} type="email" name="email" autocomplete="email" placeholder="Email" aria-label="Email" />
         <button type="button" class="uf-signup-submit" aria-label="Sign up for newsletter" command="show-popover" commandfor={note()}>
           <Arrow />
         </button>
@@ -130,8 +130,8 @@ export function InlineView(props: { title: Shown; description: Shown; id?: strin
   return (
     <div id={props.id} class={["uf-nl-inline", props.class]}>
       <div class="uf-nl-text">
-        <Title class="uf-nl-title headlines-md" shown={props.title} badge />
-        <Line class="uf-nl-description body-sm" shown={props.description} />
+        <Title class="uf-nl-title headlines-md md:display-4" shown={props.title} badge />
+        <Line class="uf-nl-description body-sm md:body-md" shown={props.description} />
       </div>
       <SignUp />
     </div>

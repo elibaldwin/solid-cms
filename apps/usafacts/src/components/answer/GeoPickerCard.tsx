@@ -22,7 +22,7 @@ export default function GeoPickerCard(props: { siblings?: unknown; top?: unknown
           <h3 class="uf-picker-card-text">{kinds() ? `Change location to see this data for another ${kinds()}.` : "Change location to see this data for other areas."}</h3>
           <button type="button" class="uf-btn uf-picker-card-open" data-look="outline-on-grey" command="show-modal" commandfor={sheet} aria-haspopup="dialog">
             <Icon name="search-22" class="uf-btn-icon" />
-            <span>Find new location</span>
+            <span class="body-md">Find new location</span>
           </button>
           <PickerSheet id={sheet} groups={groups()} label="Choose a location" hint={kinds() ? kinds()[0]!.toUpperCase() + kinds().slice(1) : undefined} places={placeBlock(props.siblings)} missing={placeMissing(props.siblings)} />
         </div>

@@ -91,9 +91,6 @@
 .uf-modal-links a {
   flex: none;
   color: var(--color-primary-on-white);
-  font-size: var(--type-headlines-s-font-size);
-  font-weight: var(--type-headlines-s-font-weight);
-  line-height: var(--type-headlines-s-line-height);
   text-decoration: none;
   transition: color 0.15s;
 }

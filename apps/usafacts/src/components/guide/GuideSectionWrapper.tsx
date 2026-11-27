@@ -6,7 +6,7 @@ import { sectionAnchor } from "./anchor";
 export default function GuideSectionWrapper(props: { title?: string; description?: string; id?: string; class?: string; children?: JSX.Element }) {
   return (
     <section id={sectionAnchor(props.id, props.title)} class={["uf-guide-section", props.class]}>
-      <h2 class="uf-guide-section-title" data-cms-edit={editable("title")}>
+      <h2 class="uf-guide-section-title display-2" data-cms-edit={editable("title")}>
         {props.title}
       </h2>
       <p class="uf-guide-section-description body-lg" data-cms-edit={editable("description")}>

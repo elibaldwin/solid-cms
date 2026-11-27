@@ -53,7 +53,7 @@ export default function AnswerCard(props: { answerPage?: unknown; openInSameWind
   const heading = () => (
     <>
       <Show when={card()?.preHeading}>
-        <span class="uf-answer-card-pre">{card()!.preHeading}</span>
+        <span class="uf-answer-card-pre badge-text">{card()!.preHeading}</span>
       </Show>
       <span class="uf-answer-card-title display-3">{title()}</span>
     </>
@@ -75,11 +75,11 @@ export default function AnswerCard(props: { answerPage?: unknown; openInSameWind
                 <Media card={card()} title={title()!} size="aside" />
               </span>
               <span class="uf-answer-aside-text">
-                <span class="uf-callout-aside-whole">
+                <span class="uf-callout-aside-whole headlines-md">
                   <Bulb />
                   <span>{title()}</span>
                 </span>
-                <span class="uf-callout-aside-inline">
+                <span class="uf-callout-aside-inline headlines-md">
                   <Bulb />
                   <span>{split().leading} </span>
                   <span class="uf-callout-aside-last">
@@ -126,17 +126,17 @@ export default function AnswerCard(props: { answerPage?: unknown; openInSameWind
             <span class="uf-answer-card-main">
               <span class="uf-answer-card-text">
                 {heading()}
-                <Show when={sourcesLine(card()?.sources)}>{(line) => <span class="uf-answer-card-sources">{line()}</span>}</Show>
+                <Show when={sourcesLine(card()?.sources)}>{(line) => <span class="uf-answer-card-sources badge-text">{line()}</span>}</Show>
               </span>
               <span class="uf-answer-card-cta" data-from-md="">
-                <span class="uf-btn uf-answer-card-more" data-look="outline">
+                <span class="uf-btn uf-answer-card-more body-md" data-look="outline">
                   Learn more
                 </span>
               </span>
             </span>
             <Media card={card()} title={title()!} size="large" />
             <span class="uf-answer-card-cta" data-below-md="">
-              <span class="uf-btn uf-answer-card-more" data-look="outline">
+              <span class="uf-btn uf-answer-card-more body-md" data-look="outline">
                 Learn more
               </span>
             </span>

@@ -79,7 +79,7 @@ function Disclosure(props: { title: string; paragraphs?: readonly string[]; html
         <div class="uf-note-body">
           <Icon name={props.badge} class={props.badge === "ai" ? "uf-note-badge uf-note-badge-ai" : "uf-note-badge"} />
           <div class="uf-note-text">
-            <h4 id={`${id}-title`}>{props.title}</h4>
+            <h4 id={`${id}-title`} class="display-3">{props.title}</h4>
             <div class="uf-sources-disclosure-body body-md uf-rich-text">
               <Show when={htmlDoc(props.html)} fallback={<For each={props.paragraphs}>{(paragraph) => <p>{paragraph}</p>}</For>}>
                 {(doc) => <RichText doc={doc() as unknown as RichTextValue} />}
@@ -96,9 +96,9 @@ function AgencyItem(props: { agency: Agency }) {
   const content = () => (
     <>
       <div class="uf-agency-text">
-        <h3>{props.agency.name}</h3>
+        <h3 class="display-3">{props.agency.name}</h3>
         <Show when={props.agency.sources.length > 0}>
-          <p>{sourcesLine(props.agency.sources)}</p>
+          <p class="body-lg">{sourcesLine(props.agency.sources)}</p>
         </Show>
       </div>
       <Show
@@ -141,7 +141,7 @@ export default function PageSources(props: { datasets?: unknown; sources?: unkno
         <GridItem as="section" class="uf-page-sources" desktop={{ col: props.wide ? "4 / 10" : "3 / 11" }} aria-label="Sources" {...part("sources")}>
           <Show when={!props.brief}>
             <div class="uf-sources-part">
-              <h2>Methodology</h2>
+              <h2 class="display-3">Methodology</h2>
               <p class="uf-sources-description body-lg">USAFacts standardizes data, in areas such as time and demographics, to make it easier to understand and compare.</p>
               <Show when={props.methodology?.trim()}>{(text) => <Disclosure title="Methodology for this page" html={text()} badge="methodology-48" />}</Show>
               <Show when={props.ai}>
@@ -151,7 +151,7 @@ export default function PageSources(props: { datasets?: unknown; sources?: unkno
           </Show>
           <Show when={agencies().length > 0}>
             <div class="uf-sources-part" data-after-notes={!props.brief && notes() ? "" : undefined}>
-              <h2>Page sources</h2>
+              <h2 class="display-3">Page sources</h2>
               <Show when={!props.brief}>
                 <p class="uf-sources-description body-lg">
                   USAFacts endeavors to share the most up-to-date information available. We sourced the data on this page directly from government agencies; however, the intervals at which agencies publish

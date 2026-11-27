@@ -64,7 +64,7 @@ export default function GuideShell(props: { fields: Record<string, unknown>; que
           <GridItem class="uf-guide-header-card" desktop={{ col: "3 / 11" }}>
             <Show when={trail().length > 0}>
               <nav class="uf-trail" data-separator="dot" aria-label="Breadcrumb">
-                <ol>
+                <ol class="eyebrow">
                   <For each={trail()}>
                     {(link, index) => (
                       <li>
@@ -91,13 +91,13 @@ export default function GuideShell(props: { fields: Record<string, unknown>; que
       </header>
       <LayoutGrid class="uf-guide-body">
         <GridItem class="uf-guide-intro" desktop={{ col: "3 / 11" }}>
-          <h2>Intro</h2>
+          <h2 class="display-2">Intro</h2>
           <p class="uf-guide-description body-lg" data-cms-edit={editable("description")}>
             {text("description")}
           </p>
           <Show when={sections().length > 0}>
             <details class="uf-jump">
-              <summary>
+              <summary class="body-md">
                 Jump to
                 <Icon name="arrow-down-16" class="uf-jump-caret" />
               </summary>

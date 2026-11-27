@@ -472,12 +472,6 @@ span.uf-archive-item .uf-archive-arrow {
   padding: 0 var(--spacing-M) var(--spacing-M) var(--trust-inset);
   color: var(--color-secondary-on-white);
 }
-/* The card's text is body-md, as live (trust-module-card.tsx). */
-.uf-trust-card-body .uf-rich-text {
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
-}
 .uf-trust-cta,
 .uf-trust-more {
   margin-top: var(--spacing-M);

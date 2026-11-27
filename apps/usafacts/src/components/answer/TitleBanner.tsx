@@ -57,7 +57,7 @@ export default function TitleBanner(props: { pageBanner?: PageBanner; children: 
           <div class="uf-banner-text">
             <Show when={shell.trail.length > 0}>
               <nav class="uf-trail" aria-label="Breadcrumb">
-                <ol>
+                <ol class="eyebrow">
                   <For each={shell.trail}>
                     {(link) => (
                       <li>

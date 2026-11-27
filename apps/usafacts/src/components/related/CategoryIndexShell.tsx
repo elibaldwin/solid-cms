@@ -57,7 +57,7 @@ export default function CategoryIndexShell(props: { fields: Record<string, unkno
           <Show when={category().url}>
             {(url) => (
               <nav class="uf-trail" aria-label="Breadcrumb">
-                <ol>
+                <ol class="eyebrow">
                   <li>
                     <a href={publicHref(url())}>{name()}</a>
                   </li>
@@ -91,8 +91,8 @@ export default function CategoryIndexShell(props: { fields: Record<string, unkno
             fallback={
               <div class="uf-no-results">
                 <Icon name="alert-16" />
-                <p>
-                  <span>Sorry, there are no matches for your search.</span>
+                <p class="body-sm">
+                  <span class="body-md">Sorry, there are no matches for your search.</span>
                   <br />
                   Try searching the full USAFacts site for more content.
                 </p>

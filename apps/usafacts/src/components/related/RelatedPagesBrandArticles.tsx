@@ -82,7 +82,7 @@ export default function RelatedPagesBrandArticles(props: {
               <h2 class="uf-sheet-title display-2">{props.sheetTitle?.trim() || props.headline?.trim() || "Brand content"}</h2>
               <p class="uf-sheet-description body-lg">{props.sheetDescription?.trim() || "Browse our latest brand content."}</p>
               <details class="uf-sheet-section" open>
-                <summary>
+                <summary class="display-4">
                   All articles
                   <Icon name="arrow-down-16" class="uf-sheet-section-caret" />
                 </summary>

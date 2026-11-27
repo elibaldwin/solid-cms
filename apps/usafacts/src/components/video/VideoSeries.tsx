@@ -27,7 +27,7 @@ const released = (value: string | undefined) => {
 
 const Episode = (props: { number?: number }) => (
   <Show when={typeof props.number === "number"}>
-    <span class="uf-video-card-episode">Episode {props.number}</span>
+    <span class="uf-video-card-episode eyebrow-sm">Episode {props.number}</span>
   </Show>
 );
 

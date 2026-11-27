@@ -95,12 +95,6 @@
 .uf-photo-banner-title {
   margin: 0;
 }
-.uf-photo-banner[data-variant="stripe"] .uf-photo-banner-title {
-  font-size: var(--type-display-2-font-size);
-  font-weight: var(--type-display-2-font-weight);
-  line-height: var(--type-display-2-line-height);
-  letter-spacing: var(--type-display-2-letter-spacing);
-}
 .uf-photo-banner-title p {
   margin: 0;
 }
@@ -288,9 +282,6 @@
 }
 .uf-section-intro-description {
   margin: 0;
-  font-size: var(--type-body-lg-font-size);
-  font-weight: var(--type-body-lg-font-weight);
-  letter-spacing: var(--type-body-lg-letter-spacing);
   line-height: 1.4;
 }
 .uf-section-intro-image {
@@ -345,11 +336,6 @@
   display: inline-flex;
   align-items: center;
   color: var(--color-secondary-on-white);
-  font-family: var(--type-eyebrow-font-family);
-  font-size: var(--type-eyebrow-font-size);
-  font-weight: var(--type-eyebrow-font-weight);
-  line-height: var(--type-eyebrow-line-height);
-  text-transform: var(--type-eyebrow-text-transform);
 }
 /* Live's separator after each item but the last: a slash or a dot, 5 by 10, base-L either side. */
 .uf-crumb-mark {

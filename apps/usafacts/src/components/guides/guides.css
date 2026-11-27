@@ -66,10 +66,6 @@
   align-items: center;
   gap: var(--spacing-base-L);
   margin-bottom: var(--spacing-base-L);
-  font-family: var(--type-eyebrow-font-family);
-  font-size: var(--type-eyebrow-font-size);
-  font-weight: var(--type-eyebrow-font-weight);
-  line-height: var(--type-eyebrow-line-height);
   text-transform: uppercase;
 }
 .uf-guide-tile-title {

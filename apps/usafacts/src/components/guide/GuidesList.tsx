@@ -30,7 +30,7 @@ export default function GuidesList(props: { heading: string; guides: readonly Gu
                     <Image asset={imageOf(guide.cardImage)} alt="" ratio="5:4" sizes="(min-width: 768px) 14rem, 11rem" />
                   </span>
                   <span class="uf-guide-card-text">
-                    <span class="uf-guide-card-pre">A data-driven guide to</span>
+                    <span class="uf-guide-card-pre badge-text">A data-driven guide to</span>
                     <h3 class="uf-guide-card-title display-3">{guide.title}</h3>
                     <Show when={articleCount(guide.answerBlocks)}>{(count) => <span class="uf-count body-xs">{count()}</span>}</Show>
                   </span>

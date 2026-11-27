@@ -52,13 +52,13 @@ export default function VideoBanner(props: {
                 <ol>
                   <For each={crumbs()}>
                     {(crumb) => (
-                      <li>
+                      <li class="eyebrow">
                         <a href={publicHref(crumb.url)}>{crumb.title}</a>
                       </li>
                     )}
                   </For>
                   <Show when={current()}>
-                    <li aria-current="page">
+                    <li class="eyebrow" aria-current="page">
                       <Show when={props.currentPageUrl?.trim()} fallback={<span data-cms-edit={editable("currentPage")}>{current()}</span>}>
                         <a href={publicHref(props.currentPageUrl)} data-cms-edit={editable("currentPage")}>
                           {current()}

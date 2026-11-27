@@ -79,11 +79,11 @@ export default function ButtonCard(props: Props) {
         <Image class="uf-button-card-image" asset={props.image} alt="" sizes="140px" />
       </Show>
       <div class="uf-button-card-text">
-        <div class="uf-rich-text uf-button-card-title" data-cms-edit={editable("title")}>
+        <div class="uf-rich-text uf-button-card-title display-4" data-cms-edit={editable("title")}>
           <RichText doc={props.title} />
         </div>
         <Show when={props.description}>
-          <div class="uf-rich-text uf-button-card-description" data-cms-edit={editable("description")}>
+          <div class="uf-rich-text uf-button-card-description body-md" data-cms-edit={editable("description")}>
             <RichText doc={props.description} />
           </div>
         </Show>

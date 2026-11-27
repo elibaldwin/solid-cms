@@ -38,8 +38,6 @@
   background: var(--color-button-grey);
   color: var(--color-primary-on-dark);
   font-family: inherit;
-  font-size: var(--type-cta-text-font-size);
-  font-weight: var(--type-cta-text-font-weight);
   line-height: var(--button-line-height);
   cursor: pointer;
   transition: background-color 0.15s, color 0.15s;

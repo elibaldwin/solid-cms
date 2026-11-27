@@ -132,9 +132,9 @@ export default function ChartWrapper(props: {
                       <CloseHead id={described} class="uf-described-close-phone" />
                       <div class="uf-described-chart">
                         <div>
-                          <h2>{props.title}</h2>
+                          <h2 class="display-3">{props.title}</h2>
                           <Show when={props.subtitle}>
-                            <p>{props.subtitle}</p>
+                            <p class="body-md">{props.subtitle}</p>
                           </Show>
                         </div>
                         {props.children}
@@ -144,7 +144,7 @@ export default function ChartWrapper(props: {
                         <div class="uf-described-scroll">
                           <div class="uf-described-text">
                             <div class="uf-described-heading">
-                              <h3 id={`${described}-title`}>{trigger()}</h3>
+                              <h3 id={`${described}-title`} class="display-3">{trigger()}</h3>
                               <Show when={props.shouldHideAiDisclaimer !== true}>
                                 <p class="uf-described-ai body-sm">
                                   <Icon name="ai" />

@@ -52,7 +52,7 @@ export default function TagIndexShell(props: { fields: Record<string, unknown>; 
           <Show when={category()}>
             {(value) => (
               <nav class="uf-trail" aria-label="Breadcrumb">
-                <ol>
+                <ol class="eyebrow">
                   <li>
                     <a href={publicHref(value().url)}>{value().name}</a>
                   </li>

@@ -153,10 +153,6 @@
 }
 .uf-search-suggested h3 {
   margin: 0;
-  font-size: var(--type-display-4-font-size);
-  font-weight: var(--type-display-4-font-weight);
-  line-height: var(--type-display-4-line-height);
-  letter-spacing: var(--type-display-4-letter-spacing);
 }
 .uf-search-suggested ul {
   display: grid;

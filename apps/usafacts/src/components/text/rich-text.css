@@ -4,10 +4,6 @@
  * text is an empty paragraph. Headings take the type scale (css.ts), in the primary color.
  */
 :where(.cms-rich-text, .uf-rich-text) {
-  font-size: var(--type-body-lg-font-size);
-  font-weight: var(--type-body-lg-font-weight);
-  line-height: var(--type-body-lg-line-height);
-  letter-spacing: var(--type-body-lg-letter-spacing);
   overflow-wrap: break-word;
 }
 :where(.cms-rich-text, .uf-rich-text) :where(p, h1, h2, h3, h4, h5, h6, ul, ol, blockquote, pre, table) {
@@ -16,57 +12,10 @@
 :where(.cms-rich-text, .uf-rich-text) :where(h1, h2, h3, h4, h5, h6) {
   color: var(--color-primary-on-white);
 }
-/* Quill's sizes are whole type styles, as live (rich-text.module.css): huge is body-lg, large body-md, small body-sm. */
-:where(.cms-rich-text, .uf-rich-text) :where(span[style*="--text-huge"]) {
-  font-size: var(--type-body-lg-font-size);
-  letter-spacing: var(--type-body-lg-letter-spacing);
-  font-weight: var(--type-body-lg-font-weight);
-  line-height: var(--type-body-lg-line-height);
-}
-:where(.cms-rich-text, .uf-rich-text) :where(span[style*="--text-large"]) {
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
-}
-:where(.cms-rich-text, .uf-rich-text) :where(span[style*="--text-small"]) {
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
-}
-/* Bold text keeps its weight in one of Quill's sizes, as live (strong.ql-size-*). */
-:where(.cms-rich-text, .uf-rich-text) :where(strong) :where(span:is([style*="--text-huge"], [style*="--text-large"], [style*="--text-small"])) {
+/* Bold text keeps its weight in one of Quill's sizes, as live (strong.ql-size-*): over the size's own weight, whichever
+   comes later. */
+:where(.cms-rich-text, .uf-rich-text) strong :where(span:is([style*="--text-huge"], [style*="--text-large"], [style*="--text-small"])) {
   font-weight: 700;
-}
-/* The site's own sizes are the display styles (rich-text.module.css, ql-size-display-0 to 4). */
-:where(.cms-rich-text, .uf-rich-text) :where(span[style*="--text-display-0"]) {
-  font-size: var(--type-display-0-font-size);
-  font-weight: var(--type-display-0-font-weight);
-  line-height: var(--type-display-0-line-height);
-  letter-spacing: var(--type-display-0-letter-spacing);
-}
-:where(.cms-rich-text, .uf-rich-text) :where(span[style*="--text-display-1"]) {
-  font-size: var(--type-display-1-font-size);
-  font-weight: var(--type-display-1-font-weight);
-  line-height: var(--type-display-1-line-height);
-  letter-spacing: var(--type-display-1-letter-spacing);
-}
-:where(.cms-rich-text, .uf-rich-text) :where(span[style*="--text-display-2"]) {
-  font-size: var(--type-display-2-font-size);
-  font-weight: var(--type-display-2-font-weight);
-  line-height: var(--type-display-2-line-height);
-  letter-spacing: var(--type-display-2-letter-spacing);
-}
-:where(.cms-rich-text, .uf-rich-text) :where(span[style*="--text-display-3"]) {
-  font-size: var(--type-display-3-font-size);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
-  letter-spacing: var(--type-display-3-letter-spacing);
-}
-:where(.cms-rich-text, .uf-rich-text) :where(span[style*="--text-display-4"]) {
-  font-size: var(--type-display-4-font-size);
-  font-weight: var(--type-display-4-font-weight);
-  line-height: var(--type-display-4-line-height);
-  letter-spacing: var(--type-display-4-letter-spacing);
 }
 /* A heading that holds a size takes it from the size, as live (rich-text.module.css). */
 :is(.cms-rich-text, .uf-rich-text) :is(h1, h2, h3, h4, h5, h6):is(:has(span[style*="--text-"])) {
@@ -80,8 +29,6 @@
  * (.richTextLarge > p:not(:has([class^='ql-size']))): its line is as tall as its sizes, not body-lg's 30 px.
  */
 .cms-rich-text > p:has(span[style*="--text-"]) {
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
   line-height: normal;
   letter-spacing: normal;
 }
@@ -173,14 +120,10 @@ body:not(:has(.uf-answer:not([data-explainer]))) :is(.cms-rich-text, .uf-rich-te
 :where(.cms-rich-text, .uf-rich-text) :where(mark[data-highlight-theme="ANSWER"]) {
   padding-block: var(--spacing-base-S);
   color: var(--color-primary-on-white);
-  font-weight: var(--type-body-bold-lg-font-weight);
 }
 :where(.cms-rich-text, .uf-rich-text) :where(table) {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
 }
 :where(.cms-rich-text, .uf-rich-text) :where(th, td) {
   padding: var(--spacing-base-L) var(--spacing-XXS) var(--spacing-base-L) 0;
@@ -190,7 +133,6 @@ body:not(:has(.uf-answer:not([data-explainer]))) :is(.cms-rich-text, .uf-rich-te
 }
 :where(.cms-rich-text, .uf-rich-text) :where(th) {
   color: var(--color-primary-on-white);
-  font-weight: var(--type-headlines-s-font-weight);
 }
 :where(.cms-rich-text, .uf-rich-text) :where(blockquote) {
   padding-left: var(--spacing-XS);

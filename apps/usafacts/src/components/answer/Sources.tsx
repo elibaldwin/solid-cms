@@ -42,8 +42,8 @@ function byAgency(sources: readonly SourceEntry[]) {
 function AgencyTitle(props: { name: string }) {
   return (
     <span class="uf-sources-field">
-      <h3>Agency</h3>
-      <p>{props.name}</p>
+      <h3 class="display-4">Agency</h3>
+      <p class="body-md">{props.name}</p>
     </span>
   );
 }
@@ -54,31 +54,31 @@ function AgencySources(props: { sources: ReturnType<typeof byAgency>[number]["so
       {(source) => (
         <div class="uf-sources-entry">
           <div class="uf-sources-field">
-            <h3>Source</h3>
-            <Show when={source.url} fallback={<p>{source.name}</p>}>
+            <h3 class="display-4">Source</h3>
+            <Show when={source.url} fallback={<p class="body-md">{source.name}</p>}>
               {(href) => (
-                <a href={publicHref(withScheme(href()))} target="_blank" rel="noopener noreferrer">
+                <a class="body-md" href={publicHref(withScheme(href()))} target="_blank" rel="noopener noreferrer">
                   {source.name}
                 </a>
               )}
             </Show>
           </div>
           <Show when={source.explanation}>
-            <p class="uf-sources-explanation">{source.explanation}</p>
+            <p class="uf-sources-explanation body-md">{source.explanation}</p>
           </Show>
           <Show when={source.datasets.length > 0}>
             <div class="uf-sources-field uf-sources-after">
-              <h3>Details</h3>
-              <Show when={source.datasets.length > 1} fallback={<p>{source.datasets[0]}</p>}>
+              <h3 class="display-4">Details</h3>
+              <Show when={source.datasets.length > 1} fallback={<p class="body-md">{source.datasets[0]}</p>}>
                 <ul>
-                  <For each={source.datasets}>{(dataset) => <li>{dataset}</li>}</For>
+                  <For each={source.datasets}>{(dataset) => <li class="body-md">{dataset}</li>}</For>
                 </ul>
               </Show>
             </div>
           </Show>
           <div class="uf-sources-field uf-sources-after uf-sources-last">
-            <h3>Additional Contributors</h3>
-            <p>Data analysis and processing by USAFacts</p>
+            <h3 class="display-4">Additional Contributors</h3>
+            <p class="body-md">Data analysis and processing by USAFacts</p>
           </div>
         </div>
       )}

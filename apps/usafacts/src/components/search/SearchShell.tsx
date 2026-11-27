@@ -45,7 +45,7 @@ export default function SearchShell(props: { fields: Record<string, unknown>; qu
                   <h2 class="uf-search-heading display-3">No results found</h2>
                   <Show when={terms().length > 0}>
                     <div class="uf-search-suggested">
-                      <h3>Recommended searches</h3>
+                      <h3 class="display-4">Recommended searches</h3>
                       <ul>
                         <For each={terms().slice(0, 4)}>
                           {(term) => (

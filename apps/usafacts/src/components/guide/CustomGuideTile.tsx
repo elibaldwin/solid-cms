@@ -65,7 +65,7 @@ export default function CustomGuideTile(props: {
             <For each={categories()}>{(name) => <span>{name}</span>}</For>
           </span>
         </Show>
-        <span class="uf-custom-tile-title display-3" data-cms-edit={editable("title")}>
+        <span class={["uf-custom-tile-title display-3", props.size === "3/3" && "md:display-2", props.size === "2/3" && "lg:display-2"]} data-cms-edit={editable("title")}>
           {props.title}
         </span>
         <Show when={props.description}>

@@ -54,9 +54,6 @@ body {
   margin: 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
 }
 a {
   color: inherit;
@@ -101,8 +98,6 @@ a {
   border-radius: var(--radius-lg);
   background: var(--color-button-branded);
   color: var(--palette-white);
-  font-size: var(--type-cta-text-font-size);
-  font-weight: var(--type-cta-text-font-weight);
   line-height: var(--button-line-height);
   text-decoration: none;
 }
@@ -124,10 +119,7 @@ a {
   border-radius: var(--radius-xs);
   padding: var(--spacing-base-L) var(--spacing-XS);
   margin: var(--spacing-base-L) 0;
-  font: var(--type-body-sm-font-weight) var(--type-body-sm-font-size) / var(--type-body-sm-line-height) var(--font-sans);
-
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
+  font-family: var(--font-sans);
 }
 .cms-placeholder-name {
   margin: 0 0 var(--spacing-base-M);

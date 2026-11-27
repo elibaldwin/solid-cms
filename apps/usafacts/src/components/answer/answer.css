@@ -116,11 +116,6 @@
   list-style: none;
   margin: 0 0 var(--spacing-XS);
   padding: 0;
-  font-family: var(--type-eyebrow-font-family);
-  font-size: var(--type-eyebrow-font-size);
-  font-weight: var(--type-eyebrow-font-weight);
-  line-height: var(--type-eyebrow-line-height);
-  text-transform: var(--type-eyebrow-text-transform);
 }
 .uf-trail li + li::before {
   content: "/";
@@ -224,12 +219,6 @@
 }
 .uf-update-cadence {
   color: var(--color-secondary-on-white);
-}
-/* On an explainer the live page sets every line of the status in body-sm (explanser.module.css). */
-.uf-answer[data-explainer] .uf-update-text :is(time, span) {
-  font-size: var(--type-body-sm-font-size);
-  font-weight: var(--type-body-sm-font-weight);
-  line-height: var(--type-body-sm-line-height);
 }
 /* The date the data was last updated, in a line of its own. */
 .uf-updated-date {
@@ -510,18 +499,11 @@
 }
 .uf-sources-field h3 {
   margin: 0;
-  font-size: var(--type-display-4-font-size);
-  font-weight: var(--type-display-4-font-weight);
-  line-height: var(--type-display-4-line-height);
-  letter-spacing: var(--type-display-4-letter-spacing);
 }
 .uf-sources-field :is(p, a, li),
 .uf-sources-explanation {
   margin: 0;
   color: var(--color-secondary-on-white);
-  font-size: var(--type-body-md-font-size);
-  font-weight: var(--type-body-md-font-weight);
-  line-height: var(--type-body-md-line-height);
 }
 /* The live .link: a dashed border kept clear until focus, base-L under the line, taken back but for 6 px. */
 .uf-sources-field a {
@@ -611,10 +593,6 @@
 }
 .uf-sources-part h2 {
   margin: 0;
-  font-size: var(--type-display-3-font-size);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
-  letter-spacing: var(--type-display-3-letter-spacing);
 }
 .uf-sources-description {
   margin: 0;
@@ -667,10 +645,6 @@
 }
 .uf-note-text h4 {
   margin: 0;
-  font-size: var(--type-display-3-font-size);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
-  letter-spacing: var(--type-display-3-letter-spacing);
 }
 @media (--breakpoint-md) {
   .uf-note-body {
@@ -745,18 +719,10 @@
 }
 .uf-agency-text h3 {
   margin: 0;
-  font-size: var(--type-display-3-font-size);
-  font-weight: var(--type-display-3-font-weight);
-  line-height: var(--type-display-3-line-height);
-  letter-spacing: var(--type-display-3-letter-spacing);
 }
 .uf-agency-text p {
   margin: 0;
   color: var(--palette-grey-600);
-  font-size: var(--type-body-lg-font-size);
-  font-weight: var(--type-body-lg-font-weight);
-  line-height: var(--type-body-lg-line-height);
-  letter-spacing: var(--type-body-lg-letter-spacing);
 }
 /* 120 px, the live logo's size, is spacing dXXL's value. */
 .uf-agency-logo {
