@@ -101,7 +101,7 @@ export default function InteractiveChartWrapper(props: Props) {
             </Show>
             <Show when={paginated()}>
               <div class="uf-icw-nav">
-                <button type="button" class="uf-icw-step" data-look="back" disabled={page() === 0} onClick={() => setPage((at) => Math.max(0, at - 1))}>
+                <button type="button" class="uf-icw-step cta-text" data-look="back" disabled={page() === 0} onClick={() => setPage((at) => Math.max(0, at - 1))}>
                   Back
                 </button>
                 <div class="uf-icw-words body-sm" aria-live="polite">
@@ -110,12 +110,12 @@ export default function InteractiveChartWrapper(props: Props) {
                 <Show
                   when={page() < last()}
                   fallback={
-                    <button type="button" class="uf-icw-step" data-look="back" onClick={() => setPage(0)}>
+                    <button type="button" class="uf-icw-step cta-text" data-look="back" onClick={() => setPage(0)}>
                       Restart
                     </button>
                   }
                 >
-                  <button type="button" class="uf-icw-step" onClick={() => setPage((at) => Math.min(last(), at + 1))}>
+                  <button type="button" class="uf-icw-step cta-text" onClick={() => setPage((at) => Math.min(last(), at + 1))}>
                     Next
                   </button>
                 </Show>

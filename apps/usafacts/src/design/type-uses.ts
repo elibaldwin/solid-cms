@@ -23,8 +23,6 @@ const partial: Readonly<Record<string, readonly TypeUse[]>> = {
     { selector: ".uf-subscribe", only: ["font-size", "font-weight"], at: "lg" },
     // The guide's Jump to: "button button-secondary-on-white", no cta-text.
     { selector: ".uf-jump summary", only: ["font-size", "font-weight"] },
-    // No page in the kept copy draws the interactive chart wrapper: drawn as .button is.
-    { selector: ".uf-icw-step", only: ["font-size", "font-weight"] },
   ],
   // The headline's Explore is Tailwind's text-sm (14 px on 20 px) and font-medium, not a type style: body-sm's size.
   "body-sm": [{ selector: ".uf-headline-explore", only: ["font-size"] }],
