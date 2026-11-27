@@ -109,6 +109,20 @@ test("FID-19: bare text that ends in a blank line before a list keeps it, as liv
   expect(convert("Three factors:\n<ul><li>Births</li></ul>").doc!.content.map((block) => block.type)).toEqual(["paragraph", "bulletList"]);
 });
 
+test("FID-19: a newline in a paragraph's or heading's own text is a line break, as live's pre-wrap text draws it", () => {
+  expect(convert("<p>Most commonly employed in these industries:\n        </p>").doc!.content[0]).toEqual({
+    type: "paragraph",
+    content: [{ type: "text", text: "Most commonly employed in these industries:" }, { type: "hardBreak" }, { type: "text", text: "        " }],
+  });
+  expect(convert("<h2>Two\r\nlines</h2>").doc!.content[0]!.content).toEqual([{ type: "text", text: "Two" }, { type: "hardBreak" }, { type: "text", text: "lines" }]);
+  // Bare text before a block: spaces after its last newline are its last line, and don't hang off the line before.
+  const bare = convert("Most commonly employed in these industries:\n        <ol><li>Education</li></ol>").doc!.content;
+  expect(bare.map((block) => block.type)).toEqual(["paragraph", "orderedList"]);
+  expect(bare[0]!.content).toEqual([{ type: "text", text: "Most commonly employed in these industries:" }, { type: "hardBreak" }, { type: "text", text: "        " }]);
+  // Bare text's newlines stay spaces.
+  expect(convert("One\ntwo").doc!.content[0]!.content).toEqual([{ type: "text", text: "One two" }]);
+});
+
 test("FID-19: a newline between two blocks is a blank line, as live's pre-wrap text draws it, and not inside a list", () => {
   expect(convert("<h2>Who leads it?</h2>\n<p>An administrator.</p>").doc!.content.map((block) => block.type)).toEqual(["heading", "paragraph", "paragraph"]);
   expect(convert("<h2>Who leads it?</h2><p>An administrator.</p>").doc!.content.map((block) => block.type)).toEqual(["heading", "paragraph"]);

@@ -106,16 +106,25 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
     return next;
   };
 
-  const inline = (nodes: readonly HtmlNode[], marks: Mark[], out: Inline[]): void => {
+  /** A paragraph's or heading's own newlines are line breaks, as live's pre-wrap text draws them; bare text's are spaces. */
+  const inline = (nodes: readonly HtmlNode[], marks: Mark[], out: Inline[], breaks = false): void => {
+    const text = (value: string) => {
+      if (value !== "") out.push(marks.length > 0 ? { type: "text", text: value, marks } : { type: "text", text: value });
+    };
     for (const node of nodes) {
       if (node.nodeName === "#text") {
-        const text = (node.value ?? "").replace(/[\r\n]+/g, " ");
-        if (text !== "") out.push(marks.length > 0 ? { type: "text", text, marks } : { type: "text", text });
+        const value = node.value ?? "";
+        if (!breaks) text(value.replace(/[\r\n]+/g, " "));
+        else
+          value.split(/\r\n|\r|\n/).forEach((line, index) => {
+            if (index > 0) out.push({ type: "hardBreak" });
+            text(line);
+          });
       } else if (node.nodeName === "#comment") continue;
       else if (node.tagName === "br") out.push({ type: "hardBreak" });
       else if (node.tagName === "img") options.leftover("image inside a paragraph");
       else if (DROPPED.has(node.tagName ?? "")) options.leftover(node.tagName!);
-      else inline(node.childNodes ?? [], marksOf(node, marks), out);
+      else inline(node.childNodes ?? [], marksOf(node, marks), out, breaks);
     }
   };
   const paragraph = (content: Inline[]): Block => (content.length > 0 ? { type: "paragraph", content } : { type: "paragraph" });
@@ -158,9 +167,15 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
       // close it before a block are too, less the one that ends its last line.
       const first = run[0]!, last = run[run.length - 1]!;
       const leading = out.length > 0 && first.nodeName === "#text" ? (/^[ \t]*(\n[ \t]*)*/.exec(first.value ?? "")![0].match(/\n/g)?.length ?? 0) : 0;
-      const trailing = last.nodeName === "#text" ? Math.max(0, (/([ \t]*\n)*[ \t]*$/.exec(last.value ?? "")![0].match(/\n/g)?.length ?? 0) - 1) : 0;
+      const closingSpace = last.nodeName === "#text" ? /([ \t]*\n)*[ \t]*$/.exec(last.value ?? "")![0] : "";
+      const newlines = closingSpace.match(/\n/g)?.length ?? 0;
+      const trailing = Math.max(0, newlines - 1);
+      // Spaces after the last newline are the text's last line in pre-wrap text, and don't hang off the line before.
+      const lastLine = newlines > 0 ? /[ \t]*$/.exec(closingSpace)![0] : "";
+      if (newlines > 0) run[run.length - 1] = { ...last, value: (last.value ?? "").slice(0, (last.value ?? "").length - closingSpace.length) };
       const content: Inline[] = [];
       inline(run, [], content);
+      if (lastLine !== "") content.push({ type: "hardBreak" }, { type: "text", text: lastLine });
       run = [];
       if (!content.some((each) => each.type !== "text" || each.text.trim() !== "")) return;
       for (let n = 0; n < leading; n++) out.push({ type: "paragraph" });
@@ -203,13 +218,13 @@ export function htmlToDoc(html: string, options: RichTextOptions): { type: "doc"
         text();
       } else if (tag === "p") {
         const content: Inline[] = [];
-        inline(node.childNodes ?? [], [], content);
+        inline(node.childNodes ?? [], [], content, true);
         out.push(indented(node, paragraph(content.length === 1 && content[0]!.type === "hardBreak" ? [] : content)));
       } else if (/^h[1-6]$/.test(tag)) {
         const level = Number(tag[1]);
         const allowed = styles.headings ?? [2, 3, 4];
         const content: Inline[] = [];
-        inline(node.childNodes ?? [], [], content);
+        inline(node.childNodes ?? [], [], content, true);
         if (allowed.includes(level as never)) out.push(indented(node, { type: "heading", attrs: { level }, content }));
         else {
           options.leftover(`heading ${level}`);
