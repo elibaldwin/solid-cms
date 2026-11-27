@@ -387,10 +387,10 @@ test.describe("signed in", () => {
       for (const width of widths) await shot(page, "Polish", "Everything scheduled", { width, theme: key });
       // Lists: several entries at once, and the columns menu.
       await page.goto("/admin/content/product");
-      await page.getByRole("checkbox", { name: "Select every entry on this page" }).check();
+      await page.getByRole("checkbox", { name: "Select every entry shown" }).check();
       await expect(page.getByRole("toolbar", { name: "Selected entries" })).toBeVisible();
       for (const width of widths) await shot(page, "Polish", "Several entries selected", { width, theme: key });
-      await page.getByRole("checkbox", { name: "Select every entry on this page" }).uncheck();
+      await page.getByRole("checkbox", { name: "Select every entry shown" }).uncheck();
       await page.getByRole("button", { name: "Columns" }).click();
       await shot(page, "Polish", "Choosing a list's columns", { theme: key });
       await page.keyboard.press("Escape");

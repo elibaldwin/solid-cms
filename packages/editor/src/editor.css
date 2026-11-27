@@ -165,6 +165,9 @@
 .cms-form {
   max-inline-size: calc(var(--cms-form-max) + var(--cms-space-16));
 }
+.cms-page[data-list] {
+  max-inline-size: var(--cms-list-max);
+}
 .cms-page-header {
   display: flex;
   align-items: flex-end;
@@ -308,15 +311,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.cms-table-narrow {
-  inline-size: calc(var(--cms-space-16) * 2);
-}
-.cms-table-wide {
-  inline-size: 30%;
-}
-.cms-table-status {
-  inline-size: calc(var(--cms-space-16) * 3 + var(--cms-space-8));
 }
 .cms-table th {
   block-size: var(--cms-control-h-lg);
@@ -1802,6 +1796,10 @@ button.cms-outline-region[aria-pressed="true"] {
 /* Two filling columns (a redirect's From and To) share what is left evenly. */
 .cms-table[data-fit]:has(th[data-fill] ~ th[data-fill]) [data-fill] {
   inline-size: 50%;
+}
+/* A list's shown fields after the first fit what they hold, up to the share the list measured (--cms-cap); the first fills the rest. */
+.cms-table[data-fit] [data-capped] .cms-truncate {
+  max-inline-size: var(--cms-cap, calc(var(--cms-space-16) * 4));
 }
 .cms-table[data-fit] .cms-row-actions {
   flex-wrap: nowrap;

@@ -1,7 +1,7 @@
-import { FRAGMENT_TYPE, PAGE_TYPE_COLUMN, isFilterGroup, listColumns, type Filter, type FilterCondition } from "@cms/core";
+import { FRAGMENT_TYPE, PAGE_TYPE_COLUMN, STATUS_COLUMN, isFilterGroup, listColumns, type Filter, type FilterCondition } from "@cms/core";
 import { Button, Callout, Checkbox, EmptyState, Icon, IconButton, Input, Menu, Select, Skeleton, fullText, useToast, type MenuItem } from "@cms/ui";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Columns3, Copy, Ellipsis, FileText, Inbox, Plus, Search, Trash2, X } from "@cms/ui/icons";
-import { For, Loading, Show, createEffect, createMemo, createSignal } from "solid-js";
+import { For, Loading, Show, createEffect, createMemo, createSignal, onCleanup } from "solid-js";
 import type { ListRow } from "../api";
 import { PageHeader } from "../shell/AppShell";
 import { useEnv } from "../shell/env";
@@ -116,6 +116,7 @@ export function EntryList(props: { type?: string }) {
   const header = (name: string) => (pages() && name === "path" ? "Address" : fieldLabel(name, fields()[name]!));
   const columnMenu = (): MenuItem[] => listable().map((name) => ({ label: header(name), checked: shown().includes(name), onSelect: () => toggleColumn(name) }));
   const typeColumn = () => pages() && types().length > 1;
+
 
   // Searches a person keeps, by list: the whole view (FILTER-6).
   const savedKey = () => `list.saved.${props.type ?? "$pages"}`;
@@ -235,6 +236,60 @@ export function EntryList(props: { type?: string }) {
     } else toast?.show({ title: "Couldn't copy the page", description: made.issues.map((issue) => issue.message).join("; "), tone: "danger" });
   };
 
+  // The columns after the title fit what the rows hold, the shown fields each up to two parts of what the fixed columns
+  // leave where the title has three. While the same list is searched, filtered or paged a column only grows, so the
+  // columns hold still (ED-1); a different list, other columns or another width measure afresh.
+  let table: HTMLTableElement | undefined;
+  const [tableWidth, setTableWidth] = createSignal(0);
+  const resized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver((entries) => setTableWidth(Math.round(entries[0]?.contentRect.width ?? 0)));
+  onCleanup(() => resized?.disconnect());
+  const layoutKey = () => `${key()}|${shown().join(",")}|${typeColumn() ? "type" : ""}|${tableWidth()}`;
+  type Held = { key: string; cap: number; widths: Record<string, number> };
+  let measured: Held = { key: "", cap: 0, widths: {} };
+  const [held, setHeld] = createSignal<Held>(measured);
+  const current = () => (held().key === layoutKey() ? held() : undefined);
+  const heldWidth = (column: string) => {
+    const width = current()?.widths[column];
+    return width ? `${width}px` : undefined;
+  };
+  createEffect(
+    () => [result(), layoutKey()] as const,
+    ([, at]) => {
+      if (!table) return;
+      const head = [...table.querySelectorAll<HTMLElement>("thead th")];
+      const widths = measured.key === at ? { ...measured.widths } : {};
+      let fixed = 0;
+      for (const cell of head.filter((each) => each.hasAttribute("data-fit") && !each.hasAttribute("data-capped"))) {
+        const width = Math.ceil(cell.getBoundingClientRect().width);
+        if (cell.dataset.hold) widths[cell.dataset.hold] = Math.max(widths[cell.dataset.hold] ?? 0, width);
+        fixed += Math.max(width, widths[cell.dataset.hold ?? ""] ?? 0);
+      }
+      const capped = head.filter((each) => each.hasAttribute("data-capped"));
+      // A cut value's whole width: its text's, and its own inset (a page set in under its parent).
+      const textWidth = (cell: HTMLElement | undefined) => {
+        const text = cell?.querySelector<HTMLElement>(".cms-truncate");
+        if (!text) return 0;
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        return range.getBoundingClientRect().width + parseFloat(getComputedStyle(text).paddingInlineStart);
+      };
+      const bodyRows = [...table.tBodies[0]!.rows].filter((row) => row.cells.length === head.length);
+      const padding = capped[0] ? parseFloat(getComputedStyle(capped[0]).paddingInlineStart) + parseFloat(getComputedStyle(capped[0]).paddingInlineEnd) : 0;
+      // The title's share, and what it leaves unused when every title is shorter, go to the fields after it.
+      const lead = head.findIndex((each) => each.hasAttribute("data-fill"));
+      const leadNeed = Math.max(...[head[lead], ...bodyRows.map((row) => row.cells[lead])].map(textWidth)) + padding;
+      const room = table.clientWidth - fixed;
+      const cap = capped.length === 0 ? 0 : Math.max(0, Math.floor(Math.max((room * 2) / (3 + 2 * capped.length), (room - leadNeed) / capped.length) - padding));
+      for (const cell of capped) {
+        const index = head.indexOf(cell);
+        const need = Math.max(...[cell, ...bodyRows.map((row) => row.cells[index])].map(textWidth));
+        widths[cell.dataset.hold!] = Math.max(widths[cell.dataset.hold!] ?? 0, Math.ceil(Math.min(need, cap) + padding));
+      }
+      measured = { key: at, cap, widths };
+      setHeld(measured);
+    },
+  );
+
   const sortHeader = (field: string, text: string) => (
     <button type="button" class="cms-table-sort" onClick={() => sortBy(field)}>
       <span class="cms-truncate" ref={fullText()}>
@@ -248,7 +303,7 @@ export function EntryList(props: { type?: string }) {
   const ariaSort = (field: string) => (view().sort?.field === field ? (view().sort?.direction === "asc" ? "ascending" : "descending") : "none");
 
   return (
-    <div class="cms-page">
+    <div class="cms-page" data-list="">
       <PageHeader title={listName()} description={pages() ? "All pages. Open one to edit it." : undefined}>
         <Show
           when={pages()}
@@ -323,33 +378,50 @@ export function EntryList(props: { type?: string }) {
             </div>
           }
         >
-          <table class="cms-table">
+          {/* Every column but the first fits what it holds, the shown fields up to a share of the width; the first takes the rest. */}
+          <table
+            ref={(element) => {
+              table = element;
+              resized?.observe(element);
+            }}
+            class="cms-table"
+            data-fit=""
+            style={{ "--cms-cap": current() ? `${current()!.cap}px` : undefined }}
+          >
             <thead>
               <tr>
-                <th scope="col" class="cms-table-select">
+                <th scope="col" class="cms-table-select" data-fit="">
                   <Checkbox
-                    aria-label={`Select every ${pages() ? "page" : "entry"} on this page`}
+                    aria-label={pages() ? "Select every page shown" : "Select every entry shown"}
                     checked={result().rows.length > 0 && result().rows.every((row) => selected().includes(row.id))}
                     onChange={(event) => setSelected(event.currentTarget.checked ? [...new Set([...selected(), ...result().rows.map((row) => row.id)])] : selected().filter((id) => !result().rows.some((row) => row.id === id)))}
                   />
                 </th>
                 <For each={shown()}>
                   {(name, index) => (
-                    <th scope="col" class={index() === 0 && shown().length > 2 ? "cms-table-wide" : undefined} aria-sort={ariaSort(name)}>
+                    <th
+                      scope="col"
+                      data-fill={index() === 0 ? "" : undefined}
+                      data-fit={index() === 0 ? undefined : ""}
+                      data-capped={index() === 0 ? undefined : ""}
+                      data-hold={index() === 0 ? undefined : name}
+                      style={{ "min-inline-size": index() === 0 ? undefined : heldWidth(name) }}
+                      aria-sort={ariaSort(name)}
+                    >
                       {sortHeader(name, header(name))}
                     </th>
                   )}
                 </For>
                 <Show when={typeColumn()}>
-                  <th scope="col" class="cms-table-narrow" aria-sort={ariaSort(PAGE_TYPE_COLUMN)}>
+                  <th scope="col" data-fit="" data-hold={PAGE_TYPE_COLUMN} style={{ "min-inline-size": heldWidth(PAGE_TYPE_COLUMN) }} aria-sort={ariaSort(PAGE_TYPE_COLUMN)}>
                     {sortHeader(PAGE_TYPE_COLUMN, "Type")}
                   </th>
                 </Show>
-                <th scope="col" class="cms-table-status">
+                <th scope="col" data-fit="" data-hold={STATUS_COLUMN} style={{ "min-inline-size": heldWidth(STATUS_COLUMN) }}>
                   Status
                 </th>
                 <Show when={pages()}>
-                  <th scope="col" class="cms-table-actions">
+                  <th scope="col" class="cms-table-actions" data-fit="">
                     <span class="cms-sr-only">Actions</span>
                   </th>
                 </Show>
@@ -359,10 +431,10 @@ export function EntryList(props: { type?: string }) {
               <For each={shownRegions()}>
                 {(row) => (
                   <tr data-region={row.region.name}>
-                    <td class="cms-table-select" />
+                    <td class="cms-table-select" data-fit="" />
                     <For each={shown()}>
                       {(name, index) => (
-                        <td>
+                        <td data-fill={index() === 0 ? "" : undefined} data-fit={index() === 0 ? undefined : ""} data-capped={index() === 0 ? undefined : ""}>
                           <Show when={index() === 0} fallback={<CellText>{cell(row.entry?.data[name])}</CellText>}>
                             {/* Its own address leads to it in place, inside a page. */}
                             <a class="cms-table-primary cms-truncate" ref={fullText()} {...env.router.link(`${env.basePath}/fragments/${encodeURIComponent(row.region.fragment)}`)}>
@@ -372,7 +444,7 @@ export function EntryList(props: { type?: string }) {
                         </td>
                       )}
                     </For>
-                    <td>
+                    <td data-fit="">
                       <PublicationBadge published={row.entry?.published ?? false} draft={row.entry?.draft ?? false} />
                     </td>
                   </tr>
@@ -414,12 +486,12 @@ export function EntryList(props: { type?: string }) {
               >
                 {(row) => (
                   <tr data-depth={row.depth}>
-                    <td class="cms-table-select">
+                    <td class="cms-table-select" data-fit="">
                       <Checkbox aria-label={`Select ${rowName(row)}`} checked={selected().includes(row.id)} onChange={() => toggleRow(row.id)} />
                     </td>
                     <For each={shown()}>
                       {(name, index) => (
-                        <td class={pages() && name === "path" ? "cms-mono cms-muted" : undefined}>
+                        <td data-fill={index() === 0 ? "" : undefined} data-fit={index() === 0 ? undefined : ""} data-capped={index() === 0 ? undefined : ""} class={pages() && name === "path" ? "cms-mono cms-muted" : undefined}>
                           <Show when={index() === 0} fallback={<CellText>{cell(row.values[name])}</CellText>}>
                             {/* A page under another page is set in from it, so the list reads as the site's tree. */}
                             <a class="cms-table-primary cms-page-title cms-truncate" ref={fullText()} style={{ "--cms-depth": String(row.depth ?? 0) }} {...env.router.link(rowUrl(row))}>
@@ -430,15 +502,15 @@ export function EntryList(props: { type?: string }) {
                       )}
                     </For>
                     <Show when={typeColumn()}>
-                      <td class="cms-muted">
+                      <td data-fit="" class="cms-muted">
                         <CellText>{typeLabel(env.config, row.type)}</CellText>
                       </td>
                     </Show>
-                    <td>
+                    <td data-fit="">
                       <PublicationBadge published={row.published} draft={row.draft} scheduled={row.scheduled} />
                     </td>
                     <Show when={pages()}>
-                      <td class="cms-table-actions">
+                      <td class="cms-table-actions" data-fit="">
                         <Menu
                           label={`Actions for ${rowName(row)}`}
                           placement="bottom-end"

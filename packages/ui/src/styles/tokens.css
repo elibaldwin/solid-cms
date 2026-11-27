@@ -145,6 +145,8 @@
   --cms-dialog-md: 560px;
   --cms-dialog-lg: 760px;
   --cms-content-max: 960px;
+  /* A list of pages or entries: wide enough that a long title reads whole beside its address. */
+  --cms-list-max: 1600px;
   --cms-form-max: 640px;
   --cms-color-area-h: 140px;
   --cms-tree-indent: 12px;

@@ -157,6 +157,12 @@ v9 (docs/REQUIREMENTS-v9.md), started 2026-11-27 on the owner's word, once v8's 
   - In the browser, the list ready: unfiltered 54 ms against 73 before M50; the filtered address opened 103 ms (1.4 times).
   - Without the trigram indexes the filtered call took 34 to 40 ms, four or five times as long, so system 11 adds them on every page type's title and path (migration `*_list_search` in each app).
   - The page list (37,265 pages in tree order) reads a page of 100 in 33 ms on the server, and every page type together with only the answer pages in 31 ms.
+- After M50 (2026-11-27), the lists' width, from the peer's look at :4600 at 1440:
+  - A list of pages or entries is up to 1600 px wide (`--cms-list-max`), where every screen was 960. The forms, Redirects, Scheduled and Assets keep 960.
+  - Type and Status fit what they hold. The fields after the first fit theirs too, up to two parts of what is left, where the first has three. What the first column's longest value doesn't need goes to them, so on the answer pages a whole title sits beside more of its address.
+  - While the same list is searched, filtered or paged, a column only grows, so the columns hold still (ED-1). Another list, other columns or another width measure afresh. A cut value is whole in its tooltip, as before.
+  - Test: list-fit.spec.ts at 1440, in the page list and in a type's list with a column taken away and added back.
+  - filters.spec's URL test now names a price under 25, as content.spec's Umbrella (30, Travel) could push a seeded product onto its page 2 when the two ran together.
 - GROUP-1 to GROUP-3, FILTER-1 to FILTER-8, URL-1 to URL-4 (v9), done (DECISIONS 0177):
   - A type declares its `group`, and `editor.typeGroups` orders the groups. The side navigation shows a heading for each group, which folds; a person's folding is a preference, and the frame drawn before the editor loads is folded the same way. The palette names a type's group.
   - usafacts is grouped as GROUP-3 proposes: Answer data, Editorial, Video, Calculator data and Site. The reference app has Writing and Shop.
@@ -173,8 +179,8 @@ v9 (docs/REQUIREMENTS-v9.md), started 2026-11-27 on the owner's word, once v8's 
   - The production database needs the `pg_trgm` extension, which comes with standard Postgres and most hosted ones. The migration creates it.
   - Editor strings, more than a dozen, before → after where one changed:
     - "Not copied" → "Couldn't copy the page".
-    - "The current draft of each entry goes live right away. Earlier versions stay in each entry's history." → "The current draft of each page (or entry) goes live right away. Earlier versions stay in each one's history."
-    - "Select every entry on this page" → "Select every page (or entry) on this page"; the page list now has bulk publish too, as "Selected pages".
+    - "The current draft of each entry goes live right away. Earlier versions stay in each entry's history." → in a type's list "The current draft of each entry goes live right away. Earlier versions stay in each one's history.", and in the page list, which has bulk publish now, "The current draft of each page goes live right away. Earlier versions stay in each one's history." The toolbar reads "Selected pages" or "Selected entries".
+    - "Select every entry on this page" → "Select every entry shown" in a type's list, "Select every page shown" in the page list (after M50's end; the "(or entry)" above was this note's shorthand, never on screen).
     - New: "Add filter", "Add a group", "Add to the group", "Remove the group", "A group of conditions where any may match", "The group's first condition. Add more to it once it's made.", "Filter", "Filter by", "Match", "All of these", "Any of these", "Group match", "All of", "Any of", "Comparison", "Apply", "Clear", "Change “…”", "Remove “…”", the comparisons ("contains", "is", "starts with", "is empty", "is below", "is above", "is between", "is on", "is before", "is after", "is any of"), "Status", "Draft", "Published", "Changed since published", "Last changed", "Published on", "Page type", "Address", "No entries match", "No pages match", "Nothing matches every condition of the filter (and the search).", "Couldn't use part of this view, so it was left out: …", and the nav's group headings.
 - REF-1, REF-2, REF-3, REF-4, USED-1, USED-2, USED-3: v9, M51, what refers to what; not started.
 - FIELD-1, FIELD-2, FIELD-3, FIELD-4, FIELD-5, FIELD-6, FIELD-7, BULK-1, BULK-2, BULK-3: v9, M52, field editors and bulk delete; not started.

@@ -3,7 +3,7 @@ import { expect, test } from "@cms/e2e";
 
 // FILTER and URL (v9 3.2, 3.4): the one list's filter, its view in the address, and saved searches. As the designer, so
 // the searches saved here aren't the ones lists.spec.ts saves as the admin. Only the seeded products are matched: the
-// other specs add and remove products of their own, none of them in a category.
+// other specs add and remove products of their own, in no category or, as content.spec.ts's Umbrella, priced over 25.
 test.describe.configure({ mode: "serial" });
 
 const asDesigner = (page: Page) => page.context().request.post("/admin/login", { form: { username: "designer", password: "designer" } });
@@ -103,7 +103,7 @@ test("URL-1 to URL-4: the whole view is in the address, Back and Forward move be
   await expect(search).toHaveValue("ug");
 
   // An address made earlier opens the same view, on the same page of results; a simple filter reads as it was meant.
-  const view = "/admin/content/product?f=category.anyOf:cat-travel,cat-kitchen&sort=price.desc&page=2";
+  const view = "/admin/content/product?f=category.anyOf:cat-travel,cat-kitchen&f=price.before:25&sort=price.desc&page=2";
   await page.goto(view);
   await expect(page.getByRole("group", { name: "Filter" }).getByRole("button", { name: "Category is any of Travel, Kitchen", exact: true })).toBeVisible();
   await expect(names(page)).toHaveText(["Pen", "Notebook"]);
@@ -178,7 +178,7 @@ test("FILTER-4 and FILTER-3: the page list is the same list, its page type a con
   await page.getByRole("button", { name: "Title" }).click();
   await expect(page.getByRole("columnheader", { name: "Title" })).toHaveAttribute("aria-sort", "none");
   // The bulk actions are the same as a type's.
-  await page.getByRole("checkbox", { name: "Select every page on this page" }).check();
+  await page.getByRole("checkbox", { name: "Select every page shown" }).check();
   await expect(page.getByRole("toolbar", { name: "Selected pages" })).toBeVisible();
   expect(asked.filter((path) => path.endsWith("/listPages"))).toEqual([]);
   expect(asked.filter((path) => path.endsWith("/listView")).length).toBeGreaterThan(2);
