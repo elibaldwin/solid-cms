@@ -44,6 +44,21 @@ test("GATE-3: docs and QA files run lint only; a package nothing depends on runs
   expect(planCheck(tree, [])).toMatchObject({ typecheck: false, lint: false, unit: [], browser: [] });
 });
 
+test("GATE-3: a workspace marked checkAlways runs its unit tests on any change, docs and QA files too", () => {
+  const marked = tree.map((workspace) => (workspace.dir === "packages/ui" || workspace.dir === "packages/tool" ? { ...workspace, checkAlways: true } : workspace));
+  expect(planCheck(marked, ["apps/shop/src/page.tsx"])).toMatchObject({ unit: ["packages/ui", "packages/tool", "apps/shop"], browser: ["apps/shop"] });
+  expect(planCheck(marked, ["qa/flows.json"])).toMatchObject({ typecheck: false, unit: ["packages/ui", "packages/tool"], browser: [] });
+  expect(planCheck(marked, [])).toMatchObject({ unit: [] });
+});
+
+test("GATE-3: the workspaces marked checkAlways are read from their package.json, and each has unit tests", async () => {
+  const { readWorkspaces } = await import("../../../scripts/workspace");
+  const { root } = await import("../../../scripts/docker");
+  const marked = readWorkspaces(root).filter((workspace) => workspace.checkAlways);
+  expect(marked.map((workspace) => workspace.dir)).toContain("packages/ui");
+  expect(marked.filter((workspace) => !workspace.scripts.test)).toEqual([]);
+});
+
 test("GATE-3: verify's own scripts count as the e2e package; a root file every package reads runs every unit test", () => {
   expect(planCheck(tree, ["scripts/run.ts"])).toMatchObject({ unit: ["packages/e2e", "apps/reference", "apps/shop"], browser: ["apps/reference"] });
   const root = planCheck(tree, ["tsconfig.base.json"]);

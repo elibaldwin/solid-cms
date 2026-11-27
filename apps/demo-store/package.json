@@ -1,5 +1,6 @@
 {
   "name": "demo-store",
+  "checkAlways": true,
   "version": "0.0.0",
   "private": true,
   "type": "module",

@@ -30,8 +30,18 @@ const TOOLING = /^scripts\//;
 /** Files nothing runs: the docs, and the QA rounds' flows and reports. */
 const INERT = /^(docs\/|qa\/|[^/]+\.md$|\.claude\/)/;
 
-/** What to run for a set of changed files, from the workspace's dependency graph. */
+/** Marked here rather than in its package.json, which the getting-started guide shows as it is; its test reads the guides. */
+const ALWAYS_HERE = ["apps/hello"];
+
+/**
+ * What to run for a set of changed files, from the workspace's dependency graph. A workspace whose package.json says
+ * `"checkAlways": true` runs its unit tests on any change: those that take about three seconds or less (measured
+ * 2026-11-27), some of which read files outside their own package, which the graph doesn't see (UI-4 reads the editor's
+ * code). Core (about 100 s), usafacts (14 s), demo-news (7 s) and the e2e package (4 s) run when what they cover
+ * changes, and always in verify.
+ */
 export function planCheck(workspaces: readonly Workspace[], files: readonly string[]): CheckPlan {
+  const always = (workspace: Workspace) => workspace.checkAlways || ALWAYS_HERE.includes(workspace.dir);
   const reasons: string[] = [];
   const changed = new Set<string>();
   let everything = false;
@@ -56,7 +66,9 @@ export function planCheck(workspaces: readonly Workspace[], files: readonly stri
     const dependents = [...withDependents(workspaces, [name])].filter((other) => other !== name);
     reasons.push(`${workspace.dir} changed${dependents.length > 0 ? `, and ${dependents.length} depend on it: ${dependents.map((other) => workspaces.find((each) => each.name === other)!.dir).join(", ")}` : ""}`);
   }
-  const unit = inClosure.filter((workspace) => workspace.scripts.test).map((workspace) => workspace.dir);
+  const unit = workspaces.filter((workspace) => workspace.scripts.test && (closure.has(workspace.name) || (files.length > 0 && always(workspace)))).map((workspace) => workspace.dir);
+  const added = unit.filter((dir) => !inClosure.some((workspace) => workspace.dir === dir));
+  if (added.length > 0) reasons.push(`quick unit tests, run on every change: ${added.join(", ")}`);
   const browser = new Set<string>();
   if (everything && workspaces.some((each) => each.dir === "apps/reference")) browser.add("apps/reference");
   for (const workspace of workspaces.filter((each) => changed.has(each.name))) {

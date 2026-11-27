@@ -32,14 +32,15 @@ function blockIds(blocks: readonly Block[], into = new Set<string>()): Set<strin
 
 /** Long stretches of unchanged words are shortened around the change, so the words taken out and put in stand out. */
 function shortened(parts: readonly WordPart[]): WordPart[] {
-  const room = 60;
+  // How much unchanged text is kept on each side of a change, in characters.
+  const contextCharacters = 60;
   return parts.map((part, index) => {
-    if (part.op !== "same" || part.text.length <= room * 2) return part;
+    if (part.op !== "same" || part.text.length <= contextCharacters * 2) return part;
     const first = index === 0;
     const last = index === parts.length - 1;
     if (first && last) return part;
-    const start = first ? "" : part.text.slice(0, room);
-    const end = last ? "" : part.text.slice(-room);
+    const start = first ? "" : part.text.slice(0, contextCharacters);
+    const end = last ? "" : part.text.slice(-contextCharacters);
     return { op: "same", text: `${start}${first ? "… " : " … "}${end}`.replace(/ … $/, " …") };
   });
 }
