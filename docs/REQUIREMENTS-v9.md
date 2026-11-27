@@ -1,6 +1,6 @@
 # Code-First Visual CMS — v9 Requirements: Finding Things in the Editor
 
-Status: draft 0.10 (2026-11-26). Scheduled after v8 (M48, then the side-by-side): the owner, "v9 sounds good; I'll probably think of more editor improvements that can be included so it works to have it as its own requirements doc". This draft collects those ideas as they come. It isn't yet in DOCS-1's list of requirement documents, and nothing here is built. 0.2: the four open questions are answered (section 4). 0.3: seeing what a draft changes (section 3.6, DIFF-1 to DIFF-7). 0.4: the Insert panel's groups, icons, folding and fragments (section 3.7, INSERT-1 to INSERT-5), moved here from v8.31. 0.5: field editors from the Builder plugin, made general, and bulk delete (sections 3.8 and 3.9, FIELD-1 to FIELD-7, BULK-1 to BULK-3). 0.6: bulk delete's warning (BULK-2). 0.7: finding assets by folder (section 3.10, ASSET-1 to ASSET-10). 0.8: the asset library filters (ASSET-8), and a folder can be made on its own (ASSET-10). 0.9: the outline without a row for a lone slot (section 3.11, OUTLINE-1 to OUTLINE-4).
+Status: draft 0.11 (2026-11-27). 0.11: milestones M49 to M54, and how the work is checked, written for the owner's go-ahead: "if v8 gets finished sometime tonight, then go ahead and start on v9 editor changes (since they're mostly disjoint from site styling)". Scheduled after v8 (M48, then the side-by-side): the owner, "v9 sounds good; I'll probably think of more editor improvements that can be included so it works to have it as its own requirements doc". This draft collects those ideas as they come. It isn't yet in DOCS-1's list of requirement documents, and nothing here is built. 0.2: the four open questions are answered (section 4). 0.3: seeing what a draft changes (section 3.6, DIFF-1 to DIFF-7). 0.4: the Insert panel's groups, icons, folding and fragments (section 3.7, INSERT-1 to INSERT-5), moved here from v8.31. 0.5: field editors from the Builder plugin, made general, and bulk delete (sections 3.8 and 3.9, FIELD-1 to FIELD-7, BULK-1 to BULK-3). 0.6: bulk delete's warning (BULK-2). 0.7: finding assets by folder (section 3.10, ASSET-1 to ASSET-10). 0.8: the asset library filters (ASSET-8), and a folder can be made on its own (ASSET-10). 0.9: the outline without a row for a lone slot (section 3.11, OUTLINE-1 to OUTLINE-4).
 
 ---
 
@@ -174,7 +174,25 @@ The owner doesn't want the JSON diff Builder shows: it isn't how an editor think
 | 4 | **One level of nesting for "all of" and "any of"** (FILTER-2). | "one level of and/or nesting seems like plenty as well" |
 | 5 | **Editor improvements go in v9, not into v8's last milestone.** | "since these are editor improvements I was thinking they could be included with the v9 work, they don't need to be slotted in right away" |
 
-## 5. Still to settle before it starts
+## 5. Milestones (set 2026-11-27, for the owner to reorder)
 
-- Milestones and their order, once v8 is done and the list of ideas has stopped growing.
-- Adding this document to DOCS-1's list, with each MUST under PROGRESS's "Open".
+The owner (2026-11-27): "if v8 gets finished sometime tonight, then go ahead and start on v9 editor changes (since they're mostly disjoint from site styling). I'll review any final wrap-up notes for v8 when I get up in the morning". The order below is the spec owner's, smallest and most seen first; the owner hasn't seen it and may change it.
+
+- **M49: the page editor's two panels.** OUTLINE-1 to OUTLINE-4, INSERT-1, INSERT-2, INSERT-4, INSERT-5. Done when the outline has no row for a lone slot, and the Insert panel has live's groups, icons and folding.
+- **M50: finding things in lists.** GROUP-1 to GROUP-3, FILTER-1 to FILTER-8, URL-1 to URL-4. Done when the navigation is grouped, a list of pages or entries can be filtered on the server by any column, and the view is in the address.
+- **M51: what refers to what.** REF-1 to REF-4, USED-1 to USED-3.
+- **M52: fields and bulk delete.** FIELD-1 to FIELD-7, BULK-1 to BULK-3.
+- **M53: assets.** ASSET-1 to ASSET-10.
+- **M54: seeing what a draft changes.** DIFF-1 to DIFF-7.
+
+**How each is checked.**
+- Every MUST has a test whose title names it (DOCS-1): in the reference app or a demo where the feature is the CMS's, in usafacts where it is that site's configuration. A feature of the CMS is shown in at least one demo's configuration as well as usafacts'.
+- `bun run check` before each commit; `bun run verify` at a milestone's end, run by the spec owner with the build session stopped.
+- The site doesn't move: a quick full fidelity run before a milestone's first commit and after its last shows no score changed (v8's FID-17 cadence; no full run with shots unless one moved).
+- The editor doesn't slow: v7's AUTHOR-2 reading (the editor ready on the largest answer page) is taken before M49 and at each milestone's end, and isn't worse by more than a tenth.
+- Interface copy is plain, short and slightly formal; a milestone that adds or changes more than a dozen strings lists them before and after for the owner.
+- A decision that is the owner's and isn't answered here is written under "For the owner" in PROGRESS with the default taken, and the work goes on with that default where it can be undone.
+
+**Still to settle.**
+- INSERT-2's icons: mapped to the editor's own set (as written), or the exact css.gg icons. The default is as written.
+- The Builder plugin's automations (the banner's auto-fill, the format-to-address sync) aren't in v9.
