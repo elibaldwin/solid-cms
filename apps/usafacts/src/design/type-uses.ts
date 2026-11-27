@@ -42,7 +42,7 @@ const listed: Readonly<Record<string, readonly TypeUse[]>> = {
     // A featured video's stored description.
     ".uf-featured-video-description :is(p, span)",
     // A button card's stored description paragraphs.
-    ".uf-button-card-description :where(p)", `${RICH} :where(span[style*="--text-large"])`, { selector: '.cms-rich-text > p:has(span[style*="--text-"])', only: ["font-size", "font-weight"] }],
+    ".uf-button-card-description :where(p)", `${RICH} :where(span[style*="--text-large"])`, { selector: '.cms-rich-text > p:has(span[style*="--text-"])', only: ["font-size", "font-weight", "line-height"] }],
   "body-lg": [
     RICH,
     // A list's stored subheading, and a number card's description on an answer page: live's answers page sets its rich

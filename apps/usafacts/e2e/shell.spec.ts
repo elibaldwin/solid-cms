@@ -20,7 +20,7 @@ test("SHELL-2: an answer page has its banner and trail, its update status beside
   await page.setViewportSize({ width: 1280, height: 900 });
   const [asideBox, numberBox] = [await status.boundingBox(), await page.locator(".uf-big-number").boundingBox()];
   expect(asideBox!.x + asideBox!.width).toBeLessThan(numberBox!.x);
-  await expect(page.locator('.uf-spacer[data-size="XL"]')).toBeHidden();
+  await expect(page.locator('.uf-status + .uf-spacer[data-size="XL"]')).toBeHidden();
   await expect(page.locator(".uf-big-number-value")).toHaveText("4.2m");
 
   const sources = page.getByRole("region", { name: "Sources", exact: true });

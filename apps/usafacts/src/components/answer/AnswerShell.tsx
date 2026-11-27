@@ -1,6 +1,7 @@
 import type { JSX } from "@solidjs/web";
 import { createMemo, Match, Show, Switch } from "solid-js";
 import AppearsIn from "./AppearsIn";
+import Spacer from "./Spacer";
 import PageSources from "./PageSources";
 import { ShellContext, type PageLink, type Shell } from "./shell";
 import { settings } from "../../settings";
@@ -79,6 +80,10 @@ export default function AnswerShell(props: { fields: Record<string, unknown>; qu
           {/* Without a banner the title is the body's heading. */}
           <Show when={!bannered()}>{title()}</Show>
           {props.children}
+          {/* As live's answer page (client-page.tsx): an XL Spacer after the blocks, ahead of the guides it appears in. */}
+          <Show when={!props.explainer}>
+            <Spacer size="XL" />
+          </Show>
           <Show when={settings.parentGuides()}>
             <AppearsIn guides={props.queries?.parents} />
           </Show>

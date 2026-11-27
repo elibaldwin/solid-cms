@@ -4,8 +4,14 @@
  * update status beside them in columns 1 and 2 on a page with a banner. Builder wrapped a page's blocks in boxes: those
  * are display: contents so their blocks are items, as live's article stylesheet does for its wide blocks.
  */
+/* As live's (client-page.tsx, "pb-mXXL pt-M md:py-dXL"), with a banner or without. */
 .uf-answer-grid {
-  padding-top: var(--spacing-M);
+  padding: var(--spacing-M) 0 var(--spacing-mXXL);
+}
+@media (--breakpoint-md) {
+  .uf-answer-grid {
+    padding-block: var(--spacing-dXL);
+  }
 }
 .uf-answer-grid .cms-box:has(.uf-status),
 .uf-answer-grid .uf-layout-grid > .cms-box {
@@ -24,9 +30,6 @@
   display: none;
 }
 @media (--breakpoint-lg) {
-  .uf-answer:has(> .uf-banner) .uf-answer-grid {
-    padding-top: var(--spacing-dXL);
-  }
   .uf-answer-grid .uf-layout-grid > *,
   .uf-answer-grid .uf-layout-grid > .cms-box > * {
     grid-column: 3 / 11;
