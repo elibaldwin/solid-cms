@@ -77,7 +77,7 @@ await put("basic-page", 5, {
     { id: "dots", type: "DotCarousel", props: {}, slots: { children: [text("dot-1", "First slide"), text("dot-2", "Second slide"), text("dot-3", "Third slide")] } },
     { id: "auto", type: "AutoplayCarousel", props: { autoplayIntervalSeconds: 1 }, slots: { children: [text("auto-1", "Morning"), text("auto-2", "Noon"), text("auto-3", "Night")] } },
     { id: "spotlight", type: "SpotlightArticle", props: { page: id(4), chart: { kind: "datawrapper", title: "Silt by year" } } },
-    { id: "facts-carousel", type: "AnswerCarousel", props: { heading: "Lagoon facts", answerPages: [{ answerPage: id(2) }, { answerPage: id(3), ctaCopy: "Read about salt" }] } },
+    { id: "facts-carousel", type: "AnswerCarousel", props: { heading: "Lagoon facts", answerPages: [{ answerPage: id(2) }, { answerPage: id(3), ctaCopy: "Read about salt" }, { answerPage: id(2), customTitle: "The lagoon has three inlets." }, { answerPage: id(3), customTitle: "Its tide turns twice a day." }] } },
     {
       id: "film",
       type: "VideoPlayerModal",

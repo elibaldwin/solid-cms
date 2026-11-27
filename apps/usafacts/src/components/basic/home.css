@@ -321,6 +321,8 @@
 @media not (--breakpoint-md) {
   .uf-answer-carousel-facts[data-went] > .uf-answer-carousel-slide {
     --uf-ac-x: -20%;
+  }
+  .uf-answer-carousel-facts[data-went] > .uf-answer-carousel-slide[data-leaving] {
     animation: uf-ac-out 0.3s ease-out;
   }
   .uf-answer-carousel-facts[data-went] > .uf-answer-carousel-slide[data-state="current"] {

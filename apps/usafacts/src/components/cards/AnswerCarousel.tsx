@@ -32,9 +32,12 @@ export default function AnswerCarousel(props: { heading?: string; answerPages?: 
   const [current, setCurrent] = createSignal(0);
   // Which way the last step went: the facts slide in from that side on a phone, as live's do.
   const [went, setWent] = createSignal<"next" | "back" | undefined>();
+  // The fact the last step left: on a phone only it slides out, as on live only the fact that stops being current does.
+  const [leaving, setLeaving] = createSignal<number | undefined>();
   const count = () => items().length;
   const go = (step: 1 | -1) => {
     setWent(step === 1 ? "next" : "back");
+    setLeaving(current() % Math.max(count(), 1));
     setCurrent((at) => (at + step + count()) % count());
   };
   // From md, as live's: each fact is placed in the band's box by its top and left, measured, so a step moves it there.
@@ -102,6 +105,7 @@ export default function AnswerCarousel(props: { heading?: string; answerPages?: 
                 <div
                   class="uf-answer-carousel-slide"
                   data-state={state(at())}
+                  data-leaving={leaving() === at() ? "" : undefined}
                   style={places()?.[at()] ? { "--uf-ac-top": `${places()![at()]!.top}px`, "--uf-ac-left": `${places()![at()]!.left}px`, "--uf-ac-width": `${places()![at()]!.width}px` } : undefined}
                   aria-hidden={state(at()) === "current" ? undefined : "true"}
                   inert={state(at()) === "current" ? undefined : true}

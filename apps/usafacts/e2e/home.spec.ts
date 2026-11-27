@@ -165,6 +165,40 @@ test("ANIM-5: a step moves the facts by top, left and opacity and brings the lin
   expect(await moving(1280, "no-preference")).toEqual(expect.arrayContaining(["top 300", "left 300", "opacity 300", "opacity 150", "translate 150", "opacity 300 +500", "translate 300 +500"]));
   expect(await moving(390, "no-preference")).toEqual(expect.arrayContaining(["uf-ac-in 500", "uf-ac-out 300"]));
   for (const width of [1280, 390]) expect(await moving(width, "reduce")).toEqual(["background-color 300"]);
+
+  // On a phone a step shows only the fact that comes in and the one that goes: the others stay hidden throughout.
+  const context = await browser.newContext({ viewport: { width: 390, height: 900 } });
+  try {
+    const page = await context.newPage();
+    await page.goto(PATH);
+    const facts = page.getByRole("region", { name: "Lagoon facts" });
+    const next = facts.getByRole("button", { name: "Next fact" }).locator("visible=true").first();
+    // How many facts show at any moment of a step, sampled every 50 ms for 600 ms; nothing if the island hasn't taken it.
+    const step = async () => {
+      await next.click({ timeout: 1000 });
+      return facts.evaluate(async (section) => {
+        if (!section.querySelector("[data-went]")) return undefined;
+        const seen = new Set<number>();
+        const slides = [...section.querySelectorAll('[aria-live="polite"] > *')];
+        for (let sample = 0; sample < 12; sample++) {
+          slides.forEach((slide, at) => {
+            if (Number(getComputedStyle(slide).opacity) > 0) seen.add(at);
+          });
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+        return seen.size;
+      });
+    };
+    let first: number | undefined;
+    await expect(async () => {
+      first = await step();
+      expect(first).toBeDefined();
+    }).toPass();
+    expect(first).toBeLessThanOrEqual(2);
+    expect(await step()).toBeLessThanOrEqual(2);
+  } finally {
+    await context.close();
+  }
 });
 
 test("HOME-1: Jump to lists the page's section headings and goes to the one chosen", async ({ page }, testInfo) => {
