@@ -385,6 +385,15 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
     const { widths, meets, gap, measured } = rowScores(byWidth);
     return { component, pages, instances: Math.max(...WIDTHS.map((width) => byWidth.get(width)?.instances ?? 0)), widths, gap, rank: measured === 0 ? null : Math.round(gap * (pages ?? 1)), meets };
   });
+  // A component with a reason it isn't compared keeps its row whether or not any block of it was an owner (one inside a
+  // shell part isn't: the date rail holds the update status), so its pages and its reason show.
+  for (const component of Object.keys(NOT_COMPARED)) {
+    if (tallies.has(component)) continue;
+    const pages = pagesOf(component, partTypes);
+    if (!pages) continue;
+    const { widths, meets, gap } = rowScores(new Map());
+    rows.push({ component, pages, instances: 0, widths, gap, rank: null, meets });
+  }
   rows.sort((a, b) => (b.rank ?? -1) - (a.rank ?? -1) || a.component.localeCompare(b.component));
   const compared = rows.filter((row) => row.rank !== null);
   const notCompared = rows.filter((row) => row.rank === null);

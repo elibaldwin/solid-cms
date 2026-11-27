@@ -49,6 +49,13 @@ html {
   max-width: 100%;
   height: auto;
 }
+/* A Builder image fills its block, cropped from the centre (live's builder-image: object-fit cover): where the block
+   has a height of its own (a card's 130 px thumb), the picture is that tall, and elsewhere it keeps its shape. */
+.cms-image > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 /* The live site smooths its glyphs (layout.tsx's antialiased): unsmoothed, text looks heavier at the same weight. */
 body {
   margin: 0;
