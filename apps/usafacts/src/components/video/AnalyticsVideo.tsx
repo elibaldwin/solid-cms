@@ -69,7 +69,7 @@ export default function AnalyticsVideo(props: { url?: string; title?: string; th
               </span>
               {/* As live's splash screen with showDuration (the video banner): the length on the still. */}
               <Show when={props.duration?.trim()}>
-                <span class="uf-video-duration headlines-md">{props.duration}</span>
+                <span class="uf-video-duration body-sm">{props.duration}</span>
               </Show>
             </button>
           }

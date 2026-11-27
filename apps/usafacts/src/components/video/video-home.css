@@ -44,7 +44,7 @@
   color: var(--palette-white);
 }
 
-/* The video banner's player (live's splash screen with showDuration): 8 px in, black at 70%, body-sm in the site's face. */
+/* The video banner's player (live's splash screen with showDuration): 8 px in, black at 70%, in the site's face. */
 .uf-video-start .uf-video-duration {
   z-index: 1;
   right: var(--spacing-base-L);

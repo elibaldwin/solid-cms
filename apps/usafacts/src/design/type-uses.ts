@@ -42,17 +42,17 @@ const listed: Readonly<Record<string, readonly TypeUse[]>> = {
     ".uf-button-card-description :where(p)", `${RICH} :where(span[style*="--text-large"])`, { selector: '.cms-rich-text > p:has(span[style*="--text-"])', only: ["font-size", "font-weight"] }],
   "body-lg": [
     RICH,
-    // A list's stored subheading, and a number card's description on an answer page (by where the card is).
+    // A list's stored subheading, and a number card's description on an answer page: live's answers page sets its rich
+    // text body-lg by a parent selector (text-styles.module.css, .builderWrapper .builder-text), over the card's body-md.
     ".uf-index-subheading p",
     '.uf-answer .uf-basic-card[data-type="numberlarge"] .uf-basic-card-description', `${RICH} :where(span[style*="--text-huge"])`],
   "body-sm": [
-    // An explainer's update line is one size throughout (switched by the page's type, which the status doesn't know).
+    // An explainer's update line is one size throughout: live's explainer page sets it by a parent selector
+    // (explanser.module.css, .explanserPage .date-updated span); the status takes no prop for it.
     ".uf-answer[data-explainer] .uf-update-text :is(time, span)",
     // The side PCM's question: body-sm's size and weight on headlines-md's line height (pcm-entry).
     { selector: '.uf-pcm[data-variant="aside"] .uf-pcm-question', only: ["font-size", "font-weight"] },
     ".cms-placeholder",
-    // A video's length in its splash only (by where it is).
-    ".uf-video-start .uf-video-duration",
     // Live's "text-sm badge-text": badge-text has no size of its own, and text-sm is a size, not a type style.
     { selector: '.uf-answer-card-pre, .uf-answer-card-sources, .uf-guide-card-pre, .uf-basic-card[data-type="highlighted"] .uf-basic-card-title', only: ["font-size"] }, `${RICH} :where(span[style*="--text-small"])`, `${RICH} :where(table)`],
   // The PCM badge: body-xs's size and weight on display-4's line height.
