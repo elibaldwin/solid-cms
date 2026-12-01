@@ -186,6 +186,15 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
+v10 (docs/REQUIREMENTS-v10.md), written 2026-12-01 from the owner's review of the editor (docs/EDITOR-ISSUES.md, docs/PLAN-v10.md). Nothing is built, and no milestone starts before the owner says so:
+- SMALL-1, SMALL-2, SMALL-3, SMALL-4, SMALL-5, SMALL-6, SMALL-7, SMALL-8, SMALL-9, SMALL-10, SMALL-11, SMALL-12, WORDS-1, WORDS-2: M55 (v10), small faults and words. Not started.
+- AUDIT-1, AUDIT-2, AUDIT-3, AUDIT-4, AUDIT-5, LEGACY-1, LEGACY-2, LEGACY-3, LEGACY-4, OFFER-1, OFFER-2, OFFER-3: M56 (v10), the import checked against Builder, ending in a re-import. Not started.
+- CHANGED-1, CHANGED-2, CHANGED-3, CHANGED-4, CHANGED-5, HIST-1, HIST-2, ABOUT-1, ABOUT-2, ABOUT-3, ABOUT-4, ABOUT-5: M57 (v10), one meaning of "changed", history, and a page's two screens. Not started.
+- TABLE-1, TABLE-2, TABLE-3, TABLE-4, TABLE-5, TABLE-6, TABLE-7, TABLE-8, TABLE-9, SEL-1, SEL-2, SEL-3, SEL-4, TYPES-1, TYPES-2, TYPES-3: M58 (v10), one list page. Not started.
+- COND-1, COND-2, COND-3, COND-4, COND-5, CHOOSE-1, CHOOSE-2, CHOOSE-3, CHOOSE-4: M59 (v10), filters and the entry picker. Not started.
+- BP-1, BP-2, BP-3, BP-4, CSS-1, PARAM-1, PARAM-2, PARAM-3, BARE-1, BARE-2: M60 (v10), the style tab and fragment basics. Not started.
+- PROTO-1, PROTO-2, PROTO-3: M61 (v10), fragment prototypes for the owner's look. Not started.
+
 v9 (docs/REQUIREMENTS-v9.md), started 2026-11-27 on the owner's word, once v8's verify passed. Nothing is built yet:
 - M49 (v9), the page editor's outline and Insert panel. Before its first commit, from 0116b84 on the new import: the quick full run (124 of 124, 342 s), and AUTHOR-2's reading, the largest answer page ready in 858 ms at the median of three (657 to 864; the article 241, the basic page 253), with 45 outline rows. v7's 499 ms was on the import before M48.
 - M49's end (2026-11-27): OUTLINE-1 to OUTLINE-4 and INSERT-1, INSERT-2, INSERT-4, INSERT-5 done (27110a0, 6475173). After, from 6475173: the quick full run has every score as before (All 99.9 / 97 / 99.2 / 95.2 / 99.3 at 1280, 99.9 / 97.2 / 99.3 / 95 at 390); its one moved row, state:picker-card at 1280 (3 of 250 boxes), measured 100 on every score when its two pages were measured again, a picker caught mid-motion. AUTHOR-2: the largest answer page ready in 850 ms at the median of three (680 to 872), against 858 before, with 39 outline rows where there were 45; the article 279, the basic page 258. The editor measurement ran on the measure copy made after the overnight import, without copying again, as the copy needs nothing connected to cms_usafacts and the owner's :4600 is. New editor strings, fewer than a dozen: "Empty", "Where to add", "After", "Inside", "Adds inside …", "A fragment can't be placed inside itself." and the group "Not in the live menu".

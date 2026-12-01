@@ -1,0 +1,206 @@
+# Code-First Visual CMS — v10 Requirements: The Editor After the Owner's Review
+
+Status: v10.0 (2026-12-01), in DOCS-1's list from this version. Written from the owner's review of the admin on 2026-11-27 (33 issues, `docs/EDITOR-ISSUES.md`), the causes found on 2026-12-01 (`docs/PLAN-v10.md`, sections 1 and 2), and the owner's answers the same day (section 4 here). Nothing here is built yet, and no milestone starts before the owner says so.
+
+---
+
+## 1. Where this comes from
+
+The owner went through the admin on the real content and recorded 33 issues, each kept in their words in `docs/EDITOR-ISSUES.md`. Asked to plan the work, the brief was: "Try to find ways to generalize problems whenever possible to improve the quality of the codebase and make things consistent and resilient."
+
+Most of the issues are seven general problems seen from different screens (the plan's section 1). This document is organized by those, not by issue; each requirement names the issues it answers in square brackets.
+
+## 2. Rules carried over
+
+These hold for every milestone, as before:
+
+- The Builder export archives stay out of git. Nothing made from the real content goes into git: an audit's report with names and counts may be summarized in PROGRESS as numbers, and the report itself is written outside git.
+- `~/work/cms-application` and `~/work/cms-application-plugin` are read, never changed, and no component code is taken from them. Where this document says a component "does what the live one does", the behaviour is read there and written here.
+- No service the live site uses is called. usafacts.org is not asked for anything new.
+- Interface copy is plain, short and slightly formal. Every string v10 adds or changes is listed in `docs/STRINGS-v10.md`.
+
+## 3. Requirements
+
+### 3.1 Small faults (SMALL, WORDS)
+
+Each is visible at once and needs no design.
+
+- **SMALL-1 (MUST): an asset's thumbnail loads in every layout.** The list layout asks for a width the server does not serve (80) and gets a refusal. A thumbnail is asked for through one helper that only asks for a served width. [30a]
+- **SMALL-2 (MUST): a tree keeps what a person opened.** A row opened by hand stays open when the selection moves; the selected row's ancestors are opened as well, never flipped shut; the selected row is always shown and marked. In the asset folder tree and in the folder dialog, which share the fault. [27c]
+- **SMALL-3 (MUST): a folder's count and its list agree, and the counts can be read.** A folder that holds only folders does not say "0 of 0"; the tree's counts are not covered by its scrollbar. [27]
+- **SMALL-4 (MUST): a sort the server cannot do is neither offered nor obeyed.** An address that asks for one shows the list unsorted and says the sort was left out, as URL-3 says of any part that cannot be read. Today `?sort=$uses` gives an empty list and no message. [found in review]
+- **SMALL-5 (MUST): Redirects and Scheduled are as wide as the other lists.** [31]
+- **SMALL-6 (MUST): a column that sorts shows that it does.** Sorting by a header click is built, and nothing shows it until a column is sorted. Every sortable header carries a mark at rest and a stronger one, with its direction, when sorted. Status sorts too. [1]
+- **SMALL-7 (MUST): "Last changed" is a column on every list, shown by default.** It is the entry's own last-changed time: the one Builder kept, which the import already preserves, moved to now by a save or a publish here. "Published on" is offered beside it. The authors' "Updated date" field on answer and article pages is a different thing and stays a field. [1]
+- **SMALL-8 (MUST): a condition with one value reads "is".** "Page type is Basic page"; with several, "Page type is any of: Basic page, Article page". [3]
+- **SMALL-9 (MUST): a menu that scrolls shows that it does, and one that has room does not scroll.** The Add filter menu is cut at 320 px with nothing to say more is below. [4]
+- **SMALL-10 (MUST): a page's Path comes directly after its Title,** wherever the page's fields are listed. The order is core's to give. [20]
+- **SMALL-11 (MUST): making a folder is "New folder", from a button beside the trail,** not "New folder in it…" inside a menu. [29]
+- **SMALL-12 (MUST): the explainer page type is labelled "Explainer page".** Only the label: the type's name is Builder's model name and stays. [5]
+- **WORDS-1 (MUST): "References" and "Referenced by", everywhere.** The filter's columns, the card on an entry, the dialogs that refuse a delete or an unpublish, and the asset library. "References": what this entry refers to. "Referenced by": what refers to it. [4, 10]
+- **WORDS-2 (MUST): the two-step reference filter is no longer offered.** An address or a saved search that carries it is read as URL-3 says. This withdraws v9's REF-4. [4]
+
+### 3.2 The import, checked against Builder (AUDIT, LEGACY, OFFER)
+
+The import keeps what it cannot place, and nothing compares its result with Builder. Three symptoms came of that: "Legacy" groups on pages and components, inputs that lost their choices, and components offered that Builder never offered.
+
+- **AUDIT-1 (MUST): one command compares what the import made with what Builder has.** From the export's registry and models, the loaded config and the database, it reports:
+  - each input whose kind or choices differ from Builder's;
+  - stored values that are not among their field's choices, with counts;
+  - each undeclared key the content carries, with how many entries or blocks fill it and whether anything in the site reads it;
+  - each component the Insert panel offers that Builder does not, and each Builder offers that the panel does not, by page type;
+  - components no block in the content uses.
+- **AUDIT-2 (MUST): it runs with generate and with load, and what it finds is either fixed or accepted by name.** A difference the config accepts carries its reason there, as `discard` does. The import's closing report gives the count of differences not accepted; M56 ends with that count at zero.
+- **AUDIT-3 (MUST): an input with a list of choices is a choice field, whatever Builder calls its type.** Builder's Breadcrumb declares `type: 'string'` with two choices; the generator keeps choices only for `enum` and `select`, so 64 inputs and one model field became free text. The rule is fixed in the generator and the fields corrected in the hand-kept schema. A stored value outside its choices is reported, never dropped. [7]
+- **AUDIT-4 (MUST): Builder's default `page` model is not imported,** and its type leaves the schema. [2]
+- **AUDIT-5 (SHOULD): an address target given as a list is read,** which is why that one page had an address made from its id.
+- **LEGACY-1 (MUST): the import keeps an undeclared key only when the config names it.** The rule "kept when over 5% of entries have it" goes. A key not named is dropped and counted in the report. [19, 22, 24]
+- **LEGACY-2 (MUST): a value this site reads is a real field,** with a kind, a label and a group that says what it is for. Found so far: the explainer's `pickerJson`, the guide's `thumbnail` and `highlightColor`, the tag index's `title`, the chart wrapper's `shareImage` and `chartDefinition`, the photo banner's jump link, the wavey container's `color`, and the related-pages brand block's `background`. [24]
+- **LEGACY-3 (MUST): for a value this site does not read, the live site's code decides.** The owner: "i'm pretty sure they're mostly still in use in live site code, that can be used as reference to decide how they should be handled. if any are truly unused by live site code then they can be discarded". Where the live code reads it, it becomes a real field and the component here does what the live one does with it. Where nothing in the live code reads it, the import drops it. Each key's outcome is recorded with the file that settled it. [24]
+- **LEGACY-4 (MUST): after the re-import, no model or component of usafacts has a "Legacy" group or a `legacy` field.** [19, 22, 24]
+- **OFFER-1 (MUST): a component can be kept out of Insert and still be drawn.** The component's definition says whether it is offered, and on which page types. A component not offered is absent from the Insert panel, its search and the command palette. A block of it that is already on a page is drawn, selected, edited, moved, copied and deleted as any other; nothing in existing content is refused. [14, 15]
+- **OFFER-2 (MUST): usafacts offers what Builder offers.** The owner: "I expect only the components that currently show up as options in Builder for the live site to be displayed in this menu". That is the live menu's groups, and a "Custom components" group holding the twelve Builder lists under that name (Jump to Section Button, Answer card, Modal Trigger Button, Date picker, Interactive Inflation Calculator, Manual Related Cards, Pcm entry, Geo Based Related Pages, Swooshy header, Video Player CTA, Video Player Modal, Analytics video). Names are matched ignoring case and spaces. Where Builder limits a component to certain models, it is offered on those page types only. The groups "Not in the live menu", "Hidden in Builder", "Builder" and "Not registered" go; of Builder's own components only Raw HTML stays offered. A registered component that is in neither place is not offered and is listed for the owner with its block count. [15]
+- **OFFER-3 (MUST): the site header and footer are never offered inside a page or a fragment.** [14]
+
+### 3.3 One meaning of "changed" (CHANGED, HIST)
+
+Today "unpublished changes" means a draft row exists, and a version is recorded only by a publish made here. So the badge, the diff and the history can each say something different.
+
+- **CHANGED-1 (MUST): an entry has unpublished changes when its draft differs from what is published, and only then.** It is settled when a draft is saved, by the comparison the diff already uses: a draft equal to the published version is removed, not kept, and the save's answer tells the editor which it was. No list compares anything when it is read. [13]
+- **CHANGED-2 (MUST): everything that shows or uses that state agrees:** the badge in lists, in the editor's top bar, on forms and in the region inspector; the Status filter; whether Publish and Discard are offered; and the diff. [13]
+- **CHANGED-3 (MUST): publishing with nothing changed does nothing,** records no version, and is not offered. [13]
+- **CHANGED-4 (MUST): drafts that already equal their published version are cleared once,** by a migration, so the state is true on existing content from the first day.
+- **CHANGED-5 (MUST): "Review changes" is a control in plain sight beside Publish,** wherever there are changes to review. The badge may still open it. [12]
+- **HIST-1 (MUST): history always shows the current published version.** For an entry the import published, which has no stored version, it shows a row "Current version · imported" with its time. Versions are stored from the first publish made here. "Not published yet" is said only of an entry that never was. [8]
+- **HIST-2 (MUST): history is a table in the page, not a drawer:** when, what kind (published, discarded, replaced), and for each the steps to see its changes and to restore it. [8]
+
+### 3.4 A page's two screens (ABOUT)
+
+A page has a page editor and a details form that shows the same fields again. The owner chose (section 4): the page editor is where a page is edited, and the second screen says what there is to know about it.
+
+- **ABOUT-1 (MUST): a page's fields are edited in one place, the page editor.** The same for a fragment, which also has a canvas. A type with no canvas keeps its form. [9]
+- **ABOUT-2 (MUST): the second screen is "About this page", and edits none of the page's fields.** It shows the title, address, type, status and last-changed time; History (HIST-2); Referenced by (USED-1); the redirects that lead to the page, managed with the Redirects list's own dialog; and the actions that concern the whole page (unpublish, duplicate, delete). [9, 21]
+- **ABOUT-3 (MUST): the two are linked in plain sight, both ways.** "Edit page" is the screen's main button. The editor's top bar has "About this page", not only inside More actions. Leaving the screen goes back to the list the person came from (URL-4), or to the type's list. [9]
+- **ABOUT-4 (MUST): "Other addresses" leaves the Page tab;** ABOUT-2 has it. [21]
+- **ABOUT-5 (MUST): a plugin's action sits with the field or panel it acts on.** The top bar draws no plugin actions. The SEO plugin's "Use title for SEO" goes beside the SEO title field, says what it will do, and does not replace a value that is there without asking. [18]
+
+### 3.5 One list page (TABLE, SEL, TYPES)
+
+There are four hand-written tables, two pagers and four page sizes, and no list keeps its headings in view.
+
+- **TABLE-1 (MUST): one table in the design system, used by every list:** all pages and each page type, the structured types, Fragments, the asset library's list layout, Redirects, Scheduled, and the entry picker (CHOOSE-1). It has a gallery entry. [30, 31]
+- **TABLE-2 (MUST): what a person needs stays in view while the rows scroll:** the page's heading, the tools, the column headings and the pager. A side column, such as the folder tree, keeps its own head in view, scrolls on its own, and uses the height there is. [27, 30]
+- **TABLE-3 (MUST): the number of rows per page is chosen:** 25, 50, 100 or 200, remembered for the person for each list, and in the address when it is not the default. Structured types default to 50 and pages to 100. The server refuses more than 200. Redirects are paged and searched by the server like the rest. [6, 25, 31]
+- **TABLE-4 (MUST): a column's width can be changed** by dragging its heading's edge, and from the keyboard. The widths are remembered for the person for each list. [11]
+- **TABLE-5 (MUST): the columns' order can be changed where they are chosen.** The order is remembered, and a saved search keeps it with its columns. [11]
+- **TABLE-6 (MUST): a reference field can be a column,** showing the name of what it refers to (CHOOSE-4). An answer page's question and geo location are the case in hand. [4]
+- **TABLE-7 (MUST): the asset library's list layout is this table:** sorted from its headings, with a name that ends in an ellipsis when cut. The grid keeps its sort select. [30]
+- **TABLE-8 (MUST): the asset grid shows whole rows.** Its page is the number of rows that comes nearest the chosen size at the grid's measured columns, so the last row is short only on the last page. [26]
+- **TABLE-9 (MUST): quick on the real content.** All pages, sorted by any column at 200 rows, comes back within FILTER-7's bound; indexed where that needs it; measured and recorded.
+- **SEL-1 (MUST): selecting moves nothing.** The selection's bar takes the tools' place; no row or tile shifts. In every list. [28]
+- **SEL-2 (MUST): one rule for what stays selected.** A selection is kept while paging, searching, filtering and changing folder or layout within a list, and the bar says how many of it are not shown ("3 selected, 1 not shown here"). It is cleared on leaving the list and when an action on it finishes. An action's dialog counts the ones not shown too. [30]
+- **SEL-3 (MUST): assets can be deleted several at once,** behind BULK-2's dialog. An asset something refers to is kept and listed with what refers to it; each one deleted has its stored file removed. [28]
+- **SEL-4 (MUST): one control for choosing several from a list,** in the design system: it stays open while ticking, searches when the list is long, and works from the keyboard. The Columns chooser (which also reorders) and a filter's choice values use it. [5]
+- **TYPES-1 (MUST): Pages is a section of the side navigation,** folding like the groups: "All pages" first, then an entry for each page type. The owner: "I think I actually prefer having them as separate entries in the sidebar. \"Pages\" can be a collapsible section in the sidebar similar to how the other data models are organized." [4, 9]
+- **TYPES-2 (MUST): a page type's list is a page list.** Its rows open the page editor, New opens the new-page dialog with the type set, and its default order is the tree order by address. The type's own fields are its filters and columns, which is what makes an answer page's question and geo location filterable where a person looks. [4, 9]
+- **TYPES-3 (MUST): earlier addresses and saved searches keep working,** `/admin/content/<page type>` and a page-type condition on All pages among them.
+
+### 3.6 Filters (COND)
+
+The owner: "the only button to start is 'add filter'. this adds a new filter item and lets it be configured in place. Once multiple filters have been added, then an option could appear to use 'any of' vs 'all of'. Maybe at the top level it also makes sense to have 'add filter group' which has its own 'any of' / 'all of' selector."
+
+- **COND-1 (MUST): "Add filter" adds a condition that is set where it stands:** its column, its comparison and its value, each changed in place, and the condition removed by its own control. With the keyboard alone. [4]
+- **COND-2 (MUST): "all of" or "any of" is asked once there are two conditions,** not before. [4]
+- **COND-3 (MUST): "Add group" adds a group with its own "all of" or "any of",** one level down as FILTER-2 allows. The button "A group of conditions where any may match" goes. [4]
+- **COND-4 (MUST): what a filter means and how it is written in the address do not change,** so every address and saved search made before reads as it did.
+- **COND-5 (MUST): a reference value is chosen with the entry picker (CHOOSE-1).** [4]
+
+### 3.7 One entry picker (CHOOSE)
+
+- **CHOOSE-1 (MUST): choosing an entry opens a dialog with room,** wherever an entry is chosen: a reference field in the inspector or a form, a filter's value, a link field, a link in rich text. It has a search, a choice of type when more than one is allowed, results in TABLE-1's table (title, address for pages, last changed, status), TABLE-3's paging, and ticks when several can be chosen. The field itself shows what is chosen and a button to choose. [4, 23]
+- **CHOOSE-2 (MUST): its search is the server's, paged and narrowed by type.** Typing does not search every type at once unless the person chose all types. Quick on the answer pages; measured and recorded.
+- **CHOOSE-3 (MUST): no card view in this version.** The owner agreed a table is enough to start. v9's INPUT-5 cards are withdrawn until the preview work (3.9); a field that asks for them gets the table and no error. [23]
+- **CHOOSE-4 (MUST): a type says which field names its entries, and which gives the second line.** Every summary uses them: the picker, Referenced by, a reference column, the bulk dialogs. A field that holds markup is never shown as text. usafacts' answer pages are named by their title, with the address second. [23]
+
+### 3.8 The style tab (BP, CSS)
+
+- **BP-1 (MUST): the breakpoint being edited is chosen, and starts at Base,** whatever the canvas's width. Today it follows the canvas, and the default canvas is 1560 wide, so an edit made there applies only from 1560 up. This changes v2's VIEW-5 and decision 0044. [16]
+- **BP-2 (MUST): choosing a breakpoint wider than the canvas widens the canvas to show it; narrowing the canvas below the chosen one returns to Base and says so.** Choosing Base resizes nothing. [16]
+- **BP-3 (MUST): an edit that a wider breakpoint hides says so.** Where a breakpoint in force at the canvas's width sets the same property, the control says "Overridden at md" with a step to edit it there. [16]
+- **BP-4 (MUST): the panel says in words where an edit applies:** "Applies at every width", or "from 768px up". [16]
+- **CSS-1 (MUST): "View all styles", in the Style actions menu,** opens a dialog that shows, and lets a person copy, the selected block's styles for every breakpoint and state as formatted CSS. Nothing is edited there. Where the site rewrites styles on output, it shows what is stored and can show what is emitted. [17]
+
+### 3.9 Fragments (PARAM, BARE, PROTO)
+
+- **PARAM-1 (MUST): a fragment's parameters are chosen in the Fragment tab.** "Add a parameter" lists the fragment's blocks and their fields. The checkbox under every field goes. [33]
+- **PARAM-2 (MUST): the Fragment tab says once what a parameter is:** a field each page can set for itself where it uses the fragment. [33]
+- **PARAM-3 (SHOULD): a field that is a parameter says so where it is edited,** with a small mark by its label that leads to its entry in the Fragment tab. [33]
+- **BARE-1 (MUST): a fragment is drawn as itself,** with no heading and no page padding added around it, in the fragment editor and wherever one is drawn alone. [33]
+- **BARE-2 (MUST): one preview frame.** The code that loads a preview in a frame, greets it and scales it is written three times (the canvas, the diff, the picker's cards). It is written once, and 3.9's prototypes build on it.
+- **PROTO-1 (SHOULD): a prototype of "parent width".** The owner: "a fragment preview where it's only the fragment … in a resizable box to represent its parent element (possibly with separate toggles for breakpoint styling since the parent element might not match the breakpoint sizes of the overall page)". The site's CSS answers to the window's width, so this is a second width beside the canvas's. [33]
+- **PROTO-2 (SHOULD): a prototype of preview scenes.** The owner: "a few sample made-up page templates (including header/footer chrome and some skeleton elements) to show the fragment rendering in different scenarios … the cms would need to allow flexibility for implementation." The site's config names its scenes; usafacts gets three (a card-shaped place, a full-width place, a banner). [33]
+- **PROTO-3 (SHOULD): a prototype of a Fragments gallery,** each fragment drawn small and live, loaded as it comes into view. The owner: "possibly something with preview images/thumbnails to browse through … it would be interesting to at least prototype what a better ux here would look like". [32]
+
+The three prototypes are for the owner to look at. They are checked by that look, not by a test, and nothing is specified from them until the owner has seen them.
+
+### 3.10 What this changes in earlier versions
+
+The spec's owner rewords each earlier line at the start of the milestone that changes it, so a test naming the old id is rewritten or goes with it:
+
+- v9's REF-4 (the two-step filter) is withdrawn by WORDS-2.
+- v9's USED-1 to USED-3 and REF-1, REF-2 keep their meaning and take WORDS-1's names.
+- v9's INSERT-1 loses its last sentence (the groups for what the live menu does not list) to OFFER-2.
+- v9's FILTER-5 (how a condition is built) is replaced by COND-1 to COND-3. FILTER-4's page-type dropdown on All pages stays.
+- v9's INPUT-5 loses its cards to CHOOSE-3, and its picker becomes CHOOSE-1's.
+- v2's VIEW-5 (the breakpoint follows the canvas) is replaced by BP-1 and BP-2.
+
+## 4. Owner decisions (2026-12-01)
+
+| # | Decision | The owner |
+|---|---|---|
+| 1 | **The date shown on lists is the entry's own last-changed time,** Builder's as imported, moved by changes here (SMALL-7). | "I'd want builder's automatic updated date to be preserved on import, and then the one displayed in the editor across all data models/page types to use that one (which should then be updated as a last-changed time)" |
+| 2 | **Page types are sidebar entries under a folding Pages section** (TYPES-1). | "I think I actually prefer having them as separate entries in the sidebar." |
+| 3 | **A page's second screen becomes "About this page"** (ABOUT-1 to ABOUT-4), the third of three options put to the owner. | "yeah c sounds good to me as well" |
+| 4 | **Builder's twelve custom components stay offered** (OFFER-2). | A screenshot of Builder's "Custom Components" section. |
+| 5 | **The live site's code decides each unread Legacy value** (LEGACY-3). | "at a glance all of those look like they should be kept … if any are truly unused by live site code then they can be discarded" |
+| 6 | **"Explainer page"** (SMALL-12). | "yeah we can rename to explainer" |
+| 7 | **"References" and "Referenced by"; no two-step filter** (WORDS-1, WORDS-2). | "let's start with just references and referenced by. i don't see a use-case for the two step filter right now" |
+| 8 | **Imported content shows a current version without one being stored** (HIST-1). | "sounds good" |
+| 9 | **A selection is kept within a list and says what is not shown** (SEL-2). | "yeah this sounds reasonable" |
+| 10 | **Style editing starts at Base** (BP-1). | "yep" |
+| 11 | **Parameters are chosen in the Fragment tab** (PARAM-1). | "sounds good" |
+| 12 | **No card view in the picker's first version** (CHOOSE-3). | "sure" |
+| 13 | **Page sizes of 25, 50, 100 and 200** (TABLE-3). | "sounds good" |
+| 14 | **Builder's `page` model is dropped, its Counter block with it** (AUDIT-4). | "yep", the last answer of the list, numbered 15 by the owner and taken as this one. |
+
+The owner's own edits to pages in this project are transient ("totally fine if they get overwritten in the future"), so M56's re-import needs no asking.
+
+## 5. Milestones
+
+Smallest and most seen first; the owner may reorder.
+
+- **M55: small faults and words.** SMALL-1 to SMALL-12, WORDS-1, WORDS-2.
+- **M56: the import, checked against Builder.** AUDIT-1 to AUDIT-5, LEGACY-1 to LEGACY-4, OFFER-1 to OFFER-3. Ends with a re-import and the audit's count at zero.
+- **M57: "changed", history, and a page's two screens.** CHANGED-1 to CHANGED-5, HIST-1, HIST-2, ABOUT-1 to ABOUT-5.
+- **M58: one list page.** TABLE-1 to TABLE-9, SEL-1 to SEL-4, TYPES-1 to TYPES-3. The largest.
+- **M59: filters and the entry picker.** COND-1 to COND-5, CHOOSE-1 to CHOOSE-4.
+- **M60: the style tab and fragment basics.** BP-1 to BP-4, CSS-1, PARAM-1 to PARAM-3, BARE-1, BARE-2.
+- **M61: fragment prototypes,** for the owner's look. PROTO-1 to PROTO-3.
+
+**How each is checked.** As v9's, with two additions:
+
+- Every MUST has a test whose title names it (DOCS-1): in the reference app or a demo where the feature is the CMS's, in usafacts where it is that site's configuration.
+- `bun run check` before each commit; `bun run verify` at a milestone's end, run by the spec's owner with the build session stopped.
+- The site does not move: a quick full fidelity run before a milestone's first commit and after its last shows no score fell. M56 may raise some, where LEGACY-3 gives a component something the live one does; a score that moved either way is named with its cause.
+- The editor does not slow: AUTHOR-2's reading is taken before M55 and at each milestone's end, and is not worse by more than a tenth.
+- New in v10: M56 records the content's counts before and after the re-import, and the audit's report.
+- New in v10: a fault the owner reported is checked the way the owner met it, in a browser on the real content, before its requirement is called done.
+- Copy is listed in `docs/STRINGS-v10.md`, before and after where a string changes.
+- A decision that is the owner's and is not answered here is written under "For the owner" in PROGRESS with the default taken, where the default can be undone.
+
+**Still to settle.**
+
+- TYPES-1 assumes "All pages" stays as the section's first entry; the owner has not said.
+- AUDIT-3: `BasicCard.numberColor` holds one value outside its choices on 7 blocks. The default is to add it as a choice.
+- OFFER-2: whether Core:Button (2 blocks, in fragments) stays offered. The default is not.
+- ABOUT-2's actions, and whether Scheduled and Redirects need filters and selection or only TABLE-1's width, sorting and paging. The default is the latter.

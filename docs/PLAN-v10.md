@@ -169,24 +169,24 @@ Sizes: S under a day, M a few days, L a week or more, for the build session.
 ## 5. Questions for the owner
 
 1. **Updated date (1):** *(answered, see section 6)* the system's last-changed time, or the pages' own "Updated date" field? The plan assumes the system's.
-2. **Page types (4d, 9c):** scoped inside Pages as planned, or their own sidebar entries?
+2. **Page types (4d, 9c):** *(answered, see section 6)* scoped inside Pages as planned, or their own sidebar entries?
 3. **The details form for pages (9d).** *(answered, see section 6)* Today a page has two screens: the page editor (canvas, with the page's fields in its Page tab) and a details form (the same fields again, plus Where used, History and Delete). Three ways to settle it:
    - *a. Keep both as they are, linked both ways.* "Edit page" on the form, a visible "Details" link in the editor, the back link to Pages. Smallest; the same fields stay editable in two places.
    - *b. One screen.* The details form goes away for pages. The Page tab gains Referenced by; History opens over the canvas as a wide panel, since the 320 px inspector cannot hold a table. Lists always open the page editor.
    - *c. Two screens with different jobs (recommended).* The page editor is the only place a page's fields are edited. The second screen becomes "About this page" with no editable fields: title, address and status at the top, then History as a table, Referenced by, and the redirects that lead to the page (which is where "Other addresses" would move). Linked both ways.
-4. **History for imported content (8):** show a "current version, imported" row without storing one until the first publish here (planned), or write a first version for all 55,964 entries at import?
+4. **History for imported content (8):** *(answered, see section 6)* show a "current version, imported" row without storing one until the first publish here (planned), or write a first version for all 55,964 entries at import?
 5. **Reference words (4e, 4f, 10):** *(answered, see section 6)* "References" and "Referenced by"? And drop the two-step filter or keep it under a clearer name? `qa/copy` holds wording approved earlier that this replaces.
 6. **Insert panel (15):** *(answered, see section 6)* 15 components are registered in the live code but not in its menu list (PCMEntry and AnalyticsVideo are heavily used). Builder may still offer them under "Custom components"; that needs a look at Builder's own screen, which I cannot see. Offer them or not? And keep Core:Button (2 blocks)?
 7. **Legacy values nothing here reads (24):** *(answered, see section 6)* drop or keep each of: FlourishLive `shouldHideAiDisclaimer` (99,870 blocks), RelatedPages `numberOfItems` and `showFiltersOnMobile` (33,246), DataUpdateStatus `dataUpdateStatusDisplayOverride` (22,017; the live site reads it), InlineNewsletter subscribe texts (4,012), `topSpacing` (2,513), guide `sections` / `showNewLayout` / `secondaryThumbnail`, and a dozen under 50 blocks.
 8. **"Explanser" (5):** *(answered, see section 6)* label it "Explainer page", or is Explanser the organisation's word to keep?
-9. **Selection (28, 30):** kept while moving between folders and pages (useful for gathering before a move, with "3 selected, 1 not shown"), or cleared on navigation?
-10. **Other addresses (21):** remove, or keep as a count linking to Redirects?
-11. **Breakpoint (16):** agree to change VIEW-5 so editing starts at Base?
-12. **Parameters (33a):** is choosing them only in the Fragment tab enough, or must it be reachable from each field?
-13. **Picker (23):** keep a card view at all, or is a table with a thumbnail enough, as the original plugin had?
-14. **Page size (6, 25):** which choices (10/25/50/100?), and should Pages keep tree order and 100 by default?
+9. **Selection (28, 30):** *(answered, see section 6)* kept while moving between folders and pages (useful for gathering before a move, with "3 selected, 1 not shown"), or cleared on navigation?
+10. **Other addresses (21):** *(answered, see section 6)* remove, or keep as a count linking to Redirects?
+11. **Breakpoint (16):** *(answered, see section 6)* agree to change VIEW-5 so editing starts at Base?
+12. **Parameters (33a):** *(answered, see section 6)* is choosing them only in the Fragment tab enough, or must it be reachable from each field?
+13. **Picker (23):** *(answered, see section 6)* keep a card view at all, or is a table with a thumbnail enough, as the original plugin had?
+14. **Page size (6, 25):** *(answered, see section 6)* which choices (10/25/50/100?), and should Pages keep tree order and 100 by default?
 15. **Issue 8's second part:** *(answered, see section 6)* the database shows one publish for the page that was "published several times". Which page was it, or were the changes saved and published once?
-16. **Dropping `page` (2)** removes the only Counter block and a fidelity sample page: fine?
+16. **Dropping `page` (2)** *(answered, see section 6)* removes the only Counter block and a fidelity sample page: fine?
 
 ## 6. Decided by the owner on 2026-12-01
 
@@ -197,3 +197,11 @@ Sizes: S under a day, M a few days, L a week or more, for the build session.
 - **Reference words (question 5).** "References" and "Referenced by". The two-step filter goes: "i don't see a use-case for the two step filter right now".
 - **Issue 8's second part (question 15).** Closed. The owner does not recall publishing a page several times; one publish and one version is what the database holds, and the history showed it.
 - **The details form for pages (question 3).** Option c: "yeah c sounds good to me as well". The page editor is the only place a page's fields are edited; the second screen becomes "About this page" with nothing editable: title, address and status, then History as a table, Referenced by, and the redirects that lead to the page. Linked both ways. Data types with no canvas keep their form. This also settles most of question 10: "Other addresses" leaves the Page tab and its content moves to that screen.
+- **Page types (question 2).** Not as first planned: "I think I actually prefer having them as separate entries in the sidebar. \"Pages\" can be a collapsible section in the sidebar similar to how the other data models are organized." So the sidebar gets a collapsible Pages section with one entry per page type, and each type's list behaves as a page list (rows open the page editor, New opens the new page dialog, tree order by address). W2's "choosing one type scopes Pages" is dropped; a type's own fields are filters and columns on its own list. Assumed, not yet confirmed by the owner: the section keeps an "All pages" entry first, showing every type together as Pages does today.
+- **History for imported content (question 4).** "sounds good": a row "Current version · imported" for a published entry with no stored version; real versions from the first publish made here.
+- **Selection (question 9).** "yeah this sounds reasonable": kept within one list while paging, searching and changing folders; the bar says how many are not shown; cleared on leaving the list or finishing an action.
+- **Breakpoint (question 11).** "yep": editing starts at Base whatever the canvas width; a wider one is chosen, and resizes the canvas; a hint when a wider override hides a Base edit. VIEW-5 and decision 0044 change.
+- **Parameters (question 12).** "sounds good": chosen only in the Fragment tab; the checkbox under every field goes.
+- **Picker (question 13).** "sure": no card view in the first version; a table with title, address, last changed and status, search, a type control and paging.
+- **Page size (question 14).** "sounds good": 25, 50, 100 and 200 on every list, remembered per person per list; data lists default to 50; Pages keeps 100 and tree order until sorted; assets fill whole rows by default.
+- **Dropping `page` (question 16).** The owner wrote "15. yep" as the last answer of the list, taken as this one: the model goes, and the Counter block and the fidelity sample entry with it.
