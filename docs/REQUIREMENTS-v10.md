@@ -1,6 +1,6 @@
 # Code-First Visual CMS — v10 Requirements: The Editor After the Owner's Review
 
-Status: v10.0 (2026-12-01), in DOCS-1's list from this version. Written from the owner's review of the admin on 2026-11-27 (33 issues, `docs/EDITOR-ISSUES.md`), the causes found on 2026-12-01 (`docs/PLAN-v10.md`, sections 1 and 2), and the owner's answers the same day (section 4 here). Nothing here is built yet, and no milestone starts before the owner says so.
+Status: v10.1 (2026-12-01), in DOCS-1's list from v10.0. 10.1: no browser check per requirement; the spec's owner does one quick look at each milestone's end (section 5). Written from the owner's review of the admin on 2026-11-27 (33 issues, `docs/EDITOR-ISSUES.md`), the causes found on 2026-12-01 (`docs/PLAN-v10.md`, sections 1 and 2), and the owner's answers the same day (section 4 here). Nothing here is built yet, and no milestone starts before the owner says so.
 
 ---
 
@@ -194,7 +194,7 @@ Smallest and most seen first; the owner may reorder.
 - The site does not move: a quick full fidelity run before a milestone's first commit and after its last shows no score fell. M56 may raise some, where LEGACY-3 gives a component something the live one does; a score that moved either way is named with its cause.
 - The editor does not slow: AUTHOR-2's reading is taken before M55 and at each milestone's end, and is not worse by more than a tenth.
 - New in v10: M56 records the content's counts before and after the re-import, and the audit's report.
-- New in v10: a fault the owner reported is checked the way the owner met it, in a browser on the real content, before its requirement is called done.
+- New in v10.1: the build session's own checks stay simple, a test and the quickest look that shows the change. At a milestone's end, once the build session has finished, the spec's owner looks over that milestone's reported faults in a browser on the real content, briefly, and anything that is not as the owner asked goes back as one batch. The owner: "I'd prefer to keep incremental checks a bit simpler but have you do a quick verification at the end of each milestone after the cli session finishes up".
 - Copy is listed in `docs/STRINGS-v10.md`, before and after where a string changes.
 - A decision that is the owner's and is not answered here is written under "For the owner" in PROGRESS with the default taken, where the default can be undone.
 
