@@ -1,0 +1,334 @@
+# Editor issues from the owner's review
+
+Recorded as reported, in the owner's words, on 2026-11-27 against `74a8354`. The causes and the planned work are in `docs/PLAN-v10.md` (2026-12-01); the notes below are as first written.
+
+Screenshots are kept outside git in `apps/usafacts/.data/review/`.
+
+## 1. Pages list: updated date by default, and a sort control on columns
+
+Where: `/admin`, the Pages list's column header row (Title/Name, Address, Type, Status). Screenshot: `01-pages-columns.webp`.
+
+> i want to update the pages columns to include updated date by default. I also want columns to have a sort direction control, so that we can sort by more than just A-Z alphabetical by title
+
+## 2. The "Page" page type should not be imported
+
+Where: `/admin`, Pages list filtered to type "Page": one row, "Builder + Next.js Demo Page" at `/page/c2f037f47ac04a0895565137a2c93ddd`, Published. Screenshot: `02-page-type.webp`.
+
+> this "page" page type should not be included in the data import
+
+## 3. A filter with one value should not say "any of"
+
+Where: `/admin`, Pages list filtered to type "Basic page"; the filter chip reads "Page type is any of Basic page". Screenshot: `03-filter-any-of.webp`.
+
+> for filters that only have a single entry, we don't need it to say "any of" - it could just say in this example "page type is Basic Page". then if you added another page type to the filter it could be "page type is any of: Basic page, Article page" for example
+
+## 4. The Add filter menu, and the filter flow as a whole, need a rework
+
+Where: `/admin`, Pages list, the "Add filter" popover (`div.cms-popover` holding `.cms-filter-columns`). It lists Title/Name, Address, SEO title, SEO description, Canonical address, Hide from search engines, Status, Last changed, Published on, Page type, then, only after scrolling, Uses, Used by, Uses something that uses, and the button "A group of conditions where any may match". Screenshot: `04-add-filter-menu.png`.
+
+> this add filter menu needs work.
+>
+> * it's not obvious that it's possible to scroll to view more options. this should either be indicated or the menu should just be allowed to grow longer to fit all the options without scrolling
+> * the "a group of conditions where any may match" button at the bottom is confusing. why is it a button here? how am I supposed to guess what it will do?
+>
+> taking a step back, I think the whole filter flow needs a rework.
+>
+> one idea I have: the only button to start is "add filter". this adds a new filter item and lets it be configured in place. Once multiple filters have been added, then an option could appear to use "any of" vs "all of". Maybe at the top level it also makes sense to have "add filter group" which has its own "any of" / "all of" selector.
+>
+> Another issue: I think page types should be handled separately from other filters. The reason for this is that some page types have fields that one might want to use specifically as a filter. On an answer page, I want to be able to filter by its Geo Location or Question field. I might be able to do that right now via the "uses" filter, but that's not as intuitive. When I've selected a certain page type, I'd also be able to select from its unique fields in "columns" so that they can be displayed in the list view.
+>
+> And that gets me to "uses" - this should instead just be "References". Also, "uses something that uses" is really weird wording. why is that option even here? it's hard to conceive of what it means. Also, the picker for the current "uses" filter is too small to be usable and definitely needs to be fleshed out more. To select possible references I need to have more options to narrow down choices by selecting a specific page type / data model and having more space to see possible options
+
+The separate points in it, for going through later:
+
+- 4a. The menu scrolls with nothing showing that it does; show it, or let the menu grow to fit.
+- 4b. "A group of conditions where any may match" is unclear as a button.
+- 4c. Rework the flow: one "Add filter" that adds a filter configured in place; "any of" / "all of" appears once there are several; perhaps "Add filter group" at the top level with its own selector.
+- 4d. Page type handled apart from other filters; choosing a type offers that type's own fields as filters (an answer page's Geo location or Question) and as columns.
+- 4e. "Uses" renamed "References".
+- 4f. "Uses something that uses": odd wording, and why is it offered at all.
+- 4g. The picker for the "Uses" filter is too small; it needs narrowing by page type or data model, and more room for the options.
+
+## 5. Two different multi-select widgets
+
+Where: `/admin`, Pages list. The "Page type" filter's popover is a list of checkboxes with an Apply button; the "Columns" menu is a menu with tick marks and no Apply. Screenshots: `05a-page-type-checkboxes.png`, `05b-columns-menu.png`.
+
+> UI inconsistency with different multi-select widgets. these should ideally be shared/reused and be consistent with the rest of the editor design system
+
+Not from the owner, seen in the first screenshot: the page type list reads "Explanser page", which looks like a misspelling of "Explainer page".
+
+## 6. Choose how many items a list shows per page
+
+Where: a data list (the screenshot is the Agencies list, "1–10 of 70", "Page 1 of 7"), the pager under the table (`div.cms-pager`). Screenshot: `06-pager.png`.
+
+> it should be possible to change the number of items displayed per page
+
+## 7. Breadcrumb's "Separator type" is free text; check field types against Builder's
+
+Where: the page editor's inspector, a Breadcrumb block's fields (Hide current page, Separator type, Breadcrumb pages). "Separator type" is a plain text input holding "dot" (`div.cms-field.cms-field-text`). Screenshot: `07-separator-type.png`.
+
+> is this supposed to be a free text entry? it seems like it should be an enum. check against the imported field type from builder and make sure that we're getting the mapping of field types / options correct across different component inputs
+
+To do when this is gone through (not done now, at the owner's word): compare this field with Builder's input type for it, then check the mapping of input types and options across the other components' inputs.
+
+## 8. Version history: empty, and a drawer where a table would do
+
+Where: an entry's details form (the page behind has Discard draft and Publish), the "Version history" drawer (`dialog.cms-dialog.cms-drawer`). It shows only "Not published yet." The entry was the one in issue 9, `/admin/content/basic-page/7928e96acdd64f56bf50028cb4a17892`, whose status reads "Published · unpublished changes", so an empty history is wrong for it. Screenshot: `08-version-history.png`.
+
+> is this version history view broken? I think the ui here is also kind of weird. Why is this a modal? couldn't version history be a table in the details view?
+>
+> I would always expect there to be at least one entry in the version history (the current version)
+
+Added later by the owner:
+
+> Issue 8 appears to apply to ever page, btw - I've navigated to a few different version history views and all of them are blank and say "Not published yet", except for one where I explicitly published a couple different changes; then the current version appeared in the version history as the only version
+
+So two things to look at: every page that has not been published by hand shows an empty history, and the one page published several times by hand shows only its current version, not each one.
+
+## 9. A page's details form: no way back to the page editor, and its navigation feels unplanned
+
+Where: `/admin/content/basic-page/7928e96acdd64f56bf50028cb4a17892`, "Edit basic page" for "Official information about USAFacts" (Published · unpublished changes). The back link at the top left reads "← Basic page" and goes to `/admin/content/basic-page`. Screenshot: `09-edit-basic-page.png`.
+
+> it's unclear how to get back to the page editor from this screen. I can do so with the browser back button, but the "basic page" button with the back arrow at the top left takes me back to http://localhost:4600/admin/content/basic-page, which is a table view of just basic pages that's different from the normal "pages" menu where all page types can be viewed.
+>
+> Earlier I mentioned related to filters that it might make sense to just have separate views for different page types and I guess they do already exist? there's just no way to get to them directly from the sidebar which is weird.
+>
+> Generally I think the "Edit basic page" page (e.g. http://localhost:4600/admin/content/basic-page/7928e96acdd64f56bf50028cb4a17892) feels odd. I guess it's just the same kind of view you get for editing a data model that doesn't need visual block editing, but all of the navigation to/from and usability doesn't feel well thought-out
+
+The separate points in it:
+
+- 9a. No clear way from a page's details form back to its page editor.
+- 9b. The back link leads to a list of basic pages only, not the Pages list.
+- 9c. Lists per page type exist (`/admin/content/<type>`) but the sidebar has no way to them. Ties to 4d.
+- 9d. The details form for a page as a whole: how you get to and from it, and how it is to use.
+
+The owner confirmed that issue 8's drawer was opened on this same page:
+
+> yeah it was the same page. that's why I thought it was weird that there was nothing in the version history and it said "not published yet".
+
+## 10. "Where used" should read "Referenced by"
+
+Where: a data entry's details form (an agency's, going by the field above it), the "Where used" card listing "Datasets (10)" and "Sources (4)" (`section.cms-card[aria-labelledby="cms-where-used"]`). Ties to 4e. Screenshot: `10-where-used.png`.
+
+> The other thing I wanted to note here was that "Where used" should also be changed to "Referenced by" similar to my feedback for filter naming
+
+## 11. Resize columns by dragging, and reorder them
+
+Where: `/admin`, Pages list; the owner marked the edge between the Title/Name and Address column headers. Meant for every list, of any page type or data model. Ties to 1 (the header row) and 5 (the Columns menu). Screenshot: `11-column-resize.webp`.
+
+> I'd expect to be able to drag/resize columns in the table view for any page type / data model. I'd also expect when selecting columns for visibility to be able to edit the order in which columns appear in the table
+
+## 12. The way to the diff view is hidden in the status badge
+
+Where: wherever the "Published · unpublished changes" badge appears (the details form's badge is `button.cms-status-button`, seen in issue 9's screenshot). No screenshot.
+
+> Needing to click on the "Published - unpublished changes" badge in order to view the diff is not super intuitive. I think there needs to be clearer / more explicit way to reach the diff view
+
+## 13. The badge says "unpublished changes" when the draft equals what is published
+
+Where: the page editor for "Official information about USAFacts" (`/ai-info-page`). The diff dialog says "No changes. The draft is the same as what is published." while the top bar's badge still reads "Published · unpublished changes" and Publish is offered. Screenshots: `13a-diff-no-changes.webp`, `13b-badge-still-unpublished.webp`.
+
+> In this case I've returned the page to the identical state as the current published version (so that the diff shows now changes), but the badge still shows unpublished changes. I think we should be able to detect when there is no diff and show in the badge that there aren't any changes to publish
+
+The page holds edits the owner made by hand during the review (a "foo" bullet under Basics). The owner's word on those: "For this project I always consider any changes I make to pages transient; totally fine if they get overwritten in the future".
+
+## 14. Site header and Site footer should not be in the Insert panel
+
+Where: the page editor's Insert tab, the "Site" group (2): "Site header", "Site footer" (`div.cms-insert-group[aria-label="Site"]`). The groups around it in the screenshot: Builder (18), Not registered (5), Fragments (66). Screenshot: `14-insert-site-group.png`.
+
+> site header/footer should not be included in the "insert" menu
+
+## 15. The Insert panel's "Not registered" group
+
+Where: the page editor's Insert tab, the "Not registered" group (5): Brand refresh wrapper, Chart card, Counter, Divider block, Linked tiles section (`div.cms-insert-group[aria-label="Not registered"]`). Ties to 14. Screenshot: `15-insert-not-registered.png`.
+
+> does "not registered" mean that they weren't registered as insertable components in builder? if so then they shouldn't be listed here either
+
+The question is not answered yet: what puts a component in this group has to be read from the app's Insert configuration. Not from the owner, seen in the screenshot: there is also a "Hidden in Builder" group (4), which the same reasoning may cover.
+
+Added by the owner, widening it:
+
+> yeah maybe more broadly the issue here is that I expect only the components that currently show up as options in Builder for the live site to be displayed in this menu, and there seem to be a lot (and even whole groups) that are in that category here
+
+So the rule wanted: the Insert panel offers only what Builder's insert menu offers for the live site today. Groups 14 and 15 name, and "Hidden in Builder", are the cases seen so far; the whole panel is to be compared with Builder's menu.
+
+A further case from the owner, the "Builder" group (18): Raw HTML, Builder:mutation, Builder:raw text, Builder:state provider, Core:button, Core:fragment, Core:router, Form:form, Form:input, Form:label, Form:select, Form:submit button, Form:text area, Dynamic Container, Raw:img, Slot, Video, Missing symbol. Screenshot: `15b-insert-builder-group.png`.
+
+> yeah for example a lot of these I think shouldn't be included. Raw HTML is used and should be available but most of the others should not.
+
+## 16. The Style tab's breakpoint should start at "Base · every width"
+
+Where: the page editor's Style tab, the Breakpoint select (`div.cms-style-scope-row`). It shows "2xl · 1560px and up" and "Changes apply from 1560px up." with the canvas at Desktop, 1560 wide. Options: Base · every width, md · 768px and up, lg · 1025px and up, xl · 1280px and up, 2xl · 1560px and up. Screenshot: `16-style-breakpoint.png`.
+
+> This breakpoint selector should probably default to "base - every width" instead of the largest breakpoint
+
+## 17. A "View all styles" button on the Style tab
+
+Where: the page editor's Style tab, for a selected block. A request for something new, not a fault. No screenshot.
+
+> For debugging purposes, I think it would be good if the style tab for a component had a "view all styles" button somewhere which opened up a modal that contained all of the registered style settings/overrides for all breakpoints. The easiest way to display this might just be as CSS
+
+## 18. "Use title for SEO" should not be its own top bar button
+
+Where: the page editor's top bar, the "Use title for SEO" button between redo and "View draft" (`header.cms-topbar > div.cms-topbar-end`). Screenshot: `18-use-title-for-seo.png`.
+
+> I don't think "use title for SEO" deserves its own button in the UI. it's also unclear to me what happens when I click it
+
+## 19. A page's "State" field: what is it, and can the import drop it
+
+Where: the page editor's inspector, a page's own fields, inside a field group: a JSON text area labelled "State" above "Tags" (`div.cms-field.cms-field-json`). It holds `{ "location": { "path": "", "query": {} …`. Screenshot: `19-state-field.png`.
+
+> what is this "state" field? is this some carryover from the builder export? I don't think it needs to be here, and possibly can be thrown out during the export on all page types
+
+The question is not answered yet. To do when this is gone through: find where the field comes from in the export, whether any page reads it, and whether the import can discard it for every page type.
+
+## 20. A page's Path field should sit next to its Title
+
+Where: the page editor's inspector, a page's own fields: "Path" (required, `/ai-info-page`) comes far down, after an image's alt text and just before the "Legacy" group. Screenshot: `20-path-field.png`.
+
+> this path field should probably be up next to the title field
+
+Not from the owner, seen in the screenshot: a "Legacy" group follows, starting with "Inputs"; issue 19's "State" field may belong to it.
+
+## 21. "Other addresses": what is it for, and remove it if unused
+
+Where: the page editor's Page tab, the "Other addresses" section under Structured data (`section.cms-section`). It reads "No other address leads to this page." with an "Add an address" button. Screenshot: `21-other-addresses.png`.
+
+> what's "other addresses" for? is it used anywhere? if not, I'd remove it; this functionality can always be added with redirects
+
+The question is not answered yet. To do when this is gone through: say what the section does, how it differs from Redirects, and whether any imported page has an entry in it.
+
+## 22. A page's whole "Legacy" group may not be needed
+
+Where: the page editor's Page tab, the "Legacy" field group (`fieldset.cms-field-group`) between Path and "Search engines": Inputs (JSON), State (JSON, ending `"deviceSize": "large"`), Tags (JSON), Theme id (a checkbox), Url (`/ai-info-page`, the same value as Path). Widens 19 (State); noted under 20. Screenshot: `22-legacy-group.png`.
+
+> maybe more broadly, I'm not sure if we need this whole "legacy" section (similar to issue 20 from above)
+
+To do when this is gone through: for each of the five fields, where it comes from in the export, whether any page reads it, and whether the import can discard it.
+
+## 23. The answer page picker on the Answer Card feels unfinished
+
+Where: the page editor's inspector, an Answer Card block's answer page reference, after "Change…" (`div.cms-ref-search`): a search box "Search answer page", a switch "As cards" / "As a list", and a frame (`iframe.cms-ref-cards`, `/admin/preview`) drawing "Results for Answer page" with one tall card cut off, all inside the 321 px wide inspector. Ties to 4g (the filter's reference picker is too small as well). Screenshot: `23-answer-page-picker.png`.
+
+> this "search answer page" menu for the answer card reference feels very unfinished. presumably this was based on what exists in cms-application-plugin, but it needs more work. probably a full modal dialog with more screen space would be more appropriate, and the card rendering inside it is broken
+
+Not from the owner, seen in the element's markup: in the list view each result's second line carries raw markup as text, `<span id='page-selector'>Elkhart County, IN</span>`.
+
+## 24. Audit every "Legacy" section, on pages and on components
+
+Where: the page editor's inspector, a block's Content fields (probably the Answer Card of issue 23; the field above is Variant, "large"): a "Legacy" group holding one JSON field also named "Legacy", with `{ "isInCarousel": false }` (`fieldset.cms-field-group`, field path `legacy`), then the "HTML" group. Takes in 19 and 22. Screenshot: `24-block-legacy.png`.
+
+> i'm realizing we clearly need to do a full audit of "legacy" sections both in page and component configuration because again we have odd stuff going on here
+
+To do when this is gone through: list every model and component with a Legacy group or field, what each holds across the imported content, whether anything reads it, and which can be discarded by the import.
+
+## 25. Choose how many assets show per page
+
+Where: the Assets library, the pager under the grid ("1–24 of 3061", `div.cms-asset-main > div.cms-pager`). The same wish as 6, for assets. Screenshot: `25-asset-pager.png`.
+
+> similar to with data models, I think there should be an option to change how many assets are displayed per page
+
+## 26. The asset grid leaves a part-filled last row
+
+Where: the Assets library's grid (`ul.cms-asset-grid`): 24 assets a page drawn 7 to a row at this width, so three full rows and a last row of 3. Ties to 25. Screenshot: `26-asset-grid-hanging-row.png`.
+
+> it also feels a bit odd that the assets don't fill up the available rows. It makes sense that this needs to respond to page size and there could be different numbers of columns, but by default it would be nice if there wasn't a hanging row with less items
+
+## 27. The asset folder tree needs polishing
+
+Where: the Assets library's folder tree on the left (`aside.cms-asset-folders`, `ul.cms-folder-tree`), with "Article Share Images" (140) open and its child folders listed. Screenshot: `27-folder-tree.png`. Screen recording: `27-folder-tree-navigation.mov` (the owner's file is `~/Desktop/screenshots/Screen Recording 2026-11-27 at 3.14.18 PM.mov`); it has not been watched yet.
+
+> the folder tree needs some work and polishing.
+>
+> * when enough items are visible to overflow, the cutoff doesn't make use of all available screen height.
+> * also, the header with "Folders" and the new folder / hide folder buttons is part of the scrollable area and so disappears when scrolling down
+> * there's some weird behavior with how expanded folders in the sidebar act when navigating. as you can see in the attached screen recording, when you expand a folder and then click on a child folder, that folder gets opened but then the expanded folder in the sidebar closes. Then, when clicking "all assets", the folder you previously expanded is open again. It feels like the state management for the sidebar when navigating between folders has some bugs
+
+The separate points in it:
+
+- 27a. When the tree overflows, it is cut off short of the screen's full height.
+- 27b. The "Folders" header and its new folder / hide folders buttons scroll away with the tree.
+- 27c. Opening a child folder closes its expanded parent in the tree; clicking "All assets" opens that parent again.
+
+Not from the owner, seen in the screenshot: with that folder chosen the main area shows folder tiles and "0 of 0", and the tree's counts are clipped at the right edge (the scrollbar covers them).
+
+## 28. Selecting an asset shifts the layout; the selection bar only offers Move
+
+Where: the Assets library, "All assets". Ticking one asset inserts a bar ("1 selected", "Move to folder…", "Clear selection") between the tools row and the folder tiles, pushing the tiles and the grid down. Screenshots: `28a-assets-before-select.webp`, `28b-assets-after-select.webp`.
+
+> selecting an asset causes layout shift. ideally the UI could handle this without shifting all the items downwards.
+>
+> Also, for multi-select I think we should handle more than just moving items - other actions like delete could be included as well
+
+The separate points in it:
+
+- 28a. The selection bar should appear without moving the items down.
+- 28b. More actions on a selection than moving, delete among them.
+
+## 29. "New folder in it…" is awkward wording
+
+Where: the Assets library, a folder's menu beside its name in the trail (here "Viz Lab"): New folder in it…, Rename…, Move…, Remove… (`div.cms-menu`, labelled "What to do with “Viz Lab”"). Screenshot: `29-folder-menu.png`.
+
+> "new folder in it" is very awkward. maybe just "new folder" or "create child folder"
+
+Added by the owner:
+
+> also the new folder button might not need to be hidden in this menu, it could just be a button next to the breadcrumbs
+
+## 30. Asset list view: broken thumbnails, and the headings scroll away
+
+Where: `/admin/assets?folder=Viz+Lab&layout=list`, the Assets library in list layout (`div.cms-asset-main`). Every row's thumbnail is the browser's broken-image mark. Scrolled down, the trail, search and tools, the selection bar and the table's column headings have all gone out of view. Ties to 27b (the folder tree's header scrolls away too). Screenshots: `30a-asset-list.png`, `30b-asset-list-scrolled.png`, `30c-asset-list-top.png`.
+
+> two issues with list view for assets: thumbnails are broken, and when scrolling down in the list heading and other elements scroll out of view along with the list
+
+The separate points in it:
+
+- 30a. Thumbnails in the list layout do not load.
+- 30b. The headings and tools scroll out of view with the list.
+
+Not from the owner, seen in the screenshots: the bar reads "1 selected" while no row in view is ticked; long names are cut mid-letter with no ellipsis; a stray dot shows under some names.
+
+Added by the owner:
+
+> also I'd think this list view should reuse the same table component as is used for other data models, pages, etc, with the option to sort by clicking column headers and resize columns horizontally as I noted in a previous issue
+
+- 30c. The asset list should be the same table the other lists use, with the sorting of 1 and the column resizing of 11.
+
+## 31. The Redirects table should be as wide as the Pages table
+
+Where: `/admin/redirects`: the table (From, To, Added by, Edit, Remove) sits in a narrow centred column, so the From and To addresses are cut short. Screenshot: `31-redirects-width.png`.
+
+> the redirects page could benefit from the same wider table layout as page tables
+
+Added by the owner:
+
+> also redirects currently don't have any pagination, which feels inconsistent
+
+- 31a. The table as wide as the Pages table.
+- 31b. Pages of results like the other lists (ties to 6).
+
+## 32. Think about a better Fragments section, perhaps with previews
+
+Where: the Fragments list (`/admin/content/fragment`): a table of Name and Status, 66 fragments, 10 a page. A wish to explore and prototype, not a fault. Screenshot: `32-fragments-list.png`.
+
+> i'm not sure exactly what the answer is here but I'd like to think about a better version of the fragments section of the editor. possibly something with preview images/thumbnails to browse through. just seeing them listed by name doesn't feel like quite enough. some versions of this could get overcomplicated, but it would be interesting to at least prototype what a better ux here would look like
+
+## 33. The fragment editor: the "Parameter" checkbox, and previewing a fragment with no page around it
+
+Where: the fragment editor, here the fragment "CC voter fraud" (Group > Rich text, Video; used on 3 pages), the Video block's Content fields. Under every field sits a checkbox "Parameter, so each use can set its own value" (`label.cms-checkbox.cms-param-toggle`); the owner marked the run where it alternates with the block's own checkboxes (Play on the page, Autoplay Video, Start Muted). The canvas draws the fragment's name as a large heading above it. Screenshots: `33a-parameter-checkbox.png`, `33b-fragment-editor.webp`.
+
+> previously when I reviewed copy for various editor labels, i don't think I really understood what this was for. It needs a rework. Maybe the checkbox could be "Fragment passthrough parameter" or something similar. in areas where it shows up next to other checkboxes the ui gets confusing. Could be worth brainstorming a bit here on what a better UX could look like
+>
+> Broader feedback on the fragment editor: the preview having a built in header for the fragment title is a bit awkward. I think inevitably it's going to be awkward to edit a fragment absent a page surrounding it.
+>
+> One option I can imagine is having a few sample made-up page templates (including header/footer chrome and some skeleton elements) to show the fragment rendering in different scenarios. This is the kind of thing that might vary on different site types or use cases so the cms would need to allow flexibility for implementation. But for the usafacts example, I could imagine different fragment preview scenarios for card-shaped elements, full-width elements, banner elements, etc. Then also having a fragment preview where it's only the fragment (no header/title, no surrounding spacing/preview) in a resizable box to represent its parent element (possibly with separate toggles for breakpoint styling since the parent element might not match the breakpoint sizes of the overall page)
+
+The separate points in it:
+
+- 33a. The "Parameter" checkbox: reword it (perhaps "Fragment passthrough parameter") and rethink it, since beside a block's own checkboxes it confuses. To brainstorm.
+- 33b. The fragment's name drawn as a heading in the canvas is awkward.
+- 33c. An idea: sample page templates, set by the site, to preview a fragment in (for USAFacts: card-shaped, full-width, banner), with header and footer and skeleton content.
+- 33d. An idea: a preview of the fragment alone, no heading or spacing, in a resizable box standing for its parent, perhaps with its own breakpoint toggles.
+
+A note made here earlier said the checkbox overlaps the line above it. Checked in the running editor on 2026-12-01: it does not (every toggle sits 8 px below its field); the red rectangle's edges crossed the text in the screenshot.
+
