@@ -170,7 +170,7 @@ Sizes: S under a day, M a few days, L a week or more, for the build session.
 
 1. **Updated date (1):** *(answered, see section 6)* the system's last-changed time, or the pages' own "Updated date" field? The plan assumes the system's.
 2. **Page types (4d, 9c):** scoped inside Pages as planned, or their own sidebar entries?
-3. **The details form for pages (9d).** Today a page has two screens: the page editor (canvas, with the page's fields in its Page tab) and a details form (the same fields again, plus Where used, History and Delete). Three ways to settle it:
+3. **The details form for pages (9d).** *(answered, see section 6)* Today a page has two screens: the page editor (canvas, with the page's fields in its Page tab) and a details form (the same fields again, plus Where used, History and Delete). Three ways to settle it:
    - *a. Keep both as they are, linked both ways.* "Edit page" on the form, a visible "Details" link in the editor, the back link to Pages. Smallest; the same fields stay editable in two places.
    - *b. One screen.* The details form goes away for pages. The Page tab gains Referenced by; History opens over the canvas as a wide panel, since the 320 px inspector cannot hold a table. Lists always open the page editor.
    - *c. Two screens with different jobs (recommended).* The page editor is the only place a page's fields are edited. The second screen becomes "About this page" with no editable fields: title, address and status at the top, then History as a table, Referenced by, and the redirects that lead to the page (which is where "Other addresses" would move). Linked both ways.
@@ -196,3 +196,4 @@ Sizes: S under a day, M a few days, L a week or more, for the build session.
 - **"Explanser" (question 8).** Labelled "Explainer page". Only the label changes; the type's name stays, since Builder's model and the addresses use it.
 - **Reference words (question 5).** "References" and "Referenced by". The two-step filter goes: "i don't see a use-case for the two step filter right now".
 - **Issue 8's second part (question 15).** Closed. The owner does not recall publishing a page several times; one publish and one version is what the database holds, and the history showed it.
+- **The details form for pages (question 3).** Option c: "yeah c sounds good to me as well". The page editor is the only place a page's fields are edited; the second screen becomes "About this page" with nothing editable: title, address and status, then History as a table, Referenced by, and the redirects that lead to the page. Linked both ways. Data types with no canvas keep their form. This also settles most of question 10: "Other addresses" leaves the Page tab and its content moves to that screen.
