@@ -169,7 +169,7 @@ function materialize(config: Config, field: AnyField, value: unknown, path: stri
   if (value === undefined || value === null) return value;
   if (field.kind === "richText") return resolveRichText(config, value as RichTextDoc, path, resolved);
   if (isRef(field)) return resolvedValue(field.kind === "refs" ? "refs" : "ref", value, resolved[path]);
-  if (field.kind === "link") return resolvedValue("link", value, resolved[path]);
+  if (field.kind === "link") return resolvedValue("link", value, resolved[path], config.codePages);
   // An id in another system: what its source answered, once it has. Until then, nothing to show.
   if (field.kind === "external") return resolved[path]?.[0] ?? null;
   const item = itemOf(field);

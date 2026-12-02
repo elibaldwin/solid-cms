@@ -29,7 +29,7 @@ export default function App(props: { result: PageResult<SiteGlobals> }) {
           {(page) => (
             // A page type may show rich text from its own fields, and the blocks embedded in it are the config's too.
             <Embeds config={config}>
-              <PageView type={page().type} fields={page().fields}>
+              <PageView type={page().type} fields={page().fields} queries={page().queries}>
                 <PublishedBlocks config={config} blocks={page().blocks} />
               </PageView>
             </Embeds>

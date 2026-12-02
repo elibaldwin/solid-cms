@@ -2,11 +2,32 @@ import { FRAGMENT, FRAGMENT_TYPE, walkBlocks } from "../schema/blocks";
 import { ELEMENT_CHOICES, type ComponentDef, type SlotMap } from "../schema/component";
 import { f, isQuery, type FieldMap } from "../schema/fields";
 import { checkQueries } from "../schema/queries";
+import type { CodePageDef } from "../schema/code-pages";
 import { HIDDEN_PROPERTY, resolveStyleRules } from "../style/sections";
 import { validateStyles } from "../style/styles";
 import { assetType, type TypeDef } from "../schema/types";
 import { SYSTEM_COLUMNS, columnName, tableName } from "../schema/names";
 import { type PageTypeDef, type RegionDef, type TemplateBlock, type CmsConfigInput, regionFragmentId, resolveTokens, type CmsConfig, ConfigError, refSites, siteProjections, richFields } from "../schema/config";
+
+/** Code pages (ROUTE-1): a name no type has, an address of their own, and a `found` among their queries. */
+function checkCodePages(input: CmsConfigInput<unknown>, types: ReadonlyMap<string, TypeDef>, regions: ReadonlyMap<string, RegionDef>): Map<string, CodePageDef> {
+  const codePages = new Map<string, CodePageDef>();
+  const addresses = new Map<string, string>();
+  for (const def of input.codePages ?? []) {
+    const where = `Code page "${def.name}"`;
+    if (types.has(def.name)) throw new ConfigError(`${where} has the name of a type. A code page's name is its own.`);
+    if (codePages.has(def.name)) throw new ConfigError(`${where} is declared twice.`);
+    if (!def.address.startsWith("/") || def.address.includes("*") || (def.address.length > 1 && def.address.endsWith("/"))) throw new ConfigError(`${where} has the address "${def.address}". Give a path, such as "/search", or one with parts, such as "/authors/:slug".`);
+    const shape = def.address.replace(/:[^/]+/g, ":");
+    const other = addresses.get(shape);
+    if (other) throw new ConfigError(`${where} has the address of code page "${other}".`);
+    addresses.set(shape, def.name);
+    if (def.found !== undefined && !isQuery(def.queries?.[def.found] ?? f.text())) throw new ConfigError(`${where} is found by "${def.found}", which isn't one of its queries.`);
+    for (const name of def.regions ?? []) if (!regions.has(name)) throw new ConfigError(`${where} draws region "${name}", which the layout doesn't have.`);
+    codePages.set(def.name, def);
+  }
+  return codePages;
+}
 
 /** What may sit inside text is narrower than what may sit on a page: a static component with props and nothing else. */
 function checkEmbeds(config: Pick<CmsConfig, "types" | "components">): void {
@@ -224,9 +245,11 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
   }
   for (const def of components.values()) checkVariants(def, tokens);
   const regions = checkRegions(input, types, pages, components);
+  const codePages = checkCodePages(input, types, regions);
   const config: CmsConfig<Impl> = {
     types,
     pages,
+    codePages,
     components,
     maxDepth: input.maxDepth ?? 8,
     removedComponents: input.removedComponents ?? {},

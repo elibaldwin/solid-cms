@@ -1,5 +1,7 @@
 import { affectedBy, type InvalidationEvent, type InvalidationListener } from "./cache/invalidation";
+import { codePageFor } from "./schema/code-pages";
 import type { Db } from "./db/types";
+import { quote, tableName } from "./schema/names";
 import { createFinder, type Finder, type LooseFindOptions } from "./fetch/find";
 import { createBrowser, type Browser } from "./fetch/browse";
 import type { ExternalSources } from "./fetch/external";
@@ -127,14 +129,25 @@ export function createCms(options: {
   shareInvalidations?: boolean;
 }): Cms {
   const { config, db } = options;
-  const store = createStore(config, db, options.migrations);
+  // The code page that answers an address now (ROUTE-2): one whose `found` finds nothing there doesn't.
+  const codeAt = async (path: string) => {
+    const code = codePageFor(config.codePages, path);
+    if (!code || (code.def.found && !(await reads.fetchPage(path)).page?.head)) return undefined;
+    return code.def;
+  };
+  const store = createStore(config, db, options.migrations, codeAt);
   const reads = { ...createPageFetcher(config, db, options.sources), ...createFinder(config, db), ...createBrowser(config, db) };
   const listeners = new Set<InvalidationListener>(options.onInvalidate);
   const schedule = createScheduleStore(db);
   const redirectListeners = new Set<() => void>();
-  const redirects = createRedirects(config, db, () => {
-    for (const listener of redirectListeners) listener();
-  });
+  const redirects = createRedirects(
+    config,
+    db,
+    () => {
+      for (const listener of redirectListeners) listener();
+    },
+    codeAt,
+  );
   // Other processes' invalidations, as NOTIFY payloads tagged with the process they came from.
   const origin = crypto.randomUUID();
   const sharing = options.shareInvalidations && db.listen;
@@ -346,7 +359,7 @@ export function createCms(options: {
       },
       async fetchPage(path, fetchOptions) {
         const result = await reads.fetchPage(path, fetchOptions);
-        if (result.page) await allowStage(result.page.type, result.page.id, fetchOptions?.stage);
+        if (result.page && !result.page.head) await allowStage(result.page.type, result.page.id, fetchOptions?.stage);
         return result as never;
       },
       async resolveRefs(type, data, resolveOptions) {
@@ -504,6 +517,20 @@ export type { PageResult } from "./fetch/page";
 export { externalTag, type ExternalSource, type ExternalSources } from "./fetch/external";
 export { ConflictError, NotFoundError, PublishBlockedError, ReferencedError, RestoreError, summarize, type ImportEntry, type StoredEntry, type Usage } from "./storage/store";
 export { columnName, quote, tableName } from "./schema/names";
+
+/** Stored pages, draft or published, at an address a code page answers, where they would never be shown (ROUTE-2). */
+export async function codePageClashes(db: Db, cms: Pick<Cms, "config" | "fetchPage">): Promise<string[]> {
+  const clashes: string[] = [];
+  if (cms.config.codePages.size === 0) return clashes;
+  for (const type of cms.config.pages.keys()) {
+    const { rows } = await db.query<{ path: string }>(`select distinct path from ${quote(tableName(type))} order by path`);
+    for (const { path } of rows) {
+      const code = codePageFor(cms.config.codePages, path);
+      if (code && (!code.def.found || (await cms.fetchPage(path)).page?.head)) clashes.push(`${path} (a page of "${type}", and the code page "${code.def.name}")`);
+    }
+  }
+  return clashes;
+}
 export { parseRedirectFile, redirectPath, type Redirect } from "./storage/redirects";
 export { createPreviewToken, verifyPreviewToken } from "./preview-token";
 export { readSignedValue, signValue } from "./signing";

@@ -114,19 +114,37 @@ function JsonInput(props: { value: unknown; onChange: (value: unknown) => void }
 
 function LinkInput(props: { context: FieldContext; label: string; value: LinkValue | undefined; onChange: (value: LinkValue) => void }) {
   const kind = () => props.value?.type ?? "external";
+  // Pages built into the site with one address (ROUTE-2), by their labels.
+  const builtIn = () => [...props.context.config.codePages.values()].filter((def) => !def.address.includes(":"));
+  const choose = (next: string) => {
+    if (next === "internal") props.onChange({ type: "internal", ref: "" });
+    else if (next === "code") props.onChange({ type: "code", page: builtIn()[0]?.name ?? "" });
+    else props.onChange({ type: "external", url: "" });
+  };
   return (
     <div class="cms-link">
       <Select
         aria-label={`${props.label} type`}
         value={kind()}
-        onChange={(event) => props.onChange(event.currentTarget.value === "internal" ? { type: "internal", ref: "" } : { type: "external", url: "" })}
+        onChange={(event) => choose(event.currentTarget.value)}
         options={[
           { value: "external", label: "A web address" },
           { value: "internal", label: "A page of this site" },
+          ...(builtIn().length > 0 || kind() === "code" ? [{ value: "code", label: "A page built into the site" }] : []),
         ]}
       />
+      <Show when={props.value?.type === "code" ? props.value : undefined}>
+        {(code) => (
+          <Select
+            aria-label={`${props.label} page`}
+            value={code().page}
+            onChange={(event) => props.onChange({ type: "code", page: event.currentTarget.value })}
+            options={[...builtIn().map((def) => ({ value: def.name, label: def.label })), ...(builtIn().some((def) => def.name === code().page) ? [] : [{ value: code().page, label: "A page the site no longer has" }])]}
+          />
+        )}
+      </Show>
       <Show
-        when={props.value?.type === "internal" ? props.value : undefined}
+        when={props.value?.type === "code" ? undefined : props.value?.type === "internal" ? props.value : undefined}
         fallback={
           <AddressInput
             config={props.context.config}

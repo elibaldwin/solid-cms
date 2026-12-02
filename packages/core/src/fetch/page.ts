@@ -11,6 +11,7 @@ import { applyQueryRows, openQueryResult, urlParamsGiven, type QueryRow } from "
 import { PAGE_BLOCK } from "../schema/queries";
 import { queryTags } from "../cache/tags";
 import { isQuery, type QueryList } from "../schema/fields";
+import { codePageFor, type CodePageHead } from "../schema/code-pages";
 
 export interface FetchedPage {
   id: string;
@@ -23,6 +24,8 @@ export interface FetchedPage {
   blocks: Block[];
   /** The results of the page type's own queries, by name (NEEDS-2). */
   queries?: Record<string, QueryList<unknown>>;
+  /** A code page's head (ROUTE-1). A code page has no id and no blocks. */
+  head?: CodePageHead;
 }
 
 export interface PageResult<Globals = Record<string, unknown>> {
@@ -100,78 +103,90 @@ export function createPageFetcher(config: CmsConfig, db: Db, sources: ExternalSo
   const externals = (type: string, data: Record<string, unknown>) =>
     extractExternal(config, type, JSON.parse(JSON.stringify(data)) as Record<string, unknown>).map(({ path, source, id }) => ({ path, slot: { source, id } }));
 
+  async function read<Globals>(path: string, options: { stage?: Stage; globals?: Record<string, GlobalSelect>; url?: Readonly<Record<string, string>> }, code: ReturnType<typeof codePageFor>): Promise<PageResult<Globals>> {
+    const stage = options.stage ?? "published";
+    const sql = plan(`page:${stage}:${JSON.stringify(options.globals ?? {})}`, () => planPageFetch(config, stage, options.globals));
+    const url = options.url ?? {};
+    // The URL is a parameter only of statements that have a query reading it.
+    const given = sql.includes("$3") ? [path, JSON.stringify(url), code ? JSON.stringify({ type: code.def.name, fields: code.fields }) : null] : sql.includes("$2") ? [path, JSON.stringify(url)] : [path];
+    const { rows } = await db.query<{ page: RawPage | null; globals: Globals; queries: QueryRow[]; fragments: Record<string, RawFragment> }>(sql, given, { generic: true });
+    const raw = rows[0]?.page ?? null;
+    const globals = stripNulls(rows[0]?.globals ?? {}) as Globals;
+    const deps = new Set<string>();
+    collectIds(globals, deps);
+    // Dependencies are read before rich text is put together, while each reference is still there by itself.
+    unwrapRich(config, globals);
+
+    // Each fragment's own references first; then it can be put wherever it is used.
+    const found = Object.values(rows[0]?.fragments ?? {});
+    const fragments: Record<string, FragmentContent> = {};
+    for (const fragment of found) {
+      const data: Record<string, unknown> = { blocks: fragment.blocks };
+      applyResolved(config, FRAGMENT_TYPE, data, groupResolved(fragment.refs));
+      deps.add(fragment.id);
+      collectIds(fragment.refs, deps);
+      fragments[fragment.id] = { id: fragment.id, name: fragment.name, blocks: data.blocks as Block[], params: fragment.params ?? [] };
+    }
+    const standalone: Record<string, Block[]> = {};
+    for (const fragment of found) if (fragment.standalone) standalone[fragment.id] = standaloneFragment(fragments, fragment.id);
+
+    const data: Record<string, unknown> = raw ? { ...stripNulls(raw.fields), blocks: raw.blocks } : { blocks: [] };
+    if (raw && !code) {
+      applyResolved(config, raw.type, data, groupResolved(raw.refs));
+      deps.add(raw.id);
+      collectIds(raw.refs, deps);
+      data.blocks = expandFragments(data.blocks as Block[], fragments);
+    }
+    // Queries are answered by the id a block has once fragments are filled in, so they are placed after that.
+    const queries = rows[0]?.queries ?? [];
+    // The page type's own queries: one result each, for the page and for the blocks that read them.
+    const pageQueries = Object.fromEntries(
+      queries
+        .filter((row) => row.block === PAGE_BLOCK)
+        .map((row) => {
+          const field = raw ? (config.pages.get(raw.type) ?? config.codePages.get(raw.type))?.queries?.[row.prop] : undefined;
+          return [row.prop, openQueryResult(config, row, field && isQuery(field) ? urlParamsGiven(field.query, url) : {})];
+        }),
+    );
+    const trees = [data.blocks as Block[], ...Object.values(standalone)];
+    for (const tree of trees) {
+      for (const tag of queryTags(config, tree, { url, page: raw ? { ...raw.fields, id: raw.id } : {} })) deps.add(tag);
+      applyQueryRows(config, tree, queries, url, pageQueries);
+    }
+    if (raw) for (const tag of queryTags(config, [], { url, page: { ...raw.fields, id: raw.id } }, raw.type)) deps.add(tag);
+    collectIds(queries, deps);
+    unwrapRich(config, data);
+    unwrapRich(config, standalone);
+    // Ids in other systems, everywhere in what was read: one call per source, after the one database round trip.
+    const slots = externalSlots(config, globals, []);
+    externalSlots(config, standalone, slots);
+    if (raw) externalSlots(config, data, slots, config.types.get(raw.type)?.fields);
+    for (const tag of await resolveExternal(sources, slots)) deps.add(tag);
+    const drawn = regionsOf(config, raw?.type);
+    // A region's first publish has to reach pages cached while it had none.
+    for (const region of drawn) deps.add(region.fragment);
+    const regions = Object.fromEntries(drawn.map((region) => [region.name, standalone[region.fragment] ?? []]));
+    if (!raw) return { page: null, globals, deps: [...deps], fragments: standalone, regions };
+    const { blocks, ...fields } = data;
+    const queried = Object.keys(pageQueries).length > 0 ? { queries: pageQueries } : {};
+    if (code) return { page: { id: "", type: raw.type, stage: raw.stage, path: raw.path, fields, blocks: [], ...queried, head: code.def.head({ fields, queries: pageQueries }) }, globals, deps: [...deps], fragments: standalone, regions };
+    return {
+      page: { id: raw.id, type: raw.type, stage: raw.stage, path: raw.path, fields, blocks: blocks as Block[], ...queried },
+      globals,
+      deps: [...deps],
+      fragments: standalone,
+      regions,
+    };
+  }
+
   return {
     async fetchPage<Globals>(path: string, options: { stage?: Stage; globals?: Record<string, GlobalSelect>; url?: Readonly<Record<string, string>> } = {}) {
-      const stage = options.stage ?? "published";
-      const sql = plan(`page:${stage}:${JSON.stringify(options.globals ?? {})}`, () => planPageFetch(config, stage, options.globals));
-      const url = options.url ?? {};
-      // The URL is a parameter only of statements that have a query reading it.
-      const { rows } = await db.query<{ page: RawPage | null; globals: Globals; queries: QueryRow[]; fragments: Record<string, RawFragment> }>(sql, sql.includes("$2") ? [path, JSON.stringify(url)] : [path], { generic: true });
-      const raw = rows[0]?.page ?? null;
-      const globals = stripNulls(rows[0]?.globals ?? {}) as Globals;
-      const deps = new Set<string>();
-      collectIds(globals, deps);
-      // Dependencies are read before rich text is put together, while each reference is still there by itself.
-      unwrapRich(config, globals);
-
-      // Each fragment's own references first; then it can be put wherever it is used.
-      const found = Object.values(rows[0]?.fragments ?? {});
-      const fragments: Record<string, FragmentContent> = {};
-      for (const fragment of found) {
-        const data: Record<string, unknown> = { blocks: fragment.blocks };
-        applyResolved(config, FRAGMENT_TYPE, data, groupResolved(fragment.refs));
-        deps.add(fragment.id);
-        collectIds(fragment.refs, deps);
-        fragments[fragment.id] = { id: fragment.id, name: fragment.name, blocks: data.blocks as Block[], params: fragment.params ?? [] };
-      }
-      const standalone: Record<string, Block[]> = {};
-      for (const fragment of found) if (fragment.standalone) standalone[fragment.id] = standaloneFragment(fragments, fragment.id);
-
-      const data: Record<string, unknown> = raw ? { ...stripNulls(raw.fields), blocks: raw.blocks } : { blocks: [] };
-      if (raw) {
-        applyResolved(config, raw.type, data, groupResolved(raw.refs));
-        deps.add(raw.id);
-        collectIds(raw.refs, deps);
-        data.blocks = expandFragments(data.blocks as Block[], fragments);
-      }
-      // Queries are answered by the id a block has once fragments are filled in, so they are placed after that.
-      const queries = rows[0]?.queries ?? [];
-      // The page type's own queries: one result each, for the page and for the blocks that read them.
-      const pageQueries = Object.fromEntries(
-        queries
-          .filter((row) => row.block === PAGE_BLOCK)
-          .map((row) => {
-            const field = raw ? config.pages.get(raw.type)?.queries?.[row.prop] : undefined;
-            return [row.prop, openQueryResult(config, row, field && isQuery(field) ? urlParamsGiven(field.query, url) : {})];
-          }),
-      );
-      const trees = [data.blocks as Block[], ...Object.values(standalone)];
-      for (const tree of trees) {
-        for (const tag of queryTags(config, tree, { url, page: raw ? { ...raw.fields, id: raw.id } : {} })) deps.add(tag);
-        applyQueryRows(config, tree, queries, url, pageQueries);
-      }
-      if (raw) for (const tag of queryTags(config, [], { url, page: { ...raw.fields, id: raw.id } }, raw.type)) deps.add(tag);
-      collectIds(queries, deps);
-      unwrapRich(config, data);
-      unwrapRich(config, standalone);
-      // Ids in other systems, everywhere in what was read: one call per source, after the one database round trip.
-      const slots = externalSlots(config, globals, []);
-      externalSlots(config, standalone, slots);
-      if (raw) externalSlots(config, data, slots, config.types.get(raw.type)?.fields);
-      for (const tag of await resolveExternal(sources, slots)) deps.add(tag);
-      const drawn = regionsOf(config, raw?.type);
-      // A region's first publish has to reach pages cached while it had none.
-      for (const region of drawn) deps.add(region.fragment);
-      const regions = Object.fromEntries(drawn.map((region) => [region.name, standalone[region.fragment] ?? []]));
-      if (!raw) return { page: null, globals, deps: [...deps], fragments: standalone, regions };
-      const { blocks, ...fields } = data;
-      return {
-        page: { id: raw.id, type: raw.type, stage: raw.stage, path: raw.path, fields, blocks: blocks as Block[], ...(Object.keys(pageQueries).length > 0 ? { queries: pageQueries } : {}) },
-        globals,
-        deps: [...deps],
-        fragments: standalone,
-        regions,
-      };
+      const code = codePageFor(config.codePages, path);
+      const result = await read<Globals>(path, options, code);
+      // A code page whose `found` finds nothing leaves the address to an entry (ROUTE-2), which then changes with it too.
+      if (!code?.def.found || (result.page?.queries?.[code.def.found]?.items.length ?? 0) > 0) return result;
+      const entry = await read<Globals>(path, options, undefined);
+      return { ...entry, deps: [...new Set([...entry.deps, ...result.deps])] };
     },
 
     async resolveContent(type, data, options = {}) {

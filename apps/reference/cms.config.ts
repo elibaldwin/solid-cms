@@ -1,5 +1,5 @@
 import { rawHtmlBlock, starterBlocks } from "@cms/blocks";
-import { defineConfig, f, fragmentType, menuType, page, type, type AccessRule } from "@cms/core";
+import { codePage, defineConfig, f, fragmentType, menuType, page, type, type AccessRule } from "@cms/core";
 import { component, deferred } from "@cms/solid";
 import { tokens } from "./src/design/tokens";
 import { islands } from "./src/islands";
@@ -242,6 +242,29 @@ const generic = [starter.Box, starter.Stack, starter.Columns, starter.Spacer, st
 const title = f.text({ required: true });
 
 // Anyone signed in may edit. Only an admin may publish or unpublish.
+// Pages that are only code (ROUTE-5): nothing in them is edited, so they have no entry and aren't in the editor.
+const postSummary = { title: true, slug: true, publishedOn: true, author: { name: true } } as const;
+const archive = codePage("archive", {
+  label: "Archive",
+  address: "/archive",
+  queries: { posts: f.query(blogPost, { select: postSummary, orderBy: { publishedOn: "desc" }, limit: 20, page: { url: "page" } }) },
+  head: () => ({ title: "Archive", description: "Every post in the journal, newest first." }),
+});
+// An author's page is there for each author with a handle, and for no one else.
+const authorPage = codePage("authorPage", {
+  label: "Author",
+  address: "/authors/:handle",
+  queries: {
+    author: f.query(author, { select: { name: true, bio: true }, where: { handle: { page: "handle" } }, limit: 1 }),
+    posts: f.query(blogPost, { select: postSummary, where: { "author.handle": { page: "handle" } }, orderBy: { publishedOn: "desc" }, limit: 20 }),
+  },
+  found: "author",
+  head: ({ queries }) => {
+    const found = (queries.author as { items: { name: string; bio?: string }[] }).items[0];
+    return { title: found?.name ?? "Author", description: found?.bio };
+  },
+});
+
 const signedIn: AccessRule = ({ user }) => user !== null;
 const admin: AccessRule = ({ user }) => user?.role === "admin";
 
@@ -275,6 +298,7 @@ export default defineConfig({
   // Editors style with the design tokens only. Raw values, and so custom CSS, are for admins.
   styleRules: ({ user }) => (user?.role === "admin" ? undefined : { raw: false }),
   types: [category, product, author, notice, blogPost, menu, fragment, siteSettings],
+  codePages: [archive, authorPage],
   components: [...all, ...generic],
   pages: [
     page("landingPage", {

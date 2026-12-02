@@ -6,7 +6,7 @@ import { type Block, walkBlocks } from "./blocks";
 
 // Query props as the schema declares them: where they are, and the checks a config's queries must pass.
 
-type Config = Pick<CmsConfig, "types" | "components" | "maxDepth"> & Partial<Pick<CmsConfig, "pages">>;
+type Config = Pick<CmsConfig, "types" | "components" | "maxDepth"> & Partial<Pick<CmsConfig, "pages" | "codePages">>;
 
 /** Each query's wheres, parsed once for each type it reads: what the statement compiles. */
 const parsed = new WeakMap<QueryShape, Map<string, Cond>>();
@@ -23,13 +23,14 @@ export interface QuerySite {
   query: QueryShape;
 }
 
-export function querySites(config: Pick<CmsConfig, "components"> & Partial<Pick<CmsConfig, "pages">>): QuerySite[] {
+export function querySites(config: Pick<CmsConfig, "components"> & Partial<Pick<CmsConfig, "pages" | "codePages">>): QuerySite[] {
   const sites: QuerySite[] = [];
   for (const def of config.components.values()) {
     for (const [prop, field] of Object.entries(def.props)) if (isQuery(field)) sites.push({ component: def.name, prop, query: field.query });
   }
   // A page type's own queries run once per page, as the queries of one block that stands for the page.
-  for (const def of config.pages?.values() ?? []) {
+  // A code page's the same way (ROUTE-1): its name is no page type's.
+  for (const def of [...(config.pages?.values() ?? []), ...(config.codePages?.values() ?? [])]) {
     for (const [name, field] of Object.entries((def as { queries?: Record<string, AnyField> }).queries ?? {})) if (isQuery(field)) sites.push({ component: pageComponent(def.name), prop: name, query: field.query });
   }
   return sites;

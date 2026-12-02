@@ -35,16 +35,26 @@ export interface SeoRoutes {
 
 const xml = (body: string, type: string) => new Response(body, { headers: { "content-type": `${type}; charset=utf-8` } });
 
-/** The addresses of every published page of every public page type, except those hidden from search engines. */
+/**
+ * The addresses of every published page of every public page type, except those hidden from search engines; and of the
+ * pages built into the site (ROUTE-2): one at a fixed address unless its head says noindex, one with a pattern by its `paths`.
+ */
 export async function publishedUrls(cms: Cms, origin: string, canonical: (path: string) => string = (path) => path): Promise<string[]> {
   const lists = await Promise.all(
     [...cms.config.pages.values()].filter((def) => def.public !== false).map(async (def) => {
       const hidable = def.fields.seoNoindex?.kind === "boolean";
       const pages = await cms.find(def.name, { select: hidable ? { path: true, seoNoindex: true } : { path: true }, orderBy: { path: "asc" } });
-      return pages.filter((page) => page.seoNoindex !== true).map((page) => absoluteUrl(canonical(String(page.path)), origin));
+      return pages.filter((page) => page.seoNoindex !== true).map((page) => String(page.path));
     }),
   );
-  return lists.flat();
+  const coded = await Promise.all(
+    [...cms.config.codePages.values()].map(async (def) => {
+      if (def.paths) return def.paths(cms);
+      if (def.address.includes(":")) return [];
+      return (await cms.fetchPage(def.address)).page?.head?.noindex ? [] : [def.address];
+    }),
+  );
+  return [...new Set([...lists.flat(), ...coded.flat()])].map((path) => absoluteUrl(canonical(path), origin));
 }
 
 /** The newest entries of a feed's type, as feed items. */

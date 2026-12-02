@@ -109,7 +109,7 @@ function tagOf(site: QuerySite, type: string, target: Record<string, AnyField>, 
 }
 
 /** The tags of every query on a page. They join the page's dependency set, so a new matching entry invalidates it (CACHE-1). */
-export function queryTags(config: Pick<CmsConfig, "types" | "components"> & Partial<Pick<CmsConfig, "pages">>, blocks: readonly Block[], context: { url: Readonly<Record<string, string>>; page: Readonly<Record<string, unknown>> }, pageType?: string): string[] {
+export function queryTags(config: Pick<CmsConfig, "types" | "components"> & Partial<Pick<CmsConfig, "pages" | "codePages">>, blocks: readonly Block[], context: { url: Readonly<Record<string, string>>; page: Readonly<Record<string, unknown>> }, pageType?: string): string[] {
   const tags = new Set<string>();
   const add = (site: QuerySite, read: (source: QuerySource) => unknown) => {
     for (const type of site.query.targets) tags.add(tagOf(site, type, config.types.get(type)?.fields ?? {}, read));
@@ -123,7 +123,7 @@ export function queryTags(config: Pick<CmsConfig, "types" | "components"> & Part
       add({ component: block.type, prop, query: field.query }, (source) => ("prop" in source ? (block.props[source.prop] ?? def?.props[source.prop]?.options.default) : "url" in source ? context.url[source.url] : context.page[source.page]));
     }
   }
-  const page = pageType ? config.pages?.get(pageType) : undefined;
+  const page = pageType ? (config.pages?.get(pageType) ?? config.codePages?.get(pageType)) : undefined;
   for (const [name, field] of Object.entries(page?.queries ?? {})) {
     if (isQuery(field)) add({ component: pageComponent(pageType!), prop: name, query: field.query }, (source) => ("page" in source ? context.page[source.page] : "url" in source ? context.url[source.url] : undefined));
   }

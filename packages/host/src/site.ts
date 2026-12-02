@@ -1,7 +1,7 @@
 import { queryUrlParams, type CmsConfig, type Db } from "@cms/core";
 import { createAssetLibrary, fileStorage, sharpTransformer, type AssetLibrary } from "@cms/core/assets";
 import { assertInSync, migrate } from "@cms/core/migrate";
-import { createCms, createRedirectMap, createTaggedCache, ensureRegions, externalTag, type Cms, type ExternalSources, type RedirectMap, type TaggedCache } from "@cms/core/server";
+import { codePageClashes, createCms, createRedirectMap, createTaggedCache, ensureRegions, externalTag, type Cms, type ExternalSources, type RedirectMap, type TaggedCache } from "@cms/core/server";
 
 type Migrations = Parameters<typeof migrate>[2];
 
@@ -108,6 +108,9 @@ export function createSite(options: {
       await options.seed?.(cms, assets);
       await ensureRegions(cms, options.config);
     }
+    // A stored page at an address a code page answers would never be shown, so the site doesn't start (ROUTE-2).
+    const clashes = await codePageClashes(db, cms);
+    if (clashes.length > 0) throw new Error(`Pages are stored at addresses the site's code pages answer, where they would never be shown. Move or delete them: ${clashes.join("; ")}.`);
     startScheduler(cms, options.schedulerMs ?? Number(process.env.CMS_SCHEDULER_MS ?? 30_000));
     // A change to the redirects, here or in another process, or a page that moved, drops every cached page once.
     const redirectEnds = createRedirectMap(() => cms.redirects.ends(), { everyMs: REDIRECTS_REREAD_MS, onChange: () => void pageCache.invalidate([REDIRECTS_TAG]) });

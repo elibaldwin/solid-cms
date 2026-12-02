@@ -86,15 +86,17 @@ function RichToolbar(props: { context: FieldContext; label: string; embeds: read
     if (command) props.editor?.run(command);
   }
   const pages = () => [...props.context.config.pages.keys()];
+  // Pages built into the site with one address (ROUTE-2): a link to one is its address.
+  const builtIn = () => [...props.context.config.codePages.values()].filter((def) => !def.address.includes(":"));
 
-  const [link, setLink] = createStore({ open: false, kind: "url" as "url" | "page", href: "", ref: "", text: "", needsText: false, existing: false });
+  const [link, setLink] = createStore({ open: false, kind: "url" as "url" | "page" | "code", href: "", ref: "", text: "", needsText: false, existing: false });
   const openLink = () => {
     // Asked of the editor itself: the memo above may be a keystroke behind at the moment of a click.
     const now = props.editor?.state();
     setLink((draft) => {
       draft.open = true;
       draft.existing = !!now?.link;
-      draft.kind = now?.link?.ref ? "page" : "url";
+      draft.kind = now?.link?.ref ? "page" : builtIn().some((def) => def.address === now?.link?.href) ? "code" : "url";
       draft.href = now?.link?.ref ? "" : (now?.link?.href ?? "");
       draft.ref = now?.link?.ref ?? "";
       draft.text = "";
@@ -107,7 +109,7 @@ function RichToolbar(props: { context: FieldContext; label: string; embeds: read
     pending = command;
     closeLink();
   };
-  const linkReady = () => (link.kind === "page" ? link.ref !== "" : link.href.trim() !== "") && (!link.needsText || link.kind === "url" || link.text !== "");
+  const linkReady = () => (link.kind === "page" ? link.ref !== "" : link.href.trim() !== "") && (!link.needsText || link.kind !== "page" || link.text !== "");
 
   const [choosingImage, setChoosingImage] = createSignal(false);
   const [embed, setEmbed] = createStore<{ block: Block | null; existing: boolean }>({ block: null, existing: false });
@@ -292,19 +294,28 @@ function RichToolbar(props: { context: FieldContext; label: string; embeds: read
             label="Link to"
             fill
             value={link.kind}
-            onChange={(kind) => setLink((draft) => void (draft.kind = kind))}
-            options={[
-              { value: "url", label: "Web address" },
-              { value: "page", label: "Page" },
-            ]}
+            onChange={(kind) =>
+              setLink((draft) => {
+                draft.kind = kind;
+                if (kind === "code") draft.href = builtIn().some((def) => def.address === draft.href) ? draft.href : (builtIn()[0]?.address ?? "");
+              })
+            }
+            options={[{ value: "url", label: "Web address" }, { value: "page", label: "Page" }, ...(builtIn().length > 0 ? [{ value: "code" as const, label: "Built into the site" }] : [])]}
           />
+          <Show when={link.kind === "code"}>
+            <Field label="Page">
+              <Select value={link.href} onChange={(event) => setLink((draft) => void (draft.href = event.currentTarget.value))} options={builtIn().map((def) => ({ value: def.address, label: def.label }))} />
+            </Field>
+          </Show>
           <Show
-            when={link.kind === "url"}
+            when={link.kind !== "page"}
             fallback={<RefPicker config={props.context.config} api={props.context.api} label="Page" types={pages()} many={false} value={link.ref ? [link.ref] : []} onChange={(ids) => setLink((draft) => void (draft.ref = ids[0] ?? ""))} />}
           >
-            <Field label="Address">
-              <Input type="url" placeholder="https://" value={link.href} onInput={(event) => setLink((draft) => void (draft.href = event.currentTarget.value))} />
-            </Field>
+            <Show when={link.kind === "url"}>
+              <Field label="Address">
+                <Input type="url" placeholder="https://" value={link.href} onInput={(event) => setLink((draft) => void (draft.href = event.currentTarget.value))} />
+              </Field>
+            </Show>
           </Show>
           <Show when={link.needsText}>
             <Field label="Text" help="No text selected. Enter the text to show for this link.">

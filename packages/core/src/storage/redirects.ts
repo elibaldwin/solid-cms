@@ -1,5 +1,6 @@
 import type { Db, Queryable } from "../db/types";
 import type { CmsConfig } from "../schema/config";
+import type { CodePageDef } from "../schema/code-pages";
 import { REDIRECTS, quote, tableName } from "../schema/names";
 import { hasEveryWord, likeWord, searchWords } from "../schema/words";
 
@@ -184,7 +185,7 @@ export function parseRedirectFile(text: string): { lines: RedirectLine[]; proble
 export const redirectFileLine = (from: string, to: string) => [from, to].map((value) => (/[",]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value)).join(",");
 
 /** `onChange` is called once after each call that changed any redirect: once for a whole import. */
-export function createRedirects(config: Pick<CmsConfig, "pages">, db: Db, onChange?: () => void): Redirects {
+export function createRedirects(config: Pick<CmsConfig, "pages">, db: Db, onChange?: () => void, codeAt?: (path: string) => Promise<CodePageDef | undefined>): Redirects {
   const pageTables = [...config.pages.keys()].map((name) => quote(tableName(name)));
   // A redirect names the page, so it leads to wherever that page is published now, however often it has moved.
   const pathOf = (id: string) => (pageTables.length > 0 ? `coalesce(${pageTables.map((table) => `(select p.path from ${table} p where p.entry_id = ${id} and p.stage = 'published')`).join(", ")})` : "null");
@@ -245,6 +246,8 @@ export function createRedirects(config: Pick<CmsConfig, "pages">, db: Db, onChan
     const { end } = followed;
     if (end.kind === "url") return { target: null, url: end.url };
     const page = followed.page ?? (await pageIdAt(tx, end.path));
+    // A page built into the site is there with nothing published (ROUTE-2).
+    if (!page && (await codeAt?.(end.path))) return { target: null, url: text(end) };
     if (!page) return { problem: `Nothing is published at ${end.path}.` };
     return end.rest === "" ? { target: page, url: null } : { target: null, url: text(end) };
   }
@@ -268,6 +271,7 @@ export function createRedirects(config: Pick<CmsConfig, "pages">, db: Db, onChan
     const from = redirectPath(input);
     if (!from) return { ok: false, problem: "Enter a path on this site that starts with /, such as /old-page." };
     if (await published(tx, from)) return { ok: false, problem: `${from} is the address of a published page, which always comes first.` };
+    if (await codeAt?.(from)) return { ok: false, problem: `${from} is a page built into the site, which always comes first.` };
     const next = await destination(tx, from, to);
     if ("problem" in next) return { ok: false, problem: next.problem };
     const before = await rowAt(tx, from);

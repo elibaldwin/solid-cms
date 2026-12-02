@@ -58,7 +58,7 @@ const checks: Record<string, (value: unknown, field: AnyField) => string | undef
   select: (value, field) =>
     choicesFromOf(field) ? (typeof value === "string" ? undefined : "must be text") : (field as unknown as { choices: readonly string[] }).choices.includes(value as string) ? undefined : "is not one of the allowed options",
   link: (value) =>
-    isRecord(value) && ((value.type === "external" && typeof value.url === "string") || (value.type === "internal" && typeof value.ref === "string"))
+    isRecord(value) && ((value.type === "external" && typeof value.url === "string") || (value.type === "internal" && typeof value.ref === "string") || (value.type === "code" && typeof value.page === "string"))
       ? undefined
       : "must be a link",
   token: (value) => (isRecord(value) && typeof value.token === "string" ? undefined : "must be a token reference"),

@@ -404,6 +404,15 @@ test.describe("signed in", () => {
       await expect(page.getByRole("dialog", { name: "Version history" })).toBeVisible();
       await shot(page, "Polish", "Version history, in a drawer", { theme: key });
       await page.keyboard.press("Escape");
+      // LOCK-1, LOCK-2: an author's handle, set when they were made, and their count of posts, the site's, read as fixed.
+      await page.goto("/admin/content/author/author-ada");
+      await expect(page.locator(".cms-fixed").first()).toBeVisible();
+      await shot(page, "Polish", "Fields set once and fields the site fills in", { theme: key });
+      // ROUTE-5: /archive and /authors/<handle> are pages only in code. The site draws them; no editor screen lists them.
+      await page.goto("/archive");
+      await expect(page.getByRole("heading", { level: 1, name: "Archive" })).toBeVisible();
+      await shot(page, "Polish", "A page that is only code", { theme: key });
+      shots[shots.length - 1]!.note += ", /archive: drawn from its queries, with no entry and no place in the editor";
     });
 
     test(`design system, ${key}`, async ({ page }) => {

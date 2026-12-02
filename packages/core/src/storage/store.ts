@@ -5,6 +5,7 @@ import { summaryOf } from "../schema/summary";
 import { likeWord, searchWords } from "../schema/words";
 import { ValidationError, isValidationError, validateEntry, type Issue } from "../content/validate";
 import { fixedFields, withFixed } from "../content/fixed";
+import type { CodePageDef } from "../schema/code-pages";
 import { upgradeData } from "../migrate/versions";
 import type { Migration } from "../migrate/runner";
 import { ENTRIES, IMPORT_CHECKS, IMPORT_COLUMNS, IMPORT_REFS, MIGRATIONS, PROVENANCE, REDIRECTS, REFS, SCHEDULE, VERSIONS, decodeRow, encodeValue, literal, modelOf, placeholder, quote, tableName, type Stage } from "../schema/names";
@@ -231,7 +232,7 @@ export interface Store {
   removeEntries(ids: readonly string[]): Promise<{ removed: string[]; refused: { id: string; message: string }[] }>;
 }
 
-export function createStore(config: CmsConfig, db: Db, migrations: readonly Migration[] = []): Store {
+export function createStore(config: CmsConfig, db: Db, migrations: readonly Migration[] = [], codeAt?: (path: string) => Promise<CodePageDef | undefined>): Store {
   const expectedTargets = new Map<string, readonly string[]>([...refSites(config).map((site): [string, readonly string[]] => [site.id, site.field.targets]), [ASSET_SITE, [ASSET_TYPE]]]);
   const typeOf = (name: string): TypeDef => {
     const def = config.types.get(name);
@@ -326,7 +327,13 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     const refs = extractRefs(config, def.name, data);
     const issues = [...validateEntry(config, def.name, data), ...(await checkTargets(tx, refs))];
     if (issues.length === 0) issues.push(...(await fragmentIssues(tx, def, id, data)));
-    if (config.pages.has(def.name) && typeof data.path === "string" && (await pathTaken(tx, data.path, id))) issues.push({ path: "path", message: "is the address of another page" });
+    if (config.pages.has(def.name) && typeof data.path === "string") {
+      if (await pathTaken(tx, data.path, id)) issues.push({ path: "path", message: "is the address of another page" });
+      else {
+        const code = await codeAt?.(data.path);
+        if (code) issues.push({ path: "path", message: `is the address of a page built into the site (${code.label})` });
+      }
+    }
     if (issues.length > 0) throw new ValidationError(issues);
     for (const hooks of config.hooksFor(def.name)) data = (await hooks.beforeSave?.({ ...context, data })) ?? data;
     const stored = extractRefs(config, def.name, data);

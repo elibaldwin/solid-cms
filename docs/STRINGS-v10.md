@@ -116,3 +116,6 @@ These are the site's words, not the editor's.
 - New (LOCK-1, LOCK-2), refusals for a field, after its label: "can't be changed after the entry is made", and "is filled in by the site" when a person gives a system field.
 - New (LOCK-3), copying a page whose type has set-once fields: a dialog titled "Duplicate “Mug”", saying "The copy needs its own values for these. They can't be changed once it is made.", with "Cancel" and "Duplicate"; when it fails, "Couldn't duplicate the page" (or "the fragment").
 - Changed (LOCK-2), usafacts: the agency's "[DO NOT EDIT] Pyrite ID" is "Pyrite ID", and a category's filter slugs lose their help "Auto generated do not edit".
+- New (ROUTE-2), a page's address where a page built into the site is: "is the address of a page built into the site (Search)", after the field's label.
+- New (ROUTE-2), a redirect from one: "/search is a page built into the site, which always comes first.", beside "… is the address of a published page, which always comes first."
+- New (ROUTE-2), a link field's kinds: "A page built into the site", after "A web address" and "A page of this site", then a choice of those pages by their labels; for one the site no longer declares, "A page the site no longer has". A rich text link's "Link to" has "Built into the site" after "Web address" and "Page".

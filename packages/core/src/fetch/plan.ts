@@ -7,7 +7,7 @@ import { PAGE_BLOCK, querySites } from "../schema/queries";
 import { queriesSql } from "./queries";
 import { compileContext, type Compile } from "./where";
 
-type Config = Pick<CmsConfig, "types" | "pages" | "components" | "maxDepth"> & Partial<Pick<CmsConfig, "regions">>;
+type Config = Pick<CmsConfig, "types" | "pages" | "components" | "maxDepth"> & Partial<Pick<CmsConfig, "regions" | "codePages">>;
 
 export interface GlobalSelect {
   /** A singleton type, or with `where`, the one entry of a type that matches. */
@@ -171,7 +171,7 @@ function contentPlan(cx: Compile, config: Config, stage: Stage, source: ContentS
   let queries = "'[]'::jsonb";
   if (queried.length > 0) {
     // A page type's own queries run for one block that stands for the page (NEEDS-2).
-    const paged = [...(config.pages?.values() ?? [])].filter((def) => Object.keys(def.queries ?? {}).length > 0).map((def) => literal(def.name));
+    const paged = [...(config.pages?.values() ?? []), ...(config.codePages?.values() ?? [])].filter((def) => Object.keys(def.queries ?? {}).length > 0).map((def) => literal(def.name));
     const pageBlock = paged.length > 0 ? ` union all select jsonb_build_object('id', ${literal(PAGE_BLOCK)}, 'type', ${literal("$page:")} || p.type, 'props', '{}'::jsonb) from page_row p where p.type in (${paged.join(", ")})` : "";
     const components = queried.filter((name) => !name.startsWith("$page:"));
     const own = [...(components.length > 0 ? [`select b.value from page_row p cross join lateral jsonb_path_query(p.blocks, ${blocksOf(components)}) as b(value)`] : []), ...(pageBlock ? [pageBlock.replace(/^ union all /, "")] : [])].join(" union all ");
@@ -236,10 +236,13 @@ export function planPageFetch(config: Config, stage: Stage, globals: Record<stri
   // into one JSON value there. Everything expensive (references, queries) is then written once, over whichever row
   // was found. Written per branch, the statement would grow with the number of page types times everything else.
   // A page type that isn't public is read only as a draft, by the editor and its preview (BASE-2).
-  const branches = [...config.pages.values()].filter((def) => stage !== "published" || def.public !== false).map((def) => {
+  // A code page (ROUTE-1) is given as $3, its name and values, and comes before any entry at its address (ROUTE-2).
+  const coded = (config.codePages?.size ?? 0) > 0;
+  const code = `(select null::text as entry_id, g.c->>'type' as type, ${literal(stage)}::text as stage, $1::text as path, g.c->'fields' as fields, '[]'::jsonb as blocks from (select $3::jsonb as c, $2::jsonb as u) g where g.c is not null)`;
+  const entries = [...config.pages.values()].filter((def) => stage !== "published" || def.public !== false).map((def) => {
     const fields = columnsOf(def).filter((column) => column.field !== "blocks" && column.field !== "path");
     const columns = `x.entry_id, ${literal(def.name)}::text as type, x.stage, x.path, ${jsonObject(fields.map((column) => [column.field, `x.${quote(column.name)}`]))} as fields, coalesce(x.blocks, '[]'::jsonb) as blocks`;
-    const from = `from ${quote(tableName(def.name))} x where x.path = $1`;
+    const from = `from ${quote(tableName(def.name))} x where x.path = $1${coded ? " and $3::jsonb is null" : ""}`;
     return stage === "published" ? `(select ${columns} ${from} and x.stage = 'published' limit 1)` : `(select ${columns} ${from} order by (x.stage = 'draft') desc limit 1)`;
   });
   const none = "select null::text as entry_id, null::text as type, null::text as stage, null::text as path, null::jsonb as fields, null::jsonb as blocks where false";
@@ -276,6 +279,7 @@ export function planPageFetch(config: Config, stage: Stage, globals: Record<stri
     ["blocks", "p.blocks"],
     ["refs", plan.refs],
   ]);
+  const branches = [...(coded ? [code] : []), ...entries];
   const ctes = [`page_row as (select * from (${branches.length > 0 ? branches.join(" union all ") : none}) x limit 1)`, ...plan.ctes];
   return `with recursive ${ctes.join(", ")} select (select ${row} from page_row p) as page, ${jsonObject(globalColumns)} as globals, ${plan.queries} as queries, ${plan.fragments} as fragments`;
 }

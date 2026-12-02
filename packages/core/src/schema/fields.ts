@@ -180,7 +180,8 @@ export interface RichTextField<Options extends FieldOptions<RichTextDoc>> extend
   readonly styles: RichTextStyleOptions;
 }
 
-export type LinkValue = { type: "external"; url: string } | { type: "internal"; ref: string };
+/** A link: an address, a page by its entry id, or a page built into the site by its name (ROUTE-2). */
+export type LinkValue = { type: "external"; url: string } | { type: "internal"; ref: string } | { type: "code"; page: string };
 /** A link as components receive it. `href` is null when an internal target has no readable page. */
 export type ResolvedLink = LinkValue & { href: string | null };
 export interface TokenRef {

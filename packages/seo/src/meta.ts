@@ -15,7 +15,7 @@ export interface PageMeta {
 }
 
 interface PageLike {
-  page: { type: string; path: string; fields: Record<string, unknown> } | null;
+  page: { type: string; path: string; fields: Record<string, unknown>; head?: { title: string; description?: string | undefined; image?: string | undefined; noindex?: boolean | undefined } | undefined } | null;
 }
 
 const text = (value: unknown) => (typeof value === "string" && value.trim() !== "" ? value.trim() : undefined);
@@ -58,7 +58,9 @@ export function seoMeta<Result extends PageLike>(options: {
   canonical?: (path: string) => string;
 }) {
   return (result: Result, request: { origin: string }): PageMeta => {
-    const fields = result.page?.fields ?? {};
+    // A code page's head stands where a page's SEO fields would (ROUTE-1).
+    const head = result.page?.head;
+    const fields = head ? { title: head.title, seoTitle: head.title, seoDescription: head.description, seoImage: head.image, seoNoindex: head.noindex } : (result.page?.fields ?? {});
     const fallback = options.fallback?.(result) ?? { title: text(fields.title) ?? "Not found" };
     const plain = text(fields.seoTitle) ?? fallback.title;
     const title = options.title ? options.title(plain, result) : plain;

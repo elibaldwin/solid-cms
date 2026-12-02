@@ -117,6 +117,20 @@ export default defineConfig({
 
 A field that is given once, when its entry is made, such as the id another system keys it by, is `f.text({ once: true })`. One the site fills in itself, which no one types, takes `system: true`. Once the entry exists, the editor shows either as fixed text and refuses a change to it; the import and the site's own code (`cms.save` with no user) still write them.
 
+A page with nothing in it to edit, such as a search page, is declared in code with `codePage` instead: an address, the queries it reads, and its head. It has no entry and isn't in the editor; the app's page view draws it by its name, inside the layout, and it is cached and drawn again as any page is. An address can have parts, which its queries read as `{ page: "slug" }`, and `found` names the query that must find something for the page to be there:
+
+```ts
+const authorPage = codePage("authorPage", {
+  label: "Author",
+  address: "/authors/:handle",
+  queries: { author: f.query(author, { select: { name: true }, where: { handle: { page: "handle" } }, limit: 1 }) },
+  found: "author",
+  head: ({ queries }) => ({ title: (queries.author as { items: { name: string }[] }).items[0]!.name }),
+});
+```
+
+It comes before any page saved at its address, and the editor refuses one there. Give it to `defineConfig` as `codePages: [authorPage]`.
+
 Where the content lives:
 
 ```ts title="cms.db.ts"

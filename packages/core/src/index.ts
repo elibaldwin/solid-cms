@@ -36,6 +36,7 @@ export { page, region, regionBlock, regionFragmentId, regionInstance, regionOfFr
 export { ANCHOR, validateEntry, validateBlocks, isValidationError, ValidationError, type Issue } from "./content/validate";
 export { FRAGMENT, FRAGMENT_SEP, FRAGMENT_SLOT, FRAGMENT_TYPE, walkBlocks, type Block } from "./schema/blocks";
 export { fixedOf } from "./content/fixed";
+export { codePage } from "./schema/code-pages";
 export { diffEntry, type Change, type ChangeValue, type FieldChange, type WordPart } from "./content/diff";
 export { expandFragments, fragmentIdOf, fragmentRoots, isUnset, overrideFor, overridesOf, styleParamField, withOverrides, STYLE_PARAM, STYLE_PARAM_PROPERTIES, type FragmentOverrides, type FragmentParam, type ResolvedContent, type ResolvedFragment } from "./content/fragments";
 export { applyOp, cloneBlock, createBlock, emptyValue, findBlock, initialValues, locate, type EditableDoc, type Op, type Position, type PropPath } from "./content/ops";

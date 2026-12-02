@@ -112,6 +112,8 @@ export const schemeScript = (attribute: string, schemes = "light dark") =>
 })();`;
 
 const defaultMeta = (result: PageResult<unknown>): PageHead => {
+  const head = result.page?.head;
+  if (head) return { title: head.title, description: head.description, ...(head.noindex ? { robots: "noindex" } : {}) };
   const fields = (result.page?.fields ?? {}) as { title?: string; seoTitle?: string; seoDescription?: string };
   return { title: fields.seoTitle || fields.title || "Not found", description: fields.seoDescription };
 };

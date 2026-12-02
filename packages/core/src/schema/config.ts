@@ -1,4 +1,5 @@
 import { FRAGMENT, type Block } from "./blocks";
+import type { CodePageDef } from "./code-pages";
 import { type ComponentDef, type SlotMap } from "./component";
 import { ASSET_TYPE, assetSelect, f, fieldsOf, isCountSelect, isRef, itemOf, type AnyField, type BlocksField, type Field, type FieldMap, type LooseSelect, type RefShape } from "./fields";
 import { type ResolvedStyleRules, type StyleRules } from "../style/sections";
@@ -149,6 +150,8 @@ export interface CmsPlugin<Impl = unknown, EditorExtensions = unknown> {
 export interface CmsConfigInput<Impl> {
   types?: readonly TypeDef[];
   pages?: readonly PageTypeDef[];
+  /** Pages that are only code (ROUTE-1): `codePage("search", { address: "/search", … })`. */
+  codePages?: readonly CodePageDef[];
   components?: readonly ComponentDef<string, FieldMap, SlotMap, Impl>[];
   plugins?: readonly (CmsPlugin<Impl> | (() => CmsPlugin<Impl>))[];
   hooks?: Readonly<Record<string, TypeHooks>>;
@@ -248,8 +251,8 @@ export const regionOfFragment = (config: Pick<CmsConfig, "regions">, id: string)
 export const regionInstance = (region: RegionDef): Block => ({ id: region.fragment, type: FRAGMENT, props: { fragment: region.fragment } });
 
 /** The regions drawn around a page of a type (LAYOUT-4): the type's own list, or every region. Without a type, every region. */
-export function regionsOf(config: Pick<CmsConfig, "regions" | "pages">, type?: string): RegionDef[] {
-  const named = type === undefined ? undefined : config.pages.get(type)?.regions;
+export function regionsOf(config: Pick<CmsConfig, "regions" | "pages"> & Partial<Pick<CmsConfig, "codePages">>, type?: string): RegionDef[] {
+  const named = type === undefined ? undefined : (config.pages.get(type)?.regions ?? config.codePages?.get(type)?.regions);
   return [...config.regions.values()].filter((each) => named === undefined || named.includes(each.name));
 }
 
@@ -419,6 +422,8 @@ export interface CmsConfig<Impl = unknown> {
   /** Every content type, page types and the built-in asset type included. */
   readonly types: ReadonlyMap<string, TypeDef>;
   readonly pages: ReadonlyMap<string, PageTypeDef>;
+  /** Pages declared in code (ROUTE-1): no entry, no page type, nowhere in the editor. */
+  readonly codePages: ReadonlyMap<string, CodePageDef>;
   readonly components: ReadonlyMap<string, ComponentDef<string, FieldMap, SlotMap, Impl>>;
   readonly maxDepth: number;
   readonly removedComponents: Readonly<Record<string, "remove" | ((block: Block) => Block)>>;

@@ -8,6 +8,15 @@ interface Post {
   tags?: string[];
   author?: { name: string };
 }
+interface Listed {
+  title: string;
+  slug: string;
+  publishedOn?: string;
+  author?: { name: string };
+}
+interface List<T> {
+  items: T[];
+}
 interface Product {
   name: string;
   price: number;
@@ -19,7 +28,19 @@ interface Product {
  * The body of a page: what its type shows from its own fields, then its blocks.
  * Production and the editor preview both render pages through this component.
  */
-export default function PageView(props: { type: string; fields: Record<string, unknown>; children: JSX.Element }) {
+export default function PageView(props: { type: string; fields: Record<string, unknown>; queries?: Record<string, unknown>; children: JSX.Element }) {
+  const posts = () => (props.queries?.posts as List<Listed> | undefined)?.items ?? [];
+  const list = () => (
+    <ul class="post-list">
+      <For each={posts()}>
+        {(post) => (
+          <li>
+            <a href={`/blog/${post.slug}`}>{post.title}</a> {post.publishedOn}
+          </li>
+        )}
+      </For>
+    </ul>
+  );
   return (
     <>
       <Switch>
@@ -43,6 +64,21 @@ export default function PageView(props: { type: string; fields: Record<string, u
               </p>
               <p>{product().description}</p>
             </article>
+          )}
+        </Match>
+        <Match when={props.type === "archive"}>
+          <section>
+            <h1>Archive</h1>
+            {list()}
+          </section>
+        </Match>
+        <Match when={props.type === "authorPage" && (props.queries?.author as List<{ name: string; bio?: string }> | undefined)?.items[0]}>
+          {(found) => (
+            <section>
+              <h1>{found().name}</h1>
+              <p>{found().bio}</p>
+              {list()}
+            </section>
           )}
         </Match>
       </Switch>
