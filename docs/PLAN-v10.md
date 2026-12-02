@@ -222,24 +222,9 @@ Drafted 2026-12-02. Kept here, and not yet in `REQUIREMENTS-v10.md`, because the
 
 Moved into `REQUIREMENTS-v10.md` section 3.12 (v10.7) when M63 was built: ASIDE-1, ASIDE-2, NOTES-2, FRAME-1, BAR-3, TILE-1, FILL-2.
 
-### 8.2 M64: the site against live: charts and what a route draws (LOAD, TOP)
+### 8.2 M64: the site against live
 
-From issue 47. The owner: "I think we should better match what the live site does, which i believe includes a skeleton element (possibly with a set aspect ratio) while the chart loads instead of this fallback image situation". Analysis first, written in PROGRESS before the build.
-
-- **LOAD-1 (MUST): while a chart loads, its box shows a skeleton at the height the content gives,** or live's default heights where it gives none (400, 400 and 575 px), and the download image is not drawn in its place. Nothing moves when the chart arrives. For every kind of chart the site draws in a frame (Flourish, Datawrapper), from one place. This replaces the image's part in v7's CHART-3.
-- **LOAD-2 (MUST): why charts are left undrawn is found and fixed.** The analysis counts, over the fidelity quick run's pages, on the site and in the editor's preview, how many charts do not draw within the wait, and names each cause (the wait too short for a page with many charts, a chart started while hidden, an error from Flourish, the preview). A chart that would draw on the live site draws here.
-- **LOAD-3 (MUST): a chart that cannot be drawn says so, once.** Agreed by the owner ("both defaults sound good", 2026-12-02): the box keeps its height and shows one plain line ("This chart couldn't be loaded.") with a way to try again; the download image is not shown, so no title is there twice. The analysis says what live leaves on screen in the same case.
-- **LOAD-4 (MUST): a reader without scripts still gets the chart's content.** Agreed by the owner with LOAD-3: the download image, and with no image the data table, inside `noscript`, so a reader with scripts never sees them. A search engine reads the same.
-- **LOAD-5 (MUST): it is the same in the editor's preview** (SAME): the skeleton, then the chart; and the fidelity quick run's chart rows do not fall.
-- **LOAD-6 (MUST): the page editor's preview draws a live chart as the page does.** Found at the look at M63's end (2026-12-02): on the trade-with-Asia article the site draws 4 of 4 live charts and the preview draws none. The preview is drawn in the browser, and the key the server puts in the page's markup for each chart never reaches it, so each box keeps its download image. With LOAD-1 that image goes, and the preview would show a skeleton that never fills. The key reaches the preview from the server at the time the page is read, as it reaches the page's markup; it is still read from the environment only, never stored with content, never written to a log, a test or a recording. This also meets what ASIDE-1 left: the aside's chart in the preview is the small form. A live chart's data in words (SAME-3's last two pages) comes with it.
-- **LOAD-7 (MUST): the comparison of the preview with the page counts charts.** SAME-3 compares text, images and fallback marks, so it passed while no live chart drew in the preview. It also compares, per page, the charts drawn, the charts left on a skeleton and the charts that failed, in `verify` with the stand-in template and once on the real content at the milestone's end.
-
-Also in M64, from issue 48 (the owner: "this page is completely missing a large banner that exists on the live site `/debate`"):
-
-- **TOP-1 (MUST): a basic page draws its video banner from its own fields, as live's route does.** When the page's content format is the video detail page or it has a video address (and for the nested `videoBanner` field, if the export uses it), the banner is drawn above the blocks from the page's title, description, video, thumbnail, byline, episode number, trail and jump link. 12 of the 100 basic pages are missing it today. It is the same `VideoBanner` a block draws, and the page's hidden heading is not drawn beside it.
-- **TOP-2 (MUST): every live route is gone through once for what it draws from a page's fields outside its blocks.** For each page type, the analysis lists what live's route puts above, around and below the blocks (a banner, a trail, a byline, a date, sources, a related list, structured data), and whether ours draws it; each one missing is built here where small, and otherwise listed for the owner with its count of pages. Read from the reference app only.
-- **TOP-3 (MUST): the fidelity sample covers what a route draws, not only components.** It gains a page for each content format and each part TOP-2 finds, so a missing one shows as a fallen score. `/debate` is one of them. Each new page is asked of usafacts.org once and kept, as the rule is; the owner (2026-12-02): "yep fine to ask the live site for a few more pages". A few pages, one for each format or part, not a crawl.
-- It holds in the editor's preview (SAME), where the banner's fields are edited in the Page tab.
+Moved into `REQUIREMENTS-v10.md` section 3.13 (v10.8) when M63 closed: LOAD-1 to LOAD-7, TOP-1 to TOP-4.
 
 ### 8.3 M65: pages that are only code (ROUTE)
 
