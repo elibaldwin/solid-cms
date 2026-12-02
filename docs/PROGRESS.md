@@ -33,6 +33,8 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Next step
 
+**v10's M59 (2026-12-02): filters and the entry picker, done** (COND-1 to COND-5, CHOOSE-1 to CHOOSE-4; under Open). No migration. Waiting on the spec's owner: `verify`, then the look at M59. M60 starts when the owner says.
+
 **v10's M58 (2026-12-02): one list page, done** (TABLE-1 to TABLE-9, SEL-1 to SEL-4, TYPES-1 to TYPES-3; under Open), with migration 0027 applied to cms_usafacts; :4600 needs a restart on it. CHANGED-6 is done too. Waiting on the spec's owner: `verify`, then the look at M58. M59 starts when the owner says.
 
 **v10's M57 (2026-12-02): one meaning of "changed", history, and a page's two screens, done** (CHANGED-1 to CHANGED-5, HIST-1, HIST-2, ABOUT-1 to ABOUT-5; under Open), with migration 0025 applied to cms_usafacts.
@@ -310,7 +312,17 @@ v10 (docs/REQUIREMENTS-v10.md), written 2026-12-01 from the owner's review of th
   - CHOOSE-2: `chooseEntries` searches the type chosen on the server, paged; every allowed type only once "All types" is chosen.
   - CHOOSE-4: a type's `summary: { label, detail }` names its entries everywhere a summary is shown; markup is never shown as text. usafacts' answer pages: title, then address. A data list's first column is the naming field (Datasets: Name, not Pyrite ID).
   - The navigation's screens and types under no heading sit under a rule, apart from Pages.
+  - Readings. Before: M58's after-readings stand. After, from 10827e4: the quick full run (123 of 123, 341 s) has All as before at both widths (1280: 99.9 / 97 / 99.2 / 95.2 / 99.3; 390: 99.9 / 97.2 / 99.3 / 95). AUTHOR-2 at the median of five, one after another, 580 ms (566 to 874), against 604 (574 to 885), with 39 outline rows, on a measure copy made with pg_dump.
+  - CHOOSE-2, on the same build and a measure copy (`measure-lists.ts`, "the entry picker on the answer pages"), the server's answer at the median of five after a warm-up, 25 rows: the answer pages opened (36,148 of them) 9 ms; searched for a word ("income", 3,241) 51 ms; for an address ("/answers/how-many", 14,321) 30 ms; page 10 8 ms; every page type searched for the word (3,254) 9 ms. Before, the inline picker asked for 50 of every allowed type by id on each keystroke.
   - Tests: filters.spec.ts (FILTER-5 rewritten for COND-1 to COND-5), field-editors.spec.ts (CHOOSE-1 to CHOOSE-4, replacing INPUT-5's), core's summary.test.ts, host's editor-api.test.ts and regions.test.ts (the picker's search, and LAYOUT-1 on the server). The specs choose entries with `chooseEntries` from @cms/e2e.
+- **For the owner (M59).** Each is a default that can be undone:
+  - The picker's dialog is 1120 px wide (`--cms-dialog-xl`) and the window's height less a margin, so 25 rows show with the pager below. *Undo:* the token, or the `xl` rule in overlays.css.
+  - A field that allows one type shows no type control. Where it allows several, the control offers each type, then "All types". It starts on the first type, and only "All types" searches them together.
+  - A chosen entry shows its name, then its type and second line ("Landing page · /about") from CHOOSE-4, with Open beside it (a link to its editor or About screen), and move and remove where several are chosen. The button is "Choose…", or "Change…" for one already chosen.
+  - A condition at rest is a row of its controls: "Where" (then "and" or "or"), the column, the comparison (plain text when there is only one), the value, and ×. There is no summary chip. A row without a value shows but doesn't filter until it has one.
+  - RefCards is removed entirely, with no card view (CHOOSE-3), so M60's BARE-2 has two frames to unify, not three.
+  - The picker's page size is its own preference (`list.size.$picker`), 25 at first, with the same four sizes as the lists.
+  - Layout, Assets, Scheduled, Redirects and Fragments sit under a hairline rule, apart from the Pages section above them.
 - BP-1, BP-2, BP-3, BP-4, CSS-1, PARAM-1, PARAM-2, PARAM-3, BARE-1, BARE-2: M60 (v10), the style tab and fragment basics. Not started.
 - PROTO-1, PROTO-2, PROTO-3: M61 (v10), fragment prototypes for the owner's look. Not started.
 

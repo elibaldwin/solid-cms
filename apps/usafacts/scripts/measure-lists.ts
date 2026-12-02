@@ -34,3 +34,30 @@ test("the lists on the full import", async ({ page }) => {
   result.answersFiltered = await time({ type: "answer-page", page: 1, pageSize: 10, filter: { match: "all", items: [{ column: "$status", op: "anyOf", value: ["published"] }, { column: "title", op: "contains", value: "income" }] } });
   console.log(JSON.stringify(result, null, 2));
 });
+
+// CHOOSE-2: the entry picker on the answer pages, as a field asks: 25 rows of the one type, then searched by a word,
+// by an address, a later page, and every type of a field that allows several. The median of five after a warm-up.
+test("the entry picker on the answer pages", async ({ page }) => {
+  await page.request.post("/admin/login", { form: { username: "admin", password: "admin" } });
+  const time = async (query: Record<string, unknown>) => {
+    const times: number[] = [];
+    let total = 0;
+    for (let run = 0; run < 6; run++) {
+      const at = performance.now();
+      const response = await page.request.post("/admin/api/chooseEntries", { headers: { "x-cms-editor": "1" }, data: { args: [query] } });
+      if (!response.ok()) throw new Error(`chooseEntries: ${response.status()} ${await response.text()}`);
+      total = ((await response.json()) as { value: { total: number } }).value.total;
+      if (run > 0) times.push(Math.round(performance.now() - at));
+    }
+    return { ms: median(times), total };
+  };
+  const answers = { types: ["answer-page"], pageSize: 25 };
+  const result: Record<string, unknown> = {
+    opened: await time({ ...answers, page: 1 }),
+    word: await time({ ...answers, page: 1, search: "income" }),
+    address: await time({ ...answers, page: 1, search: "/answers/how-many" }),
+    page10: await time({ ...answers, page: 10 }),
+    allPageTypes: await time({ types: ["answer-page", "article-page", "basic-page", "explanser-page", "guide-page"], pageSize: 25, page: 1, search: "income" }),
+  };
+  console.log(JSON.stringify(result, null, 2));
+});
