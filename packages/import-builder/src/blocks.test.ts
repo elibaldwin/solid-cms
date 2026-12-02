@@ -310,3 +310,31 @@ test("AUDIT-1: the audit reads from the database the blocks of each component an
   expect(facts.blocks["Missing component"]).toBeUndefined();
   expect(Object.keys(facts.values["Station card.layout"] ?? {})).toEqual(["wide"]);
 });
+
+test("issue 58: a wrapper the config unwraps is replaced by the blocks it held, whatever its options; an empty one goes; each is said", () => {
+  const def = (name: string, props: FieldMap, slots = {}): ComponentDef => ({ name, mode: "static", props, slots, impl: null });
+  const config = defineConfig({ components: [def("Box", {}, { children: {} }), def("RichText", { body: f.richText() })] });
+  const said: string[] = [];
+  const notes = { add: (key: string) => said.push(key) } as unknown as BlockContext["notes"];
+  const mapping = { components: { "": "Box", Text: "RichText" }, renamed: {} } as unknown as BlockContext["mapping"];
+  const transform = { config, mapping, available: () => true, exists: () => true, assets: new Set(), palette: new Map(), dangling: "null", inlineAssets: false, notes } as unknown as TransformContext;
+  const ctx: BlockContext = { config, mapping, convert: makeConverter(transform, newScope("page", "page")), notes, palette: new Map(), symbol: () => undefined, richText: (html) => html, at: "page", entry: "page", unwrap: { Wrapper: "the site no longer draws it" } };
+  const element = (id: string, more: Record<string, unknown>) => ({ "@type": "@builder.io/sdk:Element", id, ...more });
+  const text = (id: string, words: string) => element(id, { component: { name: "Text", options: { text: `<h2>${words}</h2>` } } });
+  const blocks = blocksOf(
+    [
+      text("before", "Before"),
+      element("old", { component: { name: "Wrapper", options: { showWithBrandRefresh: false } }, responsiveStyles: { large: { paddingTop: "8px" } }, children: [element("spacer", {}), text("heading", "Which places have the most?")] }),
+      element("empty", { component: { name: "Wrapper", options: { showWithBrandRefresh: false } } }),
+      element("box", { children: [element("inner", { component: { name: "Wrapper", options: { showWithBrandRefresh: true } }, children: [text("nested", "Nested")] })] }),
+    ],
+    ctx,
+  );
+  expect(blocks.map((block) => block.id)).toEqual(["before", "spacer", "heading", "box"]);
+  expect(blocks[2]!.props.body).toBe("<h2>Which places have the most?</h2>");
+  expect(blocks[3]!.slots!.children!.map((block) => block.id)).toEqual(["nested"]);
+  expect(said.filter((key) => key === "unwrapped.Wrapper")).toHaveLength(2);
+  expect(said).toContain("unwrapped.empty.Wrapper");
+  expect(said).toContain("unwrapped.styles.Wrapper");
+  expect(said.some((key) => key.startsWith("block.unmapped") || key.startsWith("component.gone"))).toBe(false);
+});

@@ -96,6 +96,11 @@ export interface ImportConfig {
    */
   fill?: Readonly<Record<string, Fill>>;
   /**
+   * Components whose blocks the load replaces with the blocks they hold, by Builder's name, each with why: a wrapper the
+   * site no longer draws as one. One that holds nothing is left out. Each is counted in the report, whatever its options.
+   */
+  unwrap?: Readonly<Record<string, string>>;
+  /**
    * MODEL-2: models no type is made for, by name, each with the reason the report gives. An export that holds an entry
    * of one stops the load and says which (MODEL-3): nothing is dropped unseen.
    */

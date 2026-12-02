@@ -71,7 +71,7 @@ export const fidelitySample: readonly SamplePage[] = [
   { type: "answer-page", path: "/answers/what-is-the-income-of-a-us-household/county/petersburg-city-va", note: "for GeoPickerCard, UpdatedDate" },
   { type: "basic-page", path: "/research-and-initiatives/fde", note: "for Featurette" },
   { type: "answer-page", path: "/answers/inflation-calculator", note: "for Interactive Inflation Calculator" },
-  { type: "answer-page", path: "/answers/what-is-the-unemployment-rate/territory/puerto-rico", note: "for BrandRefreshWrapper" },
+  { type: "answer-page", path: "/answers/what-is-the-unemployment-rate/territory/puerto-rico", note: "for the heading the import lifts out of a BrandRefreshWrapper (issue 58)" },
   { type: "article-page", path: "/articles/how-much-does-the-government-spend-on-medicare", note: "for Missing symbol" },
   { type: "basic-page", path: "/ca", note: "for ManualRelatedCards" },
   { type: "basic-page", path: "/me", note: "for ManualRelatedCards" },

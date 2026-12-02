@@ -29,6 +29,8 @@ export interface BlockContext {
   entry: string;
   /** The anchors given so far in this entry. */
   anchors?: Set<string>;
+  /** Components replaced by the blocks they hold, by Builder's name, with why (ImportConfig's unwrap). */
+  unwrap?: Readonly<Record<string, string>>;
 }
 
 const ANCHOR = /^[A-Za-z][\w-]*$/;
@@ -111,7 +113,21 @@ export function stateKey(expression: string): string | undefined {
 
 /** MAP-2: Builder's elements as blocks, ids kept. The tracking pixel goes. */
 export function blocksOf(elements: readonly unknown[], ctx: BlockContext): Block[] {
-  return elements.map((element) => blockOf(element, ctx)).filter((block): block is Block => block !== undefined);
+  return elements.flatMap((element) => {
+    const name = isElement(element) ? element.component?.name : undefined;
+    const why = name ? ctx.unwrap?.[name] : undefined;
+    if (!isElement(element) || !name || why === undefined) {
+      const block = blockOf(element, ctx);
+      return block ? [block] : [];
+    }
+    const id = blockId(element);
+    const inside = blocksOf(element.children ?? [], ctx);
+    const where: NoteAt = { entry: ctx.entry, path: id };
+    if (inside.length === 0) ctx.notes.add(`unwrapped.empty.${name}`, "folded", `${name} blocks that held nothing, left out: ${why}`, `${ctx.at} ${id}`, where);
+    else ctx.notes.add(`unwrapped.${name}`, "folded", `${name} blocks, replaced by the blocks they held: ${why}`, `${ctx.at} ${id}`, where);
+    if (element.responsiveStyles && Object.keys(element.responsiveStyles).length > 0) ctx.notes.add(`unwrapped.styles.${name}`, "lossy", `${name} blocks' own styles, dropped with them`, `${ctx.at} ${id}`, where);
+    return inside;
+  });
 }
 
 function blockOf(given: unknown, ctx: BlockContext): Block | undefined {

@@ -64,6 +64,8 @@ export interface LoadOptions {
   renamedValues?: TransformContext["renamedValues"];
   /** DUR-1: what blocks leave empty, filled by the app (ImportConfig's fill). */
   fill?: TransformContext["fill"];
+  /** Components replaced by the blocks they hold (ImportConfig's unwrap). */
+  unwrap?: import("./config").ImportConfig["unwrap"];
   /** MODEL-2, MODEL-3: models left out by name, with why (ImportConfig's leaveOut). */
   leaveOut?: import("./config").ImportConfig["leaveOut"];
   /** MODEL-6: models whose entries are discarded, with why (ImportConfig's discard). */
@@ -448,6 +450,7 @@ export async function load(source: ExportSource, options: LoadOptions): Promise<
     at: scope.entry,
     entry: scope.entry,
     anchors: (scope.anchors ??= new Set()),
+    ...(options.unwrap ? { unwrap: options.unwrap } : {}),
   });
   context.richText = (html, field, at) => richText(newScope(at.entry, at.model), notes, at.path)(html, field);
   context.blocks = (elements, scope) => blocksOf(elements, blockContext(scope, notes));

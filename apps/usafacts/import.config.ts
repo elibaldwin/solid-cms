@@ -96,6 +96,8 @@ export default {
     "guide-page": seoFold({ title: ["browserTitle"] }),
     "tag-index-page": seoFold(),
   },
+  // Issue 58: live no longer registers it, so Builder draws the blocks inside whatever its flags say.
+  unwrap: { BrandRefreshWrapper: "live no longer registers the wrapper, so it draws the blocks inside whatever the wrapper's flags say" },
   fill: {
     FeaturedVideo: fillLength("youtubeUrlOrId", "duration"),
     VideoBanner: fillLength("videoUrl", "videoDuration"),
