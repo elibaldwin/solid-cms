@@ -136,6 +136,8 @@ export function EntryList(props: { type?: string }) {
   // The view is the address's (URL-1): Back and Forward move between views, and a copied address opens the same one.
   const read = createMemo(() => readView(env.router.search(), columns(), sortable));
   const view = () => read().view;
+  // What is typed in the search box, ahead of the address it is written to.
+  const [searchDraft, setSearchDraft] = createSignal(() => view().search);
   // What a click or a keystroke changes is the address as it is now: while a list loads, the memo above still has the
   // view the screen shows, and a change made from that would undo one not yet drawn.
   const latest = () => readView(location.search, columns(), sortable).view;
@@ -471,8 +473,11 @@ export function EntryList(props: { type?: string }) {
               aria-label={`Search ${listName().toLowerCase()}`}
               placeholder={pages() ? "Search by title or address" : "Search"}
               leading={<Icon icon={Search} size="sm" />}
-              value={view().search}
-              onInput={(event) => show({ ...latest(), page: 1, search: event.currentTarget.value }, { typing: true })}
+              value={searchDraft()}
+              onInput={(event) => {
+                setSearchDraft(event.currentTarget.value);
+                show({ ...latest(), page: 1, search: event.currentTarget.value }, { typing: true });
+              }}
               onBlur={() => void (typing = false)}
             />
             <Show when={typeColumn()}>
