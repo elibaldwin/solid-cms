@@ -452,3 +452,24 @@ So, over the grid:
 
 Agreed by the owner ("sounds good", 2026-12-02), as put to them: 200 is offered the same way (the owner named three sizes; the list has four); what is remembered is the list size a choice stands for (25, 50, 100 or 200), so the choice carries over to the list layout and to another window width, where it shows as that width's nearest whole rows; and two list sizes that come to the same count at very many columns are offered once.
 
+## 42. Cards still show the fallback mark in many places
+
+Where: a list of pages with pictures (here a tag index list's `span.uf-page-item-media` in the page editor's preview). Screenshot: `42-index-list-fallback-thumbnails.png`.
+
+> in a lot of places i'm still just seeing the fallback thumbnails. how many pages aren't able to render thumbnail images from a banner or share image, and why?
+
+Looked into on 2026-12-02 (the database, the running admin and the code; nothing changed). Three separate causes, the first by far the largest:
+
+- **42a. In the editor's preview no card draws its picture at all.** Measured: the amendments tag index draws 20 of 20 pictures on the site and 20 of 20 marks in the editor's preview; an article's Keep exploring draws 4 of 4 on the site and 4 marks in the preview. The pages have their images (the Sixth Amendment explainer has both a card image and a banner icon). The cause is in core: an image, link or rich text field of a row a query returns comes from the database wrapped with its references (`{ $rich, type, field, refs }`). The published page's reading opens every wrapper after its queries are put in (`unwrapRich` in `fetch/page.ts`, on the page's data, its fragments and its own queries). The editor's reading (`resolveContent`, same file) opens the references first and adds the query rows after, so its rows stay wrapped, and a component that reads `image.url` or `image.asset.url` finds neither. So this is every wrapped field of every query row in the preview, not only thumbnails. It predates M62: issue 38 was most likely seen here, and M62's THUMB-1 fixed a different, real cause (below) while the look at M62's end checked the site and not the preview.
+- **42b. Only some lists ask for the stand-ins.** THUMB-1's order (card image, banner icon, share image) is read by every card, but only the two related lists and one page query ask the database for the banner and the share image (`components.ts` 2600 and 2913, `pages.ts` 321). The tag index list (`pages.ts` 656) and the article lists, featured lists and guide lists (`components.ts` 2831, 2854, 2977, 2986, 3080) ask for the card image alone, so there a page without one draws the mark on the site too. 9,631 published pages depend on the banner icon (below).
+- **42c. 150 published pages have nothing to show.** Counted over the published answer, article, explainer and basic pages (37,243):
+
+  | Type | Pages | Card image | Banner icon only | Share image only | None |
+  | --- | --- | --- | --- | --- | --- |
+  | Answer | 36,148 | 26,518 | 9,630 | 0 | 0 |
+  | Article | 682 | 676 | 0 | 0 | 6 |
+  | Explainer | 313 | 198 | 1 | 0 | 114 |
+  | Basic | 100 | 62 | 0 | 8 | 30 |
+
+  The 114 explainers are two generated families with no card image, banner icon or share image stored: 58 agency pages (`/explainers/what-does-the-us-government-do/agency/…`) and 56 visa pages (`/explainers/what-is-a-visa/visa-category/…`). The 30 basic pages are the home page, topic hubs, search, sign-up and legal pages; the 6 articles are older ones. Not checked: whether Builder holds an image for any of the 150 that the import didn't bring, and what the live site draws for the two explainer families.
+
