@@ -595,3 +595,13 @@ Decided by the owner (2026-12-02), on what making an entry by hand should do:
 
 So the Pyrite ids are "set once": given when the entry is made, fixed after. A value the system generates (a category's filter slugs) keeps the stronger marking, never a person's. The requirements in the plan are rewritten to this (LOCK-1 to LOCK-3).
 
+## 52. On an entry's form the heading scrolls away while the actions stay
+
+Where: a structured type's entry (here a Question, "Edit question"). Scrolled a little, the back link and the heading are gone while the status and the actions (Delete, Discard draft, Unpublish, Save draft, Schedule, Publish) stay at the top over the fields. Screenshot: `52-entry-form-header-scrolls.webp`, the owner's box around the bar.
+
+> the scrolling on the details page for a data model is awkward - the heading "edit question" and the back button scroll up and out of view while the buttons/controls stay visible. i think the whole thing should be sticky
+
+The cause, read from the styles: only the row of actions sticks (`.cms-form-actions`, `position: sticky` in `editor.css`, drawn by `EntryForm.tsx` and the asset's details); the back link and heading above it are ordinary content and scroll with the fields. Also in the screenshot: at this width the actions wrap and "Publish", the main one, sits alone on a second row.
+
+This is the list page's rule again (FILL-1, issue 40) for a form: the page's head stays, and what is under it scrolls.
+
