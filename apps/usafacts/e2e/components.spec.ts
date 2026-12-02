@@ -94,4 +94,31 @@ test.describe("in the editor", () => {
     await frame.getByText("See all (3)").click();
     await expect(most.getByRole("row", { name: /Shell Isle/ })).toBeVisible();
   });
+
+  test("NOTES-2: with the caret at the end of a noted phrase, it is drawn between the last letter and the note's icon", async ({ page }, testInfo) => {
+    execFileSync("bun", ["e2e/components-fixture.ts", e2eDatabase("usafacts", testInfo.project.name)], { cwd: process.cwd(), stdio: "pipe" });
+    const frame = await openEditor(page, `c${"7".padStart(31, "0")}`, { fresh: true });
+    await frame.getByText("The fish rest on the").click();
+    const editor = frame.locator("[contenteditable=true]");
+    await expect(editor).toHaveCount(1);
+    const icon = (await frame.locator(".cms-annotation-open").boundingBox())!;
+    // Where the caret is drawn, against the icon's left edge, which is where the noted words end.
+    const caret = () =>
+      editor.evaluate((root) => {
+        const range = getSelection()!.getRangeAt(0);
+        const at = range.getClientRects()[0] ?? range.getBoundingClientRect();
+        return Math.abs(Math.round(at.x - root.querySelector(".cms-annotation-open")!.getBoundingClientRect().left));
+      });
+    // Placed by a click just past the icon, by the arrow keys, and by the editor after a letter is taken out.
+    await page.mouse.click(icon.x + icon.width + 1, icon.y + icon.height / 2);
+    await expect.poll(caret).toBe(0);
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(caret).toBe(0);
+    await page.keyboard.type("s");
+    await expect(editor).toHaveText("The fish rest on the reef shelfs at night");
+    await page.keyboard.press("Backspace");
+    await expect(editor).toHaveText("The fish rest on the reef shelf at night");
+    await expect.poll(caret).toBe(0);
+  });
 });

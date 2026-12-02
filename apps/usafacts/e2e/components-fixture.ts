@@ -68,4 +68,13 @@ await put("answer-page", 6, {
     { id: "group", type: "Group", props: {}, slots: { children: [{ id: "line", type: "Divider", props: { color: "Hairline on grey" } }] } },
   ],
 });
+// NOTES-2: a note on the words that end a paragraph, and on words inside one.
+await put("answer-page", 7, {
+  title: "Where do the fish rest?",
+  path: "/answers/reef/rest",
+  question: id(2),
+  category: id(1),
+  geoLocation: id(3),
+  blocks: [{ id: "noted", type: "RichText", props: { body: text("The fish rest on the reef shelf at night"), annotations: [{ target: "reef shelf", content: text("A ledge of coral.") }] } }],
+});
 await db.close();

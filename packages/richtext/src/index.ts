@@ -37,7 +37,7 @@ export function placeNotes(doc: DocNode, notes: readonly RichNote[]): Decoration
     });
     if (!found) continue;
     taken.push(found);
-    decorations.push(Decoration.inline(found[0], found[1], { class: "cms-annotation-text" }), Decoration.widget(found[1], note.mark, { side: -1, ignoreSelection: true, key: `note-${index}` }));
+    decorations.push(Decoration.inline(found[0], found[1], { class: "cms-annotation-text" }), Decoration.widget(found[1], note.mark, { side: 1, ignoreSelection: true, key: `note-${index}` }));
   }
   return DecorationSet.create(doc, decorations);
 }
