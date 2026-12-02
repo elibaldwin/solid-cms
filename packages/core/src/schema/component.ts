@@ -55,6 +55,12 @@ export interface ComponentDef<
   readonly label?: string;
   /** The heading it is listed under in the editor's Insert panel. */
   readonly group?: string;
+  /**
+   * Whether the editor offers it to add (OFFER-1): `false` keeps it out of Insert and the command palette, a list names
+   * the page types (and "fragment") it is offered in. A block of it already in content is drawn and edited as any other.
+   * Offered everywhere when left out.
+   */
+  readonly offer?: boolean | readonly string[];
   /** An icon for the outline and the Insert panel: SVG child elements, as the `lucide` package exports them. */
   readonly icon?: IconData;
   /** The style editor's sections that make sense for this component. Leave out for all of them. */

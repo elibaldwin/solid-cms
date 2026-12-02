@@ -31,6 +31,8 @@ export interface TransformContext {
   fold?: import("./config").ImportConfig["fold"];
   /** DUR-1: what blocks leave empty, filled by the app (ImportConfig's fill). */
   fill?: import("./config").ImportConfig["fill"];
+  /** AUDIT-3: renamed choices (ImportConfig's renamedValues). */
+  renamedValues?: import("./config").ImportConfig["renamedValues"];
   /** LINK-1: the site's own hosts, whose links become the site's paths, or links to their entries. */
   site?: SiteLinks;
   config: CmsConfig;
@@ -163,6 +165,12 @@ export function makeConverter(ctx: TransformContext, scope: Scope) {
   const at = (path: string) => `${scope.entry} ${scope.model}.${path}`;
   const where = (path: string): NoteAt => ({ entry: scope.entry, path });
   const lose = (key: string, about: string, path: string) => ctx.notes.add(key, "lossy", about, at(path), where(path));
+  const renamed = (value: string, choices: readonly string[], path: string) => {
+    const next = ctx.renamedValues?.[value];
+    if (next === undefined || choices.includes(value) || !choices.includes(next)) return value;
+    ctx.notes.add("value.renamed", "folded", "choices the site has renamed, stored by their new name", at(path), where(path));
+    return next;
+  };
 
   /** A link field's address: an internal link to its page's entry, or its path, where it is on the site's hosts (LINK-1). */
   const link = (address: string): unknown => {
@@ -242,7 +250,11 @@ export function makeConverter(ctx: TransformContext, scope: Scope) {
       case "select": {
         if (choicesFromOf(field)) return typeof raw === "string" && raw.trim() !== "" ? raw.trim() : undefined;
         const choices = (field as unknown as { choices: readonly string[] }).choices;
-        return choices.includes(String(raw)) ? String(raw) : void lose("value.not-a-choice", "values that aren't one of a select's choices, left out", path);
+        if (raw === null || raw === undefined || String(raw).trim() === "") return undefined;
+        const chosen = renamed(String(raw), choices, path);
+        // AUDIT-3: one not on the list is kept and said, never dropped.
+        if (!choices.includes(chosen)) ctx.notes.add("value.not-a-choice-kept", "legacy", "values that aren't one of a field's choices, kept: a save refuses the entry until the field offers them", at(path), where(path));
+        return chosen;
       }
       case "multiSelect": {
         // A list, one value, or several in one string ("tech-and-ai, gov-partners"), each once.
@@ -250,10 +262,11 @@ export function makeConverter(ctx: TransformContext, scope: Scope) {
         // Choices taken from other fields' entries change with them: what is stored is kept as it is (INPUT-1).
         if (choicesFromOf(field)) return list.length > 0 ? list : undefined;
         const choices = (field as unknown as { choices: readonly string[] }).choices;
-        const off = list.filter((each) => !choices.includes(each));
-        // One not on the list is kept and said, for someone to place; the editor marks it (INPUT-2).
-        if (off.length > 0) ctx.notes.add("value.not-a-choice-kept", "legacy", "values that aren't one of a multi-select's choices, kept and marked in the editor", at(path), where(path));
-        const kept = [...choices.filter((choice) => list.includes(choice)), ...off];
+        const named = [...new Set(list.map((each) => renamed(each, choices, path)))];
+        const off = named.filter((each) => !choices.includes(each));
+        // One not on the list is kept and said, for someone to add to the field's choices.
+        if (off.length > 0) ctx.notes.add("value.not-a-choice-kept", "legacy", "values that aren't one of a field's choices, kept: a save refuses the entry until the field offers them", at(path), where(path));
+        const kept = [...choices.filter((choice) => named.includes(choice)), ...off];
         return kept.length > 0 ? kept : undefined;
       }
       case "color": {

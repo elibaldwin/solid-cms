@@ -13,7 +13,7 @@ interface Guide {
   path?: string;
   cardImage?: unknown;
   thumbnail?: unknown;
-  highlightColorRefs?: ThemeColor[];
+  highlightColor?: ThemeColor;
   answerBlocks?: number;
 }
 
@@ -37,7 +37,7 @@ export default function LinkedGuideTile(props: {
   class?: string;
 }) {
   const guide = () => (isGuide(props.guideUrl) ? props.guideUrl : isGuide(props.guide) ? props.guide : undefined);
-  const scale = () => scaleOf(props.color?.["500"]) ?? scaleOf(guide()?.highlightColorRefs?.[0]?.["500"]) ?? "grey";
+  const scale = () => scaleOf(props.color?.["500"]) ?? scaleOf(guide()?.highlightColor?.["500"]) ?? "grey";
   // As live (guide-tile-scaffolding.tsx): a third, two thirds, and the whole row for anything else.
   const size = () => (props.size === "1/3" ? "single" : props.size === "2/3" ? "double" : "full");
   const image = () => assetOf(guide()?.cardImage) ?? assetOf(guide()?.thumbnail);

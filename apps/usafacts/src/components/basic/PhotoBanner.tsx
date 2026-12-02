@@ -12,24 +12,17 @@ interface Link {
   openInNewWindow?: boolean;
 }
 
-interface Legacy {
-  showJumpLink?: boolean;
-  jumpLinkText?: string;
-  jumpLinkAnchorId?: string;
-}
-
 /**
  * A photo across the page with a white card over it (HOME-1): the logo, the title, the description and its links,
  * centred, or to the left under a magenta stripe. A jump link goes to the section it names. The HTML snippet a banner
  * may carry (an embedded form) isn't run: stored code runs only from the hosts the site allows (QUIET-2).
  */
-export default function PhotoBanner(props: { title?: RichTextValue; description?: string; image?: ImageAsset; variant?: string; priorityLoading?: boolean; links?: Link[]; legacy?: unknown; id?: string; class?: string }) {
+export default function PhotoBanner(props: { title?: RichTextValue; description?: string; image?: ImageAsset; variant?: string; priorityLoading?: boolean; links?: Link[]; showJumpLink?: boolean; jumpLinkText?: string; jumpLinkAnchorId?: string; id?: string; class?: string }) {
   const stripe = () => props.variant === "stripe";
   const jump = () => {
-    const legacy = props.legacy as Legacy | undefined;
-    const text = legacy?.jumpLinkText?.trim();
-    const anchor = legacy?.jumpLinkAnchorId?.trim();
-    return legacy?.showJumpLink && text && anchor ? { text, anchor } : undefined;
+    const text = props.jumpLinkText?.trim();
+    const anchor = props.jumpLinkAnchorId?.trim();
+    return props.showJumpLink && text && anchor ? { text, anchor } : undefined;
   };
   const links = () => (props.links ?? []).filter((link) => link.linkText && link.linkUrl);
   return (

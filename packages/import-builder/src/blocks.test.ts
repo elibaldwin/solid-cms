@@ -9,6 +9,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { ASSETS, IDS, asset, writeFixtureExport } from "../fixtures/export";
 import { analyze } from "./analyze";
+import { readAuditFacts } from "./audit-db";
 import { blocksOf, stateKey, stylesOf, type BlockContext } from "./blocks";
 import { htmlToDoc } from "./richtext";
 import { firstPropOf, makeConverter, newScope, type TransformContext } from "./transform";
@@ -21,12 +22,13 @@ let app: string;
 let db: TestDb;
 let cms: Cms;
 let report: LoadReport;
+let config: CmsConfig;
 beforeAll(async () => {
   dir = await mkdtemp(join(tmpdir(), "import-builder-blocks-"));
   await writeFixtureExport(join(dir, "export"), { assets: join(dir, "assets") });
   const source = openExport(join(dir, "export"));
   // The picker's values are references here (MAP-7).
-  const generated = await generate(source, { fields: { "Answer link.answerPage": { field: f.ref("answer-page", { select: { title: true } }) } } });
+  const generated = await generate(source, { fields: { "Answer link.answerPage": { field: f.ref("answer-page", { select: { title: true } }) } }, keep: ["Chart wrapper.shareImage"] });
   app = join(import.meta.dir, "..", `.tmp-blocks-${process.pid}`);
   // The generated config imports the override from the app's import.config.ts.
   await mkdir(app, { recursive: true });
@@ -37,7 +39,7 @@ beforeAll(async () => {
   }
   await writeFile(join(app, "src/placeholder.ts"), "export const placeholder = (_label: string, _slots: readonly string[]) => () => null;\n");
   const module = (await import(join(app, "src/generated/config.ts"))) as Record<string, never>;
-  const config: CmsConfig = defineConfig({ components: module.components, types: module.types, pages: module.pages, tokens: module.tokens, richText: { highlightThemes: module.highlightThemes }, remoteHosts: module.remoteHosts });
+  config = defineConfig({ components: module.components, types: module.types, pages: module.pages, tokens: module.tokens, richText: { highlightThemes: module.highlightThemes }, remoteHosts: module.remoteHosts });
   db = await createTestDb();
   await syncSchema(db, config);
   cms = createCms({ config, db });
@@ -95,20 +97,19 @@ test("MAP-2 and MAP-4: elements become blocks with their ids, props, slots, elem
   expect(remote!.props).toEqual({ title: "Rain by month", image: { url: "https://charts.example.org/rain/hill.png" }, 20: 3 });
   expect(library!.props.image).toEqual({ asset: ASSETS.ok });
   expect((gone!.props.image as { url: string }).url).toContain(ASSETS.gone);
-  // FILES-3: a file's address in an option the inputs don't declare is its asset too where the file came; where it
-  // didn't, it stays the address and is counted with the files kept as addresses.
-  expect((library!.props.legacy as { shareImage: string }).shareImage).toMatch(new RegExp(`^/media/${ASSETS.ok}/`));
-  expect((gone!.props.legacy as { shareImage: string }).shareImage).toBe(asset(ASSETS.gone));
+  // FILES-3: a file's address in an option the inputs don't declare, kept by import.config.ts, is its asset too where
+  // the file came; where it didn't, it stays the address and is counted with the files kept as addresses.
+  expect(library!.props.shareImage as string).toMatch(new RegExp(`^/media/${ASSETS.ok}/`));
+  expect(gone!.props.shareImage).toBe(asset(ASSETS.gone));
   expect(report.issues["asset.kept-as-address"]?.samples?.some((sample: string) => sample.includes("shareImage"))).toBe(true);
   expect(box).toMatchObject({ type: "Box", anchor: "more", props: { element: "section" }, slots: { children: [{ type: "Spacer", props: { height: 8 } }] } });
 });
 
-test("TEST-5: a block's options its component's inputs don't declare are kept, raw, in its Legacy prop, empty ones left out, and counted", async () => {
+test("LEGACY-1: a block's options its component's inputs don't declare, and import.config.ts doesn't keep, are dropped and counted", async () => {
   const [spacer] = await blocksOfPage(IDS.answerValley);
   expect(spacer?.type).toBe("Spacer");
-  expect(spacer!.props).toEqual({ height: 4, legacyInput: true, legacy: { unit: "px" } });
-  expect(report.issues["option.legacy.Spacer"]).toMatchObject({ kind: "legacy", count: 1, samples: [expect.stringContaining(": unit")] });
-  expect(report.issues["option.dropped.Spacer"]).toBeUndefined();
+  expect(spacer!.props).toEqual({ height: 4, legacy: true });
+  expect(report.issues["option.dropped.Spacer"]).toMatchObject({ kind: "legacy", count: 1, samples: [expect.stringContaining(": unit")] });
   // A built-in left a placeholder, since the site has a component of its block's name, keeps Builder's inputs.
   const button = (await blocksOfPage(IDS.howTo)).find((block) => block.type === "Core:Button");
   expect(button?.props).toEqual({ text: "Get a gauge", openLinkInNewTab: true });
@@ -300,4 +301,12 @@ test("REL-1: a page field can come from the first block of a component on the pa
   ];
   expect(firstPropOf(blocks, "DataUpdateStatus", "dataUpdateStatusKey")).toBe("UPDATING_MONTHLY");
   expect(firstPropOf(blocks, "Callout", "title")).toBeUndefined();
+});
+
+test("AUDIT-1: the audit reads from the database the blocks of each component and the values of each choice field", async () => {
+  const facts = await readAuditFacts(db, config);
+  expect(facts.blocks["Station card"]).toBeGreaterThan(0);
+  expect(facts.blocks["Chart wrapper"]).toBeGreaterThan(0);
+  expect(facts.blocks["Missing component"]).toBeUndefined();
+  expect(Object.keys(facts.values["Station card.layout"] ?? {})).toEqual(["wide"]);
 });

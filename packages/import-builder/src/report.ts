@@ -28,6 +28,8 @@ export interface ImportReport {
   generate?: GenerateReport;
   /** What `load` wrote, the assets it added, and how the sampled entries compared with their source (IMP-4). */
   load?: import("./load").LoadReport;
+  /** The audit's count, when it ran after the phase (AUDIT-2). */
+  audit?: { differences: number; accepted: number; notAccepted: number; file: string };
 }
 
 /** The report that `analyze` leaves: the inventory, and what pass 1 can already tell won't come over exactly. */
@@ -63,7 +65,7 @@ export function addGenerateIssues(report: ImportReport): void {
   add("schema.showIf-dropped", "lossy", "fields whose showIf is code the generator can't read, shown always (overrides can supply one)", generated.showIf.dropped.map((each) => `${each.at} (${each.reason})`));
   add("schema.default-dropped", "lossy", "defaults that don't fit the field they ended up on", generated.defaultsDropped);
   add("schema.reference-untargeted", "unmapped", "reference fields with no target model, kept as JSON", generated.references.untargeted);
-  add("schema.legacy-dropped", "legacy", "undeclared keys too rare to keep as Legacy fields", Object.entries(generated.legacyDropped).flatMap(([model, keys]) => keys.map((name) => `${model}.${name}`)));
+  add("schema.undeclared-dropped", "legacy", "undeclared keys import.config.ts doesn't keep, dropped", Object.entries(generated.undeclared.dropped).flatMap(([owner, keys]) => keys.map((name) => `${owner}.${name}`)));
   add("schema.merged", "lossy", "fields declared more than once in one place, made one with every one's choices and no condition", generated.merged);
   add("schema.renamed", "lossy", "names that clashed with the CMS's own and were renamed (the mapping records each)", generated.renamed);
   add("schema.nested-blocks", "lossy", "blocks inside a list's items or an object, which have no place here and are left out", generated.nestedBlocks ?? []);
@@ -101,7 +103,7 @@ export function summarize(report: ImportReport): string {
           `- ${report.generate.pageTypes} page types and ${report.generate.types} types.`,
           `- ${report.generate.components.registered} registered components, ${report.generate.components.unregistered} used but not registered, and ${report.generate.components.builtInPlaceholders} built-ins as placeholders; built-ins as blocks: ${report.generate.components.builtInBlocks.join(", ")}.`,
           `- showIf: ${report.generate.showIf.translated} translated, ${report.generate.showIf.dropped.length} left out.`,
-          `- Legacy fields: ${Object.values(report.generate.legacy).flat().length} kept, ${Object.values(report.generate.legacyDropped).flat().length} dropped; ${Object.keys(report.generate.legacyOptions ?? {}).length} components keep the options their inputs don't declare in a Legacy prop.`,
+          `- Undeclared keys: ${Object.values(report.generate.undeclared?.kept ?? {}).flat().length} kept as import.config.ts names them, ${Object.values(report.generate.undeclared?.dropped ?? {}).flat().length} dropped.`,
           ...Object.entries(report.generate.rules)
             .sort(([a], [b]) => (a < b ? -1 : 1))
             .map(([rule, count]) => `  - ${rule}: ${count}`),
@@ -120,6 +122,9 @@ export function summarize(report: ImportReport): string {
             : []),
           "",
         ]
+      : []),
+    ...(report.audit
+      ? ["## Checked against Builder", "", `- ${report.audit.differences} differences: ${report.audit.notAccepted} not accepted, ${report.audit.accepted} accepted in import.config.ts. The list: ${report.audit.file}.`, ""]
       : []),
     "## Issues",
     "",

@@ -28,6 +28,9 @@ const fillLength = (video: string, length: string): Fill => (values) => {
 };
 
 // The load's own settings: the schema is kept by hand (src/schema), so only what the load reads is here.
+/** A component offered as Builder offers it, which no page uses yet. */
+const NONE_YET = "offered as in Builder; no page uses one yet";
+
 export default {
   // LINK-3: the site's hosts, and Builder's preview hosts, whose links an editor left by mistake.
   site: { hosts: ["usafacts.org", "www.usafacts.org"], previewHosts: ["builder.usafacts.org", "builder.qa.usafacts.org"], redirects: "redirects.csv" },
@@ -44,6 +47,8 @@ export default {
   // MODEL-6: the scale process's templates, out of scope: discarded, and every reference to one dropped.
   discard: {
     "scale-content-template": "the scale process's templates, which only its own editor preview drew; the owner discards them for now",
+    // AUDIT-4: Builder's own default model; its one entry (a test page holding the only Counter block) isn't the site's.
+    page: "Builder's default page model, which the site doesn't route to; its one entry is a test page",
   },
   // MODEL-4: the header and footer models fill the layout's regions, as their one entry each has them (SHELL-1).
   regions: {
@@ -104,5 +109,103 @@ export default {
       titlePicker: { component: ["AgencyPickerTitle", "AnyPickerTitle"], prop: "$component", values: { AgencyPickerTitle: "agency", AnyPickerTitle: "any" }, lift: true },
       pickerType: { component: "AnyPickerTitle", prop: "pickerType", lift: true },
     },
+  },
+  // AUDIT-2: what the audit finds that is so on purpose, each with its reason. The closing report counts the rest.
+  // Live's own script renames the analyst notes' old format (scripts/migrate-analyst-notes-content-format.script.ts).
+  renamedValues: { "ask-an-analyst-page": "analyst-notes-page" },
+  accept: {
+    // Inputs this schema keeps in another kind, on purpose.
+    "input:Columns.columns": "Builder's columns are the Columns block's own: here a count, with each column's blocks in a slot",
+    "input:FlourishLive.remoteJsonUrl": "the address of a chart's options, kept as a link the server reads (CHART-8)",
+    "input:LinkedGuideTile.guideUrl": "the guide's address, kept as a reference to the guide so its title and color follow it (SHELL-5)",
+    "input:answer-page.answerCard": "Builder's model picker holds the card's data; here it is the card's own fields",
+    // Choices beyond Builder's, which the content or live's code uses.
+    "choices:BasicCard.numberColor": "Magenta 500 is stored on 7 of its 18 blocks, and live draws it (AUDIT-3)",
+    "choices:*.contentFormats": "visualization-page and article-visualization-page are content formats of basic and article pages, stored on 61 blocks; Builder's input no longer lists them (AUDIT-3)",
+    "refused:source": "two sources in Builder have no agency, which a source requires; refused before M56 too",
+    "refused:dataset": "four datasets cite those two sources; refused before M56 too",
+    "offer:fragment:-ScaleContent*": "they draw a scale template's data, and the scale templates are discarded",
+    "choices:ContactForm.background": "live's contact form has a magenta background (contact-form.constants.ts) that Builder's input doesn't list",
+    "choices:ContactFormArticle.background": "live's contact form has a magenta background (contact-form.constants.ts) that Builder's input doesn't list",
+    // LEGACY-1, LEGACY-3: undeclared keys, dropped where live's code doesn't read them.
+    "undeclared:*.state": "Builder's own state of a page or a block; nothing in live's code reads it (LEGACY-3)",
+    "undeclared:*.url": "the page's address in Builder, which is its path: the import reads the path from it (LEGACY-3)",
+    "undeclared:*.themeId": "nothing in live's code reads it (no file names it): dropped (LEGACY-3)",
+    "undeclared:*.inputs": "Builder's own inputs of a page made from a template; nothing in live's code reads them (LEGACY-3)",
+    "undeclared:*.cssCode": "Builder's own page setting, which Builder's renderer applies itself; listed for the owner",
+    "undeclared:*.jsCode": "Builder's own page setting: code, which this site never runs (QUIET-2)",
+    "undeclared:*.tsCode": "Builder's own page setting: code, which this site never runs (QUIET-2)",
+    "undeclared:*.httpRequests": "Builder's own page setting: data requests, which this site never makes (QUIET-2)",
+    "undeclared:*.customFonts": "Builder's own page setting; the site's fonts are its own (.data/fonts)",
+    "undeclared:authors-list.authorsList": "nothing in live's code reads it (no file names it): dropped (LEGACY-3)",
+    "undeclared:newsletter-configuration.educator": "nothing in live's code reads it (inline-newsletter/newsletter-list.types.ts): dropped (LEGACY-3)",
+    "undeclared:newsletter-configuration.flagship": "nothing in live's code reads it (inline-newsletter/newsletter-list.types.ts): dropped (LEGACY-3)",
+    "undeclared:newsletter-configuration.policy": "nothing in live's code reads it (inline-newsletter/newsletter-list.types.ts): dropped (LEGACY-3)",
+    "undeclared:interactive-video-configuration.isLightboxHidden": "nothing in live's code reads it (video/video.tsx): dropped (LEGACY-3)",
+    "undeclared:guide-page.secondaryThumbnail": "nothing in live's code reads it (guide-tile/guide-tile.fetch.tsx): dropped (LEGACY-3)",
+    "undeclared:guide-page.sections": "nothing in live's code reads it (guide-tile/guide-tile.fetch.tsx): dropped (LEGACY-3)",
+    "undeclared:guide-page.showNewLayout": "nothing in live's code reads it (app/guides/[slug]/_types/guide-page.ts): dropped (LEGACY-3)",
+    "undeclared:snapshot-guide-page.subTitle": "nothing in live's code reads it (app/reports/[slug]/_types/snapshot-page.ts): dropped (LEGACY-3)",
+    "undeclared:basic-page.tags": "live reads tags on article pages only (articles client-page.tsx); a basic page's come from its category",
+    "undeclared:answer-page.author": "only live's analytics page view reads it (answers client-page.tsx), which isn't sent here (QUIET-2)",
+    "undeclared:article-page.pageBannerTheme": "live reads a banner's theme inside pageBanner, on answers and explainers only (client-page.tsx)",
+    "undeclared:Answer Card.isInCarousel": "nothing in live's code reads it (answer-card/answer-card.tsx): dropped (LEGACY-3)",
+    "undeclared:ArticleNewsletterAsk.summary": "nothing in live's code reads it (inline-newsletter/article-newsletter-ask.tsx): dropped (LEGACY-3)",
+    "undeclared:BasicHeader.summary": "nothing in live's code reads it (basic-header/basic-header.tsx): dropped (LEGACY-3)",
+    "undeclared:BigNumberGroup.multipleSourcesExplanation": "nothing in live's code reads it (big-number-group/big-number-group.tsx): dropped (LEGACY-3)",
+    "undeclared:Chart wrapper.topSpacing": "nothing in live's code reads it (charts/chart-wrapper/chart-wrapper.tsx): dropped (LEGACY-3)",
+    "undeclared:Chart wrapper.multipleSourcesExplanation": "nothing in live's code reads it (charts/chart-wrapper/chart-wrapper.tsx): dropped (LEGACY-3)",
+    "undeclared:Chart wrapper.skeletonHeight": "nothing in live's code reads it (charts/chart-wrapper/chart-wrapper.tsx): dropped (LEGACY-3)",
+    "undeclared:DataUpdateStatus.dataUpdateStatusDisplayOverride": "live copies it into card data and never shows it (data-update-status/utils.ts, page-list-metadata.tsx): dropped, listed for the owner",
+    "undeclared:FlourishLive.shouldHideAiDisclaimer": "only the chart wrapper's own value hides the AI line (flourish-live.types.ts): dropped (LEGACY-3)",
+    "undeclared:FlourishLive.topSpacing": "nothing in live's code reads it (flourish-live/flourish-live.tsx): dropped (LEGACY-3)",
+    "undeclared:GeoPickerCard.promptText": "nothing in live's code reads it (geo-picker/geo-picker.builder.ts): dropped (LEGACY-3)",
+    "undeclared:InlineNewsletter.*": "nothing in live's code reads it (inline-newsletter/inline-newsletter.tsx): dropped (LEGACY-3)",
+    "undeclared:PhotoBanner.summary": "nothing in live's code reads it (photo-banner/photo-banner.tsx): dropped (LEGACY-3)",
+    "undeclared:RelatedPages.numberOfItems": "nothing in live's code reads it (related-pages/related-pages.tsx): dropped (LEGACY-3)",
+    "undeclared:RelatedPages.showFiltersOnMobile": "nothing in live's code reads it (related-pages/related-pages.tsx): dropped (LEGACY-3)",
+    "undeclared:Spacer.text": "nothing in live's code reads it (layout/spacer/spacer.tsx): dropped (LEGACY-3)",
+    "undeclared:VideoPlayerModal.autoplay": "live reads shouldAutoplay, not this (video-player-modal.tsx): dropped (LEGACY-3)",
+    "undeclared:Image.*": "Builder's own options of its image block, for its own renderer",
+    "undeclared:RawHtml.*": "Builder's own options of its code block, which this site never runs (QUIET-2)",
+    "undeclared:RichText.id": "Builder's own option of its text block",
+    // OFFER-2: what Insert offers, against Builder.
+    "offer:*:-Core:Button": "Builder's own component: of Builder's own, only Raw HTML stays offered (OFFER-2)",
+    "offer:*:-Form:*": "Builder's own component: of Builder's own, only Raw HTML stays offered (OFFER-2)",
+    "offer:*:-PersonalizationContainer": "Builder's own component: of Builder's own, only Raw HTML stays offered (OFFER-2)",
+    "offer:*:-Slot": "Builder's own component: of Builder's own, only Raw HTML stays offered (OFFER-2)",
+    "offer:*:-Video": "Builder's own component: of Builder's own, only Raw HTML stays offered (OFFER-2)",
+    "offer:*:-*PickerTitle": "a page's title is its fields here, not a block (GRID-6)",
+    "offer:*:+Wide Callout Card": "in live's insert menu (builder-registry.ts), registered by live's code, though the export's registry doesn't list it",
+    // Components no block uses.
+    "unused:Builder:*": "Builder's own component, which the export's registry lists; not offered",
+    "unused:Core:*": "Builder's own component, which the export's registry lists; not offered",
+    "unused:Form:*": "Builder's own component, which the export's registry lists; not offered",
+    "unused:PersonalizationContainer": "Builder's own component, which the export's registry lists; not offered",
+    "unused:Slot": "Builder's own component, which the export's registry lists; not offered",
+    "unused:Video": "Builder's own component, which the export's registry lists; not offered",
+    "unused:Raw:Img": "Builder's own component, which the export's registry lists; not offered",
+    "unused:*PickerTitle": "the import lifts these blocks into the page's fields (GRID-6)",
+    "unused:Counter": "its one block was on Builder's default page, which isn't imported (AUDIT-4)",
+    "unused:AgencyPickerCard": NONE_YET,
+    "unused:CTACarousel": NONE_YET,
+    "unused:CTACarouselTile": NONE_YET,
+    "unused:ChartCards": NONE_YET,
+    "unused:ContactFormArticle": NONE_YET,
+    "unused:DataDisclaimer": NONE_YET,
+    "unused:DatePicker": NONE_YET,
+    "unused:ExplanserCard": NONE_YET,
+    "unused:GenericTileGrid": NONE_YET,
+    "unused:GeoBasedRelatedPages": NONE_YET,
+    "unused:GuidePageAnswerSentence": NONE_YET,
+    "unused:HowWeCanHelpArticle": NONE_YET,
+    "unused:List": NONE_YET,
+    "unused:ModalTriggerButton": NONE_YET,
+    "unused:NominationsLiveTable": NONE_YET,
+    "unused:RecentArticles": NONE_YET,
+    "unused:RecentlyAskedQuestions": NONE_YET,
+    "unused:SearchCard": NONE_YET,
+    "unused:StickyTabNav": NONE_YET,
+    "unused:TrustModuleArticle": NONE_YET,
   },
 } satisfies ImportConfig;

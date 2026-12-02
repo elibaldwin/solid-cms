@@ -32,6 +32,16 @@ export function allowedComponents(config: Config, placement: Placement, blocks: 
 }
 
 /**
+ * Whether the editor offers a component in a tree of a type (OFFER-1, OFFER-3): what its definition says, and never a
+ * layout region's own component, which is the region's and has no place inside a page or a fragment.
+ */
+export function offered(config: Pick<CmsConfig, "components" | "regions">, name: string, type: string): boolean {
+  if ([...config.regions.values()].some((region) => region.component === name)) return false;
+  const offer = config.components.get(name)?.offer;
+  return offer === undefined || offer === true || (Array.isArray(offer) && offer.includes(type));
+}
+
+/**
  * Whether a component may go at a position: allowed there, room left, and (for a move) not inside itself.
  * The editor asks this for every palette entry and drop target; the server enforces the same rules on save.
  * For a fragment, `roots` are the components at its top: it may go only where every one of them may.

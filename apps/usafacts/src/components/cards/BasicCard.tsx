@@ -6,6 +6,7 @@ import { Match, Show, Switch } from "solid-js";
 import { Arrow } from "../newsletter/newsletter";
 import { publicHref } from "../../links";
 import { Icon } from "../../icons/Icon";
+import { highlightWords } from "./highlight";
 
 interface Props {
   type?: string;
@@ -27,6 +28,7 @@ interface Props {
   numberColor?: string;
   arrowAlignment?: string;
   openInNewWindow?: boolean;
+  highlightedText?: string;
   id?: string;
   class?: string;
 }
@@ -152,7 +154,7 @@ export default function BasicCard(props: Props) {
         <Match when={kind() === "Highlighted"}>
           <Text class="uf-basic-card-title badge-text" prop="title" doc={props.title} />
           <Show when={props.description}>
-            <Text class="uf-basic-card-description" prop="description" doc={props.description} />
+            <Text class="uf-basic-card-description" prop="description" doc={highlightWords(props.description, props.highlightedText)} />
           </Show>
         </Match>
         <Match when={kind() === "Prompt"}>

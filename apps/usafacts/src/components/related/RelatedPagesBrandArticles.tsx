@@ -25,7 +25,7 @@ export default function RelatedPagesBrandArticles(props: {
   featuredUrl?: string;
   numberOfCards?: number;
   seeAllButton?: { isButtonHidden?: boolean; text?: string };
-  legacy?: unknown;
+  background?: string;
   articles?: unknown;
   featured?: unknown;
   id?: string;
@@ -42,7 +42,7 @@ export default function RelatedPagesBrandArticles(props: {
     const first = pinned();
     return [...(first ? [first] : []), ...all().filter((page) => page.path !== first?.path)].slice(0, count());
   });
-  const white = () => (props.legacy as { background?: string } | undefined)?.background === "White";
+  const white = () => props.background === "White";
   const filtered = () => Boolean(props.categories?.length || props.audience?.length);
   const seeAll = () => !props.seeAllButton?.isButtonHidden && all().length > count();
   return (

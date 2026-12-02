@@ -149,11 +149,10 @@ function blockOf(given: unknown, ctx: BlockContext): Block | undefined {
   const sourceOf = (prop: string) => (builtIn ? Object.entries(builtIn).find(([, to]) => to === prop)?.[0] : (renamed[prop] ?? prop));
 
   const inJson = ctx.mapping.jsonRefs?.[name] ?? {};
-  const legacy = builtIn ? undefined : ctx.mapping.legacyOptions?.[name];
   const consumed = new Set<string>();
   for (const [prop, field] of Object.entries(def.props)) {
     // A list of the references inside a JSON input is read from that input (SAFE-12).
-    const key = prop === legacy ? undefined : (inJson[prop] ?? sourceOf(prop));
+    const key = inJson[prop] ?? sourceOf(prop);
     if (key === undefined) continue;
     consumed.add(key);
     let raw = inJson[prop] ? referencesIn(options[key]) : options[key];
@@ -227,16 +226,12 @@ function blockOf(given: unknown, ctx: BlockContext): Block | undefined {
     }
     if (!("children" in def.slots) && element.children?.length) ctx.notes.add("block.children", "lossy", "children of blocks whose component takes none, dropped", at, where(`${id}.children`));
   }
-  // TEST-5: what no prop or slot took goes, as it was, in the Legacy prop where the component has one.
-  const kept: Record<string, unknown> = {};
+  // LEGACY-1: what no prop or slot took is dropped, and counted.
   for (const [key, value] of Object.entries(options)) {
     const used = builtIn ? (key in builtIn && builtIn[key]! in def.props) || (name === "Columns" && key === "columns") : consumed.has(key) || key in def.slots;
     if (used || !filled(value)) continue;
-    // A Builder file's address in it is the file's address in the library where it came (FILES-3).
-    if (legacy) kept[key] = ctx.convert.addresses(value, `${id}.${key}`);
-    ctx.notes.add(`option.${legacy ? "legacy" : "dropped"}.${name}`, "legacy", legacy ? `options of ${name} its inputs don't declare, kept in its Legacy prop` : `options of ${name} the schema has no prop for, dropped`, `${at}: ${key}`, legacy ? undefined : where(`${id}.${key}`));
+    ctx.notes.add(`option.dropped.${name}`, "legacy", `options of ${name} the schema has no prop for, dropped`, `${at}: ${key}`, where(`${id}.${key}`));
   }
-  if (legacy && Object.keys(kept).length > 0) props[legacy] = kept;
 
   const block: Block = { id, type, props };
   if (Object.keys(slots).length > 0) block.slots = slots;

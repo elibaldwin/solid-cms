@@ -188,6 +188,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0180 — Asset folders as things of their own, and the library as a list](#0180--asset-folders-as-things-of-their-own-and-the-library-as-a-list) | active. 2026-11-27 |
 | [0181 — What a draft changes: a list worked out on the server, and two previews that only look](#0181--what-a-draft-changes-a-list-worked-out-on-the-server-and-two-previews-that-only-look) | active. 2026-11-27 |
 | [0182 — Small faults fixed where they start, and References and Referenced by](#0182--small-faults-fixed-where-they-start-and-references-and-referenced-by) | active. 2026-12-01 |
+| [0183 — The import checked against Builder, its differences fixed or accepted by name](#0183--the-import-checked-against-builder-its-differences-fixed-or-accepted-by-name) | active. 2026-12-02 |
 
 <!-- /index -->
 
@@ -2464,3 +2465,15 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
   - Core puts a page's `path` right after its `title`, in the title's group.
   - The relation columns keep their ids (`$uses`, `$usedBy`), so every address and saved search reads as before, and take the names References and Referenced by. `$usesThrough` is gone; an address with it is read as URL-3 reads any part it can't use.
 - **Consequences:** the outline, the folder tree and the folder dialog share the tree's rule. Every overlay fades where it scrolls. Lists are a column wider by default; the width tests keep the columns they were written for.
+
+## 0183 — The import checked against Builder, its differences fixed or accepted by name
+
+**Status:** active. 2026-12-02.
+
+- **Context:** v10's M56 (AUDIT-1 to AUDIT-5, LEGACY-1 to LEGACY-4, OFFER-1 to OFFER-3). An investigation found the import had drifted from Builder: choices kept only for two of Builder's types, a "Legacy" group of undeclared keys kept on a 5% rule whether or not anything read them, Builder's default page model imported, and an Insert panel offering components Builder doesn't.
+- **Decision:**
+  - The Builder importer has `audit()` (and `cms import builder audit`): the export's registry and models against the app's config, the analysis's undeclared keys and, after a load, what the database holds (blocks per component, the values of every choice field, nested ones too). Each difference has a stable id; `import.config.ts`'s `accept` takes an id or a pattern with `*`, with its reason. `load` and `generate` run it and their closing report gives the count not accepted. The list is written beside the import's reports, outside git.
+  - An input with choices is a choice field whatever Builder calls its type. A stored value outside the choices is kept and said, never dropped, as a multi-select's already was; a save refuses it, so the audit counts the entries a load refused, and the app adds the value as a choice or names its new name in `renamedValues`.
+  - An undeclared key is kept only where `import.config.ts`'s `keep` names it, as a field with no group; every other is dropped and counted. usafacts keeps none: the values its site reads are real fields in its hand-kept schema, and the live code settled each other key.
+  - A component definition says whether it is offered (`offer`: false, or the page types and "fragment" it is offered in). `offered()` in core filters `addable()`, so Insert, its search and the palette agree, and a region's component is never offered. Existing blocks of a component not offered are drawn and edited as any other.
+- **Consequences:** a new Builder site gets the audit with its first load. A difference found later is either fixed or written down with its reason in the app's config. Builder's own components (Core:Button, the Form set, Slot, Video) are accepted as not offered, by pattern.

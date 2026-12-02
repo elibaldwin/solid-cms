@@ -27,7 +27,7 @@ await put("question", 2, { shortName: "Cove tide", question: "How high is the ti
 await put("answer-page", 3, { title: "How high is the tide in Port Cole?", path: "/answers/cove-tide/port-cole", question: id(2), category: id(1), blocks: [{ id: "lead", type: "RichText", props: { body: doc("The tide rises three meters.") } }, chart("cove-tide")] });
 await put("explanser-page", 4, { title: "What moves the cove's tides?", path: "/explainers/cove-tides", question: id(2), category: id(1), blocks: [chart("cove-moon")] });
 await put("article-page", 5, { title: "Harbors at a glance", path: "/articles/harbors-at-a-glance", category: id(1), description: "Every harbor on the coast, counted.", publishedTimestamp: "2026-03-02", updatedTimestamp: "2026-03-02", image: { url: "https://cdn.usafacts.org/invented/harbors.png" }, blocks: [] });
-await put("guide-page", 6, { title: "Coves: a data-driven guide", path: "/guides/coves", description: "What the coves hold.", thumbnail: "https://cdn.usafacts.org/invented/coves-guide.png", blocks: [] });
+await put("guide-page", 6, { title: "Coves: a data-driven guide", path: "/guides/coves", description: "What the coves hold.", thumbnail: { url: "https://cdn.usafacts.org/invented/coves-guide.png" }, blocks: [] });
 await put("basic-page", 7, {
   title: "The quiet harbor",
   path: "/quiet-harbor",

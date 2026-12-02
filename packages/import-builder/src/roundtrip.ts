@@ -177,12 +177,10 @@ export function compareWithSource(model: string, entry: BuilderEntry, stored: Re
     }
     const builtIn = ctx.mapping.components[name] === name ? undefined : BUILT_IN_PROPS[name];
     const def = ctx.config.components.get(ctx.mapping.components[name] ?? "");
-    const legacy = builtIn ? undefined : ctx.mapping.legacyOptions?.[name];
-    const kept = legacy && isRecord(props[legacy]) ? props[legacy] : {};
     for (const [key, value] of Object.entries(options)) {
       const prop = builtIn ? builtIn[key] : (ctx.mapping.renamed[name]?.[key] ?? key);
       // A slot's blocks, and a column's, are found by their ids.
-      compare(value, def && prop !== undefined && prop !== legacy && prop in def.props ? props[prop] : kept[key], `${id}.${key}`, covered);
+      compare(value, def && prop !== undefined && prop in def.props ? props[prop] : undefined, `${id}.${key}`, covered);
     }
   };
   const renamed = ctx.mapping.renamed[model] ?? {};

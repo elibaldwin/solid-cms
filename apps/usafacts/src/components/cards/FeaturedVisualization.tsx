@@ -4,23 +4,36 @@ import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import { publicHref } from "../../links";
 import { Icon } from "../../icons/Icon";
+import { featuredTarget } from "./featured";
 
 const firstWords = (...values: (string | undefined)[]) => values.map((value) => value?.trim()).find(Boolean);
 
 /**
  * A chart's image on grey, as a link to where it is explored, with its button: below the image on a phone, in the
- * corner from md. The link is named for the visualization, so it isn't announced as just "Explore". Its impression
- * isn't reported (QUIET-2).
+ * corner from md. With no destination it leads to the page it picked, and the link is named for the visualization, or
+ * that page, so it isn't announced as just "Explore". A picked chart is shown as its picture in place of the image,
+ * where its stored code names one. Its impression isn't reported (QUIET-2).
  */
-export default function FeaturedVisualization(props: { image?: ImageAsset; url?: string; buttonText?: string; accessibleLabel?: string; id?: string; class?: string }) {
+export default function FeaturedVisualization(props: {
+  image?: ImageAsset;
+  url?: string;
+  buttonText?: string;
+  accessibleLabel?: string;
+  page?: { path?: unknown; title?: unknown };
+  chart?: unknown;
+  id?: string;
+  class?: string;
+}) {
   const label = () => firstWords(props.buttonText) ?? "Explore";
-  const href = () => firstWords(props.url);
-  const name = () => (firstWords(props.accessibleLabel) ? `${label()}: ${firstWords(props.accessibleLabel)}` : undefined);
+  const target = () => featuredTarget(props);
+  const href = () => target().href;
+  const name = () => (target().named ? `${label()}: ${target().named}` : undefined);
+  const chartPicture = () => target().picture;
   const card = (): JSX.Element => (
     <div class="uf-featured-viz-card">
       <div class="uf-featured-viz-visual">
-        <Show when={props.image}>
-          <Image class="uf-featured-viz-image" asset={props.image} alt="" sizes="(min-width: 64.0625rem) 60rem, 100vw" />
+        <Show when={chartPicture()} fallback={<Show when={props.image}><Image class="uf-featured-viz-image" asset={props.image} alt="" sizes="(min-width: 64.0625rem) 60rem, 100vw" /></Show>}>
+          {(src) => <img class="uf-featured-viz-chart" src={src()} alt="" loading="lazy" />}
         </Show>
       </div>
       <Show when={href()}>

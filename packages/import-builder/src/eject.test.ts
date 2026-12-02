@@ -20,6 +20,7 @@ let dir: string;
 let db: TestDb;
 let generated: GeneratedMapping;
 let before: CmsConfig;
+let firstLoad: { code: number; out: string };
 
 const IMPORT_CONFIG = `import { f } from "@cms/core";
 import type { ImportConfig } from "../src/config";
@@ -52,6 +53,7 @@ export default {
   routes: { "answer-page": "/*path" },
   colorAliases: { "#54555B": "palette.moss.500" },
   needs: { components: { "Answer link": { select: { "answerPage.page": { path: true } } } } },
+  accept: { "unused:*": "the fixture's content uses a few components only" },
 } satisfies ImportConfig;
 `;
 
@@ -119,13 +121,26 @@ beforeAll(async () => {
   db = await createTestDb();
   // The app as it is before the eject: its first migration, and the content loaded.
   expect((await inApp(cli, "migrate:generate", "--name", "init")).code).toBe(0);
-  const first = await load();
+  const first = (firstLoad = await load());
   expect(first.code, first.out).toBe(0);
 }, 60_000);
 afterAll(async () => {
   await db?.close();
   await rm(app, { recursive: true, force: true });
   await rm(dir, { recursive: true, force: true });
+});
+
+test("AUDIT-2: generate and load end with the audit's count of differences not accepted, its list beside the import's reports", async () => {
+  const generated = await readReport(join(app, ".import"), "generate");
+  expect(generated.audit).toMatchObject({ file: join(app, ".import", "audit.md") });
+  const loaded = await readReport(join(app, ".import"), "load");
+  expect(loaded.audit?.accepted).toBeGreaterThan(0);
+  expect(loaded.audit!.differences).toBe(loaded.audit!.accepted + loaded.audit!.notAccepted);
+  expect(firstLoad.out).toContain(`Checked against Builder: ${loaded.audit!.differences} differences, ${loaded.audit!.notAccepted} not accepted, ${loaded.audit!.accepted} accepted.`);
+  const list = await Bun.file(join(app, ".import", "audit.md")).text();
+  expect(list).toContain("the fixture's content uses a few components only");
+  // The components no block uses were read from the database, and accepted by the config's pattern.
+  expect(list).toMatch(/`unused:[^`]+` [^\n]+no block in the content uses it\. Accepted: the fixture's content/);
 });
 
 test("OWN-6: eject makes the generated schema source kept by hand, split into files, with import.config.ts's choices in it, and the same schema", async () => {

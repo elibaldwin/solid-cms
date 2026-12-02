@@ -78,11 +78,14 @@ test("LOAD-4 and MAP-1: a subset loads first, its references to models not loade
   const all = await load(source, { cms, mapping, analysis, index, state, assets: { source: assets, library: library() } });
   // The cycle: the question names its default answer, which names the question.
   expect((await cms.get(IDS.question, "published"))?.data).toMatchObject({ topic: IDS.topicRain, defaultAnswer: IDS.answer });
-  expect((await cms.get(IDS.answer, "published"))?.data).toMatchObject({ question: IDS.question, station: IDS.station, path: "/answers/rain-on-the-hill", url: "/answers/rain-on-the-hill" });
+  expect((await cms.get(IDS.answer, "published"))?.data).toMatchObject({ question: IDS.question, station: IDS.station, path: "/answers/rain-on-the-hill" });
+  expect((await cms.get(IDS.answer, "published"))?.data.url).toBeUndefined();
   expect(state.waiting).toEqual({});
   expect(all.issues["reference.waiting.question"]).toBeUndefined();
-  // Undeclared keys most entries carry are Legacy fields; a localized value is its default; a palette color is its token.
-  expect((await cms.get(IDS.questionWithLegacy, "published"))?.data).toMatchObject({ legacyNote: "kept from an old schema" });
+  // LEGACY-1: undeclared keys import.config.ts doesn't keep are dropped and said; a localized value is its default; a
+  // palette color is its token.
+  expect((await cms.get(IDS.questionWithLegacy, "published"))?.data.legacyNote).toBeUndefined();
+  expect(all.issues["field.dropped.question.legacyNote"]).toMatchObject({ kind: "legacy", count: 1 });
   expect((await cms.get(IDS.station, "published"))?.data).toMatchObject({ name: "Hilltop", elevation: 412, photo: { asset: ASSETS.ok } });
   const [moss] = (await cms.find("theme-color", { select: { 100: true, 500: true }, limit: 1 })) as Record<string, unknown>[];
   expect(moss).toMatchObject({ 100: { token: "palette.moss.100" } });
@@ -98,11 +101,12 @@ test("IMP-4 and TEST-5: a value lost silently between the source and storage is 
   const stored = (await cms.get(IDS.answer, "published"))!.data;
   const params = (await cms.get(IDS.symbol, "published"))!.data.params as { block: string; prop: string; label: string }[];
   const byState = new Map(params.map((param) => [param.label, params.filter((each) => each.label === param.label).map((each) => ({ ...each, type: "RichText" }))]));
-  const ctx: RoundTripContext = { config, mapping, palette: new Map(), symbol: (id) => (id === IDS.symbol ? { byState } : undefined), noted: new Set(), waiting: new Set() };
+  // What the schema doesn't declare is dropped with a note for its path, which covers it.
+  const dropped = ["url", ...(stored.blocks as Block[]).filter((block) => block.type === "Chart wrapper" && block.id !== undefined).map((block) => `${block.id}.shareImage`)];
+  const ctx: RoundTripContext = { config, mapping, palette: new Map(), symbol: (id) => (id === IDS.symbol ? { byState } : undefined), noted: new Set(dropped), waiting: new Set() };
   const intact = compareWithSource("answer-page", source, stored, ctx);
   expect(intact.differences).toEqual([]);
-  expect(intact.carried).toBe(intact.leaves);
-
+  expect(intact.carried + intact.covered).toBe(intact.leaves);
   // A prop gone from one block, and a block gone from inside another's slot.
   const blocks = structuredClone(stored.blocks) as Block[];
   const chart = blocks.find((block) => block.type === "Chart wrapper")!;
@@ -114,8 +118,8 @@ test("IMP-4 and TEST-5: a value lost silently between the source and storage is 
   expect(lost.differences).toEqual([`station: "${IDS.station}" ≠ nothing`, `${chart.id}.title: "Rain by month" ≠ nothing`, `${spacer.id}: "Spacer" ≠ nothing`, `${spacer.id}.height: 8 ≠ nothing`]);
   expect(lost.leaves).toBe(intact.leaves);
   // A note for a path covers it, and everything under it.
-  const noted = compareWithSource("answer-page", source, { ...stored, blocks, station: undefined }, { ...ctx, noted: new Set(["station", `${chart.id}.title`, spacer.id]) });
-  expect(noted).toMatchObject({ differences: [], covered: 4 });
+  const noted = compareWithSource("answer-page", source, { ...stored, blocks, station: undefined }, { ...ctx, noted: new Set([...dropped, "station", `${chart.id}.title`, spacer.id]) });
+  expect(noted).toMatchObject({ differences: [], covered: intact.covered + 4 });
 });
 
 test("MAP-6 and SAFE-10: a dangling reference is dropped and said; a path pages share, once normalized and across page models, gets the first free suffix", async () => {

@@ -372,3 +372,40 @@ test("INLINE-1 and INLINE-2: text typed on the canvas, into a page field or a la
   expect(JSON.stringify(fake.calls.saveDraft[0]!.args)).toContain('"title":"Home page"');
   expect(JSON.stringify(fake.calls.saveDraft[0]!.args)).toContain('"label":"About us"');
 });
+
+describe("OFFER-1: a component kept out of Insert", () => {
+  const retired: ComponentDef<"Retired", { body: ReturnType<typeof f.text> }, Record<string, never>, null> = { name: "Retired", mode: "static", props: { body: f.text() }, slots: {}, impl: null, offer: false };
+  const elsewhere: ComponentDef<"Elsewhere", Record<string, never>, Record<string, never>, null> = { name: "Elsewhere", mode: "static", props: {}, slots: {}, impl: null, offer: ["other"] };
+  const kept = defineConfig({
+    pages: [
+      page("page", { route: "/*path", fields: { title: f.text({ required: true }), path: f.text({ required: true }) }, allow: [text, retired, elsewhere] }),
+      page("other", { route: "/other/*path", fields: { title: f.text({ required: true }), path: f.text({ required: true }) }, allow: [text, retired, elsewhere] }),
+    ],
+    components: [text, retired, elsewhere],
+  });
+
+  test("isn't offered to add, yet a block of it is selected, edited, moved, copied and deleted as any other", async () => {
+    fake.setStored({ data: { title: "Home", path: "/", blocks: [{ id: "b1", type: "Text", props: { body: "" } }, { id: "r1", type: "Retired", props: { body: "Old" } }] } });
+    const editing = createSession(() => ({ id: "p1", config: kept, api: fake.api }), { viewport: { width: 1280, height: 800 }, zoom: "fit", scheme: "light", breakpoints: [] });
+    await editing.load(bridge);
+    flush();
+    expect(editing.addable()).toEqual(["Text"]);
+    editing.select("r1");
+    flush();
+    expect(editing.selectedBlock()?.type).toBe("Retired");
+    editing.dispatch({ type: "setProp", block: "r1", path: ["body"], value: "Still here" });
+    flush();
+    editing.moveBy(-1);
+    flush();
+    editing.duplicate();
+    flush();
+    editing.select("r1");
+    flush();
+    editing.remove();
+    flush();
+    const blocks = (editing.state.doc?.blocks ?? []) as { id: string; type: string; props: { body?: string } }[];
+    expect(blocks.map((block) => [block.type, block.props.body])).toEqual([["Retired", "Still here"], ["Text", ""]]);
+    expect(blocks[0]!.id).not.toBe("r1");
+    expect(editing.state.message ?? "").toBe("");
+  });
+});

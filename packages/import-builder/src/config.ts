@@ -38,8 +38,21 @@ export interface Fold {
 }
 
 export interface ImportConfig {
-  /** Undeclared keys held by more than this share of a model's entries become fields in a "Legacy" group. Default 0.05. */
-  legacyShare?: number;
+  /**
+   * LEGACY-1: undeclared keys the content carries that the generator keeps, each as a field of its own: "model.key", or
+   * "Component.option" for a component's. Every other undeclared key is dropped, and counted in the report.
+   */
+  keep?: readonly string[];
+  /**
+   * AUDIT-2: the audit's differences this app accepts, each with its reason: by id ("choices:BasicCard.numberColor"),
+   * or a pattern with * ("offer:*:+Box"). The closing report counts the ones not accepted.
+   */
+  accept?: Readonly<Record<string, string>>;
+  /**
+   * AUDIT-3: a choice the site has renamed since content stored it, and its new name ("ask-an-analyst-page":
+   * "analyst-notes-page"). The load stores the new name where the old one isn't a choice and the new one is.
+   */
+  renamedValues?: Readonly<Record<string, string>>;
   /** The data model whose entries are the palette's ramps, each named by its entry. Default "theme-color". */
   themeColorModel?: string;
   /** The component model whose entries are symbols, which become fragments. Default "symbol". */

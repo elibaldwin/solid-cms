@@ -35,7 +35,7 @@ export { FRAGMENT, FRAGMENT_SEP, FRAGMENT_SLOT, FRAGMENT_TYPE, walkBlocks, type 
 export { diffEntry, type Change, type ChangeValue, type FieldChange, type WordPart } from "./content/diff";
 export { expandFragments, fragmentIdOf, fragmentRoots, isUnset, overrideFor, overridesOf, styleParamField, withOverrides, STYLE_PARAM, STYLE_PARAM_PROPERTIES, type FragmentOverrides, type FragmentParam, type ResolvedContent, type ResolvedFragment } from "./content/fragments";
 export { applyOp, cloneBlock, createBlock, emptyValue, findBlock, initialValues, locate, type EditableDoc, type Op, type Position, type PropPath } from "./content/ops";
-export { allowedComponents, canPlace, canRemove } from "./content/constraints";
+export { allowedComponents, canPlace, canRemove, offered } from "./content/constraints";
 export { instantiateTemplate } from "./content/templates";
 export { applyResolved, resolveRichText, resolvedValue, type ResolvedRefs } from "./content/resolve";
 export { DEFAULT_HEADINGS, DESIGN_MARKS, legacyMarks, type DesignMark } from "./content/richtext";

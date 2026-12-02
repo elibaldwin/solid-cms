@@ -36,6 +36,8 @@ export interface BuilderComponent {
   /** Its icon in Builder's insert menu: an image's address, often one of css.gg's icons. */
   image?: string;
   hideFromInsertMenu?: boolean;
+  /** The models it is offered in, when Builder limits it. */
+  models?: string[];
 }
 
 export interface BuilderEntry {
@@ -81,7 +83,9 @@ export const normalizePath = (path: string) => `/${path.split("/").filter(Boolea
 /** A page entry's address: its `urlPath` targeting rule. */
 export function urlPathOf(entry: BuilderEntry): string | undefined {
   const rule = (entry.query ?? []).find((each) => each.property === "urlPath" && each.operator === "is");
-  return typeof rule?.value === "string" ? rule.value : undefined;
+  // AUDIT-5: a target can be given as a list of addresses; the first is the page's.
+  const value = Array.isArray(rule?.value) ? rule.value.find((each) => typeof each === "string" && each.trim() !== "") : rule?.value;
+  return typeof value === "string" ? value : undefined;
 }
 
 /** A Builder asset URL, by the asset id in it (the reliable key), whatever its form: image or file, with a name or a query. */

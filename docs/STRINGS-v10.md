@@ -22,3 +22,19 @@ Every string v10 adds to the editor or changes in it, by milestone. Where a stri
 - The design system's gallery sample: "It is used by 3 other entries, which will lose their link to it." → "It is referenced by 3 other entries, which will lose their link to it."
 - QA flow `store-assets`: "read its Where used list" → "read its Referenced by list".
 - New, a list short of room (SMALL-13): the status reads in a word, its whole label still read out by a screen reader: "Published · unpublished changes" → "Changed", "Scheduled · publishes Dec 1, 4:05 PM" → "Scheduled", "Scheduled publish failed" → "Failed"; "Published" and "Draft" stay. A time drops its hour: "Dec 1, 4:05 PM" → "Dec 1".
+
+## M56: the import, checked against Builder
+
+- Changed, usafacts' Insert panel (OFFER-2): the groups after the live menu's five are "Custom components" (Builder's twelve, and the article versions of four of them) and "Code" (Raw HTML). "Not in the live menu", "Hidden in Builder", "Builder" and "Not registered" are gone. Answer Card moved from Navigation to "Custom components", where Builder lists it.
+- New, usafacts fields that held kept Builder values (LEGACY-2, LEGACY-3), each with its label, help and group:
+  - Chart: "Share image" ("Shown where the page is shared, when this is the page's first chart. The chart's own image is used when this is empty.", group "Sharing"); "What the chart is" ("A heading and a short text shown in “This chart described”.", group "Description"), with "Heading" and "Text".
+  - Photo banner, group "Jump button": "Show jump button", "Button text", "Anchor" ("The id of the part of the page the button moves to, without the #.").
+  - Wavey container: "Color" (Grey, Yellow). Related pages brand articles: "Background" (Grey, White).
+  - Basic card: "Highlighted words" ("Words of the description to highlight. The first place they appear is marked.").
+  - Featured visualization: "Page" ("Where it leads when no destination is set."), "Chart" ("A chart picked from the page. A Datawrapper chart shows in place of the image.").
+  - Explainer page: "Picker option" ("How this explainer is listed in the title picker of the explainers that answer its question: its name and the value it filters by.", group "Picker"); "Card" ("What an Explanser Card that picks this page shows.", group "Card").
+  - Guide page: "Highlight color" ("The color of a guide tile that leads here, when the tile doesn't set one.", group "Tiles"); "Thumbnail" ("Shown where the guide is shared.", group "Sharing").
+  - Tag index page: "Title" ("The page's title in search results and where it is shared.").
+- Gone, usafacts: every field in the "Legacy" group, and the "References in highlightColor" and "References in sections" lists under "Imported references".
+- Changed (AUDIT-3): 64 inputs and the article page's Variant are choice lists where they were text, with Builder's choices. An icon field among them keeps the icon picker, which lists only its choices and takes no typed name.
+- New, the import's report (AUDIT-2), on the command line and in its closing report: "Checked against Builder: 224 differences, 0 not accepted, 224 accepted. The list: …/audit.md." and its section "## Checked against Builder". After generate, when the app's config can't be read: "Couldn't check the schema against Builder: …".

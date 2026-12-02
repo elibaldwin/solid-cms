@@ -5,6 +5,7 @@ import { rawHtmlHosts } from "../hosts";
 import { islands } from "../islands";
 import { placeholder } from "../placeholder";
 import { withIcon } from "./icons";
+import { withOffer } from "./insert";
 
 const richText = {
   headings: [1, 2, 3, 4, 5, 6],
@@ -113,7 +114,7 @@ export const imported = [
     name: "AnalyticsVideo",
     label: "Video",
     mode: "interactive",
-    group: "Not in the live menu",
+    group: "Custom components",
     props: {
       url: f.text({ address: true, label: "Video URL", help: "A YouTube or Vimeo address." }),
       title: f.text({ help: "Names the video for screen readers." }),
@@ -153,7 +154,7 @@ export const imported = [
     name: "AnchorScrollButton",
     label: "Jump to Section Button",
     mode: "static",
-    group: "Not in the live menu",
+    group: "Custom components",
     props: {
       label: f.text({ help: "Text shown on the button", required: true, default: "Jump to sign" }),
       anchorId: f.text({ help: "The id of the section to scroll to (e.g. \"sign\")", required: true }),
@@ -180,7 +181,7 @@ export const imported = [
               line2Prefix: f.text({ label: "Line 2 — prefix" }),
               line2Highlight: f.text({ label: "Line 2 — highlighted text", required: true }),
               line2Suffix: f.text({ label: "Line 2 — suffix" }),
-              highlightColor: f.text({ label: "Highlight color", required: true }),
+              highlightColor: f.select(["none", "blue", "green", "yellow", "lavender", "olive"], { label: "Highlight color", required: true }),
               ctaUrl: f.text({ address: true, label: "Explore data URL", required: true }),
             }),
             { label: "Headlines" },
@@ -196,14 +197,13 @@ export const imported = [
   component(islands["Answer Card"], {
     name: "Answer Card",
     mode: "interactive",
-    group: "Navigation",
+    group: "Custom components",
     props: {
       // Its picker shows each answer page as this card (INPUT-5).
       answerPage: f.ref("answer-page", { select: { title: true, path: true, answerCard: true, question: {} }, preview: { component: "Answer Card", prop: "answerPage" } }),
       openInSameWindow: f.boolean({ default: false }),
       backgroundColor: f.select(["white", "grey"], { default: "grey" }),
       size: f.select(["small", "large", "aside"], { label: "Variant", default: "large" }),
-      legacy: f.json({ group: "Legacy" }),
     },
   }),
   component(islands.AnswerCarousel, {
@@ -252,7 +252,7 @@ export const imported = [
         default: false,
       }),
       showLine: f.boolean({ label: "Line above", default: false }),
-      defaultState: f.text({ label: "Starts", help: "collapsed or expanded, when the title has its arrow.", default: "collapsed" }),
+      defaultState: f.select(["expanded", "collapsed"], { label: "Starts", help: "collapsed or expanded, when the title has its arrow.", default: "collapsed" }),
       cards: f.array(
         f.object({
           headline: f.text({ required: true }),
@@ -268,7 +268,7 @@ export const imported = [
     mode: "interactive",
     group: "Layout",
     props: {
-      buttonLocation: f.text({ default: "bottom" }),
+      buttonLocation: f.select(["top", "bottom"], { default: "bottom" }),
       arrowColor: f.select(
         ["Default", "Light grey", "Dark grey", "Black", "White on dark", "White on brand", "Light grey on grey"],
         {
@@ -300,7 +300,7 @@ export const imported = [
             { default: "Default" },
           ),
           iconPosition: f.select(["None", "Left", "Right", "Alone"], { label: "Icon", default: "None" }),
-          iconName: f.text({ label: "Icon choice", input: "icon" }),
+          iconName: f.select(["alert", "arrow-down", "arrow-left", "arrow-right", "arrow-right-full", "arrow-up", "checkmark", "close", "download", "external", "filter", "location", "question", "search"], { label: "Icon choice", input: "icon" }),
           linkType: f.select(["Standard", "Download"], {
             help: "Download saves the file, under the name below, for an address on this site. A link to another site opens instead.",
             default: "Standard",
@@ -331,7 +331,7 @@ export const imported = [
             { default: "Default" },
           ),
           iconPosition: f.select(["None", "Left", "Right", "Alone"], { label: "Icon", default: "None" }),
-          iconName: f.text({ label: "Icon choice", input: "icon" }),
+          iconName: f.select(["alert", "arrow-down", "arrow-left", "arrow-right", "arrow-right-full", "arrow-up", "checkmark", "close", "download", "external", "filter", "location", "question", "search"], { label: "Icon choice", input: "icon" }),
           linkType: f.select(["Standard", "Download"], {
             help: "Download saves the file, under the name below, for an address on this site. A link to another site opens instead.",
             default: "Standard",
@@ -345,8 +345,8 @@ export const imported = [
         },
         { label: "CTA button 2 (optional)", help: "Optional. Leave the title and URL blank to omit this button." },
       ),
-      buttonColor: f.text({ help: "Choose the button color for the arrow carousel", default: "white" }),
-      hoverColor: f.text({ help: "Choose the hover color for the arrow buttons", default: "pink" }),
+      buttonColor: f.select(["white", "black"], { help: "Choose the button color for the arrow carousel", default: "white" }),
+      hoverColor: f.select(["pink", "black"], { help: "Choose the hover color for the arrow buttons", default: "pink" }),
       enableImpressionAnalytics: f.boolean({
         label: "Enable impression analytics",
         help: "Sends an arrow_carousel_impression event once, the first time this carousel scrolls into view. Off by default so only the placements analytics asks for are tracked.",
@@ -422,7 +422,6 @@ export const imported = [
         default: false,
         group: "Advanced",
       }),
-      legacy: f.json({ group: "Legacy" }),
     },
   }),
   component(deferred(() => import("../components/listing/AssetList")), {
@@ -493,7 +492,7 @@ export const imported = [
     mode: "static",
     group: "Content",
     props: {
-      type: f.text(),
+      type: f.select(["Number", "NumberLarge", "Large", "Stripe", "Small", "Highlighted", "Colorful", "Prompt"]),
       title: f.richText({
         headings: [1, 2, 3, 4, 5, 6],
         colors: "palette",
@@ -544,10 +543,11 @@ export const imported = [
         showIf: { field: "type", equals: "Small" },
       }),
       number: f.text(),
-      numberColor: f.text({ help: "Select a color for the number", showIf: { field: "type", equals: "NumberLarge" } }),
-      arrowAlignment: f.text({ default: "right", showIf: { field: "type", in: ["Small", "Large"] } }),
+      numberColor: f.select(["Purple 500", "Indigo 500", "Green 500", "Blue 700", "Lavender 700", "Magenta 500"], { help: "Select a color for the number", showIf: { field: "type", equals: "NumberLarge" } }),
+      arrowAlignment: f.select(["left", "right"], { default: "right", showIf: { field: "type", in: ["Small", "Large"] } }),
       openInNewWindow: f.boolean({ default: false }),
-      legacy: f.json({ group: "Legacy" }),
+      // LEGACY-3: the words of the description marked as a highlight, on a highlighted card (live's basic-card.tsx).
+      highlightedText: f.text({ label: "Highlighted words", help: "Words of the description to highlight. The first place they appear is marked.", showIf: { field: "type", equals: "Highlighted" } }),
     },
   }),
   component(deferred(() => import("../components/basic/BasicHeader")), {
@@ -559,7 +559,6 @@ export const imported = [
       title: f.text({ help: "The title should be less than 30 characters", required: true }),
       description: f.multiline({ help: "The description should be ~150-350 characters", required: true }),
       image: f.image({ help: "Optional icon or image to display in the header" }),
-      legacy: f.json({ group: "Legacy" }),
     },
   }),
   component(islands.BasicInlineNewsletter, {
@@ -688,7 +687,6 @@ export const imported = [
         default: false,
         group: "Advanced",
       }),
-      legacy: f.json({ group: "Legacy" }),
     },
   }),
   component(deferred(() => import("../components/answer/BigNumber")), {
@@ -721,7 +719,6 @@ export const imported = [
           dateOfRetrieval: f.text(),
         }),
       ),
-      legacy: f.json({ group: "Legacy" }),
     },
     slots: { children: {} },
   }),
@@ -737,7 +734,7 @@ export const imported = [
       }),
       hideHomePage: f.boolean({ help: "Whether to include the home page in the breadcrumb", default: true }),
       hideCurrentPage: f.boolean({ help: "Whether to include the current page in the breadcrumb.", default: true }),
-      separatorType: f.text({ default: "dot" }),
+      separatorType: f.select(["dot", "line"], { default: "dot" }),
       breadcrumbPages: f.array(f.object({ title: f.text({ required: true }), url: f.text({ required: true }) }), {
         label: "Breadcrumb pages",
         help: "List of pages to show in the breadcrumb",
@@ -749,7 +746,7 @@ export const imported = [
     mode: "static",
     group: "Builder",
     props: {
-      type: f.text({ default: "replace" }),
+      type: f.select(["replace", "afterEnd"], { default: "replace" }),
       selector: f.text(),
     },
     slots: { children: {} },
@@ -786,7 +783,7 @@ export const imported = [
         default: true,
       }),
       iconPosition: f.select(["None", "Left", "Right", "Alone"], { label: "Icon", default: "None" }),
-      iconName: f.text({ label: "Icon choice", input: "icon" }),
+      iconName: f.select(["alert", "arrow-down", "arrow-left", "arrow-right", "arrow-right-full", "arrow-up", "checkmark", "close", "download", "external", "filter", "location", "question", "search"], { label: "Icon choice", input: "icon" }),
       linkType: f.select(["Standard", "Download"], {
         help: "Download saves the file, under the name below, for an address on this site. A link to another site opens instead.",
         default: "Standard",
@@ -853,7 +850,7 @@ export const imported = [
             },
           ),
           iconPosition: f.select(["None", "Left", "Right", "Alone"], { label: "Icon", default: "None" }),
-          iconName: f.text({ label: "Icon choice", input: "icon" }),
+          iconName: f.select(["alert", "arrow-down", "arrow-left", "arrow-right", "arrow-right-full", "arrow-up", "checkmark", "close", "download", "external", "filter", "location", "question", "search"], { label: "Icon choice", input: "icon" }),
           linkType: f.select(["Standard", "Download"], {
             help: "Download saves the file, under the name below, for an address on this site. A link to another site opens instead.",
             default: "Standard",
@@ -883,7 +880,7 @@ export const imported = [
             },
           ),
           iconPosition: f.select(["None", "Left", "Right", "Alone"], { label: "Icon", default: "None" }),
-          iconName: f.text({ label: "Icon choice", input: "icon" }),
+          iconName: f.select(["alert", "arrow-down", "arrow-left", "arrow-right", "arrow-right-full", "arrow-up", "checkmark", "close", "download", "external", "filter", "location", "question", "search"], { label: "Icon choice", input: "icon" }),
           linkType: f.select(["Standard", "Download"], {
             help: "Download saves the file, under the name below, for an address on this site. A link to another site opens instead.",
             default: "Standard",
@@ -931,7 +928,7 @@ export const imported = [
     mode: "static",
     group: "Content",
     props: {
-      variant: f.text({ label: "Layout", default: "speechBubble" }),
+      variant: f.select(["speechBubble", "centeredCta"], { label: "Layout", default: "speechBubble" }),
       backgroundImageMobile: f.image({
         label: "Background image (mobile)",
         help: "Shown below the md breakpoint. Pair with desktop, or leave both blank and use legacy background (advanced) only.",
@@ -976,7 +973,7 @@ export const imported = [
     mode: "static",
     group: "Layout",
     props: {
-      desktopColumns: f.text({
+      desktopColumns: f.select(["2", "3", "4"], {
         label: "Columns on desktop",
         help: "Tablets show 2 columns, and phones 1.",
         default: "4",
@@ -989,7 +986,7 @@ export const imported = [
     mode: "interactive",
     group: "Layout",
     props: {
-      centerColumns: f.text({ label: "Desktop centered column width", default: "12" }),
+      centerColumns: f.select(["0", "6", "8", "10", "12"], { label: "Desktop centered column width", default: "12" }),
     },
     slots: { children: {} },
   }),
@@ -1017,7 +1014,7 @@ export const imported = [
       // Builder's editor default was true, but a stored chart without the value shows the line live: no default here.
       shouldHideAiDisclaimer: f.boolean({ label: "Hide AI banner" }),
       footnote: f.text(),
-      headingLevel: f.text({ default: "h2" }),
+      headingLevel: f.select(["h2", "h3"], { default: "h2" }),
       sources: f.array(
         f.object({
           agencyName: f.text({ required: true }),
@@ -1049,7 +1046,9 @@ export const imported = [
         }),
         { help: "Include a PCM entry point on this chart.", group: "Advanced" },
       ),
-      legacy: f.json({ group: "Legacy" }),
+      // LEGACY-2: what live's page head and its "This chart described" read (head.ts, ChartWrapper.tsx).
+      shareImage: f.image({ label: "Share image", help: "Shown where the page is shared, when this is the page's first chart. The chart's own image is used when this is empty.", group: "Sharing" }),
+      chartDefinition: f.object({ header: f.text({ label: "Heading" }), text: f.multiline({ label: "Text" }) }, { label: "What the chart is", help: "A heading and a short text shown in “This chart described”.", group: "Description" }),
     },
     slots: { children: {} },
   }),
@@ -1060,7 +1059,7 @@ export const imported = [
     group: "Charts",
     props: {
       layout: f.select(["carousel", "lockup"], { label: "Layout", default: "carousel" }),
-      desktopColumns: f.text({
+      desktopColumns: f.select(["2", "3", "4"], {
         label: "Desktop columns",
         help: "Card lockup only. Tablet is always 2 columns and mobile 1 column.",
         default: "3",
@@ -1149,7 +1148,7 @@ export const imported = [
     name: "ContactFormArticle",
     label: "Contact Form (Article)",
     mode: "interactive",
-    group: "Not in the live menu",
+    group: "Custom components",
     props: {
       headline: f.text({ default: "Contact us" }),
       description: f.multiline({ help: "Optional text shown under the headline" }),
@@ -1262,11 +1261,11 @@ export const imported = [
     mode: "static",
     group: "Navigation",
     props: {
-      size: f.text({
+      size: f.select(["1/3", "2/3", "3/3"], {
         help: "How wide the tile is on a wide screen: 1/3, 2/3 or 3/3 of the row.",
         default: "1/3",
       }),
-      variant: f.text({
+      variant: f.select(["filled", "outline"], {
         help: "filled for a tile in its color, outline for a grey tile with a border in it.",
         default: "filled",
       }),
@@ -1295,8 +1294,8 @@ export const imported = [
         tables: true,
         indent: true,
       }),
-      display: f.text({ default: "block", group: "Advanced" }),
-      boxDecorationBreak: f.text({ default: "slice", group: "Advanced" }),
+      display: f.select(["block", "inline", "inline-block"], { default: "block", group: "Advanced" }),
+      boxDecorationBreak: f.select(["slice", "clone"], { default: "slice", group: "Advanced" }),
     },
   }),
   component(placeholder("Data Disclaimer", []), {
@@ -1335,7 +1334,6 @@ export const imported = [
         { label: "Data update status", default: "UPDATING_MONTHLY" },
       ),
       dateUpdated: f.datetime({ label: "Date updated" }),
-      legacy: f.json({ group: "Legacy" }),
     },
   }),
   component(islands.Datawrapper, {
@@ -1354,7 +1352,7 @@ export const imported = [
   component(placeholder("DatePicker", []), {
     name: "DatePicker",
     mode: "static",
-    group: "Not in the live menu",
+    group: "Custom components",
     props: {
       title: f.text({ default: "Enter in some dates" }),
       startDate: f.text({ default: "October 2026" }),
@@ -1369,7 +1367,7 @@ export const imported = [
     mode: "static",
     group: "Layout",
     props: {
-      color: f.text({ help: "Hairline on white, Hairline on grey or Hairline on dark.", default: "Hairline on white" }),
+      color: f.select(["Hairline on grey", "Hairline on white", "Hairline on dark"], { help: "Hairline on white, Hairline on grey or Hairline on dark.", default: "Hairline on white" }),
     },
   }),
   component(islands.DotCarousel, {
@@ -1387,7 +1385,7 @@ export const imported = [
     mode: "static",
     group: "Navigation",
     props: {
-      explanserPage: f.json(),
+      explanserPage: f.ref("explanser-page", { select: { title: true, path: true, explanserCard: true } }),
       openInSameWindow: f.boolean({ default: false }),
       backgroundColor: f.select(["white", "grey"], { default: "grey" }),
       size: f.select(["small", "large", "aside"], { label: "Variant", default: "large" }),
@@ -1414,8 +1412,8 @@ export const imported = [
       mobileCardImage: f.image({
         help: "A mobile ratio 700 × 480 image to display across the top of the card. Can not be used in combination with the icon",
       }),
-      color: f.text({ help: "Use Dark Magenta for Viz Lab only" }),
-      variant: f.text({ default: "default" }),
+      color: f.select(["Indigo", "Purple", "Green", "Lavender", "Blue", "Yellow", "Magenta"], { help: "Use Dark Magenta for Viz Lab only" }),
+      variant: f.select(["default", "PCM"], { default: "default" }),
       customAnalyticsEvent: f.text({
         help: "An optional custom analytics event to track interactions with this card.",
       }),
@@ -1486,7 +1484,9 @@ export const imported = [
         label: "Analytics title",
         help: "Optional. Title reported with the visualization impression event in analytics. Defaults to the accessible description.",
       }),
-      legacy: f.json({ group: "Legacy" }),
+      // LEGACY-3: what live's featured-visualization.tsx reads: the page it leads to when no address is set, and a chart drawn in place of the image.
+      page: f.ref("article-page", { select: { path: true, title: true }, label: "Page", help: "Where it leads when no destination is set." }),
+      chart: f.json({ label: "Chart", help: "A chart picked from the page. A Datawrapper chart shows in place of the image." }),
     },
   }),
   component(deferred(() => import("../components/cards/Featurette")), {
@@ -1588,7 +1588,6 @@ export const imported = [
         help: "Not used here: every chart starts as it nears the screen.",
         default: false,
       }),
-      legacy: f.json({ group: "Legacy" }),
     },
   }),
   component(placeholder("Form:Form", ["successMessage", "errorMessage", "sendingMessage", "children"]), {
@@ -1596,7 +1595,7 @@ export const imported = [
     mode: "static",
     group: "Builder",
     props: {
-      sendSubmissionsTo: f.text({ default: "email" }),
+      sendSubmissionsTo: f.select(["email", "custom"], { default: "email" }),
       sendSubmissionsToEmail: f.text({
         default: "your@email.com",
         showIf: { field: "sendSubmissionsTo", equals: "email" },
@@ -1611,9 +1610,9 @@ export const imported = [
         help: "URL to send the form data to",
         showIf: { field: "sendSubmissionsTo", equals: "custom" },
       }),
-      contentType: f.text({ default: "application/json", group: "Advanced" }),
+      contentType: f.select(["application/json", "multipart/form-data", "application/x-www-form-urlencoded"], { default: "application/json", group: "Advanced" }),
       method: f.text({ default: "POST", group: "Advanced", showIf: { field: "sendSubmissionsTo", equals: "custom" } }),
-      previewState: f.text({
+      previewState: f.select(["unsubmitted", "sending", "success", "error"], {
         help: "Choose a state to edit, e.g. choose \"success\" to show what users see on success and edit the message",
         default: "unsubmitted",
       }),
@@ -1633,7 +1632,7 @@ export const imported = [
     mode: "static",
     group: "Builder",
     props: {
-      type: f.text({ default: "text" }),
+      type: f.select(["text", "number", "email", "url", "checkbox", "radio", "range", "date", "datetime-local", "search", "tel", "time", "file", "month", "week", "password", "color", "hidden"], { default: "text" }),
       name: f.text({ help: "Every input in a form needs a unique name describing what it takes, e.g. \"email\"" }),
       placeholder: f.text({ help: "Text to display when there is no value", default: "Hello there" }),
       defaultValue: f.text(),
@@ -1697,7 +1696,7 @@ export const imported = [
     name: "GeoBasedRelatedPages",
     label: "Geo Based Related Pages",
     mode: "static",
-    group: "Not in the live menu",
+    group: "Custom components",
     props: {
       titleHtml: f.multiline({
         label: "Title",
@@ -1734,7 +1733,9 @@ export const imported = [
           "newsletter-page",
           "hub-page",
           "landing-page",
+          "visualization-page",
           "article-page",
+          "article-visualization-page",
           "glossary-page",
           "viz-lab-page",
           "analyst-notes-page",
@@ -1754,7 +1755,7 @@ export const imported = [
           ],
         },
       ),
-      tileType: f.text({ label: "Tile type", default: "ArticleCard" }),
+      tileType: f.select(["ArticleCard", "Standard"], { label: "Tile type", default: "ArticleCard" }),
       isMobileCarousel: f.boolean({
         label: "Use mobile carousel",
         help: "Below the tablet breakpoint, show the results as a horizontal swipeable carousel.",
@@ -1770,7 +1771,6 @@ export const imported = [
     props: {
       siblings: f.pageQuery("siblings"),
       top: f.pageQuery("top"),
-      legacy: f.json({ group: "Legacy" }),
     },
   }),
   component(deferred(() => import("../components/answer/GeoPickerTitle")), {
@@ -1901,7 +1901,7 @@ export const imported = [
           help: "Click start and end columns to set the grid item position, defaults to full width",
         },
       ),
-      as: f.text({ label: "Element Type", default: "div", group: "Advanced" }),
+      as: f.select(["div", "section", "article", "aside", "hr"], { label: "Element Type", default: "div", group: "Advanced" }),
     },
     slots: { children: {} },
   }),
@@ -1976,14 +1976,14 @@ export const imported = [
             required: true,
             default: "Group",
           }),
-          color: f.text({
+          color: f.select(["Indigo", "Green", "Yellow", "Blue", "Olive", "Purple"], {
             label: "Options box color",
             help: "Brand color used for the options box while this group is selected",
             default: "Indigo",
           }),
           cards: f.array(
             f.object({
-              kind: f.text({
+              kind: f.select(["Basic", "Search"], {
                 label: "Card type",
                 help: "Basic card, or Search card (highlights site search with rotating example queries)",
                 default: "Basic",
@@ -2017,7 +2017,7 @@ export const imported = [
                 default: "US population by state",
                 showIf: { field: "kind", equals: "Search" },
               }),
-              type: f.text({
+              type: f.select(["Number", "NumberLarge", "Large", "Stripe", "Small", "Highlighted", "Colorful", "Prompt"], {
                 label: "Type",
                 help: "Visual style of the basic card",
                 default: "Large",
@@ -2047,8 +2047,8 @@ export const imported = [
               image: f.image({ label: "Image" }),
               localized: f.boolean({ label: "Localized", help: "Display local data available flag", default: false }),
               number: f.text({ label: "Number" }),
-              numberColor: f.text({ label: "Number color", help: "Select a color for the number" }),
-              arrowAlignment: f.text({ label: "Arrow alignment", default: "right" }),
+              numberColor: f.select(["Purple 500", "Indigo 500", "Green 500", "Blue 700", "Lavender 700"], { label: "Number color", help: "Select a color for the number" }),
+              arrowAlignment: f.select(["left", "right"], { label: "Arrow alignment", default: "right" }),
               openInNewWindow: f.boolean({
                 label: "Open link in new window",
                 default: false,
@@ -2069,7 +2069,7 @@ export const imported = [
     name: "HowWeCanHelpArticle",
     label: "How We Can Help (Article)",
     mode: "static",
-    group: "Not in the live menu",
+    group: "Custom components",
     props: {
       label: f.text({ label: "Title", default: "How we can help" }),
       groups: f.array(
@@ -2079,14 +2079,14 @@ export const imported = [
             help: "Label shown on the selectable option for this group",
             default: "Group",
           }),
-          color: f.text({
+          color: f.select(["Indigo", "Green", "Yellow", "Blue", "Olive", "Purple"], {
             label: "Options box color",
             help: "Brand color used for the options box while this group is selected",
             default: "Indigo",
           }),
           cards: f.array(
             f.object({
-              kind: f.text({
+              kind: f.select(["Basic", "Search"], {
                 label: "Card type",
                 help: "Basic card, or Search card (highlights site search with rotating example queries)",
                 default: "Basic",
@@ -2120,7 +2120,7 @@ export const imported = [
                 default: "US population by state",
                 showIf: { field: "kind", equals: "Search" },
               }),
-              type: f.text({
+              type: f.select(["Number", "NumberLarge", "Large", "Stripe", "Small", "Highlighted", "Colorful", "Prompt"], {
                 label: "Type",
                 help: "Visual style of the basic card",
                 default: "Large",
@@ -2149,8 +2149,8 @@ export const imported = [
               image: f.image({ label: "Image" }),
               localized: f.boolean({ label: "Localized", help: "Display local data available flag", default: false }),
               number: f.text({ label: "Number" }),
-              numberColor: f.text({ label: "Number color", help: "Select a color for the number" }),
-              arrowAlignment: f.text({ label: "Arrow alignment", default: "right" }),
+              numberColor: f.select(["Purple 500", "Indigo 500", "Green 500", "Blue 700", "Lavender 700"], { label: "Number color", help: "Select a color for the number" }),
+              arrowAlignment: f.select(["left", "right"], { label: "Arrow alignment", default: "right" }),
               openInNewWindow: f.boolean({
                 label: "Open link in new window",
                 default: false,
@@ -2182,15 +2182,15 @@ export const imported = [
         indent: true,
         required: true,
       }),
-      icon: f.text({ default: "none" }),
-      iconName: f.text({
+      icon: f.select(["none", "library", "upload"], { default: "none" }),
+      iconName: f.select(["arrow-down-64", "arrow-left-64", "arrow-right-64", "arrow-up-64", "book-64", "checkmark-64", "clock-64", "close-64", "data-64", "definition-64", "download-64", "external-64", "filter-64", "globe-64", "hand-tap-64", "info-64", "map-64", "minus-64", "plus-64", "question-circle-64", "search-64", "thumbs-down-64", "thumbs-down-filled-64", "thumbs-up-64", "thumbs-up-filled-64", "trending-64"], {
         input: "icon",
         showIf: { field: "icon", equals: "library" },
       }),
       iconImage: f.image({ showIf: { field: "icon", equals: "upload" } }),
-      badge: f.text({ default: "none" }),
+      badge: f.select(["none", "text", "upload"], { default: "none" }),
       badgeText: f.text({ showIf: { field: "badge", equals: "text" } }),
-      badgeColor: f.text({
+      badgeColor: f.select(["grey", "orange", "red", "magenta", "purple", "indigo", "blue", "green", "lavender", "olive", "yellow"], {
         label: "Badge Color (300 shade)",
         help: "Select a color family; the 300 shade will be used",
         default: "yellow",
@@ -2237,7 +2237,6 @@ export const imported = [
         default: false,
         group: "Advanced",
       }),
-      legacy: f.json({ group: "Legacy" }),
     },
   }),
   component(islands.InlineNewsletterCollapsed, {
@@ -2354,7 +2353,7 @@ export const imported = [
   component(deferred(() => import("../components/calculator/InflationCalculator")), {
     name: "Interactive Inflation Calculator",
     mode: "static",
-    group: "Not in the live menu",
+    group: "Custom components",
     props: {
       title: f.text({ default: "Inflation Calculator" }),
       submitButtonText: f.text({ label: "Button text", default: "Submit" }),
@@ -2426,7 +2425,7 @@ export const imported = [
         tables: true,
         indent: true,
       }),
-      headingLevel: f.text({ default: "h2" }),
+      headingLevel: f.select(["h2", "h3"], { default: "h2" }),
       sources: f.array(
         f.object({
           agencyName: f.text({ required: true }),
@@ -2482,11 +2481,11 @@ export const imported = [
     mode: "static",
     group: "Navigation",
     props: {
-      size: f.text({
+      size: f.select(["1/3", "2/3", "3/3"], {
         help: "Select a size corresponding to the desired width of the component on desktop.",
         default: "1/3",
       }),
-      variant: f.text({
+      variant: f.select(["filled", "outline"], {
         help: "Select whether the tile should have a filled background or just an outline.",
         default: "filled",
       }),
@@ -2499,7 +2498,7 @@ export const imported = [
           seoNoindex: true,
           cardImage: true,
           thumbnail: true,
-          highlightColorRefs: { "500": true },
+          highlightColor: { "500": true },
           answerBlocks: { $count: { components: ["Answer Card", "GuidePageAnswerSentence"] } },
         },
         label: "Guide page",
@@ -2558,7 +2557,7 @@ export const imported = [
     name: "ManualRelatedCards",
     label: "Manual Related Cards",
     mode: "static",
-    group: "Not in the live menu",
+    group: "Custom components",
     props: {
       title: f.text({
         label: "Title",
@@ -2635,7 +2634,7 @@ export const imported = [
     name: "ModalTriggerButton",
     label: "Modal Trigger Button",
     mode: "static",
-    group: "Not in the live menu",
+    group: "Custom components",
     props: {
       title: f.text(),
       url: f.text({ address: true, help: "Not used for navigation — the button opens the modal", default: "#" }),
@@ -2667,9 +2666,9 @@ export const imported = [
   component(deferred(() => import("../components/answer/PCMEntry")), {
     name: "PCMEntry",
     mode: "static",
-    group: "Not in the live menu",
+    group: "Custom components",
     props: {
-      variant: f.text({
+      variant: f.select(["default", "aside"], {
         help: "default for the full card, or aside for the narrow one in an article's sidebar.",
         default: "default",
       }),
@@ -2746,7 +2745,7 @@ export const imported = [
         default: false,
       }),
       image: f.image({ help: "Background image for the banner" }),
-      variant: f.text({ required: true, default: "center" }),
+      variant: f.select(["center", "stripe"], { required: true, default: "center" }),
       links: f.array(
         f.object({
           linkText: f.text({ help: "Text for the link button", required: true }),
@@ -2754,7 +2753,10 @@ export const imported = [
           openInNewWindow: f.boolean({ default: false }),
         }),
       ),
-      legacy: f.json({ group: "Legacy" }),
+      // LEGACY-2: a button under the banner that moves to a part of the page.
+      showJumpLink: f.boolean({ label: "Show jump button", group: "Jump button" }),
+      jumpLinkText: f.text({ label: "Button text", group: "Jump button", showIf: { field: "showJumpLink", equals: true } }),
+      jumpLinkAnchorId: f.text({ label: "Anchor", help: "The id of the part of the page the button moves to, without the #.", group: "Jump button", showIf: { field: "showJumpLink", equals: true } }),
     },
   }),
   component(islands.Quiz, {
@@ -2876,7 +2878,9 @@ export const imported = [
           "newsletter-page",
           "hub-page",
           "landing-page",
+          "visualization-page",
           "article-page",
+          "article-visualization-page",
           "viz-lab-page",
           "analyst-notes-page",
           "brand-content-page",
@@ -2900,7 +2904,6 @@ export const imported = [
         help: "Not shown here: the bar searched with the live site's search service.",
         default: false,
       }),
-      legacy: f.json({ group: "Legacy" }),
       // REL-1: pages in this page's category, then its secondary one, newest first. The live site ranks them by meaning.
       pages: f.queryAny(["answer-page", "article-page", "basic-page", "explanser-page"], {
         select: { title: true, path: true, articleCardImage: true },
@@ -2959,7 +2962,8 @@ export const imported = [
         { isButtonHidden: f.boolean({ label: "Hide button", default: false }), text: f.text({ label: "Text" }) },
         { label: "See all button" },
       ),
-      legacy: f.json({ group: "Legacy" }),
+      // LEGACY-2: the featured cards' and the "See all" button's background.
+      background: f.select(["Grey", "White"], { label: "Background", default: "Grey" }),
       // REL-2: brand content for the audiences and categories, newest first, and the page picked to go first.
       articles: f.query("article-page", {
         select: { title: true, path: true, articleCardImage: true, publishedTimestamp: true, description: true },
@@ -2983,7 +2987,7 @@ export const imported = [
       isHeaderHidden: f.boolean({ label: "Hide header", help: "If true, the header will be hidden", default: false }),
       isFilterButtonsHidden: f.boolean({ label: "Hide filter buttons" }),
       isAlphaSort: f.boolean({ label: "Sort alphabetically" }),
-      tileType: f.text(),
+      tileType: f.select(["Standard", "ArticleCard", "ArrowCard"]),
       headline: f.richText({
         headings: [1, 2, 3, 4, 5, 6],
         colors: "palette",
@@ -3003,7 +3007,7 @@ export const imported = [
         indent: true,
         label: "Subheading",
       }),
-      headerSpacing: f.text({ help: "Spacing between the header and the subheading", default: "XXS" }),
+      headerSpacing: f.select(["Base S", "Base M", "Base L", "XXS", "XS", "S", "M", "L", "XL", "XXL"], { help: "Spacing between the header and the subheading", default: "XXS" }),
       category: f.ref("category", {
         select: { name: true, url: true, indexPageFilters: true, indexPageFilterSlugs: true },
         label: "Category",
@@ -3028,7 +3032,9 @@ export const imported = [
           "newsletter-page",
           "hub-page",
           "landing-page",
+          "visualization-page",
           "article-page",
+          "article-visualization-page",
           "viz-lab-page",
           "analyst-notes-page",
           "brand-content-page",
@@ -3190,11 +3196,10 @@ export const imported = [
     mode: "static",
     group: "Layout",
     props: {
-      size: f.text({
+      size: f.select(["Base S", "Base M", "Base L", "XXS", "XS", "S", "M", "L", "XL", "XXL"], {
         help: "Select a theme value for the spacer. The spacer height will be different on mobile and desktop matching our theme guidelines.",
         default: "XL",
       }),
-      legacy: f.json({ group: "Legacy" }),
     },
   }),
   component(deferred(() => import("../components/cards/SpotlightArticle")), {
@@ -3262,7 +3267,7 @@ export const imported = [
   component(islands.SwooshyHeader, {
     name: "SwooshyHeader",
     mode: "interactive",
-    group: "Not in the live menu",
+    group: "Custom components",
     props: {
       title: f.text({ required: true }),
       subheading: f.text(),
@@ -3355,7 +3360,7 @@ export const imported = [
         label: "Description",
         help: "Optional text shown under the heading",
       }),
-      mode: f.text({
+      mode: f.select(["Expandable (accordion)", "Link cards"], {
         label: "Card behavior",
         help: "Expandable cards open to reveal their body; link cards navigate to a URL",
         required: true,
@@ -3413,12 +3418,12 @@ export const imported = [
       ),
       learnMoreText: f.text({ label: "Learn more button text", help: "Leave empty to hide the button" }),
       learnMoreUrl: f.text({ address: true, label: "Learn more button URL", showIf: { field: "learnMoreText", set: true } }),
-      learnMoreStyle: f.text({
+      learnMoreStyle: f.select(["Outline", "Fill"], {
         label: "Learn more button style",
         default: "Outline",
         showIf: { field: "learnMoreText", set: true },
       }),
-      learnMorePlacement: f.text({
+      learnMorePlacement: f.select(["Under cards", "Under text"], {
         label: "Learn more button placement",
         default: "Under cards",
         showIf: { field: "learnMoreText", set: true },
@@ -3434,7 +3439,7 @@ export const imported = [
     name: "TrustModuleArticle",
     label: "Trust Module (Article)",
     mode: "static",
-    group: "Not in the live menu",
+    group: "Custom components",
     props: {
       heading: f.text({ label: "Heading", default: "Why you can trust USAFacts" }),
       description: f.richText({
@@ -3447,7 +3452,7 @@ export const imported = [
         label: "Description",
         help: "Optional text shown under the heading",
       }),
-      mode: f.text({
+      mode: f.select(["Expandable (accordion)", "Link cards"], {
         label: "Card behavior",
         help: "Expandable cards open to reveal their body; link cards navigate to a URL",
         default: "Expandable (accordion)",
@@ -3504,12 +3509,12 @@ export const imported = [
       ),
       learnMoreText: f.text({ label: "Learn more button text", help: "Leave empty to hide the button" }),
       learnMoreUrl: f.text({ address: true, label: "Learn more button URL", showIf: { field: "learnMoreText", set: true } }),
-      learnMoreStyle: f.text({
+      learnMoreStyle: f.select(["Outline", "Fill"], {
         label: "Learn more button style",
         default: "Outline",
         showIf: { field: "learnMoreText", set: true },
       }),
-      learnMorePlacement: f.text({
+      learnMorePlacement: f.select(["Under cards", "Under text"], {
         label: "Learn more button placement",
         default: "Under cards",
         showIf: { field: "learnMoreText", set: true },
@@ -3542,14 +3547,14 @@ export const imported = [
       muted: f.boolean({ default: true }),
       loop: f.boolean({ default: true }),
       playsInline: f.boolean({ default: true }),
-      fit: f.text({ default: "cover" }),
-      preload: f.text({ default: "metadata" }),
+      fit: f.select(["contain", "cover", "fill", "auto"], { default: "cover" }),
+      preload: f.select(["auto", "metadata", "none"], { default: "metadata" }),
       fitContent: f.boolean({
         help: "When child blocks are provided, fit to them instead of using the aspect ratio",
         default: true,
         group: "Advanced",
       }),
-      position: f.text({ default: "center" }),
+      position: f.select(["center", "top", "left", "right", "bottom", "top left", "top right", "bottom left", "bottom right"], { default: "center" }),
       height: f.number({ group: "Advanced" }),
       width: f.number({ group: "Advanced" }),
       aspectRatio: f.number({ default: 0.7004048582995948, group: "Advanced" }),
@@ -3596,7 +3601,7 @@ export const imported = [
     name: "VideoPlayerCTA",
     label: "Video Player CTA",
     mode: "static",
-    group: "Not in the live menu",
+    group: "Custom components",
     props: {
       buttonText: f.text({ help: "Text to display on the button", required: true, default: "Watch video overview" }),
       image: f.image({ help: "Image to display on the button", required: true }),
@@ -3607,7 +3612,7 @@ export const imported = [
     name: "VideoPlayerModal",
     label: "Video Player Modal",
     mode: "interactive",
-    group: "Not in the live menu",
+    group: "Custom components",
     props: {
       youtubeId: f.text({
         label: "YouTube ID or URL",
@@ -3628,7 +3633,6 @@ export const imported = [
         label: "Start Muted",
         help: "When enabled, the video starts with its audio muted. Viewers can unmute using the player controls.",
       }),
-      legacy: f.json({ group: "Legacy" }),
     },
     slots: { children: {} },
   }),
@@ -3713,7 +3717,7 @@ export const imported = [
     name: "VideoSeriesArticle",
     label: "Video Series (Article)",
     mode: "interactive",
-    group: "Not in the live menu",
+    group: "Custom components",
     props: {
       headline: f.text({ label: "Headline", help: "Optional. Leave blank to hide the headline." }),
       authorName: f.text({
@@ -3791,7 +3795,8 @@ export const imported = [
     mode: "static",
     group: "Layout",
     props: {
-      legacy: f.json({ group: "Legacy" }),
+      // LEGACY-2: the section's background and its wave.
+      color: f.select(["Grey", "Yellow"], { label: "Color", default: "Grey" }),
     },
     slots: { children: {} },
   }),
@@ -3866,7 +3871,7 @@ export const imported = [
   }),
 ];
 
-export const components = [...builtInBlocks, ...imported].map(withIcon);
+export const components = [...builtInBlocks, ...imported].map(withIcon).map(withOffer);
 /** The title blocks, whose values are the answer and explainer pages' fields now (GRID-6): they aren't added to a page. */
 const TITLE_BLOCKS = new Set(["GeoPickerTitle", "AgencyPickerTitle", "AnyPickerTitle"]);
 /** The components a page's blocks may be. */

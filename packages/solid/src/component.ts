@@ -38,6 +38,8 @@ export function component<const Name extends string, Props extends FieldMap, Slo
     label?: string;
     group?: string;
     icon?: IconData;
+    /** Whether the editor offers it to add, and in which page types (OFFER-1). */
+    offer?: boolean | readonly string[];
     /** The style editor's sections that make sense for this component. */
     styleSections?: readonly StyleSection[];
     /** Named looks offered before free styling, the first by default. */

@@ -26,8 +26,6 @@ export const BOX = "Box";
 
 /** Props the renderer gives every block itself, which an input of the same name would hide. */
 const RESERVED_PROPS = new Set(["id", "class"]);
-/** The prop that keeps the options a component's uses carry and its inputs don't declare (TEST-5). */
-const LEGACY = "legacy";
 /** Fields every page type has already. */
 const PAGE_FIELDS = new Set(["path", "blocks"]);
 const RICH_TEXT = { headings: [1, 2, 3, 4, 5, 6], colors: "palette", highlights: "highlight", sizes: "text", tables: true, indent: true };
@@ -75,12 +73,8 @@ export interface GeneratedMapping {
   renamed: Record<string, Record<string, string>>;
   /** Per component, the inputs that became slots. */
   slots: Record<string, string[]>;
-  /** Per model, its Legacy fields: undeclared keys kept. */
-  legacy: Record<string, string[]>;
   /** Per model or component, a list of the references inside a JSON field, by its name, to the field's Builder name (SAFE-12). */
   jsonRefs?: Record<string, Record<string, string>>;
-  /** Per registered component, the JSON prop that keeps the options its inputs don't declare (TEST-5). */
-  legacyOptions?: Record<string, string>;
 }
 
 export interface GenerateReport {
@@ -90,11 +84,8 @@ export interface GenerateReport {
   /** How many fields each rule made, by rule. */
   rules: Record<string, number>;
   overrides: string[];
-  legacy: Record<string, string[]>;
-  /** Per registered component, the options its inputs don't declare, kept in its Legacy prop. */
-  legacyOptions: Record<string, string[]>;
-  /** Keys under the share, left out. */
-  legacyDropped: Record<string, string[]>;
+  /** Per model and component, the keys the content carries that the schema doesn't declare: kept as fields where import.config.ts names them, dropped otherwise (LEGACY-1). */
+  undeclared: { kept: Record<string, string[]>; dropped: Record<string, string[]> };
   showIf: { translated: number; dropped: { at: string; reason: string }[] };
   /** Defaults that don't fit the field they ended up on. */
   defaultsDropped: string[];
@@ -171,6 +162,8 @@ function fieldSource(field: BuilderField & { advanced?: boolean; modelId?: strin
     kind = file.kind;
   }
   if ((kind === "select" || kind === "multiSelect") && choices.length === 0) kind = kind === "select" ? "text" : "texts";
+  // AUDIT-3: an input with a list of choices is a choice field, whatever Builder calls its type.
+  if (!override && choices.length > 0 && (kind === "text" || kind === "multiline")) kind = "select";
   // A JSON field whose every value is a reference is one, so its references are indexed like any other (SAFE-12).
   if (!override && kind === "json" && depth === 0) {
     const set = ctx.analysis.presence?.[`${ref.owner}.${ref.path}`]?.set ?? 0;
@@ -418,9 +411,7 @@ export async function generate(
     overrides: [],
     needsUnmatched: [],
     nestedBlocks: [],
-    legacy: {},
-    legacyOptions: {},
-    legacyDropped: {},
+    undeclared: { kept: {}, dropped: {} },
     showIf: { translated: 0, dropped: [] },
     defaultsDropped: [],
     references: { untargeted: [], several: [], fromJson: [], inJson: [] },
@@ -429,26 +420,21 @@ export async function generate(
     required: { kept: [], dropped: [] },
   };
   const jsonRefs: Record<string, Record<string, string>> = {};
-  const legacyOptions: Record<string, string> = {};
   const mapping: GeneratedMapping = {
     stamp: { exportedAt: analysis.export.generatedAt ?? null, configHash: options.eject ? null : (options.configHash ?? null), generator: GENERATOR_VERSION, ...(options.eject ? { ejected: true as const } : {}) },
     models: {},
     components: { "": BOX },
     renamed: {},
     slots: {},
-    legacy: {},
     jsonRefs,
-    legacyOptions,
   };
   const ctx: Context = { analysis, config, lookup: modelLookup(models), report, needsUsed: new Set(), overrides: { used: false, withNeeds: false }, eject: options.eject === true };
   const symbolModel = config.symbolModel ?? "symbol";
-  const share = config.legacyShare ?? 0.05;
 
   // Types and page types (GEN-1).
   const typeDefs: Code[] = [];
   const pageDefs: Code[] = [];
   for (const model of models) {
-    const entries = analysis.models[model.name]?.entries ?? 0;
     if (model.name === symbolModel) {
       mapping.models[model.name] = "fragment";
       continue;
@@ -471,17 +457,18 @@ export async function generate(
       lines.push([name, source]);
       if (ctx.companion) lines.push(companionSource(ctx, model.name, name, field.name, field.friendlyName ?? field.name, jsonRefs));
     }
-    // Undeclared keys most entries carry are kept as Legacy fields; the rest are dropped, and said (GEN-1).
-    const undeclared = Object.entries(analysis.undeclared[model.name] ?? {}).sort(([a], [b]) => (a < b ? -1 : 1));
-    for (const [name, uses] of undeclared) {
-      if (entries === 0 || uses / entries <= share || taken.has(name)) {
-        (report.legacyDropped[model.name] ??= []).push(name);
+    // LEGACY-1: an undeclared key is kept, as a field of its own, only where import.config.ts names it; the rest are
+    // dropped, and said.
+    const undeclared = Object.keys(analysis.undeclared[model.name] ?? {}).sort();
+    for (const name of undeclared) {
+      if (!config.keep?.includes(`${model.name}.${name}`) || taken.has(name)) {
+        (report.undeclared.dropped[model.name] ??= []).push(name);
         continue;
       }
       const kinds = Object.entries(analysis.undeclaredKinds[model.name]?.[name] ?? {}).filter(([kind]) => kind !== "null").sort((a, b) => b[1] - a[1]);
       const kind = kinds.length === 1 ? kinds[0]![0] : "mixed";
       const made = { string: "text", number: "number", boolean: "boolean", blocks: "blocks" }[kind] ?? "json";
-      lines.push([name, call(`f.${made}`, object([["group", lit("Legacy")]]))]);
+      lines.push([name, call(`f.${made}`)]);
       // References inside a kept JSON value are listed beside it, as a declared JSON field's are (SAFE-12).
       if (made === "json") {
         const targets = nestedReferenceTargets({ owner: model.name, path: name }, analysis).filter((target) => ctx.lookup(target));
@@ -490,9 +477,8 @@ export async function generate(
           lines.push(companionSource(ctx, model.name, name, name, name, jsonRefs));
         }
       }
-      count(report.rules, `undeclared ${kind} → ${made} (Legacy)`);
-      (report.legacy[model.name] ??= []).push(name);
-      (mapping.legacy[model.name] ??= []).push(name);
+      count(report.rules, `undeclared ${kind} → ${made} (kept)`);
+      (report.undeclared.kept[model.name] ??= []).push(name);
     }
     if (Object.keys(renamed).length > 0) mapping.renamed[model.name] = renamed;
     if (isPage) {
@@ -568,7 +554,7 @@ export async function generate(
     const props: [string, Code][] = [];
     const renamed: Record<string, string> = {};
     const undeclared = Object.keys(analysis.undeclaredOptions?.[component.name] ?? {}).sort();
-    const reserved = undeclared.length > 0 ? new Set([...RESERVED_PROPS, LEGACY]) : RESERVED_PROPS;
+    const reserved = RESERVED_PROPS;
     for (const input of inputs) {
       if (FIELD_TYPES[input.type] === "blocks") continue;
       const source = fieldSource(input, `${component.name}.${input.name}`, { owner: `@${component.name}`, path: input.name }, siblings, ctx, 0);
@@ -585,12 +571,15 @@ export async function generate(
     const needs = config.needs?.components?.[component.name];
     for (const [name, need] of Object.entries(needs?.queries ?? {})) props.push([name, querySource(need)]);
     for (const [name, query] of Object.entries(needs?.pageQueries ?? {})) props.push([name, call("f.pageQuery", lit(query))]);
-    // What its uses carry beyond its inputs is kept as it was, so a renderer to come can read it without a re-import.
-    if (undeclared.length > 0) {
-      props.push([LEGACY, call("f.json", object([["group", lit("Legacy")]]))]);
-      legacyOptions[component.name] = LEGACY;
-      report.legacyOptions[component.name] = undeclared;
-      count(report.rules, "undeclared options → json (Legacy)");
+    // LEGACY-1: what its uses carry beyond its inputs is a prop only where import.config.ts names it; the rest is dropped.
+    for (const option of undeclared) {
+      if (!config.keep?.includes(`${component.name}.${option}`) || siblings.has(option)) {
+        (report.undeclared.dropped[component.name] ??= []).push(option);
+        continue;
+      }
+      props.push([option, call("f.json")]);
+      (report.undeclared.kept[component.name] ??= []).push(option);
+      count(report.rules, "undeclared option → json (kept)");
     }
     if (Object.keys(renamed).length > 0) mapping.renamed[component.name] = renamed;
     if (builtIn) report.components.builtInPlaceholders++;

@@ -27,7 +27,6 @@
     "interactive-video-configuration": "interactive-video-configuration",
     "item-cpi-table": "item-cpi-table",
     "newsletter-configuration": "newsletter-configuration",
-    "page": "page",
     "page-tags": "page-tags",
     "question": "question",
     "search-examples": "search-examples",
@@ -294,99 +293,5 @@
     "WaveyContainer": [
       "children"
     ]
-  },
-  "legacy": {
-    "answer-page": [
-      "state",
-      "url"
-    ],
-    "article-page": [
-      "state",
-      "themeId",
-      "url"
-    ],
-    "authors-list": [
-      "authorsList"
-    ],
-    "basic-page": [
-      "inputs",
-      "state",
-      "tags",
-      "themeId",
-      "url"
-    ],
-    "explanser-page": [
-      "pickerJson",
-      "state",
-      "url"
-    ],
-    "guide-page": [
-      "highlightColor",
-      "secondaryThumbnail",
-      "sections",
-      "showNewLayout",
-      "state",
-      "themeId",
-      "thumbnail",
-      "url"
-    ],
-    "header": [
-      "beta",
-      "newsletterSecondaryText"
-    ],
-    "interactive-video-configuration": [
-      "isLightboxHidden"
-    ],
-    "newsletter-configuration": [
-      "educator",
-      "flagship",
-      "policy"
-    ],
-    "page": [
-      "state",
-      "url"
-    ],
-    "snapshot-guide-page": [
-      "state",
-      "subTitle",
-      "themeId",
-      "url"
-    ],
-    "tag-index-page": [
-      "state",
-      "themeId",
-      "title",
-      "url"
-    ],
-    "video-annotation": [
-      "inputs",
-      "state"
-    ]
-  },
-  "jsonRefs": {
-    "guide-page": {
-      "highlightColorRefs": "highlightColor",
-      "sectionsRefs": "sections"
-    }
-  },
-  "legacyOptions": {
-    "Answer Card": "legacy",
-    "ArticleNewsletterAsk": "legacy",
-    "BasicCard": "legacy",
-    "BasicHeader": "legacy",
-    "BasicPageNewsletterAsk": "legacy",
-    "BigNumberGroup": "legacy",
-    "Chart wrapper": "legacy",
-    "DataUpdateStatus": "legacy",
-    "FeaturedVisualization": "legacy",
-    "FlourishLive": "legacy",
-    "GeoPickerCard": "legacy",
-    "InlineNewsletter": "legacy",
-    "PhotoBanner": "legacy",
-    "RelatedPages": "legacy",
-    "RelatedPagesBrandArticles": "legacy",
-    "Spacer": "legacy",
-    "VideoPlayerModal": "legacy",
-    "WaveyContainer": "legacy"
   }
 }

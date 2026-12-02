@@ -4,7 +4,7 @@ import { expect, outlineRow, showInsert, showOutline, test } from "@cms/e2e";
 const panel = (page: Page) => page.getByRole("complementary", { name: "Properties" });
 
 // GEN-5: the app generated from the Builder export opens in the editor, empty, with every imported component to place.
-test("GEN-5 and INSERT-4: the generated app opens in the editor and offers 130+ components in two columns, every name whole, each drawn as a placeholder", async ({ page }, testInfo) => {
+test("GEN-5 and INSERT-4: the generated app opens in the editor and offers 100+ components in two columns, every name whole, each drawn as a placeholder", async ({ page }, testInfo) => {
   await page.goto("/admin");
   await page.getByRole("button", { name: "New page" }).click();
   const dialog = page.getByRole("dialog", { name: "New page" });
@@ -21,7 +21,7 @@ test("GEN-5 and INSERT-4: the generated app opens in the editor and offers 130+ 
   await expect(palette.locator(".cms-insert-fold").first()).toBeVisible();
   const folded = palette.locator('.cms-insert-fold[aria-expanded="false"]');
   while ((await folded.count()) > 0) await folded.first().click();
-  await expect.poll(() => palette.locator(".cms-insert-item").count()).toBeGreaterThanOrEqual(130);
+  await expect.poll(() => palette.locator(".cms-insert-item").count()).toBeGreaterThanOrEqual(100);
   await expect(palette.locator(".cms-insert-fold")).toContainText([/^Charts/, /^Layout/, /^Navigation/, /^Content/, /^Newsletter/]);
   // INSERT-4: every name whole, in two columns. A long one wraps and its tile grows; the two tiles of a row match.
   const fit = await palette.evaluate((panel) => {

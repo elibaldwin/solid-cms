@@ -9,6 +9,7 @@ import {
   type FragmentParam,
   type ResolvedFragment,
   allowedComponents,
+  offered,
   applyOp,
   canPlace,
   canRemove,
@@ -455,7 +456,7 @@ export function createSession(
     addable(): string[] {
       const position = insertPosition();
       return allowedComponents(options().config, placement(), blocks(), position.parent, position.slot).filter(
-        (name) => canPlace(options().config, placement(), blocks(), position, name).ok,
+        (name) => offered(options().config, name, placement().type) && canPlace(options().config, placement(), blocks(), position, name).ok,
       );
     },
     add: (type: string) => place(createBlock(options().config, type, newId()), insertPosition()),

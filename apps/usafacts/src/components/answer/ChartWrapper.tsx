@@ -37,7 +37,7 @@ const filledSection = (section: unknown): InfoSection | undefined => {
 };
 
 export default function ChartWrapper(props: {
-  legacy?: unknown;
+  chartDefinition?: InfoSection;
   title?: string;
   subtitle?: string;
   chartText?: RichTextValue;
@@ -60,11 +60,8 @@ export default function ChartWrapper(props: {
   const csvUrl = () => props.csv?.asset?.url ?? props.csv?.url;
   const trigger = () => props.chartExplanationTriggerText || "This chart described";
   const described = `uf-described-${createUniqueId()}`;
-  // The kept options hold what kind of chart it is and its context, as live shows them under the description.
-  const sections = () => {
-    const legacy = props.legacy as { chartDefinition?: unknown; chartContext?: unknown } | undefined;
-    return [filledSection(legacy?.chartDefinition), filledSection(legacy?.chartContext)].filter((section): section is InfoSection => section !== undefined);
-  };
+  // What kind of chart it is, as live shows it under the description.
+  const sections = () => [filledSection(props.chartDefinition)].filter((section): section is InfoSection => section !== undefined);
   return (
     // The block is as wide as its column, as the live builder-block is; the card inside reaches past it.
     <div id={props.id} class={["uf-chart-block", props.class]}>

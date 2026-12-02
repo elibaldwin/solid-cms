@@ -74,7 +74,7 @@ export const registry = [
   { name: "Spacer", inputs: [field("height", "number", { defaultValue: 16 }), field("legacy", "boolean")] },
   // OWN-3: every chart has a title, and one of three has "20".
   { name: "Chart wrapper", friendlyName: "Chart", image: "https://unpkg.com/css.gg@2.0.0/icons/svg/chart.svg", inputs: [field("title", "text", { required: true }), field("image", "file"), field("20", "number", { required: true })] },
-  { name: "Callout", inputs: [field("heading", "text"), field("body", "uiBlocks")] },
+  { name: "Callout", inputs: [field("heading", "text"), field("tone", "text", { enum: ["calm", "loud"] }), field("body", "uiBlocks")] },
   // TEST-5: the site's own Button, so Builder's stays a placeholder with its own inputs.
   { name: "Button", inputs: [field("caption", "text")] },
   // An editor plugin's picker that stores a pointer, a copy or a path where a reference belongs (MAP-7).

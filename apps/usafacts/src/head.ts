@@ -47,7 +47,7 @@ const firstText = (blocks: readonly Block[] | undefined) => {
 const chartShareImage = (blocks: readonly Block[] | undefined) => {
   for (const block of walk(blocks)) {
     if (block.type !== "Chart wrapper") continue;
-    const own = urlOf((block.props.legacy as { shareImage?: unknown } | undefined)?.shareImage);
+    const own = urlOf(block.props.shareImage);
     const image = own ?? urlOf(block.props.image);
     if (image) return own ? image : screenshot(image, "share");
   }

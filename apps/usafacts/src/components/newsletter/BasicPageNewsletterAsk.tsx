@@ -14,7 +14,6 @@ export default function BasicPageNewsletterAsk(props: {
   topSpacing?: boolean;
   bottomSpacing?: boolean;
   hideGraphShape?: boolean;
-  legacy?: unknown;
   topHairline?: boolean;
   bottomHairline?: boolean;
   bottomPadding?: boolean;
@@ -30,8 +29,7 @@ export default function BasicPageNewsletterAsk(props: {
           title={shown(undefined, "title", props.title, HIGHLIGHT_TITLE)}
           description={shown(undefined, "description", props.description, HIGHLIGHT_DESCRIPTION)}
           topSpacing={props.topSpacing}
-          // The one page that hides it keeps the choice in its Legacy prop, where the import put it.
-          hideGraphShape={props.hideGraphShape || (props.legacy as { hideGraphShape?: unknown } | undefined)?.hideGraphShape === true}
+          hideGraphShape={props.hideGraphShape}
           bottomSpacing={props.bottomSpacing}
         />
       }

@@ -17,7 +17,6 @@ export const types = [
     name: f.text(),
     surname: f.text(),
     email: f.text(),
-    authorsList: f.json({ group: "Legacy" }),
   }, { group: "Editorial" }),
   type("category", {
     name: f.text({ help: "Canonical name for this category", required: true }),
@@ -169,7 +168,6 @@ export const types = [
       help: "Durration to pause video one each annotation in milliseconds. Minimum value is 1000 ms",
       default: 2000,
     }),
-    isLightboxHidden: f.boolean({ group: "Legacy" }),
   }, { group: "Video" }),
   type("item-cpi-table", {
     year: f.text({ required: true }),
@@ -185,9 +183,6 @@ export const types = [
     klaviyoIdForThatEmailList: f.text({ label: "Klaviyo ID for that email list" }),
     listOfDefaultTextToCome: f.text({ label: "List of default text to come" }),
     listKey: f.text({ required: true, default: "flagship" }),
-    educator: f.text({ group: "Legacy" }),
-    flagship: f.text({ group: "Legacy" }),
-    policy: f.text({ group: "Legacy" }),
   }, { group: "Site" }),
   type("question", {
     shortName: f.text({
@@ -248,7 +243,5 @@ export const types = [
   type("video-annotation", {
     blocks: f.blocks({ required: true }),
     name: f.text({ help: "Identifying name of the annotation" }),
-    inputs: f.json({ group: "Legacy" }),
-    state: f.json({ group: "Legacy" }),
   }, { group: "Video" }),
 ];

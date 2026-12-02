@@ -87,8 +87,6 @@ export const pages = [
       }),
       isHiddenFromKeepExploring: f.boolean({ help: "Hide this page from related pages sections" }),
       disableInterlinking: f.boolean({ help: "Prevents the interlinking service from adding links to this page" }),
-      state: f.json({ group: "Legacy" }),
-      url: f.text({ group: "Legacy" }),
     },
     queries: {
       // PICK-1, PLACES: every place that answers the question (3,733 at most), with what the picker shows and searches and a table's row links show.
@@ -309,14 +307,11 @@ export const pages = [
       tags: f.multiSelectFrom({ refs: ["category", "secondaryCategory", "tertiaryCategory"], field: "tags", slug: true }),
       isMigrated: f.boolean({ group: "Hidden in Builder" }),
       isRefreshEnabled: f.boolean({ label: "Enable Brand Refresh", default: true }),
-      variant: f.text({
+      variant: f.select(["standard", "wide"], {
         help: "Layout variant, standard all the content is within a centered column. Wide, some content is in a rail to the right.",
         default: "standard",
       }),
       isHiddenFromKeepExploring: f.boolean({ help: "Hide from related pages section" }),
-      state: f.json({ group: "Legacy" }),
-      themeId: f.boolean({ group: "Legacy" }),
-      url: f.text({ group: "Legacy" }),
     },
     queries: {
       // SHELL-4 and REL-1: "Keep exploring" under an article, as RelatedPages lists them. The live site ranks by meaning.
@@ -382,11 +377,6 @@ export const pages = [
         showIf: { field: "contentFormat", equals: "video-detail-page" },
       }),
       videoThumbnail: f.image(),
-      inputs: f.json({ group: "Legacy" }),
-      state: f.json({ group: "Legacy" }),
-      tags: f.json({ group: "Legacy" }),
-      themeId: f.boolean({ group: "Legacy" }),
-      url: f.text({ group: "Legacy" }),
     },
   }),
   page("explanser-page", {
@@ -451,9 +441,13 @@ export const pages = [
       }),
       isHiddenFromKeepExploring: f.boolean({ help: "Hide this page from related pages sections" }),
       disableInterlinking: f.boolean({ help: "Prevents the interlinking service from adding links to this page" }),
-      pickerJson: f.json({ group: "Legacy" }),
-      state: f.json({ group: "Legacy" }),
-      url: f.text({ group: "Legacy" }),
+      // LEGACY-3: what an Explanser Card that picks this page shows (live's explanser-card.tsx), as an answer's answerCard.
+      explanserCard: f.object(
+        { title: f.text(), preHeading: f.text(), sources: f.array(f.text()), chart: f.json(), image: f.text() },
+        { label: "Card", help: "What an Explanser Card that picks this page shows.", group: "Card" },
+      ),
+      // LEGACY-2: how the question's other explainers list this one in their title picker (options.ts).
+      pickerJson: f.json({ label: "Picker option", help: "How this explainer is listed in the title picker of the explainers that answer its question: its name and the value it filters by.", group: "Picker" }),
     },
     queries: {
       pickerOptions: f.query("explanser-page", {
@@ -540,20 +534,9 @@ export const pages = [
         { showIf: { field: "includeNewsletter", equals: true } },
       ),
       searchable: f.boolean({ default: true }),
-      highlightColor: f.json({ group: "Legacy" }),
-      highlightColorRefs: f.refs("theme-color", {
-        select: {},
-        label: "References in highlightColor",
-        group: "Imported references",
-      }),
-      secondaryThumbnail: f.text({ group: "Legacy" }),
-      sections: f.json({ group: "Legacy" }),
-      sectionsRefs: f.refs("question", { select: {}, label: "References in sections", group: "Imported references" }),
-      showNewLayout: f.boolean({ group: "Legacy" }),
-      state: f.json({ group: "Legacy" }),
-      themeId: f.boolean({ group: "Legacy" }),
-      thumbnail: f.text({ group: "Legacy" }),
-      url: f.text({ group: "Legacy" }),
+      // LEGACY-2: a guide tile takes this color when it sets none (LinkedGuideTile), and the guide is shared with its thumbnail.
+      highlightColor: f.ref("theme-color", { select: { name: true }, label: "Highlight color", help: "The color of a guide tile that leads here, when the tile doesn't set one.", group: "Tiles" }),
+      thumbnail: f.image({ label: "Thumbnail", help: "Shown where the guide is shared.", group: "Sharing" }),
     },
     queries: {
       // SHELL-5: the guides a related guide's address is looked up in. There are a handful, so all of them are read.
@@ -568,16 +551,6 @@ export const pages = [
         orderBy: { title: "asc" },
         limit: 100,
       }),
-    },
-  }),
-  page("page", {
-    route: "/*path",
-    allow: componentNames,
-    fields: {
-      title: f.text({ help: "SEO page title" }),
-      description: f.multiline({ help: "SEO page description" }),
-      state: f.json({ group: "Legacy" }),
-      url: f.json({ group: "Legacy" }),
     },
   }),
   page("snapshot-guide-page", {
@@ -604,10 +577,6 @@ export const pages = [
       }),
       categoryTags: f.multiSelectFrom({ refs: ["category"], field: "tags", slug: true }),
       searchable: f.boolean({ default: true }),
-      state: f.json({ group: "Legacy" }),
-      subTitle: f.text({ group: "Legacy" }),
-      themeId: f.boolean({ group: "Legacy" }),
-      url: f.text({ group: "Legacy" }),
     },
   }),
   // SEARCH-1, SEARCH-2: the site's search, /search?query=…. One query over the published answer, article, explainer,
@@ -676,10 +645,8 @@ export const pages = [
       description: f.text(),
       category: f.ref("category", { select: { name: true, url: true }, required: true }),
       categoryTag: f.array(f.text(), { label: "Tag", help: "Please choose only 1 category", required: true }),
-      state: f.json({ group: "Legacy" }),
-      themeId: f.boolean({ group: "Legacy" }),
-      title: f.text({ group: "Legacy" }),
-      url: f.text({ group: "Legacy" }),
+      // LEGACY-2: the page's title, which its head reads before its tag's.
+      title: f.text({ label: "Title", help: "The page's title in search results and where it is shared." }),
     },
     queries: {
       // SHELL-7: the pages tagged with this page's tag, newest first, a page of them at a time.
