@@ -63,7 +63,7 @@ const productCard = component(
     mode: "static",
     group: "Commerce",
     props: {
-      // Its picker shows each product as this card (INPUT-5).
+      // Names the card its picker may draw candidates as; the picker shows its table for now (CHOOSE-3).
       product: f.ref(product, { required: true, select: { name: true, price: true, image: true, category: { name: true } }, preview: { component: "ProductCard", prop: "product" } }),
       showPrice: f.boolean({ default: true }),
     },

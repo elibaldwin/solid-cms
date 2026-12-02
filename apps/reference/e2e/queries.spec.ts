@@ -1,5 +1,5 @@
 import type { APIRequestContext } from "@playwright/test";
-import { expect, openEditor, outlineRow, test } from "@cms/e2e";
+import { expect, openEditor, outlineRow, test, chooseEntries } from "@cms/e2e";
 
 const posts = (html: string) => [...html.matchAll(/<li><a href="\/blog\/[\w-]+">([^<]+)<\/a>/g)].map((match) => match[1]);
 async function get(request: APIRequestContext, path: string) {
@@ -52,8 +52,7 @@ test("PLAT-1: in the editor a query prop has no input, and the preview re-runs i
   await expect(items).toHaveText([/Drafts and previews/, /Islands of interactivity/, /Lists that fill themselves/]);
 
   const author = fields.getByRole("group", { name: "Only by" });
-  await author.getByRole("button", { name: "Choose…" }).click();
-  await author.getByRole("option", { name: /Lin/ }).click();
+  await chooseEntries(page, author, [/Lin/]);
   await expect(items).toHaveText([/Drafts and previews by Lin/, /Lists that fill themselves by Lin/]);
 
   // Undoing both edits re-runs the query as it was.

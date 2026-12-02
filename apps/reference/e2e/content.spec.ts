@@ -1,4 +1,4 @@
-import { expect, test } from "@cms/e2e";
+import { expect, test, chooseEntries } from "@cms/e2e";
 import { headerDeps } from "./pages";
 
 // These tests create and change structured entries, so they run one after another.
@@ -91,8 +91,7 @@ test("EDIT-11 and DATA-3: a form made from the schema creates, validates, publis
   await page.getByLabel("Price", { exact: true }).fill("30");
   await expect(page.getByRole("note")).toHaveCount(0);
   const category = page.getByRole("group", { name: "Category" });
-  await category.getByRole("button", { name: "Choose…" }).click();
-  await category.getByRole("option", { name: /Travel/ }).click();
+  await chooseEntries(page, category, ["Travel"]);
 
   await page.getByRole("button", { name: "Create" }).click();
   await expect(page).toHaveURL(/\/admin\/content\/product\/[\w-]{8,}$/);
@@ -179,8 +178,7 @@ test("CACHE-1: a new entry that a page's query matches purges that page, and so 
   await page.getByLabel("Slug", { exact: true }).fill("listed-lamp");
   await page.getByLabel("Price", { exact: true }).fill("40");
   const category = page.getByRole("group", { name: "Category" });
-  await category.getByRole("button", { name: "Choose…" }).click();
-  await category.getByRole("option", { name: /Listed/ }).click();
+  await chooseEntries(page, category, [/Listed/]);
   await page.getByRole("button", { name: "Create" }).click();
   await expect(page.locator(".cms-publication")).toHaveText("Draft");
   // A draft is on no published page.

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "@cms/e2e";
+import { expect, test, chooseEntries } from "@cms/e2e";
 import { headerDeps } from "./pages";
 
 // The second test changes a menu of its own ("lab"), which only "/menu-lab" shows.
@@ -47,9 +47,7 @@ test("PLAT-7: a menu is a list that is reordered by dragging or from the keyboar
   const added = rows(page).nth(3);
   await added.getByLabel("Label", { exact: true }).fill("Journal");
   await added.getByLabel("To type", { exact: true }).selectOption("internal");
-  await added.getByRole("button", { name: "Choose…" }).click();
-  await added.getByRole("searchbox").fill("journal");
-  await added.getByRole("option", { name: /Journal/ }).click();
+  await chooseEntries(page, added, [/Journal/], { search: "journal" });
   await added.getByRole("button", { name: "Add to under it" }).click();
   const under = added.locator(".cms-list-input > .cms-list-item").first();
   await under.getByLabel("Label", { exact: true }).fill("Archive");

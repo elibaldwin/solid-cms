@@ -8,6 +8,8 @@ const BANNER_COLORS = { GREEN: ["green", "olive"], Green: ["green", "olive"], BR
 export const pages = [
   page("answer-page", {
     route: "/answers/*path",
+    // Named by its title, with its address second: its title as markup is never shown as text (CHOOSE-4).
+    summary: { label: "title", detail: "path" },
     allow: componentNames,
     fields: {
       title: f.text({

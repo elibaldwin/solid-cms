@@ -141,7 +141,11 @@ export function AppShell(props: { current: string | null; children: JSX.Element 
         </a>
         <nav class="cms-nav" aria-label="Content">
           {group(nav().pages)}
-          <For each={nav().items}>{(item) => link(item.href, item.label, item.icon, () => props.current === item.current)}</For>
+          <Show when={nav().items.length > 0}>
+            <div class="cms-nav-items">
+              <For each={nav().items}>{(item) => link(item.href, item.label, item.icon, () => props.current === item.current)}</For>
+            </div>
+          </Show>
           <For each={nav().groups}>{(each) => group(each)}</For>
         </nav>
         <Menu

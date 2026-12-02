@@ -1,5 +1,5 @@
 import type { Frame, Page } from "@playwright/test";
-import { expect, openEditor, outlineRow, test } from "@cms/e2e";
+import { expect, openEditor, outlineRow, test, chooseEntries } from "@cms/e2e";
 
 // The rich text tests have a page of their own ("/text-lab") and build on each other's content.
 test.describe.configure({ mode: "serial" });
@@ -48,9 +48,7 @@ test("PLAT-4: the editor in the props panel formats text, links it, and places i
   await page.keyboard.type(" See ");
   await tool(page, "Link").click();
   await linking.getByRole("radio", { name: "Page" }).click();
-  await linking.getByRole("button", { name: "Choose…" }).click();
-  await linking.getByRole("searchbox").fill("about");
-  await linking.getByRole("option", { name: /About/ }).click();
+  await chooseEntries(page, linking, [/About/], { search: "about" });
   await linking.getByLabel("Text", { exact: true }).fill("about us");
   await linking.getByRole("button", { name: "Apply" }).click();
   await expect(linking).toBeHidden();
@@ -107,10 +105,7 @@ test("PLAT-4: the editor in the props panel formats text, links it, and places i
   await tool(page, "Embed a block").click();
   await page.getByRole("menuitem", { name: "Product card" }).click();
   const product = page.getByRole("dialog", { name: "Product card" });
-  await product.getByRole("group", { name: "Product" }).getByRole("button", { name: "Choose…" }).click();
-  await product.getByRole("radio", { name: "As a list" }).click();
-  await product.getByRole("searchbox").fill("mug");
-  await product.getByRole("option", { name: /Mug/ }).click();
+  await chooseEntries(page, product.getByRole("group", { name: "Product" }), ["Mug"]);
   await product.getByRole("button", { name: "Insert" }).click();
   await expect(product).toBeHidden();
   await expect(frame.locator("main article h3")).toHaveText("Mug");

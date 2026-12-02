@@ -57,7 +57,7 @@ export interface NarrowRule {
   readonly field: string;
   readonly words?: Readonly<Record<string, readonly string[]>>;
 }
-/** How a reference's candidates are drawn in its picker (INPUT-5): as this component, with the candidate as this prop. */
+/** How a reference's candidates may be drawn in its picker: as this component, with the candidate as this prop. The picker shows its table for now (CHOOSE-3). */
 export interface RefPreview {
   readonly component: string;
   readonly prop: string;

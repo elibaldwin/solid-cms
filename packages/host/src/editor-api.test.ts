@@ -230,6 +230,34 @@ describe("TABLE-3, TABLE-6 and SEL-3: the lists' pages, names and deleting asset
   });
 });
 
+describe("CHOOSE-2 and CHOOSE-4: the entry picker's search", () => {
+  const ada = () => as({ id: "ada" });
+  test("a page of the types asked for, searched and paged on the server, each named as its type says", async () => {
+    for (const name of ["Pick C", "Pick A", "Pick B"]) await cms.create("category", { name });
+    const mug = await cms.create("product", { name: "Pick mug" });
+    const first = await ada().chooseEntries({ types: ["category"], search: "pick", page: 1, pageSize: 2 });
+    expect(first.total).toBe(3);
+    // One type in the order of its name.
+    expect(first.rows.map((row) => row.label)).toEqual(["Pick A", "Pick B"]);
+    expect((await ada().chooseEntries({ types: ["category"], search: "pick", page: 2, pageSize: 2 })).rows.map((row) => row.label)).toEqual(["Pick C"]);
+    // Every type only when every type is asked for.
+    const both = await ada().chooseEntries({ types: ["category", "product"], search: "pick", page: 1, pageSize: 25 });
+    expect(both.total).toBe(4);
+    expect(both.rows.find((row) => row.id === mug)).toMatchObject({ type: "product", label: "Pick mug", published: false, draft: true, updatedAt: expect.any(String) });
+    await expect(ada().chooseEntries({ types: ["category"], page: 1, pageSize: 201 })).rejects.toThrow("Ask for between 1 and 200 rows at a time.");
+  });
+
+  test("a page is found by its title or its address, and shows both", async () => {
+    const made = await ada().createPage("landingPage", { title: "Picked page", path: "/picked/deep" });
+    if (!made.ok) throw new Error("not created");
+    for (const words of ["Picked page", "picked/deep"]) {
+      const found = await ada().chooseEntries({ types: ["landingPage"], search: words, page: 1, pageSize: 25 });
+      expect(found.rows.map((row) => [row.label, row.path, row.detail])).toEqual([["Picked page", "/picked/deep", "/picked/deep"]]);
+    }
+    await ada().deleteEntry(made.id);
+  });
+});
+
 describe("DIFF-1, DIFF-2, DIFF-5 and DIFF-7: what changed, from what is stored", () => {
   test("the changes between the published version and the draft, both sides drawn from stored content without asking any host; any two versions compare", async () => {
     const api = as({ id: "editor", role: "admin" });

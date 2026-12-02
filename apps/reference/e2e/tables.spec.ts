@@ -179,7 +179,9 @@ test("TABLE-5 and SEL-4: the columns are chosen and put in order in one list tha
   // A filter's choices are the same control: ticked where they are, and searched when there are many.
   await page.goto("/admin");
   await page.getByRole("button", { name: "Add filter" }).click();
-  await page.getByRole("dialog", { name: "Add filter" }).getByRole("button", { name: "Page type", exact: true }).click();
+  const condition = page.getByRole("group", { name: "Filter" }).locator(".cms-filter-row");
+  await condition.getByRole("combobox", { name: "Column" }).selectOption({ label: "Page type" });
+  await condition.getByRole("button", { name: "Choose…" }).click();
   const choices = page.getByRole("listbox", { name: "Page type" });
   await expect(choices).toHaveAttribute("aria-multiselectable", "true");
   await choices.getByRole("option", { name: "Product page" }).click();
@@ -354,8 +356,8 @@ test("TYPES-2: a page type's list is a page list: rows open the page editor, New
   expect(addresses.every((address) => address.startsWith("/blog/"))).toBe(true);
   expect(addresses).toEqual([...addresses].sort());
   await page.getByRole("button", { name: "Add filter" }).click();
-  await expect(page.getByRole("dialog", { name: "Add filter" }).getByRole("button", { name: "Post", exact: true })).toBeVisible();
-  await page.keyboard.press("Escape");
+  await expect(page.getByRole("group", { name: "Filter" }).getByRole("combobox", { name: "Column" }).locator("option").filter({ hasText: /^Post$/ })).toHaveCount(1);
+  await page.getByRole("group", { name: "Filter" }).getByRole("button", { name: "Clear" }).click();
   await page.getByRole("button", { name: "Columns" }).click();
   await expect(page.getByRole("listbox", { name: "Columns" }).getByRole("option", { name: "Post" })).toBeVisible();
   await page.keyboard.press("Escape");
@@ -371,7 +373,7 @@ test("TYPES-2: a page type's list is a page list: rows open the page editor, New
 
 test("TYPES-3: earlier addresses and saved searches keep working, a page-type condition on All pages among them", async ({ page }) => {
   await page.goto("/admin?f=%24type.anyOf%3AblogPage");
-  await expect(page.getByRole("group", { name: "Filter" }).getByRole("button", { name: "Page type is Blog page", exact: true })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Filter" }).getByRole("group", { name: "Page type is Blog page", exact: true })).toBeVisible();
   for (const type of await page.locator("tbody tr td:nth-child(5)").allTextContents()) expect(type).toBe("Blog page");
   await savePreference(page, "list.saved.$pages", [{ name: "Blogs", search: "", field: "", direction: "asc", filter: { match: "all", items: [{ column: "$type", op: "anyOf", value: ["blogPage"] }] } }]);
   await page.goto("/admin");

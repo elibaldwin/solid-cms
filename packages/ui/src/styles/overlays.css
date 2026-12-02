@@ -225,6 +225,19 @@
 .cms-dialog[data-size="lg"] {
   inline-size: var(--cms-dialog-lg);
 }
+/* A dialog with room: a table to choose from keeps its height as its pages change. */
+.cms-dialog[data-size="xl"] {
+  inline-size: var(--cms-dialog-xl);
+  block-size: calc(100vh - var(--cms-space-16));
+}
+.cms-dialog[data-size="xl"] .cms-dialog-body {
+  block-size: 100%;
+}
+.cms-dialog[data-size="xl"] .cms-dialog-content {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
 .cms-dialog::backdrop {
   background: var(--cms-scrim);
 }

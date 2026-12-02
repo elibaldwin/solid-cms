@@ -99,7 +99,7 @@ export function frameHtml(config: CmsConfig, basePath: string, path: string): st
     `<div class="cms-nav-group" data-nav-group="${escape(each.id)}"><h2 class="cms-nav-heading"><button type="button" class="cms-nav-fold" aria-expanded="true">${iconHtml(ChevronRight)}<span class="cms-caps cms-truncate">${escape(each.name)}</span></button></h2><div class="cms-nav-group-items">${each.items.map(link).join("")}</div></div>`;
   const links =
     group(pages) +
-    items.map(link).join("") +
+    (items.length > 0 ? `<div class="cms-nav-items">${items.map(link).join("")}</div>` : "") +
     groups.map(group).join("");
   return `<div class="cms-ui cms-app" data-cms-frame=""><div class="cms-shell"><div class="cms-sidebar"><a class="cms-sidebar-brand" href="${escape(basePath)}">${brand}</a><nav class="cms-nav" aria-label="Content">${links}</nav></div><main class="cms-main"></main></div></div>`;
 }

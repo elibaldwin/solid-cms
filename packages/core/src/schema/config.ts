@@ -4,6 +4,7 @@ import { ASSET_TYPE, assetSelect, f, fieldsOf, isCountSelect, isRef, itemOf, typ
 import { type ResolvedStyleRules, type StyleRules } from "../style/sections";
 import type { ColorRules } from "../style/color";
 import { type TypeDef } from "./types";
+import type { SummaryFields } from "./summary";
 
 type PageSystemFields = { path: Field<"text", string, { required: true }>; blocks: BlocksField<{}> };
 
@@ -53,6 +54,8 @@ export function page<const Name extends string, Fields extends FieldMap = {}>(
     allow: readonly (ComponentDef | string)[];
     renamedFrom?: string;
     label?: string;
+    /** Which text field names its pages, and which gives their second line: the title and the address when left out (CHOOSE-4). */
+    summary?: SummaryFields;
     templates?: readonly PageTemplate[];
     /** Queries the page type runs once per page, which its blocks' `f.pageQuery` props read (NEEDS-2). */
     queries?: Readonly<Record<string, AnyField>>;
@@ -76,6 +79,7 @@ export function page<const Name extends string, Fields extends FieldMap = {}>(
     singleton: false,
     renamedFrom: def.renamedFrom,
     ...(def.label ? { label: def.label } : {}),
+    ...(def.summary ? { summary: def.summary } : {}),
     ...(def.queries ? { queries: def.queries } : {}),
     ...(def.regions ? { regions: def.regions } : {}),
     ...(def.public === false ? { public: false as const } : {}),

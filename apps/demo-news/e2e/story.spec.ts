@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from "@playwright/test";
-import { expect, openEditor, outlineRow, test } from "@cms/e2e";
+import { expect, openEditor, outlineRow, test, chooseEntries } from "@cms/e2e";
 
 // DEMO-NEWS-6: a reporter's afternoon, from a new story to the front page.
 const TITLE = "Gull Point light shines again after storm repairs";
@@ -28,12 +28,9 @@ test("DEMO-NEWS-6: write a story with a photo and a pull quote, link it, publish
   await dialog.getByLabel("Title", { exact: true }).fill(TITLE);
   await dialog.getByLabel("Address", { exact: true }).fill(PATH);
   const section = dialog.getByRole("group", { name: "Section" });
-  await section.getByRole("button", { name: "Choose…" }).click();
-  await section.getByRole("option", { name: /Local News/ }).click();
+  await chooseEntries(page, section, ["Local News"]);
   const byline = dialog.getByRole("group", { name: "Byline" });
-  await byline.getByRole("button", { name: "Add…" }).click();
-  await byline.getByRole("searchbox").fill("Hana");
-  await byline.getByRole("option", { name: /Hana Brisk/ }).click();
+  await chooseEntries(page, byline, [/Hana Brisk/], { search: "Hana" });
   await dialog.getByLabel("Published", { exact: true }).fill("2026-11-19T16:00");
   await dialog.getByRole("textbox", { name: "Body" }).click();
   await page.keyboard.type("The beam at Gull Point lit the Sound again at dusk on Thursday, four weeks after Storm Ondine cracked its lantern glass.");
@@ -63,9 +60,7 @@ test("DEMO-NEWS-6: write a story with a photo and a pull quote, link it, publish
 
   // 2. Linked to an existing story, as a follow-up of it.
   const related = panel(page).getByRole("group", { name: "Related stories" });
-  await related.getByRole("button", { name: "Add…" }).click();
-  await related.getByRole("searchbox").fill("First grey seal pup");
-  await related.getByRole("option", { name: /First grey seal pup of the season born at Gull Point/ }).click();
+  await chooseEntries(page, related, [/First grey seal pup of the season born at Gull Point/], { search: "First grey seal pup" });
   await expect(frame.getByRole("heading", { name: "Related stories" })).toBeVisible();
 
   // 3. Published.
@@ -87,9 +82,7 @@ test("DEMO-NEWS-6: write a story with a photo and a pull quote, link it, publish
   await openEditor(page, "page-home");
   await outlineRow(page, "Lead story").click();
   const pick = panel(page).getByRole("group", { name: "Story" });
-  await pick.getByRole("button", { name: "Change…" }).click();
-  await pick.getByRole("searchbox").fill("Gull Point light");
-  await pick.getByRole("option", { name: new RegExp(TITLE) }).click();
+  await chooseEntries(page, pick, [TITLE], { search: "Gull Point light" });
   const preview = page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
   await expect(preview.locator(".ledger-lead-title")).toHaveText(TITLE);
   await expect(page.locator(".cms-save-state")).not.toHaveAttribute("data-state", "clean");

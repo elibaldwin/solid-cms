@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, outline, outlineRow, showInsert, showOutline, test } from "@cms/e2e";
+import { expect, outline, outlineRow, showInsert, showOutline, test, chooseEntries } from "@cms/e2e";
 
 // DEMO-STORE-5: a merchandiser builds a campaign page from starter blocks and store components, picks products from
 // the commerce platform, styles it with the store's tokens and publishes it.
@@ -49,9 +49,7 @@ test("DEMO-STORE-5: a campaign page from starter blocks and store components, wi
   // And a grid of products the store's CMS describes.
   await insert("Product grid");
   const products = panel(page).getByRole("group", { name: "Products" });
-  await products.getByRole("button", { name: "Add…" }).click();
-  await products.getByRole("searchbox").fill("Larchfold 2 tent");
-  await products.getByRole("option", { name: /Larchfold 2 tent/ }).first().click();
+  await chooseEntries(page, products, ["Larchfold 2 tent"]);
   await expect(frame().locator(".fern-card-title")).toHaveText(["Larchfold 2 tent"]);
 
   // Styled with the store's tokens: the heading in clay.

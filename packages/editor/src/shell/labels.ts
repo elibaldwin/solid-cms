@@ -1,4 +1,4 @@
-import { fieldsOf, humanize, labelOf, type AnyField, type CmsConfig, type Issue } from "@cms/core";
+import { FRAGMENT_TYPE, fieldsOf, humanize, labelOf, type AnyField, type CmsConfig, type Issue } from "@cms/core";
 
 export const fieldLabel = (name: string, field: AnyField | undefined) => labelOf(field, name);
 export const typeLabel = (config: CmsConfig, name: string) => labelOf(config.types.get(name), name);
@@ -13,6 +13,9 @@ export function plural(words: string): string {
 }
 /** What a list of a type's entries is called: "Fragments", "Dishes". A singleton's one entry is named as it is. */
 export const typeListLabel = (config: CmsConfig, name: string) => (config.types.get(name)?.singleton ? typeLabel(config, name) : plural(typeLabel(config, name)));
+/** Where an entry is edited: a page in the page editor, a fragment in its own, anything else in its form. */
+export const entryHref = (config: CmsConfig, basePath: string, type: string, id: string) =>
+  config.pages.has(type) ? `${basePath}/pages/${encodeURIComponent(id)}` : type === FRAGMENT_TYPE ? `${basePath}/fragments/${encodeURIComponent(id)}` : `${basePath}/content/${type}/${encodeURIComponent(id)}`;
 export const componentLabel = (config: CmsConfig, name: string) => labelOf(config.components.get(name), name);
 export const slotLabel = humanize;
 

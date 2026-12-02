@@ -9,6 +9,13 @@ const shortWhen = (iso: string) => {
   return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", ...(date.getFullYear() === year ? {} : { year: "numeric" }), hour: "numeric", minute: "2-digit" }).format(date);
 };
 
+/** A time in a list, without its hour when the list is short of room (SMALL-13). */
+export const shortTime = (iso: string | undefined, tight: boolean) => {
+  if (!iso) return "";
+  const date = new Date(iso);
+  return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", ...(date.getFullYear() === year ? {} : { year: "numeric" }), ...(tight ? {} : { hour: "numeric", minute: "2-digit" }) }).format(date);
+};
+
 /** What a scheduled publish publishes, said beside it (SCHED-4). */
 export const SCHEDULED_NOTE = "Any edits made before then will be published too.";
 

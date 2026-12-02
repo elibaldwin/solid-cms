@@ -14,7 +14,7 @@ export function Dialog(props: {
   onClosed?: () => void;
   title: string;
   description?: string;
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl";
   /** Buttons for the bottom edge, primary action last. */
   footer?: JSX.Element;
   class?: string;

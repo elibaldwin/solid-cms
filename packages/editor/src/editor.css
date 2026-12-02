@@ -122,6 +122,15 @@
 .cms-nav-fold[aria-expanded="true"] .cms-icon {
   transform: rotate(90deg);
 }
+/* The screens and types under no heading, set apart from the Pages above them. */
+.cms-nav-items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cms-space-0-5);
+  margin-block-start: var(--cms-space-3);
+  padding-block-start: var(--cms-space-3);
+  border-block-start: var(--cms-hairline) solid var(--cms-border);
+}
 .cms-nav-group-items {
   display: flex;
   flex-direction: column;
@@ -195,88 +204,86 @@
   align-items: center;
   gap: var(--cms-space-2);
 }
-/* A list's filter (FILTER-5): its conditions as chips, a group of them boxed, and the popover that makes one. */
+/* A list's filter (COND-1): each condition a row set where it stands, a group of them boxed one level down. */
 .cms-filters {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--cms-space-1-5);
+}
+.cms-filter-row,
+.cms-filter-group-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--cms-space-2);
-}
-.cms-filter-chip {
-  display: inline-flex;
-  align-items: center;
-  min-inline-size: 0;
   max-inline-size: 100%;
-  padding-inline-start: var(--cms-space-2);
-  border: var(--cms-hairline) solid var(--cms-border);
-  border-radius: var(--cms-radius-full);
-  background: var(--cms-control);
+}
+.cms-filter-join {
+  min-inline-size: var(--cms-space-12);
+  font-size: var(--cms-text-sm);
+  text-align: end;
+}
+.cms-filter-op,
+.cms-filter-gone {
   font-size: var(--cms-text-sm);
 }
-.cms-filter-chip-text {
-  min-inline-size: 0;
-  overflow: hidden;
-  border: 0;
-  background: none;
-  color: var(--cms-text);
-  text-align: start;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.cms-filter-chip-text:hover {
-  text-decoration: underline;
+.cms-filter-value {
+  max-inline-size: calc(var(--cms-space-16) * 4);
 }
 .cms-filter-group {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: flex;
+  flex-direction: column;
   gap: var(--cms-space-1-5);
-  padding: var(--cms-space-1);
+  padding: var(--cms-space-2);
   border: var(--cms-hairline) dashed var(--cms-border-strong);
   border-radius: var(--cms-radius-md);
 }
-.cms-filter-form {
+.cms-filter-actions {
+  display: flex;
+  gap: var(--cms-space-1);
+}
+/* The entry picker (CHOOSE-1): its search and type above a table that takes the dialog's height. */
+.cms-picker {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--cms-space-3);
+  min-block-size: 0;
+}
+.cms-picker-tools {
+  display: flex;
+  gap: var(--cms-space-2);
+}
+.cms-picker-tools > .cms-input {
+  flex: 1 1 auto;
+}
+.cms-picker > .cms-table-wrap {
+  flex: 1 1 auto;
+}
+.cms-choice {
   display: flex;
   flex-direction: column;
-  gap: var(--cms-space-2);
-  min-inline-size: var(--cms-popover-min);
+  min-inline-size: 0;
 }
-.cms-filter-form-title {
-  margin: 0;
-  font-weight: var(--cms-weight-semibold);
-}
-.cms-filter-values {
-  display: flex;
-  align-items: center;
-  gap: var(--cms-space-2);
-}
-.cms-filter-form-actions {
-  display: flex;
-  justify-content: flex-end;
-}
-.cms-filter-columns {
-  display: flex;
-  flex-direction: column;
-}
-.cms-filter-column {
-  padding: var(--cms-space-1-5) var(--cms-space-2);
+.cms-choice > button {
+  padding: var(--cms-space-0);
   border: 0;
-  border-radius: var(--cms-radius-sm);
   background: none;
-  color: var(--cms-text);
-  font-size: var(--cms-text-sm);
+  font: inherit;
+  font-weight: var(--cms-weight-medium);
   text-align: start;
   cursor: pointer;
 }
-.cms-filter-column:hover {
-  background: var(--cms-hover);
+.cms-choice > button:hover {
+  text-decoration: underline;
 }
-.cms-filter-column-group {
-  margin-block-start: var(--cms-space-1);
-  border-block-start: var(--cms-hairline) solid var(--cms-border);
-  border-radius: 0;
-  color: var(--cms-text-muted);
+.cms-choice-detail {
+  font-size: var(--cms-text-sm);
+}
+.cms-picker-count {
+  align-self: center;
+  margin-inline-end: auto;
 }
 .cms-back {
   font-size: var(--cms-text-sm);
@@ -438,14 +445,12 @@
   justify-items: start;
   gap: var(--cms-space-2);
 }
-.cms-ref-chosen,
-.cms-ref-results {
+.cms-ref-chosen {
   display: grid;
   gap: var(--cms-space-1);
   inline-size: 100%;
 }
-.cms-ref-item,
-.cms-ref-option {
+.cms-ref-item {
   display: flex;
   align-items: center;
   gap: var(--cms-space-2);
@@ -456,13 +461,6 @@
   border-radius: var(--cms-radius-md);
   background: var(--cms-control);
   text-align: start;
-}
-.cms-ref-option {
-  cursor: pointer;
-}
-.cms-ref-option:hover {
-  border-color: var(--cms-border-strong);
-  background: var(--cms-control-hover);
 }
 .cms-ref-icon {
   color: var(--cms-text-muted);
@@ -501,30 +499,6 @@
 }
 .cms-ref-none {
   padding-block: var(--cms-space-1);
-}
-.cms-ref-search {
-  display: grid;
-  gap: var(--cms-space-2);
-  inline-size: 100%;
-  padding: var(--cms-space-2);
-  border: var(--cms-hairline) solid var(--cms-border);
-  border-radius: var(--cms-radius-md);
-  background: var(--cms-surface-sunken);
-}
-.cms-ref-results {
-  max-block-size: var(--cms-listbox-max-h);
-  overflow: auto;
-}
-.cms-ref-results[hidden] {
-  display: none;
-}
-/* The candidates drawn as their cards (INPUT-5), in the site's own preview at the picker's width. */
-.cms-ref-cards {
-  inline-size: 100%;
-  block-size: calc(var(--cms-listbox-max-h) * 2);
-  border: var(--cms-hairline) solid var(--cms-border);
-  border-radius: var(--cms-radius-sm);
-  background: var(--cms-surface);
 }
 .cms-rich {
   border: var(--cms-hairline) solid var(--cms-border-strong);

@@ -1,4 +1,4 @@
-import { expect, test } from "@cms/e2e";
+import { expect, test, chooseEntries } from "@cms/e2e";
 
 // UI-8: the structured-data screens. A list's columns are chosen, searches saved, and several entries published or
 // unpublished at once; a form groups its fields, shows some only when they apply, keeps its actions in reach and
@@ -86,8 +86,7 @@ test("UI-8: a form groups its fields, shows one only when it applies, and keeps 
   await expect(fieldErrors).toHaveCount(2);
   // Related products only once there is a category.
   await expect(page.getByRole("group", { name: "Related" })).toHaveCount(0);
-  await selling.getByRole("group", { name: "Category" }).getByRole("button", { name: "Choose…" }).click();
-  await selling.getByRole("option", { name: /Travel/ }).click();
+  await chooseEntries(page, selling.getByRole("group", { name: "Category" }), ["Travel"]);
   await expect(page.getByRole("group", { name: "Related" })).toBeVisible();
   // At the bottom of a long form, the actions are still on screen.
   await page.getByRole("group", { name: "Related" }).scrollIntoViewIfNeeded();

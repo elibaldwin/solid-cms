@@ -4,6 +4,7 @@ export { f, applyDefaults, fieldAtPath, parseFieldPath, ASSET_TYPE, assetSelect,
 export type { BlockMigration, ComponentDef, ComponentMode, IconData, SlotMap, StyleVariant } from "./schema/component";
 export { humanize, labelOf } from "./schema/labels";
 export { type, assetType, fragmentType, menuType, type MenuItem } from "./schema/types";
+export { labelField, summaryOf } from "./schema/summary";
 export { defineConfig } from "./config/define";
 export {
   COMPARISONS,
@@ -44,7 +45,7 @@ export { isCssColor, nearestColorToken, type ColorRules } from "./style/color";
 export { presentProps, presentValue } from "./content/present";
 export { extractExternal, extractRefs } from "./content/refs";
 export { emptyQueryResult, queryInputsOf, queryUrlParams } from "./schema/queries";
-export { fieldsOf, itemOf, isFileField, isImageField, isQuery, isRef, isShown, choicesFromOf, choiceSlug, type ColorValue, type QueryWhere, type ShowIf, type FolderRule, type NarrowRule, type RefPreview, type PickRule } from "./schema/fields";
+export { fieldsOf, itemOf, isFileField, isImageField, isQuery, isRef, isShown, choicesFromOf, choiceSlug, type ColorValue, type QueryWhere, type ShowIf, type FolderRule, type NarrowRule, type PickRule } from "./schema/fields";
 export { tidyAddress } from "./content/address";
 export { blockClasses, blocksCss, breakpointsOf, withBreakpoints, tokenVar, isHiddenAt, pageCss, schemeAttribute, variantOf, type BlockStyles, type StyleMap, type StyleValue } from "./style/styles";
 export { tailwindTheme, tailwindThemeCss } from "./style/tailwind";

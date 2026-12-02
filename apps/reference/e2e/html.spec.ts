@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, showInsert, test } from "@cms/e2e";
+import { expect, showInsert, test, chooseEntries } from "@cms/e2e";
 
 const panel = (page: Page) => page.getByRole("complementary", { name: "Properties" });
 
@@ -34,9 +34,7 @@ test("STYLEUI-9: an element chosen from the component's list, an anchor per bloc
   await (await showInsert(page)).getByRole("button", { name: "Add Button", exact: true }).click();
   await panel(page).getByLabel("Label", { exact: true }).fill("Read more");
   await panel(page).getByLabel("To type").selectOption("internal");
-  await panel(page).getByRole("button", { name: "Choose…" }).click();
-  await panel(page).getByRole("searchbox").fill("about");
-  await panel(page).getByRole("option", { name: /About/ }).click();
+  await chooseEntries(page, panel(page), [/About/], { search: "about" });
   const buttonAnchor = panel(page).getByRole("group", { name: "HTML" }).getByLabel("Anchor", { exact: true });
   await buttonAnchor.fill("the-story");
   await expect(buttonAnchor).toHaveAccessibleDescription(/Another block on this page already uses this anchor/);

@@ -1,7 +1,7 @@
-import { ASSET_TYPE, FRAGMENT_TYPE, MAX_PAGE_SIZE, diffEntry, fragmentRoots, labelOf, regionOfFragment, type Change, instantiateTemplate, isRef, isValidationError, regionInstance, regionsOf, type Block, type CmsConfig, type CmsUser, type Filter, type FilterCondition, type Issue, type ResolvedContent, type ResolvedFragment } from "@cms/core";
+import { ASSET_TYPE, FRAGMENT_TYPE, MAX_PAGE_SIZE, diffEntry, labelField, summaryOf, fragmentRoots, labelOf, regionOfFragment, type Change, instantiateTemplate, isRef, isValidationError, regionInstance, regionsOf, type Block, type CmsConfig, type CmsUser, type Filter, type FilterCondition, type Issue, type ResolvedContent, type ResolvedFragment } from "@cms/core";
 import type { AssetLibrary } from "@cms/core/assets";
 import { createPreviewToken, summarize, type Cms, type Redirect, type StoredEntry, type Usage, type PublishBlockedError, type ReferencedError, type RestoreError } from "@cms/core/server";
-import type { DrawnSide, EntryChanges, VersionSide, AddRedirectResult, RedirectList, RedirectQuery, RedirectRow, AssetFolders, AssetQuery, AssetRow, CreateResult, DiscardedDraft, EditorApi, EditorSession, EntryQuery, EntryRow, EntrySummary, ListQuery, ListResult, FragmentSummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult, ScheduledChange, ScheduleMark, BulkResult, UsageSummary, EntryBrief, BulkDeleteResult } from "@cms/editor";
+import type { ChoiceQuery, ChoiceResult, DrawnSide, EntryChanges, VersionSide, AddRedirectResult, RedirectList, RedirectQuery, RedirectRow, AssetFolders, AssetQuery, AssetRow, CreateResult, DiscardedDraft, EditorApi, EditorSession, EntryQuery, EntryRow, EntrySummary, ListQuery, ListResult, FragmentSummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult, ScheduledChange, ScheduleMark, BulkResult, UsageSummary, EntryBrief, BulkDeleteResult } from "@cms/editor";
 
 export interface EditorApiOptions {
   config: CmsConfig;
@@ -46,24 +46,9 @@ function pageOf(query: { page: number; pageSize: number }): { limit: number; off
   return { limit: query.pageSize, offset: (Math.max(1, Math.floor(query.page)) - 1) * query.pageSize };
 }
 
-/** An entry's name from its values: its title, name, label or headline, else its first text. */
-function nameIn(data: Record<string, unknown>): string {
-  for (const name of ["title", "name", "label", "headline", "question"]) {
-    const value = data[name];
-    if (typeof value === "string" && value.trim() !== "") return value;
-  }
-  const first = Object.entries(data).find(([name, value]) => typeof value === "string" && value.trim() !== "" && !name.startsWith("cms_") && name !== "entry_id" && name !== "stage" && name !== "id");
-  return first ? String(first[1]) : "Untitled";
-}
-
-/** What an entry is called in lists: its title or name, or failing those its first text. Never its id. */
-function entryLabel(entry: StoredEntry): string {
-  for (const name of ["title", "name", "label", "headline"]) {
-    const value = entry.data[name];
-    if (typeof value === "string" && value.trim() !== "") return value;
-  }
-  const summary = summarize(entry);
-  return summary.label === entry.id ? "Untitled" : summary.label;
+/** What an entry is called in lists, as its type says (CHOOSE-4). Never its id. */
+function entryLabel(types: CmsConfig["types"], entry: StoredEntry): string {
+  return summaryOf(types.get(entry.type), entry.data).label;
 }
 
 /** The soonest change scheduled for each entry, for the lists' statuses (SCHED-2). */
@@ -74,18 +59,18 @@ async function scheduleMarks(store: Pick<Cms, "scheduled">): Promise<Map<string,
 }
 
 /** Usages as the editor lists them: each with what its entry is called. */
-async function labelled(store: { get(id: string, stage?: "draft" | "published"): Promise<StoredEntry | null> }, usages: Usage[]) {
-  return Promise.all(usages.map(async (usage) => ({ ...usage, label: await store.get(usage.id, "draft").then((entry) => (entry ? entryLabel(entry) : "Untitled")) })));
+async function labelled(types: CmsConfig["types"], store: { get(id: string, stage?: "draft" | "published"): Promise<StoredEntry | null> }, usages: Usage[]) {
+  return Promise.all(usages.map(async (usage) => ({ ...usage, label: await store.get(usage.id, "draft").then((entry) => (entry ? entryLabel(types, entry) : "Untitled")) })));
 }
 
 /** Up to this many entries using one are named, each with where in it; more are counted by type (USED-3). */
 const USED_INLINE = 5;
 
 /** What uses an entry (USED-1, USED-3), in either stage, or with `stage` only what its published content holds. */
-async function usageOf(store: Pick<Cms, "usageCounts" | "whereUsed" | "get">, id: string, stage?: "published"): Promise<UsageSummary> {
+async function usageOf(types: CmsConfig["types"], store: Pick<Cms, "usageCounts" | "whereUsed" | "get">, id: string, stage?: "published"): Promise<UsageSummary> {
   const byType = await store.usageCounts(id, stage);
   const total = byType.reduce((sum, line) => sum + line.count, 0);
-  const usages = total > 0 && total <= USED_INLINE ? await labelled(store, (await store.whereUsed(id)).filter((usage) => !stage || usage.stage === stage)) : [];
+  const usages = total > 0 && total <= USED_INLINE ? await labelled(types, store, (await store.whereUsed(id)).filter((usage) => !stage || usage.stage === stage)) : [];
   return { total, byType, usages };
 }
 
@@ -244,7 +229,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     await Promise.all(
       [...targets].map(async ([type, ids]) => {
         if (!config.types.has(type)) return;
-        for (const [id, data] of await store.dataOf(type, [...ids], "draft")) labels[id] = nameIn(data);
+        for (const [id, data] of await store.dataOf(type, [...ids], "draft")) labels[id] = summaryOf(config.types.get(type), data).label;
       }),
     );
     return labels;
@@ -283,6 +268,49 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     };
   }
 
+  async function chooseEntries(query: ChoiceQuery): Promise<ChoiceResult> {
+    const store = await editorCms();
+    const { limit, offset } = pageOf(query);
+    const types = [...new Set(query.types)].filter((type) => config.types.has(type));
+    if (types.length === 0) return { rows: [], total: 0 };
+    const defs = types.map((type) => config.types.get(type)!);
+    const pages = types.every((type) => config.pages.has(type));
+    const texts = [...new Set(defs.flatMap((def) => Object.entries(def.fields).filter(([, field]) => field.kind === "text").map(([name]) => name)))];
+    const named = [...new Set(defs.flatMap((def) => [labelField(def), def.summary?.detail].filter((name) => name !== undefined)))];
+    const label = types.length === 1 ? labelField(defs[0]!) : undefined;
+    // Pages in the tree's order, as their list has them; one type by its name; several by id. A layout region's fragment is
+    // the layout's, never content to point at (LAYOUT-1).
+    const found = await store.browse({
+      types,
+      ...(query.search?.trim() ? { search: query.search } : {}),
+      ...(pages ? { searchFields: [...named, "path"] } : {}),
+      ...(pages ? { sort: { column: "tree" as const } } : label ? { sort: { column: label, direction: "asc" as const } } : {}),
+      ...(types.includes(FRAGMENT_TYPE) ? { exclude: [...config.regions.values()].map((region) => region.fragment) } : {}),
+      select: texts,
+      limit,
+      offset,
+    });
+    const marks = await scheduleMarks(store);
+    return {
+      total: found.total,
+      rows: found.rows.map((row) => {
+        const { label: name, detail } = summaryOf(config.types.get(row.type), row.values);
+        const path = config.pages.has(row.type) && typeof row.values.path === "string" ? row.values.path : undefined;
+        return {
+          id: row.id,
+          type: row.type,
+          label: name,
+          ...(detail !== undefined ? { detail } : {}),
+          ...(path !== undefined ? { path } : {}),
+          published: row.published,
+          draft: row.draft,
+          updatedAt: row.updatedAt,
+          ...(marks.has(row.id) ? { scheduled: marks.get(row.id)! } : {}),
+        };
+      }),
+    };
+  }
+
   async function listEntries(type: string, query: EntryQuery): Promise<{ rows: EntryRow[]; total: number }> {
     const store = await editorCms();
     const def = config.types.get(type);
@@ -317,7 +345,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     const store = await editorCms();
     const entry = await store.get(id, "draft");
     if (!entry) return null;
-    const [usage, versions] = await Promise.all([usageOf(store, id), store.versions(id)]);
+    const [usage, versions] = await Promise.all([usageOf(config.types, store, id), store.versions(id)]);
     return { id, type: entry.type, published: entry.published, draft: entry.stage === "draft", ...(entry.publishedAt ? { publishedAt: entry.publishedAt } : {}), data: entry.data, revision: entry.revision, ...(entry.updatedAt ? { updatedAt: entry.updatedAt } : {}), usage, versions };
   }
 
@@ -380,7 +408,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     const entries: EntryChanges["entries"] = {};
     for (const each of entryIds) {
       const entry = byId.get(each);
-      if (entry) entries[each] = summarize(entry).label;
+      if (entry) entries[each] = entryLabel(config.types, entry);
     }
 
     const drawable = config.pages.has(type) || type === FRAGMENT_TYPE;
@@ -480,7 +508,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
       .map((entry) => {
         const fields = config.types.get(entry.type)?.fields ?? {};
         const texts = Object.keys(fields).filter((name) => fields[name]?.kind === "text" && entry.data[name] !== undefined);
-        return summarize({ ...entry, data: Object.fromEntries(texts.map((name) => [name, entry.data[name]])) });
+        return summarize(config.types.get(entry.type), { ...entry, data: Object.fromEntries(texts.map((name) => [name, entry.data[name]])) });
       });
   }
 
@@ -555,7 +583,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     const store = await editorCms();
     const entry = await store.get(id, "draft");
     if (!entry || entry.type !== "asset") return null;
-    return { asset: { id, ...entry.data } as AssetRow, usage: await usageOf(store, id) };
+    return { asset: { id, ...entry.data } as AssetRow, usage: await usageOf(config.types, store, id) };
   }
 
   async function choicesFrom(ids: string[], field: string): Promise<string[]> {
@@ -572,7 +600,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
   async function describeEntries(ids: string[]): Promise<EntryBrief[]> {
     const store = await editorCms();
     const found = await Promise.all(ids.map((id) => store.get(id, "draft")));
-    return found.flatMap((entry) => (entry ? [{ id: entry.id, type: entry.type, label: entryLabel(entry), published: entry.published }] : []));
+    return found.flatMap((entry) => (entry ? [{ id: entry.id, type: entry.type, label: entryLabel(config.types, entry), published: entry.published }] : []));
   }
 
   async function deleteEntries(ids: string[]): Promise<BulkDeleteResult> {
@@ -599,12 +627,12 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
       }
       pending = used;
     }
-    const kept = await Promise.all(pending.map(async (id) => ({ ...briefs.get(id)!, usage: await usageOf(store, id) })));
+    const kept = await Promise.all(pending.map(async (id) => ({ ...briefs.get(id)!, usage: await usageOf(config.types, store, id) })));
     return { deleted, kept, failed };
   }
 
   async function usageSummary(id: string, stage?: "published"): Promise<UsageSummary> {
-    return usageOf(await editorCms(), id, stage);
+    return usageOf(config.types, await editorCms(), id, stage);
   }
 
   async function updateAsset(id: string, values: Record<string, unknown>): Promise<SaveResult> {
@@ -643,7 +671,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
         await library.remove(brief.id, { user });
         deleted.push(brief.id);
       } catch (error) {
-        if (error instanceof Error && error.name === "ReferencedError") kept.push({ ...brief, usage: await usageOf(store, brief.id) });
+        if (error instanceof Error && error.name === "ReferencedError") kept.push({ ...brief, usage: await usageOf(config.types, store, brief.id) });
         else failed.push({ ...brief, message: error instanceof Error ? error.message : String(error) });
       }
     }
@@ -713,7 +741,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     return Promise.all(
       items.map(async (item) => {
         const stored = await store.get(item.entry);
-        return { id: item.id, entry: item.entry, type: item.type, label: stored ? entryLabel(stored) : "Untitled", page: config.pages.has(item.type), action: item.action, at: item.at, error: item.error };
+        return { id: item.id, entry: item.entry, type: item.type, label: stored ? entryLabel(config.types, stored) : "Untitled", page: config.pages.has(item.type), action: item.action, at: item.at, error: item.error };
       }),
     );
   }
@@ -737,7 +765,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
   async function redirectRows(store: Awaited<ReturnType<typeof editorCms>>, found: Redirect[]): Promise<RedirectRow[]> {
     const labels = new Map<string, string>();
     for (const id of new Set(found.map((row) => row.target).filter((id) => id !== null))) {
-      labels.set(id, await store.get(id, "draft").then((entry) => (entry ? entryLabel(entry) : "Untitled"), () => "Untitled"));
+      labels.set(id, await store.get(id, "draft").then((entry) => (entry ? entryLabel(config.types, entry) : "Untitled"), () => "Untitled"));
     }
     return found.map((row) => ({
       path: row.path,
@@ -802,7 +830,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
   const publishEntries = (ids: string[]) => eachEntry(ids, (store, id) => store.publish(id));
   const unpublishEntries = (ids: string[]) => eachEntry(ids, (store, id) => store.unpublish(id));
 
-  const calls: ServerEditorApi = { choicesFrom, describeEntries, deleteEntries, usageSummary, listView, publishEntries, unpublishEntries, scheduleChange, unscheduleChange, rescheduleChange, runScheduledNow, undoDiscard, listScheduled, loadSession, savePreference, listPages, loadPage, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, entryChanges, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, summarizeEntries, resolveContent, listAssets, assetFolders, assetFolderTree, makeAssetFolder, moveAssets, moveAssetFolder, removeAssetFolder, loadAsset, updateAsset, deleteAsset, deleteAssets, createPage, duplicateEntry, listRedirects, pageRedirects, addRedirect, editRedirect, removeRedirect };
+  const calls: ServerEditorApi = { choicesFrom, describeEntries, deleteEntries, usageSummary, listView, chooseEntries, publishEntries, unpublishEntries, scheduleChange, unscheduleChange, rescheduleChange, runScheduledNow, undoDiscard, listScheduled, loadSession, savePreference, listPages, loadPage, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, entryChanges, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, summarizeEntries, resolveContent, listAssets, assetFolders, assetFolderTree, makeAssetFolder, moveAssets, moveAssetFolder, removeAssetFolder, loadAsset, updateAsset, deleteAsset, deleteAssets, createPage, duplicateEntry, listRedirects, pageRedirects, addRedirect, editRedirect, removeRedirect };
   // ACCESS-2: before anything else a call does, there must be a session. Each call also acts as its user.
   return Object.fromEntries(
     Object.entries(calls).map(([name, call]) => [

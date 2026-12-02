@@ -183,6 +183,7 @@ export default function Gallery(props: { theme?: ThemePreference; onTheme?: (the
   const [device, setDevice] = createSignal("desktop");
   const [color, setColor] = createSignal("#2f5fe0");
   const [dialog, setDialog] = createSignal(false);
+  const [roomy, setRoomy] = createSignal(false);
   const [tab, setTab] = createSignal("content");
   const [selected, setSelected] = createSignal<string | null>("heading");
   const [panel, setPanel] = createSignal(260);
@@ -495,6 +496,12 @@ export default function Gallery(props: { theme?: ThemePreference; onTheme?: (the
               }
             >
               <Checkbox>Also delete its redirects</Checkbox>
+            </Dialog>
+          </Row>
+          <Row label="Dialog with room">
+            <Button onClick={() => setRoomy(true)}>Open a dialog with room</Button>
+            <Dialog open={roomy()} onClose={() => setRoomy(false)} title="Choose a page" size="xl">
+              <DataTable label="Pages to choose from" columns={SAMPLE_COLUMNS} rows={SAMPLE_ROWS} rowKey={(row) => row.id} footer={<Pager page={1} size={25} total={SAMPLE_ROWS.length} onPage={() => {}} />} />
             </Dialog>
           </Row>
           <Row label="Toast">

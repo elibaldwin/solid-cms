@@ -16,69 +16,79 @@ test.beforeEach(async ({ page }) => {
   await savePreference(page, "list.saved.product", []);
 });
 
-test("FILTER-5 and FILTER-2: a filter is built from chips, a column then a comparison and a value, combined with all of and any of, one group down", async ({ page }) => {
+test("FILTER-5, FILTER-2, COND-1, COND-2, COND-3, COND-4, COND-5: Add filter adds a condition set where it stands, all of or any of is asked at two, Add group adds one level down, with the keyboard alone", async ({ page }) => {
   await page.goto("/admin/content/product?sort=name");
   const filters = page.getByRole("group", { name: "Filter" });
+  const rows = filters.locator(".cms-filter-row");
 
-  // A column, then that kind's comparisons and an input.
-  await page.getByRole("button", { name: "Add filter" }).click();
-  const adding = page.getByRole("dialog", { name: "Add filter" });
-  await adding.getByRole("button", { name: "Price", exact: true }).click();
-  await expect(adding.getByRole("combobox", { name: "Comparison" }).locator("option")).toHaveText(["is", "is below", "is above", "is between", "is empty"]);
-  await adding.getByRole("combobox", { name: "Comparison" }).selectOption("between");
-  await adding.getByRole("spinbutton", { name: "Price, from" }).fill("10");
-  await adding.getByRole("spinbutton", { name: "Price, to" }).fill("20");
-  await adding.getByRole("button", { name: "Apply" }).click();
-  await expect(filters.getByRole("button", { name: "Price is between 10 and 20", exact: true })).toBeVisible();
+  // Add filter is the one way to start; the new condition's column has the focus, and the keyboard sets the rest.
+  await expect(page.getByRole("button", { name: "Add group" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Add filter" }).focus();
+  await page.keyboard.press("Enter");
+  const column = rows.first().getByRole("combobox", { name: "Column" });
+  await expect(column).toBeFocused();
+  await column.selectOption("price");
+  await page.keyboard.press("Tab");
+  const comparison = rows.first().getByRole("combobox", { name: "Comparison" });
+  await expect(comparison).toBeFocused();
+  await expect(comparison.locator("option")).toHaveText(["is", "is below", "is above", "is between", "is empty"]);
+  await comparison.selectOption("between");
+  await page.keyboard.press("Tab");
+  await expect(rows.first().getByRole("spinbutton", { name: "Price, from" })).toBeFocused();
+  await page.keyboard.type("10");
+  await page.keyboard.press("Tab");
+  await page.keyboard.type("20");
+  await page.keyboard.press("Enter");
+  await expect(filters.getByRole("group", { name: "Price is between 10 and 20", exact: true })).toBeVisible();
   await expect(names(page)).toHaveText(["Backpack", "Mug", "Poster", "Socks", "Tote", "Water bottle"]);
   await expect(status(page)).toHaveText("1–6 of 6");
+  // One condition: nothing to match all of or any of yet.
+  await expect(page.getByRole("combobox", { name: "Match", exact: true })).toHaveCount(0);
 
-  // A reference is chosen with the entry picker.
+  // A reference is chosen in the entry picker (COND-5).
   await page.getByRole("button", { name: "Add filter" }).click();
-  await adding.getByRole("button", { name: "Category", exact: true }).click();
-  await adding.getByRole("group", { name: "Category" }).getByRole("button", { name: "Add…" }).click();
-  await adding.getByRole("option", { name: /Travel/ }).click();
-  await adding.getByRole("button", { name: "Apply" }).click();
+  await rows.nth(1).getByRole("combobox", { name: "Column" }).selectOption("category");
+  await rows.nth(1).getByRole("button", { name: "Category: choose…" }).click();
+  const picker = page.getByRole("dialog", { name: "Filter by category" });
+  await picker.getByRole("checkbox", { name: "Select Travel" }).check();
+  await picker.getByRole("button", { name: "Choose", exact: true }).click();
+  await expect(picker).toHaveCount(0);
   await expect(names(page)).toHaveText(["Backpack", "Poster", "Tote"]);
+  // The address is written as it was before (COND-4).
+  await expect(page).toHaveURL(/\?f=price\.between%3A10\.\.20&f=category\.anyOf%3Acat-travel&sort=name$/);
   await page.getByRole("combobox", { name: "Match", exact: true }).selectOption("any");
   await expect(status(page)).toHaveText(/of (9|1\d)$/);
   await page.getByRole("combobox", { name: "Match", exact: true }).selectOption("all");
 
   // A group, any of whose conditions may hold: price and category and (Tote or Poster).
-  await page.getByRole("button", { name: "Add filter" }).click();
-  await adding.getByRole("button", { name: "A group of conditions where any may match" }).click();
-  const grouping = page.getByRole("dialog", { name: "Add a group" });
-  await grouping.getByRole("button", { name: "Name", exact: true }).click();
-  await grouping.getByRole("combobox", { name: "Comparison" }).selectOption("is");
-  await grouping.getByRole("textbox", { name: "Name" }).fill("Tote");
-  await grouping.getByRole("button", { name: "Apply" }).click();
+  await filters.getByRole("button", { name: "Add group" }).click();
   const group = filters.getByRole("group", { name: "Group" });
   await expect(group.getByRole("combobox", { name: "Group match" })).toHaveValue("any");
-  // The next one with the keyboard alone.
-  await group.getByRole("button", { name: "Add to the group" }).focus();
+  const inGroup = group.locator(".cms-filter-row");
+  await expect(inGroup.first().getByRole("combobox", { name: "Column" })).toBeFocused();
+  await inGroup.first().getByRole("combobox", { name: "Column" }).selectOption("name");
+  await inGroup.first().getByRole("combobox", { name: "Comparison" }).selectOption("is");
+  await inGroup.first().getByRole("textbox", { name: "Name" }).fill("Tote");
   await page.keyboard.press("Enter");
-  await page.getByRole("dialog", { name: "Add to the group" }).getByRole("button", { name: "Name", exact: true }).focus();
+  await group.getByRole("button", { name: "Add to group" }).focus();
   await page.keyboard.press("Enter");
-  await page.getByRole("dialog", { name: "Add to the group" }).getByRole("combobox", { name: "Comparison" }).selectOption("startsWith");
-  await page.getByRole("dialog", { name: "Add to the group" }).getByRole("textbox", { name: "Name" }).focus();
+  await inGroup.nth(1).getByRole("combobox", { name: "Column" }).selectOption("name");
+  await inGroup.nth(1).getByRole("combobox", { name: "Comparison" }).selectOption("startsWith");
+  await inGroup.nth(1).getByRole("textbox", { name: "Name" }).focus();
   await page.keyboard.type("Post");
   await page.keyboard.press("Enter");
-  await expect(group.getByRole("button", { name: /^Name / })).toHaveText(["Name is “Tote”", "Name starts with “Post”"]);
+  await expect(group.getByRole("group", { name: /^Name / })).toHaveCount(2);
   await expect(names(page)).toHaveText(["Poster", "Tote"]);
   // Deeper isn't offered: a group has no group of its own to add.
-  await group.getByRole("button", { name: "Add to the group" }).click();
-  await expect(page.getByRole("dialog", { name: "Add to the group" }).getByRole("button", { name: "A group of conditions where any may match" })).toHaveCount(0);
-  await page.keyboard.press("Escape");
+  await expect(group.getByRole("button", { name: "Add group" })).toHaveCount(0);
 
-  // A chip opens to be changed, and its × removes it.
-  await filters.getByRole("button", { name: "Price is between 10 and 20", exact: true }).click();
-  const changing = page.getByRole("dialog", { name: "Change “Price is between 10 and 20”" });
-  await changing.getByRole("combobox", { name: "Comparison" }).selectOption("after");
-  await changing.getByRole("spinbutton", { name: "Price" }).fill("18");
-  await changing.getByRole("button", { name: "Apply" }).click();
+  // A condition is changed where it stands, and removed by its own control.
+  await rows.first().getByRole("combobox", { name: "Comparison" }).selectOption("after");
+  await rows.first().getByRole("spinbutton", { name: "Price" }).fill("18");
+  await page.keyboard.press("Enter");
   await expect(names(page)).toHaveText(["Tote"]);
   await filters.getByRole("button", { name: "Remove “Price is above 18”" }).click();
-  await expect(filters.getByRole("button", { name: /^Price/ })).toHaveCount(0);
+  await expect(filters.getByRole("group", { name: /^Price/ })).toHaveCount(0);
   await filters.getByRole("button", { name: "Clear" }).click();
   await expect(filters).toHaveCount(0);
   await expect(page).toHaveURL(/\/admin\/content\/product\?sort=name$/);
@@ -105,7 +115,10 @@ test("URL-1 to URL-4: the whole view is in the address, Back and Forward move be
   // An address made earlier opens the same view, at the same page size (TABLE-3); a simple filter reads as it was meant.
   const view = "/admin/content/product?f=category.anyOf:cat-travel,cat-kitchen&f=price.before:25&sort=price.desc&size=25";
   await page.goto(view);
-  await expect(page.getByRole("group", { name: "Filter" }).getByRole("button", { name: "Category is any of: Travel, Kitchen", exact: true })).toBeVisible();
+  // Each condition is drawn where it can be changed (COND-4).
+  const filter = page.getByRole("group", { name: "Filter" });
+  await expect(filter.getByRole("group", { name: "Category is any of: Travel, Kitchen", exact: true }).getByRole("button", { name: "Category: Travel, Kitchen. Change…" })).toBeVisible();
+  await expect(filter.getByRole("group", { name: "Price is below 25", exact: true }).getByRole("spinbutton", { name: "Price" })).toHaveValue("25");
   await expect(names(page).nth(10)).toHaveText("Pen");
   await expect(names(page).nth(11)).toHaveText("Notebook");
   await expect(status(page)).toHaveText("1–12 of 12");
@@ -130,7 +143,7 @@ test("FILTER-6 and FILTER-8: a saved search keeps the whole view, older ones sti
   await savePreference(page, "list.saved.product", [{ name: "Bottles", search: "bott", field: "price", direction: "desc" }]);
   await page.goto("/admin/content/product?f=category.anyOf:cat-travel&sort=price.desc");
   await page.getByRole("button", { name: "Columns" }).click();
-  await page.getByRole("option", { name: "Slug" }).click();
+  await page.getByRole("listbox", { name: "Columns" }).getByRole("option", { name: "Slug" }).click();
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Save search" }).click();
   const saved = page.getByRole("navigation", { name: "Saved searches" });
@@ -162,15 +175,15 @@ test("FILTER-4 and FILTER-3: the page list is the same list, its page type a con
   await page.goto("/admin");
   await page.getByRole("combobox", { name: "Page type" }).selectOption("blogPage");
   const filters = page.getByRole("group", { name: "Filter" });
-  await expect(filters.getByRole("button", { name: "Page type is Blog page", exact: true })).toBeVisible();
+  await expect(filters.getByRole("group", { name: "Page type is Blog page", exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\?f=%24type\.anyOf%3AblogPage$/);
   await page.getByRole("button", { name: "Add filter" }).click();
-  const adding = page.getByRole("dialog", { name: "Add filter" });
-  await expect(adding.getByRole("button")).toContainText(["Title", "Address", "Status", "Last changed", "Published on", "Page type"]);
-  await adding.getByRole("button", { name: "Address", exact: true }).click();
+  const adding = filters.locator(".cms-filter-row").nth(1);
+  await expect(adding.getByRole("combobox", { name: "Column" }).locator("option")).toContainText(["Title", "Address", "Status", "Last changed", "Published on", "Page type"]);
+  await adding.getByRole("combobox", { name: "Column" }).selectOption("path");
   await adding.getByRole("combobox", { name: "Comparison" }).selectOption("startsWith");
   await adding.getByRole("textbox", { name: "Address" }).fill("/blog/");
-  await adding.getByRole("button", { name: "Apply" }).click();
+  await page.keyboard.press("Enter");
   await expect(page.locator("tbody tr").first()).toContainText("/blog/");
   for (const address of await page.locator("tbody tr td:nth-child(3)").allTextContents()) expect(address.startsWith("/blog/")).toBe(true);
   // Sorted by a column, then back to the tree's order.
@@ -185,20 +198,22 @@ test("FILTER-4 and FILTER-3: the page list is the same list, its page type a con
   expect(asked.filter((path) => path.endsWith("/listView")).length).toBeGreaterThan(2);
 });
 
-test("SMALL-9: a filter menu with room doesn't scroll, and one that scrolls shows there is more", async ({ page }) => {
+test("SMALL-9: a menu with room doesn't scroll, and one that scrolls shows there is more", async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 1100 });
-  await page.goto("/admin");
-  const adding = page.getByRole("dialog", { name: "Add filter" });
-  const read = () => adding.evaluate((panel) => ({ scrolls: panel.scrollHeight > panel.clientHeight + 1, more: panel.dataset.more ?? "" }));
-  await page.getByRole("button", { name: "Add filter" }).click();
-  await expect(adding.getByRole("button", { name: "Page type", exact: true })).toBeVisible();
+  await page.goto("/admin/content/product");
+  const menu = page.getByRole("dialog", { name: "Columns" });
+  const read = () => menu.evaluate((panel) => ({ scrolls: panel.scrollHeight > panel.clientHeight + 1, more: panel.dataset.more ?? "" }));
+  await page.getByRole("button", { name: "Columns" }).click();
+  await expect(menu.getByRole("option").first()).toBeVisible();
   expect(await read()).toEqual({ scrolls: false, more: "" });
   await page.keyboard.press("Escape");
 
-  await page.setViewportSize({ width: 1400, height: 420 });
-  await page.getByRole("button", { name: "Add filter" }).click();
-  await expect(adding).toHaveAttribute("data-more", "below");
+  await page.setViewportSize({ width: 1400, height: 300 });
+  await page.getByRole("button", { name: "Columns" }).click();
+  await expect(menu).toHaveAttribute("data-more", /below/);
+  await menu.evaluate((panel) => panel.scrollTo({ top: 0 }));
+  await expect(menu).toHaveAttribute("data-more", "below");
   expect((await read()).scrolls).toBe(true);
-  await adding.evaluate((panel) => panel.scrollTo({ top: panel.scrollHeight }));
-  await expect(adding).toHaveAttribute("data-more", "above");
+  await menu.evaluate((panel) => panel.scrollTo({ top: panel.scrollHeight }));
+  await expect(menu).toHaveAttribute("data-more", "above");
 });

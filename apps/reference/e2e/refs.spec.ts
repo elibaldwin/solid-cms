@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "@cms/e2e";
+import { expect, test, chooseEntries } from "@cms/e2e";
 
 // REF and USED (v9 3.3, 3.5), named References and Referenced by (v10's WORDS-1): what refers to what, as a filter on any
 // list, and what refers to an entry, by type. Only what the seed made is matched: more than five entries refer to Mug,
@@ -9,18 +9,15 @@ const names = (page: Page) => page.locator("tbody tr td:nth-child(2)");
 /** Adds a condition on a relation column, picking one entry by its name and type. */
 async function relate(page: Page, column: string, name: string, type: string) {
   await page.getByRole("button", { name: "Add filter" }).click();
-  const adding = page.getByRole("dialog", { name: "Add filter" });
-  await adding.getByRole("button", { name: column, exact: true }).click();
-  await adding.getByRole("group", { name: column }).getByRole("button", { name: "Add…" }).click();
-  await adding.getByRole("searchbox", { name: "Search all entries" }).fill(name);
-  await adding.getByRole("option").filter({ hasText: new RegExp(`^${name}\\s*${type}( ·|$)`, "i") }).click();
-  await adding.getByRole("button", { name: "Apply" }).click();
+  const adding = page.getByRole("group", { name: "Filter" }).locator(".cms-filter-row").last();
+  await adding.getByRole("combobox", { name: "Column" }).selectOption({ label: column });
+  await chooseEntries(page, adding, [name], { type });
 }
 
 test("REF-1, REF-3 and WORDS-1: References finds entries that refer to a chosen one, anywhere in them, a block's card included; through a named field too", async ({ page }) => {
   await page.goto("/admin/content/product?sort=name");
   await relate(page, "References", "Mug", "product");
-  await expect(page.getByRole("group", { name: "Filter" }).getByRole("button", { name: "References Mug", exact: true })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Filter" }).getByRole("group", { name: "References Mug", exact: true })).toBeVisible();
   await expect(names(page)).toHaveText(["Cap", "Tote"]);
   await expect(page).toHaveURL((url) => url.searchParams.getAll("f").includes("$uses.anyOf:prod-mug"));
 
@@ -42,15 +39,15 @@ test("REF-1, REF-3 and WORDS-1: References finds entries that refer to a chosen 
 test("REF-2, WORDS-1 and WORDS-2: Referenced by finds what a chosen entry refers to; the two-step filter is gone, and an address with it says so", async ({ page }) => {
   await page.goto("/admin/content/product?sort=name");
   await relate(page, "Referenced by", "Cap", "product");
-  await expect(page.getByRole("group", { name: "Filter" }).getByRole("button", { name: "Referenced by Cap", exact: true })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Filter" }).getByRole("group", { name: "Referenced by Cap", exact: true })).toBeVisible();
   await expect(names(page)).toHaveText(["Mug", "Tote"]);
   await page.getByRole("group", { name: "Filter" }).getByRole("button", { name: "Clear" }).click();
 
   await page.getByRole("button", { name: "Add filter" }).click();
-  const columns = page.getByRole("dialog", { name: "Add filter" }).getByRole("group", { name: "Filter by" });
-  await expect(columns.getByRole("button", { name: "References", exact: true })).toBeVisible();
-  await expect(columns.getByRole("button", { name: /something/ })).toHaveCount(0);
-  await page.keyboard.press("Escape");
+  const columns = page.getByRole("group", { name: "Filter" }).getByRole("combobox", { name: "Column" }).locator("option");
+  await expect(columns.filter({ hasText: /^References$/ })).toHaveCount(1);
+  await expect(columns.filter({ hasText: /something/ })).toHaveCount(0);
+  await page.getByRole("group", { name: "Filter" }).getByRole("button", { name: "Clear" }).click();
 
   // An address made before, the cap's two steps to the mug, lists as if it weren't there, and names what it left out.
   await page.goto("/admin/content/product?sort=name&f=$usesThrough.anyOf:prod-mug&f=name.is:Mug");
@@ -69,7 +66,7 @@ test("USED-1, USED-3 and WORDS-1: Referenced by on an entry is a line for each t
   // A line opens that type's list with the condition set, the entries in their usual columns, to be filtered further.
   await used.getByRole("link", { name: "Products (2)", exact: true }).click();
   await expect(page).toHaveURL((url) => url.pathname === "/admin/content/product" && url.searchParams.getAll("f").includes("$uses.anyOf:prod-mug"));
-  await expect(page.getByRole("group", { name: "Filter" }).getByRole("button", { name: "References Mug", exact: true })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Filter" }).getByRole("group", { name: "References Mug", exact: true })).toBeVisible();
   await expect(names(page)).toHaveCount(2);
   await page.goto(page.url() + "&f=name.is:Cap");
   await expect(names(page)).toHaveText(["Cap"]);

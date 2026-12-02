@@ -66,6 +66,27 @@ export interface EntryQuery {
   pageSize: number;
 }
 
+/** What the entry picker asks for: the types to look in, the words to look for, and the page (CHOOSE-2). */
+export interface ChoiceQuery {
+  types: string[];
+  search?: string;
+  page: number;
+  pageSize: number;
+}
+
+/** An entry as the picker lists it: its name and second line (CHOOSE-4), its address if it's a page, when it last changed and its status. */
+export interface EntryChoice extends EntrySummary {
+  path?: string;
+  updatedAt: string;
+  draft: boolean;
+  scheduled?: ScheduleMark;
+}
+
+export interface ChoiceResult {
+  rows: EntryChoice[];
+  total: number;
+}
+
 export interface EntryRow {
   id: string;
   published: boolean;
@@ -311,6 +332,8 @@ export interface EditorApi {
   listEntries(type: string, query: EntryQuery): Promise<{ rows: EntryRow[]; total: number }>;
   /** The one list's query: filtered, searched, counted, sorted and paged by the server (FILTER-3). */
   listView(query: ListQuery): Promise<ListResult>;
+  /** A page of the entries a picker offers (CHOOSE-2): of the types asked for, searched and paged on the server. */
+  chooseEntries(query: ChoiceQuery): Promise<ChoiceResult>;
   loadEntry(id: string): Promise<LoadedEntry | null>;
   createEntry(type: string, data: Record<string, unknown>): Promise<CreateResult>;
   /** The values a field of these entries holds, each once, in the order met: a choice's options from others' entries (INPUT-1). */

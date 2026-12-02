@@ -64,4 +64,8 @@ test("LAYOUT-1: the editor's API answers a delete of a region's fragment with a 
   const listed = await api().listEntries("fragment", { exclude: ["region-header", "region-footer"], page: 1, pageSize: 10 });
   expect(listed.rows.map((row) => row.values.name)).toEqual(["Promo"]);
   expect(listed.total).toBe(1);
+  // The entry picker never offers a region's fragment as content to point at.
+  const offered = await api().chooseEntries({ types: ["fragment"], page: 1, pageSize: 25 });
+  expect(offered.rows.map((row) => row.label)).toEqual(["Promo"]);
+  expect(offered.total).toBe(1);
 });

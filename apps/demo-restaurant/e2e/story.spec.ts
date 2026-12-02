@@ -1,5 +1,5 @@
 import type { APIRequestContext, Locator, Page } from "@playwright/test";
-import { canonical, expect, openEditor, outline, outlineRow, showInsert, showOutline, test } from "@cms/e2e";
+import { canonical, expect, openEditor, outline, outlineRow, showInsert, showOutline, test, chooseEntries } from "@cms/e2e";
 
 // DEMO-FOOD-8: the restaurant's editor story. A dish is added to a menu and another marked sold out; a "Valentine's
 // prix fixe" page is built from a template, rearranged, laid out for tablets, given a hover state, checked in the
@@ -37,9 +37,7 @@ test("DEMO-FOOD-8: a dish and a sold-out mark on a menu, and a Valentine's page 
 
   await page.goto("/admin/content/menuSection/section-wharf-dinner-small-plates");
   const dishes = page.getByRole("group", { name: "Dishes" });
-  await dishes.getByRole("button", { name: "Add…" }).click();
-  await dishes.getByRole("searchbox").fill("Beet tartare");
-  await dishes.getByRole("option", { name: /Beet tartare/ }).click();
+  await chooseEntries(page, dishes, ["Beet tartare"]);
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(page.locator(".cms-publication")).toHaveText("Published");

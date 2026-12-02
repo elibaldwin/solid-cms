@@ -59,6 +59,17 @@ const QUERY_KEYS = new Set(["id", "and", "or", "not", "eq", "ne", "gt", "gte", "
  * Refuses names that would collide once mapped to SQL (SAFE-9): two types in one table, two fields in one column, a
  * field in a system column, or a field a query couldn't tell from an operator or a path. Each message names both.
  */
+/** A type's summary fields are text fields it has (CHOOSE-4). */
+function checkSummaries(types: ReadonlyMap<string, TypeDef>): void {
+  for (const def of types.values()) {
+    for (const [role, name] of Object.entries(def.summary ?? {})) {
+      const field = def.fields[name];
+      if (!field) throw new ConfigError(`Type "${def.name}" names its entries' ${role} by field "${name}", which it doesn't have.`);
+      if (field.kind !== "text") throw new ConfigError(`Type "${def.name}" names its entries' ${role} by field "${name}", which isn't a text field.`);
+    }
+  }
+}
+
 function checkSqlNames(types: ReadonlyMap<string, TypeDef>): void {
   const tables = new Map<string, string>();
   for (const def of types.values()) {
@@ -228,6 +239,7 @@ export function defineConfig<Impl>(input: CmsConfigInput<Impl>): CmsConfig<Impl>
     accessFor: (type) => [input.access, ...plugins.map((plugin) => plugin.access)].flatMap((rules) => [rules?.["*"], rules?.[type]]).filter((rules) => rules !== undefined),
   };
   checkSqlNames(types);
+  checkSummaries(types);
   for (const site of refSites(config)) siteProjections(config, site);
   checkQueries(config);
   checkEmbeds(config);

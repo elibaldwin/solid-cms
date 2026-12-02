@@ -1,6 +1,7 @@
 import type { Db, Queryable } from "../db/types";
 import { refSites, type CmsConfig, type CmsUser } from "../schema/config";
 import type { TypeDef } from "../schema/types";
+import { summaryOf } from "../schema/summary";
 import { ValidationError, isValidationError, validateEntry, type Issue } from "../content/validate";
 import { upgradeData } from "../migrate/versions";
 import type { Migration } from "../migrate/runner";
@@ -46,11 +47,11 @@ export interface EntrySummary {
   published: boolean;
 }
 
-/** A short description of an entry: its first text value as the label, its second as the detail. */
-export function summarize(entry: StoredEntry): EntrySummary {
-  const texts = Object.entries(entry.data).filter(([name, value]) => typeof value === "string" && value !== "" && name !== "url" && name !== "mime");
-  const summary: EntrySummary = { id: entry.id, type: entry.type, label: String(texts[0]?.[1] ?? entry.id), published: entry.published };
-  if (texts[1]) summary.detail = String(texts[1][1]);
+/** A short description of an entry: what its type says names it, and its second line (CHOOSE-4). */
+export function summarize(def: TypeDef | undefined, entry: StoredEntry): EntrySummary {
+  const { label, detail } = summaryOf(def, entry.data);
+  const summary: EntrySummary = { id: entry.id, type: entry.type, label, published: entry.published };
+  if (detail !== undefined) summary.detail = detail;
   if (entry.type === "asset" && typeof entry.data.url === "string") summary.image = entry.data.url;
   return summary;
 }
@@ -843,7 +844,7 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
         [`%${needle.replace(/[\\%_]/g, (char) => `\\${char}`)}%`, Math.max(0, Math.min(limit, Number.MAX_SAFE_INTEGER))],
       );
       const textModel = { ...model, columns: texts };
-      return rows.map((each) => summarize({ id: each.id, type, stage: each.stage, published: each.published, revision: each.revision, data: decodeRow(textModel, each.row) }));
+      return rows.map((each) => summarize(def, { id: each.id, type, stage: each.stage, published: each.published, revision: each.revision, data: decodeRow(textModel, each.row) }));
     },
 
     whereUsed: (id) => usages(db, id),

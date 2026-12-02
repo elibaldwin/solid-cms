@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from "@playwright/test";
-import { expect, showInsert, test } from "@cms/e2e";
+import { chooseEntries, expect, showInsert, test } from "@cms/e2e";
 
 // FIELD (v9 3.8): the field editors made general, each declared in the demo's schema: the Spotlight and Post teaser
 // components, the product card's picker and the button's link. Everything a test makes is named for its run.
@@ -111,10 +111,7 @@ test("INPUT-1: the choices are the tags of the chosen post; one it no longer has
   const tags = panel(page).getByRole("group", { name: "Tags to show" });
   await expect(tags).toContainText("Nothing to choose from yet: the choices are the tags of post.");
   const picker = panel(page).getByRole("group", { name: "Post", exact: true });
-  await picker.getByRole("button", { name: "Choose…" }).click();
-  await picker.getByRole("radio", { name: "As a list" }).click();
-  await picker.getByRole("searchbox").fill(`Tagged ${run}`);
-  await picker.getByRole("option", { name: new RegExp(`Tagged ${run}`) }).click();
+  await chooseEntries(page, picker, [`Tagged ${run}`]);
   await expect(tags.getByRole("checkbox")).toHaveCount(2);
   await tags.getByRole("checkbox", { name: "Alpha" }).check();
   await expect.poll(async () => (await blockProps(page, id)).tags).toEqual(["Alpha"]);
@@ -131,22 +128,81 @@ test("INPUT-1: the choices are the tags of the chosen post; one it no longer has
   await expect.poll(async () => (await blockProps(page, id)).tags).toBeUndefined();
 });
 
-test("INPUT-5: a reference picker can draw its candidates as the component that draws the chosen one, and a card is chosen by a click", async ({ page }) => {
+test("CHOOSE-1, CHOOSE-2 and CHOOSE-4: a page is chosen in a dialog with room: searched on the server one type at a time, in a table with paging, and shown in the field by its name and address", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openPage(page, "choose");
+  await insert(page, "Button");
+  await panel(page).getByLabel("Label", { exact: true }).fill("Go");
+  await panel(page).getByLabel("To type").selectOption("internal");
+  const asked: string[][] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/admin/api/chooseEntries")) asked.push((request.postDataJSON() as { args: [{ types: string[] }] }).args[0].types);
+  });
+  await panel(page).getByRole("button", { name: "Choose…" }).click();
+  const picker = page.getByRole("dialog", { name: "Choose a page" });
+  // Room: most of the window.
+  expect((await picker.boundingBox())!.width).toBeGreaterThan(1000);
+  const type = picker.getByRole("combobox", { name: "Type" });
+  await expect(type.locator("option")).toHaveText(["Landing pages", "Blog pages", "Product pages", "All types"]);
+  await expect(type).toHaveValue("landingPage");
+  await expect(picker.locator("thead th")).toHaveText([/^Title/, /^Address/, /^Last changed/, /^Status/]);
+  await expect(picker.locator(".cms-pager")).toContainText("Rows per page");
+  // Typing asks for the type chosen, and for every type only once all are chosen (CHOOSE-2).
+  await picker.getByRole("searchbox").fill("choose");
+  await expect(picker.locator("tbody tr")).toHaveCount(1);
+  expect(asked.every((types) => types.length === 1)).toBe(true);
+  await type.selectOption("");
+  await expect(picker.locator("thead th")).toHaveText([/^Title/, /^Type/, /^Address/, /^Last changed/, /^Status/]);
+  expect(asked.at(-1)).toEqual(["landingPage", "blogPage", "productPage"]);
+  await type.selectOption("blogPage");
+  await picker.getByRole("searchbox").fill("");
+  await expect(picker.locator("tbody tr").first()).toContainText("/blog/");
+  await type.selectOption("landingPage");
+  await picker.getByRole("searchbox").fill("about");
+  const row = picker.locator("tbody tr").filter({ has: page.getByRole("button", { name: "About", exact: true }) });
+  await expect(row.getByRole("cell").nth(1)).toHaveText("/about");
+  await row.getByRole("button", { name: "About", exact: true }).click();
+  await expect(picker).toHaveCount(0);
+  // The field shows what is chosen, its address second, and a way to open it.
+  const chosen = panel(page).locator(".cms-ref-item");
+  await expect(chosen.locator(".cms-ref-label")).toHaveText("About");
+  await expect(chosen.locator(".cms-ref-detail")).toHaveText("Landing page · /about");
+  await expect(chosen.getByRole("link", { name: "Open About" })).toHaveAttribute("href", /\/admin\/pages\//);
+  await expect(preview(page).getByRole("link", { name: "Go" })).toHaveAttribute("href", "/about");
+});
+
+test("CHOOSE-1 and CHOOSE-3: a field that asked for cards gets the table, and several are chosen by their ticks", async ({ page }) => {
   await openPage(page, "cards");
   await insert(page, "Product card", "Commerce");
-  const picker = panel(page).getByRole("group", { name: "Product", exact: true });
-  await picker.getByRole("button", { name: "Choose…" }).click();
-  await expect(picker.getByRole("radio", { name: "As cards" })).toBeChecked();
+  const field = panel(page).getByRole("group", { name: "Product", exact: true });
+  await field.getByRole("button", { name: "Choose…" }).click();
+  const picker = page.getByRole("dialog", { name: "Choose a product" });
+  await expect(picker.locator("tbody tr").first()).toBeVisible();
+  await expect(page.locator("iframe.cms-ref-cards")).toHaveCount(0);
+  await expect(picker.getByRole("radio")).toHaveCount(0);
   await picker.getByRole("searchbox").fill("Mug");
-  const cards = page.frameLocator('iframe[title="Results for Product, as they will be drawn"]');
-  // Drawn by the product card itself: its name, its category and its price.
-  const mug = cards.locator("article", { hasText: "Mug" }).first();
-  await expect(mug.locator("h3")).toHaveText("Mug");
-  await expect(mug).toContainText("Kitchen");
-  await expect(mug).toContainText("$12.00");
-  await mug.click();
-  await expect(picker.getByRole("listitem").first()).toContainText("Mug");
+  await picker.locator("tbody tr").filter({ hasText: "Mug" }).first().getByRole("button", { name: "Mug" }).click();
+  await expect(field.locator(".cms-ref-label")).toHaveText("Mug");
   await expect(preview(page).locator("main article h3").last()).toHaveText("Mug");
+
+  // Several: each ticked, kept in the order chosen, and ticked again when the picker opens.
+  await insert(page, "Product carousel", "Commerce");
+  const products = panel(page).getByRole("group", { name: "Products", exact: true });
+  await products.getByRole("button", { name: "Choose…" }).click();
+  const several = page.getByRole("dialog", { name: "Choose products" });
+  await several.getByRole("searchbox").fill("Tote");
+  await several.getByRole("checkbox", { name: "Select Tote" }).check();
+  await several.getByRole("searchbox").fill("Mug");
+  await several.getByRole("checkbox", { name: "Select Mug" }).check();
+  await expect(several.getByRole("status").filter({ hasText: "chosen" })).toHaveText("2 chosen");
+  await several.getByRole("button", { name: "Choose", exact: true }).click();
+  await expect(products.locator(".cms-ref-label")).toHaveText(["Tote", "Mug"]);
+  await products.getByRole("button", { name: "Choose…" }).click();
+  await several.getByRole("searchbox").fill("Tote");
+  await expect(several.getByRole("checkbox", { name: "Select Tote" })).toBeChecked();
+  await several.getByRole("checkbox", { name: "Select Tote" }).uncheck();
+  await several.getByRole("button", { name: "Choose", exact: true }).click();
+  await expect(products.locator(".cms-ref-label")).toHaveText(["Mug"]);
 });
 
 test("INPUT-6: an object of a key and a reference is edited as one choice, which stores both; a key alone shows the entry it names", async ({ page }) => {

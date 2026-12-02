@@ -3,7 +3,6 @@ import { choicesFromOf, fieldsOf, tidyAddress, type AnyField } from "@cms/core";
 import config from "../cms.config";
 
 const fields = (type: string) => config.types.get(type)!.fields;
-const props = (component: string) => config.components.get(component)!.props;
 
 test("INPUT-1: every page type's tags are the tags of its categories, stored as slugs as the plugin stored them", () => {
   const expected: Record<string, [string, string[]]> = {
@@ -36,11 +35,6 @@ test("INPUT-3 and INPUT-4: a page banner's icon is from the banner icons, narrow
     expect(options.narrow.field, type).toBe("pageBannerTheme");
     expect(options.narrow.words.GREEN ?? options.narrow.words.Green, type).toEqual(["green", "olive"]);
   }
-});
-
-test("INPUT-5: choosing the page for an answer card or a callout shows each candidate as that card", () => {
-  expect((props("Answer Card").answerPage!.options as { preview: unknown }).preview).toEqual({ component: "Answer Card", prop: "answerPage" });
-  expect((props("Callout").articlePage!.options as { preview: unknown }).preview).toEqual({ component: "Callout", prop: "articlePage" });
 });
 
 test("INPUT-6: every newsletter block's list is one choice among the newsletter configurations, which copies its key", () => {

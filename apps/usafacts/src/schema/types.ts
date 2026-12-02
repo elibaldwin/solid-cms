@@ -12,7 +12,7 @@ export const types = [
       help: "This is the URL of the agency. By clicking this you should be redirected to the agency's official website",
     }),
     image: f.image({ help: "This should be the logo or a representative image of the agency" }),
-  }, { group: "Answer data" }),
+  }, { summary: { label: "name" }, group: "Answer data" }),
   type("authors-list", {
     name: f.text(),
     surname: f.text(),
@@ -34,7 +34,7 @@ export const types = [
     }),
     indexPageFilters: f.array(f.text()),
     indexPageFilterSlugs: f.array(f.text(), { help: "Auto generated do not edit" }),
-  }, { group: "Site" }),
+  }, { summary: { label: "name", detail: "url" }, group: "Site" }),
   type("dataset", {
     pyriteId: f.text({ label: "Pyrite ID", help: "ID of this item on Databricks Pyrite", required: true }),
     source: f.ref("source", {
@@ -52,7 +52,7 @@ export const types = [
       help: "ISO Date when this dataset has been retrieved, e.g. 2024-05-22T06:49:23.941Z",
       required: true,
     }),
-  }, { group: "Answer data" }),
+  }, { summary: { label: "name", detail: "pyriteId" }, group: "Answer data" }),
   type("document", {
     title: f.text({ help: "Title of document", required: true }),
     url: f.text({ help: "Source URL of the document", required: true }),
@@ -64,7 +64,7 @@ export const types = [
       help: "The date when this document was published or last updated. If unknown, set an approximate value. It will be releveant when searching content by recency",
       required: true,
     }),
-  }, { group: "Editorial" }),
+  }, { summary: { label: "title", detail: "url" }, group: "Editorial" }),
   type("featured-content", {
     title: f.text({ required: true, default: "Featured" }),
     content: f.array(
@@ -105,7 +105,7 @@ export const types = [
     alternateNames: f.array(f.text(), {
       help: "Alternate names or spellings that can be used to find this GeoLocation using search",
     }),
-  }, { group: "Answer data" }),
+  }, { summary: { label: "name", detail: "type" }, group: "Answer data" }),
   type("gold-cpi-table", {
     year: f.text({ label: "Year", required: true }),
     month: f.text({ label: "Month", required: true }),
@@ -210,7 +210,7 @@ export const types = [
       select: { name: true },
       help: "Taxonomical secondary category for this question and all children answer pages",
     }),
-  }, { group: "Answer data" }),
+  }, { summary: { label: "question", detail: "shortName" }, group: "Answer data" }),
   type("search-examples", {
     searchTerms: f.array(f.object({ searchTerm: f.text() })),
   }, { group: "Site" }),
@@ -224,7 +224,7 @@ export const types = [
     name: f.text({ help: "Name of the source", required: true }),
     url: f.text({ help: "URL to the website where this source is provided" }),
     explanation: f.multiline({ help: "Explanation to be displayed on why this source is relevant" }),
-  }, { group: "Answer data" }),
+  }, { summary: { label: "name", detail: "pyriteId" }, group: "Answer data" }),
   type("theme-color", {
     name: f.text({ help: "Canonical name for this theme color", required: true }),
     "20": f.color("palette"),

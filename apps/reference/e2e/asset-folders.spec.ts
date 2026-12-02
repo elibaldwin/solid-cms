@@ -248,15 +248,17 @@ test("ASSET-8: the library filters as the other lists do, kept in the address an
   await pageWith(page.request, "sift", photo);
   await page.goto(at(box));
   await page.getByRole("button", { name: "Add filter" }).click();
-  await page.getByRole("button", { name: "Kind of file" }).click();
+  const condition = page.getByRole("group", { name: "Filter" }).locator(".cms-filter-row");
+  await condition.getByRole("combobox", { name: "Column" }).selectOption({ label: "Kind of file" });
+  await condition.getByRole("button", { name: "Choose…" }).click();
   // Its values are chosen in the one list for choosing several (SEL-4), which stays open while ticking.
   await page.getByRole("listbox", { name: "Kind of file" }).getByRole("option", { name: "Document" }).click();
   await expect(page.getByRole("listbox", { name: "Kind of file" }).getByRole("option", { name: "Document" })).toHaveAttribute("aria-selected", "true");
-  await page.getByRole("button", { name: "Apply" }).click();
+  await page.keyboard.press("Escape");
   await expect(opened(page)).toHaveText([new RegExp(`table-${run}`)]);
   await expect(page).toHaveURL(/f=%24kind\.anyOf%3Adocument/);
   await page.reload();
-  await expect(page.getByRole("group", { name: "Filter" })).toContainText("Kind of file is Document");
+  await expect(page.getByRole("group", { name: "Filter" }).getByRole("group", { name: "Kind of file is Document", exact: true })).toBeVisible();
   await expect(opened(page)).toHaveText([new RegExp(`table-${run}`)]);
   // Whether it has alt text, whether anything uses it, its dimensions and its size.
   for (const condition of ["$hasAlt.is:true", "$inUse.is:true", "width.after:1000", "size.after:1000"]) {

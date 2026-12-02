@@ -88,3 +88,26 @@ export function canonical(root: Element): string {
   flush();
   return out.join("\n");
 }
+
+/**
+ * Chooses entries for a reference field in the entry picker (CHOOSE-1): opens it from the field's button, searches for
+ * each name, and picks its row, ticking it where several are chosen. `type` picks the type control's choice first.
+ */
+export async function chooseEntries(page: Page, field: Locator, names: readonly (string | RegExp)[], options: { type?: string; search?: string } = {}): Promise<void> {
+  await field.getByRole("button", { name: /(choose|change)…$/i }).click();
+  const dialog = page.getByRole("dialog", { name: /^(Choose|Filter by) / }).last();
+  await expect(dialog.getByRole("table")).toBeVisible();
+  if (options.type) await dialog.getByRole("combobox", { name: "Type" }).selectOption(options.type);
+  const many = (await dialog.getByRole("button", { name: "Choose", exact: true }).count()) > 0;
+  const search = dialog.getByRole("searchbox");
+  for (const name of names) {
+    const words = options.search ?? (typeof name === "string" ? name : /^[\w\s'-]+$/.test(name.source) ? name.source : "");
+    await search.fill(words);
+    const row = dialog.locator("tbody tr").filter({ has: page.locator(".cms-choice > button", { hasText: name }) }).first();
+    await expect(row).toBeVisible();
+    if (many) await row.getByRole("checkbox").check();
+    else await row.locator(".cms-choice > button").click();
+  }
+  if (many) await dialog.getByRole("button", { name: "Choose", exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+}

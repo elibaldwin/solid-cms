@@ -1,4 +1,4 @@
-import { ASSET_TYPE, FRAGMENT_TYPE, PAGE_TYPE_COLUMN, PUBLISHED_COLUMN, STATUS_COLUMN, UPDATED_COLUMN, canSort, isFilterGroup, isRef, listColumns, type AnyField, type Filter, type FilterCondition } from "@cms/core";
+import { ASSET_TYPE, FRAGMENT_TYPE, PAGE_TYPE_COLUMN, PUBLISHED_COLUMN, STATUS_COLUMN, UPDATED_COLUMN, canSort, isFilterGroup, isRef, labelField, listColumns, type AnyField, type Filter, type FilterCondition } from "@cms/core";
 import { Button, Callout, DataTable, EmptyState, Icon, IconButton, Input, Menu, MultiSelect, Pager, Select, SelectionBar, Skeleton, fullText, tooltip, useToast, type TableColumn } from "@cms/ui";
 import { Columns3, Copy, Ellipsis, FileText, Inbox, Plus, Search, Trash2, X } from "@cms/ui/icons";
 import { For, Loading, Show, createEffect, createMemo, createSignal } from "solid-js";
@@ -8,9 +8,9 @@ import { useEnv } from "../shell/env";
 import { fieldLabel, typeLabel, typeListLabel } from "../shell/labels";
 import { BulkDeleteDialog } from "./BulkDelete";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { AddFilter, FilterChips, describe, lastCondition, withoutLast, type FilterContext } from "./FilterBar";
+import { AddFilter, FilterRows, createFilterEditor, describe, lastCondition, withoutLast, type FilterContext } from "./FilterBar";
 import { DeletePageDialog, NewPageDialog } from "./PageDialogs";
-import { PublicationBadge } from "./Status";
+import { PublicationBadge, shortTime } from "./Status";
 import { PAGE_SIZES, readView, rememberView, writeView, type ListView } from "./view";
 
 /** The kinds of field a cell can show; a reference shows the name of what it refers to (TABLE-6). */
@@ -25,13 +25,6 @@ const cell = (value: unknown) => (value === true ? "Yes" : value === false ? "No
 /** The times every entry has, offered as columns after its fields (SMALL-7). */
 const TIMES = [UPDATED_COLUMN, PUBLISHED_COLUMN];
 const HIDDEN_UPDATED = `-${UPDATED_COLUMN}`;
-const year = new Date().getFullYear();
-/** A time in a list, without its hour when the list is short of room (SMALL-13). */
-const shortTime = (iso: string | undefined, tight: boolean) => {
-  if (!iso) return "";
-  const date = new Date(iso);
-  return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", ...(date.getFullYear() === year ? {} : { year: "numeric" }), ...(tight ? {} : { hour: "numeric", minute: "2-digit" }) }).format(date);
-};
 const rowValue = (row: ListRow, name: string, tight: boolean, labels: Record<string, string>) =>
   name === UPDATED_COLUMN
     ? shortTime(row.updatedAt, tight)
@@ -126,8 +119,13 @@ export function EntryList(props: { type?: string }) {
       .filter(([name, field]) => isCell(field) && types().every((type) => env.config.types.get(type)?.fields[name]?.kind === field.kind))
       .map(([name]) => name),
   );
-  /** Fields that name a row: every one but a reference. */
-  const naming = () => listable().filter((name) => !isRef(fields()[name]!));
+  /** Fields that name a row: every one but a reference, the one the type names its entries by first (CHOOSE-4). */
+  const naming = () => {
+    const all = listable().filter((name) => !isRef(fields()[name]!));
+    const def = env.config.types.get(types()[0] ?? "");
+    const named = def ? labelField(def) : undefined;
+    return named && all.includes(named) ? [named, ...all.filter((name) => name !== named)] : all;
+  };
   const offered = () => [...listable(), ...TIMES];
   const sortable = (field: string) => naming().includes(field) || columns().some((column) => column.name === field && column.store === "entry" && canSort(column));
 
@@ -161,6 +159,7 @@ export function EntryList(props: { type?: string }) {
   };
   const change = (patch: Partial<ListView>) => show({ ...latest(), page: 1, ...patch });
   const setFilter = (filter: Filter) => change({ filter });
+  const filters = createFilterEditor(context, () => view().filter, setFilter);
 
   // The columns each person chose for each list, in the order they put them (TABLE-5), kept with their preferences; the
   // first five until they choose. A saved search that names its columns shows those, in its order, while it is in the address.
@@ -460,7 +459,7 @@ export function EntryList(props: { type?: string }) {
             <Show when={typeColumn()}>
               <Select aria-label="Page type" value={quickType()} options={[{ value: "", label: "All types" }, ...types().map((type) => ({ value: type, label: typeLabel(env.config, type) }))]} onChange={(event) => chooseType(event.currentTarget.value)} />
             </Show>
-            <AddFilter context={context} filter={() => latest().filter} onChange={setFilter} />
+            <AddFilter editor={filters} />
             <Button variant="ghost" disabled={!canSave()} onClick={saveSearch}>
               Save search
             </Button>
@@ -489,7 +488,7 @@ export function EntryList(props: { type?: string }) {
           Delete…
         </Button>
       </SelectionBar>
-      <FilterChips context={context} filter={view().filter} latest={() => latest().filter} onChange={setFilter} />
+      <FilterRows editor={filters} />
       <Show when={read().dropped.length > 0}>
         <Callout tone="warning">Couldn't use part of this view, so it was left out: {read().dropped.join("; ")}.</Callout>
       </Show>

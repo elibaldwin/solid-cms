@@ -199,7 +199,7 @@ export const imported = [
     mode: "interactive",
     group: "Custom components",
     props: {
-      // Its picker shows each answer page as this card (INPUT-5).
+      // Names the card its picker may draw candidates as; the picker shows its table for now (CHOOSE-3).
       answerPage: f.ref("answer-page", { select: { title: true, path: true, answerCard: true, question: {} }, preview: { component: "Answer Card", prop: "answerPage" } }),
       openInSameWindow: f.boolean({ default: false }),
       backgroundColor: f.select(["white", "grey"], { default: "grey" }),
@@ -961,7 +961,7 @@ export const imported = [
       title: f.text(),
       preheading: f.text(),
       description: f.multiline(),
-      // Its picker shows each article as this callout (INPUT-5).
+      // Names the callout its picker may draw candidates as; the picker shows its table for now (CHOOSE-3).
       articlePage: f.ref("article-page", { select: { title: true, path: true }, preview: { component: "Callout", prop: "articlePage" } }),
       url: f.text({ address: true, label: "Path for linked page (manual override)" }),
       openInNewWindow: f.boolean({ default: false }),

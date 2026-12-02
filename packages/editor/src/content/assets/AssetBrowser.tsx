@@ -7,7 +7,7 @@ import { useEnv } from "../../shell/env";
 import { BulkDeleteDialog } from "../BulkDelete";
 import { ConfirmDialog } from "../ConfirmDialog";
 import { PAGE_SIZES } from "../view";
-import { AddFilter, FilterChips, type FilterContext } from "../FilterBar";
+import { AddFilter, FilterRows, createFilterEditor, type FilterContext } from "../FilterBar";
 import { FolderNameDialog, FolderPickDialog } from "./FolderDialogs";
 import { ASSETS_DRAG, FolderTree } from "./FolderTree";
 import { assetFacts, assetName, formatBytes, thumbnail } from "./model";
@@ -81,6 +81,7 @@ export function AssetBrowser(props: {
     else setOwn(next);
   };
   const open = (path: string) => go({ folder: path === root() ? "" : path, search: "", everywhere: false });
+  const filters = createFilterEditor(filterContext, () => place().filter, (filter) => go({ filter }));
 
   const [version, setVersion] = createSignal(0);
   const changed = () => setVersion((now) => now + 1);
@@ -491,7 +492,7 @@ export function AssetBrowser(props: {
               onChange={(value) => go({ everywhere: value === "everywhere" })}
             />
           </Show>
-          <AddFilter context={filterContext} filter={() => place().filter} onChange={(filter) => go({ filter })} />
+          <AddFilter editor={filters} />
           {/* The list sorts from its headings (TABLE-7); the grid keeps its select. */}
           <Show when={place().layout === "grid"}>
             <Select size="sm" aria-label="Sort" value={sortValue(place())} options={SORTS.map((each) => ({ value: each.value, label: each.label }))} onChange={(event) => {
@@ -542,7 +543,7 @@ export function AssetBrowser(props: {
             Delete…
           </Button>
         </SelectionBar>
-        <FilterChips context={filterContext} filter={place().filter} latest={() => place().filter} onChange={(filter) => go({ filter })} />
+        <FilterRows editor={filters} />
         <Show when={props.scope?.narrowedBy}>
           {(by) => (
             <Loading>

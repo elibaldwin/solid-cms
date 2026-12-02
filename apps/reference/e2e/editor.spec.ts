@@ -1,5 +1,5 @@
 import type { Locator } from "@playwright/test";
-import { canonical, expect, openEditor, outline, outlineRow, pageAction, showInsert, showOutline, test } from "@cms/e2e";
+import { canonical, expect, openEditor, outline, outlineRow, pageAction, showInsert, showOutline, test, chooseEntries } from "@cms/e2e";
 import { components } from "./pages";
 
 test("the page list links to the editor without a page load", async ({ page }) => {
@@ -251,15 +251,15 @@ test.describe("editing the sandbox page", () => {
     await outlineRow(page, "Product card").click();
     const product = panel.getByRole("group", { name: "Product" });
     await expect(product).toContainText("Tote");
+    // The entry picker (CHOOSE-1): a table searched on the server, each row its name and second line (CHOOSE-4).
     await product.getByRole("button", { name: "Change…" }).click();
-    // A product card's picker starts with its candidates drawn as cards (INPUT-5); the list is the other view.
-    await product.getByRole("radio", { name: "As a list" }).click();
-    await product.getByRole("searchbox").fill("mu");
-    const results = product.getByRole("listbox", { name: "Results" });
-    await expect(results.getByRole("option")).toHaveCount(1);
-    await expect(results.getByRole("option")).toContainText("Mug");
-    await expect(results.getByRole("option")).toContainText("product · mug");
-    await results.getByRole("option").click();
+    const picker = page.getByRole("dialog", { name: "Choose a product" });
+    await picker.getByRole("searchbox", { name: "Search products" }).fill("mu");
+    const results = picker.locator("tbody tr");
+    await expect(results).toHaveCount(1);
+    await expect(results.locator(".cms-choice-detail")).toHaveText("mug");
+    await results.getByRole("button", { name: "Mug", exact: true }).click();
+    await expect(picker).toHaveCount(0);
     await expect(frame.locator("section article h3")).toHaveText("Mug");
     await expect(frame.locator("section article img")).toHaveAttribute("alt", "A blue mug");
 
@@ -294,9 +294,7 @@ test.describe("editing the sandbox page", () => {
     await palette.getByRole("button", { name: "Add Button" }).click();
     await panel.getByLabel("Label", { exact: true }).fill("Read more");
     await panel.getByLabel("To type").selectOption("internal");
-    await panel.getByRole("button", { name: "Choose…" }).click();
-    await panel.getByRole("searchbox").fill("about");
-    await panel.getByRole("option", { name: /About/ }).click();
+    await chooseEntries(page, panel, [/About/], { search: "about" });
     await expect(frame.getByRole("link", { name: "Read more" })).toHaveAttribute("href", "/about");
 
     // With nothing selected, the page's own fields are edited the same way.

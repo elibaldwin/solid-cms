@@ -1,6 +1,7 @@
 import { FRAGMENT_TYPE } from "./blocks";
 import type { IconData } from "./component";
 import { f, type FieldMap, type ResolvedLink } from "./fields";
+import type { SummaryFields } from "./summary";
 
 export interface TypeDef<Name extends string = string, Fields extends FieldMap = FieldMap> {
   readonly name: Name;
@@ -15,12 +16,14 @@ export interface TypeDef<Name extends string = string, Fields extends FieldMap =
   readonly icon?: IconData;
   /** The heading the editor's side navigation lists the type under (GROUP-1). The config's `editor.typeGroups` orders them. */
   readonly group?: string;
+  /** Which text field names its entries, and which gives their second line, wherever an entry is summed up (CHOOSE-4). */
+  readonly summary?: SummaryFields;
 }
 
 export function type<const Name extends string, Fields extends FieldMap>(
   name: Name,
   fields: Fields,
-  options: { singleton?: boolean; renamedFrom?: string; label?: string; icon?: IconData; group?: string } = {},
+  options: { singleton?: boolean; renamedFrom?: string; label?: string; icon?: IconData; group?: string; summary?: SummaryFields } = {},
 ): TypeDef<Name, Fields> {
   return {
     name,
@@ -30,6 +33,7 @@ export function type<const Name extends string, Fields extends FieldMap>(
     ...(options.label ? { label: options.label } : {}),
     ...(options.icon ? { icon: options.icon } : {}),
     ...(options.group ? { group: options.group } : {}),
+    ...(options.summary ? { summary: options.summary } : {}),
   };
 }
 

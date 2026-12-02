@@ -1,4 +1,4 @@
-import { ASSET_TYPE, choicesFromOf, emptyValue, fieldsOf, isFileField, isImageField, isRef, isShown, itemOf, type AnyField, type CmsConfig, type ColorValue, type FolderRule, type Issue, type LinkValue, type NarrowRule, type PickRule, type PropPath, type RefPreview, type RichTextDoc, type RichTextStyleOptions } from "@cms/core";
+import { ASSET_TYPE, choicesFromOf, emptyValue, fieldsOf, isFileField, isImageField, isRef, isShown, itemOf, type AnyField, type CmsConfig, type ColorValue, type FolderRule, type Issue, type LinkValue, type NarrowRule, type PickRule, type PropPath, type RichTextDoc, type RichTextStyleOptions } from "@cms/core";
 import { AddressInput } from "./AddressInput";
 import { MultiChoice, SingleChoice } from "./Choices";
 import { PickInput } from "./PickInput";
@@ -142,6 +142,7 @@ function LinkInput(props: { context: FieldContext; label: string; value: LinkVal
             config={props.context.config}
             api={props.context.api}
             label={`${props.label} page`}
+            title="Choose a page"
             types={[...props.context.config.pages.keys()]}
             many={false}
             value={internal().ref ? [internal().ref] : []}
@@ -418,7 +419,6 @@ export function FieldInput(props: Props) {
                 label={props.label}
                 types={[...ref().targets]}
                 many={ref().kind === "refs"}
-                preview={(ref().options as { preview?: RefPreview }).preview}
                 value={ref().kind === "refs" ? (items() as string[]) : props.value ? [props.value as string] : []}
                 onChange={(ids) => set(ref().kind === "refs" ? ids : ids[0])}
               />,
