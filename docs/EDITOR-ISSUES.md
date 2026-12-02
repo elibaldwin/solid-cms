@@ -344,6 +344,10 @@ Where: the page editor's top bar (`header.cms-topbar`, 1219 px wide here), on a 
 
 > on narrower screen widths (especially on pages with long titles and when there are unpublished changes) the controls in the editor header start to overlap
 
+Added by the owner:
+
+> For the top bar item, I think there should be some consideration into whether the various controls and labels can be re-organized. For example it might be worth splitting onto two rows and narrower screen sizes to fit everything in without hiding too many details. The important thing is that things don't end up looking super broken when the screen gets narrower
+
 ## 35. A rich text's word notes disappear while it is being edited
 
 Where: the page editor's canvas, an article's Rich text block. At rest a noted phrase is underlined with a small superscript mark (`label.cms-annotation` holding `span.cms-annotation-text` and `button.cms-annotation-open`). Clicking into the text to edit it in place swaps in the editor (`div.tiptap.cms-rich-text.ProseMirror`), whose paragraphs are plain text: the underline and the mark go, and the lines after them reflow. Screenshots: `35a-annotation-shown.png`, `35b-annotation-gone-while-editing.png`.
