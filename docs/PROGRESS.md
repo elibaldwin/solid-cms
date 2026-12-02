@@ -252,7 +252,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
-- LOAD-1, LOAD-2, LOAD-3, LOAD-4, LOAD-5, LOAD-6, LOAD-7, TOP-1, TOP-2, TOP-3, TOP-4: M64 (v10.8), the site against live, from issues 47 and 48 and the look at M63's end. Analysis first, then the build, LOAD-6 and LOAD-7 first. Not started.
+- LOAD-1, LOAD-2, LOAD-3, LOAD-4, LOAD-5, LOAD-6, LOAD-7, TOP-1, TOP-2, TOP-3, TOP-4: M64 (v10.8), the site against live, from issues 47 and 48 and the look at M63's end. Analysis first, then the build, LOAD-6 and LOAD-7 first. The analysis is below; the build is under way.
 - SAME-1, SAME-2, SAME-3, THUMB-2, THUMB-3, FILL-1, PER-1, PER-2: M63 (v10.6), the third round's first part, from issues 40 to 42. Done, each the way the analysis below chose: SAME-1 to SAME-3 in e8b9b0a, with the preview's two faults SAME-3 found on the real content in 11cc307 and d7cfb72; THUMB-2 in 12047c2; FILL-1 in c2f63a8; PER-1 and PER-2 in 4264111. THUMB-3 is accounted for under M63's build, with no re-import. No migration. The tests, the readings and SAME-3's table are under M63's build, and the defaults under For the owner (M63).
 - ASIDE-1 (issue 43): an answer page drawn as an aside asks Flourish for its chart's small form (`state.simplified: true`). Done in 078daba on the site. The preview part waits on M64: the preview draws no live chart at all (the key stays on the server), so its aside shows the large chart's picture; M64 draws a live chart in the preview as the page does.
 - ASIDE-2 (issue 43): each place live hands a chart to Flourish was gone through; what was brought over and what is listed for the owner is under M63's build.
@@ -262,6 +262,101 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 - TILE-1 (issue 50): the gallery keeps drawn previews near the screen and the most recently seen, up to 24, chosen from a measurement at 12, 24 and 48. Done in 64c91d3; PROTO-3's frame count is 24 now.
 - FILL-2 (issue 52): on every form and details page the back link, heading, status and actions are one head that stays, and the fields scroll under it. Done in 284a153 (its test kept out of other specs' lists in a377722).
 - ASIDE-1, ASIDE-2, NOTES-2, FRAME-1, BAR-3, TILE-1 and FILL-2 were added to M63 by the spec's owner while it was being built, ahead of the spec; their tests carry their ids.
+- **M64's analysis (2026-12-02), each requirement's cause and the way chosen, before it is built.** Live's behaviour was read from the read-only reference, and no code was taken from it. The counts come from the measure copy at c2b7fc0, at 1280. Other hosts were answered from the fidelity tool's recording of this site's own requests (`.data/fidelity/here-hosts`), so nothing left the machine.
+  - **What live does with a chart in a frame** (the reference's `flourish-live`, `datawrapper-embed`, `chart-wrapper` and `page-card`):
+    - *While it loads:* a Flourish Live chart shows a pale shimmering block with `role="progressbar"` and the label "Chart loading". The block has the content's `skeletonHeight` as a minimum height, else 400, 400 and 575 px. It has no aspect ratio. Before its script arrives, a flat block of the same heights stands in. When the template has loaded, the block is hidden and the chart's frame takes its own height.
+    - *A chart in a card:* no skeleton, and the card's picture is hidden whenever the card has a chart, even one that fails.
+    - *Flourish's public embed:* before its script arrives, a 16:9 block on the medium ground.
+    - *Datawrapper:* no skeleton. The box holds only what the embed code's own style gives once it has run.
+    - *When a chart fails* (10 s from creation, or Flourish's check says it can't draw): the skeleton is hidden and the height dropped. The box keeps whatever Flourish left, often nothing. There is no message, no image and no retry. When the chart is never created (no key, no data, a remote file that didn't come), the skeleton stays for good. Datawrapper leaves whatever its script left.
+    - *Without script:* the download image, in a `noscript`, at full width, with the chart's words as its text. The data table is only ever in words for a screen reader.
+    - *When charts start:* at mount, all of them, unless the content asks for lazy loading. So a chart in a closed panel starts too.
+    - *The key:* `PUBLIC_FLOURISH_API_KEY` is handed to the browser with the page's other public values.
+  - **LOAD-2, what was counted.** Every chart box on the 120 pages of the quick run was counted, each brought into view and given 17 s. 119 pages were read: the inflation answer page ran past the counter's own limit and is read again with the build. 79 pages hold charts, 345 boxes in all, 84 of them in a panel that isn't open (the "This chart described" overlay, which draws the chart a second time, accordions, tabs and modals).
+    - *On the site:* of the 261 boxes that can be seen, 250 drew and 11 didn't. Of the 84 in closed panels, 38 drew and 46 didn't.
+    - *In the preview:* no Flourish Live chart drew: 233 of the boxes had no key. Flourish frames drew (46 of 46); Datawrapper frames drew 54 of 66.
+  - **LOAD-2, the causes, in order of what they cost a reader:**
+    1. *The wait counted from the page's load, not from the chart's start.* `FlourishLive` set its 15-second limit when its island mounted, but starts the chart only as it nears the viewport. So every Flourish Live chart a reader reaches more than 15 s after the page loaded was marked failed without ever being asked for, and kept its image for good. This is the owner's "charts just don't load in and are left with the fallback", where the image repeats the title and subtitle. In the count:
+       - the 9 boxes that can be seen and failed on the three income answer pages: the first drew, and the others had been given up on before they were reached;
+       - 4 in closed panels.
+       For a reader it is every live chart below the first screens of a page read slowly. Flourish's public embed and Datawrapper's frame start their limit when they start, so they aren't hit.
+    2. *A chart started while hidden.* A chart in a closed panel isn't started until the panel opens (the frame isn't near the viewport). For a reader nothing is left undrawn: it starts as the panel opens. Live starts them at mount; this build keeps starting them when shown, so a page with many closed panels doesn't load charts nobody opens.
+    3. *Not in the recording:* 7 boxes, all on the measure's side. One card chart that can be seen and 5 in closed panels asked `public.flourish.studio`, and one frame its still image, none of which the recording of this site's requests holds. It is a gap of the measurement, and it isn't recorded again: that would ask Flourish.
+    4. *An error from Flourish:* none. The console held only Flourish's own warnings about NaN in drawn charts, inside their frames.
+    5. *The preview:* the key never reaches it (LOAD-6 below).
+    6. One card chart on the impeachment article failed after 14.8 s, with no request refused. It is looked at again once cause 1 is fixed.
+  - **LOAD-1, the way.**
+    - *One place:* `components/charts/ChartLoad.tsx` and `load.css`. It is used by Flourish Live (a card's chart too), Flourish's public embed (`FlourishFrame`) and Datawrapper. It draws three things:
+      - the skeleton: a box with `role="progressbar"` and the label "Chart loading", shimmering as live's does, in the site's tokens;
+      - the line shown when the chart fails (LOAD-3);
+      - the `noscript` (LOAD-4).
+    - *The box's height* while the chart isn't drawn, from the one rule `skeletonHeights`:
+      - the content's `skeletonHeight`, else 400, 400 and 575 px;
+      - for Datawrapper, the height its embed code gives, else the same three;
+      - for a card, the card's fixed heights, as now.
+      Once drawn, the box takes the chart's own height, as it does today. The download image is no longer drawn in the box.
+    - *State:* each kind keeps one state on its box: `waiting`, `loading`, `drawn` or `failed`. The limit starts when the chart starts (cause 1), and is 15 s as now.
+    - *A card:* shows the skeleton where live shows nothing, for the one rule.
+    - *Without the key:* a Flourish Live chart can't be drawn. It shows the failed line without "Try again" (the tests run so).
+    - *Scrollytelling:* its frames are left as they are. They are a story's steps, not boxes with a fallback, and the count found none undrawn.
+  - **LOAD-3, the way.** A failed chart keeps its box's height and shows one plain line, "This chart couldn't be loaded.", with a "Try again" button. The button starts the chart again with a fresh limit. No image is shown, so no title is there twice.
+  - **LOAD-4, the way.** The server puts the chart's content in a `noscript` in the box: the download image (Datawrapper's own still), else, for a Flourish Live chart, the table of its data, else nothing. Script-only parts (the skeleton and the height) sit under `@media (scripting: enabled)`, so a reader without script sees the `noscript` at its own height. The preview has script, so it draws no `noscript` at all, as a browser reads the page's.
+    The data in words, for a screen reader, is drawn for every Flourish Live chart with data, as live's, not only for one with a key or an image. That also makes SAME-3's last two pages the same.
+  - **LOAD-5, the way.** The preview draws the same components in the browser, so it shows the skeleton and then the chart once LOAD-6 hands it the key. The fidelity run's chart rows are read before and after.
+  - **LOAD-6, the cause and the way.**
+    - *Cause, confirmed:* `FlourishLive` reads `FLOURISH_API_KEY` only on the server and writes it into the page's markup with the chart. The preview is drawn in the browser into an empty document the server serves at `/admin/preview`. The server gives that document no value, and no option lets a site add one. So the key never reaches it.
+    - *Way:* the host's renderer takes `previewValues`, a function the server calls each time it serves the preview's document. Its values are written into that document's head as `<meta name="cms:<name>">`, and `@cms/solid`'s `previewValue(name)` reads one. usafacts gives `flourish-key` from the environment, and `FlourishLive` takes the key from there when it is drawn in the browser. So the key is still read from the environment only.
+    - *Where the key goes:* never into content, the bridge, a log or a recording. The preview's document is behind sign-in, and the key is in every published page that has a chart.
+    - *Tests:* the stand-in template and an invented key, as `charts.spec.ts` does, with the meta added in the test.
+    - *ASIDE-1's preview part* closes with it: the aside's card in the preview asks for the small form.
+  - **LOAD-7, the way.**
+    - `previewAgainstPage` takes named counts (`counts: { name: selector }`) besides `marks`, and a `settle` step run on both sides before reading. usafacts counts three: charts drawn, charts left on a skeleton, and charts that failed.
+    - The `settle` step brings each chart into view and waits until it is drawn or failed.
+    - In `verify`: on the charts fixture, with the stand-in template and an invented key.
+    - On the real content: the M63 SAME-3 run with the counts, and the count above, at the milestone's end.
+  - **TOP-2, live's routes against ours, by page type.** A ✓ is drawn the same; anything else is listed with its pages.
+    - *Basic page:*
+      - the video banner is missing on 12 pages (TOP-1);
+      - VideoObject structured data is missing (it would come from `videoUrl` on those 12 and from AnalyticsVideo blocks on 30);
+      - meta ✓; the visually hidden title is ours, kept where no block draws a heading.
+    - *Answer:*
+      - the banner, sources, methodology and AI note ✓; parent guides ✓ (off, as live's production);
+      - "Keep exploring", which live adds unless the blocks hold a RelatedPages block: missing on the 3,205 answers without one, of 36,148;
+      - the category tag and the updated date, which live's route draws only on a page with no banner and no title block: not needed. Every answer and explainer has its title block's banner (the import lifts it into the page), so no page meets the condition;
+      - FAQPage, QAPage, NewsArticle and VideoObject structured data: missing.
+    - *Explainer:*
+      - as the answer, with "Keep exploring" missing on 309 of 313;
+      - no explainer holds a GeoPickerTitle, so the lifted banner ✓.
+    - *Article:*
+      - the banner, viz banner, date rail, byline, related and sources ✓;
+      - NewsArticle and VideoObject structured data: missing;
+      - live's page injection (a symbol placed by URL) and `openUrlInSameTab` on a source: not drawn.
+    - *Guide:*
+      - the header, intro, jump-to and other guides ✓; the jump-to lists the sections' titles where live lists the H3s (the same words on the sample's 3);
+      - VideoObject: missing.
+    - *Report (snapshot guide):*
+      - the banner ✓, but its fixed "Reports" trail is missing (1 page);
+      - its meta description is missing (1).
+    - *Category index:* its meta description is missing (9), and the translated heading for an audience's slug.
+    - *Tag index:* ✓.
+    - *Built here, as small:*
+      - TOP-1;
+      - the report's "Reports" trail;
+      - the report's and category index's meta description.
+    - *Listed for the owner, larger:*
+      - "Keep exploring" on answers and explainers: live's comes from its related-pages service, which isn't called, and the rule for choosing pages is the owner's;
+      - the structured data: four kinds, each built from dates and blocks;
+      - live's page injection.
+  - **TOP-1, the way.**
+    - *Which pages:* 12 of the 100 basic pages: all 12 have the video detail page format, and all have a video address. The export's schema has no nested `videoBanner`, and none of the 100 holds one.
+    - *How it is drawn:* `BasicShell` draws the same `VideoBanner` component above the blocks from the page's fields, when the format is the video detail page or a video address is set. The fields: title, description, video and its thumbnail, byline, episode number, trail and current page, jump link. Its own heading replaces the visually hidden one, so that one isn't drawn beside it.
+    - *As an island:* the banner's player needs script, so the published page draws it as an island. `@cms/solid` gets `PageIsland`, which draws a component as a block's island is drawn (its hydration id and its line in the island list). The page's interactive blocks, which decide whether the client script loads, count the banner through usafacts' `blocks` option. In the preview it is drawn directly.
+  - **TOP-3, the way.** The sample already holds a page of each basic and article format, `/debate` among them. Its banner wasn't measured on either side, though: live's banner sits on the medium ground, which the `banner` part's selector leaves out. So no score fell. The fidelity tool gains three parts:
+    - `video-banner`, live's `section` on the medium ground holding the `h1`;
+    - `keep-exploring` on answers and explainers;
+    - the report's trail, in its banner.
+    One page is asked of usafacts.org, once, for the one page type the sample lacks: a tag index (`/tags/amendments/index`). It is listed below when recorded.
+  - **TOP-4, the way.** The shell is drawn by the preview too, so the banner shows there. Its words carry `editable` marks that resolve to the page's own fields (INLINE-1), and the Page tab's fields are the ones it reads, so a change shows as it is typed.
 - **M63's analysis (2026-12-02), each requirement's cause and the way chosen, before it is built:**
   - **SAME-1 (issue 42a).**
     - *Cause, confirmed in the code:* a projected field that holds references (rich text, a link, a list of links, an image, which is an object with an asset in it, and any list or object holding a reference) comes from the database as `{ $rich, type, field, refs }` (`richColumn` in `fetch/plan.ts`). The published reading (`fetchPage`) puts the query rows in place (`applyQueryRows`) and then opens every wrapper in the page's data, its standalone fragments and its own queries (`unwrapRich`). The editor's reading (`resolveContent`) opens the wrappers of the grouped references first and then adds the query rows as they came (`resolved["blocks/<block>/<prop>"] = [toQueryResult(row)]`), so they stay wrapped. The block queries, the page type's own queries (`blocks/$page/<name>`), and the queries of blocks inside fragments and regions all come through that one loop (the planner gives a block inside a fragment the id it has in the expanded tree, and a region is an instance among the blocks), so all four are wrong in the preview, and one change fixes all four. A region with an unpublished draft is read by a second `resolveContent` of the fragment, which the same change covers. A plain reference (`f.asset`, `f.ref`) is projected in place and was never wrapped, which is why some cards looked right.
