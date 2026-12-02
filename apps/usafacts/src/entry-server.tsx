@@ -30,4 +30,6 @@ export const render = createRenderer({
   preload: fonts(),
   finishHtml: finishPage,
   meta: pageHead,
+  // LOAD-6: the preview is drawn in the browser, so its live charts take the key from here, as a page's take it from its markup.
+  previewValues: () => ({ "flourish-key": process.env.FLOURISH_API_KEY || undefined }),
 });

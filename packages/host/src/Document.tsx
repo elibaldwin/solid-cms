@@ -39,6 +39,8 @@ export default function Document(
     /** The page's icon. None by default, so the browser doesn't ask for one. */
     icon?: string;
     lang?: string;
+    /** Values from the server for script, each a `cms:<name>` meta tag (the preview's, from `previewValues`). */
+    values?: Readonly<Record<string, string | undefined>> | undefined;
   }>,
 ) {
   return (
@@ -63,6 +65,7 @@ export default function Document(
           <script>{props.headScript}</script>
         </Show>
         <title>{props.title}</title>
+        <For each={Object.entries(props.values ?? {}).filter((entry): entry is [string, string] => Boolean(entry[1]))}>{([name, content]) => <meta name={`cms:${name}`} content={content} />}</For>
         <Show when={props.description}>
           <meta name="description" content={props.description} />
         </Show>

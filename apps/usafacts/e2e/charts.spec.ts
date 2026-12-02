@@ -3,7 +3,7 @@ import { keptFile } from "@cms/host/remote";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { basename, dirname } from "node:path";
 import type { Page, Route } from "@playwright/test";
-import { e2eDatabase, expect, test } from "@cms/e2e";
+import { e2eDatabase, expect, openEditor, test } from "@cms/e2e";
 import { CHART_DATA, pageHosts } from "../src/hosts";
 
 // CHART-2, CHART-3, QUIET-1 and QUIET-2 on invented content. The servers run without the Flourish key, as verify does.
@@ -75,7 +75,8 @@ const withFlourish = test.extend({
   consoleGuard: async ({ page }, use) => {
     const problems: string[] = [];
     page.on("console", (message) => {
-      if (["error", "warning"].includes(message.type()) && !/both allow-scripts and allow-same-origin/.test(message.text())) problems.push(`[${message.type()}] ${message.text()}`);
+      // A preview document the test answers (LOAD-6) has no local address, so the dev server's live-reload socket is refused.
+      if (["error", "warning"].includes(message.type()) && !/both allow-scripts and allow-same-origin|WebSocket connection to 'ws:\/\/localhost|\[vite\]|Vite server/.test(message.text())) problems.push(`[${message.type()}] ${message.text()}`);
     });
     page.on("pageerror", (error) => problems.push(`[pageerror] ${error.message}`));
     await use();
@@ -147,6 +148,28 @@ test.describe("CHART-2: with the key, a chart is drawn by Flourish's Live API", 
   });
 });
 
+test.describe("LOAD-2: why charts were left undrawn", () => {
+  withFlourish("a chart reached after its wait would have run out, counted from the page's load, still draws", async ({ page }) => {
+    await page.clock.install();
+    await page.addInitScript(() => {
+      new MutationObserver(() => {
+        for (const fallback of document.querySelectorAll(".uf-flourish-fallback:not([data-flourish-key])")) fallback.setAttribute("data-flourish-key", "invented-key");
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await standInFlourish(page);
+    await page.setViewportSize({ width: 1280, height: 400 });
+    await page.goto(PATH);
+    const [first, second] = [page.locator(".uf-flourish").nth(0), page.locator(".uf-flourish").nth(1)];
+    // The charts' code has loaded once the first, in view, has drawn.
+    await expect(first).toHaveAttribute("data-state", "drawn");
+    await page.clock.fastForward("00:30");
+    await page.clock.resume();
+    await expect(second).not.toHaveAttribute("data-state");
+    await second.scrollIntoViewIfNeeded();
+    await expect(second).toHaveAttribute("data-state", "drawn");
+  });
+});
+
 test.describe("ASIDE-1: an aside's chart", () => {
   withFlourish("an answer page drawn as an aside asks Flourish for the chart's small form, and a large card doesn't", async ({ page }) => {
     await page.addInitScript(() => {
@@ -178,6 +201,55 @@ test.describe("ASIDE-1: an aside's chart", () => {
     expect(aside).toContain('"simplified":true');
     expect(large).toContain('"color_background"');
     expect(large).not.toContain('"simplified"');
+  });
+});
+
+/** The key the server would write into the editor's preview (LOAD-6), invented: the test servers have none. */
+async function previewKey(page: Page) {
+  await page.route("**/admin/preview", async (route: Route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: (await response.text()).replace("<head>", '<head><meta name="cms:flourish-key" content="invented-key">') });
+  });
+}
+
+/** Flourish's hosts answered by stand-ins: the template answers each message from the API, and keeps what it was handed. */
+async function standInFlourish(page: Page) {
+  const origin = new URL(test.info().project.use.baseURL!).host;
+  await page.route("**/*", async (route: Route) => {
+    const url = new URL(route.request().url());
+    if (url.host === origin) return route.continue();
+    if (url.pathname.endsWith("/metadata")) {
+      const columns = ["Month", "Height"].map((key) => ({ dataset: "data", key, type: "column", optional: true }));
+      return route.fulfill({ contentType: "application/json", body: JSON.stringify({ data_bindings: columns, settings: {}, hide_credit: true }) });
+    }
+    if (url.pathname.endsWith("/template"))
+      return route.fulfill({ contentType: "text/html", body: '<!doctype html><script>window.handed = []; addEventListener("message", function (e) { window.handed.push(JSON.stringify(e.data)); if (e.ports[0]) e.ports[0].postMessage({}); });</script>' });
+    return route.fulfill({ contentType: "image/png", body: PIXEL });
+  });
+}
+
+test.describe("LOAD-6: the page editor's preview draws a live chart as the page does", () => {
+  withFlourish("with the key the server hands the preview, a chart in the preview is drawn by Flourish's Live API", async ({ page }) => {
+    await standInFlourish(page);
+    await previewKey(page);
+    const preview = await openEditor(page, `h${"3".padStart(31, "0")}`);
+    const first = preview.locator(".uf-flourish").first();
+    await first.scrollIntoViewIfNeeded();
+    await expect(first).toHaveAttribute("data-state", "drawn");
+    await expect(first.locator(".uf-flourish-live iframe")).toBeVisible();
+  });
+
+  withFlourish("ASIDE-1: an aside's chart in the preview asks for the small form, as on the page", async ({ page }) => {
+    await standInFlourish(page);
+    await previewKey(page);
+    const preview = await openEditor(page, `h${"6".padStart(31, "0")}`);
+    await expect(preview.locator(".uf-flourish[data-state=drawn]")).toHaveCount(2);
+    const handed = async (card: string) => {
+      const frame = await preview.locator(`${card} iframe`).elementHandle();
+      return ((await (await frame!.contentFrame())!.evaluate(() => (window as unknown as { handed: string[] }).handed)) as string[]).join("\n");
+    };
+    expect(await handed(".uf-answer-aside")).toContain('"simplified":true');
+    expect(await handed(".uf-answer-card")).not.toContain('"simplified"');
   });
 });
 

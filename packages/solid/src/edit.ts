@@ -10,6 +10,12 @@ export function isEditing(): boolean {
   return editing;
 }
 
+/** A value the server wrote into the editor's preview for script to read (the host's `previewValues`), in the preview only. */
+export function previewValue(name: string): string | undefined {
+  if (typeof document === "undefined") return undefined;
+  return document.head.querySelector<HTMLMetaElement>(`meta[name="cms:${CSS.escape(name)}"]`)?.content || undefined;
+}
+
 /**
  * Marks the element that renders a text or rich text prop, so the editor can edit it in place:
  *

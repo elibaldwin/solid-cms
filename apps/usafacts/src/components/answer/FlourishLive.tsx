@@ -1,3 +1,4 @@
+import { previewValue } from "@cms/solid/edit";
 import { Image } from "@cms/solid/image";
 import { DownloadMenu } from "./DownloadMenu";
 import { isServer } from "@solidjs/web";
@@ -25,8 +26,8 @@ export default function FlourishLive(props: {
   card?: { image?: string; alt?: string; simplified?: boolean };
 }) {
   const chart = useChart();
-  // The key is read on the server only, and handed to the page with the chart that needs it.
-  const key = isServer ? process.env.FLOURISH_API_KEY || undefined : undefined;
+  // The key is read on the server, and handed to the page with the chart that needs it, or to the editor's preview (LOAD-6).
+  const key = isServer ? process.env.FLOURISH_API_KEY || undefined : previewValue("flourish-key");
   const json = () => chartJson(props.json);
   // A remote chart's data is fetched from this origin when the chart starts, and isn't written into the page.
   const href = () => chartHref(props.remoteJsonUrl);
@@ -64,20 +65,26 @@ export default function FlourishLive(props: {
   let box: HTMLDivElement | undefined;
 
   createEffect(
-    () => json() ?? href(),
-    (source) => {
+    () => {
+      // A plain copy: in the editor's preview the content is reactive, and Flourish posts it to its frame (LOAD-6).
+      const source = json() ?? href();
+      return { source: typeof source === "object" ? (JSON.parse(JSON.stringify(source)) as FlourishJson) : source, card: Boolean(props.card), simplified: props.card?.simplified };
+    },
+    ({ source, card, simplified }) => {
     const fallback = root?.querySelector<HTMLElement>(":scope > .uf-flourish-fallback");
     const apiKey = fallback?.dataset.flourishKey;
     if (!source || !apiKey || !root || !box) return;
     const figure = root;
     const container = box;
     let stopped = false;
-    const failed = setTimeout(() => {
-      stopped = true;
-      figure.dataset.state = "failed";
-      container.replaceChildren();
-    }, DRAW_MS);
+    let failed: ReturnType<typeof setTimeout> | undefined;
     const start = async () => {
+      // The wait counts from the chart's start, not the page's load (LOAD-2).
+      failed = setTimeout(() => {
+        stopped = true;
+        figure.dataset.state = "failed";
+        container.replaceChildren();
+      }, DRAW_MS);
       const data: FlourishJson = typeof source === "string" ? ((await (await fetch(source)).json()) as FlourishJson) : source;
       const { default: Flourish } = await import("@flourish/live-api");
       if (stopped) return;
@@ -85,7 +92,7 @@ export default function FlourishLive(props: {
         ...data,
         container,
         api_key: apiKey,
-        state: liveState(data.state, { simplified: props.card?.simplified }),
+        state: liveState(data.state, { simplified }),
         callback: () => {
           if (stopped) return;
           clearTimeout(failed);
@@ -96,7 +103,7 @@ export default function FlourishLive(props: {
       if (title) live.iframe?.setAttribute("title", title);
     };
     // A card's chart starts with the card, as live's does: a carousel's slides beside the screen draw too.
-    if (props.card) {
+    if (card) {
       start().catch(() => {
         stopped = true;
         clearTimeout(failed);
