@@ -283,16 +283,6 @@
 .uf-tag-index-list {
   padding-bottom: var(--spacing-mXXL);
 }
-.uf-pager {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--spacing-S);
-  margin-top: var(--spacing-L);
-}
-.uf-pager-at {
-  color: var(--color-secondary-on-white);
-}
 @media (--breakpoint-md) {
   .uf-tag-index-header {
     padding: var(--spacing-dXL) 0;

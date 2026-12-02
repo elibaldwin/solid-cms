@@ -75,6 +75,10 @@ export const LIVE_PARTS: Record<string, string> = {
   header: "body header",
   footer: "footer#site-footer",
   banner: "main > :has(h1):not(:has(.date-updated)):not([class*='bg-background-medium']):not(:has(> div > div[class*='layout-grid_gridItem'] > [data-testid='related-pages-index']))",
+  // TOP-3: a basic page's video banner, which live's route draws from the page's fields, on the medium ground.
+  "video-banner": "body > div[class*='gridWrapper'][class*='bg-background-medium']:has(h1)",
+  // TOP-3: the "Keep exploring" live's route adds to an answer or explainer whose blocks hold none, not drawn here.
+  "keep-exploring": "main section[class*='layout-grid_gridItem'] > section:not([builder-id]):has(> h2)",
   "date-rail": "main div[class*='layout-grid_gridItem']:has(.date-updated)",
   sources: "main > div[class*='bg-background-medium'] section:has(h2)",
   byline: "main .date-updated > div > span.text-secondary-on-white",

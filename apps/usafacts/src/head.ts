@@ -10,6 +10,9 @@ export const SITE_HEAD = {
   image: "/media/fe61ae53697f4dc1a1ee15336f82cf29/open-graph-1200x630.png",
 };
 
+/** Live's words for a topic listing whose category has no description of its own. */
+const CATEGORY_INDEX_DESCRIPTION = "Fact-based answers to the questions we've all been asking and in depth analysis of trending topics";
+
 type Result = { page: { type: string; path: string; fields: Record<string, unknown>; blocks?: readonly Block[] } | null };
 
 const text = (value: unknown) => (typeof value === "string" && value.trim() !== "" ? value.trim() : undefined);
@@ -69,6 +72,10 @@ function fallback(result: Result): { title: string; description?: string; image?
         return { description: text(fields.description), image: urlOf(fields.image) };
       case "guide-page":
         return { description: text(fields.description), image: urlOf(fields.thumbnail) };
+      case "snapshot-guide-page":
+        return { description: text(fields.description) };
+      case "category-index-page":
+        return { description: text((fields.category as { description?: unknown } | undefined)?.description) ?? CATEGORY_INDEX_DESCRIPTION };
       default:
         return {};
     }

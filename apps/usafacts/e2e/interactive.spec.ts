@@ -8,6 +8,8 @@ import { pageHosts } from "../src/hosts";
 const PLEDGE = "/river-pledge";
 const VIDEOS = "/river-videos";
 const STEPS = "/articles/river-steps";
+const DEBATE = "/river-debate";
+const id = (n: number) => `q${String(n).padStart(31, "0")}`;
 
 test.describe.configure({ mode: "serial" });
 // oxlint-disable-next-line no-empty-pattern
@@ -113,6 +115,37 @@ test("QUIET-1, QUIET-3: a video banner draws its trail, episode, title and bylin
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const played = pageHosts({ flourishKey: false, played: true });
   expect(requests.map((request) => request.split("/")[0]).filter((host) => !played.has(host!))).toEqual([]);
+});
+
+test("TOP-1: a video page draws its banner from its own fields, as its heading, and plays in place", async ({ page }) => {
+  const requests = await standIns(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(DEBATE);
+  const banner = page.locator(".uf-vbanner");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Rivers in debate");
+  await expect(banner.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(banner.getByRole("navigation", { name: "Breadcrumb" })).toHaveText(/Rivers\s*Debate/);
+  await expect(banner.getByText("Two towns argue over one river.")).toBeVisible();
+  // It is above the page's blocks.
+  const below = (await page.getByText("The data behind the debate.").boundingBox())!;
+  expect((await banner.boundingBox())!.y).toBeLessThan(below.y);
+  // The banner's script runs: play swaps in the player.
+  await expect(async () => {
+    await banner.getByRole("button", { name: /^Play video/ }).click({ timeout: 1000 });
+    await expect(banner.locator("iframe")).toHaveAttribute("src", /^https:\/\/www\.youtube-nocookie\.com\/embed\/lmnopqrstuv\?autoplay=1/, { timeout: 1000 });
+  }).toPass();
+  expect(requests.some((request) => request.startsWith("www.youtube-nocookie.com/embed/lmnopqrstuv"))).toBe(true);
+});
+
+test("TOP-4: in the page editor's preview, a video page's banner follows its fields as they are typed", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  const preview = await openEditor(page, id(5), { fresh: true });
+  const banner = preview.locator(".uf-vbanner");
+  await expect(banner.getByRole("heading", { level: 1 })).toHaveText("Rivers in debate");
+  await page.getByRole("tab", { name: "Page" }).click();
+  await page.getByRole("textbox", { name: "Description", exact: true }).fill("Three towns argue over one river.");
+  await expect(banner.getByText("Three towns argue over one river.")).toBeVisible();
+  await expect(preview.getByRole("heading", { level: 1 })).toHaveCount(1);
 });
 
 test("CHART-7, QUIET-1: a story in steps holds its chart in view beside the steps, and each step brings its own chart forward, or keeps the one before", async ({ page }) => {

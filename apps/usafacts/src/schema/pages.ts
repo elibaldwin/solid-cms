@@ -664,7 +664,7 @@ export const pages = [
         },
         orderBy: { $publishedAt: "desc" },
         limit: 20,
-        page: { url: "page" },
+        page: { url: "page", more: true },
       }),
     },
   }),

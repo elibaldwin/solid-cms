@@ -329,8 +329,9 @@ li:last-of-type > .uf-guide-card {
   background: var(--color-primary-on-dark);
   color: var(--color-primary-on-white);
 }
+/* Live's banner keeps its trail's place above the title, empty, as a report's trail shows no current page. */
 .uf-report-title {
-  margin: 0 0 var(--spacing-XXS);
+  margin: var(--spacing-base-L) 0 var(--spacing-XXS);
 }
 .uf-report-description {
   max-width: 50rem;

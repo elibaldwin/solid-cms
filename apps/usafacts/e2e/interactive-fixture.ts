@@ -1,6 +1,7 @@
 // Invented content for the interactive parts (COMP-2, QUIET-1, QUIET-3, CHART-7): a pledge page with a sheet that opens
 // from a sticky button and from a peekaboo's Show more, and one from an inline button; a video page's banner; an article
 // told in steps over two charts. Nothing here is from the export.
+// A video page whose banner is in its fields (TOP-1).
 // "bun e2e/interactive-fixture.ts <database url>" makes it.
 import { createCms } from "@cms/core/server";
 import { createPostgresDb } from "@cms/core/postgres";
@@ -88,6 +89,18 @@ await put("basic-page", 3, {
     text("maps-text", "The maps of every basin.", "maps"),
     filler("video-after", 40),
   ],
+});
+// TOP-1: a video page as the export has them, its banner in its own fields and no banner block.
+await put("basic-page", 5, {
+  title: "Rivers in debate",
+  path: "/river-debate",
+  searchable: true,
+  contentFormat: "video-detail-page",
+  videoUrl: "https://www.youtube.com/watch?v=lmnopqrstuv",
+  description: "Two towns argue over one river.",
+  currentPage: "Debate",
+  breadcrumbPages: [{ title: "Rivers", url: "/topics/rivers" }],
+  blocks: [text("debate-text", "The data behind the debate.")],
 });
 await put("article-page", 4, {
   title: "How a river floods",

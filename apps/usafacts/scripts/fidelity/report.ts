@@ -369,6 +369,8 @@ const fileName = (component: string) => component.replace(/[^a-z0-9]+/gi, "-").r
 function pagesOf(component: string, partTypes: Map<string, Set<string>>): number | null {
   const counts = existsSync(new URL("../../.data/fidelity-pages.json", import.meta.url)) ? (JSON.parse(readFileSync(new URL("../../.data/fidelity-pages.json", import.meta.url), "utf8")) as Record<string, number>) : {};
   if (!component.startsWith("shell:")) return counts[component] ?? null;
+  // A part drawn on only some pages of its type is counted by pick.ts (TOP-3).
+  if (counts[component] !== undefined) return counts[component];
   const coverage = existsSync(new URL("../../.data/coverage.json", import.meta.url)) ? (JSON.parse(readFileSync(new URL("../../.data/coverage.json", import.meta.url), "utf8")) as { types: Record<string, { pages: number }> }) : { types: {} };
   return [...(partTypes.get(component) ?? [])].reduce((sum, type) => sum + (coverage.types[type]?.pages ?? 0), 0);
 }

@@ -8,6 +8,7 @@ import App, { layoutBlocks } from "./App";
 import { fonts, siteCss } from "./design/css";
 import { finishPage } from "./finish";
 import { pageHead } from "./head";
+import { pageVideoBannerBlocks } from "./components/basic/videoBanner";
 
 // FID-1: the fidelity tool's server marks each block and each part of the shell; readers' servers don't. It loads every
 // component first: a component's first render before its code has loaded comes out in a form the mark can't be put on.
@@ -24,7 +25,8 @@ export const render = createRenderer({
   App,
   PageView,
   // The header and footer are regions the layout draws: their styles and islands are the page's too.
-  blocks: (result) => [...layoutBlocks(result, "header"), ...(result.page?.blocks ?? []), ...layoutBlocks(result, "footer")],
+  // A basic page's video banner is drawn from its fields, as an island (TOP-1).
+  blocks: (result) => [...layoutBlocks(result, "header"), ...pageVideoBannerBlocks(result.page), ...(result.page?.blocks ?? []), ...layoutBlocks(result, "footer")],
   // In development the stylesheet is imported afresh for each request, so a CSS edit shows on the next one.
   baseCss: import.meta.env.DEV ? async () => blocksCss + (await import("./design/css")).siteCss() : blocksCss + siteCss(),
   preload: fonts(),

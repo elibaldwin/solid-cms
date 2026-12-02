@@ -106,3 +106,5 @@ These are the site's words, not the editor's.
 
 - New (LOAD-1), on a chart's skeleton while it loads, for a screen reader: "Chart loading", as live's.
 - Changed (LOAD-3), a chart that can't be drawn: "This chart couldn't be loaded." with a "Try again" button, in place of its picture, or of "This chart isn't available here." when it had none. Without the key, or with no data, the button isn't shown. "This chart isn't available here." stays on a scrollytelling story, which isn't changed.
+- Changed (TOP-3), a tag's index: "Load More" in place of "Previous page", "Page 2 of 3" and "Next page", as live's and as a topic's listing. Its rows say how often an answer's or explainer's data is updated ("Updates monthly"), as a topic's listing does, in place of "Explainer".
+- TOP-1, TOP-2 and TOP-4 add no words.

@@ -1,6 +1,6 @@
 import { FRAGMENT, FRAGMENT_SLOT, walkBlocks, type Block, type CmsConfig } from "@cms/core";
-import { Hydration, NoHydration, createComponent, untrack } from "solid-js";
-import type { JSX } from "@solidjs/web";
+import { Hydration, NoHydration, createComponent, untrack, type Component } from "solid-js";
+import { isServer, type JSX } from "@solidjs/web";
 import { blockAttributes, blockValues, missingRequired } from "./block";
 import type { AnyComponent, SlotContent } from "./component";
 import { EmbedContext } from "./embeds";
@@ -113,6 +113,29 @@ export function Embeds(props: { config: Config; children: JSX.Element }): JSX.El
   // A config is fixed for the life of a render.
   const config = untrack(() => props.config);
   return <EmbedContext value={(block) => renderBlock(config, block)}>{props.children}</EmbedContext>;
+}
+
+/**
+ * A component a page's shell draws from the page's own fields, made an island as an interactive block is (its
+ * hydration id, and its own list of islands), so its script runs on the published page (TOP-1). `type` names it in the
+ * site's islands map, and `id` stands for a block's id. In the editor's preview, drawn in the browser, it is drawn
+ * directly and follows its props as they change. The host's `blocks` option counts a block of that type for the page,
+ * so the page loads its client script.
+ */
+export function PageIsland(props: { id: string; type: string; impl: Component<Record<string, unknown>>; props: Record<string, unknown> }): JSX.Element {
+  const [id, type, impl, values] = untrack(() => [props.id, props.type, props.impl, props.props] as const);
+  const served = () => {
+    const plain = untrack(() => ({ ...values }));
+    return (
+      <NoHydration>
+        <Hydration id={islandRenderId(id)}>
+          <EmbedContext value={null}>{createComponent(impl, plain)}</EmbedContext>
+        </Hydration>
+        {islandScript([{ id, type, props: plain, slots: {} }], id)}
+      </NoHydration>
+    );
+  };
+  return <>{isServer ? served() : createComponent(impl, values)}</>;
 }
 
 function islandScript(islands: IslandData[], name?: string): JSX.Element {

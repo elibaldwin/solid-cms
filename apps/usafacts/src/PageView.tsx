@@ -8,6 +8,7 @@ import ReportShell from "./components/guide/ReportShell";
 import CategoryIndexShell from "./components/related/CategoryIndexShell";
 import SearchShell from "./components/search/SearchShell";
 import TagIndexShell from "./components/related/TagIndexShell";
+import { PageVideoBanner } from "./pageIslands";
 
 /** A page's own fields around its blocks, by page type. The published page and the editor's preview both draw it. */
 export default function PageView(props: { type: string; fields: Record<string, unknown>; queries?: Readonly<Record<string, unknown>>; blocks?: readonly { id: string; type: string }[]; children: JSX.Element }) {
@@ -31,7 +32,7 @@ export default function PageView(props: { type: string; fields: Record<string, u
         </ArticleShell>
       </Match>
       <Match when={props.type === "basic-page"}>
-        <BasicShell fields={props.fields} blocks={props.blocks}>
+        <BasicShell fields={props.fields} blocks={props.blocks} banner={(fields) => <PageVideoBanner fields={fields} />}>
           {props.children}
         </BasicShell>
       </Match>

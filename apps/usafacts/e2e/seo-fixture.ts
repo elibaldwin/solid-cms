@@ -39,4 +39,8 @@ await put("basic-page", 7, {
   seoJsonLd: [{ "@context": "https://schema.org", "@type": "Dataset", name: "Harbor </script> tides" }],
   blocks: [],
 });
+await put("snapshot-guide-page", 8, { title: "The coves in numbers", path: "/reports/coves-in-numbers", description: "Every cove, by the numbers.", image: { url: "https://cdn.usafacts.org/invented/coves-report.png" }, blocks: [] });
+await put("category", 9, { name: "Inlets", url: "/topics/inlets", description: "Where the sea comes in." });
+await put("category-index-page", 10, { title: "Inlets", path: "/topics/inlets/index", category: id(9) });
+await put("category-index-page", 11, { title: "Coves", path: "/topics/coves/index", category: id(1) });
 await db.close();

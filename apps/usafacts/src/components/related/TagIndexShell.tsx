@@ -1,5 +1,6 @@
 import { editable } from "@cms/solid/edit";
 import { createMemo, Show } from "solid-js";
+import { part } from "../../fidelity";
 import { PageCards, shown } from "./cards";
 import { publicHref } from "../../links";
 import { LayoutGrid } from "../layout/LayoutGrid";
@@ -17,19 +18,14 @@ interface Listed {
 
 const DESCRIPTION = "Fact-based answers to the questions we've all been asking and in depth analysis of trending topics";
 
-/** A page of the list's address, keeping the rest of what the address asked. */
-const pageHref = (params: Record<string, string> | undefined, page: number) => {
-  const search = new URLSearchParams({ ...params });
-  if (page > 1) search.set("page", String(page));
-  else search.delete("page");
-  const query = search.toString();
-  return query ? `?${query}` : "?";
-};
+/** The list's address asking for this page, keeping the rest of what the address asked. */
+const pageHref = (params: Record<string, string> | undefined, page: number) => `?${new URLSearchParams({ ...params, page: String(page) })}`;
 
 /**
- * A tag's index (SHELL-7): the pages tagged with the page's tag, newest first, twenty to a page, from the page type's
- * query; its category above the title, unless the category is the internal one. The live site's search in the list,
- * and the glossary's A-to-Z order, are left out.
+ * A tag's index (SHELL-7): the pages tagged with the page's tag, newest first, from the page type's query, in the rows a
+ * topic's listing draws, and "Load More", which shows the next twenty and every one before (TOP-3); its category
+ * above the title, unless the category is the internal one. The live site's search in the list, the descriptions its
+ * search service gives answers and explainers, and the glossary's A-to-Z order, are left out.
  */
 export default function TagIndexShell(props: { fields: Record<string, unknown>; queries?: Readonly<Record<string, unknown>> }) {
   const tag = () => (Array.isArray(props.fields.categoryTag) && typeof props.fields.categoryTag[0] === "string" ? props.fields.categoryTag[0] : "");
@@ -44,11 +40,11 @@ export default function TagIndexShell(props: { fields: Record<string, unknown>; 
   const list = createMemo(() => (props.queries?.tagged ?? {}) as Listed);
   const cards = createMemo(() => shown(props.queries?.tagged));
   const page = () => list().page ?? 1;
-  const pages = () => list().pages ?? 1;
+  const more = () => page() < (list().pages ?? 1);
   return (
     <article class="uf-tag-index">
       <LayoutGrid gridClass="uf-tag-index-grid">
-        <header class="uf-tag-index-header">
+        <header class="uf-tag-index-header" {...part("banner")}>
           <Show when={category()}>
             {(value) => (
               <nav class="uf-trail" aria-label="Breadcrumb">
@@ -65,26 +61,14 @@ export default function TagIndexShell(props: { fields: Record<string, unknown>; 
             {typeof props.fields.description === "string" && props.fields.description.trim() ? props.fields.description : DESCRIPTION}
           </p>
         </header>
-        <div class="uf-tag-index-list">
+        <div class="uf-tag-index-list" {...part("listing")}>
           <Show when={cards().length > 0} fallback={<p class="uf-note body-sm">No pages have this tag yet.</p>}>
-            <PageCards cards={cards()} tile="Standard" />
+            <PageCards cards={cards()} tile="Standard" dated />
           </Show>
-          <Show when={pages() > 1}>
-            <nav class="uf-pager" aria-label="Pages">
-              <Show when={page() > 1}>
-                <a class="uf-btn" data-look="outline" href={pageHref(list().params, page() - 1)}>
-                  Previous page
-                </a>
-              </Show>
-              <span class="uf-pager-at body-sm">
-                Page {page()} of {pages()}
-              </span>
-              <Show when={page() < pages()}>
-                <a class="uf-btn" data-look="outline" href={pageHref(list().params, page() + 1)}>
-                  Next page
-                </a>
-              </Show>
-            </nav>
+          <Show when={more()}>
+            <a class="uf-btn uf-topic-more" data-look="outline" href={pageHref(list().params, page() + 1)} aria-label={`Page ${page() + 1}`}>
+              Load More
+            </a>
           </Show>
         </div>
       </LayoutGrid>

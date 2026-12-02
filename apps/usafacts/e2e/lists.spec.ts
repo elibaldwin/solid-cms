@@ -47,7 +47,7 @@ test("REL-2: brand content shows the page picked first, See all opens the rest i
   await expect(picked.getByRole("link", { name: /A storm diary/ })).toHaveAttribute("href", "/articles/a-storm-diary");
 });
 
-test("SHELL-7: a tag's index lists the pages tagged with it, newest first, twenty to a page", async ({ page }, testInfo) => {
+test("SHELL-7, TOP-3: a tag's index lists the pages tagged with it, newest first, and loads twenty more with no script", async ({ page }, testInfo) => {
   make(testInfo.project.name);
   await page.goto("/tags/moon/index");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Moon articles");
@@ -56,11 +56,13 @@ test("SHELL-7: a tag's index lists the pages tagged with it, newest first, twent
   const titles = page.locator(".uf-page-item-title");
   await expect(titles).toHaveCount(20);
   await expect(titles.first()).toHaveText("Moon fact 21");
-  await page.getByRole("link", { name: "Next page" }).click();
+  await expect(page.locator(".uf-topic-more")).toHaveText("Load More");
+  await page.getByRole("link", { name: "Page 2" }).click();
   await expect(page).toHaveURL(/\?page=2$/);
-  await expect(page.getByText("Page 2 of 2")).toBeVisible();
-  // Five tagged pages are left for the second page, the glossary article among them.
-  await expect(titles).toHaveText(["Moon fact 01", "Tide words", "Sand and the tide", "Tides in Gull Bay", "The moon pulls the sea"]);
+  // The five tagged pages left come under the first twenty, the glossary article among them.
+  await expect(titles).toHaveCount(25);
+  await expect(titles.last()).toHaveText("The moon pulls the sea");
+  await expect(page.locator(".uf-topic-more")).toHaveCount(0);
 });
 
 test("LIST-1: a topic's listing is made from its category, narrows by a topic in the address, and loads more with no script", async ({ page }, testInfo) => {

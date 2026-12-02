@@ -13,6 +13,8 @@ export const SEARCHES = [
   ["/search?query=unemployment%20rate", "a live search with results (SEARCH-5)"],
   ["/search?query=qzxvbnm", "a live search with no results (SEARCH-5)"],
 ] as const;
+/** TOP-3: a live tag listing, the one page type the sample lacked, asked of usafacts.org once (the owner, 2026-12-02). */
+export const TAG_LISTINGS = ["/tags/amendments/index"] as const;
 
 // FID-6: how the fidelity sample in src/fidelity-sample.ts is chosen, from the import. Every drawn component is on at
 // least three of its pages where the content has that many, and each look-changing choice of a component (a select
@@ -21,6 +23,7 @@ export const SEARCHES = [
 // with answer pages of questions it doesn't have yet, since answer pages are nearly every page there is.
 //   bun scripts/fidelity/pick.ts           prints what it would choose
 //   bun scripts/fidelity/pick.ts --write   writes src/fidelity-sample.ts
+//   bun scripts/fidelity/pick.ts --counts  writes only .data/fidelity-pages.json, the pages each component is on
 
 const TARGET = 120;
 /** Select props whose value changes how a component looks. Others (a link's kind, a chart's type, a flag) don't. */
@@ -70,6 +73,9 @@ if (import.meta.main) {
   const fragments = await readFragments(db);
   const candidates: Candidate[] = [];
   const pagesWith = new Map<string, number>();
+  // TOP-3: the shell parts drawn on only some pages of their type: the "Keep exploring" live's route adds where the
+  // blocks hold none, and a basic page's video banner.
+  const partPages = new Map<string, number>([["shell:keep-exploring", 0]]);
   for (const type of publicPageTypes()) {
     // A page's own look fields (an article's banner theme) are read beside its blocks.
     const own = new Map<string, Record<string, unknown>>();
@@ -80,10 +86,19 @@ if (import.meta.main) {
     for await (const page of publishedPages(db, type)) {
       const needs = needsOf(page.blocks, fragments, own.get(page.id), type);
       for (const need of needs) pagesWith.set(need, (pagesWith.get(need) ?? 0) + 1);
+      if ((type === "answer-page" || type === "explanser-page") && !needs.has("c:RelatedPages")) partPages.set("shell:keep-exploring", partPages.get("shell:keep-exploring")! + 1);
       candidates.push({ type, path: page.path, needs });
     }
   }
+  const { rows: videoPages } = await db.query<{ count: string }>(`select count(*) as count from ${table("basic-page")} where stage = 'published' and (content_format = 'video-detail-page' or coalesce(trim(video_url), '') <> '')`);
+  partPages.set("shell:video-banner", Number(videoPages[0]?.count ?? 0));
   await db.close?.();
+  const counts = () => JSON.stringify({ ...Object.fromEntries([...pagesWith].filter(([need]) => need.startsWith("c:")).map(([need, pages]) => [need.slice(2), pages])), ...Object.fromEntries(partPages) });
+  if (process.argv.includes("--counts")) {
+    writeFileSync(resolve(import.meta.dir, "../../.data/fidelity-pages.json"), counts());
+    console.log("Wrote .data/fidelity-pages.json.");
+    process.exit(0);
+  }
   const want = new Map([...pagesWith].map(([need, pages]) => [need, need.startsWith("c:") ? Math.min(3, pages) : 1]));
   const chosen: { type: string; path: string; note: string }[] = [];
   const met = new Map<string, number>();
@@ -131,6 +146,7 @@ if (import.meta.main) {
   }
   // LIST-1: three live topic listings, one with a filter, recorded once each (the owner, 2026-11-25).
   for (const path of LISTINGS) chosen.push({ type: "category-index-page", path, note: "a live topic listing (LIST-1)" });
+  for (const path of TAG_LISTINGS) chosen.push({ type: "tag-index-page", path, note: "a live tag listing, the one page type the sample lacked (TOP-3)" });
   for (const [path, note] of SEARCHES) chosen.push({ type: "search-page", path, note });
   const short = [...want].filter(([need, count]) => (met.get(need) ?? 0) < count);
   console.log(`${chosen.length} pages: ${sample.length} from the side-by-side, ${covered - sample.length} for the needs, ${chosen.length - covered} topping up. ${want.size} needs (${[...want.keys()].filter((need) => need.startsWith("c:")).length} components, ${[...want.keys()].filter((need) => need.startsWith("v:")).length} look choices); unmet: ${short.length}.`);
@@ -147,7 +163,7 @@ ${lines.join("\n")}
 ];
 `;
     writeFileSync(resolve(import.meta.dir, "../../src/fidelity-sample.ts"), source);
-    writeFileSync(resolve(import.meta.dir, "../../.data/fidelity-pages.json"), JSON.stringify(Object.fromEntries([...pagesWith].filter(([need]) => need.startsWith("c:")).map(([need, pages]) => [need.slice(2), pages]))));
+    writeFileSync(resolve(import.meta.dir, "../../.data/fidelity-pages.json"), counts());
     console.log("Wrote src/fidelity-sample.ts and .data/fidelity-pages.json.");
   }
 }

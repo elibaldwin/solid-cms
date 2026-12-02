@@ -46,6 +46,12 @@ test("SEO-5: an explainer takes its chart's share image and the site's descripti
   expect(guide).toMatchObject({ title: "Coves: a data-driven guide | USAFacts", description: "What the coves hold.", ogImage: "https://cdn.usafacts.org/invented/coves-guide.png" });
 });
 
+test("TOP-2: a report takes its own description, and a topic listing its category's, else the words live's give one", async ({ page }) => {
+  expect(await head(page, "/reports/coves-in-numbers")).toMatchObject({ description: "Every cove, by the numbers." });
+  expect(await head(page, "/topics/inlets/index")).toMatchObject({ description: "Where the sea comes in." });
+  expect(await head(page, "/topics/coves/index")).toMatchObject({ description: "Fact-based answers to the questions we've all been asking and in depth analysis of trending topics" });
+});
+
 test("SEO-6: the sitemap lists published pages at their canonical addresses, not those hidden from search, and robots.txt names it", async ({ request }) => {
   const sitemap = await (await request.get("/sitemap.xml")).text();
   expect(sitemap).toContain("/answers/cove-tide/port-cole/</loc>");
