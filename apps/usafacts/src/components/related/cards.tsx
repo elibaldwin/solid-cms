@@ -1,16 +1,15 @@
 import { Image } from "@cms/solid/image";
 import { For, Match, Show, Switch } from "solid-js";
-import { imageOf } from "../guide/anchor";
+import { pictureOf, type PagePictures } from "./picture";
 import { Arrow } from "../newsletter/newsletter";
 import { Icon } from "../../icons/Icon";
 
 /** A page as a related list's query returns it: what every page type has, and what only some do. */
-export interface PageCard {
+export interface PageCard extends PagePictures {
   id?: string;
   type?: string;
   title?: string;
   path?: string;
-  articleCardImage?: unknown;
   description?: string;
   contentFormat?: string;
   publishedTimestamp?: string;
@@ -91,14 +90,14 @@ export function listingDate(date: string | undefined): string | undefined {
 }
 
 /**
- * The page's own image, or the site's mark where it has none: every card that draws a page's image reads it here, as the
- * asset a query returns ({ asset }) or the image itself.
+ * The page's own picture, or the site's mark where it has none: every card that draws a page's image reads it here, as
+ * the asset a query returns ({ asset }) or the image itself.
  */
-export function Thumb(props: { card: { articleCardImage?: unknown }; class: string; sizes: string; imageClass?: string }) {
+export function Thumb(props: { card: PagePictures; class: string; sizes: string; imageClass?: string }) {
   return (
-    <span class={props.class} aria-hidden="true">
-      <Show when={imageOf(props.card.articleCardImage)} fallback={<span class="uf-card-mark badge-text">USAFacts</span>}>
-        {(image) => <Image asset={image()} alt="" ratio="1:1" sizes={props.sizes} class={props.imageClass} />}
+    <span class={props.class} aria-hidden="true" data-icon={pictureOf(props.card)?.icon ? "" : undefined}>
+      <Show when={pictureOf(props.card)} fallback={<span class="uf-card-mark badge-text">USAFacts</span>}>
+        {(picture) => <Image asset={picture().image} alt="" ratio="1:1" sizes={props.sizes} class={props.imageClass} />}
       </Show>
     </span>
   );

@@ -49,6 +49,10 @@
 .uf-card-mark {
   color: var(--color-text-highlight);
 }
+/* A banner's icon stands in for a card image whole, not cropped (THUMB-1). */
+:is(.uf-card-thumb, .uf-article-thumb)[data-icon] img {
+  object-fit: contain;
+}
 .uf-card-text {
   display: flex;
   flex: 1;

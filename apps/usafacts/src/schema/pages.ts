@@ -318,8 +318,8 @@ export const pages = [
     queries: {
       // SHELL-4 and REL-1: "Keep exploring" under an article, as RelatedPages lists them. The live site ranks by meaning.
       related: f.queryAny(["answer-page", "article-page", "basic-page", "explanser-page"], {
-        select: { title: true, path: true, articleCardImage: true },
-        selectByType: { "answer-page": { updateStatus: true }, "explanser-page": { updateStatus: true } },
+        select: { title: true, path: true, articleCardImage: true, seoImage: true },
+        selectByType: { "answer-page": { updateStatus: true, pageBanner: true }, "explanser-page": { updateStatus: true, pageBanner: true }, "article-page": { pageBanner: true } },
         where: { id: { ne: { page: "id" } }, $or: [{ isHiddenFromKeepExploring: null }, { isHiddenFromKeepExploring: false }] },
         byType: {
           "answer-page": { $or: [{ geoLocation: null }, { "geoLocation.slug": "united-states" }] },

@@ -2597,8 +2597,12 @@ export const imported = [
       ),
       // REL-2: the pages the cards' addresses name, read with the page.
       pages: f.queryAny(["answer-page", "article-page", "basic-page", "explanser-page"], {
-        select: { title: true, path: true, articleCardImage: true },
-        selectByType: { "article-page": { publishedTimestamp: true }, "answer-page": { updateStatus: true, geoLocation: { name: true, displayName: true, displayNameAbbreviated: true, alternateNames: true } }, "explanser-page": { updateStatus: true } },
+        select: { title: true, path: true, articleCardImage: true, seoImage: true },
+        selectByType: {
+          "article-page": { publishedTimestamp: true, pageBanner: true },
+          "answer-page": { updateStatus: true, pageBanner: true, geoLocation: { name: true, displayName: true, displayNameAbbreviated: true, alternateNames: true } },
+          "explanser-page": { updateStatus: true, pageBanner: true },
+        },
         where: { path: { in: { prop: "cards", key: "url" } } },
         limit: 24,
       }),
@@ -2906,8 +2910,12 @@ export const imported = [
       }),
       // REL-1: pages in this page's category, then its secondary one, newest first. The live site ranks them by meaning.
       pages: f.queryAny(["answer-page", "article-page", "basic-page", "explanser-page"], {
-        select: { title: true, path: true, articleCardImage: true },
-        selectByType: { "article-page": { publishedTimestamp: true }, "answer-page": { updateStatus: true, geoLocation: { name: true, displayName: true, displayNameAbbreviated: true, alternateNames: true } }, "explanser-page": { updateStatus: true } },
+        select: { title: true, path: true, articleCardImage: true, seoImage: true },
+        selectByType: {
+          "article-page": { publishedTimestamp: true, pageBanner: true },
+          "answer-page": { updateStatus: true, pageBanner: true, geoLocation: { name: true, displayName: true, displayNameAbbreviated: true, alternateNames: true } },
+          "explanser-page": { updateStatus: true, pageBanner: true },
+        },
         where: { id: { ne: { page: "id" } }, $or: [{ isHiddenFromKeepExploring: null }, { isHiddenFromKeepExploring: false }] },
         byType: {
           // An answer page for another place isn't related: only this page's place, the country's, or none.
