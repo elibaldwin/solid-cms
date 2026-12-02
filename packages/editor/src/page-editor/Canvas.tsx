@@ -16,8 +16,12 @@ export function Canvas(props: {
   session: Session;
   /** The preview frame, drawn at the canvas's size and scale. */
   Frame: (props: FrameProps) => JSX.Element;
+  /** The preview's devices and sizes, before its width (BAR-2). */
+  devices?: JSX.Element;
   /** More controls for the preview, after its size. */
   tools?: JSX.Element;
+  /** The preview's color scheme, before the zoom. */
+  schemes?: JSX.Element;
   breakpoints: readonly Breakpoint[];
   /** The preview's color scheme, resolved to light or dark. */
   scheme: "light" | "dark";
@@ -96,6 +100,7 @@ export function Canvas(props: {
   return (
     <>
       <div class="cms-canvas-bar">
+        {props.devices}
         <div class="cms-size" role="group" aria-label="Preview size">
           <NumberInput size="sm" label="Preview width" leading="W" value={state().viewport.width} min={240} max={3840} onChange={(width) => width !== undefined && props.session.setViewport({ width })} />
           <span class="cms-muted" aria-hidden="true">
@@ -113,10 +118,13 @@ export function Canvas(props: {
           />
           <span class="cms-size-breakpoint cms-muted">{inForce() ? `${inForce()} · ${active().from}px and up` : "Base · every width"}</span>
         </div>
-        {props.tools}
-        <Select size="sm" aria-label="Zoom" class="cms-zoom" value={String(state().zoom)} onChange={(event) => props.session.setZoom(event.currentTarget.value === "fit" ? "fit" : Number(event.currentTarget.value))}>
-          <For each={ZOOMS}>{(zoom) => <option value={String(zoom)}>{zoomLabel(zoom)}</option>}</For>
-        </Select>
+        <div class="cms-canvas-view">
+          {props.tools}
+          {props.schemes}
+          <Select size="sm" aria-label="Zoom" class="cms-zoom" value={String(state().zoom)} onChange={(event) => props.session.setZoom(event.currentTarget.value === "fit" ? "fit" : Number(event.currentTarget.value))}>
+            <For each={ZOOMS}>{(zoom) => <option value={String(zoom)}>{zoomLabel(zoom)}</option>}</For>
+          </Select>
+        </div>
       </div>
       <div
         ref={(element) => {

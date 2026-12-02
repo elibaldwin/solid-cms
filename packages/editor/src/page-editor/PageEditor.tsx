@@ -1,7 +1,7 @@
 import { FRAGMENT, FRAGMENT_TYPE, fragmentIdOf, regionOfFragment, regionsOf, type Block, type RegionDef, type ViewportPreset } from "@cms/core";
 import type { RichEditor } from "@cms/richtext";
 import type { PreviewBridge } from "@cms/solid";
-import { Button, Callout, EmptyState, IconButton, Menu, MenuAt, Panel, Skeleton, Tabs, useToast } from "@cms/ui";
+import { Button, Callout, EmptyState, IconButton, Menu, MenuAt, Panel, Skeleton, Tabs, fullText, useToast } from "@cms/ui";
 import { canReview, hasChanges } from "../content/draft";
 import { Ellipsis, ExternalLink, FileDiff, Info, PanelLeft, PanelRight, Redo2, Undo2 } from "@cms/ui/icons";
 import { For, Loading, Match, Show, Switch, createEffect, createMemo, createSignal, createStore, onSettled, snapshot, untrack } from "solid-js";
@@ -31,7 +31,7 @@ import { createPreviewFrame } from "./preview";
 import { RegionInspector } from "./RegionInspector";
 import { createSession } from "./session";
 import { breakpointsPx, presetsOf, readView, writeView, type Preset, type Scheme } from "./viewport";
-import { ViewportControls } from "./ViewportControls";
+import { DeviceControls, SchemeControl } from "./ViewportControls";
 import { listHref } from "../content/view";
 import { DiffView } from "../diff/lazy";
 
@@ -539,15 +539,14 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
               <span class="cms-crumb-sep" aria-hidden="true">
                 ›
               </span>
-              <h1 class="cms-crumb-current">{title() || "Untitled"}</h1>
+              <h1 class="cms-crumb-current" ref={fullText()}>
+                {title() || "Untitled"}
+              </h1>
             </nav>
             <EntryStatus published={state.published} draft={state.draft} scheduled={state.schedules[0]} onSchedule={() => setScheduling(true)} onChanges={() => seeChanges(false)} />
             <span class="cms-save-state" role="status" data-state={state.conflict ? "conflict" : state.save}>
               {saveLabel(state.save, state.conflict)}
             </span>
-          </div>
-          <div class="cms-topbar-center">
-            <ViewportControls session={session} presets={presets()} onSavePreset={savePreset} onRemovePreset={removePreset} onScheme={chooseScheme} />
           </div>
           <div class="cms-topbar-end">
             <IconButton icon={Undo2} label="Undo" shortcut={keysOf("undo")} disabled={active().state.undoable === 0} onClick={() => active().undo()} />
@@ -718,7 +717,9 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
               Frame={preview.Frame}
               breakpoints={breakpoints()}
               scheme={scheme()}
+              devices={<DeviceControls session={session} presets={presets()} onSavePreset={savePreset} onRemovePreset={removePreset} />}
               tools={isFragment() && !within && !region ? <FragmentPreview session={session} fragment={props.id} bridge={bridge} /> : undefined}
+              schemes={<SchemeControl session={session} onScheme={chooseScheme} />}
               onStage={(element) => (stage = element)}
               onScale={setCanvasScale}
             >

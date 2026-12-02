@@ -717,31 +717,31 @@ button.cms-outline-region[aria-pressed="true"] {
 .cms-outline-region-detail {
   color: var(--cms-text-muted);
 }
+/*
+ * BAR-1, BAR-2: where I am at the start, what I can do at the end. The title gives way first, down to about three 64 px
+ * spaces; past that the actions take a second row, whole, and nothing is hidden.
+ */
 .cms-topbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   flex: none;
-  gap: var(--cms-space-4);
-  block-size: var(--cms-topbar-h);
-  padding-inline: var(--cms-space-2);
+  gap: calc((var(--cms-topbar-h) - var(--cms-control-h)) / 2) var(--cms-space-2);
+  min-block-size: var(--cms-topbar-h);
+  padding: calc((var(--cms-topbar-h) - var(--cms-control-h)) / 2) var(--cms-space-2);
   border-block-end: var(--cms-hairline) solid var(--cms-border);
   background: var(--cms-surface);
 }
-/* Everything in the top bar sits on one center line (ED-3). */
-.cms-topbar-start,
-.cms-topbar-center,
+/* Everything in the top bar sits on one center line (ED-3). The start's parts wrap as the bar's own. */
+.cms-topbar-start {
+  display: contents;
+}
 .cms-topbar-end {
   display: flex;
+  flex: none;
   align-items: center;
   gap: var(--cms-space-1);
-  min-inline-size: 0;
-}
-.cms-topbar-start {
-  gap: var(--cms-space-2);
-}
-.cms-topbar-end {
-  justify-content: flex-end;
+  margin-inline-start: auto;
 }
 .cms-topbar-divider {
   inline-size: var(--cms-hairline);
@@ -751,9 +751,11 @@ button.cms-outline-region[aria-pressed="true"] {
 }
 .cms-crumbs {
   display: flex;
+  flex: 1 1 calc(var(--cms-space-16) * 4);
   align-items: center;
   gap: var(--cms-space-2);
   min-inline-size: 0;
+  max-inline-size: max-content;
 }
 .cms-crumb-home {
   display: flex;
@@ -808,22 +810,28 @@ button.cms-outline-region[aria-pressed="true"] {
   min-inline-size: 0;
   background: var(--cms-surface-sunken);
 }
+/* How the canvas is shown (BAR-2): its size first, then the view's controls, wrapping as the column narrows. */
 .cms-canvas-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   flex: none;
-  gap: var(--cms-space-3);
-  block-size: calc(var(--cms-control-h-sm) + var(--cms-space-3));
-  padding-inline: var(--cms-space-3);
+  gap: var(--cms-space-1-5) var(--cms-space-3);
+  padding: var(--cms-space-1-5) var(--cms-space-3);
   border-block-end: var(--cms-hairline) solid var(--cms-border);
   background: var(--cms-surface);
+}
+.cms-canvas-view {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cms-space-1-5) var(--cms-space-3);
+  margin-inline-start: auto;
 }
 .cms-fragment-view {
   display: flex;
   align-items: center;
   gap: var(--cms-space-1-5);
-  margin-inline-start: auto;
 }
 .cms-size {
   display: flex;

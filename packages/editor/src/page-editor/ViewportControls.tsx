@@ -7,17 +7,8 @@ import { samePreset, type Preset, type Scheme } from "./viewport";
 const deviceIcons: Record<string, IconNode> = { Desktop: Monitor, Tablet, Mobile: Smartphone };
 const sizeOf = (preset: { width: number; height?: number | undefined }) => `${preset.width} × ${preset.height ?? "auto"}`;
 
-/**
- * The top bar's controls for what the preview shows: a device, any other declared or saved size,
- * and the color scheme the site is rendered in. None of it touches the editor's own theme.
- */
-export function ViewportControls(props: {
-  session: Session;
-  presets: readonly Preset[];
-  onSavePreset: (name: string) => void;
-  onRemovePreset: (preset: Preset) => void;
-  onScheme: (scheme: Scheme) => void;
-}) {
+/** The canvas bar's sizes for the preview (BAR-2): a device, or any other declared or saved size. */
+export function DeviceControls(props: { session: Session; presets: readonly Preset[]; onSavePreset: (name: string) => void; onRemovePreset: (preset: Preset) => void }) {
   const state = () => props.session.state;
   const [naming, setNaming] = createSignal(false);
   const [name, setName] = createSignal("");
@@ -58,18 +49,6 @@ export function ViewportControls(props: {
           </Button>
         )}
       />
-      <span class="cms-topbar-divider" aria-hidden="true" />
-      <SegmentedControl
-        label="Preview color scheme"
-        size="sm"
-        value={state().scheme}
-        onChange={(scheme) => props.onScheme(scheme)}
-        options={[
-          { value: "system", label: "Preview in the system's color scheme", icon: SunMoon },
-          { value: "light", label: "Preview in light", icon: Sun },
-          { value: "dark", label: "Preview in dark", icon: Moon },
-        ]}
-      />
       <Dialog
         open={naming()}
         onClose={() => setNaming(false)}
@@ -90,5 +69,22 @@ export function ViewportControls(props: {
         </Field>
       </Dialog>
     </>
+  );
+}
+
+/** The color scheme the site is drawn in, in the preview. It doesn't touch the editor's own theme. */
+export function SchemeControl(props: { session: Session; onScheme: (scheme: Scheme) => void }) {
+  return (
+    <SegmentedControl
+      label="Preview color scheme"
+      size="sm"
+      value={props.session.state.scheme}
+      onChange={(scheme) => props.onScheme(scheme)}
+      options={[
+        { value: "system", label: "Preview in the system's color scheme", icon: SunMoon },
+        { value: "light", label: "Preview in light", icon: Sun },
+        { value: "dark", label: "Preview in dark", icon: Moon },
+      ]}
+    />
   );
 }
