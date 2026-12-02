@@ -543,3 +543,5 @@ Not looked into yet: why a chart here fails to draw within the 15 seconds (which
 
 A decision this needs, since it undoes v7's CHART-3 ("a chart always shows something": the image, the table, the line): what a reader gets when the chart cannot be drawn, and what a reader without scripts gets. Queued as M64, drafted in `docs/PLAN-v10.md` section 8.2 with a default for each.
 
+Agreed by the owner (2026-12-02), to the two defaults put to them: "both defaults sound good". A chart that cannot be drawn keeps its box and shows one plain line with a way to try again, and no image; a reader without scripts, and a search engine, get the download image or the data table.
+
