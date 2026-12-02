@@ -33,7 +33,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Next step
 
-**v10 at its end (2026-12-02), for the owner's reading.** Every v10 milestone, M55 to M61, is built. M55 to M60 passed `verify` (M60's at 73dd4f1, 24 of 24 jobs, 346 s); M61's `verify` is the spec's owner's to run. Everything below is in the admin on :4600 (usafacts), once it is restarted on 371c05b; no migration since M58's.
+**v10 at its end (2026-12-02), for the owner's reading.** Every v10 milestone, M55 to M62, is built. M55 to M61 passed `verify` (M61's at 7c499bd, 24 of 24 jobs, 306 s); M62's `verify` is the spec's owner's to run. Everything below is in the admin on :4600 (usafacts), once it is restarted on M62's last commit; no migration since M58's.
 
 - **What each milestone built, and where to see it:**
   - **M55, small faults and words.** Thumbnails at the widths the server makes; trees that keep what was opened; every sortable heading marked; "Last changed" on every list; conditions that read as sentences ("Page type is Basic page"); "References" and "Referenced by" everywhere; "New folder" beside the trail; the list's name column never squeezed away (SMALL-13). *See it:* Assets, open a folder that holds only folders (no "0 of 0"); then All pages, narrow the window to 1024.
@@ -43,6 +43,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
   - **M59, filters and the entry picker.** A condition is built where it stands, with groups one level down; one picker in a roomy dialog for references, links and filter values, searched on the server; a type's summary names its entries. *See it:* All pages, "Add filter"; an answer page's Page tab, a reference field's "Choose…".
   - **M60, the style tab and fragment basics.** The breakpoint edited is chosen and starts at Base; "Overridden at md"; "View all styles" with Copy CSS; parameters added in the Fragment tab and marked by their fields; a fragment drawn as itself; one preview frame. A search's words are found in any order (CHOOSE-5). *See it:* open a page, select a block, the Style tab; then Fragments, open one, the Fragment tab, "Add a parameter".
   - **M61, fragment prototypes.** A parent's width for a fragment on its own, three made-up pages to show it in, and the Fragments list as a gallery of live tiles. *See it:* Fragments, "Show as: Gallery", scroll; open a fragment, then in the canvas bar "Show the fragment: Among cards", and back to "On its own", type 400 in "Parent width" and drag the box's corner.
+  - **M62, the second round.** The top bar holds where you are and what you can do, the canvas bar how the preview is shown, each taking a second row before anything overlaps; a picker's whole row chooses; a chosen reference opens in a new tab, with icons one size; a Keep exploring card with no card image shows its page's banner icon; notes on words stay drawn while text is edited in place; and a page's editor is kept while you look elsewhere, so Back finds it as it was. *See it:* open the longest-titled page you can find at 1024 wide; an article's Keep exploring; an article's text with a note, clicked; then Pages and Back.
 - **Every default taken, gathered here.** The full lines, with how to undo each, are under Open, in each milestone's "For the owner".
   - M55: the refusing dialogs' approved sentences still say "in use" (only their labels say "Referenced by"); the asset filter "In use" is "Referenced"; one way to make a folder, beside the trail; Last changed shown on lists whose columns were chosen before; no Last changed on assets (until M58), Redirects or Scheduled; an unsortable column named by its id; a row closed by hand stays closed over the selection until the selection moves; a short list says "Changed".
   - M56: ten registered components offered nowhere (InlineNewsletter's 21,220 blocks among them), as Builder hides them; Answer Card under "Custom components"; no ScaleContent in fragments; Wide Callout Card offered; "Magenta 500" a choice; icon fields offer Builder's choices only; related pages keep the two visualization formats; DataUpdateStatus' display override, every page's stored `url` and Builder's custom CSS dropped; a picked Flourish chart in a Featured visualization not drawn; the audit's report kept outside git.
@@ -51,19 +52,21 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
   - M59: the picker 1120 px wide; one type, no type control, several, each then "All types"; a chosen entry shows its name, type and second line, with Open; a condition at rest is its row of controls; RefCards removed; the picker's page size its own preference (25); Layout to Fragments under a rule.
   - M60: the breakpoint chosen lasts while the editor is open; View all styles shows the variant's rules first; "As stored" first where the site rewrites styles; "Overridden at" counts the same state only; the parameter mark at the end of the label row; one remembered type per set of types in the picker.
   - M61: the controls in the canvas bar before Zoom, for a fragment on its own; the three scenes as written above under For the owner (M61); tiles at least 256 px, drawn at 768; the table stays the first layout.
+  - M62: the two bars as written under For the owner (M62), the actions taking a second row and nothing in More; the whole row chooses; one editor kept, 30 minutes; card image, banner icon, share image, then the mark.
 - **Found and fixed beyond the 33 issues:**
   - The lost typing (M60's verify): a fragment's parameter rows were drawn again whenever the page's data was fetched again, and what was being typed in one was lost. The rows are kept by key (73dd4f1); the reference suite ran three times through without a failure or flaky mark.
   - The trial import's refused pages (M56): stored "visualization-page" values Builder's input no longer lists made a save refuse 3,738 answer pages, 17 basic pages, 13 articles, 5 questions and a fragment, and then what referred to them, unseen by an audit that read the database. The audit counts refusals now, and those values are choices.
   - The list's width was watched before the table was mounted, so its short forms never came or went on a resize (found at M57, from SMALL-13).
   - A column width moved twice from the keyboard started the second move from the stored width; and writing a width asked the list for its rows again (both M58).
   - The preview's overlay threw when the scope moved while a region was hovered (M61, above).
+  - A list's search box could lose a letter typed while the address caught up (M62, af7cfde).
 - **Not built, or still open:**
   - The three prototypes are for the owner's look: nothing is specified from them yet, and each comes out by the files DECISIONS 0188 lists. A fragment edited inside a page gets neither control, and the gallery has no selection.
-  - AUTHOR-2's 500 ms is not met: the editor is ready on the largest answer page in 580 to 873 ms at the median of five, its single runs falling near 600 or near 880 (below). Noted, not pursued, on the owner's word.
+  - AUTHOR-2's 500 ms is not met: the editor is ready on the largest answer page in 580 to 873 ms at the median of five, its single runs falling near 600 or near 880 (below). Noted, not pursued, on the owner's word. Back to a kept editor takes 20 ms (KEEP).
+  - NOTES-1: a note whose words weren't in the text when editing started shows only once editing ends.
   - PERF-2 (compression, the inlined CSS) is still open from v7.
-  - The second round of the owner's notes (issues 35 to 39 and the top bar) is drafted and queued as M62, not started.
   - The five approved refusal sentences that say "in use" wait on the owner's word (M55's first default).
-- **The readings, M55's start to M61's end.** The quick run is the fidelity quick full run; AUTHOR-2 is the largest answer page's editor ready time, the median and range of five runs one after another. Where a milestone's before reading is the one before's after, it says so.
+- **The readings, M55's start to M62's end.** The quick run is the fidelity quick full run; AUTHOR-2 is the largest answer page's editor ready time, the median and range of five runs one after another. Where a milestone's before reading is the one before's after, it says so.
 
   | Milestone | Quick run, after | AUTHOR-2 before | AUTHOR-2 after |
   | --- | --- | --- | --- |
@@ -74,11 +77,12 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
   | M59 | All unchanged | M58's after | 580 ms (566–874) |
   | M60 | All unchanged | M59's after | 692 (590–890), then 687 (597–877), then 873 (579–885) |
   | M61 | All unchanged | M60's after | 608 ms (562–891) |
+  | M62 | All's presence 95.2 to 95.3 at 1280; RelatedPages and shell:related to 100 on presence, by THUMB-1 | M61's after | 617 ms (553–877) |
 
-  All at the end, at 1280: 99.9 / 97 / 99.2 / 95.2 / 99.3; at 390: 99.9 / 97.2 / 99.3 / 95, as at M55's start. Lists (TABLE-9, the measure copy): All pages at 200 rows 30 ms in tree order, every sort within it; the picker on the answer pages 8 to 51 ms (CHOOSE-2); the gallery's first screen 1,052 ms, never more frames than tiles on screen (M61).
+  All at the end, at 1280: 99.9 / 97 / 99.2 / 95.3 / 99.3; at 390: 99.9 / 97.2 / 99.3 / 95, as at M55's start but for presence at 1280 (M62). Lists (TABLE-9, the measure copy): All pages at 200 rows 30 ms in tree order, every sort within it; the picker on the answer pages 8 to 51 ms (CHOOSE-2); the gallery's first screen 1,052 ms, never more frames than tiles on screen (M61). A kept editor (M62): 31.2 MB and 7,649 DOM nodes held, Back to it 20 ms against 482 ms to build it again.
 - **Housekeeping:**
-  - Migrations 0024 to 0027 are applied to cms_usafacts and to cms_usafacts_measure (made again by pg_dump at M61's end). cms_usafacts_m53copy still exists and can be dropped.
-  - Nothing is pushed: main is 119 commits ahead of origin/main, this one included.
+  - Migrations 0024 to 0027 are applied to cms_usafacts and to cms_usafacts_measure (made again by pg_dump at M62's end). cms_usafacts_m53copy still exists and can be dropped.
+  - Nothing is pushed: main is 128 commits ahead of origin/main, this one included.
   - Every string v10 added or changed is in `docs/STRINGS-v10.md`, by milestone.
 
 **v10's M60 (2026-12-02): the style tab and fragment basics, done** (BP-1 to BP-4, CSS-1, PARAM-1 to PARAM-3, BARE-1, BARE-2; under Open), with CHOOSE-5 and the two picker fixes from the look at M59. No migration. Waiting on the spec's owner: `verify`, then the look at M60. M61 follows.
@@ -246,7 +250,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
-- BAR-1, BAR-2, NOTES-1, OPEN-1, OPEN-2, OPEN-3, ROW-1, THUMB-1, KEEP-1, KEEP-2, KEEP-3: M62 (v10.5), the second round, from issues 34 to 39. Analysed (below); being built.
+- BAR-1, BAR-2, NOTES-1, OPEN-1, OPEN-2, OPEN-3, ROW-1, THUMB-1, KEEP-1, KEEP-2, KEEP-3: M62 (v10.5), the second round, from issues 34 to 39. Done, each the way the analysis below chose: OPEN-1, OPEN-2 and ROW-1 in 84acb97, THUMB-1 in be403ec, BAR-1, BAR-2 and OPEN-3 in a860d66, NOTES-1 in 8dcb69b, KEEP-1 to KEEP-3 in 1fbed0b. None needed the owner. No migration. What the build found, the tests and the readings are under M62's build, and the defaults under For the owner (M62).
 - **M62's analysis (2026-12-02), each requirement's cause and the way chosen, before it is built:**
   - **BAR-1, BAR-2 (issue 34).**
     - *Cause:* the top bar is a grid of three columns, `minmax(0, 1fr) auto minmax(0, 1fr)`. The middle one (the device, size and scheme controls) takes its full width whatever is left. The end column can shrink to nothing, but its buttons can't, so they spill out of it to the left, over the middle. Only the title gives way, and only in the first column. Seen on the measure copy with the longest title (136 characters): at 1440 everything fits, at 1280 and 1219 the scheme buttons touch "About this page", and at 1024 the scheme buttons, undo, redo and "About this page" are drawn over one another. With "Published · unpublished changes" and Review changes it is worse by about 300 px. M57 (About, Review changes) and M60 (BP's readout) each made it longer.
@@ -277,6 +281,35 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
     - *One kept (KEEP-3):* opening another page's or fragment's editor replaces the kept one. Signing out reloads the document, which drops it. After `editor.keepEditorMinutes` hidden (30 by default), it is let go.
     - *Measured:* the memory held (the JS heap and DOM nodes, with garbage collected, kept against let go) and the time from Back to the editor answering, against today's rebuild, both on the largest answer page.
 - **M62's order:** OPEN and ROW first (small, @cms/ui), then THUMB (the site), BAR, NOTES, and KEEP last, as it touches the editor's root.
+- **M62's build (2026-12-02):**
+  - *Tests:*
+    - BAR-1, BAR-2: reference topbar.spec.ts. A new page with a 120-character title, published, then changed, so "Published · unpublished changes" and Review changes show. At 1024, 1280 and 1440, no control of either bar is over another, outside its bar or off screen; the title is cut and its tooltip has it whole; Device and the preview's color scheme are the canvas bar's. The same for a fragment's editor. usafacts' header and footer are edited in place under the page's own top bar, so the page's test covers them; the reference app has no layout regions.
+    - OPEN-3: reference icons.spec.ts. On ten screens, icon buttons that share a line within 24 px of each other are a row; in each row the icons are one size and stroke, their centres within 1 px. 8 rows are checked, among them a two-product carousel's Open, Move up, Move down and Remove. Nothing failed it: the reference row was the only offender, fixed with OPEN-1.
+    - ROW-1, OPEN-1, OPEN-2: field-editors.spec.ts (84acb97, above).
+    - THUMB-1: scripts/thumb.test.ts, the fallback order.
+    - NOTES-1: richtext.test.ts (two notes on the same words take its first two places, a note whose words aren't there is drawn nowhere, an edit before them moves them, nothing enters the document); solid's notes.test.tsx (the preview reads the drawn notes before the editor takes the text, and the mark is a copy that can't be typed into). It sits in its own file: a preview listens on the document, so one left by an earlier test in mountPreview.test.tsx mounted a second editor over the first.
+    - KEEP-1 to KEEP-3: reference keep.spec.ts. Back from the list finds the same preview document, selection and zoom, with no page load; while away the editor is inert and hidden, and "?" opens the list's shortcuts, not the editor's. Published here, away and back: nothing reloads. Saved by someone else while away: loaded again, said so, the new title shown. Deleted while away: the list, and "“Title” was deleted.". One editor is kept, the last opened; after 29 minutes away it is still there, after 31 it is let go and Back builds it again (Playwright's clock).
+  - *Found while building:*
+    - The list's search box could lose a letter typed while the address caught up (Solid's UNCOMMITTED_INPUT_OVERWRITTEN, seen once in check's filters.spec). What is typed is held in a draft now (af7cfde), as SOLID-NOTES says.
+    - The kept editor first stood before the screen in front, so a test's first primary button was its disabled Publish. It stands after it now.
+    - The region editor opened in place is a second PageEditor inside the kept one: it is told it is away too.
+  - *Readings (2026-12-02, at 1fbed0b):*
+    - The quick full run: 123 of 123 in 340 s. All at 1280: 99.9 / 97 / 99.2 / 95.3 / 99.3 (presence 95.2 before); at 390: 99.9 / 97.2 / 99.3 / 95, unchanged. Four rows moved:
+      - RelatedPages, presence 98.6 (100 without the owner's kept difference) to 100, at both widths. Cause: THUMB-1. A card with no card image drew the mark where live draws an image (its logo); it now draws the page's banner icon or its share image, so an image is there on both sides.
+      - shell:related, presence 91.6 (100) to 100, at both widths. Cause: THUMB-1, the same cards in the article's related section.
+      - state:picker-card at 1280, layout 99.2 to 99.6 and presence 98.4 to 99.2. Not M62: the geo picker draws no card picture; a picker caught at another moment, as at M49.
+      - The energy sources article's Datawrapper gap, -16 to -22 px. Not M62: Datawrapper's own script sizes its frame on live, as the row's cause says.
+    - AUTHOR-2: 617 ms at the median of five (553 to 877), against M61's 608 (562 to 891).
+    - KEEP-3, on the measure copy (made again by pg_dump), the largest answer page (/answers/how-did-covid-19-affect-people-in-the-us/state/connecticut), in apps/usafacts/scripts/measure-keep.ts:
+      - Memory, garbage collected three times, on the list: with the editor kept, 42.2 MB of JS heap and 16,238 DOM nodes (5 frames); let go, 11.0 MB and 8,589 (2 frames). Kept, it holds 31.2 MB and 7,649 nodes.
+      - Back to usable (the editor in front, its outline and its preview's text drawn): 20 ms at the median of five (19 to 36), against 482 ms to build it again (466 to 548).
+- **For the owner (M62).** Each is a default that can be undone:
+  - BAR-2's arrangement. The top bar: at the start, the structure toggle, Home › the title, the status and the save state; at the end, undo and redo, About this page, View draft, More, Review changes, Publish and the properties toggle. The canvas bar: Device, the size menu, width × height and the breakpoint in force; then, at its end, a fragment's controls, the color scheme and Zoom. The title gives way first, down to about 192 px; then the end group takes a second row, whole, at the right. The canvas bar wraps the same way. Nothing goes into More. Undone by putting DeviceControls and SchemeControl back in PageEditor's top bar (they are separate components now).
+  - ROW-1 is the whole row: a click on a picker's row, or Enter or Space on a focused row, chooses it (or ticks it, when several are chosen); a checkbox, link or button in the row keeps its own action. Undone by leaving out DataTable's `onRowChoose` in EntryPicker.
+  - KEEP-3: one editor kept, the last page or fragment opened, for 30 minutes away (`editor.keepEditorMinutes`; 0 keeps none).
+  - THUMB-1, for a page type with several candidate images: the card image, then the page banner's icon (answer, explainer and article pages), then the share image, then the mark. An icon is drawn whole in its square, not cropped. Pages left on the mark: answer 0, article 6, explainer 114, basic 30. Undone in `pictureOf` (components/related/picture.ts).
+  - NOTES-1: a note is drawn at the first place its words appear, as the page does, and moves with edits. A note whose words weren't in the text when editing started shows once editing ends.
+  - OPEN-2: ExternalLink is the one "opens in a new tab" icon; the reference row's other arrow is gone.
 - CHOOSE-5 (v10.4), done with M60: a search's words are each looked for on their own, in any order, and all must be there: in the picker, every list (browse), Redirects, the store's summary search and the layout regions' rows (`searchWords`, `hasEveryWord` in core's schema/words.ts). Tests: host's editor-api.test.ts (the picker and All pages), core's redirects.test.ts. On a measure copy, at the median of five: in the picker on the answer pages "public schools in alabama" and "alabama schools" find 2 each in 5 ms, "income state texas" (a word of the address with two of the title) 1 in 3 ms; All pages "alabama schools" 4 ms, the answer pages' list 3 ms; one word ("income", 3,241) 54 ms as at M59.
   - Also from the look at M59: the picker's names lost the box drawn around them (its class shared a name with the card choice's, now `.cms-pick`). The type control lists the types in the navigation's order (`navTypeOrder`), "All types" last, and starts on the type the person last chose where the same types are offered (`picker.type.<types>`, a preference). Test: field-editors.spec.ts.
 - CHANGED-6: (v10.3) found at M57's end by the spec's owner: an edit undone moves "Last changed" to now. Done in 1c4fca9: the time an entry had before its draft is kept (system 14), and a draft taken back to what is published puts it back.

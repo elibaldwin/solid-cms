@@ -85,3 +85,11 @@ Every string v10 adds to the editor or changes in it, by milestone. Where a stri
 - New, a scene's made-up page is titled "A made-up page". The site writes it in cms.config.ts; nobody sees the title, as a basic page draws none.
 - New (PROTO-3), on Fragments: "Show as", with "Table" and "Gallery". A tile says "Not used on a page", "Used on 1 page" or "Used on 3 pages" beside the short status, and its drawing is titled "Preview of Tax Decode Newsletter" (hidden from a screen reader, which reads the name's link).
 - New, for a developer: 'Scene "cards" needs one Fragment block with no fragment chosen: where the fragment goes.', 'Scene "cards" is a page of "landing", which is not a page type.' and 'Scene "cards" uses unknown component "Hero".'
+
+## M62: the second round
+
+- Changed (OPEN-1), a chosen reference's link, as its label and its tooltip: "Open About" is "Open About in a new tab", since it opens one now.
+- New (OPEN-1), in the component gallery only, an example of the new tab link: "Open the design notes in a new tab".
+- New (KEEP-2), when an editor kept out of sight comes back and its entry was saved, published or unpublished elsewhere meanwhile: "This page changed while you were away, so it was loaded again." For a fragment: "This fragment changed while you were away, so it was loaded again."
+- New (KEEP-2), when its entry was deleted meanwhile, on the list it leads to: "“Pricing” was deleted." ("“Untitled” was deleted." for one with no title).
+- BAR-1, BAR-2, ROW-1, NOTES-1 and THUMB-1 add no words. The note mark drawn while text is edited is hidden from a screen reader: the words it marks are read as they are.

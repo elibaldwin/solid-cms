@@ -194,6 +194,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0186 — Conditions set where they stand, and one entry picker](#0186--conditions-set-where-they-stand-and-one-entry-picker) | active. 2026-12-02 |
 | [0187 — The breakpoint edited is chosen, all of a block's styles as CSS, parameters in the Fragment tab, and one preview frame](#0187--the-breakpoint-edited-is-chosen-all-of-a-blocks-styles-as-css-parameters-in-the-fragment-tab-and-one-preview-frame) | active. 2026-12-02. Supersedes 0044 |
 | [0188 — Fragment prototypes: a parent's width in the preview, scenes as config data, a gallery of live tiles](#0188--fragment-prototypes-a-parents-width-in-the-preview-scenes-as-config-data-a-gallery-of-live-tiles) | active. 2026-12-02. Prototypes for the owner's look (PROTO-1 to PROTO-3); nothing is specified from them until the owner has seen them |
+| [0189 — A page's editor is kept out of sight while the person looks elsewhere, and checked when it comes back](#0189--a-pages-editor-is-kept-out-of-sight-while-the-person-looks-elsewhere-and-checked-when-it-comes-back) | active. 2026-12-02. KEEP-1 to KEEP-3 (v10's M62) |
 
 <!-- /index -->
 
@@ -2553,3 +2554,16 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
   - Why data and not a component or a route: a site describes a scene with what it already has (its components and tokens), the preview needs no new drawing code, and the editor needs no new mode. A scene drawn by its own component would ask each site to write layout code, and a route would need a second way into the preview. The cost: a scene can only hold what the site's components can draw.
   - PROTO-3: Fragments has "Show as: Table, Gallery", kept per person (`list.show.fragment`), the table first. The gallery takes the list's rows, so search, filters, sort and the pager apply; a tile holds a preview frame only while it is on screen (an IntersectionObserver) and lets it go when it leaves, draws the fragment at 768 px and scales it to the tile, and asks for the pages using it once it is first seen.
 - **Taking them out:** PROTO-1 is `setParent` and the parent box in mountPreview.tsx, and the field in page-editor/FragmentPreview.tsx; PROTO-2 is `PreviewScene` and its check in core, the select in FragmentPreview.tsx, and usafacts' scenes.ts; PROTO-3 is content/FragmentGallery.tsx, the switch in EntryList.tsx, the gallery rules in editor.css, and the gallery test in usafacts' measure-lists.ts.
+
+## 0189 — A page's editor is kept out of sight while the person looks elsewhere, and checked when it comes back
+
+**Status:** active. 2026-12-02. KEEP-1 to KEEP-3 (v10's M62).
+
+- **Context:** the owner going from a page to a list and back waited for the editor to build again each time, and lost the canvas's scroll, selection and zoom. Editor.tsx drew every screen under one keyed `<Show>` on the whole route, so any change of address threw the screen away.
+- **Decision:**
+  - The page and fragment editors have a slot of their own, after the other screens. The address of an editor puts that editor there; any other address draws its screen and leaves the editor where it is, `visibility: hidden`, fixed to the window and `inert`, so its preview frame and sizes stay as they were. A region opened in place goes with it.
+  - Out of sight, the editor gives up what only the screen in front may hold: its keys, its leave guard and its unload warning, and it stops writing its view to the address. Leaving still saves first, through the guard, while the editor is in front.
+  - Back in front, it asks for `entryStamp(id)` (the revision, whether published, whether a draft is kept; null once deleted) and compares it with what it last knew. Changed, it loads again and says so; deleted, the person lands on its list with the reason, and the editor is let go.
+  - One editor is kept: opening another replaces it. `editor.keepEditorMinutes` (30 unless set) away lets it go; signing out reloads the document.
+- **Alternatives:** keeping every screen (lists hold little and are quick to draw, and many hidden previews would hold many frames); caching the loaded page and building the editor again from it (the build itself, not the request, is most of the time); a hidden editor that keeps its guard (Back from a list would ask the editor's guard).
+- **Consequences:** a kept editor holds about 31 MB of heap and 7,600 DOM nodes on the largest answer page; Back to it takes 20 ms against 482 to build it. Global selectors in tests see the kept editor's DOM after the screen in front. A change made elsewhere while the editor is in front is still found on save, as before.
