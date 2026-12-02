@@ -632,6 +632,18 @@
   flex-direction: column;
   min-block-size: 0;
 }
+.cms-kept {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+/* KEEP-1: an editor kept while another screen is in front, as it was, out of sight and out of reach. */
+.cms-kept[data-away] {
+  position: fixed;
+  inset: 0;
+  visibility: hidden;
+}
 /* A layout region opened in place covers its page's editor, which stays as it was underneath (PREVIEW-2). */
 .cms-editor[data-covered] {
   visibility: hidden;

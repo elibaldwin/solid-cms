@@ -117,6 +117,31 @@ export function Editor(props: EditorOptions & { api: EditorApi }) {
   const route = createMemo(() => parse(router.path().slice(props.basePath.length)));
   // A string that changes whenever the view has to be built afresh.
   const key = () => JSON.stringify(route());
+  /** KEEP-1: the page or fragment editor the address asks for. It is drawn apart from the other screens, and kept. */
+  const editorRoute = createMemo(() => {
+    const current = route();
+    if (current.view === "page") return current;
+    if (current.view === "fragment" && (current.within || !regionOfFragment(props.config, current.id))) return current;
+    return undefined;
+  });
+  // The editor kept, by its route's key: the last one opened, until another is opened, it is let go, or it has been away
+  // for longer than the config's keepEditorMinutes (KEEP-3).
+  const [kept, setKept] = createSignal<string>();
+  createEffect(
+    () => (editorRoute() ? key() : undefined),
+    (at) => {
+      if (at !== undefined) setKept(at);
+    },
+  );
+  const inFront = () => editorRoute() !== undefined && kept() === key();
+  createEffect(
+    () => [kept(), inFront()] as const,
+    ([at, front]) => {
+      if (at === undefined || front) return;
+      const timer = setTimeout(() => setKept((now) => (now === at ? undefined : now)), (env.config.editor.keepEditorMinutes ?? 30) * 60_000);
+      return () => clearTimeout(timer);
+    },
+  );
   const view = <T extends Route["view"]>(name: T) => {
     const current = route();
     return current.view === name ? (current as Extract<Route, { view: T }>) : undefined;
@@ -141,7 +166,7 @@ export function Editor(props: EditorOptions & { api: EditorApi }) {
     <EnvProvider value={env}>
       <ToastProvider>
         <div class="cms-ui cms-app">
-          <Show when={key()} keyed>
+          <Show when={editorRoute() ? undefined : key()} keyed>
             {(_key) => (
               <Switch
                 fallback={
@@ -170,14 +195,7 @@ export function Editor(props: EditorOptions & { api: EditorApi }) {
                   </AppShell>
                 }
               >
-                <Match when={view("page")}>{(page) => <PageEditor id={page().id} />}</Match>
-                <Match when={view("fragment")}>
-                  {(fragment) => (
-                    <Show when={!fragment().within && regionOfFragment(props.config, fragment().id)} fallback={<PageEditor id={fragment().id} within={fragment().within} />}>
-                      {(region) => <RegionRedirect region={region()} />}
-                    </Show>
-                  )}
-                </Match>
+                <Match when={view("fragment") && regionOfFragment(props.config, view("fragment")!.id)}>{(region) => <RegionRedirect region={region()} />}</Match>
                 <Match when={view("layout")}>
                   <Show when={[...props.config.regions.values()][0]} fallback={<AppShell current={null}><EmptyState title="No editable layout" description="This site's header and footer are set in code, so there's nothing to edit here." /></AppShell>}>
                     {(region) => <RegionRedirect region={region()} />}
@@ -190,6 +208,16 @@ export function Editor(props: EditorOptions & { api: EditorApi }) {
                 </Match>
               </Switch>
             )}
+          </Show>
+          <Show when={kept()} keyed>
+            {(at) => {
+              const opened = JSON.parse(at) as Extract<Route, { view: "page" | "fragment" }>;
+              return (
+                <div class="cms-kept" data-away={inFront() ? undefined : ""} inert={inFront() ? undefined : true}>
+                  <PageEditor id={opened.id} within={opened.view === "fragment" ? opened.within : undefined} away={!inFront()} onGone={() => setKept(undefined)} />
+                </div>
+              );
+            }}
           </Show>
         </div>
       </ToastProvider>

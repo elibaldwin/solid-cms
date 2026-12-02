@@ -401,6 +401,8 @@ export function createSession(
     },
     /** Whether leaving would lose changes: unsaved, failed, on their way, or in conflict with someone else's save. */
     unsaved: () => drafts.unsaved(),
+    /** What this copy last knew of the entry, to compare with the server's stamp (KEEP-2). */
+    stamp: () => ({ revision: drafts.revision(), published: state.published, draft: state.draft }),
     /** Saves, then returns a link that shows this draft at the page's real URL. */
     async previewLink(): Promise<string | undefined> {
       return (await save()) ? options().api.previewLink(options().id) : undefined;

@@ -314,6 +314,11 @@ export interface EditorSettings {
    * Groups it doesn't name follow, in the order their first type appears; types with no group come before them all.
    */
   typeGroups?: readonly string[];
+  /**
+   * How many minutes a page's or fragment's editor is kept, out of sight, after the person goes to another screen, so
+   * Back finds it as it was (KEEP-3). 30 unless set; 0 lets it go at once.
+   */
+  keepEditorMinutes?: number;
   /** Deleting more than this many entries at once asks for the count to be typed (BULK-2). 25 unless set. */
   bulkDeleteConfirmAbove?: number;
 }

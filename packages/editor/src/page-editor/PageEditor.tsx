@@ -57,7 +57,15 @@ const storedLayout = (): Layout => {
  * the canvas, and the session is the fragment's, shown through one instance of it. A layout region is edited in place
  * over its page's editor, which stays as it was underneath; `onDone` closes it (PREVIEW-2).
  */
-export function PageEditor(props: { id: string; within?: { page: string; instance: string } | undefined; onDone?: (() => void) | undefined }) {
+export function PageEditor(props: {
+  id: string;
+  within?: { page: string; instance: string } | undefined;
+  onDone?: (() => void) | undefined;
+  /** Kept out of sight while another screen is in front (KEEP-1): it gives up the keys, the leave guard and the unload warning. */
+  away?: boolean;
+  /** Lets the kept editor go: its entry is deleted. */
+  onGone?: (() => void) | undefined;
+}) {
   const env = useEnv();
   // Which entry this is, and where it was opened from, is fixed for the editor's life: a different one is a different editor.
   const within = untrack(() => props.within);
@@ -69,6 +77,8 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
   const covered = () => openRegion() !== null;
   // The same fact for the listeners on the window and the preview, which are not reactive scopes.
   let regionOpen = false;
+  // Whether this editor is the screen in front (KEEP-1), for the same listeners.
+  let inFrontNow = true;
   // The view starts from the editor's URL when it carries one (a shared link), otherwise at the first preset, fitted.
   const linked = readView(location.search);
   const saved = () => (Array.isArray(env.preference("viewports")) ? (env.preference("viewports") as ViewportPreset[]) : []);
@@ -221,11 +231,14 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
       },
       other: (key) => !regionOpen && blockKey(key),
     });
-    window.addEventListener("keydown", onKey);
-    stop.push(() => window.removeEventListener("keydown", onKey));
+    const onKeyInFront = (event: KeyboardEvent) => {
+      if (inFrontNow) onKey(event);
+    };
+    window.addEventListener("keydown", onKeyInFront);
+    stop.push(() => window.removeEventListener("keydown", onKeyInFront));
     // Editing text on the canvas ends when attention goes anywhere but its toolbar and that toolbar's dialogs.
     const leaveRich = (event: PointerEvent) => {
-      if (richOnCanvas && !(event.target as Element | null)?.closest?.("[data-cms-rich-ui]")) richOnCanvas.end();
+      if (richOnCanvas && inFrontNow && !(event.target as Element | null)?.closest?.("[data-cms-rich-ui]")) richOnCanvas.end();
     };
     document.addEventListener("pointerdown", leaveRich, true);
     stop.push(() => document.removeEventListener("pointerdown", leaveRich, true));
@@ -247,9 +260,9 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
   );
   // The view is kept in the URL, so a copied link opens on the same size, zoom and scheme.
   createEffect(
-    () => writeView(location.search, { viewport: { width: state.viewport.width, height: state.viewport.height }, zoom: state.zoom, scheme: state.scheme }),
+    () => (props.away ? undefined : writeView(location.search, { viewport: { width: state.viewport.width, height: state.viewport.height }, zoom: state.zoom, scheme: state.scheme })),
     (search) => {
-      env.router.replace(`${location.pathname}${search}`);
+      if (search !== undefined) env.router.replace(`${location.pathname}${search}`);
     },
   );
   const hasSelection = createMemo(() => state.selected !== null);
@@ -269,19 +282,49 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
     toast?.show({ title: "You have unsaved changes", description: state.conflict ? "Someone else saved this page while you were editing. Copy anything you want to keep, then reload." : "Fix or undo the problems shown on the page before leaving.", tone: "warning" });
     return false;
   };
-  onSettled(() => {
-    const unguard = env.router.beforeLeave(leaveGuard);
-    const onUnload = (event: BeforeUnloadEvent) => {
-      if (!sessions().some((each) => each.unsaved())) return;
-      event.preventDefault();
-      event.returnValue = "";
-    };
-    window.addEventListener("beforeunload", onUnload);
-    return () => {
-      unguard();
-      window.removeEventListener("beforeunload", onUnload);
-    };
-  });
+  const onUnload = (event: BeforeUnloadEvent) => {
+    if (!sessions().some((each) => each.unsaved())) return;
+    event.preventDefault();
+    event.returnValue = "";
+  };
+  // Only the screen in front guards the way out. Back in front after being away, it makes sure it isn't stale (KEEP-2).
+  let wasAway = false;
+  createEffect(
+    () => !props.away,
+    (inFront) => {
+      inFrontNow = inFront;
+      if (!inFront) {
+        wasAway = true;
+        return;
+      }
+      if (wasAway) {
+        wasAway = false;
+        queueMicrotask(() => void checkWhileAway());
+      }
+      const unguard = env.router.beforeLeave(leaveGuard);
+      window.addEventListener("beforeunload", onUnload);
+      return () => {
+        unguard();
+        window.removeEventListener("beforeunload", onUnload);
+      };
+    },
+  );
+  const checkWhileAway = async () => {
+    const stamp = await env.api.entryStamp(props.id).catch(() => undefined);
+    const noun = isFragment() ? "fragment" : "page";
+    const named = title() || "Untitled";
+    if (stamp === undefined) return;
+    if (stamp === null) {
+      props.onGone?.();
+      env.router.navigate(isFragment() ? `${env.basePath}/content/${FRAGMENT_TYPE}` : env.basePath, { force: true, replace: true });
+      toast?.show({ title: `“${named}” was deleted.` });
+      return;
+    }
+    const known = session.stamp();
+    if (stamp.revision === known.revision && stamp.published === known.published && stamp.draft === known.draft) return;
+    await session.load();
+    toast?.show({ title: `This ${noun} changed while you were away, so it was loaded again.` });
+  };
   const leaveFor = (url: string) => env.router.navigate(url);
   /** Leaves a region opened in place, once its edits are saved: the page's editor is back as it was. */
   const done = async () => {
@@ -570,7 +613,10 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
               page={deleting() ? { id: props.id, title: title() } : null}
               noun={isFragment() ? "fragment" : "page"}
               onClose={() => setDeleting(false)}
-              onDeleted={() => env.router.navigate(isFragment() ? `${env.basePath}/content/${FRAGMENT_TYPE}` : env.basePath, { force: true })}
+              onDeleted={() => {
+                props.onGone?.();
+                env.router.navigate(isFragment() ? `${env.basePath}/content/${FRAGMENT_TYPE}` : env.basePath, { force: true });
+              }}
             />
             <ScheduleDialog open={scheduling()} entry={props.id} title={title() || "Untitled"} onClose={() => setScheduling(false)} onChanged={() => void session.refreshSchedules()} />
             <DiscardDialog open={discarding()} entry={props.id} noun={noun()} publishedAt={state.publishedAt} onConfirm={() => void discard()} onClose={() => setDiscarding(false)} />
@@ -792,7 +838,7 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
               requestAnimationFrame(() => element.focus());
             }}
           >
-            <PageEditor id={open.fragment} within={{ page: props.id, instance: open.fragment }} onDone={closeRegion} />
+            <PageEditor id={open.fragment} within={{ page: props.id, instance: open.fragment }} onDone={closeRegion} away={props.away} />
           </div>
         )}
       </Show>

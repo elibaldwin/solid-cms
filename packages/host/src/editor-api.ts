@@ -1,7 +1,7 @@
 import { ASSET_TYPE, FRAGMENT_TYPE, MAX_PAGE_SIZE, diffEntry, labelField, summaryOf, fragmentRoots, labelOf, regionOfFragment, type Change, instantiateTemplate, isRef, isValidationError, regionInstance, regionsOf, type Block, type CmsConfig, type CmsUser, type Filter, type FilterCondition, type Issue, type ResolvedContent, type ResolvedFragment } from "@cms/core";
 import type { AssetLibrary } from "@cms/core/assets";
 import { createPreviewToken, summarize, type Cms, type Redirect, type StoredEntry, type Usage, type PublishBlockedError, type ReferencedError, type RestoreError } from "@cms/core/server";
-import type { ChoiceQuery, ChoiceResult, DrawnSide, EntryChanges, VersionSide, AddRedirectResult, RedirectList, RedirectQuery, RedirectRow, AssetFolders, AssetQuery, AssetRow, CreateResult, DiscardedDraft, EditorApi, EditorSession, EntryQuery, EntryRow, EntrySummary, ListQuery, ListResult, FragmentSummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult, ScheduledChange, ScheduleMark, BulkResult, UsageSummary, EntryBrief, BulkDeleteResult } from "@cms/editor";
+import type { ChoiceQuery, ChoiceResult, DrawnSide, EntryChanges, VersionSide, AddRedirectResult, RedirectList, RedirectQuery, RedirectRow, AssetFolders, AssetQuery, AssetRow, CreateResult, DiscardedDraft, EditorApi, EditorSession, EntryQuery, EntryRow, EntryStamp, EntrySummary, ListQuery, ListResult, FragmentSummary, LoadedAsset, LoadedEntry, LoadedPage, PageSummary, SaveResult, ScheduledChange, ScheduleMark, BulkResult, UsageSummary, EntryBrief, BulkDeleteResult } from "@cms/editor";
 
 export interface EditorApiOptions {
   config: CmsConfig;
@@ -168,6 +168,11 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
       revision: entry.revision,
       ...(await resolveForEditor(entry.type, entry.data, entry.id)),
     };
+  }
+
+  async function entryStamp(id: string): Promise<EntryStamp | null> {
+    const entry = await (await editorCms()).get(id, "draft");
+    return entry ? { revision: entry.revision, published: entry.published, draft: entry.stage === "draft" } : null;
   }
 
   /** Every fragment, for the editor's Insert panel, with the components at its top: they decide where it may be placed. */
@@ -830,7 +835,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
   const publishEntries = (ids: string[]) => eachEntry(ids, (store, id) => store.publish(id));
   const unpublishEntries = (ids: string[]) => eachEntry(ids, (store, id) => store.unpublish(id));
 
-  const calls: ServerEditorApi = { choicesFrom, describeEntries, deleteEntries, usageSummary, listView, chooseEntries, publishEntries, unpublishEntries, scheduleChange, unscheduleChange, rescheduleChange, runScheduledNow, undoDiscard, listScheduled, loadSession, savePreference, listPages, loadPage, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, entryChanges, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, summarizeEntries, resolveContent, listAssets, assetFolders, assetFolderTree, makeAssetFolder, moveAssets, moveAssetFolder, removeAssetFolder, loadAsset, updateAsset, deleteAsset, deleteAssets, createPage, duplicateEntry, listRedirects, pageRedirects, addRedirect, editRedirect, removeRedirect };
+  const calls: ServerEditorApi = { choicesFrom, describeEntries, deleteEntries, usageSummary, listView, chooseEntries, publishEntries, unpublishEntries, scheduleChange, unscheduleChange, rescheduleChange, runScheduledNow, undoDiscard, listScheduled, loadSession, savePreference, listPages, loadPage, entryStamp, listFragments, fragmentPages, saveDraft, listEntries, loadEntry, createEntry, deleteEntry, loadVersion, entryChanges, restoreVersion, publishEntry, unpublishEntry, discardDraft, previewLink, searchEntries, summarizeEntries, resolveContent, listAssets, assetFolders, assetFolderTree, makeAssetFolder, moveAssets, moveAssetFolder, removeAssetFolder, loadAsset, updateAsset, deleteAsset, deleteAssets, createPage, duplicateEntry, listRedirects, pageRedirects, addRedirect, editRedirect, removeRedirect };
   // ACCESS-2: before anything else a call does, there must be a session. Each call also acts as its user.
   return Object.fromEntries(
     Object.entries(calls).map(([name, call]) => [

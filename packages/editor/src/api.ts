@@ -257,6 +257,13 @@ export interface UsageSummary {
   usages: Usage[];
 }
 
+export interface EntryStamp {
+  revision: string;
+  published: boolean;
+  /** Saved changes that aren't published. */
+  draft: boolean;
+}
+
 /** A change that went through carries the entry's new revision; one refused because someone else saved first says so. */
 /** A publish or unpublish waiting for its time, with what the editor needs to show it. */
 export interface ScheduledChange {
@@ -328,6 +335,8 @@ export interface EditorApi {
   savePreference(key: string, value: string | number | boolean | object): Promise<void>;
   listPages(): Promise<PageSummary[]>;
   loadPage(id: string): Promise<LoadedPage | null>;
+  /** What changes when anyone saves, publishes or unpublishes the entry (KEEP-2); null once it is deleted. */
+  entryStamp(id: string): Promise<EntryStamp | null>;
   /** Entries of a structured type, filtered, sorted and paged, with the total that match. */
   listEntries(type: string, query: EntryQuery): Promise<{ rows: EntryRow[]; total: number }>;
   /** The one list's query: filtered, searched, counted, sorted and paged by the server (FILTER-3). */

@@ -12,6 +12,7 @@ export const EDITOR_CALLS = {
   savePreference: true,
   listPages: true,
   loadPage: true,
+  entryStamp: true,
   listEntries: true,
   listView: true,
   chooseEntries: true,
