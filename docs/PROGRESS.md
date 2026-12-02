@@ -33,7 +33,9 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Next step
 
-**v10's M56 (2026-12-02): the import checked against Builder, done** (AUDIT-1 to AUDIT-5, LEGACY-1 to LEGACY-4, OFFER-1 to OFFER-3; under Open), with cms_usafacts imported again from d7c272a. Waiting on the spec's owner: `verify`, then the look at M56, with anything not right sent back as one batch. M57 starts when the owner says.
+**v10's M57 (2026-12-02): one meaning of "changed", history, and a page's two screens, done** (CHANGED-1 to CHANGED-5, HIST-1, HIST-2, ABOUT-1 to ABOUT-5; under Open), with migration 0025 applied to cms_usafacts. Waiting on the spec's owner: `verify`, then the look at M57. M58 starts when the owner says.
+
+**v10's M56 (2026-12-02): the import checked against Builder, done** (AUDIT-1 to AUDIT-5, LEGACY-1 to LEGACY-4, OFFER-1 to OFFER-3; under Open), with cms_usafacts imported again from d7c272a. Verified.
 
 **v10's M55 (2026-12-01): small faults and words, done** (SMALL-1 to SMALL-12, WORDS-1, WORDS-2; under Open).
 
@@ -255,7 +257,26 @@ v10 (docs/REQUIREMENTS-v10.md), written 2026-12-01 from the owner's review of th
   - A picked Flourish chart in a Featured visualization isn't drawn (one of its two blocks): the image shows, as before.
   - ExplanserCard draws nothing yet, as before; no block uses one.
   - The audit's report is in apps/usafacts/.import (gitignored), beside the import's other reports.
-- CHANGED-1, CHANGED-2, CHANGED-3, CHANGED-4, CHANGED-5, HIST-1, HIST-2, ABOUT-1, ABOUT-2, ABOUT-3, ABOUT-4, ABOUT-5: M57 (v10), one meaning of "changed", history, and a page's two screens. Not started.
+- M57 (v10), one meaning of "changed", history, and a page's two screens. Before its first commit: M56's after-readings stand, as nothing changed between them (818ea3b is docs only, on the same data): the quick full run (123 of 123, 341 s; 1280: 99.9 / 97 / 99.2 / 95.2 / 99.3; 390: 99.9 / 97.2 / 99.3 / 95), and AUTHOR-2 at the median of five, one after another, 651 ms (591 to 665).
+- M57's end (2026-12-02): built in f291306; migration 0025 applied to cms_usafacts, and :4600 restarted on it by the spec's owner. After, from f291306: the quick full run (123 of 123, 339 s) has every row as M56's after-run, score for score (All at 1280: 99.9 / 97 / 99.2 / 95.2 / 99.3; 390: 99.9 / 97.2 / 99.3 / 95). AUTHOR-2 at the median of five, one after another, 599 ms (571 to 694), against 651 (591 to 665) before, with 39 outline rows, on a measure copy made again with pg_dump after the migration.
+- CHANGED-1 to CHANGED-5, HIST-1, HIST-2, ABOUT-1 to ABOUT-5 (v10), done (DECISIONS 0184):
+  - CHANGED-1: a save compares the draft with the published row by `diffEntry`, in its transaction, and deletes it with its draft references when equal; the save's answer says whether a draft is kept. Lists read the rows, as before.
+  - CHANGED-2: the badge, the Status filter, Publish, Review changes and the diff read that one state; the editor's `hasChanges` and `canReview` decide the buttons in the page editor, a form, the header's and footer's inspector, the page's menu and the palette.
+  - CHANGED-3: Publish is disabled with nothing changed, and the palette doesn't offer it; publishing anyway (the API) does nothing and records no version.
+  - CHANGED-4: migration 0025 (usafacts; 0016, 0009, 0029 in the others) moves to system 13, and the runner clears every draft equal to its published version once. Applied to cms_usafacts with `cms migrate`: 0 drafts over a published version before and after, as the re-import left none.
+  - CHANGED-5: "Review changes" beside Publish wherever a published entry has changes; the badge still opens it.
+  - HIST-1, HIST-2: history is a table on the page (When, Version, See changes, Restore), newest first, the current published version marked, and "Current version · imported" for a published entry with no stored version (about 55,964 on cms_usafacts). "Not published yet" only with no published version.
+  - ABOUT-1 to ABOUT-4: a page type's or fragment's entry address is "About this page" (no fields: title, address, type, status, last changed; History; Referenced by; Other addresses; Unpublish, Duplicate, Delete), with "Edit page" its main button; the page editor's top bar, menu and palette have "About this page". Back goes to every page's list when that was the last shown, else the type's, as left. "Other addresses" left the Page tab. A type with no canvas keeps its form.
+  - ABOUT-5: a plugin action names the field it fills and is drawn beneath it with what it does, asking before it replaces a value; the top bar and palette draw none. "Use title for SEO" is beside the SEO title, "Title from heading" (hello) beside the title.
+  - SMALL-13's leftover: the list watched its width from the table's `ref`, before the table had a parent, so it never saw a resize: the short forms stayed after widening from 1024 to 1280, and didn't come on narrowing. It is watched once mounted; list-fit's SMALL-13 test narrows and widens on one screen.
+- **For the owner (M57).** Each is a default that can be undone:
+  - The About screen is at the address the form had (/admin/content/<type>/<id>), so links and bookmarks to it still work. *Undo:* a route of its own in Editor.tsx.
+  - Its actions are Unpublish…, Duplicate and Delete…; Schedule and Discard stay in the editor (Schedule also from About's status). A layout region's fragment has no Duplicate or Delete, as before.
+  - The header and footer get Review changes beside their own Publish, and Publish disabled with nothing changed. They have no About screen: they are edited from any page.
+  - The state's words are as before: "Published · unpublished changes", and "Changed" in a list short of room. *Undo:* PublicationBadge in content/Status.tsx.
+  - "Current version · imported" has neither See changes nor Restore, as no stored version stands behind it. The first publish here stores version 1.
+  - A plugin action that would fill nothing has nowhere to go; none exists (the SEO plugin's and hello's both fill a field). The palette no longer lists plugin actions.
+  - "Use title for SEO" does nothing when the SEO title already equals the title, and asks "Replace … with …?" over another value.
 - TABLE-1, TABLE-2, TABLE-3, TABLE-4, TABLE-5, TABLE-6, TABLE-7, TABLE-8, TABLE-9, SEL-1, SEL-2, SEL-3, SEL-4, TYPES-1, TYPES-2, TYPES-3: M58 (v10), one list page. Not started.
 - COND-1, COND-2, COND-3, COND-4, COND-5, CHOOSE-1, CHOOSE-2, CHOOSE-3, CHOOSE-4: M59 (v10), filters and the entry picker. Not started.
 - BP-1, BP-2, BP-3, BP-4, CSS-1, PARAM-1, PARAM-2, PARAM-3, BARE-1, BARE-2: M60 (v10), the style tab and fragment basics. Not started.
