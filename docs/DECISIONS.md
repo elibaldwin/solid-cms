@@ -197,6 +197,9 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0189 — A page's editor is kept out of sight while the person looks elsewhere, and checked when it comes back](#0189--a-pages-editor-is-kept-out-of-sight-while-the-person-looks-elsewhere-and-checked-when-it-comes-back) | active. 2026-12-02. KEEP-1 to KEEP-3 (v10's M62) |
 | [0190 — The preview draws a slot where the component reads it, once per place](#0190--the-preview-draws-a-slot-where-the-component-reads-it-once-per-place) | active. 2026-12-02. SAME-3 (v10's M63) |
 | [0191 — A form's head sticks in the page's scroller](#0191--a-forms-head-sticks-in-the-pages-scroller) | active. 2026-12-02. FILL-2 (v10's M63) |
+| [0192 — Pages that are only code, matched in the page statement ahead of entries](#0192--pages-that-are-only-code-matched-in-the-page-statement-ahead-of-entries) | active. 2026-12-02. ROUTE-1 to ROUTE-6 (v10's M65) |
+| [0193 — Set-once and system fields, enforced on the editor's writes](#0193--set-once-and-system-fields-enforced-on-the-editors-writes) | active. 2026-12-02. LOCK-1 to LOCK-3 (v10's M65) |
+| [0194 — An import can unwrap a component Builder no longer knows](#0194--an-import-can-unwrap-a-component-builder-no-longer-knows) | active. 2026-12-02. Issue 58 (v10's M65) |
 
 <!-- /index -->
 
@@ -2588,3 +2591,27 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
 - **Context:** on an entry's form the actions stayed while the back link and heading scrolled away (issue 52).
 - **Decision:** the back link, heading, status and actions are one `PageHead`, `position: sticky` at the top of `main`, which stays the page's one scroller; `main` keeps the head's height as its scroll padding, so a field reached by Tab or a link is not hidden under it. The actions wrap among themselves, and the main action keeps the one or two before it on its row.
 - **Alternatives:** an inner scroller around the fields, as a list's rows (FILL-1). It would stop the wheel over the page's margins and put a second scrollbar inside the window.
+
+## 0192 — Pages that are only code, matched in the page statement ahead of entries
+
+**Status:** active. 2026-12-02. ROUTE-1 to ROUTE-6 (v10's M65).
+
+- **Context:** usafacts' search page and topic listings were page types with ten entries that nobody edits (issue 46); the owner asked for them in code, out of the editor.
+- **Decision:** `codePage(name, { label, address, fields, queries, found, head, paths, regions })` in `config.codePages`, never a type: its name can't be a type's. Its address is matched in the same statement as the entries, ahead of them; a pattern's code page exists only where its `found` query finds something, else the address falls through to the entries. Its queries are registered as a page type's (`$page:<name>`), so caching, invalidation and the query string's key are a page's. The store and redirects refuse a page or a redirect at its address, and the site refuses to start while one is stored there (`codePageClashes`). A link to one is `{ type: "code", page }`, resolved to its address; rich text stores the address. Removing usafacts' two types (migration 0028) rewrote the three redirects to a listing as addresses before the entries went, as the cascade would have taken them.
+- **Alternatives:** a page type marked hidden, with its entries kept (the owner chose B, no entries); a route handler outside the page statement, which would read the regions and queries in a second round trip and leave caching to the app.
+
+## 0193 — Set-once and system fields, enforced on the editor's writes
+
+**Status:** active. 2026-12-02. LOCK-1 to LOCK-3 (v10's M65).
+
+- **Context:** ids that are another database's keys must not change after an entry is made (issue 51).
+- **Decision:** `once: true` and `system: true` on a field. An editor's write (`cms.as(user)`) can't change either after the entry is made, and the New form asks for a set-once field but not a system one. The site's code and the import write them as before. The editor reads both as fixed text under the label after the entry is made; Duplicate leaves them empty and asks for a required set-once value.
+- **Alternatives:** a read-only control in the form alone, which leaves the rule to the form and reads as something that might unlock.
+
+## 0194 — An import can unwrap a component Builder no longer knows
+
+**Status:** active. 2026-12-02. Issue 58 (v10's M65).
+
+- **Context:** live no longer registers BrandRefreshWrapper, so Builder draws the blocks inside it whatever its flags say; this site honoured the flags and hid a heading live shows.
+- **Decision:** the import config's `unwrap` replaces a listed component's block with the blocks it holds, leaves out an empty one and counts each in the report; the component leaves the schema (migration 0029, which unwraps stored ones too).
+- **Alternatives:** keeping the component and drawing its blocks always, which leaves an editor a wrapper that does nothing.
