@@ -53,6 +53,8 @@ test("LOCK-1 and LOCK-3: a page's set-once field reads as fixed in its Page tab,
 
   await page.goto("/admin/pages");
   await page.getByRole("searchbox", { name: "Search pages" }).fill("/products/mug");
+  // The list redraws once the search has answered: the menu is opened after that.
+  await expect(page.locator("tbody tr")).toHaveCount(1);
   await row(page, "Mug").getByRole("button", { name: "Actions for Mug" }).click();
   await page.getByRole("menuitem", { name: "Duplicate" }).click();
   const dialog = page.getByRole("dialog", { name: "Duplicate “Mug”" });
@@ -70,6 +72,7 @@ test("LOCK-1 and LOCK-3: a page's set-once field reads as fixed in its Page tab,
 
   await page.goto("/admin/pages");
   await page.getByRole("searchbox", { name: "Search pages" }).fill("mug-copy");
+  await expect(page.locator("tbody tr")).toHaveCount(1);
   await row(page, "Mug (copy)").getByRole("button", { name: "Actions for Mug (copy)" }).click();
   await page.getByRole("menuitem", { name: "Delete…" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete page" }).click();
