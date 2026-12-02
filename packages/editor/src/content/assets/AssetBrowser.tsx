@@ -98,14 +98,23 @@ export function AssetBrowser(props: {
     return place().size ?? (typeof stored === "number" && PAGE_SIZES.includes(stored) ? stored : (props.pageSize ?? (props.manage ? ASSET_PAGE_SIZE : PICKER_PAGE_SIZE)));
   };
   const [gridColumns, setGridColumns] = createSignal(0);
+  /** The whole rows nearest a list size, at the columns the grid has. */
+  const wholeRows = (size: number, columns: number) => Math.max(1, Math.min(Math.round(size / columns), Math.floor(PAGE_SIZES.at(-1)! / columns))) * columns;
   const pageSize = () => {
     const columns = gridColumns();
     if (place().layout === "list" || columns === 0) return chosenSize();
-    return Math.max(1, Math.min(Math.round(chosenSize() / columns), Math.floor(PAGE_SIZES.at(-1)! / columns))) * columns;
+    return wholeRows(chosenSize(), columns);
   };
   const setSize = (size: number) => {
     env.setPreference(sizeKey(), size);
     go({ size });
+  };
+  // Over the grid the choices are what a page really shows, each list size as whole rows, the same count offered once
+  // (PER-1). A choice is kept as the list size it stands for, so the list and another width read it too (PER-2).
+  const gridSizes = () => [...new Set(PAGE_SIZES.map((size) => wholeRows(size, gridColumns())))];
+  const setGridSize = (count: number) => {
+    const standing = PAGE_SIZES.filter((size) => wholeRows(size, gridColumns()) === count);
+    setSize(standing.includes(chosenSize() as (typeof PAGE_SIZES)[number]) ? chosenSize() : (standing[0] ?? chosenSize()));
   };
   // The grid's columns, counted as its stylesheet lays them out: a measuring grid with nothing in it, as wide as the real one.
   let probe: HTMLElement | undefined;
@@ -648,7 +657,7 @@ export function AssetBrowser(props: {
               {/* A folder that holds only folders has no page of assets to count (SMALL-3). */}
               <Loading>
                 <Show when={result().total > 0}>
-                  <Pager page={place().page} size={pageSize()} total={result().total} onPage={(page) => go({ page })} onSize={setSize} />
+                  <Pager page={place().page} size={pageSize()} total={result().total} onPage={(page) => go({ page })} sizes={gridSizes()} sizeLabel="Per page" onSize={setGridSize} />
                 </Show>
               </Loading>
             </>

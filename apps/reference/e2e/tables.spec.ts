@@ -243,7 +243,8 @@ test("TABLE-8: the asset grid's page is whole rows at the columns it measured", 
     expect(columns).toBeGreaterThan(1);
     expect(sizes.at(-1)).toBe(Math.round(50 / columns) * columns);
     const stored = page.waitForResponse((response) => (response.request().postData() ?? "").includes("list.size.asset"));
-    await rowsPerPage(page).selectOption("25");
+    // Over the grid the choices are whole rows (PER-1).
+    await page.locator(".cms-pager").getByRole("combobox", { name: "Per page", exact: true }).selectOption(String(Math.max(1, Math.round(25 / columns)) * columns));
     await expect.poll(() => sizes.at(-1)).toBe(Math.max(1, Math.round(25 / columns)) * columns);
     await stored;
     await savePreference(page, "list.size.asset", null);
