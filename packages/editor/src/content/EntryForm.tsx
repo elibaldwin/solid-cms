@@ -9,7 +9,7 @@ import { DeletePageDialog } from "./PageDialogs";
 import { EntryStatus, saveLabel } from "./Status";
 import { canReview, createDraft, hasChanges, type DraftFields } from "./draft";
 import { HistoryTable } from "./HistoryTable";
-import { PageHeader } from "../shell/AppShell";
+import { PageHead, PageHeader } from "../shell/AppShell";
 import { useEnv } from "../shell/env";
 import { describeIssue, typeLabel } from "../shell/labels";
 import type { FieldContext } from "../fields/FieldInput";
@@ -230,51 +230,58 @@ export function EntryForm(props: { type: string; id: string | null }) {
           </Show>
         }
       >
-        <PageHeader title={props.id ? `Edit ${label().toLowerCase()}` : `New ${label().toLowerCase()}`} back={{ label: label(), to: listUrl() }} />
-        <div class="cms-form-actions">
-          <Show when={props.id}>
-            <EntryStatus published={state.published} draft={state.draft} scheduled={state.schedules[0]} onSchedule={() => setScheduling(true)} onChanges={() => void drafts.settle().then(() => setDiffing({}))} note />
-          </Show>
-          <span role="status" class="cms-form-status" data-state={state.conflict ? "conflict" : state.save}>
-            {props.id ? saveLabel(state.save, state.conflict) : ""}
-          </span>
-          <Show when={props.id}>
-            {/* A layout region's fragment is the layout's: it can be emptied, never deleted (LAYOUT-1). */}
-            <Show when={!regionOfFragment(env.config, props.id ?? "")}>
-              <Button variant="ghost" icon={Trash2} onClick={() => setDeleting(true)}>
-                Delete
-              </Button>
+        <PageHead>
+          <PageHeader title={props.id ? `Edit ${label().toLowerCase()}` : `New ${label().toLowerCase()}`} back={{ label: label(), to: listUrl() }} />
+          <div class="cms-form-actions">
+            <Show when={props.id}>
+              <EntryStatus published={state.published} draft={state.draft} scheduled={state.schedules[0]} onSchedule={() => setScheduling(true)} onChanges={() => void drafts.settle().then(() => setDiffing({}))} note />
             </Show>
-            <Button variant="ghost" disabled={!state.published || !state.draft} onClick={() => void drafts.settle().then(() => setDiscarding(true))}>
-              Discard draft
-            </Button>
-            <Button variant="ghost" disabled={!state.published} onClick={() => setUnpublishing(true)}>
-              Unpublish
-            </Button>
-          </Show>
-          <Button variant={props.id ? "secondary" : "primary"} onClick={() => void save()}>
-            {props.id ? "Save draft" : "Create"}
-          </Button>
-          <Show when={props.id}>
-            <Button variant="ghost" onClick={() => void run(drafts.save(), "Draft saved").then((ok) => ok && setScheduling(true))}>
-              Schedule…
-            </Button>
-            <ScheduleDialog open={scheduling()} entry={props.id!} title={entryTitle()} onClose={() => setScheduling(false)} onChanged={() => void refreshSchedules()} />
-            <DiscardDialog open={discarding()} entry={props.id!} noun={label().toLowerCase()} publishedAt={state.publishedAt} onConfirm={() => void discard()} onClose={() => setDiscarding(false)} />
-            <UnpublishDialog open={unpublishing()} entry={props.id!} noun={label().toLowerCase()} title={`Unpublish “${entryTitle()}”?`} onConfirm={() => void unpublish()} onClose={() => setUnpublishing(false)}>
-              <p>Visitors will stop seeing it right away. It isn't deleted. It stays here as a draft, and its history is retained.</p>
-            </UnpublishDialog>
-            <DeletePageDialog page={deleting() ? { id: props.id!, title: entryTitle() } : null} noun={label().toLowerCase()} onClose={() => setDeleting(false)} onDeleted={() => env.router.navigate(listUrl(), { force: true })} />
-            <Show when={canReview(state)}>
-              <Button variant="secondary" icon={FileDiff} onClick={() => void drafts.settle().then(() => setDiffing({}))}>
-                Review changes
+            <span role="status" class="cms-form-status" data-state={state.conflict ? "conflict" : state.save}>
+              {props.id ? saveLabel(state.save, state.conflict) : ""}
+            </span>
+            <div class="cms-form-buttons">
+              <Show when={props.id}>
+                {/* A layout region's fragment is the layout's: it can be emptied, never deleted (LAYOUT-1). */}
+                <Show when={!regionOfFragment(env.config, props.id ?? "")}>
+                  <Button variant="ghost" icon={Trash2} onClick={() => setDeleting(true)}>
+                    Delete
+                  </Button>
+                </Show>
+                <Button variant="ghost" disabled={!state.published || !state.draft} onClick={() => void drafts.settle().then(() => setDiscarding(true))}>
+                  Discard draft
+                </Button>
+                <Button variant="ghost" disabled={!state.published} onClick={() => setUnpublishing(true)}>
+                  Unpublish
+                </Button>
+              </Show>
+              <Button variant={props.id ? "secondary" : "primary"} onClick={() => void save()}>
+                {props.id ? "Save draft" : "Create"}
               </Button>
-            </Show>
-            <Button variant="primary" disabled={!hasChanges(state)} onClick={() => void run(drafts.publish(), "Published")}>
-              Publish
-            </Button>
-          </Show>
-        </div>
+              <Show when={props.id}>
+                <ScheduleDialog open={scheduling()} entry={props.id!} title={entryTitle()} onClose={() => setScheduling(false)} onChanged={() => void refreshSchedules()} />
+                <DiscardDialog open={discarding()} entry={props.id!} noun={label().toLowerCase()} publishedAt={state.publishedAt} onConfirm={() => void discard()} onClose={() => setDiscarding(false)} />
+                <UnpublishDialog open={unpublishing()} entry={props.id!} noun={label().toLowerCase()} title={`Unpublish “${entryTitle()}”?`} onConfirm={() => void unpublish()} onClose={() => setUnpublishing(false)}>
+                  <p>Visitors will stop seeing it right away. It isn't deleted. It stays here as a draft, and its history is retained.</p>
+                </UnpublishDialog>
+                <DeletePageDialog page={deleting() ? { id: props.id!, title: entryTitle() } : null} noun={label().toLowerCase()} onClose={() => setDeleting(false)} onDeleted={() => env.router.navigate(listUrl(), { force: true })} />
+                {/* The main action keeps the one before it on its row (FILL-2). */}
+                <span class="cms-form-main">
+                  <Button variant="ghost" onClick={() => void run(drafts.save(), "Draft saved").then((ok) => ok && setScheduling(true))}>
+                    Schedule…
+                  </Button>
+                  <Show when={canReview(state)}>
+                    <Button variant="secondary" icon={FileDiff} onClick={() => void drafts.settle().then(() => setDiffing({}))}>
+                      Review changes
+                    </Button>
+                  </Show>
+                  <Button variant="primary" disabled={!hasChanges(state)} onClick={() => void run(drafts.publish(), "Published")}>
+                    Publish
+                  </Button>
+                </span>
+              </Show>
+            </div>
+          </div>
+        </PageHead>
         <Show when={state.conflict}>
           <Callout tone="warning" title="Someone else saved this while you were editing" role="alert">
             <p>Your changes can't be saved on top of theirs. Reloading shows their version and discards your unsaved changes, so copy anything you want to keep first.</p>

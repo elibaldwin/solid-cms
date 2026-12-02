@@ -191,6 +191,22 @@
   flex: 0 1 auto;
   min-block-size: calc(var(--cms-space-16) * 3);
 }
+/*
+ * A form's head stays and what is below scrolls under it (FILL-2), on every form and details page: the same idea as a
+ * list's, in the page's one scroller, so the wheel works anywhere on it and its scrollbar stays at the window's edge.
+ */
+.cms-page:has(> .cms-page-head) {
+  padding-block-start: var(--cms-space-4);
+}
+.cms-page-head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: var(--cms-z-sticky);
+  display: grid;
+  gap: var(--cms-space-3);
+  padding-block: var(--cms-space-4) var(--cms-space-3);
+  background: var(--cms-bg);
+}
 .cms-page-header {
   display: flex;
   align-items: flex-end;
@@ -310,18 +326,29 @@
 
 /* Entry form */
 .cms-form-actions {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: var(--cms-z-sticky);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: var(--cms-space-2);
-  margin-inline: calc(var(--cms-space-2) * -1);
-  padding: var(--cms-space-2);
-  border-radius: var(--cms-radius-lg);
-  background: var(--cms-bg);
+}
+/*
+ * As BAR-1 has the page editor's: past one row the buttons take the next row whole, and only past that do they wrap,
+ * the main action keeping the one before it (FILL-2).
+ */
+.cms-form-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--cms-space-2);
+  margin-inline-start: auto;
+}
+.cms-form-main {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--cms-space-2);
 }
 .cms-form-status {
   margin-inline-end: auto;
@@ -2199,14 +2226,6 @@ dialog.cms-drawer.cms-drawer-start {
   text-transform: uppercase;
 }
 
-/* A form's actions stay in reach while it scrolls */
-.cms-form-actions {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 2;
-  padding-block: var(--cms-space-2);
-  background: var(--cms-bg);
-}
 
 /* A dialog that slides from the inline end, for history beside the form */
 dialog.cms-drawer {

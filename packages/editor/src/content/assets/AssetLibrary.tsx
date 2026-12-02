@@ -3,7 +3,7 @@ import { Button, Callout, Combobox, EmptyState, Field, Icon, Input, Skeleton, Sl
 import { ExternalLink, FileText, Trash2 } from "@cms/ui/icons";
 import { For, Show, createEffect, createMemo, createSignal, createStore, onSettled } from "solid-js";
 import type { AssetRow, LoadedAsset } from "../../api";
-import { PageHeader } from "../../shell/AppShell";
+import { PageHead, PageHeader } from "../../shell/AppShell";
 import { useEnv } from "../../shell/env";
 import { AssetBrowser } from "./AssetBrowser";
 import { WhereUsed } from "../UsageList";
@@ -151,28 +151,34 @@ export function AssetDetail(props: { id: string }) {
       >
         {(asset) => (
           <>
-            <PageHeader title={assetName(asset())} description={assetFacts(asset())} back={{ label: "Assets", to: assetsUrl(env.basePath) + rememberedView(PLACE) }} />
-            <div class="cms-form-actions">
-              <span role="status" class="cms-form-status">
-                {state.note}
-              </span>
-              <a class="cms-button" data-variant="ghost" href={asset().url} target="_blank" rel="noreferrer">
-                <Icon icon={ExternalLink} />
-                Open file
-              </a>
-              <Button variant="ghost" icon={Trash2} onClick={() => setDeleting(true)}>
-                Delete
-              </Button>
-              <ConfirmDialog open={deleting()} title={`Delete “${assetName(asset())}”?`} confirm="Delete asset" blocked={state.usage.total > 0} onConfirm={() => void remove()} onClose={() => setDeleting(false)}>
-                <Show when={state.usage.total > 0} fallback={<p>Nothing references this asset. Deleting it can't be undone.</p>}>
-                  <p>This asset is in use, so it can't be deleted yet. Remove it from these places first.</p>
-                  <WhereUsed id={asset().id} usage={state.usage} label="Referenced by" />
-                </Show>
-              </ConfirmDialog>
-              <Button variant="primary" onClick={() => void save()}>
-                Save
-              </Button>
-            </div>
+            <PageHead>
+              <PageHeader title={assetName(asset())} description={assetFacts(asset())} back={{ label: "Assets", to: assetsUrl(env.basePath) + rememberedView(PLACE) }} />
+              <div class="cms-form-actions">
+                <span role="status" class="cms-form-status">
+                  {state.note}
+                </span>
+                <div class="cms-form-buttons">
+                  <a class="cms-button" data-variant="ghost" href={asset().url} target="_blank" rel="noreferrer">
+                    <Icon icon={ExternalLink} />
+                    Open file
+                  </a>
+                  <span class="cms-form-main">
+                    <Button variant="ghost" icon={Trash2} onClick={() => setDeleting(true)}>
+                      Delete
+                    </Button>
+                    <ConfirmDialog open={deleting()} title={`Delete “${assetName(asset())}”?`} confirm="Delete asset" blocked={state.usage.total > 0} onConfirm={() => void remove()} onClose={() => setDeleting(false)}>
+                      <Show when={state.usage.total > 0} fallback={<p>Nothing references this asset. Deleting it can't be undone.</p>}>
+                        <p>This asset is in use, so it can't be deleted yet. Remove it from these places first.</p>
+                        <WhereUsed id={asset().id} usage={state.usage} label="Referenced by" />
+                      </Show>
+                    </ConfirmDialog>
+                    <Button variant="primary" onClick={() => void save()}>
+                      Save
+                    </Button>
+                  </span>
+                </div>
+              </div>
+            </PageHead>
             <Show when={state.issues.length > 0}>
               <Callout tone="danger" title="That didn't go through" role="alert">
                 <ul class="cms-issues" aria-label="Problems">

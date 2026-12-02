@@ -2,7 +2,7 @@ import { ASSET_TYPE } from "@cms/core";
 import { Button, Icon, Menu, fullText, type IconNode, type MenuItem } from "@cms/ui";
 import type { JSX } from "@solidjs/web";
 import { ChevronRight, ChevronsUpDown, LayoutTemplate, LogOut, Monitor, Moon, Palette, Sun } from "@cms/ui/icons";
-import { For, Show, createEffect, createSignal } from "solid-js";
+import { For, Show, createEffect, createSignal, onSettled } from "solid-js";
 import type { PageSummary } from "../api";
 import { CommandPalette, ShortcutsDialog, type Command } from "./CommandPalette";
 import { useEnv } from "./env";
@@ -170,6 +170,29 @@ export function AppShell(props: { current: string | null; children: JSX.Element 
 }
 
 /** A list or form screen's top: its title, what it is, and its actions. */
+/**
+ * A form's head (FILL-2): the back link, the heading, the status and the actions stay at the top of the page while what
+ * is below scrolls under them. A field brought into view, by the keyboard or a problem's link, lands below the head.
+ */
+export function PageHead(props: { children: JSX.Element }) {
+  let head: HTMLDivElement | undefined;
+  onSettled(() => {
+    const main = head?.closest<HTMLElement>(".cms-main");
+    if (!head || !main) return;
+    const observer = new ResizeObserver(() => (main.style.scrollPaddingBlockStart = `${head!.offsetHeight}px`));
+    observer.observe(head);
+    return () => {
+      observer.disconnect();
+      main.style.scrollPaddingBlockStart = "";
+    };
+  });
+  return (
+    <div ref={head} class="cms-page-head">
+      {props.children}
+    </div>
+  );
+}
+
 export function PageHeader(props: { title: string; description?: string; back?: { label: string; to: string }; children?: JSX.Element }) {
   const env = useEnv();
   return (

@@ -5,7 +5,7 @@ import { Loading, Show, createSignal, onSettled } from "solid-js";
 import type { LoadedEntry, ScheduledChange, VersionSide } from "../api";
 import { DiffView } from "../diff/lazy";
 import { PageRedirects } from "../page-editor/PageRedirects";
-import { PageHeader } from "../shell/AppShell";
+import { PageHead, PageHeader } from "../shell/AppShell";
 import { useEnv } from "../shell/env";
 import { typeLabel } from "../shell/labels";
 import { UnpublishDialog } from "./ConfirmDialog";
@@ -92,12 +92,14 @@ export function AboutPage(props: { type: string; id: string }) {
         >
           {(loaded) => (
             <>
-              <PageHeader title={title()} description={fragment() ? "About this fragment" : "About this page"} back={back()}>
-                <a class="cms-button" data-variant="primary" {...env.router.link(editHref())}>
-                  <Icon icon={SquarePen} />
-                  {fragment() ? "Edit fragment" : "Edit page"}
-                </a>
-              </PageHeader>
+              <PageHead>
+                <PageHeader title={title()} description={fragment() ? "About this fragment" : "About this page"} back={back()}>
+                  <a class="cms-button" data-variant="primary" {...env.router.link(editHref())}>
+                    <Icon icon={SquarePen} />
+                    {fragment() ? "Edit fragment" : "Edit page"}
+                  </a>
+                </PageHeader>
+              </PageHead>
               <section class="cms-card" aria-labelledby="cms-about-facts">
                 <h2 class="cms-h3 cms-sr-only" id="cms-about-facts">
                   Details
