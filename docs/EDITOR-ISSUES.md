@@ -645,3 +645,27 @@ The owner (2026-12-02), on TOP-2's three larger gaps: "keep exploring: yes, I'd 
 
 Queued for M66 (MORE, LD), drafted in `docs/PLAN-v10.md` section 8.5.
 
+## 56. A list by category leaves out its other categories, so "More from The Viz Lab" is empty
+
+The owner (2026-12-02), with a screenshot of live's `/the-viz-lab`, where "More from The Viz Lab" lists twelve articles and ours lists none (the preview says "No pages in this category match yet."): "can you take a look to see why each of those is missing?"
+
+Cause: the block names a main category and, in `otherCategories`, more of them; live lists pages in any of them. On this page the main category is the placeholder `_internal_use_only_`, which no article has, and the real ones are all in `otherCategories`. The export holds each as `{ categoryData: a reference }`; the schema declares the field as a list of text, so the import leaves them out ("value.not-text", 53 values), and the query reads the main category only. `states.ts` says of other categories "which no page uses": seven published basic pages do (`/`, `/the-viz-lab`, `/analyst-notes`, `/elections`, `/notes`, `/data-undistorted`, `/newsletter-quiz`). A fault; sent to the build session with M65, as it needs a re-import.
+
+## 57. A symbol the export doesn't have: the newsletter line on the Medicare article
+
+The owner (2026-12-02), with a screenshot of live's `/articles/how-much-does-the-government-spend-on-medicare`, which shows "Subscribe to stay informed about DOGE and federal spending" where ours shows nothing.
+
+Cause: the article places the symbol "DOGE inline collapsible", which is a draft in Builder. Builder still serves a draft symbol to a page that names it, so live draws it; the export holds published entries only (66 symbols), so the import has nothing to place and keeps a "Missing symbol" block. It is the only such use on the site ("symbol.missing: 1"). The kept copy of the live page holds the symbol's content as Builder served it (one InlineNewsletterCollapsed block). With the owner: bring it in from the kept copy as a supplement to the export, outside git, or wait for an export that includes drafts.
+
+## 58. The wrapper "for the old design"
+
+The owner (2026-12-02): "I don't see anything rendering on the live site here, so maybe it's an old component that could be discarded?"
+
+What is there: BrandRefreshWrapper, which live's code no longer registers. On `/answers/what-is-the-unemployment-rate/territory/puerto-rico` there are three, each marked not to show with the new design: two are empty and one holds a spacer and the heading "What municipios in Puerto Rico have the highest and lowest unemployment?". The export names the wrapper in 5 answers, 4 explainers, 1 basic page and 1 template; after the import this page is the only one that still holds one as a block. To do: the import drops a wrapper marked for the old design alone, with what is inside it, noted in its report; the analysis checks what live draws for the wrappers marked to show (their blocks are drawn here), on the kept copies; the component leaves the schema if nothing holds one.
+
+## 59. A sheet's blocks are edited under a note, not in the sheet
+
+The owner (2026-12-02), on "Opens in a sheet from the right. Its blocks are here to edit.": "I'm wondering if there's anything blocking us being able to open the sheet in the editor preview and edit the block within the sheet? if that was possible I'd prefer it to have better fidelity in the editing experience."
+
+Nothing blocks it; three things are missing. A component can ask only whether it is being edited, not whether it or a block inside it is selected. The sheet is a modal dialog, which makes the rest of the canvas inert and sits above the editor's outlines. And a click on its button in the canvas selects the block, as any click does. Queued for M66 (SHEET), drafted in `docs/PLAN-v10.md` section 8.5. The A/B message stays as it is: "The A/B message makes sense to me, we can leave that as-is for now."
+
