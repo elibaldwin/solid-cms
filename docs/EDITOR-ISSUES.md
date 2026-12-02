@@ -651,6 +651,8 @@ The owner (2026-12-02), with a screenshot of live's `/the-viz-lab`, where "More 
 
 Cause: the block names a main category and, in `otherCategories`, more of them; live lists pages in any of them. On this page the main category is the placeholder `_internal_use_only_`, which no article has, and the real ones are all in `otherCategories`. The export holds each as `{ categoryData: a reference }`; the schema declares the field as a list of text, so the import leaves them out ("value.not-text", 53 values), and the query reads the main category only. `states.ts` says of other categories "which no page uses": seven published basic pages do (`/`, `/the-viz-lab`, `/analyst-notes`, `/elections`, `/notes`, `/data-undistorted`, `/newsletter-quiz`). A fault; sent to the build session with M65, as it needs a re-import.
 
+**Fixed, 2026-12-02 (ea00cf3, then a re-import).** The seven pages' lists now draw, the same on the site and in the editor's preview: `/` 9 cards, `/the-viz-lab` 12, `/analyst-notes` 18, `/elections` 6, `/notes` 20, `/data-undistorted` 9, `/newsletter-quiz` 6. No list shows the empty-category message any more. The order is ours (newest first), not live's service order (REL-1).
+
 ## 57. A symbol the export doesn't have: the newsletter line on the Medicare article
 
 The owner (2026-12-02), with a screenshot of live's `/articles/how-much-does-the-government-spend-on-medicare`, which shows "Subscribe to stay informed about DOGE and federal spending" where ours shows nothing.
@@ -664,6 +666,8 @@ The owner (2026-12-02): "I don't see anything rendering on the live site here, s
 What is there: BrandRefreshWrapper, which live's code no longer registers. On `/answers/what-is-the-unemployment-rate/territory/puerto-rico` there are three, each marked not to show with the new design: two are empty and one holds a spacer and the heading "What municipios in Puerto Rico have the highest and lowest unemployment?". The export names the wrapper in 5 answers, 4 explainers, 1 basic page and 1 template; after the import this page is the only one that still holds one as a block. To do: the import drops a wrapper marked for the old design alone, with what is inside it, noted in its report; the analysis checks what live draws for the wrappers marked to show (their blocks are drawn here), on the kept copies; the component leaves the schema if nothing holds one.
 
 Looked at closer the same day, on the kept copy of the live page: live does draw the heading, as an h2 above the paragraph on municipios. Live no longer knows the component, so it draws what a wrapper holds whatever its flags say. Ours hides it on the page (the flags say old design only), so the page is missing a heading live shows. Decided: the import lifts every wrapper's blocks into its place and drops the empty ones, noted in its report, and the component and its messages leave the schema. That discards the component, as the owner suggested, and keeps the heading.
+
+**Fixed, 2026-12-02 (9b641b9, fe7bf71, then a re-import).** The import lifts the blocks a wrapper held into its place (1 wrapper replaced, 2 empty ones left out) and the component is gone from the schema. The Puerto Rico answer shows "What municipios…" on the page and in the preview, and no page shows the old-design message.
 
 ## 59. A sheet's blocks are edited under a note, not in the sheet
 
