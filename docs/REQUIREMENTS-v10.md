@@ -1,6 +1,6 @@
 # Code-First Visual CMS — v10 Requirements: The Editor After the Owner's Review
 
-Status: v10.4 (2026-12-01), in DOCS-1's list from v10.0. 10.4: CHOOSE-5, from the look at M59's end. 10.3: CHANGED-6, from the look at M57's end. 10.2: SMALL-13, from the look at M55's end. 10.1: no browser check per requirement; the spec's owner does one quick look at each milestone's end (section 5). Written from the owner's review of the admin on 2026-11-27 (33 issues, `docs/EDITOR-ISSUES.md`), the causes found on 2026-12-01 (`docs/PLAN-v10.md`, sections 1 and 2), and the owner's answers the same day (section 4 here). M55 was started on the owner's word on 2026-12-01, and each later milestone follows once the one before is verified (section 5).
+Status: v10.5 (2026-12-02), in DOCS-1's list from v10.0. 10.5: the second round, section 3.11 and M62, from six more things the owner noticed. 10.4: CHOOSE-5, from the look at M59's end. 10.3: CHANGED-6, from the look at M57's end. 10.2: SMALL-13, from the look at M55's end. 10.1: no browser check per requirement; the spec's owner does one quick look at each milestone's end (section 5). Written from the owner's review of the admin on 2026-11-27 (33 issues, `docs/EDITOR-ISSUES.md`), the causes found on 2026-12-01 (`docs/PLAN-v10.md`, sections 1 and 2), and the owner's answers the same day (section 4 here). M55 was started on the owner's word on 2026-12-01, and each later milestone follows once the one before is verified (section 5).
 
 ---
 
@@ -158,6 +158,24 @@ The spec's owner rewords each earlier line at the start of the milestone that ch
 - v9's INPUT-5 loses its cards to CHOOSE-3, and its picker becomes CHOOSE-1's.
 - v2's VIEW-5 (the breakpoint follows the canvas) is replaced by BP-1 and BP-2.
 
+### 3.11 The second round (BAR, NOTES, OPEN, ROW, THUMB, KEEP)
+
+Six more things the owner noticed on 2026-12-02 while v10 was being built (issues 34 to 39 in `docs/EDITOR-ISSUES.md`), queued on their word: "can you queue all of these issues up to be analyzed more and implemented as new requirements after the current work finishes?"
+
+The milestone starts with the analysis the owner asks for: for each requirement, the cause and the way chosen, written in PROGRESS before it is built. Where the analysis shows a requirement cannot be met as written, the work on it stops there and it is put to the owner.
+
+- **BAR-1 (MUST): the page editor's top bar never draws one control over another, and never looks broken, at any width the editor supports.** With a long title and unpublished changes, in a window 1,219 px wide, the device and scheme controls, undo and redo, and "About this page" are drawn on top of one another. The owner: "The important thing is that things don't end up looking super broken when the screen gets narrower". Checked at 1024, 1280 and 1440 with the longest title in the content. [34]
+- **BAR-2 (MUST): how the bar's controls are arranged is thought through again, not only made to shrink.** The owner: "I think there should be some consideration into whether the various controls and labels can be re-organized. For example it might be worth splitting onto two rows and narrower screen sizes to fit everything in without hiding too many details." The analysis lays out the bar's controls by what they are for (where I am and its state; how the canvas is shown; what I can do to the page) and proposes an arrangement for wide and for narrow windows, a second row among the options, that keeps as much in sight as it can. Folding a control into More, or cutting a label to its icon, is the last resort, not the first. The title is cut with an ellipsis before any control is hidden, and is whole on hover. [34]
+- **NOTES-1 (MUST): a rich text's word notes stay drawn while it is edited in place,** with the same underline and mark, so entering and leaving the editor moves no line. They are drawn over the matching words as the page view draws them; nothing is added to the stored text. The owner: "If it's too difficult to work that in with the rich text inline editor i'd understand, but it causes some layout shift that I'd like to avoid if possible". [35]
+- **OPEN-1 (MUST): a chosen reference's "Open" opens a new tab,** and the icon stays. The owner: "I think opening in a new tab would be appropriate here, the icon can stay." [36]
+- **OPEN-2 (MUST): the box-with-arrow icon means a new tab wherever the editor uses it.** Each use either opens a new tab or takes another icon. [36]
+- **OPEN-3 (MUST): icons that sit together are one size and one weight, and centred in their row.** The reference row's Open icon is drawn at the small size beside a Remove at the normal size, which is why it looks thinner and sits high. The rule holds for every row of icon buttons in the editor, not only this one. [36]
+- **ROW-1 (MUST): in the entry picker the whole row chooses.** A click anywhere in a row chooses it, or ticks it where several can be chosen; from the keyboard a row takes the focus and Enter or Space chooses. The name is not a separate target. The owner would also accept a button in each row; the whole row is taken as the default. [37]
+- **THUMB-1 (MUST): a "Keep exploring" card shows its page's own icon or image where the page has one.** The owner: "I thought that pretty much every article / answer page had at least some icon associated with it that could render here … I think the data should be available to render better thumbnails / icons here". The analysis names the field each page type keeps it in and what the live card draws from it; the card reads it; the "USAFacts" mark shows only where a page has none. How many pages of each type still fall back is recorded for the owner. The cards' choice of pages is not made to match the live site's. [38]
+- **KEEP-1 (MUST): going back to the page editor shows it as it was left.** The owner chose the second of three ways put to them ("ok, let's try out B"): the last page editor is kept alive, hidden, when a person leaves it for any other screen, and shown again when Back or Forward returns to it, with its selection, its scroll in the outline, the canvas and the inspector, its open tabs, the canvas's width and zoom, and its undo history, and with no loading state. The same for a fragment's editor. [39]
+- **KEEP-2 (MUST): what is kept is never shown stale.** On return the editor checks the entry against the server. If it was changed elsewhere meanwhile (a version restored or the page unpublished from About, another tab, another person), it loads again and says so; if it was deleted, the person lands on its list with a message. Changes not yet saved are saved before leaving, as today. [39]
+- **KEEP-3 (MUST): one editor is kept, and its cost is known.** Opening another page's editor lets the kept one go, as do signing out and a period of disuse the config sets. The memory it holds on the largest answer page is measured and recorded, and so is the time from Back to the editor being usable, against today's. [39]
+
 ## 4. Owner decisions (2026-12-01)
 
 | # | Decision | The owner |
@@ -177,6 +195,11 @@ The spec's owner rewords each earlier line at the start of the milestone that ch
 | 13 | **Page sizes of 25, 50, 100 and 200** (TABLE-3). | "sounds good" |
 | 14 | **Builder's `page` model is dropped, its Counter block with it** (AUDIT-4). | "yep", the last answer of the list, numbered 15 by the owner and taken as this one. |
 
+| 15 | **A chosen reference's "Open" opens a new tab; the icon stays** (OPEN-1). | "I think opening in a new tab would be appropriate here, the icon can stay." |
+| 16 | **The last page editor is kept alive for Back** (KEEP-1), the second of three ways put to the owner. | "ok, let's try out B" |
+| 17 | **The top bar is rearranged before anything is hidden** (BAR-2). | "it might be worth splitting onto two rows and narrower screen sizes to fit everything in without hiding too many details" |
+| 18 | **The selection bar stays over the tools** (SEL-1 as built). | "selection bar sounds fine for now" |
+
 The owner's own edits to pages in this project are transient ("totally fine if they get overwritten in the future"), so M56's re-import needs no asking.
 
 ## 5. Milestones
@@ -192,6 +215,7 @@ The owner (2026-12-01): "as the cli session finishes milestones, have it continu
 - **M59: filters and the entry picker.** COND-1 to COND-5, CHOOSE-1 to CHOOSE-4.
 - **M60: the style tab and fragment basics.** BP-1 to BP-4, CSS-1, PARAM-1 to PARAM-3, BARE-1, BARE-2.
 - **M61: fragment prototypes,** for the owner's look. PROTO-1 to PROTO-3.
+- **M62: the second round.** BAR-1, BAR-2, NOTES-1, OPEN-1 to OPEN-3, ROW-1, THUMB-1, KEEP-1 to KEEP-3. Analysis first, written in PROGRESS; then the build. BAR-2's arrangement is described before it is built, and shown to the owner at 1024, 1280 and 1440 when done.
 
 **How each is checked.** As v9's, with two additions:
 
