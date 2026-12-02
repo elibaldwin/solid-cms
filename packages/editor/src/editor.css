@@ -174,7 +174,10 @@
 .cms-form {
   max-inline-size: calc(var(--cms-form-max) + var(--cms-space-16));
 }
-/* A list fills the height there is: its heading and tools stay, and its rows scroll under their headings (TABLE-2). */
+/*
+ * A list fills the height there is: its heading, tools and pager stay, and only its rows or tiles scroll (TABLE-2,
+ * FILL-1). What shows the rows (a table, a gallery, the asset browser) is the one part that gives way, and scrolls inside.
+ */
 .cms-page[data-list] {
   display: flex;
   flex-direction: column;
@@ -184,7 +187,7 @@
 .cms-page[data-list] > * {
   flex: none;
 }
-.cms-page[data-list] > .cms-table-wrap {
+.cms-page[data-list] > :is(.cms-table-wrap, .cms-gallery-wrap, .cms-asset-browser) {
   flex: 0 1 auto;
   min-block-size: calc(var(--cms-space-16) * 3);
 }
@@ -1501,9 +1504,9 @@ button.cms-outline-region[aria-pressed="true"] {
   gap: var(--cms-space-4);
   border-radius: var(--cms-radius-lg);
 }
-/* The library fills the height there is: the folders and the assets each scroll on their own (TABLE-2). */
+/* The library takes the whole height, so its folders reach the bottom; the folders and the assets scroll apart. */
 .cms-page[data-list] > .cms-asset-browser {
-  flex: 1 1 auto;
+  flex-grow: 1;
   min-block-size: 0;
 }
 .cms-asset-browser[data-folders] {
@@ -1753,9 +1756,23 @@ dialog.cms-drawer.cms-drawer-start {
   border-color: var(--cms-accent);
   box-shadow: 0 0 0 var(--cms-hairline) var(--cms-accent);
 }
+/* The tiles scroll; the pager stays under them (FILL-1). */
 .cms-gallery-wrap {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--cms-space-4);
+  min-block-size: 0;
+}
+.cms-gallery-wrap > * {
+  flex: none;
+}
+.cms-gallery-wrap > .cms-gallery {
+  flex: 0 1 auto;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  /* Room for a tile's focus ring inside the scrolling area. */
+  padding: var(--cms-space-0-5);
 }
 .cms-gallery {
   display: grid;

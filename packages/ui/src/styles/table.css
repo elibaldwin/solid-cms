@@ -8,12 +8,40 @@
   background: var(--cms-surface);
   overflow: hidden;
 }
-/* A list that can't give its name column a readable width scrolls sideways (SMALL-13). */
+/*
+ * A list that can't give its name column a readable width scrolls sideways (SMALL-13). Its scrollbar starts under the
+ * header row, and the lane beside the header is the header's color, so nothing pale shows there (BAR-3).
+ */
 .cms-table-scroll {
+  /* What is placed in a row (a label kept for screen readers) is kept inside, not laid out against something outside. */
+  position: relative;
   flex: 1 1 auto;
   min-block-size: 0;
   overflow: auto;
   overscroll-behavior: contain;
+  background: linear-gradient(var(--cms-bg) 0 var(--cms-control-h-lg), var(--cms-border) 0 calc(var(--cms-control-h-lg) + var(--cms-hairline)), transparent 0);
+}
+@supports selector(::-webkit-scrollbar) {
+  .cms-table-scroll {
+    scrollbar-color: auto;
+    scrollbar-width: auto;
+  }
+  .cms-table-scroll::-webkit-scrollbar {
+    width: var(--cms-space-2);
+    height: var(--cms-space-2);
+  }
+  .cms-table-scroll::-webkit-scrollbar-track,
+  .cms-table-scroll::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  .cms-table-scroll::-webkit-scrollbar-track:vertical {
+    margin-block-start: calc(var(--cms-control-h-lg) + var(--cms-hairline));
+  }
+  .cms-table-scroll::-webkit-scrollbar-thumb {
+    border: var(--cms-space-0-5) solid transparent;
+    border-radius: var(--cms-radius-full);
+    background: var(--cms-border-strong) padding-box;
+  }
 }
 /* Columns keep their widths whatever the rows hold, and a long value stays on one line, ending in an ellipsis (ED-1). */
 .cms-table {

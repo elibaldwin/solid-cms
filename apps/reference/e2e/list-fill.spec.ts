@@ -1,0 +1,144 @@
+import { chromium, type Page } from "@playwright/test";
+import { expect, test } from "@cms/e2e";
+
+// FILL-1: on every list page, in every way it can be shown, the heading, the tools and the pager stay, and only the
+// rows or tiles scroll. BAR-3: a table's scrollbar starts under its header row, and nothing pale shows beside it.
+const WIDTHS = [1024, 1280, 1440];
+const run = Date.now().toString(36);
+
+/** Fragments of the test's own, enough to fill the gallery: the seeded ones are changed by other specs (TEST-7). */
+async function ownFragments(page: Page, count = 12): Promise<string> {
+  const tag = `Fill tile ${run} ${Math.random().toString(36).slice(2, 7)}`;
+  for (let index = 0; index < count; index++) {
+    const response = await page.request.post("/admin/api/createEntry", { headers: { "x-cms-editor": "1" }, data: { args: ["fragment", { name: `${tag} ${index}`, blocks: [{ id: "t", type: "Hero", props: { title: `Tile ${index}` } }], params: [] }] } });
+    expect(response.ok()).toBe(true);
+  }
+  return tag;
+}
+const HEIGHT = 600;
+
+/** Shows the list the way asked for, without keeping the choice: other specs read the same person's preferences. */
+async function show(page: Page, url: string, gallery?: string) {
+  await page.route("**/admin/api/savePreference", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ value: null }) }));
+  await page.goto(url);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  if (gallery) {
+    // Only the test's own fragments.
+    await page.getByRole("searchbox").fill(gallery);
+    await expect(page.getByRole("status").filter({ hasText: /of 12$/ })).toBeVisible();
+    await page.getByRole("radiogroup", { name: "Show as" }).getByRole("radio", { name: "Gallery" }).click();
+  }
+  await expect(page.locator(".cms-pager")).toBeVisible();
+}
+
+// A list marked few may hold too few rows to overflow here (the seeded fragments, the library's top), so only its
+// staying put is checked; the others have more rows than fit.
+const lists: { name: string; url: string; gallery?: boolean; few?: boolean }[] = [
+  { name: "Pages", url: "/admin" },
+  { name: "an entry list", url: "/admin/content/product" },
+  { name: "Fragments as a table", url: "/admin/content/fragment", few: true },
+  { name: "Fragments as a gallery", url: "/admin/content/fragment", gallery: true },
+  { name: "Assets as a grid", url: "/admin/assets", few: true },
+  { name: "Assets as a list", url: "/admin/assets?layout=list", few: true },
+];
+
+test("FILL-1: no list page scrolls as a whole; its heading, tools and pager stay in view and its rows scroll", async ({ page }) => {
+  test.setTimeout(120_000);
+  const tag = await ownFragments(page);
+  const found: string[] = [];
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height: HEIGHT });
+    for (const list of lists) {
+      await show(page, list.url, list.gallery ? tag : undefined);
+      const where = `${list.name} at ${width}`;
+      const main = await page.locator("main.cms-main").evaluate((element) => ({ scroll: element.scrollHeight, client: element.clientHeight }));
+      if (main.scroll > main.client + 1) found.push(`${where}: the page scrolls (${main.scroll} in ${main.client})`);
+      for (const [label, locator] of [
+        ["heading", page.getByRole("heading", { level: 1 })],
+        ["pager", page.locator(".cms-pager").last()],
+      ] as const) {
+        const box = await locator.boundingBox();
+        if (!box || box.y < 0 || box.y + box.height > HEIGHT + 1) found.push(`${where}: the ${label} is off screen`);
+      }
+      // What holds more rows than there is room for scrolls inside itself.
+      const scroller = page.locator(".cms-table-scroll, .cms-gallery-wrap > .cms-gallery, .cms-asset-scroll").first();
+      const inner = await scroller.evaluate((element) => ({ scroll: element.scrollHeight, client: element.clientHeight, overflow: getComputedStyle(element).overflowY }));
+      if (inner.overflow !== "auto") found.push(`${where}: the rows don't scroll`);
+      if (!list.few && inner.scroll <= inner.client) found.push(`${where}: too few rows to show it (${inner.scroll} in ${inner.client})`);
+    }
+  }
+  expect(found).toEqual([]);
+});
+
+test("FILL-1: in the gallery's own scrolling area, a tile's preview loads only while the tile is in view", async ({ page }) => {
+  const tag = await ownFragments(page);
+  await page.setViewportSize({ width: 1024, height: HEIGHT });
+  await show(page, "/admin/content/fragment", tag);
+  const tiles = page.locator(".cms-gallery-tile");
+  const framed = () => page.locator(".cms-gallery-thumb iframe").count();
+  // The tiles in view, against the scrolling area: those under it hold nothing.
+  const inView = () =>
+    page.locator(".cms-gallery-wrap > .cms-gallery").evaluate((area) => {
+      const room = area.getBoundingClientRect();
+      return [...area.querySelectorAll(".cms-gallery-thumb")].filter((thumb) => {
+        const box = thumb.getBoundingClientRect();
+        return box.bottom > room.top && box.top < room.bottom;
+      }).length;
+    });
+  await expect.poll(framed).toBeGreaterThan(0);
+  expect(await tiles.count()).toBeGreaterThan(await inView());
+  await expect.poll(framed).toBe(await inView());
+  await page.locator(".cms-gallery-wrap > .cms-gallery").evaluate((area) => area.scrollTo(0, area.scrollHeight));
+  await expect.poll(async () => (await tiles.first().locator("iframe").count()) === 0).toBe(true);
+  await expect.poll(framed).toBe(await inView());
+});
+
+// Headless Chrome hides scrollbars unless told not to; here they are drawn, one that takes room and an overlay one, in a
+// browser of the test's own, signed in as the test is, and closed after.
+for (const [kind, args] of [
+  ["a scrollbar that takes room", []],
+  ["an overlay scrollbar", ["--enable-features=OverlayScrollbar"]],
+] as const) {
+  test(`BAR-3: a table's scrollbar starts under its header row, and the lane beside the header is the header's color, with ${kind}`, async ({ page, baseURL }) => {
+    await page.goto("/admin");
+    const browser = await chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"], args: [...args] });
+    try {
+      const context = await browser.newContext({ baseURL, storageState: await page.context().storageState() });
+      await bar(await context.newPage());
+    } finally {
+      await browser.close();
+    }
+  });
+}
+
+async function bar(page: Page) {
+  await page.setViewportSize({ width: 1280, height: HEIGHT });
+  await show(page, "/admin");
+  const scroller = page.locator(".cms-table-scroll").first();
+  const lane = await scroller.evaluate((element: HTMLElement) => {
+    const box = element.getBoundingClientRect();
+    const head = element.querySelector("th")!.getBoundingClientRect();
+    return { width: element.offsetWidth - element.clientWidth, right: box.right, top: head.top, bottom: head.bottom, scroll: element.scrollHeight > element.clientHeight };
+  });
+  expect(lane.scroll).toBe(true);
+  // The table styles its own scrollbar, so it has a lane in either case.
+  expect(lane.width).toBeGreaterThan(0);
+  const shot = await page.screenshot({ clip: { x: lane.right - lane.width, y: lane.top, width: lane.width, height: lane.bottom - lane.top + 24 } });
+  const header = await page.locator(".cms-table th").first().evaluate((element) => getComputedStyle(element).backgroundColor);
+  const sampled = await page.evaluate(
+    async ({ data, rows }) => {
+      const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+      const canvas = new OffscreenCanvas(image.width, image.height);
+      const context = canvas.getContext("2d")!;
+      context.drawImage(image, 0, 0);
+      const scale = image.height / rows;
+      const at = (y: number) => Array.from(context.getImageData(Math.floor(image.width / 2), Math.floor(y * scale), 1, 1).data.slice(0, 3)).join(",");
+      return { head: [2, Math.floor(rows / 4), Math.floor(rows / 2)].map((y) => at(y)), below: at(rows + 12) };
+    },
+    { data: shot.toString("base64"), rows: Math.round(lane.bottom - lane.top) - 2 },
+  );
+  const rgb = header.replace(/rgba?\(|\)|\s/g, "").split(",").slice(0, 3).join(",");
+  // Beside the header: the header's own color, neither the page's nor the thumb's. Under it: the thumb, at the top.
+  expect(sampled.head).toEqual([rgb, rgb, rgb]);
+  expect(sampled.below).not.toBe(rgb);
+}
