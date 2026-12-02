@@ -361,5 +361,12 @@ Where: the page editor's inspector, a chosen reference (here an article's Primar
 The separate points in it:
 
 - 36a. The icon is not centred in its row.
-- 36b. A box-with-arrow icon reads as "opens in a new tab", and this opens in the same one. Either the icon changes or the behaviour does; the owner has not said which.
+- 36b. A box-with-arrow icon reads as "opens in a new tab", and this opens in the same one. Decided by the owner: it opens in a new tab, and the icon stays.
+- 36c. The icon's stroke looks thinner than the editor's other icons.
+
+Added by the owner:
+
+> I think opening in a new tab would be appropriate here, the icon can stay. I will say that this particular icon feels like it has kind of a thin stroke width compared to other icons used in the editor, as a design nit
+
+Not from the owner, seen in the markup: this icon carries `data-size="sm"` where the Remove × beside it does not, which may be why it looks thinner and sits differently.
 
