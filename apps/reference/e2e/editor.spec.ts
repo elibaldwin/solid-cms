@@ -430,7 +430,7 @@ test.describe("editing the sandbox page", () => {
     expect(await hero.getAttribute("style")).toContain("var(--color-muted)");
   });
 
-  test("EXT-2 and EXT-5: the SEO plugin adds fields to every page type, a panel and a toolbar action", async ({ page, request }) => {
+  test("EXT-2, EXT-5 and ABOUT-5: the SEO plugin adds fields to every page type, a panel and an action beside the field it fills", async ({ page, request }) => {
     await openEditor(page, "page-sandbox", { fresh: true });
     const panel = page.getByRole("complementary", { name: "Properties" });
     const preview = panel.getByRole("region", { name: "Search preview" });
@@ -441,11 +441,20 @@ test.describe("editing the sandbox page", () => {
     await expect(preview.getByTestId("seo-title")).toHaveText("Sandbox");
     await expect(preview.getByTestId("seo-description")).toHaveText("No description yet.");
 
-    // The plugin's toolbar action edits the document like any other edit: it can be undone.
-    await page.getByRole("button", { name: "Use title for SEO" }).click();
+    // The plugin's action is beside its field, not in the top bar, and says what it does.
+    await expect(page.getByRole("button", { name: "Use title for SEO" })).toHaveCount(1);
+    await expect(panel).toContainText("Copies the page's title into the SEO title.");
+    // It edits the document like any other edit: it can be undone.
+    await panel.getByRole("button", { name: "Use title for SEO" }).click();
     await expect(panel.getByLabel("SEO title")).toHaveValue("Sandbox");
     await page.getByRole("button", { name: "Undo", exact: true }).click();
     await expect(panel.getByLabel("SEO title")).toHaveValue("");
+    // A value already there is replaced only once the person agrees.
+    await panel.getByLabel("SEO title").fill("Kept for search");
+    await panel.getByRole("button", { name: "Use title for SEO" }).click();
+    await expect(panel.getByRole("alert")).toHaveText("Replace “Kept for search” with “Sandbox”?");
+    await panel.getByRole("button", { name: "Keep it" }).click();
+    await expect(panel.getByLabel("SEO title")).toHaveValue("Kept for search");
 
     const description = `Described ${Date.now()}`;
     await panel.getByLabel("SEO title").fill("Sandbox for search");

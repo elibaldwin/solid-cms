@@ -9,7 +9,7 @@ export const SEO_GROUP = "Search engines";
  * Adds what search engines and link previews read to every page type: a title and a description for the result,
  * the page's canonical address, a switch that keeps it out of search, the image a shared link shows, and structured
  * data as JSON-LD items. With a panel that shows the search
- * result as it will look, and an action that fills the title in from the page's own.
+ * result as it will look, and an action beside the SEO title that fills it in from the page's own.
  */
 export const seo = (): EditorPlugin => ({
   name: "seo",
@@ -30,7 +30,9 @@ export const seo = (): EditorPlugin => ({
       {
         id: "seo-title",
         label: "Use title for SEO",
-        run: (editor) => editor.dispatch({ type: "setField", path: ["seoTitle"], value: editor.fields.title }),
+        field: "seoTitle",
+        description: "Copies the page's title into the SEO title.",
+        value: (editor) => editor.fields.title,
       },
     ],
   },

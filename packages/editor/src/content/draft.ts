@@ -21,6 +21,15 @@ export interface DraftFields {
   publishedAt: string | null;
 }
 
+/** Edits not yet saved, or a save under way or refused: they will be the draft once saved. */
+const unsaved = (fields: Pick<DraftFields, "save">) => fields.save === "dirty" || fields.save === "saving" || fields.save === "failed";
+
+/** CHANGED-2, CHANGED-3: there is something to publish. A published entry whose draft equals it has nothing. */
+export const hasChanges = (fields: Pick<DraftFields, "save" | "published" | "draft">): boolean => !fields.published || fields.draft || unsaved(fields);
+
+/** CHANGED-5: there are changes to review against the published version. */
+export const canReview = (fields: Pick<DraftFields, "save" | "published" | "draft">): boolean => fields.published && (fields.draft || unsaved(fields));
+
 export interface DraftOptions {
   api: () => Pick<EditorApi, "saveDraft" | "publishEntry" | "unpublishEntry" | "discardDraft">;
   id: () => string;
@@ -83,7 +92,7 @@ export function createDraft(options: DraftOptions) {
       // A refused publish may still have saved the draft first: its revision is the one to send next.
       revision = result.revision ?? revision;
       const later = generation !== began;
-      if (result.ok) set({ save: later ? "dirty" : kind === "publish" ? "clean" : "saved", issues: [], ...(kind === "publish" ? { published: true, draft: false, publishedAt: new Date().toISOString() } : { draft: true }) });
+      if (result.ok) set({ save: later ? "dirty" : kind === "publish" ? "clean" : "saved", issues: [], ...(kind === "publish" ? { published: true, draft: false, publishedAt: new Date().toISOString() } : { draft: result.draft ?? true }) });
       else set({ save: later ? "dirty" : "failed", issues: result.conflict ? [] : result.issues, ...(result.conflict ? { conflict: true } : {}) });
       if (later) schedule();
       return result.ok;

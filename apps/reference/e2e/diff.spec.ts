@@ -167,8 +167,7 @@ test("DIFF-7: any two versions are compared, from the history, and the list is s
   expect((await call(page.request, "saveDraft", made.id, { ...second, blocks: [text("only", "Version three words.")] })).ok).toBe(true);
 
   await page.goto(`/admin/content/landingPage/${made.id}`);
-  await page.getByRole("button", { name: "History" }).click();
-  await page.getByRole("button", { name: "See what changed in version 2" }).click();
+  await page.getByRole("button", { name: "See changes in version 2" }).click();
   const dialog = changes(page);
   await expect(dialog.getByText("Changes from version 1 to version 2.")).toBeVisible();
   await expect(dialog.getByRole("list", { name: "Changes" }).locator("del")).toHaveText(/one/);

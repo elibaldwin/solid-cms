@@ -1,7 +1,7 @@
 import type { EditorPlugin } from "@cms/editor";
 import { lazy } from "solid-js";
 
-/** A panel that says how long the page takes to read, and an action that names the page after its first heading. */
+/** A panel that says how long the page takes to read, and an action beside the title that names the page after its first heading. */
 export const readingTime = (): EditorPlugin => ({
   name: "reading-time",
   editor: {
@@ -11,10 +11,9 @@ export const readingTime = (): EditorPlugin => ({
       {
         id: "title-from-heading",
         label: "Title from heading",
-        run: (editor) => {
-          const heading = editor.blocks.find((block) => block.type === "Heading");
-          if (heading) editor.dispatch({ type: "setField", path: ["title"], value: heading.props.text });
-        },
+        field: "title",
+        description: "Copies the first heading's text into the title.",
+        value: (editor) => editor.blocks.find((block) => block.type === "Heading")?.props.text,
       },
     ],
   },

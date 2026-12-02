@@ -193,7 +193,10 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
   /** Saves a draft. With the revision it was loaded at, a save over someone else's newer one is refused. */
   async function saveDraft(id: string, data: Record<string, unknown>, revision?: string): Promise<SaveResult> {
     try {
-      return { ok: true, revision: await (await editorCms()).save(id, data, revision === undefined ? {} : { revision }) };
+      const cms = await editorCms();
+      const saved = await cms.save(id, data, revision === undefined ? {} : { revision });
+      // CHANGED-1: a draft equal to what is published isn't kept, and the editor is told so.
+      return { ok: true, revision: saved, draft: await cms.hasDraft(id) };
     } catch (error) {
       return refusal(error);
     }
@@ -261,7 +264,7 @@ export function createEditorApi(options: EditorApiOptions): ServerEditorApi {
     const entry = await store.get(id, "draft");
     if (!entry) return null;
     const [usage, versions] = await Promise.all([usageOf(store, id), store.versions(id)]);
-    return { id, type: entry.type, published: entry.published, draft: entry.stage === "draft", ...(entry.publishedAt ? { publishedAt: entry.publishedAt } : {}), data: entry.data, revision: entry.revision, usage, versions };
+    return { id, type: entry.type, published: entry.published, draft: entry.stage === "draft", ...(entry.publishedAt ? { publishedAt: entry.publishedAt } : {}), data: entry.data, revision: entry.revision, ...(entry.updatedAt ? { updatedAt: entry.updatedAt } : {}), usage, versions };
   }
 
   async function createEntry(type: string, data: Record<string, unknown>): Promise<CreateResult> {

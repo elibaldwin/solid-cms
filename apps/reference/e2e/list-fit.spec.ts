@@ -186,6 +186,13 @@ test("SMALL-13: the title keeps a readable width at 1024, 1280 and 1440; the tim
       expect(await scrolls()).toBe(false);
     }
   }
+  // Narrowed and widened again on the same screen, the short forms come and go with the room.
+  const changed = page.locator("tbody tr").nth(1);
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await expect(changed.locator(".cms-badge [aria-hidden]")).toHaveText("Changed");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(changed.locator(".cms-badge")).toHaveText("Published · unpublished changes");
+  await expect(changed.locator("td").nth(3)).toHaveText(/\d{1,2}:\d{2}/);
   // Narrower still, the title keeps its width and the list scrolls sideways.
   await page.setViewportSize({ width: 800, height: 900 });
   await expect.poll(() => page.locator(".cms-table-wrap").evaluate((wrap) => wrap.scrollWidth > wrap.clientWidth)).toBe(true);

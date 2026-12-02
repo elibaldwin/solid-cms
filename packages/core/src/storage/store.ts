@@ -13,6 +13,7 @@ import { fragmentPlacementProblem, fragmentPlacements, fragmentRoots, fragmentsW
 import { ASSET_SITE, extractRefs, type RefRow } from "../content/refs";
 import { ASSET_TYPE } from "../schema/fields";
 import { canonical } from "../content/canonical";
+import { clearUnchangedDrafts } from "../content/unchanged";
 
 /** The advisory lock an import holds, so that two never share the staging tables at once (SAFE-2). */
 const IMPORT_LOCK = 7_240_101;
@@ -30,6 +31,8 @@ export interface StoredEntry {
   revision: string;
   /** When it was last published, if it is published. */
   publishedAt?: string;
+  /** When it last changed: saved, published or unpublished (SMALL-7's Last changed). */
+  updatedAt?: string;
 }
 
 /** An entry as pickers and lists show it. */
@@ -200,6 +203,8 @@ export interface Store {
   entriesUsing(id: string): Promise<{ id: string; type: string }[]>;
   /** For entries of one type: whether each is published, and whether it has unpublished changes. */
   status(type: string, ids: readonly string[]): Promise<Record<string, { published: boolean; draft: boolean }>>;
+  /** Whether an entry has unpublished changes: a draft, which is kept only while it differs from what is published (CHANGED-1). */
+  hasDraft(id: string): Promise<boolean>;
   /** The versions of an entry, oldest first: one on every publish, and one for each draft a discard or a restore replaced. */
   versions(id: string): Promise<VersionInfo[]>;
   /** One version's data, upgraded to the current schema. Null if there is no such version. */
@@ -308,7 +313,8 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     return rows.length > 0;
   }
 
-  async function writeDraft(tx: Queryable, def: TypeDef, id: string, input: Record<string, unknown>, user: CmsUser | null = null, creating = false): Promise<void> {
+  /** Writes the draft. One equal to the published version isn't kept (CHANGED-1): false then. */
+  async function writeDraft(tx: Queryable, def: TypeDef, id: string, input: Record<string, unknown>, user: CmsUser | null = null, creating = false): Promise<boolean> {
     // Hooks see no id while an entry is being created, and may hand back replacement data.
     const context = { type: def.name, user, ...(creating ? {} : { id }) };
     let data = input;
@@ -338,7 +344,9 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
         [id, JSON.stringify(stored)],
       );
     }
+    const cleared = creating ? [] : await clearUnchangedDrafts(tx, config, def.name, modelOf(def), [id]);
     await tx.query(`update ${ENTRIES} set updated_at = now() where id = $1`, [id]);
+    return cleared.length === 0;
   }
 
   async function readRow(tx: Queryable, def: TypeDef, id: string, stage: Stage): Promise<{ stage: Stage; row: Record<string, unknown> } | undefined> {
@@ -776,8 +784,8 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
     },
 
     async get(id, stage = "draft") {
-      const { rows } = await db.query<{ type: string; published_at: Date | string | null; revision: string }>(
-        `select type, published_at, updated_at::text as revision from ${ENTRIES} where id = $1`,
+      const { rows } = await db.query<{ type: string; published_at: Date | string | null; updated_at: Date | string; revision: string }>(
+        `select type, published_at, updated_at, updated_at::text as revision from ${ENTRIES} where id = $1`,
         [id],
       );
       if (!rows[0]) return null;
@@ -785,7 +793,7 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
       const found = await readRow(db, def, id, stage);
       if (!found) return null;
       const publishedAt = rows[0].published_at === null ? undefined : new Date(rows[0].published_at).toISOString();
-      return { id, type: def.name, stage: found.stage, published: publishedAt !== undefined, data: decodeRow(modelOf(def), found.row), revision: rows[0].revision, ...(publishedAt ? { publishedAt } : {}) };
+      return { id, type: def.name, stage: found.stage, published: publishedAt !== undefined, data: decodeRow(modelOf(def), found.row), revision: rows[0].revision, updatedAt: new Date(rows[0].updated_at).toISOString(), ...(publishedAt ? { publishedAt } : {}) };
     },
 
     async list(type, fields) {
@@ -857,6 +865,13 @@ export function createStore(config: CmsConfig, db: Db, migrations: readonly Migr
         [id, config.maxDepth],
       );
       return rows;
+    },
+
+    async hasDraft(id) {
+      const { rows } = await db.query<{ type: string }>(`select type from ${ENTRIES} where id = $1`, [id]);
+      if (!rows[0] || !config.types.has(rows[0].type)) return false;
+      const { rows: drafts } = await db.query(`select 1 from ${quote(tableName(rows[0].type))} where entry_id = $1 and stage = 'draft'`, [id]);
+      return drafts.length > 0;
     },
 
     async status(type, ids) {

@@ -26,13 +26,10 @@ test("REVIEW-5: the getting-started app serves its page, and an editor changes i
   const reading = panel(page).getByRole("region", { name: "Reading time" });
   await expect(reading).toContainText("1 min read");
   await expect(reading).toContainText("6 words");
-  await expect(page.getByRole("button", { name: "Title from heading" })).toBeVisible();
-  // Its action is in the toolbar, and in the command palette.
-  await page.keyboard.press("ControlOrMeta+k");
-  const palette = page.getByRole("dialog", { name: "Commands" });
-  await palette.getByRole("combobox", { name: "Search commands" }).fill("title from");
-  await expect(palette.getByRole("option").first()).toHaveAccessibleName(/Title from heading/);
-  await palette.getByRole("combobox", { name: "Search commands" }).press("Enter");
+  // Its action sits beside the title, which it fills (ABOUT-5), asking first as the title has a value.
+  await panel(page).getByRole("button", { name: "Title from heading" }).click();
+  await expect(panel(page).getByRole("alert")).toHaveText(/^Replace “.+” with “Welcome aboard”\?$/);
+  await panel(page).getByRole("button", { name: "Replace" }).click();
   await expect(panel(page).getByLabel("Title", { exact: true })).toHaveValue("Welcome aboard");
 
   // The page was published before too: wait for this publish to finish.

@@ -105,6 +105,8 @@ export interface LoadedEntry {
   published: boolean;
   draft: boolean;
   publishedAt?: string;
+  /** When it last changed (SMALL-7). */
+  updatedAt?: string;
   data: Record<string, unknown>;
   revision?: string;
   /** What uses this entry (USED-1, USED-3). */
@@ -277,7 +279,7 @@ export interface BulkResult {
   failed: { id: string; message: string }[];
 }
 
-export type SaveResult = { ok: true; revision?: string } | { ok: false; issues: Issue[]; conflict?: true; revision?: string };
+export type SaveResult = { ok: true; revision?: string; /** After a save: whether a draft that differs from the published version is kept (CHANGED-1). */ draft?: boolean } | { ok: false; issues: Issue[]; conflict?: true; revision?: string };
 export type CreateResult = { ok: true; id: string } | { ok: false; issues: Issue[] };
 
 /** The server calls the editor makes. The host implements them as server functions over its Cms instance. */

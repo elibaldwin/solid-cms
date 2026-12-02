@@ -162,13 +162,13 @@ test("UNDO-1, UNDO-2, SCHED-5: discarding asks first, naming the last publish an
 
   // Discarded again, the draft is in the page's history, and restored from there like any version.
   await discard();
-  await page.getByRole("button", { name: "More actions" }).click();
-  await page.getByRole("menuitem", { name: "Details and history" }).click();
-  await page.getByRole("button", { name: "History" }).click();
-  const versions = page.getByRole("dialog", { name: "Version history" });
-  const discarded = versions.getByRole("listitem").filter({ hasText: "Discarded draft" });
+  await page.getByRole("button", { name: "About this page" }).click();
+  const versions = page.getByRole("region", { name: "History" });
+  const discarded = versions.locator("tbody tr").filter({ hasText: "Discarded draft" });
   await expect(discarded).toHaveCount(2);
   await discarded.last().getByRole("button", { name: /^Restore/ }).click();
+  await expect(page.getByRole("region", { name: "Notifications" })).toContainText(/Version \d+ is now the draft/);
+  await page.getByRole("link", { name: "Edit page" }).click();
   await expect(page.getByLabel("Title", { exact: true })).toHaveValue(`${title}, rewritten`);
   await expect(page.locator(".cms-publication")).toHaveText("Published · unpublished changes");
 });

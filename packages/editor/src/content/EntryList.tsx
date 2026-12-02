@@ -308,6 +308,8 @@ export function EntryList(props: { type?: string }) {
     () => [result(), layoutKey(), tight(), columnSet()] as const,
     ([, at, isTight, columns]) => {
       if (!table) return;
+      // Observed once it is in the page: a ref runs before the table has a parent (SMALL-13).
+      if (table.parentElement) resized?.observe(table.parentElement);
       const head = [...table.querySelectorAll<HTMLElement>("thead th")];
       const width = table.parentElement?.clientWidth ?? table.clientWidth;
       if (isTight && (loose.columns !== columns || width >= loose.width)) {
@@ -455,7 +457,6 @@ export function EntryList(props: { type?: string }) {
           <table
             ref={(element) => {
               table = element;
-              if (element.parentElement) resized?.observe(element.parentElement);
             }}
             class="cms-table"
             data-fit=""

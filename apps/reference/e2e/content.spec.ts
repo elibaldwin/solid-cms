@@ -128,16 +128,14 @@ test("EDIT-11 and DATA-3: a form made from the schema creates, validates, publis
   await expect(page.locator("tbody")).toContainText("No entries.");
 });
 
-test("DATA-6: an entry's published versions can be listed, viewed and restored", async ({ page }) => {
+test("DATA-6, HIST-1 and HIST-2: a form's history is a table on the page, listing the published versions to compare and restore", async ({ page }) => {
   await page.goto("/admin/content/author/new");
   await page.getByLabel("Name", { exact: true }).fill("Grace");
   await page.getByRole("button", { name: "Create" }).click();
   await expect(page.getByRole("heading", { name: "Edit author" })).toBeVisible();
-  // History is a drawer beside the form.
-  const versions = page.getByRole("dialog", { name: "Version history" });
-  await page.getByRole("button", { name: "History" }).click();
-  await expect(versions).toContainText("Not published yet.");
-  await page.keyboard.press("Escape");
+  // A type with no canvas keeps its form, with the history below it (ABOUT-1).
+  const versions = page.getByRole("region", { name: "History" });
+  await expect(versions).toContainText("Not published yet");
 
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Saved");
@@ -147,17 +145,19 @@ test("DATA-6: an entry's published versions can be listed, viewed and restored",
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Saved");
   await expect(page.locator(".cms-publication")).toHaveText("Published");
-  await page.getByRole("button", { name: "History" }).click();
-  await expect(versions.getByRole("listitem")).toHaveCount(2);
+  const rows = versions.locator("tbody tr");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText("Current version · version 2");
+  await expect(rows.first().getByRole("button", { name: "Restore version 2" })).toHaveCount(0);
+  await expect(rows.last()).toContainText("Published · version 1");
 
-  await versions.getByRole("button", { name: "View version 1" }).click();
-  const first = page.getByLabel("Version 1", { exact: true });
-  await expect(first).toContainText("Grace");
-  await expect(first).not.toContainText("Hopper");
+  await versions.getByRole("button", { name: "See changes in version 2" }).click();
+  const dialog = page.getByRole("dialog", { name: /^What changed in/ });
+  await expect(dialog.getByText("Changes from version 1 to version 2.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Close" }).click();
 
   await versions.getByRole("button", { name: "Restore version 1" }).click();
   await expect(page.getByRole("region", { name: "Notifications" })).toContainText("Version 1 is now the draft");
-  await expect(versions).toBeHidden();
   await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Grace");
   await expect(page.getByLabel("Bio", { exact: true })).toHaveValue("");
 });

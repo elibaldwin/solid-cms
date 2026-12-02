@@ -5,6 +5,7 @@ import type { PageSummary } from "../api";
 import type { EditorContext, EditorExtensions } from "../extensions";
 import type { Command } from "../shell/CommandPalette";
 import { keysOf } from "../shell/keys";
+import { canReview, hasChanges } from "../content/draft";
 import { editRegionLabel } from "../shell/regions";
 import { selectedInstance } from "./Inspector";
 import type { Session } from "./session";
@@ -87,14 +88,18 @@ export function blockMenu(actions: PageActions): MenuItem[] {
   ];
 }
 
+/** A page's or fragment's About screen (ABOUT-2). */
+export const aboutUrl = (actions: Pick<PageActions, "basePath" | "id" | "isFragment" | "session">) =>
+  `${actions.basePath}/content/${actions.isFragment() ? FRAGMENT_TYPE : (actions.session.state.doc?.type ?? "")}/${encodeURIComponent(actions.id)}`;
+
 /** The page's own actions, under "More actions". */
 export function pageMenu(actions: PageActions): MenuItem[] {
   const { session } = actions;
   const state = session.state;
   const fragment = actions.isFragment();
   return [
-    { label: "See what changed", disabled: !state.published || !state.draft, onSelect: () => actions.show.changes() },
-    { label: "Review and publish…", onSelect: () => actions.show.reviewing() },
+    { label: "See what changed", disabled: !canReview(state), onSelect: () => actions.show.changes() },
+    { label: "Review and publish…", disabled: !canReview(state), onSelect: () => actions.show.reviewing() },
     // A pending save goes first, so the dialog speaks of the draft as it is.
     { label: "Discard draft…", disabled: !state.published || !state.draft, onSelect: () => void session.settle().then(() => actions.show.discarding()) },
     { label: "Unpublish…", disabled: !state.published, onSelect: () => actions.show.unpublishing() },
@@ -102,8 +107,8 @@ export function pageMenu(actions: PageActions): MenuItem[] {
     { label: "Command palette", shortcut: keysOf("palette"), onSelect: () => actions.show.palette() },
     { label: "Keyboard shortcuts", shortcut: keysOf("help"), onSelect: () => actions.show.shortcuts() },
     { separator: true },
-    // Every published version, and every draft a discard or a restore replaced, to restore (UNDO-2).
-    { label: "Details and history", disabled: !state.doc, onSelect: () => actions.leaveFor(`${actions.basePath}/content/${fragment ? FRAGMENT_TYPE : (state.doc?.type ?? "")}/${encodeURIComponent(actions.id)}`) },
+    // ABOUT-3: its history, what references it and the addresses that lead to it.
+    { label: fragment ? "About this fragment" : "About this page", disabled: !state.doc, onSelect: () => actions.leaveFor(aboutUrl(actions)) },
     { label: fragment ? "Duplicate fragment" : "Duplicate page", onSelect: () => actions.duplicate() },
     ...(actions.isRegion ? [] : ([{ label: fragment ? "Delete fragment…" : "Delete page…", danger: true, onSelect: () => actions.show.deleting() }] satisfies MenuItem[])),
   ];
@@ -115,17 +120,20 @@ export function pageCommands(actions: PageActions): Command[] {
   const fragment = actions.isFragment();
   const go = (label: string, url: string, keywords?: string): Command => ({ id: `go-${url}`, group: "Go to", label, ...(keywords ? { keywords } : {}), run: () => actions.leaveFor(url) });
   return [
-    { id: "publish", group: "Action", label: "Publish", run: () => actions.publish() },
+    ...(hasChanges(session.state) ? [{ id: "publish", group: "Action", label: "Publish", run: () => actions.publish() }] : []),
     { id: "save", group: "Action", label: "Save draft", run: () => void session.save() },
-    { id: "changes", group: "Action", label: "See what changed", keywords: "diff compare", run: () => actions.show.changes() },
-    { id: "review", group: "Action", label: "Review and publish…", run: () => actions.show.reviewing() },
+    ...(canReview(session.state)
+      ? [
+          { id: "changes", group: "Action", label: "See what changed", keywords: "diff compare", run: () => actions.show.changes() },
+          { id: "review", group: "Action", label: "Review and publish…", run: () => actions.show.reviewing() },
+        ]
+      : []),
+    { id: "about", group: "Go to", label: fragment ? "About this fragment" : "About this page", keywords: "details history redirects addresses", run: () => actions.leaveFor(aboutUrl(actions)) },
     { id: "undo", group: "Action", label: "Undo", shortcut: keysOf("undo"), run: () => session.undo() },
     { id: "redo", group: "Action", label: "Redo", shortcut: keysOf("redo"), run: () => session.redo() },
     { id: "schedule", group: "Action", label: "Schedule…", run: () => void session.save().then(() => actions.show.scheduling()) },
     ...(fragment ? [] : [{ id: "view-draft", group: "Action", label: "View draft", run: () => actions.viewDraft() }]),
     ...actions.regions().map((region): Command => ({ id: `region-${region.name}`, group: "Action", label: editRegionLabel(region), keywords: "layout region every page", run: () => actions.editRegion(region.name) })),
-    // Plugins' actions, as in the toolbar.
-    ...(fragment ? [] : actions.extensions().actions.map((action): Command => ({ id: `plugin-${action.id}`, group: "Action", label: action.label, run: () => action.run(actions.context) }))),
     { id: "outline", group: "Show", label: "Outline", run: () => actions.show.leftTab("outline") },
     { id: "insert", group: "Show", label: "Insert panel", keywords: "blocks add", run: () => actions.show.leftTab("insert") },
     { id: "page", group: "Show", label: "Page fields", run: () => actions.show.rightTab("page") },

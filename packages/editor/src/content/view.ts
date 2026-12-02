@@ -46,7 +46,13 @@ export function writeView(view: ListView): string {
 
 /** The view each list was last left at, so a way back to it returns to that view (URL-4). */
 const lastViews = new Map<string, string>();
-export const rememberView = (key: string, query: string) => lastViews.set(key, query);
+let lastList: string | undefined;
+export const rememberView = (key: string, query: string) => {
+  lastList = key;
+  lastViews.set(key, query);
+};
+/** The list last shown: a type's, or "" for every page's (ABOUT-3). */
+export const lastListShown = () => lastList;
 export const rememberedView = (key: string) => lastViews.get(key) ?? "";
 /** The address of a list as it was last left: every page's without a type. */
 export const listHref = (basePath: string, type?: string) => `${basePath}${type ? `/content/${type}` : ""}${lastViews.get(type ?? "") ?? ""}`;

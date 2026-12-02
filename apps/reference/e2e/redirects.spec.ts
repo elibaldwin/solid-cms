@@ -43,11 +43,11 @@ test("REDIR-2: the Redirects screen lists redirects, searches them, adds one and
   expect((await request.get("/redir-elsewhere", { maxRedirects: 0 })).status()).toBe(404);
 });
 
-test("REDIR-2: a page's panel lists the other addresses that lead to it, and adds one there", async ({ page, request }) => {
+test("REDIR-2 and ABOUT-4: a page's About screen lists the other addresses that lead to it, and adds one there", async ({ page, request }) => {
   await page.goto("/admin");
   await page.getByRole("row").filter({ has: page.getByRole("link", { name: "About", exact: true }) }).getByRole("link").click();
-  await page.getByRole("tab", { name: "Page" }).click();
-  const panel = page.getByRole("complementary", { name: "Properties" });
+  await page.getByRole("button", { name: "About this page" }).click();
+  const panel = page.locator(".cms-about");
   const leading = panel.getByRole("list", { name: "Addresses that lead here" });
   await expect(leading).toContainText("/redir-old-about");
 

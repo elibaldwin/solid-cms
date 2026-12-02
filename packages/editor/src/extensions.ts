@@ -38,10 +38,19 @@ export interface PanelExtension {
   component: Component<EditorContext>;
 }
 
+/**
+ * An action on one of the page's fields (ABOUT-5): drawn beside that field, saying what it will do. A value already
+ * in the field is replaced only once the person agrees.
+ */
 export interface ActionExtension {
   id: string;
   label: string;
-  run: (context: EditorContext) => void;
+  /** The page field it fills. */
+  field: string;
+  /** What it will do, in a sentence. */
+  description: string;
+  /** The value it puts in the field; undefined when it has none to give. */
+  value: (context: EditorContext) => unknown;
 }
 
 /** A plugin's contribution to the editor. Keep components behind `lazy`, so the config stays light. */

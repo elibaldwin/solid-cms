@@ -1,6 +1,6 @@
 # Write a plugin
 
-A plugin is an ordinary object in the config. It can add content types, components and fields, hook into saves and publishes, limit who may do what, and extend the editor with field inputs, panels and toolbar actions. This guide writes a small one for the app from [Getting started](GETTING-STARTED.md): a panel that says how long the page takes to read, and an action that names the page after its first heading. It is `apps/hello/src/plugins`, and the app's test uses it.
+A plugin is an ordinary object in the config. It can add content types, components and fields, hook into saves and publishes, limit who may do what, and extend the editor with field inputs, panels and actions on a field. This guide writes a small one for the app from [Getting started](GETTING-STARTED.md): a panel that says how long the page takes to read, and an action beside the title that names the page after its first heading. It is `apps/hello/src/plugins`, and the app's test uses it.
 
 ## The plugin
 
@@ -8,7 +8,7 @@ A plugin is an ordinary object in the config. It can add content types, componen
 import type { EditorPlugin } from "@cms/editor";
 import { lazy } from "solid-js";
 
-/** A panel that says how long the page takes to read, and an action that names the page after its first heading. */
+/** A panel that says how long the page takes to read, and an action beside the title that names the page after its first heading. */
 export const readingTime = (): EditorPlugin => ({
   name: "reading-time",
   editor: {
@@ -18,10 +18,9 @@ export const readingTime = (): EditorPlugin => ({
       {
         id: "title-from-heading",
         label: "Title from heading",
-        run: (editor) => {
-          const heading = editor.blocks.find((block) => block.type === "Heading");
-          if (heading) editor.dispatch({ type: "setField", path: ["title"], value: heading.props.text });
-        },
+        field: "title",
+        description: "Copies the first heading's text into the title.",
+        value: (editor) => editor.blocks.find((block) => block.type === "Heading")?.props.text,
       },
     ],
   },
@@ -29,7 +28,7 @@ export const readingTime = (): EditorPlugin => ({
 ```
 
 - `panels` appear on the editor's Page tab, under their title. A panel receives the page as it is being edited: its type, its fields, its blocks, the selected block, the config, and `dispatch`.
-- `actions` appear in the editor's toolbar and command palette (⌘K). An action changes the page through `dispatch` with the same operations the editor uses, so it is one undo step, it is saved like any edit, and the preview follows.
+- `actions` appear beside the page field they fill (`field`), with their `description` saying what they do. `value` gives the new value; when the field already has one, the editor asks before replacing it. The change goes through the same operations the editor uses, so it is one undo step, it is saved like any edit, and the preview follows.
 - `inputs` (not used here) replace the editor's input for fields of a kind, or for the fields a `match` function accepts. `apps/reference/src/plugins/swatch.ts` replaces the select for color tokens with swatches.
 - Elsewhere in the same object: `types` and `components` to add, `extendType` to add fields to every type (the `@cms/seo` package adds its search-engine fields this way), `hooks` around writes, and `access` rules.
 
@@ -119,4 +118,4 @@ export default defineConfig({
 });
 ```
 
-Open a page in the editor: the panel is on the Page tab, and "Title from heading" is in the toolbar and in the command palette.
+Open a page in the editor: the panel is on the Page tab, and "Title from heading" is beside the Title field.

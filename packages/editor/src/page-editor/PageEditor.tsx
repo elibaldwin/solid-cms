@@ -2,7 +2,8 @@ import { FRAGMENT, FRAGMENT_TYPE, fragmentIdOf, regionOfFragment, regionsOf, typ
 import type { RichEditor } from "@cms/richtext";
 import type { PreviewBridge } from "@cms/solid";
 import { Button, Callout, EmptyState, IconButton, Menu, MenuAt, Panel, Skeleton, Tabs, useToast } from "@cms/ui";
-import { Ellipsis, ExternalLink, PanelLeft, PanelRight, Redo2, Undo2 } from "@cms/ui/icons";
+import { canReview, hasChanges } from "../content/draft";
+import { Ellipsis, ExternalLink, FileDiff, Info, PanelLeft, PanelRight, Redo2, Undo2 } from "@cms/ui/icons";
 import { For, Loading, Match, Show, Switch, createEffect, createMemo, createSignal, createStore, onSettled, snapshot, untrack } from "solid-js";
 import type { PageSummary } from "../api";
 import { DiscardDialog, UnpublishDialog } from "../content/ConfirmDialog";
@@ -19,7 +20,7 @@ import { regionUrl, rememberPage } from "../shell/regions";
 import { componentLabel, describeIssue, slotLabel } from "../shell/labels";
 import { BlockToolbar } from "./BlockToolbar";
 import { Canvas } from "./Canvas";
-import { blockMenu, pageCommands, pageMenu, type PageActions } from "./commands";
+import { aboutUrl, blockMenu, pageCommands, pageMenu, type PageActions } from "./commands";
 import { CreateFragmentDialog, FragmentBanner } from "./FragmentPanel";
 import { InsertPanel } from "./InsertPanel";
 import { loneSlot } from "./slots";
@@ -500,7 +501,7 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
     presets,
     extensions,
     context: editorContext,
-    publish: () => void session.publish().then((ok) => ok && toast?.show({ title: "Published", description: "Visitors see this version now.", tone: "success" })),
+    publish: () => void (hasChanges(session.state) ? session.publish() : Promise.resolve(false)).then((ok) => ok && toast?.show({ title: "Published", description: "Visitors see this version now.", tone: "success" })),
     viewDraft: () => void viewDraft(),
     duplicate: () => void duplicate(),
     leaveFor: (url) => void leaveFor(url),
@@ -550,19 +551,14 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
             <IconButton icon={Undo2} label="Undo" shortcut={keysOf("undo")} disabled={active().state.undoable === 0} onClick={() => active().undo()} />
             <IconButton icon={Redo2} label="Redo" shortcut={keysOf("redo")} disabled={active().state.redoable === 0} onClick={() => active().redo()} />
             <span class="cms-topbar-divider" aria-hidden="true" />
-            {/* Plugins extend pages. A fragment has no address, title or search listing for them to work on. */}
-            <For each={isFragment() ? [] : extensions().actions}>
-              {(action) => (
-                <Button variant="ghost" disabled={state.status !== "ready"} onClick={() => action.run(editorContext)}>
-                  {action.label}
-                </Button>
-              )}
-            </For>
             <Show when={!state.conflict && (state.save === "dirty" || state.save === "failed")}>
               <Button variant="ghost" onClick={() => void session.save()}>
                 Save draft
               </Button>
             </Show>
+            <Button variant="ghost" icon={Info} disabled={!state.doc} onClick={() => actions.leaveFor(aboutUrl(actions))}>
+              {isFragment() ? "About this fragment" : "About this page"}
+            </Button>
             <Show when={!isFragment()}>
               <Button variant="ghost" icon={ExternalLink} disabled={state.status !== "ready"} onClick={() => void viewDraft()}>
                 View draft
@@ -608,7 +604,12 @@ export function PageEditor(props: { id: string; within?: { page: string; instanc
               onClose={() => setNaming(false)}
               onCreate={createFragment}
             />
-            <Button variant="primary" disabled={state.status !== "ready"} onClick={() => actions.publish()}>
+            <Show when={canReview(state)}>
+              <Button variant="secondary" icon={FileDiff} disabled={state.status !== "ready"} onClick={() => seeChanges(true)}>
+                Review changes
+              </Button>
+            </Show>
+            <Button variant="primary" disabled={state.status !== "ready" || !hasChanges(state)} onClick={() => actions.publish()}>
               Publish
             </Button>
             <IconButton icon={PanelRight} label={layout.rightCollapsed ? "Show properties" : "Hide properties"} pressed={!layout.rightCollapsed} onClick={() => changeLayout({ rightCollapsed: !layout.rightCollapsed })} />

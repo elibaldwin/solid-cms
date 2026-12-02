@@ -2,6 +2,7 @@ import type { Db, Queryable } from "../db/types";
 import type { CmsConfig } from "../schema/config";
 import { META, MIGRATIONS, REFS, decodeRow, encodeValue, placeholder, quote, type Stage, type TableModel } from "../schema/names";
 import { extractRefs, type RefRow } from "../content/refs";
+import { clearUnchangedDrafts } from "../content/unchanged";
 import type { Renames } from "./plan";
 import { emptySnapshot, modelOfSnapshot, sameSnapshot, snapshotOf, type Snapshot } from "./snapshot";
 
@@ -191,6 +192,15 @@ export async function applyMigration(db: Db, migration: Migration, options: { re
       const config = options.config;
       if (!model || !config?.types.has(type)) continue;
       await rewriteRows(tx, { read: model, write: model, next: (row) => row.data, changed: () => false, refs: (data) => extractRefs(config as CmsConfig, type, data) });
+    }
+
+    // CHANGED-4: drafts that already equal their published version are cleared once, as the tables reach system 13.
+    const current = options.config;
+    if (current && before.system >= 1 && before.system < 13 && migration.snapshot.system >= 13) {
+      for (const type of Object.keys(migration.snapshot.types)) {
+        const model = modelOfSnapshot(migration.snapshot, type);
+        if (model && current.types.has(type)) await clearUnchangedDrafts(tx, current, type, model);
+      }
     }
 
     await writeMeta(tx, SNAPSHOT_KEY, migration.snapshot);

@@ -1,16 +1,17 @@
 import { FRAGMENT_TYPE, applyOp, initialValues, regionOfFragment, validateEntry, type Issue, type PropPath } from "@cms/core";
-import { Button, Callout, Dialog, EmptyState, Icon, Skeleton, useToast, type ToastInput } from "@cms/ui";
-import { History, SquarePen, Trash2 } from "@cms/ui/icons";
+import { Button, Callout, EmptyState, Skeleton, useToast, type ToastInput } from "@cms/ui";
+import { FileDiff, Trash2 } from "@cms/ui/icons";
 import { For, Loading, Show, createMemo, createSignal, createStore, deep, onSettled, snapshot } from "solid-js";
 import type { LoadedEntry, ScheduledChange, VersionSide } from "../api";
 import { DiffView } from "../diff/lazy";
 import { DiscardDialog, UnpublishDialog } from "./ConfirmDialog";
 import { DeletePageDialog } from "./PageDialogs";
 import { EntryStatus, saveLabel } from "./Status";
-import { createDraft, type DraftFields } from "./draft";
+import { canReview, createDraft, hasChanges, type DraftFields } from "./draft";
+import { HistoryTable } from "./HistoryTable";
 import { PageHeader } from "../shell/AppShell";
 import { useEnv } from "../shell/env";
-import { describeIssue, fieldLabel, typeLabel } from "../shell/labels";
+import { describeIssue, typeLabel } from "../shell/labels";
 import type { FieldContext } from "../fields/FieldInput";
 import { PropsPanel } from "../page-editor/PropsPanel";
 import { ScheduleDialog } from "./ScheduleDialog";
@@ -25,11 +26,7 @@ interface State extends DraftFields {
   versions: LoadedEntry["versions"];
   /** What is scheduled for it, soonest first (SCHED-2). */
   schedules: ScheduledChange[];
-  viewing: { version: number; data: Record<string, unknown> } | null;
 }
-
-/** What each kind of version is called in the history (UNDO-2, UNDO-3). */
-const versionKinds: Record<LoadedEntry["versions"][number]["kind"], string> = { published: "Published", discarded: "Discarded draft", replaced: "Replaced draft" };
 
 /** A form for one entry of a structured type, generated from the type's fields. With no id, it creates a new entry. */
 export function EntryForm(props: { type: string; id: string | null }) {
@@ -43,7 +40,6 @@ export function EntryForm(props: { type: string; id: string | null }) {
     versions: [],
     schedules: [],
     issues: [],
-    viewing: null,
     save: "clean",
     conflict: false,
     publishedAt: null,
@@ -67,7 +63,6 @@ export function EntryForm(props: { type: string; id: string | null }) {
       }),
   });
   const [scheduling, setScheduling] = createSignal(false);
-  const [history, setHistory] = createSignal(false);
   // What a draft changes, or what one version changed from the one before it (DIFF-1, DIFF-5, DIFF-7).
   const [diffing, setDiffing] = createSignal<{ from?: VersionSide; to?: VersionSide } | null>(null);
   const [deleting, setDeleting] = createSignal(false);
@@ -100,7 +95,6 @@ export function EntryForm(props: { type: string; id: string | null }) {
       draft.data = entry.data;
       draft.usage = entry.usage;
       draft.versions = entry.versions;
-      draft.viewing = null;
       draft.status = "ready";
     });
   }
@@ -190,7 +184,6 @@ export function EntryForm(props: { type: string; id: string | null }) {
       return result;
     });
     if (!ok) return;
-    setHistory(false);
     await load();
     const replaced = kept.replaced;
     toast?.show({
@@ -217,12 +210,6 @@ export function EntryForm(props: { type: string; id: string | null }) {
   const unpublish = async () => {
     setUnpublishing(false);
     await run(drafts.unpublish(), "Unpublished");
-  };
-  const view = async (version: number) => {
-    const data = await env.api.loadVersion(props.id!, version);
-    setState((draft) => {
-      draft.viewing = data ? { version, data } : null;
-    });
   };
   const said = (issue: Issue) => {
     const where = describeIssue(env.config, props.type, issue, () => "").where;
@@ -251,16 +238,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
           <span role="status" class="cms-form-status" data-state={state.conflict ? "conflict" : state.save}>
             {props.id ? saveLabel(state.save, state.conflict) : ""}
           </span>
-          <Show when={props.id && props.type === FRAGMENT_TYPE}>
-            <a class="cms-button" data-variant="secondary" {...env.router.link(`${env.basePath}/fragments/${encodeURIComponent(props.id ?? "")}`)}>
-              <Icon icon={SquarePen} />
-              Edit on the canvas
-            </a>
-          </Show>
           <Show when={props.id}>
-            <Button variant="ghost" icon={History} onClick={() => setHistory(true)}>
-              History
-            </Button>
             {/* A layout region's fragment is the layout's: it can be emptied, never deleted (LAYOUT-1). */}
             <Show when={!regionOfFragment(env.config, props.id ?? "")}>
               <Button variant="ghost" icon={Trash2} onClick={() => setDeleting(true)}>
@@ -287,7 +265,12 @@ export function EntryForm(props: { type: string; id: string | null }) {
               <p>Visitors will stop seeing it right away. It isn't deleted. It stays here as a draft, and its history is retained.</p>
             </UnpublishDialog>
             <DeletePageDialog page={deleting() ? { id: props.id!, title: entryTitle() } : null} noun={label().toLowerCase()} onClose={() => setDeleting(false)} onDeleted={() => env.router.navigate(listUrl(), { force: true })} />
-            <Button variant="primary" onClick={() => void run(drafts.publish(), "Published")}>
+            <Show when={canReview(state)}>
+              <Button variant="secondary" icon={FileDiff} onClick={() => void drafts.settle().then(() => setDiffing({}))}>
+                Review changes
+              </Button>
+            </Show>
+            <Button variant="primary" disabled={!hasChanges(state)} onClick={() => void run(drafts.publish(), "Published")}>
               Publish
             </Button>
           </Show>
@@ -334,59 +317,12 @@ export function EntryForm(props: { type: string; id: string | null }) {
               </Loading>
             )}
           </Show>
-          <Dialog
-            open={history()}
-            onClose={() => setHistory(false)}
-            title="Version history"
-            description="Each published version, plus any drafts that were discarded or replaced. The newest is at the bottom. Restoring a version makes it the current draft, so you can review it before publishing."
-            class="cms-drawer"
-          >
-            <ul class="cms-rows">
-              <For each={state.versions} fallback={<li class="cms-muted">Not published yet.</li>}>
-                {(version, index) => (
-                  <li>
-                    <Icon icon={History} class="cms-muted" />
-                    <span class="cms-rows-grow">
-                      Version {version.version}
-                      <span class="cms-muted">
-                        {" "}
-                        · {versionKinds[version.kind]} · {new Date(version.createdAt).toLocaleString()}
-                      </span>
-                    </span>
-                    <Button size="sm" variant="ghost" aria-label={`View version ${version.version}`} onClick={() => void view(version.version)}>
-                      View
-                    </Button>
-                    <Show when={index() > 0}>
-                      <Button size="sm" variant="ghost" aria-label={`See what changed in version ${version.version}`} onClick={() => setDiffing({ from: state.versions[index() - 1]!.version, to: version.version })}>
-                        Changes
-                      </Button>
-                    </Show>
-                    <Button
-                      size="sm"
-                      aria-label={`Restore version ${version.version}`}
-                      onClick={() => void restore(version.version)}
-                    >
-                      Restore
-                    </Button>
-                  </li>
-                )}
-              </For>
-            </ul>
-            <Show when={state.viewing}>
-              {(viewing) => (
-                <dl class="cms-version" aria-label={`Version ${viewing().version}`}>
-                  <For each={Object.entries(viewing().data)}>
-                    {([name, value]) => (
-                      <>
-                        <dt>{fieldLabel(name, fields()[name])}</dt>
-                        <dd>{typeof value === "object" ? JSON.stringify(value) : String(value)}</dd>
-                      </>
-                    )}
-                  </For>
-                </dl>
-              )}
-            </Show>
-          </Dialog>
+          <section class="cms-card" aria-labelledby="cms-history">
+            <h2 class="cms-h3" id="cms-history">
+              History
+            </h2>
+            <HistoryTable entry={state} onChanges={(from, to) => setDiffing({ from, to })} onRestore={(version) => void restore(version)} />
+          </section>
         </Show>
       </Show>
     </div>

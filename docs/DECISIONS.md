@@ -189,6 +189,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0181 — What a draft changes: a list worked out on the server, and two previews that only look](#0181--what-a-draft-changes-a-list-worked-out-on-the-server-and-two-previews-that-only-look) | active. 2026-11-27 |
 | [0182 — Small faults fixed where they start, and References and Referenced by](#0182--small-faults-fixed-where-they-start-and-references-and-referenced-by) | active. 2026-12-01 |
 | [0183 — The import checked against Builder, its differences fixed or accepted by name](#0183--the-import-checked-against-builder-its-differences-fixed-or-accepted-by-name) | active. 2026-12-02 |
+| [0184 — "Changed" settled when a draft is saved, and a page's second screen is About](#0184--changed-settled-when-a-draft-is-saved-and-a-pages-second-screen-is-about) | active. 2026-12-02 |
 
 <!-- /index -->
 
@@ -2477,3 +2478,17 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
   - An undeclared key is kept only where `import.config.ts`'s `keep` names it, as a field with no group; every other is dropped and counted. usafacts keeps none: the values its site reads are real fields in its hand-kept schema, and the live code settled each other key.
   - A component definition says whether it is offered (`offer`: false, or the page types and "fragment" it is offered in). `offered()` in core filters `addable()`, so Insert, its search and the palette agree, and a region's component is never offered. Existing blocks of a component not offered are drawn and edited as any other.
 - **Consequences:** a new Builder site gets the audit with its first load. A difference found later is either fixed or written down with its reason in the app's config. Builder's own components (Core:Button, the Form set, Slot, Video) are accepted as not offered, by pattern.
+
+## 0184 — "Changed" settled when a draft is saved, and a page's second screen is About
+
+**Status:** active. 2026-12-02.
+
+- **Context:** v10's M57 (CHANGED-1 to CHANGED-5, HIST-1, HIST-2, ABOUT-1 to ABOUT-5), from the owner's review: a page showed unpublished changes when its draft equalled what was published, history was a drawer that could be empty for a published page, the diff was reached through the badge, and a page's fields were edited on two screens.
+- **Decision:**
+  - Core's `sameAsPublished` and `clearUnchangedDrafts` (content/unchanged.ts) compare with `diffEntry`, the diff's own comparison. `writeDraft` runs it in the save's transaction: a draft equal to the published row is deleted with its draft references, and `save` answers whether a draft is kept (the host's `saveDraft` returns `draft`). A list reads the rows, as before, and compares nothing. Publishing with no draft does nothing and records no version.
+  - SYSTEM_VERSION 13 changes no table; the runner clears equal drafts once, in every type, when it moves a database from below 13 to 13 or later. Each app has its generated migration.
+  - The editor's `hasChanges` and `canReview` (content/draft.ts) decide Publish and Review changes for the page editor, a form, the region inspector, the page's menu and the palette.
+  - History is `HistoryTable`: stored versions newest first, the last published one marked current, and a row for the published version of an entry with none stored (an import's). Versions are stored from the first publish here, as before.
+  - A page type's or a fragment's entry address (/content/<type>/<id>) is `AboutPage`, which edits no field; a type with no canvas keeps `EntryForm`, with the history table under it. The page editor links to About from its top bar, menu and palette. About's back link goes to every page's list when that was the last list shown, else the type's, each as it was left.
+  - A plugin action names the page field it fills and says what it does: `{ id, label, field, description, value(context) }`, replacing `run`. The Page tab draws it under that field (`PropsPanel`'s `after`); the editor asks before replacing a value. The top bar and the palette draw none.
+- **Consequences:** "changed" means one thing in the badge, the lists' Status filter, Publish, Review changes and the diff. An imported entry's history has one row with nothing to compare or restore until its first publish here. A plugin action that isn't about a field has nowhere to go; none exists. The SEO plugin's action shape changed, and the guide (PLUGINS.md) with it.

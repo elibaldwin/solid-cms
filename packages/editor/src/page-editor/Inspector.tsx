@@ -10,7 +10,7 @@ import { componentLabel } from "../shell/labels";
 import { useEnv } from "../shell/env";
 import { AnchorField } from "./AnchorField";
 import { FragmentParams, InstancePanel } from "./FragmentPanel";
-import { PageRedirects } from "./PageRedirects";
+import { FieldAction } from "./FieldAction";
 import { PropsPanel } from "./PropsPanel";
 import type { Session } from "./session";
 import { StylePanel } from "./style/StylePanel";
@@ -120,13 +120,13 @@ export function Inspector(props: {
               fields={pageFields()}
               values={state.doc?.fields ?? {}}
               onChange={(path, value) => session.dispatch({ type: "setField", path, value })}
+              after={(name) => (
+                <For each={props.isFragment ? [] : extensionsOf(env.config).actions.filter((action) => action.field === name)}>{(action) => <FieldAction action={action} context={props.context} />}</For>
+              )}
             />
           </div>
           <Show when={props.isFragment}>
             <FragmentParams session={session} config={env.config} />
-          </Show>
-          <Show when={!props.isFragment && env.config.pages.has(state.doc?.type ?? "")}>
-            <PageRedirects page={props.id} label={String(state.doc?.fields.title ?? "") || "Untitled"} />
           </Show>
           <For each={props.isFragment ? [] : extensionsOf(env.config).panels}>
             {(panel) => (

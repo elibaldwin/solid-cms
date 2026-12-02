@@ -1,4 +1,4 @@
-import { ASSET_TYPE, regionOfFragment, type CmsConfig, type RegionDef } from "@cms/core";
+import { ASSET_TYPE, FRAGMENT_TYPE, regionOfFragment, type CmsConfig, type RegionDef } from "@cms/core";
 import { EmptyState, Skeleton, ToastProvider, applyTheme, type EditorTheme, type ThemePreference } from "@cms/ui";
 import { render } from "@solidjs/web";
 import { Loading, Match, Show, Switch, createEffect, createMemo, createSignal, lazy, onSettled, untrack } from "solid-js";
@@ -12,6 +12,7 @@ import { RedirectList } from "./content/RedirectList";
 import "@cms/ui/styles.css";
 import "./editor.css";
 import { EntryForm } from "./content/EntryForm";
+import { AboutPage } from "./content/AboutPage";
 import { EnvProvider, useEnv, type EditorEnv } from "./shell/env";
 import { regionUrl } from "./shell/regions";
 import { PageEditor } from "./page-editor/PageEditor";
@@ -148,7 +149,14 @@ export function Editor(props: EditorOptions & { api: EditorApi }) {
                       </Match>
                       <Match when={view("asset")}>{(asset) => <AssetDetail id={asset().id} />}</Match>
                       <Match when={view("list")}>{(list) => <EntryList type={list().type} />}</Match>
-                      <Match when={view("entry")}>{(entry) => <EntryForm type={entry().type} id={entry().id} />}</Match>
+                      <Match when={view("entry")}>
+                        {(entry) => (
+                          // ABOUT-1: a page or a fragment is edited on its canvas; its second screen is About.
+                          <Show when={entry().id && (props.config.pages.has(entry().type) || entry().type === FRAGMENT_TYPE) ? entry().id : null} fallback={<EntryForm type={entry().type} id={entry().id} />} keyed>
+                            {(id) => <AboutPage type={entry().type} id={id} />}
+                          </Show>
+                        )}
+                      </Match>
                     </Switch>
                   </AppShell>
                 }

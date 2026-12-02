@@ -425,19 +425,44 @@
 .cms-rows-grow {
   flex: 1;
 }
-.cms-version {
+.cms-region-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cms-space-2);
+}
+.cms-field-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cms-space-2);
+}
+.cms-field-action p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+/* ABOUT-2: what there is to know about a page, read, not edited */
+.cms-facts {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: var(--cms-space-1) var(--cms-space-4);
-  padding: var(--cms-space-3);
-  border-radius: var(--cms-radius-md);
-  background: var(--cms-surface-sunken);
+  align-items: center;
+  gap: var(--cms-space-2) var(--cms-space-6);
+  margin: 0;
 }
-.cms-version dt {
+.cms-facts dt {
   color: var(--cms-text-muted);
 }
-.cms-version dd {
+.cms-facts dd {
+  margin: 0;
   overflow-wrap: anywhere;
+}
+.cms-about-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cms-space-2);
+  margin-block-start: var(--cms-space-4);
+  padding-block-start: var(--cms-space-4);
+  border-block-start: var(--cms-hairline) solid var(--cms-border);
 }
 
 /* Field kinds that are groups of controls */

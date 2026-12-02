@@ -448,9 +448,6 @@ test.describe("the editor's screens", () => {
       await chooseTheme(page, theme);
       const frame = await openEditor(page, "page-about");
       await settled(page);
-      // The editor's own primary button takes the host's accent, with a readable color on it.
-      expect(await color('.cms-button[data-variant="primary"]', "background-color")).toBe(accent);
-      expect(await color('.cms-button[data-variant="primary"]', "color")).toBe(text);
       // A plugin's panel, built from @cms/ui, follows the same tokens.
       const preview = page.getByRole("region", { name: "Search preview" });
       await expect(preview).toBeVisible();
@@ -464,6 +461,12 @@ test.describe("the editor's screens", () => {
       await expect.poll(() => frame.locator("[data-cms-overlay] > div").first().evaluate((box) => getComputedStyle(box).outlineColor)).toBe(accent);
       // The site in the preview is not themed by the editor.
       expect(await frame.locator("body").evaluate((body) => getComputedStyle(body).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
+      // The editor's own primary button takes the host's accent, with a readable color on it. Publish is disabled
+      // with nothing to publish, so it's About's Edit page.
+      await page.getByRole("button", { name: "About this page" }).click();
+      await expect(page.getByRole("link", { name: "Edit page" })).toBeVisible();
+      expect(await color('.cms-button[data-variant="primary"]', "background-color")).toBe(accent);
+      expect(await color('.cms-button[data-variant="primary"]', "color")).toBe(text);
     }
 
     expect(pluginTitle[0]).not.toBe(pluginTitle[1]);

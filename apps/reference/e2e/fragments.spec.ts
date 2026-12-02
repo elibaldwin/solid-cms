@@ -237,15 +237,12 @@ test.describe("fragments in the editor", () => {
     await expect(page.getByRole("note").filter({ hasText: "Editing fragment, used on 1 page" }).getByRole("link", { name: "Fragment lab" })).toBeVisible();
     await page.getByRole("button", { name: "Publish", exact: true }).click();
     await expect(page.locator(".cms-publication")).toHaveText("Published");
-    await page.getByRole("button", { name: "More actions" }).click();
-    await page.getByRole("menuitem", { name: "Details and history" }).click();
+    await page.getByRole("button", { name: "About this fragment" }).click();
     await expect(page.getByRole("heading", { name: "Referenced by" })).toBeVisible();
     await expect(page.getByRole("region", { name: "Referenced by" })).toContainText("Fragment lab · Landing page › a block (draft)");
-    await page.getByRole("button", { name: "History" }).click();
-    await expect(page.getByRole("dialog", { name: "Version history" }).getByText(/Version 1/)).toBeVisible();
-    await page.keyboard.press("Escape");
+    await expect(page.getByRole("region", { name: "History" })).toContainText("Current version · version 1");
     // In use, so it can't be deleted from under the page.
-    await page.getByRole("button", { name: "Delete" }).click();
+    await page.getByRole("button", { name: "Delete fragment…" }).click();
     const deleting = page.getByRole("dialog", { name: /^Delete/ });
     await expect(deleting).toContainText("This fragment is in use");
     await expect(deleting.getByRole("button", { name: "Delete fragment" })).toBeDisabled();

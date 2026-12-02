@@ -37,7 +37,7 @@ test("UI-7: the command palette switches the preview, inserts a block, changes t
   await page.keyboard.press("Escape");
   await expect(palette).toBeHidden();
 
-  await run("about", /Go to.*About/);
+  await run("/about", /Go to.*About/);
   await expect(page).toHaveURL(/\/admin\/pages\/page-about(\?|$)/);
   await expect(outline(page).getByRole("treeitem").first()).toBeVisible();
   await expect(page.locator(".cms-save-state")).toHaveText("Saved");

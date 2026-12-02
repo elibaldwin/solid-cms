@@ -1,6 +1,8 @@
 import { validateBlocks, type Block, type RegionDef } from "@cms/core";
 import type { RichEditor } from "@cms/richtext";
 import { Button, Skeleton } from "@cms/ui";
+import { FileDiff } from "@cms/ui/icons";
+import { canReview, hasChanges } from "../content/draft";
 import { Loading, Show, createMemo, createSignal, deep, snapshot, type Accessor } from "solid-js";
 import { ScheduleDialog } from "../content/ScheduleDialog";
 import { EntryStatus, saveLabel } from "../content/Status";
@@ -53,9 +55,16 @@ export function RegionInspector(props: {
           </span>
         </div>
         <p class="cms-muted">Changes here appear on every page. They're published separately from the page, with the button below.</p>
-        <Button variant="primary" disabled={state().status !== "ready"} onClick={() => props.onPublish()}>
-          Publish {props.region.label.charAt(0).toLowerCase() + props.region.label.slice(1)}
-        </Button>
+        <div class="cms-region-actions">
+          <Show when={canReview(state())}>
+            <Button variant="secondary" icon={FileDiff} onClick={() => void props.session.save().then(() => setDiffing(true))}>
+              Review changes
+            </Button>
+          </Show>
+          <Button variant="primary" disabled={state().status !== "ready" || !hasChanges(state())} onClick={() => props.onPublish()}>
+            Publish {props.region.label.charAt(0).toLowerCase() + props.region.label.slice(1)}
+          </Button>
+        </div>
       </header>
       <Show when={diffing()}>
         <Loading>
