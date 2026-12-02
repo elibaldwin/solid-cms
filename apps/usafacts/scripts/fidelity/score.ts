@@ -34,6 +34,8 @@ export interface Tally {
    * differently (REL-1), counted apart from presence.
    */
   keptPresence?: number;
+  /** FID-11 and LOAD-5: live frames missing where this site holds the chart's box, counted apart from presence. */
+  keptHeld?: number;
 }
 
 /** FID-18: one difference inside a block, listed and not scored. */
@@ -97,6 +99,10 @@ export interface Rule {
    * inside stored rich text. It is still listed and scored; the table shows the score without it too.
    */
   keptColor?: { live: string; here: string; inRichText: true };
+  /** FID-11: a block's ground the owner's decision keeps: this live ground and corner against these here, on these components. */
+  keptGround?: { components: readonly string[]; live: { bg: string; radius: string }; here: { bg: string; radius: string } };
+  /** FID-11: a live frame missing where this site holds the chart's box (collected as held), the owner's decision keeps. */
+  keptHeld?: true;
   /**
    * Pairs the items of these components' lists by their place, for the first so many, and the runs inside an item by
    * their order (SEARCH-5): results whose entries differ by decision are compared as cards, though their words differ.
@@ -114,6 +120,8 @@ export const RULES: readonly Rule[] = [
   { name: "entries behind a flag", reason: "The live site shows one branch of a test; this one draws its control. The recordings hold PostHog back, so the live side shows neither branch.", hiddenInside: ["ABTestWrapper"], branches: ["PCMEntry"] },
   { name: "inert parts", reason: "QUIET-3: what this site says in place of a form that would send something.", hereOnlyText: /^(Sign-up is off in this demo\.|The contact form is off in this demo\. Nothing was sent\.)$/ },
   { name: "newer live content", reason: "FID-3: the MCP list of changes (a fragment, on /mcp and /claude-connector) has entries live that are newer than the export, so what only one side lists isn't scored on those pages; its type, color and boxes are. /mcp stays in the sample for ContentModal and DividerBlock.", components: ["Accordion List"], paths: ["/mcp", "/claude-connector"] },
+  { name: "LOAD-5's Datawrapper skeleton", reason: "Owner's decision (LOAD-5, v10.9): a Datawrapper chart's box shows the skeleton while its chart loads, as every chart's does (LOAD-1), where live's frame shows nothing yet.", keptGround: { components: ["Datawrapper"], live: { bg: "transparent", radius: "0px" }, here: { bg: "rgb(247, 247, 243)", radius: "12px" } } },
+  { name: "LOAD-5's held chart", reason: "Owner's decision (LOAD-5, v10.9): a chart that can't be drawn in the measurement, its host not recorded or not reached yet, keeps its box and its line (LOAD-1, LOAD-3) where live's frame drew.", keptHeld: true },
   { name: "OWN-4's retired grey", reason: "Owner's decision (v8 section 2, row 12): rich text stores the retired grey #54555b; the live site draws it, this build draws grey 700.", keptColor: { live: "rgb(84, 85, 91)", here: "rgb(78, 78, 78)", inRichText: true } },
 ];
 /** Components that draw nothing of their own. */
@@ -213,7 +221,7 @@ export function alignByPlace(live: readonly CollectedRun[], here: readonly Colle
  */
 function alignImages(live: readonly CollectedImage[], here: readonly CollectedImage[]): [number, number][] {
   // A picture is a picture however it is drawn (an image, an inline SVG, a canvas, a video); a frame is a frame.
-  const sort = (image: CollectedImage) => (image.kind === "iframe" ? "frame" : image.kind === "field" ? "field" : image.kind === "stand-in" ? "stand-in" : "picture");
+  const sort = (image: CollectedImage) => (image.kind === "iframe" ? "frame" : image.kind === "field" ? "field" : image.kind === "stand-in" ? "stand-in" : image.kind === "held" ? "held" : "picture");
   const close = (a: number, b: number) => Math.abs(a - b) <= Math.max(4, a * 0.25);
   const pairs = align(live, here, (a, b) => sort(a) === sort(b) && close(a.box[2], b.box[2]) && close(a.box[3], b.box[3]));
   const leftLive = live.map((image, at) => ({ image, at })).filter(({ at }) => !pairs.some(([i]) => i === at));
@@ -490,8 +498,11 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
         ["border", sameBorder(a.ground!.border, b.ground!.border), a.ground!.border, b.ground!.border],
         ["radius", a.ground!.radius === b.ground!.radius, a.ground!.radius, b.ground!.radius],
       ];
+      const groundKept = rules.find((rule) => rule.keptGround?.components.includes(component) && sameColor(a.ground!.bg, rule.keptGround.live.bg) && sameColor(b.ground!.bg, rule.keptGround.here.bg) && a.ground!.radius === rule.keptGround.live.radius && b.ground!.radius === rule.keptGround.here.radius);
       for (const [kind, ok, x, y] of grounds) {
-        if (!ok) result.mismatches.push({ component, kind, live: x, here: y });
+        const keptBy = !ok && kind !== "border" ? groundKept?.name : undefined;
+        if (!ok) result.mismatches.push({ component, kind, live: x, here: y, ...(keptBy ? { kept: keptBy } : {}) });
+        if (keptBy) t.kept = (t.kept ?? 0) + 1;
         t.color[0] += ok ? 1 : 0;
         t.color[1]++;
       }
@@ -510,7 +521,7 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
     const images = imagePairs.length;
     if (!quiet(component) && !a.flagged) {
       innerLooks(result, component, a, b, t);
-      const unpairedOf = (owner: Owner, runs: Set<number>, images: Set<number>) => [...owner.runs.filter((_, at) => !runs.has(at)).map((run) => run.box), ...owner.images.filter((_, at) => !images.has(at)).map((image) => image.box)];
+      const unpairedOf = (owner: Owner, runs: Set<number>, images: Set<number>) => [...owner.runs.filter((_, at) => !runs.has(at)).map((run) => run.box), ...owner.images.filter((image, at) => !images.has(at) && image.kind !== "held").map((image) => image.box)];
       const unpaired: [Box[], Box[]] = [unpairedOf(a, pairedLive, new Set(imagePairs.map(([i]) => i))), unpairedOf(b, pairedHere, new Set(imagePairs.map(([, j]) => j)))];
       innerGaps(result, component, [a.box, b.box], [...pairs.map(([i, j]) => [a.runs[i]!.box, b.runs[j]!.box, a.runs[i]!.text] as const), ...imagePairs.map(([i, j]) => [a.images[i]!.box, b.images[j]!.box, `(${a.images[i]!.kind})`] as const)], unpaired, t);
     }
@@ -547,6 +558,13 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
     if (Math.min(Math.max(0, a.images.length - images), standIns) > 0) result.mismatches.push({ component, kind: "missing", live: `${Math.min(Math.max(0, a.images.length - images), standIns)} images`, here: "the mark in their place" });
     t.presence[0] += pairs.length + images;
     t.presence[1] += quiet(component) ? pairs.length + images + drawnAsMark : counted(a);
+    const heldBy = quiet(component) ? undefined : rules.find((rule) => rule.keptHeld);
+    const pairedLiveImages = new Set(imagePairs.map(([i]) => i));
+    const held = heldBy ? Math.min(b.images.filter((image) => image.kind === "held").length, a.images.filter((image, at) => image.kind === "iframe" && !pairedLiveImages.has(at)).length) : 0;
+    if (held > 0) {
+      t.keptHeld = (t.keptHeld ?? 0) + held;
+      result.mismatches.push({ component, kind: "missing", live: `${held} frames`, here: "the chart's box, held", kept: heldBy!.name });
+    }
     if (drawnAsMark > 0) {
       const pairedItems = new Set(b.runs.filter((run, index) => pairedHere.has(index) && run.item !== undefined).map((run) => run.item));
       const unlisted = b.images.filter((image) => image.kind === "stand-in" && image.item !== undefined && !pairedItems.has(image.item)).length;
@@ -554,7 +572,7 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
     }
     a.runs.forEach((run, index) => pairedLive.has(index) || leftLive.push({ run, owner: a }));
     b.runs.forEach((run, index) => pairedHere.has(index) || leftHere.push({ run, owner: b }));
-    t.extra += Math.max(0, b.images.length - standIns - images);
+    t.extra += Math.max(0, b.images.length - standIns - b.images.filter((image) => image.kind === "held").length - images);
     if (a.box && b.box && (!result.showcases[component] || pairs.length > result.showcases[component]!.pairs)) result.showcases[component] = { component, live: a.box, here: b.box, pairs: pairs.length };
   }
   // Live text that sits under no block or part (drawn by the live page around its content) can pair across the page too.
@@ -566,7 +584,7 @@ export function scorePage(live: Collected, here: Collected, types: ReadonlyMap<s
     // A test's branch has its row, with nothing compared, so the report says why.
     if (b.flagged && branchNames.has(b.component)) tally(b.component).instances++;
     if (liveOwners.has(key) || b.flagged || quiet(b.component)) continue;
-    tally(b.component).extra += b.images.filter((image) => image.kind !== "stand-in").length;
+    tally(b.component).extra += b.images.filter((image) => image.kind !== "stand-in" && image.kind !== "held").length;
     for (const run of b.runs) leftHere.push({ run, owner: b });
   }
   // What didn't pair inside its block pairs across the page where its text is on each side once: a block drawn under
@@ -705,6 +723,7 @@ export function addTally(into: Tally, from: Tally) {
   into.instances += from.instances;
   into.kept = (into.kept ?? 0) + (from.kept ?? 0);
   into.keptPresence = (into.keptPresence ?? 0) + (from.keptPresence ?? 0);
+  into.keptHeld = (into.keptHeld ?? 0) + (from.keptHeld ?? 0);
 }
 
 export const emptyTally = empty;

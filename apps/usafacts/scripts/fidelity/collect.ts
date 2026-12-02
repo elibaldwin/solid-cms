@@ -61,7 +61,7 @@ export interface CollectedLook {
 }
 
 export interface CollectedImage {
-  /** img, svg, iframe, video, canvas, field (an input, a select or a text area), or stand-in (the mark drawn for a missing image). */
+  /** img, svg, iframe, video, canvas, field (an input, a select or a text area), stand-in (the mark drawn for a missing image), or held (a chart's box held). */
   kind: string;
   box: Box;
   block: number | null;
@@ -109,6 +109,8 @@ export interface CollectOptions {
   items?: string;
   /** What this site draws where a card's image is missing (its mark): collected as a stand-in, which a picture never pairs with. */
   standIns?: string;
+  /** A chart's box this site holds while its chart loads or once it couldn't be drawn (LOAD-1, LOAD-3): collected as held. */
+  heldCharts?: string;
 }
 
 /**
@@ -515,6 +517,12 @@ export function collect(options: CollectOptions): Collected {
     const rect = element.getBoundingClientRect();
     if (rect.width < 1 || rect.height < 1) continue;
     images.push({ kind: "stand-in", box: boxOf(rect), block: blockAt(element), part: partAt(element), ...visibleOf(element, rect), ...(itemOf(element) !== undefined ? { item: itemOf(element)! } : {}) });
+  }
+  for (const element of options.heldCharts ? document.querySelectorAll(options.heldCharts) : []) {
+    if (!shown(element) || isIgnored(element)) continue;
+    const rect = element.getBoundingClientRect();
+    if (rect.width < 1 || rect.height < 1) continue;
+    images.push({ kind: "held", box: boxOf(rect), block: blockAt(element), part: partAt(element), ...visibleOf(element, rect) });
   }
   // Form fields: each one's box and ground, and its placeholder or value as a run of text in the field's own style.
   for (const element of document.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("input, select, textarea")) {

@@ -198,6 +198,34 @@ test("FID-11: a difference the owner's decision keeps is counted apart, only whe
   expect(row.meets[1280]).toBe(false);
 });
 
+test("FID-11 and LOAD-5: Datawrapper's skeleton where live's frame is empty, and a held chart's box where live's frame drew, are kept, on Datawrapper's ground only", async () => {
+  const held: CollectOptions = { ...HERE, heldCharts: '.uf-chart-box:not([data-state="drawn"])' };
+  const charts = (side: "live" | "here") => {
+    const box = (id: string, name: string) =>
+      side === "live"
+        ? `<section builder-id="${id}" style="height: 400px"><iframe title="Chart" style="border: 0; width: 600px; height: 400px"></iframe></section>`
+        : `<section data-fid-id="${id}" data-fid-c="${name}" class="uf-chart-box" data-state="loading" style="height: 400px; background: rgb(247, 247, 243); border-radius: 12px"></section>`;
+    return `<!doctype html><html><body style="margin: 0">${box("builder-d1", "Datawrapper")}${box("builder-c1", "Chart")}</body></html>`;
+  };
+  const live = await collected(charts("live"), LIVE);
+  const here = await collected(charts("here"), held);
+  expect(here.images.map((image) => image.kind)).toEqual(["held", "held"]);
+  const score = scorePage(live, here, new Map([["builder-d1", "Datawrapper"], ["builder-c1", "Chart"]]));
+  expect(score.mismatches.map(({ component, kind, kept }) => ({ component, kind, kept }))).toEqual([
+    { component: "Datawrapper", kind: "background", kept: "LOAD-5's Datawrapper skeleton" },
+    { component: "Datawrapper", kind: "radius", kept: "LOAD-5's Datawrapper skeleton" },
+    { component: "Datawrapper", kind: "missing", kept: "LOAD-5's held chart" },
+    { component: "Chart", kind: "background", kept: undefined },
+    { component: "Chart", kind: "radius", kept: undefined },
+    { component: "Chart", kind: "missing", kept: "LOAD-5's held chart" },
+  ]);
+  expect(score.components["Datawrapper"]!.extra).toBe(0);
+  const datawrapper = rowScores(new Map([[1280, score.components["Datawrapper"]!]])).widths[1280]!;
+  expect([datawrapper.color, datawrapper.colorWithout, datawrapper.presence, datawrapper.presenceWithout]).toEqual([33.3, 100, 0, 100]);
+  const chart = rowScores(new Map([[1280, score.components["Chart"]!]])).widths[1280]!;
+  expect([chart.color, chart.colorWithout, chart.presenceWithout]).toEqual([33.3, undefined, 100]);
+});
+
 test("FID-2: a link's underline counts for the text drawn inside it, whatever element holds the text", async () => {
   const para = (inner: string) => `<!doctype html><html><body><section builder-id="builder-l1" data-fid-id="builder-l1" data-fid-c="Text"><p style="font: 16px/24px sans-serif">Requests, which the ${inner} reviews.</p></section></body></html>`;
   const live = await collected(para('<a href="/omb" style="color: rgb(84, 85, 91)">Office of Management and Budget</a>'), LIVE);

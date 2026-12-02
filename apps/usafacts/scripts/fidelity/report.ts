@@ -189,8 +189,15 @@ function keptPictures(results: readonly PageResult[]): string {
   return [...counts].map(([where, count]) => `${where}: ${count}`).join(", ");
 }
 
+const keptWhat = (rule: Rule) =>
+  rule.keptColor
+    ? `live ${rule.keptColor.live} against ${rule.keptColor.here} here, in text inside stored rich text.`
+    : rule.keptGround
+      ? `live's ground ${rule.keptGround.live.bg} with ${rule.keptGround.live.radius} corners against ${rule.keptGround.here.bg} with ${rule.keptGround.here.radius} here, on ${rule.keptGround.components.join(", ")}.`
+      : "live's frame where this site holds the chart's box, kept apart from presence.";
+
 function keptSection(results: readonly PageResult[], rules: readonly Rule[]): string[] {
-  const kept = rules.filter((rule) => rule.keptColor);
+  const kept = rules.filter((rule) => rule.keptColor || rule.keptGround || rule.keptHeld);
   const counts = new Map<string, Map<string, number>>();
   for (const result of results)
     for (const mismatch of result.score.mismatches) {
@@ -206,7 +213,7 @@ function keptSection(results: readonly PageResult[], rules: readonly Rule[]): st
     "A difference an owner's decision keeps is still listed and scored. The table shows color or presence with it, and in brackets without it; FID-10 is judged without it. Each covers exactly what it names, and nothing else.",
     "",
     `- The related lists' cards: REL-1 chooses the related pages here, so a card here for a page live doesn't list draws the mark where live's card for another page has its picture. In the related-lists parts only, those pictures are kept apart from presence; a missing picture on a card both list stays counted. Pictures kept: ${keptPictures(results) || "none"}.`,
-    ...kept.map((rule) => `- ${rule.name}: live ${rule.keptColor!.live} against ${rule.keptColor!.here} here, in text inside stored rich text. ${rule.reason} Runs kept: ${[...(counts.get(rule.name) ?? new Map()).entries()].map(([where, count]) => `${where}: ${count}`).join(", ") || "none"}.`),
+    ...kept.map((rule) => `- ${rule.name}: ${keptWhat(rule)} ${rule.reason} Kept: ${[...(counts.get(rule.name) ?? new Map()).entries()].map(([where, count]) => `${where}: ${count}`).join(", ") || "none"}.`),
     "",
     "## Blocks measured by an inner box",
     "",
@@ -334,7 +341,7 @@ export function rowScores(byWidth: ReadonlyMap<number, Tally>) {
     // FID-11: color without the differences an owner's decision keeps; the standard is judged on it.
     const kept = tally.kept ?? 0;
     const colorWithout = kept > 0 ? of([tally.color[0] + kept, tally.color[1]]) : null;
-    const keptPresence = tally.keptPresence ?? 0;
+    const keptPresence = (tally.keptPresence ?? 0) + (tally.keptHeld ?? 0);
     const presenceWithout = keptPresence > 0 ? of([tally.presence[0] + keptPresence, tally.presence[1]]) : null;
     const judged = { ...scores, color: colorWithout ?? scores.color, presence: presenceWithout ?? scores.presence };
     widths[width] = { ...scores, ...(colorWithout !== null ? { colorWithout } : {}), ...(presenceWithout !== null ? { presenceWithout } : {}), extra: tally.extra, runs: tally.presence[1], counts: { type: tally.type, color: tally.color, layout: tally.layout, presence: tally.presence, interaction: tally.interaction ?? [0, 0], kept } };
