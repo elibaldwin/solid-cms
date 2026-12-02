@@ -33,7 +33,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Next step
 
-**v10 at its end (2026-12-02), for the owner's reading.** Every v10 milestone, M55 to M62, is built. M55 to M61 passed `verify` (M61's at 7c499bd, 24 of 24 jobs, 306 s); M62's `verify` is the spec's owner's to run. Everything below is in the admin on :4600 (usafacts), once it is restarted on M62's last commit; no migration since M58's.
+**v10 at its end (2026-12-02), for the owner's reading.** Every v10 milestone, M55 to M62, is built. M55 to M61 passed `verify` (M61's at 7c499bd, 24 of 24 jobs, 306 s); M62 passed it too, at 3dca49e (24 of 24 jobs, 306 s), and the spec's owner looked at each of its items in the admin on the real content. Everything below is in the admin on :4600 (usafacts), once it is restarted on M62's last commit; no migration since M58's.
 
 - **What each milestone built, and where to see it:**
   - **M55, small faults and words.** Thumbnails at the widths the server makes; trees that keep what was opened; every sortable heading marked; "Last changed" on every list; conditions that read as sentences ("Page type is Basic page"); "References" and "Referenced by" everywhere; "New folder" beside the trail; the list's name column never squeezed away (SMALL-13). *See it:* Assets, open a folder that holds only folders (no "0 of 0"); then All pages, narrow the window to 1024.
