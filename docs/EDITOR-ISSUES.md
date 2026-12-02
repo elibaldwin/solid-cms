@@ -669,3 +669,11 @@ The owner (2026-12-02), on "Opens in a sheet from the right. Its blocks are here
 
 Nothing blocks it; three things are missing. A component can ask only whether it is being edited, not whether it or a block inside it is selected. The sheet is a modal dialog, which makes the rest of the canvas inert and sits above the editor's outlines. And a click on its button in the canvas selects the block, as any click does. Queued for M66 (SHEET), drafted in `docs/PLAN-v10.md` section 8.5. The A/B message stays as it is: "The A/B message makes sense to me, we can leave that as-is for now."
 
+## 60. Drafts in the migration
+
+The owner (2026-12-02), after issue 57: "i'd be curious to know how many unpublished draft items there are in the export. It may be that there's a bunch of old stuff worth discarding but in general for the fidelity of the migration I'd potentially be interested in including drafts (and importing them as drafts in the new cms so they show up that way and could still be published)".
+
+Counted the same day: the export of 2026-11-19 holds no draft at all. Every one of its 55,970 entries, in all 34 models, is `published`; its README says so ("Published content only: the Content API returns published entries, so drafts, unpublished changes, archived entries and entry history are not included"). So how many drafts Builder holds can't be told from it. What it does show: entries that are published and flagged as changed since (`stageModifiedSincePublish` or `meta.hasAutosaves`): 328 answers, 96 articles, 60 templates, 36 explainers, 17 basic pages, 9 questions, 3 symbols.
+
+Needs an export that includes drafts and unpublished changes; then the import brings a draft as a draft, and a published entry's newer changes as its draft. With the owner: how the export is made again. It would also bring issue 57's symbol.
+
