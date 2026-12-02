@@ -134,7 +134,7 @@ test.describe("signed in", () => {
         await page.getByRole("button", { name: "Actions for Shop" }).click();
         await shot(page, "Lists and forms", "Page actions", { theme: key });
         await page.getByRole("menuitem", { name: "Delete…" }).click();
-        await expect(page.getByRole("dialog").getByRole("list", { name: "Where used" })).toBeVisible();
+        await expect(page.getByRole("dialog").getByRole("list", { name: "Referenced by" })).toBeVisible();
         await shot(page, "Lists and forms", "Deleting a page that is linked to", { theme: key });
         await page.keyboard.press("Escape");
       }

@@ -13,3 +13,8 @@ test("GROUP-3: usafacts' types are grouped by what refers to what", () => {
     Site: ["category", "newsletter-configuration", "search-examples", "theme-color"],
   });
 });
+
+test("SMALL-12: the explainer page type is called Explainer page, and keeps Builder's name", () => {
+  expect(config.pages.get("explanser-page")?.label).toBe("Explainer page");
+  expect(config.types.get("explanser-page")?.label).toBe("Explainer page");
+});

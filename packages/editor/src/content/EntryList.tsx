@@ -1,6 +1,6 @@
-import { FRAGMENT_TYPE, PAGE_TYPE_COLUMN, STATUS_COLUMN, isFilterGroup, listColumns, type Filter, type FilterCondition } from "@cms/core";
+import { FRAGMENT_TYPE, PAGE_TYPE_COLUMN, PUBLISHED_COLUMN, STATUS_COLUMN, UPDATED_COLUMN, canSort, isFilterGroup, listColumns, type Filter, type FilterCondition } from "@cms/core";
 import { Button, Callout, Checkbox, EmptyState, Icon, IconButton, Input, Menu, Select, Skeleton, fullText, tooltip, useToast, type MenuItem } from "@cms/ui";
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Columns3, Copy, Ellipsis, FileText, Inbox, Plus, Search, Trash2, X } from "@cms/ui/icons";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Columns3, Copy, Ellipsis, FileText, Inbox, Plus, Search, Trash2, X } from "@cms/ui/icons";
 import { For, Loading, Show, createEffect, createMemo, createSignal, onCleanup } from "solid-js";
 import type { ListRow } from "../api";
 import { PageHeader } from "../shell/AppShell";
@@ -20,6 +20,16 @@ export const PAGE_LIST_SIZE = 100;
 const ENTRY_LIST_SIZE = 10;
 
 const cell = (value: unknown) => (value === true ? "Yes" : value === false ? "No" : String(value ?? ""));
+/** The times every entry has, offered as columns after its fields (SMALL-7). */
+const TIMES = [UPDATED_COLUMN, PUBLISHED_COLUMN];
+const HIDDEN_UPDATED = `-${UPDATED_COLUMN}`;
+const year = new Date().getFullYear();
+const shortTime = (iso: string | undefined) => {
+  if (!iso) return "";
+  const date = new Date(iso);
+  return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", ...(date.getFullYear() === year ? {} : { year: "numeric" }), hour: "numeric", minute: "2-digit" }).format(date);
+};
+const rowValue = (row: ListRow, name: string) => (name === UPDATED_COLUMN ? shortTime(row.updatedAt) : name === PUBLISHED_COLUMN ? shortTime(row.publishedAt) : cell(row.values[name]));
 
 /** An address, a path or a web address, whose end is the part that tells one from another. */
 const ADDRESS = /^(\/|https?:\/\/)\S+$/;
@@ -99,7 +109,8 @@ export function EntryList(props: { type?: string }) {
       .filter(([name, field]) => CELL_KINDS.includes(field.kind) && types().every((type) => env.config.types.get(type)?.fields[name]?.kind === field.kind))
       .map(([name]) => name),
   );
-  const sortable = (field: string) => listable().includes(field) || columns().some((column) => column.name === field && column.store === "entry");
+  const offered = () => [...listable(), ...TIMES];
+  const sortable = (field: string) => listable().includes(field) || columns().some((column) => column.name === field && column.store === "entry" && canSort(column));
 
   // The view is the address's (URL-1): Back and Forward move between views, and a copied address opens the same one.
   const read = createMemo(() => readView(env.router.search(), columns(), sortable));
@@ -126,23 +137,29 @@ export function EntryList(props: { type?: string }) {
   // The columns each person chose for each list, kept with their preferences; the first five until they choose. A saved
   // search that names its columns shows those while it is in the address.
   const columnsKey = () => `list.columns.${props.type ?? "$pages"}`;
+  // The first column is the entry's name, so it is always a field.
+  const withField = (names: string[]) => (names.some((name) => listable().includes(name)) ? names : []);
   const shown = () => {
-    const named = view().columns?.filter((name) => listable().includes(name));
-    if (named?.length) return named;
+    const named = withField(view().columns?.filter((name) => offered().includes(name)) ?? []);
+    if (named.length) return named;
     const chosen = env.preference(columnsKey());
-    const kept = Array.isArray(chosen) ? listable().filter((name) => chosen.includes(name)) : [];
+    // A choice made before Last changed was offered shows it too; one that took it away says so.
+    const stored = Array.isArray(chosen) ? (chosen as string[]) : [];
+    const wanted = stored.includes(UPDATED_COLUMN) || stored.includes(HIDDEN_UPDATED) ? stored : [...stored, UPDATED_COLUMN];
+    const kept = withField(offered().filter((name) => wanted.includes(name)));
     if (kept.length > 0) return kept;
-    return pages() ? listable().filter((name) => name === "title" || name === "path") : listable().slice(0, 5);
+    return [...(pages() ? listable().filter((name) => name === "title" || name === "path") : listable().slice(0, 5)), UPDATED_COLUMN];
   };
   const toggleColumn = (name: string) => {
     const now = shown();
-    const next = now.includes(name) ? now.filter((each) => each !== name) : listable().filter((each) => each === name || now.includes(each));
-    if (next.length === 0) return;
-    env.setPreference(columnsKey(), next);
+    const next = now.includes(name) ? now.filter((each) => each !== name) : offered().filter((each) => each === name || now.includes(each));
+    if (withField(next).length === 0) return;
+    env.setPreference(columnsKey(), next.includes(UPDATED_COLUMN) ? next : [...next, HIDDEN_UPDATED]);
     if (latest().columns) show({ ...latest(), columns: undefined });
   };
-  const header = (name: string) => (pages() && name === "path" ? "Address" : fieldLabel(name, fields()[name]!));
-  const columnMenu = (): MenuItem[] => listable().map((name) => ({ label: header(name), checked: shown().includes(name), onSelect: () => toggleColumn(name) }));
+  const header = (name: string) =>
+    name === UPDATED_COLUMN ? "Last changed" : name === PUBLISHED_COLUMN ? "Published on" : pages() && name === "path" ? "Address" : fieldLabel(name, fields()[name]!);
+  const columnMenu = (): MenuItem[] => offered().map((name) => ({ label: header(name), checked: shown().includes(name), onSelect: () => toggleColumn(name) }));
   const typeColumn = () => pages() && types().length > 1;
 
 
@@ -325,14 +342,13 @@ export function EntryList(props: { type?: string }) {
     },
   );
 
+  // Every header that sorts says so: a quiet mark at rest, its direction once sorted (SMALL-6).
   const sortHeader = (field: string, text: string) => (
-    <button type="button" class="cms-table-sort" onClick={() => sortBy(field)}>
+    <button type="button" class="cms-table-sort" data-sorted={view().sort?.field === field ? "" : undefined} onClick={() => sortBy(field)}>
       <span class="cms-truncate" ref={fullText()}>
         {text}
       </span>
-      <Show when={view().sort?.field === field}>
-        <Icon icon={view().sort?.direction === "asc" ? ArrowUp : ArrowDown} size="sm" />
-      </Show>
+      <Icon class="cms-table-sort-mark" icon={view().sort?.field !== field ? ArrowUpDown : view().sort?.direction === "asc" ? ArrowUp : ArrowDown} size="sm" />
     </button>
   );
   const ariaSort = (field: string) => (view().sort?.field === field ? (view().sort?.direction === "asc" ? "ascending" : "descending") : "none");
@@ -441,7 +457,7 @@ export function EntryList(props: { type?: string }) {
                       scope="col"
                       data-fill={index() === 0 ? "" : undefined}
                       data-fit={index() === 0 ? undefined : ""}
-                      data-capped={index() === 0 ? undefined : ""}
+                      data-capped={index() === 0 || TIMES.includes(name) ? undefined : ""}
                       data-hold={index() === 0 ? undefined : name}
                       style={{ "min-inline-size": index() === 0 ? undefined : heldWidth(name) }}
                       aria-sort={ariaSort(name)}
@@ -455,8 +471,8 @@ export function EntryList(props: { type?: string }) {
                     {sortHeader(PAGE_TYPE_COLUMN, "Type")}
                   </th>
                 </Show>
-                <th scope="col" data-fit="" data-hold={STATUS_COLUMN} style={{ "min-inline-size": heldWidth(STATUS_COLUMN) }}>
-                  Status
+                <th scope="col" data-fit="" data-hold={STATUS_COLUMN} style={{ "min-inline-size": heldWidth(STATUS_COLUMN) }} aria-sort={ariaSort(STATUS_COLUMN)}>
+                  {sortHeader(STATUS_COLUMN, "Status")}
                 </th>
                 <Show when={pages()}>
                   <th scope="col" class="cms-table-actions" data-fit="">
@@ -472,7 +488,7 @@ export function EntryList(props: { type?: string }) {
                     <td class="cms-table-select" data-fit="" />
                     <For each={shown()}>
                       {(name, index) => (
-                        <td data-fill={index() === 0 ? "" : undefined} data-fit={index() === 0 ? undefined : ""} data-capped={index() === 0 ? undefined : ""}>
+                        <td data-fill={index() === 0 ? "" : undefined} data-fit={index() === 0 ? undefined : ""} data-capped={index() === 0 || TIMES.includes(name) ? undefined : ""}>
                           <Show when={index() === 0} fallback={<CellText>{cell(row.entry?.data[name])}</CellText>}>
                             {/* Its own address leads to it in place, inside a page. */}
                             <a class="cms-table-primary cms-truncate" ref={fullText()} {...env.router.link(`${env.basePath}/fragments/${encodeURIComponent(row.region.fragment)}`)}>
@@ -529,8 +545,8 @@ export function EntryList(props: { type?: string }) {
                     </td>
                     <For each={shown()}>
                       {(name, index) => (
-                        <td data-fill={index() === 0 ? "" : undefined} data-fit={index() === 0 ? undefined : ""} data-capped={index() === 0 ? undefined : ""} class={pages() && name === "path" ? "cms-mono cms-muted" : undefined}>
-                          <Show when={index() === 0} fallback={<CellText>{cell(row.values[name])}</CellText>}>
+                        <td data-fill={index() === 0 ? "" : undefined} data-fit={index() === 0 ? undefined : ""} data-capped={index() === 0 || TIMES.includes(name) ? undefined : ""} class={pages() && name === "path" ? "cms-mono cms-muted" : undefined}>
+                          <Show when={index() === 0} fallback={<CellText>{rowValue(row, name)}</CellText>}>
                             {/* A page under another page is set in from it, so the list reads as the site's tree. */}
                             <a class="cms-table-primary cms-page-title cms-truncate" ref={fullText()} style={{ "--cms-depth": String(row.depth ?? 0) }} {...env.router.link(rowUrl(row))}>
                               {String(row.values[name] ?? "") || "Untitled"}

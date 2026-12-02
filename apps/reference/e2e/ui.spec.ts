@@ -235,7 +235,7 @@ test.describe("REVIEW-3 and REVIEW-4: @cms/ui components, in the gallery", () =>
     await page.getByRole("button", { name: "Open dialog" }).click();
     const dialog = page.getByRole("dialog", { name: "Delete this page?" });
     await expect(dialog).toBeVisible();
-    await expect(dialog).toHaveAccessibleDescription(/used by 3 other entries/);
+    await expect(dialog).toHaveAccessibleDescription(/referenced by 3 other entries/);
     // Focus stays inside: tabbing from the last control comes back around.
     for (let presses = 0; presses < 6; presses++) await page.keyboard.press("Tab");
     expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);

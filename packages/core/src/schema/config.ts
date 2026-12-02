@@ -63,7 +63,12 @@ export function page<const Name extends string, Fields extends FieldMap = {}>(
   },
 ): PageTypeDef<Name, Fields> {
   const allow = def.allow.map((entry) => (typeof entry === "string" ? entry : entry.name));
-  const fields = { ...(def.fields ?? ({} as Fields)), path: f.text({ required: true }), blocks: f.blocks({ allow }) };
+  // A page's address comes right after its title, in the title's group (SMALL-10).
+  const declared = Object.entries(def.fields ?? {}).filter(([name]) => name !== "path" && name !== "blocks");
+  const title = declared.findIndex(([name]) => name === "title");
+  const group = title < 0 ? undefined : (declared[title]![1] as AnyField).options.group;
+  const path = f.text({ required: true, ...(group ? { group } : {}) });
+  const fields = Object.fromEntries([...declared.slice(0, title + 1), ["path", path], ...declared.slice(title + 1), ["blocks", f.blocks({ allow })]]);
   return {
     name,
     route: def.route,

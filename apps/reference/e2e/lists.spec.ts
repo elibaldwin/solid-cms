@@ -8,19 +8,19 @@ test.describe.configure({ mode: "serial" });
 test("UI-8: a list's columns are chosen and kept, a search is saved, and entries are published and unpublished together", async ({ page }) => {
   await page.goto("/admin/content/product");
   const headers = page.locator("thead th");
-  await expect(headers).toHaveText(["", "name", "slug", "price", "description", "Status"].map((text) => new RegExp(`^${text}`, "i")));
+  await expect(headers).toHaveText(["", "name", "slug", "price", "description", "Last changed", "Status"].map((text) => new RegExp(`^${text}`, "i")));
   // Columns: description off, back after a reload because it is the user's own choice.
   await page.getByRole("button", { name: "Columns" }).click();
   // The choice is kept on the server: the reload waits for it to be written.
   const stored = page.waitForResponse((response) => response.url().includes("/admin/api/") && (response.request().postData() ?? "").includes("list.columns.product"));
   await page.getByRole("menuitemcheckbox", { name: "Description" }).click();
-  await expect(headers).toHaveText([/^$/, /^name/i, /^slug/i, /^price/i, /^Status/]);
+  await expect(headers).toHaveText([/^$/, /^name/i, /^slug/i, /^price/i, /^Last changed/, /^Status/]);
   expect((await stored).ok()).toBe(true);
   await page.reload();
-  await expect(headers).toHaveText([/^$/, /^name/i, /^slug/i, /^price/i, /^Status/]);
+  await expect(headers).toHaveText([/^$/, /^name/i, /^slug/i, /^price/i, /^Last changed/, /^Status/]);
   await page.getByRole("button", { name: "Columns" }).click();
   await page.getByRole("menuitemcheckbox", { name: "Description" }).click();
-  await expect(headers).toHaveCount(6);
+  await expect(headers).toHaveCount(7);
 
   // A saved search comes back with a click.
   const search = page.getByRole("searchbox", { name: "Search product" });
@@ -91,4 +91,68 @@ test("UI-8: a form groups its fields, shows one only when it applies, and keeps 
   // At the bottom of a long form, the actions are still on screen.
   await page.getByRole("group", { name: "Related" }).scrollIntoViewIfNeeded();
   await expect(page.getByRole("button", { name: "Create" })).toBeInViewport();
+});
+
+test("SMALL-5: Redirects and Scheduled are as wide as the other lists", async ({ page }) => {
+  await page.setViewportSize({ width: 1900, height: 900 });
+  const width = async (path: string) => {
+    await page.goto(path);
+    await expect(page.locator(".cms-page-header")).toBeVisible();
+    return page.locator(".cms-page").first().evaluate((element) => Math.round(element.getBoundingClientRect().width));
+  };
+  const list = await width("/admin");
+  expect(await width("/admin/redirects")).toBe(list);
+  expect(await width("/admin/scheduled")).toBe(list);
+});
+
+test("SMALL-6 and SMALL-4: every header that sorts shows it at rest and its direction once sorted, Status sorts, and a sort the list can't do is left out and said", async ({ page }) => {
+  await page.goto("/admin/content/product");
+  const sorts = page.locator("thead .cms-table-sort");
+  await expect(sorts).toHaveText([/^name/i, /^slug/i, /^price/i, /^description/i, /^Last changed/, /^Status/]);
+  for (const button of await sorts.all()) await expect(button.locator("svg")).toHaveCount(1);
+  const status = page.locator("thead th").filter({ hasText: "Status" });
+  await expect(status).toHaveAttribute("aria-sort", "none");
+  const rest = await status.locator("svg").innerHTML();
+  await status.getByRole("button").click();
+  await expect(page).toHaveURL(/sort=%24status|sort=\$status/);
+  await expect(status).toHaveAttribute("aria-sort", "ascending");
+  await expect(status.getByRole("button")).toHaveAttribute("data-sorted", "");
+  expect(await status.locator("svg").innerHTML()).not.toBe(rest);
+
+  await page.goto("/admin?sort=$uses");
+  await expect(page.getByRole("note").filter({ hasText: "Couldn't use part of this view, so it was left out: sorted by $uses." })).toBeVisible();
+  await expect(page.locator("tbody tr").first()).toBeVisible();
+  await expect(page.locator("thead th[aria-sort='ascending'], thead th[aria-sort='descending']")).toHaveCount(0);
+});
+
+test("SMALL-7: Last changed is a column of every list, shown at first, with Published on offered beside it", async ({ page }) => {
+  for (const path of ["/admin", "/admin/content/category", "/admin/content/fragment"]) {
+    await page.goto(path);
+    const header = page.locator("thead th").filter({ hasText: "Last changed" });
+    await expect(header).toHaveCount(1);
+    const column = await page.locator("thead th").evaluateAll((cells) => cells.findIndex((cell) => cell.textContent?.includes("Last changed")));
+    await expect(page.locator(`tbody tr:not([data-region]) td:nth-child(${column + 1})`).first()).toHaveText(/\d{1,2}:\d{2}/);
+    await page.getByRole("button", { name: "Columns" }).click();
+    await expect(page.getByRole("menuitemcheckbox", { name: "Published on" })).toHaveAttribute("aria-checked", "false");
+    await expect(page.getByRole("menuitemcheckbox", { name: "Last changed" })).toHaveAttribute("aria-checked", "true");
+    await page.keyboard.press("Escape");
+  }
+  // It sorts.
+  await page.goto("/admin/content/category");
+  await page.locator("thead th").filter({ hasText: "Last changed" }).getByRole("button").click();
+  await expect(page).toHaveURL(/sort=%24updatedAt|sort=\$updatedAt/);
+
+  // Columns chosen before it was offered show it too; taking it away is kept.
+  const choose = (value: unknown) => page.request.post("/admin/api/savePreference", { headers: { "x-cms-editor": "1" }, data: { args: ["list.columns.category", value] } });
+  await choose(["name"]);
+  await page.goto("/admin/content/category");
+  const headers = page.locator("thead th");
+  await expect(headers).toHaveText([/^$/, /^name/i, /^Last changed/, /^Status/]);
+  await page.getByRole("button", { name: "Columns" }).click();
+  const stored = page.waitForResponse((response) => (response.request().postData() ?? "").includes("list.columns.category"));
+  await page.getByRole("menuitemcheckbox", { name: "Last changed" }).click();
+  expect((await stored).ok()).toBe(true);
+  await page.reload();
+  await expect(headers).toHaveText([/^$/, /^name/i, /^Status/]);
+  await choose(null);
 });

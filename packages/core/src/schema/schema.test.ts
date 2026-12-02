@@ -34,3 +34,12 @@ test("a config that names an unregistered component is rejected at load", () => 
   expect(() => defineConfig({ components: [def("Grid", { cells: { allow: ["Nope"] } })], pages: [] })).toThrow(ConfigError);
   expect(() => defineConfig({ components: [def("Hero"), def("Hero")], pages: [] })).toThrow(ConfigError);
 });
+
+test("SMALL-10: a page's Path comes right after its Title, in the title's group", () => {
+  const plain = page("guide", { route: "/*path", allow: [], fields: { summary: f.text(), title: f.text({ required: true }), lede: f.text() } });
+  expect(Object.keys(plain.fields)).toEqual(["summary", "title", "path", "lede", "blocks"]);
+  const grouped = page("story", { route: "/*path", allow: [], fields: { title: f.text({ group: "Page" }), lede: f.text({ group: "Page" }) } });
+  expect(Object.keys(grouped.fields)).toEqual(["title", "path", "lede", "blocks"]);
+  expect((grouped.fields.path.options as { group?: string }).group).toBe("Page");
+  expect(Object.keys(page("bare", { route: "/*path", allow: [] }).fields)).toEqual(["path", "blocks"]);
+});

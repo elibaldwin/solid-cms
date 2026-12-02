@@ -26,7 +26,7 @@ export function RedirectList() {
   });
   const pageUrl = (id: string) => `${env.basePath}/pages/${encodeURIComponent(id)}`;
   return (
-    <div class="cms-page">
+    <div class="cms-page" data-list="">
       <PageHeader title="Redirects" description="Addresses that send visitors to another page or site. A published page at the same address always comes first.">
         <Loading>
           <Show when={list().canChange}>

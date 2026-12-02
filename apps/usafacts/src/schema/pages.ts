@@ -390,6 +390,7 @@ export const pages = [
     },
   }),
   page("explanser-page", {
+    label: "Explainer page",
     route: "/explainers/*path",
     allow: componentNames,
     fields: {

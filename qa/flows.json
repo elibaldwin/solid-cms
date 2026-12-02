@@ -162,7 +162,7 @@
       "start": "/admin/assets",
       "steps": [
         "Upload an image, give it alt text, and find it by search.",
-        "Use it on a page from the picker, then read its Where used list in the asset library."
+        "Use it on a page from the picker, then read its Referenced by list in the asset library."
       ]
     },
     {

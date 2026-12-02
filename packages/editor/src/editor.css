@@ -256,8 +256,6 @@
 .cms-filter-columns {
   display: flex;
   flex-direction: column;
-  max-block-size: var(--cms-popover-max);
-  overflow: auto;
 }
 .cms-filter-column {
   padding: var(--cms-space-1-5) var(--cms-space-2);
@@ -350,8 +348,17 @@
   font-weight: inherit;
   cursor: pointer;
 }
-.cms-table-sort:hover {
+.cms-table-sort:hover,
+.cms-table-sort[data-sorted] {
   color: var(--cms-text);
+}
+.cms-table-sort-mark {
+  flex: none;
+  color: var(--cms-text-subtle);
+}
+.cms-table-sort:hover > .cms-table-sort-mark,
+.cms-table-sort[data-sorted] > .cms-table-sort-mark {
+  color: var(--cms-accent-text);
 }
 .cms-pager {
   display: flex;
@@ -1519,6 +1526,7 @@ button.cms-outline-region[aria-pressed="true"] {
   gap: var(--cms-space-2);
   max-block-size: 80dvh;
   overflow: auto;
+  scrollbar-gutter: stable;
 }
 .cms-asset-folders-head {
   display: flex;
@@ -1535,6 +1543,11 @@ button.cms-outline-region[aria-pressed="true"] {
 .cms-folder-pick {
   max-block-size: 50dvh;
   overflow: auto;
+  scrollbar-gutter: stable;
+}
+/* Room at the end for a scrollbar drawn over the rows, so a count is never under it. */
+.cms-folder-tree {
+  padding-inline-end: var(--cms-space-4);
 }
 .cms-folder-form {
   display: grid;

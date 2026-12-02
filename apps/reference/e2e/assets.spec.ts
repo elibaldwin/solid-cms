@@ -73,7 +73,7 @@ test("PLAT-2 and EDIT-12: files are uploaded by choosing or dropping them, found
   await expect(page.getByLabel("License", { exact: true })).toHaveValue("CC BY 4.0");
   await expect(page.getByRole("combobox", { name: "Folder" })).toHaveValue("Coast");
   await expect(page.getByLabel("Across", { exact: true })).toHaveValue(String(across + 1));
-  await expect(page.getByRole("region", { name: "Where used" })).toContainText("Nothing uses this asset.");
+  await expect(page.getByRole("region", { name: "Referenced by" })).toContainText("Nothing references this asset.");
 
   // Back in the library, the folder and the search both find it.
   await page.getByRole("link", { name: "← Assets" }).click();
@@ -138,7 +138,7 @@ test("PLAT-2 and PLAT-3: an asset field picks from the library, the page shows r
   await page.goto("/admin/assets");
   await page.getByRole("searchbox", { name: "Search assets" }).fill("light");
   await library(page).getByRole("button", { name: "Open Lighthouse.jpeg" }).click();
-  await expect(page.getByRole("region", { name: "Where used" }).getByRole("listitem")).toHaveText(["Asset lab · Landing page › a block (draft)"]);
+  await expect(page.getByRole("region", { name: "Referenced by" }).getByRole("listitem")).toHaveText(["Asset lab · Landing page › a block (draft)"]);
   const file = await page.getByRole("link", { name: "Open file" }).getAttribute("href");
   expect((await request.get(file!)).status()).toBe(200);
   // The delete dialog says where, and doesn't offer to go ahead (USED-2).
@@ -156,7 +156,7 @@ test("PLAT-2 and PLAT-3: an asset field picks from the library, the page shows r
   await page.goto("/admin/assets");
   await page.getByRole("searchbox", { name: "Search assets" }).fill("light");
   await library(page).getByRole("button", { name: "Open Lighthouse.jpeg" }).click();
-  await expect(page.getByRole("region", { name: "Where used" })).toContainText("Nothing uses this asset.");
+  await expect(page.getByRole("region", { name: "Referenced by" })).toContainText("Nothing references this asset.");
   await page.getByRole("button", { name: "Delete" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Delete asset" }).click();
   await expect(page).toHaveURL(/\/admin\/assets$/);

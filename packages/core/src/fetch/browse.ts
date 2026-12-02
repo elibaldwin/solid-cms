@@ -1,5 +1,5 @@
 import type { CmsConfig } from "../schema/config";
-import { checkFilter, CREATED_COLUMN, HAS_ALT_COLUMN, IN_USE_COLUMN, isFilterGroup, KIND_COLUMN, listColumns, PAGE_TYPE_COLUMN, PUBLISHED_COLUMN, STATUS_COLUMN, UPDATED_COLUMN, USED_BY_COLUMN, USES_COLUMN, type Filter, type FilterCondition, type ListColumn } from "../schema/filter";
+import { canSort, checkFilter, CREATED_COLUMN, HAS_ALT_COLUMN, IN_USE_COLUMN, isFilterGroup, KIND_COLUMN, listColumns, PAGE_TYPE_COLUMN, PUBLISHED_COLUMN, STATUS_COLUMN, UPDATED_COLUMN, USES_COLUMN, type Filter, type FilterCondition, type ListColumn } from "../schema/filter";
 import { ASSET_TYPE } from "../schema/fields";
 import { ENTRIES, REFS, columnName, literal, quote, tableName } from "../schema/names";
 import type { Db } from "../db/types";
@@ -62,6 +62,12 @@ export function planBrowse(config: Config, options: BrowseOptions): { sql: strin
   const entryColumns = new Set([STATUS_COLUMN, UPDATED_COLUMN, PUBLISHED_COLUMN, CREATED_COLUMN]);
   const usesEntry = (given: Filter): boolean => given.items.some((item) => (isFilterGroup(item) ? usesEntry(item) : entryColumns.has(item.column)));
   const joinEntries = usesEntry(filter) || usesEntry(also) || entryColumns.has(options.sort?.column ?? "");
+  // A sort the server can't do is left out and named, as a condition is (SMALL-4).
+  const sortColumn = options.sort ? byName.get(options.sort.column) : undefined;
+  const sorted =
+    options.sort !== undefined &&
+    (options.sort.column === "tree" || (sortColumn ? canSort(sortColumn) : options.types.length === 1 && config.types.get(options.types[0]!)?.fields[options.sort.column] !== undefined));
+  if (options.sort && !sorted) dropped.push(`sorted by ${options.sort.column}`);
   const branch = (type: string, withRow: boolean): string => {
     const def = config.types.get(type)!;
     const published = "e.published_at is not null";
@@ -98,10 +104,7 @@ export function planBrowse(config: Config, options: BrowseOptions): { sql: strin
       if (column.kind === "relation") {
         const chosen = param(value, "::text[]");
         if (column.name === USES_COLUMN) return `exists (select 1 from ${REFS} r where r.source_id = t.entry_id and r.target_id = any(${chosen}) and r.target_id <> t.entry_id)`;
-        if (column.name === USED_BY_COLUMN) return `exists (select 1 from ${REFS} r where r.target_id = t.entry_id and r.source_id = any(${chosen}) and r.source_id <> t.entry_id)`;
-        // One step further: what uses any of the entries that use a chosen one (REF-4). The middle set is read once and
-        // hashed ("offset 0" keeps it a set of its own), not looked up again for each of a page's references.
-        return `exists (select 1 from ${REFS} r where r.source_id = t.entry_id and r.target_id <> t.entry_id and r.target_id in (select v.source_id from ${REFS} v where v.target_id = any(${chosen}) and v.source_id <> v.target_id offset 0))`;
+        return `exists (select 1 from ${REFS} r where r.target_id = t.entry_id and r.source_id = any(${chosen}) and r.source_id <> t.entry_id)`;
       }
       const target = expression(column);
       if (column.store === "refs") {
@@ -148,9 +151,9 @@ export function planBrowse(config: Config, options: BrowseOptions): { sql: strin
     const where = `(t.stage = 'draft' or not exists (select 1 from ${table} o where o.entry_id = t.entry_id and o.stage = 'draft')) and ${group(filter)} and ${group(also)} and ${search} and ${exclude}`;
     const from = `${table} t${joinEntries ? ` join ${ENTRIES} e on e.id = t.entry_id` : ""}`;
     if (!withRow) return `select 1 from ${from} where ${where}`;
-    const sort = options.sort;
+    const sort = sorted ? options.sort : undefined;
     const key =
-      !sort || !(sort.column === "tree" || byName.has(sort.column) || (options.types.length === 1 && def.fields[sort.column]))
+      !sort
         ? "null::text"
         : sort.column === "tree"
           ? `string_to_array(${field("path")}, '/')`

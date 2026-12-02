@@ -21,7 +21,7 @@ const tool = type("tool", {
   makers: f.refs(maker, { select: { name: true } }),
   body: f.richText(),
 });
-// A kit holds tools, so "uses something that uses" has a step to take (REF-4).
+// A kit holds tools: what refers to a tool that refers to a maker.
 const kit = type("kit", { name: f.text({ required: true }), tools: f.refs(tool, { select: { name: true } }) });
 const config = defineConfig<null>({
   types: [maker, tool, kit],
@@ -188,14 +188,23 @@ describe("REF: what refers to what, from the reference index", () => {
     expect(await of("tool", relation("$usedBy", [ids.hammer!]))).toEqual([]);
   });
 
-  test("REF-4: entries that use something that uses a chosen one", async () => {
+  test("WORDS-2: the two-step filter is gone: a list asked for it leaves the condition out and says so", async () => {
     ids.starter = await ctx.cms.create("kit", { name: "Starter", tools: [ids.hammer] });
     ids.cutting = await ctx.cms.create("kit", { name: "Cutting", tools: [ids.saw] });
-    expect(await of("kit", relation("$usesThrough", [ids.acme!]))).toEqual(["Starter"]);
-    expect(await of("kit", relation("$usesThrough", [ids.bolt!]))).toEqual(["Cutting", "Starter"]);
-    // One step only: a kit uses the hammer directly, which isn't "through" anything.
-    expect(await of("kit", relation("$usesThrough", [ids.hammer!]))).toEqual([]);
+    const asked = await ctx.cms.browse({ types: ["kit"], filter: { match: "all", items: [relation("$usesThrough", [ids.acme!])] }, select: ["name"], sort: { column: "name", direction: "asc" }, limit: 10, offset: 0 });
+    expect(asked.rows.map((row) => row.values.name)).toEqual(["Cutting", "Starter"]);
+    expect(asked.dropped).toEqual([`$usesThrough anyOf ${ids.acme}`]);
     expect(await of("kit", relation("$uses", [ids.hammer!]))).toEqual(["Starter"]);
+  });
+
+  test("SMALL-4: a sort the server can't do is left out and named, and the list still comes", async () => {
+    for (const column of ["$uses", "$usedBy", "maker", "makers", "colors"]) {
+      const asked = await ctx.cms.browse({ types: ["tool"], select: ["name"], sort: { column, direction: "asc" }, limit: 50, offset: 0 });
+      expect(asked.rows.length).toBeGreaterThan(0);
+      expect(asked.dropped).toEqual([`sorted by ${column}`]);
+    }
+    const byStatus = await ctx.cms.browse({ types: ["tool"], select: ["name"], sort: { column: "$status", direction: "asc" }, limit: 50, offset: 0 });
+    expect(byStatus.dropped).toEqual([]);
   });
 
   test("REF-1: the relations are columns of every list, the page list's too, and read back from the address", async () => {

@@ -164,9 +164,9 @@ export function AssetDetail(props: { id: string }) {
                 Delete
               </Button>
               <ConfirmDialog open={deleting()} title={`Delete “${assetName(asset())}”?`} confirm="Delete asset" blocked={state.usage.total > 0} onConfirm={() => void remove()} onClose={() => setDeleting(false)}>
-                <Show when={state.usage.total > 0} fallback={<p>This asset isn't used anywhere. Deleting it can't be undone.</p>}>
+                <Show when={state.usage.total > 0} fallback={<p>Nothing references this asset. Deleting it can't be undone.</p>}>
                   <p>This asset is in use, so it can't be deleted yet. Remove it from these places first.</p>
-                  <WhereUsed id={asset().id} usage={state.usage} label="Where used" />
+                  <WhereUsed id={asset().id} usage={state.usage} label="Referenced by" />
                 </Show>
               </ConfirmDialog>
               <Button variant="primary" onClick={() => void save()}>
@@ -253,9 +253,9 @@ export function AssetDetail(props: { id: string }) {
                 </div>
                 <section class="cms-card" aria-labelledby="cms-asset-used">
                   <h2 class="cms-h3" id="cms-asset-used">
-                    Where used
+                    Referenced by
                   </h2>
-                  <WhereUsed id={asset().id} usage={state.usage} empty="Nothing uses this asset." />
+                  <WhereUsed id={asset().id} usage={state.usage} empty="Nothing references this asset." />
                 </section>
               </div>
             </div>

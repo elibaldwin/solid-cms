@@ -2,6 +2,8 @@
 
 /** The widths a variant may have. A fixed list, so a URL can't ask for an unbounded number of files. */
 export const IMAGE_WIDTHS: readonly number[] = [320, 480, 640, 768, 1024, 1280, 1600, 2000];
+/** The smallest served width at least as wide as the one wanted, or the widest there is. */
+export const servedWidth = (wanted: number): number => IMAGE_WIDTHS.find((width) => width >= wanted) ?? IMAGE_WIDTHS.at(-1)!;
 /** The crops a variant may have, as width:height. */
 export const IMAGE_RATIOS: readonly string[] = ["1:1", "5:4", "4:3", "3:2", "16:9", "2:1", "21:9", "4:5", "3:4", "2:3", "9:16"];
 export const IMAGE_FORMATS = ["webp", "avif", "jpeg", "png"] as const;

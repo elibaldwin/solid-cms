@@ -24,7 +24,6 @@ describe("the view in the address", () => {
       ["$publishedAt", "date"],
       ["$uses", "relation"],
       ["$usedBy", "relation"],
-      ["$usesThrough", "relation"],
     ]);
   });
 
@@ -41,6 +40,10 @@ describe("the view in the address", () => {
     expect(encoded).toEqual({ f: ["name.contains:mug%2C %28big%29%3B 100%25", "price.between:10..20", "all($status.anyOf:draft,changed;inStock.is:false;madeOn.empty)"], match: "any" });
     expect(new URLSearchParams([["f", "size.anyOf:s"], ["f", "name.startsWith:Ham"]]).toString()).toBe("f=size.anyOf%3As&f=name.startsWith%3AHam");
     expect(decodeFilter(columns, encoded.f, encoded.match)).toEqual({ filter, dropped: [] });
+  });
+
+  test("WORDS-2: an address with the two-step reference filter reads without it, and says so", () => {
+    expect(decodeFilter(columns, ["$usesThrough.anyOf:mug", "name.is:Hammer"], null)).toEqual({ filter: { match: "all", items: [{ column: "name", op: "is", value: "Hammer" }] }, dropped: ["$usesThrough anyOf mug"] });
   });
 
   test("URL-3: a part that can't be read is left out, and named", () => {

@@ -106,7 +106,7 @@ test("EDIT-11 and DATA-3: a form made from the schema creates, validates, publis
   // The category now shows where it is used, and can't be deleted while it is.
   await page.goto("/admin/content/category");
   await page.getByRole("link", { name: "Travel" }).click();
-  const usage = page.getByRole("region", { name: "Where used" });
+  const usage = page.getByRole("region", { name: "Referenced by" });
   // More than five use it, so they are counted by type (USED-1): the seven seeded products in Travel and the umbrella.
   await expect(usage.getByRole("link", { name: "Products (8)", exact: true })).toBeVisible();
   await expect(usage).not.toContainText("prod-");

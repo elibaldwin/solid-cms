@@ -239,8 +239,8 @@ test.describe("fragments in the editor", () => {
     await expect(page.locator(".cms-publication")).toHaveText("Published");
     await page.getByRole("button", { name: "More actions" }).click();
     await page.getByRole("menuitem", { name: "Details and history" }).click();
-    await expect(page.getByRole("heading", { name: "Where used" })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Where used" })).toContainText("Fragment lab · Landing page › a block (draft)");
+    await expect(page.getByRole("heading", { name: "Referenced by" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Referenced by" })).toContainText("Fragment lab · Landing page › a block (draft)");
     await page.getByRole("button", { name: "History" }).click();
     await expect(page.getByRole("dialog", { name: "Version history" }).getByText(/Version 1/)).toBeVisible();
     await page.keyboard.press("Escape");

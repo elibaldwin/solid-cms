@@ -4,7 +4,7 @@ import { components } from "./pages";
 
 test("the page list links to the editor without a page load", async ({ page }) => {
   await page.goto("/admin");
-  await expect(page.getByRole("row", { name: /About \/about Landing page Published/ })).toBeVisible();
+  await expect(page.getByRole("row", { name: /About \/about .*Landing page Published/ })).toBeVisible();
   await page.getByRole("link", { name: "Sandbox" }).click();
   await expect(page).toHaveURL(/\/admin\/pages\/page-sandbox(\?|$)/);
   await expect(page.getByRole("heading", { name: "Sandbox", level: 1 })).toBeVisible();

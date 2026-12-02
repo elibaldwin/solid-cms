@@ -441,7 +441,7 @@ export default function Gallery(props: { theme?: ThemePreference; onTheme?: (the
               open={dialog()}
               onClose={() => setDialog(false)}
               title="Delete this page?"
-              description="It is used by 3 other entries, which will lose their link to it."
+              description="It is referenced by 3 other entries, which will lose their link to it."
               size="sm"
               footer={
                 <>

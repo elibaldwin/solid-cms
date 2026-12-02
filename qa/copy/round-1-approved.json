@@ -216,7 +216,7 @@
       "group": "Deleting",
       "where": "Delete entry, message from the server",
       "before": "It is used by another entry, listed under “Where used”. Remove those uses first.",
-      "after": "This is used by 1 other entry (see “Where used”). Remove it there first."
+      "after": "This is referenced by 1 other entry (see “Referenced by”). Remove it there first."
     },
     {
       "id": "d06",

@@ -1,4 +1,4 @@
-import { COMPARISONS, CREATED_COLUMN, HAS_ALT_COLUMN, IN_USE_COLUMN, KIND_COLUMN, conditionsOf, isFilterGroup, PAGE_TYPE_COLUMN, PUBLISHED_COLUMN, STATUS_COLUMN, UPDATED_COLUMN, USED_BY_COLUMN, USES_COLUMN, USES_THROUGH_COLUMN, type CmsConfig, type Filter, type FilterCondition, type FilterOp, type ListColumn } from "@cms/core";
+import { COMPARISONS, CREATED_COLUMN, HAS_ALT_COLUMN, IN_USE_COLUMN, KIND_COLUMN, conditionsOf, isFilterGroup, PAGE_TYPE_COLUMN, PUBLISHED_COLUMN, STATUS_COLUMN, UPDATED_COLUMN, USED_BY_COLUMN, USES_COLUMN, type CmsConfig, type Filter, type FilterCondition, type FilterOp, type ListColumn } from "@cms/core";
 import { Button, Checkbox, Field, IconButton, Input, Popover, Select } from "@cms/ui";
 import { ListFilter, Plus, X } from "@cms/ui/icons";
 import { For, Show, createEffect, createSignal, createStore } from "solid-js";
@@ -32,11 +32,10 @@ export function columnLabel(context: FilterContext, column: ListColumn): string 
   if (column.name === UPDATED_COLUMN) return "Last changed";
   if (column.name === PUBLISHED_COLUMN) return "Published on";
   if (column.name === PAGE_TYPE_COLUMN) return "Page type";
-  if (column.name === USES_COLUMN) return "Uses";
-  if (column.name === USED_BY_COLUMN) return "Used by";
-  if (column.name === USES_THROUGH_COLUMN) return "Uses something that uses";
+  if (column.name === USES_COLUMN) return "References";
+  if (column.name === USED_BY_COLUMN) return "Referenced by";
   if (column.name === KIND_COLUMN) return "Kind of file";
-  if (column.name === IN_USE_COLUMN) return "In use";
+  if (column.name === IN_USE_COLUMN) return "Referenced";
   if (column.name === HAS_ALT_COLUMN) return "Has alt text";
   if (column.name === CREATED_COLUMN) return "Added";
   if (context.pages && column.name === "path") return "Address";
@@ -60,7 +59,7 @@ function nameEntries(api: EditorApi, ids: readonly string[]) {
   );
 }
 
-/** A condition in words: "Price is between 10 and 20". */
+/** A condition in words: "Price is between 10 and 20", "Page type is Basic page", "Tags is any of: Data, Maps". */
 export function describe(context: FilterContext, condition: FilterCondition): string {
   const column = context.columns.find((each) => each.name === condition.column);
   if (!column) return condition.column;
@@ -68,16 +67,12 @@ export function describe(context: FilterContext, condition: FilterCondition): st
   if (condition.op === "empty") return head;
   const value = condition.value;
   if (column.kind === "boolean") return `${head} ${value ? "yes" : "no"}`;
-  if (column.kind === "choice") return `${head} ${(value as string[]).map((each) => choiceLabel(context, column, each)).join(", ")}`;
-  if (column.kind === "relation") {
-    // "Uses Travel", or "Uses any of Travel, Kitchen".
-    nameEntries(context.api, value as string[]);
-    const names = (value as string[]).map((id) => entryNames[id] ?? id);
-    return `${columnLabel(context, column)} ${names.length > 1 ? "any of " : ""}${names.join(", ")}`;
-  }
-  if (column.kind === "reference") {
-    nameEntries(context.api, value as string[]);
-    return `${head} ${(value as string[]).map((id) => entryNames[id] ?? id).join(", ")}`;
+  if (column.kind === "choice" || column.kind === "reference" || column.kind === "relation") {
+    // One value "is" it, several are "any of" them (SMALL-8); a relation's name says the rest: "References Travel".
+    if (column.kind !== "choice") nameEntries(context.api, value as string[]);
+    const names = (value as string[]).map((each) => (column.kind === "choice" ? choiceLabel(context, column, each) : (entryNames[each] ?? each)));
+    const verb = column.kind === "relation" ? (names.length > 1 ? " any of:" : "") : names.length > 1 ? " is any of:" : " is";
+    return `${columnLabel(context, column)}${verb} ${names.join(", ")}`;
   }
   if (column.kind === "text") return `${head} “${String(value)}”`;
   return condition.op === "between" ? `${head} ${String(value)} and ${String(condition.to)}` : `${head} ${String(value)}`;

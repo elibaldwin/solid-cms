@@ -76,10 +76,11 @@ const layout = (page: Page) =>
     };
   });
 
+// The columns these widths were set for: the times every list now shows at first are taken away (SMALL-7).
 test.beforeEach(async ({ page }) => {
   await asEditor(page);
-  await savePreference(page, "list.columns.$pages", null);
-  await savePreference(page, "list.columns.product", null);
+  await savePreference(page, "list.columns.$pages", ["title", "path", "-$updatedAt"]);
+  await savePreference(page, "list.columns.product", ["name", "slug", "price", "description", "-$updatedAt"]);
 });
 
 test("FILTER-4 and ED-1: at 1440 wide the page list gives the title the room the other columns leave, cut only when there is none, whole in a tooltip", async ({ page }) => {
@@ -118,7 +119,7 @@ test("FILTER-4 and ED-1: a title longer than the room is cut only when the row h
 test("FILTER-4 and ED-1: a type's list fits the same, with a column added or taken away", async ({ page }) => {
   await lengthen(page, "name", "slug", (index) => {
     const place = PLACES[index % PLACES.length]!;
-    return [`A canvas tote made for carrying a week's shopping home from ${place}`, `canvas-tote-${place.toLowerCase()}`];
+    return [`A canvas tote for carrying a week's shopping home from ${place}`, `canvas-tote-${place.toLowerCase()}`];
   });
   await page.goto("/admin/content/product");
   const headers = page.locator("thead th");

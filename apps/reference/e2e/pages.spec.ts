@@ -123,7 +123,7 @@ test("PLAT-6: deleting a page says what links to it, and is refused while anythi
   // The shop is linked to from a blog page's button and from a post's text.
   await row(page, "Shop").getByRole("button", { name: "Actions for Shop" }).click();
   await page.getByRole("menuitem", { name: "Delete…" }).click();
-  await expect(dialog.getByRole("list", { name: "Where used" }).getByRole("listitem")).toHaveText([
+  await expect(dialog.getByRole("list", { name: "Referenced by" }).getByRole("listitem")).toHaveText([
     // A link inside a fragment is a reference like any other.
     "Shop badge · Fragment › a block",
     /^lab · Menu › Items \d › To$/,

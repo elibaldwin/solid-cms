@@ -13,9 +13,16 @@ const virtual = (point: { x: number; y: number }): VirtualElement => ({
   getBoundingClientRect: () => ({ x: point.x, y: point.y, left: point.x, top: point.y, right: point.x, bottom: point.y, width: 0, height: 0 }),
 });
 
+/** Marks a panel that scrolls with where there is more to see, "above", "below" or both (SMALL-9). */
+function markMore(panel: HTMLElement) {
+  const more = [panel.scrollTop > 1 ? "above" : "", panel.scrollTop + panel.clientHeight < panel.scrollHeight - 1 ? "below" : ""].filter(Boolean).join(" ");
+  if (more) panel.dataset.more = more;
+  else delete panel.dataset.more;
+}
+
 /**
- * Keeps a top-layer element placed against its anchor for as long as it is open.
- * Returns the function that stops following.
+ * Keeps a top-layer element placed against its anchor for as long as it is open, and marks where it has more to scroll
+ * to. Returns the function that stops following.
  */
 export function follow(anchor: Anchor, floating: HTMLElement, options: { placement?: Placement; gap?: number; matchWidth?: boolean } = {}): () => void {
   const reference = anchor instanceof Element ? anchor : virtual(anchor);
@@ -39,10 +46,19 @@ export function follow(anchor: Anchor, floating: HTMLElement, options: { placeme
     });
     floating.style.left = `${x}px`;
     floating.style.top = `${y}px`;
+    markMore(floating);
   };
-  if (anchor instanceof Element) return autoUpdate(anchor, floating, () => void place());
-  void place();
-  return () => {};
+  const onScroll = () => markMore(floating);
+  floating.addEventListener("scroll", onScroll, { passive: true });
+  const content = typeof MutationObserver === "undefined" ? undefined : new MutationObserver(onScroll);
+  content?.observe(floating, { childList: true, subtree: true });
+  const stop = anchor instanceof Element ? autoUpdate(anchor, floating, () => void place()) : (void place(), () => {});
+  return () => {
+    stop();
+    content?.disconnect();
+    floating.removeEventListener("scroll", onScroll);
+    delete floating.dataset.more;
+  };
 }
 
 /** The elements inside a container that Tab can reach. */

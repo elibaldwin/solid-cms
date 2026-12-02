@@ -38,19 +38,22 @@ export function Tree(props: {
 }) {
   const id = createUniqueId();
   let root: HTMLUListElement | undefined;
-  // The rows opened or closed by hand, against how each starts.
-  const [closed, setClosed] = createSignal<ReadonlySet<string>>(new Set());
-  const openFirst = createMemo(() => (props.startClosed ? pathTo(props.nodes, props.selected ?? undefined) : new Set<string>()));
-  const isClosed = (id: string) => (props.startClosed ? !openFirst().has(id) : false) !== closed().has(id);
+  // The rows opened or closed by hand, each with the selection it was done under. A row opened by hand stays open; the
+  // selected row and those it is in open, and stay open until closed by hand under that selection (SMALL-2).
+  const [hand, setHand] = createSignal<ReadonlyMap<string, { open: boolean; selected: string | undefined }>>(new Map());
+  const selectedPath = createMemo(() => pathTo(props.nodes, props.selected ?? undefined));
+  const isClosed = (id: string) => {
+    const done = hand().get(id);
+    const onPath = selectedPath().has(id);
+    if (done) return !done.open && !(onPath && done.selected !== (props.selected ?? undefined));
+    return props.startClosed ? !onPath : false;
+  };
   // The row that Tab lands on: the last one focused, else the selection, else the first.
   const [focused, setFocused] = createSignal<string | undefined>();
   const tabStop = () => focused() ?? props.selected ?? props.nodes[0]?.id;
   const toggle = (id: string, open?: boolean) => {
     if (open !== undefined && isClosed(id) === !open) return;
-    const next = new Set(closed());
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    setClosed(next);
+    setHand(new Map(hand()).set(id, { open: isClosed(id), selected: props.selected ?? undefined }));
   };
   const items = () => [...(root?.querySelectorAll<HTMLElement>('[role="treeitem"]') ?? [])];
   const focusItem = (item: HTMLElement | undefined) => item?.focus();

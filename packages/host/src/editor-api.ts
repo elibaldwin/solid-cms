@@ -27,7 +27,7 @@ function refusal(error: unknown): { ok: false; issues: Issue[]; conflict?: true 
   if (error instanceof Error && error.name === "ReferencedError") {
     const referenced = error as ReferencedError;
     const count = new Set(referenced.usages.map((usage) => usage.id)).size;
-    return { ok: false, issues: [{ path: "", message: `This is used by ${count === 1 ? "1 other entry" : `${count} other entries`} (see “Where used”). Remove it there first.` }] };
+    return { ok: false, issues: [{ path: "", message: `This is referenced by ${count === 1 ? "1 other entry" : `${count} other entries`} (see “Referenced by”). Remove it there first.` }] };
   }
   if (error instanceof Error && error.name === "RestoreError") return { ok: false, issues: (error as RestoreError).issues };
   if (error instanceof Error && error.name === "AccessDeniedError") return { ok: false, issues: [{ path: "", message: error.message }] };

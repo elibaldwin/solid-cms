@@ -192,7 +192,7 @@ export function DeletePageDialog(props: { page: { id: string; title: string } | 
             <div class="cms-fields">
               <Show
                 when={(loaded()?.usage.total ?? 0) > 0}
-                fallback={<p>{noun() === "page" ? "Nothing links to this page." : `Nothing uses this ${noun()}.`} Deleting it removes its draft, what is published and its history, and can't be undone.</p>}
+                fallback={<p>{noun() === "page" ? "Nothing links to this page." : `Nothing references this ${noun()}.`} Deleting it removes its draft, what is published and its history, and can't be undone.</p>}
               >
                 <Callout tone="warning" title={noun() === "page" ? "This page is linked to" : `This ${noun()} is in use`} role="note">
                   {noun() === "page"
@@ -201,7 +201,7 @@ export function DeletePageDialog(props: { page: { id: string; title: string } | 
                       ? "A fragment can't be deleted while it's in use. Remove or detach it in these places first."
                       : "This can't be deleted while it's in use. Remove it from these places first."}
                 </Callout>
-                <WhereUsed id={page().id} usage={loaded()!.usage} label="Where used" />
+                <WhereUsed id={page().id} usage={loaded()!.usage} label="Referenced by" />
               </Show>
               <Show when={leading()?.rows.length}>
                 {(count) => (

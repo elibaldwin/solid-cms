@@ -65,7 +65,7 @@ export function DiscardDialog(props: { open: boolean; entry: string; noun: strin
 
 /**
  * Asks before an unpublish. What published content uses the entry keeps it from being unpublished: the dialog says so
- * and shows where, as "Where used" does (USED-2), and doesn't offer to go ahead.
+ * and shows where, as "Referenced by" does (USED-2), and doesn't offer to go ahead.
  */
 export function UnpublishDialog(props: { open: boolean; entry: string; title: string; noun: string; onConfirm: () => void; onClose: () => void; children: JSX.Element }) {
   const env = useEnv();
@@ -84,7 +84,7 @@ export function UnpublishDialog(props: { open: boolean; entry: string; title: st
         <Callout tone="warning" title={`This ${props.noun} is in use`} role="note">
           Published content uses it, so it can't be unpublished yet. Remove it from these places first.
         </Callout>
-        <WhereUsed id={props.entry} usage={used()!} label="Where used" />
+        <WhereUsed id={props.entry} usage={used()!} label="Referenced by" />
       </Show>
     </ConfirmDialog>
   );

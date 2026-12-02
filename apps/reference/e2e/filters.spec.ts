@@ -105,7 +105,7 @@ test("URL-1 to URL-4: the whole view is in the address, Back and Forward move be
   // An address made earlier opens the same view, on the same page of results; a simple filter reads as it was meant.
   const view = "/admin/content/product?f=category.anyOf:cat-travel,cat-kitchen&f=price.before:25&sort=price.desc&page=2";
   await page.goto(view);
-  await expect(page.getByRole("group", { name: "Filter" }).getByRole("button", { name: "Category is any of Travel, Kitchen", exact: true })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Filter" }).getByRole("button", { name: "Category is any of: Travel, Kitchen", exact: true })).toBeVisible();
   await expect(names(page)).toHaveText(["Pen", "Notebook"]);
   await expect(status(page)).toHaveText("11–12 of 12");
   await page.getByRole("link", { name: "Pen", exact: true }).click();
@@ -133,15 +133,15 @@ test("FILTER-6 and FILTER-8: a saved search keeps the whole view, older ones sti
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Save search" }).click();
   const saved = page.getByRole("navigation", { name: "Saved searches" });
-  await expect(saved.getByRole("button", { name: "Category is any of Travel", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(saved.getByRole("button", { name: "Category is Travel", exact: true })).toHaveAttribute("aria-pressed", "true");
 
   await page.goto("/admin/content/product");
   await saved.getByRole("button", { name: "Bottles", exact: true }).click();
   await expect(page.getByRole("searchbox", { name: "Search products" })).toHaveValue("bott");
   await expect(names(page)).toHaveText(["Water bottle"]);
-  await saved.getByRole("button", { name: "Category is any of Travel", exact: true }).click();
+  await saved.getByRole("button", { name: "Category is Travel", exact: true }).click();
   await expect(page).toHaveURL(/f=category\.anyOf%3Acat-travel&sort=price\.desc&cols=name%2Cprice%2Cdescription/);
-  await expect(page.locator("thead th")).toHaveText([/^$/, /^name/i, /^price/i, /^description/i, /^Status/]);
+  await expect(page.locator("thead th")).toHaveText([/^$/, /^name/i, /^price/i, /^description/i, /^Last changed/, /^Status/]);
   await expect(names(page).first()).toHaveText("Lanyard");
 
   // Nothing matches: it says so plainly, and takes back the last condition.
@@ -161,7 +161,7 @@ test("FILTER-4 and FILTER-3: the page list is the same list, its page type a con
   await page.goto("/admin");
   await page.getByRole("combobox", { name: "Page type" }).selectOption("blogPage");
   const filters = page.getByRole("group", { name: "Filter" });
-  await expect(filters.getByRole("button", { name: "Page type is any of Blog page", exact: true })).toBeVisible();
+  await expect(filters.getByRole("button", { name: "Page type is Blog page", exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\?f=%24type\.anyOf%3AblogPage$/);
   await page.getByRole("button", { name: "Add filter" }).click();
   const adding = page.getByRole("dialog", { name: "Add filter" });
@@ -182,4 +182,22 @@ test("FILTER-4 and FILTER-3: the page list is the same list, its page type a con
   await expect(page.getByRole("toolbar", { name: "Selected pages" })).toBeVisible();
   expect(asked.filter((path) => path.endsWith("/listPages"))).toEqual([]);
   expect(asked.filter((path) => path.endsWith("/listView")).length).toBeGreaterThan(2);
+});
+
+test("SMALL-9: a filter menu with room doesn't scroll, and one that scrolls shows there is more", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 1100 });
+  await page.goto("/admin");
+  const adding = page.getByRole("dialog", { name: "Add filter" });
+  const read = () => adding.evaluate((panel) => ({ scrolls: panel.scrollHeight > panel.clientHeight + 1, more: panel.dataset.more ?? "" }));
+  await page.getByRole("button", { name: "Add filter" }).click();
+  await expect(adding.getByRole("button", { name: "Page type", exact: true })).toBeVisible();
+  expect(await read()).toEqual({ scrolls: false, more: "" });
+  await page.keyboard.press("Escape");
+
+  await page.setViewportSize({ width: 1400, height: 420 });
+  await page.getByRole("button", { name: "Add filter" }).click();
+  await expect(adding).toHaveAttribute("data-more", "below");
+  expect((await read()).scrolls).toBe(true);
+  await adding.evaluate((panel) => panel.scrollTo({ top: panel.scrollHeight }));
+  await expect(adding).toHaveAttribute("data-more", "above");
 });

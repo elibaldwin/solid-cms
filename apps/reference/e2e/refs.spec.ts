@@ -1,8 +1,9 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "@cms/e2e";
 
-// REF and USED (v9 3.3, 3.5): what refers to what, as a filter on any list, and where an entry is used, by type. Only
-// what the seed made is matched: Mug is used by more than five entries, Kitchen by five products.
+// REF and USED (v9 3.3, 3.5), named References and Referenced by (v10's WORDS-1): what refers to what, as a filter on any
+// list, and what refers to an entry, by type. Only what the seed made is matched: more than five entries refer to Mug,
+// five products to Kitchen.
 const names = (page: Page) => page.locator("tbody tr td:nth-child(2)");
 
 /** Adds a condition on a relation column, picking one entry by its name and type. */
@@ -16,10 +17,10 @@ async function relate(page: Page, column: string, name: string, type: string) {
   await adding.getByRole("button", { name: "Apply" }).click();
 }
 
-test("REF-1 and REF-3: entries that use a chosen one, anywhere in them, a block's card included; through a named field too", async ({ page }) => {
+test("REF-1, REF-3 and WORDS-1: References finds entries that refer to a chosen one, anywhere in them, a block's card included; through a named field too", async ({ page }) => {
   await page.goto("/admin/content/product?sort=name");
-  await relate(page, "Uses", "Mug", "product");
-  await expect(page.getByRole("group", { name: "Filter" }).getByRole("button", { name: "Uses Mug", exact: true })).toBeVisible();
+  await relate(page, "References", "Mug", "product");
+  await expect(page.getByRole("group", { name: "Filter" }).getByRole("button", { name: "References Mug", exact: true })).toBeVisible();
   await expect(names(page)).toHaveText(["Cap", "Tote"]);
   await expect(page).toHaveURL((url) => url.searchParams.getAll("f").includes("$uses.anyOf:prod-mug"));
 
@@ -30,7 +31,7 @@ test("REF-1 and REF-3: entries that use a chosen one, anywhere in them, a block'
   await expect(titles.filter({ hasText: /^Mug$/ })).toHaveCount(1);
   await expect(titles.filter({ hasText: /^About$/ })).toHaveCount(0);
 
-  // "Whose Category is Kitchen" through the named field finds what "Uses Kitchen" finds here.
+  // "Whose Category is Kitchen" through the named field finds what "References Kitchen" finds here.
   await page.goto("/admin/content/product?sort=name&f=category.anyOf:cat-kitchen");
   await expect(names(page).filter({ hasText: /^(Mug|Pen)$/ })).toHaveCount(2);
   const byField = await names(page).allTextContents();
@@ -38,21 +39,28 @@ test("REF-1 and REF-3: entries that use a chosen one, anywhere in them, a block'
   await expect(names(page)).toHaveText(byField);
 });
 
-test("REF-2 and REF-4: what a chosen entry uses, and what uses something that uses it", async ({ page }) => {
+test("REF-2, WORDS-1 and WORDS-2: Referenced by finds what a chosen entry refers to; the two-step filter is gone, and an address with it says so", async ({ page }) => {
   await page.goto("/admin/content/product?sort=name");
-  await relate(page, "Used by", "Cap", "product");
+  await relate(page, "Referenced by", "Cap", "product");
+  await expect(page.getByRole("group", { name: "Filter" }).getByRole("button", { name: "Referenced by Cap", exact: true })).toBeVisible();
   await expect(names(page)).toHaveText(["Mug", "Tote"]);
   await page.getByRole("group", { name: "Filter" }).getByRole("button", { name: "Clear" }).click();
 
-  // The cap uses the tote, which uses the mug.
-  await relate(page, "Uses something that uses", "Mug", "product");
-  await expect(page.getByRole("group", { name: "Filter" }).getByRole("button", { name: "Uses something that uses Mug", exact: true })).toBeVisible();
-  await expect(names(page)).toHaveText(["Cap"]);
+  await page.getByRole("button", { name: "Add filter" }).click();
+  const columns = page.getByRole("dialog", { name: "Add filter" }).getByRole("group", { name: "Filter by" });
+  await expect(columns.getByRole("button", { name: "References", exact: true })).toBeVisible();
+  await expect(columns.getByRole("button", { name: /something/ })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+
+  // An address made before, the cap's two steps to the mug, lists as if it weren't there, and names what it left out.
+  await page.goto("/admin/content/product?sort=name&f=$usesThrough.anyOf:prod-mug&f=name.is:Mug");
+  await expect(page.getByRole("note").filter({ hasText: "Couldn't use part of this view, so it was left out: $usesThrough anyOf prod-mug." })).toBeVisible();
+  await expect(names(page)).toHaveText(["Mug"]);
 });
 
-test("USED-1 and USED-3: where an entry is used is a line for each type with its count, each opening that list; five or fewer are named", async ({ page }) => {
+test("USED-1, USED-3 and WORDS-1: Referenced by on an entry is a line for each type with its count, each opening that list; five or fewer are named", async ({ page }) => {
   await page.goto("/admin/content/product/prod-mug");
-  const used = page.getByRole("region", { name: "Where used" });
+  const used = page.getByRole("region", { name: "Referenced by" });
   await expect(used.getByRole("link", { name: "Products (2)", exact: true })).toBeVisible();
   await expect(used.getByRole("link", { name: /^Landing pages \(\d+\)$/ })).toBeVisible();
   await expect(used.getByRole("link", { name: "Product pages (1)", exact: true })).toBeVisible();
@@ -61,7 +69,7 @@ test("USED-1 and USED-3: where an entry is used is a line for each type with its
   // A line opens that type's list with the condition set, the entries in their usual columns, to be filtered further.
   await used.getByRole("link", { name: "Products (2)", exact: true }).click();
   await expect(page).toHaveURL((url) => url.pathname === "/admin/content/product" && url.searchParams.getAll("f").includes("$uses.anyOf:prod-mug"));
-  await expect(page.getByRole("group", { name: "Filter" }).getByRole("button", { name: "Uses Mug", exact: true })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Filter" }).getByRole("button", { name: "References Mug", exact: true })).toBeVisible();
   await expect(names(page)).toHaveCount(2);
   await page.goto(page.url() + "&f=name.is:Cap");
   await expect(names(page)).toHaveText(["Cap"]);
@@ -78,11 +86,12 @@ test("USED-1 and USED-3: where an entry is used is a line for each type with its
   await expect(used.getByRole("listitem").filter({ hasText: "Mug · Product › Category" })).toBeVisible();
 });
 
-test("USED-2: the dialogs that refuse a delete or an unpublish say what uses the entry the same way", async ({ page }) => {
+test("USED-2 and WORDS-1: the dialogs that refuse a delete or an unpublish list what refers to the entry under Referenced by", async ({ page }) => {
   await page.goto("/admin/content/product/prod-mug");
   await page.getByRole("button", { name: "Delete" }).click();
   const deleting = page.getByRole("dialog", { name: "Delete “Mug”?" });
   await expect(deleting.getByRole("note")).toContainText("This product is in use");
+  await expect(deleting.getByRole("list", { name: "Referenced by" })).toBeVisible();
   await expect(deleting.getByRole("link", { name: "Products (2)", exact: true })).toBeVisible();
   await expect(deleting.getByRole("button", { name: "Delete product" })).toBeDisabled();
   await deleting.getByRole("button", { name: "Cancel" }).click();
@@ -94,7 +103,7 @@ test("USED-2: the dialogs that refuse a delete or an unpublish say what uses the
   await expect(unpublishing.getByRole("button", { name: "Unpublish" })).toBeDisabled();
   await unpublishing.getByRole("button", { name: "Cancel" }).click();
 
-  // Five or fewer: named in the dialog, as in "Where used".
+  // Five or fewer: named in the dialog, as in "Referenced by".
   await page.goto("/admin/content/category/cat-kitchen");
   await page.getByRole("button", { name: "Unpublish" }).click();
   const kitchen = page.getByRole("dialog", { name: "Unpublish “Kitchen”?" });

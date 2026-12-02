@@ -33,6 +33,8 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Next step
 
+**v10's M55 (2026-12-01): small faults and words, done** (SMALL-1 to SMALL-12, WORDS-1, WORDS-2; under Open). Waiting on the spec's owner: `verify`, then the quick look at M55's faults on the real content, with anything not right sent back as one batch. M56 starts when the owner says.
+
 **v9 at its end (2026-11-27), for the owner's morning.** `verify` passed at daf61eb (24 of 24 jobs, 289 s). Every v9 milestone, M49 to M54, is done. Everything below is in the admin on :4600 (usafacts).
 
 - **What each milestone built, and where to see it:**
@@ -186,8 +188,32 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
-v10 (docs/REQUIREMENTS-v10.md), written 2026-12-01 from the owner's review of the editor (docs/EDITOR-ISSUES.md, docs/PLAN-v10.md). Nothing is built, and no milestone starts before the owner says so:
-- SMALL-1, SMALL-2, SMALL-3, SMALL-4, SMALL-5, SMALL-6, SMALL-7, SMALL-8, SMALL-9, SMALL-10, SMALL-11, SMALL-12, WORDS-1, WORDS-2: M55 (v10), small faults and words. Not started.
+v10 (docs/REQUIREMENTS-v10.md), written 2026-12-01 from the owner's review of the editor (docs/EDITOR-ISSUES.md, docs/PLAN-v10.md). M55 started 2026-12-01 on the owner's word; no later milestone starts before the owner says so:
+- M55 (v10), small faults and words. Before its first commit, from a7797a8: the quick full run (124 of 124, 341 s), and AUTHOR-2 at the median of five, 879 ms (639 to 900). The five ran one after another; a first try ran four at once by Playwright's default and read about 1,640 ms, and isn't counted.
+- M55's end: AFTER_PLACEHOLDER
+- SMALL-1 to SMALL-12, WORDS-1 and WORDS-2 (v10), done:
+  - SMALL-1: a thumbnail is asked for through `thumbnail()`, which asks only for a width the server makes (`servedWidth` in core: the smallest served width at least as wide). The list layout's 80 asks for 320.
+  - SMALL-2: the design system's tree keeps what a person opened or closed, each with the selection it was done under: a row opened by hand stays open; the selected row and those it is in open and aren't flipped shut; a row closed by hand opens again when the selection moves inside it. The folder tree, the folder dialog and the outline share it.
+  - SMALL-3: the asset pager shows only when the folder has assets of its own, so a folder of folders shows its folders and their counts, and no "0 of 0". The folder tree and the folder dialog keep room at the row ends (a stable gutter and an end inset), so a count is never under a scrollbar, overlay ones included.
+  - SMALL-4: core says which columns a list can be sorted by (`canSort`: not References, Referenced by, a reference or a list of values). The list offers and reads only those; the server leaves out any other and names it ("sorted by $uses") in the same message as a part of the view it can't read.
+  - SMALL-5: Redirects and Scheduled have the lists' width.
+  - SMALL-6: every header that sorts has a quiet up-and-down mark at rest and its direction, in the accent, once sorted. Status sorts.
+  - SMALL-7: "Last changed" (the entry's own updated time, which the import keeps and a save or publish moves) is a column on every entry list, pages, page types, structured types and fragments, shown at first; "Published on" is offered beside it. Both are fixed-width, as Status is. Columns a person chose before it was offered show it too; taking it away is kept.
+  - SMALL-8: a condition with one value reads "is" ("Page type is Basic page"), with several "is any of:" ("Page type is any of: Basic page, Article page"); References reads "References Mug" or "References any of: Mug, Tote".
+  - SMALL-9: the Add filter menu no longer has its own 320 px cap: the popover takes the height the window gives it, and a popover, menu or list box that scrolls fades at the edge where there is more (`data-more`, kept by the design system's `follow()`).
+  - SMALL-10: core puts a page's Path right after its Title, in the Title's group; the editor lists fields in that order.
+  - SMALL-11: "New folder" is a button beside the trail; the folder menu's "New folder in it…" and the tree head's icon button are gone.
+  - SMALL-12: usafacts' `explanser-page` is labelled "Explainer page"; the type's name stays.
+  - WORDS-1: "References" and "Referenced by" in the filter, on an entry's card, in the dialogs that refuse a delete or an unpublish, in the asset library and in the server's refusal. The strings are in docs/STRINGS-v10.md.
+  - WORDS-2: the two-step filter ($usesThrough) is gone from core, the server and the editor, and its test with it (v9's REF-4, withdrawn in v9.2). An address or saved search that has it lists without it and says "Couldn't use part of this view, so it was left out: $usesThrough anyOf …".
+- **For the owner (M55, 2026-12-01).** Each is a default that can be undone:
+  - Only the labels changed in the dialogs that refuse a delete or an unpublish ("Referenced by" for the list). Their sentences approved in round 1 still say "in use" ("This product is in use", "This can't be deleted while it's in use. …"), as qa/copy asks; d05, the server's refusal, named "Where used" and now names "Referenced by" (its approved "after" is updated). *Undo or go further:* reword the five "in use" sentences to "referenced".
+  - The asset library's filter "In use" is now "Referenced", and the list layout's column reads "1 entry", "3 entries" or "None" under "Referenced by".
+  - The folder tree's head lost its "New folder" icon button, so there is one way to make a folder, beside the trail, which shows also when the tree is folded or the window narrow. *Undo:* put the icon button back in AssetBrowser.tsx.
+  - Last changed is shown on lists whose columns were chosen before (two on cms_usafacts: geo locations and basic pages); unticking it in Columns keeps it hidden. A saved search keeps the columns it was saved with.
+  - The asset library's list layout, Redirects and Scheduled have no Last changed: assets come to the one table in M58 (TABLE-7), and redirects and scheduled items aren't entries. The fragment list's layout-region rows leave it empty.
+  - A sort the list can't do is named by its column's id ("sorted by $uses"), as a filter's unreadable parts already are.
+  - A row closed by hand that holds the selected row stays closed until the selection moves, so the selected row can be hidden by the person's own click.
 - AUDIT-1, AUDIT-2, AUDIT-3, AUDIT-4, AUDIT-5, LEGACY-1, LEGACY-2, LEGACY-3, LEGACY-4, OFFER-1, OFFER-2, OFFER-3: M56 (v10), the import checked against Builder, ending in a re-import. Not started.
 - CHANGED-1, CHANGED-2, CHANGED-3, CHANGED-4, CHANGED-5, HIST-1, HIST-2, ABOUT-1, ABOUT-2, ABOUT-3, ABOUT-4, ABOUT-5: M57 (v10), one meaning of "changed", history, and a page's two screens. Not started.
 - TABLE-1, TABLE-2, TABLE-3, TABLE-4, TABLE-5, TABLE-6, TABLE-7, TABLE-8, TABLE-9, SEL-1, SEL-2, SEL-3, SEL-4, TYPES-1, TYPES-2, TYPES-3: M58 (v10), one list page. Not started.

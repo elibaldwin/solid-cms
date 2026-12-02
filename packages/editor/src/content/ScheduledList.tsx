@@ -30,7 +30,7 @@ export function ScheduledList() {
     reload();
   };
   return (
-    <div class="cms-page">
+    <div class="cms-page" data-list="">
       <PageHeader title="Scheduled" />
       <p class="cms-muted">Everything set to publish or unpublish later. These run on their own, even if no one is signed in. A scheduled publish uses the draft as it stands at that time.</p>
       <div class="cms-table-wrap">

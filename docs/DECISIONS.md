@@ -187,6 +187,7 @@ Short ADRs, newest last. Don't re-litigate these without new evidence.
 | [0179 — Field editors as field options, and bulk delete as single deletes in a batch](#0179--field-editors-as-field-options-and-bulk-delete-as-single-deletes-in-a-batch) | active. 2026-11-27 |
 | [0180 — Asset folders as things of their own, and the library as a list](#0180--asset-folders-as-things-of-their-own-and-the-library-as-a-list) | active. 2026-11-27 |
 | [0181 — What a draft changes: a list worked out on the server, and two previews that only look](#0181--what-a-draft-changes-a-list-worked-out-on-the-server-and-two-previews-that-only-look) | active. 2026-11-27 |
+| [0182 — Small faults fixed where they start, and References and Referenced by](#0182--small-faults-fixed-where-they-start-and-references-and-referenced-by) | active. 2026-12-01 |
 
 <!-- /index -->
 
@@ -2450,3 +2451,16 @@ The first full import after TEST-5 found 44 differences in 39,955 sampled values
   - The preview gained `compare(marks)`: the page is only looked at (no selecting, hovering, editing, dragging or links), and the blocks given are outlined in their tone. The view loads the two versions into two of the site's own preview frames. Side by side, a scroll on either side moves the other through the blocks both have, in the same order (each one's top and bottom), so they stay level; with the slider, both keep the same scroll and the draft is clipped at the divider.
   - The view is `packages/editor/src/diff`, imported lazily from the status, the page's menu, the region inspector and the history, so nothing of it loads until it opens.
 - **Consequences:** the list is the same for every kind of entry, and a page adds the frames. An older version is drawn with its references as they are today. A block's id is how it is matched, so a block deleted and added again reads as removed and added. The preview's bundle carries the outlines (3.3 KB).
+
+## 0182 — Small faults fixed where they start, and References and Referenced by
+
+**Status:** active. 2026-12-01.
+
+- **Context:** v10's M55 (SMALL-1 to SMALL-12, WORDS-1, WORDS-2), from the owner's review of the editor. The brief was to fix each fault at its source so the same fault can't come back elsewhere.
+- **Decision:**
+  - What the server can do is core's to say: `servedWidth` picks a width the media route makes, `canSort` which columns a list may be ordered by. The editor asks through them, and the server leaves out and names a sort it can't do, as it does a condition.
+  - The design system's tree keeps each row a person opened or closed with the selection it was done under, instead of a set of rows flipped against a default that moves. `follow()`, which places every popover, menu and list box, also marks where one has more to scroll to, and the styles fade that edge.
+  - The entry list offers the times every entry has, Last changed and Published on, after a type's fields, fixed-width as Status is. A column choice made before they were offered counts as including Last changed; taking it away stores `-$updatedAt`.
+  - Core puts a page's `path` right after its `title`, in the title's group.
+  - The relation columns keep their ids (`$uses`, `$usedBy`), so every address and saved search reads as before, and take the names References and Referenced by. `$usesThrough` is gone; an address with it is read as URL-3 reads any part it can't use.
+- **Consequences:** the outline, the folder tree and the folder dialog share the tree's rule. Every overlay fades where it scrolls. Lists are a column wider by default; the width tests keep the columns they were written for.

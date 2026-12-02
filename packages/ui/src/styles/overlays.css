@@ -35,6 +35,34 @@
 .cms-popover {
   padding: var(--cms-space-3);
 }
+/* A panel that scrolls fades at the edge where there is more (SMALL-9); the attribute is kept by follow(). */
+.cms-popover[data-more~="above"]::before,
+.cms-menu[data-more~="above"]::before,
+.cms-listbox[data-more~="above"]::before,
+.cms-popover[data-more~="below"]::after,
+.cms-menu[data-more~="below"]::after,
+.cms-listbox[data-more~="below"]::after {
+  content: "";
+  position: sticky;
+  z-index: 1;
+  display: block;
+  block-size: var(--cms-space-8);
+  pointer-events: none;
+}
+.cms-popover[data-more~="above"]::before,
+.cms-menu[data-more~="above"]::before,
+.cms-listbox[data-more~="above"]::before {
+  inset-block-start: 0;
+  margin-block-end: calc(var(--cms-space-8) * -1);
+  background: linear-gradient(var(--cms-surface-raised), transparent);
+}
+.cms-popover[data-more~="below"]::after,
+.cms-menu[data-more~="below"]::after,
+.cms-listbox[data-more~="below"]::after {
+  inset-block-end: 0;
+  margin-block-start: calc(var(--cms-space-8) * -1);
+  background: linear-gradient(transparent, var(--cms-surface-raised));
+}
 .cms-ui.cms-popover:focus-visible,
 .cms-ui.cms-menu:focus-visible {
   outline: none;

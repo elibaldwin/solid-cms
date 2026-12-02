@@ -40,7 +40,7 @@ export function UsageList(props: { usages: Usage[]; empty?: string; label?: stri
 }
 
 /**
- * What uses an entry (USED-1, USED-3). Five or fewer are named, as UsageList names them; more are a line for each type
+ * What refers to an entry, "Referenced by" (USED-1, USED-3). Five or fewer are named, as UsageList names them; more are a line for each type
  * with its count, which opens that type's list showing the entries that use this one, to be filtered further.
  */
 export function WhereUsed(props: { id: string; usage: UsageSummary; empty?: string; label?: string }) {

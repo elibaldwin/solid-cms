@@ -147,7 +147,7 @@ test("ASSET-5: selected assets move to a folder chosen from the tree or dropped 
   expect(await drawn()).toEqual(before);
 });
 
-test("ASSET-6 and ASSET-10: a folder is made on its own and stays while empty; it is renamed and moved with what is in it, and removed only when empty", async ({ page }) => {
+test("ASSET-6, ASSET-10 and SMALL-11: a folder is made with New folder beside the trail and stays while empty; it is renamed and moved with what is in it, and removed only when empty", async ({ page }) => {
   const name = `Lab-${run}`;
   const inner = `Inner-${run}`;
   const actions = () => page.getByRole("button", { name: /^Folder “/ });
@@ -161,9 +161,12 @@ test("ASSET-6 and ASSET-10: a folder is made on its own and stays while empty; i
   await tree(page).getByRole("treeitem", { name: `${name}, 0 assets` }).click();
   await expect(library(page)).toContainText("This folder is empty.");
 
-  // A folder in it, and a file in that.
+  // A folder in it, from the same button; the folder's menu has no other way (SMALL-11). Then a file in that.
   await actions().click();
-  await page.getByRole("menuitem", { name: "New folder in it…" }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: /New folder/ })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await page.locator(".cms-asset-where").getByRole("button", { name: "New folder", exact: true }).click();
   dialog = page.getByRole("dialog", { name: `New folder in “${name}”` });
   await dialog.getByLabel("Name").fill(inner);
   await dialog.getByRole("button", { name: "Create folder" }).click();
@@ -251,7 +254,7 @@ test("ASSET-8: the library filters as the other lists do, kept in the address an
   await expect(opened(page)).toHaveText([new RegExp(`table-${run}`)]);
   await expect(page).toHaveURL(/f=%24kind\.anyOf%3Adocument/);
   await page.reload();
-  await expect(page.getByRole("group", { name: "Filter" })).toContainText("Kind of file is any of Document");
+  await expect(page.getByRole("group", { name: "Filter" })).toContainText("Kind of file is Document");
   await expect(opened(page)).toHaveText([new RegExp(`table-${run}`)]);
   // Whether it has alt text, whether anything uses it, its dimensions and its size.
   for (const condition of ["$hasAlt.is:true", "$inUse.is:true", "width.after:1000", "size.after:1000"]) {
@@ -272,7 +275,7 @@ test("ASSET-9: a list of rows shows each one's size, dimensions, folder and wher
   await page.getByRole("radio", { name: "List" }).click();
   await expect(page).toHaveURL(/layout=list/);
   const row = page.getByRole("table", { name: "Assets" }).getByRole("row").filter({ hasText: `row-${run}.jpg` });
-  await expect(row.getByRole("cell")).toHaveText(["", `Open row-${run}.jpg`, "JPEG", "88 kB", "1600 × 900", box, "Used by 1 entry"]);
+  await expect(row.getByRole("cell")).toHaveText(["", `Open row-${run}.jpg`, "JPEG", "88 kB", "1600 × 900", box, "1 entry"]);
   await expect(row.getByRole("link", { name: box })).toBeVisible();
 });
 
@@ -330,4 +333,28 @@ test("ASSET-1 and ASSET-2: at 1440 a count shows whole beside a name that gives 
   expect((await shown(dialog)).map((row) => row.count)).toEqual(["3061", "1826", "397", "1234", "5"]);
   const picker = await tools(dialog);
   expect(picker.together).toBe(picker.fits);
+});
+
+test("SMALL-3: a folder that holds only folders gives no count of its own, and the tree's counts are clear of its scrollbar", async ({ page }) => {
+  const top = `Only-${run}`;
+  await asset(page.request, `deep-${run}.svg`, `${top}/Inner`);
+  await page.goto(at(top));
+  await expect(page.getByRole("list", { name: `Folders in ${top}` }).getByRole("button")).toHaveText([/Inner\s*1 asset/]);
+  await expect(page.locator(".cms-pager")).toHaveCount(0);
+  await page.getByRole("radio", { name: "List" }).click();
+  await expect(page.getByRole("table", { name: "Assets" })).toContainText("Inner");
+  await expect(page.locator(".cms-pager")).toHaveCount(0);
+
+  await page.setViewportSize({ width: 1440, height: 500 });
+  const folders = { folders: Array.from({ length: 40 }, (_, index) => ({ path: `Folder ${index}`, assets: 1000 + index })), unfiled: 0, total: 41_000 };
+  await page.route("**/admin/api/assetFolderTree", (route) => route.fulfill({ json: { value: folders } }));
+  await page.goto("/admin/assets");
+  await expect(tree(page).getByRole("treeitem", { name: "Folder 39, 1039 assets" })).toBeAttached();
+  const room = await page.getByRole("complementary", { name: "Folders" }).evaluate((aside) => {
+    const edge = aside.getBoundingClientRect().left + aside.clientWidth;
+    return { scrolls: aside.scrollHeight > aside.clientHeight, closest: Math.min(...[...aside.querySelectorAll(".cms-tree-detail")].map((count) => edge - count.getBoundingClientRect().right)) };
+  });
+  expect(room.scrolls).toBe(true);
+  // Room for a scrollbar drawn over the rows, as the platform's overlay scrollbars are.
+  expect(room.closest).toBeGreaterThanOrEqual(12);
 });

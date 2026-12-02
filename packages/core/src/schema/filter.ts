@@ -29,13 +29,12 @@ export const PUBLISHED_COLUMN = "$publishedAt";
 export const PAGE_TYPE_COLUMN = "$type";
 export const STATUSES = ["draft", "published", "changed"] as const;
 /**
- * What refers to what, from the reference index (REF-1, REF-2, REF-4): entries that use a chosen one anywhere in them, a
- * block's reference included; entries a chosen one uses; and entries that use something that uses a chosen one. A
- * reference counts in the draft or the published version, as "Where used" counts it.
+ * What refers to what, from the reference index (REF-1, REF-2): entries that refer to a chosen one anywhere in them, a
+ * block's reference included ("References"), and entries a chosen one refers to ("Referenced by"). A reference counts in
+ * the draft or the published version.
  */
 export const USES_COLUMN = "$uses";
 export const USED_BY_COLUMN = "$usedBy";
-export const USES_THROUGH_COLUMN = "$usesThrough";
 /**
  * What the asset library filters by besides an asset's own fields (ASSET-8): the kind of file, from its type; whether
  * anything uses it; whether it has alt text; and when it was added.
@@ -72,6 +71,9 @@ export const COMPARISONS: Record<ColumnKind, readonly FilterOp[]> = {
   reference: ["anyOf", "empty"],
   relation: ["anyOf"],
 };
+
+/** Whether a list can be ordered by a column (SMALL-4): not by what refers to what, a reference or a list of values. */
+export const canSort = (column: ListColumn): boolean => column.kind !== "relation" && column.kind !== "reference" && column.store !== "list";
 
 export const isFilterGroup = (item: FilterCondition | Filter): item is Filter => "items" in item;
 export const emptyFilter = (): Filter => ({ match: "all", items: [] });
@@ -123,7 +125,7 @@ export function listColumns(config: Pick<CmsConfig, "types">, types: readonly st
     { name: UPDATED_COLUMN, kind: "date", store: "entry" },
     { name: PUBLISHED_COLUMN, kind: "date", store: "entry" },
     ...(options.pages ? [{ name: PAGE_TYPE_COLUMN, kind: "choice" as const, store: "entry" as const, choices: types }] : []),
-    ...[USES_COLUMN, USED_BY_COLUMN, USES_THROUGH_COLUMN].map((name) => ({ name, kind: "relation" as const, store: "entry" as const, targets: [...config.types.keys()] })),
+    ...[USES_COLUMN, USED_BY_COLUMN].map((name) => ({ name, kind: "relation" as const, store: "entry" as const, targets: [...config.types.keys()] })),
   ];
 }
 

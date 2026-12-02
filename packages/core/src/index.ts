@@ -7,13 +7,13 @@ export { type, assetType, fragmentType, menuType, type MenuItem } from "./schema
 export { defineConfig } from "./config/define";
 export {
   COMPARISONS,
+  canSort,
   PAGE_TYPE_COLUMN,
   PUBLISHED_COLUMN,
   STATUS_COLUMN,
   UPDATED_COLUMN,
   USED_BY_COLUMN,
   USES_COLUMN,
-  USES_THROUGH_COLUMN,
   CREATED_COLUMN,
   HAS_ALT_COLUMN,
   IN_USE_COLUMN,
@@ -47,5 +47,5 @@ export { fieldsOf, itemOf, isFileField, isImageField, isQuery, isRef, isShown, c
 export { tidyAddress } from "./content/address";
 export { blockClasses, blocksCss, breakpointsOf, withBreakpoints, tokenVar, isHiddenAt, pageCss, schemeAttribute, variantOf, type BlockStyles, type StyleMap, type StyleValue } from "./style/styles";
 export { tailwindTheme, tailwindThemeCss } from "./style/tailwind";
-export { imageSource } from "./assets/variants";
+export { IMAGE_WIDTHS, imageSource, servedWidth } from "./assets/variants";
 export { HIDDEN_PROPERTY, SECTION_PROPERTIES, STYLE_SECTIONS, sectionOf, type ResolvedStyleRules, type StyleSection } from "./style/sections";

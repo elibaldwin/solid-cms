@@ -309,9 +309,6 @@ export function AssetBrowser(props: {
         <aside class="cms-asset-folders" aria-label="Folders">
           <div class="cms-asset-folders-head">
             <span class="cms-h4">Folders</span>
-            <Show when={props.manage}>
-              <IconButton size="sm" icon={FolderPlus} label={real() ? `New folder in ${here()}` : "New folder"} onClick={() => show("new")} />
-            </Show>
             <IconButton size="sm" icon={PanelLeftClose} label="Hide folders" onClick={() => setFolded(true)} />
           </div>
           {folders()}
@@ -340,12 +337,16 @@ export function AssetBrowser(props: {
               </For>
             </ol>
           </nav>
+          <Show when={props.manage}>
+            <Button size="sm" variant="ghost" icon={FolderPlus} onClick={() => show("new")}>
+              New folder
+            </Button>
+          </Show>
           <Show when={props.manage && real()}>
             <Menu
               label={`What to do with “${here()}”`}
               trigger={(trigger) => <IconButton size="sm" icon={Ellipsis} label={`Folder “${here()}”`} {...trigger} />}
               items={[
-                { label: "New folder in it…", icon: FolderPlus, onSelect: () => show("new") },
                 { label: "Rename…", onSelect: () => show("rename") },
                 { label: "Move…", onSelect: () => show("move") },
                 { separator: true },
@@ -531,7 +532,7 @@ export function AssetBrowser(props: {
                   <th>Size</th>
                   <th>Dimensions</th>
                   <th>Folder</th>
-                  <th>Where used</th>
+                  <th>Referenced by</th>
                 </tr>
               </thead>
               <tbody>
@@ -599,16 +600,18 @@ export function AssetBrowser(props: {
                       <td>{formatBytes(asset.size)}</td>
                       <td>{asset.width && asset.height ? `${asset.width} × ${asset.height}` : ""}</td>
                       <td>{whereFiled(asset, false)}</td>
-                      <td>{asset.uses ? (asset.uses === 1 ? "Used by 1 entry" : `Used by ${asset.uses} entries`) : <span class="cms-muted">Not used</span>}</td>
+                      <td>{asset.uses ? (asset.uses === 1 ? "1 entry" : `${asset.uses} entries`) : <span class="cms-muted">None</span>}</td>
                     </tr>
                   )}
                 </For>
               </tbody>
             </table>
           </Show>
+          {/* A folder that holds only folders has no page of assets to count (SMALL-3). */}
+          <Show when={result().total > 0}>
           <div class="cms-pager">
             <span role="status" class="cms-muted">
-              {result().total === 0 ? "0" : `${(place().page - 1) * pageSize() + 1}–${Math.min(place().page * pageSize(), result().total)}`} of {result().total}
+              {`${(place().page - 1) * pageSize() + 1}–${Math.min(place().page * pageSize(), result().total)}`} of {result().total}
             </span>
             <Button size="sm" icon={ChevronLeft} disabled={place().page === 1} onClick={() => go({ page: place().page - 1 })}>
               Previous
@@ -617,6 +620,7 @@ export function AssetBrowser(props: {
               Next
             </Button>
           </div>
+          </Show>
         </Loading>
       </div>
       <p class="cms-asset-drop-note" aria-hidden="true">

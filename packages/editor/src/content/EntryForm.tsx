@@ -323,7 +323,7 @@ export function EntryForm(props: { type: string; id: string | null }) {
         <Show when={props.id}>
           <section class="cms-card" aria-labelledby="cms-where-used">
             <h2 class="cms-h3" id="cms-where-used">
-              Where used
+              Referenced by
             </h2>
             <WhereUsed id={props.id!} usage={state.usage} empty="Nothing references this entry." />
           </section>
