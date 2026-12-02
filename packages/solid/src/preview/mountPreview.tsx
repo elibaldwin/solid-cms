@@ -48,6 +48,13 @@ import { createBlockRegistry, type BlockRegistry } from "./registry";
 
 /** The remount key of the page around the blocks: what its own fields draw. */
 const PAGE_KEY = "$page";
+/**
+ * FRAME-1: on the canvas a frame a block draws (a map, a video, a chart) doesn't take the pointer, so a press over it
+ * acts on the block, until that block itself is selected; then the frame answers as on the page until the selection
+ * moves away. Set to false for frames never to take the pointer on the canvas.
+ */
+const FRAMES_ANSWER_WHEN_SELECTED = true;
+const FRAMES = "iframe, embed, object";
 
 /** The value at a path in an object of values. */
 const getAt = (values: Record<string, unknown>, path: readonly (string | number)[]): unknown =>
@@ -377,7 +384,44 @@ export function mountPreview(options: { config: CmsConfig<AnyComponent>; root: H
   const overlayHost = document.createElement("div");
   overlayHost.setAttribute("data-cms-overlay", "");
   document.body.append(overlayHost);
+  const frameStyles = document.createElement("style");
+  frameStyles.textContent = `:where(${FRAMES}) { pointer-events: none; }`;
+  document.head.append(frameStyles);
+  // Keys typed while a frame has the focus stay in it; once the pointer is back on the page, the editor's are the page's.
+  document.addEventListener("pointermove", () => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active.matches(FRAMES)) active.blur();
+  });
   render(() => {
+    createEffect(
+      () => (FRAMES_ANSWER_WHEN_SELECTED ? selected() : null),
+      (block) => {
+        if (!block) return;
+        const opened = new Map<HTMLElement, string>();
+        // The selected block's own frames, not those of a block inside it, also those it draws later (a chart's).
+        const open = () => {
+          for (const node of view.nodesOf(block)) {
+            if (!(node instanceof Element)) continue;
+            for (const frame of [...(node.matches(FRAMES) ? [node] : []), ...node.querySelectorAll(FRAMES)]) {
+              if (!(frame instanceof HTMLElement) || opened.has(frame) || view.blockAt(frame) !== block) continue;
+              opened.set(frame, frame.style.getPropertyValue("pointer-events"));
+              frame.style.setProperty("pointer-events", "auto");
+            }
+          }
+        };
+        open();
+        const later = new MutationObserver(open);
+        for (const node of view.nodesOf(block)) later.observe(node, { childList: true, subtree: true });
+        return () => {
+          later.disconnect();
+          for (const [frame, before] of opened) {
+            if (before) frame.style.setProperty("pointer-events", before);
+            else frame.style.removeProperty("pointer-events");
+            if (document.activeElement === frame) frame.blur();
+          }
+        };
+      },
+    );
     // Each read once: a mark built from a value that has since gone would read it as null.
     const fieldMark = createMemo(() => {
       const field = hoveredField();
