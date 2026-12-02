@@ -1,5 +1,6 @@
 import { f, page } from "@cms/core";
 import { componentNames } from "./components";
+import { BANNER_PICTURE, CARD_PICTURE } from "./pictures";
 
 /** The page banner's icons, and the words in their file names for each theme color: green takes olive too (INPUT-4). */
 const BANNER_ICONS = "Illustrated Icons/Page Banner";
@@ -318,8 +319,8 @@ export const pages = [
     queries: {
       // SHELL-4 and REL-1: "Keep exploring" under an article, as RelatedPages lists them. The live site ranks by meaning.
       related: f.queryAny(["answer-page", "article-page", "basic-page", "explanser-page"], {
-        select: { title: true, path: true, articleCardImage: true, seoImage: true },
-        selectByType: { "answer-page": { updateStatus: true, pageBanner: true }, "explanser-page": { updateStatus: true, pageBanner: true }, "article-page": { pageBanner: true } },
+        select: { title: true, path: true, ...CARD_PICTURE },
+        selectByType: { "answer-page": { updateStatus: true, ...BANNER_PICTURE }, "explanser-page": { updateStatus: true, ...BANNER_PICTURE }, "article-page": { ...BANNER_PICTURE } },
         where: { id: { ne: { page: "id" } }, $or: [{ isHiddenFromKeepExploring: null }, { isHiddenFromKeepExploring: false }] },
         byType: {
           "answer-page": { $or: [{ geoLocation: null }, { "geoLocation.slug": "united-states" }] },
@@ -596,10 +597,10 @@ export const pages = [
       results: f.queryAny(["answer-page", "article-page", "explanser-page", "basic-page", "guide-page"], {
         select: { title: true, path: true },
         selectByType: {
-          "answer-page": { articleCardImage: true, updateStatus: true },
-          "explanser-page": { articleCardImage: true, updateStatus: true },
-          "article-page": { articleCardImage: true, publishedTimestamp: true, description: true },
-          "basic-page": { articleCardImage: true, description: true },
+          "answer-page": { ...CARD_PICTURE, ...BANNER_PICTURE, updateStatus: true },
+          "explanser-page": { ...CARD_PICTURE, ...BANNER_PICTURE, updateStatus: true },
+          "article-page": { ...CARD_PICTURE, ...BANNER_PICTURE, publishedTimestamp: true, description: true },
+          "basic-page": { ...CARD_PICTURE, description: true },
         },
         where: { $or: [{ searchable: true }, { searchable: null }] },
         search: { url: "query", needed: true },
@@ -623,8 +624,8 @@ export const pages = [
     },
     queries: {
       listed: f.queryAny(["article-page", "answer-page", "explanser-page", "basic-page"], {
-        select: { title: true, path: true, articleCardImage: true },
-        selectByType: { "article-page": { publishedTimestamp: true, description: true, tags: true }, "basic-page": { description: true, categoryTags: true }, "answer-page": { categoryTags: true, updateStatus: true }, "explanser-page": { categoryTags: true, updateStatus: true } },
+        select: { title: true, path: true, ...CARD_PICTURE },
+        selectByType: { "article-page": { publishedTimestamp: true, description: true, tags: true, ...BANNER_PICTURE }, "basic-page": { description: true, categoryTags: true }, "answer-page": { categoryTags: true, updateStatus: true, ...BANNER_PICTURE }, "explanser-page": { categoryTags: true, updateStatus: true, ...BANNER_PICTURE } },
         where: { $or: [{ category: { page: "category" } }, { secondaryCategory: { page: "category" } }] },
         byType: {
           // As the live listing asks its search service: articles and the video and landing pages among the basic ones,
@@ -653,8 +654,8 @@ export const pages = [
     queries: {
       // SHELL-7: the pages tagged with this page's tag, newest first, a page of them at a time.
       tagged: f.queryAny(["article-page", "answer-page", "explanser-page", "basic-page"], {
-        select: { title: true, path: true, articleCardImage: true },
-        selectByType: { "article-page": { publishedTimestamp: true, description: true }, "basic-page": { description: true }, "answer-page": { updateStatus: true }, "explanser-page": { updateStatus: true } },
+        select: { title: true, path: true, ...CARD_PICTURE },
+        selectByType: { "article-page": { publishedTimestamp: true, description: true, ...BANNER_PICTURE }, "basic-page": { description: true }, "answer-page": { updateStatus: true, ...BANNER_PICTURE }, "explanser-page": { updateStatus: true, ...BANNER_PICTURE } },
         byType: {
           "article-page": { tags: { hasAny: { page: "categoryTag" } } },
           "answer-page": { categoryTags: { hasAny: { page: "categoryTag" } } },

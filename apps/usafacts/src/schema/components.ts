@@ -6,6 +6,7 @@ import { islands } from "../islands";
 import { placeholder } from "../placeholder";
 import { withIcon } from "./icons";
 import { withOffer } from "./insert";
+import { BANNER_PICTURE, CARD_PICTURE } from "./pictures";
 
 const richText = {
   headings: [1, 2, 3, 4, 5, 6],
@@ -2597,11 +2598,11 @@ export const imported = [
       ),
       // REL-2: the pages the cards' addresses name, read with the page.
       pages: f.queryAny(["answer-page", "article-page", "basic-page", "explanser-page"], {
-        select: { title: true, path: true, articleCardImage: true, seoImage: true },
+        select: { title: true, path: true, ...CARD_PICTURE },
         selectByType: {
-          "article-page": { publishedTimestamp: true, pageBanner: true },
-          "answer-page": { updateStatus: true, pageBanner: true, geoLocation: { name: true, displayName: true, displayNameAbbreviated: true, alternateNames: true } },
-          "explanser-page": { updateStatus: true, pageBanner: true },
+          "article-page": { publishedTimestamp: true, ...BANNER_PICTURE },
+          "answer-page": { updateStatus: true, ...BANNER_PICTURE, geoLocation: { name: true, displayName: true, displayNameAbbreviated: true, alternateNames: true } },
+          "explanser-page": { updateStatus: true, ...BANNER_PICTURE },
         },
         where: { path: { in: { prop: "cards", key: "url" } } },
         limit: 24,
@@ -2828,7 +2829,7 @@ export const imported = [
       buttonText: f.text({ label: "Button text", default: "See all articles" }),
       // REL-2: the newest articles in the categories, by when they were last updated.
       articles: f.query("article-page", {
-        select: { title: true, path: true, articleCardImage: true, publishedTimestamp: true, description: true },
+        select: { title: true, path: true, ...CARD_PICTURE, ...BANNER_PICTURE, publishedTimestamp: true, description: true },
         where: { category: { in: { prop: "categories", key: "categoryData" } } },
         orderBy: { updatedTimestamp: "desc" },
         limit: { prop: "numberOfArticles", default: 4, max: 12 },
@@ -2851,7 +2852,7 @@ export const imported = [
       }),
       // REL-2: questions in the categories, newest first, each by its default answer page.
       questions: f.query("question", {
-        select: { defaultAnswerPage: { title: true, path: true, articleCardImage: true } },
+        select: { defaultAnswerPage: { title: true, path: true, ...CARD_PICTURE, ...BANNER_PICTURE } },
         where: {
           defaultAnswerPage: { ne: null },
           $or: [{ category: { in: { prop: "categories", key: "categoryData" } } }, { secondaryCategory: { in: { prop: "categories", key: "categoryData" } } }],
@@ -2910,11 +2911,11 @@ export const imported = [
       }),
       // REL-1: pages in this page's category, then its secondary one, newest first. The live site ranks them by meaning.
       pages: f.queryAny(["answer-page", "article-page", "basic-page", "explanser-page"], {
-        select: { title: true, path: true, articleCardImage: true, seoImage: true },
+        select: { title: true, path: true, ...CARD_PICTURE },
         selectByType: {
-          "article-page": { publishedTimestamp: true, pageBanner: true },
-          "answer-page": { updateStatus: true, pageBanner: true, geoLocation: { name: true, displayName: true, displayNameAbbreviated: true, alternateNames: true } },
-          "explanser-page": { updateStatus: true, pageBanner: true },
+          "article-page": { publishedTimestamp: true, ...BANNER_PICTURE },
+          "answer-page": { updateStatus: true, ...BANNER_PICTURE, geoLocation: { name: true, displayName: true, displayNameAbbreviated: true, alternateNames: true } },
+          "explanser-page": { updateStatus: true, ...BANNER_PICTURE },
         },
         where: { id: { ne: { page: "id" } }, $or: [{ isHiddenFromKeepExploring: null }, { isHiddenFromKeepExploring: false }] },
         byType: {
@@ -2974,7 +2975,7 @@ export const imported = [
       background: f.select(["Grey", "White"], { label: "Background", default: "Grey" }),
       // REL-2: brand content for the audiences and categories, newest first, and the page picked to go first.
       articles: f.query("article-page", {
-        select: { title: true, path: true, articleCardImage: true, publishedTimestamp: true, description: true },
+        select: { title: true, path: true, ...CARD_PICTURE, ...BANNER_PICTURE, publishedTimestamp: true, description: true },
         where: {
           contentFormat: "brand-content-page",
           audience: { hasAny: { prop: "audience" } },
@@ -2983,7 +2984,7 @@ export const imported = [
         orderBy: { publishedTimestamp: "desc" },
         limit: 24,
       }),
-      featured: f.query("article-page", { select: { title: true, path: true, articleCardImage: true, publishedTimestamp: true, description: true }, where: { path: { in: { prop: "featuredUrl" } } }, limit: 1 }),
+      featured: f.query("article-page", { select: { title: true, path: true, ...CARD_PICTURE, ...BANNER_PICTURE, publishedTimestamp: true, description: true }, where: { path: { in: { prop: "featuredUrl" } } }, limit: 1 }),
     },
   }),
   component(deferred(() => import("../components/related/RelatedPagesByCategory")), {
@@ -3077,11 +3078,11 @@ export const imported = [
       // REL-2: pages of the chosen types in the category, newest first. A content format filters only the type it
       // belongs to, and a type none of the chosen formats belong to isn't filtered by them, as on the live site.
       pages: f.queryAny(["answer-page", "article-page", "basic-page", "explanser-page"], {
-        select: { title: true, path: true, articleCardImage: true },
+        select: { title: true, path: true, ...CARD_PICTURE },
         selectByType: {
-          "answer-page": { categoryTags: true, updateStatus: true, geoLocation: { name: true, displayName: true, displayNameAbbreviated: true, alternateNames: true } },
-          "explanser-page": { categoryTags: true, updateStatus: true },
-          "article-page": { tags: true, contentFormat: true, publishedTimestamp: true, description: true },
+          "answer-page": { categoryTags: true, updateStatus: true, ...BANNER_PICTURE, geoLocation: { name: true, displayName: true, displayNameAbbreviated: true, alternateNames: true } },
+          "explanser-page": { categoryTags: true, updateStatus: true, ...BANNER_PICTURE },
+          "article-page": { tags: true, contentFormat: true, publishedTimestamp: true, description: true, ...BANNER_PICTURE },
           "basic-page": { categoryTags: true, contentFormat: true, description: true },
         },
         where: { $or: [{ category: { prop: "category" } }, { secondaryCategory: { prop: "category" } }] },
