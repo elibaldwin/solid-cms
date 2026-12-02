@@ -10,7 +10,7 @@ type Styles = NonNullable<Block["styles"]>;
  */
 export const LIVE_WRAPPED = new Set([
   "Accordion List", "AnimatedHeadlineRotation", "AnswerCarousel", "Archive", "ArticleListing", "AutoplayCarousel",
-  "BasicHeader", "BasicInlineNewsletter", "Columns", "BasicPageNewsletterAsk", "BigNumber", "BigNumberGroup", "BrandRefreshWrapper",
+  "BasicHeader", "BasicInlineNewsletter", "Columns", "BasicPageNewsletterAsk", "BigNumber", "BigNumberGroup",
   "Breadcrumb", "CardLockup", "Chart wrapper", "ChartCard", "CollapsibleSection", "ContentModal", "Datawrapper",
   "DividerBlock", "DotCarousel", "GuideSectionWrapper", "GuideTileGrid", "HowWeCanHelp", "IconTitle",
   "InlineNewsletterCollapsed", "InlineNewsletterHighlight", "InteractiveChartWrapper", "LayoutGrid", "LinkedTilesSection",

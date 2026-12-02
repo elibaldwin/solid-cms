@@ -146,7 +146,7 @@ test("the sources list the first two agencies, and See all shows the rest", asyn
   await expect(sources.getByText("See all")).toBeHidden();
 });
 
-test("the wide callout is a link to its address; a symbol skeleton draws its blocks; the brand wrapper draws its blocks unless they're for the old design alone; the counter counts", async ({ page }, testInfo) => {
+test("the wide callout is a link to its address; a symbol skeleton draws its blocks; the counter counts", async ({ page }, testInfo) => {
   ready(testInfo.project.name);
   const sent = requests(page);
   await page.goto(PATH);
@@ -155,8 +155,6 @@ test("the wide callout is a link to its address; a symbol skeleton draws its blo
   await expect(callout).toHaveAttribute("target", "_blank");
   await expect(callout).toContainText("The harbor is only as safe as its charts.");
   await expect(page.locator(".uf-symbol").getByText("Inside the symbol")).toBeVisible();
-  await expect(page.locator("main")).not.toContainText("Only in the old design");
-  await expect(page.getByText("Shown with the new design")).toBeVisible();
   await expect(page.locator(".cms-placeholder")).toHaveCount(0);
   const counter = page.locator(".uf-counter");
   await expect(counter.locator("output")).toHaveText("7");

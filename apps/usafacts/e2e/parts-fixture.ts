@@ -114,8 +114,6 @@ await put("basic-page", 1, {
     },
     { id: "callout", type: "Wide Callout Card", props: { text: "The harbor is only as safe as its charts.", buttonText: "Read the charts", buttonUrl: "/harbor/charts", openInNewWindow: true } },
     { id: "symbol", type: "SymbolSkeleton", props: { width: { desktop: "195" }, height: { desktop: "184" } }, slots: { children: [text("symbol-text", "Inside the symbol")] } },
-    { id: "brand", type: "BrandRefreshWrapper", props: { showWithCurrentDesign: true, showWithBrandRefresh: false, tag: "harbor" }, slots: { children: [text("brand-old", "Only in the old design")] } },
-    { id: "brand-new", type: "BrandRefreshWrapper", props: { showWithBrandRefresh: true, tag: "harbor" }, slots: { children: [text("brand-new-text", "Shown with the new design")] } },
     { id: "counter", type: "Counter", props: { initialCount: 7 } },
     {
       id: "contact",

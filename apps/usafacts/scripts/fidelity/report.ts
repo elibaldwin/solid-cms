@@ -321,7 +321,6 @@ function controlsSection(results: readonly PageResult[]): string[] {
 export const NOT_COMPARED: Readonly<Record<string, string>> = {
   DataUpdateStatus: "measured as the date rail (shell:date-rail): the live page draws the first update status outside its content, with no id, and its block hides.",
   ABTestWrapper: "draws nothing of its own; the blocks of its control are measured as themselves.",
-  BrandRefreshWrapper: "draws nothing of its own; its blocks are measured as themselves.",
   SymbolSkeleton: "draws its blocks, which are measured as themselves; the grey box the live site shows while a symbol loads isn't drawn (COVER-2).",
   PCMEntry: "a test's branch the recordings can't show: the live site draws it where PostHog's PCM-Entry-Chart flag answers false, and the recordings hold PostHog back, so no live page shows it. Its look is checked against the source's tokens.",
   "Missing symbol": "draws nothing: the symbol it named isn't in the export.",

@@ -161,7 +161,6 @@ export const states: Readonly<Record<string, ComponentState>> = {
   },
   TrustModule: { state: "simplified", note: "The cards are disclosure elements, so no script: with one open at a time, opening one closes the others. They open without the live site's sliding." },
   StickyButton: { state: "simplified", note: "A link to its page or to its section's anchor, so no script, held at the bottom of the screen. The live site's hiding it once the section or the footer shows is left out." },
-  BrandRefreshWrapper: { state: "inert", note: "A wrapper the live site used while it changed design, which it no longer registers. Its blocks show unless they were marked for the old design alone." },
   ButtonCard: { state: "simplified", note: "Every look the content uses is drawn, through Button's looks; a color made for a grey or dark surface is drawn as Default on a white card, as on the live site. Clicks and downloads aren't tracked (QUIET-2)." },
   FeaturedVisualization: { state: "simplified", note: "The image of the visualization, as a link named for it, or to the page it picked. A picked Datawrapper chart shows as its picture in place of the image; a picked Flourish chart isn't drawn, so the image stays. The impression event isn't sent (QUIET-2)." },
   InteractiveChartWrapper: {

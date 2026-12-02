@@ -3818,18 +3818,6 @@ export const imported = [
     },
     slots: { children: {} },
   }),
-  component(deferred(() => import("../components/parts/BrandRefreshWrapper")), {
-    name: "BrandRefreshWrapper",
-    mode: "static",
-    group: "Not registered",
-    props: {
-      showInEditor: f.boolean(),
-      showWithBrandRefresh: f.boolean(),
-      showWithCurrentDesign: f.boolean(),
-      tag: f.text(),
-    },
-    slots: { children: {} },
-  }),
   component(deferred(() => import("../components/cards/ChartCard")), {
     name: "ChartCard",
     mode: "static",
