@@ -561,3 +561,11 @@ Queued with the charts as M64, drafted in `docs/PLAN-v10.md` section 8.2 (TOP-1 
 
 Agreed by the owner (2026-12-02), on the sample gaining a page for each content format: "yep fine to ask the live site for a few more pages, sounds good".
 
+## 49. A white gap beside a table's header, above its scrollbar
+
+Where: any list's table when its rows scroll (here All pages): to the right of the header row there is a white square the width of the scrollbar, and the scrollbar's track starts beside the header and not under it. Screenshot: `49-table-scrollbar-header-gap.png`.
+
+> design nit: this little white section at the top of the scrollbar next to the table tabs is awkward. maybe the scrollbar should only extend to the bottom of the table tab/header?
+
+The cause, read from the styles (`packages/ui/src/styles/table.css`): the header cells stick to the top inside the area that scrolls (`.cms-table-scroll`), so that area's scrollbar runs its whole height, the header's included; the header's grey stops where the scrollbar's lane begins, and the lane shows the table's white surface. Two ways: the scrollbar's track starts below the header, as the owner suggests; or the header's grey is carried across the lane. The first is the owner's.
+

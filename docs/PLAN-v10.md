@@ -225,6 +225,8 @@ Drafted 2026-12-02. Kept here, and not yet in `REQUIREMENTS-v10.md`, because the
 - **NOTES-2 (MUST): with the caret at the end of a noted phrase in a rich text edited in place, the caret is drawn between the phrase's last letter and the note's icon,** so Backspace is seen to take the letter the caret is next to. [44]
 - **FRAME-1 (MUST): on the page editor's canvas a frame a block draws doesn't take the pointer until its block is selected.** A click, a double click, a right click or a drag that starts over it acts on the block, and the first click selects it. Once the block is selected its frame answers as on the page (hover tooltips, clicks, its own controls) until the selection moves away. For every frame, from one place in the preview. The owner chose this over a frame that never answers: "let's go with interactive once selected and i'll see how that feels"; it is kept easy to switch. [45]
 
+- **BAR-3 (MUST): a table's scrollbar starts below its header row,** and nothing white shows beside the header. For every table the editor draws (the one `DataTable`), in each browser `verify` runs, and with an overlay scrollbar as well as one that takes room. The owner: "maybe the scrollbar should only extend to the bottom of the table tab/header?" [49]
+
 ### 8.2 M64: the site against live: charts and what a route draws (LOAD, TOP)
 
 From issue 47. The owner: "I think we should better match what the live site does, which i believe includes a skeleton element (possibly with a set aspect ratio) while the chart loads instead of this fallback image situation". Analysis first, written in PROGRESS before the build.
