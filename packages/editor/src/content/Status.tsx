@@ -26,12 +26,21 @@ export function saveLabel(save: SaveStatus, conflict: boolean): string {
   return save === "saving" ? "Saving…" : save === "dirty" || save === "failed" ? "Not saved" : "Saved";
 }
 
+/** The status in a list short of room: one word, the whole of it still read out (SMALL-13). */
+function shortStanding(entry: { published: boolean; draft: boolean; scheduled?: ScheduleMark | undefined }): string {
+  if (entry.scheduled) return entry.scheduled.error ? "Failed" : "Scheduled";
+  return entry.published ? (entry.draft ? "Changed" : "Published") : "Draft";
+}
+
 /** Where an entry stands: never published, published, published with saved changes that aren't, or scheduled. */
-export function PublicationBadge(props: { published: boolean; draft: boolean; scheduled?: ScheduleMark | undefined; class?: string }) {
+export function PublicationBadge(props: { published: boolean; draft: boolean; scheduled?: ScheduleMark | undefined; class?: string; short?: boolean }) {
   const tone = () => (props.scheduled?.error ? "danger" : props.scheduled ? "accent" : props.published ? (props.draft ? "warning" : "success") : "neutral");
   return (
     <Badge tone={tone()} class={props.class}>
-      {standing(props)}
+      <Show when={props.short && shortStanding(props) !== standing(props)} fallback={standing(props)}>
+        <span aria-hidden="true">{shortStanding(props)}</span>
+        <span class="cms-sr-only">{standing(props)}</span>
+      </Show>
     </Badge>
   );
 }

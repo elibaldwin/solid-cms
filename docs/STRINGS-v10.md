@@ -21,3 +21,4 @@ Every string v10 adds to the editor or changes in it, by milestone. Where a stri
 - Changed, usafacts (SMALL-12): the type label "Explanser page" → "Explainer page" (and its list "Explanser pages" → "Explainer pages").
 - The design system's gallery sample: "It is used by 3 other entries, which will lose their link to it." → "It is referenced by 3 other entries, which will lose their link to it."
 - QA flow `store-assets`: "read its Where used list" → "read its Referenced by list".
+- New, a list short of room (SMALL-13): the status reads in a word, its whole label still read out by a screen reader: "Published · unpublished changes" → "Changed", "Scheduled · publishes Dec 1, 4:05 PM" → "Scheduled", "Scheduled publish failed" → "Failed"; "Published" and "Draft" stay. A time drops its hour: "Dec 1, 4:05 PM" → "Dec 1".

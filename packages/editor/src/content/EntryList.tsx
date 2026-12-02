@@ -24,12 +24,14 @@ const cell = (value: unknown) => (value === true ? "Yes" : value === false ? "No
 const TIMES = [UPDATED_COLUMN, PUBLISHED_COLUMN];
 const HIDDEN_UPDATED = `-${UPDATED_COLUMN}`;
 const year = new Date().getFullYear();
-const shortTime = (iso: string | undefined) => {
+/** A time in a list, without its hour when the list is short of room (SMALL-13). */
+const shortTime = (iso: string | undefined, tight: boolean) => {
   if (!iso) return "";
   const date = new Date(iso);
-  return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", ...(date.getFullYear() === year ? {} : { year: "numeric" }), hour: "numeric", minute: "2-digit" }).format(date);
+  return new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", ...(date.getFullYear() === year ? {} : { year: "numeric" }), ...(tight ? {} : { hour: "numeric", minute: "2-digit" }) }).format(date);
 };
-const rowValue = (row: ListRow, name: string) => (name === UPDATED_COLUMN ? shortTime(row.updatedAt) : name === PUBLISHED_COLUMN ? shortTime(row.publishedAt) : cell(row.values[name]));
+const rowValue = (row: ListRow, name: string, tight: boolean) =>
+  name === UPDATED_COLUMN ? shortTime(row.updatedAt, tight) : name === PUBLISHED_COLUMN ? shortTime(row.publishedAt, tight) : cell(row.values[name]);
 
 /** An address, a path or a web address, whose end is the part that tells one from another. */
 const ADDRESS = /^(\/|https?:\/\/)\S+$/;
@@ -289,7 +291,11 @@ export function EntryList(props: { type?: string }) {
   const [tableWidth, setTableWidth] = createSignal(0);
   const resized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver((entries) => setTableWidth(Math.round(entries[0]?.contentRect.width ?? 0)));
   onCleanup(() => resized?.disconnect());
-  const layoutKey = () => `${key()}|${shown().join(",")}|${typeColumn() ? "type" : ""}|${tableWidth()}`;
+  // Short of room for a readable title, the times drop their hour and the status its detail, before the table scrolls (SMALL-13).
+  const [tight, setTight] = createSignal(false);
+  const columnSet = () => `${shown().join(",")}|${typeColumn() ? "type" : ""}`;
+  let loose = { columns: "", width: 0 };
+  const layoutKey = () => `${key()}|${columnSet()}|${tableWidth()}|${tight() ? "tight" : ""}`;
   type Held = { key: string; cap: number; widths: Record<string, number> };
   let measured: Held = { key: "", cap: 0, widths: {} };
   const [held, setHeld] = createSignal<Held>(measured);
@@ -299,10 +305,15 @@ export function EntryList(props: { type?: string }) {
     return width ? `${width}px` : undefined;
   };
   createEffect(
-    () => [result(), layoutKey()] as const,
-    ([, at]) => {
+    () => [result(), layoutKey(), tight(), columnSet()] as const,
+    ([, at, isTight, columns]) => {
       if (!table) return;
       const head = [...table.querySelectorAll<HTMLElement>("thead th")];
+      const width = table.parentElement?.clientWidth ?? table.clientWidth;
+      if (isTight && (loose.columns !== columns || width >= loose.width)) {
+        setTight(false);
+        return;
+      }
       const widths = measured.key === at ? { ...measured.widths } : {};
       let fixed = 0;
       for (const cell of head.filter((each) => each.hasAttribute("data-fit") && !each.hasAttribute("data-capped"))) {
@@ -330,8 +341,16 @@ export function EntryList(props: { type?: string }) {
       // The title's share, and what it leaves unused when every title is shorter, go to the fields after it.
       const lead = head.findIndex((each) => each.hasAttribute("data-fill"));
       const leadNeed = Math.max(...[head[lead], ...bodyRows.map((row) => row.cells[lead])].map(textWidth)) + padding;
-      const room = table.clientWidth - fixed;
-      const cap = capped.length === 0 ? 0 : Math.max(0, Math.floor(Math.max((room * 2) / (3 + 2 * capped.length), (room - leadNeed) / capped.length) - padding));
+      const room = width - fixed;
+      const leadMin = parseFloat(getComputedStyle(head[lead]!).minInlineSize) || 0;
+      const capMin = leadMin / 3;
+      if (!isTight && room < leadMin + capped.length * (capMin + padding)) {
+        loose = { columns, width: fixed + leadMin + capped.length * (capMin + padding) };
+        setTight(true);
+        return;
+      }
+      const share = Math.max((room * 2) / (3 + 2 * capped.length), (room - leadNeed) / capped.length);
+      const cap = capped.length === 0 ? 0 : Math.max(capMin, Math.floor(Math.min(share, (room - leadMin) / capped.length) - padding));
       for (const cell of capped) {
         const index = head.indexOf(cell);
         const need = Math.max(...[cell, ...bodyRows.map((row) => row.cells[index])].map(textWidth));
@@ -436,7 +455,7 @@ export function EntryList(props: { type?: string }) {
           <table
             ref={(element) => {
               table = element;
-              resized?.observe(element);
+              if (element.parentElement) resized?.observe(element.parentElement);
             }}
             class="cms-table"
             data-fit=""
@@ -499,7 +518,7 @@ export function EntryList(props: { type?: string }) {
                       )}
                     </For>
                     <td data-fit="">
-                      <PublicationBadge published={row.entry?.published ?? false} draft={row.entry?.draft ?? false} />
+                      <PublicationBadge published={row.entry?.published ?? false} draft={row.entry?.draft ?? false} short={tight()} />
                     </td>
                   </tr>
                 )}
@@ -546,7 +565,7 @@ export function EntryList(props: { type?: string }) {
                     <For each={shown()}>
                       {(name, index) => (
                         <td data-fill={index() === 0 ? "" : undefined} data-fit={index() === 0 ? undefined : ""} data-capped={index() === 0 || TIMES.includes(name) ? undefined : ""} class={pages() && name === "path" ? "cms-mono cms-muted" : undefined}>
-                          <Show when={index() === 0} fallback={<CellText>{rowValue(row, name)}</CellText>}>
+                          <Show when={index() === 0} fallback={<CellText>{rowValue(row, name, tight())}</CellText>}>
                             {/* A page under another page is set in from it, so the list reads as the site's tree. */}
                             <a class="cms-table-primary cms-page-title cms-truncate" ref={fullText()} style={{ "--cms-depth": String(row.depth ?? 0) }} {...env.router.link(rowUrl(row))}>
                               {String(row.values[name] ?? "") || "Untitled"}
@@ -561,7 +580,7 @@ export function EntryList(props: { type?: string }) {
                       </td>
                     </Show>
                     <td data-fit="">
-                      <PublicationBadge published={row.published} draft={row.draft} scheduled={row.scheduled} />
+                      <PublicationBadge published={row.published} draft={row.draft} scheduled={row.scheduled} short={tight()} />
                     </td>
                     <Show when={pages()}>
                       <td class="cms-table-actions" data-fit="">

@@ -288,8 +288,9 @@
   border-radius: var(--cms-radius-lg);
   background: var(--cms-surface);
 }
+/* A list that can't give its title a readable width scrolls sideways (SMALL-13). */
 .cms-table-wrap {
-  overflow: hidden;
+  overflow: auto hidden;
 }
 .cms-card {
   display: grid;
@@ -1984,6 +1985,10 @@ dialog.cms-drawer.cms-drawer-start {
 .cms-table[data-fit] [data-fill] {
   inline-size: 100%;
   max-inline-size: 0;
+}
+/* The column that names the row keeps a width a title can be read in (SMALL-13). */
+.cms-table[data-fit] th[data-fill] {
+  min-inline-size: calc(var(--cms-space-16) * 3);
 }
 /* Two filling columns (a redirect's From and To) share what is left evenly. */
 .cms-table[data-fit]:has(th[data-fill] ~ th[data-fill]) [data-fill] {

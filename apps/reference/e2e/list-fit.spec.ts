@@ -76,17 +76,16 @@ const layout = (page: Page) =>
     };
   });
 
-// The columns these widths were set for: the times every list now shows at first are taken away (SMALL-7).
 test.beforeEach(async ({ page }) => {
   await asEditor(page);
-  await savePreference(page, "list.columns.$pages", ["title", "path", "-$updatedAt"]);
-  await savePreference(page, "list.columns.product", ["name", "slug", "price", "description", "-$updatedAt"]);
+  await savePreference(page, "list.columns.$pages", null);
+  await savePreference(page, "list.columns.product", null);
 });
 
 test("FILTER-4 and ED-1: at 1440 wide the page list gives the title the room the other columns leave, cut only when there is none, whole in a tooltip", async ({ page }) => {
   await lengthen(page, "title", "path", (index) => {
     const place = PLACES[index % PLACES.length]!;
-    return [`How are public schools in ${place} performing?`, `/answers/how-are-public-schools-performing/state/${place.toLowerCase()}`];
+    return [`How are schools in ${place} performing?`, `/answers/how-are-public-schools-performing/state/${place.toLowerCase()}`];
   });
   await page.goto("/admin");
   await expect(page.locator("tbody tr").first()).toBeVisible();
@@ -97,7 +96,7 @@ test("FILTER-4 and ED-1: at 1440 wide the page list gives the title the room the
   expect(fitted.free).toBeLessThanOrEqual(2);
   expect(fitted.nextCut).toBeGreaterThan(0);
   expect(fitted.leadSpare).toBeLessThanOrEqual(2);
-  await expect(page.getByRole("link", { name: "How are public schools in Alabama performing?", exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "How are schools in Alabama performing?", exact: true }).first()).toBeVisible();
 });
 
 test("FILTER-4 and ED-1: a title longer than the room is cut only when the row has none left, takes more than the address, and is whole in its tooltip", async ({ page }) => {
@@ -119,11 +118,11 @@ test("FILTER-4 and ED-1: a title longer than the room is cut only when the row h
 test("FILTER-4 and ED-1: a type's list fits the same, with a column added or taken away", async ({ page }) => {
   await lengthen(page, "name", "slug", (index) => {
     const place = PLACES[index % PLACES.length]!;
-    return [`A canvas tote for carrying a week's shopping home from ${place}`, `canvas-tote-${place.toLowerCase()}`];
+    return [`A canvas tote for a week's shopping in ${place}`, `canvas-tote-${place.toLowerCase()}`];
   });
   await page.goto("/admin/content/product");
   const headers = page.locator("thead th");
-  await expect(headers).toHaveCount(6);
+  await expect(headers).toHaveCount(7);
   const check = async () => {
     await expect(page.locator("tbody tr").first()).toBeVisible();
     const fitted = await layout(page);
@@ -133,12 +132,12 @@ test("FILTER-4 and ED-1: a type's list fits the same, with a column added or tak
   await check();
   await page.getByRole("button", { name: "Columns" }).click();
   await page.getByRole("menuitemcheckbox", { name: "Description" }).click();
-  await expect(headers).toHaveCount(5);
+  await expect(headers).toHaveCount(6);
   await page.keyboard.press("Escape");
   await check();
   await page.getByRole("button", { name: "Columns" }).click();
   await page.getByRole("menuitemcheckbox", { name: "Description" }).click();
-  await expect(headers).toHaveCount(6);
+  await expect(headers).toHaveCount(7);
   await page.keyboard.press("Escape");
   await check();
 });
@@ -159,4 +158,36 @@ test("FILTER-4: a long address is cut in its middle, so the last parts that tell
   expect(parts).toEqual({ head: "/answers/how-are-public-schools-in-the-us-funded-and-how-has-that-changed", cut: true, tail: "/state/alabama", tailWhole: true });
   await address.hover();
   await expect(page.getByRole("tooltip")).toHaveText(path("Alabama"));
+});
+
+test("SMALL-13: the title keeps a readable width at 1024, 1280 and 1440; the times and the status give way first, then the list scrolls", async ({ page }) => {
+  await lengthen(page, "title", "path", (index) => {
+    const place = PLACES[index % PLACES.length]!;
+    return [`How are public schools in ${place} performing?`, `/answers/how-are-public-schools-performing/state/${place.toLowerCase()}`];
+  });
+  for (const width of [1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/admin");
+    await expect(page.locator("tbody tr").first()).toBeVisible();
+    const columns = page.locator("thead th");
+    const title = columns.filter({ hasText: "Title" });
+    const changed = page.locator("tbody tr").nth(1);
+    const scrolls = () => page.locator(".cms-table-wrap").evaluate((wrap) => wrap.scrollWidth > wrap.clientWidth);
+    await expect.poll(async () => (await title.boundingBox())!.width).toBeGreaterThanOrEqual(192);
+    if (width === 1024) {
+      // The others give way first: the date without its hour, the status in a word, and nothing to scroll yet.
+      await expect(changed.locator("td").nth(3)).toHaveText(/^[A-Z][a-z]{2} \d{1,2}$/);
+      await expect(changed.locator(".cms-badge")).toHaveText("ChangedPublished · unpublished changes");
+      await expect(changed.locator(".cms-badge [aria-hidden]")).toHaveText("Changed");
+      expect(await scrolls()).toBe(false);
+    } else {
+      await expect(changed.locator("td").nth(3)).toHaveText(/\d{1,2}:\d{2}/);
+      await expect(changed.locator(".cms-badge")).toHaveText("Published · unpublished changes");
+      expect(await scrolls()).toBe(false);
+    }
+  }
+  // Narrower still, the title keeps its width and the list scrolls sideways.
+  await page.setViewportSize({ width: 800, height: 900 });
+  await expect.poll(() => page.locator(".cms-table-wrap").evaluate((wrap) => wrap.scrollWidth > wrap.clientWidth)).toBe(true);
+  expect((await page.locator("thead th").filter({ hasText: "Title" }).boundingBox())!.width).toBeGreaterThanOrEqual(192);
 });
