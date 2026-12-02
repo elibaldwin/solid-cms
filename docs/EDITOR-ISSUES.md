@@ -479,6 +479,8 @@ Decided by the owner (2026-12-02), on hearing 42a:
 
 Issues 40 to 42 are v10's M63 (`docs/REQUIREMENTS-v10.md` section 3.12, v10.6): SAME-1 to SAME-3 hold the preview to the page, THUMB-2 and THUMB-3 answer 42b and 42c, FILL-1 answers 40, PER-1 and PER-2 answer 41.
 
+Seen again by the owner (2026-12-02, after the fix was committed): "maybe this is already going to be covered with current work but here's another example of cards failing to load thumbnails when in the editor", on the California page's Education FAQ cards (`/ca`). It is 42a, not a new cause. The server on `:4600` had been running since before the fix (`e8b9b0a`) and a change in `packages/core` doesn't reach a running dev server. Measured in the editor's preview: 12 of 12 marks before a restart, 12 of 12 pictures after it; the amendments tag index, 20 marks before and 20 pictures after. The page on its own drew 12 of 12 both times.
+
 ## 43. An article's answer card in the side rail shows a cut-off chart
 
 Where: an article with an answer page as an aside (`aside.uf-callout-aside.uf-answer-aside`, here the one that links to `/answers/what-is-the-value-of-us-trade/country/united-states`). The small picture above the title shows the top-left corner of a chart: "Imports (2025)" and the start of a second label, cut off, with empty space over it. Screenshot: `43-callout-aside-answer-card.png`.
