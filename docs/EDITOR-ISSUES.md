@@ -481,7 +481,7 @@ Issues 40 to 42 are v10's M63 (`docs/REQUIREMENTS-v10.md` section 3.12, v10.6): 
 
 Seen again by the owner (2026-12-02, after the fix was committed): "maybe this is already going to be covered with current work but here's another example of cards failing to load thumbnails when in the editor", on the California page's Education FAQ cards (`/ca`). It is 42a, not a new cause. The server on `:4600` had been running since before the fix (`e8b9b0a`) and a change in `packages/core` doesn't reach a running dev server. Measured in the editor's preview: 12 of 12 marks before a restart, 12 of 12 pictures after it; the amendments tag index, 20 marks before and 20 pictures after. The page on its own drew 12 of 12 both times.
 
-The owner (2026-12-02), on the six articles whose Builder `image` the import doesn't bring: "go ahead and re-import. in general i'm totally fine with you re-importing without confirming with me, unless it would cause some really dramatic change". The importer's change is with the build session; the re-import follows it.
+The owner (2026-12-02), on the six articles whose Builder `image` the import doesn't bring: "go ahead and re-import. in general i'm totally fine with you re-importing without confirming with me, unless it would cause some really dramatic change". The importer's change is c197cb9; re-imported the same day (55,970 of 55,970): 682 of 682 articles have a share image, and the six draw their picture in the topic listings. The reset emptied the editor's preferences table, which was put back from the measure copy; the script is to keep it from now on.
 
 ## 43. An article's answer card in the side rail shows a cut-off chart
 
