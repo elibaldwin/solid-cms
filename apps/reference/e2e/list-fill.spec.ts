@@ -3,6 +3,7 @@ import { expect, test } from "@cms/e2e";
 
 // FILL-1: on every list page, in every way it can be shown, the heading, the tools and the pager stay, and only the
 // rows or tiles scroll. BAR-3: a table's scrollbar starts under its header row, and nothing pale shows beside it.
+// TILE-1: the gallery keeps the previews it has drawn, up to its limit.
 const WIDTHS = [1024, 1280, 1440];
 const run = Date.now().toString(36);
 
@@ -18,14 +19,14 @@ async function ownFragments(page: Page, count = 12): Promise<string> {
 const HEIGHT = 600;
 
 /** Shows the list the way asked for, without keeping the choice: other specs read the same person's preferences. */
-async function show(page: Page, url: string, gallery?: string) {
+async function show(page: Page, url: string, gallery?: string, count = 12) {
   await page.route("**/admin/api/savePreference", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ value: null }) }));
   await page.goto(url);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   if (gallery) {
     // Only the test's own fragments.
     await page.getByRole("searchbox").fill(gallery);
-    await expect(page.getByRole("status").filter({ hasText: /of 12$/ })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: new RegExp(`of ${count}$`) })).toBeVisible();
     await page.getByRole("radiogroup", { name: "Show as" }).getByRole("radio", { name: "Gallery" }).click();
   }
   await expect(page.locator(".cms-pager")).toBeVisible();
@@ -70,27 +71,44 @@ test("FILL-1: no list page scrolls as a whole; its heading, tools and pager stay
   expect(found).toEqual([]);
 });
 
-test("FILL-1: in the gallery's own scrolling area, a tile's preview loads only while the tile is in view", async ({ page }) => {
-  const tag = await ownFragments(page);
+// KEPT_TILES in FragmentGallery.tsx.
+const KEPT = 24;
+
+test("TILE-1: a gallery tile that has drawn shows at once when it scrolls back; the gallery holds at most the limit's previews", async ({ page }) => {
+  test.setTimeout(90_000);
+  const tag = await ownFragments(page, 30);
   await page.setViewportSize({ width: 1024, height: HEIGHT });
-  await show(page, "/admin/content/fragment", tag);
-  const tiles = page.locator(".cms-gallery-tile");
+  await show(page, "/admin/content/fragment?size=50", tag, 30);
+  const area = page.locator(".cms-gallery-wrap > .cms-gallery");
   const framed = () => page.locator(".cms-gallery-thumb iframe").count();
-  // The tiles in view, against the scrolling area: those under it hold nothing.
-  const inView = () =>
-    page.locator(".cms-gallery-wrap > .cms-gallery").evaluate((area) => {
-      const room = area.getBoundingClientRect();
-      return [...area.querySelectorAll(".cms-gallery-thumb")].filter((thumb) => {
+  // How many thumbs at least partly in the scrolling area haven't drawn.
+  const waiting = () =>
+    area.evaluate((element) => {
+      const room = element.getBoundingClientRect();
+      return [...element.querySelectorAll(".cms-gallery-thumb")].filter((thumb) => {
         const box = thumb.getBoundingClientRect();
-        return box.bottom > room.top && box.top < room.bottom;
+        return box.bottom > room.top && box.top < room.bottom && !thumb.hasAttribute("data-drawn");
       }).length;
     });
-  await expect.poll(framed).toBeGreaterThan(0);
-  expect(await tiles.count()).toBeGreaterThan(await inView());
-  await expect.poll(framed).toBe(await inView());
-  await page.locator(".cms-gallery-wrap > .cms-gallery").evaluate((area) => area.scrollTo(0, area.scrollHeight));
-  await expect.poll(async () => (await tiles.first().locator("iframe").count()) === 0).toBe(true);
-  await expect.poll(framed).toBe(await inView());
+  await expect.poll(waiting, { timeout: 30_000 }).toBe(0);
+  // Down the whole list, a half screen at a time: never more previews than the limit.
+  for (let index = 0; index < 20; index++) {
+    await area.evaluate((element) => element.scrollBy(0, element.clientHeight / 2));
+    await expect.poll(waiting, { timeout: 30_000 }).toBe(0);
+    expect(await framed()).toBeLessThanOrEqual(KEPT);
+  }
+  expect(await framed()).toBe(KEPT);
+  // The first tiles, seen longest ago, have let theirs go.
+  await expect(page.locator(".cms-gallery-thumb").first().locator("iframe")).toHaveCount(0);
+  // A screen back, every tile shows its drawn preview at once, with nothing to load.
+  const loads: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/admin/api/loadPage")) loads.push(request.url());
+  });
+  await area.evaluate((element) => element.scrollBy(0, -element.clientHeight));
+  expect(await waiting()).toBe(0);
+  await page.waitForTimeout(300);
+  expect(loads).toEqual([]);
 });
 
 // Headless Chrome hides scrollbars unless told not to; here they are drawn, one that takes room and an overlay one, in a
