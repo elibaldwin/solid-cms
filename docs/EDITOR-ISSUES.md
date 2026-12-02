@@ -386,3 +386,22 @@ Where: the site, not the editor: the "Keep exploring" section at the foot of a p
 
 To find out when this is gone through: which field on each page type holds the image or icon the live cards draw (an article's card image, an answer page's icon, a category's), how many pages have one, why the card here does not read it, and how many cards would still fall back once it does.
 
+## 39. Going back to the page editor rebuilds it from nothing
+
+Where: the page editor, after "About this page" and the browser's Back. A question and a wish, not a fault. No screenshot.
+
+> I'd be curious to know what the lift would look like to have browser back/forward navigation work a bit more cleanly. For example, if I hit "about this page" to go to details for a page and then hit the back button, the editor page needs to reload everything on the page afresh, with loading skeletons and a bit of delay. It would be cool if the previous page state was preserved in a way that navigating back went right back to the same state that I came from, with the same scroll position, selected component, etc. I realize this might be difficult and involve some kind of client navigation feature that hasn't been broached yet, so just curious to know whether there's some established way to do this that would be viable
+
+What a first look at the code shows (2026-12-02; `packages/editor/src/shell/router.ts`, `Editor.tsx`):
+
+- The admin already navigates in the client: its own small router uses the browser's history (pushState and popstate). So this is not a missing navigation feature.
+- Every screen is drawn under one keyed switch (`<Show when={key()} keyed>` in `Editor.tsx`, the key being the whole route). Any change of route therefore throws the current screen away and builds the next from scratch: the page editor's data is fetched again, its canvas frame loads again, and its selection, scroll and undo history are gone.
+- The browser's own back-forward cache does not apply, since no page is being loaded.
+- One place already does what the owner asks: editing a fragment in place opens over the page editor, "which stays mounted with its selection, scroll and history" (the comment in `PageEditor.tsx`).
+
+Three established ways, smallest first:
+
+- **a. About opens over the editor.** The address still changes and Back still closes it, but the editor underneath is never taken down, so it is exactly as it was left. The codebase's own pattern for fragments. Small to medium. Covers About and nothing else.
+- **b. The last page editor is kept alive, hidden, when leaving it for any screen,** and shown again if Back returns to it. Covers going to a list or another entry and back. Medium; it holds the canvas in memory and needs a rule for when what it shows has gone stale.
+- **c. The view is saved and restored.** The selected block, scroll position, open tab and canvas width are kept with the history entry, and the page's data is cached, so a return paints at once and then puts the view back. The canvas frame still loads again, so it is quick, not instant. Medium. Lists already return to their view this way (URL-4).
+
