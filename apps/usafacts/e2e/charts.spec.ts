@@ -42,32 +42,49 @@ test("QUIET-1, QUIET-2: a page with a chart, an image and an embed asks only thi
   const hosts = await otherHosts(page);
   await page.goto(PATH);
   await scrollThrough(page);
-  await expect(page.locator(".uf-chart-image")).toHaveJSProperty("complete", true);
+  await expect(page.locator(".uf-chart-failed").first()).toBeVisible();
   const allowed = pageHosts({ flourishKey: false });
   expect(hosts.filter((host) => !allowed.has(host))).toEqual([]);
-  // YouTube's player in stored markup loads as it is, as on the live site (the owner's exception, 2026-11-25).
-  expect(new Set(hosts)).toEqual(new Set(["cdn.usafacts.org", "datawrapper.dwcdn.net", "www.youtube.com"]));
+  // YouTube's player in stored markup loads as it is, as on the live site (the owner's exception, 2026-11-25). A
+  // chart's picture is only for a reader without script (LOAD-4), so it isn't asked for.
+  expect(new Set(hosts)).toEqual(new Set(["datawrapper.dwcdn.net", "www.youtube.com"]));
   await expect(page.locator('iframe[title="A film about the harbor"]')).toHaveAttribute("src", "https://www.youtube.com/embed/abcdefghijk");
   // The stored scripts never ran.
   expect(await page.evaluate(() => (window as { ranStored?: boolean }).ranStored)).toBeUndefined();
 });
 
-test("CHART-3: with no key, a chart shows the wrapper's image, else a plain table of its data, else a line saying it isn't available, with or without script", async ({ browser }) => {
-  for (const javaScriptEnabled of [true, false]) {
-    const context = await browser.newContext({ javaScriptEnabled, baseURL: test.info().project.use.baseURL! });
-    const page = await context.newPage();
-    const hosts = await otherHosts(page);
-    await page.goto(PATH);
-    const charts = page.locator(".uf-chart");
-    const [image, table, none] = [charts.nth(0), charts.nth(1), charts.nth(2)];
-    await expect(image.getByRole("img", { name: "Tide heights by month" })).toBeVisible();
-    await expect(table.getByRole("table", { name: "Tide data" }).getByRole("row")).toHaveText([/Month\s*Height/, /January\s*4\.1/, /February\s*3\.8/, /March\s*4\.4/]);
-    await expect(none.locator(".uf-flourish")).toHaveText("This chart isn't available here.");
-    await expect(page.locator("[data-flourish-key]")).toHaveCount(0);
-    await scrollThrough(page);
-    expect(hosts.filter((host) => /flourish|flo\.uri\.sh/.test(host))).toEqual([]);
-    await context.close();
+test("LOAD-3: a chart that can't be drawn keeps its box and says so once, with no picture, so no title is there twice", async ({ page }) => {
+  const hosts = await otherHosts(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto(PATH);
+  // Without the key no chart here can be drawn, and trying again wouldn't help.
+  const [image, table, none] = [page.locator(".uf-chart").nth(0), page.locator(".uf-chart").nth(1), page.locator(".uf-chart").nth(2)];
+  for (const chart of [image, table, none]) {
+    await expect(chart.locator(".uf-chart-failed")).toHaveText(/^This chart couldn't be loaded\./);
+    await expect(chart.getByRole("button", { name: "Try again" })).toBeHidden();
+    await expect(chart.locator(".uf-flourish img")).toBeHidden();
   }
+  await expect(image.getByRole("img")).toHaveCount(0);
+  // The box keeps the height the content gives for a wide screen.
+  expect((await image.locator(".uf-flourish").boundingBox())!.height).toBe(1200);
+  await expect(page.getByText("Tide heights by month", { exact: true })).toHaveCount(1);
+  await expect(page.locator("[data-flourish-key]")).toHaveCount(0);
+  await scrollThrough(page);
+  expect(hosts.filter((host) => /flourish|flo\.uri\.sh/.test(host))).toEqual([]);
+});
+
+test("LOAD-4: a reader without script gets the chart's picture, else a plain table of its data, and nothing of the skeleton", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL: test.info().project.use.baseURL! });
+  const page = await context.newPage();
+  await otherHosts(page);
+  await page.goto(PATH);
+  const [image, table, none] = [page.locator(".uf-chart").nth(0), page.locator(".uf-chart").nth(1), page.locator(".uf-chart").nth(2)];
+  await expect(image.getByRole("img", { name: "Tide heights by month" })).toBeVisible();
+  await expect(table.locator(".uf-flourish").getByRole("table", { name: "Tide data" }).getByRole("row")).toHaveText([/Month\s*Height/, /January\s*4\.1/, /February\s*3\.8/, /March\s*4\.4/]);
+  await expect(none.locator(".uf-flourish")).toBeHidden();
+  await expect(page.getByRole("progressbar")).toHaveCount(0);
+  await expect(page.locator(".uf-chart-failed").filter({ visible: true })).toHaveCount(0);
+  await context.close();
 });
 
 // Flourish's API makes its frame with scripts and same-origin allowed, which Chrome warns about: the one warning a
@@ -101,14 +118,14 @@ test("CHART-4: a chart offers its image and its data to download, and its data a
   await expect(table.getByRole("table")).toHaveCount(1);
 });
 
-test.describe("CHART-2: with the key, a chart is drawn by Flourish's Live API", () => {
+test.describe("CHART-2, LOAD-1: with the key, a chart is drawn by Flourish's Live API", () => {
   withFlourish("once it nears the viewport, in the box its content declares", async ({ page }) => {
     // The page as the server sends it with a key (the attribute it writes, added as the page is parsed), and Flourish's
     // hosts answered by stand-ins: the template answers each message from the API, which is how the API learns the chart
     // has drawn.
     await page.addInitScript(() => {
       new MutationObserver(() => {
-        for (const fallback of document.querySelectorAll(".uf-flourish-fallback:not([data-flourish-key])")) fallback.setAttribute("data-flourish-key", "invented-key");
+        for (const skeleton of document.querySelectorAll(".uf-chart-skeleton:not([data-flourish-key])")) skeleton.setAttribute("data-flourish-key", "invented-key");
       }).observe(document, { childList: true, subtree: true });
     });
     await page.setViewportSize({ width: 1280, height: 400 });
@@ -132,14 +149,16 @@ test.describe("CHART-2: with the key, a chart is drawn by Flourish's Live API", 
     });
     await page.goto(PATH);
     const [first, second] = [page.locator(".uf-flourish").nth(0), page.locator(".uf-flourish").nth(1)];
-    // Until it has drawn, the first chart holds the height its content declares for a wide screen, showing its image.
+    // Until it has drawn, the first chart holds the height its content declares for a wide screen, showing a skeleton
+    // and not its image (LOAD-1).
     await expect.poll(() => requests.filter((request) => request.endsWith("/template")).length).toBe(1);
     expect((await first.boundingBox())!.height).toBe(1200);
-    await expect(first.getByRole("img", { name: "Tide heights by month" })).toBeVisible();
+    await expect(first.getByRole("progressbar", { name: "Chart loading" })).toBeVisible();
+    await expect(first.getByRole("img")).toHaveCount(0);
     release();
     await expect(first).toHaveAttribute("data-state", "drawn");
     await expect(first.locator("iframe")).toBeVisible();
-    await expect(first.locator(".uf-flourish-fallback")).toBeHidden();
+    await expect(first.getByRole("progressbar")).toBeHidden();
     // The second is further down than the API looks ahead, so it hasn't started.
     expect(requests.filter((request) => request.endsWith("/template"))).toHaveLength(1);
     await expect(second).not.toHaveAttribute("data-state");
@@ -154,7 +173,7 @@ test.describe("LOAD-2: why charts were left undrawn", () => {
     await page.clock.install();
     await page.addInitScript(() => {
       new MutationObserver(() => {
-        for (const fallback of document.querySelectorAll(".uf-flourish-fallback:not([data-flourish-key])")) fallback.setAttribute("data-flourish-key", "invented-key");
+        for (const skeleton of document.querySelectorAll(".uf-chart-skeleton:not([data-flourish-key])")) skeleton.setAttribute("data-flourish-key", "invented-key");
       }).observe(document, { childList: true, subtree: true });
     });
     await standInFlourish(page);
@@ -171,11 +190,42 @@ test.describe("LOAD-2: why charts were left undrawn", () => {
   });
 });
 
+test.describe("LOAD-3: a chart that can't be drawn", () => {
+  withFlourish("one whose template doesn't answer in time says so once, and Try again draws it", async ({ page }) => {
+    await page.clock.install();
+    await page.addInitScript(() => {
+      new MutationObserver(() => {
+        for (const skeleton of document.querySelectorAll(".uf-chart-skeleton:not([data-flourish-key])")) skeleton.setAttribute("data-flourish-key", "invented-key");
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await standInFlourish(page);
+    // The first time, Flourish's template loads and never answers.
+    let quiet = true;
+    await page.route("**/template*", (route: Route) =>
+      quiet ? route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Quiet</title>" }) : route.fallback(),
+    );
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(PATH);
+    const first = page.locator(".uf-flourish").first();
+    await expect(first).toHaveAttribute("data-state", "loading");
+    await page.clock.fastForward("00:16");
+    await expect(first).toHaveAttribute("data-state", "failed");
+    await expect(first.locator(".uf-chart-failed")).toBeVisible();
+    await expect(first.getByRole("img")).toHaveCount(0);
+    expect((await first.boundingBox())!.height).toBe(1200);
+    quiet = false;
+    await page.clock.resume();
+    await first.getByRole("button", { name: "Try again" }).click();
+    await expect(first).toHaveAttribute("data-state", "drawn");
+    await expect(first.locator(".uf-chart-failed")).toBeHidden();
+  });
+});
+
 test.describe("ASIDE-1: an aside's chart", () => {
   withFlourish("an answer page drawn as an aside asks Flourish for the chart's small form, and a large card doesn't", async ({ page }) => {
     await page.addInitScript(() => {
       new MutationObserver(() => {
-        for (const fallback of document.querySelectorAll(".uf-flourish-fallback:not([data-flourish-key])")) fallback.setAttribute("data-flourish-key", "invented-key");
+        for (const skeleton of document.querySelectorAll(".uf-chart-skeleton:not([data-flourish-key])")) skeleton.setAttribute("data-flourish-key", "invented-key");
       }).observe(document, { childList: true, subtree: true });
     });
     const origin = new URL(test.info().project.use.baseURL!).host;
@@ -260,7 +310,7 @@ test.describe("LOAD-7: the preview against the page counts charts", () => {
     await context.addInitScript(() => {
       if (location.pathname.startsWith("/admin")) return;
       new MutationObserver(() => {
-        for (const fallback of document.querySelectorAll(".uf-flourish-fallback:not([data-flourish-key])")) fallback.setAttribute("data-flourish-key", "invented-key");
+        for (const skeleton of document.querySelectorAll(".uf-chart-skeleton:not([data-flourish-key])")) skeleton.setAttribute("data-flourish-key", "invented-key");
       }).observe(document, { childList: true, subtree: true });
     });
     await standInFlourish(context);

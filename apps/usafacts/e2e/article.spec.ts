@@ -84,38 +84,39 @@ test("SHELL-4: a viz lab page has its own banner and byline, and brand content i
   await expect(page.locator(".uf-published")).toContainText("by the USAFacts team");
 });
 
-test("CHART-9: a Datawrapper chart is framed from Datawrapper's host and takes the height it says; until it says, and if it never does, its image shows; the stored code never runs", async ({ page }) => {
+test("CHART-9, LOAD-1: a Datawrapper chart is framed from Datawrapper's host and takes the height it says; until it says, a skeleton holds its box and its image isn't drawn; the stored code never runs", async ({ page }) => {
   const requests = await standIns(page);
   await page.goto(PATH);
   const charts = page.locator('.uf-embed[data-kind="datawrapper"]');
   await expect(charts).toHaveCount(2);
-  // The first chart's page says its height: the frame takes it, and the image gives way.
+  // The first chart's page says its height: the frame takes it, and the skeleton gives way.
   const drawn = charts.first();
   await drawn.scrollIntoViewIfNeeded();
   await expect(drawn.locator("iframe")).toHaveAttribute("src", /^https:\/\/datawrapper\.dwcdn\.net\/Lt7Hs\//);
   await expect(drawn).toHaveAttribute("data-state", "drawn");
   await expect(drawn.locator("iframe")).toHaveCSS("height", "321px");
-  await expect(drawn.locator(".uf-embed-fallback img")).toBeHidden();
-  // The second says nothing: its image stays.
+  await expect(drawn.getByRole("progressbar", { name: "Chart loading" })).toBeHidden();
+  // The second says nothing: its box keeps the height its code gives, with the skeleton and no image.
   const quiet = charts.nth(1);
   await quiet.scrollIntoViewIfNeeded();
   await expect(quiet.locator("iframe")).toHaveAttribute("src", /Qq9Zz/);
   await expect(quiet).not.toHaveAttribute("data-state", "drawn");
-  await expect(quiet.getByRole("img", { name: "Keepers by decade" })).toBeVisible();
+  await expect(quiet.getByRole("progressbar", { name: "Chart loading" })).toBeVisible();
+  await expect(quiet.getByRole("img")).toHaveCount(0);
   expect(requests.filter((request) => request.includes("embed.js"))).toEqual([]);
   expect(await page.locator('script[src*="dwcdn"]').count()).toBe(0);
   const allowed = pageHosts({ flourishKey: false });
   expect(requests.map((request) => request.split("/")[0]).filter((host) => !allowed.has(host!))).toEqual([]);
 });
 
-test("CHART-5, CHART-6: without script, a Datawrapper chart shows its image and a Flourish chart says it isn't available", async ({ browser }) => {
+test("CHART-5, CHART-6, LOAD-4: without script, a Datawrapper chart shows its image, and a Flourish chart with no picture shows nothing", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, baseURL: test.info().project.use.baseURL! });
   const page = await context.newPage();
   await standIns(page);
   await page.goto(PATH);
   await expect(page.locator('.uf-embed[data-kind="datawrapper"]').first().getByRole("img", { name: "Lighthouses by decade" })).toBeVisible();
   await expect(page.locator(".uf-embed iframe").first()).toBeHidden();
-  await expect(page.locator('.uf-embed[data-kind="flourish"]').first()).toContainText("This chart isn't available here.");
+  await expect(page.locator('.uf-embed[data-kind="flourish"]').first()).toBeHidden();
   await context.close();
 });
 

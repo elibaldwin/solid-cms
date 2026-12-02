@@ -1,35 +1,46 @@
-import { createEffect, NoHydration, Show } from "solid-js";
+import { createEffect, createSignal } from "solid-js";
+import { skeletonHeights } from "../answer/flourish";
+import { ChartLoad } from "./ChartLoad";
 import { datawrapperAddress, readDatawrapper } from "./embeds";
 import { datawrapperHeight, startFrame } from "./frame";
 import { datawrapperFrames } from "../../hosts";
 
 /**
  * A Datawrapper chart (CHART-5): its id is read out of the stored embed code, which itself never runs, and the chart's
- * own page is framed from Datawrapper's host as it nears the viewport, taking the height the chart says it needs.
- * Without script, or when the chart doesn't answer, the image the code names is shown.
+ * own page is framed from Datawrapper's host as it nears the viewport, taking the height the chart says it needs. Until
+ * then its box holds the height the code gives, else live's defaults, with a skeleton in it (LOAD-1); one that doesn't
+ * answer says so (LOAD-3); without script, the image the code names (LOAD-4).
  */
 export default function Datawrapper(props: { embedScript?: string; hideHeaderFooter?: boolean; hideLogo?: boolean; id?: string; class?: string }) {
   const chart = () => readDatawrapper(props.embedScript);
-  // Framed only when the hosts Datawrapper's frame asks are allowed (src/hosts.ts); otherwise its image.
+  // Framed only when the hosts Datawrapper's frame asks are allowed (src/hosts.ts).
   const address = () => (datawrapperFrames ? datawrapperAddress(chart().id, { plain: props.hideHeaderFooter, hideLogo: props.hideLogo }) : undefined);
+  const height = () => (chart().height ? String(chart().height) : undefined);
+  const [attempt, setAttempt] = createSignal(0);
   let root: HTMLDivElement | undefined;
   let frame: HTMLIFrameElement | undefined;
-  createEffect(address, (src) => {
-    if (!src || !root || !frame) return;
-    return startFrame(root, frame, src, datawrapperHeight, true);
-  });
+  createEffect(
+    () => [address(), attempt()] as const,
+    ([src]) => {
+      if (!root) return;
+      if (!src || !frame) {
+        root.dataset.state = "failed";
+        root.dataset.retry = "no";
+        return;
+      }
+      return startFrame(root, frame, src, datawrapperHeight, true);
+    },
+  );
   return (
-    <div ref={root} id={props.id} class={["uf-embed", props.class]} data-kind="datawrapper" style={{ "--uf-embed-height": chart().height ? `${chart().height}px` : undefined }}>
-      <Show when={address()}>
-        <iframe ref={frame} class="uf-embed-frame" title={chart().alt || "Chart"} scrolling="no" />
-      </Show>
-      <NoHydration>
-        <div class="uf-embed-fallback">
-          <Show when={chart().image} fallback={<p class="uf-note body-sm">This chart isn't available here.</p>}>
-            {(src) => <img class="uf-chart-image" src={src()} alt={chart().alt ?? ""} loading="lazy" />}
-          </Show>
-        </div>
-      </NoHydration>
+    <div
+      ref={root}
+      id={props.id}
+      class={["uf-embed", "uf-chart-box", props.class]}
+      data-kind="datawrapper"
+      style={{ ...skeletonHeights({ mobile: height(), tablet: height(), desktop: height() }), "--uf-embed-height": height() ? `${height()}px` : undefined }}
+    >
+      {address() ? <iframe ref={frame} class="uf-embed-frame" title={chart().alt || "Chart"} scrolling="no" /> : undefined}
+      <ChartLoad retry={() => setAttempt((count) => count + 1)} noscript={chart().image ? <img class="uf-chart-image" src={chart().image} alt={chart().alt ?? ""} loading="lazy" /> : undefined} />
     </div>
   );
 }

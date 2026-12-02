@@ -2,7 +2,8 @@ import { previewValue } from "@cms/solid/edit";
 import { Image } from "@cms/solid/image";
 import { DownloadMenu } from "./DownloadMenu";
 import { isServer } from "@solidjs/web";
-import { For, NoHydration, Show, createEffect } from "solid-js";
+import { For, NoHydration, Show, createEffect, createSignal } from "solid-js";
+import { ChartLoad } from "../charts/ChartLoad";
 import { toCsv, useChart } from "./chart";
 import { chartHref, chartJson, chartRows, liveState, skeletonHeights, type FlourishJson, type SkeletonHeight } from "./flourish";
 
@@ -14,9 +15,9 @@ const CSV_CHARS = 100_000;
 
 /**
  * A Flourish chart, drawn with Flourish's Live API as an island (CHART-2) when the key is set: it starts when it nears
- * the viewport, in a box of the height the content declares. Until it has drawn, and whenever it can't be, it shows
- * what the server rendered, which is also what a reader without script sees (CHART-3): the wrapper's image; with no
- * image, a plain table of the chart's data; and last, a line saying the chart isn't available.
+ * the viewport, in a box of the height the content declares, which shows a skeleton until the chart has drawn (LOAD-1)
+ * and a line with a way to try again if it can't be (LOAD-3). A reader without script gets the wrapper's image, else a
+ * plain table of the chart's data (LOAD-4).
  */
 export default function FlourishLive(props: {
   json?: unknown;
@@ -63,101 +64,109 @@ export default function FlourishLive(props: {
   );
   let root: HTMLDivElement | undefined;
   let box: HTMLDivElement | undefined;
+  // A press on "Try again" starts the chart afresh (LOAD-3).
+  const [attempt, setAttempt] = createSignal(0);
 
   createEffect(
     () => {
+      attempt();
       // A plain copy: in the editor's preview the content is reactive, and Flourish posts it to its frame (LOAD-6).
       const source = json() ?? href();
       return { source: typeof source === "object" ? (JSON.parse(JSON.stringify(source)) as FlourishJson) : source, card: Boolean(props.card), simplified: props.card?.simplified };
     },
     ({ source, card, simplified }) => {
-    const fallback = root?.querySelector<HTMLElement>(":scope > .uf-flourish-fallback");
-    const apiKey = fallback?.dataset.flourishKey;
-    if (!source || !apiKey || !root || !box) return;
-    const figure = root;
-    const container = box;
-    let stopped = false;
-    let failed: ReturnType<typeof setTimeout> | undefined;
-    const start = async () => {
-      // The wait counts from the chart's start, not the page's load (LOAD-2).
-      failed = setTimeout(() => {
+      if (!root || !box) return;
+      const figure = root;
+      const container = box;
+      const apiKey = figure.querySelector<HTMLElement>(":scope > .uf-chart-skeleton")?.dataset.flourishKey;
+      // Without its data or the key the chart can't be drawn, and trying again wouldn't change that.
+      if (!source || !apiKey) {
+        figure.dataset.state = "failed";
+        figure.dataset.retry = "no";
+        return;
+      }
+      delete figure.dataset.retry;
+      container.replaceChildren();
+      let stopped = false;
+      let failed: ReturnType<typeof setTimeout> | undefined;
+      const fail = () => {
         stopped = true;
+        clearTimeout(failed);
         figure.dataset.state = "failed";
         container.replaceChildren();
-      }, DRAW_MS);
-      const data: FlourishJson = typeof source === "string" ? ((await (await fetch(source)).json()) as FlourishJson) : source;
-      const { default: Flourish } = await import("@flourish/live-api");
-      if (stopped) return;
-      const live = new Flourish.Live({
-        ...data,
-        container,
-        api_key: apiKey,
-        state: liveState(data.state, { simplified }),
-        callback: () => {
-          if (stopped) return;
-          clearTimeout(failed);
-          figure.dataset.state = "drawn";
-        },
-      });
-      const title = figure.closest("figure")?.querySelector(".uf-chart-title")?.textContent;
-      if (title) live.iframe?.setAttribute("title", title);
-    };
-    // A card's chart starts with the card, as live's does: a carousel's slides beside the screen draw too.
-    if (card) {
-      start().catch(() => {
-        stopped = true;
-        clearTimeout(failed);
-        figure.dataset.state = "failed";
-      });
-      return () => {
-        stopped = true;
-        clearTimeout(failed);
       };
-    }
-    const near = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        near.disconnect();
-        start().catch(() => {
+      const start = async () => {
+        figure.dataset.state = "loading";
+        // The wait counts from the chart's start, not the page's load (LOAD-2).
+        failed = setTimeout(fail, DRAW_MS);
+        const data: FlourishJson = typeof source === "string" ? ((await (await fetch(source)).json()) as FlourishJson) : source;
+        const { default: Flourish } = await import("@flourish/live-api");
+        if (stopped) return;
+        const live = new Flourish.Live({
+          ...data,
+          container,
+          api_key: apiKey,
+          state: liveState(data.state, { simplified }),
+          callback: () => {
+            if (stopped) return;
+            clearTimeout(failed);
+            figure.dataset.state = "drawn";
+          },
+        });
+        const title = figure.closest("figure")?.querySelector(".uf-chart-title")?.textContent;
+        if (title) live.iframe?.setAttribute("title", title);
+      };
+      // A card's chart starts with the card, as live's does: a carousel's slides beside the screen draw too. So does
+      // one tried again, which is in view.
+      if (card || figure.dataset.state === "failed") {
+        start().catch(fail);
+        return () => {
           stopped = true;
           clearTimeout(failed);
-          figure.dataset.state = "failed";
-        });
-      },
-      { rootMargin: NEAR },
-    );
-    near.observe(figure);
-    return () => {
-      stopped = true;
-      near.disconnect();
-      clearTimeout(failed);
-    };
+        };
+      }
+      const near = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return;
+          near.disconnect();
+          start().catch(fail);
+        },
+        { rootMargin: NEAR },
+      );
+      near.observe(figure);
+      return () => {
+        stopped = true;
+        near.disconnect();
+        clearTimeout(failed);
+      };
     },
   );
 
   return (
     <>
-      <div ref={root} class="uf-flourish" style={skeletonHeights(props.skeletonHeight)}>
+      <div ref={root} class="uf-flourish uf-chart-box" style={skeletonHeights(props.skeletonHeight)}>
         <div ref={box} class="uf-flourish-live" />
-        <NoHydration>
-          <div class="uf-flourish-fallback" data-flourish-key={live() ? key : undefined}>
+        <ChartLoad
+          retry={() => setAttempt((count) => count + 1)}
+          skeleton={{ "data-flourish-key": live() ? key : undefined }}
+          noscript={
             <Show
               when={!props.card}
               fallback={<Show when={props.card?.image}>{(image) => <img src={image()} alt={props.card?.alt ?? ""} width="298" height="239" loading="lazy" />}</Show>}
             >
-              <Show when={chart.image?.url} fallback={<Show when={rows()} fallback={<p class="uf-note body-sm">This chart isn't available here.</p>}>{table(chart.title ?? "Chart data", false)}</Show>}>
+              <Show when={chart.image?.url} fallback={<Show when={rows()}>{table(chart.title ?? "Chart data", false)}</Show>}>
                 <Image asset={chart.image} alt={chart.title ?? ""} class="uf-chart-image" />
               </Show>
             </Show>
-          </div>
-        </NoHydration>
+          }
+        />
       </div>
       <NoHydration>
         <Show when={!props.card}>
-        {/* The data in words, for a reader who can't see the chart, and to download (CHART-4). */}
-        <Show when={rows() && (chart.image?.url || live())}>{table(chart.title ? `${chart.title}: the data` : "The chart's data", true)}</Show>
-        {/* The live site's round download button, at the card's top right: it opens to the image and the data. */}
-        <DownloadMenu image={chart.image?.url} csv={csv()} title={chart.title} />
+          {/* The data in words, for a reader who can't see the chart, and to download (CHART-4), as live's for any chart with data. */}
+          <Show when={rows()}>{table(chart.title ? `${chart.title}: the data` : "The chart's data", true)}</Show>
+          {/* The live site's round download button, at the card's top right: it opens to the image and the data. */}
+          <DownloadMenu image={chart.image?.url} csv={csv()} title={chart.title} />
         </Show>
       </NoHydration>
     </>

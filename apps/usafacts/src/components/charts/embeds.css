@@ -1,10 +1,7 @@
 /*
- * A chart in another site's frame (CHART-5, CHART-6): the box keeps the height the content declares until the chart
- * says its own. Until the frame starts, and if it never answers, the fallback shows instead.
+ * A chart in another site's frame (CHART-5, CHART-6): the frame loads unseen in the box load.css keeps (LOAD-1), and
+ * once the chart has said its height, or loaded, it takes the box's place at that height.
  */
-.uf-embed {
-  position: relative;
-}
 .uf-embed-frame {
   display: block;
   width: 100%;
@@ -24,19 +21,11 @@
     height: var(--uf-embed-height, var(--uf-flourish-height-lg));
   }
 }
-.uf-embed:not([data-state]) .uf-embed-frame,
-.uf-embed[data-state="failed"] .uf-embed-frame,
-.uf-embed:not([data-kind="datawrapper"])[data-state="waiting"] .uf-embed-fallback,
-.uf-embed:not([data-kind="datawrapper"])[data-state="loading"] .uf-embed-fallback,
-.uf-embed[data-state="drawn"] .uf-embed-fallback {
-  display: none;
-}
-/* CHART-9: a Datawrapper chart's image shows until its frame has drawn, and stays if it fails; the frame loads unseen. */
-.uf-embed[data-kind="datawrapper"] {
-  position: relative;
-}
-.uf-embed[data-kind="datawrapper"]:is([data-state="waiting"], [data-state="loading"]) .uf-embed-frame {
+.uf-embed:not([data-state="drawn"]) .uf-embed-frame {
   position: absolute;
   inset: 0 auto auto 0;
   visibility: hidden;
+}
+.uf-embed[data-state="failed"] .uf-embed-frame {
+  display: none;
 }

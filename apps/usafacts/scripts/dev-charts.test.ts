@@ -20,7 +20,7 @@ test.skipIf(!keyInDotenv)("CHART-1: a page rendered by the dev server has every 
       html = await fetch(`http://localhost:${port}/economy/taxes`).then((response) => (response.ok ? response.text() : ""), () => "");
       if (!html) await Bun.sleep(1000);
     }
-    const charts = (html.match(/class="uf-flourish-fallback"/g) ?? []).length;
+    const charts = (html.match(/class="uf-flourish uf-chart-box"/g) ?? []).length;
     const keyed = (html.match(/data-flourish-key=/g) ?? []).length;
     expect(charts).toBeGreaterThan(0);
     expect(keyed).toBe(charts);

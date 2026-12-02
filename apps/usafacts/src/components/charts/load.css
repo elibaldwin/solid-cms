@@ -1,0 +1,85 @@
+/*
+ * LOAD-1, LOAD-3, LOAD-4 (ChartLoad.tsx): a chart in a frame keeps the height its content gives until it has drawn,
+ * showing a skeleton as live's (flourish-live.module.css: a pale ground with a lighter band passing across, in the
+ * site's two lightest greys), then takes the chart's own height. One that can't be drawn keeps the height and says so.
+ * Without script none of this shows: the noscript's picture or table stands at its own height.
+ */
+.uf-chart-box {
+  position: relative;
+}
+.uf-chart-skeleton,
+.uf-chart-failed {
+  display: none;
+}
+@media (scripting: enabled) {
+  .uf-chart-box:not([data-state="drawn"]) {
+    height: var(--uf-flourish-height);
+    overflow: hidden;
+  }
+  @media (--breakpoint-md) {
+    .uf-chart-box:not([data-state="drawn"]) {
+      height: var(--uf-flourish-height-md);
+    }
+  }
+  @media (--breakpoint-lg) {
+    .uf-chart-box:not([data-state="drawn"]) {
+      height: var(--uf-flourish-height-lg);
+    }
+  }
+  .uf-chart-box:not([data-state="drawn"], [data-state="failed"]) > .uf-chart-skeleton {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: var(--radius-sm);
+    background: var(--palette-grey-20) linear-gradient(to right, var(--palette-grey-20) 0%, var(--palette-grey-50) 20%, var(--palette-grey-20) 40%, var(--palette-grey-20) 100%) no-repeat;
+    background-size: 1736px 100%;
+    animation: uf-chart-shimmer 1s linear infinite;
+  }
+  .uf-chart-box[data-state="failed"] > .uf-chart-failed {
+    display: flex;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-base-L) var(--spacing-XXS);
+    margin: 0;
+    padding: var(--spacing-XXS);
+    border-radius: var(--radius-sm);
+    background: var(--palette-grey-20);
+    color: var(--color-secondary-on-white);
+    text-align: center;
+  }
+  .uf-chart-box[data-retry="no"] .uf-chart-retry {
+    display: none;
+  }
+}
+.uf-chart-retry {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-highlight);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.uf-chart-box > noscript img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+@keyframes uf-chart-shimmer {
+  from {
+    background-position: -868px 0;
+  }
+  to {
+    background-position: 868px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .uf-chart-skeleton {
+    animation: none;
+  }
+}

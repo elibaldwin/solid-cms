@@ -1,12 +1,12 @@
-/** How near the viewport an embed's frame starts, and how long its page has to say its height before the fallback shows. */
+/** How near the viewport an embed's frame starts, and how long its page has to say its height before it is given up on. */
 const NEAR = "600px 0px";
 const DRAW_MS = 15_000;
 
 /**
  * Starts an embed's frame as it nears the viewport and follows the heights its own page sends. Until then the box keeps
  * the height the content declares. A frame that hasn't loaded in time, or with `answers` one that hasn't said its
- * height, gives way to the fallback (data-state "failed"): Datawrapper's charts always say it, Flourish's only when
- * their height changes.
+ * height, is given up on (data-state "failed", LOAD-3): Datawrapper's charts always say it, Flourish's only when their
+ * height changes. Called again after a failure, it starts afresh.
  */
 export function startFrame(root: HTMLElement, frame: HTMLIFrameElement, address: string, heightOf: (data: unknown) => number | undefined, answers: boolean): () => void {
   let failed: ReturnType<typeof setTimeout> | undefined;

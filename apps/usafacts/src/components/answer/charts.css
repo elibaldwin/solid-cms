@@ -1,26 +1,5 @@
-/* CHART-2 and CHART-3: a Flourish chart. What the server rendered shows until the live chart has drawn. A chart that
-   will be drawn is a box of the height its content declares, so nothing moves when it arrives; then it takes the
-   chart's own height, as on the live site. Without script, or once the chart has failed, what the server rendered
-   shows in full. */
-.uf-flourish {
-  position: relative;
-}
-@media (scripting: enabled) {
-  .uf-flourish:has(> .uf-flourish-fallback[data-flourish-key]):not([data-state]) {
-    height: var(--uf-flourish-height);
-    overflow: hidden;
-  }
-  @media (--breakpoint-md) {
-    .uf-flourish:has(> .uf-flourish-fallback[data-flourish-key]):not([data-state]) {
-      height: var(--uf-flourish-height-md);
-    }
-  }
-  @media (--breakpoint-lg) {
-    .uf-flourish:has(> .uf-flourish-fallback[data-flourish-key]):not([data-state]) {
-      height: var(--uf-flourish-height-lg);
-    }
-  }
-}
+/* CHART-2: a Flourish Live chart draws into its own layer, unseen until it has drawn, over the box load.css keeps
+   (LOAD-1); then it takes the chart's own height, as on the live site. */
 .uf-flourish-live {
   position: absolute;
   inset: 0;
@@ -34,10 +13,6 @@
 .uf-flourish[data-state="drawn"] > .uf-flourish-live {
   position: static;
   visibility: visible;
-}
-.uf-flourish[data-state="drawn"] > .uf-flourish-fallback,
-.uf-flourish[data-state="failed"] > .uf-flourish-live {
-  display: none;
 }
 
 /* An interactive chart's text, still opened in place. */

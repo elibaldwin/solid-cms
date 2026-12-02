@@ -99,3 +99,10 @@ Every string v10 adds to the editor or changes in it, by milestone. Where a stri
 - New (PER-1), over the asset grid: "Per page", with the whole-row counts nearest 25, 50, 100 and 200 at the columns shown (28, 49, 98 and 196 at seven across). The list layout keeps "Rows per page".
 - Changed (after the look), the Fragments gallery's pager: "Per page", over the same round sizes. The Fragments table keeps "Rows per page".
 - SAME-1 to SAME-3, THUMB-2, FILL-1, FILL-2, BAR-3, TILE-1, FRAME-1, NOTES-2 and ASIDE-1 add no words.
+
+## M64: the site against live
+
+These are the site's words, not the editor's.
+
+- New (LOAD-1), on a chart's skeleton while it loads, for a screen reader: "Chart loading", as live's.
+- Changed (LOAD-3), a chart that can't be drawn: "This chart couldn't be loaded." with a "Try again" button, in place of its picture, or of "This chart isn't available here." when it had none. Without the key, or with no data, the button isn't shown. "This chart isn't available here." stays on a scrollytelling story, which isn't changed.
