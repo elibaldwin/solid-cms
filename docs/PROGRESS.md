@@ -188,6 +188,7 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Open
 
+- SMALL-13: (v10.2) found at M55's end by the spec's owner: the Title column on All pages is 32 px wide at 1024. Not started.
 v10 (docs/REQUIREMENTS-v10.md), written 2026-12-01 from the owner's review of the editor (docs/EDITOR-ISSUES.md, docs/PLAN-v10.md). M55 started 2026-12-01 on the owner's word; no later milestone starts before the owner says so:
 - M55 (v10), small faults and words. Before its first commit, from a7797a8: the quick full run (124 of 124, 341 s), and AUTHOR-2 at the median of five, 879 ms (639 to 900). The five ran one after another; a first try ran four at once by Playwright's default and read about 1,640 ms, and isn't counted.
 - M55's end (2026-12-01): SMALL-1 to SMALL-12, WORDS-1 and WORDS-2 done (1e465eb; DECISIONS 0182). After, from 1e465eb: the quick full run (124 of 124, 341 s) has All as before at both widths (1280: 99.9 / 97 / 99.2 / 95.2 / 99.3; 390: 99.9 / 97.2 / 99.3 / 95); its one moved row is state:picker-card at 1280, which rose (layout 99.2 → 99.6, presence 98.4 → 99.2) back to M54's values, the picker caught at another step. No score fell. AUTHOR-2 at the median of five, one after another, 648 ms (586 to 874), against 879 (639 to 900) before. The editor's entry grew 0.9 KB (209,089 → 210,020 bytes); the preview's didn't.

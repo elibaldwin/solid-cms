@@ -1,6 +1,6 @@
 # Code-First Visual CMS — v10 Requirements: The Editor After the Owner's Review
 
-Status: v10.1 (2026-12-01), in DOCS-1's list from v10.0. 10.1: no browser check per requirement; the spec's owner does one quick look at each milestone's end (section 5). Written from the owner's review of the admin on 2026-11-27 (33 issues, `docs/EDITOR-ISSUES.md`), the causes found on 2026-12-01 (`docs/PLAN-v10.md`, sections 1 and 2), and the owner's answers the same day (section 4 here). Nothing here is built yet, and no milestone starts before the owner says so.
+Status: v10.2 (2026-12-01), in DOCS-1's list from v10.0. 10.2: SMALL-13, from the look at M55's end. 10.1: no browser check per requirement; the spec's owner does one quick look at each milestone's end (section 5). Written from the owner's review of the admin on 2026-11-27 (33 issues, `docs/EDITOR-ISSUES.md`), the causes found on 2026-12-01 (`docs/PLAN-v10.md`, sections 1 and 2), and the owner's answers the same day (section 4 here). Nothing here is built yet, and no milestone starts before the owner says so.
 
 ---
 
@@ -37,6 +37,7 @@ Each is visible at once and needs no design.
 - **SMALL-10 (MUST): a page's Path comes directly after its Title,** wherever the page's fields are listed. The order is core's to give. [20]
 - **SMALL-11 (MUST): making a folder is "New folder", from a button beside the trail,** not "New folder in it…" inside a menu. [29]
 - **SMALL-12 (MUST): the explainer page type is labelled "Explainer page".** Only the label: the type's name is Builder's model name and stays. [5]
+- **SMALL-13 (MUST): a list's name column is never squeezed away.** Found at M55's end: with "Last changed" added, the Title column on All pages is 32 px wide in a 1024 px window, and the titles cannot be read. The column that names the row keeps a width a title can be read in; when the columns do not fit, the others give way first (a shorter date, a status that takes less room), and after that the table scrolls sideways. Checked at 1024, 1280 and 1440. [found at M55's end]
 - **WORDS-1 (MUST): "References" and "Referenced by", everywhere.** The filter's columns, the card on an entry, the dialogs that refuse a delete or an unpublish, and the asset library. "References": what this entry refers to. "Referenced by": what refers to it. [4, 10]
 - **WORDS-2 (MUST): the two-step reference filter is no longer offered.** An address or a saved search that carries it is read as URL-3 says. This withdraws v9's REF-4. [4]
 
@@ -179,7 +180,7 @@ The owner's own edits to pages in this project are transient ("totally fine if t
 
 Smallest and most seen first; the owner may reorder.
 
-- **M55: small faults and words.** SMALL-1 to SMALL-12, WORDS-1, WORDS-2.
+- **M55: small faults and words.** SMALL-1 to SMALL-13, WORDS-1, WORDS-2.
 - **M56: the import, checked against Builder.** AUDIT-1 to AUDIT-5, LEGACY-1 to LEGACY-4, OFFER-1 to OFFER-3. Ends with a re-import and the audit's count at zero.
 - **M57: "changed", history, and a page's two screens.** CHANGED-1 to CHANGED-5, HIST-1, HIST-2, ABOUT-1 to ABOUT-5.
 - **M58: one list page.** TABLE-1 to TABLE-9, SEL-1 to SEL-4, TYPES-1 to TYPES-3. The largest.
