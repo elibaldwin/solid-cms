@@ -344,3 +344,11 @@ Where: the page editor's top bar (`header.cms-topbar`, 1219 px wide here), on a 
 
 > on narrower screen widths (especially on pages with long titles and when there are unpublished changes) the controls in the editor header start to overlap
 
+## 35. A rich text's word notes disappear while it is being edited
+
+Where: the page editor's canvas, an article's Rich text block. At rest a noted phrase is underlined with a small superscript mark (`label.cms-annotation` holding `span.cms-annotation-text` and `button.cms-annotation-open`). Clicking into the text to edit it in place swaps in the editor (`div.tiptap.cms-rich-text.ProseMirror`), whose paragraphs are plain text: the underline and the mark go, and the lines after them reflow. Screenshots: `35a-annotation-shown.png`, `35b-annotation-gone-while-editing.png`.
+
+> when clicking into a rich text field to edit, the little text annotation superscript and underline disappear. I'm curious how hard it would be to keep those notes/annotations rendering while the rich text editor is open? If it's too difficult to work that in with the rich text inline editor i'd understand, but it causes some layout shift that I'd like to avoid if possible
+
+The question is not answered yet. From the markup alone, not checked in the code: the notes are a field of their own beside the text ("Notes on words" in the inspector), matched to the words when the page is drawn, so the editor's document does not hold them. To find out when this is gone through: whether the editor can draw the same underline and mark over the matching words as a decoration, without putting anything into the stored text.
+
