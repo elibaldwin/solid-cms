@@ -89,7 +89,8 @@ export default {
   },
   fold: {
     "answer-page": seoFold(),
-    "article-page": seoFold(),
+    // THUMB-3: an article's Builder image is its share image where its SEO metadata names none.
+    "article-page": seoFold({ image: ["image"] }),
     "basic-page": seoFold({ description: ["shareDescription"], image: ["shareImage"] }),
     "explanser-page": seoFold(),
     "guide-page": seoFold({ title: ["browserTitle"] }),

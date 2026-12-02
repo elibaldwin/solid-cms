@@ -34,6 +34,12 @@ test("AUDIT-3: the hand-kept schema's inputs with Builder's choices are choice f
   expect(field("BasicCard", "numberColor")?.choices).toContain("Magenta 500");
 });
 
+test("THUMB-3: an article's share image is read from its SEO metadata, else from its Builder image, which it keeps", () => {
+  const article = importConfig.fold?.["article-page"];
+  expect(article?.fields.seoImage?.from).toEqual(["seoMetadata.image", "image"]);
+  expect(isImageField(field("article-page", "image")!)).toBe(true);
+});
+
 test("AUDIT-4: Builder's default page model is discarded by the import, and isn't a type here", () => {
   expect(config.types.has("page")).toBe(false);
   expect(Object.keys(importConfig.discard)).toContain("page");
