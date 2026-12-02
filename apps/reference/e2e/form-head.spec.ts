@@ -12,8 +12,11 @@ const call = async (request: APIRequestContext, name: string, ...args: unknown[]
   return ((await response.json()) as { value: { ok?: boolean; id?: string } }).value;
 };
 
+// What the test made, deleted when it ends: another spec's list of products mustn't find them.
+const made: string[] = [];
+
 async function forms(request: APIRequestContext) {
-  const product = await call(request, "createEntry", "product", { name: `Head lamp ${run}`, slug: `head-lamp-${run}`, price: 12 });
+  const product = await call(request, "createEntry", "product", { name: `Head lamp ${run}`, slug: `head-lamp-${run}`, price: 64 });
   // Published, then changed: every action shows, Review changes too, so the buttons wrap among themselves.
   const changed = { name: `Head torch ${run}`, slug: `head-torch-${run}`, price: 30 };
   const published = await call(request, "createEntry", "product", changed);
@@ -21,6 +24,7 @@ async function forms(request: APIRequestContext) {
   expect((await call(request, "saveDraft", published.id, { ...changed, price: 31 })).ok).toBe(true);
   const asset = await call(request, "createEntry", "asset", { url: "/demo/mug.svg", filename: `head-${run}.svg`, mime: "image/svg+xml" });
   const landing = await call(request, "createPage", "landingPage", { title: `Head page ${run}`, path: `/head-${run}` });
+  made.push(product.id!, published.id!, asset.id!, landing.id!);
   return [
     { name: "an entry's form", url: `/admin/content/product/${product.id}` },
     { name: "a published entry's form with changes", url: `/admin/content/product/${published.id}` },
@@ -66,16 +70,20 @@ async function head(page: Page, where: string): Promise<string[]> {
 
 test("FILL-2: on a form and a details page the back link, heading, status and actions stay while the rest scrolls under them", async ({ page }) => {
   test.setTimeout(90_000);
-  const list = await forms(page.request);
-  const found: string[] = [];
-  for (const width of WIDTHS) {
-    await page.setViewportSize({ width, height: HEIGHT });
-    for (const form of list) {
-      await page.goto(form.url);
-      await expect(page.locator(".cms-page-head").getByRole("heading", { level: 1 })).toBeVisible();
-      await expect(page.locator(".cms-skeleton")).toHaveCount(0);
-      found.push(...(await head(page, `${form.name} at ${width}`)));
+  try {
+    const list = await forms(page.request);
+    const found: string[] = [];
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: HEIGHT });
+      for (const form of list) {
+        await page.goto(form.url);
+        await expect(page.locator(".cms-page-head").getByRole("heading", { level: 1 })).toBeVisible();
+        await expect(page.locator(".cms-skeleton")).toHaveCount(0);
+        found.push(...(await head(page, `${form.name} at ${width}`)));
+      }
     }
+    expect(found).toEqual([]);
+  } finally {
+    for (const id of made.splice(0)) await call(page.request, "deleteEntry", id);
   }
-  expect(found).toEqual([]);
 });
