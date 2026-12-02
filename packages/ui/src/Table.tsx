@@ -66,6 +66,8 @@ export function DataTable<Row>(props: {
   /** A width set, or undefined when it goes back to fitting what it holds. */
   onResize?: (column: string, width: number | undefined) => void;
   selection?: TableSelection<Row>;
+  /** Makes every row one target (ROW-1): a click anywhere in it, or Enter or Space on it, chooses it. */
+  onRowChoose?: (row: Row) => void;
   /** Shown in place of the rows when there are none. */
   empty?: JSX.Element;
   /** Below the rows, in view while they scroll: the pager. */
@@ -96,6 +98,16 @@ export function DataTable<Row>(props: {
     props.onResize?.(column, next);
   };
   const sized = (column: TableColumn<Row>) => !column.fixed && width(column) !== undefined;
+  // A control of the row's own (its box) does its own thing; anywhere else in the row chooses it.
+  const chooseFrom = (event: MouseEvent, row: Row) => {
+    if ((event.target as Element).closest("input, button, a, label, select")) return;
+    props.onRowChoose?.(row);
+  };
+  const chooseByKey = (event: KeyboardEvent, row: Row) => {
+    if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
+    event.preventDefault();
+    props.onRowChoose?.(row);
+  };
   const capped = (column: TableColumn<Row>) => !!column.capped && !sized(column);
 
   // Short of room for a readable name, cells are brief, before the table scrolls (SMALL-13).
@@ -315,7 +327,10 @@ export function DataTable<Row>(props: {
               }
             >
               {(row) => (
-                <tr {...(props.rowAttrs?.(row) ?? {})}>
+                <tr
+                  {...(props.rowAttrs?.(row) ?? {})}
+                  {...(props.onRowChoose ? { tabindex: 0, "data-choose": "", onClick: (event: MouseEvent) => chooseFrom(event, row), onKeyDown: (event: KeyboardEvent) => chooseByKey(event, row) } : {})}
+                >
                   <Show when={props.selection}>
                     {(selection) => (
                       <td class="cms-table-select" data-fit="">

@@ -103,10 +103,10 @@ export async function chooseEntries(page: Page, field: Locator, names: readonly 
   for (const name of names) {
     const words = options.search ?? (typeof name === "string" ? name : /^[\w\s'-]+$/.test(name.source) ? name.source : "");
     await search.fill(words);
-    const row = dialog.locator("tbody tr").filter({ has: page.locator(".cms-pick > button", { hasText: name }) }).first();
+    const row = dialog.locator("tbody tr").filter({ has: page.locator(".cms-pick > .cms-table-primary", { hasText: name }) }).first();
     await expect(row).toBeVisible();
     if (many) await row.getByRole("checkbox").check();
-    else await row.locator(".cms-pick > button").click();
+    else await row.click();
   }
   if (many) await dialog.getByRole("button", { name: "Choose", exact: true }).click();
   await expect(dialog).toHaveCount(0);

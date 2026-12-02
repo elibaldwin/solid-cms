@@ -52,6 +52,13 @@
 .cms-table tbody tr:hover {
   background: var(--cms-hover);
 }
+.cms-table tr[data-choose] {
+  cursor: pointer;
+}
+.cms-table tr[data-choose]:focus-visible {
+  outline: var(--cms-ring) solid var(--cms-focus);
+  outline-offset: calc(var(--cms-ring) * -1);
+}
 .cms-table-primary {
   color: var(--cms-text);
   font-weight: var(--cms-weight-medium);

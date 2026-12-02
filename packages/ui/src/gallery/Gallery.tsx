@@ -16,6 +16,7 @@ import {
   Field,
   Icon,
   IconButton,
+  IconLink,
   Input,
   Kbd,
   Menu,
@@ -260,6 +261,7 @@ export default function Gallery(props: { theme?: ThemePreference; onTheme?: (the
             <IconButton icon={Trash2} label="Delete" variant="secondary" />
             <IconButton icon={LayoutGrid} label="Grid view" pressed />
             <IconButton icon={Settings} label="Settings" size="sm" />
+            <IconLink label="Open the design notes in a new tab" href="#" newTab />
             <IconButton icon={Trash2} label="Delete" disabled />
           </Row>
         </Group>

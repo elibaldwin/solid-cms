@@ -1,6 +1,6 @@
 import type { CmsConfig } from "@cms/core";
-import { Badge, Button, Icon, IconButton, fullText, tooltip } from "@cms/ui";
-import { ArrowDown, ArrowUp, SquareArrowOutUpRight, X } from "@cms/ui/icons";
+import { Badge, Button, Icon, IconButton, IconLink, fullText } from "@cms/ui";
+import { ArrowDown, ArrowUp, X } from "@cms/ui/icons";
 import { For, Show, createEffect, createSignal, createStore } from "solid-js";
 import type { EditorApi, EntrySummary } from "../api";
 import { useEnv } from "../shell/env";
@@ -75,9 +75,7 @@ export function RefPicker(props: { config: CmsConfig; api: EditorApi; label: str
               <span class="cms-ref-actions">
                 <Show when={known[id]}>
                   {(entry) => (
-                    <a class="cms-icon-button" data-size="sm" data-variant="ghost" aria-label={`Open ${entry().label}`} ref={tooltip(() => `Open ${entry().label}`)} {...env.router.link(entryHref(env.config, env.basePath, entry().type, id))}>
-                      <Icon icon={SquareArrowOutUpRight} size="sm" />
-                    </a>
+                    <IconLink size="sm" newTab label={`Open ${entry().label} in a new tab`} href={entryHref(env.config, env.basePath, entry().type, id)} />
                   )}
                 </Show>
                 <Show when={props.many}>

@@ -19,7 +19,7 @@ const TYPING_MS = 250;
 
 /**
  * The entries of the allowed types in a table (CHOOSE-1): searched and paged on the server, one type at a time unless
- * the person chooses all of them (CHOOSE-2). With `many`, rows are ticked; otherwise a row's name chooses it.
+ * the person chooses all of them (CHOOSE-2). A whole row chooses (ROW-1); with `many`, it ticks.
  */
 function ChoiceTable(props: { config: CmsConfig; api: EditorApi; types: readonly string[]; many: boolean; ticked: readonly string[]; onTick: (ids: string[]) => void; onPick: (id: string) => void }) {
   const env = useEnv();
@@ -65,9 +65,9 @@ function ChoiceTable(props: { config: CmsConfig; api: EditorApi; types: readonly
       fill: true,
       cell: (row) => (
         <span class="cms-pick">
-          <button type="button" class="cms-table-primary cms-truncate" ref={fullText()} onClick={() => (props.many ? toggle(row) : props.onPick(row.id))}>
+          <span class="cms-table-primary cms-truncate" ref={fullText()}>
             {row.label}
-          </button>
+          </span>
           <Show when={row.detail !== undefined && row.detail !== row.path ? row.detail : undefined}>
             {(detail) => (
               <span class="cms-pick-detail cms-muted cms-truncate" ref={fullText()}>
@@ -154,6 +154,7 @@ function ChoiceTable(props: { config: CmsConfig; api: EditorApi; types: readonly
           columns={columns()}
           rows={result().rows}
           rowKey={(row) => row.id}
+          onRowChoose={(row) => (props.many ? toggle(row) : props.onPick(row.id))}
           {...ticks()}
           empty={<EmptyState icon={Search} title={query().trim() ? "Nothing matches" : `No ${kinds()} yet`} description={query().trim() ? "Try other words, or another type." : undefined} />}
           footer={

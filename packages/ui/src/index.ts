@@ -1,7 +1,7 @@
 import "./styles/index.css";
 
 export { Icon, type IconNode } from "./Icon";
-export { Button, IconButton, type ButtonProps, type ButtonVariant, type IconButtonProps } from "./Button";
+export { Button, IconButton, IconLink, type ButtonProps, type ButtonVariant, type IconButtonProps, type IconLinkProps } from "./Button";
 export { Field, useField } from "./Field";
 export { CommitInput, Input, Select, Textarea, type CommitInputProps, type InputProps, type SelectOption, type SelectProps, type TextareaProps } from "./Input";
 export { NumberInput } from "./NumberInput";

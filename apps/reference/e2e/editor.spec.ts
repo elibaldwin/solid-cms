@@ -258,7 +258,7 @@ test.describe("editing the sandbox page", () => {
     const results = picker.locator("tbody tr");
     await expect(results).toHaveCount(1);
     await expect(results.locator(".cms-pick-detail")).toHaveText("mug");
-    await results.getByRole("button", { name: "Mug", exact: true }).click();
+    await results.click();
     await expect(picker).toHaveCount(0);
     await expect(frame.locator("section article h3")).toHaveText("Mug");
     await expect(frame.locator("section article img")).toHaveAttribute("alt", "A blue mug");

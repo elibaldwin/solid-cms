@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { Show, omit } from "solid-js";
+import { ExternalLink } from "lucide";
 import { Icon, type IconNode } from "./Icon";
 import { tooltip } from "./Tooltip";
 
@@ -67,5 +68,35 @@ export function IconButton(props: IconButtonProps) {
     >
       <Icon icon={props.icon} />
     </button>
+  );
+}
+
+export interface IconLinkProps extends Omit<JSX.AnchorHTMLAttributes<HTMLAnchorElement>, "children"> {
+  /** Not given with `newTab`, which shows the new-tab icon. */
+  icon?: IconNode;
+  /** The accessible name, also shown as a tooltip. */
+  label: string;
+  variant?: ButtonVariant;
+  size?: "sm" | "md";
+  /** Opens in a new tab. Only a link that does shows the box-with-arrow icon (OPEN-2). */
+  newTab?: boolean;
+}
+
+/** A link drawn as an IconButton, the same size, so the two sit in one row. */
+export function IconLink(props: IconLinkProps) {
+  const rest = omit(props, "icon", "label", "variant", "size", "class", "newTab", "ref");
+  return (
+    <a
+      ref={[tooltip(() => props.label), (element) => typeof props.ref === "function" && props.ref(element)]}
+      class={["cms-button", "cms-icon-button", props.class]}
+      data-variant={props.variant ?? "ghost"}
+      data-size={props.size}
+      aria-label={props.label}
+      target={props.newTab ? "_blank" : undefined}
+      rel={props.newTab ? "noopener" : undefined}
+      {...rest}
+    >
+      <Icon icon={props.newTab ? ExternalLink : (props.icon ?? ExternalLink)} />
+    </a>
   );
 }
