@@ -440,3 +440,15 @@ The owner's guess is right, read from the code and not tried. The grid shows who
 
 To settle when this is specified: the control should show the size the person chose (25) while the count beside it keeps the real numbers ("1–24 of 1,912"); and whether "Rows per page" is the right label over a grid, where a row is several assets ("Per page", or "About 25 per page").
 
+Decided by the owner (2026-12-02):
+
+> yeah i think "per page" would be better for the grid, and i think it should show how many are actually displaying instead of needing it to be a round number. maybe even depending on the number showing per row the dropdown could hold other options that are multiples of that number that are closest to 25, 50, 100?
+
+So, over the grid:
+
+- The label is "Per page".
+- The control shows the number really shown on a page, not a round one.
+- Its choices are the whole-row counts nearest each list size at the columns the window gives: with 7 across, 28, 49 and 98 in place of 25, 50 and 100.
+
+Left to the specification, with the default I would take: 200 is offered the same way (the owner named three sizes; the list has four); what is remembered is the list size a choice stands for (25, 50, 100 or 200), so the choice carries over to the list layout and to another window width, where it shows as that width's nearest whole rows; and two list sizes that come to the same count at very many columns are offered once.
+
