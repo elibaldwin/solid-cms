@@ -430,3 +430,13 @@ The two points in it:
 
 The cause, read from the styles and not yet tried: a list page is a column as tall as the window in which only the table (`.cms-table-wrap`) and the asset browser are allowed to shrink and scroll inside themselves (`editor.css`, TABLE-2). The gallery (`.cms-gallery-wrap`) has no such rule, so it takes its whole height and the page scrolls instead, taking the heading, the tools and the pager with it. The same rule the asset browser has, with the pager kept outside the scrolling tiles, would give both points. The pager is drawn inside the gallery's wrapper today (`FragmentGallery.tsx`, its `footer`), after the tiles. Each tile's preview loads only while on screen; that watch is against the window, which still holds when the tiles scroll in an area of their own.
 
+## 41. In the asset grid the "Rows per page" control shows nothing chosen
+
+Where: Assets, shown as a grid: `div.cms-asset-main > div.cms-pager > label.cms-pager-size`. The control is empty until opened; its choices are 25, 50, 100 and 200. Screenshot: `41-assets-rows-per-page-blank.png`.
+
+> the rows per page dropdown seems kind of broken in the assets gallery view? possibly related to the fact that now the number shown is partially based on screen width and how many fit in a row?
+
+The owner's guess is right, read from the code and not tried. The grid shows whole rows (TABLE-8): the size a person chose is rounded to the nearest full rows at the columns the window gives (`pageSize()` in `AssetBrowser.tsx`), so 25 becomes 24 or 28 and so on. That rounded number is what the pager is handed as its size (`<Pager size={pageSize()} …>`), and since it is none of the four choices the control has nothing to show as chosen. The list layout hands it the chosen size and is fine.
+
+To settle when this is specified: the control should show the size the person chose (25) while the count beside it keeps the real numbers ("1–24 of 1,912"); and whether "Rows per page" is the right label over a grid, where a row is several assets ("Per page", or "About 25 per page").
+
