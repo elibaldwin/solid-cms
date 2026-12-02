@@ -33,6 +33,54 @@ The resume point (DOCS-1). The full history, milestone by milestone, is in [hist
 
 ## Next step
 
+**v10 at its end (2026-12-02), for the owner's reading.** Every v10 milestone, M55 to M61, is built. M55 to M60 passed `verify` (M60's at 73dd4f1, 24 of 24 jobs, 346 s); M61's `verify` is the spec's owner's to run. Everything below is in the admin on :4600 (usafacts), once it is restarted on 371c05b; no migration since M58's.
+
+- **What each milestone built, and where to see it:**
+  - **M55, small faults and words.** Thumbnails at the widths the server makes; trees that keep what was opened; every sortable heading marked; "Last changed" on every list; conditions that read as sentences ("Page type is Basic page"); "References" and "Referenced by" everywhere; "New folder" beside the trail; the list's name column never squeezed away (SMALL-13). *See it:* Assets, open a folder that holds only folders (no "0 of 0"); then All pages, narrow the window to 1024.
+  - **M56, the import checked against Builder.** `cms import builder audit` lists every difference between the export and the config, and the import was run again from it: choice fields with Builder's choices, the Legacy keys settled one by one from the live code (real fields or dropped), Builder's `page` model gone, and Insert offering what live's menu offers by page type. *See it:* open an article page, the Insert tab (live's five groups, then "Custom components" and "Code"); the audit is apps/usafacts/.import/audit.md.
+  - **M57, one meaning of "changed", history, and About this page.** A draft equal to what is published is no draft; Publish is disabled with nothing changed, and "Review changes" sits beside it; history is a table with See changes and Restore; a page's second screen is "About this page". *See it:* open any page, then "About this page" in the top bar.
+  - **M58, one list page.** One table for every list: sticky headings, 25 to 200 rows, widths dragged and kept, columns chosen and ordered, references named, a selection bar that keeps the selection across pages; page types in a folding Pages section of the navigation. *See it:* Pages, then "Answer pages"; Columns; drag a heading's edge; tick two rows and page on.
+  - **M59, filters and the entry picker.** A condition is built where it stands, with groups one level down; one picker in a roomy dialog for references, links and filter values, searched on the server; a type's summary names its entries. *See it:* All pages, "Add filter"; an answer page's Page tab, a reference field's "Choose…".
+  - **M60, the style tab and fragment basics.** The breakpoint edited is chosen and starts at Base; "Overridden at md"; "View all styles" with Copy CSS; parameters added in the Fragment tab and marked by their fields; a fragment drawn as itself; one preview frame. A search's words are found in any order (CHOOSE-5). *See it:* open a page, select a block, the Style tab; then Fragments, open one, the Fragment tab, "Add a parameter".
+  - **M61, fragment prototypes.** A parent's width for a fragment on its own, three made-up pages to show it in, and the Fragments list as a gallery of live tiles. *See it:* Fragments, "Show as: Gallery", scroll; open a fragment, then in the canvas bar "Show the fragment: Among cards", and back to "On its own", type 400 in "Parent width" and drag the box's corner.
+- **Every default taken, gathered here.** The full lines, with how to undo each, are under Open, in each milestone's "For the owner".
+  - M55: the refusing dialogs' approved sentences still say "in use" (only their labels say "Referenced by"); the asset filter "In use" is "Referenced"; one way to make a folder, beside the trail; Last changed shown on lists whose columns were chosen before; no Last changed on assets (until M58), Redirects or Scheduled; an unsortable column named by its id; a row closed by hand stays closed over the selection until the selection moves; a short list says "Changed".
+  - M56: ten registered components offered nowhere (InlineNewsletter's 21,220 blocks among them), as Builder hides them; Answer Card under "Custom components"; no ScaleContent in fragments; Wide Callout Card offered; "Magenta 500" a choice; icon fields offer Builder's choices only; related pages keep the two visualization formats; DataUpdateStatus' display override, every page's stored `url` and Builder's custom CSS dropped; a picked Flourish chart in a Featured visualization not drawn; the audit's report kept outside git.
+  - M57: About this page at the form's old address; its actions Unpublish, Duplicate and Delete; the header and footer get Review changes but no About; the state still reads "Published · unpublished changes"; "Current version · imported" with no See changes or Restore; the palette lists no plugin actions; "Use title for SEO" asks before replacing.
+  - M58: "All pages" first, titled "Pages"; Redirects and Scheduled tables without filters or selection; a saved search keeps columns and order, not widths; the asset grid's page is whole rows; the selection bar covers the search while something is selected; a list of references isn't a column and a reference column doesn't sort.
+  - M59: the picker 1120 px wide; one type, no type control, several, each then "All types"; a chosen entry shows its name, type and second line, with Open; a condition at rest is its row of controls; RefCards removed; the picker's page size its own preference (25); Layout to Fragments under a rule.
+  - M60: the breakpoint chosen lasts while the editor is open; View all styles shows the variant's rules first; "As stored" first where the site rewrites styles; "Overridden at" counts the same state only; the parameter mark at the end of the label row; one remembered type per set of types in the picker.
+  - M61: the controls in the canvas bar before Zoom, for a fragment on its own; the three scenes as written above under For the owner (M61); tiles at least 256 px, drawn at 768; the table stays the first layout.
+- **Found and fixed beyond the 33 issues:**
+  - The lost typing (M60's verify): a fragment's parameter rows were drawn again whenever the page's data was fetched again, and what was being typed in one was lost. The rows are kept by key (73dd4f1); the reference suite ran three times through without a failure or flaky mark.
+  - The trial import's refused pages (M56): stored "visualization-page" values Builder's input no longer lists made a save refuse 3,738 answer pages, 17 basic pages, 13 articles, 5 questions and a fragment, and then what referred to them, unseen by an audit that read the database. The audit counts refusals now, and those values are choices.
+  - The list's width was watched before the table was mounted, so its short forms never came or went on a resize (found at M57, from SMALL-13).
+  - A column width moved twice from the keyboard started the second move from the stored width; and writing a width asked the list for its rows again (both M58).
+  - The preview's overlay threw when the scope moved while a region was hovered (M61, above).
+- **Not built, or still open:**
+  - The three prototypes are for the owner's look: nothing is specified from them yet, and each comes out by the files DECISIONS 0188 lists. A fragment edited inside a page gets neither control, and the gallery has no selection.
+  - AUTHOR-2's 500 ms is not met: the editor is ready on the largest answer page in 580 to 873 ms at the median of five, its single runs falling near 600 or near 880 (below). Noted, not pursued, on the owner's word.
+  - PERF-2 (compression, the inlined CSS) is still open from v7.
+  - The second round of the owner's notes (issues 35 to 39 and the top bar) is drafted and queued as M62, not started.
+  - The five approved refusal sentences that say "in use" wait on the owner's word (M55's first default).
+- **The readings, M55's start to M61's end.** The quick run is the fidelity quick full run; AUTHOR-2 is the largest answer page's editor ready time, the median and range of five runs one after another. Where a milestone's before reading is the one before's after, it says so.
+
+  | Milestone | Quick run, after | AUTHOR-2 before | AUTHOR-2 after |
+  | --- | --- | --- | --- |
+  | M55 | All unchanged; one row rose, back to M54's (124 of 124) | 879 ms (639–900) | 648 ms (586–874) |
+  | M56 | All unchanged after the re-import (123 of 123: the discarded page's gone); one row rose, a carousel caught on another slide | 663 ms (661–875) | 651 ms (591–665) |
+  | M57 | every row as M56's | M56's after | 599 ms (571–694) |
+  | M58 | All unchanged; the carousel row back, by timing | M57's after | 604 ms (574–885) |
+  | M59 | All unchanged | M58's after | 580 ms (566–874) |
+  | M60 | All unchanged | M59's after | 692 (590–890), then 687 (597–877), then 873 (579–885) |
+  | M61 | All unchanged | M60's after | 608 ms (562–891) |
+
+  All at the end, at 1280: 99.9 / 97 / 99.2 / 95.2 / 99.3; at 390: 99.9 / 97.2 / 99.3 / 95, as at M55's start. Lists (TABLE-9, the measure copy): All pages at 200 rows 30 ms in tree order, every sort within it; the picker on the answer pages 8 to 51 ms (CHOOSE-2); the gallery's first screen 1,052 ms, never more frames than tiles on screen (M61).
+- **Housekeeping:**
+  - Migrations 0024 to 0027 are applied to cms_usafacts and to cms_usafacts_measure (made again by pg_dump at M61's end). cms_usafacts_m53copy still exists and can be dropped.
+  - Nothing is pushed: main is 119 commits ahead of origin/main, this one included.
+  - Every string v10 added or changed is in `docs/STRINGS-v10.md`, by milestone.
+
 **v10's M60 (2026-12-02): the style tab and fragment basics, done** (BP-1 to BP-4, CSS-1, PARAM-1 to PARAM-3, BARE-1, BARE-2; under Open), with CHOOSE-5 and the two picker fixes from the look at M59. No migration. Waiting on the spec's owner: `verify`, then the look at M60. M61 follows.
 
 **v10's M59 (2026-12-02): filters and the entry picker, done** (COND-1 to COND-5, CHOOSE-1 to CHOOSE-4; under Open). No migration. Waiting on the spec's owner: `verify`, then the look at M59. M60 starts when the owner says.
@@ -343,7 +391,25 @@ v10 (docs/REQUIREMENTS-v10.md), written 2026-12-01 from the owner's review of th
   - "Overridden at …" counts the same state only: a hover rule at a wider breakpoint doesn't hide a default one, nor the other way round.
   - The parameter mark sits at the end of the field's label row, and opens the Fragment tab with that parameter's name focused. "Add a style parameter" stays its own form beside "Add a parameter".
   - The picker remembers the type chosen per set of types offered: every References filter shares one memory.
-- PROTO-1, PROTO-2, PROTO-3: M61 (v10), fragment prototypes for the owner's look. Not started.
+- M61 (v10), fragment prototypes for the owner's look. Before its first commit: M60's after-readings stand, as only 73dd4f1 (the parameter rows) and the spec's docs came between: the quick full run (123 of 123, 345 s; All at 1280 99.9 / 97 / 99.2 / 95.2 / 99.3, at 390 99.9 / 97.2 / 99.3 / 95), and AUTHOR-2's three rounds of five, 692, 687 and 873 ms at the median.
+- M61's end (2026-12-02): built in 371c05b. No migration. After, from 371c05b:
+  - The quick full run (123 of 123, 341 s) has All as before at both widths (1280: 99.9 / 97 / 99.2 / 95.2 / 99.3; 390: 99.9 / 97.2 / 99.3 / 95). M61 changes nothing the site draws.
+  - AUTHOR-2 at the median of five, one after another, 608 ms (562 to 891), with 39 outline rows, on a fresh pg_dump measure copy.
+  - The gallery (`measure-lists.ts`, "the Fragments gallery", the production build on the measure copy, a 1600 by 1000 window, 100 to a page so all 66 rows are on one): the first screen's 12 tiles all drawn 1,052 ms after a reload, the median of three. Scrolled from top to bottom in 10 steps of 500 px: at most 16 frames held at any step, and at no step more frames than tiles at least partly on screen (at most 20). A frame is let go when its tile leaves, so the list never holds more than a screenful.
+- PROTO-1 to PROTO-3 (v10), done as prototypes (DECISIONS 0188), checked by the owner's look:
+  - PROTO-1: a fragment on its own has "Parent width" in the canvas bar. A width draws the fragment in a box that wide, outlined and dragged wider or narrower by its corner, the field following; empty is the page's width. The canvas's own width still picks the breakpoint.
+  - PROTO-2: "Show the fragment" in the canvas bar: "On its own", then the site's scenes. A scene is a made-up page in the site's config (`editor.scenes`), checked as a page is, drawn with its page type's header and footer and the fragment in scope at its marked place, so the fragment is selected and edited there as it is in a page. usafacts has "Among cards", "Between sections" and "As a banner" (apps/usafacts/src/editor/scenes.ts).
+  - PROTO-3: Fragments has "Show as: Table, Gallery". The gallery is the list's rows as tiles: the fragment drawn live and small, its name (the link to it), its status and the count of pages using it. A tile loads its preview only while on screen.
+  - Found and fixed on the way: the preview's overlay read a hovered region after the scope had moved off it and threw ("Cannot read properties of null (reading 'label')"), which leaving a scene for "On its own" did every time. Its marks are now taken once per change.
+- **For the owner (M61).** Each is a default that can be undone, or the prototype taken out (DECISIONS 0188 lists the files):
+  - The two controls sit in the canvas bar, after the canvas's size and before Zoom, only for a fragment opened on its own (not for the header or footer, nor a fragment edited inside a page). "Parent width" shows only with "On its own": a scene is the parent.
+  - The scenes, each a basic page "A made-up page" with the site's header and footer, grey bars for text (palette grey 100) and grey cards (grey 20), an XL spacer between parts:
+    - "Among cards": one row of the 12-column grid in three thirds, a card on each side and the fragment in the middle third (full width on a phone, half on a tablet).
+    - "Between sections": a text section (a full-width paragraph, then two halves), the fragment at the page's full width, then another section.
+    - "As a banner": the fragment first, right under the header, then two sections.
+  - The gallery's tiles are at least 256 px wide (four 64 px spaces), as many to a row as fit; the drawing is 4:3. Each fragment is drawn 768 px wide (a tablet), then scaled down: in a 1600 px window, four to a row, about 0.4. 1280 was tried first, and words were too small to read.
+  - The table stays the first layout; the gallery is chosen with "Show as" and kept per person. The gallery has no selection or column headings: it keeps the order chosen in the table.
+  - A tile draws the fragment as the editor has it, draft included, in the light scheme. The whole tile opens the fragment; the name is the link a screen reader reads. The pages count is asked for once, when the tile is first seen.
 
 v9 (docs/REQUIREMENTS-v9.md), started 2026-11-27 on the owner's word, once v8's verify passed. Nothing is built yet:
 - M49 (v9), the page editor's outline and Insert panel. Before its first commit, from 0116b84 on the new import: the quick full run (124 of 124, 342 s), and AUTHOR-2's reading, the largest answer page ready in 858 ms at the median of three (657 to 864; the article 241, the basic page 253), with 45 outline rows. v7's 499 ms was on the import before M48.
@@ -700,6 +766,7 @@ Visual polish, judged in the gallery's before and after and in the owner's QA ro
 - FID-20: an article's spacing and the between-blocks list's end are read by the fidelity run (report's "Blocks placed differently in their parent": 0 with no cause written, 30 not looked into at M48's save); the read's own rules are tested in scripts/fidelity/offsets.test.ts.
 - FID-21: the answer and explainer grid's padding is read by the fidelity run's shell read (no entry left on an explainer, and on answer pages only where their endings differ); the read is tested in scripts/fidelity/offsets.test.ts.
 - SHARE-2: the quick full runs before and after each SHARE change, no score falling and FID-18's list no longer (7172ad1, the SHARE-3 commit), as the commits record; nothing to pin in a test (DECISIONS 0127).
+- PROTO-1, PROTO-2, PROTO-3: prototypes for the owner's look (v10's section 3.9: "checked by that look, not by a test"). They pass `check` and `verify` with the rest; the gallery's reading is `measure-lists.ts`'s "the Fragments gallery", recorded under M61's end in Open.
 - MODEL-1: every type, page type, component and token is declared in `cms.config.ts`; `migrations:check` in `verify` fails when stored structure drifts from it.
 - MODEL-2, RENDER-2, FETCH-1: the types, checked by `bun run typecheck` (`component.types.tsx`, `projection.types.ts`).
 - PG-2, PG-3: `compose.yaml` and `scripts/db.ts`, which `verify` itself runs (`db up --clean-tests`, then every suite on Postgres and on PGlite).

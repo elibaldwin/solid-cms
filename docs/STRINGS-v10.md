@@ -77,3 +77,11 @@ Every string v10 adds to the editor or changes in it, by milestone. Where a stri
 - New (PARAM-1, PARAM-2): in the Fragment tab, "A parameter is a field that each page using this fragment can set for itself. Where a page leaves it empty, the fragment's own value shows." With none: "No parameters yet." "Add a parameter", with "Block", "Field" and "Add parameter".
 - New (PARAM-3): the mark "Parameter", named "Label is a parameter. Show it in the Fragment tab", its tooltip "A parameter: each page can set its own. Show it in the Fragment tab".
 - Gone: "Parameter, so each use can set its own value" and "No parameters yet. To add one, select a block and tick “Parameter” under a field. Each page that uses the fragment can then set its own value." (both from qa/copy round 1), with the checkbox they described.
+
+## M61: fragment prototypes
+
+- New (PROTO-1, PROTO-2), in the fragment editor's canvas bar, a group named "Fragment preview": "Show the fragment", with "On its own" and the site's scenes (usafacts: "Among cards", "Between sections", "As a banner"). On its own, "Parent width", empty for the page's width (placeholder "page"), with the tooltip "The width of the block it's placed in. Leave empty for the page's width."
+- New, when a scene can't be drawn: "Couldn't show the fragment in “Among cards”", with "Try again, or show it on its own."
+- New, a scene's made-up page is titled "A made-up page". The site writes it in cms.config.ts; nobody sees the title, as a basic page draws none.
+- New (PROTO-3), on Fragments: "Show as", with "Table" and "Gallery". A tile says "Not used on a page", "Used on 1 page" or "Used on 3 pages" beside the short status, and its drawing is titled "Preview of Tax Decode Newsletter" (hidden from a screen reader, which reads the name's link).
+- New, for a developer: 'Scene "cards" needs one Fragment block with no fragment chosen: where the fragment goes.', 'Scene "cards" is a page of "landing", which is not a page type.' and 'Scene "cards" uses unknown component "Hero".'
