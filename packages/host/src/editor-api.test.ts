@@ -4,6 +4,7 @@ import { createCms, type Cms } from "@cms/core/server";
 import { syncSchema } from "@cms/core/sync";
 import { createTestDb, type TestDb } from "@cms/core/testing";
 import { EDITOR_CALLS, EDITOR_HEADER } from "@cms/editor/calls";
+import { existsSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -14,7 +15,7 @@ import type { Site } from "./site";
 
 // TEST-1 and ACCESS-2: the host's editor API against a real database.
 const category = type("category", { name: f.text({ required: true }) });
-const product = type("product", { name: f.text({ required: true }), category: f.ref(category, { select: { name: true } }) });
+const product = type("product", { name: f.text({ required: true }), category: f.ref(category, { select: { name: true } }), image: f.asset() });
 const landing = page("landingPage", { route: "/*path", fields: { title: f.text({ required: true }) }, allow: [] });
 const config = defineConfig({ types: [category, product], pages: [landing] });
 
@@ -189,6 +190,43 @@ describe("ASSET-5, ASSET-6, ASSET-8 and ASSET-10: the library's folders and filt
     expect(await ids(one("width", "after", 1000))).toEqual([photo]);
     expect(await ids(one("size", "before", 1000))).toEqual([sheet]);
     expect((await ids(one("$kind", "anyOf", ["document"]), {})).length).toBeGreaterThan(1);
+  });
+});
+
+describe("TABLE-3, TABLE-6 and SEL-3: the lists' pages, names and deleting assets", () => {
+  const ada = () => as({ id: "ada" });
+  test("TABLE-3: a list gives up to 200 rows a page, and the server refuses more", async () => {
+    const refused = "Ask for between 1 and 200 rows at a time.";
+    await expect(ada().listView({ type: "product", page: 1, pageSize: 201 })).rejects.toThrow(refused);
+    await expect(ada().listView({ page: 1, pageSize: 0 })).rejects.toThrow(refused);
+    await expect(ada().listEntries("product", { page: 1, pageSize: 500 })).rejects.toThrow(refused);
+    await expect(ada().listAssets({ page: 1, pageSize: 201 })).rejects.toThrow(refused);
+    await expect(ada().listRedirects({ page: 1, pageSize: 201 })).rejects.toThrow(refused);
+    await expect(ada().listView({ type: "product", page: 1, pageSize: 200 })).resolves.toMatchObject({ rows: expect.any(Array) });
+  });
+
+  test("TABLE-6: a reference column shows the name of what it refers to", async () => {
+    const larder = await cms.create("category", { name: "Larder" });
+    const jar = await cms.create("product", { name: "Labelled jar", category: larder });
+    const list = await ada().listView({ type: "product", search: "Labelled jar", page: 1, pageSize: 25 });
+    expect(list.rows.map((row) => [row.id, row.values.category])).toEqual([[jar, larder]]);
+    expect(list.labels).toEqual({ [larder]: "Larder" });
+  });
+
+  test("SEL-3: assets are deleted several at once; one something refers to is kept with what refers to it, and each one deleted has its stored file removed", async () => {
+    const library = await site.assets;
+    const data = new TextEncoder().encode("a,b\n1,2");
+    const [used, spare, other] = await Promise.all(["used.csv", "spare.csv", "other.csv"].map((name) => library.upload({ name, data })));
+    const stored = async (id: string) => join(dir, String((await cms.get(id))!.data.storageKey));
+    const files = { spare: await stored(spare!), other: await stored(other!), used: await stored(used!) };
+    expect(Object.values(files).every((path) => existsSync(path))).toBe(true);
+    const holder = await cms.create("product", { name: "Uses a file", image: used });
+    const result = await ada().deleteAssets([spare!, used!, other!]);
+    expect(result.deleted.sort()).toEqual([spare!, other!].sort());
+    expect(result.failed).toEqual([]);
+    expect(result.kept).toEqual([expect.objectContaining({ id: used, usage: expect.objectContaining({ total: 1, usages: [expect.objectContaining({ id: holder })] }) })]);
+    expect([existsSync(files.spare), existsSync(files.other), existsSync(files.used)]).toEqual([false, false, true]);
+    expect(await cms.get(spare!)).toBeNull();
   });
 });
 

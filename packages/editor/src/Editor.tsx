@@ -1,7 +1,7 @@
 import { ASSET_TYPE, FRAGMENT_TYPE, regionOfFragment, type CmsConfig, type RegionDef } from "@cms/core";
 import { EmptyState, Skeleton, ToastProvider, applyTheme, type EditorTheme, type ThemePreference } from "@cms/ui";
 import { render } from "@solidjs/web";
-import { Loading, Match, Show, Switch, createEffect, createMemo, createSignal, lazy, onSettled, untrack } from "solid-js";
+import { createStore, Loading, Match, Show, Switch, createEffect, createMemo, createSignal, lazy, onSettled, snapshot, untrack } from "solid-js";
 import type { EditorApi, EditorSession } from "./api";
 import { AppShell, REDIRECTS, SCHEDULED } from "./shell/AppShell";
 import { AssetDetail, AssetLibrary } from "./content/assets/AssetLibrary";
@@ -79,9 +79,12 @@ export function Editor(props: EditorOptions & { api: EditorApi }) {
   const router = createRouter();
   const [user, setUser] = createSignal<EditorSession["user"]>();
   const [theme, setThemeSignal] = createSignal<ThemePreference>(rememberedTheme());
-  const [preferences, setPreferences] = createSignal<Record<string, unknown>>({});
+  // A store, so a list that reads one preference isn't asked again when another one is written (a column's width).
+  const [preferences, setPreferences] = createStore<Record<string, unknown>>({});
   const setPreference = (key: string, value: string | number | boolean | object) => {
-    setPreferences((current) => ({ ...current, [key]: value }));
+    setPreferences((draft) => {
+      draft[key] = value;
+    });
     void props.api.savePreference(key, value);
   };
   const setTheme = (next: ThemePreference) => {
@@ -98,7 +101,9 @@ export function Editor(props: EditorOptions & { api: EditorApi }) {
     document.documentElement.classList.add("cms-document");
     void props.api.loadSession().then((session) => {
       setUser(session.user);
-      setPreferences(session.preferences);
+      setPreferences((draft) => {
+        Object.assign(draft, session.preferences);
+      });
       // The stored preference is the user's; the browser's copy only avoids a flash before this arrives.
       const stored = session.preferences.theme;
       if (isPreference(stored) && stored !== theme()) {
@@ -124,7 +129,11 @@ export function Editor(props: EditorOptions & { api: EditorApi }) {
     user,
     theme,
     setTheme,
-    preference: (key) => preferences()[key],
+    // Tracked by its key; given as plain data, since a preference is written whole and often sent back to the server.
+    preference: (key) => {
+      const value = preferences[key];
+      return value !== null && typeof value === "object" ? snapshot(value) : value;
+    },
     setPreference,
   };
 

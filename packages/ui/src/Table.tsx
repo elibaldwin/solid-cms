@@ -1,6 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight } from "lucide";
-import { For, Show, createEffect, createSignal, onCleanup, untrack } from "solid-js";
+import { For, Show, createEffect, createMemo, createSignal, onCleanup, untrack } from "solid-js";
 import { Button } from "./Button";
 import { Checkbox } from "./Choice";
 import { Icon } from "./Icon";
@@ -78,7 +78,23 @@ export function DataTable<Row>(props: {
   const resized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver((entries) => setBoxWidth(Math.round(entries[0]?.contentRect.width ?? 0)));
   onCleanup(() => resized?.disconnect());
   const [dragged, setDragged] = createSignal<{ column: string; width: number } | null>(null);
-  const width = (column: TableColumn<Row>) => (dragged()?.column === column.id ? dragged()!.width : props.widths?.[column.id]);
+  // A width given but not yet back in props.widths (it is saved first): held, so a second key press starts from it.
+  const [pending, setPending] = createSignal<{ column: string; width: number | undefined } | null>(null);
+  createEffect(
+    () => {
+      const held = pending();
+      return held !== null && props.widths?.[held.column] === held.width;
+    },
+    (caught) => {
+      if (caught) setPending(null);
+    },
+  );
+  const width = (column: TableColumn<Row>) =>
+    dragged()?.column === column.id ? dragged()!.width : pending()?.column === column.id ? pending()!.width : props.widths?.[column.id];
+  const resizeTo = (column: string, next: number | undefined) => {
+    setPending({ column, width: next });
+    props.onResize?.(column, next);
+  };
   const sized = (column: TableColumn<Row>) => !column.fixed && width(column) !== undefined;
   const capped = (column: TableColumn<Row>) => !!column.capped && !sized(column);
 
@@ -182,26 +198,28 @@ export function DataTable<Row>(props: {
     const end = () => {
       handle.removeEventListener("pointermove", move);
       const done = dragged();
-      if (done) props.onResize?.(done.column, done.width);
-      // Held until the new width is the given one, so the column doesn't jump back in between.
-      queueMicrotask(() => setDragged(null));
+      if (done) resizeTo(done.column, done.width);
+      setDragged(null);
     };
     handle.addEventListener("pointermove", move);
     handle.addEventListener("pointerup", end, { once: true });
     handle.addEventListener("pointercancel", () => setDragged(null), { once: true });
   };
   const resizeKey = (event: KeyboardEvent, column: TableColumn<Row>) => {
-    const now = Math.round((event.currentTarget as HTMLElement).parentElement!.getBoundingClientRect().width);
+    const now = width(column) ?? Math.round((event.currentTarget as HTMLElement).parentElement!.getBoundingClientRect().width);
     const by = (event.shiftKey ? 4 : 1) * STEP;
     if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
       event.preventDefault();
-      props.onResize?.(column.id, Math.max(MIN_WIDTH, now + (event.key === "ArrowRight" ? by : -by)));
+      resizeTo(column.id, Math.max(MIN_WIDTH, now + (event.key === "ArrowRight" ? by : -by)));
     } else if (event.key === "Delete" || event.key === "Backspace") {
       event.preventDefault();
-      props.onResize?.(column.id, undefined);
+      resizeTo(column.id, undefined);
     }
   };
 
+  // Headings and cells are kept by column id, so a focused edge stays focused when the columns are given again.
+  const columnById = createMemo(() => new Map(props.columns.map((column) => [column.id, column])));
+  const columnIds = createMemo(() => props.columns.map((column) => column.id));
   const ariaSort = (column: TableColumn<Row>) => (!column.sortable ? undefined : props.sort?.column === column.id ? (props.sort.direction === "asc" ? "ascending" : "descending") : "none");
   const span = () => props.columns.length + (props.selection ? 1 : 0);
   const choosable = () => props.rows.filter((row) => props.selection?.selectable?.(row) ?? true);
@@ -229,56 +247,59 @@ export function DataTable<Row>(props: {
                   </th>
                 )}
               </Show>
-              <For each={props.columns}>
-                {(column) => (
+              <For each={columnIds()}>
+                {(id) => {
+                  const column = () => columnById().get(id)!;
+                  return (
                   <th
                     scope="col"
-                    class={column.class}
-                    data-column={column.id}
-                    data-fill={column.fill ? "" : undefined}
-                    data-fit={column.fill ? undefined : ""}
-                    data-capped={capped(column) ? "" : undefined}
-                    data-sized={sized(column) ? "" : undefined}
-                    style={{ "--cms-col-w": sized(column) ? `${width(column)}px` : undefined, "min-inline-size": heldWidth(column) }}
-                    aria-sort={ariaSort(column)}
+                    class={column().class}
+                    data-column={column().id}
+                    data-fill={column().fill ? "" : undefined}
+                    data-fit={column().fill ? undefined : ""}
+                    data-capped={capped(column()) ? "" : undefined}
+                    data-sized={sized(column()) ? "" : undefined}
+                    style={{ "--cms-col-w": sized(column()) ? `${width(column())}px` : undefined, "min-inline-size": heldWidth(column()) }}
+                    aria-sort={ariaSort(column())}
                   >
                     <Show
-                      when={column.sortable && props.onSort}
+                      when={column().sortable && props.onSort}
                       fallback={
-                        column.hidden ? (
-                          <span class="cms-sr-only">{column.header}</span>
+                        column().hidden ? (
+                          <span class="cms-sr-only">{column().header}</span>
                         ) : (
                           <span class="cms-truncate" ref={fullText()}>
-                            {column.header}
+                            {column().header}
                           </span>
                         )
                       }
                     >
-                      <button type="button" class="cms-table-sort" data-sorted={props.sort?.column === column.id ? "" : undefined} onClick={() => props.onSort!(column.id)}>
+                      <button type="button" class="cms-table-sort" data-sorted={props.sort?.column === column().id ? "" : undefined} onClick={() => props.onSort!(column().id)}>
                         <span class="cms-truncate" ref={fullText()}>
-                          {column.header}
+                          {column().header}
                         </span>
-                        <Icon class="cms-table-sort-mark" icon={props.sort?.column !== column.id ? ArrowUpDown : props.sort.direction === "asc" ? ArrowUp : ArrowDown} size="sm" />
+                        <Icon class="cms-table-sort-mark" icon={props.sort?.column !== column().id ? ArrowUpDown : props.sort?.direction === "asc" ? ArrowUp : ArrowDown} size="sm" />
                       </button>
                     </Show>
-                    <Show when={props.onResize && !column.fixed && !column.hidden}>
+                    <Show when={props.onResize && !column().fixed && !column().hidden}>
                       <span
                         class="cms-col-resize"
                         role="separator"
                         tabindex="0"
                         aria-orientation="vertical"
-                        aria-label={`Width of ${column.header}`}
+                        aria-label={`Width of ${column().header}`}
                         aria-valuemin={MIN_WIDTH}
-                        aria-valuenow={width(column) ?? Math.round(untrack(() => current()?.widths[column.id] ?? 0))}
-                        aria-valuetext={width(column) === undefined ? "Fits its values" : `${width(column)} pixels`}
-                        data-dragging={dragged()?.column === column.id ? "" : undefined}
-                        onPointerDown={(event) => startResize(event, column)}
-                        onDblClick={() => props.onResize?.(column.id, undefined)}
-                        onKeyDown={(event) => resizeKey(event, column)}
+                        aria-valuenow={width(column()) ?? Math.round(untrack(() => current()?.widths[column().id] ?? 0))}
+                        aria-valuetext={width(column()) === undefined ? "Fits its values" : `${width(column())} pixels`}
+                        data-dragging={dragged()?.column === column().id ? "" : undefined}
+                        onPointerDown={(event) => startResize(event, column())}
+                        onDblClick={() => resizeTo(column().id, undefined)}
+                        onKeyDown={(event) => resizeKey(event, column())}
                       />
                     </Show>
                   </th>
-                )}
+                  );
+                }}
               </For>
             </tr>
           </thead>
@@ -304,19 +325,22 @@ export function DataTable<Row>(props: {
                       </td>
                     )}
                   </Show>
-                  <For each={props.columns}>
-                    {(column) => (
+                  <For each={columnIds()}>
+                    {(id) => {
+                      const column = () => columnById().get(id)!;
+                      return (
                       <td
-                        class={[column.class, column.cellClass]}
-                        data-fill={column.fill ? "" : undefined}
-                        data-fit={column.fill ? undefined : ""}
-                        data-capped={capped(column) ? "" : undefined}
-                        data-sized={sized(column) ? "" : undefined}
-                        style={{ "--cms-col-w": sized(column) ? `${width(column)}px` : undefined }}
+                        class={[column().class, column().cellClass]}
+                        data-fill={column().fill ? "" : undefined}
+                        data-fit={column().fill ? undefined : ""}
+                        data-capped={capped(column()) ? "" : undefined}
+                        data-sized={sized(column()) ? "" : undefined}
+                        style={{ "--cms-col-w": sized(column()) ? `${width(column())}px` : undefined }}
                       >
-                        {column.cell(row, { tight: tight() })}
+                        {column().cell(row, { tight: tight() })}
                       </td>
-                    )}
+                      );
+                    }}
                   </For>
                 </tr>
               )}

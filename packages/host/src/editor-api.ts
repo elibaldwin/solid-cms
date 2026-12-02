@@ -40,7 +40,6 @@ function refusal(error: unknown): { ok: false; issues: Issue[]; conflict?: true 
  * module of one-line wrappers): anyone can call a server function directly, so each one checks the session itself,
  * and acts as the signed-in user, so the config's access rules apply to everything it does.
  */
-/** What an entry is called in lists: its title or name, or failing those its first text. Never its id. */
 /** TABLE-3: a list asks for a page of at most 200 rows. */
 function pageOf(query: { page: number; pageSize: number }): { limit: number; offset: number } {
   if (!Number.isInteger(query.pageSize) || query.pageSize < 1 || query.pageSize > MAX_PAGE_SIZE) throw new Error(`Ask for between 1 and ${MAX_PAGE_SIZE} rows at a time.`);
@@ -57,6 +56,7 @@ function nameIn(data: Record<string, unknown>): string {
   return first ? String(first[1]) : "Untitled";
 }
 
+/** What an entry is called in lists: its title or name, or failing those its first text. Never its id. */
 function entryLabel(entry: StoredEntry): string {
   for (const name of ["title", "name", "label", "headline"]) {
     const value = entry.data[name];

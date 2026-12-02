@@ -339,3 +339,19 @@ test("REDIR-8: an edit applies adding's rules, keeps who made it, changes nothin
   expect(moved).toMatchObject({ ok: true, changed: true, redirect: { path: "/r8-new", url: "https://example.org/n", madeBy: "import", createdAt: made.redirect.createdAt } });
   expect(await ctx.cms.redirects.resolve("/r8-old")).toBeNull();
 });
+
+describe("TABLE-3: redirects are paged, searched and sorted by the server", () => {
+  test("TABLE-3: a page of redirects, the words found in either address, in the order asked, with how many match in all", async () => {
+    await publish("/t3-target");
+    for (const n of [1, 2, 3, 4, 5]) await added(`/t3-from-${n}`, n % 2 === 0 ? "/t3-target" : `https://example.com/t3-${n}`);
+    const first = await ctx.cms.redirects.page({ search: "t3-", sort: { column: "path", direction: "desc" }, limit: 2, offset: 0 });
+    expect(first.total).toBe(5);
+    expect(first.rows.map((row) => row.path)).toEqual(["/t3-from-5", "/t3-from-4"]);
+    const last = await ctx.cms.redirects.page({ search: "t3-", sort: { column: "path", direction: "desc" }, limit: 2, offset: 4 });
+    expect(last.rows.map((row) => row.path)).toEqual(["/t3-from-1"]);
+    // Found by where it leads too.
+    expect((await ctx.cms.redirects.page({ search: "example.com/t3-3", limit: 10, offset: 0 })).rows.map((row) => row.path)).toEqual(["/t3-from-3"]);
+    // An underscore or a percent sign is looked for as written.
+    expect((await ctx.cms.redirects.page({ search: "t3_", limit: 10, offset: 0 })).total).toBe(0);
+  });
+});
