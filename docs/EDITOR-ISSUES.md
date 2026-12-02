@@ -370,3 +370,11 @@ Added by the owner:
 
 Not from the owner, seen in the markup: this icon carries `data-size="sm"` where the Remove × beside it does not, which may be why it looks thinner and sits differently.
 
+## 37. In the entry picker only the name is clickable
+
+Where: the entry picker dialog (M59's CHOOSE-1), here choosing a category: each row's name is a button (`button.cms-table-primary` inside `span.cms-pick`), with its address under it as plain text; the rest of the row does nothing. Screenshot: `37-picker-row-click.png`.
+
+> it's a bit odd to me that in the reference selection dialog only the name text for the reference is clickable. I'd kind of expect the whole row to be clickable, or for there to be an explicit button in each row used to choose an item
+
+Two ways the owner names: the whole row chooses, or each row has its own button to choose. Not decided between them.
+
