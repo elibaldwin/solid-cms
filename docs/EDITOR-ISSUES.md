@@ -509,3 +509,22 @@ Decided by the owner (2026-12-02), after asking whether the simpler way would al
 
 So a frame on the canvas doesn't take the pointer until its block is selected; a click on it selects the block. Once selected, the frame answers as on the page (hover, click, its own controls). The cost the owner was told: while it is selected, a right click or a drag that starts inside the frame goes to the frame, so those act on the block only from its outline, its label or its toolbar.
 
+## 46. The search page and the topic listings shouldn't be page types in the editor
+
+Where: the side navigation's Pages section, "Searches" and "Topic listings"; and All pages, where their entries are listed.
+
+> Am I right in thinking that the search page and topic listing pages are not cms-editable at all on the live site? Because on the live site they're implemented only in code and don't have editable blocks, they don't show up as page types. I think we should do the same here; they should just be in code and not show up as page types in t editor, since there's nothing for a non-engineer user to edit
+
+Checked on 2026-12-02 (the reference app read only, our schema, the database). The owner is right:
+
+- On the live site `/search` and `/<category>/index` are routes in the app's code (`src/app/search/page.tsx`, `src/app/[category]/index/page.tsx`), with no Builder model behind them. A tag's listing (`/tags/<tag>/index`) is different: it is a Builder model, and its five pages came in by the import.
+- Here both are page types (`search-page`, `category-index-page` in `apps/usafacts/src/schema/pages.ts`) that allow no blocks, and their entries are made by a script, not the import: one search page (`site-search`) and nine topic listings (`listing-<category id>`), written by `bun run site-pages`. They exist as entries because every page here is an entry of a page type, which gives it its address, its queries and its place in the cache.
+- What a person can change on them today: the title, the SEO fields and, on a listing, which category it is for. Nothing in the content refers to any of the ten entries.
+
+Two ways to do what the owner asks:
+
+- **a. Keep them as entries, and keep the two types out of the editor.** A page type can be marked as the site's own: no entry in the navigation, not in All pages, its filter or "New page", not offered in a picker. Small. The ten entries stay in the database and the script still makes them.
+- **b. Pages that are only code.** The site declares an address, its queries and the component that draws it, with no entry and no page type; the two types and the script go. This is what the owner's words describe, and what a developer on a code-first CMS would expect to have. Larger: the address lookup, the cache's dependencies, the sitemap and a link field's "a page on this site" all assume an entry today, and each needs an answer.
+
+Not decided.
+
