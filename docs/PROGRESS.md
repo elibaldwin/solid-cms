@@ -303,7 +303,14 @@ v10 (docs/REQUIREMENTS-v10.md), written 2026-12-01 from the owner's review of th
   - The asset grid offers the same four sizes; its page is the whole rows nearest the size chosen at the columns it fits (five columns: 25, 50, 100, 200; three: 24, 51, 99, 198). The library starts at 50, the picker at 25.
   - While something is selected, its bar covers the search, filters, columns and layout switch (SEL-1). The selection still changes with the pager, a saved search, the folder tree and Back. To search, clear it first. *Undo:* a search in the bar.
   - A list of references, and a reference to an asset, aren't offered as columns; a reference column doesn't sort.
-- COND-1, COND-2, COND-3, COND-4, COND-5, CHOOSE-1, CHOOSE-2, CHOOSE-3, CHOOSE-4: M59 (v10), filters and the entry picker. Not started.
+- COND-1 to COND-5, CHOOSE-1 to CHOOSE-4 (v10), done (DECISIONS 0186):
+  - COND-1 to COND-3: "Add filter" adds a condition where the filter is shown, its Column focused; its comparison and value change where they stand, and its × removes it. "Match" (all of, any of) appears at two conditions. "Add group" adds a group one level down with its own match and "Add to group". "Clear" removes all. The popover, its Apply and "A group of conditions where any may match" are gone.
+  - COND-4: the address and saved searches are as before; only complete conditions are written. COND-5: a reference value opens the entry picker.
+  - CHOOSE-1, CHOOSE-3: one picker in a dialog with room (`xl`, 1120 px; gallery: "Dialog with room") for reference fields, link fields, rich-text links and filter values. It has a search, a type control when more than one type is allowed (each type, then "All types"), M58's table (title or name, type when all are shown, address for pages, last changed, status), its pager, and ticks where several can be chosen. No cards: RefCards.tsx is removed, and a field's `preview` gets the table.
+  - CHOOSE-2: `chooseEntries` searches the type chosen on the server, paged; every allowed type only once "All types" is chosen.
+  - CHOOSE-4: a type's `summary: { label, detail }` names its entries everywhere a summary is shown; markup is never shown as text. usafacts' answer pages: title, then address. A data list's first column is the naming field (Datasets: Name, not Pyrite ID).
+  - The navigation's screens and types under no heading sit under a rule, apart from Pages.
+  - Tests: filters.spec.ts (FILTER-5 rewritten for COND-1 to COND-5), field-editors.spec.ts (CHOOSE-1 to CHOOSE-4, replacing INPUT-5's), core's summary.test.ts, host's editor-api.test.ts and regions.test.ts (the picker's search, and LAYOUT-1 on the server). The specs choose entries with `chooseEntries` from @cms/e2e.
 - BP-1, BP-2, BP-3, BP-4, CSS-1, PARAM-1, PARAM-2, PARAM-3, BARE-1, BARE-2: M60 (v10), the style tab and fragment basics. Not started.
 - PROTO-1, PROTO-2, PROTO-3: M61 (v10), fragment prototypes for the owner's look. Not started.
 
