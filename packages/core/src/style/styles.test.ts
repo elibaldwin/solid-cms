@@ -10,7 +10,7 @@ import { comp } from "../test/fixture";
 import { expandFragments } from "../content/fragments";
 import { fragmentType } from "../schema/types";
 import { HIDDEN_PROPERTY, resolveStyleRules, sectionOf, styleRuleIssues } from "./sections";
-import { blockClass, blockClasses, blocksCss, isHiddenAt, pageCss, tokensCss, variantOf, withBreakpoints } from "./styles";
+import { blockClass, blockClasses, blocksCss, blockStylesCss, formatCss, isHiddenAt, pageCss, tokensCss, variantOf, withBreakpoints } from "./styles";
 import { tailwindTheme, tailwindThemeCss } from "./tailwind";
 
 const tokens = (brand: string): TokenGroup => ({
@@ -386,4 +386,22 @@ test("a stylesheet names breakpoints by token, and gets their widths", () => {
   const config = defineConfig({ tokens: { breakpoint: { md: { $value: "48rem" }, "2xl": { $value: "97.5rem" } } } });
   expect(withBreakpoints("@media (--breakpoint-md){a{b:c}}@media not ( --breakpoint-2xl ){d{e:f}}", config)).toBe("@media (min-width:48rem){a{b:c}}@media not (min-width:97.5rem){d{e:f}}");
   expect(() => withBreakpoints("@media (--breakpoint-xl){}", config)).toThrow('breakpoint "xl"');
+});
+
+test("CSS-1: one block's styles for every breakpoint and state, its variant's apart, as stored or as the site writes them, laid out to be read", () => {
+  const config = defineConfig({
+    components: [{ ...comp("Button", {}), variants: { solid: { styles: { "": { color: { raw: "white" } } } }, ghost: { styles: { "": { color: { raw: "black" } } } } } }],
+    tokens: tokens("#00f"),
+    styleOutput: (block) => (block.styles ? { ...block.styles, "": { ...block.styles[""], outline: { raw: "none" } } } : undefined),
+  });
+  const block: Block = { id: "b1", type: "Button", props: {}, variant: "ghost", styles: { "": { padding: { token: "spacing.2" } }, ":hover": { color: { token: "color.brand" } }, md: { padding: { raw: "2rem" } } } };
+  const stored = blockStylesCss(config, block);
+  expect(stored.variant).toEqual({ name: "ghost", css: ".v-Button-ghost{color:black}" });
+  expect(stored.own).not.toContain("outline");
+  expect(formatCss(stored.own)).toBe(
+    [".c-b1 {", "  padding: var(--spacing-2);", "}", "", ".c-b1:hover {", "  color: var(--color-brand);", "}", "", "@media (min-width:768px) {", "  .c-b1 {", "    padding: 2rem;", "  }", "}"].join("\n"),
+  );
+  expect(blockStylesCss(config, block, { emitted: true }).own).toContain("outline:none");
+  // With nothing set, nothing to show.
+  expect(blockStylesCss(config, { id: "b2", type: "Button", props: {} })).toEqual({ variant: { name: "solid", css: ".v-Button-solid{color:white}" }, own: "" });
 });

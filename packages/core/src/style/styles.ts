@@ -198,6 +198,44 @@ export function blocksCss(config: Config, blocks: readonly Block[]): string {
   return compileTargets(config, [...variants.values()]) + compileTargets(config, own);
 }
 
+/**
+ * One block's rules, as `blocksCss` writes them: its variant's, when it has one, and its own, as stored or, with
+ * `emitted`, as the site's `styleOutput` rewrites them (CSS-1).
+ */
+export function blockStylesCss(config: Config, block: Block, options: { emitted?: boolean } = {}): { variant?: { name: string; css: string }; own: string } {
+  const def = config.components?.get(block.type);
+  const variant = variantOf(def, block);
+  const styles = options.emitted && config.styleOutput ? config.styleOutput(block) : block.styles;
+  const own = styles ? compileTargets(config, [{ selector: `.${blockClass(block.id)}`, styles }]) : "";
+  const variantStyles = variant ? def?.variants?.[variant]?.styles : undefined;
+  return { ...(variant && variantStyles ? { variant: { name: variant, css: compileTargets(config, [{ selector: `.${variantClass(block.type, variant)}`, styles: variantStyles }]) } } : {}), own };
+}
+
+/** Compiled CSS laid out to be read: a rule's declarations one to a line, nested rules indented, a blank line between rules. */
+export function formatCss(css: string): string {
+  let out = "";
+  let depth = 0;
+  let line = "";
+  const indent = () => "  ".repeat(depth);
+  const declaration = (text: string) => text.trim().replace(/^(-?[\w-]+):\s*/, "$1: ");
+  for (const character of css) {
+    if (character === "{") {
+      out += `${indent()}${line.trim()} {\n`;
+      line = "";
+      depth++;
+    } else if (character === ";") {
+      out += `${indent()}${declaration(line)};\n`;
+      line = "";
+    } else if (character === "}") {
+      if (line.trim()) out += `${indent()}${declaration(line)};\n`;
+      line = "";
+      depth = Math.max(0, depth - 1);
+      out += `${indent()}}\n${depth === 0 ? "\n" : ""}`;
+    } else line += character;
+  }
+  return out.trim();
+}
+
 /** Everything a page needs: token variables, then its blocks' rules. */
 export const pageCss = (config: Config, blocks: readonly Block[]) => tokensCss(config) + blocksCss(config, blocks);
 

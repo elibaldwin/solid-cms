@@ -289,7 +289,7 @@ test("STYLEUI-2: tokens come first, by name with a preview, and a raw value is o
   await expect(type.getByRole("combobox", { name: "Size" })).toBeVisible();
 });
 
-test("STYLEUI-3, STYLEUI-4 and STYLEUI-10: set, inherited and unset values are told apart, across two breakpoints and the hover state", async ({ page }) => {
+test("STYLEUI-3, STYLEUI-4, STYLEUI-10 and BP-3: set, inherited and unset values are told apart, across two breakpoints and the hover state, and a value a wider breakpoint hides says so", async ({ page }) => {
   const frame = await open(page, "Hero");
   // By position, not by generated class: with nothing set yet the block has no class.
   const hero = frame.locator("main > header");
@@ -326,7 +326,6 @@ test("STYLEUI-3, STYLEUI-4 and STYLEUI-10: set, inherited and unset values are t
 
   // …it is inherited at md: shown, marked with where it comes from, and not counted as set there.
   await styles(page).getByLabel("Breakpoint", { exact: true }).selectOption("md");
-  await expect(page.locator('iframe[title="Preview"]')).toHaveCSS("width", "768px");
   await expect(row(page, "font-size")).toHaveAttribute("data-status", "inherited");
   await expect(row(page, "font-size")).toContainText("from base");
   await expect(type.getByRole("spinbutton", { name: "Size" })).toHaveValue("20");
@@ -339,11 +338,21 @@ test("STYLEUI-3, STYLEUI-4 and STYLEUI-10: set, inherited and unset values are t
   await expect(row(page, "font-size")).not.toContainText("from base");
   await expect(hero).toHaveCSS("font-size", "30px");
   expect(await css(frame)).toMatch(/\.c-labhero\{font-size:20px\}@media \(min-width:768px\)\{\.c-labhero\{font-size:30px\}\}/);
+  // BP-3: back at the base, on a canvas md applies to, the base's value is hidden by md's, and the row says so.
   await styles(page).getByLabel("Breakpoint", { exact: true }).selectOption("");
-  await expect(hero).toHaveCSS("font-size", "20px");
+  await expect(hero).toHaveCSS("font-size", "30px");
   await expect(type.getByRole("spinbutton", { name: "Size" })).toHaveValue("20");
+  await expect(row(page, "font-size").getByRole("button", { name: "Overridden at md" })).toBeVisible();
+  // On a canvas narrower than md, nothing hides it.
+  await number(page, page.getByRole("spinbutton", { name: "Preview width" }), "600");
+  await expect(hero).toHaveCSS("font-size", "20px");
+  await expect(row(page, "font-size").getByRole("button", { name: /^Overridden/ })).toHaveCount(0);
+  await number(page, page.getByRole("spinbutton", { name: "Preview width" }), "1440");
+  // The hint's step edits md, where the value that shows is set.
+  await row(page, "font-size").getByRole("button", { name: "Overridden at md" }).click();
+  await expect(styles(page).getByLabel("Breakpoint", { exact: true })).toHaveValue("md");
+  await expect(row(page, "font-size")).toHaveAttribute("data-status", "set");
   // Resetting md's value brings the inherited one back.
-  await styles(page).getByLabel("Breakpoint", { exact: true }).selectOption("md");
   await type.getByRole("button", { name: "Reset size" }).click();
   await expect(row(page, "font-size")).toHaveAttribute("data-status", "inherited");
   await expect(hero).toHaveCSS("font-size", "20px");
@@ -544,4 +553,31 @@ test("VIEW-7: a raw color for the dark scheme only, set like a state, shows in t
   const light = page.frames().find((candidate) => candidate.url().includes("/admin/preview"))!;
   await expect(light.locator("main > header")).not.toHaveCSS("color", "rgb(255, 204, 0)");
   void hero;
+});
+
+test("CSS-1: View all styles, in the Style actions menu, shows the block's styles for every breakpoint and state as CSS to copy, and edits nothing", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await open(page, "Hero");
+  const type = await section(page, "Typography");
+  await type.getByRole("button", { name: "Use a custom value for size" }).click();
+  await number(page, type.getByRole("spinbutton", { name: "Size" }), "20");
+  await styles(page).getByLabel("Breakpoint", { exact: true }).selectOption("md");
+  await number(page, type.getByRole("spinbutton", { name: "Size" }), "30");
+  await styles(page).getByRole("radiogroup", { name: "State" }).getByRole("radio", { name: "Hover" }).click();
+  await type.getByRole("radiogroup", { name: "Decoration" }).getByRole("radio", { name: "Underline" }).click();
+
+  await styles(page).getByRole("button", { name: "Style actions" }).click();
+  await page.getByRole("menuitem", { name: "View all styles" }).click();
+  const dialog = page.getByRole("dialog", { name: "All styles for Hero" });
+  const code = dialog.getByLabel("CSS", { exact: true });
+  const shown = (await code.textContent())!;
+  expect(shown).toMatch(/^\.c-\w+ \{\n {2}font-size: 20px;\n\}\n\n@media \(min-width:768px\) \{\n {2}\.c-\w+ \{\n {4}font-size: 30px;\n {2}\}\n\}\n\n@media \(min-width:768px\) \{\n {2}\.c-\w+:hover \{\n {4}text-decoration-line: underline;\n {2}\}\n\}$/);
+  // This site doesn't rewrite its styles, so there is nothing else to show, and nothing here edits.
+  await expect(dialog.getByRole("radiogroup", { name: "Show" })).toHaveCount(0);
+  await expect(dialog.locator("input, select, textarea, [contenteditable]")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Copy CSS" }).click();
+  await expect(page.getByText("Copied the CSS")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(shown);
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toHaveCount(0);
 });

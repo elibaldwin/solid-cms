@@ -1,5 +1,5 @@
 import type { StyleValue } from "@cms/core";
-import { Button, ColorPicker, ColorSwatch, Combobox, CommitInput, IconButton, NumberInput, Popover, SegmentedControl, Select, parseHex, toHex, type ComboboxOption, type IconNode } from "@cms/ui";
+import { Button, ColorPicker, ColorSwatch, Combobox, CommitInput, IconButton, NumberInput, Popover, SegmentedControl, Select, parseHex, toHex, tooltip, type ComboboxOption, type IconNode } from "@cms/ui";
 import { Hash, Palette, RotateCcw } from "@cms/ui/icons";
 import type { JSX } from "@solidjs/web";
 import { For, Match, Show, Switch } from "solid-js";
@@ -24,6 +24,20 @@ export function computedHex(color: string): string | undefined {
   return `#${hex(r)}${hex(g)}${hex(b)}${a < 1 ? hex(a * 255) : ""}`;
 }
 
+/** Where a wider breakpoint in force sets the property, so an edit here doesn't show: a step to edit it there (BP-3). */
+export function Overridden(props: { property: string }) {
+  const style = useStyle();
+  return (
+    <Show when={style.overriddenAt(props.property)}>
+      {(name) => (
+        <button type="button" class="cms-style-overridden" ref={tooltip(() => `Edit at ${name()}`)} onClick={() => style.editAt(name())}>
+          Overridden at {name()}
+        </button>
+      )}
+    </Show>
+  );
+}
+
 /** One property's row: its label, where an inherited value comes from, its control, and a reset when it is set here. */
 export function StyleRow(props: { property: string; label: string; children: JSX.Element; wide?: boolean }) {
   const style = useStyle();
@@ -35,6 +49,7 @@ export function StyleRow(props: { property: string; label: string; children: JSX
         <Show when={resolved().status === "inherited" ? resolved() : undefined}>
           {(inherited) => <span class="cms-style-origin">{originLabel((inherited() as Extract<ReturnType<typeof resolved>, { status: "inherited" }>).from, style.scope())}</span>}
         </Show>
+        <Overridden property={props.property} />
       </span>
       <div class="cms-style-value">{props.children}</div>
       <IconButton

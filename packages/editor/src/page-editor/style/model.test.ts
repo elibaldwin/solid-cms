@@ -1,6 +1,6 @@
 import { defineConfig, type BlockStyles } from "@cms/core";
 import { expect, test } from "vitest";
-import { anySet, changesFor, changesForAll, expandBox, originLabel, parseLength, resolveStyle, tokenChoices, tokenGroupFor, valueAt, type Scope } from "./model";
+import { anySet, changesFor, changesForAll, expandBox, originLabel, overriddenAt, parseLength, resolveStyle, tokenChoices, tokenGroupFor, valueAt, type Scope } from "./model";
 
 const breakpoints = ["md", "lg"];
 const scope = (breakpoint: string, state = ""): Scope => ({ breakpoint, state, breakpoints });
@@ -76,4 +76,17 @@ test("STYLEUI-2: each property is offered the tokens that fit it, with both sche
   expect([parseLength("1.5rem"), parseLength("-4px"), parseLength("50%"), parseLength("12"), parseLength("auto"), parseLength("calc(1px)")]).toEqual([
     { value: 1.5, unit: "rem" }, { value: -4, unit: "px" }, { value: 50, unit: "%" }, { value: 12, unit: "" }, undefined, undefined,
   ]);
+});
+
+test("BP-3: a wider breakpoint in force at the canvas's width that sets the property, in the same state, hides the one edited", () => {
+  const styles: BlockStyles = { "": { color: { raw: "red" }, gap: { raw: "1px" } }, md: { color: { raw: "blue" } }, lg: { color: { raw: "green" } }, "md:hover": { gap: { raw: "2px" } } };
+  const scope = (breakpoint: string, inForce: string[], state = ""): Scope => ({ breakpoint, state, breakpoints: ["md", "lg"], inForce });
+  expect(overriddenAt(styles, scope("", ["md", "lg"]), "color")).toBe("lg");
+  expect(overriddenAt(styles, scope("", ["md"]), "color")).toBe("md");
+  expect(overriddenAt(styles, scope("md", ["md", "lg"]), "color")).toBe("lg");
+  expect(overriddenAt(styles, scope("lg", ["md", "lg"]), "color")).toBeUndefined();
+  expect(overriddenAt(styles, scope("", []), "color")).toBeUndefined();
+  // Another state's value doesn't hide this one's.
+  expect(overriddenAt(styles, scope("", ["md", "lg"]), "gap")).toBeUndefined();
+  expect(overriddenAt(styles, scope("", ["md", "lg"], "hover"), "gap")).toBe("md");
 });

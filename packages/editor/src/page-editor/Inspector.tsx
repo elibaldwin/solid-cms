@@ -161,6 +161,9 @@ export function Inspector(props: {
                       breakpoint={state.breakpoint}
                       breakpoints={breakpointsPx(env.config)}
                       onBreakpoint={(breakpoint) => session.setBreakpoint(breakpoint)}
+                      width={state.viewport.width}
+                      label={componentLabel(env.config, block().type)}
+                      left={state.breakpointLeft}
                       rules={env.config.stylesFor({ user: env.user() ?? null, type: state.doc?.type ?? "", component: block().type })}
                       bridge={props.bridge()}
                       viewKey={`${state.viewport.width}x${state.viewport.height}/${props.scheme}`}

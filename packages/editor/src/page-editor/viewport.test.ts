@@ -21,7 +21,7 @@ test("VIEW-3: host presets extend the defaults or replace them, and a user's own
   expect(names({ viewports: [small], defaultViewports: false }, [])).toEqual(["Small phone:host"]);
 });
 
-test("VIEW-5: a width decides the breakpoint being edited, and a breakpoint decides a width", () => {
+test("VIEW-5 and BP-2: the breakpoint in force at a width, and the width that shows a breakpoint", () => {
   const breakpoints = breakpointsPx(config({ md: "768px", lg: "1024px" }));
   expect([390, 767, 768, 1023, 1024, 1440].map((width) => activeBreakpoint(breakpoints, width))).toEqual(["", "", "md", "md", "lg", "lg"]);
   expect(["", "md", "lg"].map((name) => widthFor(breakpoints, name))).toEqual([390, 768, 1024]);

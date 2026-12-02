@@ -10,6 +10,10 @@ export interface StyleContext {
   styles: () => BlockStyles | undefined;
   /** What a property is here: set, inherited or unset. */
   resolve: (property: string) => Resolved;
+  /** The wider breakpoint whose value for the property hides this one's at the preview's width (BP-3). */
+  overriddenAt: (property: string) => string | undefined;
+  /** Edits another breakpoint instead. */
+  editAt: (breakpoint: string) => void;
   /** What the property computes to in the preview right now. Shown, muted, where nothing is set. */
   computed: (property: string) => string;
   /** Sets a property for the scope, or with null resets it. One undo step. */

@@ -2,6 +2,7 @@ import type { StyleValue } from "@cms/core";
 import { Button, NumberInput, Popover, SegmentedControl } from "@cms/ui";
 import { For, Show, createSignal } from "solid-js";
 import { useStyle } from "./context";
+import { Overridden } from "./controls";
 import { changesFor, changesForAll, conditionOf, parseLength, shortValue, tokenChoices } from "./model";
 
 const SIDES = ["top", "right", "bottom", "left"] as const;
@@ -30,7 +31,10 @@ function BoxSide(props: { box: "margin" | "padding"; side: Side }) {
   const unit = () => (raw() === "auto" ? "auto" : (length()?.unit || computed()?.unit || "px"));
   // What the button shows: the value set or inherited here, else the number the preview computes.
   const shown = () => shortValue(value()) || (computed() ? String(computed()!.value) : "–");
-  const note = () => (resolved().status === "unset" ? ", not set" : resolved().status === "inherited" ? ", inherited" : "");
+  const note = () => {
+    const over = style.overriddenAt(property());
+    return (resolved().status === "unset" ? ", not set" : resolved().status === "inherited" ? ", inherited" : "") + (over ? `, overridden at ${over}` : "");
+  };
 
   /** Applies a value to this side, to it and the one opposite, or to all four, as one step. */
   const apply = (next: StyleValue | null) => {
@@ -53,13 +57,14 @@ function BoxSide(props: { box: "margin" | "padding"; side: Side }) {
       label={label()}
       placement={props.side === "bottom" ? "bottom" : props.side === "top" ? "top" : props.side}
       trigger={(trigger) => (
-        <button type="button" class="cms-box-side" data-side={props.side} data-status={resolved().status} aria-label={`${label()}: ${shown()}${note()}`} {...trigger}>
+        <button type="button" class="cms-box-side" data-side={props.side} data-status={resolved().status} data-overridden={style.overriddenAt(property()) ? "" : undefined} aria-label={`${label()}: ${shown()}${note()}`} {...trigger}>
           {shown()}
         </button>
       )}
     >
       <div class="cms-box-editor">
         <p class="cms-h3">{label()}</p>
+        <Overridden property={property()} />
         <Show when={tokens().length > 0}>
           <div class="cms-box-tokens" role="group" aria-label={`${label()} tokens`}>
             <For each={tokens()}>

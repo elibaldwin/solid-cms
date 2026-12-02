@@ -49,13 +49,17 @@ test("VIEW-1 and VIEW-3: device presets come from the site's breakpoints, and th
   await expect(page.getByRole("button", { name: /^Preview size: Small phone, 360 × 740/ })).toBeVisible();
 });
 
-test("VIEW-2 and VIEW-5: the canvas resizes by typing and by dragging, with a ruler that snaps; media queries and the style panel follow", async ({ page }) => {
+test("VIEW-2, VIEW-5, BP-1, BP-2 and BP-4: the canvas resizes by typing and by dragging, with a ruler that snaps; media queries follow, and the breakpoint edited is chosen and said in words", async ({ page }) => {
   const frame = await openEditor(page, "page-home");
   const hero = frame.locator("main > header");
   await outlineRow(page, "Hero").click();
   await page.getByRole("tab", { name: "Style" }).click();
-  const breakpoint = page.getByRole("region", { name: "Styles" }).getByLabel("Breakpoint", { exact: true });
-  await expect(breakpoint).toHaveValue("lg");
+  const panel = page.getByRole("region", { name: "Styles" });
+  const breakpoint = panel.getByLabel("Breakpoint", { exact: true });
+  // BP-1: editing starts at the base, whatever the canvas's width.
+  await expect(preview(page)).toHaveCSS("width", "1440px");
+  await expect(breakpoint).toHaveValue("");
+  await expect(page.getByRole("group", { name: "Preview size" })).toContainText("lg · 1024px and up");
 
   // Typing a width.
   await widthBox(page).fill("900");
@@ -63,7 +67,7 @@ test("VIEW-2 and VIEW-5: the canvas resizes by typing and by dragging, with a ru
   await expect(preview(page)).toHaveCSS("width", "900px");
   expect(await media(frame)).toMatchObject({ md: true, lg: false });
   await expect(hero).toHaveCSS("padding-top", "32px");
-  await expect(breakpoint).toHaveValue("md");
+  await expect(breakpoint).toHaveValue("");
   await expect(page.getByRole("group", { name: "Preview size" })).toContainText("md · 768px and up");
   await widthBox(page).fill("500");
   await widthBox(page).press("Enter");
@@ -71,12 +75,27 @@ test("VIEW-2 and VIEW-5: the canvas resizes by typing and by dragging, with a ru
   await expect(breakpoint).toHaveValue("");
   await expect(page.getByRole("group", { name: "Preview size" })).toContainText("Base · every width");
 
-  // Choosing a breakpoint in the style panel sizes the preview to it: one source of truth.
+  // BP-2: a breakpoint wider than the canvas widens it to show it; the base and a narrower one resize nothing.
   await breakpoint.selectOption("lg");
   await expect(preview(page)).toHaveCSS("width", "1024px");
   await expect(widthBox(page)).toHaveValue("1024");
+  await expect(page.getByRole("button", { name: "Resize to lg, 1024px" })).toHaveAttribute("data-edited", "");
   await breakpoint.selectOption("");
-  await expect(preview(page)).toHaveCSS("width", "390px");
+  await expect(preview(page)).toHaveCSS("width", "1024px");
+  await breakpoint.selectOption("md");
+  await expect(preview(page)).toHaveCSS("width", "1024px");
+  await expect(panel).toContainText("Applies from 768px up.");
+  // Narrowed under the chosen breakpoint, editing returns to the base and says so.
+  await widthBox(page).fill("700");
+  await widthBox(page).press("Enter");
+  await expect(breakpoint).toHaveValue("");
+  await expect(panel.getByRole("status")).toHaveText("Back to Base: the preview is narrower than md.");
+  await expect(panel).toContainText("Applies at every width.");
+  await breakpoint.selectOption("md");
+  await expect(panel.getByRole("status")).toHaveCount(0);
+  await breakpoint.selectOption("");
+  await widthBox(page).fill("390");
+  await widthBox(page).press("Enter");
 
   // Dragging the right edge. The frame is centered, so it grows by twice the pointer's travel.
   const handle = page.getByRole("separator", { name: "Resize preview width" });
@@ -92,12 +111,12 @@ test("VIEW-2 and VIEW-5: the canvas resizes by typing and by dragging, with a ru
   // Within a few pixels of a breakpoint it snaps onto it: 590 + 2 × 86 is 762, and md is at 768.
   await drag(86);
   await expect(preview(page)).toHaveCSS("width", "768px");
-  await expect(breakpoint).toHaveValue("md");
+  await expect(page.getByRole("group", { name: "Preview size" })).toContainText("md · 768px and up");
   expect(await media(frame)).toMatchObject({ md: true, lg: false });
   await handle.focus();
   await page.keyboard.press("ArrowLeft");
   await expect(preview(page)).toHaveCSS("width", "758px");
-  await expect(breakpoint).toHaveValue("");
+  await expect(page.getByRole("group", { name: "Preview size" })).toContainText("Base · every width");
 
   // The ruler marks each breakpoint that fits, and a mark sizes the preview to it.
   await widthBox(page).fill("1100");

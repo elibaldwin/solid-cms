@@ -75,8 +75,8 @@ test.describe("editing the sandbox page", () => {
     await frame.getByRole("heading", { level: 1 }).click();
     await page.getByRole("tab", { name: "Style" }).click();
     const styles = page.getByRole("region", { name: "Styles" });
-    // The editor opens on the desktop size, where the widest breakpoint is the one being edited. Start from the base.
-    await styles.getByLabel("Breakpoint", { exact: true }).selectOption("");
+    // Editing starts at the base, on the desktop size (BP-1).
+    await expect(styles.getByLabel("Breakpoint", { exact: true })).toHaveValue("");
     const type = styles.getByRole("region", { name: /^Typography/ });
     const color = type.getByRole("combobox", { name: "Color" });
     const pick = async (field: string, token: RegExp) => {
@@ -110,9 +110,9 @@ test.describe("editing the sandbox page", () => {
     await allSides(/^2/);
     await expect(hero).toHaveCSS("padding-top", "8px");
 
-    // Switching breakpoint sizes the preview to it and edits that breakpoint's rules.
+    // Switching to a breakpoint narrower than the preview edits its rules and resizes nothing (BP-2).
     await styles.getByLabel("Breakpoint", { exact: true }).selectOption("md");
-    await expect(page.locator('iframe[title="Preview"]')).toHaveCSS("width", "768px");
+    await expect(page.locator('iframe[title="Preview"]')).toHaveCSS("width", "1440px");
     await expect(spacing.getByRole("button", { name: /^Padding top/ })).toHaveAttribute("data-status", "inherited");
     await allSides(/^8/);
     await expect(hero).toHaveCSS("padding-top", "32px");

@@ -31,7 +31,7 @@ import type { Dragged, PreviewBridge, PreviewDoc } from "@cms/solid";
 import { createStore, snapshot } from "solid-js";
 import type { DiscardedDraft, EditorApi, FragmentSummary, ScheduledChange } from "../api";
 import { createDraft, type DraftFields } from "../content/draft";
-import { activeBreakpoint, clampHeight, clampWidth, widthFor, type Breakpoint, type Scheme, type Viewport, type Zoom } from "./viewport";
+import { clampHeight, clampWidth, widthFor, type Breakpoint, type Scheme, type Viewport, type Zoom } from "./viewport";
 import { actionOf, type BlockAction, type KeyPress } from "../shell/keys";
 
 export interface SessionState extends DraftFields {
@@ -53,8 +53,10 @@ export interface SessionState extends DraftFields {
   viewport: Viewport;
   zoom: Zoom;
   scheme: Scheme;
-  /** The breakpoint whose styles are being edited: always the one active at the viewport's width. "" is the base. */
+  /** The breakpoint whose styles are being edited, chosen in the style panel. "" is the base, where editing starts (BP-1). */
   breakpoint: string;
+  /** The breakpoint left when the preview was narrowed under it, which the style panel mentions once (BP-2). */
+  breakpointLeft: string | null;
   /** Why the last action was refused, if it was. */
   message: string;
   /** The outline row a drag is over, and whether a drop there would be accepted. */
@@ -109,7 +111,8 @@ export function createSession(
     viewport: initial.viewport,
     zoom: initial.zoom,
     scheme: initial.scheme,
-    breakpoint: activeBreakpoint(breakpoints(), initial.viewport.width),
+    breakpoint: "",
+    breakpointLeft: null,
     save: "clean",
     conflict: false,
     published: false,
@@ -424,21 +427,26 @@ export function createSession(
         draft.target = { parent, slot };
       });
     },
-    /** Resizes the preview. The breakpoint being edited follows the width: there is one source of truth for both. */
+    /** Resizes the preview. Narrowed under the breakpoint being edited, editing returns to the base (BP-2). */
     setViewport(change: Partial<Viewport>): void {
       const width = clampWidth(change.width ?? state.viewport.width);
       const height = change.height === undefined ? state.viewport.height : change.height === null ? null : clampHeight(change.height);
+      const chosen = breakpoints().find((breakpoint) => breakpoint.name === state.breakpoint);
       setState((draft) => {
         draft.viewport = { width, height };
-        draft.breakpoint = activeBreakpoint(breakpoints(), width);
+        if (chosen && width < chosen.min) {
+          draft.breakpoint = "";
+          draft.breakpointLeft = chosen.name;
+        }
       });
     },
-    /** Chooses the breakpoint to edit, by sizing the preview to it. */
+    /** Chooses the breakpoint to edit. One wider than the preview widens it to show it; the base resizes nothing (BP-2). */
     setBreakpoint(breakpoint: string): void {
       const width = widthFor(breakpoints(), breakpoint);
       setState((draft) => {
-        draft.viewport = { width, height: null };
-        draft.breakpoint = activeBreakpoint(breakpoints(), width);
+        draft.breakpoint = breakpoint;
+        draft.breakpointLeft = null;
+        if (breakpoint && width > draft.viewport.width) draft.viewport = { width, height: draft.viewport.height };
       });
     },
     setZoom(zoom: Zoom): void {

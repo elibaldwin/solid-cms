@@ -2,7 +2,7 @@ import { NumberInput, Select } from "@cms/ui";
 import type { JSX } from "@solidjs/web";
 import { For, createEffect, createMemo, createSignal, onSettled } from "solid-js";
 import type { Session } from "./session";
-import { MIN_HEIGHT, ZOOMS, scaleFor, snapWidth, type Breakpoint, type Zoom } from "./viewport";
+import { MIN_HEIGHT, ZOOMS, activeBreakpoint, scaleFor, snapWidth, type Breakpoint, type Zoom } from "./viewport";
 
 const RULER_STEP = 100;
 
@@ -47,8 +47,10 @@ export function Canvas(props: {
   });
   // Without a set height the frame is as tall as the stage has room for.
   const height = createMemo(() => state().viewport.height ?? Math.max(MIN_HEIGHT, Math.floor(room().height / scale())));
+  // The breakpoint whose rules are the widest in force at the preview's width; the one being edited may be narrower.
+  const inForce = () => activeBreakpoint(props.breakpoints, state().viewport.width);
   const active = () => {
-    const at = props.breakpoints.findIndex((breakpoint) => breakpoint.name === state().breakpoint);
+    const at = props.breakpoints.findIndex((breakpoint) => breakpoint.name === inForce());
     return { from: at < 0 ? 0 : props.breakpoints[at]!.min, to: Math.min(props.breakpoints[at + 1]?.min ?? Infinity, state().viewport.width) };
   };
 
@@ -106,7 +108,7 @@ export function Canvas(props: {
             max={3840}
             onChange={(next) => props.session.setViewport({ height: next ?? null })}
           />
-          <span class="cms-size-breakpoint cms-muted">{state().breakpoint ? `${state().breakpoint} · ${active().from}px and up` : "Base · every width"}</span>
+          <span class="cms-size-breakpoint cms-muted">{inForce() ? `${inForce()} · ${active().from}px and up` : "Base · every width"}</span>
         </div>
         <Select size="sm" aria-label="Zoom" class="cms-zoom" value={String(state().zoom)} onChange={(event) => props.session.setZoom(event.currentTarget.value === "fit" ? "fit" : Number(event.currentTarget.value))}>
           <For each={ZOOMS}>{(zoom) => <option value={String(zoom)}>{zoomLabel(zoom)}</option>}</For>
@@ -129,6 +131,7 @@ export function Canvas(props: {
                   class="cms-ruler-mark"
                   aria-label={`Resize to ${breakpoint.name}, ${breakpoint.min}px`}
                   aria-pressed={state().viewport.width === breakpoint.min ? "true" : "false"}
+                  data-edited={state().breakpoint === breakpoint.name ? "" : undefined}
                   style={{ left: `${breakpoint.min * scale()}px` }}
                   onClick={() => props.session.setViewport({ width: breakpoint.min })}
                 >

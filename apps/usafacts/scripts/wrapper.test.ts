@@ -1,4 +1,5 @@
-import type { Block } from "@cms/core";
+import { blockStylesCss, type Block } from "@cms/core";
+import config from "../cms.config";
 import { expect, test } from "bun:test";
 import { liveWrapperStyles } from "../src/design/wrapper";
 
@@ -53,4 +54,10 @@ test("FID-20: a block the import hides for a width's range hides there as a stor
   expect(liveWrapperStyles(block("CollapsibleSection", hidden))).toEqual(hidden);
   const text = { "": { "-cms-hidden": raw("true") }, lg: { display: raw("flex") } };
   expect(liveWrapperStyles(block("RichText", text))).toEqual({ "": { "-cms-hidden": raw("true") }, lg: { display: raw("block"), width: raw("fit-content") } });
+});
+
+test("CSS-1: View all styles shows a block's styles as stored, and as this site writes them, which differ where live's wrapper takes them", () => {
+  const callout: Block = { id: "co", type: "Callout", props: {}, styles: { "": { padding: { raw: "32px" } } } };
+  expect(blockStylesCss(config, callout).own).toBe(".c-co{padding:32px}");
+  expect(blockStylesCss(config, callout, { emitted: true }).own).toBe("");
 });

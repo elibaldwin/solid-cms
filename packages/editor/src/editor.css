@@ -881,6 +881,10 @@ button.cms-outline-region[aria-pressed="true"] {
 .cms-ruler-mark[aria-pressed="true"] {
   background: var(--cms-accent-subtle-hover);
 }
+.cms-ruler-mark[data-edited] {
+  font-weight: var(--cms-weight-semibold);
+  text-decoration: underline;
+}
 .cms-device {
   position: relative;
   border-radius: var(--cms-radius-sm);
@@ -1244,6 +1248,39 @@ button.cms-outline-region[aria-pressed="true"] {
   color: var(--cms-accent-text);
   font-size: var(--cms-text-xs);
   font-weight: var(--cms-weight-normal);
+}
+.cms-all-styles {
+  display: grid;
+  gap: var(--cms-space-3);
+}
+.cms-all-styles-css {
+  max-block-size: calc(100vh - var(--cms-space-16) * 4);
+  margin: 0;
+  padding: var(--cms-space-3);
+  overflow: auto;
+  border: var(--cms-hairline) solid var(--cms-border);
+  border-radius: var(--cms-radius-md);
+  background: var(--cms-surface-sunken);
+  font-size: var(--cms-text-sm);
+  white-space: pre;
+}
+.cms-style-overridden {
+  justify-self: start;
+  padding: var(--cms-space-0) var(--cms-space-1);
+  border: 0;
+  border-radius: var(--cms-radius-xs);
+  background: var(--cms-warning-subtle);
+  color: var(--cms-text);
+  font: inherit;
+  font-size: var(--cms-text-xs);
+  font-weight: var(--cms-weight-normal);
+  cursor: pointer;
+}
+.cms-style-overridden:hover {
+  text-decoration: underline;
+}
+.cms-box-side[data-overridden] {
+  text-decoration: line-through;
 }
 .cms-style-value {
   display: flex;

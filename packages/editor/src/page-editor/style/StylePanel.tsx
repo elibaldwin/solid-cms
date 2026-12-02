@@ -1,11 +1,12 @@
 import { SECTION_PROPERTIES, STYLE_SECTIONS, sectionOf, variantOf, type Block, type CmsConfig, type ResolvedStyleRules, type StyleSection, type StyleValue } from "@cms/core";
 import type { PreviewBridge } from "@cms/solid";
 import { EmptyState, IconButton, Menu, Section, SegmentedControl, Select } from "@cms/ui";
-import { ClipboardPaste, Copy, Ellipsis, Eraser } from "@cms/ui/icons";
+import { Braces, ClipboardPaste, Copy, Ellipsis, Eraser } from "@cms/ui/icons";
 import { For, Show, createEffect, createSignal, createStore } from "solid-js";
 import type { Breakpoint } from "../viewport";
+import { AllStyles } from "./AllStyles";
 import { StyleProvider, type StyleContext } from "./context";
-import { anySet, changesFor, conditionOf, resolveStyle, type Scope } from "./model";
+import { anySet, changesFor, conditionOf, overriddenAt, resolveStyle, type Scope } from "./model";
 import { BackgroundSection, BorderSection, CustomSection, EffectsSection, LayoutSection, PositionSection, SizeSection, SpacingSection, TypographySection, VisibilitySection } from "./sections";
 
 const TITLES: Record<StyleSection, string> = {
@@ -50,10 +51,16 @@ const storedOpen = (): StyleSection[] => {
 export function StylePanel(props: {
   config: CmsConfig;
   block: Block;
-  /** The breakpoint the preview's width makes active. Choosing another resizes the preview to it. */
+  /** The breakpoint being edited. Choosing one wider than the preview widens it. */
   breakpoint: string;
   breakpoints: readonly Breakpoint[];
   onBreakpoint: (breakpoint: string) => void;
+  /** What the block is called, for the dialog of all its styles. */
+  label: string;
+  /** The preview's width, which decides the breakpoints in force. */
+  width: number;
+  /** The breakpoint left when the preview was narrowed under it. */
+  left?: string | null;
   /** What this user may style on this block. */
   rules: ResolvedStyleRules;
   bridge: PreviewBridge | undefined;
@@ -69,7 +76,13 @@ export function StylePanel(props: {
   const [modes, setModes] = createStore<Record<string, "token" | "raw">>({});
   const [computed, setComputed] = createSignal<Record<string, string>>({});
   const [open, setOpen] = createSignal<StyleSection[]>(storedOpen());
-  const scope = (): Scope => ({ breakpoint: props.breakpoint, state: state(), breakpoints: props.breakpoints.map((breakpoint) => breakpoint.name) });
+  const [showAll, setShowAll] = createSignal(false);
+  const scope = (): Scope => ({
+    breakpoint: props.breakpoint,
+    state: state(),
+    breakpoints: props.breakpoints.map((breakpoint) => breakpoint.name),
+    inForce: props.breakpoints.filter((breakpoint) => breakpoint.min <= props.width).map((breakpoint) => breakpoint.name),
+  });
   const condition = () => conditionOf(props.breakpoint, state());
 
   // Computed values come from the preview once it has drawn the change: one frame after anything they depend on.
@@ -88,6 +101,8 @@ export function StylePanel(props: {
     scope,
     styles: () => props.block.styles,
     resolve: (property) => resolveStyle(props.block.styles, scope(), property),
+    overriddenAt: (property) => overriddenAt(props.block.styles, scope(), property),
+    editAt: (breakpoint) => props.onBreakpoint(breakpoint),
     computed: (property) => computed()[property] ?? "",
     set: (property, value) => props.onChange(condition(), changesFor(props.block.styles?.[condition()], property, value)),
     setMany: (changes, where) => props.onChange(where ?? condition(), changes),
@@ -170,6 +185,8 @@ export function StylePanel(props: {
               label="Style actions"
               placement="bottom-end"
               items={[
+                { label: "View all styles", icon: Braces, onSelect: () => setShowAll(true) },
+                { separator: true },
                 { label: "Copy styles", icon: Copy, onSelect: () => props.actions.copy() },
                 { label: "Paste styles", icon: ClipboardPaste, disabled: !props.actions.canPaste, onSelect: () => props.actions.paste() },
                 { separator: true },
@@ -179,8 +196,15 @@ export function StylePanel(props: {
             />
           </div>
           <SegmentedControl size="sm" fill label="State" value={state()} onChange={setState} options={STATES.map((option) => ({ ...option }))} />
+          <Show when={props.left}>
+            {(left) => (
+              <p class="cms-style-scope-note" role="status">
+                Back to Base: the preview is narrower than {left()}.
+              </p>
+            )}
+          </Show>
           <p class="cms-style-scope-note cms-muted">
-            Changes apply {props.breakpoint ? `from ${props.breakpoints.find((breakpoint) => breakpoint.name === props.breakpoint)?.min}px up` : "at every width"}
+            Applies {props.breakpoint ? `from ${props.breakpoints.find((breakpoint) => breakpoint.name === props.breakpoint)?.min}px up` : "at every width"}
             {state() === "dark"
               ? ", when the visitor's color scheme is dark. Preview in dark to see it"
               : state()
@@ -225,6 +249,7 @@ export function StylePanel(props: {
           </For>
         </Show>
       </section>
+      <AllStyles config={props.config} block={props.block} label={props.label} open={showAll()} onClose={() => setShowAll(false)} />
     </StyleProvider>
   );
 }

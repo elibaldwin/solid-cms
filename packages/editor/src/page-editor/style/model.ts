@@ -5,6 +5,8 @@ export interface Scope {
   breakpoint: string;
   state: string;
   breakpoints: readonly string[];
+  /** The breakpoints whose rules apply at the preview's width. */
+  inForce?: readonly string[];
 }
 
 export const conditionOf = (breakpoint: string, state: string) => `${breakpoint}${state ? `:${state}` : ""}`;
@@ -74,6 +76,15 @@ export function resolveStyle(styles: BlockStyles | undefined, scope: Scope, prop
     }
   }
   return { status: "unset" };
+}
+
+/**
+ * The widest breakpoint wider than the one being edited that applies at the preview's width and sets the property in
+ * the same state: its value is what shows, so an edit here is hidden there (BP-3).
+ */
+export function overriddenAt(styles: BlockStyles | undefined, scope: Scope, property: string): string | undefined {
+  const wider = scope.breakpoints.slice(scope.breakpoints.indexOf(scope.breakpoint) + 1).filter((name) => scope.inForce?.includes(name));
+  return wider.reverse().find((name) => valueAt(styles?.[conditionOf(name, scope.state)], property) !== undefined);
 }
 
 /** Whether any of some properties is set for exactly this scope: what a section's dot shows. */
