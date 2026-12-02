@@ -378,3 +378,11 @@ Where: the entry picker dialog (M59's CHOOSE-1), here choosing a category: each 
 
 Two ways the owner names: the whole row chooses, or each row has its own button to choose. Not decided between them.
 
+## 38. "Keep exploring" cards have no icon or thumbnail
+
+Where: the site, not the editor: the "Keep exploring" section at the foot of a page (`section.uf-related > ul.uf-cards`). Each card's thumbnail (`span.uf-card-thumb`) holds the fallback, the word "USAFacts" (`span.uf-card-mark`), in place of an icon or image. Seen on cards for answer pages ("How much oil does … produce?", "What countries produce the most oil?"). Screenshot: `38-keep-exploring-thumbs.png`.
+
+> most (all?) keep exploring cards still have no icon / thumbnail. I thought that pretty much every article / answer page had at least some icon associated with it that could render here, these usafacts fallback don't look great. I know we don't try to match entries in this section identically against the live site since the related pages / search functionality works differently, but I think the data should be available to render better thumbnails / icons here
+
+To find out when this is gone through: which field on each page type holds the image or icon the live cards draw (an article's card image, an answer page's icon, a category's), how many pages have one, why the card here does not read it, and how many cards would still fall back once it does.
+
