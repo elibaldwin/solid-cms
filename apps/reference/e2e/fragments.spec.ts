@@ -264,10 +264,16 @@ test.describe("fragments in the editor", () => {
     await expect(frame.getByRole("heading", { name: "A note" })).toBeVisible();
     await expect(heading).toHaveValue("");
     await heading.fill("Kept");
+    // The inputs stay while what the page shows is fetched again for the new values, so nothing typed is lost to it.
+    await heading.evaluate((element) => element.setAttribute("data-kept", ""));
+    const fetched = page.waitForResponse((response) => response.url().includes("resolveContent"));
 
     // A link parameter has the link input, and is resolved like any link: here to another page's address.
     await expect(frame.getByRole("link", { name: "Read on" })).toHaveAttribute("href", "/about");
     await parameters(page).getByLabel("Link type").selectOption("external");
+    await fetched;
+    await expect(frame.getByRole("heading", { name: "Kept" })).toBeVisible();
+    await expect(parameters(page).locator("[data-kept]")).toHaveValue("Kept");
     await parameters(page).getByLabel("Link address").fill("https://example.com/elsewhere");
     await expect(frame.getByRole("link", { name: "Read on" })).toHaveAttribute("href", "https://example.com/elsewhere");
     await saved(page);
@@ -322,7 +328,10 @@ test.describe("fragments in the editor", () => {
     await add.getByLabel("Field", { exact: true }).selectOption({ label: "Label" });
     await add.getByRole("button", { name: "Add parameter" }).click();
     await expect(listed).toHaveCount(3);
-    await listed.nth(2).getByRole("textbox").fill("Button words");
+    // Typed a key at a time, the name keeps the focus.
+    await listed.nth(2).getByRole("textbox").pressSequentially("Button words");
+    await expect(listed.nth(2).getByRole("textbox")).toBeFocused();
+    await expect(listed.nth(2).getByRole("textbox")).toHaveValue("Button words");
     // The mark by the field leads to its entry here.
     await outlineRow(page, "Button").click();
     await page.getByRole("tab", { name: "Content", exact: true }).click();

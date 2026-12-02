@@ -50,22 +50,22 @@ export function InstancePanel(props: { session: Session; block: Block; context: 
       <Show when={fragment()} fallback={<Skeleton lines={3} />}>
         <Show when={params().length > 0} fallback={<p class="cms-muted">This fragment looks the same everywhere it's used. To allow per-page changes, edit the fragment and add parameters.</p>}>
           <div class="cms-fields" role="group" aria-label="Parameters">
-            <For each={params()}>
+            <For each={params()} keyed={(entry) => `${entry.param.block}/${entry.param.prop}`}>
               {(entry) => (
-                <div class="cms-param" data-set={given(entry.inner, entry.param.prop) !== undefined ? "" : undefined}>
+                <div class="cms-param" data-set={given(entry().inner, entry().param.prop) !== undefined ? "" : undefined}>
                   <FieldInput
                     context={props.context}
-                    field={entry.field}
-                    label={entry.label}
-                    path={`overrides/${entry.inner.id}/${entry.param.prop}`}
-                    value={given(entry.inner, entry.param.prop)}
-                    onChange={(path, value) => change(entry.inner, entry.param.prop, entry.field, path, value)}
+                    field={entry().field}
+                    label={entry().label}
+                    path={`overrides/${entry().inner.id}/${entry().param.prop}`}
+                    value={given(entry().inner, entry().param.prop)}
+                    onChange={(path, value) => change(entry().inner, entry().param.prop, entry().field, path, value)}
                   />
                   <Show
-                    when={given(entry.inner, entry.param.prop) !== undefined}
+                    when={given(entry().inner, entry().param.prop) !== undefined}
                     fallback={<p class="cms-field-help">Falls back to the fragment's default value.</p>}
                   >
-                    <Button size="sm" variant="ghost" aria-label={`Use the fragment's ${entry.label.toLowerCase()}`} onClick={() => change(entry.inner, entry.param.prop, entry.field, [], undefined)}>
+                    <Button size="sm" variant="ghost" aria-label={`Use the fragment's ${entry().label.toLowerCase()}`} onClick={() => change(entry().inner, entry().param.prop, entry().field, [], undefined)}>
                       Use the fragment's value
                     </Button>
                   </Show>
@@ -110,16 +110,16 @@ export function FragmentParams(props: { session: Session; config: FieldContext["
       <p class="cms-muted">A parameter is a field that each page using this fragment can set for itself. Where a page leaves it empty, the fragment's own value shows.</p>
       <Show when={params().length > 0} fallback={<p class="cms-muted">No parameters yet.</p>}>
         <ul class="cms-rows">
-          <For each={params()}>
+          <For each={params()} keyed={(param) => `${param.block}/${param.prop}`}>
             {(param, index) => {
-              const about = () => describe(props.config, { blocks: doc()?.blocks ?? [] }, param);
-              const what = () => (about() ? `${componentLabel(props.config, about()!.inner.type)} › ${fieldLabel(param.prop, about()!.field)}` : "A block that's been removed");
+              const about = () => describe(props.config, { blocks: doc()?.blocks ?? [] }, param());
+              const what = () => (about() ? `${componentLabel(props.config, about()!.inner.type)} › ${fieldLabel(param().prop, about()!.field)}` : "A block that's been removed");
               return (
-                <li class="cms-param-row" data-param={`${param.block}/${param.prop}`}>
+                <li class="cms-param-row" data-param={`${param().block}/${param().prop}`}>
                   <Field label={what()}>
-                    <Input value={param.label ?? ""} placeholder={about() ? fieldLabel(param.prop, about()!.field) : ""} onInput={(event) => rename(index(), event.currentTarget.value)} />
+                    <Input value={param().label ?? ""} placeholder={about() ? fieldLabel(param().prop, about()!.field) : ""} onInput={(event) => rename(index(), event.currentTarget.value)} />
                   </Field>
-                  <IconButton size="sm" icon={X} label={`Remove ${what()} as a parameter`} onClick={() => props.session.toggleParam(param.block, param.prop)} />
+                  <IconButton size="sm" icon={X} label={`Remove ${what()} as a parameter`} onClick={() => props.session.toggleParam(param().block, param().prop)} />
                 </li>
               );
             }}
