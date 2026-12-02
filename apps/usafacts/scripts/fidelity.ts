@@ -275,7 +275,8 @@ async function storedTypes(): Promise<Map<string, Map<string, string>>> {
     const fragments = await readFragments(db);
     const out = new Map<string, Map<string, string>>();
     for (const page of fidelitySample) {
-      const { rows } = await db.query<{ blocks: Block[] | null }>(`select blocks from ${table(page.type)} where stage = 'published' and path = $1`, [page.path]);
+      // A page built into the site has no stored blocks (ROUTE-3).
+      const { rows } = page.type ? await db.query<{ blocks: Block[] | null }>(`select blocks from ${table(page.type)} where stage = 'published' and path = $1`, [page.path]) : { rows: [] };
       const types = new Map<string, string>();
       const looks = new Map<string, string>();
       const standIns = new Set<string>();
@@ -434,7 +435,7 @@ try {
         if (!existsSync(livePath) || !existsSync(herePath)) continue;
         const live = JSON.parse(await readFile(livePath, "utf8")) as Collected;
         const here = JSON.parse(await readFile(herePath, "utf8")) as Collected;
-        results.push({ path: page.path, type: page.type, width, innerBoxes: [...new Set(here.blocks.filter((block) => block.inner).map((block) => block.name ?? block.id))], score: scorePage(asStandIns(live, storedStandIns.get(page.path)), here, types.get(page.path) ?? new Map(), RULES.filter((rule) => !rule.paths || rule.paths.includes(page.path))), variants: variantScores(asStandIns(live, storedStandIns.get(page.path)), here, types.get(page.path) ?? new Map(), storedLooks.get(page.path) ?? new Map(), RULES.filter((rule) => !rule.paths || rule.paths.includes(page.path))), states: { live: live.states ?? [], here: here.states ?? [] }, steps: { live: live.steps ?? [], here: here.steps ?? [] }, controls: live.controls ?? [], headerScroll: { live: live.headerScroll ?? null, here: here.headerScroll ?? null }, ...(width === 390 ? { sideways: { live: live.sideways, here: here.sideways } } : {}) });
+        results.push({ path: page.path, ...(page.type ? { type: page.type } : {}), width, innerBoxes: [...new Set(here.blocks.filter((block) => block.inner).map((block) => block.name ?? block.id))], score: scorePage(asStandIns(live, storedStandIns.get(page.path)), here, types.get(page.path) ?? new Map(), RULES.filter((rule) => !rule.paths || rule.paths.includes(page.path))), variants: variantScores(asStandIns(live, storedStandIns.get(page.path)), here, types.get(page.path) ?? new Map(), storedLooks.get(page.path) ?? new Map(), RULES.filter((rule) => !rule.paths || rule.paths.includes(page.path))), states: { live: live.states ?? [], here: here.states ?? [] }, steps: { live: live.steps ?? [], here: here.steps ?? [] }, controls: live.controls ?? [], headerScroll: { live: live.headerScroll ?? null, here: here.headerScroll ?? null }, ...(width === 390 ? { sideways: { live: live.sideways, here: here.sideways } } : {}) });
       }
     }
     // Which sample pages hold each component and part, for --component and --part.

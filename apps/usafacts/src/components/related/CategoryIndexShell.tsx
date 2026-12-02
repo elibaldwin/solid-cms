@@ -1,4 +1,3 @@
-import { editable } from "@cms/solid/edit";
 import { createMemo, For, Show } from "solid-js";
 import { part } from "../../fidelity";
 import { Icon } from "../../icons/Icon";
@@ -39,7 +38,8 @@ const hrefWith = (params: Record<string, string> | undefined, change: Record<str
  * topics" menu are left out.
  */
 export default function CategoryIndexShell(props: { fields: Record<string, unknown>; queries?: Readonly<Record<string, unknown>> }) {
-  const category = () => (props.fields.category ?? {}) as Category;
+  // The category its address names, which its query found (ROUTE-3).
+  const category = () => ((props.queries?.category as { items?: Category[] } | undefined)?.items?.[0] ?? {}) as Category;
   const name = () => category().name ?? "";
   const list = createMemo(() => (props.queries?.listed ?? {}) as Listed);
   const cards = createMemo(() => shown(props.queries?.listed));
@@ -65,7 +65,7 @@ export default function CategoryIndexShell(props: { fields: Record<string, unkno
               </nav>
             )}
           </Show>
-          <h1 class="uf-topic-title display-1" data-cms-edit={editable("category")}>
+          <h1 class="uf-topic-title display-1">
             {name()} articles
           </h1>
         </header>

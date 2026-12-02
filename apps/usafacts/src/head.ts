@@ -1,6 +1,7 @@
 import type { Block } from "@cms/core";
 import { seoMeta } from "@cms/seo";
 import { screenshot } from "./components/answer/chart";
+import { TAG_INDEX_DESCRIPTION, tagIndexTitle, tagOf } from "./components/related/tag-index";
 
 /** The live site's own head, under every page's (layout.tsx's metadata). */
 export const SITE_HEAD = {
@@ -9,9 +10,6 @@ export const SITE_HEAD = {
   // The share image live's layout names (its Builder asset), as the import keeps it in the library.
   image: "/media/fe61ae53697f4dc1a1ee15336f82cf29/open-graph-1200x630.png",
 };
-
-/** Live's words for a topic listing whose category has no description of its own. */
-const CATEGORY_INDEX_DESCRIPTION = "Fact-based answers to the questions we've all been asking and in depth analysis of trending topics";
 
 type Result = { page: { type: string; path: string; fields: Record<string, unknown>; blocks?: readonly Block[] } | null };
 
@@ -74,13 +72,14 @@ function fallback(result: Result): { title: string; description?: string; image?
         return { description: text(fields.description), image: urlOf(fields.thumbnail) };
       case "snapshot-guide-page":
         return { description: text(fields.description) };
-      case "category-index-page":
-        return { description: text((fields.category as { description?: unknown } | undefined)?.description) ?? CATEGORY_INDEX_DESCRIPTION };
+      // Made from its tag, whatever the entry is called, as live's (tags/[tag]/index/page.tsx).
+      case "tag-index-page":
+        return { title: `US ${tagIndexTitle(tagOf(fields))}`, description: text(fields.description) ?? TAG_INDEX_DESCRIPTION };
       default:
         return {};
     }
   })();
-  return { title: text(fields.title) ?? SITE_HEAD.title, description: own.description ?? SITE_HEAD.description, image: own.image ?? SITE_HEAD.image };
+  return { title: own.title ?? text(fields.title) ?? SITE_HEAD.title, description: own.description ?? SITE_HEAD.description, image: own.image ?? SITE_HEAD.image };
 }
 
 /** A page's canonical address from its path, as the live site writes it: with a closing slash. */

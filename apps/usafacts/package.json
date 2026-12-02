@@ -19,7 +19,6 @@
     "redirects:load": "cms redirects import redirects.csv",
     "redirects:find": "bun scripts/redirects-find.ts",
     "progress": "bun scripts/progress.ts",
-    "site-pages": "bun scripts/site-pages.ts",
     "files:fetch": "bun scripts/files-fetch.ts",
     "video:lengths": "bun scripts/video-lengths.ts",
     "measure": "bun scripts/measure.ts && bunx playwright test -c playwright.measure.config.ts",

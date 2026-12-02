@@ -44,11 +44,11 @@ export default function PageView(props: { type: string; fields: Record<string, u
       <Match when={props.type === "snapshot-guide-page"}>
         <ReportShell fields={props.fields}>{props.children}</ReportShell>
       </Match>
-      <Match when={props.type === "search-page"}>
+      <Match when={props.type === "search"}>
         <SearchShell fields={props.fields} queries={props.queries} />
         {props.children}
       </Match>
-      <Match when={props.type === "category-index-page"}>
+      <Match when={props.type === "topic-listing"}>
         <CategoryIndexShell fields={props.fields} queries={props.queries} />
         {props.children}
       </Match>

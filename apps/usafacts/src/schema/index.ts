@@ -2,6 +2,6 @@
 // A change to it needs a migration ("cms migrate:generate"). mapping.json, beside it, is how "cms import builder load"
 // puts Builder's content into it.
 export { builtInBlocks, componentNames, components, imported } from "./components";
-export { pages } from "./pages";
+export { codePages, pages } from "./pages";
 export { colorAliases, headings, highlightThemes, remoteHosts, tokenAliases, tokens } from "./tokens";
 export { types } from "./types";

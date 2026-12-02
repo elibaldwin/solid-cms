@@ -1,6 +1,7 @@
 /** One page of the side-by-side's fixed sample (SIDE-1), and why it is in it. */
 export interface SamplePage {
-  type: string;
+  /** The page type; none for a page built into the site (ROUTE-3). */
+  type?: string;
   path: string;
   note: string;
 }

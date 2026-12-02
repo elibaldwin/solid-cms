@@ -1,5 +1,5 @@
 import { defineConfig, region } from "@cms/core";
-import { colorAliases, components, highlightThemes, pages, remoteHosts, tokenAliases, tokens, types } from "./src/schema";
+import { codePages, colorAliases, components, highlightThemes, pages, remoteHosts, tokenAliases, tokens, types } from "./src/schema";
 import { siteFooter, siteHeader } from "./src/components/site";
 import { iconInput } from "./src/editor/icon-input";
 import { liveWrapperStyles } from "./src/design/wrapper";
@@ -18,6 +18,7 @@ export default defineConfig({
   layout: { regions: { header: region({ label: "Site header", component: siteHeader }), footer: region({ label: "Site footer", component: siteFooter }) } },
   types,
   pages,
+  codePages,
   tokens,
   tokenAliases,
   // The body text is near-black: pasted text carries the darkest greys of its source, which are residue (RT-3). The

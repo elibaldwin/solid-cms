@@ -4,6 +4,7 @@ import { part } from "../../fidelity";
 import { PageCards, shown } from "./cards";
 import { publicHref } from "../../links";
 import { LayoutGrid } from "../layout/LayoutGrid";
+import { TAG_INDEX_DESCRIPTION, tagIndexTitle, tagOf } from "./tag-index";
 
 interface Category {
   name?: string;
@@ -16,8 +17,6 @@ interface Listed {
   params?: Record<string, string>;
 }
 
-const DESCRIPTION = "Fact-based answers to the questions we've all been asking and in depth analysis of trending topics";
-
 /** The list's address asking for this page, keeping the rest of what the address asked. */
 const pageHref = (params: Record<string, string> | undefined, page: number) => `?${new URLSearchParams({ ...params, page: String(page) })}`;
 
@@ -28,11 +27,7 @@ const pageHref = (params: Record<string, string> | undefined, page: number) => `
  * search service gives answers and explainers, and the glossary's A-to-Z order, are left out.
  */
 export default function TagIndexShell(props: { fields: Record<string, unknown>; queries?: Readonly<Record<string, unknown>> }) {
-  const tag = () => (Array.isArray(props.fields.categoryTag) && typeof props.fields.categoryTag[0] === "string" ? props.fields.categoryTag[0] : "");
-  const title = () => {
-    const words = tag().replace(/[-_]+/g, " ").trim();
-    return words ? `${words.charAt(0).toUpperCase()}${words.slice(1)} articles` : "Articles";
-  };
+  const title = () => tagIndexTitle(tagOf(props.fields));
   const category = () => {
     const value = props.fields.category as Category | undefined;
     return value?.name && value.url && !value.name.includes("_internal_use_only_") ? value : undefined;
@@ -58,7 +53,7 @@ export default function TagIndexShell(props: { fields: Record<string, unknown>; 
           </Show>
           <h1 class="uf-tag-index-title display-1">{title()}</h1>
           <p class="uf-tag-index-description body-lg" data-cms-edit={editable("description")}>
-            {typeof props.fields.description === "string" && props.fields.description.trim() ? props.fields.description : DESCRIPTION}
+            {typeof props.fields.description === "string" && props.fields.description.trim() ? props.fields.description : TAG_INDEX_DESCRIPTION}
           </p>
         </header>
         <div class="uf-tag-index-list" {...part("listing")}>

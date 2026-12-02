@@ -100,7 +100,7 @@ if (import.meta.main) {
     process.exit(0);
   }
   const want = new Map([...pagesWith].map(([need, pages]) => [need, need.startsWith("c:") ? Math.min(3, pages) : 1]));
-  const chosen: { type: string; path: string; note: string }[] = [];
+  const chosen: { type?: string; path: string; note: string }[] = [];
   const met = new Map<string, number>();
   const take = (candidate: Candidate, note: string) => {
     chosen.push({ type: candidate.type, path: candidate.path, note });
@@ -145,15 +145,15 @@ if (import.meta.main) {
     taken.add(candidate.path);
   }
   // LIST-1: three live topic listings, one with a filter, recorded once each (the owner, 2026-11-25).
-  for (const path of LISTINGS) chosen.push({ type: "category-index-page", path, note: "a live topic listing (LIST-1)" });
+  for (const path of LISTINGS) chosen.push({ path, note: "a live topic listing (LIST-1)" });
   for (const path of TAG_LISTINGS) chosen.push({ type: "tag-index-page", path, note: "a live tag listing, the one page type the sample lacked (TOP-3)" });
-  for (const [path, note] of SEARCHES) chosen.push({ type: "search-page", path, note });
+  for (const [path, note] of SEARCHES) chosen.push({ path, note });
   const short = [...want].filter(([need, count]) => (met.get(need) ?? 0) < count);
   console.log(`${chosen.length} pages: ${sample.length} from the side-by-side, ${covered - sample.length} for the needs, ${chosen.length - covered} topping up. ${want.size} needs (${[...want.keys()].filter((need) => need.startsWith("c:")).length} components, ${[...want.keys()].filter((need) => need.startsWith("v:")).length} look choices); unmet: ${short.length}.`);
-  const byType = Map.groupBy(chosen, (page) => page.type);
+  const byType = Map.groupBy(chosen, (page) => page.type ?? "built into the site");
   for (const [type, pages] of byType) console.log(`  ${type}: ${pages.length}`);
   if (process.argv.includes("--write")) {
-    const lines = chosen.map((page) => `  { type: ${JSON.stringify(page.type)}, path: ${JSON.stringify(page.path)}, note: ${JSON.stringify(page.note)} },`);
+    const lines = chosen.map((page) => `  { ${page.type ? `type: ${JSON.stringify(page.type)}, ` : ""}path: ${JSON.stringify(page.path)}, note: ${JSON.stringify(page.note)} },`);
     const source = `import type { SamplePage } from "./sample";
 
 // FID-6: the fidelity sample, chosen on ${new Date().toISOString().slice(0, 10)} by scripts/fidelity/pick.ts, whose queries say how. The

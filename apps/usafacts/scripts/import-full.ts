@@ -43,19 +43,42 @@ const run = async (command: string[], phase?: string) => {
   return Math.round(performance.now() - started);
 };
 
+/** A person's saved searches, list columns and layouts: not content, so a reset keeps them. */
+interface Preference {
+  user_id: string;
+  key: string;
+  value: unknown;
+}
+async function readPreferences(): Promise<Preference[]> {
+  const db = createPostgresDb(url, { max: 1 });
+  try {
+    return (await db.query<Preference>("select user_id, key, value from cms_prefs")).rows;
+  } catch {
+    // No database yet, or one from before preferences were kept.
+    return [];
+  } finally {
+    await db.close();
+  }
+}
+
 const phases: Record<string, number> = {};
 if (process.argv.includes("--reset")) {
+  const preferences = await readPreferences();
   phases.reset = await run(["bunx", "cms", "db:reset"], "reset");
   await run(["rm", "-f", ".import/load-state.json"]);
+  const db = createPostgresDb(url, { max: 1 });
+  try {
+    for (const each of preferences) await db.query("insert into cms_prefs (user_id, key, value) values ($1, $2, $3::jsonb)", [each.user_id, each.key, JSON.stringify(each.value)]);
+  } finally {
+    await db.close();
+  }
+  console.log(`Kept ${preferences.length} saved preferences (searches, columns, layouts) across the reset.`);
 }
 // FILES-3: the Builder files fetched since the export (bun run files:fetch), as one more source of library assets.
 const fetched = join(app, ".data/builder-files");
 const more = existsSync(join(fetched, "assets/download-manifest.json")) ? ["--more-assets", fetched] : [];
 phases.load = await run(["bunx", "cms", "import", "builder", "load", exported, ...(assets ? ["--assets", assets] : []), ...more, "--app", "."], "load");
 // After the load, so the pages they lead to are there (REDIR-5). A line whose page is missing is reported, not fatal.
-// LIST-1 and SEARCH-1: the topic listings, made from the categories just loaded, and the search page. Before the
-// redirects, some of which lead to the listings.
-phases.sitePages = await run(["bun", "scripts/site-pages.ts"], "site pages");
 phases.redirects = await run(["bunx", "cms", "redirects", "import", "redirects.csv"], "redirects");
 progress.phase("measuring");
 

@@ -22,7 +22,7 @@ const put = async (type: string, n: number, data: Record<string, unknown>) => {
 const doc = (text: string) => ({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text }] }] });
 const chart = (name: string) => ({ id: "chart", type: "Chart wrapper", props: { title: "Tides", image: { url: `https://cdn.usafacts.org/invented/${name}-{%screenshot_type%}.png` } } });
 
-await put("category", 1, { name: "Coves", url: "/topics/coves" });
+await put("category", 1, { name: "Coves", url: "/coves/" });
 await put("question", 2, { shortName: "Cove tide", question: "How high is the tide in the cove?", category: id(1) });
 await put("answer-page", 3, { title: "How high is the tide in Port Cole?", path: "/answers/cove-tide/port-cole", question: id(2), category: id(1), blocks: [{ id: "lead", type: "RichText", props: { body: doc("The tide rises three meters.") } }, chart("cove-tide")] });
 await put("explanser-page", 4, { title: "What moves the cove's tides?", path: "/explainers/cove-tides", question: id(2), category: id(1), blocks: [chart("cove-moon")] });
@@ -40,7 +40,8 @@ await put("basic-page", 7, {
   blocks: [],
 });
 await put("snapshot-guide-page", 8, { title: "The coves in numbers", path: "/reports/coves-in-numbers", description: "Every cove, by the numbers.", image: { url: "https://cdn.usafacts.org/invented/coves-report.png" }, blocks: [] });
-await put("category", 9, { name: "Inlets", url: "/topics/inlets", description: "Where the sea comes in." });
-await put("category-index-page", 10, { title: "Inlets", path: "/topics/inlets/index", category: id(9) });
-await put("category-index-page", 11, { title: "Coves", path: "/topics/coves/index", category: id(1) });
+await put("category", 9, { name: "Inlets", url: "/inlets/", description: "Where the sea comes in." });
+// A tag's index named for something else, with and without a description.
+await put("tag-index-page", 12, { title: "Visas", path: "/tags/sea-walls/index", categoryTag: ["sea-walls"], category: id(1), description: "Every wall that holds the sea back." });
+await put("tag-index-page", 13, { title: "Visas", path: "/tags/tide-pools/index", categoryTag: ["tide-pools"], category: id(1) });
 await db.close();

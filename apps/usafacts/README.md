@@ -11,6 +11,7 @@ side-by-side's screenshots (`.data/side-by-side`).
 ```sh
 bunx cms import builder load ../../builder-export-<date>.zip --app .   # a later export, into the ejected schema
 bun run redirects:load                                                # then redirects.csv's redirects (REDIR-5)
+bun run import:full --reset  # the whole import into an emptied database; people's saved searches, columns and layouts are kept
 bunx cms migrate:generate --name <change>                              # after a change to src/schema
 bun run fonts                # the live site's faces, into .data/fonts (once)
 bun run dev   # http://localhost:4600/admin, and the design tokens at /admin/tokens

@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { e2eDatabase, expect, test } from "@cms/e2e";
+import { e2eDatabase, expect, openEditor, test } from "@cms/e2e";
 
 // REL-2, SHELL-7, QUIET-4, LIST-1, SEARCH-1, SEARCH-2: the related lists, a tag's index, the inflation calculator, the
 // topic listings and the site's search are queries in the page's statement, and their buttons, sheet and forms work
@@ -25,6 +25,32 @@ test("REL-2: pages in a category are listed newest first, a topic's button narro
   await list.getByText("All", { exact: true }).click();
   await expect(list.locator(".uf-article-title").filter({ visible: true })).toHaveCount(4);
   await expect(list.getByRole("link", { name: "See all tides" })).toHaveAttribute("href", "/topics/tides/index");
+});
+
+test("REL-2 (issue 56): a list by category lists its other categories' pages too, and with two real categories its buttons are those categories", async ({ page }, testInfo) => {
+  make(testInfo.project.name);
+  await page.goto("/tides-and-harbors");
+  const list = page.locator(".uf-index").filter({ hasText: "More from the coast" });
+  // The main category is the placeholder, which no page has: the pages are the other categories', as category or secondary.
+  await expect(list.locator(".uf-article-title")).toHaveText(["A dock at dawn", "A storm diary"]);
+  await expect(list.locator(".uf-filter")).toHaveText(["All", "Tides", "Harbors"]);
+  await list.getByText("Harbors", { exact: true }).click();
+  await expect(list.locator(".uf-article-title").filter({ visible: true })).toHaveText(["A dock at dawn"]);
+  await list.getByText("Tides", { exact: true }).click();
+  await expect(list.locator(".uf-article-title").filter({ visible: true })).toHaveText(["A storm diary"]);
+  // As live's, a list by several categories has no See all.
+  await expect(list.getByRole("link", { name: "See all" })).toHaveCount(0);
+});
+
+test.describe("in the editor", () => {
+  test.use({ javaScriptEnabled: true });
+  test("REL-2 (issue 56): the page editor's preview lists the other categories' pages with the same buttons", async ({ page }, testInfo) => {
+    make(testInfo.project.name);
+    const frame = await openEditor(page, `k${"128".padStart(31, "0")}`);
+    const list = frame.locator(".uf-index").filter({ hasText: "More from the coast" });
+    await expect(list.locator(".uf-article-title")).toHaveText(["A dock at dawn", "A storm diary"]);
+    await expect(list.locator(".uf-filter")).toHaveText(["All", "Tides", "Harbors"]);
+  });
 });
 
 test("REL-2: brand content shows the page picked first, See all opens the rest in a sheet, and hand-picked cards keep their order", async ({ page }, testInfo) => {

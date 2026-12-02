@@ -5,7 +5,6 @@
 import { createCms } from "@cms/core/server";
 import { createPostgresDb } from "@cms/core/postgres";
 import config from "../cms.config";
-import { makeListings, makeSearchPage } from "../scripts/site-pages";
 
 const [url] = process.argv.slice(2);
 const db = createPostgresDb(url!, { max: 2 });
@@ -90,8 +89,27 @@ await put("answer-page", 122, { title: "Boats in Gull Bay", path: "/answers/harb
 await article(123, "A dock at dawn", { category: id(2), secondaryCategory: id(7), tags: ["docks"] });
 await put("basic-page", 124, { title: "Harbor landing", path: "/harbor-landing", category: id(7), contentFormat: "landing-page", searchable: true });
 await put("basic-page", 125, { title: "Harbor notes", path: "/harbor-notes", category: id(7), contentFormat: "basic-page", searchable: true });
+// Issue 56: a list whose main category is the placeholder and whose other categories are real, as live's /the-viz-lab.
+await put("category", 127, { name: "_internal_use_only_", url: "/_internal_use_only_" });
+await put("basic-page", 128, {
+  title: "Tides and harbors",
+  path: "/tides-and-harbors",
+  blocks: [
+    {
+      id: "by-categories",
+      type: "RelatedPagesByCategory",
+      props: {
+        category: id(127),
+        otherCategories: [{ categoryData: id(1) }, { categoryData: id(7) }],
+        headline: doc("More from the coast"),
+        pageTypes: ["article-page"],
+        contentFormats: ["article-page"],
+        numberOfItems: 9,
+        seeAllButton: { text: "See all" },
+      },
+    },
+  ],
+});
 // SEARCH-1: the examples the search page offers with no words, or when nothing matches.
 await put("search-examples", 126, { searchTerms: [{ searchTerm: "moon" }, { searchTerm: "storm surges" }, { searchTerm: "Moon" }, { searchTerm: "harbor" }, { searchTerm: "boats" }] });
-await makeListings(cms);
-await makeSearchPage(cms);
 await db.close();

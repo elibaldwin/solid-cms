@@ -48,8 +48,13 @@ test("SEO-5: an explainer takes its chart's share image and the site's descripti
 
 test("TOP-2: a report takes its own description, and a topic listing its category's, else the words live's give one", async ({ page }) => {
   expect(await head(page, "/reports/coves-in-numbers")).toMatchObject({ description: "Every cove, by the numbers." });
-  expect(await head(page, "/topics/inlets/index")).toMatchObject({ description: "Where the sea comes in." });
-  expect(await head(page, "/topics/coves/index")).toMatchObject({ description: "Fact-based answers to the questions we've all been asking and in depth analysis of trending topics" });
+  expect(await head(page, "/inlets/index")).toMatchObject({ description: "Where the sea comes in." });
+  expect(await head(page, "/coves/index")).toMatchObject({ description: "Fact-based answers to the questions we've all been asking and in depth analysis of trending topics" });
+});
+
+test("SEO-5: a tag's index is titled from its tag, whatever its entry is called, with its description or the words live's give one", async ({ page }) => {
+  expect(await head(page, "/tags/sea-walls/index")).toMatchObject({ title: "US Sea walls articles | USAFacts", ogTitle: "US Sea walls articles | USAFacts", description: "Every wall that holds the sea back." });
+  expect(await head(page, "/tags/tide-pools/index")).toMatchObject({ title: "US Tide pools articles | USAFacts", description: "Fact-based answers to the questions we've all been asking and in depth analysis of trending topics" });
 });
 
 test("SEO-6: the sitemap lists published pages at their canonical addresses, not those hidden from search, and robots.txt names it", async ({ request }) => {

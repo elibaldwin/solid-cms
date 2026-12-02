@@ -19,7 +19,7 @@ import { causeOf, NOT_LOOKED } from "./causes";
 
 export interface PageResult {
   path: string;
-  type: string;
+  type?: string;
   width: number;
   score: PageScore;
   /** FID-9: the states opened on each side; FID-15: the live page's controls that open something. */
@@ -392,7 +392,7 @@ export async function writeReport(options: { outDir: string; pagesDir: string; r
     for (const [component, tally] of Object.entries(score.components)) {
       const byWidth = tallies.get(component) ?? tallies.set(component, new Map()).get(component)!;
       addTally(byWidth.get(width) ?? byWidth.set(width, emptyTally()).get(width)!, tally);
-      if (component.startsWith("shell:")) (partTypes.get(component) ?? partTypes.set(component, new Set()).get(component)!).add(type);
+      if (component.startsWith("shell:")) (partTypes.get(component) ?? partTypes.set(component, new Set()).get(component)!).add(type ?? "built into the site");
     }
     for (const miss of score.mismatches) {
       const byWidth = mismatches.get(miss.component) ?? mismatches.set(miss.component, new Map()).get(miss.component)!;

@@ -3063,7 +3063,7 @@ export const imported = [
           ],
         },
       ),
-      otherCategories: f.array(f.text(), {
+      otherCategories: f.array(f.object({ categoryData: f.ref("category", { select: { name: true, url: true, indexPageFilters: true, indexPageFilterSlugs: true }, label: "Category" }) }), {
         label: "Other Categories",
         help: "When filled, the related pages will be filtered by these categories in addition to the category selected above.",
       }),
@@ -3078,14 +3078,23 @@ export const imported = [
       // REL-2: pages of the chosen types in the category, newest first. A content format filters only the type it
       // belongs to, and a type none of the chosen formats belong to isn't filtered by them, as on the live site.
       pages: f.queryAny(["answer-page", "article-page", "basic-page", "explanser-page"], {
-        select: { title: true, path: true, ...CARD_PICTURE },
+        // Each page's categories, by id, for the buttons that narrow the list to one of the block's categories.
+        select: { title: true, path: true, ...CARD_PICTURE, category: { name: true }, secondaryCategory: { name: true } },
         selectByType: {
           "answer-page": { categoryTags: true, updateStatus: true, ...BANNER_PICTURE, geoLocation: { name: true, displayName: true, displayNameAbbreviated: true, alternateNames: true } },
           "explanser-page": { categoryTags: true, updateStatus: true, ...BANNER_PICTURE },
           "article-page": { tags: true, contentFormat: true, publishedTimestamp: true, description: true, ...BANNER_PICTURE },
           "basic-page": { categoryTags: true, contentFormat: true, description: true },
         },
-        where: { $or: [{ category: { prop: "category" } }, { secondaryCategory: { prop: "category" } }] },
+        // In the category or any of the other categories, as its category or its secondary one, as live's.
+        where: {
+          $or: [
+            { category: { prop: "category" } },
+            { secondaryCategory: { prop: "category" } },
+            { category: { in: { prop: "otherCategories", key: "categoryData" } } },
+            { secondaryCategory: { in: { prop: "otherCategories", key: "categoryData" } } },
+          ],
+        },
         byType: {
           // An answer page for one place isn't listed: the country's, or one with no place, as on the live site.
           "answer-page": { categoryTags: { hasAll: { prop: "tags" } }, $or: [{ geoLocation: null }, { "geoLocation.slug": "united-states" }] },

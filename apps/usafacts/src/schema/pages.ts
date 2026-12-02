@@ -1,4 +1,4 @@
-import { f, page } from "@cms/core";
+import { codePage, f, page } from "@cms/core";
 import { componentNames } from "./components";
 import { BANNER_PICTURE, CARD_PICTURE } from "./pictures";
 
@@ -582,65 +582,6 @@ export const pages = [
       searchable: f.boolean({ default: true }),
     },
   }),
-  // SEARCH-1, SEARCH-2: the site's search, /search?query=…. One query over the published answer, article, explainer,
-  // basic and guide pages the content marks as searchable, with its words from the address, best matches first, ten as
-  // the live site asks for; and the search examples, which give the page with no words its cards. Made by
-  // "bun run site-pages".
-  page("search-page", {
-    label: "Search",
-    route: "/*path",
-    allow: [],
-    fields: {
-      title: f.text({ help: "The page's title in search results and the browser's tab" }),
-    },
-    queries: {
-      results: f.queryAny(["answer-page", "article-page", "explanser-page", "basic-page", "guide-page"], {
-        select: { title: true, path: true },
-        selectByType: {
-          "answer-page": { ...CARD_PICTURE, ...BANNER_PICTURE, updateStatus: true },
-          "explanser-page": { ...CARD_PICTURE, ...BANNER_PICTURE, updateStatus: true },
-          "article-page": { ...CARD_PICTURE, ...BANNER_PICTURE, publishedTimestamp: true, description: true },
-          "basic-page": { ...CARD_PICTURE, description: true },
-        },
-        where: { $or: [{ searchable: true }, { searchable: null }] },
-        search: { url: "query", needed: true },
-        limit: 10,
-      }),
-      examples: f.query("search-examples", { select: { searchTerms: true }, orderBy: { id: "asc" }, limit: 20 }),
-    },
-  }),
-  // LIST-1: a topic's listing, /<category>/index, one for each category with an address. The live site builds it in its
-  // app from the category entry and a search service; here it is a page that names its category, made for each one by
-  // "bun run site-pages", and the category gives what it shows. Its list is a query on the published pages of the topic,
-  // narrowed by a tag in the address (?filter=), twenty to a page.
-  page("category-index-page", {
-    label: "Topic listing",
-    // Every page type's route is open-ended (GEN-1); "bun run site-pages" gives each listing its /<category>/index.
-    route: "/*path",
-    allow: [],
-    fields: {
-      title: f.text({ help: "The page's title in search results and the browser's tab" }),
-      category: f.ref("category", { select: { name: true, url: true, description: true, indexPageFilters: true, indexPageFilterSlugs: true }, required: true }),
-    },
-    queries: {
-      listed: f.queryAny(["article-page", "answer-page", "explanser-page", "basic-page"], {
-        select: { title: true, path: true, ...CARD_PICTURE },
-        selectByType: { "article-page": { publishedTimestamp: true, description: true, tags: true, ...BANNER_PICTURE }, "basic-page": { description: true, categoryTags: true }, "answer-page": { categoryTags: true, updateStatus: true, ...BANNER_PICTURE }, "explanser-page": { categoryTags: true, updateStatus: true, ...BANNER_PICTURE } },
-        where: { $or: [{ category: { page: "category" } }, { secondaryCategory: { page: "category" } }] },
-        byType: {
-          // As the live listing asks its search service: articles and the video and landing pages among the basic ones,
-          // and an answer only for the country or for no place.
-          "article-page": { contentFormat: { in: ["article-page"] }, tags: { hasAny: { url: "filter" } } },
-          "answer-page": { categoryTags: { hasAny: { url: "filter" } }, $or: [{ geoLocation: null }, { "geoLocation.slug": "united-states" }] },
-          "explanser-page": { categoryTags: { hasAny: { url: "filter" } } },
-          "basic-page": { contentFormat: { in: ["video-landing-page", "video-detail-page", "landing-page"] }, categoryTags: { hasAny: { url: "filter" } } },
-        },
-        orderBy: { $publishedAt: "desc" },
-        limit: 20,
-        page: { url: "page", more: true },
-      }),
-    },
-  }),
   page("tag-index-page", {
     route: "/tags/*path",
     allow: componentNames,
@@ -666,6 +607,78 @@ export const pages = [
         limit: 20,
         page: { url: "page", more: true },
       }),
+    },
+  }),
+];
+
+/** Live's words for a topic listing whose category has no description of its own. */
+const CATEGORY_INDEX_DESCRIPTION = "Fact-based answers to the questions we've all been asking and in depth analysis of trending topics";
+const INTERNAL = "_internal_use_only_";
+
+// ROUTE-3: the pages the live site builds in its app, with nothing in them to edit, are code (ROUTE-1): no entry, no type.
+export const codePages = [
+  // SEARCH-1, SEARCH-2: the site's search, /search?query=…. One query over the published answer, article, explainer,
+  // basic and guide pages the content marks as searchable, with its words from the address, best matches first, ten as
+  // the live site asks for; and the search examples, which give the page with no words its cards.
+  codePage("search", {
+    label: "Search",
+    address: "/search",
+    queries: {
+      results: f.queryAny(["answer-page", "article-page", "explanser-page", "basic-page", "guide-page"], {
+        select: { title: true, path: true },
+        selectByType: {
+          "answer-page": { ...CARD_PICTURE, ...BANNER_PICTURE, updateStatus: true },
+          "explanser-page": { ...CARD_PICTURE, ...BANNER_PICTURE, updateStatus: true },
+          "article-page": { ...CARD_PICTURE, ...BANNER_PICTURE, publishedTimestamp: true, description: true },
+          "basic-page": { ...CARD_PICTURE, description: true },
+        },
+        where: { $or: [{ searchable: true }, { searchable: null }] },
+        search: { url: "query", needed: true },
+        limit: 10,
+      }),
+      examples: f.query("search-examples", { select: { searchTerms: true }, orderBy: { id: "asc" }, limit: 20 }),
+    },
+    head: () => ({ title: "Search USAFacts" }),
+  }),
+  // LIST-1: a topic's listing, /<category>/index, there for each category whose address is one segment (/crime/), as
+  // live's, and for no other. Its list is a query on the published pages of the topic, narrowed by a tag in the address
+  // (?filter=), twenty to a page.
+  codePage("topic-listing", {
+    label: "Topic listing",
+    address: "/:category/index",
+    fields: ({ category }) => ({ categoryUrl: `/${category}/` }),
+    queries: {
+      category: f.query("category", {
+        select: { name: true, url: true, description: true, indexPageFilters: true, indexPageFilterSlugs: true },
+        where: { url: { page: "categoryUrl" }, name: { ne: INTERNAL } },
+        limit: 1,
+      }),
+      listed: f.queryAny(["article-page", "answer-page", "explanser-page", "basic-page"], {
+        select: { title: true, path: true, ...CARD_PICTURE },
+        selectByType: { "article-page": { publishedTimestamp: true, description: true, tags: true, ...BANNER_PICTURE }, "basic-page": { description: true, categoryTags: true }, "answer-page": { categoryTags: true, updateStatus: true, ...BANNER_PICTURE }, "explanser-page": { categoryTags: true, updateStatus: true, ...BANNER_PICTURE } },
+        where: { $or: [{ "category.url": { page: "categoryUrl" } }, { "secondaryCategory.url": { page: "categoryUrl" } }] },
+        byType: {
+          // As the live listing asks its search service: articles and the video and landing pages among the basic ones,
+          // and an answer only for the country or for no place.
+          "article-page": { contentFormat: { in: ["article-page"] }, tags: { hasAny: { url: "filter" } } },
+          "answer-page": { categoryTags: { hasAny: { url: "filter" } }, $or: [{ geoLocation: null }, { "geoLocation.slug": "united-states" }] },
+          "explanser-page": { categoryTags: { hasAny: { url: "filter" } } },
+          "basic-page": { contentFormat: { in: ["video-landing-page", "video-detail-page", "landing-page"] }, categoryTags: { hasAny: { url: "filter" } } },
+        },
+        orderBy: { $publishedAt: "desc" },
+        limit: 20,
+        page: { url: "page", more: true },
+      }),
+    },
+    found: "category",
+    paths: async (cms) =>
+      (await cms.find("category", { select: { name: true, url: true }, limit: 1000 })).flatMap((category) => {
+        const one = /^\/([^/?#]+)\/$/.exec(String(category.url ?? ""));
+        return one && category.name !== INTERNAL ? [`/${one[1]}/index`] : [];
+      }),
+    head: ({ queries }) => {
+      const category = (queries.category as { items: { name: string; description?: string }[] }).items[0];
+      return { title: `US ${category?.name ?? ""} articles`, description: category?.description?.trim() || CATEGORY_INDEX_DESCRIPTION };
     },
   }),
 ];

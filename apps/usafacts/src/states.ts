@@ -113,7 +113,7 @@ export const states: Readonly<Record<string, ComponentState>> = {
   Featurette: { state: "simplified", note: "Drawn in its theme color's palette tokens. A theme named by an alias (the guide pages' and Purple (New)) has no property of its own on the page, so it is drawn magenta." },
   RelatedPagesByCategory: {
     state: "simplified",
-    note: "A query in the page's statement (REL-2): pages of the chosen types in the category or as their secondary category, newest first; a content format filters only the type it belongs to; an answer page for one place isn't listed. The category's topics are buttons that narrow the list to the pages tagged with one, among those the query returned, with no script, and a topic none of them has isn't offered. The live site finds them with a search service. Left out: Load more, the More topics menu (every topic is a button), and other categories (otherCategories), which no page uses.",
+    note: "A query in the page's statement (REL-2): pages of the chosen types in the category or any of the other categories, as their category or secondary category, newest first; a content format filters only the type it belongs to; an answer page for one place isn't listed. The category's topics are buttons that narrow the list to the pages tagged with one, among those the query returned, with no script, and a topic none of them has isn't offered. The live site finds them with a search service. With two or more categories that aren't the placeholder (_internal_use_only_), the buttons are those categories and there is no See all, as live's list by categories. Left out: Load more, and the More topics menu (every topic is a button).",
   },
   RelatedPagesBrandArticles: {
     state: "simplified",
