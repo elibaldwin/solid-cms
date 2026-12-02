@@ -405,3 +405,6 @@ Three established ways, smallest first:
 - **b. The last page editor is kept alive, hidden, when leaving it for any screen,** and shown again if Back returns to it. Covers going to a list or another entry and back. Medium; it holds the canvas in memory and needs a rule for when what it shows has gone stale.
 - **c. The view is saved and restored.** The selected block, scroll position, open tab and canvas width are kept with the history entry, and the page's data is cached, so a return paints at once and then puts the view back. The canvas frame still loads again, so it is quick, not instant. Medium. Lists already return to their view this way (URL-4).
 
+Decided by the owner (2026-12-02): "ok, let's try out B". The last page editor is kept alive when leaving it, and shown again as it was on Back.
+
+All of the second round, 34 to 39, is queued as v10's M62: "can you queue all of these issues up to be analyzed more and implemented as new requirements after the current work finishes?". The drafted requirements are in `docs/PLAN-v10.md` section 7, to move into the spec once M61 is verified.
